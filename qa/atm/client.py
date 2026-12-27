@@ -1560,6 +1560,8 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         menus = set()
         frames.update(miaddons.blocks(mc))
         required.update(miaddons.checks(mc))
+        frames.update(miaddons.PIPES)
+        required.update(miaddons.PIPE_CHECKS)
         if mc == "1.21.1":
             frames.update(label + "-adjusted" for label in miaddons.HATCHES)
             for name in ("mi-item-input", "mi-fluid-input"):

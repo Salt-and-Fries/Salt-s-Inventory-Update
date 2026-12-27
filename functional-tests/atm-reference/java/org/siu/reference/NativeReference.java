@@ -259,6 +259,7 @@ import org.siu.fixture.XyOreTap;
 import org.siu.fixture.DrawerFixture;
 import org.siu.fixture.IndustrialFixture;
 import org.siu.fixture.IndustrialCycle;
+import org.siu.fixture.IndustrialPipes;
 import org.siu.fixture.TransportFixture;
 import org.siu.fixture.EnergizedFixture;
 import org.siu.fixture.EnderIoFixture;
@@ -542,6 +543,7 @@ final class NativeReference {
             if (name.equals("det-auto")) automaticTable(id, false);
         });
         if (mcjty) breakProjectors(false);
+        if (plan.scenario.equals("miaddons")) new PipeVisit().schedule(() -> origin, Client::item, Client::block);
         if (plan.scenario.equals("inherited")) {
             if (loaded.containsKey("everythingcopper")) weathering();
             for (var sign : InheritedMenus.Sign.aspen()) nativeSign(sign);
@@ -1928,6 +1930,29 @@ final class NativeReference {
             int count = StorageOpeners.count(Client.level(p), origin);
             require(count == (open ? 1 : 0), label + " unexpected opener count " + count);
         }), () -> pending.isDone(), 4, () -> require(StorageOpeners.lid(mc.level, origin, open), label + " wrong lid position")));
+    }
+
+    private final class PipeVisit extends IndustrialPipes {
+        @Override protected void step(String key, Runnable start, BooleanSupplier ready, Runnable finish) {
+            steps.add(new Step(key, start, ready, 10, finish));
+        }
+        @Override protected void server(Consumer<ServerPlayer> action) { NativeReference.this.server(action); }
+        @Override protected boolean done() { return pending.isDone(); }
+        @Override protected AbstractContainerMenu active() {
+            return Client.screen(mc) instanceof AbstractContainerScreen<?> screen ? screen.getMenu() : null;
+        }
+        @Override protected AbstractContainerMenu authoritative(ServerPlayer user) { return user.containerMenu; }
+        @Override protected void sample() { Client.click(containerScreen(), playerSource(9)); }
+        @Override protected void click(int x, int y, boolean shift) {
+            var screen = containerScreen();
+            if (shift) HostedInput.shiftClick(screen, plan.minecraft,
+                    (int) screenField(screen, "leftPos") + x, (int) screenField(screen, "topPos") + y);
+            else Client.click(screen, x, y);
+        }
+        @Override protected void close() { containerScreen().onClose(); }
+        @Override protected void capture(String key) {
+            NativeReference.this.capture(key, "modern_industrialization:pipe");
+        }
     }
 
     private final class CrashGuest extends CrashUtilitiesFixture.Guest {

@@ -260,9 +260,7 @@ public final class ChestCloseQaMod { public ChestCloseQaMod() {} }
             systemProperty('max.bg.threads', '2')
             if (fullGameplay && fullScenario == 'sushiunpaid')
                 systemProperty('salts_inventory_compat.disableSushiAccounting', 'true')
-            if (root.providers.gradleProperty('qaTrace').getOrElse('false') == 'true'
-                    || (fullGameplay && fullScenario == 'catalogitems' && loader == 'fabric' && mc == '1.20.1'))
-                systemProperty('salts_inventory_update.desktopTrace','true')
+            if (root.providers.gradleProperty('qaTrace').getOrElse('false') == 'true') systemProperty('salts_inventory_update.desktopTrace','true')
             if (loader != 'fabric') {
                 def launch = new File(workingDir, 'qa-launch'); launch.mkdirs()
                 jvmArgs = jvmArgs.collect { arg ->

@@ -249,6 +249,7 @@ import org.siu.fixture.XyOreTap;
 import org.siu.fixture.DrawerFixture;
 import org.siu.fixture.IndustrialFixture;
 import org.siu.fixture.IndustrialCycle;
+import org.siu.fixture.IndustrialPipes;
 import org.siu.fixture.TransportFixture;
 import org.siu.fixture.EnergizedFixture;
 import org.siu.fixture.EnderIoFixture;
@@ -12959,6 +12960,9 @@ public final class InWorldGameplayHarness {
                     String[] fields = entry.split("=");
                     BlockScenarios.addContainer(fields[0], fields[1], 0, fields[2]);
                 }
+                if (SCENARIO.equals("miaddons")) new PipeVisit().schedule(() -> origin,
+                        id -> (net.minecraft.world.item.Item) registryValue("ITEM", id),
+                        id -> (net.minecraft.world.level.block.Block) registryValue("BLOCK", id));
                 return;
             }
             if (SCENARIO.equals("tombstone")) {
@@ -27801,6 +27805,37 @@ public final class InWorldGameplayHarness {
                     InWorldGameplayHarness::taskDone, () -> check("room-return-server", Boolean.TRUE.equals(task.join())), 5);
             interruptions();
             add("room-close", InWorldGameplayHarness::closeWindows, () -> sessions().isEmpty() && page() == null, () -> {}, 8);
+        }
+    }
+
+    private static final class PipeVisit extends IndustrialPipes {
+        @Override protected void step(String key, Runnable start, BooleanSupplier ready, Runnable finish) {
+            add(key, start, ready, finish, 10);
+        }
+        @Override protected void server(Consumer<net.minecraft.server.level.ServerPlayer> action) {
+            InWorldGameplayHarness.server(() -> { action.accept(player()); return null; });
+        }
+        @Override protected boolean done() { return taskDone(); }
+        @Override protected AbstractContainerMenu active() {
+            if (sessions().size() != 1) return null;
+            activeSession = sessions().get(0);
+            activeWindow = windowSession(activeSession.sessionId());
+            return activeWindow == null ? null : activeSession.menu();
+        }
+        @Override protected AbstractContainerMenu authoritative(net.minecraft.server.level.ServerPlayer user) {
+            return serverMenu();
+        }
+        @Override protected void sample() { pickPlayer(9); }
+        @Override protected void click(int x, int y, boolean shift) {
+            var point = projectedPoint(new DesktopWindowBounds(x, y, 1, 1), -1);
+            if (shift) HostedInput.shiftClick(screen(), VersionInfo.MINECRAFT_VERSION, point[0], point[1]);
+            else clickAt(point[0], point[1]);
+        }
+        @Override protected void close() { closeWindows(); }
+        @Override protected void capture(String key) {
+            RouterProbe.layout(key, "native-working-body");
+            check(key + "-inventory", inventoryClearOfActiveWindow() && carried() == 0);
+            InWorldGameplayHarness.capture(key);
         }
     }
 

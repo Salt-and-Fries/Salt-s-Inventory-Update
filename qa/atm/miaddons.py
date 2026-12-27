@@ -26,6 +26,13 @@ def checks(mc):
             ("menu-type", "api-definition", "inventory", "layout", "no-sidebar", "session-closed")}
 
 
+PIPES = {f"mi-pipe-{kind}{suffix}": kind for kind in ("item", "fluid")
+         for suffix in ("", "-configured", "-reopen", "-cleared")}
+PIPE_CHECKS = {label + suffix for label in PIPES for suffix in ("-inventory", "-layout")}
+PIPE_CHECKS.update(f"mi-pipe-{kind}-{action}" for kind in ("item", "fluid")
+                   for action in ("bidirectional", "priority", "copy", "server", "clear", "reopen-server", "reopen-close"))
+PIPE_CHECKS.add("mi-pipe-item-deny")
+
 HATCHES = {name for name in BLOCKS if name.endswith(("-input", "-output"))}
 
 
