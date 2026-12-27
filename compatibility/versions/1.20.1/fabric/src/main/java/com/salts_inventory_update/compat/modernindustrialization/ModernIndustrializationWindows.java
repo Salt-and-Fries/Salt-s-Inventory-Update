@@ -56,7 +56,7 @@ public final class ModernIndustrializationWindows {
         @Override public void closed(DesktopWindowContext<AbstractContainerMenu,State> c){ModernIndustrializationClient.close(c.model());}
         @Override public void prepareLayout(DesktopWindowContext<AbstractContainerMenu,State> c){ModernIndustrializationClient.prepare(c.model());}
         @Override public DesktopNativeLayout nativeLayout(DesktopNativeContext<AbstractContainerMenu,State> c){
-            return c.state().layout=ModernIndustrializationLayouts.layout(c.nativeView(),c.model(),c.fontWidth(c.originalTitle()));
+            return c.state().layout=ModernIndustrializationLayouts.layout(c);
         }
         @Override public void renderBehindFrame(DesktopRenderContext<?,?> c){if(c.state() instanceof State state)ModernIndustrializationPanels.paint(c,state.layout);}
         @Override public List<DesktopWindowRegion> externalRegions(DesktopWindowContext<?,?> c){

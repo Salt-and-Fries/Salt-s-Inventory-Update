@@ -62,7 +62,7 @@ public final class HatchEditors {
         route.step(key, () -> {
             previous[0] = route.active();
             if (priority) {
-                route.click(162, -14, false);
+                route.priority();
             } else {
                 var xy = point.apply(channel(previous[0], fluid));
                 try {

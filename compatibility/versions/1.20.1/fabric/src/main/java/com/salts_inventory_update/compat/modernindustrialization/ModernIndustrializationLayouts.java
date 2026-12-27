@@ -2,12 +2,16 @@ package com.salts_inventory_update.compat.modernindustrialization;
 
 import com.salts_inventory_update.api.client.desktop.*;
 import java.util.*;
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 
 /** A single coordinate map owns native pixels, complete cells and input. */
 public final class ModernIndustrializationLayouts {
     private ModernIndustrializationLayouts() { }
-    public static DesktopNativeLayout layout(DesktopNativeView view,AbstractContainerMenu menu,int titleWidth){
+    public static DesktopNativeLayout layout(DesktopNativeContext<AbstractContainerMenu, ?> context){
+        var view = context.nativeView();
+        var menu = context.model();
+        int titleWidth = context.fontWidth(context.originalTitle());
         boolean machine=view.screenType().endsWith(".MachineScreen"),itemPipe=view.screenType().endsWith(".ItemPipeScreen");
         int imageWidth=view.imageBounds().width();
         int playerTop=view.slots().stream().filter(DesktopNativeView.Slot::player).mapToInt(s->s.bounds().y()+1).min().orElse(view.imageBounds().height()-82);
@@ -28,7 +32,14 @@ public final class ModernIndustrializationLayouts {
                 top=Math.max(4,content.y()-6);bottom=Math.max(content.y()+content.height(),Math.min(playerTop-1,content.y()+content.height()+6));
             }else{bodyLeft=imageWidth/2-16;bodyRight=bodyLeft+32;top=24;bottom=40;}
         }
-        int bodyWidth=bodyRight-bodyLeft,canvasWidth=machine?Math.max(bodyWidth,Math.min(imageWidth-8,titleWidth+30)):Math.max(bodyWidth,titleWidth+30),dx=(canvasWidth-bodyWidth)/2;
+        // ItemPipeScreen appends this warning after its localized title and a space.
+        // Preserve MI's own icon, tint and visibility without retaining any of the old title.
+        int warningWidth = itemPipe ? context.fontWidth(Component.translatable(
+                "text.modern_industrialization.EmptyWhitelistWarning")) : 0;
+        int bodyWidth = bodyRight - bodyLeft;
+        int canvasWidth = Math.max(bodyWidth, machine ? Math.min(imageWidth - 8, titleWidth + 30)
+                : Math.max(titleWidth + 30, warningWidth + 8));
+        int dx = (canvasWidth - bodyWidth) / 2;
         var header=view.widgets().stream().filter(w->w.visible()&&w.bounds().width()==20&&w.bounds().height()==20
             &&w.bounds().x()>=0&&w.bounds().x()<imageWidth&&w.bounds().y()<=4).sorted(Comparator.comparingInt(w->w.bounds().x())).toList();
         int utility=machine&&!header.isEmpty()?23:0,warning=itemPipe?15:0;
@@ -46,7 +57,10 @@ public final class ModernIndustrializationLayouts {
             // the first cell row free from the old 20px button overlap.
             builder.keep("native-machine-action/"+i,new DesktopWindowBounds(original.x(),-24,20,20),canvasWidth-header.size()*22+i*22,0);
         }
-        if(itemPipe)builder.keep("empty-filter-warning",new DesktopWindowBounds(55,5,91,9),dx+4,0);
+        if (itemPipe && warningWidth > 0) {
+            int start = 8 + titleWidth + context.fontWidth(Component.literal(" "));
+            builder.keep("empty-filter-warning", new DesktopWindowBounds(start, 5, warningWidth, 9), 4, 0);
+        }
         if(machine){
             for(boolean left:new boolean[]{true,false}){
                 var anchors=new ArrayList<DesktopWindowBounds>();

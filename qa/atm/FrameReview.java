@@ -48,7 +48,7 @@ class FrameReview {
             boolean catalog = label.startsWith("mcw") && label.endsWith("-search")
                     || label.equals("regions_unexplored-search") || label.equals("deeperdarker-search");
             boolean scoped = label.equals("baobab-filter");
-            boolean pipe = label.matches("pipe-(item|controls|route)");
+            boolean pipe = label.matches("pipe-(item|controls|route)|mi-pipe-item(-configured|-reopen|-cleared)?");
             boolean laserPage = label.matches("laser-filter_(tag|nbt)(-(selected|next|removed|reopen))?");
             boolean shelf = label.matches("occnet-(listed|rows|tail)");
             boolean colony = label.matches("colony-((rack|grave|building|citizen)(-stored)?|variant|gate|piston|range"
@@ -941,8 +941,33 @@ class FrameReview {
         return delta;
     }
 
+    private static String compareItemPipe(String label, BufferedImage a, BufferedImage b,
+                                          java.util.List<String> missing) throws IOException {
+        if (a.getWidth() != 1280 || a.getHeight() != 900 || b.getWidth() != 1280 || b.getHeight() != 900)
+            throw new IOException("MI item pipe requires the hosted scale-2 capture");
+        // Locate the filter bank and mode buttons together. The pointer can still
+        // highlight cell one after clearing. The other six columns are stationary.
+        var panel = align(b, a.getRGB(494, 288, 306, 108, null, 0, 306), 494, 288, 306, 108, -460, 448, 2, 650);
+        int grid = differences(a, b, 530, 288, 216, 108, panel.dx, panel.dy);
+        // At the default English locale the stock warning starts after Blue Item Pipe.
+        // SIU gives it its own line above the grid. Check the entire line, including
+        // the blank area, so repeating a title suffix or dropping a glyph both fail.
+        int changes = 0, ink = 0;
+        int blank = a.getRGB(800, 264);
+        for (int y = 0; y < 18; y++) for (int x = 0; x < 312; x++) {
+            int expected = x < 160 ? a.getRGB(626 + x, 264 + y) : blank;
+            if (expected != blank) ink++;
+            if (b.getRGB(482 + panel.dx + x, 252 + panel.dy + y) != expected) changes++;
+        }
+        String result = "filter grid=" + grid + " warning ink=" + ink + " warning changes=" + changes;
+        if (grid != 0 || changes != 0 || (ink > 0) != label.equals("mi-pipe-item"))
+            missing.add(label + " MI filter artwork differs " + result);
+        return result;
+    }
+
     private static String comparePipe(String label, BufferedImage a, BufferedImage b,
                                       java.util.List<String> missing) throws IOException {
+        if (label.startsWith("mi-pipe-item")) return compareItemPipe(label, a, b, missing);
         if (a.getWidth() != 1280 || a.getHeight() != 900)
             throw new IOException("Pipez requires the hosted scale-2 capture");
         String result;

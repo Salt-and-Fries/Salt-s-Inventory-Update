@@ -42,6 +42,8 @@ public abstract class IndustrialRoute {
     protected void playerInventory(String label) {}
     protected abstract void sample();
     protected abstract void click(int x, int y, boolean shift);
+    // Native Overdrive puts this 20 px header action at (152, -5).
+    protected void priority() { click(162, 5, false); }
     protected abstract void close();
     protected abstract void capture(String key);
 

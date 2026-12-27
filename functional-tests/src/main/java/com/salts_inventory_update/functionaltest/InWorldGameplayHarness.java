@@ -27888,6 +27888,7 @@ public final class InWorldGameplayHarness {
     }
 
     private static final class IndustrialVisit extends IndustrialRoute {
+        @Override protected void priority() { click(162, -14, false); }
         @Override protected void playerInventory(String label) { addTankInventory(label); }
         @Override protected void step(String key, Runnable start, BooleanSupplier ready, Runnable finish) {
             add(key, start, ready, finish, 10);
