@@ -42,6 +42,67 @@ public final class MysticalFixture {
 
     public static final String TABLE = "mystical-tinkering_table";
     private static final String PICK = "mysticalagriculture:supremium_pickaxe";
+    private static final String AUGMENT = "mysticalagriculture:mining_aoe_i_augment";
+
+    /** The right-hand slot mirrors an attachment on the pick. Taking the pick
+     *  must leave no loose augment behind, and reinserting it must restore the
+     *  actual attachment without a second payment. */
+    public enum Tinker {
+        AUGMENTED(true, 1), STORED(false, 0), RESTORED(true, 0), DETACHED(false, 1);
+
+        public final boolean insert;
+        public final int tableSlot, playerSlot;
+
+        Tinker(boolean insert, int slot) {
+            this.insert = insert;
+            this.tableSlot = slot;
+            this.playerSlot = slot == 0 ? 9 : 11;
+        }
+
+        public String label() { return TABLE + "-" + name().toLowerCase(java.util.Locale.ROOT); }
+
+        public boolean holding(ItemStack cursor) {
+            return cursor.getCount() == 1 && is(cursor, tableSlot == 0 ? PICK : AUGMENT);
+        }
+
+        public boolean matches(AbstractContainerMenu menu, Player player, ItemStack cursor) {
+            return tableMatches(menu, player, cursor, this != STORED, this != DETACHED);
+        }
+    }
+
+    private static boolean tableMatches(AbstractContainerMenu menu, Player player, ItemStack cursor,
+                                        boolean loaded, boolean attached) {
+        if (!cursor.isEmpty() || !menu.getCarried().isEmpty() || menu.getSlot(1).isActive() != loaded) return false;
+        var tool = menu.getSlot(0).getItem();
+        var mirror = menu.getSlot(1).getItem();
+        if (!loaded && !tool.isEmpty()) return false;
+        if (loaded && attached ? !is(mirror, AUGMENT) || mirror.getCount() != 1 : !mirror.isEmpty()) return false;
+        for (int i = 2; i <= 6; i++) if (menu.getSlot(i).hasItem()) return false;
+        for (int i = 0; i < 36; i++) {
+            var stack = player.getInventory().getItem(i);
+            if (i == 9 && !loaded) {
+                tool = stack;
+            } else if (i == 10) {
+                if (!stack.is(Items.COAL) || stack.getCount() != 4) return false;
+            } else if (i == 11 && !attached) {
+                if (!is(stack, AUGMENT) || stack.getCount() != 1) return false;
+            } else if (!stack.isEmpty()) return false;
+        }
+        if (!is(tool, PICK) || tool.getCount() != 1) return false;
+        try {
+            var getter = Class.forName("com.blakebr0.mysticalagriculture.api.util.AugmentUtils")
+                    .getMethod("getAugment", ItemStack.class, int.class);
+            var augment = getter.invoke(null, tool, 0);
+            return attached ? augment != null && "mysticalagriculture:mining_aoe_i".equals(inspect(augment, "getId").toString())
+                    : augment == null;
+        } catch (ReflectiveOperationException ex) {
+            throw new IllegalStateException("Cannot read the pick's attached augment", ex);
+        }
+    }
+
+    private static boolean is(ItemStack stack, String id) {
+        return !stack.isEmpty() && id.equals(String.valueOf(BuiltInRegistries.ITEM.getKey(stack.getItem())));
+    }
 
     public static final String REPROCESSOR = "mystical-seed_reprocessor";
     public static final String CRAFTER = "mystical-crafter";
@@ -80,10 +141,6 @@ public final class MysticalFixture {
         private boolean product(ItemStack stack) {
             return this == SEED ? is(stack, ESSENCE) && stack.getCount() == 2
                     : stack.is(Items.EMERALD_BLOCK) && stack.getCount() == 1;
-        }
-
-        private static boolean is(ItemStack stack, String id) {
-            return !stack.isEmpty() && id.equals(String.valueOf(BuiltInRegistries.ITEM.getKey(stack.getItem())));
         }
 
         public boolean matches(Stage stage, AbstractContainerMenu menu, Player player, ItemStack cursor, String version) {
@@ -154,7 +211,7 @@ public final class MysticalFixture {
     public static boolean authoritative(String name, ServerPlayer player, AbstractContainerMenu menu, boolean filled) {
         if (!loaded(name, menu, filled)) return false;
         var stack = player.getInventory().getItem(9);
-        if (name.equals(TABLE)) return filled ? stack.isEmpty() : stack.getCount() == 1;
+        if (name.equals(TABLE)) return tableMatches(menu, player, player.inventoryMenu.getCarried(), filled, false);
         return stack.is(Items.OAK_LOG) && stack.getCount() == 3;
     }
 
@@ -197,6 +254,7 @@ public final class MysticalFixture {
         });
         inventory.setItem(10, new ItemStack(Items.COAL, name.equals(CRAFTER) || name.equals(REPROCESSOR) ? 1 : 4));
         if (name.equals(CRAFTER)) inventory.setItem(11, new ItemStack(Items.EMERALD, 9));
+        if (name.equals(TABLE)) inventory.setItem(11, new ItemStack(item.apply(AUGMENT)));
         player.inventoryMenu.broadcastFullState();
     }
 }

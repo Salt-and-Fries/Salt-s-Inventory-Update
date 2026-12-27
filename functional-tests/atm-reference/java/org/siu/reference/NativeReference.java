@@ -7794,6 +7794,26 @@ final class NativeReference {
         }
     }
 
+    private final class MysticalTinkering {
+        void schedule(String id) {
+            for (var move : MysticalFixture.Tinker.values()) {
+                String label = move.label();
+                Runnable inventory = () -> Client.click(containerScreen(), playerSource(move.playerSlot));
+                Runnable table = () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(move.tableSlot));
+                steps.add(new Step(label + "-take", move.insert ? inventory : table,
+                        () -> move.holding(mc.player.containerMenu.getCarried()), 5, () -> {}));
+                steps.add(new Step(label, () -> {
+                    (move.insert ? table : inventory).run();
+                    if (move == MysticalFixture.Tinker.AUGMENTED) Client.hover(mc, containerScreen(), 88, 57);
+                }, () -> move.matches(mc.player.containerMenu, mc.player, mc.player.containerMenu.getCarried()),
+                        9, () -> capture(label, id)));
+                steps.add(new Step(label + "-server", () -> server(p -> require(
+                        move.matches(p.containerMenu, p, p.containerMenu.getCarried()), "Incorrect tool or augment at " + label)),
+                        () -> true, 4, () -> {}));
+            }
+        }
+    }
+
     private void mysticalControls(String name, String id) {
         var selector = MysticalFixture.selector(name);
         if (selector != null) for (int value : new int[]{selector.selected(), 0}) {
@@ -7817,6 +7837,7 @@ final class NativeReference {
             steps.add(new Step(label + "-server", () -> server(p -> require(
                     MysticalFixture.authoritative(name, p, p.containerMenu, filled),
                     "Incorrect machine contents " + label)), () -> true, 4, () -> {}));
+            if (filled && name.equals(MysticalFixture.TABLE)) new MysticalTinkering().schedule(id);
         }
     }
 

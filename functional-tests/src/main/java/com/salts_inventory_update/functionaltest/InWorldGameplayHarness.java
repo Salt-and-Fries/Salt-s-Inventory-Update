@@ -16672,6 +16672,27 @@ public final class InWorldGameplayHarness {
         }
     }
 
+    private static void addMysticalTinkering() {
+        for (var move : MysticalFixture.Tinker.values()) {
+            String label = move.label();
+            Runnable inventory = () -> pickPlayer(move.playerSlot);
+            Runnable table = () -> clickSlot(move.tableSlot, left());
+            add(label + "-take", move.insert ? inventory : table,
+                    () -> move.holding((ItemStack) field(screen(), "sharedCarried")), () -> {}, 5);
+            add(label, () -> {
+                (move.insert ? table : inventory).run();
+                if (move == MysticalFixture.Tinker.AUGMENTED) {
+                    var point = slotPoint(0);
+                    hudPointerAt(point[0], point[1]);
+                }
+            }, () -> !DesktopContainerClient.hasPendingSlotMutations()
+                    && move.matches(currentSession().menu(), mc.player, (ItemStack) field(screen(), "sharedCarried")),
+                    () -> capture(label), 9);
+            add(label + "-verify", () -> server(() -> move.matches(serverMenu(), player(), player().inventoryMenu.getCarried())),
+                    InWorldGameplayHarness::taskDone, () -> check(label + "-server", Boolean.TRUE.equals(task.join())), 5);
+        }
+    }
+
     private static void addMysticalControls(String name) {
         var selector = MysticalFixture.selector(name);
         if (selector != null) for (int value : new int[]{selector.selected(), 0}) {
@@ -16699,6 +16720,7 @@ public final class InWorldGameplayHarness {
             if (MysticalFixture.cursorAfterClick(name, filled) > 0) add(label + "-return", transfer, () -> carried() == 0, () -> {}, 6);
             add(label + "-verify", () -> server(() -> MysticalFixture.authoritative(name, player(), serverMenu(), filled)),
                     InWorldGameplayHarness::taskDone, () -> check(label + "-server", Boolean.TRUE.equals(task.join())), 5);
+            if (filled && name.equals(MysticalFixture.TABLE)) addMysticalTinkering();
         }
     }
 
