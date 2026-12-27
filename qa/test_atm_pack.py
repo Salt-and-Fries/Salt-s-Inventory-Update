@@ -201,6 +201,10 @@ class ClientPreparation(unittest.TestCase):
                 _, expected, receipt = catalog.stage(mc, None)
             self.assertEqual(set(expected), set(catalog.PROJECTS.values()))
             self.assertEqual(len(receipt["artifacts"]), 10)
+            if mc in ("26.2", "26.3"):
+                roofs, = (pin for pin in receipt["artifacts"] if pin["mod"] == "mcwroofs")
+                self.assertEqual(roofs["filename"], f"mcw-roofs-2.3.3-mc{mc}neoforge.jar")
+                self.assertEqual(expected["mcwroofs"], "2.3.2")
             for release in expected.values():
                 self.assertRegex(release, r"^\d+\.\d+\.\d+$")
 

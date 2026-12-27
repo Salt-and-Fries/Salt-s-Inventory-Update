@@ -78,5 +78,8 @@ def stage(mc, game):
         target, = (t for t in json.loads(fabric.LOCK.read_bytes())["targets"]
                    if t["minecraft"] == mc and t["loader"] == loader)
         runtime = target["qa_runtime"][loader]
-    expected = {pin["mod"]: pin["filename"].split("-")[2] for pin in files}
+    # These two 2.3.3 Roofs archives declare 2.3.2 to NeoForge. Keep the exact
+    # release IDs and SHA-512 pins independent of the reported mod version.
+    expected = {pin["mod"]: "2.3.2" if pin["version_id"] in {"8286564", "9007606"}
+                else pin["filename"].split("-")[2] for pin in files}
     return runtime, expected, {"artifacts": [fabric.artifact(pin, game) for pin in files]}
