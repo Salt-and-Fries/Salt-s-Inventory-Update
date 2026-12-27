@@ -24,7 +24,7 @@ import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemp
 public final class HamletSites {
     private final String version;
     private final boolean fabric;
-    private volatile boolean greenwood;
+    private volatile boolean greenwoodDisplay;
 
     public HamletSites(String version, boolean fabric) {
         this.version = version;
@@ -48,7 +48,7 @@ public final class HamletSites {
 
     /** Some releases use the old "item" field for the Greenwood icon. Keep
      * the real tab and lighthouse discovery mandatory on every version and
-     * exercise the Greenwood discovery whenever the server can load it. */
+     * assert server progress even if only the display failed to load. */
     public void grantGreenwood(ServerLevel level, java.util.function.Consumer<String> command) {
         if (!pub()) return;
         try {
@@ -57,17 +57,30 @@ public final class HamletSites {
             var registry = level.getServer().getAdvancements();
             var legacy = version.equals("1.20.1");
             var get = registry.getClass().getMethod(legacy ? "getAdvancement" : "get", id);
-            greenwood = get.invoke(registry, lookup) != null;
-            System.out.println("SIU_HAMLETS find_greenwood_pub registered=" + greenwood);
-            if (greenwood) DiscoveryTabs.grant(List.of("greenwood"), command);
-            else if (legacy) throw new IllegalStateException("Missing 1.20.1 Greenwood advancement");
+            var node = get.invoke(registry, lookup);
+            if (node == null) {
+                if (legacy) throw new IllegalStateException("Missing 1.20.1 Greenwood advancement");
+                System.out.println("SIU_HAMLETS find_greenwood_pub registered=false");
+                return;
+            }
+            DiscoveryTabs.grant(List.of("greenwood"), command);
+            var player = level.getServer().getPlayerList().getPlayers().get(0).getAdvancements();
+            var progress = player.getClass().getMethod("getOrStartProgress", node.getClass()).invoke(player, node);
+            if (!(boolean) progress.getClass().getMethod("isDone").invoke(progress))
+                throw new IllegalStateException("Greenwood advancement unearned");
+            if (legacy) greenwoodDisplay = true;
+            else {
+                var entry = node.getClass().getMethod("value").invoke(node);
+                greenwoodDisplay = ((Optional<?>) entry.getClass().getMethod("display").invoke(entry)).isPresent();
+            }
+            System.out.println("SIU_HAMLETS find_greenwood_pub registered=true granted=true displayed=" + greenwoodDisplay);
         } catch (ReflectiveOperationException failure) {
             throw new IllegalStateException("Cannot inspect Greenwood advancement", failure);
         }
     }
 
     public boolean selected(Object screen, String mod) {
-        return !greenwood || !mod.equals("dungeons_arise") || DiscoveryTabs.selected(screen, "greenwood");
+        return !greenwoodDisplay || !mod.equals("dungeons_arise") || DiscoveryTabs.selected(screen, "greenwood");
     }
 
     public List<DebugEntry> options() {
