@@ -444,6 +444,11 @@ def selection(mc, scenario):
     elif scenario == "living":
         from . import living
         files = [living.PINS[mc]["fabric"]]
+    elif scenario == "elevators":
+        from . import elevators
+        files = elevators.fabric_pins(mc)
+        if mc in MCJTY_CONFIG:
+            target["qa_runtime"]["fabric_api"] = MCJTY_API[mc]
     elif scenario == "hamlets":
         from . import hamlets
         files = hamlets.pins(mc, "fabric")

@@ -42,6 +42,7 @@ import org.siu.fixture.VillageSites;
 import org.siu.fixture.YungSites;
 import org.siu.fixture.HamletSites;
 import org.siu.fixture.LivingThings;
+import org.siu.fixture.Elevators;
 import org.siu.fixture.FlightGear;
 import org.siu.fixture.PackChat;
 import org.siu.fixture.CloudGlass;
@@ -12286,6 +12287,10 @@ public final class InWorldGameplayHarness {
             }
             if (SCENARIO.equals("living")) {
                 LivingProbe.run();
+                return;
+            }
+            if (SCENARIO.equals("elevators")) {
+                ElevatorProbe.run();
                 return;
             }
             if (SCENARIO.equals("discoveries") || SCENARIO.equals("yungs") || SCENARIO.equals("hamlets")) {
@@ -32745,6 +32750,98 @@ public final class InWorldGameplayHarness {
                     && currentSession().menu().getType() == registryValue("MENU", expectedMenu));
             capture(label + "-player");
         }, 7);
+    }
+
+    private static final class ElevatorProbe {
+        private static final String VERSION = VersionInfo.MINECRAFT_VERSION;
+
+        private static void run() {
+            boolean amber = loadedMods().containsKey("dyenamicsandfriends");
+            add("lift-creative", () -> server(() -> { command("gamemode creative @a"); return null; }),
+                    () -> taskDone() && infiniteItems(), () -> {}, 7);
+            add("lift-catalog", () -> InventoryDesktopScreen.openOrToggleCreative(mc),
+                    () -> windowKind("CREATIVE") != null, () -> {}, 8);
+            add("lift-tab", () -> selectCreativeCategory(Elevators.TAB), () -> {
+                var ctx = (DesktopWindowContext<?, ?>) call(screen(), "apiContext", windowKind("CREATIVE"), null, 0, 0);
+                return ctx.creativeGrid() != null && ctx.creativeGrid().tab() == CreativeCategoriesFixture.tab(Elevators.TAB)
+                        && Elevators.catalog(amber);
+            }, () -> capture("lift-tab"), 9);
+            add("lift-catalog-close", InWorldGameplayHarness::closeWindows, () -> nativeScreen() == null, () -> {}, 5);
+            add("lift-survival", () -> server(() -> { command("gamemode survival @a"); return null; }),
+                    () -> taskDone() && !infiniteItems(), () -> {}, 6);
+            if (amber) shulker();
+            var white = new Elevators(false);
+            editor(white);
+            if (amber) editor(new Elevators(true));
+            var travel = amber ? new Elevators(true) : white;
+            add("lift-platforms", () -> server(() -> {
+                travel.platforms(player(), serverLevel(), origin);
+                return null;
+            }), () -> taskDone() && Elevators.arrived(mc.player, origin, false), () -> {}, 8);
+            for (boolean up : new boolean[]{true, false}) {
+                var label = up ? "lift-up" : "lift-down";
+                add(label, () -> Elevators.travel(mc, up, true), () -> Elevators.landed(mc, origin, up),
+                        () -> capture(label), 8);
+                add(label + "-verify", () -> server(() -> Elevators.arrived(player(), origin, up)),
+                        InWorldGameplayHarness::taskDone, () -> check(label + "-server", Boolean.TRUE.equals(task.join())), 4);
+            }
+        }
+
+        private static void editor(Elevators lift) {
+            add(lift.name + "-place", () -> server(() -> {
+                lift.place(player(), serverLevel(), origin);
+                return null;
+            }), () -> taskDone() && lift.placed(mc, origin), () -> {}, 8);
+            add(lift.name + "-camo", () -> Elevators.use(mc, origin),
+                    () -> nativeScreen() == null && Elevators.camo(mc.level, origin, true), () -> {}, 7);
+            add(lift.name + "-empty", () -> server(() -> { Elevators.emptyHand(player()); return null; }),
+                    () -> taskDone() && mc.player.getMainHandItem().isEmpty(), () -> {}, 5);
+            for (var page : Elevators.Page.values()) {
+                var label = page.label(lift);
+                add(label, () -> Elevators.click(mc, nativeScreen(), origin, page, VERSION),
+                        () -> sessions().isEmpty() && lift.ready(mc, nativeScreen(), origin, page),
+                        () -> capture(label), 7);
+                if (page == Elevators.Page.RESET || page == Elevators.Page.DISABLE) {
+                    add(label + "-exit", () -> Elevators.exit(nativeScreen(), VERSION),
+                            () -> nativeScreen() == null && mc.player.containerMenu == mc.player.inventoryMenu,
+                            () -> {}, 6);
+                    String name = page == Elevators.Page.RESET ? label + "-server" : lift.name + "-server";
+                    add(name, () -> server(() -> player().containerMenu == player().inventoryMenu
+                                    && lift.configured(serverLevel(), origin, page)),
+                            InWorldGameplayHarness::taskDone, () -> check(name, Boolean.TRUE.equals(task.join())), 5);
+                }
+            }
+        }
+
+        private static boolean box(boolean filled) {
+            if (sessions().size() != 1) return false;
+            activeSession = sessions().get(0);
+            activeWindow = windowSession(activeSession.sessionId());
+            return activeWindow != null && Elevators.cargo(currentSession().menu(), filled);
+        }
+
+        private static void shulker() {
+            add("amber-box-place", () -> server(() -> {
+                Elevators.shulker(player(), serverLevel(), origin);
+                return null;
+            }), () -> taskDone() && Elevators.shulkerReady(mc, origin), () -> {}, 8);
+            add("amber-box", () -> Elevators.use(mc, origin), () -> box(false), () -> capture("amber-box"), 8);
+            add("amber-box-split", () -> {
+                if (windowKind("INVENTORY") == null) InventoryDesktopScreen.openOrToggleInventory(mc);
+            }, () -> windowKind("INVENTORY") != null && box(false), () -> {}, 6);
+            add("amber-box-pick", () -> pickPlayer(9), () -> carried() == 7, () -> {}, 6);
+            add("amber-box-loaded", () -> {
+                var point = slotPoint(26);
+                clickAt(point[0], point[1]);
+            }, () -> carried() == 0 && box(true), () -> capture("amber-box-loaded"), 7);
+            add("amber-box-close", InWorldGameplayHarness::closeWindows,
+                    () -> sessions().isEmpty() && nativeScreen() == null, () -> {}, 10);
+            add("amber-box-server", () -> server(() -> Elevators.stored(player(), serverLevel(), origin)),
+                    InWorldGameplayHarness::taskDone, () -> check("amber-box-server", Boolean.TRUE.equals(task.join())), 5);
+            add("amber-box-reopen", () -> Elevators.use(mc, origin), () -> box(true), () -> capture("amber-box-reopen"), 8);
+            add("amber-box-exit", InWorldGameplayHarness::closeWindows,
+                    () -> sessions().isEmpty() && nativeScreen() == null, () -> { activeSession = null; activeWindow = null; }, 8);
+        }
     }
 
     private static final class LivingProbe {

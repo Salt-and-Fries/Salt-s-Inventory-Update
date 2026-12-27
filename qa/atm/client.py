@@ -14,7 +14,7 @@ from . import adastra, biblio, cataclysm, catalog, coils, collectors, create, cr
 from . import advancements, ae2, aearcane, aeflux, dank, drawers, industrial, aekeys, aeemc, aenet, aeworn, evil, fieldnet, fieldchem, colony, engineering, railcraft, steves, oritech, circuitry, automation, idnet, dynamics, modular, aether, aetherii, attributes, beltslot, cc, cosmetic, craftingtweaks, darkmode, enderio, energized, esm, forge, ftb, fuel, essentials, overlays, pack, patchouli, modonomicon, derivatives, tooltips, transmog, relics, scans, lights, witchery, lootr, fastbench, stations, refoxed, mekanism, villagers, mystical, gadgets, laserio, dire, classicpipes, labels, logistics, pnc, pnctools, pncwork, silent, productive, modbees, mgu, theurgy, forcecraft, security, sushi, agritech, equipment, quarry, farming, kitchen, pocket, neural, refined, sections, categories, starlight, mahou, magnets, chisel, corelib, carving, pylons, meter, pipez, framing, framingae, uncraft, extcraft, shell, epitaphs, enderlinks, compactrooms, witchtrades, witchmagic, crashui, arsenal, arsenalnext, vitae, fishing, tempad, tombstone, miaddons, flow, rftools, xycraft, lantern, tabfocus, appliances, workshop, refurbished, occultism, satchels, occnet, spirits, boats, apotheosis, bhearts, jewelry, artifice, spells, ars, magica, vest, astral, aura, reliq, fa, fapreview, draconic, actual, enviro, reactors, fluxgrid, stellaris, stellarcraft, myths, tamed, galore, furnaces, disposal, disenchant, amendments, fts, stick_links, sticks, tanks, toolbelt, trashslot
 
 
-from . import bumblezone, cloudglass, colorwheel, discoveries, hamlets, inherited, landmarks, living, villages, wearables, yungs
+from . import bumblezone, cloudglass, colorwheel, discoveries, elevators, hamlets, inherited, landmarks, living, villages, wearables, yungs
 
 ROOT = Path(__file__).resolve().parents[2]
 EVIDENCE = ROOT / "build/ci-reports"
@@ -35,6 +35,7 @@ PANELS["villages"] = villages
 PANELS["villagesdata"] = villages.Data
 PANELS["hamlets"] = hamlets
 PANELS["living"] = living
+PANELS["elevators"] = elevators
 PANELS["colorwheel"] = colorwheel
 PANELS["cloudglass"] = cloudglass
 PANELS["yungs"] = yungs
@@ -1832,6 +1833,9 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         if scenario == "living" and "caelus" in expected:
             frames.update(living.GEAR_FRAMES)
             required.update(living.GEAR_CHECKS)
+        if scenario == "elevators" and "dyenamics" in expected:
+            frames.update(elevators.AMBER_FRAMES)
+            required.update(elevators.AMBER_CHECKS)
         if scenario == "yungs" and loader == "fabric":
             frames.update(yungs.settings(mc))
             required.update(name + "-return" for name in yungs.settings(mc))

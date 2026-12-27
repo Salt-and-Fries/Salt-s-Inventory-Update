@@ -53,6 +53,7 @@ import org.siu.fixture.VillageSites;
 import org.siu.fixture.YungSites;
 import org.siu.fixture.HamletSites;
 import org.siu.fixture.LivingThings;
+import org.siu.fixture.Elevators;
 import org.siu.fixture.FlightGear;
 import org.siu.fixture.PackChat;
 import org.siu.fixture.CloudGlass;
@@ -347,6 +348,7 @@ final class NativeReference {
             mount(vehicle.label, p -> vehicle.spawn(p, Client.level(p), origin, plan.minecraft), vehicle::open);
         if (plan.scenario.equals("villages") || plan.scenario.equals("villagesdata")) villages();
         if (plan.scenario.equals("living")) living();
+        if (plan.scenario.equals("elevators")) new ElevatorProbe().run();
         if (plan.scenario.equals("discoveries") || plan.scenario.equals("yungs") || plan.scenario.equals("hamlets")) discoveries();
         if (plan.scenario.equals("landmarks")) {
             for (var site : Landmark.ORIGINALS) visitLandmark(site);
@@ -8376,6 +8378,77 @@ final class NativeReference {
                 () -> captureStandalone(chat.name + "-feedback", chat.mod)));
         steps.add(new Step(chat.name + "-close", () -> Client.screen(mc).onClose(),
                 () -> Client.screen(mc) == null, 6, () -> {}));
+    }
+
+    private final class ElevatorProbe {
+        void run() {
+            boolean amber = loaded.containsKey("dyenamicsandfriends");
+            steps.add(new Step("lift-creative", () -> server(p -> p.setGameMode(net.minecraft.world.level.GameType.CREATIVE)),
+                    () -> mc.player.isCreative(), 8, () -> {}));
+            steps.add(new Step("lift-catalog", () -> Client.screen(mc, new CreativeModeInventoryScreen(
+                    mc.player, mc.player.connection.enabledFeatures(), mc.options.operatorItemsTab().get())),
+                    () -> Client.screen(mc) instanceof CreativeModeInventoryScreen, 10, () -> {}));
+            steps.add(new Step("lift-tab", () -> selectCreativeCategory(CreativeCategoriesFixture.tab(Elevators.TAB)),
+                    () -> containerScreen().getMenu().getSlot(0).hasItem() && Elevators.catalog(amber),
+                    9, () -> capture("lift-tab", "")));
+            close("lift-tab", false);
+            steps.add(new Step("lift-survival", () -> server(p -> p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL)),
+                    () -> !mc.player.isCreative(), 8, () -> {}));
+            if (amber) shulker();
+            var white = new Elevators(false);
+            editor(white);
+            if (amber) editor(new Elevators(true));
+            var travel = amber ? new Elevators(true) : white;
+            steps.add(new Step("lift-platforms", () -> server(p -> travel.platforms(p, Client.level(p), origin)),
+                    () -> pending.isDone() && Elevators.arrived(mc.player, origin, false), 8, () -> {}));
+            for (boolean up : new boolean[]{true, false}) {
+                var label = up ? "lift-up" : "lift-down";
+                steps.add(new Step(label, () -> Elevators.travel(mc, up, true), () -> Elevators.landed(mc, origin, up),
+                        8, () -> {
+                            worldFrame(label);
+                            server(p -> require(Elevators.arrived(p, origin, up), "Server did not confirm " + label));
+                        }));
+            }
+        }
+
+        private void editor(Elevators lift) {
+            steps.add(new Step(lift.name + "-place", () -> server(p -> lift.place(p, Client.level(p), origin)),
+                    () -> pending.isDone() && lift.placed(mc, origin), 8, () -> {}));
+            steps.add(new Step(lift.name + "-camo", () -> Elevators.use(mc, origin),
+                    () -> Client.screen(mc) == null && Elevators.camo(mc.level, origin, true), 7, () -> {}));
+            steps.add(new Step(lift.name + "-empty", () -> server(Elevators::emptyHand),
+                    () -> pending.isDone() && mc.player.getMainHandItem().isEmpty(), 5, () -> {}));
+            for (var page : Elevators.Page.values()) {
+                var label = page.label(lift);
+                steps.add(new Step(label, () -> Elevators.click(mc, Client.screen(mc), origin, page, plan.minecraft),
+                        () -> lift.ready(mc, Client.screen(mc), origin, page), 7, () -> capture(label, lift.id)));
+                if (page == Elevators.Page.RESET || page == Elevators.Page.DISABLE) {
+                    close(label, false, () -> Elevators.exit(Client.screen(mc), plan.minecraft));
+                    steps.add(new Step(label + "-server", () -> server(p ->
+                            require(lift.configured(Client.level(p), origin, page), "Wrong settings on " + label)),
+                            () -> pending.isDone(), 5, () -> {}));
+                }
+            }
+        }
+
+        private void shulker() {
+            steps.add(new Step("amber-box-place", () -> server(p -> Elevators.shulker(p, Client.level(p), origin)),
+                    () -> pending.isDone() && Elevators.shulkerReady(mc, origin), 8, () -> {}));
+            steps.add(new Step("amber-box", () -> Elevators.use(mc, origin),
+                    () -> Client.screen(mc) instanceof AbstractContainerScreen<?> && Elevators.cargo(mc.player.containerMenu, false),
+                    8, () -> capture("amber-box", Elevators.BOX)));
+            steps.add(new Step("amber-box-pick", () -> Client.click(containerScreen(), playerSource(9)),
+                    () -> mc.player.containerMenu.getCarried().getCount() == 7, 6, () -> {}));
+            steps.add(new Step("amber-box-loaded", () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(26)),
+                    () -> Elevators.cargo(mc.player.containerMenu, true), 7, () -> capture("amber-box-loaded", Elevators.BOX)));
+            close("amber-box", false);
+            steps.add(new Step("amber-box-server", () -> server(p ->
+                    require(Elevators.stored(p, Client.level(p), origin), "Lost amber dye")), () -> pending.isDone(), 6, () -> {}));
+            steps.add(new Step("amber-box-reopen", () -> Elevators.use(mc, origin),
+                    () -> Client.screen(mc) instanceof AbstractContainerScreen<?> && Elevators.cargo(mc.player.containerMenu, true),
+                    8, () -> capture("amber-box-reopen", Elevators.BOX)));
+            close("amber-box-reopen", false);
+        }
     }
 
     private void flightGear() {

@@ -103,6 +103,8 @@ class FabricFixtureTests(unittest.TestCase):
                     if profile.startswith("discoveries-"):
                         mod = {"967466": "mns", "892382": "mes", "656977": "mvs", "1040210": "mss",
                                "570354": "nullscape", "1337167": "moogs_structures"}[pin["project_id"]]
+                    if profile.startswith("elevators-") and pin["project_id"] == "547434":
+                        mod = "forgeconfigapiport"
                     if profile.startswith("landmarks-"):
                         mod = {"698309": "explorify", "636540": "structory", "aKCwCJlY": "structory",
                                "783522": "structory_towers", "j3FONRYr": "structory_towers",
@@ -429,6 +431,8 @@ class FabricFixtureTests(unittest.TestCase):
                                      "betterwitchhuts"})
                 elif profile.startswith("living-"):
                     self.assertEqual(set(expected), {"fabric-api", "fabricloader", "livingthings"})
+                elif profile.startswith("elevators-"):
+                    self.assertEqual(set(expected), {"fabric-api", "fabricloader", "elevatorid", "forgeconfigapiport"})
                 elif profile.startswith("hamlets-"):
                     mods = {"fabric-api", "fabricloader", "ctov", "lithostitched", "wits"}
                     if mc == "26.3":

@@ -1,0 +1,146 @@
+{
+  "5353528": {
+    "project_id": "509276",
+    "version_id": "5353528",
+    "filename": "dyenamics-1.20.1-3.2.0.jar",
+    "size": 1162896,
+    "curseforge": true,
+    "sha512": "83d31787ec841d7bb91fc17a874636f58cde80fe30c76c7272a457aa81fb9c96efcf50551b6531d25cdef0ebfb60665f5f74e2ae7509dc01b677426d762471b5"
+  },
+  "9011797": {
+    "project_id": "509276",
+    "version_id": "9011797",
+    "filename": "dyenamics-1.21.1-3.5.0.jar",
+    "size": 1207216,
+    "curseforge": true,
+    "sha512": "276fc939ea4d9b19503d5a34d74240b020efba481b46704193a71aae52705fdcd70e6e419007a0338a945ee11a320239543f580e5af56afa1fad99f438b23d6d"
+  },
+  "9012945": {
+    "project_id": "509276",
+    "version_id": "9012945",
+    "filename": "dyenamics-26.1.2-3.5.0.jar",
+    "size": 1259408,
+    "curseforge": true,
+    "sha512": "43ebf5758a63bffac911ce4024d81b8823bcce5acaadd6e02be6ab5566b03d437e5306a834b141ece371141bcc5c343f2cb24f4fc8ef9b9036acaf5781ad8d87"
+  },
+  "6755420": {
+    "project_id": "709617",
+    "version_id": "6755420",
+    "filename": "dyenamicsandfriends-1.20.1-1.9.3.jar",
+    "size": 5817798,
+    "curseforge": true,
+    "sha512": "a8bc5877127733ca199733e1af42023319281863f0c994f658877ba9d8aaa938ce74fee521181a06a74d1e3d07c6e913186cb74660065bd6300ecb3e2b673d0a"
+  },
+  "7204108": {
+    "project_id": "709617",
+    "version_id": "7204108",
+    "filename": "dyenamicsandfriends-1.21.1-2.2.2.jar",
+    "size": 8361784,
+    "curseforge": true,
+    "sha512": "0b215893d6695b3eac98fbfd9909ca3725f30aacdf574f8f4eff016bc44948da85d2b161c56e5b4e29f19764a662357217a3f2583c2b8b689a7fa7a22e472ce9"
+  },
+  "9919437": {
+    "project_id": "709617",
+    "version_id": "9919437",
+    "filename": "dyenamicsandfriends-26.1.2-3.0.0.jar",
+    "size": 9273945,
+    "curseforge": true,
+    "sha512": "f2ae307355874c43d0647ee3efa5ef866b322f2e0dffe4a5e1daa8639c6a3f42af2fb6c022d608cca5f3eee81be0c74a931c480806c4a9e058fe8d096296af78"
+  },
+  "9635495": {
+    "project_id": "250832",
+    "version_id": "9635495",
+    "filename": "elevatorid-1.20.1-1.9.2-forge.jar",
+    "size": 187858,
+    "curseforge": true,
+    "sha512": "26638422437c7e96ff3bacefed98aebba88971320f1c00c96b88921f6558b6d7fdda416257ea5a271ad219005f25f40e319aa6bb8b9deb290c213680513a5461"
+  },
+  "5552108": {
+    "project_id": "250832",
+    "version_id": "5552108",
+    "filename": "elevatorid-fabric-1.21-1.11.1.jar",
+    "size": 185086,
+    "curseforge": true,
+    "sha512": "64c3032475996a5478dae85205a42708d305cde6de98a7aaa450e41e698cfff1155fea593568f4de8bf0c17e685c671fc587f8fed1ca709456e4972b96752f61"
+  },
+  "6199696": {
+    "project_id": "250832",
+    "version_id": "6199696",
+    "filename": "elevatorid-neoforge-1.21.1-1.11.4.jar",
+    "size": 191190,
+    "curseforge": true,
+    "sha512": "2b13e5daf0e54d7d004a1fbdcfbd75909f32c83527df727f708106b7d5770b790d35facb2308b2fd63540f40c895ff4c7cc30916bb5e6c4934f06484fbaed16e"
+  },
+  "7404702": {
+    "project_id": "250832",
+    "version_id": "7404702",
+    "filename": "elevatorid-fabric-1.21.11-1.15.0.jar",
+    "size": 768617,
+    "curseforge": true,
+    "sha512": "14503cfef379343b99d89c4fb0f25e578e1e1e2686808e1f1e5f4226c70bb86fe3c15edcb6335c4b7b98eb631bb9f17db0111eb077e2aa736618bc406c60a6da"
+  },
+  "7404698": {
+    "project_id": "250832",
+    "version_id": "7404698",
+    "filename": "elevatorid-neoforge-1.21.11-1.15.0.jar",
+    "size": 196640,
+    "curseforge": true,
+    "sha512": "63d13546f98e5c1695c1599b1ff2d00c70430a75cce930d9dfa8185d153183be9ac9fee4d4026b7f886b2a2caa88571ca4be02c1e36d224f672728fbc414837c"
+  },
+  "9738051": {
+    "project_id": "250832",
+    "version_id": "9738051",
+    "filename": "elevatorid-fabric-26.1.2-1.16.4.jar",
+    "size": 780263,
+    "curseforge": true,
+    "sha512": "3397a2f29dd5386571dca3025af8b57ab0e790604b7e8eeb22cca87a358e22358a34f1d21e9e2340d0bad674e050db11b68d1cb025ac331cae8fa15a3986149d"
+  },
+  "9738049": {
+    "project_id": "250832",
+    "version_id": "9738049",
+    "filename": "elevatorid-neoforge-26.1.2-1.16.4.jar",
+    "size": 193434,
+    "curseforge": true,
+    "sha512": "4245bd614ebb678d7cb1cc03a6702e92ae3f59f43c8ac3462e6e72fdd3b23028f6e54e231180b4e53737d06791c4982685955204c0db8ddd8ef09df33f037d0b"
+  },
+  "8288453": {
+    "project_id": "250832",
+    "version_id": "8288453",
+    "filename": "elevatorid-fabric-26.2-1.16.4.jar",
+    "size": 780030,
+    "curseforge": true,
+    "sha512": "b78b9570bce0459f1ea623501c8456a2e0e08dd3181f72f4465e167b14b0b0a364f1ed3844133eb9a42bdafd39bdaddbb20c5c37a673277ef6205553468462e5"
+  },
+  "8288454": {
+    "project_id": "250832",
+    "version_id": "8288454",
+    "filename": "elevatorid-neoforge-26.2-1.16.4.jar",
+    "size": 197104,
+    "curseforge": true,
+    "sha512": "59c2bdc234ab213dd1c8391d97012a2c8990de889561ba00272b4224f52d880969945ce7a03bc50d999cd905fce6043aece393830dcc0a3b22b10d2408f504a0"
+  },
+  "9118239": {
+    "project_id": "250832",
+    "version_id": "9118239",
+    "filename": "elevatorid-fabric-26.3-1.16.6.jar",
+    "size": 780593,
+    "curseforge": true,
+    "sha512": "5592f0dc4077b72cf8273d8237a655d00aa83c7257e52626107c38c3b0443069c64779a8c02a118c233c696bcdf15002c7298998b0280af663ce0ca323ed98df"
+  },
+  "9118236": {
+    "project_id": "250832",
+    "version_id": "9118236",
+    "filename": "elevatorid-neoforge-26.3-1.16.6.jar",
+    "size": 197390,
+    "curseforge": true,
+    "sha512": "efc12bbbffc8363605ad9662f992128211f0e695c21ee066ea94191974457fe007f9b53cde4d43591df3cf445f8772049eb4625026d5ae4e2e573e1254ac33b3"
+  },
+  "7337130": {
+    "project_id": "547434",
+    "version_id": "7337130",
+    "filename": "ForgeConfigAPIPort-v21.11.1-mc1.21.11-Fabric.jar",
+    "size": 598009,
+    "curseforge": true,
+    "sha512": "28791c992d613da14b8685505d3ef632ed53b5f1e1d517f0b41677d10f8419f192dfbde991308df6cda5d0f113c0aa8fc18ecf4a0834029403b16d2f68dc52d6"
+  }
+}

@@ -114,6 +114,11 @@ living-1.21.11-fabric
 living-26.1.2-fabric
 living-26.2-fabric
 living-26.3-fabric
+elevators-1.21.1-fabric
+elevators-1.21.11-fabric
+elevators-26.1.2-fabric
+elevators-26.2-fabric
+elevators-26.3-fabric
 hosted-1.20.1-fabric
 hosted-1.21.1-fabric
 decor-1.20.1-fabric
