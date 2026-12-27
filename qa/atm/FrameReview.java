@@ -616,6 +616,7 @@ class FrameReview {
 
     static boolean refinedGrid(String label) {
         return label.matches("rs-grid-(search|clear|stow|wheel-send|wheel-take)")
+                || label.matches("rs-alternative-(cancel|select|retain|clear|plain)")
                 || label.matches("rs-classic-(crafting|pattern)_grid-(loaded|cleared)")
                 || label.matches("rs-close-(none|(network|inventory)-(x|escape))")
                 || label.matches("rs-radio-(deposit|offline|reconnect)")
@@ -628,6 +629,31 @@ class FrameReview {
                                      java.util.List<String> missing) throws IOException {
         if (a.getWidth() != 1280 || a.getHeight() != 900)
             throw new IOException("Refined Storage requires the hosted scale-2 capture");
+        if (label.startsWith("rs-alternative-")) {
+            // The publisher centers this dialog on both loaders. Compare the amount, sand,
+            // query before its blinking caret, checkbox, all three variants and action buttons.
+            int changed = differences(a, b, 536, 322, 140, 24, 0, 0)
+                    + differences(a, b, 690, 310, 52, 52, 0, 0)
+                    + differences(a, b, 494, 442, 142, 16, 0, 0)
+                    + differences(a, b, 466, 478, 18, 18, 0, 0)
+                    + differences(a, b, 464, 504, 108, 36, 0, 0)
+                    + differences(a, b, 460, 622, 358, 40, 0, 0);
+            // The hover stripe behind the label follows the pointer. Its dark ink must match.
+            int glyphs = 0, check = 0;
+            for (int y = 478; y < 496; y++) {
+                for (int x = 466; x < 484; x++) if ((a.getRGB(x, y) & 255) > 235) check++;
+                for (int x = 490; x < 640; x++) {
+                    int ink = a.getRGB(x, y);
+                    if ((ink & 255) < 120) glyphs++;
+                    if (((ink & 255) < 120 || (b.getRGB(x, y) & 255) < 120) && ink != b.getRGB(x, y)) changed++;
+                }
+            }
+            String summary = "dialog differences=" + changed + " label ink=" + glyphs + " check ink=" + check;
+            boolean selected = label.matches("rs-alternative-(cancel|select|retain)");
+            if (changed != 0 || glyphs < 120 || (check != 0) != selected)
+                missing.add(label + " changed Processing Pattern editor " + summary);
+            return summary;
+        }
         if (label.startsWith("rs-classic-")) {
             boolean pattern = label.startsWith("rs-classic-pattern");
             // The original Pattern Grid holds the pointer above storage cell one
