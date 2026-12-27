@@ -5168,6 +5168,7 @@ public final class InWorldGameplayHarness {
                             : label.startsWith("bbl-") || label.startsWith("drawer-") || label.startsWith("idnet-")
                                     || label.startsWith("xy-") || label.startsWith("station-")
                                     || label.startsWith("inherited-") || label.equals(HostFixture.INFERIUM.label) ? HostedInput.hit(mc, pos)
+                            : label.startsWith("sushi-") ? HostedInput.outlineHit(mc, pos)
                             : label.startsWith("rail-") ? RailFixture.hit(mc, pos, blockId)
                             : TransportFixture.matches(label) ? TransportFixture.hit(mc, pos, label)
                             : label.equals(DecorationFixture.LIMITED) ? DecorationFixture.top(pos)
