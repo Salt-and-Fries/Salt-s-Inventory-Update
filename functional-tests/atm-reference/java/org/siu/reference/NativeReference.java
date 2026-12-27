@@ -14448,6 +14448,51 @@ final class NativeReference {
             }
         }
 
+        private void reactorCharge(String id) {
+            var battery = Client.item(ReactorFixture.BATTERY);
+            var charge = new java.util.concurrent.atomic.AtomicLong();
+            steps.add(new Step("er-battery", () -> server(p -> {
+                p.getInventory().setItem(10, new ItemStack(battery));
+                p.containerMenu.broadcastFullState();
+            }), () -> pending.isDone() && mc.player.getInventory().getItem(10).is(battery), 6, () -> {}));
+            steps.add(new Step("er-battery-pick", () -> chargingSlot(mc.player.containerMenu.slots.subList(0, 36)
+                    .stream().filter(cell -> cell.getItem().is(battery)).findFirst().orElseThrow(), false),
+                    () -> mc.player.containerMenu.getCarried().is(battery), 5, () -> {}));
+            steps.add(new Step("er-battery-in", () -> chargingSlot(mc.player.containerMenu.getSlot(36), false),
+                    () -> mc.player.containerMenu.getCarried().isEmpty()
+                            && ReactorFixture.inSlot(mc.player.containerMenu, 36, battery), 8, () -> {}));
+            steps.add(new Step("er-charging", () -> server(p -> require(ReactorFixture.start(
+                    Client.level(p), origin, p.containerMenu, battery, Client.item(ReactorFixture.FUEL)), "Cannot start fuel cycle")),
+                    () -> pending.isDone() && ReactorFixture.energy(mc.player.containerMenu.getSlot(36).getItem()) > 0,
+                    8, () -> capture("er-charging", id)));
+            steps.add(new Step("er-battery-stop", () -> server(p -> require(ReactorFixture.stop(
+                    Client.level(p), origin, p.containerMenu, battery), "Battery was not charged")),
+                    () -> pending.isDone(), 5, () -> {}));
+            steps.add(new Step("er-battery-eject", () -> {
+                var screen = containerScreen();
+                // ZeroCore places Eject at (144,2) relative to the input group at (72,20).
+                var input = screen.getMenu().getSlot(36);
+                HostedInput.click(screen, plan.minecraft, (int) screenField(screen, "leftPos") + input.x + 80,
+                        (int) screenField(screen, "topPos") + input.y - 10);
+            }, () -> ReactorFixture.inSlot(mc.player.containerMenu, 37, battery), 8, () -> {
+                charge.set(ReactorFixture.energy(mc.player.containerMenu.getSlot(37).getItem()));
+                capture("er-ejected", id);
+            }));
+            steps.add(new Step("er-battery-out", () -> chargingSlot(mc.player.containerMenu.getSlot(37), true),
+                    () -> mc.player.containerMenu.getCarried().isEmpty()
+                            && ReactorFixture.returned(mc.player.getInventory(), mc.player.containerMenu, battery, charge.get()),
+                    8, () -> server(p -> require(p.containerMenu.getCarried().isEmpty()
+                            && ReactorFixture.returned(p.getInventory(), p.containerMenu, battery, charge.get()), "Wrong battery"))));
+        }
+
+        private void chargingSlot(Slot slot, boolean shift) {
+            var screen = containerScreen();
+            int x = (int) screenField(screen, "leftPos") + slot.x + 8;
+            int y = (int) screenField(screen, "topPos") + slot.y + 8;
+            if (shift) HostedInput.shiftClick(screen, plan.minecraft, x, y);
+            else HostedInput.click(screen, plan.minecraft, x, y);
+        }
+
         private void finishContainer(String name, String id, DungeonStorage dungeon, ReactorFixture extreme,
                                      EngineeringStructure factory, MekanismStructures structure) {
             if (plan.scenario.equals("mijei")) new IndustrialVisit().catalog(name, id);
@@ -14476,6 +14521,7 @@ final class NativeReference {
                             () -> pending.isDone(), 5, () -> {}));
                 }
             }.visit(name, plan.minecraft);
+            if (name.equals("er-reactor-chargingport")) reactorCharge(id);
             if (name.equals("if-netherite")) ironFactory(id);
             else if (HostFixture.gift(name)) packGift(name, id);
             else close(name, true);

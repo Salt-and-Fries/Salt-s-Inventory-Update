@@ -8,6 +8,10 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -67,6 +71,8 @@ public final class ReactorFixture {
             case "reactor" -> {
                 plan.put(center, blocks.apply(prefix + "fuelrod"));
                 plan.put(center.above(), blocks.apply(prefix + "controlrod"));
+                if (part.equals("chargingport"))
+                    plan.put(center.north(), blocks.apply(prefix + "solidaccessport"));
             }
             case "turbine" -> {
                 plan.put(center.above(2), blocks.apply(prefix + "rotorbearing"));
@@ -107,6 +113,73 @@ public final class ReactorFixture {
         } catch (ReflectiveOperationException failure) {
             throw new IllegalStateException("Cannot read ZeroCore controller at " + pos, failure);
         }
+    }
+
+    public static final String BATTERY = "powah:battery_starter";
+    public static final String FUEL = "bigreactors:yellorium_ingot";
+
+    /** Run the ordinary refuelling cycle on a real side inlet. No energy is supplied by the fixture. */
+    public static boolean start(ServerLevel level, BlockPos port, AbstractContainerMenu menu, Item battery, Item fuel) {
+        if (!inSlot(menu, 36, battery) || energy(menu.getSlot(36).getItem()) != 0) return false;
+        var inlet = level.getBlockEntity(port.east().north());
+        try {
+            var reactant = Class.forName("it.zerono.mods.extremereactors.api.reactor.ReactantType");
+            var items = inlet.getClass().getMethod("getItemStackHandler", reactant)
+                    .invoke(inlet, reactant.getField("Fuel").get(null));
+            var rest = (ItemStack) items.getClass().getMethod("insertItem", int.class, ItemStack.class, boolean.class)
+                    .invoke(items, 0, new ItemStack(fuel), false);
+            if (!rest.isEmpty()) return false;
+            var reactor = controller(level, port);
+            var type = reactor.getClass();
+            type.getMethod("performRefuelingCycle").invoke(reactor);
+            if ((int) type.getMethod("getFuelAmount").invoke(reactor) <= 0) return false;
+            type.getMethod("setMachineActive", boolean.class).invoke(reactor, true);
+            return (boolean) type.getMethod("isMachineActive").invoke(reactor);
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot fuel the charging-port reactor", failure);
+        }
+    }
+
+    private static Object controller(ServerLevel level, BlockPos pos) throws ReflectiveOperationException {
+        var part = level.getBlockEntity(pos);
+        return ((Optional<?>) part.getClass().getMethod("getMultiblockController").invoke(part)).orElseThrow();
+    }
+
+    public static boolean stop(ServerLevel level, BlockPos port, AbstractContainerMenu menu, Item battery) {
+        if (!inSlot(menu, 36, battery) || energy(menu.getSlot(36).getItem()) <= 0) return false;
+        try {
+            var reactor = controller(level, port);
+            var type = reactor.getClass();
+            type.getMethod("setMachineActive", boolean.class).invoke(reactor, false);
+            return !(boolean) type.getMethod("isMachineActive").invoke(reactor);
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot stop the charging-port reactor", failure);
+        }
+    }
+
+    public static boolean inSlot(AbstractContainerMenu menu, int index, Item battery) {
+        var stack = menu.getSlot(index).getItem();
+        return stack.is(battery) && stack.getCount() == 1 && !menu.getSlot(index == 36 ? 37 : 36).hasItem();
+    }
+
+    public static long energy(ItemStack stack) {
+        if (stack.isEmpty()) return 0;
+        try {
+            return (long) stack.getItem().getClass().getMethod("getExtendedEnergy", ItemStack.class)
+                    .invoke(stack.getItem(), stack);
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot read starter battery charge", failure);
+        }
+    }
+
+    public static boolean returned(Inventory inventory, AbstractContainerMenu menu, Item battery, long charge) {
+        if (charge <= 0 || inventory.countItem(battery) != 1 || menu.getSlot(36).hasItem() || menu.getSlot(37).hasItem())
+            return false;
+        for (int i = 0; i < inventory.getContainerSize(); i++) {
+            var stack = inventory.getItem(i);
+            if (stack.is(battery)) return energy(stack) == charge;
+        }
+        return false;
     }
 
     public void restore(ServerLevel level) {

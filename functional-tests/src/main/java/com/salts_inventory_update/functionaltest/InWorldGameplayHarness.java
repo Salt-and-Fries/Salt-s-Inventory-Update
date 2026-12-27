@@ -28936,6 +28936,42 @@ public final class InWorldGameplayHarness {
                         && menu.slots.subList(36, menu.slots.size()).stream().noneMatch(slot -> slot.hasItem());
             }), InWorldGameplayHarness::taskDone, () -> check(label + "-conserved", Boolean.TRUE.equals(task.join())), 6);
             if (label.equals("er-reprocessor-wasteinjector")) cyanite();
+            if (label.equals("er-reactor-chargingport")) battery();
+        }
+
+        private static void battery() {
+            var battery = (net.minecraft.world.item.Item) registryValue("ITEM", ReactorFixture.BATTERY);
+            var fuel = (net.minecraft.world.item.Item) registryValue("ITEM", ReactorFixture.FUEL);
+            var charge = new java.util.concurrent.atomic.AtomicLong();
+            add("er-battery", () -> server(() -> {
+                player().getInventory().setItem(10, new ItemStack(battery));
+                player().inventoryMenu.broadcastFullState();
+                return null;
+            }), () -> taskDone() && mc.player.getInventory().getItem(10).is(battery), () -> {}, 6);
+            add("er-battery-pick", () -> pickPlayer(10), () -> carried() == 1, () -> {}, 5);
+            add("er-battery-in", () -> clickSlot(36, left()),
+                    () -> !DesktopContainerClient.hasPendingSlotMutations() && carried() == 0
+                            && ReactorFixture.inSlot(currentSession().menu(), 36, battery), () -> {}, 8);
+            add("er-battery-fuel", () -> server(() -> ReactorFixture.start(serverLevel(), origin, serverMenu(), battery, fuel)),
+                    InWorldGameplayHarness::taskDone, () -> check("er-fueled", Boolean.TRUE.equals(task.join())), 5);
+            add("er-charging", () -> {}, () -> ReactorFixture.energy(currentSession().menu().getSlot(36).getItem()) > 0,
+                    () -> capture("er-charging"), 8);
+            add("er-battery-stop", () -> server(() -> ReactorFixture.stop(serverLevel(), origin, serverMenu(), battery)),
+                    InWorldGameplayHarness::taskDone, () -> check("er-generated", Boolean.TRUE.equals(task.join())), 5);
+            add("er-battery-eject", () -> clickProjected(new DesktopWindowBounds(183, 31, 2, 2), -1),
+                    () -> ReactorFixture.inSlot(currentSession().menu(), 37, battery), () -> {
+                        charge.set(ReactorFixture.energy(currentSession().menu().getSlot(37).getItem()));
+                        capture("er-ejected");
+                    }, 8);
+            add("er-battery-out", () -> {
+                var point = slotPoint(37);
+                HostedInput.shiftClick(screen(), VersionInfo.MINECRAFT_VERSION, point[0], point[1]);
+            }, () -> !DesktopContainerClient.hasPendingSlotMutations() && carried() == 0
+                    && ReactorFixture.returned(mc.player.getInventory(), currentSession().menu(), battery, charge.get()),
+                    () -> {}, 8);
+            add("er-battery-count", () -> server(() -> player().inventoryMenu.getCarried().isEmpty()
+                            && ReactorFixture.returned(player().getInventory(), serverMenu(), battery, charge.get())),
+                    InWorldGameplayHarness::taskDone, () -> check("er-charged-return", Boolean.TRUE.equals(task.join())), 5);
         }
 
         private static net.minecraft.world.item.Item waste() {

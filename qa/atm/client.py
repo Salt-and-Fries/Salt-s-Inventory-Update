@@ -224,10 +224,10 @@ def prepare(profile, directory, *, reference=False):
             receipt["frontLayout"] = frontmenu.configure_port(version, game)
         if scenario == "enderlinks" and version in enderlinks.CHESTS:
             receipt["config"] = enderlinks.configure(version, game)
-        if scenario == "galore" and not reference:
+        if scenario == "reactors" or (scenario == "galore" and not reference):
             battery_runtime, modules, files = powah_fixture(version, destination)
             if battery_runtime != runtime:
-                raise ValueError("Galore and Powah require different test runtimes")
+                raise ValueError(f"{scenario} and Powah require different test runtimes")
             expected.update(modules)
             receipt["files"].extend(files)
         disposal_catalog = scenario == "disposal" and version in ("1.21.1", "26.1.2")
