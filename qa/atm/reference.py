@@ -11,7 +11,7 @@ from . import createfly, fabric
 from . import ae2, aearcane, aeflux, dank, drawers, industrial, aekeys, aeemc, aenet, aetherii, cc, client, craftingtweaks, enderio, energized, forge, mekanism, villagers, mystical, quarry, farming, kitchen, pocket, neural, overlays, refined, sections, categories, stick_links, sticks, tanks
 
 
-PROFILES = tuple(profile for profile in client.PROFILES if profile.startswith(("atm", "decor-", "biblio-", "biblionext-", "biblioforms-", "bibliowood-", "tweaks-", "mekanism-", "mekjei-", "mekdevices-", "refined-", "rsclassic-", "rsroutes-", "rsaddons-", "pocket-", "villagers-", "mystical-", "gadgets-", "laserio-", "dire-", "classicpipes-", "labels-", "logistics-", "pnc-", "pnctools-", "pncwork-", "silent-", "productive-", "modbees-", "mgu-", "theurgy-", "forcecraft-", "security-", "keypads-", "sushi-", "agritech-", "equipment-", "quarry-", "farming-", "cookbook-", "kitchen-", "neural-", "rsgear-", "rstypes-", "rstiers-", "powah-", "tanks-", "aeaddons-", "aeemc-", "aeworn-", "aenet-", "steps-", "dank-", "drawers-", "industrial-", "dyson-", "infinity-", "aeflux-", "aekeys-", "aearcane-", "cc-", "ccnext-", "evil-", "fieldnet-", "fieldchem-", "colony-", "engineering-", "iefactory-", "iejobs-", "railcraft-", "railvoid-", "railfleet-", "railworks-", "steves-", "oritech-", "oriparts-", "circuitry-", "automation-", "factory-", "idnet-", "dynamics-", "modular-", "aether-", "aetherii-", "enderio-", "endfilter-", "energized-", "overlays-", "transmog-", "relics-", "scans-", "lights-", "witchery-", "lootr-", "fastbench-", "darkmode-", "stations-", "tooltips-", "patchouli-", "modonomicon-", "derivatives-", "sections-", "categories-", "starlight-", "mahou-", "appliances-", "workshop-", "refurbished-", "occultism-", "satchels-", "occnet-", "toolbelt-", "spirits-", "boats-", "apotheosis-", "bhearts-", "jewelry-", "artifice-", "spells-", "ars-", "magica-", "vest-", "astral-", "aura-", "reliq-", "fa-", "fapreview-", "draconic-", "actual-", "enviro-", "reactors-", "fluxgrid-", "stellaris-", "stellarcraft-", "myths-", "tamed-", "galore-", "furnaces-", "disposal-", "hosted-", "pantry-", "workbenches-", "cataclysm-", "landmarks-", "discoveries-", "villages-", "disenchant-", "amendments-", "fts-", "magnets-", "coils-", "chisel-", "corelib-", "collectors-", "trainingdummy-", "dummysolo-", "pylons-", "meter-", "pipez-", "framing-", "framingae-", "uncraft-", "extcraft-", "shell-", "epitaphs-", "enderlinks-", "compactrooms-", "witchtrades-", "witchmagic-", "waystones-", "crashui-", "arsenal-", "arsenalnext-", "vitae-", "fishing-", "tempad-", "tombstone-", "miaddons-", "coven-", "fly-", "flyjei-", "flycolor-", "create-", "flow-", "adastra-", "rftools-", "rfstorage-", "xycraft-", "lantern-", "tabfocus-", "reborn-", "teamchisel-", "sticks-")))
+PROFILES = tuple(profile for profile in client.PROFILES if profile.startswith(("atm", "decor-", "biblio-", "biblionext-", "biblioforms-", "bibliowood-", "tweaks-", "mekanism-", "mekjei-", "mekdevices-", "refined-", "rsclassic-", "rsroutes-", "rsaddons-", "pocket-", "villagers-", "mystical-", "gadgets-", "laserio-", "dire-", "classicpipes-", "labels-", "logistics-", "pnc-", "pnctools-", "pncwork-", "silent-", "productive-", "modbees-", "mgu-", "theurgy-", "forcecraft-", "security-", "keypads-", "sushi-", "agritech-", "equipment-", "quarry-", "farming-", "cookbook-", "kitchen-", "neural-", "rsgear-", "rstypes-", "rstiers-", "powah-", "tanks-", "aeaddons-", "aeemc-", "aeworn-", "aenet-", "steps-", "dank-", "drawers-", "industrial-", "dyson-", "infinity-", "aeflux-", "aekeys-", "aearcane-", "cc-", "ccnext-", "evil-", "fieldnet-", "fieldchem-", "colony-", "engineering-", "iefactory-", "iejobs-", "railcraft-", "railvoid-", "railfleet-", "railworks-", "steves-", "oritech-", "oriparts-", "circuitry-", "automation-", "factory-", "idnet-", "dynamics-", "modular-", "aether-", "aetherii-", "enderio-", "endfilter-", "energized-", "overlays-", "transmog-", "relics-", "scans-", "lights-", "witchery-", "lootr-", "fastbench-", "darkmode-", "stations-", "tooltips-", "patchouli-", "modonomicon-", "derivatives-", "sections-", "categories-", "starlight-", "mahou-", "appliances-", "workshop-", "refurbished-", "occultism-", "satchels-", "occnet-", "toolbelt-", "spirits-", "boats-", "apotheosis-", "bhearts-", "jewelry-", "artifice-", "spells-", "ars-", "magica-", "vest-", "astral-", "aura-", "reliq-", "fa-", "fapreview-", "draconic-", "actual-", "enviro-", "reactors-", "fluxgrid-", "stellaris-", "stellarcraft-", "myths-", "tamed-", "galore-", "furnaces-", "disposal-", "hosted-", "pantry-", "workbenches-", "cataclysm-", "landmarks-", "discoveries-", "villages-", "yungs-", "disenchant-", "amendments-", "fts-", "magnets-", "coils-", "chisel-", "corelib-", "collectors-", "trainingdummy-", "dummysolo-", "pylons-", "meter-", "pipez-", "framing-", "framingae-", "uncraft-", "extcraft-", "shell-", "epitaphs-", "enderlinks-", "compactrooms-", "witchtrades-", "witchmagic-", "waystones-", "crashui-", "arsenal-", "arsenalnext-", "vitae-", "fishing-", "tempad-", "tombstone-", "miaddons-", "coven-", "fly-", "flyjei-", "flycolor-", "create-", "flow-", "adastra-", "rftools-", "rfstorage-", "xycraft-", "lantern-", "tabfocus-", "reborn-", "teamchisel-", "sticks-")))
 PROFILES += tuple(profile for profile in client.PROFILES if profile.startswith(("advancements-", "attributes-", "inherited-", "wearables-", "cloudcurios-")))
 PROFILES += tuple(profile for profile in client.PROFILES if profile.startswith("bumblezone-"))
 PROFILES += tuple(profile for profile in client.PROFILES if profile.startswith("cosmetic-"))
@@ -204,7 +204,7 @@ SCREEN_PACKAGES = {
 
 
 def blocks(scenario, minecraft, cable_boundary=False, loader=None):
-    if scenario in ("landmarks", "discoveries", "villages"):
+    if scenario in ("landmarks", "discoveries", "villages", "yungs"):
         return {}
     if scenario in ("transmog", "cataclysm"):
         return client.PANELS[scenario].BLOCKS
@@ -1966,20 +1966,35 @@ def verify(plan, expected, output):
         required.update(dict.fromkeys(client.villages.FRAMES - {"witch-sign"}, prefix + "BookEditScreen"))
         if plan["minecraft"] in client.villages.TRIALS:
             required.update(dict.fromkeys(("trial-diary", "trial-diary-next"), prefix + "BookEditScreen"))
-    elif plan["scenario"] == "discoveries":
-        required.update(dict.fromkeys(client.discoveries.TREES,
+    elif plan["scenario"] in ("discoveries", "yungs"):
+        yungs = plan["scenario"] == "yungs"
+        fixture = client.yungs if yungs else client.discoveries
+        required.update(dict.fromkeys(fixture.TREES,
                                       "net.minecraft.client.gui.screens.advancements.AdvancementsScreen"))
-        settings = report["frames"]["moogs-settings"]["screen"]
-        if "cloth_config" in expected:
-            if not settings.startswith("me.shedaniel.clothconfig"):
-                raise RuntimeError("Missing Moog's Cloth editor " + settings)
-        elif settings != "com.finndog.moogs_structures.client.ClothRequiredScreen":
-            raise RuntimeError("Missing Moog's optional dependency prompt " + settings)
-        required["moogs-settings"] = settings
-        for label, block in client.discoveries.sites(plan["minecraft"]).items():
-            screen, menu, slots = {"lectern": ("LecternScreen", "lectern", 1),
-                                   "barrel": ("ContainerScreen", "generic_9x3", 63),
-                                   "brewing_stand": ("BrewingStandScreen", "brewing_stand", 41)}[block]
+        if yungs:
+            sites = fixture.SITES
+            if "fabricloader" in expected:
+                for label in fixture.settings(plan["minecraft"]):
+                    screen = report["frames"][label]["screen"]
+                    if not screen.startswith("me.shedaniel.clothconfig"):
+                        raise RuntimeError("Missing YUNG's Cloth editor " + label)
+                    required[label] = screen
+        else:
+            sites = fixture.sites(plan["minecraft"])
+            settings = report["frames"]["moogs-settings"]["screen"]
+            if "cloth_config" in expected:
+                if not settings.startswith("me.shedaniel.clothconfig"):
+                    raise RuntimeError("Missing Moog's Cloth editor " + settings)
+            elif settings != "com.finndog.moogs_structures.client.ClothRequiredScreen":
+                raise RuntimeError("Missing Moog's optional dependency prompt " + settings)
+            required["moogs-settings"] = settings
+        for label, block in sites.items():
+            if block == "lectern":
+                screen, menu, slots = "LecternScreen", "lectern", 1
+            elif block == "brewing_stand":
+                screen, menu, slots = "BrewingStandScreen", "brewing_stand", 41
+            else:
+                screen, menu, slots = "ContainerScreen", "generic_9x3", 63
             required[label] = "net.minecraft.client.gui.screens.inventory." + screen
             cell = report["frames"][label]
             if (cell["block"], cell["menu"], cell["slots"]) != ("minecraft:" + block, "minecraft:" + menu, slots):

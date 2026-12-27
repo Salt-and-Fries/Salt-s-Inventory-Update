@@ -49,6 +49,7 @@ import org.siu.fixture.Workbenches;
 import org.siu.fixture.CataclysmFixture;
 import org.siu.fixture.Landmark;
 import org.siu.fixture.VillageSites;
+import org.siu.fixture.YungSites;
 import org.siu.fixture.DiscoveryTabs;
 import org.siu.fixture.HostRecipeBook;
 import org.siu.fixture.DungeonStorage;
@@ -330,7 +331,7 @@ final class NativeReference {
         if (plan.scenario.equals("stellarcraft")) for (var vehicle : StellarVehicle.values())
             mount(vehicle.label, p -> vehicle.spawn(p, Client.level(p), origin, plan.minecraft), vehicle::open);
         if (plan.scenario.equals("villages")) villages();
-        if (plan.scenario.equals("discoveries")) discoveries();
+        if (plan.scenario.equals("discoveries") || plan.scenario.equals("yungs")) discoveries();
         if (plan.scenario.equals("landmarks")) {
             for (var site : Landmark.ORIGINALS) visitLandmark(site);
             merchant(HostedMerchant.vagabond());
@@ -8120,29 +8121,29 @@ final class NativeReference {
     }
 
     private void discoveries() {
-        for (var site : Landmark.discoveries(plan.minecraft)) visitLandmark(site);
-        steps.add(new Step("tree-grants", () -> server(p -> DiscoveryTabs.grant(text -> {
-            var integrated = mc.getSingleplayerServer();
-            integrated.getCommands().performPrefixedCommand(
-                    integrated.createCommandSourceStack().withSuppressedOutput(), text);
-        })), () -> pending.isDone(), 12, () -> {}));
+        boolean yungs = plan.scenario.equals("yungs");
+        var mods = yungs ? YungSites.TREES : DiscoveryTabs.MODS;
+        for (var site : yungs ? YungSites.ROOMS : Landmark.discoveries(plan.minecraft)) visitLandmark(site);
+        steps.add(new Step("tree-grants", () -> server(p -> DiscoveryTabs.grant(mods, this::placeStructure)),
+                () -> pending.isDone(), 12, () -> {}));
         steps.add(new Step("tree-open", () -> Client.screen(mc, DiscoveryTabs.open(mc)),
-                () -> DiscoveryTabs.ready(Client.screen(mc)), 10, () -> {}));
-        for (String mod : DiscoveryTabs.MODS) {
+                () -> DiscoveryTabs.ready(Client.screen(mc), mods), 10, () -> {}));
+        for (String mod : mods) {
             String name = "tree-" + mod;
             steps.add(new Step(name, () -> DiscoveryTabs.select(Client.screen(mc), mod, plan.minecraft),
                     () -> DiscoveryTabs.selected(Client.screen(mc), mod), 10,
-                    () -> captureStandalone(name, mod + ":root")));
+                    () -> captureStandalone(name, DiscoveryTabs.id(mod))));
         }
-        boolean cloth = loaded.containsKey("cloth_config");
-        var parent = new net.minecraft.client.gui.screens.Screen[1];
-        steps.add(new Step("moogs-settings", () -> {
-            parent[0] = Client.screen(mc);
-            Client.screen(mc, DiscoveryTabs.settings(parent[0], cloth));
-        }, () -> DiscoveryTabs.settingsOpen(Client.screen(mc), cloth), 12,
-                () -> captureStandalone("moogs-settings", "moogs_structures")));
-        steps.add(new Step("moogs-return", () -> DiscoveryTabs.dismissSettings(Client.screen(mc), cloth, plan.minecraft),
-                () -> Client.screen(mc) == parent[0] && DiscoveryTabs.ready(Client.screen(mc)), 8, () -> {}));
+        for (var editor : DiscoveryTabs.editors(yungs, ReferenceLoader.FABRIC, loaded.containsKey("cloth_config"), plan.minecraft)) {
+            var parent = new net.minecraft.client.gui.screens.Screen[1];
+            steps.add(new Step(editor.label(), () -> {
+                parent[0] = Client.screen(mc);
+                Client.screen(mc, editor.open().apply(parent[0]));
+            }, () -> DiscoveryTabs.settingsOpen(Client.screen(mc), editor.cloth()), 12,
+                    () -> captureStandalone(editor.label(), editor.mod())));
+            steps.add(new Step(editor.back(), () -> DiscoveryTabs.dismissSettings(Client.screen(mc), editor.cloth(), plan.minecraft),
+                    () -> Client.screen(mc) == parent[0] && DiscoveryTabs.ready(Client.screen(mc), mods), 8, () -> {}));
+        }
         steps.add(new Step("tree-close", () -> Client.screen(mc).onClose(),
                 () -> Client.screen(mc) == null, 8, () -> {}));
     }
@@ -8191,7 +8192,7 @@ final class NativeReference {
                     () -> server(p -> require(site.taken(p, Client.level(p), origin), "Missing " + name + " book"))));
             return;
         }
-        steps.add(new Step(name + "-open", () -> Landmark.use(mc, origin),
+        steps.add(new Step(name + "-open", () -> site.open(mc, origin, plan.minecraft),
                 () -> Client.screen(mc) instanceof AbstractContainerScreen<?> && site.lootSlot(mc.player.containerMenu) >= 0,
                 10, () -> capture(name, site.block())));
         if (site == Landmark.BEACH) {
@@ -8208,6 +8209,9 @@ final class NativeReference {
                             && ItemStack.matches(book[0], p.getInventory().getItem(9)), "Missing beach journal"))));
         }
         close(name, false);
+        if (site == Landmark.CART) steps.add(new Step(name + "-remove", () ->
+                server(p -> YungSites.cart(Client.level(p), origin).discard()),
+                () -> pending.isDone() && !site.matches(mc.level, origin), 5, () -> {}));
     }
 
     /** Screens such as a lectern or JEI can have a live menu without being container screens. */

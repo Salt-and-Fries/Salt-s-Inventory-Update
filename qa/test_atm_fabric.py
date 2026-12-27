@@ -125,6 +125,9 @@ class FabricFixtureTests(unittest.TestCase):
                     if profile.startswith("workbenches-"):
                         names.update({"964817": "sawmill", "499980": "moonlight", "456956": "chipped",
                                       "841890": "athena", "570073": "resourcefullib"})
+                    if profile.startswith("yungs-"):
+                        names["Ua7DFN59"] = "yungsapi"
+                        mod = pin.get("mod", mod)
                     if profile.startswith("villages-"):
                         names["rOUBggPv"] = "supermartijn642corelib"
                         names.update({"626761": "t_and_t", "856996": "cristellib", "915115": "formations",
@@ -402,6 +405,11 @@ class FabricFixtureTests(unittest.TestCase):
                     self.assertEqual(set(expected), {"fabric-api", "fabricloader", target, "balm"})
                 elif profile.startswith("lantern-"):
                     self.assertEqual(set(expected), {"fabric-api", "fabricloader", "torchmaster", "owo"})
+                elif profile.startswith("yungs-"):
+                    self.assertEqual(set(expected), {"fabric-api", "fabricloader", "cloth-config", "yungsapi",
+                                     "betterdeserttemples", "betterdungeons", "betterendisland", "betterjungletemples",
+                                     "bettermineshafts", "betterfortresses", "betteroceanmonuments", "betterstrongholds",
+                                     "betterwitchhuts"})
                 elif profile.startswith("villages-"):
                     mods = {"fabric-api", "fabricloader", "t_and_t", "cristellib", "formations",
                             "formationsoverworld", "formationsnether", "villagesandpillages", "supermartijn642corelib"}

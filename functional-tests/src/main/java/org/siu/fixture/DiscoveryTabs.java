@@ -13,8 +13,30 @@ public final class DiscoveryTabs {
     private DiscoveryTabs() {}
     public static final List<String> MODS = List.of("mns", "mes", "mvs", "mss", "nullscape");
 
-    public static void grant(Consumer<String> command) {
-        for (var mod : MODS) command.accept("advancement grant @a until " + mod + ":root");
+    public record Editor(String label, String back, String mod, boolean cloth,
+                         java.util.function.Function<Screen, Screen> open) {}
+
+    public static List<Editor> editors(boolean yungs, boolean fabric, boolean cloth, String version) {
+        if (!yungs) return List.of(new Editor("moogs-settings", "moogs-return", "moogs_structures",
+                cloth, screen -> settings(screen, cloth)));
+        if (!fabric) return List.of();
+        return java.util.Arrays.stream(YungSites.Settings.values()).map(entry ->
+                new Editor("settings-" + entry.mod, "settings-" + entry.mod + "-return", entry.mod,
+                        true, screen -> entry.open(screen, version))).toList();
+    }
+
+    public static String id(String mod) {
+        return switch (mod) {
+            case "betterdeserttemples" -> "betterdeserttemples:temple_entry";
+            case "betterdungeons" -> "betterdungeons:small_nether_dungeon";
+            case "fortress" -> "minecraft:nether/find_fortress";
+            case "stronghold" -> "minecraft:story/follow_ender_eye";
+            default -> mod + ":root";
+        };
+    }
+
+    public static void grant(List<String> mods, Consumer<String> command) {
+        for (var mod : mods) command.accept("advancement grant @a until " + id(mod));
     }
 
     public static AdvancementsScreen open(Minecraft mc) {
@@ -40,7 +62,7 @@ public final class DiscoveryTabs {
                 throw new IllegalStateException("Missing advancement ID", failure);
             }
         }
-        return key.toString().equals(mod + ":root");
+        return key.toString().equals(id(mod));
     }
 
     private static AdvancementTab tab(AdvancementsScreen screen, String mod) {
@@ -52,8 +74,8 @@ public final class DiscoveryTabs {
         return null;
     }
 
-    public static boolean ready(Object screen) {
-        return screen instanceof AdvancementsScreen tree && MODS.stream().allMatch(mod -> tab(tree, mod) != null);
+    public static boolean ready(Object screen, List<String> mods) {
+        return screen instanceof AdvancementsScreen tree && mods.stream().allMatch(mod -> tab(tree, mod) != null);
     }
 
     public static void select(Object screen, String mod, String version) {
@@ -82,7 +104,7 @@ public final class DiscoveryTabs {
         return current != null && current == tab(tree, mod);
     }
 
-    public static Screen settings(Screen parent, boolean cloth) {
+    private static Screen settings(Screen parent, boolean cloth) {
         String prefix = "com.finndog.moogs_structures.client.";
         try {
             // Same factory and no-Cloth explanation used by the loader config extensions.
@@ -108,7 +130,7 @@ public final class DiscoveryTabs {
                 return;
             }
         }
-        throw new IllegalStateException("No return button on Moog's settings");
+        throw new IllegalStateException("No return button on " + settings.getClass().getName());
     }
 
     public static boolean settingsOpen(Object screen, boolean cloth) {

@@ -416,14 +416,14 @@ def selection(mc, scenario):
         from . import stellaris
         files = stellaris.PINS[mc]["fabric"]
         target["qa_runtime"].update(fabric_loader="0.20.1", fabric_api="0.116.14+1.21.1" if mc == "1.21.1" else MCJTY_API[mc])
-    elif scenario == "villages":
-        from . import villages
-        files = villages.pins(mc, fabric_port=True)
+    elif scenario in ("villages", "yungs"):
+        from . import villages, yungs
+        files = yungs.pins(mc, "fabric") if scenario == "yungs" else villages.pins(mc, fabric_port=True)
         if mc in villages.TRIALS:
-            # YUNG's Extras requires Cloth on each Fabric release.
+            # YUNG's Fabric releases require Cloth.
             cloth = CLOTH_CONFIG if mc == "1.20.1" else next(pin for pin in REFINED_ADDONS[mc] if pin[0] == "9s6osm5g")
             files.append(dict(zip(("project_id", "version_id", "filename", "sha512"), cloth)))
-        if mc == "1.20.1":
+        if scenario == "villages" and mc == "1.20.1":
             # Hellish Trials 1.0.7.1 requires Fabric Loader 0.20.1 or newer.
             target["qa_runtime"]["fabric_loader"] = "0.20.1"
     elif scenario == "discoveries":

@@ -258,3 +258,6 @@ waystones-26.2-fabric
 waystones-26.3-fabric
 wearables-1.20.1-fabric
 wearables-1.21.1-fabric
+yungs-1.20.1-fabric
+yungs-1.21.1-fabric
+yungs-26.1.2-fabric

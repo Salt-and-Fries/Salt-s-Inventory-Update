@@ -37,7 +37,15 @@ public enum Landmark {
     OASIS("desert-oasis", "yungsextras:desert/misc/chillzone", 0, 0, 2),
     BASALT("basalt-cache", "formationsnether:basalt_hut1", 2, 2, 4),
     TRAP("trial-trap", "hellish_trials:nether_trial/nether_trial_corridor_2_trap", 12, 6, 12),
-    CRAWL("crawl-treasure", "dungeoncrawl:chests/stage_1", 0, 0, 0);
+    CRAWL("crawl-treasure", "dungeoncrawl:chests/stage_1", 0, 0, 0),
+    PUZZLE("desert-puzzle", "betterdeserttemples:puzzle_big/puzzle_big_1_0", 7, 10, 3),
+    DUNGEON("dungeon-cache", "betterdungeons:small_nether_dungeon/props/2x1/2x1_20", 1, 0, 0),
+    JUNGLE("jungle-cache", "betterjungletemples:props/prop_campsite_2", 2, 0, 2),
+    FORTRESS("fortress-cache", "betterfortresses:halls/prop/hall_prop_fireplace_4wide_0", 0, 0, 0),
+    MONUMENT("monument-chest", "betteroceanmonuments:start", 87, 26, 102),
+    LIBRARY("stronghold-library", "betterstrongholds:rooms/library_md", 9, 1, 6),
+    WITCH_HUT("witch-cache", "betterwitchhuts:witch_hut_lg", 7, 3, 5),
+    CART("mineshaft-cart", "", 0, 0, 0);
 
     public static final java.util.List<Landmark> ORIGINALS = java.util.List.of(HUT, MANOR, TREASURE, MANSION, TOWER, WARSHIP);
 
@@ -65,9 +73,10 @@ public enum Landmark {
 
     public String block() {
         return switch (this) {
-            case TREASURE, TOWER, SPIRE, ARENA, WITCH, BASALT -> "minecraft:barrel";
+            case TREASURE, TOWER, SPIRE, ARENA, WITCH, BASALT, DUNGEON, JUNGLE, FORTRESS, WITCH_HUT -> "minecraft:barrel";
             case BREWER -> "minecraft:brewing_stand";
-            case BEACH, OASIS, CRAWL -> "minecraft:chest";
+            case BEACH, OASIS, CRAWL, MONUMENT -> "minecraft:chest";
+            case CART -> "minecraft:chest_minecart";
             case TRAP -> "minecraft:dispenser";
             default -> "minecraft:lectern";
         };
@@ -82,7 +91,7 @@ public enum Landmark {
     }
 
     private net.minecraft.world.item.Item book() {
-        return this == HALL || this == SHIP ? Items.WRITTEN_BOOK : Items.WRITABLE_BOOK;
+        return this == HALL || this == SHIP || this == PUZZLE ? Items.WRITTEN_BOOK : Items.WRITABLE_BOOK;
     }
 
     // The release-specific template pool redirects to these subdirectories.
@@ -123,8 +132,23 @@ public enum Landmark {
             case OASIS -> 112;
             case BASALT -> 142;
             case TRAP -> 170;
-            case CRAWL -> 0;
+            case PUZZLE -> 30;
+            case DUNGEON -> 70;
+            case JUNGLE -> 90;
+            case FORTRESS -> 110;
+            case LIBRARY -> 130;
+            case WITCH_HUT -> 155;
+            case CRAWL, CART, MONUMENT -> 0;
         };
+        if (this == CART) {
+            YungSites.tunnel(level, target, version);
+            return;
+        }
+        if (this == MONUMENT) {
+            YungSites.monument(level, target, template, offset);
+            if (!matches(level, target)) throw new IllegalStateException("No ocean monument chest");
+            return;
+        }
         if (this == CRAWL) {
             VillageSites.dungeon(level, target, template);
             return;
@@ -144,6 +168,7 @@ public enum Landmark {
     }
 
     public boolean matches(Level level, BlockPos pos) {
+        if (this == CART) return YungSites.cart(level, pos) != null;
         if (!lectern()) return block().equals(net.minecraft.core.registries.BuiltInRegistries.BLOCK
                 .getKey(level.getBlockState(pos).getBlock()).toString());
         // The client receives HAS_BOOK. The actual stack is sent when the menu opens.
@@ -158,6 +183,17 @@ public enum Landmark {
 
     public static void use(Minecraft mc, BlockPos target) {
         mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND, HostedInput.hit(mc, target));
+    }
+
+    public void open(Minecraft mc, BlockPos target, String version) {
+        if (this == CART) HostedInput.interact(mc, YungSites.cart(mc.level, target).getId(), version);
+        else use(mc, target);
+    }
+
+    public boolean restored(ServerLevel level, BlockPos target, int slot, net.minecraft.world.item.ItemStack original) {
+        Object owner = this == CART ? YungSites.cart(level, target) : level.getBlockEntity(target);
+        return owner instanceof net.minecraft.world.Container container
+                && net.minecraft.world.item.ItemStack.matches(original, container.getItem(slot));
     }
 
     public static boolean reader(Object screen, AbstractContainerMenu menu) {
