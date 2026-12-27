@@ -32773,6 +32773,31 @@ public final class InWorldGameplayHarness {
                 && player().getInventory().getItem(9).getCount() == 3 && player().getInventory().getItem(10).getCount() == 20 - cost),
                 InWorldGameplayHarness::taskDone, () -> check("solder-cost-server", Boolean.TRUE.equals(task.join())), 5);
         add("solder-return", InWorldGameplayHarness::storeInPlayer, () -> carried() == 0, () -> {}, 7);
+        // Another open window can use the plates while the output is still on screen.
+        var reserved = new java.util.concurrent.atomic.AtomicReference<ItemStack>();
+        add("solder-reserve", () -> server(() -> {
+            reserved.set(player().getInventory().removeItem(9, 3));
+            player().inventoryMenu.broadcastChanges();
+            return reserved.get().is(plate) && reserved.get().getCount() == 3
+                    && player().getInventory().countItem(plate) == 0 && player().getInventory().countItem(gate) == 1;
+        }), () -> taskDone() && mc.player.getInventory().getItem(9).isEmpty(),
+                () -> check("solder-reserve-server", Boolean.TRUE.equals(task.join())), 6);
+        add("solder-unpaid", () -> clickSlot(0, left()), () -> !DesktopContainerClient.hasPendingSlotMutations(),
+                () -> capture("solder-unpaid"), 7);
+        add("solder-refused", () -> server(() -> {
+            var p = player();
+            var inventory = p.getInventory();
+            var cursor = p.inventoryMenu.getCarried();
+            var redstone = inventory.getItem(10);
+            if (!cursor.isEmpty() || inventory.countItem(gate) != 1 || !inventory.getItem(9).isEmpty()
+                    || !redstone.is(Items.REDSTONE) || redstone.getCount() != 20 - cost)
+                throw new IllegalStateException("Soldering without plates produced cursor=" + cursor + ", gates="
+                        + inventory.countItem(gate) + ", redstone=" + redstone);
+            inventory.setItem(9, reserved.getAndSet(ItemStack.EMPTY));
+            p.inventoryMenu.broadcastChanges();
+            return true;
+        }), InWorldGameplayHarness::taskDone, () -> check("solder-refused-server", Boolean.TRUE.equals(task.join())
+                && carried() == 0), 4);
     }
 
     private static void machineClick(int x, int y) {
