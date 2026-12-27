@@ -10891,34 +10891,80 @@ public final class InWorldGameplayHarness {
                     clickProjected(new DesktopWindowBounds(18, 46 + row * 14, 4, 4), -1);
                 }, () -> !(boolean) filterField("tagSelectorShowing")
                         && expected.get(row + 1).equals(filterField("selectedTag")), () -> {}, 4);
-                add(name + "-save", () -> clickProjected(new DesktopWindowBounds(234, 19, 16, 16), -1),
+                if (row < 5) add(name + "-save", RouterProbe::addTag,
                         () -> expected.equals(filterField("addedTags")), () -> {}, 5);
             }
+            // Six rows fit both FILTER_STRINGS codecs. Attempt a real seventh
+            // selection, delete the sixth and save that same new tag instead.
+            add("mr-tag-limit", () -> {
+                check("mr-tag-disabled", !RouterFixture.addEnabled(field(field(activeWindow, "apiState"), "screen")));
+                addTag();
+            }, () -> expected.subList(0, 6).equals(filterField("addedTags")), () -> capture("mr-tag-full"), 8);
             add("mr-tag-full", () -> server(() -> expected.size() == 7
-                            && RouterFixture.TagChoice.saved(player().getMainHandItem(), expected)),
+                            && RouterFixture.TagChoice.saved(player().getMainHandItem(), expected.subList(0, 6))),
                     InWorldGameplayHarness::taskDone, () -> {
                         check("mr-tag-full-server", Boolean.TRUE.equals(task.join()));
-                        capture("mr-tag-full");
                     }, 8);
-            add("mr-tag-scroll", () -> {
-                var point = projectedPoint(new DesktopWindowBounds(52, 65, 4, 4), -1);
-                scroll(point[0], point[1], -1);
-            }, () -> true, () -> capture("mr-tag-scroll"), 8);
             add("mr-tag-delete", () -> clickProjected(new DesktopWindowBounds(8, 139, 16, 16), -1),
-                    () -> ((List<?>) filterField("addedTags")).size() == 6, () -> capture("mr-tag-delete"), 8);
+                    () -> expected.subList(0, 5).equals(filterField("addedTags"))
+                            && RouterFixture.addEnabled(field(field(activeWindow, "apiState"), "screen")),
+                    () -> capture("mr-tag-delete"), 8);
             add("mr-tag-deleted", () -> server(() -> RouterFixture.TagChoice.saved(
-                            player().getMainHandItem(), expected.subList(0, 6))
+                            player().getMainHandItem(), expected.subList(0, 5))),
+                    InWorldGameplayHarness::taskDone, () -> check("mr-tag-last-deleted", Boolean.TRUE.equals(task.join())), 5);
+            add("mr-tag-refill", () -> {
+                expected.remove(5);
+                addTag();
+            }, () -> expected.equals(filterField("addedTags")), () -> capture("mr-tag-replaced"), 8);
+            add("mr-tag-replacement", () -> server(() -> RouterFixture.TagChoice.saved(player().getMainHandItem(), expected)
                             && player().getInventory().countItem(item(RouterFixture.SWORD)) == 1),
-                    InWorldGameplayHarness::taskDone, () -> check("mr-tag-last-deleted", Boolean.TRUE.equals(task.join())
-                            && expected.subList(0, 6).equals(filterField("addedTags"))), 5);
+                    InWorldGameplayHarness::taskDone, () -> check("mr-tag-replaced-server", Boolean.TRUE.equals(task.join())), 5);
         }
 
-        private static void modFilter() {
-            source("mr-mod", 5);
-            add("mr-mod-select", () -> clickSlot(0, left()),
+        private static void addTag() {
+            clickProjected(new DesktopWindowBounds(234, 19, 16, 16), -1);
+        }
+
+        private static void fullRegex() {
+            var dialog = RouterFixture.Dialog.REGEX;
+            var contents = RouterFixture.FullFilter.REGEX;
+            var sample = item(dialog.item);
+            String version = VersionInfo.MINECRAFT_VERSION;
+            add("mr-regex-capacity-equip", () -> server(() -> {
+                var stack = new ItemStack(sample);
+                contents.seed(stack);
+                player().setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, stack);
+                player().inventoryMenu.broadcastFullState();
+                return null;
+            }), () -> taskDone() && mc.player.getMainHandItem().is(sample) && contents.saved(mc.player.getMainHandItem()),
+                    () -> {}, 7);
+            add("mr-regex-capacity-open", () -> mc.gameMode.useItem(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND),
+                    () -> dialog.open(nativeScreen()) && contents.displayed(nativeScreen()), () -> {}, 7);
+            add("mr-regex-capacity-type", () -> RouterFixture.FullFilter.tryRegex(nativeScreen(), version),
+                    () -> dialog.open(nativeScreen()) && contents.displayed(nativeScreen()),
+                    () -> capture("mr-regex-capacity"), 8);
+            add("mr-regex-capacity-close", () -> RouterFixture.Dialog.close(nativeScreen(), version),
+                    () -> nativeScreen() == null && contents.saved(mc.player.getMainHandItem()), () -> {}, 6);
+            add("mr-regex-capacity-result", () -> server(() -> contents.saved(player().getMainHandItem())),
+                    InWorldGameplayHarness::taskDone, () -> check("mr-regex-capacity-server", Boolean.TRUE.equals(task.join())), 5);
+        }
+
+        private static void modFilter(boolean full) {
+            String name = full ? "mr-mod-capacity" : "mr-mod";
+            source(name, 5);
+            add(name + "-select", () -> clickSlot(0, left()),
                     () -> RouterFixture.copied(currentSession().menu(), (ItemStack) field(screen(), "sharedCarried")),
                     () -> {}, 7);
-            add("mr-mod-put", InWorldGameplayHarness::storeInPlayer, () -> carried() == 0, () -> {}, 5);
+            add(name + "-put", InWorldGameplayHarness::storeInPlayer, () -> carried() == 0, () -> {}, 5);
+            if (full) {
+                var contents = RouterFixture.FullFilter.MOD;
+                add(name + "-click", () -> editMod(true), () -> contents.displayed(field(field(activeWindow, "apiState"), "screen"))
+                                && "minecraft".equals(filterField("modId")), () -> capture(name + "-blocked"), 8);
+                add(name + "-result", () -> server(() -> contents.saved(player().getMainHandItem())
+                                && player().getInventory().countItem(Items.DIAMOND) == 5),
+                        InWorldGameplayHarness::taskDone, () -> check(name + "-server", Boolean.TRUE.equals(task.join())), 5);
+                return;
+            }
             for (boolean addMod : new boolean[]{true, false}) {
                 String label = addMod ? "mr-mod-added" : "mr-mod-removed";
                 add(label, () -> editMod(addMod), () -> displayed(addMod)
@@ -12034,6 +12080,10 @@ public final class InWorldGameplayHarness {
                 }
                 RouterProbe.heldDialog(RouterFixture.Dialog.SYNC);
                 for (var dialog : RouterFixture.Dialog.FILTERS) RouterProbe.heldDialog(dialog);
+                if (!VersionInfo.MINECRAFT_VERSION.equals("1.20.1")) {
+                    ItemScenarios.addItemIntegration("mr-mod-capacity", RouterFixture.MOD_FILTER, RouterFixture.MOD_FILTER);
+                    RouterProbe.fullRegex();
+                }
                 return;
             }
             if (SCENARIO.equals("bumblezone")) {
@@ -35475,6 +35525,7 @@ public final class InWorldGameplayHarness {
                         // The installed-filter trial has already verified its separate five-diamond sample.
                         if (SCENARIO.equals("modular")) p.getInventory().clearContent();
                         p.getInventory().setItem(9, new ItemStack(Items.DIAMOND, 5));
+                        if (label.equals("mr-mod-capacity")) RouterFixture.FullFilter.MOD.seed(stack);
                     }
                     if (itemId.equals(RouterFixture.TAG_FILTER))
                         p.getInventory().setItem(9, new ItemStack(RouterProbe.item(RouterFixture.SWORD)));
@@ -35687,7 +35738,7 @@ public final class InWorldGameplayHarness {
             if (label.equals("bbl-mod") || label.equals("bbl-tag")) FieldProbe.filter(label);
             if (itemId.equals(RouterFixture.PULLER)) RouterProbe.held();
             if (label.equals("mr-flinger_module") && VersionInfo.MINECRAFT_VERSION.equals("26.2")) RouterProbe.flingerSpeed();
-            if (itemId.equals(RouterFixture.MOD_FILTER)) RouterProbe.modFilter();
+            if (itemId.equals(RouterFixture.MOD_FILTER)) RouterProbe.modFilter(label.equals("mr-mod-capacity"));
             if (itemId.equals(RouterFixture.TAG_FILTER)) RouterProbe.tagFilter();
             var chemical = RouterFixture.Chemical.forItem(itemId);
             if (chemical != null) RouterProbe.chemical(itemId, chemical);

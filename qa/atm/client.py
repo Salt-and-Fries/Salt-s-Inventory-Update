@@ -1316,8 +1316,9 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         frames.add("mr-tag-bottom")
         required.update(("mr-tag-reachable", "mr-tag-server"))
         if mc != "1.20.1":
-            frames.update(("mr-tag-full", "mr-tag-scroll", "mr-tag-delete"))
-            required.update(("mr-tag-full-server", "mr-tag-last-deleted"))
+            frames.update(("mr-tag-full", "mr-tag-delete", "mr-tag-replaced", "mr-regex-capacity", "mr-mod-capacity-blocked"))
+            required.update(("mr-tag-disabled", "mr-tag-full-server", "mr-tag-last-deleted", "mr-tag-replaced-server",
+                             "mr-regex-capacity-server", "mr-mod-capacity-server"))
         if mc.startswith("26."):
             required.add("mr-tag-overflow")
         frames.update(modular.DIALOGS)

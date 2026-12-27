@@ -188,9 +188,8 @@ public final class RouterFixture {
 
         public void addEntry(Object active, String version) {
             var screen = (Screen) active;
-            var button = screen.children().stream().filter(AbstractWidget.class::isInstance)
-                    .map(AbstractWidget.class::cast).filter(w -> w.visible && w.active
-                            && w.getClass().getSimpleName().equals("AddButton")).findFirst().orElseThrow();
+            var button = addButton(screen);
+            if (!button.active) throw new IllegalStateException("Inactive Add control in " + label);
             HostedInput.click(screen, version, button.getX() + 4, button.getY() + 4);
         }
 
@@ -236,6 +235,63 @@ public final class RouterFixture {
         public static void equip(ServerPlayer player, Item item) {
             player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(item));
             player.inventoryMenu.broadcastFullState();
+        }
+    }
+
+    private static AbstractWidget addButton(Object active) {
+        return ((Screen) active).children().stream().filter(AbstractWidget.class::isInstance)
+                .map(AbstractWidget.class::cast).filter(w -> w.visible && w.getClass().getSimpleName().equals("AddButton"))
+                .findFirst().orElseThrow();
+    }
+
+    public static boolean addEnabled(Object active) {
+        return addButton(active).active;
+    }
+
+    /** Both FILTER_STRINGS codecs cap these lists at six. Use the publisher's setters. */
+    public enum FullFilter {
+        MOD("Mod", "mods", List.of("modularrouters", "mekanism", "quark", "create", "ae2", "botania")),
+        REGEX("Regex", "regexList", List.of("stone", "logs", "sand", "dirt", "gravel", "cobble"));
+
+        private final String property, field;
+        private final List<String> rows;
+
+        FullFilter(String type, String field, List<String> rows) {
+            property = type + "List";
+            this.field = field;
+            this.rows = rows;
+        }
+
+        public void seed(ItemStack stack) {
+            try {
+                stack.getItem().getClass().getMethod("set" + property, ItemStack.class, List.class).invoke(null, stack, rows);
+            } catch (ReflectiveOperationException failure) {
+                throw new IllegalStateException("Cannot fill " + property, failure);
+            }
+        }
+
+        public boolean saved(ItemStack stack) {
+            try {
+                return rows.equals(stack.getItem().getClass().getMethod("get" + property, ItemStack.class).invoke(null, stack));
+            } catch (ReflectiveOperationException failure) {
+                throw new IllegalStateException("Cannot read " + property, failure);
+            }
+        }
+
+        public boolean displayed(Object active) {
+            try {
+                return rows.equals(Dialog.field(active, field)) && !addEnabled(active);
+            } catch (ReflectiveOperationException failure) {
+                throw new IllegalStateException("Cannot read " + field, failure);
+            }
+        }
+
+        public static void tryRegex(Object active, String version) {
+            Dialog.REGEX.type(active, version);
+            var screen = (Screen) active;
+            CreativeInput.tap(screen, InputConstants.KEY_RETURN, CreativeInput.classic(version));
+            var button = addButton(screen);
+            HostedInput.click(screen, version, button.getX() + 4, button.getY() + 4);
         }
     }
 
