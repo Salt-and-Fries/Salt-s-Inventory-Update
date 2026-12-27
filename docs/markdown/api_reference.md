@@ -1122,6 +1122,24 @@ public interface DesktopNativeInventoryScroll {
 }
 ```
 
+## DesktopNativeInventoryShiftClick
+
+`com.salts_inventory_update.api.client.desktop` on all supported targets. [Source](../../versions/native-shared/src/main/java/com/salts_inventory_update/api/client/desktop/DesktopNativeInventoryShiftClick.java).
+
+```java
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.world.inventory.Slot;
+public interface DesktopNativeInventoryShiftClick {
+    void beforeInventoryShiftClick(Screen screen, Slot slot);
+}
+```
+
+Implement this on a native template to observe an explicit Shift-click from the
+detached main inventory or hotbar to this focused target. The callback runs
+synchronously within the live screen's input scope, before normal quick move.
+Do not retain the screen or slot, move the stack yourself or dispatch another
+quick move. API transfers and bulk moves never send this gesture.
+
 ## DesktopNativeLayout
 
 `com.salts_inventory_update.api.client.desktop`. Native 26.3; available with the version-specific types described above. [Source](../../versions/native-shared/src/main/java/com/salts_inventory_update/api/client/desktop/DesktopNativeLayout.java).

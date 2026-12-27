@@ -183,7 +183,7 @@ import com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserSearchOv
 import com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserBridge;
 import com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserEntry;
 import com.salts_inventory_update.client.automatic.NativeIngredientDrag;
-import com.salts_inventory_update.client.automatic.NativeInventoryScroll;
+import com.salts_inventory_update.client.automatic.NativeInventoryInput;
 import com.salts_inventory_update.client.automatic.NativeTemplateWindow;
 import com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserTab;
 import com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserTabKind;
@@ -3995,7 +3995,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
         if (this.slotShiftHeld(event)) {
             DesktopDebug.trace("client slot mouse branch quick-move desktop={} hit={}", this.desktopId, this.describeSlotHit(hit));
             this.rememberLastQuickMoved(hit);
-            this.quickMoveSlot(hit);
+            this.quickMoveSlot(hit, true);
             return true;
         }
 
@@ -5015,6 +5015,10 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
     }
 
     private void quickMoveSlot(SlotHit hit) {
+        this.quickMoveSlot(hit, false);
+    }
+
+    private void quickMoveSlot(SlotHit hit, boolean shiftClick) {
         if (this.minecraft != null && this.minecraft.player != null
             && DesktopItemSourceLocks.isSlotLocked(this.minecraft.player, hit.slot())) {
             DesktopDebug.trace("client quick move blocked desktop={} sourceSession={} sourceSlot={} reason=locked-item-source", this.desktopId, hit.sessionId(), hit.slotId());
@@ -5034,6 +5038,16 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
         if (target.kind() < 0) return;
         int targetKind = target.kind();
         int targetSessionId = target.sessionId();
+        if (shiftClick && targetKind == DesktopPackets.QUICK_TARGET_SESSION
+                && hit.sessionId() == DesktopPackets.PLAYER_MENU_SESSION && hit.menu() == this.playerMenu()
+                && !this.externallyPresented() && this.apiModalWindow() == null) {
+            var owner = this.focusedWindow();
+            if (owner != null && owner.session != null && owner.session.sessionId() == targetSessionId
+                    && !owner.session.isCompanion() && !owner.companionHidden && !owner.apiDisposed
+                    && !owner.apiClosedDelivered && owner.apiDefinition instanceof NativeTemplateWindow host) {
+                NativeInventoryInput.beforeShiftClick(host, this.apiContext(owner, null, -1, -1), hit.slot());
+            }
+        }
         DesktopDebug.trace(
             "client quick move desktop={} sourceSession={} sourceSlot={} targetKind={} targetSession={}",
             this.desktopId,
@@ -5332,11 +5346,11 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
         if (hoveredSlot != null && hoveredSlot.sessionId() == DesktopPackets.PLAYER_MENU_SESSION
                 && hoveredSlot.menu() == this.playerMenu() && !this.sessions.isEmpty()
                 && !this.tooltipGestureActive() && this.apiModalWindow() == null && !this.externallyPresented()) {
-            var owner = NativeInventoryScroll.target(this.windows, this.focusedWindow(),
+            var owner = NativeInventoryInput.target(this.windows, this.focusedWindow(),
                     w -> w.kind == WindowKind.INVENTORY, w -> w.session != null && !w.session.isCompanion()
                             && !w.persistentHidden && !w.companionHidden && !w.apiDisposed && !w.apiClosedDelivered);
             if (owner != null && owner.apiDefinition instanceof NativeTemplateWindow
-                    && NativeInventoryScroll.offer(this.apiContext(owner, null, (int) x, (int) y),
+                    && NativeInventoryInput.scroll(this.apiContext(owner, null, (int) x, (int) y),
                             hoveredSlot.slot(), scrollX, scrollY)) return true;
         }
         if ((Object) this instanceof DesktopMouseTweaksHooks hooks && hooks.salts_inventory_update$mouseTweaksScroll(x, y, scrollY)) return true;

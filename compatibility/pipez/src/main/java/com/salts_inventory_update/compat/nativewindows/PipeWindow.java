@@ -2,17 +2,29 @@ package com.salts_inventory_update.compat.nativewindows;
 
 import com.salts_inventory_update.api.client.desktop.*;
 import de.maxhenkel.pipez.gui.ExtractContainer;
+import de.maxhenkel.pipez.gui.ExtractScreen;
+import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.Slot;
 
 /** Keep the original wells, scroll list and text inputs in one unscaled region.
  * Universal pipe types live on the left rail and change the same screen in place. */
-public final class PipeWindow implements DesktopNativeTemplate<AbstractContainerMenu, Void> {
-    private PipeWindow() {}
+public final class PipeWindow implements DesktopNativeTemplate<AbstractContainerMenu, Void>, DesktopNativeInventoryShiftClick {
+    private final boolean editor;
+
+    private PipeWindow(boolean editor) { this.editor = editor; }
 
     public static void initializeClient() {
         DesktopClientApi.onClientStarted(client -> PipeSessions.install());
-        NativeWindowPolish.installTemplate(PipeSessions.MOD, PipeSessions.EXTRACT, PipeWindow::new);
-        NativeWindowPolish.installTemplate(PipeSessions.MOD, PipeSessions.FILTER, PipeWindow::new);
+        NativeWindowPolish.installTemplate(PipeSessions.MOD, PipeSessions.EXTRACT, () -> new PipeWindow(false));
+        NativeWindowPolish.installTemplate(PipeSessions.MOD, PipeSessions.FILTER, () -> new PipeWindow(true));
+    }
+
+    @Override public boolean supportsGhostIngredients() { return editor; }
+
+    @Override public void beforeInventoryShiftClick(Screen screen, Slot slot) {
+        // ExtractScreen normally observes the detached cell before delegating its native quick move.
+        if (!editor && screen instanceof ExtractScreen pipe) pipe.addQuickFilter(slot.getItem());
     }
 
     @Override public DesktopNativeLayout nativeLayout(DesktopNativeContext<AbstractContainerMenu, Void> c) {

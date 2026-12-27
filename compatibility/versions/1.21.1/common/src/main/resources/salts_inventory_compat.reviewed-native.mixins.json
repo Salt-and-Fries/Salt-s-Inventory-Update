@@ -136,6 +136,7 @@
     "ClassicPipeAmountMixin",
     "ClassicPipeRecipeMixin",
     "ClassicPipePageMixin",
+    "PipeFilterSampleMixin",
     "ControlBoxEditorMixin",
     "ControlBoxPollingMixin",
     "AuraCacheMixin",

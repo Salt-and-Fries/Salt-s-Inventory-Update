@@ -5684,6 +5684,13 @@ public final class InWorldGameplayHarness {
                 PipeFixture.quickStock(player());
                 return null;
             }), () -> taskDone() && mc.player.getInventory().getItem(9).getCount() == 3, () -> {}, 5);
+            add("pipe-direct", () -> check("pipe-direct-sent", DesktopContainerClient.quickMoveSlot(
+                    DesktopPackets.PLAYER_MENU_SESSION, 9, DesktopPackets.QUICK_TARGET_SESSION, activeSession.sessionId())),
+                    () -> !DesktopContainerClient.hasPendingSlotMutations(), () -> {}, 6);
+            add("pipe-direct-verify", () -> server(() -> PipeFixture.saved(serverMenu(), PipeFixture.ITEM)),
+                    InWorldGameplayHarness::taskDone, () -> check("pipe-direct-unchanged", Boolean.TRUE.equals(task.join())
+                            && PipeFixture.saved(currentSession().menu(), PipeFixture.ITEM)
+                            && mc.player.getInventory().getItem(9).getCount() == 3), 5);
             add("pipe-quick-copy", () -> {
                 var point = slotPoint(0, 9, windowKind("INVENTORY"));
                 HostedInput.shiftClick(screen(), VersionInfo.MINECRAFT_VERSION, point[0], point[1]);
@@ -5691,6 +5698,26 @@ public final class InWorldGameplayHarness {
             add("pipe-quick-check", () -> server(() -> PipeFixture.quickSaved(player(), serverMenu())),
                     InWorldGameplayHarness::taskDone, () -> check("pipe-quick-authority", Boolean.TRUE.equals(task.join())
                             && PipeFixture.quickSaved(mc.player, currentSession().menu()) && carried() == 0), 5);
+            add("pipe-other-focus", () -> {
+                screen().workspaceAccess().windows().stream().map(DesktopWorkspaceWindow::handle)
+                        .filter(handle -> handle.state().instanceId().equals(field(windowKind("INVENTORY"), "apiInstanceId")))
+                        .findFirst().orElseThrow().request(DesktopWindowAction.FOCUS);
+                server(() -> {
+                    player().getInventory().setItem(10, new ItemStack(Items.APPLE, 2));
+                    player().inventoryMenu.broadcastFullState();
+                    return null;
+                });
+            }, () -> taskDone() && call(screen(), "focusedWindow") == windowKind("INVENTORY")
+                    && mc.player.getInventory().getItem(10).is(Items.APPLE), () -> {}, 6);
+            add("pipe-other-click", () -> {
+                var point = slotPoint(0, 10, windowKind("INVENTORY"));
+                HostedInput.shiftClick(screen(), VersionInfo.MINECRAFT_VERSION, point[0], point[1]);
+            }, () -> !DesktopContainerClient.hasPendingSlotMutations(), () -> {}, 8);
+            add("pipe-other-verify", () -> server(() -> PipeFixture.quickSaved(player(), serverMenu())
+                            && player().getInventory().countItem(Items.APPLE) == 2),
+                    InWorldGameplayHarness::taskDone, () -> check("pipe-other-unchanged", Boolean.TRUE.equals(task.join())
+                            && PipeFixture.quickSaved(mc.player, currentSession().menu())
+                            && mc.player.getInventory().countItem(Items.APPLE) == 2), 5);
         }
         if (label.startsWith("pylon-")) pylonActions(label);
         if (label.equals("carving-auto")) autoCarvingActions();
