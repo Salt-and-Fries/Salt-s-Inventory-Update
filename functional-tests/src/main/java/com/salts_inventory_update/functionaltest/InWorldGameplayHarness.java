@@ -17420,8 +17420,10 @@ public final class InWorldGameplayHarness {
 
         static void alternatives() {
             String version = VersionInfo.MINECRAFT_VERSION;
+            java.util.function.Supplier<net.minecraft.client.gui.screens.Screen> editor =
+                    () -> (net.minecraft.client.gui.screens.Screen) nativeScreen();
             java.util.function.BiConsumer<Integer, Integer> click = (x, y) -> {
-                var dialog = nativeScreen();
+                var dialog = editor.get();
                 mouseOn(dialog, "mouseClicked", x, y, left(), 0, 0);
                 mouseOn(dialog, "mouseReleased", x, y, left(), 0, 0);
             };
@@ -17433,11 +17435,11 @@ public final class InWorldGameplayHarness {
                     call(screen(), "mouseMoved", point[0], point[1]);
                 }, () -> true, () -> {}, 5);
                 add(name + "-open", () -> clickSlot(RefinedAlternatives.INPUT, left()),
-                        () -> RefinedAlternatives.opened(nativeScreen()), () -> check(name + "-owner",
+                        () -> RefinedAlternatives.opened(editor.get()), () -> check(name + "-owner",
                                 mc.player.containerMenu == activeSession.menu() && sessions().size() == 1), 6);
-                add(name + "-edit", () -> trial.edit(nativeScreen(), version, click), () -> true, () -> {}, 5);
-                add(name, () -> trial.choose(nativeScreen(), click), () -> true, () -> capture(name), 5);
-                add(name + "-return", () -> trial.finish(nativeScreen(), version, click),
+                add(name + "-edit", () -> trial.edit(editor.get(), version, click), () -> true, () -> {}, 5);
+                add(name, () -> trial.choose(editor.get(), click), () -> true, () -> capture(name), 5);
+                add(name + "-return", () -> trial.finish(editor.get(), version, click),
                         () -> nativeScreen() == screen() && !DesktopContainerClient.hasPendingSlotMutations()
                                 && currentSession() == activeSession && carried() == 0, () -> {}, 8);
                 add(name + "-authority", () -> server(() -> new boolean[]{

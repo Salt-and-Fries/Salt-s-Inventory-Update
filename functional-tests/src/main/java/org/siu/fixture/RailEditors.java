@@ -103,7 +103,7 @@ public record RailEditors(String version, Supplier<BlockPos> origin, Supplier<Ob
                 }
                 capture.accept(name + "-reopen", editor.id);
             }, 6);
-            steps.add(name + "-closed", this::escape, this::closed, () -> {}, 7);
+            steps.add(name + "-closed", RailEditors.this::escape, this::closed, () -> {}, 7);
             steps.add(name + "-persist", () -> server.accept(this::verify), done, () -> {}, 2);
         }
 
