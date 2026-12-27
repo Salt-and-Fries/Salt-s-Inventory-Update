@@ -8514,7 +8514,7 @@ final class NativeReference {
     private void visitLandmark(Landmark site) {
         String name = site.label;
         steps.add(new Step(name + "-place", () -> server(p -> site.prepare(p, Client.level(p), origin, plan.minecraft,
-                ReferenceLoader.FABRIC && plan.minecraft.equals("1.20.1"), this::placeStructure)),
+                ReferenceLoader.FABRIC, this::placeStructure)),
                 () -> pending.isDone() && site.matches(mc.level, origin), 10, () -> {}));
         if (site.lectern()) {
             steps.add(new Step(name + "-open", () -> Landmark.use(mc, origin),

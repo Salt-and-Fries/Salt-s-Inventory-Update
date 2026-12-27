@@ -117,7 +117,7 @@ public enum Landmark {
         return pos.getX() + " " + pos.getY() + " " + pos.getZ();
     }
 
-    public void prepare(ServerPlayer player, ServerLevel level, BlockPos target, String version, boolean legacyShip, Consumer<String> command) {
+    public void prepare(ServerPlayer player, ServerLevel level, BlockPos target, String version, boolean fabric, Consumer<String> command) {
         player.getInventory().clearContent();
         player.inventoryMenu.broadcastFullState();
         // The previous room was verified before this step. Discard its fixture contents
@@ -175,6 +175,7 @@ public enum Landmark {
         var anchor = target.offset(-16, height, -16);
         // Only the 1.20.1 Fabric pool still generates illager-warship. Newer jars
         // can contain both templates but reference warshipfix in the actual pool.
+        boolean legacyShip = fabric && version.equals("1.20.1");
         boolean fixedShip = this == WARSHIP && !legacyShip;
         String structure = template(version, legacyShip);
         var block = fixedShip ? new BlockPos(11, 8, 43) : offset;
@@ -182,7 +183,7 @@ public enum Landmark {
         var source = anchor.offset(block);
         if (!matches(level, source)) throw new IllegalStateException("Unexpected template block in "
                 + structure + " at " + block + ": " + level.getBlockState(source));
-        if (this == WRECK) HamletSites.shipwreck(level, version, structure, anchor, source);
+        if (this == WRECK) HamletSites.shipwreck(level, version, fabric, structure, anchor, source);
         var end = this == WAGON ? source.south() : source;
         command.accept("clone " + coord(source) + " " + coord(end) + " " + coord(target) + " replace");
         if (!matches(level, target)) throw new IllegalStateException("Clone lost " + label);

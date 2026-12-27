@@ -92,8 +92,9 @@ public final class HamletSites {
     /** The twelve Lithostitched releases supply this same compressed resource. Check
      * the winning bytes to distinguish its overlay from Minecraft's own shipwreck. */
     private static final String WRECK_SHA256 = "54d7c3c496c48f613e9e09d2aea559512e2146cbf635c84cd31f90bf261261fc";
+    private static final String VANILLA_26_2_SHA256 = "7ba7c48bb5c2e28768630ceb5e4aebfac5bca788b453bc22b563793efb106fe6";
 
-    static void shipwreck(ServerLevel level, String version, String path, BlockPos anchor, BlockPos chest) {
+    static void shipwreck(ServerLevel level, String version, boolean fabric, String path, BlockPos anchor, BlockPos chest) {
         var marker = chest.above();
         if (!(level.getBlockEntity(marker) instanceof StructureBlockEntity data)
                 || !data.getMetaData().equals("treasure_chest")) throw new IllegalStateException("Missing wreck marker");
@@ -103,10 +104,16 @@ public final class HamletSites {
             var folder = version.equals("1.20.1") ? "structures/" : "structure/";
             var resource = ResourceProvider.class.getMethod("getResource", id).invoke(level.getServer().getResourceManager(),
                     parse.invoke(null, path.replace(":", ":" + folder) + ".nbt"));
-            try (var input = ((Resource) ((Optional<?>) resource).orElseThrow()).open()) {
-                var digest = java.security.MessageDigest.getInstance("SHA-256").digest(input.readAllBytes());
-                if (!java.util.HexFormat.of().formatHex(digest).equals(WRECK_SHA256))
-                    throw new IllegalStateException("The active wreck is not the Lithostitched override");
+            var selected = (Resource) ((Optional<?>) resource).orElseThrow();
+            try (var input = selected.open()) {
+                var hash = java.security.MessageDigest.getInstance("SHA-256").digest(input.readAllBytes());
+                var digest = java.util.HexFormat.of().formatHex(hash);
+                // File 8944657 limits the NeoForge overlay to format 99. Minecraft 26.2 uses 107.1.
+                boolean vanilla = version.equals("26.2") && !fabric;
+                System.out.println("SIU_HAMLETS wreck=" + selected.sourcePackId() + " sha256=" + digest);
+                if (vanilla ? !digest.equals(VANILLA_26_2_SHA256) || !selected.sourcePackId().equals("vanilla")
+                        : !digest.equals(WRECK_SHA256))
+                    throw new IllegalStateException("Expected " + (vanilla ? "vanilla" : "Lithostitched") + " shipwreck");
             }
             // /place template leaves DATA markers alone. Use the real shipwreck
             // processor to assign the treasure loot table before opening the chest.

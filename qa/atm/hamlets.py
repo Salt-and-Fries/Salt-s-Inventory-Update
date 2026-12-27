@@ -1,6 +1,8 @@
 """Structure lookups, wagon and shipwreck loot, and books from publisher templates."""
+import hashlib
 import json
 from pathlib import Path
+import zipfile
 
 from . import carving, fabric, landmarks, pack
 
@@ -64,5 +66,16 @@ def stage(version, game):
             files.append(lock[project])
     releases = [] if version == "1.21.1" else pins(version, "forge" if version == "1.20.1" else "neoforge")
     expected.update({entry["mod"]: entry["version"] for entry in releases})
-    return PROFILES[version], expected, {"source": source, "files": files,
-                                         "artifacts": [fabric.artifact(pin, game) for pin in releases]}
+    receipt = {"source": source, "files": files, "artifacts": [fabric.artifact(pin, game) for pin in releases]}
+    if version == "26.2":
+        # NeoForge skips this overlay at data pack format 107.1. Inspect the publisher's
+        # shipped data separately and require the real vanilla fallback in the game.
+        pin, = (entry for entry in releases if entry["mod"] == "lithostitched")
+        with zipfile.ZipFile(game / "mods" / pin["filename"]) as archive:
+            overlay, = json.loads(archive.read("pack.mcmeta"))["neoforge:overlays"]["entries"]
+            template = overlay["directory"] + "/data/minecraft/structure/shipwreck/rightsideup_backhalf.nbt"
+            digest = hashlib.sha256(archive.read(template)).hexdigest()
+        if (overlay["max_format"] != 99 or digest != "54d7c3c496c48f613e9e09d2aea559512e2146cbf635c84cd31f90bf261261fc"):
+            raise ValueError("Recheck Lithostitched overlay availability on NeoForge 26.2")
+        receipt["inactive_overlay"] = {"max_format": overlay["max_format"], "template": template, "sha256": digest}
+    return PROFILES[version], expected, receipt

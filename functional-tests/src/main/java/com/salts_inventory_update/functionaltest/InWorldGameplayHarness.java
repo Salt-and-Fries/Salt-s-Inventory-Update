@@ -32691,9 +32691,8 @@ public final class InWorldGameplayHarness {
     private static void visitLandmark(Landmark site) {
         String name = site.label;
         add(name + "-place", () -> server(() -> {
-            boolean oldShip = VersionInfo.MINECRAFT_VERSION.equals("1.20.1")
-                    && "fabric".equals(System.getenv("SIU_FUNCTIONAL_TEST_LOADER"));
-            site.prepare(player(), serverLevel(), origin, VersionInfo.MINECRAFT_VERSION, oldShip, InWorldGameplayHarness::command);
+            boolean fabric = "fabric".equals(System.getenv("SIU_FUNCTIONAL_TEST_LOADER"));
+            site.prepare(player(), serverLevel(), origin, VersionInfo.MINECRAFT_VERSION, fabric, InWorldGameplayHarness::command);
             return null;
         }), () -> taskDone() && site.matches(mc.level, origin), () -> {}, 10);
         if (site.lectern()) {
