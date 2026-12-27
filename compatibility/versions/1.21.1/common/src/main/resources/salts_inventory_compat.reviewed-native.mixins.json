@@ -198,6 +198,8 @@
     "RefinedGridScrollMixin",
     "RefinedSearchMixin",
     "RefinedSecurityCardMixin",
+    "RefinedCheckboxAccessor",
+    "RefinedCardLabelMixin",
     "RefinedFlowMenuMixin",
     "RefinedFlowClipMixin",
     "RefinedFlowScreenMixin",

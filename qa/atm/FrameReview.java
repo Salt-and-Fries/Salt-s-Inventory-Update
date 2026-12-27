@@ -618,9 +618,13 @@ class FrameReview {
         return label.matches("rs-preview-(list|tree|back|list-restored)") || label.equals("rs-job-ready");
     }
 
+    static boolean cardPermissions(String label) {
+        return label.matches("rs-(fallback_)?security_card-(edited|saved|reset|restored)");
+    }
+
     static boolean refinedGrid(String label) {
         return label.matches("rs-grid-(search|clear|stow|wheel-send|wheel-take)")
-                || gridPreview(label)
+                || gridPreview(label) || cardPermissions(label)
                 || label.matches("rs-alternative-(cancel|select|retain|clear|plain)")
                 || label.matches("rs-classic-(crafting|pattern)_grid-(loaded|cleared)")
                 || label.matches("rs-close-(none|(network|inventory)-(x|escape))")
@@ -645,6 +649,31 @@ class FrameReview {
                                      java.util.List<String> missing) throws IOException {
         if (a.getWidth() != 1280 || a.getHeight() != 900)
             throw new IOException("Refined Storage requires the hosted scale-2 capture");
+        if (cardPermissions(label)) {
+            // Native edit/reset keeps the previous caption until reopen. Use the
+            // publisher's reopened state as the reference for both immediate and
+            // reopened SIU labels. Anchor on all four untouched permissions.
+            boolean edited = label.endsWith("-edited") || label.endsWith("-saved");
+            String reopened = label.substring(0, label.lastIndexOf('-')) + (edited ? "-saved" : "-restored");
+            var oracle = label.equals(reopened) ? a
+                    : ImageIO.read(ROOT.resolve("native").resolve(reopened + ".png").toFile());
+            var rows = align(b, oracle.getRGB(466, 178, 312, 142, null, 0, 312), 466, 178, 312, 142, -24, 24, 2, 250);
+            int captions = differences(oracle, b, 502, 106, 192, 72, rows.dx, rows.dy);
+            int checks = 0;
+            for (int y : new int[]{106, 142}) {
+                // Ignore the pointer-dependent focus outline. Require the two
+                // changed markers independently so paired empty labels fail.
+                checks += differences(oracle, b, 468, y + 2, 30, 30, rows.dx, rows.dy);
+                int marker = 0;
+                for (int yy = y; yy < y + 34; yy++) for (int x = 586; x < 640; x++)
+                    if ((oracle.getRGB(x, yy) & 255) < 120) marker++;
+                if (edited ? marker < 16 : marker != 0) missing.add(label + " wrong marker on row " + y + ": " + marker);
+            }
+            String summary = "reference=" + reopened + " unchanged=" + rows.pixels
+                    + " captions=" + captions + " ticks=" + checks;
+            if (rows.pixels + captions + checks != 0) missing.add(label + " changed card permissions " + summary);
+            return summary;
+        }
         if (gridPreview(label)) {
             // This publisher-owned dialog is centered. Exclude the amount cursor and
             // the zoom animation. Keep every list cell, both tree nodes and the footer.
