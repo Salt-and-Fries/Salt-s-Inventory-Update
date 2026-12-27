@@ -30902,13 +30902,22 @@ public final class InWorldGameplayHarness {
         private static ItemStack hover(String mode) {
             var owner = windowKind("CREATIVE");
             org.siu.fixture.TooltipFixture.mode(mc, mode, WITH_BAT);
+            return hoverFirst(mode.equals("search"));
+        }
+
+        static ItemStack hoverFirst() {
+            return hoverFirst(false);
+        }
+
+        private static ItemStack hoverFirst(boolean checkSnapshot) {
+            var owner = windowKind("CREATIVE");
             int x = (int) call(screen(), "creativePanelX", owner) + 12;
             int y = (int) call(screen(), "creativePanelY", owner) + 12;
             var api = context();
             var hit = api.creativeItemAt(x, y);
             if (hit == null || hit.tab() != call(screen(), "selectedCreativeTab", owner))
                 throw new IllegalStateException("No matching creative catalog hit");
-            if (mode.equals("search")) {
+            if (checkSnapshot) {
                 var original = hit.stack().copy();
                 hit.stack().setCount(0);
                 check("tooltips-snapshot", ItemStack.matches(original, api.creativeItemAt(x, y).stack()));

@@ -1,0 +1,37 @@
+package com.salts_inventory_update.client;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+import com.salts_inventory_update.api.client.desktop.DesktopWindowContext.CreativeItem;
+import net.minecraft.SharedConstants;
+import net.minecraft.server.Bootstrap;
+import net.minecraft.world.item.CreativeModeTabs;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import org.junit.jupiter.api.Test;
+
+class CreativeCatalogTooltipTest {
+    @Test void matchesOnlyTheHoveredObjectAndRestoresNestedAndFailingDraws() {
+        SharedConstants.tryDetectVersion();
+        Bootstrap.bootStrap();
+        var oak = new ItemStack(Items.OAK_LOG);
+        var other = oak.copy();
+        var parent = new CreativeItem(CreativeModeTabs.searchTab(), "oak", oak);
+        var child = new CreativeItem(CreativeModeTabs.searchTab(), "#logs", other);
+        assertNull(CreativeCatalog.tooltipFor(oak));
+        assertThrows(IllegalStateException.class, () -> CreativeCatalog.withTooltip(parent, () -> {
+            assertSame(parent, CreativeCatalog.tooltipFor(oak));
+            assertNull(CreativeCatalog.tooltipFor(other));
+            assertThrows(IllegalArgumentException.class, () -> CreativeCatalog.withTooltip(child, () -> {
+                assertNull(CreativeCatalog.tooltipFor(oak));
+                assertSame(child, CreativeCatalog.tooltipFor(other));
+                throw new IllegalArgumentException("nested tooltip");
+            }));
+            assertSame(parent, CreativeCatalog.tooltipFor(oak));
+            assertNull(CreativeCatalog.tooltipFor(other));
+            throw new IllegalStateException("outer tooltip");
+        }));
+        assertNull(CreativeCatalog.tooltipFor(oak));
+        assertNull(CreativeCatalog.tooltipFor(other));
+    }
+}

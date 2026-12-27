@@ -1516,6 +1516,7 @@ public interface DesktopWindowContext<T, S> {
     int windowHeight();
     default int footerY();
     record CreativeItem(CreativeModeTab tab, String query, ItemStack stack) {
+        public int insertCatalogLabels(List<Component> lines, Predicate<CreativeModeTab> searchable, boolean includeTabs, @Nullable CreativeModeTab sourceTab);
     }
     default @Nullable CreativeItem creativeItemAt(double x, double y);
     default @Nullable DesktopCreativeGrid creativeGrid();

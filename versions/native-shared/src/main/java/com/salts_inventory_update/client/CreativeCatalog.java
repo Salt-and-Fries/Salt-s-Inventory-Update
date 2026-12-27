@@ -1,6 +1,7 @@
 package com.salts_inventory_update.client;
 
 import com.salts_inventory_update.api.client.desktop.DesktopBuiltinAttachment;
+import com.salts_inventory_update.api.client.desktop.DesktopWindowContext.CreativeItem;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashSet;
@@ -11,10 +12,31 @@ import java.util.Set;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import org.jspecify.annotations.Nullable;
 
 /** Copy only the stacks leaving the native catalog. No tab or search results survive a refresh. */
-final class CreativeCatalog {
+public final class CreativeCatalog {
     private CreativeCatalog() {}
+
+    // Keep the stack-aware GUI call intact. Vanilla and both mod loaders call
+    // Screen.getTooltipFromItem synchronously before scheduling the draw.
+    private static final ThreadLocal<CreativeItem> HOVER = new ThreadLocal<>();
+
+    static void withTooltip(CreativeItem hit, Runnable draw) {
+        var previous = HOVER.get();
+        HOVER.set(hit);
+        try {
+            draw.run();
+        } finally {
+            if (previous == null) HOVER.remove();
+            else HOVER.set(previous);
+        }
+    }
+
+    public static @Nullable CreativeItem tooltipFor(ItemStack stack) {
+        var hit = HOVER.get();
+        return hit != null && hit.stack() == stack ? hit : null;
+    }
 
     /** Per-window selection. Only a change of native contents or immutable selection rebuilds the view. */
     static final class Selection {

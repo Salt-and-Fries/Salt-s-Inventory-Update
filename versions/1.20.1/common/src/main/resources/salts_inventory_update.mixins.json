@@ -39,6 +39,7 @@
     "client.AutomaticContainerScreenAccessor",
     "client.AutomaticContainerScreenMixin",
     "client.AutomaticScreenBackgroundMixin",
+    "client.CreativeTooltipMixin",
     "client.AutomaticGuiGraphicsMixin",
     "client.AutomaticScrollPanelMixin",
     "client.AutomaticRecipeButtonAccessor",

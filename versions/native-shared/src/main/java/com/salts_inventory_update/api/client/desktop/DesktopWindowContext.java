@@ -1,13 +1,19 @@
 package com.salts_inventory_update.api.client.desktop;
 
+import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
+import java.util.function.Predicate;
 
 import org.jspecify.annotations.Nullable;
 
+import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.CreativeModeTab;
+import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.ItemStack;
 
 public interface DesktopWindowContext<T, S> {
@@ -69,7 +75,41 @@ public interface DesktopWindowContext<T, S> {
     default int footerY() { return windowY() + windowHeight(); }
 
     /** Snapshot of a catalog result, never a player slot. Mutating the stack cannot alter the catalog. */
-    record CreativeItem(CreativeModeTab tab, String query, ItemStack stack) {}
+    record CreativeItem(CreativeModeTab tab, String query, ItemStack stack) {
+        /**
+         * Insert matching tab names and searched tags after the title of a mutable
+         * tooltip. Exclude loader-specific searchable tabs from the list of owners.
+         * A grouped result can supply an additional source tab when the displayed
+         * stack differs from its catalog entry. Returns the insertion index for
+         * details following the tabs, or zero for a category or empty tooltip.
+         */
+        public int insertCatalogLabels(List<Component> lines, Predicate<CreativeModeTab> searchable,
+                                       boolean includeTabs, @Nullable CreativeModeTab sourceTab) {
+            if (lines.isEmpty() || tab.getType() == CreativeModeTab.Type.CATEGORY) return 0;
+            var search = query.strip().toLowerCase(Locale.ROOT);
+            if (search.startsWith("#") && searchable.test(tab)) {
+                String filter = search.substring(1);
+                int separator = filter.indexOf(':');
+                String namespace = separator < 0 ? "" : filter.substring(0, separator).strip();
+                String path = filter.substring(separator + 1).strip();
+                BuiltInRegistries.ITEM.wrapAsHolder(stack.getItem()).tags().forEach(tag -> {
+                    var id = tag.location();
+                    if (id.getNamespace().contains(namespace) && id.getPath().contains(path))
+                        lines.add(1, Component.literal("#" + id).withStyle(ChatFormatting.DARK_PURPLE));
+                });
+            }
+            int position = 1;
+            if (includeTabs) {
+                var shown = new HashSet<String>();
+                for (var candidate : CreativeModeTabs.tabs()) {
+                    if (searchable.test(candidate) || !(candidate == sourceTab || candidate.contains(stack))) continue;
+                    var name = candidate.getDisplayName();
+                    if (shown.add(name.getString())) lines.add(position++, name.copy().withStyle(ChatFormatting.BLUE));
+                }
+            }
+            return position;
+        }
+    }
 
     /** Resolve the visible creative catalog entry at absolute GUI coordinates for this window. */
     default @Nullable CreativeItem creativeItemAt(double x, double y) { return null; }

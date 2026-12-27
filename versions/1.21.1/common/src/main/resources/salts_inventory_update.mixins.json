@@ -52,6 +52,7 @@
     "client.AutomaticRecipeButtonAccessor",
     "client.AutomaticRecipeButtonMixin",
     "client.AutomaticScreenBackgroundMixin",
+    "client.CreativeTooltipMixin",
     "client.ScreenTopTabMixin"
   ],
   "server": [],

@@ -18338,7 +18338,14 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
 
         ItemStack item = this.tooltipItemAt(mouseX, mouseY);
         if (!item.isEmpty()) {
-            graphics.setTooltipForNextFrame(this.font, item, mouseX, mouseY);
+            var tab = hoveredWindow != null && hoveredWindow.kind == WindowKind.CREATIVE
+                    && this.creativeGridContains(hoveredWindow, mouseX, mouseY, false)
+                    ? this.selectedCreativeTab(hoveredWindow, false) : null;
+            if (tab != null && this.isCreativeSearchTab(tab)) {
+                var catalogItem = new DesktopWindowContext.CreativeItem(tab, hoveredWindow.creativeSearch, item);
+                CreativeCatalog.withTooltip(catalogItem,
+                        () -> graphics.setTooltipForNextFrame(this.font, item, mouseX, mouseY));
+            } else graphics.setTooltipForNextFrame(this.font, item, mouseX, mouseY);
             return;
         }
 

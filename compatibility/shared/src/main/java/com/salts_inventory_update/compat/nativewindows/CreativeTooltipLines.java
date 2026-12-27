@@ -8,10 +8,8 @@ import java.util.List;
 import java.util.Locale;
 import java.util.function.Predicate;
 import net.minecraft.ChatFormatting;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.CreativeModeTab;
-import net.minecraft.world.item.CreativeModeTabs;
 
 /** Creative catalog labels added after the upstream ItemTooltipEvent has run. */
 public final class CreativeTooltipLines {
@@ -87,27 +85,8 @@ public final class CreativeTooltipLines {
                            Predicate<CreativeModeTab> searchable, boolean hideTabs, Banner banner) {
         if (nativeLines.isEmpty() || hit.tab().getType() == CreativeModeTab.Type.CATEGORY) return new Labels(nativeLines, 0);
         var lines = new ArrayList<>(nativeLines);
-        var search = hit.query().strip().toLowerCase(Locale.ROOT);
-        if (search.startsWith("#") && searchable.test(hit.tab())) {
-            String filter = search.substring(1);
-            int separator = filter.indexOf(':');
-            String namespace = separator < 0 ? "" : filter.substring(0, separator).strip();
-            String path = filter.substring(separator + 1).strip();
-            BuiltInRegistries.ITEM.wrapAsHolder(hit.stack().getItem()).tags().forEach(tag -> {
-                var id = tag.location();
-                if (id.getNamespace().contains(namespace) && id.getPath().contains(path))
-                    lines.add(1, Component.literal("#" + id).withStyle(ChatFormatting.DARK_PURPLE));
-            });
-        }
-        // Witchery inserts its group label before vanilla inserts matching tabs.
-        if (banner != null) lines.add(1, banner.label().copy().withStyle(ChatFormatting.DARK_PURPLE));
-        int position = 1;
-        if (!hideTabs) {
-            for (var tab : CreativeModeTabs.tabs()) {
-                if (!searchable.test(tab) && (tab.contains(hit.stack()) || (banner != null && tab == banner.source())))
-                    lines.add(position++, tab.getDisplayName().copy().withStyle(ChatFormatting.BLUE));
-            }
-        }
+        int position = hit.insertCatalogLabels(lines, searchable, !hideTabs, banner == null ? null : banner.source());
+        if (banner != null) lines.add(position, banner.label().copy().withStyle(ChatFormatting.DARK_PURPLE));
         return new Labels(lines, position);
     }
 }
