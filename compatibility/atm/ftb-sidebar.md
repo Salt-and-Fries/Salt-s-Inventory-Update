@@ -330,6 +330,7 @@ links to exercise here.
 | Version and loader | XMod | Original | SIU | SIU checks and frames |
 |---|---|---|---|---|
 | 1.20.1 Forge | 2.1.3 | [52061892630](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52061892630) | [52061889449](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52061889449) | 232 and 28 at `d987df520` |
+| 1.20.1 Fabric | 2.1.3 | [52066452337](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52066452337) failed | [52067718756](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52067718756) | 206 and 28 at `4adcde36f` |
 | 1.21.1 NeoForge | 21.1.15 | [52066438190](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52066438190) | [52066434825](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52066434825) | 276 and 38 at `f13d0d561` |
 | 1.21.1 Fabric | 21.1.15 | [52066459152](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52066459152) | [52066455710](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52066455710) | 213 and 28 at `f13d0d561` |
 | 1.21.11 NeoForge | 21.11.0 | [52063181547](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52063181547) failed | [52065136951](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52065136951) | 215 and 28 at `faf279f4c` |
@@ -354,7 +355,12 @@ provider class and UID before adding anything and leaves unrelated
 plugins in order. JEI still invokes subtype, catalyst, category,
 manager and runtime registration. The hook does not run on dedicated
 servers. The Forge 2.1.3 pair supplies the comparison for the missing
-original pages.
+original pages. The restored Fabric pages match the Echo Shard position,
+drop-rate labels, task and reward grid and linked quest view. The
+[Filter System control](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52067721801)
+passed 50 checks with JEI and no XMod or Quests, and the
+[standalone Jade control](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52067724833)
+passed 49 without JEI, all at `4adcde36f`.
 
 ### The 1.21.11 upstream failure
 
