@@ -1603,6 +1603,10 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
             required.update({"tp-lock-server", "tp-wallet-restored", "tp-wallet-server-restored"})
             required.update({"tp-metronome-menu-type", "tp-metronome-layout", "tp-wallet-layout",
                              "tp-wallet-client-lock", "tp-wallet-server-lock", "tp-wallet-released"})
+        if scenario == "stellarcraft":
+            variants = set(stellarcraft.vehicles(mc)) - stellarcraft.FRAMES
+            frames.update(variants)
+            required.update(stellarcraft.checks(variants))
         if scenario == "stellaris":
             frames.update(stellaris.routes(mc))
             frames.update(stellaris.tabs(mc))

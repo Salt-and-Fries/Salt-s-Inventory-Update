@@ -242,7 +242,14 @@ class FabricFixtureTests(unittest.TestCase):
                                                      "sky_aesthetics", "potentials", *extras})
                     if profile.startswith("stellarcraft-"):
                         self.assertEqual(reference.blocks("stellarcraft", mc, loader="fabric"), {})
-                        self.assertEqual(set(client.stellarcraft.vehicles(mc)), {"st-rover", "st-lander", "st-rocket"})
+                        pages = client.stellarcraft.vehicles(mc)
+                        vehicles = {"st-rover", "st-lander", "st-rocket"}
+                        if mc == "26.1.2":
+                            for name in ("st-rover", "st-rocket"):
+                                vehicles.add(name + "-cargo")
+                                self.assertEqual(pages[name][-1], 47)
+                                self.assertEqual(pages[name + "-cargo"], (*pages[name][:2], 65))
+                        self.assertEqual(set(pages), vehicles)
                     else:
                         self.assertEqual(reference.blocks("stellaris", mc, loader="fabric")["st-antenna"], "stellaris:antenna")
                 elif profile.startswith(("oritech-", "oriparts-")):

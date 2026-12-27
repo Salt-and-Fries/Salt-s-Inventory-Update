@@ -12725,9 +12725,9 @@ public final class InWorldGameplayHarness {
                 return;
             }
             if (SCENARIO.equals("stellarcraft")) {
-                for (var vehicle : StellarVehicle.values())
+                for (var vehicle : StellarVehicle.variants(VersionInfo.MINECRAFT_VERSION))
                     entityInventory(vehicle.label, vehicle.menu, () -> vehicle.spawn(player(), serverLevel(player()), origin,
-                            VersionInfo.MINECRAFT_VERSION), vehicle::open, 8, Items.DIAMOND, 11);
+                            VersionInfo.MINECRAFT_VERSION), vehicle::open, vehicle.slot, Items.DIAMOND, 11);
                 return;
             }
             if (SCENARIO.equals("security")) {

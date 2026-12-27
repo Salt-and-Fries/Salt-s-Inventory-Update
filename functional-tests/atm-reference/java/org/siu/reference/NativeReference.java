@@ -359,7 +359,7 @@ final class NativeReference {
             aetherCloud();
             wearableScreen("wearables-curios", "g", "CuriosScreen");
         }
-        if (plan.scenario.equals("stellarcraft")) for (var vehicle : StellarVehicle.values())
+        if (plan.scenario.equals("stellarcraft")) for (var vehicle : StellarVehicle.variants(plan.minecraft))
             mount(vehicle.label, p -> vehicle.spawn(p, Client.level(p), origin, plan.minecraft), vehicle::open);
         if (plan.scenario.equals("villages") || plan.scenario.equals("villagesdata")
                 || plan.scenario.equals("villagesprod")) villages();
@@ -1570,6 +1570,7 @@ final class NativeReference {
                     mc.options.keyShift.setDown(false);
                     capture(label, "");
                 }));
+        if (plan.scenario.equals("stellarcraft")) new StellarControls().transferCargo(label);
         close(label, false);
         steps.add(new Step(label + "-discard", () -> server(player -> Client.level(player).getEntity(id.get()).discard()),
                 () -> mc.level.getEntity(id.get()) == null, 6, () -> {}));
@@ -8965,6 +8966,20 @@ final class NativeReference {
     }
 
     private final class StellarControls {
+        void transferCargo(String label) {
+            var vehicle = StellarVehicle.variants(plan.minecraft).stream().filter(v -> v.label.equals(label)).findFirst().orElseThrow();
+            steps.add(new Step(label + "-transfer", () -> {
+                var view = containerScreen();
+                var slot = view.getMenu().getSlot(vehicle.slot);
+                HostedInput.shiftClick(view, plan.minecraft, (int) screenField(view, "leftPos") + slot.x + 8,
+                        (int) screenField(view, "topPos") + slot.y + 8);
+            }, () -> !mc.player.containerMenu.getSlot(vehicle.slot).hasItem()
+                    && mc.player.getInventory().countItem(Items.DIAMOND) == 11, 8, () -> {}));
+            steps.add(new Step(label + "-balance", () -> server(p -> require(p.containerMenu.getCarried().isEmpty()
+                    && !p.containerMenu.getSlot(vehicle.slot).hasItem() && p.getInventory().countItem(Items.DIAMOND) == 11,
+                    "Lost cargo in " + label)), () -> true, 6, () -> {}));
+        }
+
         void produce(StellarStation.Job job, String source) {
             String name = job.label;
             var trial = new StellarStation(job, Client::item);
