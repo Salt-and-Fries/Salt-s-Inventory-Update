@@ -382,6 +382,14 @@ or adjacent artwork produces no clipped-title hint. In
 `rs-type-essentia-title` the translated name ends 24 pixels before
 the first button and the old translation key stays hidden.
 
+In the first original captures the default pointer opened a tooltip
+over the energy gauge rim, hiding 56 pixels. New originals [52042775874](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52042775874)
+and [52042779036](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52042779036) move the pointer clear before the opening capture and
+retain the separate hover check. Paired reviews [52043312773](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52043312773) (1.21.1)
+and [52043492372](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52043492372) (26.1.2) matched every one of the 11,664 filter pixels,
+5,184 gauge pixels and 4,896 visible gauge pixels on hover in all six
+views. Each meter showed only the lower 70 of 140 interior rows filled.
+
 ### Worn sources and chemical storage
 
 The Curios integration stores the group and slot on the grid's slot
