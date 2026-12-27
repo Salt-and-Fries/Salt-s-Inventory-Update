@@ -20,12 +20,12 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
         "me.desht.modularrouters.client.gui.filter.ModFilterScreen",
         "me.desht.modularrouters.client.gui.filter.RegexFilterScreen"}, remap = false)
 abstract class FilterCapacityMixin {
-    @Shadow @Final private List<AbstractWidget> deleteButtons;
+    @Shadow(remap = false) @Final private List<AbstractWidget> deleteButtons;
     @Unique private AbstractWidget siu$add;
 
     @Inject(method = "init", at = @At("RETURN"))
     private void siu$bindAdd(CallbackInfo ci) {
-        if (!RouterRelease.FILTER_STRINGS) return;
+        if (!RouterRelease.COMPONENT_FILTERS) return;
         // An open tag chooser hides all delete buttons. Keep the last confirmed
         // capacity across resize until the publisher receives another reply.
         boolean available = siu$add == null ? siu$space() : siu$add.active;

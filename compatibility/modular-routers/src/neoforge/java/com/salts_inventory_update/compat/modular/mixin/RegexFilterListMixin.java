@@ -23,13 +23,13 @@ abstract class RegexFilterListMixin {
     // Enter in the publisher's edit box bypasses the Add button.
     @Inject(method = "addRegex", at = @At("HEAD"), cancellable = true)
     private void siu$limitKeyboardAdd(CallbackInfo ci) {
-        if (RouterRelease.FILTER_STRINGS && regexList.size() >= RegexFilter.MAX_SIZE) ci.cancel();
+        if (RouterRelease.COMPONENT_FILTERS && regexList.size() >= RegexFilter.MAX_SIZE) ci.cancel();
     }
 
     @ModifyExpressionValue(method = "<init>", at = @At(value = "INVOKE", target =
             "Lme/desht/modularrouters/item/smartfilter/RegexFilter;getRegexList(Lnet/minecraft/world/item/ItemStack;)Ljava/util/List;"),
             require = 0)
     private static List<String> siu$editorList(List<String> source) {
-        return RouterRelease.FILTER_STRINGS ? new ArrayList<>(source) : source;
+        return RouterRelease.COMPONENT_FILTERS ? new ArrayList<>(source) : source;
     }
 }

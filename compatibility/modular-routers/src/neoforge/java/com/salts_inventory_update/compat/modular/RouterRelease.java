@@ -8,7 +8,7 @@ public final class RouterRelease {
             .map(mod -> mod.getModInfo().getVersion().toString()).orElse("");
 
     public static final boolean SNAPSHOT_FILTERS = VERSION.equals("26.1.2.2") || VERSION.equals("26.2.0.1");
-    public static final boolean FILTER_STRINGS = SNAPSHOT_FILTERS || VERSION.equals("13.2.7");
+    public static final boolean COMPONENT_FILTERS = SNAPSHOT_FILTERS || VERSION.equals("13.2.7");
 
     private RouterRelease() {}
 }

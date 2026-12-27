@@ -10691,7 +10691,12 @@ public final class InWorldGameplayHarness {
                             capture("mr-inspect-overflow");
                         }, 6);
                 add("mr-inspect-down", () -> RouterFixture.Comparisons.last(nativeScreen(), version, false),
-                        () -> RouterFixture.Comparisons.displayed(nativeScreen(), 7), () -> capture("mr-inspect-scroll"), 6);
+                        () -> RouterFixture.Comparisons.displayed(nativeScreen(), 7)
+                                && RouterFixture.Comparisons.bottom(nativeScreen()), () -> capture("mr-inspect-scroll"), 6);
+                add("mr-inspect-first", () -> RouterFixture.Comparisons.page(nativeScreen(), version, "▲"),
+                        () -> !RouterFixture.Comparisons.bottom(nativeScreen()), () -> {}, 5);
+                add("mr-inspect-last", () -> RouterFixture.Comparisons.page(nativeScreen(), version, "▼"),
+                        () -> RouterFixture.Comparisons.bottom(nativeScreen()), () -> {}, 5);
                 add("mr-inspect-remove", () -> RouterFixture.Comparisons.last(nativeScreen(), version, true),
                         () -> RouterFixture.Comparisons.displayed(nativeScreen(), 6), () -> capture("mr-inspect-six"), 7);
                 add("mr-inspect-end", close, () -> nativeScreen() == null

@@ -282,6 +282,24 @@ public final class RouterFixture {
             return true;
         }
 
+        public static boolean bottom(Object active) {
+            var screen = (Screen) active;
+            return arrow(screen, "▲").active && !arrow(screen, "▼").active;
+        }
+
+        public static void page(Object active, String version, String glyph) {
+            var screen = (Screen) active;
+            var arrow = arrow(screen, glyph);
+            if (!arrow.active) throw new IllegalStateException("Expected an enabled page control " + glyph);
+            HostedInput.click(screen, version, arrow.getX() + 8, arrow.getY() + 8);
+        }
+
+        private static AbstractWidget arrow(Screen screen, String glyph) {
+            return screen.children().stream().filter(AbstractWidget.class::isInstance)
+                    .map(AbstractWidget.class::cast).filter(w -> w.visible && glyph.equals(w.getMessage().getString()))
+                    .findFirst().orElseThrow();
+        }
+
         public static void last(Object active, String version, boolean delete) {
             var screen = (Screen) active;
             var buttons = screen.children().stream().filter(AbstractWidget.class::isInstance)
