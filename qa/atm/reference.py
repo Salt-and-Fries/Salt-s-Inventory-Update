@@ -1152,6 +1152,9 @@ def verify(plan, expected, output):
         required["cloud-inventory"] = "net.minecraft.client.gui.screens.inventory.InventoryScreen"
         cloud = "AccessoriesScreen" if plan["minecraft"] == "1.20.1" else "AetherAccessoriesScreen"
         required.update(dict.fromkeys(("cloud-open", "cloud-ring"), SCREEN_PACKAGES["aether"] + cloud))
+        if "accessories" in mods or plan["scenario"] == "cloudcurios":
+            provider = "wearables-open" if "accessories" in mods else "wearables-curios"
+            required["cloud-provider"] = client.wearables.native(plan["minecraft"], mods)[provider]
     if plan["scenario"] == "aearcane":
         item_screens.update(aearcane.SCREENS)
         required.update({label: aearcane.SCREENS[item] for label, item in aearcane.ACTIONS.items()})

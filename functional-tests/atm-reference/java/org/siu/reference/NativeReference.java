@@ -369,10 +369,10 @@ final class NativeReference {
         if (plan.scenario.equals("fishing")) fishingBoat();
         if (plan.scenario.equals("wearables")) wearables();
         if (plan.scenario.equals("cosmetic")) cosmeticArmor();
-        if (plan.scenario.equals("aether")) aetherCloud();
+        if (plan.scenario.equals("aether")) new AetherCloud().run();
         if (plan.scenario.equals("aetherii")) guidebook();
         if (plan.scenario.equals("cloudcurios")) {
-            aetherCloud();
+            new AetherCloud().run();
             wearableScreen("wearables-curios", "g", "CuriosScreen");
         }
         if (plan.scenario.equals("xyore")) new XyProbe().ore();
@@ -5274,41 +5274,80 @@ final class NativeReference {
         }
     }
 
-    private void aetherCloud() {
-        String screen = plan.minecraft.equals("1.20.1") ? "AccessoriesScreen" : "AetherAccessoriesScreen";
-        steps.add(new Step("cloud-seed", () -> server(p -> {
-            p.getInventory().setItem(9, new ItemStack(Client.item(AetherFixture.RING)));
-            p.inventoryMenu.broadcastFullState();
-        }), () -> mc.player.getInventory().getItem(9).is(Client.item(AetherFixture.RING)), 6, () -> {}));
-        steps.add(new Step("cloud-inventory", () -> Client.screen(mc, new InventoryScreen(mc.player)),
-            () -> Client.screen(mc) instanceof InventoryScreen, 10, () -> capture("cloud-inventory", "")));
-        steps.add(new Step("cloud-button", () -> {
-            var button = (net.minecraft.client.gui.components.AbstractWidget) containerScreen().children().stream()
-                .filter(child -> child.getClass().getName().equals("com.aetherteam.aether.client.gui.component.inventory.AccessoryButton"))
-                .findFirst().orElseThrow();
-            Client.clickAbsolute(containerScreen(), button.getX() + 6, button.getY() + 4);
-        }, () -> Client.screen(mc) instanceof AbstractContainerScreen<?> view && view.getMenu() == mc.player.containerMenu
-            && view.getClass().getSimpleName().equals(screen), 10, () -> capture("cloud-open", "")));
-        steps.add(new Step("cloud-take", () -> Client.click(containerScreen(), playerSource(9)),
-            () -> mc.player.containerMenu.getCarried().is(Client.item(AetherFixture.RING)), 6, () -> {}));
-        int[] ring = {-1};
-        steps.add(new Step("cloud-equip", () -> {
-            var menu = mc.player.containerMenu;
-            var slot = menu.slots.stream().filter(s -> s.index > 8 && s.container != mc.player.getInventory()
-                && s.mayPlace(menu.getCarried())).findFirst().orElseThrow();
-            ring[0] = slot.index;
-            Client.click(containerScreen(), slot);
-        }, () -> mc.player.containerMenu.getSlot(ring[0]).getItem().is(Client.item(AetherFixture.RING))
-            && mc.player.containerMenu.getCarried().isEmpty(), 8, () -> capture("cloud-ring", "")));
-        steps.add(new Step("cloud-server", () -> server(p -> require(
-            p.containerMenu.getSlot(ring[0]).getItem().is(Client.item(AetherFixture.RING))
-                && p.getInventory().getItem(9).isEmpty(), "Aether ring missing on server")), () -> true, 4, () -> {}));
-        steps.add(new Step("cloud-remove", () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(ring[0])),
-            () -> mc.player.containerMenu.getCarried().is(Client.item(AetherFixture.RING)), 6, () -> {}));
-        steps.add(new Step("cloud-store", () -> Client.click(containerScreen(), playerSource(9)),
-            () -> mc.player.containerMenu.getCarried().isEmpty() && playerSource(9).getItem().is(Client.item(AetherFixture.RING)),
-            5, () -> {}));
-        close("cloud", false);
+    private final class AetherCloud {
+        private final String screen = plan.minecraft.equals("1.20.1") ? "AccessoriesScreen" : "AetherAccessoriesScreen";
+        private int ring = -1;
+
+        private void open(boolean returning) {
+            steps.add(new Step(returning ? "cloud-inventory-return" : "cloud-inventory",
+                    () -> Client.screen(mc, new InventoryScreen(mc.player)),
+                    () -> Client.screen(mc) instanceof InventoryScreen, 10, () -> {
+                        if (!returning) capture("cloud-inventory", "");
+                    }));
+            steps.add(new Step(returning ? "cloud-reopen" : "cloud-button", () -> {
+                var button = (net.minecraft.client.gui.components.AbstractWidget) containerScreen().children().stream()
+                        .filter(child -> child.getClass().getName().equals("com.aetherteam.aether.client.gui.component.inventory.AccessoryButton"))
+                        .findFirst().orElseThrow();
+                Client.clickAbsolute(containerScreen(), button.getX() + 6, button.getY() + 4);
+            }, () -> Client.screen(mc) instanceof AbstractContainerScreen<?> view && view.getMenu() == mc.player.containerMenu
+                    && view.getClass().getSimpleName().equals(screen)
+                    && (!returning || view.getMenu().getSlot(ring).getItem().is(Client.item(AetherFixture.RING))),
+                    10, () -> { if (!returning) capture("cloud-open", ""); }));
+        }
+
+        private void provider(boolean accessories) {
+            // Vanilla must leave Aether to use the provider key. Keep the ring on through both transitions.
+            close("cloud-equipped", false);
+            boolean styles = accessories && plan.minecraft.equals("1.21.1");
+            String type = accessories ? "io.wispforest.accessories.client.gui.AccessoriesScreen"
+                    : "top.theillusivec4.curios.client.gui.CuriosScreen";
+            steps.add(new Step("cloud-provider", () -> {
+                if (styles) accessoryStyle("ORIGINAL");
+                wearableKey(accessories ? "h" : "g");
+            }, () -> Client.screen(mc) instanceof AbstractContainerScreen<?> view && view.getMenu() == mc.player.containerMenu
+                    && view.getClass().getName().equals(type) && providerContents(view.getMenu(), accessories),
+                    10, () -> capture("cloud-provider", "")));
+            steps.add(new Step("cloud-provider-server", () -> server(p -> require(p.containerMenu != p.inventoryMenu
+                    && providerContents(p.containerMenu, accessories), "Wrong Aether ring visibility on provider")),
+                    () -> pending.isDone(), 5, () -> {}));
+            close("cloud-provider", false);
+            if (styles) steps.add(new Step("cloud-reset", () -> accessoryStyle("NONE"), () -> true, 3, () -> {}));
+            open(true);
+        }
+
+        private boolean providerContents(net.minecraft.world.inventory.AbstractContainerMenu menu, boolean shared) {
+            return menu.getCarried().isEmpty() && menu.slots.stream().filter(s -> s.getItem().is(Client.item(AetherFixture.RING)))
+                    .mapToInt(s -> s.getItem().getCount()).sum() == (shared ? 1 : 0);
+        }
+
+        void run() {
+            steps.add(new Step("cloud-seed", () -> server(p -> {
+                p.getInventory().setItem(9, new ItemStack(Client.item(AetherFixture.RING)));
+                p.inventoryMenu.broadcastFullState();
+            }), () -> mc.player.getInventory().getItem(9).is(Client.item(AetherFixture.RING)), 6, () -> {}));
+            open(false);
+            steps.add(new Step("cloud-take", () -> Client.click(containerScreen(), playerSource(9)),
+                () -> mc.player.containerMenu.getCarried().is(Client.item(AetherFixture.RING)), 6, () -> {}));
+            steps.add(new Step("cloud-equip", () -> {
+                var menu = mc.player.containerMenu;
+                var slot = menu.slots.stream().filter(s -> s.index > 8 && s.container != mc.player.getInventory()
+                    && s.mayPlace(menu.getCarried())).findFirst().orElseThrow();
+                ring = slot.index;
+                Client.click(containerScreen(), slot);
+            }, () -> mc.player.containerMenu.getSlot(ring).getItem().is(Client.item(AetherFixture.RING))
+                && mc.player.containerMenu.getCarried().isEmpty(), 8, () -> capture("cloud-ring", "")));
+            steps.add(new Step("cloud-server", () -> server(p -> require(
+                p.containerMenu.getSlot(ring).getItem().is(Client.item(AetherFixture.RING))
+                    && p.getInventory().getItem(9).isEmpty(), "Aether ring missing on server")), () -> true, 4, () -> {}));
+            if (loaded.containsKey("accessories") || plan.scenario.equals("cloudcurios"))
+                provider(loaded.containsKey("accessories"));
+            steps.add(new Step("cloud-remove", () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(ring)),
+                () -> mc.player.containerMenu.getCarried().is(Client.item(AetherFixture.RING)), 6, () -> {}));
+            steps.add(new Step("cloud-store", () -> Client.click(containerScreen(), playerSource(9)),
+                () -> mc.player.containerMenu.getCarried().isEmpty() && playerSource(9).getItem().is(Client.item(AetherFixture.RING)),
+                5, () -> {}));
+            close("cloud", false);
+        }
     }
 
     private void guidebook() {
