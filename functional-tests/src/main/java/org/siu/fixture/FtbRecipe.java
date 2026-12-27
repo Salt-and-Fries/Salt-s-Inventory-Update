@@ -19,6 +19,7 @@ public enum FtbRecipe {
     public static final List<FtbRecipe> REWARDS = List.of(LOOT_CRATE, QUEST);
     public static final List<FtbRecipe> EXTENDED = List.of(CRYSTAL_FIXER, CIRCUIT_CUTTER, CRYSTAL_ASSEMBLER);
     public static final int SLOT = 10;
+    static final long EXPEDITION = 0x6156500000000002L;
     public final String label;
     public final String category;
     public final String owner;
@@ -78,7 +79,7 @@ public enum FtbRecipe {
         try {
             var gui = screen.getClass().getMethod("getGui").invoke(screen);
             var quest = gui.getClass().getMethod("getViewedQuest").invoke(gui);
-            return quest != null && quest.getClass().getField("id").getLong(quest) == 0x6156500000000002L;
+            return quest != null && quest.getClass().getField("id").getLong(quest) == EXPEDITION;
         } catch (ReflectiveOperationException failure) {
             throw new IllegalStateException("Cannot inspect the open FTB quest", failure);
         }

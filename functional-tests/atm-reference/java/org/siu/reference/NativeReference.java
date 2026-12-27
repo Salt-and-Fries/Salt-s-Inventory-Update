@@ -70,6 +70,7 @@ import org.siu.fixture.PackOverlays;
 import org.siu.fixture.FtbRanks;
 import org.siu.fixture.FtbRecipe;
 import org.siu.fixture.UltimineHud;
+import org.siu.fixture.JadeBarrier;
 import org.siu.fixture.FlyPonder;
 import org.siu.fixture.FlyGoggles;
 import org.siu.fixture.FlyRecipe;
@@ -2905,6 +2906,18 @@ final class NativeReference {
                 steps.add(new Step("ultimine-release", () -> hud.hold(mc, false),
                         () -> Client.screen(mc) == null && hud.released(), 6, () -> worldFrame("ultimine-release")));
                 steps.add(new Step("ultimine-server", () -> server(hud::finish), () -> pending.isDone(), 6, () -> {}));
+            }
+            if (loaded.containsKey("jade")) {
+                var barrier = new JadeBarrier(plan.minecraft);
+                steps.add(new Step("ftb-barrier-place", () -> server(p -> barrier.place(p, Client.item(JadeBarrier.ID))),
+                        () -> pending.isDone(), 6, () -> {}));
+                steps.add(new Step("ftb-barrier-gold", () -> barrier.aim(mc),
+                        () -> Client.screen(mc) == null && barrier.visible(mc, false), 12, () -> worldFrame("ftb-barrier-gold")));
+                steps.add(new Step("ftb-barrier-update", () -> server(barrier::update), () -> pending.isDone(), 6, () -> {}));
+                steps.add(new Step("ftb-barrier-emerald", () -> {},
+                        () -> Client.screen(mc) == null && barrier.visible(mc, true), 12, () -> worldFrame("ftb-barrier-emerald")));
+                steps.add(new Step("ftb-barrier-release", () -> server(barrier::remove),
+                        () -> pending.isDone() && Client.screen(mc) == null && barrier.gone(mc), 6, () -> worldFrame("ftb-barrier-release")));
             }
             var ranks = new FtbRanks();
             boolean refresh = plan.minecraft.equals("26.1.2") && !loaded.containsKey("fabricloader");

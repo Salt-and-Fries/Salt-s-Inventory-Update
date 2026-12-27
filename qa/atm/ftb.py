@@ -1,7 +1,7 @@
 """Native FTB sidebar providers, with the pack releases where applicable."""
 import json
 from pathlib import Path
-from . import fts, pack
+from . import fts, pack, tooltips
 
 
 PROFILES = {
@@ -32,6 +32,7 @@ RANK_FRAMES = {"rank-" + action + suffix for action in RANK_ACTIONS for suffix i
 ULTIMINE_FRAMES = {"ultimine-hold", "ultimine-wheel", "ultimine-release"}
 XMOD = {"1.20.1": "2.1.3", "1.21.1": "21.1.15", "1.21.11": "21.11.0", "26.1.2": "26.1.2.6"}
 JEI_PAGES = ("ftb-crate", "ftb-reward")
+BARRIER_FRAMES = {"ftb-barrier-gold", "ftb-barrier-emerald", "ftb-barrier-release"}
 
 
 def configure(version, game):
@@ -83,6 +84,9 @@ def evidence(version, loader):
     checks.update(page + "-" + part for page in JEI_PAGES for part in ("recipe", "server"))
     checks.update({"ftb-reward-open", "ftb-reward-restored"})
     checks.update({"rank-setup", "rank-active", "rank-cleanup"})
+    if version in tooltips.PACK_JADE and loader == "neoforge":
+        frames.update(BARRIER_FRAMES)
+        checks.update("ftb-barrier-" + part for part in ("place", "first", "update", "changed", "remove", "clear"))
     if version == "26.1.2" and loader == "neoforge":
         checks.update({"rank-assigned-refresh", "rank-revoked-refresh"})
     checks.update({"ftb-named-craft-sent", "ftb-named-craft-retained"})
@@ -137,7 +141,8 @@ def stage(version, game, *, sidebar=False):
                     else f"ftb-{mod[3:]}-neoforge-{release}")
             files.append(by_path[f"mods/{name}.jar"])
         if sidebar:
-            files.extend(f for f in lock["files"] if f["project"] in (238222, 1689768))
+            files.extend(f for f in lock["files"] if f["project"] in (238222, 1689768, 324717))
+            expected["jade"] = tooltips.PACK_JADE[version]
     else:
         runtime, files = source, pins(version, sidebar=sidebar)
     if sidebar:

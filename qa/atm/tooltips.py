@@ -4,6 +4,7 @@ from . import pack
 
 
 PROFILES = {"1.21.1": "atm10", "26.1.2": "atm11", "26.3": "neoforge"}
+PACK_JADE = {"1.21.1": "15.11.0+neoforge", "26.1.2": "26.1.12+neoforge"}
 FRAMES = {"tooltips-category", "tooltips-search", "tooltips-hidden", "tooltips-advanced",
           "tooltips-jade", "tooltips-jade-advanced"}
 CHECKS = {"tooltips-bound", "tooltips-snapshot", "tooltips-no-hit", "tooltips-tab-color",
@@ -30,5 +31,4 @@ def stage(version, game):
     for pin in pins:
         pack.download(pin, game)
     release = "2101.1.0-build.5" if version == "1.21.1" else "2601.1.0-build.11"
-    jade = "15.11.0+neoforge" if version == "1.21.1" else "26.1.12+neoforge"
-    return lock["neoforge"], {"betteradvancedtooltips": release, "jade": jade}, {"source": PROFILES[version], "files": pins}
+    return lock["neoforge"], {"betteradvancedtooltips": release, "jade": PACK_JADE[version]}, {"source": PROFILES[version], "files": pins}

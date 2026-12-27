@@ -59,6 +59,7 @@ import org.siu.fixture.PackOverlays;
 import org.siu.fixture.FtbRanks;
 import org.siu.fixture.FtbRecipe;
 import org.siu.fixture.UltimineHud;
+import org.siu.fixture.JadeBarrier;
 import org.siu.fixture.FlyPonder;
 import org.siu.fixture.FlyGoggles;
 import org.siu.fixture.FlyRecipe;
@@ -21327,6 +21328,25 @@ public final class InWorldGameplayHarness {
                     capture("ultimine-release");
                 }, 6);
                 ftbServer("ultimine-server", () -> hud.finish(player()));
+            }
+            if (loadedMods().containsKey("jade")) {
+                var barrier = new JadeBarrier(version);
+                ftbServer("ftb-barrier-place", () -> barrier.place(player(),
+                        (net.minecraft.world.item.Item) registryValue("ITEM", JadeBarrier.ID)));
+                add("ftb-barrier-gold", () -> barrier.aim(mc), () -> barrier.visible(mc, false), () -> {
+                    check("ftb-barrier-first", nativeScreen() == null && sessions().isEmpty());
+                    capture("ftb-barrier-gold");
+                }, 12);
+                ftbServer("ftb-barrier-update", () -> barrier.update(player()));
+                add("ftb-barrier-emerald", () -> {}, () -> barrier.visible(mc, true), () -> {
+                    check("ftb-barrier-changed", nativeScreen() == null && sessions().isEmpty());
+                    capture("ftb-barrier-emerald");
+                }, 12);
+                ftbServer("ftb-barrier-remove", () -> barrier.remove(player()));
+                add("ftb-barrier-release", () -> {}, () -> barrier.gone(mc), () -> {
+                    check("ftb-barrier-clear", nativeScreen() == null && sessions().isEmpty());
+                    capture("ftb-barrier-release");
+                }, 6);
             }
             var ranks = new FtbRanks();
             boolean refresh = version.equals("26.1.2") && !loadedMods().containsKey("fabricloader");
