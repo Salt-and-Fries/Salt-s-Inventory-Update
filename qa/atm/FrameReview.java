@@ -1321,6 +1321,32 @@ class FrameReview {
             throw new IOException("Three-row storage requires the hosted scale-2 capture");
         // Keep all 27 wells together, including item counts in both corners.
         var grid = align(b, a.getRGB(478, 316, 324, 108, null, 0, 324), 478, 316, 324, 108, -24);
+        // F&A 26.3 exposes raw entity keys past the right edge. Its matching
+        // boat stack has a localized name. Require every tooltip glyph in
+        // the desktop title, plus the same four pixels of trailing clearance.
+        if (label.startsWith("boats-aurum-") || label.startsWith("boats-edelwood-")) {
+            Path hover = ROOT.resolve("native").resolve(label.substring(0, label.lastIndexOf('-')) + "-item.png");
+            if (Files.isRegularFile(hover)) {
+                var item = ImageIO.read(hover.toFile());
+                int span = label.startsWith("boats-aurum-") ? 218 : 248;
+                int changed = 0, ink = 0, end = 0;
+                for (int y = 0; y < 18; y++) {
+                    for (int x = 0; x < span + 4; x++) {
+                        boolean source = (item.getRGB(592 + x, 444 + y) & 0xf8f8f8) == 0xf8f8f8;
+                        boolean target = (b.getRGB(476 + grid.dx + x, 280 + grid.dy + y) & 255) < 100;
+                        if (source) {
+                            ink++;
+                            end = Math.max(end, x + 1);
+                        }
+                        if (source != target) changed++;
+                    }
+                }
+                String result = "grid=" + grid.pixels + "/" + 324 * 108 + " shift (" + grid.dx + " " + grid.dy
+                        + ") changed item title pixels=" + changed + "/" + ink + " tooltip span=" + end;
+                if (grid.pixels != 0 || ink < 500 || end != span || changed != 0) missing.add(label + " " + result);
+                return result;
+            }
+        }
         // Measure the entire native title independently of the hosted window.
         // Short titles leave space for more controls in the desktop title bar.
         int end = 480;
