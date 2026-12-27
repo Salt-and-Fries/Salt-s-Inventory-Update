@@ -23,6 +23,7 @@ CHECKS = {name + "-" + suffix for name in BLOCKS
 
 CHECKS.update({"ec-pause", "ec-crystaltine-server", "ec-powered-server", "ec-material-server"})
 CHECKS.update({"ec-craft", "ec-running", "ec-limit", "ec-memory-save", "ec-memory-select", "ec-memory-clear"})
+CHECKS.update({"ec-hints-visible", "ec-tags-visible", "ec-data-visible", "ec-alt-camera"})
 CHECKS.update(f"ec-{name}-{action}-server" for name in TABLES for action in ("balance", "rotate", "clear"))
 
 STANDALONE = {

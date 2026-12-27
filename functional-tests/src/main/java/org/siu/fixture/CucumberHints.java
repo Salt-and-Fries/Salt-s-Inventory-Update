@@ -55,16 +55,24 @@ public final class CucumberHints {
     }
 
     public void begin(Minecraft client, View view) {
+        begin(client, view.key, true);
+    }
+
+    public void cameraControl(Minecraft client) {
+        begin(client, InputConstants.KEY_LALT, false);
+    }
+
+    private void begin(Minecraft client, int key, boolean dataHints) {
         boolean enabled = false;
         try {
             option = Class.forName("com.blakebr0.cucumber.config.ModConfigs").getField(
                     nbt ? "ENABLE_NBT_TOOLTIPS" : "ENABLE_DATA_COMPONENT_TOOLTIPS").get(null);
             previous = (boolean) option.getClass().getMethod("get").invoke(option);
             advanced = client.options.advancedItemTooltips;
-            option.getClass().getMethod("set", Object.class).invoke(option, true);
+            option.getClass().getMethod("set", Object.class).invoke(option, dataHints);
             enabled = true;
             client.options.advancedItemTooltips = true;
-            held = view.key;
+            held = key;
             if (held != 0) HostedInput.hold(held, true);
         } catch (ReflectiveOperationException | RuntimeException error) {
             if (enabled) restore(client);
@@ -91,7 +99,7 @@ public final class CucumberHints {
         }
     }
 
-    private void restore(Minecraft client) {
+    public void restore(Minecraft client) {
         try {
             if (held != 0) HostedInput.hold(held, false);
         } catch (ReflectiveOperationException failure) {

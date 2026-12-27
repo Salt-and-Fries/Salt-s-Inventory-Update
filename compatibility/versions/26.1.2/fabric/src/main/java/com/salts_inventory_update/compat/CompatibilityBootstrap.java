@@ -135,6 +135,7 @@ public final class CompatibilityBootstrap {
             initialize("justdirethings", "com.salts_inventory_update.compat.nativewindows.DireWindows", "initializeClient");
             initialize("transfer_labels", "com.salts_inventory_update.compat.titanium.TransferLabelClient", "initializeClient");
             initialize("logisticsnetworks", "com.salts_inventory_update.compat.logistics.LogisticsWindows", "initializeClient");
+            initialize("cucumber", "com.salts_inventory_update.compat.nativewindows.CucumberFocus", "initializeClient");
             initialize("extendedcrafting", "com.salts_inventory_update.compat.nativewindows.ExtendedCraftingWindows", "initializeClient");
             initialize("mysticalagriculture", "com.salts_inventory_update.compat.nativewindows.MysticalWindows", "initializeClient");
             initialize("mysticalautomation", "com.salts_inventory_update.compat.nativewindows.AutomationWindows", "initializeClient");

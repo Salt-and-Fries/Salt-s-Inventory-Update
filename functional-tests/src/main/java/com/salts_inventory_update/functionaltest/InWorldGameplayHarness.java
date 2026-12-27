@@ -14885,8 +14885,20 @@ public final class InWorldGameplayHarness {
                 hudPointerAt(point[0], point[1]);
                 call(screen(), "mouseMoved", point[0], point[1]);
                 sample.begin(mc, view);
-            }, () -> true, () -> sample.verify(mc, currentSession().menu(), view, () -> capture(view.label)), 8);
+            }, () -> true, () -> sample.verify(mc, currentSession().menu(), view, () -> {
+                check(view.label + "-visible", !screen().isCameraControlActive()
+                        && ((ItemStack) call(screen(), "mouseFocusItem")).is(Items.DIAMOND));
+                capture(view.label);
+            }), 8);
         }
+        add("ec-alt-control", () -> sample.cameraControl(mc), () -> true, () -> {
+            try {
+                check("ec-alt-camera", screen().isCameraControlActive());
+            } finally {
+                sample.restore(mc);
+            }
+        }, 8);
+        add("ec-alt-release", () -> {}, () -> !screen().isCameraControlActive(), () -> {}, 4);
         add("ec-hints-reset", () -> server(() -> {
             sample.supply(serverMenu(), false);
             return null;
