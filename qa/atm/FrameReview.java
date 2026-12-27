@@ -51,6 +51,7 @@ class FrameReview {
             boolean boat = label.matches("boats-([a-z]+-)?(sneak|riding|return|second|second-return)")
                 || label.matches("transmitter-(open|return)");
             boolean meter = label.startsWith("meter-");
+            boolean pylon = label.matches("pylon-(harvester|infusion|interdiction|expulsion|protection)(-(disabled|area|tool))?");
             boolean pocket = label.matches("pocket-([1-4](-(up|down|load|return))?|offhand|inspect|saved)");
             boolean starlight = label.matches("starlight-(crate|catalyst(-running)?|alloy(-(coolant|running|result))?|waxed|oxidized)");
             boolean coven = label.matches("cov-(wheel|distillery)-(processing|finished)");
@@ -62,7 +63,7 @@ class FrameReview {
                 if (catalog || scoped || attachment || water || xyTank || foundry || industrial || sushi || mystical || pipe || requester || frequency || label.startsWith("cloud-") || create != null || label.equals("crashed-ship")
                         || label.startsWith("energy-") || label.startsWith("collector-")
                         || label.startsWith("rf-") || refinedGrid(label) || belt || laserPage || label.startsWith("laser-node")
-                        || shelf || boat || meter || pocket || starlight || coven || label.startsWith("occnet-order")
+                        || shelf || boat || meter || pylon || pocket || starlight || coven || label.startsWith("occnet-order")
                         || label.startsWith("classic-request") || scriptEditor(label)
                         || label.matches("idnet-(focus|search|rename|delete)")
                         || label.startsWith("transmog-") || label.matches("overlays-(filter|off)")
@@ -122,6 +123,7 @@ class FrameReview {
             if (shelf) observation = compareShelf(label, a, b, !files.contains("occnet-rows.png"), missing);
             if (boat) observation = compareBoat(label, a, b, missing);
             if (meter) observation = compareMeter(label, a, b, files.contains("meter-monitor.png"), missing);
+            if (pylon) observation = comparePylon(label, a, b, missing);
             if (pocket) observation = comparePocket(label, a, b, missing);
             if (starlight) observation = compareStarlight(label, a, b, missing);
             if (coven) observation = compareCoven(label, a, b, missing);
@@ -1405,6 +1407,41 @@ class FrameReview {
         String result = "changed grid pixels=" + cells + "/49248 title=" + title + "/" + ink;
         if (cells != 0) result += differenceExtent(a, b, 478, 304, 324, 152, new Shift(cells, 0, -124));
         if (cells != 0 || (inspection ? ink != 224 : ink < 1000) || title != 0) missing.add(label + " " + result);
+        return result;
+    }
+
+    private static String comparePylon(String label, BufferedImage a, BufferedImage b,
+                                       java.util.List<String> missing) throws IOException {
+        if (a.getWidth() != 1280 || a.getHeight() != 900)
+            throw new IOException("Pylons requires the hosted scale-2 capture");
+        // Compare every pixel of the owner's line (when present), instructions and all nine slots.
+        // The native title moves four GUI units left and twenty up relative to the panel.
+        var body = align(b, a.getRGB(478, 332, 324, 88, null, 0, 324), 478, 332, 324, 88, -8, 8, 2, 376);
+        int changed = 0, title = 0, range = 0, work = 0;
+        for (int y = 288; y < 308; y++) {
+            for (int x = 478; x < 674; x++) {
+                boolean source = (a.getRGB(x, y) & 255) < 100;
+                boolean target = (b.getRGB(x + body.dx - 8, y + body.dy - 40) & 255) < 100;
+                if (source) title++;
+                if (source != target) changed++;
+            }
+        }
+        // Focus can keep the last clicked button brighter in the original. Its lettering,
+        // including any absent range on an Infusion Pylon, must still match in full.
+        for (int y = 298; y < 322; y++) {
+            for (int x = 700; x < 796; x++) {
+                if (x >= 744 && x < 752) continue;
+                boolean source = (a.getRGB(x, y) >> 8 & 255) > 224;
+                boolean target = (b.getRGB(x + body.dx, y + body.dy) >> 8 & 255) > 224;
+                if (source && x < 744) range++;
+                if (source && x >= 752) work++;
+                if (source != target) changed++;
+            }
+        }
+        String result = "body=" + body.pixels + "/28512 changed ink=" + changed
+                + " title=" + title + " range=" + range + " work=" + work;
+        if (body.pixels != 0 || changed != 0 || title < 400 || work < 50
+                || (label.startsWith("pylon-infusion") ? range != 0 : range < 50)) missing.add(label + " " + result);
         return result;
     }
 
