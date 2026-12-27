@@ -7,6 +7,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.MerchantMenu;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.trading.Merchant;
@@ -22,7 +23,11 @@ public final class HostedMerchant {
     }
 
     public static HostedMerchant vagabond() {
-        return new HostedMerchant("vagabond", "minecraft:villager", net.minecraft.world.inventory.MerchantMenu.class.getName());
+        return new HostedMerchant("vagabond", "minecraft:villager", MerchantMenu.class.getName());
+    }
+
+    public static HostedMerchant gatekeeper() {
+        return new HostedMerchant("gatekeeper", "eternal_starlight:the_gatekeeper", MerchantMenu.class.getName());
     }
 
     public static final int ROW = 4;
@@ -80,6 +85,8 @@ public final class HostedMerchant {
     }
 
     public int id() { return id; }
+    public boolean dialogue() { return type.equals("eternal_starlight:the_gatekeeper"); }
+    public boolean vanilla() { return menuType.equals(MerchantMenu.class.getName()); }
 
     public boolean funded(Player player) {
         var inv = player.getInventory();
@@ -90,7 +97,8 @@ public final class HostedMerchant {
     public boolean opened(AbstractContainerMenu menu) {
         if (menu == null || !menu.getClass().getName().equals(menuType) || menu.slots.size() != 39) return false;
         try {
-            var offers = (MerchantOffers) menu.getClass().getMethod("getOffers").invoke(menu);
+            var offers = menu instanceof MerchantMenu merchant ? merchant.getOffers()
+                    : (MerchantOffers) menu.getClass().getMethod("getOffers").invoke(menu);
             if (offers.size() != rows) return false;
             var offer = offers.get(ROW);
             return offer.getUses() == uses && ItemStack.matches(offer.getCostA(), price)

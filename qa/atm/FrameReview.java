@@ -46,6 +46,7 @@ class FrameReview {
             boolean shelf = label.matches("occnet-(listed|rows|tail)");
             boolean boat = label.matches("boats-([a-z]+-)?(sneak|riding|return|second|second-return)")
                 || label.matches("transmitter-(open|return)");
+            boolean starlight = label.matches("starlight-(crate|catalyst(-running)?|alloy(-(coolant|running|result))?|waxed|oxidized)");
             boolean coven = label.matches("cov-(wheel|distillery)-(processing|finished)");
             boolean belt = label.matches("toolbelt-(storage|reopened|radial)");
             boolean requester = label.matches("ae2-request-(tail-disabled|tail-restored|return)");
@@ -55,7 +56,7 @@ class FrameReview {
                 if (catalog || scoped || attachment || water || xyTank || foundry || pipe || requester || frequency || label.startsWith("cloud-") || create != null || label.equals("crashed-ship")
                         || label.startsWith("energy-") || label.startsWith("collector-")
                         || label.startsWith("rf-") || refinedGrid(label) || belt || laserPage || label.startsWith("laser-node")
-                        || shelf || boat || coven || label.startsWith("occnet-order")
+                        || shelf || boat || starlight || coven || label.startsWith("occnet-order")
                         || label.startsWith("classic-request") || scriptEditor(label)
                         || label.matches("idnet-(focus|search|rename|delete)")
                         || label.startsWith("transmog-") || label.matches("overlays-(filter|off)")
@@ -108,6 +109,7 @@ class FrameReview {
             if (laserPage) observation = compareLaserPage(label, a, b, missing);
             if (shelf) observation = compareShelf(label, a, b, !files.contains("occnet-rows.png"), missing);
             if (boat) observation = compareBoat(label, a, b, missing);
+            if (starlight) observation = compareStarlight(label, a, b, missing);
             if (coven) observation = compareCoven(label, a, b, missing);
             if (belt) observation = compareBelt(label, a, b);
             if (label.matches("laser-node-(holder|removed|restored)")) observation = compareLaserHolder(label, a, b);
@@ -1150,6 +1152,58 @@ class FrameReview {
                 + " expected progress state=" + active;
         if (outputs != 0 || progress != 0 || !active) missing.add(label + " " + result);
         return result;
+    }
+
+    private static String compareStarlight(String label, BufferedImage a, BufferedImage b,
+                                           java.util.List<String> missing) throws IOException {
+        if (a.getWidth() != 1280 || a.getHeight() != 900)
+            throw new IOException("Eternal Starlight requires the hosted scale-2 capture");
+        boolean crate = label.equals("starlight-crate");
+        boolean catalyst = label.startsWith("starlight-catalyst");
+        boolean running = label.endsWith("-running");
+        boolean result = label.endsWith("-result");
+        Body art = crate ? new Body(478, 298, 324, 144) : catalyst ? new Body(478, 336, 324, 72)
+                : new Body(482, 310, 282, 114);
+        int dx = crate || catalyst ? 0 : 16;
+        int dy = crate ? -106 : catalyst ? -72 : -88;
+        int changed = differences(a, b, art.x, art.y, art.width, art.height, dx, dy);
+        int fixed = changed;
+        // The original title can descend below the top of the tall output well.
+        // Its baseline is outside the ingredient grid, which starts at y=316.
+        if (!crate && !catalyst) fixed -= differences(a, b, 482, 310, 220, 6, dx, dy);
+        var details = new StringBuilder();
+        if (running || result) {
+            // The two clients do not tick in lockstep. Demand the same active art at
+            // the same coordinates in each gauge, relative to the idle publisher image.
+            var idle = ImageIO.read(ROOT.resolve("native").resolve(catalyst
+                    ? "starlight-catalyst.png" : "starlight-alloy.png").toFile());
+            var gauges = catalyst ? new Body[]{new Body(478, 336, 36, 36)}
+                    : new Body[]{new Body(482, 356, 32, 30), new Body(634, 352, 32, 32), new Body(642, 316, 52, 36)};
+            for (int i = 0; i < gauges.length; i++) {
+                var gauge = gauges[i];
+                int active = 0;
+                for (int y = gauge.y; y < gauge.y + gauge.height; y++)
+                    for (int x = gauge.x; x < gauge.x + gauge.width; x++) {
+                        int source = a.getRGB(x, y);
+                        if (source == b.getRGB(x + dx, y + dy) && source != idle.getRGB(x, y)) active++;
+                    }
+                fixed -= differences(a, b, gauge.x, gauge.y, gauge.width, gauge.height, dx, dy);
+                details.append(" gauge").append(i).append(" shared active=").append(active);
+                // The work arrow resets when the three ingots appear.
+                if (active < 4 && !(result && i == 2)) missing.add(label + " no active gauge " + i);
+            }
+            // Secondary stacks roll random quantities. Their count shadow can
+            // reach the lower right rim. Keep the complete main ingot result.
+            if (result) for (int x : new int[]{694, 730}) {
+                fixed -= differences(a, b, x, 390, 32, 32, dx, dy);
+                fixed -= differences(a, b, x + 32, 406, 2, 18, dx, dy);
+                fixed -= differences(a, b, x + 20, 422, 12, 2, dx, dy);
+            }
+        }
+        String note = "shift (" + dx + " " + dy + ") raw differences=" + changed
+                + " fixed differences=" + fixed + details;
+        if (fixed != 0) missing.add(label + " " + note + describeChange(a, b, art.x, art.y, art.width, art.height, dx, dy));
+        return note;
     }
 
     private static String compareBoat(String label, BufferedImage a, BufferedImage b,

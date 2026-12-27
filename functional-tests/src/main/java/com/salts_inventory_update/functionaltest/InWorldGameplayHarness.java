@@ -29,6 +29,7 @@ import org.siu.fixture.CreativeSectionsFixture;
 import org.siu.fixture.RebornFixture;
 import org.siu.fixture.CreativeCategoriesFixture;
 import org.siu.fixture.StarlightFixture;
+import org.siu.fixture.StarlightScreens;
 import org.siu.fixture.StorageOpeners;
 import org.siu.fixture.MahouFixture;
 import org.siu.fixture.GuideMeBook;
@@ -13159,6 +13160,9 @@ public final class InWorldGameplayHarness {
                             InWorldGameplayHarness::taskDone, () -> check("starlight-crate-released", task.join().equals(0)), 8);
                     }
                 }
+                for (var page : StarlightScreens.values()) StarlightRoute.open(page);
+                merchant(HostedMerchant.gatekeeper());
+                new CategoriesProbe().schedule();
                 return;
             }
             if (SCENARIO.equals("categories")) {
@@ -26461,10 +26465,14 @@ public final class InWorldGameplayHarness {
             trade.spawn(player(), serverLevel(), origin);
             return true;
         }), () -> taskDone() && mc.level.getEntity(trade.id()) != null && trade.funded(mc.player), () -> {}, 9);
-        add(label + "-open", () -> HostedInput.interact(mc, trade.id(), VersionInfo.MINECRAFT_VERSION),
+        if (trade.dialogue()) StarlightRoute.gatekeeper(trade);
+        add(label + "-open", () -> {
+                    if (trade.dialogue()) StarlightScreens.choose(nativeScreen(), "trade");
+                    else HostedInput.interact(mc, trade.id(), VersionInfo.MINECRAFT_VERSION);
+                },
                 () -> singleNativeWindow() && trade.opened(currentSession().menu()),
                 () -> {
-                    if (label.equals("vagabond")) {
+                    if (trade.vanilla()) {
                         check(label + "-bridge", currentSession().menu().getType() == registryValue("MENU", "minecraft:merchant"));
                         capture(label);
                         return;
@@ -32120,6 +32128,45 @@ public final class InWorldGameplayHarness {
     }
 
     private static final class StarlightRoute {
+        private static boolean standalone() {
+            return sessions().isEmpty() && mc.player.containerMenu == mc.player.inventoryMenu
+                    && mc.player.inventoryMenu.getCarried().isEmpty();
+        }
+
+        private static void open(StarlightScreens page) {
+            ActuallyProbe.equip(page.name, page.item);
+            add(page.name + "-open", () -> mc.gameMode.useItem(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND),
+                    () -> standalone() && page.ready(nativeScreen(), false), () -> capture(page.name), 8);
+            for (boolean back : new boolean[]{false, true}) {
+                String name = page.name + (back ? "-back" : "-next");
+                add(name, () -> page.navigate(nativeScreen(), back),
+                        () -> standalone() && page.ready(nativeScreen(), !back), () -> capture(name), 6);
+            }
+            add(page.name + "-close", () -> call(nativeScreen(), "onClose"),
+                    () -> nativeScreen() == null && standalone(),
+                    () -> check(page.name + "-retained", mc.player.getMainHandItem().getItem() == registryValue("ITEM", page.item)
+                            && mc.player.getMainHandItem().getCount() == 1), 7);
+        }
+
+        private static void gatekeeper(HostedMerchant trade) {
+            Runnable interact = () -> HostedInput.interact(mc, trade.id(), VersionInfo.MINECRAFT_VERSION);
+            add("gatekeeper-ask", interact,
+                    () -> standalone() && StarlightScreens.dialogue(nativeScreen(), false, false),
+                    () -> capture("gatekeeper-dialogue"), 5);
+            add("gatekeeper-refused", () -> StarlightScreens.choose(nativeScreen(), "trade"),
+                    () -> standalone() && StarlightScreens.dialogue(nativeScreen(), false, true),
+                    () -> capture("gatekeeper-refused"), 5);
+            add("gatekeeper-confirm", () -> StarlightScreens.choose(nativeScreen(), "confirm"),
+                    () -> standalone() && nativeScreen() == null && trade.funded(mc.player), () -> {}, 7);
+            add("gatekeeper-unlock", () -> server(() -> {
+                StarlightScreens.unlock(player(), serverLevel(), trade);
+                return true;
+            }), InWorldGameplayHarness::taskDone, () -> {}, 6);
+            add("gatekeeper-again", interact,
+                    () -> standalone() && StarlightScreens.dialogue(nativeScreen(), true, false),
+                    () -> capture("gatekeeper-permitted"), 5);
+        }
+
         private static void process(StarlightFixture fixture) {
             String label = fixture.label;
             addTankInventory(label);
@@ -32165,7 +32212,6 @@ public final class InWorldGameplayHarness {
     }
 
     private static final class CategoriesProbe {
-        private final boolean starlight = SCENARIO.equals("categories") && VersionInfo.MINECRAFT_VERSION.equals("1.21.1");
         private List<ItemStack> original;
         private int sectionSize;
 
@@ -32202,6 +32248,18 @@ public final class InWorldGameplayHarness {
                 () -> taskDone() && infiniteItems(), () -> {}, 8);
             add("categories-open", () -> InventoryDesktopScreen.openOrToggleCreative(mc),
                 () -> owner() != null, () -> {}, 10);
+            boolean furniture = !SCENARIO.equals("starlight");
+            if (furniture) furnitureFilters();
+            if (!furniture || SCENARIO.equals("categories") && VersionInfo.MINECRAFT_VERSION.equals("1.21.1"))
+                starlightSections(furniture);
+            add("categories-survival", () -> {
+                closeWindows();
+                server(() -> { command("gamemode survival @a"); return null; });
+            }, () -> taskDone() && !infiniteItems() && nativeScreen() == null,
+                () -> check("categories-closed", mc.player.containerMenu == mc.player.inventoryMenu), 8);
+        }
+
+        private void furnitureFilters() {
             add("categories-furniture", this::furniture,
                 () -> grid() != null && grid().tab() == CreativeCategoriesFixture.tab(CreativeCategoriesFixture.FURNITURE),
                 () -> {
@@ -32264,31 +32322,27 @@ public final class InWorldGameplayHarness {
                 original = List.copyOf(grid().tab().getDisplayItems());
                 check("categories-reload", matches() && !items().isEmpty());
             }, 6);
-            if (starlight) {
-                add("categories-star", () -> selectCreativeCategory(CreativeCategoriesFixture.STARLIGHT),
-                    () -> grid() != null && grid().tab() == CreativeCategoriesFixture.tab(CreativeCategoriesFixture.STARLIGHT),
-                    () -> {
-                        sectionSize = items().size();
-                        check("categories-starlight-default", CreativeCategoriesFixture.sections().size() > 1 && sectionSize > 0);
-                        capture("categories-starlight");
-                    }, 8);
-                add("categories-first-section", () -> click(22, false),
-                    () -> CreativeCategoriesFixture.sections().equals(Set.of(0)), () -> {
-                        check("categories-starlight-selected", !items().isEmpty() && items().size() < sectionSize && grid().firstRow() == 0);
-                        sectionSize = items().size();
-                        capture("categories-section");
-                    }, 8);
-                add("categories-second-section", () -> click(50, true),
-                    () -> CreativeCategoriesFixture.sections().equals(Set.of(0, 1)), () -> {
-                        check("categories-starlight-shift", items().size() > sectionSize && enabled(1) && carried() == 0);
-                        capture("categories-section-shift");
-                    }, 8);
-            }
-            add("categories-survival", () -> {
-                closeWindows();
-                server(() -> { command("gamemode survival @a"); return null; });
-            }, () -> taskDone() && !infiniteItems() && nativeScreen() == null,
-                () -> check("categories-closed", mc.player.containerMenu == mc.player.inventoryMenu), 8);
+        }
+
+        private void starlightSections(boolean furniture) {
+            add("categories-star", () -> selectCreativeCategory(CreativeCategoriesFixture.STARLIGHT),
+                () -> grid() != null && grid().tab() == CreativeCategoriesFixture.tab(CreativeCategoriesFixture.STARLIGHT),
+                () -> {
+                    sectionSize = items().size();
+                    check("categories-starlight-default", CreativeCategoriesFixture.sections().size() > 1 && sectionSize > 0);
+                    capture("categories-starlight");
+                }, 8);
+            add("categories-first-section", () -> click(22, false),
+                () -> CreativeCategoriesFixture.sections().equals(Set.of(0)), () -> {
+                    check("categories-starlight-selected", !items().isEmpty() && items().size() < sectionSize && grid().firstRow() == 0);
+                    sectionSize = items().size();
+                    capture("categories-section");
+                }, 8);
+            add("categories-second-section", () -> click(50, true),
+                () -> CreativeCategoriesFixture.sections().equals(Set.of(0, 1)), () -> {
+                    check("categories-starlight-shift", items().size() > sectionSize && (!furniture || enabled(1)) && carried() == 0);
+                    capture("categories-section-shift");
+                }, 8);
         }
     }
 

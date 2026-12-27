@@ -779,6 +779,17 @@ def verify(plan, expected, output):
             required[label] += {"starlight-crate": "CrateScreen", "starlight-catalyst": "CrystalbornCatalystScreen"}.get(
                 label, "AlloyFurnaceScreen")
         required.update({name: required[owner] for name, owner in client.starlight.PROCESS.items()})
+        required.update(dict.fromkeys(client.starlight.CREATIVE, "net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen"))
+        for label, (item, screen) in client.starlight.PAGES.items():
+            required[label] = SCREEN_PACKAGES["eternal_starlight"] + screen
+            cell = report["frames"][label]
+            if (cell["block"], cell["menu"], cell["slots"]) != ("eternal_starlight:" + item, "", 0):
+                raise RuntimeError("Unexpected standalone Eternal Starlight screen " + label)
+        for label in client.starlight.MERCHANT:
+            required[label] = "net.minecraft.client.gui.screens.inventory.MerchantScreen"
+            cell = report["frames"][label]
+            if (cell["menu"], cell["slots"]) != ("minecraft:merchant", 39):
+                raise RuntimeError("Unexpected Gatekeeper merchant " + label)
     if plan["scenario"] == "mekanism":
         pages = mekanism.pages(plan["minecraft"]) | mekanism.wireless_frames(plan["minecraft"])
         required.update({label: SCREEN_PACKAGES[menu_id.split(":")[0]] for label, menu_id in pages.items()})

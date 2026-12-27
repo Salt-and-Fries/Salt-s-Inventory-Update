@@ -40,6 +40,7 @@ import org.siu.fixture.CreativeSectionsFixture;
 import org.siu.fixture.RebornFixture;
 import org.siu.fixture.CreativeCategoriesFixture;
 import org.siu.fixture.StarlightFixture;
+import org.siu.fixture.StarlightScreens;
 import org.siu.fixture.StorageOpeners;
 import org.siu.fixture.MahouFixture;
 import org.siu.fixture.GuideMeBook;
@@ -600,6 +601,7 @@ final class NativeReference {
         }
         if (plan.scenario.equals("enderlinks")) enderLinks();
         if (plan.scenario.equals("compactrooms")) compactRooms();
+        if (plan.scenario.equals("starlight")) new StarlightRoute().standalone();
         if (plan.scenario.equals("pantry") && plan.blocks.containsKey("host-rice")) {
             for (var sign : InheritedMenus.Sign.canvas(plan.minecraft)) nativeSign(sign);
             hostEffects(HostEffects.DELIGHT);
@@ -1771,7 +1773,11 @@ final class NativeReference {
         String label = trade.label;
         steps.add(new Step(label + "-spawn", () -> server(p -> trade.spawn(p, Client.level(p), origin)),
                 () -> pending.isDone() && mc.level.getEntity(trade.id()) != null && trade.funded(mc.player), 9, () -> {}));
-        steps.add(new Step(label, () -> HostedInput.interact(mc, trade.id(), plan.minecraft),
+        if (trade.dialogue()) new StarlightRoute().gatekeeper(trade);
+        steps.add(new Step(label, () -> {
+                    if (trade.dialogue()) StarlightScreens.choose(Client.screen(mc), "trade");
+                    else HostedInput.interact(mc, trade.id(), plan.minecraft);
+                },
                 () -> Client.screen(mc) instanceof AbstractContainerScreen<?> && trade.opened(mc.player.containerMenu),
                 9, () -> capture(label, "")));
         steps.add(new Step(label + "-pay", () -> Client.click(containerScreen(), 36, 26 + 20 * HostedMerchant.ROW),
@@ -4046,6 +4052,15 @@ final class NativeReference {
         steps.add(new Step("categories-open", () -> Client.screen(mc, new CreativeModeInventoryScreen(
             mc.player, mc.player.connection.enabledFeatures(), mc.options.operatorItemsTab().get())),
             () -> Client.screen(mc) instanceof CreativeModeInventoryScreen, 10, () -> {}));
+        if (!plan.scenario.equals("starlight")) furnitureCategories();
+        if (plan.scenario.equals("starlight") || plan.scenario.equals("categories") && plan.minecraft.equals("1.21.1"))
+            new StarlightRoute().sections();
+        close("categories-creative", false);
+        steps.add(new Step("categories-survival", () -> server(p -> p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL)),
+            () -> !mc.player.isCreative(), 8, () -> {}));
+    }
+
+    private void furnitureCategories() {
         // Fabric cancels a vanilla selectTab for tabs on another page. The
         // isolated Refurbished profile has one mod tab on the second page.
         if (ReferenceLoader.FABRIC) steps.add(new Step("categories-page", () -> {
@@ -10796,6 +10811,65 @@ final class NativeReference {
     }
 
     private final class StarlightRoute {
+        void standalone() {
+            for (var page : StarlightScreens.values()) {
+                steps.add(new Step(page.name + "-equip", () -> server(p -> {
+                    p.getInventory().clearContent();
+                    p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Client.item(page.item)));
+                    p.inventoryMenu.broadcastFullState();
+                }), () -> mc.player.getMainHandItem().is(Client.item(page.item)), 6, () -> {}));
+                steps.add(new Step(page.name + "-open", () -> mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND),
+                        () -> page.ready(Client.screen(mc), false), 8, () -> captureStandalone(page.name, page.item)));
+                for (boolean back : new boolean[]{false, true}) {
+                    String name = page.name + (back ? "-back" : "-next");
+                    steps.add(new Step(name, () -> page.navigate(Client.screen(mc), back),
+                            () -> page.ready(Client.screen(mc), !back), 6, () -> captureStandalone(name, page.item)));
+                }
+                steps.add(new Step(page.name + "-close", () -> Client.screen(mc).onClose(),
+                        () -> Client.screen(mc) == null && mc.player.containerMenu == mc.player.inventoryMenu
+                                && mc.player.getMainHandItem().is(Client.item(page.item))
+                                && mc.player.getMainHandItem().getCount() == 1
+                                && mc.player.inventoryMenu.getCarried().isEmpty(), 7, () -> {}));
+            }
+            merchant(HostedMerchant.gatekeeper());
+            creativeCategories();
+        }
+
+        void sections() {
+            steps.add(new Step("categories-starlight", () -> selectPagedCategory(
+                CreativeCategoriesFixture.tab(CreativeCategoriesFixture.STARLIGHT)),
+                () -> CreativeCategoriesFixture.sections().size() > 1, 10, () -> capture("categories-starlight", "")));
+            steps.add(new Step("categories-section", () -> Client.click(containerScreen(), -15, 22),
+                () -> CreativeCategoriesFixture.sections().equals(java.util.Set.of(0)), 10,
+                () -> capture("categories-section", "")));
+            if (plan.scenario.equals("starlight"))
+                steps.add(new Step("categories-section-shift", () -> {
+                    var screen = containerScreen();
+                    HostedInput.shiftClick(screen, plan.minecraft, (int) screenField(screen, "leftPos") - 15,
+                            (int) screenField(screen, "topPos") + 50);
+                }, () -> CreativeCategoriesFixture.sections().equals(java.util.Set.of(0, 1)), 10,
+                () -> capture("categories-section-shift", "")));
+        }
+
+        void gatekeeper(HostedMerchant trade) {
+            Runnable interact = () -> HostedInput.interact(mc, trade.id(), plan.minecraft);
+            String id = "eternal_starlight:the_gatekeeper";
+            steps.add(new Step("gatekeeper-ask", interact,
+                    () -> StarlightScreens.dialogue(Client.screen(mc), false, false), 5,
+                    () -> captureStandalone("gatekeeper-dialogue", id)));
+            steps.add(new Step("gatekeeper-refused", () -> StarlightScreens.choose(Client.screen(mc), "trade"),
+                    () -> StarlightScreens.dialogue(Client.screen(mc), false, true), 5,
+                    () -> captureStandalone("gatekeeper-refused", id)));
+            steps.add(new Step("gatekeeper-confirm", () -> StarlightScreens.choose(Client.screen(mc), "confirm"),
+                    () -> Client.screen(mc) == null && mc.player.containerMenu == mc.player.inventoryMenu
+                            && trade.funded(mc.player), 7, () -> {}));
+            steps.add(new Step("gatekeeper-unlock", () -> server(p -> StarlightScreens.unlock(p, Client.level(p), trade)),
+                    () -> pending.isDone(), 6, () -> {}));
+            steps.add(new Step("gatekeeper-again", interact,
+                    () -> StarlightScreens.dialogue(Client.screen(mc), true, false), 5,
+                    () -> captureStandalone("gatekeeper-permitted", id)));
+        }
+
         void process(StarlightFixture fixture, String id) {
             String label = fixture.label;
             steps.add(new Step(label + "-process", () -> server(p -> fixture.prepare(p, Client.level(p), origin,
