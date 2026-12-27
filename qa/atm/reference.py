@@ -2910,7 +2910,8 @@ def verify(plan, expected, output):
         if plan["scenario"] == "pipez" and label in client.pipez.FRAMES | client.pipez.JEI_FRAMES:
             owner = "pipe-item" if label == "pipe-item" else "pipe-universal"
             page = "filter" if label in ("pipe-filter", "pipe-edit", "pipe-typed", "pipe-inspect",
-                                         "pipe-editor-shift", "pipe-editor-copy", "pipe-jei-editor", "pipe-jei-applied") else "extract"
+                                         "pipe-editor-shift", "pipe-editor-copy", "pipe-route-edit",
+                                         "pipe-route", "pipe-jei-editor", "pipe-jei-applied") else "extract"
             if (frame["block"] != client.pipez.BLOCKS[owner] or frame["menu"] != "pipez:" + page
                     or frame["screen"] != SCREEN_PACKAGES["pipez"] + page.title() + "Screen"):
                 raise RuntimeError("Unexpected Pipez menu or screen for " + label)

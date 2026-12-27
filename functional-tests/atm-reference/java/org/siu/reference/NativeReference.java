@@ -7519,6 +7519,28 @@ final class NativeReference {
                 () -> PipeFixture.listState(containerScreen(), "getSelected", 0), 6, () -> {}));
         steps.add(new Step("pipe-remove", () -> Client.click(containerScreen(), 148, 89),
                 () -> PipeFixture.finalStock(mc.player, mc.player.containerMenu), 7, () -> capture("pipe-removed", id)));
+        steps.add(new Step("pipe-route-select", () -> Client.click(containerScreen(), 60, 18),
+                () -> PipeFixture.listState(containerScreen(), "getSelected", 0), 6, () -> {}));
+        pipePage(id, "pipe-route-edit", "editFilterButton", "FilterScreen");
+        for (String pass : List.of("set", "reset")) {
+            steps.add(new Step("pipe-route-pick-" + pass, () -> Client.click(containerScreen(), playerSource(13)),
+                    () -> mc.player.containerMenu.getCarried().getCount() == 1, 6, () -> {}));
+            steps.add(new Step("pipe-route-" + pass, () -> Client.click(containerScreen(), 16, 91),
+                    () -> mc.player.containerMenu.getCarried().getCount() == 1
+                            && PipeFixture.itemField(containerScreen()).getValue().equals("minecraft:diamond")
+                            && PipeFixture.routeEdit(mc.player.containerMenu, true), 6, () -> {}));
+            steps.add(new Step("pipe-route-store-" + pass, () -> Client.click(containerScreen(), playerSource(13)),
+                    () -> mc.player.containerMenu.getCarried().isEmpty(), 6,
+                    () -> { if (pass.equals("reset")) capture("pipe-route", id); }));
+            if (pass.equals("set")) steps.add(new Step("pipe-route-clear", () -> Client.click(containerScreen(), 16, 91),
+                    () -> PipeFixture.itemField(containerScreen()).getValue().equals("minecraft:diamond")
+                            && PipeFixture.routeEdit(mc.player.containerMenu, false), 6, () -> {}));
+        }
+        pipePage(id, "pipe-route-saved", "submitButton", "ExtractScreen");
+        steps.add(new Step("pipe-route-verify", () -> server(p -> require(
+                PipeFixture.routed(p, p.containerMenu) && PipeFixture.finalStock(p, p.containerMenu),
+                "Selected route or inventory changed")), () -> PipeFixture.routed(mc.player, mc.player.containerMenu),
+                5, () -> {}));
         for (var control : PipeFixture.Control.values()) {
             String label = "pipe-mode-" + control.name().toLowerCase(java.util.Locale.ROOT);
             var prior = new java.util.concurrent.atomic.AtomicReference<Enum<?>>();
@@ -9537,7 +9559,8 @@ final class NativeReference {
             pipePage(id, "pipe-saved", "submitButton", "ExtractScreen");
             steps.add(new Step("pipe-server", () -> server(p -> require(PipeFixture.saved(p.containerMenu, PipeFixture.ITEM),
                     "Incorrect server-side filter")), () -> true, 5, () -> {}));
-            steps.add(new Step("pipe-quick-stock", () -> server(PipeFixture::quickStock),
+            steps.add(new Step("pipe-quick-stock", () -> server(p ->
+                    PipeFixture.quickStock(p, p.containerMenu, Client.item(PipeFixture.TOOL))),
                     () -> mc.player.getInventory().getItem(9).getCount() == 3, 5, () -> {}));
             steps.add(new Step("pipe-quick-hover", () -> {
                 var screen = containerScreen();

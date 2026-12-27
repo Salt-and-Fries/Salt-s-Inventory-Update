@@ -86,7 +86,8 @@ public final class PipeFixture {
     public static boolean restored(String name, String version, net.minecraft.world.entity.player.Player player,
                                    AbstractContainerMenu menu, List<Enum<?>> expected) {
         if (name.equals("pipe-universal")) {
-            return expected.equals(modes(name, menu)) && (classic(version) ? catalogSaved(menu) : finalStock(player, menu));
+            return expected.equals(modes(name, menu)) && routed(player, menu)
+                    && (classic(version) ? catalogSaved(menu) : finalStock(player, menu));
         }
         if (FLUID.equals(name) || version.equals("1.20.1")) return extracted(player, menu, FLUID.equals(name), true);
         return sampledCatalog(menu) && high(menu) && upgraded(menu) && menu.getCarried().isEmpty()
@@ -167,11 +168,61 @@ public final class PipeFixture {
         }
     }
 
-    public static void quickStock(net.minecraft.server.level.ServerPlayer player) {
+    public static final String TOOL = "pipez:filter_destination_tool";
+
+    private static Object destination(AbstractContainerMenu menu) throws ReflectiveOperationException {
+        var pipe = (net.minecraft.world.level.block.entity.BlockEntity) menu.getClass().getMethod("getPipe").invoke(menu);
+        // The barrel attached to the tested arm, from its north face.
+        return Class.forName("de.maxhenkel.pipez.DirectionalPosition").getConstructor(BlockPos.class, Direction.class)
+                .newInstance(pipe.getBlockPos().south(), Direction.NORTH);
+    }
+
+    private static Class<?> tool() throws ClassNotFoundException {
+        return Class.forName("de.maxhenkel.pipez.items.FilterDestinationToolItem");
+    }
+
+    public static void quickStock(net.minecraft.server.level.ServerPlayer player, AbstractContainerMenu menu, Item item) {
+        try {
+            var stack = new ItemStack(item);
+            var target = destination(menu);
+            tool().getMethod("setDestination", ItemStack.class, target.getClass()).invoke(null, stack, target);
+            player.getInventory().setItem(13, stack);
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot mark the connected barrel", failure);
+        }
         player.getInventory().setItem(9, new ItemStack(Items.DIAMOND, 3));
         player.getInventory().setItem(11, new ItemStack(Items.EMERALD, 4));
         player.getInventory().setItem(12, new ItemStack(Items.GOLD_INGOT, 5));
         player.containerMenu.broadcastFullState();
+    }
+
+    private static Object destinationOf(Object filter) throws ReflectiveOperationException {
+        return Class.forName("de.maxhenkel.pipez.Filter").getMethod("getDestination").invoke(filter);
+    }
+
+    public static boolean routeEdit(AbstractContainerMenu menu, boolean set) {
+        try {
+            var filter = menu.getClass().getMethod("getFilter").invoke(menu);
+            var actual = destinationOf(filter);
+            return set ? destination(menu).equals(actual) : actual == null;
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot inspect the destination well", failure);
+        }
+    }
+
+    public static boolean routed(net.minecraft.world.entity.player.Player player, AbstractContainerMenu menu) {
+        try {
+            var expected = destination(menu);
+            var stack = player.getInventory().getItem(13);
+            var rows = (List<?>) read(menu, "getFilters");
+            if (stack.getCount() != 1 || !tool().isInstance(stack.getItem()) || player.getInventory().countItem(stack.getItem()) != 1
+                    || !expected.equals(tool().getMethod("getDestination", ItemStack.class).invoke(null, stack))
+                    || rows.isEmpty() || !expected.equals(destinationOf(rows.get(0)))) return false;
+            for (int i = 1; i < rows.size(); i++) if (destinationOf(rows.get(i)) != null) return false;
+            return true;
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot check the stored route", failure);
+        }
     }
 
     public static boolean quickSaved(net.minecraft.world.entity.player.Player player, AbstractContainerMenu menu) {

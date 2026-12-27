@@ -5689,7 +5689,7 @@ public final class InWorldGameplayHarness {
             addTankInventory("pipe-quick");
             addTransferFocus("pipe-quick");
             add("pipe-quick-stock", () -> server(() -> {
-                PipeFixture.quickStock(player());
+                PipeFixture.quickStock(player(), serverMenu(), (net.minecraft.world.item.Item) registryValue("ITEM", PipeFixture.TOOL));
                 return null;
             }), () -> taskDone() && mc.player.getInventory().getItem(9).getCount() == 3, () -> {}, 5);
             add("pipe-direct", () -> check("pipe-direct-sent", DesktopContainerClient.quickMoveSlot(
@@ -32924,6 +32924,25 @@ public final class InWorldGameplayHarness {
                 () -> PipeFixture.listState(field(field(activeWindow, "apiState"), "screen"), "getSelected", 0), () -> {}, 6);
         add("pipe-remove", () -> machineClick(148, 89),
                 () -> PipeFixture.finalStock(mc.player, currentSession().menu()), () -> capture("pipe-removed"), 7);
+        add("pipe-route-select", () -> machineClick(60, 18),
+                () -> PipeFixture.listState(field(field(activeWindow, "apiState"), "screen"), "getSelected", 0), () -> {}, 6);
+        machinePage("pipe-route-edit", () -> machineClick(100, 89), "pipez:filter");
+        for (String pass : List.of("set", "reset")) {
+            add("pipe-route-pick-" + pass, () -> accessoryPlayerClick(13, left()), () -> carried() == 1, () -> {}, 6);
+            add("pipe-route-" + pass, () -> machineClick(16, 91), () -> carried() == 1
+                    && sample.get().equals("minecraft:diamond") && PipeFixture.routeEdit(currentSession().menu(), true),
+                    () -> {}, 6);
+            add("pipe-route-store-" + pass, () -> accessoryPlayerClick(13, left()), () -> carried() == 0,
+                    () -> { if (pass.equals("reset")) capture("pipe-route"); }, 6);
+            if (pass.equals("set")) add("pipe-route-clear", () -> machineClick(16, 91),
+                    () -> sample.get().equals("minecraft:diamond") && PipeFixture.routeEdit(currentSession().menu(), false),
+                    () -> {}, 6);
+        }
+        machinePage("pipe-route-saved", () -> machineClick(121, 115), "pipez:extract");
+        add("pipe-route-verify", () -> server(() -> PipeFixture.routed(player(), serverMenu())
+                        && PipeFixture.finalStock(player(), serverMenu())),
+                () -> taskDone() && PipeFixture.routed(mc.player, currentSession().menu()),
+                () -> check("pipe-route-server", Boolean.TRUE.equals(task.join()) && carried() == 0), 5);
         for (var control : PipeFixture.Control.values()) {
             String label = "pipe-mode-" + control.name().toLowerCase(java.util.Locale.ROOT);
             var prior = new java.util.concurrent.atomic.AtomicReference<Enum<?>>();
