@@ -30349,7 +30349,13 @@ public final class InWorldGameplayHarness {
                 selectCreativeCategory("minecraft:search");
                 Object rect = call(screen(), "creativeSearchRect", windowKind("CREATIVE"));
                 clickAt(number(rect, "x") + 5, number(rect, "y") + 4);
-                CreativeInput.type(screen(), sample.query(), CreativeInput.classic(VersionInfo.MINECRAFT_VERSION));
+                // SIU remembers the previous query when leaving Search.
+                boolean classic = CreativeInput.classic(VersionInfo.MINECRAFT_VERSION);
+                if (!"".equals(field(windowKind("CREATIVE"), "creativeSearch"))) {
+                    CreativeInput.tap(screen(), InputConstants.KEY_ESCAPE, classic);
+                    check(mod + "-cleared", "".equals(field(windowKind("CREATIVE"), "creativeSearch")));
+                }
+                CreativeInput.type(screen(), sample.query(), classic);
             }, () -> sample.query().equals(field(windowKind("CREATIVE"), "creativeSearch")), () -> {}, 8);
             add(mod + "-search", () -> check(mod + "-item", sample.found(TooltipsProbe.hoverFirst())),
                     () -> true, () -> {
