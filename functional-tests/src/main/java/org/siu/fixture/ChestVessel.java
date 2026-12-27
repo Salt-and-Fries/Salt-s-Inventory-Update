@@ -24,6 +24,7 @@ public enum ChestVessel {
     CANOPY("twilightforest", "canopy_chest_boat"),
     GRONGLE("undergarden", "grongle_chest_boat"),
     AURUM("forbidden_arcanus", "aurum_chest_boat"),
+    EDELWOOD("forbidden_arcanus", "edelwood_chest_boat"),
     ALDER("witchery", "alder_chest_boat"),
     BANYIN("eternal_starlight", "banyin_chest_boat"),
     JINGLESTEM("eternal_starlight", "jinglestem_chest_raft"),
@@ -46,7 +47,7 @@ public enum ChestVessel {
 
     public List<InheritedMenus.Sign> signs(String version) {
         // Forbidden & Arcanus ships sign artwork without corresponding blocks.
-        if (this == AURUM) return List.of();
+        if (this == AURUM || this == EDELWOOD) return List.of();
         if (this == ECHO) return java.util.stream.Stream.of("echo", "bloom")
                 .flatMap(name -> InheritedMenus.Sign.wood(mod, name, false).stream()).toList();
         return InheritedMenus.Sign.wood(mod, wood, version.equals("26.3"));
@@ -54,6 +55,18 @@ public enum ChestVessel {
 
     public boolean plainOnly(String version) {
         return this == ALDER && version.equals("1.21.1");
+    }
+
+    public boolean checkName(String version) {
+        return (this == AURUM || this == EDELWOOD) && version.equals("26.3");
+    }
+
+    public boolean matchesName(String title, ItemStack sample, boolean reference) {
+        String key = item.replace(':', '.');
+        String label = sample.getHoverName().getString();
+        return item.equals(String.valueOf(BuiltInRegistries.ITEM.getKey(sample.getItem())))
+                && !label.isBlank() && !label.equals("item." + key)
+                && title.equals(reference ? "entity." + key : label);
     }
 
     public int spawn(ServerPlayer player, ServerLevel level, BlockPos origin, Function<String, Item> items,
@@ -96,6 +109,10 @@ public enum ChestVessel {
             if (!(boat instanceof Container storage) || storage.getContainerSize() != 27)
                 throw new IllegalStateException("Expected 27 storage slots from " + item + ", got " + key(boat));
             FireproofBoat.load(player, boat);
+            if (checkName(version)) {
+                player.getInventory().setItem(11, new ItemStack(items.apply(item)));
+                player.inventoryMenu.broadcastFullState();
+            }
         }
         return boat.getId();
     }

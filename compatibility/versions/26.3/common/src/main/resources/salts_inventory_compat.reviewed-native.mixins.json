@@ -65,6 +65,7 @@
     "UniversalGravesMenuMixin"
   ],
   "client": [
+    "ForbiddenBoatNamesMixin",
     "ReliquaryBeltMixin",
     "PipeFilterInput",
     "TrashSlotBackgroundMixin",

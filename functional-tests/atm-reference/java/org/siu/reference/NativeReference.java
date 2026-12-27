@@ -2304,7 +2304,8 @@ final class NativeReference {
             return;
         }
         for (var vessel : ChestVessel.values())
-            if (loaded.containsKey(vessel.mod)) routes.schedule(vessel);
+            if (loaded.containsKey(vessel.mod) && (vessel != ChestVessel.EDELWOOD || vessel.checkName(plan.minecraft)))
+                routes.schedule(vessel);
         if (loaded.containsKey("deeperdarker")) routes.transmitter();
         if (loaded.containsKey("regions_unexplored"))
             new CreativeSearch().catalog("vessels", CatalogProbe.vessels(plan.minecraft, ReferenceLoader.FABRIC));
@@ -2379,6 +2380,16 @@ final class NativeReference {
                     mc.options.keyShift.setDown(false);
                     capture(prefix + "sneak", "");
                 }));
+            if (vessel != null && vessel.checkName(plan.minecraft)) {
+                steps.add(new Step(prefix + "item", () -> {
+                    var slot = playerSource(11);
+                    require(vessel.matchesName(containerScreen().getTitle().getString(), slot.getItem(), true),
+                            "Expected the raw entity key and localized " + prefix + "item name");
+                    Client.hover(mc, containerScreen(), slot.x + 8, slot.y + 8);
+                }, () -> true, 7, () -> capture(prefix + "item", "")));
+                steps.add(new Step(prefix + "away", () -> Client.hover(mc, containerScreen(), -25, -25),
+                        () -> true, 3, () -> {}));
+            }
             steps.add(new Step(prefix + "deposit", () -> {
                 Client.click(containerScreen(), mc.player.containerMenu.getSlot(27));
                 Client.click(containerScreen(), mc.player.containerMenu.getSlot(26));

@@ -12,6 +12,8 @@ public final class NativeWindowsMixinPlugin implements IMixinConfigPlugin {
     private static final String PARAMETER = "(Lnet/minecraft/core/component/DataComponentType;)";
 
     @Override public boolean shouldApplyMixin(String target,String mixin){
+        if (mixin.endsWith(".ForbiddenBoatNamesMixin"))
+            return present("com.stal111.forbidden_arcanus.ForbiddenArcanus");
         if (mixin.endsWith(".BatPatchGuardMixin")) {
             if (!present(target)) return false;
             try {

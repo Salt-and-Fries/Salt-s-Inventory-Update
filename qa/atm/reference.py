@@ -2289,6 +2289,9 @@ def verify(plan, expected, output):
     elif plan["scenario"] == "vessels":
         loader = "fabric" if "fabricloader" in expected else client.loader_for(plan["minecraft"])
         required.update(client.vessels.native(plan["minecraft"], client.vessels.WOODS[plan["minecraft"], loader]))
+        if plan["minecraft"] == "26.3":
+            for wood in ("aurum", "edelwood"):
+                required[f"boats-{wood}-item"] = required[f"boats-{wood}-sneak"]
         required.update(client.vessels.catalog(plan["minecraft"], loader)[0])
     elif plan["scenario"] in ("boats", "inherited"):
         if plan["scenario"] == "inherited":

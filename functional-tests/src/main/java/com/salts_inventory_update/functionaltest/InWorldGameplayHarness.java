@@ -23353,7 +23353,8 @@ public final class InWorldGameplayHarness {
         }
         var mods = loadedMods();
         for (var vessel : ChestVessel.values())
-            if (mods.containsKey(vessel.mod)) BoatRoutes.schedule(vessel);
+            if (mods.containsKey(vessel.mod) && (vessel != ChestVessel.EDELWOOD || vessel.checkName(VersionInfo.MINECRAFT_VERSION)))
+                BoatRoutes.schedule(vessel);
         if (mods.containsKey("deeperdarker")) BoatRoutes.transmitter();
         if (mods.containsKey("regions_unexplored"))
             addCatalog("vessels", CatalogProbe.vessels(VersionInfo.MINECRAFT_VERSION, mods.containsKey("fabricloader")));
@@ -23534,6 +23535,10 @@ public final class InWorldGameplayHarness {
             add(prefix + "sneak", () -> HostedInput.interact(mc, id.get(), version), () -> boatOpen(11, 0), () -> {
                 mc.options.keyShift.setDown(false);
                 check(prefix + "route", mc.player.getVehicle() == null && carried() == 0);
+                if (vessel != null && vessel.checkName(version)) {
+                    check(prefix + "localized", vessel.matchesName(currentSession().title().getString(),
+                            mc.player.getInventory().getItem(11), false));
+                }
                 if (windowKind("INVENTORY") == null) InventoryDesktopScreen.openOrToggleInventory(mc);
             }, 10);
             add(prefix + "player", () -> {}, () -> windowKind("INVENTORY") != null, () -> capture(prefix + "sneak"), 6);

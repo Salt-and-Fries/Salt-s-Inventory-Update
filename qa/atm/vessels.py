@@ -19,7 +19,7 @@ WOODS = {
     ("26.1.2", "neoforge"): ("baobab", "canopy", "grongle", "alder", "otherplanks", "lunar", "witchwood"),
     ("26.2", "fabric"): ("canopy",),
     ("26.2", "neoforge"): ("canopy", "otherplanks"),
-    ("26.3", "neoforge"): ("canopy", "aurum", "otherplanks"),
+    ("26.3", "neoforge"): ("canopy", "aurum", "edelwood", "otherplanks"),
 }
 
 
@@ -45,7 +45,7 @@ def signs(woods):
     regular = {"alder", "lunar", "otherplanks"}
     if "echo" in woods:
         woods = (*woods, "bloom")
-    return {f"{wood}-{suffix}": screen for wood in woods if wood != "aurum"
+    return {f"{wood}-{suffix}": screen for wood in woods if wood not in ("aurum", "edelwood")
             for suffix, screen in (("sign", normal), ("hanging", normal if wood in regular else hanging))}
 
 
@@ -63,7 +63,7 @@ def native(mc, woods):
 
 def checks(mc, woods, loader=None):
     cargo = storage(mc, woods)
-    plain = {f"boats-{wood}-{state}" for wood in set(woods) - cargo for state in ("plain", "removed")}
+    special = {f"boats-{wood}-{state}" for wood in set(woods) - cargo for state in ("plain", "removed")}
     transmitter = ({"transmitter-linked", "transmitter-transfer", "transmitter-owner", "transmitter-revoked",
                     "transmitter-distance"}
                    if "echo" in woods else set())
@@ -71,7 +71,9 @@ def checks(mc, woods, loader=None):
         transmitter.update(("transmitter-close-released", "transmitter-revoked-released"))
     if transmitter and (mc == "1.21.1" or loader == "forge"):
         transmitter.update(("transmitter-replaced", "transmitter-new-owner", "transmitter-independent"))
-    return plain | transmitter | labels(cargo, boats.SHARED_CHECKS | {"boats-toggle-rider"}) | {
+    if mc == "26.3" and "aurum" in woods:
+        special.update(("boats-aurum-localized", "boats-edelwood-localized"))
+    return special | transmitter | labels(cargo, boats.SHARED_CHECKS | {"boats-toggle-rider"}) | {
         f"{label}-{action}" for label in signs(woods) for action in ("native", "saved")}
 
 
