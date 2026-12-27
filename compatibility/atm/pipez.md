@@ -128,8 +128,3 @@ The final 1.21.1 review [52043928192](https://github.com/Salt-and-Fries/Salt-s-I
 four matching neighbour pairs. Its 26.1.2 control [52043931447](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52043931447) recorded
 zero differences and zero matches requiring the rule. Both ran the
 synthetic checks at `449f8fa53`.
-
-The [review of the 1.21.1 pair](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52043928192)
-reported four raw differences, all four on the identified diagonal.
-The 26.1.2 control ([52043931447](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52043931447)) found zero differences and zero ties.
-Both included the negative cases above.
