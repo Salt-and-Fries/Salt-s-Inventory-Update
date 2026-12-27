@@ -1,7 +1,6 @@
 package com.salts_inventory_update.compat.reactors.mixin;
 
 import com.salts_inventory_update.api.integration.DesktopEnvironment;
-import com.salts_inventory_update.compat.reactors.ExtremeWindows;
 import com.salts_inventory_update.compat.reactors.SyncOwner;
 import it.zerono.mods.zerocore.lib.item.inventory.container.data.sync.ContainerDataHandler;
 import org.spongepowered.asm.mixin.Mixin;
@@ -18,7 +17,6 @@ abstract class PortDataMixin {
     @ModifyVariable(method = "handlePacket", at = @At("STORE"), ordinal = 0)
     private ContainerDataHandler siu$owner(ContainerDataHandler original) {
         if (!DesktopEnvironment.isModLoaded("bigreactors")) return original;
-        var menu = ExtremeWindows.find(SyncOwner.id(this));
-        return menu == null ? original : menu.getContainerDataHandler();
+        return SyncOwner.recipient(this, original);
     }
 }

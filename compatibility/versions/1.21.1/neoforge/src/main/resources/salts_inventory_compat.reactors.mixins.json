@@ -4,6 +4,6 @@
   "compatibilityLevel": "JAVA_21",
   "package": "com.salts_inventory_update.compat.reactors.mixin",
   "plugin": "com.salts_inventory_update.compat.nativewindows.mixin.NativeWindowsMixinPlugin",
-  "client": ["PortCommandMixin", "PortDataMixin", "PortReadyMixin"],
+  "client": ["PortCommandMixin", "PortDataMixin", "PortDecoderMixin", "PortSyncSetMixin", "PortReadyMixin"],
   "injectors": { "defaultRequire": 1 }
 }

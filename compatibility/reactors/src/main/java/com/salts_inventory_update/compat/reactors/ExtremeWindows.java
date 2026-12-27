@@ -22,6 +22,7 @@ public final class ExtremeWindows implements DesktopNativeTemplate<AbstractConta
     private static final int PLAYER_TOP = 82;
     private static List<MenuType<AbstractContainerMenu>> types = List.of();
     private boolean acknowledge = ExtremeVersion.REQUIRES_ACK;
+    private Runnable releaseSchema;
 
     private ExtremeWindows() {}
 
@@ -55,10 +56,20 @@ public final class ExtremeWindows implements DesktopNativeTemplate<AbstractConta
     @Override public void tick(DesktopWindowContext<AbstractContainerMenu, Void> context) {
         if (!acknowledge || !context.visible() || !(context instanceof DesktopNativeContext<?, ?> nativeContext)) return;
         nativeContext.runNativeAction(screen -> {
-            if (screen instanceof AbstractContainerScreen<?> owner && owner.getMenu() == context.model()
-                    && DesktopClientApi.routeNativePayload(owner, ExtremeMenus.READY, new byte[0])
-                        == DesktopNativePayload.QUEUED) acknowledge = false;
+            if (!(screen instanceof AbstractContainerScreen<?> owner) || owner.getMenu() != context.model()
+                    || !(context.model() instanceof ModTileContainer<?> port)) return;
+            if (releaseSchema == null) releaseSchema = ExtremeVersion.publish(port);
+            if (DesktopClientApi.routeNativePayload(owner, ExtremeMenus.READY, new byte[0])
+                    == DesktopNativePayload.QUEUED) acknowledge = false;
         });
+    }
+
+    @Override public void closed(DesktopWindowContext<AbstractContainerMenu, Void> context) {
+        if (releaseSchema != null) {
+            releaseSchema.run();
+            releaseSchema = null;
+            acknowledge = ExtremeVersion.REQUIRES_ACK;
+        }
     }
 
     @Override public DesktopWindowBounds nativeSlotBounds(int menuSlotId, DesktopWindowBounds cell) {

@@ -9,6 +9,11 @@ final class ExtremeVersion {
 
     private ExtremeVersion() {}
 
+    static Runnable publish(ModTileContainer<?> menu) {
+        // ZeroCore 2.1 decodes alongside delivery and needs no separate registration.
+        return () -> {};
+    }
+
     static void ready(ModTileContainer<?> menu) {
         // ZeroCore 2.1 sends its initial packet without waiting for a client response.
     }

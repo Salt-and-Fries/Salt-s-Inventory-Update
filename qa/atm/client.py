@@ -2248,6 +2248,8 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
                 steps = ("take",) if block == "lectern" else ("pick", "return", "close")
                 required.update(name + "-" + step for step in ("place", "open", *steps, "server"))
         required.update(fixture.CHECKS)
+        if scenario == "reactors" and mc == "1.21.1":
+            required.update(("er-decoder-identity", "er-decoder-released"))
         if scenario in ("rftools", "rfstorage") and loader != "fabric" and mc in rftools.GRID_JEI:
             for grid in rftools.GRIDS:
                 frames.update((grid + "-jei", grid + "-jei-preview", grid + "-jei-cleared"))

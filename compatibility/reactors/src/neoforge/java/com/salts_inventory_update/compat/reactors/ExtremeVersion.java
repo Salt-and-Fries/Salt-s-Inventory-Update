@@ -9,6 +9,10 @@ final class ExtremeVersion {
 
     private ExtremeVersion() {}
 
+    static Runnable publish(ModTileContainer<?> menu) {
+        return SyncOwner.publish(menu);
+    }
+
     static void ready(ModTileContainer<?> menu) {
         menu.getContainerDataHandler()._canSendUpdates = true;
     }

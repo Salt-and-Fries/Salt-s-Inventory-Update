@@ -5608,7 +5608,7 @@ public final class InWorldGameplayHarness {
             if (label.startsWith("de-")) DraconicProbe.controls(label);
             if (label.startsWith("bin-")) DisposalProbe.controls(label);
             if (label.startsWith("det-")) DisenchantProbe.controls(label);
-            if (extreme != null) ReactorProbe.controls(label);
+            if (extreme != null) ReactorProbe.controls(label, extreme);
             if (label.equals("gg-iron")) addGeneratorFuel(label, "gg", menu -> (int) call(menu, "getLitProgress") > 0);
             if (SCENARIO.equals("stellaris")) StellarProbe.controls(label);
             if (SCENARIO.equals("myths")) MythProbe.controls(label);
@@ -9645,6 +9645,14 @@ public final class InWorldGameplayHarness {
                         && !DesktopContainerClient.hasPendingSlotMutations(), () -> {}, 6);
                 add("ae2-arcane-server", () -> server(() -> AeArcaneFixture.crafted(player(), serverMenu())),
                         InWorldGameplayHarness::taskDone, () -> check("ae2-arcane-craft-authority", Boolean.TRUE.equals(task.join())), 4);
+            }
+            if (id.equals(AeArcaneFixture.TERMINAL) || id.equals(AeKeyFixture.ARCANE_WT)) {
+                new org.siu.fixture.AeArcaneRail().schedule(id, InWorldGameplayHarness::add, () -> currentSession().menu(),
+                        () -> (ItemStack) field(screen(), "sharedCarried"), () -> pickPlayer(org.siu.fixture.AeArcaneRail.SLOT),
+                        AdvancedAeProbe::aeSlotClick, InWorldGameplayHarness::capture,
+                        key -> (net.minecraft.world.item.Item) registryValue("ITEM", key),
+                        action -> server(() -> { action.accept(player(), serverMenu()); return null; }),
+                        InWorldGameplayHarness::taskDone);
             }
             if (id.equals(AeArcaneFixture.INSCRIBER) || id.equals(AeArcaneFixture.EMITTER)) {
                 var edit = new AeArcaneFixture.Edit(id);
@@ -28928,6 +28936,9 @@ public final class InWorldGameplayHarness {
         }
 
         static void restore(String label, ReactorFixture fixture) {
+            if (label.equals("er-reactor-chargingport") && VersionInfo.MINECRAFT_VERSION.equals("1.21.1"))
+                add("er-schema-close", () -> {}, () -> sessions().isEmpty(),
+                        () -> check("er-decoder-released", fixture.owner(null)), 4);
             add(label + "-dismantle", () -> server(() -> {
                 fixture.restore(serverLevel());
                 return null;
@@ -28956,7 +28967,7 @@ public final class InWorldGameplayHarness {
             return (boolean) call(call(call(menu, "getTileEntity"), "getIoDirection"), "isInput");
         }
 
-        static void controls(String label) {
+        static void controls(String label, ReactorFixture fixture) {
             if (label.equals("er-reactor-accessport")) {
                 for (boolean inlet : new boolean[]{false, true}) {
                     var operation = label + (inlet ? "-input" : "-output");
@@ -28997,7 +29008,12 @@ public final class InWorldGameplayHarness {
                         && menu.slots.subList(36, menu.slots.size()).stream().noneMatch(slot -> slot.hasItem());
             }), InWorldGameplayHarness::taskDone, () -> check(label + "-conserved", Boolean.TRUE.equals(task.join())), 6);
             if (label.equals("er-reprocessor-wasteinjector")) cyanite();
-            if (label.equals("er-reactor-chargingport")) battery();
+            if (label.equals("er-reactor-chargingport")) {
+                if (VersionInfo.MINECRAFT_VERSION.equals("1.21.1"))
+                    add("er-schema-live", () -> {}, () -> true,
+                            () -> check("er-decoder-identity", fixture.owner(currentSession().menu())), 4);
+                battery();
+            }
             if (label.equals("er-reactor-accessport")) fuel();
         }
 

@@ -118,6 +118,32 @@ public final class ReactorFixture {
     public static final String BATTERY = "powah:battery_starter";
     public static final String FUEL = "bigreactors:yellorium_ingot";
 
+    private int portId;
+    private Object decoder;
+
+    /** Compare the actual published schema to a different handler for the same menu and ID. */
+    public boolean owner(AbstractContainerMenu menu) {
+        try {
+            var routes = Class.forName("com.salts_inventory_update.compat.reactors.SyncOwner");
+            var base = Class.forName("it.zerono.mods.zerocore.lib.item.inventory.container.ModContainer");
+            var handler = base.getMethod("getContainerDataHandler").getReturnType();
+            var current = routes.getDeclaredMethod("current", int.class, handler);
+            current.setAccessible(true);
+            if (menu == null) {
+                var closed = decoder;
+                decoder = null;
+                return closed != null && routes.getMethod("schema", int.class).invoke(null, portId) == null
+                        && current.invoke(null, portId, closed) == null;
+            }
+            portId = menu.containerId;
+            decoder = base.getMethod("getContainerDataHandler").invoke(menu);
+            var other = handler.getConstructor(base).newInstance(menu);
+            return current.invoke(null, portId, decoder) == decoder && current.invoke(null, portId, other) == null;
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot inspect ZeroCore decode ownership", failure);
+        }
+    }
+
     /** Subscribe beside the actual ZeroCore lamp. A charged stack does not prove its ACTIVE data arrived. */
     public static void watch(AbstractContainerMenu menu, java.util.function.Consumer<Boolean> indicator) {
         try {
