@@ -85,6 +85,8 @@ public final class HamletSites {
 
     public List<DebugEntry> options() {
         if (CreativeInput.classic(version)) return List.of();
+        // NeoForge 7980815 omits the region registration present on Fabric 7980814.
+        if (version.equals("1.21.11") && !fabric) return List.of(new DebugEntry("fps"));
         var region = new DebugEntry("region");
         return version.equals("26.3") ? List.of(region, new DebugEntry("structure")) : List.of(region);
     }
@@ -133,7 +135,7 @@ public final class HamletSites {
         }
     }
 
-    /** Filter Minecraft's debug-options list, change the publisher entry, then restore its prior mode. */
+    /** Filter Minecraft's debug-options list, toggle the selected entry, then restore its prior mode. */
     public static final class DebugEntry {
         private final String path;
         public final String label;
@@ -164,20 +166,32 @@ public final class HamletSites {
         public void search(Minecraft client, Screen screen) {
             try {
                 var search = (EditBox) field(screen, "searchBox");
+                var options = screen.getClass().getMethod("getOptionList");
+                boolean vanilla = path.equals("fps");
+                if (vanilla) {
+                    if (!search.getValue().isEmpty()) throw new IllegalStateException("Debug list is already filtered");
+                    for (Object entry : ((ContainerEventHandler) options.invoke(screen)).children()) {
+                        if (entry.getClass().getSimpleName().equals("OptionEntry")
+                                && field(entry, "location").toString().equals("lithostitched:region"))
+                            throw new IllegalStateException("Region entry available, exercise it directly");
+                    }
+                    System.out.println("SIU_HAMLETS absent=lithostitched:region control=minecraft:fps");
+                }
+                String expected = (vanilla ? "minecraft:" : "lithostitched:") + path;
                 screen.setFocused(search);
                 CreativeInput.type(screen, path, false);
                 if (!path.equals(search.getValue())) throw new IllegalStateException("No debug filter " + path);
-                var list = (ContainerEventHandler) screen.getClass().getMethod("getOptionList").invoke(screen);
+                var list = (ContainerEventHandler) options.invoke(screen);
                 for (Object entry : list.children()) {
                     if (!entry.getClass().getSimpleName().equals("OptionEntry")) continue;
                     Object location = field(entry, "location");
-                    if (!location.toString().equals("lithostitched:" + path)) continue;
+                    if (!location.toString().equals(expected)) continue;
                     id = location;
                     row = entry;
                     before = status(client);
                     return;
                 }
-                throw new IllegalStateException("Missing Lithostitched entry " + path);
+                throw new IllegalStateException("Missing debug entry " + expected);
             } catch (ReflectiveOperationException failure) {
                 throw new IllegalStateException("Cannot inspect debug entries", failure);
             }

@@ -82,6 +82,7 @@ wreck, regional debug setting and fresh `/wits` reply.
 | Fabric 1.21.11 | `d677b8ca0` | [52049295211](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52049295211) | [52049291134](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52049291134) | 36 / 7 |
 | NeoForge 26.1.2 before background correction | `98b3cb1c8` | [52044859120](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52044859120) | [52044855561](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52044855561) | 51 / 11 |
 | NeoForge 26.1.2 with background correction | `11ab2b39e` | See original above | [52047072735](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52047072735) | 52 / 11 |
+| Fabric 26.1.2 | `f8036de82` | [52051994396](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52051994396) | [52051991192](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52051991192) | 36 / 7 |
 | Fabric 26.2 | `c149dc129` | [52051731664](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52051731664) | [52051728412](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52051728412) | 36 / 7 |
 | NeoForge 26.2, vanilla wreck | `c149dc129` | [52051725006](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52051725006) | [52051721595](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52051721595) | 36 / 7 |
 | Fabric 26.3 | `58767490d` | [52047892305](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52047892305) | [52047888876](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52047888876) | 49 / 10 |
@@ -147,6 +148,15 @@ and [Fabric](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/r
 screenshots.
 
 ## Limits
+
+The 1.21.11 NeoForge [original](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52053073743) and
+[desktop](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52053070642) both failed to find
+`lithostitched:region`. Its 1.7.2 NeoForge file 7980815 registers
+structure attributes and a level tick handler without a debug entry.
+The matching Fabric 7980814 release registers the entry. The NeoForge
+control checks for its absence in the unfiltered list and exercises
+Minecraft's FPS setting. That control supplies no evidence of a
+publisher region overlay on this build.
 
 The controlled placements do not cover biome selection, generated village
 paths, positive structure lookup results or all journal pages. For a

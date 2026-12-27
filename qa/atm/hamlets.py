@@ -30,7 +30,10 @@ def extra(version, fabric_port):
         frames.add("tree-mostructures")
         checks.add("tree-mostructures-selected")
     if version not in ("1.20.1", "1.21.1"):
-        for entry in ("region", "structure") if version == "26.3" else ("region",):
+        entries = ("region", "structure") if version == "26.3" else ("region",)
+        if version == "1.21.11" and not fabric_port:
+            entries = ("fps",)  # File 7980815 does not register a debug entry on NeoForge.
+        for entry in entries:
             frames.add("litho-" + entry)
             checks.add("litho-" + entry + "-restore")
     return frames, checks
