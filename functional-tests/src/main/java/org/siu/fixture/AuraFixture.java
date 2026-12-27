@@ -36,17 +36,14 @@ public final class AuraFixture {
         }
     }
 
-    /** Use both native serializers. The crate knows its data component (or Forge NBT)
-     * and the publisher provides a fully charged creative example of the aura cache. */
+    /** The crate knows its data component (or Forge NBT). Start with an empty cache. */
     public static void eye(ServerPlayer player, ServerLevel level, BlockPos pos, Item eye, Item cache) {
         var tile = level.getBlockEntity(pos);
         try {
             var stack = new ItemStack(eye);
             tile.getClass().getMethod("modifyDrop", ItemStack.class).invoke(tile, stack);
-            var samples = (List<?>) cache.getClass().getMethod("getCreativeTabItems").invoke(cache);
-            var charged = ((ItemStack) samples.get(1)).copy();
             player.setItemInHand(InteractionHand.MAIN_HAND, stack);
-            player.getInventory().setItem(1, charged);
+            player.getInventory().setItem(1, new ItemStack(cache));
             player.getInventory().setItem(12, stack.copy());
             player.inventoryMenu.broadcastFullState();
         } catch (ReflectiveOperationException error) {
@@ -54,11 +51,34 @@ public final class AuraFixture {
         }
     }
 
-    public static boolean paid(ServerPlayer player, Item cache) {
+    public static boolean power(ServerPlayer player, Item cache, String version) {
+        if (player.containerMenu != player.inventoryMenu || !charge(player, cache, version, false)) return false;
         try {
             var samples = (List<?>) cache.getClass().getMethod("getCreativeTabItems").invoke(cache);
-            var actual = player.getInventory().getItem(1);
-            return actual.is(cache) && !ItemStack.matches(actual, (ItemStack) samples.get(1));
+            player.getInventory().setItem(1, ((ItemStack) samples.get(1)).copy());
+            player.inventoryMenu.broadcastFullState();
+            return true;
+        } catch (ReflectiveOperationException error) {
+            throw new IllegalStateException("Cannot power the Aura Cache", error);
+        }
+    }
+
+    /** The Ocular charges exactly 10,000 Aura on the server for a successful use. */
+    public static boolean charge(ServerPlayer player, Item cache, String version, boolean paid) {
+        var actual = player.getInventory().getItem(1);
+        if (!actual.is(cache) || !ItemStack.matches(player.getMainHandItem(), player.getInventory().getItem(12)))
+            return false;
+        try {
+            boolean forge = version.equals("1.20.1");
+            var field = Class.forName("de.ellpeck.naturesaura.api.NaturesAuraAPI")
+                    .getField(forge ? "CAP_AURA_CONTAINER" : "AURA_CONTAINER_ITEM_CAPABILITY");
+            var cap = ItemStack.class.getMethod("getCapability", field.getType()).invoke(actual, field.get(null));
+            if (forge) cap = cap.getClass().getMethod("resolve").invoke(cap);
+            var container = forge ? ((java.util.Optional<?>) cap).orElseThrow() : cap;
+            var type = Class.forName("de.ellpeck.naturesaura.api.aura.container.IAuraContainer");
+            int current = (int) type.getMethod("getStoredAura").invoke(container);
+            int capacity = (int) type.getMethod("getMaxAura").invoke(container);
+            return capacity > 10_000 && current == (paid ? capacity - 10_000 : 0);
         } catch (ReflectiveOperationException error) {
             throw new IllegalStateException("Cannot compare aura levels", error);
         }
@@ -69,9 +89,12 @@ public final class AuraFixture {
     }
 
     public static boolean stock(net.minecraft.world.entity.player.Player player, AbstractContainerMenu menu, boolean deposited) {
+        if (menu.slots.size() != 63) return false;
+        for (int i = 1; i < 27; i++) if (menu.getSlot(i).hasItem()) return false;
         var source = player.getInventory().getItem(9);
         var target = menu.getSlot(0).getItem();
-        return menu.slots.size() == 63 && (deposited ? three(target) && source.isEmpty() : three(source) && target.isEmpty())
+        return player.getInventory().countItem(Items.EMERALD) == (deposited ? 0 : 3)
+                && (deposited ? three(target) && source.isEmpty() : three(source) && target.isEmpty())
                 && player.inventoryMenu.getCarried().isEmpty() && menu.getCarried().isEmpty();
     }
 

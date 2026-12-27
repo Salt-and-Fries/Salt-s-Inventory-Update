@@ -11,6 +11,7 @@ SCREEN = "de.ellpeck.naturesaura.gui.GuiEnderCrate"
 MENUS = {"aura-crate": CRATE, "aura-stock": CRATE, "aura-eye": EYE, "aura-emptied": EYE}
 FRAMES = set(MENUS) | {"aura-book", "aura-raised"}
 CHECKS = {"aura-crate-captured-session", "aura-crate-menu-type", "aura-stock-server", "aura-crate-session-closed",
+          "aura-unpowered", "aura-paid-once",
           "aura-eye-source", "aura-charge", "aura-eye-cache-clear", "aura-raised-cache-clear", "aura-emptied-server", "aura-released", "aura-book-native", "aura-return"}
 FORGE = (306626, 4963590, "NaturesAura-39.4.jar", 1435571,
          "db075a28ff6e6c7775f3a9dcc62fb781b699965cdfb2ef9586b19c652df800fe"

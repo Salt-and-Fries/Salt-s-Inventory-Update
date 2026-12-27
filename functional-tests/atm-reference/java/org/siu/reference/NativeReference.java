@@ -3056,40 +3056,50 @@ final class NativeReference {
         astralReader(true);
     }
 
-    private void auraStock(String id) {
-        steps.add(new Step("aura-pick", () -> Client.click(containerScreen(), playerSource(9)),
-                () -> AuraFixture.three(mc.player.containerMenu.getCarried()), 6, () -> {}));
-        steps.add(new Step("aura-deposit", () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(0)),
-                () -> AuraFixture.stock(mc.player, mc.player.containerMenu, true), 9, () -> capture("aura-stock", id)));
-        steps.add(new Step("aura-stored", () -> server(p -> require(AuraFixture.stock(p, p.containerMenu, true),
-                "Unexpected Ender Crate contents")), () -> true, 6, () -> {}));
-    }
+    private final class AuraUse {
+        void stock(String id) {
+            steps.add(new Step("aura-pick", () -> Client.click(containerScreen(), playerSource(9)),
+                    () -> AuraFixture.three(mc.player.containerMenu.getCarried()), 6, () -> {}));
+            steps.add(new Step("aura-deposit", () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(0)),
+                    () -> AuraFixture.stock(mc.player, mc.player.containerMenu, true), 9, () -> capture("aura-stock", id)));
+            steps.add(new Step("aura-stored", () -> server(p -> require(AuraFixture.stock(p, p.containerMenu, true),
+                    "Unexpected Ender Crate contents")), () -> true, 6, () -> {}));
+        }
 
-    private void auraRemote() {
-        steps.add(new Step("aura-bind", () -> server(p -> AuraFixture.eye(p, Client.level(p), origin,
-                Client.item(AuraFixture.EYE), Client.item(AuraFixture.CACHE))),
-                () -> mc.player.getMainHandItem().is(Client.item(AuraFixture.EYE)), 12, () -> {}));
-        steps.add(new Step("aura-eye", () -> mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND),
-                () -> Client.screen(mc) instanceof AbstractContainerScreen<?> screen
-                        && screen.getMenu() == mc.player.containerMenu && AuraFixture.stock(mc.player, screen.getMenu(), true),
-                12, () -> capture("aura-eye", AuraFixture.EYE)));
-        steps.add(new Step("aura-paid", () -> server(p -> require(AuraFixture.paid(p, Client.item(AuraFixture.CACHE)),
-                "No aura consumption for Ocular use")), () -> true, 6, () -> {}));
-        steps.add(new Step("aura-withdraw", () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(0)),
-                () -> AuraFixture.three(mc.player.containerMenu.getCarried()), 6, () -> {}));
-        steps.add(new Step("aura-return-stock", () -> Client.click(containerScreen(), playerSource(9)),
-                () -> AuraFixture.stock(mc.player, mc.player.containerMenu, false), 9,
-                () -> capture("aura-emptied", AuraFixture.EYE)));
-        steps.add(new Step("aura-emptied-check", () -> server(p -> require(AuraFixture.stock(p, p.containerMenu, false),
-                "Unexpected Ocular stock after return")), () -> true, 6, () -> {}));
-        close("aura-eye", false);
-        steps.add(new Step("aura-book-give", () -> server(p -> AuraFixture.book(p, plan.minecraft)),
-                () -> mc.player.getMainHandItem().is(Client.item("patchouli:guide_book")), 12, () -> {}));
-        steps.add(new Step("aura-read", () -> mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND),
-                () -> OccultGuide.displayed(mc, Client.screen(mc), AuraFixture.GUIDE), 13,
-                () -> captureStandalone("aura-book", AuraFixture.BOOK)));
-        steps.add(new Step("aura-done", () -> Client.screen(mc).onClose(),
-                () -> Client.screen(mc) == null && mc.player.containerMenu == mc.player.inventoryMenu, 7, () -> {}));
+        private boolean paid(ServerPlayer player) {
+            return AuraFixture.charge(player, Client.item(AuraFixture.CACHE), plan.minecraft, true);
+        }
+
+        void remote() {
+            steps.add(new Step("aura-bind", () -> server(p -> AuraFixture.eye(p, Client.level(p), origin,
+                    Client.item(AuraFixture.EYE), Client.item(AuraFixture.CACHE))),
+                    () -> mc.player.getMainHandItem().is(Client.item(AuraFixture.EYE)), 12, () -> {}));
+            steps.add(new Step("aura-empty-cache", () -> mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND),
+                    () -> Client.screen(mc) == null && mc.player.containerMenu == mc.player.inventoryMenu, 10, () -> {}));
+            steps.add(new Step("aura-refusal", () -> server(p -> require(AuraFixture.power(p,
+                    Client.item(AuraFixture.CACHE), plan.minecraft), "Ocular opened without charge")), () -> true, 8, () -> {}));
+            steps.add(new Step("aura-eye", () -> mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND),
+                    () -> Client.screen(mc) instanceof AbstractContainerScreen<?> screen
+                            && screen.getMenu() == mc.player.containerMenu && AuraFixture.stock(mc.player, screen.getMenu(), true),
+                    12, () -> capture("aura-eye", AuraFixture.EYE)));
+            steps.add(new Step("aura-paid", () -> server(p -> require(paid(p),
+                    "Wrong aura consumption for Ocular use")), () -> true, 6, () -> {}));
+            steps.add(new Step("aura-withdraw", () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(0)),
+                    () -> AuraFixture.three(mc.player.containerMenu.getCarried()), 6, () -> {}));
+            steps.add(new Step("aura-return-stock", () -> Client.click(containerScreen(), playerSource(9)),
+                    () -> AuraFixture.stock(mc.player, mc.player.containerMenu, false), 9,
+                    () -> capture("aura-emptied", AuraFixture.EYE)));
+            steps.add(new Step("aura-emptied-check", () -> server(p -> require(AuraFixture.stock(p, p.containerMenu, false) && paid(p),
+                    "Unexpected Ocular stock after return")), () -> true, 6, () -> {}));
+            close("aura-eye", false);
+            steps.add(new Step("aura-book-give", () -> server(p -> AuraFixture.book(p, plan.minecraft)),
+                    () -> mc.player.getMainHandItem().is(Client.item("patchouli:guide_book")), 12, () -> {}));
+            steps.add(new Step("aura-read", () -> mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND),
+                    () -> OccultGuide.displayed(mc, Client.screen(mc), AuraFixture.GUIDE), 13,
+                    () -> captureStandalone("aura-book", AuraFixture.BOOK)));
+            steps.add(new Step("aura-done", () -> Client.screen(mc).onClose(),
+                    () -> Client.screen(mc) == null && mc.player.containerMenu == mc.player.inventoryMenu, 7, () -> {}));
+        }
     }
 
     private void astralReader(boolean paper) {
@@ -13204,7 +13214,7 @@ final class NativeReference {
             }
             if (name.equals("magica-obelisk")) new MagicaProbe().obelisk();
             if (name.startsWith("astral-")) astralAltar(name, id);
-            if (name.equals("aura-crate")) auraStock(id);
+            if (name.equals("aura-crate")) new AuraUse().stock(id);
             if (name.equals("ars-lectern")) arsTerminal(id);
             var arsStorage = ArsFixture.Storage.find(name);
             if (arsStorage != null) new ArsOverflow().store(arsStorage, id);
@@ -14123,7 +14133,7 @@ final class NativeReference {
             if (name.equals("magica-table")) new MagicaProbe().reopen();
             if (name.equals("jewelry-station")) new JewelryRail().reopen(id);
             if (name.equals("astral-radiance")) new AstralExtended().expand();
-            if (name.equals("aura-crate")) auraRemote();
+            if (name.equals("aura-crate")) new AuraUse().remote();
             if (name.equals("ars-lectern")) arsRemote(id);
             if (name.equals("ars-nexus")) {
                 steps.add(new Step("ars-reopen", () -> mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND,
