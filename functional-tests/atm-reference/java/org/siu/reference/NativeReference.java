@@ -4977,8 +4977,16 @@ final class NativeReference {
                 7, () -> require(RechiseledFixture.Selection.RETURN.saved(mc.player, bricks), "Missing chisel input")));
     }
 
+    private void selectChiselResult(net.minecraft.world.item.Item target) {
+        var view = containerScreen();
+        int index = RechiseledFixture.gridIndex(view, target, delta -> HostedInput.scroll(view, plan.minecraft,
+                (int) screenField(view, "leftPos") + 70, (int) screenField(view, "topPos") + 80, delta));
+        Client.click(view, 20 + 20 * (index % 6), 46 + 22 * (index / 6));
+    }
+
     private void heldChisel(String name, String id) {
         boolean chipped = name.equals("pack-chipped");
+        boolean expanded = loaded.containsKey("rechiseled_chipped");
         boolean classic = CreativeInput.classic(plan.minecraft);
         var filter = chipped ? RechiseledFixture.CHIPPED_QUERY : RechiseledFixture.QUERY;
         var outputItem = Client.item(chipped ? RechiseledFixture.CHIPPED_ITEM : "minecraft:stone_bricks");
@@ -4998,8 +5006,8 @@ final class NativeReference {
         if (!chipped) steps.add(clear);
         String selected = name + (chipped ? "-selected" : "-bricks");
         steps.add(new Step(selected, () -> {
-            int index = chipped ? RechiseledFixture.chippedIndex(containerScreen(), outputItem) : 1;
-            Client.click(containerScreen(), 20 + 20 * (index % 6), 46 + 22 * (index / 6));
+            if (expanded) selectChiselResult(outputItem);
+            else Client.click(containerScreen(), 40, 46);
         }, () -> mc.player.containerMenu.getSlot(0).getItem().is(outputItem),
                 8, () -> capture(selected, id)));
         steps.add(new Step(name + "-all", () -> Client.click(containerScreen(), 167, 121),
@@ -5016,7 +5024,10 @@ final class NativeReference {
         var bricks = Client.item("minecraft:stone_bricks");
         for (var choice : RechiseledFixture.Selection.values()) {
             var expected = Client.item(choice.item);
-            steps.add(new Step(choice.label, () -> Client.click(containerScreen(), choice.x, choice.y),
+            steps.add(new Step(choice.label, () -> {
+                        if (expanded && choice.gridChoice()) selectChiselResult(expected);
+                        else Client.click(containerScreen(), choice.x, choice.y);
+                    },
                     () -> choice.matches(mc.player.containerMenu, mc.player, expected, bricks),
                     7, () -> capture(choice.label, id)));
             steps.add(new Step(choice.label + "-saved", () -> server(p -> require(

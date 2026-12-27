@@ -34806,6 +34806,15 @@ public final class InWorldGameplayHarness {
         }
     }
 
+    private static void selectChiselResult(net.minecraft.world.item.Item target) {
+        var original = field(field(activeWindow, "apiState"), "screen");
+        int index = RechiseledFixture.gridIndex(original, target, delta -> {
+            var at = projectedPoint(new DesktopWindowBounds(66, 76, 8, 8), -1);
+            HostedInput.scroll(screen(), VersionInfo.MINECRAFT_VERSION, at[0], at[1], delta);
+        });
+        machineClick(20 + 20 * (index % 6), 46 + 22 * (index / 6));
+    }
+
     private static void chiselActions(String label) {
         boolean chipped = label.equals("pack-chipped");
         boolean create = label.equals("pack-create");
@@ -34829,13 +34838,11 @@ public final class InWorldGameplayHarness {
         }, () -> filter.equals(RechiseledFixture.search()), () -> capture(label + "-search"), 8);
         if (query.isEmpty()) clearChiselSearch(label, filter, classic);
         String selection = label + (query.isEmpty() ? "-bricks" : "-selected");
+        boolean expanded = loadedMods().containsKey("rechiseled_chipped");
         add(selection, () -> {
-            int index = query.isEmpty() ? 1 : 0;
-            if (chipped) {
-                var original = field(field(activeWindow, "apiState"), "screen");
-                index = RechiseledFixture.chippedIndex(original, (net.minecraft.world.item.Item) registryValue("ITEM", result));
-            }
-            machineClick(20 + 20 * (index % 6), 46 + 22 * (index / 6));
+            if (chipped || expanded && query.isEmpty())
+                selectChiselResult((net.minecraft.world.item.Item) registryValue("ITEM", result));
+            else machineClick(query.isEmpty() ? 40 : 20, 46);
         },
                 () -> currentSession().menu().getSlot(0).getItem().getItem() == registryValue("ITEM", result),
                 () -> capture(selection), 8);
@@ -34851,7 +34858,10 @@ public final class InWorldGameplayHarness {
             var bricks = (net.minecraft.world.item.Item) registryValue("ITEM", "minecraft:stone_bricks");
             for (var choice : RechiseledFixture.Selection.values()) {
                 var expected = (net.minecraft.world.item.Item) registryValue("ITEM", choice.item);
-                add(choice.label, () -> machineClick(choice.x, choice.y),
+                add(choice.label, () -> {
+                            if (expanded && choice.gridChoice()) selectChiselResult(expected);
+                            else machineClick(choice.x, choice.y);
+                        },
                         () -> choice.matches(currentSession().menu(), mc.player, expected, bricks),
                         () -> capture(choice.label), 7);
                 add(choice.label + "-saved", () -> server(() -> choice.matches(serverMenu(), player(), expected, bricks)

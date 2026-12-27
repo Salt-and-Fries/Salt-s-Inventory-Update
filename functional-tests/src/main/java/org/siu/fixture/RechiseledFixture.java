@@ -22,22 +22,35 @@ public final class RechiseledFixture {
 
     private RechiseledFixture() {}
 
-    // Smooth Stone Mini Tiles also matches the query. Select the requested
-    // result by identity within the visible six-column grid on either screen.
-    public static int chippedIndex(Object screen, Item target) {
+    // Recipe extensions reorder the grid. Smooth Stone Mini Tiles also
+    // matches the query, so select by identity and use the normal wheel.
+    public static int gridIndex(Object screen, Item target, java.util.function.DoubleConsumer wheel) {
         try {
             var widget = screen.getClass().getMethod("getWidget").invoke(screen);
-            var field = Class.forName(ROOT + "screen.BaseChiselingContainerScreen").getDeclaredField("visibleEntries");
+            var base = Class.forName(ROOT + "screen.BaseChiselingContainerScreen");
+            var field = base.getDeclaredField("visibleEntries");
             field.setAccessible(true);
             var entries = (java.util.List<?>) field.get(widget);
             var type = Class.forName(ROOT + "screen.DisplayEntry");
             var has = type.getMethod("hasItem", boolean.class);
             var value = type.getMethod("getItem", boolean.class);
             var item = value.getReturnType().getMethod("item");
-            for (int index = 0; index < Math.min(30, entries.size()); index++) {
+            for (int index = 0; index < entries.size(); index++) {
                 var entry = entries.get(index);
-                if ((boolean) has.invoke(entry, false) && item.invoke(value.invoke(entry, false)) == target)
-                    return index;
+                if (!(boolean) has.invoke(entry, false) || item.invoke(value.invoke(entry, false)) != target) continue;
+                var offset = base.getDeclaredField("scrollOffset");
+                offset.setAccessible(true);
+                double current = offset.getFloat(widget);
+                // The publisher displays six columns and five rows at three wheel steps per row.
+                int row = index / 6;
+                if (row < current || row >= current + 5 || current != Math.floor(current))
+                    wheel.accept(3 * (current - Math.max(0, row - 2)));
+                float top = offset.getFloat(widget);
+                int button = index - 6 * (int) top;
+                System.out.println("SIU_CHISEL target=" + target + " index=" + index + " scroll=" + current + " -> " + top);
+                if (button < 0 || button >= 30 || top != Math.floor(top))
+                    throw new IllegalStateException("Could not reveal " + target + " at " + index + " in " + entries.size());
+                return button;
             }
             throw new IllegalStateException("No visible " + target + " in " + entries.size() + " matches");
         } catch (ReflectiveOperationException failure) {
@@ -82,6 +95,10 @@ public final class RechiseledFixture {
         public boolean saved(Player player, Item expected) {
             var stored = contents(player.getMainHandItem());
             return stored.is(expected) && stored.getCount() == count;
+        }
+
+        public boolean gridChoice() {
+            return this == TILES || this == RETURN;
         }
     }
 
