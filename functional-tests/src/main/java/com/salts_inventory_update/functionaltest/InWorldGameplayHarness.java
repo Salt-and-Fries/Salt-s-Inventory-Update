@@ -8820,10 +8820,14 @@ public final class InWorldGameplayHarness {
             }
             if (AE_FABRIC || !WirelessTerminalFixture.hasCraftingTree(VersionInfo.MINECRAFT_VERSION)) return;
             if (item.equals(WirelessTerminalFixture.CRAFTING)) {
-                if (VersionInfo.MINECRAFT_VERSION.equals("1.21.1")) jeiTransfer(true);
+                if (VersionInfo.MINECRAFT_VERSION.equals("1.21.1")) {
+                    jeiTransfer("ae2-jei-missing", Items.DIAMOND_BLOCK, true, 0);
+                    jeiTransfer("ae2-jei-partial", Items.COMPASS, true, 4);
+                    jeiTransfer("ae2-jei-craft", Items.IRON_BLOCK, true, 9);
+                }
                 craftingTree();
             } else if (item.equals(WirelessTerminalFixture.ENCODING) && VersionInfo.MINECRAFT_VERSION.equals("1.21.1")) {
-                jeiTransfer(false);
+                jeiTransfer("ae2-jei-pattern", Items.IRON_BLOCK, false, 9);
             }
         }
 
@@ -8851,15 +8855,21 @@ public final class InWorldGameplayHarness {
             return (net.minecraft.client.gui.components.AbstractWidget) controls.get(name);
         }
 
-        static boolean ironGrid(AbstractContainerMenu menu, boolean crafting, boolean filled) {
+        static boolean ironGrid(AbstractContainerMenu menu, boolean crafting, int ingots) {
             var grid = (net.minecraft.world.inventory.Slot[]) (crafting ? field(menu, "craftingSlots")
                     : call(menu, "getCraftingGridSlots"));
-            return grid.length == 9 && Arrays.stream(grid).allMatch(slot -> filled
-                    ? slot.getItem().is(Items.IRON_INGOT) && slot.getItem().getCount() == 1 : !slot.hasItem());
+            if (grid.length != 9) return false;
+            for (int i = 0; i < grid.length; i++) {
+                // Compass arms at 1, 3, 5, 7. The missing redstone must leave the center empty.
+                boolean occupied = ingots == 9 || (ingots == 4 && i % 2 == 1);
+                var stack = grid[i].getItem();
+                if (occupied ? !stack.is(Items.IRON_INGOT) || stack.getCount() != 1 : !stack.isEmpty()) return false;
+            }
+            return true;
         }
 
-        static void jeiTransfer(boolean crafting) {
-            String label = crafting ? "ae2-jei-craft" : "ae2-jei-pattern";
+        static void jeiTransfer(String label, net.minecraft.world.item.Item output, boolean crafting, int ingots) {
+            boolean enabled = ingots > 0;
             int[] position = new int[2];
             add(label + "-open", () -> {
                 InventoryDesktopScreen.openOrToggleJei(mc);
@@ -8868,9 +8878,9 @@ public final class InWorldGameplayHarness {
                 var access = com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserBridge.access();
                 access.setFilterText("");
                 Object window = windowKind("JEI");
-                call(screen(), "enterJeiRecipeView", window, access.entryForItemStack(new ItemStack(Items.IRON_BLOCK)),
+                call(screen(), "enterJeiRecipeView", window, access.entryForItemStack(new ItemStack(output)),
                         com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserMode.RECIPES);
-            }, () -> windowKind("JEI") != null && ironGrid(currentSession().menu(), crafting, false), () -> {}, 10);
+            }, () -> windowKind("JEI") != null && ironGrid(currentSession().menu(), crafting, 0), () -> {}, 10);
             var point = new double[2];
             add(label + "-hover", () -> {
                 Object window = windowKind("JEI");
@@ -8890,42 +8900,53 @@ public final class InWorldGameplayHarness {
                 for (Object placement : (List<?>) call(screen(), "visibleJeiRecipePlacements", window, category)) {
                     var recipe = (com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserRecipe) call(placement, "recipe");
                     var plan = access.recipeTransferPlan(recipe, currentSession().menu());
-                    if (plan == null || plan.nativeAction() == null || !plan.nativeAction().enabled()) continue;
+                    if (plan == null || plan.nativeAction() == null || plan.nativeAction().enabled() != enabled) continue;
                     var rect = call(screen(), "jeiRecipeTransferButtonRect", placement, plan);
                     double x = ((Number) call(rect, "x")).doubleValue() + ((Number) call(rect, "width")).doubleValue() / 2;
                     double y = ((Number) call(rect, "y")).doubleValue() + ((Number) call(rect, "height")).doubleValue() / 2;
                     Object hit = call(screen(), "jeiRecipeTransferButtonAt", window, x, y);
-                    if (hit == null || !Boolean.TRUE.equals(call(call(hit, "availability"), "craftable"))) continue;
+                    if (hit == null || !Boolean.valueOf(enabled).equals(call(call(hit, "availability"), "craftable"))) continue;
                     check(label + "-target", call(call(hit, "target"), "menu") == currentSession().menu());
                     check(label + "-browser-hit", call(screen(), "windowAt", x, y) == window);
-                    check(label + "-tooltip", !plan.nativeAction().tooltip().get().isEmpty());
+                    var tooltip = plan.nativeAction().tooltip().get();
+                    var feedback = plan.nativeAction().feedback();
+                    boolean warning = ingots < 9;
+                    check(label + "-tooltip", !tooltip.isEmpty() && (!warning || !tooltip.get(0).getString()
+                            .equals(net.minecraft.network.chat.Component.translatable("jei.tooltip.transfer").getString())));
+                    check(label + "-preview", warning ? feedback != null && feedback.buttonColor() >>> 24 != 0
+                            : feedback == null);
                     point[0] = x;
                     point[1] = y;
                     hudPointerAt(x, y);
                     call(screen(), "mouseMoved", x, y);
                     return;
                 }
-                throw new IllegalStateException("No AE2 JEI transfer button for nine iron ingots on " + currentSession().menu());
-            }, () -> ironGrid(currentSession().menu(), crafting, false), () -> capture(label + "-hover"), 9);
-            add(label, () -> clickAt(point[0], point[1]), () -> ironGrid(currentSession().menu(), crafting, true),
+                throw new IllegalStateException("No AE2 JEI transfer button for " + label + " on " + currentSession().menu());
+            }, () -> ironGrid(currentSession().menu(), crafting, 0), () -> capture(label + "-hover"), 9);
+            add(label, () -> clickAt(point[0], point[1]), () -> ironGrid(currentSession().menu(), crafting, ingots),
                     () -> capture(label), 12);
-            // Crafting withdraws nine real items. Encoding copies the same recipe
+            // Crafting withdraws only available inputs. Encoding copies the recipe
             // to ghost slots without removing anything from network storage.
-            jeiAuthority(label, crafting, true);
+            jeiAuthority(label, crafting, ingots);
             add(label + "-close", () -> InventoryDesktopScreen.openOrToggleJei(mc),
                     () -> windowKind("JEI") == null, () -> {}, 4);
-            if (crafting) {
-                add("ae2-jei-clear", () -> {
+            if (crafting && enabled) {
+                String clearLabel = ingots == 9 ? "ae2-jei-clear" : label + "-clear";
+                add(clearLabel, () -> {
                     var clear = widget("clearCraftingGrid");
                     clickAt(clear.getX() + 4, clear.getY() + 4);
-                }, () -> ironGrid(currentSession().menu(), true, false) && wirelessState(false), () -> {}, 10);
-                jeiAuthority("ae2-jei-clear", true, false);
+                }, () -> ironGrid(currentSession().menu(), true, 0) && wirelessState(false), () -> {}, 10);
+                jeiAuthority(clearLabel, true, 0);
             }
         }
 
-        static void jeiAuthority(String label, boolean crafting, boolean filled) {
-            int stock = WirelessTerminalFixture.STOCK - (crafting && filled ? 9 : 0);
-            add(label + "-server", () -> server(() -> ironGrid(serverMenu(), crafting, filled)
+        static void jeiAuthority(String label, boolean crafting, int ingots) {
+            int stock = WirelessTerminalFixture.STOCK - (crafting ? ingots : 0);
+            add(label + "-server", () -> server(() -> ironGrid(serverMenu(), crafting, ingots)
+                            && player().getInventory().countItem(Items.IRON_INGOT) == 0
+                            && player().getInventory().countItem(Items.REDSTONE) == 0
+                            && player().getInventory().countItem(Items.DIAMOND) == 0
+                            && serverMenu().getCarried().isEmpty()
                             && player().inventoryMenu.getCarried().isEmpty()
                             && WirelessTerminalFixture.serverStock(mc.getSingleplayerServer(), origin, stock)),
                     InWorldGameplayHarness::taskDone, () -> check(label + "-authority", Boolean.TRUE.equals(task.join())), 3);

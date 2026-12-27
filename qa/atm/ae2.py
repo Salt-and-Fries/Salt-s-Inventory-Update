@@ -174,7 +174,7 @@ FORGE_CHECKS.update(WUT_CHECKS)
 CHECKS.update(OMNI_CHECKS)
 FORGE_CHECKS.update(OMNI_CHECKS)
 REACTION = {"ae2-reaction-filled", "ae2-reaction-drained"}
-JEI_TRANSFERS = {"ae2-jei-craft", "ae2-jei-pattern"}
+JEI_TRANSFERS = {"ae2-jei-missing", "ae2-jei-partial", "ae2-jei-craft", "ae2-jei-pattern"}
 
 
 def card_edits(version):
@@ -288,9 +288,10 @@ def checks(version):
     if version == "1.21.1":
         return CHECKS | card_checks | {name + "-hit" for name in WUT_PANELS} | {
                          "ae2-expanded-double-authority", "ae2-expanded-halve-authority", "ae2-tree-authority",
-                         "ae2-tree-settings-tab", "ae2-jei-clear-authority"} | {
+                         "ae2-tree-settings-tab", "ae2-jei-clear-authority", "ae2-jei-partial-clear-authority",
+                         "ae2-jei-craft-first-target", "ae2-jei-pattern-first-target"} | {
                              f"{name}-{check}" for name in JEI_TRANSFERS for check in (
-                                 "first-target", "target", "authority", "tooltip", "tab-clearance", "stable", "browser-hit")}
+                                 "preview", "target", "authority", "tooltip", "tab-clearance", "stable", "browser-hit")}
     return CHECKS | card_checks | WUT_LAYOUT | {"ae2-wut-extended-access-single-session", "ae2-wut-extended-access-authority",
                                   "ae2-wut-extended-access-panel-hit", "ae2-wut-extended-access-panel-fit"}
 
