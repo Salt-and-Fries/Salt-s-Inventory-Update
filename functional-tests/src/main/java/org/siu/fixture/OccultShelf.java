@@ -46,7 +46,7 @@ public final class OccultShelf {
         }
     }
 
-    private static Object field(Object owner, String name) {
+    static Object field(Object owner, String name) {
         for (Class<?> type = owner.getClass(); type != null; type = type.getSuperclass()) {
             try {
                 var field = type.getDeclaredField(name);
@@ -86,7 +86,7 @@ public final class OccultShelf {
     public boolean changed(Object view) { return (int) field(view, "rows") == rows + rowChange(); }
 
     public record Point(int x, int y) {}
-    private static Point center(Object cell) {
+    static Point center(Object cell) {
         return new Point((int) field(cell, "x") + 8, (int) field(cell, "y") + 8);
     }
 

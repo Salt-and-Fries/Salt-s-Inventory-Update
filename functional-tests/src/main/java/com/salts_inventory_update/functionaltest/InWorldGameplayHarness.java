@@ -83,6 +83,7 @@ import org.siu.fixture.AmendmentsFixture;
 import org.siu.fixture.SmartFilterFixture;
 import org.siu.fixture.OccultNetwork;
 import org.siu.fixture.OccultShelf;
+import org.siu.fixture.OccultOrder;
 import org.siu.fixture.FireproofBoat;
 import org.siu.fixture.FishingBoat;
 import org.siu.fixture.FishingTournament;
@@ -23157,11 +23158,7 @@ public final class InWorldGameplayHarness {
                 shelf.fill(serverLevel(), origin, item);
                 return null;
             }), InWorldGameplayHarness::taskDone, () -> {}, 6);
-            add("occnet-list-open", () -> controller.open(mc, origin), () -> sessions().size() == 1
-                && windowSession(sessions().get(0).sessionId()) != null, () -> {
-                    activeSession = sessions().get(0);
-                    activeWindow = windowSession(activeSession.sessionId());
-                }, 12);
+            open("occnet-list-open");
             add("occnet-list-ready", () -> {}, () -> shelf.ready(occultTerminal(), currentSession().menu()),
                 () -> { baselineHeight = height(); capture("occnet-listed"); }, 10);
             if (shelf.adjustable()) add("occnet-list-rows", () -> {
@@ -23194,6 +23191,48 @@ public final class InWorldGameplayHarness {
                 && shelf.held(mc.player.getInventory().getItem(9), OccultShelf.COUNT), () -> {}, 8);
             add("occnet-list-close", InWorldGameplayHarness::closeWindows, () -> sessions().isEmpty() && nativeScreen() == null,
                 () -> {}, 8);
+            if (OccultOrder.supported(VersionInfo.MINECRAFT_VERSION))
+                machine(new OccultOrder(VersionInfo.MINECRAFT_VERSION, item.apply("minecraft:iron_ore")), block);
+        }
+
+        private void open(String step) {
+            add(step, () -> OccultNetwork.CONTROLLER.open(mc, origin),
+                () -> sessions().size() == 1 && windowSession(sessions().get(0).sessionId()) != null, () -> {
+                    activeSession = sessions().get(0);
+                    activeWindow = windowSession(activeSession.sessionId());
+                }, 12);
+        }
+
+        private void verify(OccultOrder order, String step, boolean ordered) {
+            add(step + "-read", () -> server(() -> order.balanced(player(), serverLevel(), origin, serverMenu(), ordered)),
+                InWorldGameplayHarness::taskDone,
+                () -> check(step, Boolean.TRUE.equals(task.join()) && carried() == 0), 5);
+        }
+
+        private void machine(OccultOrder order, java.util.function.Function<String, net.minecraft.world.level.block.Block> blocks) {
+            add("occnet-order-prepare", () -> server(() -> {
+                order.prepare(player(), serverLevel(), origin, blocks);
+                return null;
+            }), () -> taskDone() && order.sample(mc.player.getInventory().getItem(9)), () -> {}, 10);
+            open("occnet-order-open");
+            addTankInventory("occnet-order");
+            add("occnet-order-pick", () -> pickPlayer(9), () -> carried() == OccultOrder.AMOUNT, () -> {}, 6);
+            add("occnet-order-input", () -> clickSlot(10, left()), () -> carried() == 0
+                    && order.sample(currentSession().menu().getSlot(10).getItem()) && !occultInventoryMode()
+                    && order.machine(occultTerminal()) != null && !DesktopContainerClient.hasPendingSlotMutations(),
+                () -> capture("occnet-order"), 10);
+            verify(order, "occnet-order-before", false);
+            add("occnet-order-request", () -> {
+                var at = point(order.machine(occultTerminal()));
+                clickAt(at[0], at[1]);
+            }, () -> order.stored(currentSession().menu()), () -> {}, 10);
+            verify(order, "occnet-order-sent", true);
+            add("occnet-order-close", InWorldGameplayHarness::closeWindows, () -> sessions().isEmpty(), () -> {}, 7);
+            open("occnet-order-reopen");
+            add("occnet-order-return", () -> {}, () -> order.stored(currentSession().menu()),
+                () -> capture("occnet-order-return"), 10);
+            verify(order, "occnet-order-once", true);
+            add("occnet-order-done", InWorldGameplayHarness::closeWindows, () -> sessions().isEmpty(), () -> {}, 7);
         }
     }
 

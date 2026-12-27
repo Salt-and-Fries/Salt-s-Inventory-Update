@@ -22,9 +22,13 @@ CHECKS.update({"occnet-both-reserved", "occnet-direct-reserved", "occnet-both-re
 
 def coverage(version):
     frames = {"occnet-listed", "occnet-tail"}
+    checks = {"occnet-list-scroll", "occnet-tail-server", "occnet-list-store"}
     if version != "1.20.1":
         frames.add("occnet-rows")
-    return frames, {"occnet-list-scroll", "occnet-tail-server", "occnet-list-store"}
+    if version in occultism.IN_PACK:
+        frames.update({"occnet-order", "occnet-order-return"})
+        checks.update({"occnet-order-before", "occnet-order-sent", "occnet-order-once"})
+    return frames, checks
 
 
 def stage(version, game):

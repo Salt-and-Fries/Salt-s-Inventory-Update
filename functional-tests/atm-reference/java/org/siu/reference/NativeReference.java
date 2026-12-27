@@ -94,6 +94,7 @@ import org.siu.fixture.AmendmentsFixture;
 import org.siu.fixture.SmartFilterFixture;
 import org.siu.fixture.OccultNetwork;
 import org.siu.fixture.OccultShelf;
+import org.siu.fixture.OccultOrder;
 import org.siu.fixture.FireproofBoat;
 import org.siu.fixture.FishingBoat;
 import org.siu.fixture.FishingTournament;
@@ -2393,6 +2394,38 @@ final class NativeReference {
                 () -> shelf.held(mc.player.getInventory().getItem(9), taken) && mc.player.containerMenu.getCarried().isEmpty(),
                 8, () -> {}));
             close("occnet-list", false);
+            if (OccultOrder.supported(plan.minecraft)) machine(new OccultOrder(plan.minecraft, Client.item("minecraft:iron_ore")));
+        }
+
+        private void verify(OccultOrder order, String name, boolean ordered) {
+            steps.add(new Step(name, () -> server(p -> require(order.balanced(p, Client.level(p), origin,
+                p.containerMenu, ordered), "Incorrect machine order at " + name)), () -> true, 5, () -> {}));
+        }
+
+        private void machine(OccultOrder order) {
+            var controller = OccultNetwork.CONTROLLER;
+            steps.add(new Step("occnet-order-prepare", () -> server(p -> order.prepare(p, Client.level(p), origin, Client::block)),
+                () -> order.sample(mc.player.getInventory().getItem(9)), 10, () -> {}));
+            steps.add(new Step("occnet-order-open", () -> controller.open(mc, origin),
+                () -> Client.screen(mc) instanceof AbstractContainerScreen<?> gui && gui.getMenu() == mc.player.containerMenu,
+                10, () -> {}));
+            steps.add(new Step("occnet-order-input", () -> {
+                Client.click(containerScreen(), playerSource(9));
+                Client.click(containerScreen(), mc.player.containerMenu.getSlot(10));
+            }, () -> order.sample(mc.player.containerMenu.getSlot(10).getItem()) && order.machine(containerScreen()) != null
+                && mc.player.containerMenu.getCarried().isEmpty(), 10, () -> capture("occnet-order", "")));
+            verify(order, "occnet-order-before", false);
+            steps.add(new Step("occnet-order-request", () -> {
+                var cell = order.machine(containerScreen());
+                Client.clickAbsolute(containerScreen(), cell.x(), cell.y());
+            }, () -> order.stored(mc.player.containerMenu), 10, () -> {}));
+            verify(order, "occnet-order-sent", true);
+            close("occnet-order", false);
+            steps.add(new Step("occnet-order-reopen", () -> controller.open(mc, origin),
+                () -> Client.screen(mc) instanceof AbstractContainerScreen<?> gui && gui.getMenu() == mc.player.containerMenu
+                    && order.stored(gui.getMenu()), 10, () -> capture("occnet-order-return", "")));
+            verify(order, "occnet-order-once", true);
+            close("occnet-order-return", false);
         }
     }
 

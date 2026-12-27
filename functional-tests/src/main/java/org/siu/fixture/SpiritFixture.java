@@ -43,7 +43,7 @@ public enum SpiritFixture {
         }
     }
 
-    private static Object registered(String name, String key) throws ReflectiveOperationException {
+    static Object registered(String name, String key) throws ReflectiveOperationException {
         return ((Supplier<?>) Class.forName(ROOT + "registry." + name).getField(key).get(null)).get();
     }
 
