@@ -16,7 +16,7 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Pseudo;
 import org.spongepowered.asm.mixin.Shadow;
 
-/** NeoForge's energy capability exchanges the item with two writes (remove, insert).
+/** RS 3 energy storage exchanges the item, on NeoForge with two writes (remove, insert).
  * Validate the complete publisher debit without ever treating an empty slot as valid. */
 @Pseudo
 @Mixin(targets = "com.refinedmods.refinedstorage.common.support.network.item.NetworkItemContextImpl", remap = false)

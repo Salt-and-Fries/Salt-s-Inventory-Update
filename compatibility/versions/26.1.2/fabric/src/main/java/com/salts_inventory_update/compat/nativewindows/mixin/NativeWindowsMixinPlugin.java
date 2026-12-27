@@ -8,7 +8,8 @@ public final class NativeWindowsMixinPlugin implements IMixinConfigPlugin {
     @Override public boolean shouldApplyMixin(String target,String mixin){
         if (mixin.endsWith(".TrinketChiselMixin") && !present("com.supermartijn642.rechiseled.screen.ChiselContainer"))
             return false;
-        if ((mixin.endsWith(".RefinedEnergyMixin") || mixin.endsWith(".RefinedDrainMixin"))
+        // The network debit also applies to inventory devices without Curios.
+        if (mixin.endsWith(".RefinedEnergyMixin")
                 && !present("com.refinedmods.refinedstorage.curios.CuriosPlayerSlotReference")) return false;
         if (mixin.endsWith(".CraftingTweaksButtonMixin")
                 && !present("com.breakinblocks.justenoughcraftingtables.menu.StationMenu")
