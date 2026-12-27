@@ -15,13 +15,46 @@ import com.salts_inventory_update.api.integration.DesktopEnvironment;
 import com.salts_inventory_update.api.server.desktop.DesktopServerApi;
 import com.salts_inventory_update.api.server.desktop.DesktopServerPayloadContext;
 import com.salts_inventory_update.api.server.desktop.DesktopServerPayloadHandler;
+import com.salts_inventory_update.api.server.desktop.DesktopServerSessionContext;
+import com.salts_inventory_update.api.server.desktop.DesktopServerWindowHandler;
 import com.salts_inventory_update.compat.CompatibilityRegistrations;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.level.block.entity.BlockEntity;
+import net.neoforged.fml.ModList;
 
 public final class AutomationMenus {
     private AutomationMenus() {}
+
+    public interface OutputSlot {
+        void siu$automationHosted(boolean hosted);
+    }
+
+    private static boolean release(String mod, String version) {
+        return ModList.get().getModContainerById(mod)
+                .map(entry -> version.equals(entry.getModInfo().getVersion().toString())).orElse(false);
+    }
+
+    private static final boolean GUARD_OUTPUTS = release(MysticalMenus.AUTOMATION, "1.0.9")
+            && release("cucumber", "8.0.16");
+
+    static void guardOutputs(AbstractContainerMenu menu, boolean hosted) {
+        if (!GUARD_OUTPUTS) return;
+        for (var slot : menu.slots)
+            if (slot instanceof OutputSlot output) output.siu$automationHosted(hosted);
+    }
+
+    private static final DesktopServerWindowHandler<AbstractContainerMenu, Void> OUTPUTS = new DesktopServerWindowHandler<>() {
+        @Override public boolean usesNativeOpening() { return true; }
+
+        @Override public void opened(DesktopServerSessionContext<AbstractContainerMenu, Void> context) {
+            guardOutputs(context.menu(), true);
+        }
+
+        @Override public void closed(DesktopServerSessionContext<AbstractContainerMenu, Void> context) {
+            guardOutputs(context.menu(), false);
+        }
+    };
 
     private static final DesktopMenuBindings.SlotAccess SLOTS = new DesktopMenuBindings.SlotAccess() {
         @Override public int size(AbstractContainerMenu menu) { return menu.slots.size(); }
@@ -40,6 +73,7 @@ public final class AutomationMenus {
         for (var name : MysticalMenus.AUTOMATED) {
             var type = CucumberMenus.bind(MysticalMenus.AUTOMATION + ":" + name, SLOTS);
             if (type == null) continue;
+            if (GUARD_OUTPUTS && !name.equals("fertilizer")) DesktopServerApi.registerWindow(type, OUTPUTS);
             if (name.equals("infuser"))
                 DesktopServerApi.registerNativePayload(type, InfuserSelectIndexPayload.TYPE.id(),
                         (DesktopServerPayloadHandler.Ordered<AbstractContainerMenu>) AutomationMenus::index);

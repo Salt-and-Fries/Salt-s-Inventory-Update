@@ -264,6 +264,9 @@ config="salts_inventory_compat.drawers.mixins.json"
 config="salts_inventory_compat.titanium.mixins.json"
 
 [[mixins]]
+config="salts_inventory_compat.mystical.mixins.json"
+
+[[mixins]]
 config="salts_inventory_compat.mekanism.mixins.json"
 
 [[mixins]]
