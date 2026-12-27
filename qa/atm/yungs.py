@@ -12,8 +12,10 @@ SITES = {"desert-puzzle": "lectern", "stronghold-library": "lectern", "dungeon-c
          "jungle-cache": "barrel", "fortress-cache": "barrel", "witch-cache": "barrel",
          "monument-chest": "chest", "mineshaft-cart": "chest_minecart"}
 TREES = {"tree-betterdeserttemples", "tree-betterdungeons", "tree-fortress", "tree-stronghold"}
-FRAMES = set(SITES) | TREES
+TURNS = {"desert-puzzle-next", "desert-puzzle-back"}
+FRAMES = set(SITES) | TREES | TURNS
 CHECKS = {"tree-open", "tree-close", "mineshaft-cart-remove"} | {name + "-selected" for name in TREES}
+CHECKS.update(name + suffix for name in TURNS for suffix in ("", "-server"))
 for label, block in SITES.items():
     steps = ("take",) if block == "lectern" else ("pick", "return", "close")
     CHECKS.update(label + "-" + step for step in ("place", "open", *steps, "server"))

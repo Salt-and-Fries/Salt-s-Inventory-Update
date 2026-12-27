@@ -1975,7 +1975,7 @@ def verify(plan, expected, output):
         required.update(dict.fromkeys(fixture.TREES,
                                       "net.minecraft.client.gui.screens.advancements.AdvancementsScreen"))
         if yungs:
-            sites = fixture.SITES
+            sites = {**fixture.SITES, **dict.fromkeys(fixture.TURNS, "lectern")}
             if "fabricloader" in expected:
                 for label in fixture.settings(plan["minecraft"]):
                     screen = report["frames"][label]["screen"]
