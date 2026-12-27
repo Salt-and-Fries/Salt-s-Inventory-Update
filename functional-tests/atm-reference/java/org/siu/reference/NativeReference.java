@@ -498,6 +498,9 @@ final class NativeReference {
         if (mcjty) breakProjectors(true);
         if (plan.scenario.equals("starlight")) merchant(HostedMerchant.gatekeeper());
         plan.blocks.forEach((name, id) -> {
+            // Replacing a full Treasure Chest drops its five diamonds onto the boat ramp.
+            if (plan.scenario.equals("aether") && name.equals("treasure-chest"))
+                new BoatRoutes().schedule(ChestVessel.SKYROOT);
             if (name.equals("det-auto")) automaticTable(id, true);
             if (name.equals(DecorationFixture.PLACED)) {
                 steps.add(new Step("placed-barrel-seed", () -> server(p -> DecorationFixture.seedPlaced(p, decorationBarrel())),
@@ -671,7 +674,6 @@ final class NativeReference {
                     () -> worldFrame(phase.label)));
             if (phase != CloudGlass.CLEAR) inventory(phase.label + "-gear", 9);
         }
-        if (plan.scenario.equals("aether")) new BoatRoutes().schedule(ChestVessel.SKYROOT);
         if (plan.scenario.equals("atm10") || plan.scenario.equals("colorwheel")) query(new PackChat(plan.minecraft, false));
         steps.add(new Step("resource-pack-reload", () -> pending = mc.reloadResourcePacks(),
                 () -> !Client.overlay(mc), 15, () -> {}));

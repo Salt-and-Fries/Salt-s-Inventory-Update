@@ -30,6 +30,18 @@ At `5bfb2b1e4` each SIU run passed 112 checks with 11 frames. Both `starlight-al
 | NeoForge | [52078074281](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52078074281) | [52078070135](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52078070135) |
 | Fabric | [52078080349](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52078080349) | [52078077352](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52078077352) |
 
-## Other routes
+## Gatekeeper dialogue and trading
+
+The Gatekeeper is a Monster. The hosted encounter switches the test world to Easy for this NPC only. Peaceful removed it before conversation on [the first run](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52079659307). The probe waits for the complete localized introduction, asks to trade, reads the refusal and ends the conversation. The server verifies that the Gatekeeper released the visitor with the payment untouched. A command then grants the vanilla Ender Dragon advancement. This exercises the publisher's permission check without scripting a boss fight.
+
+The next conversation grants one challenge loot bag. [The first trading attempt](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52081298297) mistook that reward for an inventory change during scrolling. [Another](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52081304851) had picked up raw iron when replacing a previous machine. Running the encounter first isolates payment from those block drops. The test now requires exactly one bag after permission and retains it through the sale.
+
+The original merchant shows seven offers. SIU uses [the four-row trading design](../../docs/markdown/vanilla-merchant-window-restyle-1.20.1.md) above a separate player inventory. Scroll down, back to the first offer and down again. Select offer five, verify both input stacks and the offered result, take the result and put it in inventory. On close, the publisher must report one additional use and no current trader. The server checks the result and payment slots again.
+
+## Books and Creative sections
+
+The Starlight Tablet and Seeking Eye use the publisher's standalone screens. The probe scrolls the tablet nine units and returns with Up. For the Eye, it waits for the animated stars, clicks a live category, checks for an entry, clicks Back and verifies the category is cleared. Neither action should consume the held item or create a storage session.
+
+Both [NeoForge](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52082627904) and [Fabric](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52082634943) passed the dialogue, merchant, machine and standalone checks at `d39ebce8a` before failing the final Creative Shift-click. Compare the corresponding originals [52082631533](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52082631533) and [52082638581](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52082638581). The standalone profile did not load a separate test-only Shift override. The updated probe uses the same physical Shift action as the original. It first selects Blocks, then adds Tools & Utilities while retaining Blocks and a clear cursor.
 
 The [vessel cases](vessels.md) cover Banyin chest boats, Jinglestem chest rafts, signs and suspended signs on both loaders. The original mixed-creative test on [NeoForge](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51220830236) checked Eternal Starlight's section buttons and Shift selections alongside independent furniture filters. See the [corresponding native captures](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51219424649).

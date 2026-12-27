@@ -11539,6 +11539,8 @@ public final class InWorldGameplayHarness {
             new AetherProbe().cloud();
             for (String key : List.of("altar", "freezer", "incubator"))
                 BlockScenarios.addContainer("aether-" + key, "aether:" + key, 0, "aether:" + key);
+            // Keep the boat's diamond balance independent of the seeded Treasure Chest.
+            BoatRoutes.schedule(ChestVessel.SKYROOT);
             BlockScenarios.addContainer("treasure-chest", "aether:treasure_chest", 0, "minecraft:generic_9x3");
             add("aether-lore-prepare", () -> server(() -> {
                 var p = player();
@@ -12387,7 +12389,6 @@ public final class InWorldGameplayHarness {
             }
             if (SCENARIO.equals("aether")) {
                 AetherProbe.schedule();
-                BoatRoutes.schedule(ChestVessel.SKYROOT);
                 return;
             }
             if (SCENARIO.equals("aetherii")) {
