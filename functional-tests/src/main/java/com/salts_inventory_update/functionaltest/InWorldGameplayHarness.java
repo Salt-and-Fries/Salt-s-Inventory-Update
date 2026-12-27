@@ -112,6 +112,7 @@ import org.siu.fixture.ColonyFixture;
 import org.siu.fixture.EngineeringFixture;
 import org.siu.fixture.EngineeringStructure;
 import org.siu.fixture.RailFixture;
+import org.siu.fixture.RailEditors;
 import org.siu.fixture.SteveCartFixture;
 import org.siu.fixture.OritechFixture;
 import org.siu.fixture.ReactorFixture;
@@ -11671,6 +11672,15 @@ public final class InWorldGameplayHarness {
                 ItemScenarios.addItemIntegration("energy-inventory_charger", "energizedpower:inventory_charger");
                 ItemScenarios.addItemIntegration("energy-inventory_teleporter", EnergizedFixture.TELEPORTER);
                 addEnergyGuide();
+                return;
+            }
+            if (SCENARIO.equals("railedit")) {
+                new RailEditors(VersionInfo.MINECRAFT_VERSION, () -> origin, InWorldGameplayHarness::nativeScreen,
+                        action -> server(() -> { action.accept(player(), serverLevel()); return null; }),
+                        InWorldGameplayHarness::taskDone, (name, id) -> {
+                    check(name + "-standalone", sessions().isEmpty());
+                    capture(name);
+                }, InWorldGameplayHarness::add).schedule();
                 return;
             }
             if (SCENARIO.equals("railvoid")) {

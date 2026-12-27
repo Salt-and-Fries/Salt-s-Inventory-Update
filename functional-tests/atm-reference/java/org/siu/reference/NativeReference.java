@@ -122,6 +122,7 @@ import org.siu.fixture.ColonyFixture;
 import org.siu.fixture.EngineeringFixture;
 import org.siu.fixture.EngineeringStructure;
 import org.siu.fixture.RailFixture;
+import org.siu.fixture.RailEditors;
 import org.siu.fixture.SteveCartFixture;
 import org.siu.fixture.OritechFixture;
 import org.siu.fixture.ReactorFixture;
@@ -490,6 +491,11 @@ final class NativeReference {
         if (plan.scenario.equals("transmog")) transmogCharacter();
         if (plan.scenario.equals("energized")) for (var cart : EnergizedFixture.Cart.routes(plan.minecraft))
             cart(cart.label, cart.menu, p -> cart.place(Client.level(p), p, origin));
+        if (plan.scenario.equals("railedit"))
+            new RailEditors(plan.minecraft, () -> origin, () -> Client.screen(mc),
+                    action -> server(p -> action.accept(p, Client.level(p))), () -> pending.isDone(),
+                    this::captureStandalone, (name, start, ready, verify, ticks) ->
+                        steps.add(new Step(name, start, ready, ticks, verify))).schedule();
         if (plan.scenario.equals("railfleet")) for (var cart : RailFixture.Cart.values())
             if (cart.supported(plan.minecraft)) cart(cart.label, cart.menu, p -> cart.place(Client.level(p), p, origin));
         if (plan.scenario.equals("steves")) cart(SteveCartFixture.CART, SteveCartFixture.MENU,

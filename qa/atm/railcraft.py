@@ -47,6 +47,33 @@ def carts(mc):
     return {"railcart-" + name: MOD + ":" + name for name in names}
 
 
+def editors(mc):
+    screens = {
+        "train_detector": "TrainDetector", "signal_capacitor_box": "SignalCapacitorBox",
+        "iron_launcher_track": "LauncherTrack", "iron_embarking_track": "EmbarkingTrack",
+        "signal_controller_box": "SignalControllerBox", "analog_signal_controller_box": "AnalogSignalControllerBox",
+        "signal_receiver_box": "ActionSignalBox", "switch_track_motor": "SwitchTrackMotor",
+        "golden_ticket": "GoldenTicket", "routing_table_book": "RoutingTableBook",
+    }
+    if mc != "1.20.1":
+        screens.update(iron_delayed_locking_track="DelayedLockingTrack", iron_messenger_track="MessengerTrack")
+    return screens
+
+
+def editor_frames(mc):
+    frames = {}
+    for name, screen in editors(mc).items():
+        views = {"": screen, "-edit": screen, "-reopen": screen}
+        if name == "golden_ticket":
+            views["-help"] = screen
+        if name == "routing_table_book":
+            for page in ("help", "title"):
+                views["-" + page] = screen + page.title() if mc == "26.1.2" else screen
+        for suffix, view in views.items():
+            frames["edit-" + name + suffix] = (MOD + ":" + name, "mods.railcraft.client.gui.screen." + view + "Screen")
+    return frames
+
+
 def stage(mc, game):
     if mc == "1.20.1":
         source, loader, pin = "forge", "47.4.0", FORGE
