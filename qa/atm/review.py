@@ -45,6 +45,8 @@ def main(profile):
     report.mkdir()
     if original["profile"].startswith("cloudglass-"):
         (report / "cloudglass-version.txt").write_text(original["expected"]["cloudglass"], encoding="ascii")
+    if original["profile"].startswith("laserio-"):
+        (report / "laserio-version.txt").write_text(original["expected"]["laserio"], encoding="ascii")
     if original["profile"].startswith("pipez-"):
         def pipe_pin(side):
             receipt = json.loads((ROOT / side / "pipez-fixtures.json").read_bytes())

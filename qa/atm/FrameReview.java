@@ -1027,7 +1027,12 @@ class FrameReview {
         // The legacy font shader renders #FFFFFF as #FCFCFC and #404040 as #3F3F3F.
         int white = dark ? 0xffffff : 0xfcfcfc;
         int ink = dark ? white : 0x3f3f3f;
-        int changed = capacityGlyphs(a, b, anchor, white, ink, fixed ? 650 : dark ? 686 : 626,
+        // On 1.21.1 a native "1008 / 1008" hover covers the first label
+        // just after resize. Scrolling moves the pointer to the list without
+        // changing stock, capacity, row count or the label's position.
+        var upper = !dark && label.equals("occnet-rows")
+                ? ImageIO.read(ROOT.resolve("native/occnet-tail.png").toFile()) : a;
+        int changed = capacityGlyphs(upper, b, anchor, white, ink, fixed ? 650 : dark ? 686 : 626,
                 (fixed ? 424 : dark ? 402 : 416) + offset, fixed ? 84 : 132, fixed || dark ? 0 : 2);
         if (!fixed) changed += capacityGlyphs(a, b, anchor, white, ink, dark ? 690 : 608,
                 (dark ? 484 : 496) + offset, 142, 0);
@@ -1074,6 +1079,53 @@ class FrameReview {
         return bits;
     }
 
+    // Forge draws both lists at 0.75 scale. The first NeoForge build retains
+    // this only for tags. At GUI scale 2 each font texel spans 1.5 pixels
+    // from x=2*(220+7+12)=478. Only the middle column of each triplet
+    // samples exactly between two texels. Both immediate neighbors must
+    // agree in both images and supply the two observed colors.
+    private static boolean laserTie(String version, boolean tag, BufferedImage a, BufferedImage b,
+                                    int x, int y, Shift shift) {
+        if (!(version.equals("1.6.8") || tag && version.equals("1.9.11"))
+                || x < 478 || (x - 478) % 3 != 1) return false;
+        int u = x + shift.dx, v = y + shift.dy;
+        int left = a.getRGB(x - 1, y), right = a.getRGB(x + 1, y);
+        if (left != b.getRGB(u - 1, v) || right != b.getRGB(u + 1, v)) return false;
+        int dark = Math.min(left, right), light = Math.max(left, right);
+        if (!(dark == 0xff3f3f3f && light == 0xff8d8d8d || dark == 0xff9f9f9f && light == 0xffc6c6c6))
+            return false;
+        int source = a.getRGB(x, y), desktop = b.getRGB(u, v);
+        return source == left && desktop == right || source == right && desktop == left;
+    }
+
+    private static void verifyLaserSampling() throws IOException {
+        var a = new BufferedImage(600, 1, BufferedImage.TYPE_INT_ARGB);
+        var b = new BufferedImage(600, 1, BufferedImage.TYPE_INT_ARGB);
+        int ink = 0xff3f3f3f, panel = 0xff8d8d8d;
+        for (int x = 565; x <= 567; ++x) {
+            a.setRGB(x, 0, x <= 566 ? ink : panel);
+            b.setRGB(x, 0, x < 566 ? ink : panel);
+        }
+        var shift = new Shift(0, 0, 0);
+        if (!laserTie("1.9.11", true, a, b, 566, 0, shift)
+                || !laserTie("1.6.8", false, b, a, 566, 0, shift)
+                || laserTie("1.9.11", false, a, b, 566, 0, shift)
+                || laserTie("1.10.2", true, a, b, 566, 0, shift))
+            throw new IOException("Wrong LaserIO font sampling scope");
+        b.setRGB(566, 0, 0xff777777);
+        if (laserTie("1.9.11", true, a, b, 566, 0, shift))
+            throw new IOException("Changed glyph color accepted");
+        b.setRGB(566, 0, panel);
+        b.setRGB(565, 0, panel);
+        if (laserTie("1.9.11", true, a, b, 566, 0, shift))
+            throw new IOException("Shifted glyph accepted");
+        a.setRGB(564, 0, ink);
+        b.setRGB(564, 0, ink);
+        a.setRGB(566, 0, panel);
+        if (laserTie("1.6.8", true, a, b, 565, 0, shift))
+            throw new IOException("Non-boundary glyph change accepted");
+    }
+
     private static String compareLaserPage(String label, BufferedImage a, BufferedImage b, java.util.List<String> missing)
             throws IOException {
         if (a.getWidth() != 1280 || a.getHeight() != 900)
@@ -1081,12 +1133,15 @@ class FrameReview {
         // Only the page digits and slash stay constant under a moved pointer.
         // Use one translation for all 11 rows, excluding the cycling tag icons.
         var page = align(b, a.getRGB(584, 516, 54, 14, null, 0, 54), 584, 516, 54, 14, -410, 468, 2, 866);
-        int x = label.contains("_tag") ? 474 : 454;
+        if (label.endsWith("_tag")) verifyLaserSampling();
+        String version = Files.readString(REPORT.resolve("laserio-version.txt")).strip();
+        boolean tag = label.contains("_tag");
+        int x = tag ? 474 : 454;
         boolean opening = label.endsWith("_tag") || label.endsWith("_nbt");
         if (page.dy < -196 || page.dx + 850 > b.getWidth())
             throw new IOException(label + " clipped panel or sample");
         int rows = label.endsWith("-next") ? 1 : 11;
-        int glyphs = 0, changed = 0, displaced = 0;
+        int glyphs = 0, changed = 0, displaced = 0, ties = 0;
         var points = new StringBuilder();
         for (int row = 0; row < 11; ++row) {
             int top = 288 + 20 * row;
@@ -1105,8 +1160,12 @@ class FrameReview {
                     ++ink;
                 }
                 if (actual) actualBounds.add(i, j);
-                if (expected != actual && ++changed <= 8)
-                    points.append(expected ? " -" : " +").append(i).append('/').append(j);
+                if (expected != actual) {
+                    ++changed;
+                    if (laserTie(version, tag, a, b, i, j, page)) ++ties;
+                    else if (changed - ties <= 8)
+                        points.append(expected ? " -" : " +").append(i).append('/').append(j);
+                }
             }
             if (!expectedBounds.equals(actualBounds)) ++displaced;
             if (row < rows ? ink < 30 : ink != 0)
@@ -1120,9 +1179,9 @@ class FrameReview {
         int search = opening ? differences(a, b, 454, 246, 320, 30, page.dx, page.dy) : 0;
         String result = "page=" + page.pixels + " shift (" + page.dx + " " + page.dy
                 + ") rows=" + rows + " displaced=" + displaced + " sample=" + sample + " search=" + search
-                + " changed glyph pixels=" + changed + "/" + glyphs + points;
-        if (page.pixels != 0 || displaced != 0 || sample != 0 || search != 0
-                || !opening && (page.dx != 0 || page.dy != 0 || changed != 0)) missing.add(label + " " + result);
+                + " changed glyph pixels=" + changed + "/" + glyphs + " sampling ties=" + ties + points;
+        if (page.pixels != 0 || displaced != 0 || sample != 0 || search != 0 || changed != ties
+                || !opening && (page.dx != 0 || page.dy != 0)) missing.add(label + " " + result);
         return result;
     }
 
