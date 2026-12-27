@@ -9293,6 +9293,13 @@ public final class InWorldGameplayHarness {
             }, 6);
         }
 
+        private static void aeSlotHover(Slot slot) {
+            double x = (int) call(content(), "getGuiLeft") + slot.x + 8;
+            double y = (int) call(content(), "getGuiTop") + slot.y + 8;
+            hudPointerAt(x, y);
+            call(screen(), "mouseMoved", x, y);
+        }
+
         private static void aeSlotClick(Slot slot) {
             clickAt((int) call(content(), "getGuiLeft") + slot.x + 8,
                     (int) call(content(), "getGuiTop") + slot.y + 8);
@@ -9420,13 +9427,8 @@ public final class InWorldGameplayHarness {
                             check(label + "-localized", !name.equals(key) && AeKeyFixture.sourceName().equals(name));
                         }
                     }, 8);
-            add(label + "-hover", () -> {
-                var cell = wirelessCell();
-                double x = (int) call(content(), "getGuiLeft") + cell.x + 8;
-                double y = (int) call(content(), "getGuiTop") + cell.y + 8;
-                hudPointerAt(x, y);
-                call(screen(), "mouseMoved", x, y);
-            }, () -> AeKeyFixture.listed(wirelessCell(), item), () -> capture(label + "-hover"), 8);
+            add(label + "-hover", () -> aeSlotHover(wirelessCell()),
+                    () -> AeKeyFixture.listed(wirelessCell(), item), () -> capture(label + "-hover"), 8);
             add(label + "-server", () -> server(() -> AeKeyFixture.stored(mc.getSingleplayerServer(), player(), origin, item)),
                     InWorldGameplayHarness::taskDone, () -> check(label + "-authority", Boolean.TRUE.equals(task.join())), 3);
         }
@@ -38038,13 +38040,9 @@ public final class InWorldGameplayHarness {
             if (aeTool) AdvancedAeProbe.checkHeader(label);
             if (AeKeyFixture.portable(itemId) || SCENARIO.equals("aekeys")) AdvancedAeProbe.keyCatalog(label, itemId);
             if (AeFluxFixture.BUSES.contains(itemId)) {
-                add(label + "-hover", () -> {
-                    var slot = AeFluxFixture.filter(currentSession().menu());
-                    var point = slotPoint(slot.index);
-                    hudPointerAt(point[0], point[1]);
-                    call(screen(), "mouseMoved", point[0], point[1]);
-                }, () -> AeFluxFixture.bound(currentSession().menu()), () -> capture(label + "-hover"), 7);
-                add(label + "-clear", () -> clickSlot(AeFluxFixture.filter(currentSession().menu()).index, left()),
+                add(label + "-hover", () -> AdvancedAeProbe.aeSlotHover(AeFluxFixture.filter(currentSession().menu())),
+                        () -> AeFluxFixture.bound(currentSession().menu()), () -> capture(label + "-hover"), 7);
+                add(label + "-clear", () -> AdvancedAeProbe.aeSlotClick(AeFluxFixture.filter(currentSession().menu())),
                         () -> carried() == 0 && AeFluxFixture.filter(currentSession().menu()).getItem().isEmpty(),
                         () -> capture(label + "-clear"), 7);
                 add(label + "-server", () -> server(() -> AeFluxFixture.cleared(serverMenu())),
