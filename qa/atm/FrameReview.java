@@ -1797,12 +1797,16 @@ class FrameReview {
                 // their complete silhouettes, including every cutout in the artwork.
                 boolean animated = gem && x >= 506 && x < 718 && (x - 506) % 36 < 32
                     && (y >= 358 && y < 390 || x >= 650 && y >= 320 && y < 352);
-                if (animated && gemInk(original) && gemInk(desktop)) animation++;
+                if (animated && (x >= 650 && y >= 358 || gemInk(original) && gemInk(desktop))) animation++;
                 else changed++;
             }
             checked++;
         }
         if (gem) {
+            // These two animated fire effects also change shape. Require each
+            // complete 16x16 silhouette to occur on the release's sprite sheet.
+            requireFlame("inferno", 650, label, a, b, panel);
+            requireFlame("molten_breach", 686, label, a, b, panel);
             // Six upgrade wells attach outside the 7 GUI-pixel frame.
             for (int y = 252; y < 438; y++) for (int x = 334; x < 464; x++) {
                 if (a.getRGB(x, y) != b.getRGB(x + panel.dx - 14, y + panel.dy)) attachment++;
@@ -1816,6 +1820,33 @@ class FrameReview {
 
     private static boolean gemInk(int pixel) {
         return pixel != 0xff261812 && pixel != 0xff291a13;
+    }
+
+    private static void requireFlame(String name, int x, String label, BufferedImage a, BufferedImage b, Shift panel)
+            throws IOException {
+        var sheet = ImageIO.read(ROOT.resolve(name + ".png").toFile());
+        if (sheet == null || sheet.getWidth() != 16 || sheet.getHeight() % 16 != 0)
+            throw new IOException("Unexpected " + name + " sprite atlas");
+        var shapes = new java.util.HashSet<java.util.BitSet>();
+        for (int top = 0; top < sheet.getHeight(); top += 16) {
+            var shape = new java.util.BitSet();
+            for (int i = 0; i < 256; i++) if (sheet.getRGB(i % 16, top + i / 16) >>> 24 != 0) shape.set(i);
+            shapes.add(shape);
+        }
+        for (var image : new BufferedImage[]{a, b}) {
+            var shape = new java.util.BitSet();
+            for (int i = 0; i < 256; i++) {
+                int px = x + i % 16 * 2 + (image == b ? panel.dx : 0);
+                int py = 358 + i / 16 * 2 + (image == b ? panel.dy : 0);
+                boolean ink = gemInk(image.getRGB(px, py));
+                if (ink) shape.set(i);
+                for (int j = 1; j < 4; j++)
+                    if (gemInk(image.getRGB(px + j % 2, py + j / 2)) != ink)
+                        throw new IOException(label + " split " + name + " texel at " + px + "," + py);
+            }
+            if (!shapes.contains(shape)) throw new IOException(label + " " + name + " silhouette changed at "
+                    + (image == a ? "original" : "desktop") + ", ink=" + shape.cardinality());
+        }
     }
 
     private static String compareResearchHint(String label, BufferedImage a, BufferedImage b, boolean satchel,

@@ -17,17 +17,22 @@ FRAMES = apotheosis.FRAMES
 CHECKS = apotheosis.CHECKS
 
 
+def archive(version):
+    release, file_id, size, digest = PROFILES[version]
+    return {"project": 313970, "file": file_id, "path": f"mods/Apotheosis-{version}-{release}.jar",
+            "size": size, "sha512": digest}
+
+
 def stage(version, game):
     source, attrs, placebo = attributes.PROFILES[version]
     lock = pack.read_lock(source)
-    release, file_id, size, digest = PROFILES[version]
+    release = PROFILES[version][0]
     pins = {pin["project"]: pin for pin in lock["files"]}
     # 9.2.0 requires 10.0.3. Keep 10.0.2 on the separate ATM11 release.
     if version == "26.1.2":
         pins[PLACEBO["project"]] = PLACEBO
         placebo = "10.0.3"
-    pins[313970] = {"project": 313970, "file": file_id, "path": f"mods/Apotheosis-{version}-{release}.jar",
-                    "size": size, "sha512": digest}
+    pins[313970] = archive(version)
     files = [pins[project] for project in (313970, 283644, 898963, 1063926, 306770)]
     for pin in files:
         pack.download(pin, game)
