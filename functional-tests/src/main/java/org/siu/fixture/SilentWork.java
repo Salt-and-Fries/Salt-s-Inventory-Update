@@ -26,6 +26,15 @@ public enum SilentWork {
     public int inputs() { return materials.length; }
     public int outputs() { return this == SALVAGE ? 2 : 1; }
 
+    /** These machines need an empty input before the real ingredients are clicked in. */
+    public static boolean needsEmptyInput(String block) {
+        if (block.startsWith("silentgear:")) {
+            String label = "silent-" + block.substring("silentgear:".length());
+            for (var work : values()) if (work.label.equals(label)) return true;
+        }
+        return false;
+    }
+
     public void seed(ServerPlayer player, Function<String, Item> items) {
         var inventory = player.getInventory();
         inventory.clearContent();

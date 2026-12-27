@@ -4822,6 +4822,7 @@ public final class InWorldGameplayHarness {
                         container.setItem(0, ComputerCraftProbe.stack("music_disc_13"));
                     } else if (!label.startsWith("host-") && !blockId.startsWith("aether_ii:") && !blockId.startsWith("enderio:") && !blockId.startsWith("energizedpower:")
                             && !blockId.startsWith("stellaris:") && !blockId.equals(DisenchantProbe.TABLE)
+                            && !SilentWork.needsEmptyInput(blockId)
                             && container.getContainerSize() > 0) container.setItem(0, FurnitureFixture.sample(blockId));
                 }
                 if (label.equals("ae2-sky_stone_chest")) {
