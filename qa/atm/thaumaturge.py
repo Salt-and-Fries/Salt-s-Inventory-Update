@@ -1,0 +1,35 @@
+"""Thaumaturge stations using the audited 1.21.1 port and the ATM11 release."""
+from . import scans
+
+PROFILES = scans.PROFILES
+stage = scans.stage
+PREFIX = "com.leclowndu93150.thaumaturge.client.screen."
+ROUTES = {
+    "spa": ("Spa", 37),
+    "smelter_basic": ("Smelter", 38),
+    "smelter_thaumium": ("Smelter", 38),
+    "smelter_void": ("Smelter", 38),
+    "potion_sprayer": ("PotionSprayer", 37),
+    "void_siphon": ("VoidSiphon", 37),
+    "arcane_grindstone": ("ArcaneGrindstone", 39),
+    "arcane_workbench": ("workbench.ArcaneWorkbench", 53),
+    "deconstruction_table": ("research.DeconstructionTable", 37),
+    "research_table": ("research.ResearchTable", 38),
+    "focal_manipulator": ("casters.focal.FocalManipulator", 37),
+    "thaumatorium": ("Thaumatorium", 37),
+    "golem_builder": ("golem.GolemBuilder", 37),
+}
+BLOCKS = {"thaum-" + name: "thaumaturge:" + name for name in ROUTES}
+EXTRA = {"thaum-spa-mix": "thaum-spa", "thaum-spa-return": "thaum-spa",
+         "thaum-arcane_workbench-preview": "thaum-arcane_workbench"}
+FRAMES = set(BLOCKS) | set(EXTRA)
+CHECKS = {label + "-" + action for label in BLOCKS
+          for action in ("menu-type", "api-definition", "slot-count", "captured-session", "session-closed", "tray")}
+CHECKS.update(("thaum-denied", "thaum-spa-mix-server", "thaum-spa-return-server", "thaum-arcane_workbench-server"))
+
+
+def route(block):
+    key = block.split(":")[1]
+    screen, slots = ROUTES[key]
+    menu = "thaumaturge:smelter" if key.startswith("smelter_") else block
+    return menu, PREFIX + screen + "Screen", slots

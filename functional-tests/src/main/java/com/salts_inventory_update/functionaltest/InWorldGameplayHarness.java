@@ -118,6 +118,7 @@ import org.siu.fixture.FastBenchFixture;
 import org.siu.fixture.StationFixture;
 import org.siu.fixture.LootrFixture;
 import org.siu.fixture.ScanFixture;
+import org.siu.fixture.ThaumFixture;
 import org.siu.fixture.MovingStorageFixture;
 import org.siu.fixture.StorageTankFixture;
 import org.siu.fixture.MekanismStructures;
@@ -4685,7 +4686,7 @@ public final class InWorldGameplayHarness {
                                 blockId, VersionInfo.MINECRAFT_VERSION);
                         return null;
                     }
-                    if (label.startsWith("ars-") || label.startsWith("spells-") || label.equals("jewelry-station") || label.startsWith("apoth-") || label.startsWith("occult-") || label.startsWith("drawer-") || label.startsWith("dyson-") || label.startsWith("industrial-")
+                    if (label.startsWith("thaum-") || label.startsWith("ars-") || label.startsWith("spells-") || label.equals("jewelry-station") || label.startsWith("apoth-") || label.startsWith("occult-") || label.startsWith("drawer-") || label.startsWith("dyson-") || label.startsWith("industrial-")
                             || label.startsWith("sushi-") || label.startsWith("rf-") || label.startsWith("xy-") || label.equals("torch-lantern") || label.startsWith("meter-") || label.startsWith("pylon-")) {
                         p.getInventory().clearContent();
                         if (label.startsWith("spells-")) SpellbookFixture.seed(p, label,
@@ -5371,6 +5372,7 @@ public final class InWorldGameplayHarness {
                 }
                 if (label.startsWith("ars-"))
                     check(label + "-menu-type", currentSession().menu().getType() == registryValue("MENU", expectedMenu));
+                if (label.startsWith("thaum-")) ThaumRoute.layout(label, expectedMenu);
                 if (label.startsWith("magica-") || label.startsWith("spells-") || label.equals("jewelry-station") || label.startsWith("apoth-") || label.startsWith("drawer-") || label.startsWith("dyson-") || label.startsWith("industrial-") || TransportFixture.matches(label)) {
                     check(label + "-menu-type", currentSession().menu().getType() == registryValue("MENU", expectedMenu));
                     check(label + "-api-definition", field(activeWindow, "apiDefinition") != null);
@@ -6411,6 +6413,7 @@ public final class InWorldGameplayHarness {
             if (label.equals("ars-nexus")) arsNexus();
             if (blockId.equals(ArsFixture.JAR)) arsJar(label, position);
             if (label.startsWith("apoth-")) apothControls(label);
+            if (label.startsWith("thaum-")) ThaumRoute.exercise(label);
             if (label.startsWith("drawer-")) addDrawerActions(label, blockId);
             if (IndustrialCycle.matches(label))
                 TitaniumProbe.schedule(label, position, IndustrialCycle.actions(label, VersionInfo.MINECRAFT_VERSION));
@@ -13146,6 +13149,10 @@ public final class InWorldGameplayHarness {
             }
             if (SCENARIO.equals("scans")) {
                 ScansProbe.schedule();
+                return;
+            }
+            if (SCENARIO.equals("thaumaturge")) {
+                ThaumRoute.stations();
                 return;
             }
             if (SCENARIO.equals("relics")) {
@@ -32701,6 +32708,66 @@ public final class InWorldGameplayHarness {
                 LightingDevices.Tooltip.POSITION.shift(mc, VersionInfo.MINECRAFT_VERSION, false);
                 closeWindows();
             }, () -> nativeScreen() == null && LightingDevices.stored(mc.player), () -> {}, 6);
+        }
+    }
+
+    private static final class ThaumRoute {
+        static void stations() {
+            add("thaum-place", () -> server(() -> {
+                ThaumFixture.prepare(player(), serverLevel(), origin,
+                    (net.minecraft.world.level.block.Block) registryValue("BLOCK", ThaumFixture.SPRAYER));
+                return null;
+            }), () -> taskDone() && mc.level.getBlockState(origin).getBlock() == registryValue("BLOCK", ThaumFixture.SPRAYER)
+                    && mc.player.getMainHandItem().isEmpty(), () -> {}, 7);
+            add("thaum-denied", () -> ThaumFixture.use(mc, origin),
+                () -> nativeScreen() == null && sessions().isEmpty() && mc.player.containerMenu == mc.player.inventoryMenu,
+                () -> {}, 9);
+            add("thaum-unlock", () -> server(() -> { ThaumFixture.unlock(player()); return null; }),
+                InWorldGameplayHarness::taskDone, () -> {}, 12);
+            for (String entry : Objects.requireNonNull(System.getenv("SIU_QA_STATIONS")).split(",")) {
+                var route = entry.split("=", 4);
+                BlockScenarios.addContainer(route[0], route[1], 0, route[2], Integer.parseInt(route[3]));
+            }
+        }
+
+        static void layout(String name, String type) {
+            var menu = currentSession().menu();
+            check(name + "-menu-type", menu.getType() == registryValue("MENU", type));
+            var view = field(activeWindow, "apiDefinition");
+            check(name + "-api-definition", view != null && "".equals(field(view, "layoutError"))
+                    && Boolean.FALSE.equals(field(view, "failed")));
+            int cells = menu.slots.size() - 36;
+            for (int i = 0; i < cells; i++) {
+                var slot = menu.getSlot(i);
+                if (slot.isActive()) projectedPoint(new DesktopWindowBounds(slot.x, slot.y, 16, 16), i);
+            }
+            check(name + "-tray", cells > 0 && menu.slots.stream().allMatch(slot ->
+                    com.salts_inventory_update.api.desktop.DesktopMenuBindings.isPlayerInventorySlot(
+                        menu, slot, mc.player.getInventory()) == (slot.index >= cells)));
+        }
+
+        static void exercise(String name) {
+            if (name.equals("thaum-spa")) for (var suffix : List.of("-mix", "-return")) {
+                String action = name + suffix;
+                boolean[] before = new boolean[1];
+                add(action, () -> {
+                    before[0] = ThaumFixture.mixing(currentSession().menu());
+                    clickProjected(new DesktopWindowBounds(89, 35, 8, 8), -1);
+                }, () -> ThaumFixture.mixing(currentSession().menu()) != before[0], () -> capture(action), 8);
+                add(action + "-server", () -> server(() -> ThaumFixture.mixing(serverMenu()) != before[0]
+                        && serverMenu().getCarried().isEmpty() && player().inventoryMenu.getCarried().isEmpty()),
+                    InWorldGameplayHarness::taskDone, () -> check(action + "-applied", Boolean.TRUE.equals(task.join())), 4);
+            }
+            if (!name.equals(ThaumFixture.BENCH)) return;
+            addTankInventory(name);
+            add(name + "-wood", () -> server(() -> { ThaumFixture.wood(player(), serverMenu()); return null; }),
+                () -> taskDone() && ThaumFixture.preview(currentSession().menu()), () -> capture(name + "-preview"), 9);
+            add(name + "-take", () -> clickSlot(0, left()),
+                () -> ThaumFixture.consumed(currentSession().menu()) && carried() == 4, () -> {}, 8);
+            add(name + "-keep", () -> pickPlayer(9), () -> mc.player.getInventory().getItem(9).getCount() == 4
+                && carried() == 0, () -> {}, 7);
+            add(name + "-server", () -> server(() -> ThaumFixture.crafted(player(), serverMenu())),
+                InWorldGameplayHarness::taskDone, () -> check(name + "-conserved", Boolean.TRUE.equals(task.join())), 5);
         }
     }
 

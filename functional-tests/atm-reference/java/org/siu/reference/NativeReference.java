@@ -128,6 +128,7 @@ import org.siu.fixture.FastBenchFixture;
 import org.siu.fixture.StationFixture;
 import org.siu.fixture.LootrFixture;
 import org.siu.fixture.ScanFixture;
+import org.siu.fixture.ThaumFixture;
 import org.siu.fixture.MovingStorageFixture;
 import org.siu.fixture.StorageTankFixture;
 import org.siu.fixture.MekanismStructures;
@@ -483,6 +484,7 @@ final class NativeReference {
         if (plan.scenario.equals("witchery")) witchery();
         if (plan.scenario.equals("lights")) lights();
         if (plan.scenario.equals("scans")) scans();
+        if (plan.scenario.equals("thaumaturge")) new ThaumRoute().gate();
         if (plan.scenario.equals("tooltips") || plan.scenario.equals("jade")) new TooltipsProbe().schedule();
         if (plan.scenario.equals("derivatives") || plan.scenario.equals("packdata")) generatedItems(GeneratedItem.pair(plan.scenario, plan.minecraft));
         if (plan.scenario.equals("modonomicon")) modonomicon();
@@ -907,6 +909,41 @@ final class NativeReference {
         return containerScreen().getMenu().slots.stream()
             .filter(s -> s.container == mc.player.getInventory() && s.getContainerSlot() == slot)
             .findFirst().orElseThrow();
+    }
+
+    private final class ThaumRoute {
+        void gate() {
+            steps.add(new Step("thaum-place", () -> server(p -> ThaumFixture.prepare(
+                    p, Client.level(p), origin, Client.block(ThaumFixture.SPRAYER))),
+                () -> mc.level.getBlockState(origin).getBlock() == Client.block(ThaumFixture.SPRAYER)
+                    && mc.player.getMainHandItem().isEmpty(), 7, () -> {}));
+            steps.add(new Step("thaum-denied", () -> ThaumFixture.use(mc, origin),
+                () -> Client.screen(mc) == null && mc.player.containerMenu == mc.player.inventoryMenu, 9, () -> {}));
+            steps.add(new Step("thaum-unlock", () -> server(ThaumFixture::unlock), () -> pending.isDone(), 12, () -> {}));
+        }
+
+        void exercise(String name, String id) {
+            if (name.equals("thaum-spa")) for (var suffix : List.of("-mix", "-return")) {
+                String action = name + suffix;
+                boolean[] before = new boolean[1];
+                steps.add(new Step(action, () -> {
+                    before[0] = ThaumFixture.mixing(mc.player.containerMenu);
+                    Client.click(containerScreen(), 93, 39);
+                }, () -> ThaumFixture.mixing(mc.player.containerMenu) != before[0], 8, () -> capture(action, id)));
+                steps.add(new Step(action + "-server", () -> server(p -> require(
+                    ThaumFixture.mixing(p.containerMenu) != before[0] && p.containerMenu.getCarried().isEmpty(),
+                    "Spa control did not update the tile")), () -> pending.isDone(), 4, () -> {}));
+            }
+            if (!name.equals(ThaumFixture.BENCH)) return;
+            steps.add(new Step(name + "-wood", () -> server(p -> ThaumFixture.wood(p, p.containerMenu)),
+                () -> ThaumFixture.preview(mc.player.containerMenu), 9, () -> capture(name + "-preview", id)));
+            steps.add(new Step(name + "-take", () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(0)),
+                () -> ThaumFixture.consumed(mc.player.containerMenu) && mc.player.containerMenu.getCarried().getCount() == 4,
+                8, () -> {}));
+            steps.add(new Step(name + "-keep", () -> Client.click(containerScreen(), playerSource(9)),
+                () -> mc.player.getInventory().getItem(9).getCount() == 4 && mc.player.containerMenu.getCarried().isEmpty(),
+                7, () -> server(p -> require(ThaumFixture.crafted(p, p.containerMenu), "Missing four planks"))));
+        }
     }
 
     private void scans() {
@@ -12610,7 +12647,7 @@ final class NativeReference {
                             Client.block("industrialforegoing:dissolution_chamber"));
                     return;
                 }
-                if (name.equals("jewelry-station") || name.startsWith("apoth-") || name.startsWith("occult-") || name.startsWith("drawer-") || name.startsWith("dyson-") || name.startsWith("industrial-")
+                if (name.startsWith("thaum-") || name.equals("jewelry-station") || name.startsWith("apoth-") || name.startsWith("occult-") || name.startsWith("drawer-") || name.startsWith("dyson-") || name.startsWith("industrial-")
                         || name.startsWith("sushi-") || name.startsWith("rf-") || name.startsWith("xy-") || name.equals("torch-lantern") || name.startsWith("meter-") || name.startsWith("pylon-")) {
                     p.getInventory().clearContent();
                     if (name.equals("xy-fabricator")) p.getInventory().setItem(9, new ItemStack(Items.IRON_INGOT, 4));
@@ -13393,6 +13430,7 @@ final class NativeReference {
                         Client.item(ArsFixture.SCROLL)), "Missing bound Warp Nexus scroll")), () -> true, 5, () -> {}));
             }
             if (name.startsWith("apoth-")) apotheosis(name, id);
+            if (name.startsWith("thaum-")) new ThaumRoute().exercise(name, id);
             if (name.startsWith("drawer-")) drawerActions(name, id);
             if (name.equals("xy-charger") || name.equals("xy-engineering_table")) new XyProbe().device(name, id);
             if (name.equals("xy-proto") && plan.minecraft.equals("1.21.1")) new XyProbe().preview(id);
