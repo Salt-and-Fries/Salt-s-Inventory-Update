@@ -9,6 +9,7 @@ import java.util.TreeMap;
 public final class FtbFixture {
     public static final String GROUP = "dev.ftb.mods.ftblibrary.sidebar.SidebarGroupGuiButton";
     public static final String MAP = "ftbchunks:chunks";
+    public static final String TRASH = "ftbessentials:trash_can";
 
     private FtbFixture() {}
 
@@ -43,8 +44,8 @@ public final class FtbFixture {
         return result;
     }
 
-    public static boolean mapHovered(Object group, boolean legacy) {
+    public static boolean hovered(Object group, boolean legacy, String key) {
         var button = field(group, "mouseOver");
-        return button != null && MAP.equals(id(button, legacy));
+        return button != null && key.equals(id(button, legacy));
     }
 }

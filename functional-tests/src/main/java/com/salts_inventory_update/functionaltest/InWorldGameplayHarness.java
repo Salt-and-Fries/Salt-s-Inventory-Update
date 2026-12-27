@@ -19254,7 +19254,7 @@ public final class InWorldGameplayHarness {
         private static final String QUESTS = "ftbquests:quests";
         private static final String TEAMS = "ftbteams:my_team";
         private static final String CLAIMS = "ftbchunks:claim_chunks";
-        private static final String TRASH = "ftbessentials:trash_can";
+        private static final String TRASH = FtbFixture.TRASH;
         private static final String LIBRARY = "ftblibrary:config";
         private static final String ULTIMINE = "ftbultimine:config";
         private Map<String, List<Integer>> original;
@@ -19506,7 +19506,7 @@ public final class InWorldGameplayHarness {
                 check("ftb-matches-native", original.equals(layout(group())));
             }, 12);
             add("ftb-sidebar-hover", this::point, () -> true, () -> {
-                check("ftb-preview-hover", FtbFixture.mapHovered(group(), LEGACY));
+                check("ftb-preview-hover", FtbFixture.hovered(group(), LEGACY, MAP));
                 capture("ftb-inventory");
             }, 10);
             add("ftb-move", () -> {

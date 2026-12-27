@@ -1105,6 +1105,12 @@ def verify(plan, expected, output):
         if (frame["menu"], frame["slots"]) != ("minecraft:inventory", 46):
             raise RuntimeError("Unexpected inventory behind " + name)
         required[name] = "net.minecraft.client.gui.screens.inventory.InventoryScreen"
+    if plan["scenario"] == "ftb":
+        for name in ("ftb-trash", "ftb-trash-filled", "ftb-trash-empty"):
+            frame = report["frames"][name]
+            if (frame["menu"], frame["slots"]) != ("minecraft:generic_9x4", 72):
+                raise RuntimeError(f"Wrong FTB Essentials disposal menu for {name}: {frame}")
+            required[name] = "net.minecraft.client.gui.screens.inventory.ContainerScreen"
     if plan["scenario"] in ("fts", "atm10", "atm11"):
         if plan["scenario"] != "fts" and mods.get("ftbfiltersystem") != client.fts.PROFILES[plan["minecraft"]][1]["ftbfiltersystem"]:
             raise RuntimeError("Unexpected FTB Filter System release")
