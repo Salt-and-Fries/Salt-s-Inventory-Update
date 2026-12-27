@@ -209,7 +209,7 @@ class ClientPreparation(unittest.TestCase):
                 self.assertRegex(release, r"^\d+\.\d+\.\d+$")
 
     def test_chest_vessels_match_available_wood_sets(self):
-        for mc, count in (("1.20.1", 5), ("1.21.1", 8), ("26.1.2", 7), ("26.2", 2), ("26.3", 3)):
+        for mc, count in (("1.20.1", 5), ("1.21.1", 8), ("26.1.2", 7), ("26.2", 2), ("26.3", 4)):
             with (self.subTest(mc=mc), tempfile.TemporaryDirectory() as root,
                   patch.object(pack, "hosted_paths"), patch.object(pack, "download") as download,
                   patch.object(client.fabric, "download"), patch.object(client, "EVIDENCE", Path(root))):
@@ -227,7 +227,8 @@ class ClientPreparation(unittest.TestCase):
                 self.assertEqual("baobab-filter" in catalog, mc in ("1.20.1", "1.21.1"))
                 self.assertEqual("deeperdarker-editor" in required, "deeperdarker" in expected)
                 frames = client.vessels.native(mc, woods)
-                signless = 2 if "forbidden_arcanus" in expected else 0
+                signless = 2 * len(set(woods) & {"aurum", "edelwood"})
+                self.assertEqual("boats-edelwood-sneak" in frames, mc == "26.3")
                 self.assertEqual("transmitter-return" in frames, "deeperdarker" in expected)
                 self.assertEqual(len(frames), count * 5 - signless - (3 if mc == "1.21.1" else 0)
                                  + (4 if "deeperdarker" in expected else 0))
@@ -462,6 +463,13 @@ class CapturePlan(unittest.TestCase):
                 self.assertEqual({k: v for k, v in blocks.items() if v.startswith(("farmersdelight:", "supplementaries:"))},
                                  {"host-rice": "farmersdelight:cooking_pot",
                                   "host-supp-present": "supplementaries:present"} if scenario == "atm10" else {})
+
+    def test_packs_reprocess_entro_without_adding_the_automation_port(self):
+        for scenario, version in (("atm10", "1.21.1"), ("atm11", "26.1.2")):
+            with self.subTest(scenario=scenario):
+                blocks = reference.capture_plan(scenario, version, "neoforge")["blocks"]
+                self.assertEqual({k: v for k, v in blocks.items() if k.startswith("mystical-")},
+                                 {"mystical-seed_reprocessor": "mysticalagriculture:seed_reprocessor"})
 
     def test_packs_exercise_the_available_quarry_mover(self):
         for scenario, version in (("atm10", "1.21.1"), ("atm11", "26.1.2")):

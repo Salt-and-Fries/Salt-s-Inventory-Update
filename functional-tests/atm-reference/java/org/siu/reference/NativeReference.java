@@ -7792,7 +7792,12 @@ final class NativeReference {
                 Client.click(containerScreen(), mc.player.containerMenu.getSlot(cycle.fuel));
                 Client.hover(mc, containerScreen(), 12, 43);
             });
-            phase(MysticalFixture.Stage.FINISHED, () -> Client.hover(mc, containerScreen(), 1, 1));
+            phase(MysticalFixture.Stage.FINISHED, () -> {
+                if (cycle == MysticalFixture.Cycle.ENTRO) {
+                    var slot = mc.player.containerMenu.getSlot(cycle.output);
+                    Client.hover(mc, containerScreen(), slot.x + 8, slot.y + 8);
+                } else Client.hover(mc, containerScreen(), 1, 1);
+            });
             phase(MysticalFixture.Stage.COLLECTED, () -> {
                 var page = containerScreen();
                 var slot = page.getMenu().getSlot(cycle.output);
@@ -11211,7 +11216,7 @@ final class NativeReference {
                     return;
                 }
                 if (name.startsWith("mystical-")) {
-                    MysticalFixture.place(Client.level(p), origin, p, Client.block(id), name, Client::item);
+                    MysticalFixture.place(Client.level(p), origin, p, Client.block(id), name, plan.scenario, Client::item);
                     return;
                 }
                 if (name.startsWith("farm-")) {
@@ -11890,7 +11895,7 @@ final class NativeReference {
             if (name.startsWith("dire-")) direControls(name, id);
             if (name.startsWith("quarry-")) quarryControls(name, id);
             if (name.startsWith("mystical-")) mysticalControls(name, id);
-            if (name.equals(MysticalFixture.REPROCESSOR)) new MysticalCycle(MysticalFixture.Cycle.SEED, id).schedule();
+            if (name.equals(MysticalFixture.REPROCESSOR)) new MysticalCycle(MysticalFixture.Cycle.crop(plan.scenario), id).schedule();
             if (name.equals(MysticalFixture.CRAFTER)) new MysticalCycle(MysticalFixture.Cycle.EMERALDS, id).schedule();
             if (name.startsWith("farm-")) farmControls(name, id);
             if (name.equals(KitchenFixture.BOARD)) cuttingBoardControls(name, id);

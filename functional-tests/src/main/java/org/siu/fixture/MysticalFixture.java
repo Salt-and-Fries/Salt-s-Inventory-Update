@@ -106,8 +106,7 @@ public final class MysticalFixture {
 
     public static final String REPROCESSOR = "mystical-seed_reprocessor";
     public static final String CRAFTER = "mystical-crafter";
-    private static final String SEEDS = "mysticalagriculture:inferium_seeds";
-    private static final String ESSENCE = "mysticalagriculture:inferium_essence";
+
 
     public enum Stage {
         PATTERN("jei-preview"), STOCK("stock"), SPLIT("split"), RUNNING("running"), RUNNING_SPLIT("running"),
@@ -120,14 +119,26 @@ public final class MysticalFixture {
     /** Only physical input and output count towards the balance. The pattern
      *  and its hidden result must survive crafting but can never be collected. */
     public enum Cycle {
-        SEED(REPROCESSOR, 9, 1, 1, 2, 3),
-        EMERALDS(CRAFTER, 11, 9, 9, 10, 11);
+        INFERIUM("inferium"),
+        ENTRO("entro"),
+        EMERALDS(CRAFTER, 11, 9, 9, 10, 11, "minecraft:emerald", "minecraft:emerald_block", 1);
 
         public final String label;
         public final int source, amount, input, fuel, output;
+        private final String ingredient, result;
+        private final int yieldCount;
 
-        Cycle(String label, int source, int amount, int input, int fuel, int output) {
+        Cycle(String crop) {
+            this(REPROCESSOR, 9, 1, 1, 2, 3, "mysticalagriculture:" + crop + "_seeds",
+                    "mysticalagriculture:" + crop + "_essence", 2);
+        }
+
+        Cycle(String label, int source, int amount, int input, int fuel, int output,
+              String ingredient, String result, int yieldCount) {
             this.label = label;
+            this.ingredient = ingredient;
+            this.result = result;
+            this.yieldCount = yieldCount;
             this.source = source;
             this.amount = amount;
             this.input = input;
@@ -135,13 +146,16 @@ public final class MysticalFixture {
             this.output = output;
         }
 
+        public static Cycle crop(String scenario) {
+            return scenario.equals("atm10") || scenario.equals("atm11") ? ENTRO : INFERIUM;
+        }
+
         public boolean payment(ItemStack stack) {
-            return stack.getCount() == amount && (this == SEED ? is(stack, SEEDS) : stack.is(Items.EMERALD));
+            return stack.getCount() == amount && is(stack, ingredient);
         }
 
         private boolean product(ItemStack stack) {
-            return this == SEED ? is(stack, ESSENCE) && stack.getCount() == 2
-                    : stack.is(Items.EMERALD_BLOCK) && stack.getCount() == 1;
+            return stack.getCount() == yieldCount && is(stack, result);
         }
 
         public boolean matches(Stage stage, AbstractContainerMenu menu, Player player, ItemStack cursor, String version) {
@@ -183,7 +197,7 @@ public final class MysticalFixture {
             if (stage != Stage.RUNNING && stage != Stage.RUNNING_SPLIT) return true;
             // Legacy Cucumber syncs the Reprocessor tile. Newer releases moved
             // the bars into menu data, and both Crafters use the latter model.
-            Object state = this == SEED && !version.equals("26.1.2")
+            Object state = this != EMERALDS && !version.equals("26.1.2")
                     ? player.level().getBlockEntity((BlockPos) inspect(menu, "getBlockPos")) : menu;
             return state != null && (int) inspect(state, "getProgress") >= 16;
         }
@@ -258,7 +272,8 @@ public final class MysticalFixture {
         }
     }
 
-    public static void place(Level level, BlockPos pos, ServerPlayer player, Block block, String name, Function<String, Item> item) {
+    public static void place(Level level, BlockPos pos, ServerPlayer player, Block block, String name,
+                             String scenario, Function<String, Item> item) {
         player.getInventory().clearContent();
         level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
         level.setBlock(pos, block.defaultBlockState(), 3);
@@ -266,11 +281,11 @@ public final class MysticalFixture {
         var inventory = player.getInventory();
         inventory.setItem(9, switch (name) {
             case TABLE -> new ItemStack(item.apply(PICK));
-            case REPROCESSOR -> new ItemStack(item.apply(SEEDS));
+            case REPROCESSOR -> new ItemStack(item.apply(Cycle.crop(scenario).ingredient));
             default -> new ItemStack(Items.OAK_LOG, 3);
         });
         inventory.setItem(10, new ItemStack(Items.COAL, name.equals(CRAFTER) || name.equals(REPROCESSOR) ? 1 : 4));
-        if (name.equals(CRAFTER)) inventory.setItem(11, new ItemStack(Items.EMERALD, 9));
+        if (name.equals(CRAFTER)) inventory.setItem(11, new ItemStack(Items.EMERALD, Cycle.EMERALDS.amount));
         if (name.equals(TABLE)) inventory.setItem(11, new ItemStack(item.apply(AUGMENT)));
         player.inventoryMenu.broadcastFullState();
     }

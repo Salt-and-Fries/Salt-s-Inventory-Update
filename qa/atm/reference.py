@@ -45,6 +45,7 @@ PACK_BLOCKS = {
     "sophisticated-barrel": "sophisticatedstorage:barrel",
     "sophisticated-tank": "sophisticatedstorage:tank",
     "powah-furnator": "powah:furnator_basic",
+    mystical.REPROCESSOR: "mysticalagriculture:seed_reprocessor",
     "quarry-mover": "quarryplus:mover",
     client.magnets.PACK_COIL: client.magnets.BLOCKS[client.magnets.PACK_COIL],
     "appliance-stove": client.appliances.BLOCKS["appliance-stove"],
@@ -1725,8 +1726,10 @@ def verify(plan, expected, output):
             item_screens[quarry.FILTER] = package + "module.FilterModuleScreen"
             for item in quarry.items(mc, port):
                 required[item + "-loaded"] = item_screens[quarry.FILTER]
-    if plan["scenario"] == "mystical":
+    if plan["scenario"] in ("mystical", "atm10", "atm11"):
         for label, block in plan["blocks"].items():
+            if not label.startswith("mystical-"):
+                continue
             required[label] = mystical.screen(block)
             required.update(dict.fromkeys(mystical.frames(label), mystical.screen(block)))
             if label == "mystical-crafter":

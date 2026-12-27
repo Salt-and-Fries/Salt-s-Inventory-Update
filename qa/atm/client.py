@@ -2343,6 +2343,10 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         frames.update({"pack-inventory", "pack-character", "pack-jei", "pack-jei-filter", "ae2-sky-chest-pickup"})
         if "mysticalcustomization" not in loaded:
             raise RuntimeError("Missing Mystical Customization in pack")
+        menus.add(mystical.REPROCESSOR)
+        required.update(mystical.REPROCESSOR + "-" + step for step in ("menu-type", "full-title", "api-definition"))
+        frames.update(mystical.frames(mystical.REPROCESSOR))
+        required.update(frame + "-server" for frame in mystical.frames(mystical.REPROCESSOR))
         frames.update({"pack-entro-seeds", "pack-entro-essence"})
         required.update({"pack-entro-seeds", "pack-entro-essence"})
         if scenario == "atm10":

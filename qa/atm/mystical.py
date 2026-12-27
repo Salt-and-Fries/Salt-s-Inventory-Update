@@ -6,6 +6,7 @@ AGRICULTURE = "mysticalagriculture"
 AUTOMATION = "mysticalautomation"
 PROFILES = ("1.20.1", "1.21.1", "26.1.2")
 LEGACY = "mystical-inferium_furnace"
+REPROCESSOR = "mystical-seed_reprocessor"
 AGRICULTURE_SLOTS = {"tinkering_table": 43, "enchanter": 40, "seed_reprocessor": 40, "soul_extractor": 40,
                      "harvester": 53, "soulium_spawner": 39, "inferium_furnace": 39, "furnace": 40, "ore_infuser": 41}
 AUTOMATION_SLOTS = {"infuser": 46, "crafter": 58, "farmer": 50, "fertilizer": 46,

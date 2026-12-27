@@ -4725,7 +4725,7 @@ public final class InWorldGameplayHarness {
                         return null;
                     }
                     if (label.startsWith("mystical-")) {
-                        MysticalFixture.place(level, pos, p, (net.minecraft.world.level.block.Block) block, label,
+                        MysticalFixture.place(level, pos, p, (net.minecraft.world.level.block.Block) block, label, SCENARIO,
                                 item -> (net.minecraft.world.item.Item) registryValue("ITEM", item));
                         return null;
                     }
@@ -5677,7 +5677,7 @@ public final class InWorldGameplayHarness {
             if (label.startsWith("quarry-")) addQuarryControls(label);
             if (label.startsWith("mystical-")) {
                 addMysticalControls(label);
-                if (label.equals(MysticalFixture.REPROCESSOR)) new MysticalCycle(MysticalFixture.Cycle.SEED).schedule();
+                if (label.equals(MysticalFixture.REPROCESSOR)) new MysticalCycle(MysticalFixture.Cycle.crop(SCENARIO)).schedule();
                 if (label.equals(MysticalFixture.CRAFTER)) new MysticalCycle(MysticalFixture.Cycle.EMERALDS).schedule();
                 if (label.equals("mystical-enchanter") || label.equals("mystical-farmer"))
                     addMachineSourceCheck(label, position, true);
@@ -13752,6 +13752,8 @@ public final class InWorldGameplayHarness {
                 InWorldGameplayHarness::taskDone, () -> check("tank-pack-conserved", task.join() == null), 6);
         new MovingStorageProbe().stash();
         BlockScenarios.addContainer("powah-furnator", "powah:furnator_basic", 0);
+        BlockScenarios.addContainer(MysticalFixture.REPROCESSOR, "mysticalagriculture:seed_reprocessor", 0,
+                "mysticalagriculture:reprocessor", 40);
         BlockScenarios.addContainer(QuarryFixture.MOVER, QuarryFixture.block("mover"), 0, "quarryplus:gui_mover");
         BlockScenarios.addContainer("magnet-advanced", "simplemagnets:advanced_demagnetization_coil", 0,
                 "simplemagnets:filtered_demagnetization_coil_container", 45);
@@ -16705,7 +16707,12 @@ public final class InWorldGameplayHarness {
                 var point = projectedPoint(new DesktopWindowBounds(11, 42, 2, 2), -1);
                 hudPointerAt(point[0], point[1]);
             });
-            phase(MysticalFixture.Stage.FINISHED, () -> hudPointerAt(2, 2));
+            phase(MysticalFixture.Stage.FINISHED, () -> {
+                if (cycle == MysticalFixture.Cycle.ENTRO) {
+                    var point = slotPoint(cycle.output);
+                    hudPointerAt(point[0], point[1]);
+                } else hudPointerAt(2, 2);
+            });
             phase(MysticalFixture.Stage.COLLECTED, () -> {
                 var point = slotPoint(cycle.output);
                 HostedInput.shiftClick(screen(), VersionInfo.MINECRAFT_VERSION, point[0], point[1]);
