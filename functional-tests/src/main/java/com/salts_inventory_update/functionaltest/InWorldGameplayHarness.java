@@ -86,6 +86,7 @@ import org.siu.fixture.OccultNetwork;
 import org.siu.fixture.OccultShelf;
 import org.siu.fixture.OccultOrder;
 import org.siu.fixture.ChestVessel;
+import org.siu.fixture.SculkTransmitter;
 import org.siu.fixture.FireproofBoat;
 import org.siu.fixture.FishingBoat;
 import org.siu.fixture.FishingTournament;
@@ -22978,9 +22979,54 @@ public final class InWorldGameplayHarness {
         var mods = loadedMods();
         for (var vessel : ChestVessel.values())
             if (mods.containsKey(vessel.mod)) BoatRoutes.schedule(vessel);
+        if (mods.containsKey("deeperdarker")) BoatRoutes.transmitter();
     }
 
     private static final class BoatRoutes {
+        private static void transmitter() {
+            add("transmitter-prepare", () -> server(() -> {
+                SculkTransmitter.prepare(player(), serverLevel(), origin,
+                        (net.minecraft.world.item.Item) registryValue("ITEM", SculkTransmitter.ID));
+                return null;
+            }), () -> taskDone() && SculkTransmitter.equipped(mc)
+                && mc.level.getBlockState(origin).is(net.minecraft.world.level.block.Blocks.BARREL),
+                () -> mc.options.keyShift.setDown(true), 8);
+            add("transmitter-crouch", () -> {}, () -> mc.player.isCrouching(), () -> {}, 6);
+            add("transmitter-link", () -> SculkTransmitter.link(mc, origin),
+                () -> SculkTransmitter.linked(mc.player.getMainHandItem()), () -> {
+                    mc.options.keyShift.setDown(false);
+                    check("transmitter-linked", sessions().isEmpty() && nativeScreen() == null);
+                }, 8);
+            add("transmitter-away", () -> server(() -> {
+                SculkTransmitter.move(player(), serverLevel(), origin.north(12));
+                return null;
+            }), () -> taskDone() && SculkTransmitter.remote(mc, origin), () -> {}, 9);
+            add("transmitter-open", () -> SculkTransmitter.open(mc), () -> boatOpen(11, 0), () -> {
+                if (windowKind("INVENTORY") == null) InventoryDesktopScreen.openOrToggleInventory(mc);
+            }, 8);
+            add("transmitter-ready", () -> {}, () -> windowKind("INVENTORY") != null,
+                () -> capture("transmitter-open"), 6);
+            add("transmitter-take", () -> {
+                var point = slotPoint(0);
+                HostedInput.shiftClick(screen(), VersionInfo.MINECRAFT_VERSION, point[0], point[1]);
+            }, () -> boatOpen(0, 0) && !DesktopContainerClient.hasPendingSlotMutations(),
+                () -> check("transmitter-transfer", carried() == 0 && mc.player.getInventory().countItem(Items.DIAMOND) == 11), 7);
+            add("transmitter-close", InWorldGameplayHarness::closeWindows,
+                () -> sessions().isEmpty() && nativeScreen() == null, () -> {}, 9);
+            add("transmitter-return", () -> SculkTransmitter.open(mc), () -> boatOpen(0, 0),
+                () -> capture("transmitter-return"), 8);
+            add("transmitter-server", () -> server(() -> SculkTransmitter.conserved(player(), serverLevel(), origin,
+                    serverMenu())), InWorldGameplayHarness::taskDone,
+                () -> check("transmitter-owner", Boolean.TRUE.equals(task.join())), 6);
+            add("transmitter-remove", () -> server(() -> {
+                SculkTransmitter.remove(player());
+                return null;
+            }), () -> taskDone() && sessions().isEmpty() && mc.player.getMainHandItem().isEmpty(),
+                () -> check("transmitter-revoked", mc.player.containerMenu == mc.player.inventoryMenu
+                    && mc.player.getInventory().countItem(Items.DIAMOND) == 11 && carried() == 0), 9);
+            add("transmitter-finish", InWorldGameplayHarness::closeWindows, () -> nativeScreen() == null, () -> {}, 6);
+        }
+
         private static void schedule(ChestVessel vessel) {
             String prefix = vessel == null ? "boats-" : vessel.prefix;
             var id = new java.util.concurrent.atomic.AtomicInteger(-1);

@@ -203,7 +203,9 @@ class ClientPreparation(unittest.TestCase):
                 woods = client.vessels.WOODS[mc, client.loader_for(mc)]
                 frames = client.vessels.native(mc, woods)
                 signless = 2 if "forbidden_arcanus" in expected else 0
-                self.assertEqual(len(frames), count * 5 - signless - (3 if mc == "1.21.1" else 0))
+                self.assertEqual("transmitter-return" in frames, "deeperdarker" in expected)
+                self.assertEqual(len(frames), count * 5 - signless - (3 if mc == "1.21.1" else 0)
+                                 + (2 if "deeperdarker" in expected else 0))
                 self.assertEqual("boats-alder-plain" in client.vessels.checks(mc, woods), mc == "1.21.1")
                 self.assertEqual("boats-alder-return" in frames, mc == "26.1.2")
                 self.assertEqual("boats-jinglestem-return" in frames, "eternal_starlight" in expected)

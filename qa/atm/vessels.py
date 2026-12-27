@@ -42,14 +42,18 @@ def storage(mc, woods):
 
 
 def native(mc, woods):
-    return dict.fromkeys(labels(storage(mc, woods), boats.SHARED_FRAMES),
-                         "net.minecraft.client.gui.screens.inventory.ContainerScreen") | signs(woods)
+    frames = labels(storage(mc, woods), boats.SHARED_FRAMES)
+    if "echo" in woods:
+        frames.update(("transmitter-open", "transmitter-return"))
+    return dict.fromkeys(frames, "net.minecraft.client.gui.screens.inventory.ContainerScreen") | signs(woods)
 
 
 def checks(mc, woods):
     cargo = storage(mc, woods)
     plain = {f"boats-{wood}-{state}" for wood in set(woods) - cargo for state in ("plain", "removed")}
-    return plain | labels(cargo, boats.SHARED_CHECKS | {"boats-toggle-rider"}) | {
+    transmitter = ({"transmitter-linked", "transmitter-transfer", "transmitter-owner", "transmitter-revoked"}
+                   if "echo" in woods else set())
+    return plain | transmitter | labels(cargo, boats.SHARED_CHECKS | {"boats-toggle-rider"}) | {
         f"{label}-{action}" for label in signs(woods) for action in ("native", "saved")}
 
 

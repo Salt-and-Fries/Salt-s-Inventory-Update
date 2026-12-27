@@ -97,6 +97,7 @@ import org.siu.fixture.OccultNetwork;
 import org.siu.fixture.OccultShelf;
 import org.siu.fixture.OccultOrder;
 import org.siu.fixture.ChestVessel;
+import org.siu.fixture.SculkTransmitter;
 import org.siu.fixture.FireproofBoat;
 import org.siu.fixture.FishingBoat;
 import org.siu.fixture.FishingTournament;
@@ -2237,9 +2238,42 @@ final class NativeReference {
         }
         for (var vessel : ChestVessel.values())
             if (loaded.containsKey(vessel.mod)) routes.schedule(vessel);
+        if (loaded.containsKey("deeperdarker")) routes.transmitter();
     }
 
     private final class BoatRoutes {
+        private void transmitter() {
+            steps.add(new Step("transmitter-prepare", () -> server(player -> SculkTransmitter.prepare(
+                player, Client.level(player), origin, Client.item(SculkTransmitter.ID))),
+                () -> SculkTransmitter.equipped(mc) && mc.level.getBlockState(origin).is(Blocks.BARREL),
+                8, () -> mc.options.keyShift.setDown(true)));
+            steps.add(new Step("transmitter-crouch", () -> {}, () -> mc.player.isCrouching(), 6, () -> {}));
+            steps.add(new Step("transmitter-link", () -> SculkTransmitter.link(mc, origin),
+                () -> SculkTransmitter.linked(mc.player.getMainHandItem()),
+                8, () -> mc.options.keyShift.setDown(false)));
+            steps.add(new Step("transmitter-away", () -> server(player -> SculkTransmitter.move(
+                player, Client.level(player), origin.north(12))), () -> SculkTransmitter.remote(mc, origin), 9, () -> {}));
+            steps.add(new Step("transmitter-open", () -> SculkTransmitter.open(mc),
+                () -> Client.screen(mc) instanceof AbstractContainerScreen<?> && FireproofBoat.contents(mc.player.containerMenu, 11, 0),
+                8, () -> capture("transmitter-open", "")));
+            steps.add(new Step("transmitter-take", () -> {
+                Client.click(containerScreen(), mc.player.containerMenu.getSlot(0));
+                Client.click(containerScreen(), mc.player.containerMenu.getSlot(27));
+            }, () -> FireproofBoat.contents(mc.player.containerMenu, 0, 0), 8, () -> {}));
+            close("transmitter-open", false);
+            steps.add(new Step("transmitter-return", () -> SculkTransmitter.open(mc),
+                () -> Client.screen(mc) instanceof AbstractContainerScreen<?> && FireproofBoat.contents(mc.player.containerMenu, 0, 0),
+                8, () -> {
+                    capture("transmitter-return", "");
+                    server(player -> require(SculkTransmitter.conserved(player, Client.level(player), origin, player.containerMenu),
+                        "Wrong remote barrel or item count"));
+                }));
+            steps.add(new Step("transmitter-remove", () -> server(SculkTransmitter::remove),
+                () -> Client.screen(mc) == null && mc.player.containerMenu == mc.player.inventoryMenu
+                    && mc.player.getMainHandItem().isEmpty(), 9,
+                () -> require(mc.player.getInventory().countItem(Items.DIAMOND) == 11, "Lost remote barrel contents")));
+        }
+
         private void schedule(ChestVessel vessel) {
             String prefix = vessel == null ? "boats-" : vessel.prefix;
             var id = new java.util.concurrent.atomic.AtomicInteger(-1);

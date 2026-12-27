@@ -40,7 +40,8 @@ class FrameReview {
             boolean pipe = label.matches("pipe-(item|controls|route)");
             boolean laserPage = label.matches("laser-filter_(tag|nbt)(-(selected|next|removed|reopen))?");
             boolean shelf = label.matches("occnet-(listed|rows|tail)");
-            boolean boat = label.matches("boats-([a-z]+-)?(sneak|riding|return|second|second-return)");
+            boolean boat = label.matches("boats-([a-z]+-)?(sneak|riding|return|second|second-return)")
+                || label.matches("transmitter-(open|return)");
             boolean coven = label.matches("cov-(wheel|distillery)-(processing|finished)");
             boolean belt = label.matches("toolbelt-(storage|reopened|radial)");
             boolean requester = label.matches("ae2-request-(tail-disabled|tail-restored|return)");
@@ -1062,7 +1063,7 @@ class FrameReview {
     private static String compareBoat(String label, BufferedImage a, BufferedImage b,
                                       java.util.List<String> missing) throws IOException {
         if (a.getWidth() != 1280 || a.getHeight() != 900)
-            throw new IOException("Chest boats require the hosted scale-2 capture");
+            throw new IOException("Three-row storage requires the hosted scale-2 capture");
         // Keep all 27 wells together, including item counts in both corners.
         var grid = align(b, a.getRGB(478, 316, 324, 108, null, 0, 324), 478, 316, 324, 108, -24);
         // The desktop title moves into the title bar and uses the theme's ink.

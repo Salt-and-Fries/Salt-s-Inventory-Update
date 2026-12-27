@@ -553,7 +553,8 @@ class FabricFixtureTests(unittest.TestCase):
                         self.assertNotIn("canopy", woods)
                         self.assertEqual(frames["alder-hanging"], "net.minecraft.client.gui.screens.inventory.SignEditScreen")
                         frames.update(client.vessels.native(mc, ("canopy",)))
-                    self.assertEqual(len(frames), {"1.20.1": 10, "1.21.1": 27, "26.1.2": 15, "26.2": 5}[mc])
+                    self.assertEqual("transmitter-return" in frames, "deeperdarker" in expected)
+                    self.assertEqual(len(frames), {"1.20.1": 12, "1.21.1": 29, "26.1.2": 15, "26.2": 5}[mc])
                     self.assertEqual("boats-alder-plain" in client.vessels.checks(mc, woods), mc == "1.21.1")
                     self.assertEqual(reference.blocks("vessels", mc, loader="fabric"), {})
                 elif profile.startswith("inherited-"):
