@@ -190,12 +190,75 @@ public final class MeterFixture {
         }
     }
 
+    /** Forge computes its rate and publishes its status on different ticks.
+     * Supply one real pulse per five-tick interval until both have been captured. */
+    public static final class Feed implements java.util.function.Consumer<Object> {
+        private AbstractContainerMenu menu;
+        private BlockEntity meter;
+        private Object bus;
+        private java.lang.reflect.Method unregister;
+        private int ticks, samples;
+
+        public boolean start(AbstractContainerMenu target, String version) {
+            if (!version.equals("1.20.1")) return power(target, version);
+            if (!connected(target)) throw new IllegalStateException("Missing server-side idle connection");
+            try {
+                menu = target;
+                meter = (BlockEntity) get(target, "getEntity");
+                bus = Class.forName("net.minecraftforge.common.MinecraftForge").getField("EVENT_BUS").get(null);
+                var api = Class.forName("net.minecraftforge.eventbus.api.IEventBus");
+                var priority = Class.forName("net.minecraftforge.eventbus.api.EventPriority");
+                var event = Class.forName("net.minecraftforge.event.TickEvent$ServerTickEvent");
+                unregister = api.getMethod("unregister", Object.class);
+                api.getMethod("addListener", priority, boolean.class, Class.class, java.util.function.Consumer.class)
+                        .invoke(bus, priority.getField("NORMAL").get(null), false, event, this);
+                return true;
+            } catch (ReflectiveOperationException error) {
+                throw new IllegalStateException("Cannot attach Forge meter supply", error);
+            }
+        }
+
+        @Override public void accept(Object event) {
+            try {
+                if (!((Enum<?>) event.getClass().getField("phase").get(event)).name().equals("START")) return;
+                if (++ticks > 200 || meter.isRemoved() || !(meter.getLevel() instanceof net.minecraft.server.level.ServerLevel level)
+                        || get(event, "getServer") != level.getServer()) {
+                    stop();
+                    return;
+                }
+                if (ticks % 5 == 1) {
+                    if (!power(menu, "1.20.1")) throw new IllegalStateException("Meter rejected a supply interval");
+                    samples++;
+                }
+            } catch (ReflectiveOperationException | RuntimeException error) {
+                stop();
+                throw new IllegalStateException("Cannot supply Forge meter", error);
+            }
+        }
+
+        private void stop() {
+            if (bus == null) return;
+            try {
+                unregister.invoke(bus, this);
+                bus = null;
+            } catch (ReflectiveOperationException error) {
+                throw new IllegalStateException("Cannot release Forge meter supply", error);
+            }
+        }
+
+        public boolean finish(AbstractContainerMenu target) {
+            boolean active = bus != null;
+            stop();
+            System.out.println("METER_SUPPLY pulses=" + samples + " elapsedTicks=" + ticks);
+            return active && target == menu && samples >= 2 && reading(target, true, true, false);
+        }
+    }
+
     /** One simulated and one committed pulse per input. No power can enter the front, disabled sides or outputs. */
-    public static boolean power(AbstractContainerMenu menu, String version) {
+    private static boolean power(AbstractContainerMenu menu, String version) {
         boolean legacy = version.equals("1.20.1");
         try {
             var entity = (BlockEntity) get(menu, legacy ? "getEntity" : "getBlockEntity");
-            if (legacy && !connected(menu)) throw new IllegalStateException("Missing server-side idle connection");
             int total = 0;
             for (var side : Direction.values()) {
                 boolean input = setting(entity, side, legacy, true).equals("IN");
