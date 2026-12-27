@@ -287,6 +287,7 @@ import org.siu.fixture.StickFixture;
 import org.siu.fixture.AeFluxFixture;
 import org.siu.fixture.EnderTeam;
 import org.siu.fixture.AeKeyFixture;
+import org.siu.fixture.AePatternFixture;
 import org.siu.fixture.AeArcaneFixture;
 import org.siu.fixture.AePatternNameFixture;
 import org.siu.fixture.AeArmorFixture;
@@ -4667,6 +4668,50 @@ final class NativeReference {
                 () -> true, 3, () -> {}));
         if (plan.scenario.equals("aekeys")) transferKey(name, id);
         close(name, false);
+        if (name.equals("ae2-source") && plan.scenario.equals("aekeys")) crystalRecipe();
+    }
+
+    private void crystalRecipe() {
+        String id = AePatternFixture.TERMINAL;
+        steps.add(new Step("ae2-crystal-prepare", () -> server(p ->
+                AePatternFixture.prepare(mc.getSingleplayerServer(), p, origin, Client::item)),
+                () -> AePartFixture.ready(mc, origin, Client.item(id))
+                        && mc.player.getInventory().getItem(9).is(Client.item(AePatternFixture.CRYSTAL)), 22, () -> {}));
+        steps.add(new Step("ae2-crystal", () -> AePartFixture.use(mc, origin),
+                () -> Client.screen(mc) instanceof AbstractContainerScreen<?> view
+                        && mc.player.containerMenu == view.getMenu() && view.getMenu() != mc.player.inventoryMenu,
+                10, () -> capture("ae2-crystal", id)));
+        steps.add(new Step("ae2-crystal-hover", () -> {
+            var slot = playerSource(9);
+            Client.hover(mc, containerScreen(), slot.x + 8, slot.y + 8);
+        }, () -> true, 6, () -> {}));
+        steps.add(new Step("ae2-crystal-recipe", () -> JeiLookup.lookup(mc, plan.minecraft),
+                () -> OccultGuide.displayed(mc, Client.screen(mc), JeiLookup.VIEWER), 10, () -> {}));
+        var point = new int[2];
+        steps.add(new Step("ae2-crystal-jei", () -> {
+            var screen = Client.screen(mc);
+            int[] button = AePatternFixture.transferPoint(screen);
+            point[0] = button[0];
+            point[1] = button[1];
+            pointer(mc, screen, point[0], point[1]);
+        }, () -> true, 8, () -> {
+            var menu = mc.player.containerMenu;
+            require(menu != mc.player.inventoryMenu && !AePatternFixture.encoded(menu),
+                    "Preview must preserve the empty encoder");
+            frames.put("ae2-crystal-jei", new Frame(id, Client.screen(mc).getClass().getName(),
+                    BuiltInRegistries.MENU.getKey(menu.getType()).toString(), menu.slots.size(),
+                    mc.getWindow().getGuiScale(), System.currentTimeMillis() - started));
+            saveFrame("ae2-crystal-jei");
+        }));
+        steps.add(new Step("ae2-crystal-encoded", () ->
+                Client.clickAbsolute(Client.screen(mc), point[0], point[1]),
+                () -> Client.screen(mc) instanceof AbstractContainerScreen<?> view
+                        && view.getMenu() == mc.player.containerMenu && AePatternFixture.encoded(view.getMenu()),
+                12, () -> capture("ae2-crystal-encoded", id)));
+        steps.add(new Step("ae2-crystal-server", () -> server(p -> require(AePatternFixture.intact(
+                p, p.containerMenu, Client.item(AePatternFixture.CRYSTAL)), "Missing ghost recipe or lost crystal")),
+                () -> true, 3, () -> {}));
+        close("ae2-crystal", false);
     }
 
     private void transferKey(String name, String id) {

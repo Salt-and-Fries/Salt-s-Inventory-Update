@@ -6,7 +6,7 @@ import unittest
 from unittest.mock import patch
 import zipfile
 
-from qa.atm import ae2, aearcane, aeflux, aekeys, aeemc, aenet, client, craftingtweaks, fabric, pack, reference, refined
+from qa.atm import forge, ae2, aearcane, aeflux, aekeys, aeemc, aenet, client, craftingtweaks, fabric, pack, reference, refined
 
 
 class AeNetworkFixtures(unittest.TestCase):
@@ -320,7 +320,8 @@ class AeNetworkFixtures(unittest.TestCase):
     def test_only_released_resource_keys_are_selected(self):
         for mc, keys in (("1.20.1", {"chemical", "source"}), ("1.21.1", {"chemical", "source", "souls"}),
                          ("26.1.2", {"souls"})):
-            with self.subTest(mc=mc), patch.object(pack, "download") as download:
+            with self.subTest(mc=mc), patch.object(pack, "download") as download, \
+                    patch.object(fabric, "artifact", return_value=forge.JEI) as modrinth:
                 profile = "aekeys-" + mc
                 self.assertIn(profile, client.PROFILES)
                 self.assertIn(profile, reference.PROFILES)
@@ -333,8 +334,16 @@ class AeNetworkFixtures(unittest.TestCase):
                         action = base + ("-reject-" if key == "souls" else "-") + verb
                         self.assertEqual(aekeys.transfers(mc)[action], base)
                         self.assertIn(action + "-authority", aekeys.checks(mc))
-                self.assertEqual(len(receipt["files"]), len(expected))
+                self.assertEqual(len(receipt["files"]) + len(receipt.get("artifacts", [])), len(expected))
                 self.assertEqual(len({pin["project"] for pin in receipt["files"]}), download.call_count)
+                if mc == "1.20.1":
+                    modrinth.assert_called_once_with(forge.JEI, Path("fixtures"))
+                    self.assertEqual(receipt["artifacts"], [forge.JEI])
+                else:
+                    modrinth.assert_not_called()
+                self.assertEqual("ae2jeiintegration" in expected, mc == "1.21.1")
+                self.assertEqual("jei" in expected, "chemical" in keys)
+                self.assertEqual("ae2-crystal-authority" in aekeys.checks(mc), "chemical" in keys)
                 self.assertEqual("mekanism" in expected, "chemical" in keys)
                 self.assertEqual("ars_nouveau" in expected, "source" in keys)
                 self.assertEqual("industrialforegoingsouls" in expected, "souls" in keys)

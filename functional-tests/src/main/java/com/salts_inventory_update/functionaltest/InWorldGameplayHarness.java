@@ -276,6 +276,7 @@ import org.siu.fixture.StickFixture;
 import org.siu.fixture.AeFluxFixture;
 import org.siu.fixture.EnderTeam;
 import org.siu.fixture.AeKeyFixture;
+import org.siu.fixture.AePatternFixture;
 import org.siu.fixture.AeArcaneFixture;
 import org.siu.fixture.AePatternNameFixture;
 import org.siu.fixture.AeArmorFixture;
@@ -9517,6 +9518,62 @@ public final class InWorldGameplayHarness {
             }
         }
 
+        static void crystalRecipe() {
+            String label = "ae2-crystal";
+            add(label + "-prepare", () -> server(() -> {
+                AePatternFixture.prepare(mc.getSingleplayerServer(), player(), origin, AeNetworkProbe::item);
+                return null;
+            }), () -> taskDone() && AePartFixture.ready(mc, origin, AeNetworkProbe.item(AePatternFixture.TERMINAL))
+                    && mc.player.getInventory().getItem(9).is(AeNetworkProbe.item(AePatternFixture.CRYSTAL)), () -> {}, 22);
+            add(label, () -> AePartFixture.use(mc, origin), () -> showingContent()
+                    && currentSession().menu().getType() == registryValue("MENU", AePatternFixture.MENU),
+                    () -> capture(label), 10);
+            add(label + "-lookup", () -> {
+                InventoryDesktopScreen.openOrToggleJei(mc);
+                var access = com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserBridge.access();
+                access.setFilterText("");
+                var sample = mc.player.getInventory().getItem(9);
+                call(screen(), "enterJeiRecipeView", windowKind("JEI"), access.entryForItemStack(sample),
+                        com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserMode.RECIPES);
+            }, () -> windowKind("JEI") != null, () -> {}, 10);
+            var point = new double[2];
+            add(label + "-jei", () -> {
+                var window = windowKind("JEI");
+                Object category = call(screen(), "selectedRecipeBrowserCategory", window);
+                var access = com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserBridge.access();
+                for (Object placement : (List<?>) call(screen(), "visibleJeiRecipePlacements", window, category)) {
+                    var recipe = (com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserRecipe) call(placement, "recipe");
+                    var plan = access.recipeTransferPlan(recipe, currentSession().menu());
+                    if (plan == null || plan.nativeAction() == null || !plan.nativeAction().enabled()) continue;
+                    var rect = call(screen(), "jeiRecipeTransferButtonRect", placement, plan);
+                    double x = ((Number) call(rect, "x")).doubleValue() + ((Number) call(rect, "width")).doubleValue() / 2;
+                    double y = ((Number) call(rect, "y")).doubleValue() + ((Number) call(rect, "height")).doubleValue() / 2;
+                    Object hit = call(screen(), "jeiRecipeTransferButtonAt", window, x, y);
+                    if (hit == null || !(boolean) call(call(hit, "availability"), "craftable")) continue;
+                    check(label + "-target", call(call(hit, "target"), "menu") == currentSession().menu()
+                            && call(screen(), "windowAt", x, y) == window && !plan.nativeAction().tooltip().get().isEmpty());
+                    point[0] = x;
+                    point[1] = y;
+                    hudPointerAt(x, y);
+                    call(screen(), "mouseMoved", x, y);
+                    return;
+                }
+                throw new IllegalStateException("Missing AE2 processing transfer for osmium crystal");
+            }, () -> true, () -> {
+                check(label + "-preview", !AePatternFixture.encoded(currentSession().menu()));
+                capture(label + "-jei");
+            }, 8);
+            add(label + "-transfer", () -> clickAt(point[0], point[1]),
+                    () -> AePatternFixture.encoded(currentSession().menu()), () -> {}, 12);
+            add(label + "-encoded", () -> InventoryDesktopScreen.openOrToggleJei(mc),
+                    () -> windowKind("JEI") == null, () -> capture(label + "-encoded"), 6);
+            add(label + "-server", () -> server(() -> AePatternFixture.intact(player(), serverMenu(),
+                    AeNetworkProbe.item(AePatternFixture.CRYSTAL))), InWorldGameplayHarness::taskDone,
+                    () -> check(label + "-authority", Boolean.TRUE.equals(task.join())), 3);
+            add(label + "-closed", InWorldGameplayHarness::closeWindows, () -> sessions().isEmpty(),
+                    () -> check(label + "-closed", carried() == 0 && windowKind("JEI") == null), 6);
+        }
+
         static void keyCatalog(String label, String item) {
             add(label + "-stock", () -> {}, () -> AeKeyFixture.listed(wirelessCell(), item),
                     () -> {
@@ -12487,6 +12544,7 @@ public final class InWorldGameplayHarness {
                 if (!version.equals("26.1.2")) {
                     ItemScenarios.addItemIntegration("ae2-chemical", version.equals("1.20.1") ? AeKeyFixture.GAS : AeKeyFixture.CHEMICAL);
                     ItemScenarios.addItemIntegration("ae2-source", AeKeyFixture.SOURCE);
+                    AdvancedAeProbe.crystalRecipe();
                 }
                 if (!version.equals("1.20.1")) ItemScenarios.addItemIntegration("ae2-souls", AeKeyFixture.SOULS);
                 return;

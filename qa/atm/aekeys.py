@@ -1,5 +1,5 @@
 """Original chemical/source cell and Warden Soul catalog renderers on their real AE networks."""
-from . import ae2, forge, pack
+from . import ae2, fabric, forge, pack
 
 CHEMICAL = 574300
 ARS = 905641
@@ -28,6 +28,9 @@ MODERN = (
      "46ce7b04f10aaa1decb7964ca119d99b8423c396d80e3b4460457a12b3c1c686"),
 )
 TERMINAL = "appeng.client.gui.me.common.MEStorageScreen"
+ENCODER = "appeng.client.gui.me.items.PatternEncodingTermScreen"
+PATTERN = {"ae2-crystal": ENCODER, "ae2-crystal-jei": "mezz.jei.gui.recipes.RecipesGui",
+           "ae2-crystal-encoded": ENCODER}
 
 
 def items(mc):
@@ -54,6 +57,8 @@ def transfers(mc):
 def checks(mc):
     expected = {label + "-" + check for label in items(mc) for check in ("item-menu", "key", "authority")}
     expected.update(label + "-authority" for label in transfers(mc))
+    if "ae2-chemical" in items(mc):
+        expected.update(("ae2-crystal-target", "ae2-crystal-preview", "ae2-crystal-authority", "ae2-crystal-closed"))
     if "ae2-source" in items(mc):
         expected.update(("ae2-source-title", "ae2-source-localized"))
     return expected
@@ -74,6 +79,7 @@ def stage(mc, game):
         expected.update(soulplied_energistics="1.0.3", titanium="4.0.19" if modern else "4.0.57",
                         industrialforegoing="26.1.2-3.7.5" if modern else "1.21-3.6.40", industrialforegoingsouls="1.10.7")
     if legacy:
+        expected.update(jei="15.20.0.127")
         runtime = "47.4.0"
         inputs = [pin for pin in ae2.FORGE_FILES if pin[0] in projects]
         files = []
@@ -81,7 +87,8 @@ def stage(mc, game):
         lock = pack.read_lock(source)
         runtime = lock["neoforge"]
         if not modern:
-            projects.extend((CHEMICAL, 268560, ARS, 401955, SOULS, 904394, 266515))
+            projects.extend((CHEMICAL, 268560, ARS, 401955, SOULS, 904394, 266515, 238222, 1689768, 1074338))
+            expected.update({key: pins[key] for key in ("jei", "mezz_config", "ae2jeiintegration")})
         by_project = {entry["project"]: entry for entry in lock["files"]}
         files = [by_project[project] for project in projects]
         inputs = []
@@ -90,4 +97,7 @@ def stage(mc, game):
                  for project, file, name, size, digest in inputs)
     for item in files:
         pack.download(item, game)
-    return runtime, expected, {"source": source, "files": files}
+    receipt = {"source": source, "files": files}
+    if legacy:
+        receipt["artifacts"] = [fabric.artifact(forge.JEI, game)]
+    return runtime, expected, receipt

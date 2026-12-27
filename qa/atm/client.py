@@ -284,7 +284,7 @@ def prepare(profile, directory, *, reference=False):
             runtime, expected, receipt = enderio.stage(version, destination, with_filters=scenario == "endfilter")
         if loader == "forge":
             (game / "mods").mkdir(parents=True)
-            artifacts = forge.artifacts(destination, receipt["files"])
+            artifacts = forge.artifacts(destination, receipt["files"]) + receipt.get("artifacts", [])
         write(EVIDENCE / f"{scenario}-fixtures.json", receipt)
     elif scenario == "ftb":
         mc = version
@@ -2214,6 +2214,8 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         frames.update(name + "-hover" for name in menus)
         frames.update(aekeys.transfers(mc))
         required.update(aekeys.checks(mc))
+        if "ae2-chemical" in menus:
+            frames.update(aekeys.PATTERN)
     elif scenario == "aearcane":
         menus = set(aearcane.BLOCKS) | set(aearcane.ITEMS)
         frames.update(("ae2-essentia-hover", "ae2-arcane-primal", "ae2-arcane-available"))
