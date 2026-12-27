@@ -26,7 +26,9 @@ final class ProductiveWindow {
                         .keep("feed", grid, (width - grid.width()) / 2, 0).build();
             }
             case "cryo_stasis" -> DesktopNativeLayout.builder()
-                    .keep("catalogue", new DesktopWindowBounds(4, 17, 97, 142), 0, 0)
+                    // Keep the entire search EditBox (y=147..162), including its transparent
+                    // bottom four pixels, or the next layout pass will drop keyboard focus.
+                    .keep("catalogue", new DesktopWindowBounds(4, 17, 97, 146), 0, 0)
                     .keep("cages", new DesktopWindowBounds(107, 17, 18, 54), 103, 0).build();
             default -> machine(view, name.equals("farm_controller"));
         };

@@ -222,10 +222,10 @@ public final class ProductiveFixture {
         }
     }
 
-    public static boolean searching(Object screen) {
+    public static boolean searching(Object screen, String query) {
         return screen instanceof net.minecraft.client.gui.screens.Screen page
                 && page.getFocused() instanceof net.minecraft.client.gui.components.EditBox input
-                && input.isFocused() && "bee".equals(input.getValue());
+                && input.isFocused() && query.equals(input.getValue());
     }
 
     public static String simulator(String version) {

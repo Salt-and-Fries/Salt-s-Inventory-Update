@@ -9435,10 +9435,10 @@ final class NativeReference {
             steps.add(new Step(label + "-stock", () -> {}, () -> work.prepared(mc.player.containerMenu, mc.player, plan.minecraft),
                     5, () -> {}));
             if (work == ProductiveFixture.Work.CAGE) {
-                steps.add(new Step("pb-search", () -> {
-                    Client.click(containerScreen(), 16, 150);
-                    CreativeInput.type(containerScreen(), "bee", true);
-                }, () -> ProductiveFixture.searching(containerScreen()), 6, () -> capture("pb-search", id)));
+                steps.add(new Step("pb-focus", () -> Client.click(containerScreen(), 16, 150),
+                        () -> ProductiveFixture.searching(containerScreen(), ""), 5, () -> {}));
+                steps.add(new Step("pb-search", () -> CreativeInput.type(containerScreen(), "bee", true),
+                        () -> ProductiveFixture.searching(containerScreen(), "bee"), 6, () -> capture("pb-search", id)));
             }
             if (work == ProductiveFixture.Work.STRIP) {
                 steps.add(new Step("pt-pick-axe", () -> Client.click(containerScreen(), playerSource(10)),

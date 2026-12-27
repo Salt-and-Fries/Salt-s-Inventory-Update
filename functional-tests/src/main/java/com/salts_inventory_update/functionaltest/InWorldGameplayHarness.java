@@ -15575,10 +15575,11 @@ public final class InWorldGameplayHarness {
                 if (windowKind("INVENTORY") == null) InventoryDesktopScreen.openOrToggleInventory(mc);
             }, () -> windowKind("INVENTORY") != null && work.prepared(currentSession().menu(), mc.player, version), () -> {}, 5);
             if (work == ProductiveFixture.Work.CAGE) {
-                add("pb-search", () -> {
-                    clickProjected(new DesktopWindowBounds(14, 148, 4, 4), -1);
-                    CreativeInput.type(screen(), "bee", true);
-                }, () -> ProductiveFixture.searching(field(field(activeWindow, "apiState"), "screen")),
+                add("pb-focus", () -> clickProjected(new DesktopWindowBounds(14, 148, 4, 4), -1),
+                        () -> ProductiveFixture.searching(field(field(activeWindow, "apiState"), "screen"), ""),
+                        () -> {}, 5);
+                add("pb-search", () -> CreativeInput.type(screen(), "bee", true),
+                        () -> ProductiveFixture.searching(field(field(activeWindow, "apiState"), "screen"), "bee"),
                         () -> capture("pb-search"), 6);
             }
             if (work == ProductiveFixture.Work.STRIP) {

@@ -61,7 +61,12 @@ class ProductiveWindowTest {
 
     @Test void cryoCatalogueKeepsSearchAndOmitsInventoryBesideIt() {
         var plan = ProductiveWindow.layout("cryo_stasis", view());
-        assertEquals(1, plan.placements(new DesktopWindowBounds(10, 147, 85, 9)).size());
+        var search = plan.placements(new DesktopWindowBounds(10, 147, 85, 16));
+        assertEquals(1, search.size());
+        assertTrue(search.get(0).interactive());
+        assertEquals(new DesktopWindowBounds(6, 130, 85, 16), search.get(0).bounds());
+        assertTrue(plan.sourceAt(90, 145).isPresent());
+        assertTrue(plan.sourceAt(90, 146).isEmpty());
         assertEquals(1, plan.placements(new DesktopWindowBounds(107, 53, 18, 18)).size());
         assertTrue(plan.placements(new DesktopWindowBounds(107, 83, 18, 18)).isEmpty());
         assertTrue(plan.placements(new DesktopWindowBounds(107, 141, 18, 18)).isEmpty());
