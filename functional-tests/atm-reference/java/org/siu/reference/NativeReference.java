@@ -11468,7 +11468,7 @@ final class NativeReference {
     private void refinedPreview(String id) {
         steps.add(new Step("rs-preview-output", () -> {}, () -> RefinedFixture.active(containerScreen(), true), 8, () -> {}));
         steps.add(new Step("rs-preview-point", () -> Client.hover(mc, containerScreen(), 15, 27), () -> true, 6, () -> {}));
-        new RefinedGridPreview(plan.minecraft, () -> Client.screen(mc), mc).add(
+        new RefinedGridPreview(plan.minecraft, () -> Client.screen(mc)).add(
                 (label, start, ready, verify, ticks) -> steps.add(new Step(label, start, ready, ticks, verify)),
                 () -> mc.player.containerMenu, () -> Client.click(containerScreen(), 15, 27),
                 () -> Client.screen(mc) instanceof AbstractContainerScreen<?> view

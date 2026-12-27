@@ -17412,7 +17412,7 @@ public final class InWorldGameplayHarness {
             add("rs-preview-output", () -> {}, () -> refinedGridActive(true), () -> {}, 8);
             addStepPoint(cell, "rs-preview-point");
             new RefinedGridPreview(VersionInfo.MINECRAFT_VERSION,
-                    () -> (net.minecraft.client.gui.screens.Screen) nativeScreen(), mc)
+                    () -> (net.minecraft.client.gui.screens.Screen) nativeScreen())
                     .add(InWorldGameplayHarness::add, () -> activeSession.menu(), () -> clickProjected(cell, -1),
                             InWorldGameplayHarness::stepGridRestored, InWorldGameplayHarness::capture);
             add("rs-preview-authority", () -> server(() -> serverMenu().getType() == registryValue("MENU", "refinedstorage:grid")
