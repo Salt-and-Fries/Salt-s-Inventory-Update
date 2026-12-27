@@ -1150,6 +1150,8 @@ def verify(plan, expected, output):
         if mods.get("ftbranks") != client.ftb.RANKS[plan["minecraft"]]:
             raise RuntimeError("Unexpected native FTB Ranks release")
         required.update(dict.fromkeys(client.ftb.RANK_FRAMES, "net.minecraft.client.gui.screens.ChatScreen"))
+        if plan["minecraft"] == "1.20.1":
+            required.update(dict.fromkeys(client.ftb.ULTIMINE_FRAMES, ""))
         for name in ("ftb-trash", "ftb-trash-filled", "ftb-trash-empty"):
             frame = report["frames"][name]
             if (frame["menu"], frame["slots"]) != ("minecraft:generic_9x4", 72):

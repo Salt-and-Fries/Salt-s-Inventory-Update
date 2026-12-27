@@ -68,6 +68,7 @@ import org.siu.fixture.WorkshopFixture;
 import org.siu.fixture.FtbFixture;
 import org.siu.fixture.PackOverlays;
 import org.siu.fixture.FtbRanks;
+import org.siu.fixture.UltimineHud;
 import org.siu.fixture.FlyPonder;
 import org.siu.fixture.FlyGoggles;
 import org.siu.fixture.FlyRecipe;
@@ -2808,6 +2809,19 @@ final class NativeReference {
     }
 
     private void ftbSidebar() {
+        boolean legacy = plan.minecraft.equals("1.20.1");
+        if (legacy) {
+            var hud = new UltimineHud();
+            steps.add(new Step("ultimine-setup", () -> server(hud::prepare),
+                    () -> pending.isDone() && hud.ready(mc), 6, () -> {}));
+            steps.add(new Step("ultimine-hold", () -> hud.hold(mc, true),
+                    () -> Client.screen(mc) == null && hud.active(mc, false), 12, () -> worldFrame("ultimine-hold")));
+            steps.add(new Step("ultimine-wheel", () -> hud.cycle(mc),
+                    () -> Client.screen(mc) == null && hud.active(mc, true), 12, () -> worldFrame("ultimine-wheel")));
+            steps.add(new Step("ultimine-release", () -> hud.hold(mc, false),
+                    () -> Client.screen(mc) == null && hud.released(), 6, () -> worldFrame("ultimine-release")));
+            steps.add(new Step("ultimine-server", () -> server(hud::finish), () -> pending.isDone(), 6, () -> {}));
+        }
         var ranks = new FtbRanks();
         boolean refresh = plan.minecraft.equals("26.1.2") && !loaded.containsKey("fabricloader");
         steps.add(new Step("rank-setup", () -> server(p -> ranks.setup(mc.getSingleplayerServer(), p)),
@@ -2824,7 +2838,6 @@ final class NativeReference {
         steps.add(new Step("rank-cleanup", () -> server(p -> ranks.cleanup(mc.getSingleplayerServer(), p)),
                 () -> pending.isDone(), 6, () -> {}));
         query(FtbRanks.message(plan.minecraft, false));
-        boolean legacy = plan.minecraft.equals("1.20.1");
         steps.add(new Step("ftb-open", () -> Client.screen(mc, new InventoryScreen(mc.player)),
                 () -> Client.screen(mc) instanceof InventoryScreen, 15, () -> {}));
         steps.add(new Step("ftb-inventory", () -> {

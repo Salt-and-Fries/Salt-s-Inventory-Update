@@ -57,6 +57,7 @@ import org.siu.fixture.WorkshopFixture;
 import org.siu.fixture.FtbFixture;
 import org.siu.fixture.PackOverlays;
 import org.siu.fixture.FtbRanks;
+import org.siu.fixture.UltimineHud;
 import org.siu.fixture.FlyPonder;
 import org.siu.fixture.FlyGoggles;
 import org.siu.fixture.FlyRecipe;
@@ -21144,7 +21145,7 @@ public final class InWorldGameplayHarness {
             restore(label);
         }
 
-        private static void rankStep(String label, Runnable action) {
+        private static void ftbServer(String label, Runnable action) {
             add(label, () -> server(() -> { action.run(); return null; }), InWorldGameplayHarness::taskDone,
                     () -> check(label, sessions().isEmpty() && carried() == 0 && nativeScreen() == null), 6);
         }
@@ -21157,16 +21158,34 @@ public final class InWorldGameplayHarness {
 
         void schedule() {
             String version = VersionInfo.MINECRAFT_VERSION;
+            if (LEGACY) {
+                var hud = new UltimineHud();
+                ftbServer("ultimine-setup", () -> hud.prepare(player()));
+                add("ultimine-ready", () -> {}, () -> hud.ready(mc), () -> {}, 5);
+                add("ultimine-hold", () -> hud.hold(mc, true), () -> hud.active(mc, false), () -> {
+                    check("ultimine-selection", nativeScreen() == null && sessions().isEmpty());
+                    capture("ultimine-hold");
+                }, 12);
+                add("ultimine-wheel", () -> hud.cycle(mc), () -> hud.active(mc, true), () -> {
+                    check("ultimine-shape", nativeScreen() == null && sessions().isEmpty());
+                    capture("ultimine-wheel");
+                }, 12);
+                add("ultimine-release", () -> hud.hold(mc, false), hud::released, () -> {
+                    check("ultimine-clear", nativeScreen() == null && sessions().isEmpty());
+                    capture("ultimine-release");
+                }, 6);
+                ftbServer("ultimine-server", () -> hud.finish(player()));
+            }
             var ranks = new FtbRanks();
             boolean refresh = version.equals("26.1.2") && !loadedMods().containsKey("fabricloader");
-            rankStep("rank-setup", () -> ranks.setup(mc.getSingleplayerServer(), player()));
+            ftbServer("rank-setup", () -> ranks.setup(mc.getSingleplayerServer(), player()));
             DiscoveryProbe.query(FtbRanks.membership(version, true));
-            if (refresh) rankStep("rank-assigned-refresh", () -> ranks.refresh(mc.getSingleplayerServer(), player(), true));
-            rankStep("rank-active", () -> ranks.verify(mc.getSingleplayerServer(), player(), true));
+            if (refresh) ftbServer("rank-assigned-refresh", () -> ranks.refresh(mc.getSingleplayerServer(), player(), true));
+            ftbServer("rank-active", () -> ranks.verify(mc.getSingleplayerServer(), player(), true));
             DiscoveryProbe.query(FtbRanks.message(version, true));
             DiscoveryProbe.query(FtbRanks.membership(version, false));
-            if (refresh) rankStep("rank-revoked-refresh", () -> ranks.refresh(mc.getSingleplayerServer(), player(), false));
-            rankStep("rank-cleanup", () -> ranks.cleanup(mc.getSingleplayerServer(), player()));
+            if (refresh) ftbServer("rank-revoked-refresh", () -> ranks.refresh(mc.getSingleplayerServer(), player(), false));
+            ftbServer("rank-cleanup", () -> ranks.cleanup(mc.getSingleplayerServer(), player()));
             DiscoveryProbe.query(FtbRanks.message(version, false));
             add("ftb-native-open", () -> setNativeScreen(new net.minecraft.client.gui.screens.inventory.InventoryScreen(mc.player)),
                 () -> nativeScreen() instanceof net.minecraft.client.gui.screens.inventory.InventoryScreen, () -> {

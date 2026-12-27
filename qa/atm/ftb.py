@@ -29,6 +29,7 @@ ROUTES = {"map", "claims", "teams", "quests", "trash"}
 RANKS = {"1.20.1": "2001.1.7", "1.21.1": "2101.1.5", "1.21.11": "2111.1.0", "26.1.2": "26.1.2.5"}
 RANK_ACTIONS = ("assign", "decorated", "revoke", "ordinary")
 RANK_FRAMES = {"rank-" + action + suffix for action in RANK_ACTIONS for suffix in ("-query", "-feedback")}
+ULTIMINE_FRAMES = {"ultimine-hold", "ultimine-wheel", "ultimine-release"}
 
 
 def evidence(version, loader):
@@ -56,6 +57,8 @@ def evidence(version, loader):
         checks.update(("ftb-edit-mode", "ftb-edit-selection", "ftb-release-outside", "ftb-release-across"))
     else:
         checks.add("ftb-legacy-right-click")
+        frames.update(ULTIMINE_FRAMES)
+        checks.update({"ultimine-setup", "ultimine-selection", "ultimine-shape", "ultimine-clear", "ultimine-server"})
     if version == "26.1.2":
         checks.add("ftb-ultimine-caption")
     if (version, loader) in {("1.20.1", "forge"), ("26.1.2", "neoforge")}:
