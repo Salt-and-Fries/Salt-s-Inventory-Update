@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
+import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
@@ -139,24 +140,62 @@ public final class BlockVariants {
 
     private void sharedShortcut() {
         var selector = key("selection_screen");
-        var equipment = Arrays.stream(mc.options.keyMappings)
-                .filter(k -> "key.curios.open.desc".equals(k.getName())).findFirst().orElseThrow();
-        if (!"key.keyboard.g".equals(selector.saveString()) || !selector.saveString().equals(equipment.saveString()))
+        if (!"key.keyboard.g".equals(selector.saveString()) || !selector.saveString().equals(equipmentKey().saveString()))
             throw new IllegalStateException("Expected the ATM11 G conflict");
+        queuedPress(selector);
+    }
+
+    public void independentBindings(KeyBindings.Steps steps, BooleanSupplier equipped, Runnable close) {
+        steps.add("variant-controls", () -> KeyBindings.press(mc.options.keyHotbarSlots[0]),
+                () -> held(mc.player, 1), () -> {}, 6);
+        steps.add("variant-rebound-equipment", () -> {
+            bind(equipmentKey(), "y");
+            queuedPress(equipmentKey());
+        }, equipped, () -> {}, 8);
+        steps.add("variant-controls-close", close, () -> active.get() == null, () -> bind(equipmentKey(), "g"), 6);
+        steps.add("variant-rebound-separate", () -> {
+            bind(key("selection_screen"), "y");
+            queuedPress(equipmentKey());
+        }, equipped, () -> {}, 8);
+        steps.add("variant-separate-close", close, () -> active.get() == null, () -> {}, 6);
+        steps.add("variant-rebound-picker", () -> queuedPress(key("selection_screen")),
+                () -> selectorScreen() && (int) read("currentIndex") == 1, () -> {}, 8);
+        steps.add("variant-defaults", () -> CreativeInput.tap((Screen) active.get(), 256, false),
+                () -> active.get() == null && held(mc.player, 1), () -> {
+                    bind(key("selection_screen"), "g");
+                    if (!equipmentKey().isDefault() || !key("selection_screen").isDefault())
+                        throw new IllegalStateException("Bindings not restored");
+                }, 6);
+    }
+
+    private static void bind(KeyMapping mapping, String code) {
+        mapping.setKey(InputConstants.getKey("key.keyboard." + code));
+        KeyMapping.resetMapping();
+    }
+
+    private KeyMapping equipmentKey() {
+        return Arrays.stream(mc.options.keyMappings)
+                .filter(k -> "key.curios.open.desc".equals(k.getName())).findFirst().orElseThrow();
+    }
+
+    private void queuedPress(KeyMapping mapping) {
         // Both handlers run at the end of the tick with different priority.
         // Queue the physical press between ticks so neither handler misses it.
         try {
-            Minecraft.class.getMethod("schedule", Runnable.class).invoke(mc, (Runnable) () -> KeyBindings.press(selector));
+            Minecraft.class.getMethod("schedule", Runnable.class).invoke(mc, (Runnable) () -> KeyBindings.press(mapping));
         } catch (ReflectiveOperationException failure) {
             throw new IllegalStateException("Cannot enqueue 26.1.2 shortcut", failure);
         }
     }
 
     private boolean picker() {
+        return selectorScreen() && (int) read("currentIndex") == 0;
+    }
+
+    private boolean selectorScreen() {
         String owner = legacy ? "betterblockz" : "z_core";
         return active.get() instanceof Screen screen && screen.getClass().getName().equals(
-                "net.ricmc." + owner + ".client.screen.BlockZVariantSelectorScreen")
-                && (int) read("currentIndex") == 0;
+                "net.ricmc." + owner + ".client.screen.BlockZVariantSelectorScreen");
     }
 
     private void hover() {

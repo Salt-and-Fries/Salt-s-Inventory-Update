@@ -32301,9 +32301,11 @@ public final class InWorldGameplayHarness {
             probe.hotbar(InWorldGameplayHarness::add, () -> nativeScreen() instanceof InventoryDesktopScreen desktop
                     && desktop.canCloseHotbarOnly());
             if (!CreativeInput.classic(VersionInfo.MINECRAFT_VERSION)) {
-                probe.equipment(InWorldGameplayHarness::add, () -> sessions().size() == 1
-                                && equipmentMenu(sessions().get(0), "CuriosDesktopMenu") && windowKind("CHARACTER") != null,
+                java.util.function.BooleanSupplier equipped = () -> sessions().size() == 1
+                        && equipmentMenu(sessions().get(0), "CuriosDesktopMenu") && windowKind("CHARACTER") != null;
+                probe.equipment(InWorldGameplayHarness::add, equipped,
                         () -> capture("variant-curios"), InWorldGameplayHarness::closeWindows);
+                probe.independentBindings(InWorldGameplayHarness::add, equipped, InWorldGameplayHarness::closeWindows);
                 return;
             }
             add("variant-player", () -> InventoryDesktopScreen.openOrToggleInventory(mc),

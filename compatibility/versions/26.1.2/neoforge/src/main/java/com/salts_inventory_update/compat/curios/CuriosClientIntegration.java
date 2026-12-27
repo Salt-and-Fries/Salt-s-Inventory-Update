@@ -3,6 +3,7 @@ package com.salts_inventory_update.compat.curios;
 import com.salts_inventory_update.api.desktop.DesktopPayloadCodecs;
 
 import com.salts_inventory_update.compat.equipment.EquipmentPanelSelection;
+import com.salts_inventory_update.compat.nativewindows.VariantModifier;
 import static com.salts_inventory_update.compat.equipment.EquipmentPanelSelection.Kind.CURIOS;
 import java.util.UUID;
 import io.netty.buffer.Unpooled;
@@ -61,6 +62,8 @@ public final class CuriosClientIntegration {
             if (mc.player == null || !mc.isWindowActive()) { heldDesktopKey = -1; return; }
             if (!DesktopClientApi.isDesktopAvailable() || mc.screen != null) return;
             if (!CuriosKeyMappings.OPEN_CURIOS_INVENTORY.consumeClick()) return;
+            // Drain only the duplicate equipment click. Z Core still consumes its own selector key.
+            if (VariantModifier.selects(CuriosKeyMappings.OPEN_CURIOS_INVENTORY, mc.player.getMainHandItem().getItem())) return;
             EquipmentPanelSelection.openFromNative(CURIOS, CuriosClientIntegration::toggle);
         });
     }

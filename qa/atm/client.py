@@ -1599,6 +1599,9 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
                 frames.add("variant-two")
                 required.update({"variant-invalid", "variant-invalid-sent", "variant-two", "variant-dismiss",
                                  "variant-retired", "variant-two-server", "variant-done"})
+            if scenario == "variants" and mc == "26.1.2":
+                required.update({"variant-rebound-equipment", "variant-rebound-separate", "variant-rebound-picker",
+                                 "variant-defaults"})
         if scenario == "bindings":
             frames.update(bindings.DESKTOP)
             required.update(bindings.DESKTOP)
