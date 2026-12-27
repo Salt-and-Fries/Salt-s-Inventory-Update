@@ -16,7 +16,7 @@ import net.minecraft.world.inventory.MenuType;
 public final class XyMachines {
     static final String MOD = "xycraft_machines";
     static final List<String> MACHINES = List.of("engineering_table", "fabricator", "soaryn_box",
-            "collector", "buffer", "charger", "proto");
+            "collector", "buffer", "charger", "proto", "tank");
     private static final RegistrationSet<MenuType<?>> BOUND = RegistrationSet.identity();
 
     private XyMachines() {}

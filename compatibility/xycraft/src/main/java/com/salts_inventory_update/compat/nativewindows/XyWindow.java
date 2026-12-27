@@ -45,6 +45,9 @@ public final class XyWindow implements DesktopNativeTemplate<AbstractContainerMe
                 layout.exterior("modes", rail, 1 - rail.width(), DesktopInsets.SALT.top() + rail.y());
                 layout.keep("machine", new DesktopWindowBounds(0, 0, width, 84), 0, 0);
             }
+            // The fluid gauge plate begins above the nominal canvas. The menu's fifth
+            // machine slot is a hidden fluid synchronization item, not an input.
+            case "tank" -> layout.keep("tank", new DesktopWindowBounds(0, -8, width, 100), 0, 0);
             case "collector", "soaryn_box" ->
                     layout.keep("machine", new DesktopWindowBounds(8, 10, width - 16, 66), 0, 0);
             // Five freestanding directional columns project above the image origin.

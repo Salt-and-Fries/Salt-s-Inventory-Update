@@ -242,6 +242,7 @@ import org.siu.fixture.MeterFixture;
 import org.siu.fixture.LanternFixture;
 import org.siu.fixture.PipeFixture;
 import org.siu.fixture.XyFixture;
+import org.siu.fixture.XyTank;
 import org.siu.fixture.DrawerFixture;
 import org.siu.fixture.IndustrialFixture;
 import org.siu.fixture.TransportFixture;
@@ -9081,6 +9082,22 @@ final class NativeReference {
         saveFrame(name);
     }
 
+    private final class XyTankProbe {
+        void actions(String id) {
+            for (var action : XyTank.Action.values()) {
+                steps.add(new Step(action.label, () -> Client.click(containerScreen(), action.slot == 9
+                        ? playerSource(9) : mc.player.containerMenu.getSlot(action.slot)),
+                        () -> action.paid(mc.player.containerMenu, mc.player, mc.player.containerMenu.getCarried().getCount()),
+                        9, () -> {
+                            if (action.capture()) capture(action.label, id);
+                        }));
+                if (action.capture() || action == XyTank.Action.STORE)
+                    steps.add(new Step(action.label + "-verify", () -> server(p -> require(action.confirmed(p.containerMenu, p),
+                            "Wrong XyCraft tank balance " + action.label)), () -> true, 4, () -> {}));
+            }
+        }
+    }
+
     private final class StellarControls {
         private void stellarApp(String label, String app, String menu) {
             steps.add(new Step(label, () -> {
@@ -10424,6 +10441,7 @@ final class NativeReference {
                         level.setBlock(station, block.defaultBlockState(), 3);
                         block.setPlacedBy(level, station, level.getBlockState(station), p, new ItemStack(block.asItem()));
                     }
+                    if (XyTank.LABEL.equals(name)) XyTank.shell(level, origin, p);
                     if (name.startsWith("xy-")) {
                         var state = level.getBlockState(origin);
                         require(!state.isAir() && state.getBlock() == block && level.getBlockEntity(origin) != null,
@@ -10700,6 +10718,9 @@ final class NativeReference {
                         }));
                 return;
             }
+            if (XyTank.LABEL.equals(name)) steps.add(new Step(name + "-form", () -> XyTank.form(mc, origin),
+                    () -> XyTank.formed(mc, origin, plan.minecraft) && mc.player.containerMenu == mc.player.inventoryMenu,
+                    12, () -> {}));
             if (XyFixture.experimental(name) && !plan.scenario.equals("xyexperimental")) {
                 steps.add(new Step("feature-gate-" + name, () -> XyFixture.use(mc, HostedInput.hit(mc, origin), true),
                         () -> Client.screen(mc) == null && mc.player.containerMenu == mc.player.inventoryMenu, 12,
@@ -10745,7 +10766,7 @@ final class NativeReference {
                         : new BlockHitResult(new Vec3(station.getX() + 0.5, station.getY() + 0.5, station.getZ()),
                                 Direction.NORTH, station, false);
                 require(hit.getType() == HitResult.Type.BLOCK && hit.getBlockPos().equals(station), "Missed " + name);
-                if (name.startsWith("xy-")) XyFixture.use(mc, hit, false);
+                if (name.startsWith("xy-") && !XyTank.LABEL.equals(name)) XyFixture.use(mc, hit, false);
                 else mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND, hit);
             }, () -> Client.screen(mc) instanceof AbstractContainerScreen<?> view
                     && mc.player.containerMenu != mc.player.inventoryMenu && view.getMenu() == mc.player.containerMenu,
@@ -11174,6 +11195,7 @@ final class NativeReference {
             }
             if (name.startsWith("apoth-")) apotheosis(name, id);
             if (name.startsWith("drawer-")) drawerActions(name, id);
+            if (XyTank.LABEL.equals(name)) new XyTankProbe().actions(id);
             if (name.equals("xy-fabricator")) {
                 for (int mode : new int[]{1, 2, 0}) {
                     String shot = "xy-mode-" + mode;

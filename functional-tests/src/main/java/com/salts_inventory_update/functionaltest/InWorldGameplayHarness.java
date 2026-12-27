@@ -232,6 +232,7 @@ import org.siu.fixture.MeterFixture;
 import org.siu.fixture.LanternFixture;
 import org.siu.fixture.PipeFixture;
 import org.siu.fixture.XyFixture;
+import org.siu.fixture.XyTank;
 import org.siu.fixture.DrawerFixture;
 import org.siu.fixture.IndustrialFixture;
 import org.siu.fixture.TransportFixture;
@@ -4621,6 +4622,7 @@ public final class InWorldGameplayHarness {
                             level.setBlock(pos, tile.defaultBlockState(), 3);
                             tile.setPlacedBy(level, pos, level.getBlockState(pos), p, new ItemStack(tile.asItem()));
                         }
+                        if (XyTank.LABEL.equals(label)) XyTank.shell(level, pos, p);
                         if (label.startsWith("drawer-")) DrawerFixture.seed(level, pos, p, blockId,
                                 (net.minecraft.world.item.Item) registryValue("ITEM", DrawerFixture.COPPER));
                         if (label.equals("ars-lectern")) ArsFixture.connect(p, level, pos);
@@ -4966,6 +4968,9 @@ public final class InWorldGameplayHarness {
                     () -> HostedInput.aim(mc, label.startsWith("pipe-") ? PipeFixture.hit(position.get()).getLocation()
                             : net.minecraft.world.phys.Vec3.atCenterOf(position.get())),
                     () -> mc.level.getBlockState(position.get()).getBlock() == registryValue("BLOCK", blockId), () -> {}, 7);
+            if (XyTank.LABEL.equals(label)) add(label + "-form", () -> XyTank.form(mc, position.get()),
+                    () -> XyTank.formed(mc, position.get(), VersionInfo.MINECRAFT_VERSION)
+                            && mc.player.containerMenu == mc.player.inventoryMenu, () -> {}, 12);
             if (org.siu.fixture.FlyMenu.mounted(label)) {
                 add(label + "-equip", () -> {}, () -> mc.player.getMainHandItem().getItem() == registryValue("ITEM", blockId)
                         && org.siu.fixture.FlyMenu.aimed(mc, position.get(), label), () -> {}, 6);
@@ -5678,6 +5683,7 @@ public final class InWorldGameplayHarness {
             }
             if (label.startsWith("kitchen-")) addKitchenControls(KitchenFixture.find(label));
             if (label.startsWith("neural-")) addNeuralControls(label, blockId);
+            if (XyTank.LABEL.equals(label)) xyTank();
             if (label.equals("xy-fabricator")) {
                 for (int mode : new int[]{1, 2, 0}) {
                     String shot = "xy-mode-" + mode;
@@ -12395,6 +12401,10 @@ public final class InWorldGameplayHarness {
             }
             if (SCENARIO.equals("lootr")) {
                 for (String kind : List.of("chest", "barrel", "trapped_chest", "shulker")) new LootrProbe(kind).schedule();
+                return;
+            }
+            if (SCENARIO.equals("xytank")) {
+                BlockScenarios.addContainer(XyTank.LABEL, XyTank.VALVE, 0, XyTank.MENU, 41);
                 return;
             }
             if (SCENARIO.equals("xycraft") || SCENARIO.equals("xyexperimental")) {
@@ -19859,6 +19869,28 @@ public final class InWorldGameplayHarness {
             add("fc-pack-preserved", () -> server(() -> ForceCraftFixture.packRows(serverMenu(), player(), true)),
                     InWorldGameplayHarness::taskDone, () -> check("fc-pack-preserved", Boolean.TRUE.equals(task.join())
                             && ForceCraftFixture.packRows(currentSession().menu(), mc.player, true)), 5);
+        }
+    }
+
+    private static void xyTank() {
+        addTankInventory(XyTank.LABEL);
+        add("xy-tank-cells", () -> {}, () -> true, () -> {
+            var window = (UUID) field(activeWindow, "apiInstanceId");
+            var slots = DesktopClientApi.currentWorkspace().orElseThrow().visibleSlots(window);
+            check("xy-tank-layout", slots.size() == 4 && slots.stream().map(slot -> slot.menuSlotId())
+                    .collect(java.util.stream.Collectors.toSet()).equals(java.util.Set.of(36, 37, 38, 39)));
+        }, 6);
+        for (var action : XyTank.Action.values()) {
+            add(action.label, () -> {
+                if (action.slot == 9) pickPlayer(9);
+                else clickSlot(action.slot, left());
+            }, () -> !DesktopContainerClient.hasPendingSlotMutations()
+                    && action.paid(currentSession().menu(), mc.player, carried()), () -> {
+                if (action.capture()) capture(action.label);
+            }, 9);
+            if (action.capture() || action == XyTank.Action.STORE)
+                add(action.label + "-verify", () -> server(() -> action.confirmed(serverMenu(), player())),
+                        InWorldGameplayHarness::taskDone, () -> check(action.label + "-server", Boolean.TRUE.equals(task.join())), 4);
         }
     }
 
