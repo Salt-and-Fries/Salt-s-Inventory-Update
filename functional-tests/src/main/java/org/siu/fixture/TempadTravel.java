@@ -1,0 +1,211 @@
+package org.siu.fixture;
+
+import com.mojang.authlib.GameProfile;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import java.util.function.BooleanSupplier;
+import java.util.function.Consumer;
+import java.util.function.Supplier;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.Vec3;
+
+/** Create a point from the held map, select it on a fresh open, then enter the actual source portal. */
+public record TempadTravel(String version, Supplier<Object> active, Consumer<Consumer<ServerPlayer>> server,
+                           BooleanSupplier done, Consumer<String> capture, Steps steps) {
+    public interface Steps {
+        void add(String label, Runnable start, BooleanSupplier ready, Runnable verify, int ticks);
+    }
+
+    private static final String NAME = "base";
+    private static final String MOD = "earth.terrarium.tempad.";
+
+    private boolean legacy() { return version.equals("1.20.1"); }
+
+    public void schedule() {
+        Minecraft mc = Minecraft.getInstance();
+        Trip trip = new Trip();
+        Runnable open = () -> mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND);
+        steps.add("tp-charge", () -> server.accept(trip::prepare),
+                () -> done.getAsBoolean() && trip.funded(mc.player), () -> {}, 5);
+        steps.add("tp-reopen", open, this::map, () -> {}, 9);
+        steps.add("tp-create", () -> click(214, 20, -10, 16), this::editor, () -> capture.accept("tp-create"), 9);
+        steps.add("tp-name", () -> {
+            click(115, 64, 44, 78);
+            CreativeInput.type(screen(), NAME, true);
+        }, () -> editor() && (legacy() || NAME.equals(read(read(screen(), "getTextState"), "getValue"))),
+                () -> capture.accept("tp-name"), 5);
+        steps.add("tp-submit", () -> click(155, 77, 74, 106), this::closed, () -> {}, 10);
+        steps.add("tp-verify-save", () -> server.accept(trip::depart),
+                () -> done.getAsBoolean() && trip.away(mc.player), () -> {}, 6);
+        steps.add("tp-saved", open, this::map, () -> capture.accept("tp-saved"), 10);
+        steps.add("tp-selected", () -> click(159, 36, 48, 56), this::selected,
+                () -> capture.accept("tp-selected"), 6);
+        steps.add("tp-summon", () -> click(101, 117, 154, 105), this::closed, () -> {}, 12);
+        steps.add("tp-enter", () -> server.accept(trip::enter),
+                () -> done.getAsBoolean() && trip.arrived(mc.player), () -> {}, 8);
+        steps.add("tp-returned", () -> server.accept(trip::verify),
+                () -> done.getAsBoolean() && trip.arrived(mc.player) && closed(), () -> {}, 5);
+    }
+
+    private Screen screen() { return (Screen) active.get(); }
+
+    private boolean map() {
+        return screen() != null && screen().getClass().getSimpleName()
+                .equals(legacy() ? "ConsolidatedScreen" : "TeleportScreen");
+    }
+
+    private boolean closed() {
+        var player = Minecraft.getInstance().player;
+        return screen() == null && player.containerMenu == player.inventoryMenu;
+    }
+
+    private boolean editor() {
+        if (!legacy()) return screen() != null && screen().getClass().getSimpleName().equals("NewLocationScreen");
+        return map() && ((List<?>) read(screen(), "temporaryWidgets")).stream()
+                .anyMatch(w -> w.getClass().getSimpleName().equals("NewLocationModal") && (boolean) read(w, "isVisible"));
+    }
+
+    private boolean selected() {
+        Object location;
+        if (!legacy()) {
+            Object selection = read(screen(), "getSelected");
+            location = selection == null ? null : read(selection, "getThird");
+        } else try {
+            var field = screen().getClass().getDeclaredField("selectedLocation");
+            field.setAccessible(true);
+            location = field.get(screen());
+        } catch (ReflectiveOperationException error) {
+            throw new IllegalStateException("Missing TemPad selected location", error);
+        }
+        return location != null && named(location);
+    }
+
+    private void click(int oldX, int oldY, int x, int y) {
+        Screen screen = screen();
+        int px = legacy() ? (screen.width - 249) / 2 + oldX : (int) read(screen, "getLocalLeft") + x;
+        int py = legacy() ? (screen.height - 138) / 2 + oldY : (int) read(screen, "getLocalTop") + y;
+        HostedInput.click(screen, version, px, py);
+    }
+
+    private boolean named(Object point) {
+        Object name = read(point, "getName");
+        return NAME.equals(legacy() ? name : ((Component) name).getString());
+    }
+
+    private static Object read(Object owner, String method) {
+        try {
+            return owner.getClass().getMethod(method).invoke(owner);
+        } catch (ReflectiveOperationException error) {
+            throw new IllegalStateException("Missing TemPad " + method, error);
+        }
+    }
+
+    private static Object chronons(ItemStack item) {
+        try {
+            return Class.forName(MOD + "api.tva_device.ChrononHandlerKt")
+                    .getMethod("getChronons", ItemStack.class).invoke(null, item);
+        } catch (ReflectiveOperationException error) {
+            throw new IllegalStateException("Missing TemPad chronon handler", error);
+        }
+    }
+
+    private final class Trip {
+        private Vec3 base;
+        private ItemStack device;
+        private int charged;
+        private int cost;
+
+        void prepare(ServerPlayer player) {
+            device = player.getMainHandItem().copy();
+            if (device.isEmpty()) throw new IllegalStateException("Lost held TemPad");
+            if (legacy()) return;
+            try {
+                var source = chronons(player.getMainHandItem());
+                int capacity = (int) read(source, "getMaxPower");
+                var action = Class.forName(MOD + "api.ActionType");
+                source.getClass().getMethod("insert", int.class, action)
+                        .invoke(source, capacity, action.getField("Execute").get(null));
+                charged = (int) read(source, "getPower");
+                cost = Class.forName(MOD + "common.config.CommonConfig$TimeDoor").getField("costPerDoor").getInt(null);
+                if (charged != capacity || cost <= 0 || cost > charged)
+                    throw new IllegalStateException("Unexpected TemPad charge " + charged + "/" + capacity + " cost " + cost);
+                player.inventoryMenu.broadcastFullState();
+            } catch (ReflectiveOperationException error) {
+                throw new IllegalStateException("Cannot charge held TemPad", error);
+            }
+        }
+
+        boolean funded(Player player) { return held(player, charged); }
+
+        private boolean held(Player player, int expected) {
+            var stack = player.getMainHandItem();
+            return stack.is(device.getItem()) && stack.getCount() == 1 && player.containerMenu.getCarried().isEmpty()
+                    && (legacy() || (int) read(chronons(stack), "getPower") == expected);
+        }
+
+        private void checkSaved(ServerPlayer player) {
+            try {
+                Map<?, ?> points;
+                if (legacy()) {
+                    points = (Map<?, ?>) Class.forName("me.codexadrian.tempad.common.data.TempadLocationHandler")
+                            .getMethod("getLocations", Level.class, UUID.class).invoke(null, player.level(), player.getUUID());
+                } else {
+                    var storage = Class.forName(MOD + "common.location_handlers.DefaultLocationHandler")
+                            .getConstructor(GameProfile.class).newInstance(player.getGameProfile());
+                    points = (Map<?, ?>) read(storage, "getLocations");
+                }
+                if (points.size() != 1) throw new IllegalStateException("Expected one saved point, got " + points);
+                Object point = points.values().iterator().next();
+                boolean matches = legacy() ? read(point, "getBlockPos").equals(BlockPos.containing(base.x, Math.ceil(base.y), base.z))
+                        : read(point, "getPos").equals(base);
+                if (!matches || !named(point) || !player.level().dimension().equals(read(point, legacy() ? "getLevelKey" : "getDimension")))
+                    throw new IllegalStateException("Incorrect saved point " + point + " at " + base);
+            } catch (ReflectiveOperationException error) {
+                throw new IllegalStateException("Missing saved TemPad points", error);
+            }
+        }
+
+        void depart(ServerPlayer player) {
+            base = player.position();
+            checkSaved(player);
+            if (!funded(player)) throw new IllegalStateException("Saving a point changed the device");
+            player.teleportTo(base.x + 10, base.y, base.z);
+        }
+
+        boolean away(Player player) {
+            return player.position().distanceToSqr(base.add(10, 0, 0)) < 1 && funded(player);
+        }
+
+        void enter(ServerPlayer player) {
+            String type = (legacy() ? "me.codexadrian.tempad." : MOD) + "common.entity.TimedoorEntity";
+            var doors = player.level().getEntitiesOfClass(Entity.class, player.getBoundingBox().inflate(5),
+                    e -> e.getClass().getName().equals(type) && player.getUUID().equals(read(e, "getOwner")));
+            if (doors.size() != 1 || !held(player, charged - cost))
+                throw new IllegalStateException("Expected one funded source timedoor, got " + doors);
+            var door = doors.get(0);
+            if (door.position().distanceToSqr(base) < 36) throw new IllegalStateException("Source door too close to base");
+            // Step into the entry. TemPad alone resolves and moves the player to the destination.
+            player.teleportTo(door.getX(), door.getY(), door.getZ());
+        }
+
+        boolean arrived(Player player) {
+            return player.position().distanceToSqr(base) < 4 && held(player, charged - cost);
+        }
+
+        void verify(ServerPlayer player) {
+            checkSaved(player);
+            if (!arrived(player) || player.containerMenu != player.inventoryMenu)
+                throw new IllegalStateException("Unexpected TemPad destination or inventory at " + player.position());
+        }
+    }
+}

@@ -1453,7 +1453,11 @@ def verify(plan, expected, output):
                 raise RuntimeError("Lost live chest route during grave recovery " + label)
     if plan["scenario"] == "tempad":
         tp = client.tempad
-        routes = {"tp-map": (tp.MAP, "", tp.LEGACY, 0)} if plan["minecraft"] == "1.20.1" else tp.ROUTES
+        legacy = plan["minecraft"] == "1.20.1"
+        routes = {"tp-map": (tp.MAP, "", tp.LEGACY, 0)} if legacy else dict(tp.ROUTES)
+        for label in tp.TRAVEL:
+            routes[label] = ((tp.MAP, "tempad:new_location", tp.ROOT + "tempad.NewLocationScreen", 36)
+                             if label in tp.EDITOR and not legacy else routes["tp-map"])
         for label, (source, menu, screen, slots) in routes.items():
             required[label] = screen
             frame = report["frames"][label]

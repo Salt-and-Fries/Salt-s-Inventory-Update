@@ -209,6 +209,7 @@ import org.siu.fixture.ForceEditor;
 import org.siu.fixture.VitaeFixture;
 import org.siu.fixture.SellingFixture;
 import org.siu.fixture.TempadFixture;
+import org.siu.fixture.TempadTravel;
 import org.siu.fixture.GraveRecovery;
 import org.siu.fixture.TombstoneFixture;
 import org.siu.fixture.SilentFixture;
@@ -12909,6 +12910,15 @@ public final class InWorldGameplayHarness {
                 add("tp-map-close", () -> call(nativeScreen(), "onClose"), () -> nativeScreen() == null,
                         () -> check("tp-map-return", mc.player.getMainHandItem().getItem() == registryValue("ITEM", id)
                                 && mc.player.containerMenu == mc.player.inventoryMenu && sessions().isEmpty()), 8);
+                new TempadTravel(VersionInfo.MINECRAFT_VERSION, InWorldGameplayHarness::nativeScreen,
+                        action -> server(() -> { action.accept(player()); return null; }),
+                        InWorldGameplayHarness::taskDone, name -> {
+                            check(name + "-standalone", sessions().isEmpty());
+                            capture(name);
+                        }, InWorldGameplayHarness::add).schedule();
+                add("tp-travel-end", () -> {}, () -> nativeScreen() == null,
+                        () -> check("tp-travel-return", sessions().isEmpty() && mc.player.containerMenu == mc.player.inventoryMenu
+                                && mc.player.getMainHandItem().getItem() == registryValue("ITEM", id)), 4);
                 return;
             }
             if (SCENARIO.equals("fishing")) {

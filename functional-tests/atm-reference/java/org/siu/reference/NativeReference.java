@@ -219,6 +219,7 @@ import org.siu.fixture.ForceEditor;
 import org.siu.fixture.VitaeFixture;
 import org.siu.fixture.SellingFixture;
 import org.siu.fixture.TempadFixture;
+import org.siu.fixture.TempadTravel;
 import org.siu.fixture.GraveRecovery;
 import org.siu.fixture.TombstoneFixture;
 import org.siu.fixture.SilentFixture;
@@ -439,8 +440,10 @@ final class NativeReference {
             }
             graveRecovery();
         }
-        if (plan.scenario.equals("tempad") && plan.minecraft.equals("1.20.1"))
+        if (plan.scenario.equals("tempad") && plan.minecraft.equals("1.20.1")) {
             standaloneItem("tp-map", "tempad:tempad", "ConsolidatedScreen");
+            new TempadSteps().schedule();
+        }
         if (plan.scenario.equals("enviro")) steps.add(new Step("enviro-registry",
                 org.siu.fixture.EnviroFixture::checkRegistry, () -> true, 4, () -> {}));
         if (plan.scenario.equals("trainingdummy") || plan.scenario.equals("dummysolo")) trainingDummy();
@@ -3187,6 +3190,16 @@ final class NativeReference {
 
     private void additionsBooklet() {
         standaloneItem("aa-book", "actuallyadditions:booklet", "GuiBookLanding");
+    }
+
+    private final class TempadSteps {
+        void schedule() {
+            new TempadTravel(plan.minecraft, () -> Client.screen(mc), NativeReference.this::server, () -> pending.isDone(),
+                    label -> {
+                        if (plan.minecraft.equals("1.20.1")) captureStandalone(label, "tempad:tempad");
+                        else capture(label, "tempad:tempad");
+                    }, (name, start, ready, verify, ticks) -> steps.add(new Step(name, start, ready, ticks, verify))).schedule();
+        }
     }
 
     private void standaloneItem(String label, String book, String screen) {
@@ -6593,6 +6606,7 @@ final class NativeReference {
         if (id.equals(DankFixture.ITEM)) dankControls(id);
         if (name.equals("rf-item-tablet_scanner")) rfTransfer(name, id);
         close(name, false);
+        if (name.equals("tp-map")) new TempadSteps().schedule();
         if (name.equals("pocket-4")) new PocketInspection().schedule(id);
         if (HeartFixture.amulet(id)) heartWear(name, id);
         if (weapon != null) heartCombat(name, weapon, true);

@@ -2,8 +2,10 @@
 from . import pack
 
 PROFILES = ("1.20.1", "1.21.1")
-FRAMES = {"tp-map"}
-CHECKS = {"tp-map-return", "tp-map-menu"}
+EDITOR = {"tp-create", "tp-name"}
+TRAVEL = EDITOR | {"tp-saved", "tp-selected"}
+FRAMES = {"tp-map"} | TRAVEL
+CHECKS = {"tp-map-return", "tp-map-menu", "tp-travel-return"} | {f"{name}-standalone" for name in TRAVEL}
 MAP = "tempad:tempad"
 WALLET = "tempad:card_wallet"
 METRONOME = "tempad:metronome"
