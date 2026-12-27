@@ -77,6 +77,8 @@ class Constructs:
     CHECKS = {name + "-" + suffix for name in MACHINES for suffix in
               ("menu-type", "api-definition", "tray", "owner", "authority", "returned", "retired")}
     CHECKS.update(name + "-server" for name in TARGETS)
+    CHECKS.update(name + "-expired" for name in MACHINES if name != "construct-pech")
+    CHECKS.update(("construct-trade", "construct-paid"))
 
 
 class Bell:

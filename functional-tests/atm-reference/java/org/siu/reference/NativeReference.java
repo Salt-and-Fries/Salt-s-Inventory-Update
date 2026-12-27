@@ -970,7 +970,15 @@ final class NativeReference {
                     add.add(name + "-server", () -> server(p -> require(route.exact(p, p.containerMenu, origin, insert, Client::item),
                             "Unbalanced menu " + name)), () -> pending.isDone(), () -> {}, 5);
                 }
-                close(label, false);
+                if (route == ThaumConstruct.PECH) {
+                    ThaumConstruct.barter(add, () -> Client.click(containerScreen(), playerSource(9)),
+                            () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(0)),
+                            () -> mc.player.containerMenu.getCarried().getCount(),
+                            () -> Client.click(containerScreen(), 79, 36),
+                            () -> mc.player.containerMenu == mc.player.inventoryMenu ? null : mc.player.containerMenu,
+                            action -> server(p -> action.accept(p)), p -> p.containerMenu, () -> pending.isDone());
+                    close(label, false, () -> { if (Client.screen(mc) != null) containerScreen().onClose(); });
+                } else close(label, false);
                 add.add(label + "-retired", () -> server(p -> route.retire(Client.level(p), origin)), () -> pending.isDone(), () -> {}, 6);
             }
         }

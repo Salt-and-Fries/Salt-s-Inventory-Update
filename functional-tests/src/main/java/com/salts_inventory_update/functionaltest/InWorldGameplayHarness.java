@@ -32974,10 +32974,45 @@ public final class InWorldGameplayHarness {
                     InWorldGameplayHarness::taskDone, () -> check(label + (insert ? "-authority" : "-returned"),
                             Boolean.TRUE.equals(task.join())), 5);
             }
+            if (route == ThaumConstruct.PECH) ThaumConstruct.barter(InWorldGameplayHarness::add,
+                    () -> pickPlayer(9), () -> clickSlot(0, left()),
+                    () -> DesktopContainerClient.hasPendingSlotMutations() ? -1 : carried(),
+                    () -> clickProjected(new DesktopWindowBounds(78, 35, 2, 2), -1),
+                    () -> sessions().isEmpty() ? null : currentSession().menu(),
+                    action -> server(() -> { action.accept(player()); return null; }),
+                    owner -> serverMenu(), InWorldGameplayHarness::taskDone);
             add(label + "-close", InWorldGameplayHarness::closeWindows,
                 () -> sessions().isEmpty() && nativeScreen() == null, () -> {}, 8);
+            if (route != ThaumConstruct.PECH) leaveRange(route);
             add(label + "-retired", () -> server(() -> { route.retire(serverLevel(), origin); return null; }),
                 InWorldGameplayHarness::taskDone, () -> {}, 6);
+        }
+
+        private static void leaveRange(ThaumConstruct route) {
+            var label = route.label;
+            var start = new net.minecraft.world.phys.Vec3[1];
+            add(label + "-reopen", () -> route.open(VersionInfo.MINECRAFT_VERSION, origin),
+                    () -> sessions().size() == 1 && route.exact(mc.player, sessions().get(0).menu(),
+                            origin, false, ThaumDevices::item),
+                    () -> activeSession = sessions().get(0), 10);
+            add(label + "-away", () -> server(() -> {
+                if (!route.exact(player(), serverMenu(), origin, false, ThaumDevices::item))
+                    throw new IllegalStateException("Reopened the wrong construct");
+                start[0] = player().position();
+                SculkTransmitter.move(player(), serverLevel(), origin.north(16));
+                return null;
+            }), () -> taskDone() && mc.player.blockPosition().equals(origin.north(16)) && sessions().isEmpty(), () -> {}, 11);
+            add(label + "-expired", () -> server(() -> {
+                var current = call(ClassFor("com.salts_inventory_update.server.DesktopContainerSessions"), "sessions", player());
+                if (((Map<?, ?>) field(current, "sessions")).containsKey(activeSession.sessionId())
+                        || player().getInventory().countItem(item(route.sample)) != 1
+                        || !player().inventoryMenu.getCarried().isEmpty())
+                    throw new IllegalStateException("Construct still active or sample changed");
+                var here = start[0];
+                player().teleportTo(here.x(), here.y(), here.z());
+                return null;
+            }), () -> taskDone() && mc.player.position().distanceToSqr(start[0]) < 1 && sessions().isEmpty(), () -> {}, 9);
+            add(label + "-depart", InWorldGameplayHarness::closeWindows, () -> nativeScreen() == null, () -> {}, 6);
         }
 
         private static net.minecraft.world.item.Item item(String id) {

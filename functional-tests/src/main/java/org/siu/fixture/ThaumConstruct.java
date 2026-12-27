@@ -5,6 +5,7 @@ import java.util.function.BiConsumer;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 import java.util.function.Function;
+import java.util.function.IntSupplier;
 import java.util.function.Supplier;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
@@ -153,6 +154,43 @@ public enum ThaumConstruct {
                 if (filters(menu, version) != (before[0] ^ bit)) throw new IllegalStateException("Wrong target row " + row);
             }), done, () -> {}, 5);
         }
+    }
+
+    public static void barter(HostedSteps steps, Runnable pick, Runnable deposit, IntSupplier carried, Runnable click,
+            Supplier<AbstractContainerMenu> visible, Consumer<Consumer<ServerPlayer>> server,
+            Function<ServerPlayer, AbstractContainerMenu> active, BooleanSupplier done) {
+        // Both releases split the offer stack for payment. Retain the actual
+        // server stack to distinguish payment from a close returning the item.
+        class Offer {
+            AbstractContainerMenu table;
+            ItemStack pearl;
+            void remember(ServerPlayer player) {
+                table = active.apply(player);
+                pearl = table.getSlot(0).getItem();
+                if (!pearl.is(net.minecraft.world.item.Items.ENDER_PEARL) || pearl.getCount() != 1
+                        || !table.stillValid(player) || !table.getCarried().isEmpty())
+                    throw new IllegalStateException("Missing Pech payment");
+            }
+            void paid(ServerPlayer player) {
+                if (!pearl.isEmpty() || table.getSlot(0).hasItem() || !table.getCarried().isEmpty()
+                        || !player.inventoryMenu.getCarried().isEmpty())
+                    throw new IllegalStateException("Unspent Pech offer");
+                try {
+                    // The publisher can make a Pech hostile immediately on barter.
+                    var merchant = table.getClass().getMethod("pech").invoke(table);
+                    boolean tame = (boolean) merchant.getClass().getMethod("isDomesticated").invoke(merchant);
+                    if (tame && active.apply(player) != table || !tame && table.stillValid(player))
+                        throw new IllegalStateException("Unexpected Pech state after trade");
+                    System.out.println("THAUM_BARTER paid=1 domesticated=" + tame);
+                } catch (ReflectiveOperationException e) { throw new IllegalStateException("Missing Pech", e); }
+            }
+        }
+        var offer = new Offer();
+        steps.add("construct-payment", pick, () -> carried.getAsInt() == 1, () -> {}, 6);
+        steps.add("construct-offer", deposit, () -> carried.getAsInt() == 0 && visible.get().getSlot(0).hasItem(), () -> {}, 7);
+        steps.add("construct-charge", () -> server.accept(offer::remember), done, () -> {}, 5);
+        steps.add("construct-trade", click, () -> visible.get() == null || !visible.get().getSlot(0).hasItem(), () -> {}, 11);
+        steps.add("construct-paid", () -> server.accept(offer::paid), done, () -> {}, 6);
     }
 
     public void retire(ServerLevel level, BlockPos pos) {
