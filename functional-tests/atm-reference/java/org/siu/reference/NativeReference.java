@@ -54,6 +54,7 @@ import org.siu.fixture.YungSites;
 import org.siu.fixture.HamletSites;
 import org.siu.fixture.LivingThings;
 import org.siu.fixture.PackChat;
+import org.siu.fixture.CloudGlass;
 import org.siu.fixture.DiscoveryTabs;
 import org.siu.fixture.HostRecipeBook;
 import org.siu.fixture.DungeonStorage;
@@ -608,6 +609,12 @@ final class NativeReference {
         }
         if (plan.scenario.equals("atm10")) amendments();
         if (plan.scenario.equals("atm10") || plan.scenario.equals("atm11")) laserGuide();
+        if (plan.scenario.equals("cloudglass")) for (var phase : CloudGlass.values()) {
+            steps.add(new Step(phase.label, () -> server(p -> phase.place(p, this::placeStructure)),
+                    () -> pending.isDone() && Client.screen(mc) == null && phase.present(mc.player), 10,
+                    () -> worldFrame(phase.label)));
+            if (phase != CloudGlass.CLEAR) inventory(phase.label + "-gear", 9);
+        }
         if (plan.scenario.equals("atm10") || plan.scenario.equals("colorwheel")) query(new PackChat(plan.minecraft, false));
         steps.add(new Step("resource-pack-reload", () -> pending = mc.reloadResourcePacks(),
                 () -> !Client.overlay(mc), 15, () -> {}));

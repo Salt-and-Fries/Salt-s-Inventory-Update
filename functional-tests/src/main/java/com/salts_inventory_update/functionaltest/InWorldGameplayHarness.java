@@ -43,6 +43,7 @@ import org.siu.fixture.YungSites;
 import org.siu.fixture.HamletSites;
 import org.siu.fixture.LivingThings;
 import org.siu.fixture.PackChat;
+import org.siu.fixture.CloudGlass;
 import org.siu.fixture.DiscoveryTabs;
 import org.siu.fixture.HostRecipeBook;
 import org.siu.fixture.DungeonStorage;
@@ -12191,6 +12192,23 @@ public final class InWorldGameplayHarness {
                 BlockScenarios.addContainer("magnet-advanced", "simplemagnets:advanced_demagnetization_coil", 0, swapped ? plain : filtered);
                 if (!swapped) ItemScenarios.addItemIntegration("magnet-held", MagnetFixture.ITEM);
                 if (SCENARIO.equals("corelib")) ItemScenarios.addItemIntegration("chisel", "rechiseled:chisel");
+                return;
+            }
+            if (SCENARIO.equals("cloudglass")) {
+                for (var phase : CloudGlass.values()) {
+                    var name = phase.label;
+                    add(name, () -> server(() -> {
+                        phase.place(player(), InWorldGameplayHarness::command);
+                        return null;
+                    }), () -> taskDone() && nativeScreen() == null && phase.present(mc.player),
+                            () -> capture(name), 10);
+                    if (phase == CloudGlass.CLEAR) continue;
+                    add(name + "-gear", () -> InventoryDesktopScreen.openOrToggleCharacter(mc),
+                            () -> windowKind("CHARACTER") != null && phase.present(mc.player),
+                            () -> capture(name + "-gear"), 9);
+                    add(name + "-close", InWorldGameplayHarness::closeWindows,
+                            () -> nativeScreen() == null && sessions().isEmpty(), () -> {}, 6);
+                }
                 return;
             }
             if (SCENARIO.equals("colorwheel")) {

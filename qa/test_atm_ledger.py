@@ -22,6 +22,23 @@ def key(row):
 
 
 class AtmLedgerTest(unittest.TestCase):
+    def test_cloud_glass_camera_uses_the_audited_files(self):
+        from unittest.mock import patch
+
+        for target in rows("targets"):
+            if target["project"] != "cloud-glass":
+                continue
+            mc = target["minecraft"]
+            self.assertIn("cloudglass-" + mc, reference.PROFILES)
+            with self.subTest(mc=mc), patch.object(client.pack, "download") as download:
+                _, expected, evidence = client.cloudglass.stage(mc, Path("unused"))
+                pin, = evidence["files"]
+                self.assertEqual(str(pin["file"]), target["upstream"].rsplit("/", 1)[1])
+                self.assertEqual(len(pin["sha512"]), 128)
+                self.assertEqual(expected["cloudglass"] == "2.3.0", mc == "1.21.11")
+                download.assert_called_once_with(pin, Path("unused"))
+
+
     def test_village_data_control_has_all_interactions_without_formations(self):
         from tempfile import TemporaryDirectory
         from unittest.mock import patch

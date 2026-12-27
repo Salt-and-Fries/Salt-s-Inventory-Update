@@ -43,6 +43,8 @@ def main(profile):
         raise ValueError("Game profile or mod pins differ")
     report = ROOT / "report"
     report.mkdir()
+    if original["profile"].startswith("cloudglass-"):
+        (report / "cloudglass-version.txt").write_text(original["expected"]["cloudglass"], encoding="ascii")
     if original["profile"].startswith("pipez-"):
         def pipe_pin(side):
             receipt = json.loads((ROOT / side / "pipez-fixtures.json").read_bytes())

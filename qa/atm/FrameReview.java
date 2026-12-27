@@ -40,7 +40,7 @@ class FrameReview {
             boolean requester = label.matches("ae2-request-(tail-disabled|tail-restored|return)");
             if (!Files.isRegularFile(left) || !Files.isRegularFile(right)) {
                 notes.append(label).append(Files.isRegularFile(left) ? ",original only\n" : ",desktop only\n");
-                if (attachment || water || pipe || requester || create != null || label.equals("crashed-ship")
+                if (attachment || water || pipe || requester || label.startsWith("cloud-") || create != null || label.equals("crashed-ship")
                         || label.startsWith("energy-") || label.startsWith("collector-")
                         || label.startsWith("rf-") || refinedGrid(label) || label.startsWith("laser-node")
                         || label.startsWith("classic-request") || scriptEditor(label)
@@ -69,6 +69,8 @@ class FrameReview {
             if (label.matches("idnet-(focus|search)")) observation = compareFocusedScript(a, b);
             if (label.matches("rf-tool-porter(-selected)?")) observation = comparePorter(a, b);
             if (requester) observation = compareRequester(label, a, b, missing);
+            if (label.equals("cloud-red") || label.equals("cloud-red-gear"))
+                observation = compareCloudGlass(label, a, b, missing);
             if (refinedGrid(label)) observation = compareRefinedGrid(label, a, b, missing);
             if (label.equals("rf-modular_storage") || label.startsWith("rf-modular-")
                     || label.matches("rf-modular_storage-jei-(preview|cleared)"))
@@ -588,6 +590,28 @@ class FrameReview {
                 + "/3248 shift (" + rows.dx + " " + rows.dy + ")";
         if (rows.pixels != 0 || rail != 0) missing.add(label + " requester mismatch " + summary);
         return summary;
+    }
+
+    static String compareCloudGlass(String label, BufferedImage original, BufferedImage desktop,
+                                    java.util.List<String> missing) throws IOException {
+        // The 2.3.0 release has glass blocks but no camera layer. Compare the change
+        // in each client separately so the vanilla menu shade can differ from SIU.
+        boolean tint = !Files.readString(REPORT.resolve("cloudglass-version.txt")).trim().equals("2.3.0");
+        String blue = label.replace("red", "blue") + ".png";
+        int a = skyBalance(original) - skyBalance(ImageIO.read(ROOT.resolve("native").resolve(blue).toFile()));
+        int b = skyBalance(desktop) - skyBalance(ImageIO.read(ROOT.resolve("desktop").resolve(blue).toFile()));
+        if (tint ? a < 20 || b < 20 : Math.abs(a) > 10 || Math.abs(b) > 10)
+            missing.add(label + " unexpected red to blue shift original=" + a + " desktop=" + b);
+        return "camera red to blue shift original=" + a + " desktop=" + b;
+    }
+
+    static int skyBalance(BufferedImage frame) {
+        int sum = 0;
+        for (int y = 80; y < 112; y++) for (int x = 110; x < 142; x++) {
+            int rgb = frame.getRGB(x, y);
+            sum += ((rgb >> 16) & 255) - (rgb & 255);
+        }
+        return sum / (32 * 32);
     }
 
     static boolean refinedGrid(String label) {
