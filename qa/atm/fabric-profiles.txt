@@ -90,6 +90,12 @@ jade-1.21.11-fabric
 jade-26.1.2-fabric
 jade-26.2-fabric
 jade-26.3-fabric
+fzzy-1.20.1-fabric
+fzzy-1.21.1-fabric
+fzzy-1.21.11-fabric
+fzzy-26.1.2-fabric
+fzzy-26.2-fabric
+fzzy-26.3-fabric
 settinglibs-1.20.1-fabric
 settinglibs-1.21.1-fabric
 settinglibs-1.21.11-fabric

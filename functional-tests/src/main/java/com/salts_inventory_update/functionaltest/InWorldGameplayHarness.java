@@ -13170,6 +13170,10 @@ public final class InWorldGameplayHarness {
                 for (var gear : ThaumGear.values()) ThaumDevices.visit(gear);
                 return;
             }
+            if (SCENARIO.equals("thaumcodex")) {
+                ThaumRoute.codex();
+                return;
+            }
             if (SCENARIO.equals("relics")) {
                 new RelicsProbe().schedule();
                 return;
@@ -13262,6 +13266,15 @@ public final class InWorldGameplayHarness {
                 add("front-joined", () -> InventoryDesktopScreen.openOrToggleInventory(mc),
                         () -> windowKind("INVENTORY") != null && overlay() == null,
                         InWorldGameplayHarness::closeWindows, 10);
+                return;
+            }
+            if (SCENARIO.equals("fzzy")) {
+                new org.siu.fixture.FzzySettings(VersionInfo.MINECRAFT_VERSION, InWorldGameplayHarness::nativeScreen)
+                        .schedule(InWorldGameplayHarness::add, name -> {
+                            check(name + "-native", sessions().isEmpty() && carried() == 0
+                                    && mc.player.containerMenu == mc.player.inventoryMenu);
+                            capture(name);
+                        }, () -> overlay() == null);
                 return;
             }
             if (SCENARIO.equals("settinglibs")) {
@@ -32914,6 +32927,18 @@ public final class InWorldGameplayHarness {
     }
 
     private static final class ThaumRoute {
+        static void codex() {
+            new org.siu.fixture.ThaumCodex(VersionInfo.MINECRAFT_VERSION, InWorldGameplayHarness::add,
+                () -> (net.minecraft.client.gui.screens.Screen) nativeScreen(),
+                action -> server(() -> { action.accept(player()); return null; }),
+                InWorldGameplayHarness::taskDone, ThaumDevices::item, () -> InventoryDesktopScreen.openOrToggleInventory(mc),
+                () -> screen() != null && windowKind("INVENTORY") != null && FtbProbe.direct().isEmpty()
+                        && FtbProbe.attached().size() == 1 && FtbProbe.layout(FtbProbe.group()).containsKey(FtbProbe.LIBRARY),
+                InWorldGameplayHarness::closeWindows, InWorldGameplayHarness::capture)
+                .schedule(origin, player -> ThaumFixture.prepare(player, serverLevel(player), origin,
+                        (net.minecraft.world.level.block.Block) registryValue("BLOCK", "thaumaturge:focal_manipulator")));
+        }
+
         static void stations() {
             add("thaum-place", () -> server(() -> {
                 ThaumFixture.prepare(player(), serverLevel(), origin,

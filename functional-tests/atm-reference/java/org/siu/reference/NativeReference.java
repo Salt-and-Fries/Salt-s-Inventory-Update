@@ -401,6 +401,7 @@ final class NativeReference {
         if (plan.scenario.equals("bindings")) new BindingsProbe().run();
         if (plan.scenario.equals("configured")) new ConfiguredProbe().run();
         if (plan.scenario.equals("settinglibs")) new ConfiguredProbe().libraries();
+        if (plan.scenario.equals("fzzy")) new ConfiguredProbe().fzzy();
         if (plan.scenario.equals("enchants")) new TooltipsProbe().enchants();
         if (plan.scenario.equals("nutrition")) new TooltipsProbe().nutrition();
         if (plan.scenario.equals("compasses")) new CompassProbe().run();
@@ -491,6 +492,7 @@ final class NativeReference {
         if (plan.scenario.equals("scans")) scans();
         if (plan.scenario.equals("thaumaturge")) new ThaumRoute().gate();
         if (plan.scenario.equals("thaumgear")) new ThaumRoute().gear();
+        if (plan.scenario.equals("thaumcodex")) new ThaumRoute().codex();
         if (plan.scenario.equals("tooltips") || plan.scenario.equals("jade")) new TooltipsProbe().schedule();
         if (plan.scenario.equals("derivatives") || plan.scenario.equals("packdata")) generatedItems(GeneratedItem.pair(plan.scenario, plan.minecraft));
         if (plan.scenario.equals("modonomicon")) modonomicon();
@@ -922,6 +924,19 @@ final class NativeReference {
     }
 
     private final class ThaumRoute {
+        void codex() {
+            new org.siu.fixture.ThaumCodex(plan.minecraft,
+                (label, start, ready, verify, delay) -> steps.add(new Step(label, start, ready, delay, verify)),
+                () -> Client.screen(mc), action -> server(p -> action.accept(p)), () -> pending.isDone(),
+                Client::item, () -> Client.screen(mc, new InventoryScreen(mc.player)),
+                () -> Client.screen(mc) instanceof InventoryScreen && FtbFixture.layout(ftbGroup(), false).containsKey("ftblibrary:config"),
+                () -> Client.screen(mc).onClose(), label -> {
+                    if (Client.screen(mc) == null) worldFrame(label);
+                    else if (Client.screen(mc) instanceof AbstractContainerScreen<?>) capture(label, "");
+                    else captureStandalone(label, "thaumaturge:thaumonomicon");
+                }).schedule(origin, p -> ThaumFixture.prepare(p, Client.level(p), origin, Client.block("thaumaturge:focal_manipulator")));
+        }
+
         void gear() {
             for (var gear : ThaumGear.values()) {
                 var label = gear.label;
@@ -1284,6 +1299,12 @@ final class NativeReference {
     }
 
     private final class ConfiguredProbe {
+        void fzzy() {
+            new org.siu.fixture.FzzySettings(plan.minecraft, () -> Client.screen(mc)).schedule(
+                    (name, start, ready, verify, ticks) -> steps.add(new Step(name, start, ready, ticks, verify)),
+                    name -> captureStandalone(name, "fzzy"), () -> !Client.overlay(mc));
+        }
+
         void libraries() {
             new org.siu.fixture.SettingsLibraries(plan.minecraft, ReferenceLoader.FABRIC, false,
                     () -> Client.screen(mc), view -> Client.screen(mc, view)).schedule(

@@ -11,10 +11,10 @@ from . import createfly, fabric
 from . import ae2, aearcane, aeflux, dank, drawers, industrial, aekeys, aeemc, aenet, aetherii, cc, client, craftingtweaks, enderio, energized, forge, mekanism, villagers, mystical, quarry, farming, kitchen, pocket, neural, overlays, refined, sections, categories, stick_links, sticks, tanks
 
 
-PROFILES = tuple(profile for profile in client.PROFILES if profile.startswith(("atm", "decor-", "biblio-", "biblionext-", "biblioforms-", "bibliowood-", "tweaks-", "mekanism-", "mekjei-", "mekdevices-", "refined-", "rsclassic-", "rsroutes-", "rsaddons-", "pocket-", "villagers-", "mystical-", "gadgets-", "laserio-", "dire-", "classicpipes-", "labels-", "logistics-", "pnc-", "pnctools-", "pncwork-", "silent-", "productive-", "modbees-", "modbeesplain-", "mgu-", "theurgy-", "forcecraft-", "security-", "keypads-", "sushi-", "agritech-", "equipment-", "quarry-", "farming-", "cookbook-", "kitchen-", "neural-", "rsgear-", "rstypes-", "rstiers-", "powah-", "tanks-", "aeaddons-", "aearmor-", "aeflow-", "aetree-", "aerequests-", "aeemc-", "aeworn-", "aenet-", "steps-", "dank-", "drawers-", "industrial-", "dyson-", "infinity-", "aeflux-", "enderdrives-", "aekeys-", "aearcane-", "cc-", "ccnext-", "evil-", "fieldnet-", "fieldchem-", "colony-", "engineering-", "iefactory-", "iejobs-", "railcraft-", "railvoid-", "railedit-", "railfleet-", "railworks-", "steves-", "oritech-", "oriparts-", "circuitry-", "automation-", "factory-", "idnet-", "dynamics-", "modular-", "aether-", "aetherii-", "enderio-", "endfilter-", "energized-", "overlays-", "transmog-", "relics-", "scans-", "lights-", "witchery-", "lootr-", "fastbench-", "darkmode-", "stations-", "jade-", "tooltips-", "patchouli-", "modonomicon-", "derivatives-", "packdata-", "sections-", "categories-", "starlight-", "mahou-", "appliances-", "workshop-", "refurbished-", "occultism-", "satchels-", "occnet-", "toolbelt-", "spirits-", "boats-", "apotheosis-", "apothlatest-", "bhearts-", "jewelry-", "artifice-", "spells-", "ars-", "magica-", "vest-", "astral-", "aura-", "reliq-", "fa-", "fapreview-", "draconic-", "actual-", "enviro-", "reactors-", "fluxgrid-", "stellaris-", "stellarcraft-", "myths-", "tamed-", "galore-", "furnaces-", "disposal-", "hosted-", "pantry-", "workbenches-", "cataclysm-", "landmarks-", "discoveries-", "villages-", "villagesdata-", "villagesprod-", "hamlets-", "living-", "compasses-", "compasssaved-", "elevators-", "colorwheel-", "cloudglass-", "yungs-", "disenchant-", "amendments-", "fts-", "magnets-", "coils-", "chisel-", "corelib-", "collectors-", "trainingdummy-", "dummysolo-", "pylons-", "meter-", "pipez-", "framing-", "framingae-", "uncraft-", "extcraft-", "shell-", "epitaphs-", "enderlinks-", "compactrooms-", "witchtrades-", "witchmagic-", "waystones-", "crashui-", "crashcurios-", "crashslots-", "arsenal-", "arsenalnext-", "vitae-", "fishing-", "tempad-", "tombstone-", "miaddons-", "mijei-", "coven-", "fly-", "flyjei-", "flycolor-", "create-", "flow-", "adastra-", "rftools-", "rfstorage-", "xycraft-", "xyexperimental-", "niard-", "xytank-", "xynegative-", "xyore-", "lantern-", "tabfocus-", "tabmanual-", "macaw-", "building-", "catalogitems-", "itemtabs-", "variants-", "bindings-", "configured-", "settinglibs-", "frontmenu-", "enchants-", "nutrition-", "fuel-", "reborn-", "teamchisel-", "sticks-")))
+PROFILES = tuple(profile for profile in client.PROFILES if profile.startswith(("atm", "decor-", "biblio-", "biblionext-", "biblioforms-", "bibliowood-", "tweaks-", "mekanism-", "mekjei-", "mekdevices-", "refined-", "rsclassic-", "rsroutes-", "rsaddons-", "pocket-", "villagers-", "mystical-", "gadgets-", "laserio-", "dire-", "classicpipes-", "labels-", "logistics-", "pnc-", "pnctools-", "pncwork-", "silent-", "productive-", "modbees-", "modbeesplain-", "mgu-", "theurgy-", "forcecraft-", "security-", "keypads-", "sushi-", "agritech-", "equipment-", "quarry-", "farming-", "cookbook-", "kitchen-", "neural-", "rsgear-", "rstypes-", "rstiers-", "powah-", "tanks-", "aeaddons-", "aearmor-", "aeflow-", "aetree-", "aerequests-", "aeemc-", "aeworn-", "aenet-", "steps-", "dank-", "drawers-", "industrial-", "dyson-", "infinity-", "aeflux-", "enderdrives-", "aekeys-", "aearcane-", "cc-", "ccnext-", "evil-", "fieldnet-", "fieldchem-", "colony-", "engineering-", "iefactory-", "iejobs-", "railcraft-", "railvoid-", "railedit-", "railfleet-", "railworks-", "steves-", "oritech-", "oriparts-", "circuitry-", "automation-", "factory-", "idnet-", "dynamics-", "modular-", "aether-", "aetherii-", "enderio-", "endfilter-", "energized-", "overlays-", "transmog-", "relics-", "scans-", "lights-", "witchery-", "lootr-", "fastbench-", "darkmode-", "stations-", "jade-", "tooltips-", "patchouli-", "modonomicon-", "derivatives-", "packdata-", "sections-", "categories-", "starlight-", "mahou-", "appliances-", "workshop-", "refurbished-", "occultism-", "satchels-", "occnet-", "toolbelt-", "spirits-", "boats-", "apotheosis-", "apothlatest-", "bhearts-", "jewelry-", "artifice-", "spells-", "ars-", "magica-", "vest-", "astral-", "aura-", "reliq-", "fa-", "fapreview-", "draconic-", "actual-", "enviro-", "reactors-", "fluxgrid-", "stellaris-", "stellarcraft-", "myths-", "tamed-", "galore-", "furnaces-", "disposal-", "hosted-", "pantry-", "workbenches-", "cataclysm-", "landmarks-", "discoveries-", "villages-", "villagesdata-", "villagesprod-", "hamlets-", "living-", "compasses-", "compasssaved-", "elevators-", "colorwheel-", "cloudglass-", "yungs-", "disenchant-", "amendments-", "fts-", "magnets-", "coils-", "chisel-", "corelib-", "collectors-", "trainingdummy-", "dummysolo-", "pylons-", "meter-", "pipez-", "framing-", "framingae-", "uncraft-", "extcraft-", "shell-", "epitaphs-", "enderlinks-", "compactrooms-", "witchtrades-", "witchmagic-", "waystones-", "crashui-", "crashcurios-", "crashslots-", "arsenal-", "arsenalnext-", "vitae-", "fishing-", "tempad-", "tombstone-", "miaddons-", "mijei-", "coven-", "fly-", "flyjei-", "flycolor-", "create-", "flow-", "adastra-", "rftools-", "rfstorage-", "xycraft-", "xyexperimental-", "niard-", "xytank-", "xynegative-", "xyore-", "lantern-", "tabfocus-", "tabmanual-", "macaw-", "building-", "catalogitems-", "itemtabs-", "variants-", "bindings-", "configured-", "settinglibs-", "fzzy-", "frontmenu-", "enchants-", "nutrition-", "fuel-", "reborn-", "teamchisel-", "sticks-")))
 PROFILES += tuple(profile for profile in client.PROFILES if profile.startswith(("advancements-", "attributes-", "inherited-", "vessels-", "wearables-", "cloudcurios-")))
 PROFILES += tuple(profile for profile in client.PROFILES if profile.startswith("bumblezone-"))
-PROFILES += tuple(profile for profile in client.PROFILES if profile.startswith(("thaumaturge-", "thaumgear-")))
+PROFILES += tuple(profile for profile in client.PROFILES if profile.startswith(("thaumaturge-", "thaumgear-", "thaumcodex-")))
 PROFILES += tuple(profile for profile in client.PROFILES if profile.startswith("cosmetic-"))
 # On these two releases an upstream sea boat cast crashes the original server on open.
 # Keep the full security scenario as a reproducer and independently compare every other device.
@@ -210,7 +210,7 @@ SCREEN_PACKAGES = {
 
 
 def blocks(scenario, minecraft, cable_boundary=False, loader=None):
-    if scenario in ("landmarks", "discoveries", "villages", "villagesdata", "villagesprod", "hamlets", "living", "catalogitems", "bindings", "configured", "settinglibs", "frontmenu", "enchants", "nutrition", "compasses", "elevators", "colorwheel", "cloudglass", "yungs"):
+    if scenario in ("landmarks", "discoveries", "villages", "villagesdata", "villagesprod", "hamlets", "living", "catalogitems", "bindings", "configured", "settinglibs", "fzzy", "frontmenu", "enchants", "nutrition", "compasses", "elevators", "colorwheel", "cloudglass", "yungs"):
         return {}
     if scenario in ("transmog", "cataclysm"):
         return client.PANELS[scenario].BLOCKS
@@ -416,7 +416,7 @@ def blocks(scenario, minecraft, cable_boundary=False, loader=None):
         return client.pylons.blocks(minecraft)
     if scenario == "thaumaturge":
         return client.thaumaturge.BLOCKS
-    if scenario == "thaumgear":
+    if scenario in ("thaumgear", "thaumcodex"):
         return {}
     if scenario in ("tabfocus", "tabmanual", "macaw", "building", "catalogitems", "itemtabs", "variants"):
         return {}
@@ -772,6 +772,14 @@ def verify(plan, expected, output):
                 raise RuntimeError(f"Incorrect jewelcrafting original {label}: {frame}")
             required[label] = client.jewelry.STATION
         required.update(dict.fromkeys(client.jewelry.READ, client.jewelry.GUIDE))
+    if plan["scenario"] == "thaumcodex":
+        fixture = client.thaumaturge.Codex
+        required.update(fixture.VIEWERS)
+        for name in fixture.HUD:
+            frame = report["frames"][name]
+            if (frame["screen"], frame["menu"]) != ("", "minecraft:inventory"):
+                raise RuntimeError(f"Expected Thaumaturge HUD outside any screen for {name}: {frame}")
+            required[name] = ""
     if plan["scenario"] == "thaumgear":
         for name in client.thaumaturge.Gear.FRAMES:
             menu, screen, slots = client.thaumaturge.DEVICES[name.removesuffix("-used")]
@@ -2240,6 +2248,8 @@ def verify(plan, expected, output):
         required.update(client.configured.SCREENS)
     elif plan["scenario"] == "settinglibs":
         required.update(client.settinglibs.screens(plan["minecraft"], "fabricloader" in expected))
+    elif plan["scenario"] == "fzzy":
+        required.update(client.fzzy.SCREENS)
     elif plan["scenario"] == "frontmenu":
         required.update(client.frontmenu.screens(plan["minecraft"]))
     elif plan["scenario"] == "enchants":

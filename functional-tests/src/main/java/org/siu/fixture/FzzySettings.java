@@ -1,0 +1,95 @@
+package org.siu.fixture;
+
+import com.mojang.blaze3d.platform.InputConstants;
+import java.util.function.BooleanSupplier;
+import java.util.function.Consumer;
+import java.util.function.Supplier;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.locale.Language;
+import net.minecraft.network.chat.Component;
+
+/** Fzzy's real client commands. Only the two empty consumer scopes belong to QA. */
+public final class FzzySettings {
+    private static final String ROOT = "me.fzzyhmstrs.fzzy_config.";
+    private static final String SCOPE = "siu_fixture";
+    private final String version;
+    private final Supplier<?> active;
+    private final Minecraft mc = Minecraft.getInstance();
+    private Language before;
+
+    public FzzySettings(String version, Supplier<?> active) {
+        this.version = version;
+        this.active = active;
+    }
+
+    public void schedule(KeyBindings.Steps steps, Consumer<String> capture, BooleanSupplier overlayClear) {
+        steps.add("fzzy-register", () -> {
+            register("inventory");
+            register("overlay");
+        }, () -> active.get() == null, () -> {}, 4);
+        command(steps, capture, "fzzy-configure", "/configure " + SCOPE, "fzzy-root", () -> open(SCOPE));
+        steps.add("fzzy-root-close", this::escape, () -> active.get() == null, () -> {}, 6);
+        command(steps, capture, "fzzy-subscope", "/configure " + SCOPE + " overlay", "fzzy-detail",
+                () -> open(SCOPE + ".overlay"));
+        steps.add("fzzy-detail-close", this::escape, () -> active.get() == null, () -> {}, 6);
+        command(steps, capture, "fzzy-reload", "/fzzy_config_reload_resources", "fzzy-reloaded",
+                () -> active.get() == null && Language.getInstance() != before && overlayClear.getAsBoolean());
+    }
+
+    private void command(KeyBindings.Steps steps, Consumer<String> capture, String label,
+                         String text, String result, BooleanSupplier ready) {
+        var chat = new PackChat(version, label, "fzzy_config", text, (Component) null);
+        steps.add(label + "-chat", () -> PackChat.open(mc), () -> chat.ready(active.get(), false), () -> {}, 5);
+        steps.add(label, () -> chat.type(active.get()), () -> chat.ready(active.get(), true),
+                () -> capture.accept(label), 8);
+        steps.add(result, () -> {
+            before = Language.getInstance();
+            chat.submit(mc, active.get());
+        }, ready, () -> {
+            if (active.get() != null) capture.accept(result);
+        }, 10);
+    }
+
+    private void escape() {
+        CreativeInput.tap((Screen) active.get(), InputConstants.KEY_ESCAPE, CreativeInput.classic(version));
+    }
+
+    private boolean open(String scope) {
+        if (active.get() == null || !active.get().getClass().getName().equals(ROOT + "screen.internal.ConfigScreen"))
+            return false;
+        try {
+            return (boolean) Class.forName(ROOT + "api.ConfigApiJava").getMethod("isScreenOpen", String.class)
+                    .invoke(null, scope);
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot verify Fzzy scope " + scope, failure);
+        }
+    }
+
+    private void register(String path) {
+        try {
+            var api = Class.forName(ROOT + "api.ConfigApiJava");
+            var type = Class.forName(ROOT + "api.RegisterType");
+            var config = Class.forName(ROOT + "config.Config");
+            var key = Class.forName("net.minecraft.resources."
+                    + (CreativeInput.classic(version) ? "ResourceLocation" : "Identifier"));
+            var id = version.equals("1.20.1") ? key.getConstructor(String.class, String.class).newInstance(SCOPE, path)
+                    : key.getMethod("fromNamespaceAndPath", String.class, String.class).invoke(null, SCOPE, path);
+            var constructor = config.getConstructor(key);
+            Supplier<Object> factory = () -> {
+                try { return constructor.newInstance(id); }
+                catch (ReflectiveOperationException failure) { throw new IllegalStateException("Cannot create Fzzy config", failure); }
+            };
+            Object client = type.getField("CLIENT").get(null);
+            var loaded = api.getMethod("isConfigLoaded", String.class, type);
+            String scope = SCOPE + "." + path;
+            if ((boolean) loaded.invoke(null, scope, client)) throw new IllegalStateException("Scope already in use " + scope);
+            api.getMethod("registerConfig", config, Supplier.class, type).invoke(null, factory.get(), factory, client);
+            if (!(boolean) loaded.invoke(null, scope, client)
+                    || (boolean) loaded.invoke(null, scope, type.getField("SERVER").get(null)))
+                throw new IllegalStateException("Expected a client-only Fzzy config " + scope);
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot register the Fzzy client provider", failure);
+        }
+    }
+}

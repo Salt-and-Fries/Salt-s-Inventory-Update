@@ -456,6 +456,9 @@ def selection(mc, scenario):
     elif scenario == "settinglibs":
         from . import settinglibs
         files = settinglibs.inputs(mc, "fabric")
+    elif scenario == "fzzy":
+        from . import fzzy
+        files = fzzy.inputs(mc, "fabric") + [fzzy.FABRIC_KOTLIN]
     elif scenario == "bindings":
         from . import bindings
         files = bindings.fabric_pins(mc)

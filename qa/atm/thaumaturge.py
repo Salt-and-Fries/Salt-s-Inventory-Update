@@ -1,5 +1,5 @@
 """Thaumaturge stations using the audited 1.21.1 port and the ATM11 release."""
-from . import scans
+from . import ftb, pack, scans
 
 PROFILES = scans.PROFILES
 stage = scans.stage
@@ -58,3 +58,27 @@ class Gear:
     CHECKS.update(name + "-conserved" for name in HELD)
     CHECKS.update(name + "-blocked" for name in HELD)
     CHECKS.add("gear-mirror-bind")
+
+
+class Codex:
+    PROFILES = scans.PROFILES
+    BROWSER = PREFIX + "research.ThaumonomiconBrowserScreen"
+    VIEWERS = dict.fromkeys(("codex-book", "codex-search", "codex-shortcut"), BROWSER)
+    VIEWERS["codex-entry"] = PREFIX + "research.EntryDetailScreen"
+    VIEWERS["codex-editor"] = PREFIX + "casters.focal.FocalManipulatorScreen"
+    VIEWERS.update(dict.fromkeys(("codex-inventory", "codex-return"), "net.minecraft.client.gui.screens.inventory.InventoryScreen"))
+    HUD = {"codex-radial", "codex-selected", "codex-removed"}
+    FRAMES = set(VIEWERS) | HUD
+    CHECKS = FRAMES | {"codex-blocked", "codex-selected-server", "codex-removed-server", "codex-editor-close"}
+
+    @staticmethod
+    def stage(version, game):
+        runtime, expected, receipt = scans.stage(version, game)
+        releases = ftb.PROFILES[version][1]
+        pins = {entry["project"]: entry for entry in pack.read_lock(scans.PROFILES[version])["files"]}
+        for project, mod in ((419699, "architectury"), (404465, "ftblibrary")):
+            if mod in releases:
+                expected[mod] = releases[mod]
+                pack.download(pins[project], game)
+                receipt["files"].append(pins[project])
+        return runtime, expected, receipt
