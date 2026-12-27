@@ -76,6 +76,7 @@ class FrameReview {
             boolean coven = label.matches("cov-(wheel|distillery)-(processing|finished)");
             boolean belt = label.matches("toolbelt-(storage|reopened|radial)");
             boolean requester = label.matches("ae2-request-(tail-disabled|tail-restored|return)");
+            boolean moddedConduit = label.matches("eio-conduit-(heat|chemical)(-changed|-return|-filter)?");
             boolean ioScene = label.equals("eio-control-io");
             boolean forgeFilters = files.contains("eio-entity_filter.png");
             boolean enderRows = forgeFilters
@@ -85,7 +86,7 @@ class FrameReview {
             boolean frequency = label.matches("ender-(item|fluid)(-(personal-|team-)?(edit|reopen)|-handoff)?");
             if (!Files.isRegularFile(left) || !Files.isRegularFile(right)) {
                 notes.append(label).append(Files.isRegularFile(left) ? ",original only\n" : ",desktop only\n");
-                if (catalog || scoped || attachment || water || xyTank || foundry || drawer || furnace || transferLabel || industrial || sushi || mystical || pipe || requester || frequency || enderRows || ioScene || label.startsWith("cloud-") || create != null || label.equals("crashed-ship")
+                if (catalog || scoped || attachment || water || xyTank || foundry || drawer || furnace || transferLabel || industrial || sushi || mystical || pipe || requester || frequency || enderRows || ioScene || moddedConduit || label.startsWith("cloud-") || create != null || label.equals("crashed-ship")
                         || label.startsWith("energy-") || label.startsWith("collector-")
                         || label.startsWith("rf-") || refinedGrid(label) || belt || laserPage || label.startsWith("laser-node")
                         || shelf || colony || ars || magica || relicHint || jewelry || astral || vest || aura || station || boat || meter || torch || room || pylon || pocket || starlight || coven || label.startsWith("occnet-order")
@@ -104,6 +105,7 @@ class FrameReview {
             var observation = "paired";
             if (attachment) observation = compareAttachment(label, a, b, files.contains("pipe-md-fluid-upgrades.png"), missing);
             if (water) observation = compareWater(label, a, b, missing);
+            if (moddedConduit) observation = compareModdedConduit(label, a, b, missing);
             if (ioScene) observation = compareEnderScene(a, b, files.contains("eio-primitive_alloy_smelter.png"), missing);
             if (enderRows) observation = compareEnderRows(label, a, b, forgeFilters, missing);
             if (catalog || scoped) {
@@ -3087,6 +3089,26 @@ class FrameReview {
             for (int i = x; i < x + w; i++)
                 if (a.getRGB(i, j) != b.getRGB(i + dx, j + dy)) diff++;
         return diff;
+    }
+
+    private static String compareModdedConduit(String label, BufferedImage a, BufferedImage b,
+                                               java.util.List<String> missing) throws IOException {
+        if (a.getWidth() != 1280 || a.getHeight() != 900)
+            throw new IOException("Ender IO requires the hosted scale-2 capture");
+        int pixels;
+        if (label.endsWith("-filter")) {
+            // Nested filter inherits the connection window's top left, unlike the held editor.
+            pixels = differences(a, b, 482, 356, 324, 36, -60, -236)
+                    + differences(a, b, 772, 394, 32, 32, -60, -234)
+                    + differences(a, b, 462, 310, 32, 32, -40, -150);
+        } else {
+            pixels = differences(a, b, 478, 268, 324, 196, -20, -142)
+                    + differences(a, b, 852, 274, 24, 24, -16, -142);
+        }
+        String result = "connection control differences=" + pixels;
+        if (pixels != 0) missing.add(label + " " + result + (label.endsWith("-filter") ? ""
+                : describeChange(a, b, 478, 268, 324, 196, -20, -142)));
+        return result;
     }
 
     private static String compareEnderScene(BufferedImage a, BufferedImage b, boolean forge,
