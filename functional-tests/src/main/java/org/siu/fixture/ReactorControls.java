@@ -26,6 +26,9 @@ final class ReactorControls {
             if (live) route.server(player -> fill(player, coolant.get(), legacy));
         }, () -> (!live || route.done()) && tile(route, legacy, legacy ? 81_000 : 1000) >= 0,
                 () -> route.capture("mi-reactor-filled"));
+        Object[] published = new Object[1];
+        if (live && !legacy) route.step("mi-reactor-tracked", () -> route.server(player ->
+                published[0] = trackedGrid(route.authoritative(player))), route::done, () -> {});
         switchMode(route, "temperature", false, "TEMPERATURE");
         switchMode(route, "absorption", false, "NEUTRON_ABSORPTION");
         route.step("mi-reactor-spectrum", () -> route.click(162, 160, false),
@@ -35,6 +38,16 @@ final class ReactorControls {
         switchMode(route, "reverse", true, "TEMPERATURE");
         route.step("mi-reactor-tile", () -> hoverTile(route, legacy),
                 () -> mode(route, "currentMode").equals("TEMPERATURE"), () -> route.capture("mi-reactor-tile"));
+        if (live && !legacy) route.step("mi-reactor-stable", () -> route.server(player -> {
+            if (trackedGrid(route.authoritative(player)) != published[0])
+                throw new IllegalStateException("MI rebroadcast an unchanged idle reactor");
+        }), route::done, () -> {});
+    }
+
+    private static Object trackedGrid(Object menu) {
+        for (Object value : (List<?>) field(menu, "trackedData"))
+            if (value != null && value.getClass().getName().endsWith(".NuclearReactorGui$Data")) return value;
+        throw new IllegalStateException("Missing tracked MI grid");
     }
 
     private static void switchMode(IndustrialRoute route, String name, boolean reverse, String expected) {
