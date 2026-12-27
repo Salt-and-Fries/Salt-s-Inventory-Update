@@ -13608,9 +13608,12 @@ public final class InWorldGameplayHarness {
         if (upgrade.picker()) {
             add(action + "-open", () -> clickRefinedUpgradeButton(upgrade, false),
                     () -> RefinedFixture.pickerAmount(nativeScreen(), 1), () -> {}, 8);
-            add(action + "-increment", () -> RefinedFixture.pickerClick(nativeScreen(), VersionInfo.MINECRAFT_VERSION, false),
+            // Refined Storage applies +10 to the initial one as a preset.
+            add(action + "-preset", () -> RefinedFixture.pickerIncrement(nativeScreen(), VersionInfo.MINECRAFT_VERSION, 10),
+                    () -> RefinedFixture.pickerAmount(nativeScreen(), 10), () -> {}, 4);
+            add(action + "-increment", () -> RefinedFixture.pickerIncrement(nativeScreen(), VersionInfo.MINECRAFT_VERSION, 1),
                     () -> RefinedFixture.pickerAmount(nativeScreen(), 11), () -> capture(action + "-amount"), 8);
-            add(action + "-return", () -> RefinedFixture.pickerClick(nativeScreen(), VersionInfo.MINECRAFT_VERSION, true),
+            add(action + "-return", () -> RefinedFixture.pickerConfirm(nativeScreen(), VersionInfo.MINECRAFT_VERSION),
                     () -> nativeScreen() == screen() && sessions().size() == 1 && sessions().get(0).menu() == activeSession.menu()
                             && upgrade.stored(currentSession().menu(), (net.minecraft.world.item.Item) registryValue("ITEM", upgrade.id())),
                     () -> check(action + "-owned", carried() == 0), 10);

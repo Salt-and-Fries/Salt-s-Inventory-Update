@@ -3765,9 +3765,11 @@ final class NativeReference {
                 var button = upgrade.button(containerScreen());
                 Client.clickAbsolute(containerScreen(), button.getX() + 9, button.getY() + 9);
             }, () -> RefinedFixture.pickerAmount(Client.screen(mc), 1), 8, () -> {}));
-            steps.add(new Step(action + "-increment", () -> RefinedFixture.pickerClick(Client.screen(mc), plan.minecraft, false),
+            steps.add(new Step(action + "-preset", () -> RefinedFixture.pickerIncrement(Client.screen(mc), plan.minecraft, 10),
+                    () -> RefinedFixture.pickerAmount(Client.screen(mc), 10), 4, () -> {}));
+            steps.add(new Step(action + "-increment", () -> RefinedFixture.pickerIncrement(Client.screen(mc), plan.minecraft, 1),
                     () -> RefinedFixture.pickerAmount(Client.screen(mc), 11), 8, () -> captureMenuDialog(action + "-amount", id)));
-            steps.add(new Step(action + "-return", () -> RefinedFixture.pickerClick(Client.screen(mc), plan.minecraft, true),
+            steps.add(new Step(action + "-return", () -> RefinedFixture.pickerConfirm(Client.screen(mc), plan.minecraft),
                     () -> Client.screen(mc) instanceof AbstractContainerScreen<?> screen
                             && screen.getMenu() == mc.player.containerMenu
                             && upgrade.stored(mc.player.containerMenu, Client.item(upgrade.id())),
@@ -4885,6 +4887,17 @@ final class NativeReference {
                 || id.equals("neovitae:sigil_holding");
         if (sneak) steps.add(new Step("sneak-" + name,
                 () -> mc.options.keyShift.setDown(true), () -> mc.player.isShiftKeyDown(), 6, () -> {}));
+        if (id.equals(WirelessTerminalFixture.OMNI) || id.equals(WirelessTerminalFixture.OMNI_LARGE)) {
+            // Alternate use disassembles a portable cell. Queue the normal use
+            // only after the server and client agree on the held device.
+            steps.add(new Step("ready-" + name, () -> server(p -> {
+                require(p.containerMenu == p.inventoryMenu && p.getMainHandItem().is(Client.item(id)),
+                        "Server has the wrong device or menu before " + name);
+                require(!p.isShiftKeyDown(), "Server still has alternate use active before " + name);
+            }), () -> !mc.player.isShiftKeyDown() && mc.player.getMainHandItem().is(Client.item(id))
+                    && mc.player.containerMenu == mc.player.inventoryMenu && Client.screen(mc) == null,
+                    1, () -> {}));
+        }
         if (id.equals(GadgetFixture.LASER)) steps.add(new Step("settings-" + name,
                 () -> mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND),
                 () -> GadgetFixture.settings(Client.screen(mc)), 8, () -> {}));
@@ -12255,6 +12268,8 @@ final class NativeReference {
         if (System.currentTimeMillis() > deadline)
             throw new IllegalStateException("Timed out at " + (step == null ? "async completion" : step.name)
                     + ", screen " + Client.screen(mc)
+                    + (mc.player == null ? "" : ", hand " + mc.player.getMainHandItem()
+                            + ", sneaking " + mc.player.isShiftKeyDown() + ", menu " + mc.player.containerMenu)
                     + (origin == null || mc.level == null ? "" : ", block " + mc.level.getBlockState(origin))
                     + (step == null ? "" : McJtyFixture.describe(mc.level, origin, step.name)));
     }

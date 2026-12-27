@@ -286,22 +286,25 @@ public final class RefinedFixture {
                         && box.getValue().equals(Integer.toString(value)));
     }
 
-    public static void pickerClick(Object dialog, String version, boolean confirm) {
+    public static void pickerIncrement(Object dialog, String version, int increment) {
         var screen = (Screen) dialog;
-        AbstractWidget widget;
-        if (confirm) {
-            try {
-                var button = Class.forName("com.refinedmods.refinedstorage.common.support.amount.AbstractAmountScreen")
-                        .getDeclaredField("confirmButton");
-                button.setAccessible(true);
-                widget = (AbstractWidget) button.get(screen);
-            } catch (ReflectiveOperationException failure) {
-                throw new IllegalStateException("Missing block picker confirm button", failure);
-            }
-        } else {
-            widget = screen.children().stream().filter(AbstractWidget.class::isInstance).map(AbstractWidget.class::cast)
-                    .filter(w -> w.getMessage().getString().equals("+10")).findFirst().orElseThrow();
+        var button = screen.children().stream().filter(AbstractWidget.class::isInstance).map(AbstractWidget.class::cast)
+                .filter(w -> w.getMessage().getString().equals("+" + increment)).findFirst().orElseThrow();
+        clickPicker(screen, version, button);
+    }
+
+    public static void pickerConfirm(Object dialog, String version) {
+        try {
+            var button = Class.forName("com.refinedmods.refinedstorage.common.support.amount.AbstractAmountScreen")
+                    .getDeclaredField("confirmButton");
+            button.setAccessible(true);
+            clickPicker((Screen) dialog, version, (AbstractWidget) button.get(dialog));
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Missing block picker confirm button", failure);
         }
+    }
+
+    private static void clickPicker(Screen screen, String version, AbstractWidget widget) {
         if (!widget.visible || !widget.active) throw new IllegalStateException("Inactive block picker control");
         HostedInput.click(screen, version, widget.getX() + widget.getWidth() / 2.0, widget.getY() + widget.getHeight() / 2.0);
     }

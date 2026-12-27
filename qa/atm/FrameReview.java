@@ -462,12 +462,19 @@ class FrameReview {
             // the entire Stone icon and name. Verify both against the fixed legend.
             var header = align(b, a.getRGB(400, 236, 128, 40, null, 0, 128), 400, 236, 128, 40, -24, 24, 2, 146);
             int legend = differences(a, b, 402, 506, 300, 28, header.dx, header.dy);
-            int ink = 0;
-            for (int y = 248; y < 264; y++) for (int x = 452; x < 514; x++)
-                if ((a.getRGB(x, y) & 0xffffff) == 0xffffff) ink++;
+            // The 1.21.1 renderer uses fcfcfc/3e3e3e for white text and
+            // shadow. The 26.1.2 renderer uses ffffff/3f3f3f for the same glyphs.
+            int ink = 0, shadow = 0;
+            for (int y = 248; y < 264; y++) for (int x = 452; x < 514; x++) {
+                int rgb = a.getRGB(x, y) & 0xffffff;
+                if (rgb == 0xfcfcfc || rgb == 0xffffff) ink++;
+                if (rgb == 0x3e3e3e || rgb == 0x3f3f3f) shadow++;
+            }
             String summary = "item and name=" + header.pixels + "/5120 legend=" + legend
-                    + "/8400 original text pixels=" + ink + " shift (" + header.dx + " " + header.dy + ")";
-            if (ink == 0 || header.pixels + legend != 0) missing.add(label + " changed Flow detail " + summary);
+                    + "/8400 original text pixels=" + ink + " shadow=" + shadow
+                    + " shift (" + header.dx + " " + header.dy + ")";
+            if (ink != 252 || shadow != 204 || header.pixels + legend != 0)
+                missing.add(label + " changed Flow detail " + summary);
             return summary;
         }
         // The pointer is outside the network in these frames. Keep the first stack,
