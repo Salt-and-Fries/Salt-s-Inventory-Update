@@ -3,6 +3,9 @@ package com.salts_inventory_update.client.automatic;
 import com.salts_inventory_update.api.client.desktop.*;
 import java.lang.reflect.Proxy;
 import java.util.*;
+import com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserGhostTargets.Drag;
+import com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserGhostTargets.Target;
+import net.minecraft.world.inventory.Slot;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.BeforeAll;
 import static org.junit.jupiter.api.Assertions.*;
@@ -89,6 +92,37 @@ class NativeTemplateContextsTest {
     }
 
     @BeforeAll static void bootstrap(){net.minecraft.SharedConstants.tryDetectVersion();net.minecraft.server.Bootstrap.bootStrap();}
+    @Test void physicalSamplesRequireAnOptedInHandlerAndItsExactLiveCell() {
+        var store = new net.minecraft.world.SimpleContainer(2);
+        var menu = new net.minecraft.world.inventory.AbstractContainerMenu(net.minecraft.world.inventory.MenuType.CRAFTING, 1) {
+            final Slot input = addSlot(new Slot(store, 0, 4, 7));
+            final Slot other = addSlot(new Slot(store, 1, 22, 7));
+            @Override public boolean stillValid(net.minecraft.world.entity.player.Player player) { return true; }
+            @Override public net.minecraft.world.item.ItemStack quickMoveStack(net.minecraft.world.entity.player.Player player, int slot) {
+                throw new AssertionError("A sample must never move a stack");
+            }
+        };
+        var sample = new Target(new DesktopWindowBounds(34, 57, 16, 16), true);
+        var neighbor = new Target(new DesktopWindowBounds(52, 57, 16, 16), true);
+        class Provider implements Drag {
+            @Override public List<Target> targets() { return List.of(sample, neighbor); }
+            @Override public void accept(Target target) { throw new AssertionError("A query cannot accept"); }
+            @Override public void close() {}
+        }
+        var lock = new Provider() {
+            @Override public boolean supportsSlotSample(Target target, Slot slot) { return slot == menu.input; }
+        };
+        assertFalse(NativeIngredientDrag.acceptsSlot(menu, menu.input, new Provider(), sample, 30, 50));
+        assertTrue(NativeIngredientDrag.acceptsSlot(menu, menu.input, lock, sample, 30, 50));
+        assertFalse(NativeIngredientDrag.acceptsSlot(menu, menu.other, lock, neighbor, 30, 50));
+        assertFalse(NativeIngredientDrag.acceptsSlot(menu, menu.input, lock, neighbor, 30, 50));
+        assertFalse(NativeIngredientDrag.acceptsSlot(menu, menu.input, lock, sample, 31, 50));
+        assertFalse(NativeIngredientDrag.acceptsSlot(menu, menu.input, lock,
+                new Target(new DesktopWindowBounds(34, 57, 18, 16), true), 30, 50));
+        menu.slots.set(0, new Slot(store, 0, 4, 7));
+        assertFalse(NativeIngredientDrag.acceptsSlot(menu, menu.input, lock, sample, 30, 50));
+    }
+
     @Test void legacyPayloadOnlyClaimsMatchingNativeInputAndDoesNotReplayRejectedMessages() {
         var channel = new net.minecraft.resources.ResourceLocation("test", "legacy");
         var data = new byte[]{42};

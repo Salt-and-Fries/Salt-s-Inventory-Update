@@ -1079,7 +1079,7 @@ subprojects {
                     java.srcDir(rootProject.file("compatibility/versions/$minecraftVersion/fabric/src/main/java"))
                     java.exclude("**/SaltsInventoryCompatibilityFabric.java", "**/SaltsInventoryCompatibilityFabricClient.java", "**/compat/trinkets/**",
                         "**/compat/accessories/fabric/**", "**/compat/aether/fabric/**", "**/compat/techreborn/**",
-                        "**/compat/measurements/fabric/**",
+                        "**/compat/measurements/fabric/**", "**/compat/modernindustrialization/fabric/**",
                         "**/compat/rei/SaltsReiClientPlugin.java", "**/compat/emi/SaltsEmiClientPlugin.java")
                     if (minecraftVersion in setOf("1.20.1", "1.21.1", "26.1.2")) {
                         java.exclude("**/compat/alloyforgery/mixin/**", "**/compat/seasonsextras/mixin/**",

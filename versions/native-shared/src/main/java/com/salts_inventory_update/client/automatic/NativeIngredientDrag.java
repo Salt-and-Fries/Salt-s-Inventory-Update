@@ -18,6 +18,7 @@ import com.salts_inventory_update.mixin.client.AutomaticContainerScreenAccessor;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
+import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.Slot;
 import org.jspecify.annotations.Nullable;
 
@@ -107,6 +108,17 @@ public final class NativeIngredientDrag<W> implements AutoCloseable {
         return null;
     }
 
+    static boolean acceptsSlot(AbstractContainerMenu menu, Slot slot, Drag drag, Target target, int left, int top) {
+        if (!slot.isActive()) return false;
+        if (DesktopMenuBindings.isVirtualSlot(menu, slot)) return true;
+        // A live physical cell may double as a publisher's lock. Its declared
+        // sample target must coincide with that entire cell in native space.
+        var box = target.bounds();
+        return slot.index >= 0 && slot.index < menu.slots.size() && menu.getSlot(slot.index) == slot
+                && box.x() == left + slot.x && box.y() == top + slot.y && box.width() == 16 && box.height() == 16
+                && drag.supportsSlotSample(target, slot);
+    }
+
     static boolean acceptsWidget(DesktopNativeSlotGeometry geometry, DesktopNativeView view, DesktopNativeLayout layout,
                                  String region, DesktopWindowBounds bounds) {
         if (!geometry.desktopGhostWidget(bounds)) return false;
@@ -127,16 +139,14 @@ public final class NativeIngredientDrag<W> implements AutoCloseable {
         var menu = screen.getMenu();
         if (drag == null || closed || !live(owner) || context.state() != owner.initial || context.model() != menu
                 || !context.visible()) return null;
-        if (slot == null) {
-            if (!(screen instanceof DesktopNativeSlotGeometry)) return null;
-        } else if (!slot.isActive() || !DesktopMenuBindings.isVirtualSlot(menu, slot)) return null;
+        if (slot == null && !(screen instanceof DesktopNativeSlotGeometry)) return null;
         var point = owner.sourceAt(context, x, y).orElse(null);
         if (point == null) return null;
         var view = (AutomaticContainerScreenAccessor) screen;
         try {
             int left = view.salts_inventory_update$nativeLeft(), top = view.salts_inventory_update$nativeTop();
             var target = findTarget(drag.targets(), point.x() + left, point.y() + top);
-            if (target == null) return null;
+            if (target == null || (slot != null && !acceptsSlot(menu, slot, drag, target, left, top))) return null;
             if (slot == null) {
                 var box = target.bounds();
                 var bounds = new DesktopWindowBounds(box.x() - left, box.y() - top, box.width(), box.height());

@@ -217,6 +217,7 @@
     "SculptorButtonStateMixin",
     "ModernHandledScreenMixin",
     "ModernFluidWellMixin",
+    "ModernRecipeLockMixin",
     "ModernMachineScreenMixin",
     "ModernComponentPacketMixin",
     "ModernInventoryPacketMixin",

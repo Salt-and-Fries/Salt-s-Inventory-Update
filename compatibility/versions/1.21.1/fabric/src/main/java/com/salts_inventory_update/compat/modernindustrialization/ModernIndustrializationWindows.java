@@ -1,6 +1,7 @@
 package com.salts_inventory_update.compat.modernindustrialization;
 
 import com.salts_inventory_update.compat.RegistrationSet;
+import com.salts_inventory_update.compat.nativewindows.NativeCraftingOwner;
 import com.salts_inventory_update.api.client.desktop.*;
 import com.salts_inventory_update.api.desktop.DesktopMenuBindings;
 import com.salts_inventory_update.api.client.input.KeyEvent;
@@ -46,17 +47,33 @@ public final class ModernIndustrializationWindows {
             var id=BuiltInRegistries.MENU.getKey(type);
             if(id==null||!id.getNamespace().equals("modern_industrialization")||!supported(id.getPath())||!INSTALLED.add(id.toString()))continue;
             DesktopClientApi.registerNativeMatcher(ResourceLocation.fromNamespaceAndPath("salts_inventory_compat","modern-industrialization/"+id.getPath()),
-                100,Set.of(type),lookup->true,lookup->new Template());
+                100,Set.of(type),lookup->true,lookup->new Template(id.getPath().equals("machine") && DesktopEnvironment.isModLoaded("jei")));
         }
     }
     private static final class State {DesktopNativeLayout layout;}
-    private static final class Template implements DesktopNativeTemplate<AbstractContainerMenu,State>,DesktopWindowPresentation {
+    private record Template(boolean supportsGhostIngredients)
+            implements DesktopNativeTemplate<AbstractContainerMenu,State>, DesktopWindowPresentation {
         @Override public State createState(DesktopWindowSetupContext<AbstractContainerMenu> c){return new State();}
         @Override public DesktopWindowSurface surface(DesktopWindowContext<AbstractContainerMenu,State> c){
             return new DesktopWindowSurface(DesktopSurfaceMode.SALT,new DesktopInsets(6,22,6,6),true,List.of(),DesktopViewportPolicy.CLAMP);
         }
-        @Override public void opened(DesktopWindowContext<AbstractContainerMenu,State> c){ModernIndustrializationClient.open(c.model());}
-        @Override public void closed(DesktopWindowContext<AbstractContainerMenu,State> c){ModernIndustrializationClient.close(c.model());}
+        @Override public void opened(DesktopWindowContext<AbstractContainerMenu,State> c) {
+            ModernIndustrializationClient.open(c.model());
+            if (supportsGhostIngredients && c.model() instanceof NativeCraftingOwner target
+                    && c instanceof DesktopNativeContext<?, ?> owner
+                    && ModernIndustrializationClient.field(c.model(), "components") instanceof Iterable<?> components) {
+                for (var component : components) {
+                    if (component.getClass().getSimpleName().equals("ReiSlotLockingClient")) {
+                        target.siu$recipeOwner(owner);
+                        break;
+                    }
+                }
+            }
+        }
+        @Override public void closed(DesktopWindowContext<AbstractContainerMenu,State> c) {
+            if (c.model() instanceof NativeCraftingOwner target) target.siu$recipeOwner(null);
+            ModernIndustrializationClient.close(c.model());
+        }
         @Override public void prepareLayout(DesktopWindowContext<AbstractContainerMenu,State> c){ModernIndustrializationClient.prepare(c.model());}
         @Override public DesktopNativeLayout nativeLayout(DesktopNativeContext<AbstractContainerMenu,State> c){
             return c.state().layout=ModernIndustrializationLayouts.layout(c);

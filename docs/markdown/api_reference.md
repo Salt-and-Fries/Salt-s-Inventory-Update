@@ -1784,6 +1784,7 @@ import com.salts_inventory_update.api.client.desktop.DesktopWindowBounds;
 import java.util.List;
 import java.util.Optional;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.world.inventory.Slot;
 public interface RecipeBrowserGhostTargets extends RecipeBrowserAccess {
     boolean offersGhost(AbstractContainerScreen<?> screen, RecipeBrowserEntry entry);
     Optional<Drag> beginGhost(AbstractContainerScreen<?> screen, RecipeBrowserEntry entry);
@@ -1791,6 +1792,7 @@ public interface RecipeBrowserGhostTargets extends RecipeBrowserAccess {
     }
     interface Drag extends AutoCloseable {
         List<Target> targets();
+        default boolean supportsSlotSample(Target target, Slot slot);
         void accept(Target target);
         @Override void close();
     }

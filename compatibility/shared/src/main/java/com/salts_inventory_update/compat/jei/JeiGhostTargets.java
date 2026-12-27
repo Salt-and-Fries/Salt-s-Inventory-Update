@@ -10,6 +10,7 @@ import mezz.jei.api.gui.handlers.IGhostIngredientHandler;
 import mezz.jei.api.ingredients.ITypedIngredient;
 import mezz.jei.api.runtime.IJeiRuntime;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.world.inventory.Slot;
 
 /** Let each publisher select supported types and perform the actual sample edit.
  * Never keep a JEI callback after its corresponding drag is released. */
@@ -70,6 +71,22 @@ final class JeiGhostTargets<T> implements Drag {
     }
 
     @Override public List<Target> targets() { return areas; }
+
+    @Override public boolean supportsSlotSample(Target destination, Slot slot) {
+        if (active.size() != 1 || !areas.contains(destination)
+                || !slot.getClass().getName().equals(
+                        "aztech.modern_industrialization.inventory.ConfigurableItemStack$ConfigurableItemSlot")) return false;
+        // MI asks the slot to simulate a player lock before offering it. Re-query
+        // that same handler on release so a newly occupied cell can decline.
+        String handler = active.get(0).getClass().getName();
+        return switch (owner.getClass().getName()) {
+            case "aztech.modern_industrialization.machines.gui.MachineScreen" -> handler.equals(
+                    "aztech.modern_industrialization.compat.viewer.impl.jei.MIGhostIngredientHandler");
+            case "aztech.modern_industrialization.client.machines.gui.MachineScreen" -> handler.equals(
+                    "aztech.modern_industrialization.client.compat.viewer.impl.jei.MIGhostIngredientHandler");
+            default -> false;
+        };
+    }
 
     @Override public void accept(Target destination) {
         if (!areas.contains(destination)) return;

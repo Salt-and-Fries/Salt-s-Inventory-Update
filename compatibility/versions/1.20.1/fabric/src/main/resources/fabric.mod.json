@@ -27,6 +27,7 @@
     "salts_inventory_compat.tieredz.mixins.json",
     "salts_inventory_compat.extended-drawers.mixins.json",
     "salts_inventory_compat.trinkets.mixins.json",
+    "salts_inventory_compat.modernindustrialization.mixins.json",
     "salts_inventory_compat.sophisticated-fabric.mixins.json",
     "salts_inventory_compat.ae2.mixins.json",
     "salts_inventory_compat.ae2-native.mixins.json",

@@ -1,0 +1,8 @@
+{
+  "required": true,
+  "package": "com.salts_inventory_update.compat.modernindustrialization.fabric",
+  "plugin": "com.salts_inventory_update.compat.modernindustrialization.fabric.ModernLockPlugin",
+  "compatibilityLevel": "JAVA_17",
+  "mixins": ["EmptyLockMixin"],
+  "injectors": { "defaultRequire": 1 }
+}
