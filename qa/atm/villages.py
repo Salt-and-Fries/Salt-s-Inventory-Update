@@ -11,8 +11,10 @@ FRAMES = {"witch-sign", "beach-diary", "mushroom-diary"}
 CHECKS = {"witch-sign-native", "witch-sign-saved", "beach-cache-store", "beach-diary-saved", "mushroom-diary-saved"}
 
 # Cristel, Towns and Towers, Formations, Villages and Pillages, then release-specific extras.
+# 1.20.1 hosted worlds use the publisher's 1.20 build. The newer 1.0.4
+# files (6789355 and 6789339) need 1.20.2 SavedData.Factory in dev mode.
 FABRIC = {
-    "1.20.1": ("4861834", "4923828", "6789355", "10467070", "10181905", "lscV1N5k", "pfVTUz1L"),
+    "1.20.1": ("4861834", "4923828", "4862075", "10467070", "10181905", "lscV1N5k", "pfVTUz1L"),
     "1.21.1": ("8241768", "8657120", "5550394", "10467072", "7445278", "9608862", "9rzwORd6", "aVsikHca"),
     "1.21.11": ("8242172", "7806247", "7359600", "10467109"),
     "26.1.2": ("8921444", "7886369", "8374810", "10467113", "9166853", "lmLenYfY", "LxlVkvKv"),
@@ -20,7 +22,7 @@ FABRIC = {
     "26.3": ("8921504", "9341836", "8888143", "10467128"),
 }
 PORTS = {
-    "1.20.1": ("5869180", "4923828", "6789339", "10467322", "10181898", "PJOYAmAs", "h4m8J7w8", "6047153"),
+    "1.20.1": ("5869180", "4923828", "4862060", "10467322", "10181898", "PJOYAmAs", "h4m8J7w8", "6047153"),
     "1.21.11": ("8242201", "7806247", "7359604", "10467239"),
     "26.2": ("8921487", "7886369", "8858613", "10467262", "8616173"),
     "26.3": ("8921501", "9341836", "8888173", "10467292"),
@@ -54,7 +56,7 @@ def stage(version, game):
         legacy = version == "1.20.1"
         expected = {"t_and_t": towns[version], "villagesandpillages": "2.0.1", "supermartijn642corelib": "1.1.29",
                     "cristellib": {"1.20.1": "1.1.6", "1.21.11": "3.1.7"}.get(version, "3.1.13"),
-                    "formations": "1.0.4+a" if version == "26.2" else "1.0.4",
+                    "formations": {"1.20.1": "1.0.2", "26.2": "1.0.4+a"}.get(version, "1.0.4"),
                     "formationsoverworld": "1.0.5" if legacy else "1.0.5+c",
                     "formationsnether": "1.0.5" if legacy else "1.0.5+b"}
         if legacy:

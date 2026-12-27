@@ -7,6 +7,22 @@
     "size": 431581,
     "curseforge": true
   },
+  "4862060": {
+    "project_id": "915115",
+    "version_id": "4862060",
+    "filename": "formations-1.0.2-forge-mc1.20.jar",
+    "sha512": "7cf37f44f62403675d4ced629933cabf237b1ac0adb9fec67326d63f4bccac802590b10c84ee68dc180555ae0034ccb5d7250562667952dae0fc9f696f9b0d88",
+    "size": 389825,
+    "curseforge": true
+  },
+  "4862075": {
+    "project_id": "915115",
+    "version_id": "4862075",
+    "filename": "formations-1.0.2-fabric-mc1.20.jar",
+    "sha512": "c627316611eee5e555479e69144306d63037cd5d6e1b2d1cc82b2febda4bc31a082d3a48bca6e4ce5a718f12b55ee909e412a2344b19d3a8de0593bc76cd547b",
+    "size": 284185,
+    "curseforge": true
+  },
   "4923828": {
     "project_id": "626761",
     "version_id": "4923828",

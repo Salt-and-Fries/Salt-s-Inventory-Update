@@ -1,0 +1,90 @@
+# Village loot, journals and signs
+
+The [villages profiles](../../qa/atm/villages.py) stage the original releases
+and their required libraries. Each profile pairs the same structures in an
+ordinary Minecraft client and a client with SIU. The player uses the placed
+block, opens the inventory or editor and interacts with the recovered items.
+The tests exercise actual templates in controlled worlds. They do not search
+for naturally generated villages or predict biome placement.
+
+## What players open
+
+| Project | Source in the release | In-game check |
+| --- | --- | --- |
+| Villages and Pillages | `village_witch/house/medium/medium_house_01` | Open the witch barrel, pick up and return its rolled loot. Turn the house's east-facing oak wall sign towards the player, edit it and check the saved text on the server. |
+| Formations Nether | `basalt_hut1` | Open the actual hut barrel. Check slot contents, cursor and server storage after returning a stack. |
+| YUNG's Extras | `desert/misc/chillzone` | Open the oasis chest and restore its generated loot. |
+| Hellish Trials | `nether_trial/nether_trial_corridor_2_trap` and `nether_trial/nether_trial_corridor_3` | Move the original bucket in the dispenser and return it. Recover the 15-page journal from its item frame and turn the page. |
+| Dungeon Crawl | `Loot.getLootTable` and `Loot.setLoot` | Invoke the publisher's first-stage chest generator with its primary and secondary themes, then open and restore loot. No Fabric release is assumed. |
+| Towns and Towers | `kaisyn:outpost/camps/beach/base_plate` | Move the exact journal from chest slot 13 into player inventory, then open and close it. |
+| Formations Overworld | `mushroom_hut1` | Remove the mushroom hut journal from its frame, collect it and open the recovered book. |
+
+The [fixture](../../functional-tests/src/main/java/org/siu/fixture/VillageSites.java)
+approaches each frame in its original structure, sends a player attack and
+collects the matching drop. After reading, the server must have one matching
+book in the player's hand and an empty cursor. The sign uses Minecraft's
+editor. The paired pictures show the same saved word, page breaks, page
+numbers, navigation arrow and Sign and Done controls. No desktop menu
+remains open under the book. The storage comparisons retain all 27 chest
+or barrel slots, the dispenser's nine wells and the beach chest's diamond
+cross. SIU separates player storage. Random barrel rolls differ between
+launches, so each server compares against its own original stack.
+
+Formations is the supporting structure library. Its template and loot-table
+editors belong to the publisher's development tools. The mod checks the
+loader's development flag before enabling them. They are outside the
+ordinary player routes. This matters in a hosted development client, which
+can reach the editor hooks even when it loads packaged jars.
+
+## Hosted results
+
+| Target | Commit | Original | Desktop | Checks / frames |
+| --- | --- | --- | --- | ---: |
+| NeoForge 1.21.1 | `67eb25862` | [52039711291](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52039711291) | [52039707552](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52039707552) | 81 / 13 |
+| NeoForge 26.1.2 | `67eb25862` | [52039717355](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52039717355) | [52039714256](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52039714256) | 81 / 13 |
+| NeoForge 26.3 | `153b89eea` | [52040441661](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52040441661) | [52040438660](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52040438660) | 52 / 8 |
+
+The pack-version comparisons are [1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52040476584)
+and [26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52040479878).
+The ATM10 pin uses Villages and Pillages 2.0.0 file 9028199. The reviewed
+2.0.1 file 10467137 has the same house template and barrel table. The
+runtime evidence applies to the pack pin. YUNG's Extras and the Formations
+files on 26.1.2 supplement the ATM11 lock with published releases.
+
+## Development and publisher limits
+
+The first pack-target attempts failed before a world opened on `482a4123c`
+([52038885105](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52038885105), [52038888216](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52038888216),
+[52038891503](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52038891503), [52038894903](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52038894903)).
+Formations resolves Core Lib's `ClientUtils` and `BasePacket` in development
+hooks. Both packs already ship Core Lib. The isolated profiles now include
+it with the same release locks.
+
+The audited [Forge 1.0.4](https://www.curseforge.com/minecraft/mc-mods/formations/files/6789339)
+and [Fabric 1.0.4](https://www.curseforge.com/minecraft/mc-mods/formations/files/6789355)
+list 1.20.1. Both are built against 1.20.2. The development
+`ServerLevelMixin` calls `TemplateManagerSaveData.init`, which resolves
+`SavedData.Factory` (`class_18$class_8645` on Fabric). Minecraft 1.20.1
+lacks that type. The `153b89eea` Forge runs [52040428115](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52040428115)
+and [52040424426](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52040424426) and Fabric runs [52040435540](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52040435540)
+and [52040431592](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52040431592) stopped during world creation. The publisher's
+`FormationsMixinPlugin` excludes those developer hooks in production.
+**Production play on 1.20.1 with Formations 1.0.4 remains unverified.**
+The focused profiles use the publisher's unmodified 1.0.2 builds
+([Forge](https://www.curseforge.com/minecraft/mc-mods/formations/files/4862060),
+[Fabric](https://www.curseforge.com/minecraft/mc-mods/formations/files/4862075))
+with the same Overworld and Nether data and interactions.
+
+Hellish Trials 1.0.7.1 also logs four loot-table parse failures on both
+1.20.1 loaders. Its normal, treasure and two vault tables use `value` for
+the nether bridge loot reference. The 1.20.1 reader requires `name`.
+The same diagnostic appears without SIU. The selected bucket is stored
+directly in the dispenser, and the journal is carried by its frame.
+Neither path establishes that those four pools award loot.
+
+Remaining manual checks include structure processors such as witch-house
+brewing ingredients, biome generation, simultaneous users and other
+languages. With a production 1.20.1 installation, first confirm a world
+opens with the 1.0.4 library. Visit a basalt hut and mushroom hut, verify
+the original barrel contents and read the recovered journal. Check both
+the loaded structures and the saved player inventory after rejoining.

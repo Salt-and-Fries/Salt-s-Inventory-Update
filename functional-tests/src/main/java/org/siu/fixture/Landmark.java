@@ -113,6 +113,9 @@ public enum Landmark {
     public void prepare(ServerPlayer player, ServerLevel level, BlockPos target, String version, boolean legacyShip, Consumer<String> command) {
         player.getInventory().clearContent();
         player.inventoryMenu.broadcastFullState();
+        // The previous room was verified before this step. Discard its fixture contents
+        // before removing the block, or the drops can enter the next room's inventory.
+        if (level.getBlockEntity(target) instanceof net.minecraft.world.Container previous) previous.clearContent();
         level.setBlockAndUpdate(target, Blocks.AIR.defaultBlockState());
         level.setBlockAndUpdate(target.below(), Blocks.STONE.defaultBlockState());
         // MANOR and TREASURE come from the same building. Keep it intact between visits.
