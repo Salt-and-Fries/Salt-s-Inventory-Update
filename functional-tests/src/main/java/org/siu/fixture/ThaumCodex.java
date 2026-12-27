@@ -27,7 +27,7 @@ public record ThaumCodex(String version, ThaumControls.Steps steps, Supplier<Scr
     private static final String KEY = "CHANGE_FOCUS";
     private static final String OPEN = "OPEN_THAUMONOMICON";
 
-    public void schedule(BlockPos pos, Consumer<ServerPlayer> prepare) {
+    public void schedule(Supplier<BlockPos> location, Consumer<ServerPlayer> prepare) {
         var mc = Minecraft.getInstance();
         steps.add("codex-unlock", () -> submit.accept(p -> {
             prepare.accept(p);
@@ -67,7 +67,7 @@ public record ThaumCodex(String version, ThaumControls.Steps steps, Supplier<Scr
         steps.add("codex-crouch", () -> key(mc.options.keyShift, true), () -> mc.player.isShiftKeyDown(),
                 () -> {}, 5);
         focus("codex-removed", false, () -> hold(KEY, true));
-        steps.add("codex-editor", () -> ThaumFixture.use(mc, pos),
+        steps.add("codex-editor", () -> ThaumFixture.use(mc, location.get()),
                 () -> ThaumFixture.focal(screen.get(), false) && !buttonsVisible(), () -> capture.accept("codex-editor"), 10);
         steps.add("codex-editor-close", () -> ThaumFixture.escape(screen.get(), version), this::world, () -> {}, 7);
         steps.add("codex-return", inventory, sidebar, () -> capture.accept("codex-return"), 9);

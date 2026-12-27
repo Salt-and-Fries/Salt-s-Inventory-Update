@@ -931,7 +931,7 @@ final class NativeReference {
                     steps.add(new Step(label, start, ready, delay, verify));
             for (var route : ThaumConstruct.values()) {
                 var label = route.label;
-                route.place(origin, add, Client::item, action -> server(p -> action.accept(p)), () -> pending.isDone());
+                route.place(() -> origin, add, Client::item, action -> server(p -> action.accept(p)), () -> pending.isDone());
                 add.add(label + "-open", () -> route.open(plan.minecraft, origin),
                     () -> Client.screen(mc) instanceof AbstractContainerScreen<?>
                             && route.exact(mc.player, mc.player.containerMenu, origin, false, Client::item),
@@ -965,7 +965,7 @@ final class NativeReference {
                     if (Client.screen(mc) == null) worldFrame(label);
                     else if (Client.screen(mc) instanceof AbstractContainerScreen<?>) capture(label, "");
                     else captureStandalone(label, "thaumaturge:thaumonomicon");
-                }).schedule(origin, p -> ThaumFixture.prepare(p, Client.level(p), origin, Client.block("thaumaturge:focal_manipulator")));
+                }).schedule(() -> origin, p -> ThaumFixture.prepare(p, Client.level(p), origin, Client.block("thaumaturge:focal_manipulator")));
         }
 
         void gear() {

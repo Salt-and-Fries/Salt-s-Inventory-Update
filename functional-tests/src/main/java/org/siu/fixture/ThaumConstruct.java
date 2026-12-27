@@ -80,19 +80,20 @@ public enum ThaumConstruct {
         return matches.isEmpty() ? null : matches.get(0);
     }
 
-    public void place(BlockPos pos, ThaumControls.Steps steps, Function<String, Item> items,
+    public void place(Supplier<BlockPos> location, ThaumControls.Steps steps, Function<String, Item> items,
                       Consumer<Consumer<ServerPlayer>> server, BooleanSupplier done) {
         var mc = Minecraft.getInstance();
-        steps.add(label + "-seed", () -> server.accept(p -> seed(p, (ServerLevel) p.level(), pos, items)),
+        steps.add(label + "-seed", () -> server.accept(p -> seed(p, (ServerLevel) p.level(), location.get(), items)),
                 () -> done.getAsBoolean() && mc.player.getInventory().getItem(9).is(items.apply(sample))
-                        && (this == PECH ? find(mc.level, pos) != null : mc.player.getMainHandItem().is(items.apply(menu))),
+                        && (this == PECH ? find(mc.level, location.get()) != null : mc.player.getMainHandItem().is(items.apply(menu))),
                 () -> {}, 11);
         if (this != PECH) steps.add(label + "-deploy", () -> {
+            var pos = location.get();
             var base = this == RAIL ? pos : pos.below();
             mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND,
                     new BlockHitResult(Vec3.atCenterOf(base).add(0, .5, 0), Direction.UP, base, false));
-        }, () -> mc.player.getMainHandItem().isEmpty() && (this == BORE ? mc.level.getBlockEntity(pos) != null
-                : find(mc.level, pos) != null), () -> {}, 12);
+        }, () -> mc.player.getMainHandItem().isEmpty() && (this == BORE ? mc.level.getBlockEntity(location.get()) != null
+                : find(mc.level, location.get()) != null), () -> {}, 12);
     }
 
     public void open(String version, BlockPos pos) {

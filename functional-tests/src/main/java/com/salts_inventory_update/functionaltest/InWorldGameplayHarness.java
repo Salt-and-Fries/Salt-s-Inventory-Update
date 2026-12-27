@@ -32858,7 +32858,7 @@ public final class InWorldGameplayHarness {
     private static final class ThaumDevices {
         static void visit(ThaumConstruct route) {
             String label = route.label;
-            route.place(origin, InWorldGameplayHarness::add, ThaumDevices::item,
+            route.place(() -> origin, InWorldGameplayHarness::add, ThaumDevices::item,
                     action -> server(() -> { action.accept(player()); return null; }), InWorldGameplayHarness::taskDone);
             add(label + "-use", () -> route.open(VersionInfo.MINECRAFT_VERSION, origin),
                 () -> sessions().size() == 1, () -> {
@@ -32975,7 +32975,7 @@ public final class InWorldGameplayHarness {
                 () -> screen() != null && windowKind("INVENTORY") != null && FtbProbe.direct().isEmpty()
                         && FtbProbe.attached().size() == 1 && FtbProbe.layout(FtbProbe.group()).containsKey(FtbProbe.LIBRARY),
                 InWorldGameplayHarness::closeWindows, InWorldGameplayHarness::capture)
-                .schedule(origin, player -> ThaumFixture.prepare(player, serverLevel(player), origin,
+                .schedule(() -> origin, player -> ThaumFixture.prepare(player, serverLevel(player), origin,
                         (net.minecraft.world.level.block.Block) registryValue("BLOCK", "thaumaturge:focal_manipulator")));
         }
 
