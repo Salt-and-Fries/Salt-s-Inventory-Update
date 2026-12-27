@@ -11,7 +11,8 @@ FABRIC = {
                "c2d91abdbd7344359a7f412ca5d30ca0687952fa6ce0c97c36c6e58601eed529"),
 }
 PEN = "redstonepen:control_box"
-PEN_FRAMES = ("pen-code", "pen-run", "pen-pause")
+PEN_FRAMES = ("pen-code", "pen-run", "pen-pause", "pen-copy", "pen-clear",
+              "pen-paste", "pen-large", "pen-last", "pen-restore", "pen-reopen")
 MOD = "little_big_redstone:"
 TABLE = MOD + "white_microchip"
 TOOLS = {MOD + "white_logic_array": MOD + "logic_array", MOD + "sequencer": MOD + "logic_config"}

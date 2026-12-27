@@ -3935,14 +3935,17 @@ final class NativeReference {
     private void controlBox(String id) {
         steps.add(new Step("pen-focus", () -> Client.click(containerScreen(), CircuitFixture.EDIT_X, CircuitFixture.EDIT_Y),
                 () -> true, 4, () -> {}));
-        for (String mode : List.of("pen-code", "pen-run", "pen-pause")) {
-            boolean running = mode.equals("pen-run");
-            steps.add(new Step(mode, () -> {
-                if (mode.equals("pen-code")) CreativeInput.type(containerScreen(), CircuitFixture.PROGRAM, true);
-                else Client.click(containerScreen(), CircuitFixture.RUN_X, CircuitFixture.RUN_Y);
-            }, () -> CircuitFixture.editor(containerScreen(), running), 10, () -> capture(mode, id)));
-            steps.add(new Step(mode + "-server", () -> server(p ->
-                    require(CircuitFixture.installed(p.containerMenu, running), "Control box did not apply " + mode)),
+        for (var edit : CircuitFixture.Change.values()) {
+            String label = edit.label();
+            boolean reopen = edit == CircuitFixture.Change.REOPEN;
+            if (reopen) close("pen-dismiss", false);
+            steps.add(new Step(label, () -> {
+                if (reopen) mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND, HostedInput.hit(mc, origin));
+                else edit.apply(containerScreen(), (x, y) -> Client.click(containerScreen(), x, y), () -> Client.resize(mc));
+            }, () -> Client.screen(mc) instanceof AbstractContainerScreen<?> view && view.getMenu() == mc.player.containerMenu
+                    && edit.ready(view), 10, () -> capture(label, id)));
+            steps.add(new Step(label + "-server", () -> server(p ->
+                    require(edit.installed(p.containerMenu), "Control box did not apply " + label)),
                     () -> true, 4, () -> {}));
         }
     }

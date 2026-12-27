@@ -6201,7 +6201,7 @@ public final class InWorldGameplayHarness {
                         check("ie-addressed-only", Boolean.TRUE.equals(task.join()));
                         capture("ie-charge");
                     }, 7);
-            if (label.equals("pen-box")) FieldProbe.controlBox();
+            if (label.equals("pen-box")) CircuitProbe.controlBox(position);
             if (label.equals("logic-table")) FieldProbe.board();
             if(label.equals("ap-inventory")) PeripheralProbe.card();
             if(label.equals("ftb-machine")) FtbProbe.machineOnly();
@@ -7835,6 +7835,38 @@ public final class InWorldGameplayHarness {
         }
     }
 
+    private static final class CircuitProbe {
+        private static void click(int x, int y) {
+            clickProjected(new DesktopWindowBounds(x - 1, y - 1, 2, 2), -1);
+        }
+
+        static void controlBox(Supplier<BlockPos> pos) {
+            add("pen-focus", () -> click(CircuitFixture.EDIT_X, CircuitFixture.EDIT_Y), () -> true, () -> {}, 4);
+            for (var edit : CircuitFixture.Change.values()) {
+                var label = edit.label();
+                boolean reopen = edit == CircuitFixture.Change.REOPEN;
+                if (reopen) {
+                    add("pen-dismiss", InWorldGameplayHarness::closeWindows,
+                            () -> sessions().isEmpty() && nativeScreen() == null, () -> {}, 7);
+                }
+                add(label, () -> {
+                    if (reopen) mc.gameMode.useItemOn(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND,
+                            HostedInput.hit(mc, pos.get()));
+                    else edit.apply(screen(), CircuitProbe::click, InWorldGameplayHarness::resizeHudGui);
+                }, () -> {
+                    if (sessions().size() != 1) return false;
+                    activeSession = sessions().get(0);
+                    activeWindow = windowSession(activeSession.sessionId());
+                    return activeWindow != null && edit.ready(field(field(activeWindow, "apiState"), "screen"));
+                }, () -> capture(label), 10);
+                add(label + "-read", () -> server(() -> edit.installed(serverMenu())
+                                && player().containerMenu == player().inventoryMenu),
+                        InWorldGameplayHarness::taskDone, () -> check(label + "-server",
+                                Boolean.TRUE.equals(task.join()) && carried() == 0), 4);
+            }
+        }
+    }
+
     private static final class FieldProbe {
         static void notes() {
             add("logic-open-notes", LogicFixture::openNotes,
@@ -7886,22 +7918,6 @@ public final class InWorldGameplayHarness {
             }, 12);
             add("logic-check-mode", () -> server(() -> LogicFixture.strong(serverMenu())),
                     InWorldGameplayHarness::taskDone, () -> check("logic-mode-server", Boolean.TRUE.equals(task.join())), 4);
-        }
-
-        static void controlBox() {
-            add("pen-focus", () -> clickProjected(new DesktopWindowBounds(
-                    CircuitFixture.EDIT_X - 1, CircuitFixture.EDIT_Y - 1, 2, 2), -1), () -> true, () -> {}, 4);
-            for (String mode : List.of("pen-code", "pen-run", "pen-pause")) {
-                boolean running = mode.equals("pen-run");
-                add(mode, () -> {
-                    if (mode.equals("pen-code")) CreativeInput.type(screen(), CircuitFixture.PROGRAM, true);
-                    else clickProjected(new DesktopWindowBounds(
-                            CircuitFixture.RUN_X - 1, CircuitFixture.RUN_Y - 1, 2, 2), -1);
-                }, () -> CircuitFixture.editor(field(field(activeWindow, "apiState"), "screen"), running),
-                        () -> capture(mode), 10);
-                add(mode + "-read", () -> server(() -> CircuitFixture.installed(serverMenu(), running)),
-                        InWorldGameplayHarness::taskDone, () -> check(mode + "-server", Boolean.TRUE.equals(task.join())), 4);
-            }
         }
 
         static void router(String label) {
