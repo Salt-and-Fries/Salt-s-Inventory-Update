@@ -494,6 +494,7 @@ final class NativeReference {
         }
         boolean mcjty = plan.scenario.equals("rftools");
         if (mcjty) breakProjectors(true);
+        if (plan.scenario.equals("starlight")) merchant(HostedMerchant.gatekeeper());
         plan.blocks.forEach((name, id) -> {
             if (name.equals("det-auto")) automaticTable(id, true);
             if (name.equals(DecorationFixture.PLACED)) {
@@ -11015,7 +11016,6 @@ final class NativeReference {
                                 && mc.player.getMainHandItem().getCount() == 1
                                 && mc.player.inventoryMenu.getCarried().isEmpty(), 7, () -> {}));
             }
-            merchant(HostedMerchant.gatekeeper());
             creativeCategories();
         }
 
@@ -11050,7 +11050,7 @@ final class NativeReference {
             steps.add(new Step("gatekeeper-unlock", () -> server(p -> StarlightScreens.unlock(p, Client.level(p), trade)),
                     () -> pending.isDone(), 6, () -> {}));
             steps.add(new Step("gatekeeper-again", interact,
-                    () -> StarlightScreens.dialogue(Client.screen(mc), true, false), 5,
+                    () -> StarlightScreens.dialogue(Client.screen(mc), true, false) && trade.funded(mc.player), 5,
                     () -> captureStandalone("gatekeeper-permitted", id)));
         }
 

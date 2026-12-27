@@ -13203,6 +13203,8 @@ public final class InWorldGameplayHarness {
                 return;
             }
             if (SCENARIO.equals("starlight")) {
+                // Check the Gatekeeper's hand-delivered reward before machine changes can eject loose items.
+                merchant(HostedMerchant.gatekeeper());
                 for (var fixture : StarlightFixture.values()) {
                     BlockScenarios.addContainer(fixture.label, fixture.block, 0);
                     if (fixture == StarlightFixture.CRATE) {
@@ -13211,7 +13213,6 @@ public final class InWorldGameplayHarness {
                     }
                 }
                 for (var page : StarlightScreens.values()) StarlightRoute.open(page);
-                merchant(HostedMerchant.gatekeeper());
                 new CategoriesProbe().schedule();
                 return;
             }
@@ -32391,7 +32392,7 @@ public final class InWorldGameplayHarness {
                 return true;
             }), InWorldGameplayHarness::taskDone, () -> {}, 6);
             add("gatekeeper-again", interact,
-                    () -> standalone() && StarlightScreens.dialogue(nativeScreen(), true, false),
+                    () -> standalone() && StarlightScreens.dialogue(nativeScreen(), true, false) && trade.funded(mc.player),
                     () -> capture("gatekeeper-permitted"), 5);
         }
 

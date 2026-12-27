@@ -85,6 +85,8 @@ public enum StarlightScreens {
         var server = level.getServer();
         server.getCommands().performPrefixedCommand(server.createCommandSourceStack().withLevel(level)
                 .withEntity(player).withSuppressedOutput(), "advancement grant @s only minecraft:end/kill_dragon");
+        // The Gatekeeper gives the first newly permitted visitor a single challenge loot bag.
+        trade.expectReward();
     }
 
     private static Object read(Object target, String name) {

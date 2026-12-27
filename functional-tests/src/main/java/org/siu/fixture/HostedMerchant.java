@@ -46,6 +46,7 @@ public final class HostedMerchant {
     private ItemStack price;
     private ItemStack extra;
     private ItemStack result;
+    private boolean rewardDue;
 
     public void spawn(ServerPlayer player, ServerLevel level, BlockPos pos) {
         var server = level.getServer();
@@ -53,7 +54,6 @@ public final class HostedMerchant {
             // The Gatekeeper is a Monster. Peaceful discards it even with NoAI and PersistenceRequired.
             server.getCommands().performPrefixedCommand(server.createCommandSourceStack().withSuppressedOutput(),
                     "difficulty easy");
-            pos = pos.east(); // Leave the previous furnace's contents in the furnace.
         }
         level.setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState());
         boolean template = type.equals("minecraft:villager");
@@ -94,9 +94,18 @@ public final class HostedMerchant {
     public boolean dialogue() { return type.equals("eternal_starlight:the_gatekeeper"); }
     public boolean vanilla() { return menuType.equals(MerchantMenu.class.getName()); }
 
+    void expectReward() { rewardDue = true; }
+
+    private boolean rewarded(Player player) {
+        var stack = player.getMainHandItem();
+        return stack.getCount() == 1 && "eternal_starlight:loot_bag".equals(
+                String.valueOf(BuiltInRegistries.ITEM.getKey(stack.getItem())))
+                && player.getInventory().countItem(stack.getItem()) == 1;
+    }
+
     public boolean funded(Player player) {
         var inv = player.getInventory();
-        return player.getMainHandItem().isEmpty() && ItemStack.matches(inv.getItem(9), price)
+        return (rewardDue ? rewarded(player) : player.getMainHandItem().isEmpty()) && ItemStack.matches(inv.getItem(9), price)
                 && ItemStack.matches(inv.getItem(10), extra);
     }
 
@@ -121,7 +130,8 @@ public final class HostedMerchant {
 
     public boolean paid(Player player) {
         var inv = player.getInventory();
-        return inv.getItem(9).isEmpty() && inv.getItem(10).isEmpty() && ItemStack.matches(inv.getItem(12), result)
+        return (!dialogue() || rewarded(player))
+                && inv.getItem(9).isEmpty() && inv.getItem(10).isEmpty() && ItemStack.matches(inv.getItem(12), result)
                 && inv.countItem(result.getItem()) == result.getCount() && player.containerMenu.getCarried().isEmpty();
     }
 
