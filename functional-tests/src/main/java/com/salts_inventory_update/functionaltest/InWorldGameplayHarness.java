@@ -131,6 +131,7 @@ import org.siu.fixture.CompactRoom;
 import org.siu.fixture.WaystoneJourney;
 import org.siu.fixture.ShogiCooldown;
 import org.siu.fixture.ShogiEditor;
+import org.siu.fixture.BalmModList;
 import org.siu.fixture.HostedMerchant;
 import org.siu.fixture.WitchTrade;
 import org.siu.fixture.WitchMagic;
@@ -32234,6 +32235,13 @@ public final class InWorldGameplayHarness {
         }
 
         private void schedule() {
+            if (BalmModList.available(VersionInfo.MINECRAFT_VERSION,
+                    com.salts_inventory_update.api.integration.DesktopEnvironment.isModLoaded("fabricloader"))) {
+                for (var step : BalmModList.values()) {
+                    add(step.label, () -> step.perform(mc, nativeScreen()), () -> step.ready(nativeScreen()),
+                            () -> { if (step.capture()) capture(step.label); }, 8);
+                }
+            }
             if (VersionInfo.MINECRAFT_VERSION.startsWith("26.")) for (var action : ShogiCooldown.values()) {
                 var chat = action.chat(VersionInfo.MINECRAFT_VERSION);
                 DiscoveryProbe.query(chat);

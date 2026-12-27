@@ -141,6 +141,7 @@ import org.siu.fixture.CompactRoom;
 import org.siu.fixture.WaystoneJourney;
 import org.siu.fixture.ShogiCooldown;
 import org.siu.fixture.ShogiEditor;
+import org.siu.fixture.BalmModList;
 import org.siu.fixture.HostedMerchant;
 import org.siu.fixture.WitchTrade;
 import org.siu.fixture.WitchMagic;
@@ -1529,6 +1530,14 @@ final class NativeReference {
     }
 
     private void waystones() {
+        if (BalmModList.available(plan.minecraft, ReferenceLoader.FABRIC)) {
+            for (var step : BalmModList.values()) {
+                steps.add(new Step(step.label, () -> step.perform(mc, Client.screen(mc)),
+                        () -> step.ready(Client.screen(mc)), 8, () -> {
+                    if (step.capture()) captureStandalone(step.label, "waystones");
+                }));
+            }
+        }
         if (plan.minecraft.startsWith("26.")) for (var action : ShogiCooldown.values()) {
             var chat = action.chat(plan.minecraft);
             query(chat);

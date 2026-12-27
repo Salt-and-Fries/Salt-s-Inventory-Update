@@ -14,6 +14,11 @@ EDITOR = {
                     "net.blay09.mods.waystones.client.config.WarpRequirementRuleEditScreen"),
 }
 EDITOR_CHECKS = set(EDITOR) | {"shogi-" + step for step in ("config", "rule", "complete", "cancel", "return", "back", "close")}
+MOD_LIST = {
+    "balm-pause": "net.minecraft.client.gui.screens.PauseScreen",
+    **dict.fromkeys(("balm-mods", "balm-search"), "net.blay09.mods.balm.fabric.client.internal.config.FabricModListScreen"),
+    "balm-settings": EDITOR["shogi-search"],
+}
 PACKS = {
     "1.21.1": ("atm10", {"waystones": "21.1.48", "balm": "21.0.68"}),
     "26.1.2": ("atm11", {"waystones": "26.1.2.19", "balm": "26.1.2.16", "shogi": "26.1.2.12"}),

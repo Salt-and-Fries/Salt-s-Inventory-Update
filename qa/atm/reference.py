@@ -2269,6 +2269,8 @@ def verify(plan, expected, output):
     if plan["scenario"] == "shell":
         required.update({name: required[owner] for name, owner in client.shell.STATES.items()})
     if plan["scenario"] == "waystones":
+        if plan["minecraft"] == "26.3" and "fabricloader" in expected:
+            required.update(client.waystones.MOD_LIST)
         if plan["minecraft"].startswith("26."):
             required.update(dict.fromkeys(client.waystones.SHOGI_FRAMES, "net.minecraft.client.gui.screens.ChatScreen"))
         if plan["minecraft"] in ("26.2", "26.3"):

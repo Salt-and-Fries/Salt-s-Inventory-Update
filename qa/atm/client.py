@@ -2108,6 +2108,10 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
             required.update(vehicle_checks)
     elif scenario == "waystones":
         menus = set()
+        if mc == "26.3" and loader == "fabric":
+            frames.update(waystones.MOD_LIST)
+            required.update(waystones.MOD_LIST)
+            required.update(("balm-return", "balm-back", "balm-resume"))
         if mc.startswith("26."):
             frames.update(waystones.SHOGI_FRAMES)
             required.update(f"{label}-{step}" for label in waystones.SHOGI
