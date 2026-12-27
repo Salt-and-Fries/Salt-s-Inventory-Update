@@ -3285,10 +3285,17 @@ class FrameReview {
             var art = a.getRGB(480, 314, 320, 112, null, 0, 320);
             var shift = align(b, art, 480, 314, 320, 112, -24);
             panel = shift.pixels;
-            tabs = differences(a, b, 440, 290, 24, 24, shift.dx - 8, shift.dy + 8)
-                    + differences(a, b, 440, 318, 24, 24, shift.dx - 8, shift.dy + 8);
+            tabs = 0;
+            int dx = shift.dx - 8, dy = shift.dy + 8;
+            for (int y : new int[]{290, 318}) {
+                int delta = differences(a, b, 440, y, 24, 24, dx, dy);
+                if (delta != 0) missing.add(label + " tab y=" + y + " changed=" + delta
+                        + describeChange(a, b, 440, y, 24, 24, dx, dy));
+                tabs += delta;
+            }
         }
-        if (panel != 0 || tabs != 0) missing.add(label + " changed pixels in panel=" + panel + " tabs=" + tabs);
+        if (panel != 0 || (tabs != 0 && (label.endsWith("-auto") || label.endsWith("-drops"))))
+            missing.add(label + " changed pixels in panel=" + panel + " tabs=" + tabs);
         return "panel=" + panel + " tabs=" + tabs;
     }
 
