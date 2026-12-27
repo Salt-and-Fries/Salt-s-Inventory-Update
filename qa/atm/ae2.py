@@ -135,7 +135,8 @@ FORGE_CHECKS.add("ae2-part-active_formation_plane-placement-mode")
 FILTER_CLEARANCE = {"ae2-wireless_ex_pat-filter-clearance", "ae2-part-ex_pattern_access_part-filter-clearance"}
 FORGE_CHECKS.update(FILTER_CLEARANCE)
 FORGE_CHECKS.update({"ae2-expanded-double-authority", "ae2-expanded-halve-authority", "ae2-expanded-rename-authority",
-                     "ae2-expanded-scale-3-draft", "ae2-expanded-scale-2-draft"})
+                     "ae2-expanded-scale-3-draft", "ae2-expanded-scale-2-draft",
+                     "ae2-expanded-retained", "ae2-expanded-clear-authority"})
 CRAFT_MENU = "appeng.client.gui.me.crafting."
 TREE_GUI = "com.neuvillette.ae2ct.gui."
 TREE_ACTIONS = {

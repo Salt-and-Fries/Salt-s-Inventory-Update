@@ -9070,6 +9070,15 @@ public final class InWorldGameplayHarness {
                 }
                 if (!AE_FABRIC && WirelessTerminalFixture.hasCraftingTree(VersionInfo.MINECRAFT_VERSION)) craftingTree();
             } else if (transfers && item.equals(WirelessTerminalFixture.ENCODING)) {
+                if (!AE_FABRIC && VersionInfo.MINECRAFT_VERSION.equals("1.20.1")) {
+                    // ExpandedAE uses this same wireless grid for its processing and crafting modes.
+                    add("ae2-expanded-clear", () -> {
+                        check("ae2-expanded-retained", AePatternNameFixture.renamed(currentSession().menu()));
+                        var clear = widget("craftingClearPattern");
+                        clickAt(clear.getX() + 4, clear.getY() + 4);
+                    }, () -> ironGrid(currentSession().menu(), false, 0), () -> {}, 10);
+                    jeiAuthority("ae2-expanded-clear", false, 0);
+                }
                 jeiTransfer("ae2-jei-pattern", Items.IRON_BLOCK, false, 9);
             }
         }
