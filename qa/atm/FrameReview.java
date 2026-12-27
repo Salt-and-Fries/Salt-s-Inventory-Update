@@ -671,7 +671,13 @@ class FrameReview {
             }
             String summary = "reference=" + reopened + " unchanged=" + rows.pixels
                     + " captions=" + captions + " ticks=" + checks;
-            if (rows.pixels + captions + checks != 0) missing.add(label + " changed card permissions " + summary);
+            if (rows.pixels + captions + checks != 0) {
+                summary += " offset=(" + rows.dx + " " + rows.dy + ") unchanged"
+                        + describeChange(oracle, b, 466, 178, 312, 142, rows.dx, rows.dy)
+                        + " first tick" + describeChange(oracle, b, 468, 108, 30, 30, rows.dx, rows.dy)
+                        + " second tick" + describeChange(oracle, b, 468, 144, 30, 30, rows.dx, rows.dy);
+                missing.add(label + " changed card permissions " + summary);
+            }
             return summary;
         }
         if (gridPreview(label)) {
