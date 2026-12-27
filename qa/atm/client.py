@@ -797,7 +797,9 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         required.update(("laser-holder-card-owner", "laser-holder-card-server", "laser-holder-back-server"))
         frames.add("laser-filter_tag-invalid")
         required.update(("laser-filter_tag-invalid-enter", "laser-filter_tag-invalid-add", "laser-filter_tag-correct"))
-        required.update("laser-filter_count-" + step + "-server" for step in ("sample", "raise", "lower"))
+        for label in ("laser-filter_count", "laser-card-count"):
+            frames.update(label + "-" + step for step in ("sample", "raise", "lower"))
+            required.update(label + "-" + step + "-server" for step in ("sample", "raise", "lower", "ack-5", "ack-4"))
         required.update(("laser-card_item-mode-pixels", "laser-filter_basic-mode-pixels"))
         required.update(("laser-card_item-saved", "laser-filter_basic-saved", "laser-filter_basic-sample-server",
                          "laser-filter_basic-clear-server"))

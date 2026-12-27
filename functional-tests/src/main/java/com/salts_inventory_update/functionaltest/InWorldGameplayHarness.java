@@ -15756,30 +15756,47 @@ public final class InWorldGameplayHarness {
             return (net.minecraft.world.item.Item) registryValue("ITEM", id);
         }
 
-        static void count() {
-            String label = LaserFixture.COUNT;
+        static void count(boolean nested) {
+            String label = nested ? "laser-card-count" : LaserFixture.COUNT;
+            int slot = nested ? 2 : 0;
             addTankInventory(label);
+            if (nested) {
+                add(label + "-filter", () -> pickPlayer(10), () -> carried() == 1, () -> {}, 5);
+                add(label + "-install", () -> clickSlot(0, left()), () -> carried() == 0
+                    && currentSession().menu().getSlot(0).getItem().is(item("laserio:filter_count"))
+                    && currentSession().menu().getSlot(slot).isActive()
+                    && !DesktopContainerClient.hasPendingSlotMutations(), () -> {}, 5);
+            }
             add(label + "-pickup", () -> pickPlayer(9), () -> carried() == 3, () -> {}, 5);
-            add(label + "-copy", () -> clickSlot(0, left()), () -> carried() == 3
-                    && currentSession().menu().getSlot(0).getItem().getCount() == 3, () -> {}, 5);
+            add(label + "-copy", () -> clickSlot(slot, left()), () -> carried() == 3
+                    && currentSession().menu().getSlot(slot).getItem().getCount() == 3, () -> {}, 5);
             add(label + "-return", () -> pickPlayer(9), () -> carried() == 0, () -> {}, 5);
             add(label + "-point", () -> {
-                var p = slotPoint(0);
+                var p = slotPoint(slot);
                 hudPointerAt(p[0], p[1]);
-            }, () -> field(field(field(activeWindow, "apiState"), "screen"), "hoveredSlot") == currentSession().menu().getSlot(0),
+            }, () -> field(field(field(activeWindow, "apiState"), "screen"), "hoveredSlot") == currentSession().menu().getSlot(slot),
                     () -> {}, 6);
-            for (int amount : new int[]{3, 6, 4}) {
-                String frame = label + (amount == 3 ? "-sample" : amount == 6 ? "-raise" : "-lower");
+            // Exercise bursts, then separate the last two notches by a full reply.
+            int previous = 3;
+            for (int amount : new int[]{3, 6, 4, 5, 4}) {
+                int change = amount - previous;
+                previous = amount;
+                String frame = label + switch (change) {
+                    case 0 -> "-sample";
+                    case 3 -> "-raise";
+                    case -2 -> "-lower";
+                    default -> "-ack-" + amount;
+                };
                 add(frame, () -> {
-                    var p = slotPoint(0);
-                    // Multiple physical notches can arrive before another server tick.
-                    int change = amount == 3 ? 0 : amount == 6 ? 3 : -2;
+                    var p = slotPoint(slot);
                     for (int i = 0; i < Math.abs(change); i++)
                         HostedInput.scroll(screen(), VersionInfo.MINECRAFT_VERSION, p[0], p[1], Math.signum(change));
-                }, () -> carried() == 0 && LaserFixture.counted(currentSession().menu(), mc.player, amount),
-                        () -> capture(frame), 7);
-                add(frame + "-authority", () -> server(() -> LaserFixture.counted(serverMenu(), player(), amount)),
-                        InWorldGameplayHarness::taskDone, () -> check(frame + "-server", Boolean.TRUE.equals(task.join())), 4);
+                }, () -> carried() == 0 && !DesktopContainerClient.hasPendingSlotMutations()
+                        && LaserFixture.counted(currentSession().menu(), mc.player, slot, amount),
+                        () -> { if (Math.abs(change) != 1) capture(frame); }, 7);
+                add(frame + "-authority", () -> server(() -> LaserFixture.counted(serverMenu(), player(), slot, amount)),
+                        InWorldGameplayHarness::taskDone, () -> check(frame + "-server", Boolean.TRUE.equals(task.join())
+                            && LaserFixture.counted(currentSession().menu(), mc.player, slot, amount)), 4);
             }
         }
 
@@ -36021,8 +36038,10 @@ public final class InWorldGameplayHarness {
                         p.getInventory().setItem(9, new ItemStack((net.minecraft.world.item.Item) registryValue("ITEM", SilentFixture.contents(itemId))));
                     if (label.startsWith("ln-")) LogisticsFixture.seed(p, label, stack);
                     if (itemId.equals(DireFixture.TOOL)) DireFixture.secondTool(p, stack);
-                    if (LaserFixture.FILTER.equals(label) || LaserFixture.COUNT.equals(label))
+                    if (LaserFixture.FILTER.equals(label) || LaserFixture.COUNT.equals(label) || LaserFixture.CARD.equals(label))
                         p.getInventory().setItem(9, new ItemStack(Items.COAL, 3));
+                    if (LaserFixture.CARD.equals(label))
+                        p.getInventory().setItem(10, new ItemStack(LaserInventory.item("laserio:filter_count")));
                     if (laserPages != null) laserPages.seed(stack);
                     if (mining) stack = GadgetFixture.filter(p, stack,
                             id -> (net.minecraft.world.item.Item) registryValue("ITEM", id));
@@ -36246,7 +36265,8 @@ public final class InWorldGameplayHarness {
                     }, 6);
             if (mining || LaserFixture.FILTER.equals(label)) addGhostFilter(label);
             if (LaserFixture.FILTER.equals(label)) addCatalogSample();
-            if (LaserFixture.COUNT.equals(label)) LaserInventory.count();
+            if (LaserFixture.COUNT.equals(label) || LaserFixture.CARD.equals(label))
+                LaserInventory.count(LaserFixture.CARD.equals(label));
             if (laserPages != null) LaserPageProbe.run(label, laserPages);
             if (PneumaticTools.FILTER.equals(label)) pneumaticPickers();
             if (LogisticsFixture.edits(label)) logisticsControls(label);

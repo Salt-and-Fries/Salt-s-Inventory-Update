@@ -5,6 +5,6 @@
   "package": "com.salts_inventory_update.compat.dire.mixin",
   "compatibilityLevel": "JAVA_17",
   "mixins": ["LaserHolderMixin"],
-  "client": ["GadgetViewportMixin", "LaserInputMixin", "LaserTagMixin", "LaserIdentifierMixin", "LaserEditorMixin", "LaserSettingsMixin", "LaserPoseMixin"],
+  "client": ["GadgetViewportMixin", "LaserInputMixin", "LaserTagMixin", "LaserIdentifierMixin", "LaserEditorMixin", "LaserSettingsMixin", "LaserPoseMixin", "LaserCountMixin"],
   "injectors": { "defaultRequire": 1 }
 }

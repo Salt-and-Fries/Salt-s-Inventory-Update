@@ -4,7 +4,7 @@
   "compatibilityLevel": "JAVA_21",
   "mixins": ["DireToolSourceMixin", "LaserHolderMixin"],
   "client": ["GadgetViewportMixin", "LaserInputMixin", "LaserTagMixin", "LaserIdentifierMixin", "LaserEditorMixin", "LaserSettingsMixin", "LaserWheelMixin",
-    "LaserPoseMixin", "LaserChemicalPoseMixin",
+    "LaserCountMixin", "LaserPoseMixin", "LaserChemicalPoseMixin",
     "DireSlotMixin", "DireToolMixin"],
   "injectors": { "defaultRequire": 1 }
 }

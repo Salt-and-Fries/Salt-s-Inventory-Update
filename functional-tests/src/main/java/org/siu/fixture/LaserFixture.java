@@ -108,7 +108,11 @@ public final class LaserFixture {
     }
 
     public static boolean counted(AbstractContainerMenu menu, Player player, int count) {
-        var sample = menu.getSlot(0).getItem();
+        return counted(menu, player, 0, count);
+    }
+
+    public static boolean counted(AbstractContainerMenu menu, Player player, int slot, int count) {
+        var sample = menu.getSlot(slot).getItem();
         var returned = player.getInventory().getItem(9);
         return sample.is(Items.COAL) && sample.getCount() == count && returned.is(Items.COAL)
                 && returned.getCount() == 3 && menu.getCarried().isEmpty() && player.inventoryMenu.getCarried().isEmpty();
