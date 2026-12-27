@@ -1,0 +1,26 @@
+package com.salts_inventory_update.compat.ae2.mixin;
+
+import appeng.integration.modules.jeirei.TransferHelper;
+import appeng.menu.me.items.CraftingTermMenu;
+import com.salts_inventory_update.compat.recipebrowser.NativeRecipeMenu;
+import java.util.List;
+import java.util.Set;
+import net.minecraft.network.chat.Component;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Pseudo;
+import org.spongepowered.asm.mixin.Shadow;
+
+/** Expose the publisher's preview without painting a second tooltip over the desktop. */
+@Pseudo
+@Mixin(targets = "appeng.integration.modules.jei.transfer.UseCraftingRecipeTransfer$ErrorRenderer", remap = false)
+abstract class CraftingFeedbackMixin implements NativeRecipeMenu.IngredientFeedback {
+    @Shadow public abstract CraftingTermMenu.MissingIngredientSlots indices();
+    @Shadow public abstract boolean craftMissing();
+
+    @Override public List<Component> siu$tooltip() {
+        return TransferHelper.createCraftingTooltip(indices(), craftMissing());
+    }
+
+    @Override public Set<Integer> siu$missingSlots() { return indices().missingSlots(); }
+    @Override public Set<Integer> siu$craftableSlots() { return indices().craftableSlots(); }
+}

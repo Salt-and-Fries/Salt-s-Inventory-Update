@@ -5,6 +5,7 @@
   "plugin": "com.salts_inventory_update.compat.ae2.mixin.AE2MixinPlugin",
   "client": [
     "RecipeMenuMixin",
+    "CraftingFeedbackMixin",
     "TerminalSelectionPanelMixin",
     "WirelessTerminalPacketsMixin",
     "MEStorageScrollAccessor",

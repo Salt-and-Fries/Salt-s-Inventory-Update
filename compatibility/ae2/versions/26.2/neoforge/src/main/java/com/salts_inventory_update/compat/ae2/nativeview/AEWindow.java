@@ -246,6 +246,7 @@ public final class AEWindow implements DesktopWindowDefinition<AEBaseMenu, AEWin
         var state = context.state();
         state.bind(context.model(), context.originalTitle());
         state.handle = context.windowHandle();
+        if (context instanceof DesktopInputContext<?, ?> input) state.payloadSender = input::sendPayload;
         state.companion = context.companion();
         state.sessionId = context.sessionId();
         OPEN.put(context.model().desktopSyncId(), state);
@@ -816,6 +817,8 @@ public final class AEWindow implements DesktopWindowDefinition<AEBaseMenu, AEWin
     public void tick(DesktopWindowContext<AEBaseMenu, State> context) {
         context.state().bind(context.model(), context.originalTitle());
         var state = context.state();
+        if (state.payloadSender == null && context instanceof DesktopInputContext<?, ?> input)
+            state.payloadSender = input::sendPayload;
         if (context.companion() && !state.pendingCompanionDock) {
             var parent = OPEN.values().stream().filter(owner -> !owner.companion
                     && state.initialOwners.contains(owner.sessionId)).findFirst().orElse(null);

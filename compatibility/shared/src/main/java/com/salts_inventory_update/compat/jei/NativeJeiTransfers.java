@@ -1,5 +1,7 @@
 package com.salts_inventory_update.compat.jei;
 
+import com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserAccess;
+import com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserRecipe;
 import com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserNativeTransfer;
 import com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserTransferPlan;
 import com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserTransferRect;
@@ -19,13 +21,14 @@ import org.jspecify.annotations.Nullable;
 final class NativeJeiTransfers {
     private NativeJeiTransfers() {}
 
-    static @Nullable RecipeBrowserTransferPlan plan(AbstractContainerMenu menu,
-            IRecipeLayoutDrawable<?> layout, IRecipeTransferHandler<AbstractContainerMenu, Object> handler,
+    static @Nullable RecipeBrowserTransferPlan plan(RecipeBrowserAccess access, RecipeBrowserRecipe card,
+            AbstractContainerMenu menu, IRecipeTransferHandler<AbstractContainerMenu, Object> handler,
             Function<IRecipeTransferError, List<Component>> tooltip, Function<IRecipeTransferError, RecipeBrowserNativeTransfer.TransferOverlay> overlay) {
         if (!(menu instanceof NativeRecipeMenu.Network target) || !target.siu$hasRecipeTarget()) return null;
         String name = NativeCraftingJei.nativeHandlerName(handler);
         if (!target.siu$acceptsRecipeHandler(name)) return null;
         var player = Minecraft.getInstance().player;
+        var layout = (IRecipeLayoutDrawable<?>) card.layout();
         var rect = layout.getRecipeTransferButtonArea();
         if (player == null || rect.getWidth() <= 0 || rect.getHeight() <= 0) return null;
         var slots = layout.getRecipeSlotsView();
@@ -36,7 +39,8 @@ final class NativeJeiTransfers {
         if (preview != null && preview.getType() == IRecipeTransferError.Type.INTERNAL) return null;
         boolean enabled = preview == null || preview.getType().allowsTransfer;
         var feedback = preview == null ? null : new RecipeBrowserNativeTransfer.Feedback(
-                preview.getButtonHighlightColor(), overlay.apply(preview));
+                preview.getButtonHighlightColor(), preview instanceof NativeRecipeMenu.IngredientFeedback detail
+                        ? slotHighlights(access, card, detail) : overlay.apply(preview));
         var action = new RecipeBrowserNativeTransfer.Action(enabled,
                 () -> nativeTransferTooltip(preview, name, tooltip), maximum -> {
             if (!enabled || player != Minecraft.getInstance().player || !target.siu$hasRecipeTarget()) return;
@@ -47,8 +51,26 @@ final class NativeJeiTransfers {
                 rect.getWidth(), rect.getHeight()), List.of(), List.of(), action);
     }
 
+    private static RecipeBrowserNativeTransfer.TransferOverlay slotHighlights(RecipeBrowserAccess access,
+            RecipeBrowserRecipe recipe, NativeRecipeMenu.IngredientFeedback preview) {
+        return (graphics, x, y, mouseX, mouseY) -> {
+            // JEI slot coordinates are relative to the recipe. Use the same missing
+            // and craftable colors as AE2, leaving tooltip placement to the desktop.
+            var pose = graphics.pose();
+            pose.pushMatrix();
+            try {
+                pose.translate(x, y);
+                access.renderRecipeSlotHighlights(graphics, recipe, x, y, List.copyOf(preview.siu$missingSlots()), 0x66ff0000);
+                access.renderRecipeSlotHighlights(graphics, recipe, x, y, List.copyOf(preview.siu$craftableSlots()), 0x400000ff);
+            } finally {
+                pose.popMatrix();
+            }
+        };
+    }
+
     private static List<Component> nativeTransferTooltip(@Nullable IRecipeTransferError preview, String handler,
             Function<IRecipeTransferError, List<Component>> tooltip) {
+        if (preview instanceof NativeRecipeMenu.IngredientFeedback detail) return detail.siu$tooltip();
         if (preview != null) {
             var lines = tooltip.apply(preview);
             if (!lines.isEmpty()) return lines;
