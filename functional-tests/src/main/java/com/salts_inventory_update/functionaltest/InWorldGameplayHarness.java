@@ -6387,8 +6387,7 @@ public final class InWorldGameplayHarness {
                 }, () -> true, () -> {}, 5);
                 add("magica-type", () -> CreativeInput.type(screen(), "Arcana", VersionInfo.MINECRAFT_VERSION.equals("1.20.1")),
                         () -> true, () -> capture("magica-name"), 8);
-                MagicaProbe.arrange("self");
-                MagicaProbe.arrange("rift");
+                MagicaProbe.compose();
             }
             if (label.equals("magica-obelisk")) MagicaProbe.obelisk();
             if (label.startsWith("spells-")) spellcraft(label);
@@ -16970,7 +16969,7 @@ public final class InWorldGameplayHarness {
                         activeWindow = windowSession(activeSession.sessionId());
                     }, 9);
             addTankInventory("laser-holder");
-            var placement = new LaserMove();
+            var placement = new NativeCanvasMove();
             add("laser-node-holder", () -> placement.move(130, 55),
                     () -> holderState(2) && number(activeWindow, "x") == 130 && number(activeWindow, "y") == 55,
                     () -> capture("laser-node-holder"), 6);
@@ -17036,14 +17035,14 @@ public final class InWorldGameplayHarness {
         }
     }
 
-    private static final class LaserMove {
+    private static final class NativeCanvasMove {
         private DesktopWindowHandle relock;
 
         void move(int x, int y) {
             var handle = (DesktopWindowHandle) call(screen(), "apiWindowHandle", activeWindow);
             if (handle.state().locked()) {
                 if (!handle.request(DesktopWindowAction.UNLOCK))
-                    throw new IllegalStateException("Cannot unlock the LaserIO window");
+                    throw new IllegalStateException("Cannot unlock the native window");
                 relock = handle;
             }
             moveQaWindow(activeWindow, x, y);
@@ -17054,23 +17053,23 @@ public final class InWorldGameplayHarness {
             // Retain the player's drag until the last capture and interaction.
             add(label + "-lock", () -> {}, () -> PENDING_CAPTURES.get() == 0, () -> {
                 if (relock != null && !relock.request(DesktopWindowAction.LOCK))
-                    throw new IllegalStateException("Cannot restore the LaserIO window lock");
+                    throw new IllegalStateException("Cannot restore the native window lock");
             }, 5);
         }
 
-        void alignPage(String label) {
-            // The initial capture keeps the desktop's chosen location. Drag the
-            // title to match the original 200x254 panel's origin before comparing
-            // LaserIO's 3/4-scale glyphs, including after a fresh item use.
+        // Compare scaled glyphs and sprites at the publisher's pixel origin
+        // after exercising the initial placement and waiting for its capture.
+        void align(String label, int left, int top) {
             var corner = new DesktopWindowBounds(4, 4, 1, 1);
+            add(label + "-captured", () -> {}, () -> PENDING_CAPTURES.get() == 0, () -> {}, 2);
             add(label + "-align", () -> {
                 var point = projectedPoint(corner, -1);
-                int dx = 224 - (int) point[0], dy = 102 - (int) point[1];
+                int dx = left + 4 - (int) point[0], dy = top + 4 - (int) point[1];
                 if (dx != 0 || dy != 0)
                     move(number(activeWindow, "x") + dx, number(activeWindow, "y") + dy);
             }, () -> {
                 var point = projectedPoint(corner, -1);
-                return point[0] == 224.5 && point[1] == 102.5;
+                return point[0] == left + 4.5 && point[1] == top + 4.5;
             }, () -> {}, 5);
         }
     }
@@ -17097,8 +17096,8 @@ public final class InWorldGameplayHarness {
         }
 
         static void run(String label, LaserPages pages) {
-            var placement = new LaserMove();
-            placement.alignPage(label);
+            var placement = new NativeCanvasMove();
+            placement.align(label, 220, 98);
             for (var action : LaserPages.Action.values()) {
                 // Exercise a direct click from the selected row to Remove
                 // without relying on an intervening render to refresh hover.
@@ -17124,8 +17123,8 @@ public final class InWorldGameplayHarness {
                         activeSession = sessions().get(0);
                         activeWindow = windowSession(activeSession.sessionId());
                     }, 6);
-            var reopened = new LaserMove();
-            reopened.alignPage(label + "-reopen");
+            var reopened = new NativeCanvasMove();
+            reopened.align(label + "-reopen", 220, 98);
             add(label + "-reopened", () -> {}, () -> pages.ready(LaserPages.Action.REMOVE, content(), true)
                     && carried() == 0 && com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(mc.player),
                     () -> capture(label + "-reopen"), 5);
@@ -30541,7 +30540,22 @@ public final class InWorldGameplayHarness {
 
         private static Object table() { return field(field(activeWindow, "apiState"), "screen"); }
 
-        static void arrange(String skill) {
+        static void compose() {
+            arrange("self");
+            var placement = alignRecipe("magica-self-placed", false);
+            arrange("rift");
+            placement.restore("magica-rift-placed");
+        }
+
+        private static NativeCanvasMove alignRecipe(String label, boolean complete) {
+            var placement = new NativeCanvasMove();
+            placement.align(label, 210, VERSION.equals("1.20.1") ? 99 : 87);
+            add(label + "-aligned", () -> {}, () -> MagicaFixture.arranged(table(), VERSION, complete)
+                    && carried() == 0, () -> capture(label), 6);
+            return placement;
+        }
+
+        private static void arrange(String skill) {
             boolean self = skill.equals("self");
             var name = "magica-" + skill;
             add(name + "-focus", () -> {
@@ -30554,7 +30568,7 @@ public final class InWorldGameplayHarness {
                 var context = call(screen(), "apiContext", activeWindow, null, 0, 0);
                 MagicaFixture.drag(screen(), VERSION, (int) call(context, "contentX"), (int) call(context, "contentY"), self);
             }, () -> MagicaFixture.arranged(table(), VERSION, !self) && carried() == 0,
-                    () -> capture(name + "-placed"), 8);
+                    () -> capture(self ? "inscription-start" : name + "-placed"), 8);
         }
 
         static void reopen(java.util.function.Supplier<BlockPos> position) {
@@ -30563,7 +30577,8 @@ public final class InWorldGameplayHarness {
             add("magica-reopen", () -> mc.gameMode.useItemOn(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND,
                         HostedInput.outlineHit(mc, position.get())),
                     () -> singleNativeWindow() && MagicaFixture.arranged(table(), VERSION, true),
-                    () -> capture("magica-reopened"), 9);
+                    () -> capture("inscription-restored"), 9);
+            alignRecipe("magica-reopened", true).restore("magica-reopened");
             add("magica-dismiss", InWorldGameplayHarness::closeWindows, () -> sessions().isEmpty(), () -> {}, 6);
         }
 
