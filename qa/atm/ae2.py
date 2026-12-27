@@ -110,6 +110,12 @@ FORGE_PARTS["expatternprovider:ex_crafting_terminal"] = "com.glodblock.github.ex
 FORGE_PARTS["megacells:cell_dock"] = "gripe._90.megacells.client.gui.CellDockScreen"
 PARTS.update({"appliedflowanalytics:flow_" + name: "com.ultramega.appliedflowanalytics.screen.Flow" + screen + "Screen"
               for name, screen in (("level_emitter", "LevelEmitter"), ("monitor", "Monitor"), ("terminal", "Terminal"))})
+FLOW_ID = "appliedflowanalytics:flow_terminal"
+FLOW_TERMINAL = {"ae2-part-flow_terminal": FLOW_ID}
+FLOW_ACTIONS = {"ae2-flow-" + frame: (FLOW_ID, FLOW_ID, PARTS[FLOW_ID])
+                for frame in ("list", "details", "estimates", "return", "forward")}
+FLOW_HISTORY = FLOW_ACTIONS | {"ae2-flow-" + frame: (FLOW_ID, FLOW_ID, PARTS[FLOW_ID])
+                               for frame in ("restock", "longer")}
 FORGE_CRAFT_MODES = {
     f"ae2-{kind}-exct-{mode}": (item, item.replace("expatternprovider:", "ae2:"), screens[item])
     for kind, item, screens in (("wireless", "expatternprovider:wireless_ex_ct", FORGE_WIRELESS),
@@ -225,10 +231,8 @@ def wireless_actions(version):
                and (name not in TREE_ACTIONS or "ae2ct" in PINS[version][1])}
     if BASIC in selected:
         actions.update(card_actions(version))
-    terminal = "appliedflowanalytics:flow_terminal"
-    if terminal in selected:
-        actions.update({"ae2-flow-" + frame: (terminal, terminal, PARTS[terminal])
-                        for frame in ("list", "details", "estimates", "return", "forward")})
+    if FLOW_ID in selected:
+        actions.update(FLOW_ACTIONS)
         for frame, part in FLOW_EDITS.items():
             item = "appliedflowanalytics:" + part
             actions["ae2-flow-" + frame] = (item, item, PARTS[item])

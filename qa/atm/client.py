@@ -69,6 +69,7 @@ PROFILES = (*fabric.PROFILES, "atm10-client", "atm11-client", "mekanism-1.20.1",
             "decoration-1.20.1", "decoration-1.21.1", "decoration-1.21.11", "decoration-26.1.2", "decoration-26.2", "decoration-26.3",
             *(f"ftb-{mc}" for mc in ftb.PROFILES), "tanks-26.2", "tanks-26.3",
             "cosmetic-1.20.1", "cosmetic-1.21.1",
+            "aeflow-1.21.1", "aeflow-26.1.2",
             "aetree-1.20.1", "aetree-1.21.1",
             "aearmor-1.20.1", "aearmor-1.21.1", "aearmor-26.1.2",
             "aeaddons-1.20.1", "aeaddons-1.21.1", "aeaddons-26.1.2", *cc.PROFILES, "aetherii-26.1.2", "endfilter-1.21.1", "endfilter-26.1.2", "enderio-1.20.1", "enderio-1.21.1", "enderio-26.1.2",
@@ -239,10 +240,10 @@ def prepare(profile, directory, *, reference=False):
                 (game / "mods").mkdir(parents=True)
                 artifacts = receipt["artifacts"]
         write(EVIDENCE / "cc-fixtures.json", receipt)
-    elif scenario in ("aeaddons", "aearmor", "aetree", "aerequests", "aeemc", "aenet", "aeworn", "aeflux", "enderdrives", "aekeys", "aearcane", "enderio", "endfilter"):
+    elif scenario in ("aeaddons", "aearmor", "aeflow", "aetree", "aerequests", "aeemc", "aenet", "aeworn", "aeflux", "enderdrives", "aekeys", "aearcane", "enderio", "endfilter"):
         mc = version
         destination = directory / "forge-inputs" if loader == "forge" else game
-        if scenario in ("aeaddons", "aearmor", "aetree"):
+        if scenario in ("aeaddons", "aearmor", "aetree", "aeflow"):
             runtime, expected, receipt = ae2.stage(version, destination)
         elif scenario == "aerequests":
             runtime, expected, receipt = ae2.stage_requesters(version, destination)
@@ -2111,6 +2112,12 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         required.update(ae2.FABRIC_CHECKS)
         ae2.require_panels(menus, frames, required)
         frames.update(ae2.FORGE_PAGES | set(ae2.FABRIC_ACTIONS) | set(ae2.requester_actions(mc)))
+    elif scenario == "aeflow":
+        menus = set(ae2.FLOW_TERMINAL)
+        frames.update(ae2.FLOW_HISTORY)
+        required.update(("ae2-survival", "ae2-part-flow_terminal-item-menu", "ae2-part-flow_terminal-snapshot",
+                         "ae2-flow-history", "ae2-flow-banner", "ae2-flow-longer-hit", "ae2-flow-longer-authority",
+                         "ae2-flow-one-session", "ae2-flow-resume-list"))
     elif scenario == "aetree":
         menus = set(ae2.TREE_TERMINAL)
         required.update(name + "-item-menu" for name in menus)

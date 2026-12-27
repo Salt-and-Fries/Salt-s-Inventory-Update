@@ -171,14 +171,22 @@ public final class AePartFixture {
         }
     }
 
+    public static FlowEdit historyInterval() {
+        return new FlowEdit("longer", "GRANULARITY", "Granularity");
+    }
+
     public static boolean flowDetailed(Object screen) {
+        return flowDetailed(screen, 37L);
+    }
+
+    public static boolean flowDetailed(Object screen, long total) {
         try {
             if (!(boolean) read(screen, "showingDetails")) return false;
             var graph = read(screen, "graph");
             if ((boolean) graph.getClass().getMethod("isLoading").invoke(graph)) return false;
             var amounts = (long[]) graph.getClass().getMethod("getProductionData").invoke(graph);
             return key(Items.COPPER_INGOT).equals(graph.getClass().getMethod("getItemKey").invoke(graph))
-                    && java.util.Arrays.stream(amounts).sum() == 37L;
+                    && java.util.Arrays.stream(amounts).sum() == total;
         } catch (ReflectiveOperationException failure) {
             throw new IllegalStateException("Cannot inspect the detailed flow samples", failure);
         }

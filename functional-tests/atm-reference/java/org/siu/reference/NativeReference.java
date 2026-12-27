@@ -5763,6 +5763,18 @@ final class NativeReference {
                 }, () -> AePartFixture.flowListed(containerScreen(), Items.IRON_INGOT), 5, () -> capture("ae2-flow-return", id)));
                 steps.add(new Step("ae2-flow-forward", () -> Client.click(containerScreen(), 30, 31, 4),
                         () -> AePartFixture.flowDetailed(containerScreen()), 5, () -> capture("ae2-flow-forward", id)));
+                if (plan.scenario.equals("aeflow")) {
+                    var interval = AePartFixture.historyInterval();
+                    steps.add(new Step("ae2-flow-restock", () -> server(p ->
+                            AePartFixture.insertFlow(mc.getSingleplayerServer(), origin, Items.COPPER_INGOT)),
+                            () -> AePartFixture.flowDetailed(containerScreen(), 74L), 6, () -> capture("ae2-flow-restock", id)));
+                    steps.add(new Step(interval.label, () -> interval.press(containerScreen(),
+                            (x, y) -> Client.clickAbsolute(containerScreen(), x, y)),
+                            () -> interval.changed(mc.player.containerMenu) && AePartFixture.flowDetailed(containerScreen(), 74L),
+                            8, () -> capture(interval.label, id)));
+                    steps.add(new Step(interval.label + "-server", () -> server(p -> require(interval.stored(p.containerMenu),
+                            "Mounted terminal did not retain the longer interval")), () -> true, 3, () -> {}));
+                }
                 steps.add(new Step("ae2-flow-resume-list", () -> Client.click(containerScreen(), 30, 31, 3),
                         () -> AePartFixture.flowListVisible(containerScreen()), 5, () -> {}));
             }

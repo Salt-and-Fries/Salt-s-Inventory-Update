@@ -308,7 +308,7 @@ public final class InWorldGameplayHarness {
     private static final String SCENARIO = Optional.ofNullable(System.getenv("SIU_QA_SCENARIO")).orElse("core");
     private static final boolean LEGACY = VersionInfo.MINECRAFT_VERSION.equals("1.20.1");
     private static final boolean AE_FABRIC = SCENARIO.equals("aefabric");
-    private static final boolean AE_ADDONS = AE_FABRIC || SCENARIO.equals("aetree") || SCENARIO.equals("aerequests") || SCENARIO.equals("aeaddons") || SCENARIO.equals("aeflux")
+    private static final boolean AE_ADDONS = AE_FABRIC || SCENARIO.equals("aeflow") || SCENARIO.equals("aetree") || SCENARIO.equals("aerequests") || SCENARIO.equals("aeaddons") || SCENARIO.equals("aeflux")
             || SCENARIO.equals("aekeys") || SCENARIO.equals("aearcane") || SCENARIO.equals("aeemc");
     private static final boolean TOMS_PICKUP_ONLY = "true".equalsIgnoreCase(System.getenv("SIU_QA_TOMS_PICKUP_ONLY"));
     private static final boolean MOUSE_TWEAKS_ONLY = "true".equalsIgnoreCase(System.getenv("SIU_QA_MOUSE_TWEAKS_ONLY"));
@@ -8741,6 +8741,21 @@ public final class InWorldGameplayHarness {
                     () -> capture("ae2-flow-return"), 5);
             add("ae2-flow-forward", () -> flowPointer(30, 31, 4), () -> AePartFixture.flowDetailed(content()),
                     () -> capture("ae2-flow-forward"), 5);
+            if (SCENARIO.equals("aeflow")) {
+                var interval = AePartFixture.historyInterval();
+                add("ae2-flow-restock", () -> server(() -> {
+                    AePartFixture.insertFlow(mc.getSingleplayerServer(), origin, Items.COPPER_INGOT);
+                    return null;
+                }), () -> taskDone() && AePartFixture.flowDetailed(content(), 74L), () -> capture("ae2-flow-restock"), 6);
+                add(interval.label, () -> interval.press((net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?>)
+                        content(), (x, y) -> {
+                    check(interval.label + "-hit", call(screen(), "windowAt", x.doubleValue(), y.doubleValue()) == activeWindow);
+                    clickAt(x, y);
+                }), () -> interval.changed(currentSession().menu()) && AePartFixture.flowDetailed(content(), 74L),
+                        () -> capture(interval.label), 8);
+                add(interval.label + "-server", () -> server(() -> interval.stored(serverMenu())),
+                        InWorldGameplayHarness::taskDone, () -> check(interval.label + "-authority", Boolean.TRUE.equals(task.join())), 3);
+            }
             add("ae2-flow-resume-list", () -> flowPointer(30, 31, 3), () -> AePartFixture.flowListVisible(content()),
                     () -> check("ae2-flow-one-session", sessions().size() == 1), 5);
         }
@@ -12363,6 +12378,11 @@ public final class InWorldGameplayHarness {
             if (SCENARIO.equals("aetree")) {
                 AdvancedAeProbe.survival();
                 ItemScenarios.addItemIntegration("ae2-wireless_crafting_terminal", WirelessTerminalFixture.CRAFTING);
+                return;
+            }
+            if (SCENARIO.equals("aeflow")) {
+                AdvancedAeProbe.survival();
+                ItemScenarios.addItemIntegration("ae2-part-flow_terminal", AePartFixture.FLOW_TERMINAL);
                 return;
             }
             if (SCENARIO.equals("aearmor")) {
