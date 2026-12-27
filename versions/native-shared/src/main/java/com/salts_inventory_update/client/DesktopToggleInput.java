@@ -34,7 +34,12 @@ final class DesktopToggleInput {
     }
 
     static void drain(Minecraft minecraft, boolean editing, KeyMapping character, KeyMapping browser) {
-        while (character.consumeClick()) {
+        // Older clients send a shared key to just one binding after resetMapping,
+        // newer clients queue it for both. In Survival one paired click is one
+        // immediate press. Creative resolves the same pair on release instead.
+        var alias = minecraft.player != null && !minecraft.player.isCreative()
+                ? CreativeHotbarShortcut.sharedBinding(minecraft, character) : null;
+        while (character.consumeClick() | (alias != null && alias.consumeClick())) {
             if (!editing) character(minecraft);
         }
         while (browser.consumeClick()) {

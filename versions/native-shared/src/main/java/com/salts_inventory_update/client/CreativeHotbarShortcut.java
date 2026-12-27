@@ -15,10 +15,12 @@ public final class CreativeHotbarShortcut {
     private boolean mirrored;
 
     private static @Nullable KeyMapping sharedModifier(Minecraft minecraft) {
-        var character = WindowedInventoryClient.characterWindowKey();
-        if (character == null || character.isUnbound() || minecraft.player == null || !minecraft.player.isCreative()) {
-            return null;
-        }
+        if (minecraft.player == null || !minecraft.player.isCreative()) return null;
+        return sharedBinding(minecraft, WindowedInventoryClient.characterWindowKey());
+    }
+
+    static @Nullable KeyMapping sharedBinding(Minecraft minecraft, @Nullable KeyMapping character) {
+        if (character == null || character.isUnbound()) return null;
         var options = minecraft.options;
         if (character.same(options.keySaveHotbarActivator)) return options.keySaveHotbarActivator;
         if (character.same(options.keyLoadHotbarActivator)) return options.keyLoadHotbarActivator;
