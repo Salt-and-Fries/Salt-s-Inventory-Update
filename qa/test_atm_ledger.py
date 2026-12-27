@@ -22,14 +22,15 @@ def key(row):
 
 
 class AtmLedgerTest(unittest.TestCase):
-    def test_forge_village_data_control_has_all_interactions_without_formations(self):
+    def test_village_data_control_has_all_interactions_without_formations(self):
         from tempfile import TemporaryDirectory
         from unittest.mock import patch
         from zipfile import ZipFile
 
         control = client.villages.Data
-        self.assertIn("villages-1.20.1", reference.PROFILES)
-        self.assertIn("villagesdata-1.20.1", reference.PROFILES)
+        for mc in ("1.20.1", "1.21.11", "1.21.11-fabric"):
+            self.assertIn("villages-" + mc, reference.PROFILES)
+            self.assertIn("villagesdata-" + mc, reference.PROFILES)
         self.assertEqual(control.FRAMES, client.villages.FRAMES)
         self.assertEqual(control.CHECKS, client.villages.CHECKS)
 
@@ -42,19 +43,20 @@ class AtmLedgerTest(unittest.TestCase):
                     jar.writestr(name, pin["version_id"])
             return {"path": str(path), "filename": path.name, "sha512": pin["sha512"]}
 
-        with TemporaryDirectory() as folder, patch.object(client.fabric, "artifact", archive):
-            root = Path(folder)
-            _, mods, receipt = control.stage("1.20.1", root)
-            control.verify(mods)
-            for mod in ("formations", "formationsoverworld", "formationsnether"):
-                with self.assertRaises(RuntimeError):
-                    control.verify({mod: "1.0.2"})
-            self.assertFalse(any("formations" in row["filename"] for row in receipt["artifacts"]))
-            self.assertEqual(len(receipt["resources"]), 3)
-            resources = root / "village-data"
-            self.assertFalse((resources / "META-INF").exists())
-            for entry in receipt["resources"]:
-                self.assertEqual((resources / entry["path"]).read_text(), entry["file"])
+        for mc in ("1.20.1", "1.21.11"):
+            with self.subTest(mc=mc), TemporaryDirectory() as folder, patch.object(client.fabric, "artifact", archive):
+                root = Path(folder)
+                _, mods, receipt = control.stage(mc, root)
+                control.verify(mods)
+                for mod in ("formations", "formationsoverworld", "formationsnether"):
+                    with self.assertRaises(RuntimeError):
+                        control.verify({mod: "1.0.2"})
+                self.assertFalse(any("formations" in row["filename"] for row in receipt["artifacts"]))
+                self.assertEqual(len(receipt["resources"]), 3)
+                resources = root / "village-data"
+                self.assertFalse((resources / "META-INF").exists())
+                for entry in receipt["resources"]:
+                    self.assertEqual((resources / entry["path"]).read_text(), entry["file"])
 
     def test_security_devices_share_all_block_and_item_cases_with_the_boat_reproducer(self):
         for mc in ("26.2", "26.3"):
@@ -146,6 +148,7 @@ class AtmLedgerTest(unittest.TestCase):
             (("esm", "trashslot", "tweaks", "advancements", "lootr", "overlays", "transmog"), all_versions),
             (("amendments", "workbenches"), fabric.amendments.PROFILES),
             (("pantry", "landmarks", "discoveries", "villages", "hamlets"), all_versions),
+            (("villagesdata",), ("1.21.11",)),
             (("yungs",), ("1.20.1", "1.21.1", "26.1.2")),
             (("uncraft",), fabric.uncraft.FABRIC),
             (("classicpipes",), fabric.classicpipes.FABRIC),

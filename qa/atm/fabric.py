@@ -421,6 +421,9 @@ def selection(mc, scenario):
         files = hamlets.pins(mc, "fabric")
         if mc == "26.3":
             target["qa_runtime"].update(fabric_loader="0.20.1", fabric_api=MCJTY_API[mc])
+    elif scenario == "villagesdata":
+        from . import villages
+        files = villages.Data.pins(mc, fabric_port=True)
     elif scenario in ("villages", "yungs"):
         from . import villages, yungs
         files = yungs.pins(mc, "fabric") if scenario == "yungs" else villages.pins(mc, fabric_port=True)

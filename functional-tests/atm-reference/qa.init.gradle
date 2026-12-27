@@ -39,7 +39,7 @@ gradle.projectsEvaluated {
     observer.java.srcDir(root.file('functional-tests/src/main/java/org/siu/fixture'))
     observer.resources.srcDir(new File(sources, fabric ? 'resources-fabric' : 'resources'))
     if (scenario == 'villagesdata')
-        observer.resources.srcDir(new File(directory, 'forge-inputs/village-data'))
+        observer.resources.srcDir(new File(directory, forge ? 'forge-inputs/village-data' : 'game/village-data'))
     if (!fabric && (scenario in ['wearables', 'cloudcurios', 'aeworn']
             || (scenario in ['advancements', 'cosmetic'] && mc != '1.20.1')))
         observer.resources.srcDir(root.file('functional-tests/accessory-resources/curios'))

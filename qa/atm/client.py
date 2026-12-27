@@ -134,6 +134,8 @@ def prepare(profile, directory, *, reference=False):
         mode = waystones.configure(version, loader, game)
     if loader == "fabric":
         data, expected = fabric.stage(version, scenario, directory)
+        if scenario == "villagesdata":
+            data["resources"] = villages.Data.extract(version, game)
         fixture = directory / "fixture.json"
         write(fixture, data)
         write(EVIDENCE / "fabric-fixtures.json", data)

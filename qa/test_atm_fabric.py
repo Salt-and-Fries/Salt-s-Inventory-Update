@@ -130,7 +130,7 @@ class FabricFixtureTests(unittest.TestCase):
                         mod = pin.get("mod", mod)
                     if profile.startswith("hamlets-"):
                         mod = pin.get("mod", mod)
-                    if profile.startswith("villages-"):
+                    if profile.startswith(("villages-", "villagesdata-")):
                         names["rOUBggPv"] = "supermartijn642corelib"
                         names.update({"626761": "t_and_t", "856996": "cristellib", "915115": "formations",
                                       "915324": "formationsoverworld", "918840": "formationsnether",
@@ -142,6 +142,10 @@ class FabricFixtureTests(unittest.TestCase):
                         names.update({"1070751": "biomeswevegone", "693313": "corgilib", "962544": "ohthetreesyoullgrow",
                                       "388172": "geckolib", "kkmrDlKT": "terrablender"})
                     write_jar(path, names.get(pin["project_id"], mod))
+                    if profile.startswith("villagesdata-") and pin["version_id"] in client.villages.Data.RESOURCES:
+                        with ZipFile(path, "a") as jar:
+                            for name in client.villages.Data.RESOURCES[pin["version_id"]]:
+                                jar.writestr(name, pin["version_id"])
 
                 with (patch.object(client.pack, "hosted_paths"), patch.object(fabric, "download", stage),
                       patch.object(client, "EVIDENCE", root)):
@@ -423,6 +427,12 @@ class FabricFixtureTests(unittest.TestCase):
                     if mc in ("1.20.1", "1.21.1"):
                         mods.add("dungeons_arise")
                     self.assertEqual(set(expected), mods)
+                elif profile.startswith("villagesdata-"):
+                    self.assertEqual(set(expected), {"fabric-api", "fabricloader", "t_and_t", "cristellib",
+                                                     "villagesandpillages"})
+                    self.assertEqual(len(data["resources"]), 3)
+                    for entry in data["resources"]:
+                        self.assertEqual((root / "game/village-data" / entry["path"]).read_text(), entry["file"])
                 elif profile.startswith("villages-"):
                     mods = {"fabric-api", "fabricloader", "t_and_t", "cristellib", "formations",
                             "formationsoverworld", "formationsnether", "villagesandpillages", "supermartijn642corelib"}

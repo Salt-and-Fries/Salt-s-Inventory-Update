@@ -256,6 +256,7 @@ villages-1.21.11-fabric
 villages-26.1.2-fabric
 villages-26.2-fabric
 villages-26.3-fabric
+villagesdata-1.21.11-fabric
 waystones-1.20.1-fabric
 waystones-1.21.1-fabric
 waystones-1.21.11-fabric

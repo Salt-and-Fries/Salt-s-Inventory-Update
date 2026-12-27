@@ -40,38 +40,48 @@ def sites(version, fabric_port):
     return result
 
 
+def templates(version):
+    return ("6792379", "5550420") if version == "1.20.1" else ("8897484", "8858626")
+
+
 def pins(version, fabric_port):
     from . import corelib
 
-    data = ("6792379", "5550420") if version == "1.20.1" else ("8897484", "8858626")
     releases = (FABRIC if fabric_port else PORTS)[version]
     # Formations references Core Lib from its development-only template editor mixins.
     loader = "fabric" if fabric_port else "forge" if version == "1.20.1" else "neoforge"
     library, = [pin for pin in corelib.PINS[version][loader] if pin["project_id"] == "rOUBggPv"]
-    return [PINS[key] for key in (*releases, *data)] + [library]
+    return [PINS[key] for key in (*releases, *templates(version))] + [library]
 
 
 class Data:
-    """Forge development control. Keep all interactions without starting the Formations template editor."""
-    PROFILES = {"1.20.1": "47.4.0"}
+    """Separate template control for releases whose development editor prevents normal play."""
+    PROFILES = {key: landmarks.PROFILES[key] for key in ("1.20.1", "1.21.11")}
     FRAMES = FRAMES
     CHECKS = CHECKS
     RESOURCES = {
         "6792379": ("data/formationsoverworld/structures/mushroom_hut1.nbt",),
         "5550420": ("data/formationsnether/structures/basalt_hut1.nbt",
                     "data/formationsnether/loot_tables/basalt_hut.json"),
+        "8897484": ("data/formationsoverworld/structure/mushroom_hut1.nbt",),
+        "8858626": ("data/formationsnether/structure/basalt_hut1.nbt",
+                    "data/formationsnether/loot_table/basalt_hut.json"),
     }
 
     @staticmethod
-    def stage(version, game):
+    def pins(version, fabric_port):
+        releases = (FABRIC if fabric_port else PORTS)[version]
+        return [PINS[key] for key in releases if PINS[key]["project_id"] != "915115"]
+
+    @staticmethod
+    def extract(version, game):
         # The same read-only, unmodified resources are added to either disposable
         # observer. Never stage a partial Formations jar or patch the publisher.
-        files = [fabric.artifact(PINS[key], game) for key in PORTS[version] if key != "4862060"]
         resources = []
-        for key, members in Data.RESOURCES.items():
+        for key in templates(version):
             source = fabric.artifact(PINS[key], game / "data-inputs")
             with zipfile.ZipFile(source["path"]) as archive:
-                for name in members:
+                for name in Data.RESOURCES[key]:
                     data = archive.read(name)
                     target = game / "village-data" / name
                     target.parent.mkdir(parents=True, exist_ok=True)
@@ -79,11 +89,20 @@ class Data:
                         output.write(data)
                     resources.append({"file": key, "archiveSha512": source["sha512"], "path": name,
                                       "sha512": hashlib.sha512(data).hexdigest()})
+        return resources
+
+    @staticmethod
+    def stage(version, game):
+        files = [fabric.artifact(pin, game) for pin in Data.pins(version, False)]
+        resources = Data.extract(version, game)
         # Forge's named remap of file 4923828 loses the manifest version. The
         # exact upstream Towns and Towers archive is checked by the normal lineage verifier.
-        expected = {"t_and_t": "0.0NONE", "villagesandpillages": "2.0.1", "cristellib": "1.1.6",
-                    "dungeoncrawl": "2.3.15", "hellish_trials": "1.0.7.1",
-                    "yungsapi": "1.20-Forge-4.0.6", "yungsextras": "1.20-Forge-4.0.3"}
+        if version == "1.20.1":
+            expected = {"t_and_t": "0.0NONE", "villagesandpillages": "2.0.1", "cristellib": "1.1.6",
+                        "dungeoncrawl": "2.3.15", "hellish_trials": "1.0.7.1",
+                        "yungsapi": "1.20-Forge-4.0.6", "yungsextras": "1.20-Forge-4.0.3"}
+        else:
+            expected = {"t_and_t": "1.13.9", "villagesandpillages": "2.0.1", "cristellib": "3.1.7"}
         return Data.PROFILES[version], expected, {"source": "template-only", "artifacts": files, "resources": resources}
 
     @staticmethod
