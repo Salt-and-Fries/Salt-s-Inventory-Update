@@ -3,7 +3,9 @@ package org.siu.fixture;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.MenuProvider;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.server.level.ServerLevel;
@@ -16,6 +18,8 @@ import net.minecraft.world.level.WorldDataConfiguration;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 
+import java.util.List;
+import java.util.Optional;
 import java.util.function.Function;
 
 /** Place the actual forge pattern and combustion chamber. The subsequent
@@ -68,10 +72,10 @@ public final class ForbiddenFixture {
                 new BlockHitResult(Vec3.atCenterOf(origin), Direction.UP, origin, false));
     }
 
-    /** The 1.21.1 desk is disabled outright. The modern desks require
-     * forbidden_arcanus:preview, absent from ordinary pack worlds. */
+    /** The 1.21.1 desk is disabled outright. Preview enables the modern blocks
+     * but only the Wand Desk provides a menu on these releases. */
     public static boolean gated(String label, boolean preview) {
-        return !preview && (label.equals("fa-research") || label.equals("fa-wand"));
+        return label.equals("fa-research") || !preview && label.equals("fa-wand");
     }
 
     /** Equivalent to the publisher's feature-only preview pack. This applies to
@@ -83,9 +87,11 @@ public final class ForbiddenFixture {
         return new WorldDataConfiguration(baseline.dataPacks(), baseline.enabledFeatures().join(desk.requiredFeatures()));
     }
 
-    public static boolean denied(ServerPlayer player, ServerLevel level, BlockPos origin, Block block) {
-        return player.containerMenu == player.inventoryMenu && level.getBlockState(origin).is(block)
-                && !block.isEnabled(level.enabledFeatures());
+    public static boolean denied(ServerPlayer player, ServerLevel level, BlockPos origin, Block block, boolean preview) {
+        if (player.containerMenu != player.inventoryMenu || !level.getBlockState(origin).is(block)
+                || block.isEnabled(level.enabledFeatures()) != preview) return false;
+        return !preview || level.getBlockEntity(origin) instanceof MenuProvider provider
+                && provider.createMenu(0, player.getInventory(), player) == null;
     }
 
     public static boolean activated(Minecraft mc, BlockPos origin) {
@@ -97,24 +103,75 @@ public final class ForbiddenFixture {
 
     /** Seed the actual publisher storage, not its client mirror. */
     public static void insert(ServerLevel world, BlockPos origin, String mc, int amount) {
+        insert(world, origin, mc, amount, "IRON");
+    }
+
+    /** The original eleven materials and three alloys need four rows. Keep
+     * the amounts below every crafting threshold while exercising selection. */
+    public static void fillBrowser(ServerLevel world, BlockPos origin, String mc) {
+        insert(world, origin, mc, 1, "ARCANE_CRYSTAL", "RUNE", "COAL", "GOLD", "COPPER",
+                "LAPIS_LAZULI", "DIAMOND", "EMERALD", "NETHERITE", "ASTERITE");
+    }
+
+    private static void insert(ServerLevel world, BlockPos origin, String mc, int amount, String... names) {
         boolean legacy = mc.equals("1.21.1");
         String base = "com.stal111.forbidden_arcanus.";
         try {
             var key = net.minecraft.resources.ResourceKey.class;
             var type = Class.forName(base + "core.registry.FARegistries")
                     .getField(legacy ? "RESIDUE_TYPE" : "MOLTEN_MATERIAL_TYPE").get(null);
-            var iron = Class.forName(base + (legacy ? "data.residue.ModResidueTypes"
-                    : "common.block.entity.clibano.material.BuiltinMoltenMaterialTypes")).getField("IRON").get(null);
+            var types = Class.forName(base + (legacy ? "data.residue.ModResidueTypes"
+                    : "common.block.entity.clibano.material.BuiltinMoltenMaterialTypes"));
             var registry = net.minecraft.core.RegistryAccess.class.getMethod(legacy ? "registryOrThrow" : "lookupOrThrow", key)
                     .invoke(world.registryAccess(), type);
-            var material = net.minecraft.core.Registry.class.getMethod(legacy ? "getHolderOrThrow" : "getOrThrow", key)
-                    .invoke(registry, iron);
+            var resolve = net.minecraft.core.Registry.class.getMethod(legacy ? "getHolderOrThrow" : "getOrThrow", key);
             var tile = world.getBlockEntity(origin.north());
             var data = tile.getClass().getMethod(legacy ? "getResiduesStorage" : "getStoredMaterials").invoke(tile);
-            data.getClass().getMethod(legacy ? "increaseType" : "insert", net.minecraft.core.Holder.class, int.class)
-                    .invoke(data, material, amount);
+            var add = data.getClass().getMethod(legacy ? "increaseType" : "insert", net.minecraft.core.Holder.class, int.class);
+            for (String name : names) add.invoke(data, resolve.invoke(registry, types.getField(name).get(null)), amount);
         } catch (ReflectiveOperationException failure) {
             throw new IllegalStateException("Cannot insert into the real Clibano storage", failure);
+        }
+    }
+
+    /** Original slot coordinates in the material browser include its live
+     * scroll offset. Compare the publisher's actual recipe key on both sides. */
+    public record Alloy(int x, int y, Object choice) {
+        private static Object read(Object owner, String name) throws ReflectiveOperationException {
+            var field = owner.getClass().getDeclaredField(name);
+            field.setAccessible(true);
+            return field.get(owner);
+        }
+
+        public static Alloy last(Object screen) {
+            try {
+                var browser = screen.getClass().getMethod("getMaterialList").invoke(screen);
+                var slots = (List<?>) read(browser, "slots");
+                int max = (int) read(browser, "maxScroll");
+                if (max <= 0 || slots.size() != 14 || (int) read(browser, "scrollAmount") != max)
+                    throw new IllegalStateException("Expected the bottom of 14 material and alloy rows, found "
+                            + slots.size() + " slots at " + read(browser, "scrollAmount") + "/" + max);
+                var last = (AbstractWidget) slots.get(slots.size() - 1);
+                if (!last.getClass().getSimpleName().equals("AlloySlot"))
+                    throw new IllegalStateException("Last cell is not an alloy");
+                var content = last.getClass().getDeclaredMethod("getSlotContent");
+                content.setAccessible(true);
+                return new Alloy(last.getX() - (int) read(browser, "xOrigin") - 135 + last.getWidth() / 2,
+                        last.getY() - (int) read(browser, "yOrigin") + last.getHeight() / 2, content.invoke(last));
+            } catch (ReflectiveOperationException failure) {
+                throw new IllegalStateException("Cannot inspect material browser", failure);
+            }
+        }
+
+        public boolean selected(AbstractContainerMenu menu) {
+            try {
+                var state = menu.getClass().getMethod("getSelectedMaterialState").invoke(menu);
+                var storage = menu.getClass().getMethod("getStoredMaterials").invoke(menu);
+                return Optional.of(choice).equals(state.getClass().getMethod("getSelected").invoke(state))
+                        && ((List<?>) storage.getClass().getMethod("getAll").invoke(storage)).size() == 11;
+            } catch (ReflectiveOperationException failure) {
+                throw new IllegalStateException("Cannot read the selected output", failure);
+            }
         }
     }
 
@@ -128,6 +185,20 @@ public final class ForbiddenFixture {
         } catch (ReflectiveOperationException failure) {
             throw new IllegalStateException("Cannot place wand on original desk", failure);
         }
+    }
+
+    public static boolean tab(AbstractContainerMenu menu, String expected) {
+        try {
+            var tab = menu.getClass().getMethod("getActiveTab").invoke(menu);
+            return expected.equals(tab.getClass().getMethod("name").invoke(tab));
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot read the active Wand Desk tab", failure);
+        }
+    }
+
+    public static boolean crafted(AbstractContainerMenu menu, Item spruce) {
+        return menu.getSlot(3).getItem().isEmpty() && menu.getCarried().isEmpty()
+                && menu.getSlot(0).getItem().is(spruce) && menu.getSlot(0).getItem().getCount() == 1;
     }
 
     public static boolean conserved(ServerPlayer player, AbstractContainerMenu menu, int slot, int deposited) {

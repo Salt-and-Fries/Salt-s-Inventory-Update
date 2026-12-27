@@ -1461,12 +1461,18 @@ def verify(plan, expected, output):
                 raise RuntimeError(f"Unexpected Draconic machine for {label}: {frame}")
     if plan["scenario"] in ("fa", "fapreview"):
         for label, block in plan["blocks"].items():
-            if plan["scenario"] == "fa" and label in ("fa-research", "fa-wand"):
+            if label == "fa-research" or plan["scenario"] == "fa" and label == "fa-wand":
                 gated.add(label)
                 del required[label]
                 continue
             screen, menu, slots = client.fa.screens(plan["minecraft"])[label]
             required[label] = client.fa.ROOT + screen
+            if label == "fa-wand":
+                required.update(dict.fromkeys(client.fapreview.FRAMES, required[label]))
+            else:
+                required[label + "-loaded"] = required[label]
+                if label == "fa-clibano" and plan["minecraft"].startswith("26."):
+                    required.update(dict.fromkeys(("fa-bottom", "fa-alloy", "fa-reopened"), required[label]))
             frame = report["frames"][label]
             if (frame["block"], frame["menu"], frame["slots"]) != (block, client.fa.MOD + ":" + menu, slots):
                 raise RuntimeError(f"Wrong Forbidden & Arcanus block or slots for {label}: {frame}")

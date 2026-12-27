@@ -12865,6 +12865,7 @@ public final class InWorldGameplayHarness {
                 return;
             }
             if (SCENARIO.equals("fapreview")) {
+                BlockScenarios.addContainer("fa-research", ForbiddenFixture.RESEARCH, 0, ForbiddenFixture.RESEARCH);
                 BlockScenarios.addContainer("fa-wand", ForbiddenFixture.WAND, 0, ForbiddenFixture.WAND);
                 return;
             }
@@ -27326,13 +27327,15 @@ public final class InWorldGameplayHarness {
         }
 
         static void disabled(String name, String blockId) {
+            boolean preview = SCENARIO.equals("fapreview");
             var block = (java.util.function.Supplier<net.minecraft.world.level.block.Block>) () ->
                     (net.minecraft.world.level.block.Block) registryValue("BLOCK", blockId);
             add(name + "-use", () -> ForbiddenFixture.click(mc, origin),
                     () -> sessions().isEmpty() && nativeScreen() == null && mc.player.containerMenu == mc.player.inventoryMenu
-                            && !block.get().isEnabled(mc.player.connection.enabledFeatures()), () -> {}, 12);
-            add(name + "-check", () -> server(() -> ForbiddenFixture.denied(player(), serverLevel(), origin, block.get())),
-                    InWorldGameplayHarness::taskDone, () -> check(name + "-disabled", Boolean.TRUE.equals(task.join())), 7);
+                            && block.get().isEnabled(mc.player.connection.enabledFeatures()) == preview, () -> {}, 12);
+            add(name + "-check", () -> server(() -> ForbiddenFixture.denied(player(), serverLevel(), origin, block.get(), preview)),
+                    InWorldGameplayHarness::taskDone, () -> check(name + (preview ? "-no-menu" : "-disabled"),
+                            Boolean.TRUE.equals(task.join())), 7);
         }
 
         static void layout(String label, String expected) {
@@ -27372,6 +27375,7 @@ public final class InWorldGameplayHarness {
             add(label + "-return", () -> pickPlayer(9), () -> carried() == 0 && mc.player.getInventory().getItem(9).getCount() == 3
                     && !DesktopContainerClient.hasPendingSlotMutations(), () -> {}, 8);
             verify(label + "-recovered", slot, 0);
+            if (label.equals("fa-clibano") && VERSION.startsWith("26.")) alloys();
         }
 
         private static void verify(String name, int slot, int count) {
@@ -27412,16 +27416,50 @@ public final class InWorldGameplayHarness {
             }
         }
 
-        private static String tab(AbstractContainerMenu menu) {
-            return (String) call(call(menu, "getActiveTab"), "name");
+        private static void reopenClibano(String stage) {
+            add(stage, () -> ForbiddenFixture.click(mc, origin), () -> sessions().size() == 1, () -> {
+                activeSession = sessions().get(0);
+                activeWindow = windowSession(activeSession.sessionId());
+                check(stage + "-menu", currentSession().menu().getType() == registryValue("MENU", ForbiddenFixture.ROOT + "clibano"));
+            }, 10);
+        }
+
+        private static void alloys() {
+            var alloy = new ForbiddenFixture.Alloy[1];
+            add("fa-browser-close", InWorldGameplayHarness::closeWindows,
+                    () -> sessions().isEmpty() && nativeScreen() == null, () -> {}, 7);
+            add("fa-browser-fill", () -> server(() -> {
+                ForbiddenFixture.fillBrowser(serverLevel(), origin, VERSION);
+                return null;
+            }), InWorldGameplayHarness::taskDone, () -> task.join(), 5);
+            reopenClibano("fa-browser-open");
+            add("fa-browser-scroll", () -> {
+                var point = projectedPoint(new DesktopWindowBounds(-123, 35, 22, 22), -1);
+                scroll(point[0], point[1], -4);
+            }, () -> true, () -> {
+                alloy[0] = ForbiddenFixture.Alloy.last(field(field(activeWindow, "apiState"), "screen"));
+                capture("fa-bottom");
+            }, 8);
+            add("fa-alloy-select", () -> clickProjected(new DesktopWindowBounds(alloy[0].x() - 2, alloy[0].y() - 2, 4, 4), -1),
+                    () -> alloy[0].selected(currentSession().menu()), () -> capture("fa-alloy"), 7);
+            add("fa-alloy-verify", () -> server(() -> alloy[0].selected(serverMenu())),
+                    InWorldGameplayHarness::taskDone, () -> check("fa-alloy-server", Boolean.TRUE.equals(task.join())), 6);
+            add("fa-alloy-close", InWorldGameplayHarness::closeWindows,
+                    () -> sessions().isEmpty() && nativeScreen() == null, () -> {}, 7);
+            reopenClibano("fa-alloy-open");
+            add("fa-alloy-reopen", () -> server(() -> alloy[0].selected(serverMenu())),
+                    () -> taskDone() && alloy[0].selected(currentSession().menu()), () -> {
+                        check("fa-alloy-restored", Boolean.TRUE.equals(task.join()));
+                        capture("fa-reopened");
+                    }, 8);
         }
 
         private static void wand() {
             for (String tab : List.of("edit_spells", "edit_wand")) {
                 String label = "fa-" + tab;
                 add(label, () -> clickProjected(new DesktopWindowBounds(176, tab.equals("edit_wand") ? 22 : 50, 28, 24), -1),
-                        () -> tab.equals(tab(currentSession().menu())), () -> capture(label), 9);
-                add(label + "-authority", () -> server(() -> tab.equals(tab(serverMenu()))),
+                        () -> ForbiddenFixture.tab(currentSession().menu(), tab), () -> capture(label), 9);
+                add(label + "-authority", () -> server(() -> ForbiddenFixture.tab(serverMenu(), tab)),
                         InWorldGameplayHarness::taskDone, () -> check(label + "-server", Boolean.TRUE.equals(task.join())), 5);
             }
             addTankInventory("fa-wand");
@@ -27436,8 +27474,7 @@ public final class InWorldGameplayHarness {
         }
 
         private static boolean crafted(AbstractContainerMenu menu) {
-            return menu.getSlot(3).getItem().isEmpty() && menu.getCarried().isEmpty()
-                    && menu.getSlot(0).getItem().is(item(ForbiddenFixture.ROOT + "spruce_wand"));
+            return ForbiddenFixture.crafted(menu, item(ForbiddenFixture.ROOT + "spruce_wand"));
         }
     }
 

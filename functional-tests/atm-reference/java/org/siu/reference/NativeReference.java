@@ -9269,6 +9269,93 @@ final class NativeReference {
         close("gift-reopened", false);
     }
 
+    private final class ForbiddenControls {
+        private ForbiddenFixture.Alloy choice;
+
+        private void run(String name, String id) {
+            if (name.equals("fa-wand")) {
+                wand(id);
+                return;
+            }
+            int slot = name.equals("fa-forge") ? 4 : plan.minecraft.startsWith("26.") ? 0 : 2;
+            // The older Valhelsia wrappers append the same ordered 27+9 player cells.
+            Runnable inventory = () -> Client.click(containerScreen(),
+                    mc.player.containerMenu.getSlot(mc.player.containerMenu.slots.size() - 36));
+            steps.add(new Step(name + "-grab", inventory, () -> mc.player.containerMenu.getCarried().getCount() == 3,
+                    6, () -> {}));
+            steps.add(new Step(name + "-insert", () -> {
+                var cell = mc.player.containerMenu.getSlot(slot);
+                Client.click(containerScreen(), cell.x + 8, cell.y + 8, com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_RIGHT);
+            }, () -> mc.player.containerMenu.getCarried().getCount() == 2
+                    && mc.player.containerMenu.getSlot(slot).getItem().is(Items.COAL), 7, () -> {}));
+            steps.add(new Step(name + "-keep", inventory, () -> mc.player.containerMenu.getCarried().isEmpty(),
+                    7, () -> capture(name + "-loaded", id)));
+            verify(name + "-stored", slot, 1);
+            steps.add(new Step(name + "-take", () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(slot)),
+                    () -> mc.player.containerMenu.getCarried().getCount() == 1, 6, () -> {}));
+            steps.add(new Step(name + "-return", inventory, () -> mc.player.containerMenu.getCarried().isEmpty()
+                    && mc.player.getInventory().getItem(9).getCount() == 3, 8, () -> {}));
+            verify(name + "-recovered", slot, 0);
+            if (name.equals("fa-clibano") && plan.minecraft.startsWith("26.")) alloys(id);
+        }
+
+        private void verify(String name, int slot, int count) {
+            steps.add(new Step(name, () -> server(p -> require(ForbiddenFixture.conserved(p, p.containerMenu, slot, count),
+                    "Coal did not round-trip at " + name)), () -> pending.isDone(), 6, () -> {}));
+        }
+
+        private void reopen(String prefix, boolean fill) {
+            steps.add(new Step(prefix + "-close", () -> Client.screen(mc).onClose(),
+                    () -> Client.screen(mc) == null && mc.player.containerMenu == mc.player.inventoryMenu, 6, () -> {}));
+            if (fill) steps.add(new Step("fa-browser-fill", () -> server(p ->
+                    ForbiddenFixture.fillBrowser(Client.level(p), origin, plan.minecraft)),
+                    () -> pending.isDone(), 6, () -> {}));
+            steps.add(new Step(prefix + "-open", () -> ForbiddenFixture.click(mc, origin),
+                    () -> Client.screen(mc) instanceof AbstractContainerScreen<?>, 10, () -> {}));
+        }
+
+        private void alloys(String id) {
+            reopen("fa-browser", true);
+            steps.add(new Step("fa-browser-scroll", () -> {
+                var screen = containerScreen();
+                HostedInput.scroll(screen, plan.minecraft, (int) screenField(screen, "leftPos") - 112,
+                        (int) screenField(screen, "topPos") + 46, -4);
+            }, () -> true, 8, () -> {
+                choice = ForbiddenFixture.Alloy.last(containerScreen());
+                capture("fa-bottom", id);
+            }));
+            steps.add(new Step("fa-alloy-select", () -> Client.click(containerScreen(), choice.x(), choice.y()),
+                    () -> choice.selected(mc.player.containerMenu), 7, () -> capture("fa-alloy", id)));
+            steps.add(new Step("fa-alloy-server", () -> server(p -> require(choice.selected(p.containerMenu),
+                    "Clibano selected a different output")), () -> pending.isDone(), 6, () -> {}));
+            reopen("fa-alloy", false);
+            steps.add(new Step("fa-reopened", () -> server(p -> require(choice.selected(p.containerMenu),
+                    "Clibano forgot its selection")), () -> pending.isDone() && choice.selected(mc.player.containerMenu),
+                    8, () -> capture("fa-reopened", id)));
+        }
+
+        private void wand(String id) {
+            for (String tab : List.of("edit_spells", "edit_wand")) {
+                String name = "fa-" + tab;
+                steps.add(new Step(name, () -> Client.click(containerScreen(), 190, tab.equals("edit_wand") ? 34 : 62),
+                        () -> ForbiddenFixture.tab(mc.player.containerMenu, tab), 9, () -> capture(name, id)));
+                steps.add(new Step(name + "-server", () -> server(p -> require(ForbiddenFixture.tab(p.containerMenu, tab),
+                        "Wrong Wand Desk tab")), () -> pending.isDone(), 6, () -> {}));
+            }
+            var spruce = Client.item(ForbiddenFixture.ROOT + "spruce_wand");
+            steps.add(new Step("fa-wand-grab", () -> Client.click(containerScreen(), playerSource(9)),
+                    () -> mc.player.containerMenu.getCarried().is(spruce), 6, () -> {}));
+            steps.add(new Step("fa-wand-input", () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(3)),
+                    () -> mc.player.containerMenu.getSlot(3).getItem().is(spruce)
+                            && mc.player.containerMenu.getCarried().isEmpty(), 7, () -> {}));
+            steps.add(new Step("fa-wand-apply", () -> Client.click(containerScreen(), 156, 116),
+                    () -> ForbiddenFixture.crafted(mc.player.containerMenu, spruce), 8, () -> capture("fa-crafted", id)));
+            steps.add(new Step("fa-wand-check", () -> server(p -> require(ForbiddenFixture.crafted(p.containerMenu, spruce)
+                    && p.getInventory().getItem(9).isEmpty() && p.inventoryMenu.getCarried().isEmpty(),
+                    "Wand Desk did not consume the input")), () -> pending.isDone(), 6, () -> {}));
+        }
+    }
+
     private void solderingRecipe(String id) {
         var stock = SolderingStock.first(plan.minecraft, Client::item);
         steps.add(new Step("solder-materials", () -> server(stock::supply),
@@ -9894,11 +9981,12 @@ final class NativeReference {
                     () -> ForbiddenFixture.activated(mc, origin) && Client.screen(mc) == null, 8, () -> {}));
         }
         if (ForbiddenFixture.gated(name, plan.scenario.equals("fapreview"))) {
+            boolean preview = plan.scenario.equals("fapreview");
             steps.add(new Step(name + "-unavailable", () -> ForbiddenFixture.click(mc, origin),
                     () -> Client.screen(mc) == null && mc.player.containerMenu == mc.player.inventoryMenu
-                            && !Client.block(id).isEnabled(mc.player.connection.enabledFeatures()), 12,
+                            && Client.block(id).isEnabled(mc.player.connection.enabledFeatures()) == preview, 12,
                     () -> {
-                        server(p -> require(ForbiddenFixture.denied(p, Client.level(p), origin, Client.block(id)),
+                        server(p -> require(ForbiddenFixture.denied(p, Client.level(p), origin, Client.block(id), preview),
                                 "Unexpectedly active desk " + id));
                         gated.add(name);
                     }));
@@ -9984,6 +10072,7 @@ final class NativeReference {
             var sample = ExtendedCraftingCase.find(name);
             if (sample != null) extendedRecipe(sample, id);
         }
+        if (name.startsWith("fa-")) new ForbiddenControls().run(name, id);
         if (MythMachine.INLET.equals(id)) dragonsteel();
         if (plan.scenario.equals("adastra")) {
             for (var machine : AstraMachine.values()) {
