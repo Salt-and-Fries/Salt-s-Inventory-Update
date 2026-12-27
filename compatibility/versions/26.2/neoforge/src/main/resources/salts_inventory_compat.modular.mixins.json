@@ -3,7 +3,7 @@
   "package": "com.salts_inventory_update.compat.modular.mixin",
   "compatibilityLevel": "JAVA_21",
   "mixins": ["RouterOwnerMixin", "InstalledFilterMixin"],
-  "client": ["RouterInputMixin", "EditorButtonMixin", "RegexFilterListMixin", "ModuleHelpMixin", "RouterHelpMixin", "RouterHelpAccess",
+  "client": ["InstalledFilterMenuMixin", "RouterInputMixin", "EditorButtonMixin", "RegexFilterListMixin", "ModuleHelpMixin", "RouterHelpMixin", "RouterHelpAccess",
     "RouterEventsMixin", "HostedHelpMixin", "EditBoxSelection", "RouterNumberMixin"],
   "injectors": { "defaultRequire": 1 }
 }

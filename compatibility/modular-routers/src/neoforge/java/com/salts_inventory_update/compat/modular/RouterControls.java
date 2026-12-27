@@ -7,6 +7,7 @@ import com.salts_inventory_update.api.server.desktop.DesktopServerPayloadHandler
 import com.salts_inventory_update.api.server.desktop.DesktopSessions;
 import java.util.function.BiConsumer;
 import java.util.function.BiPredicate;
+import me.desht.modularrouters.container.AbstractSmartFilterMenu;
 import me.desht.modularrouters.item.smartfilter.ModFilter;
 import me.desht.modularrouters.item.smartfilter.TagFilter;
 import me.desht.modularrouters.network.messages.BulkFilterUpdateMessage;
@@ -23,6 +24,8 @@ import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.MenuType;
+import net.minecraft.world.item.ItemStack;
+import net.neoforged.fml.ModList;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 import net.neoforged.neoforge.network.handling.ServerPayloadContext;
 
@@ -50,6 +53,17 @@ final class RouterControls {
             route(type, BulkFilterUpdateMessage.TYPE, BulkFilterUpdateMessage.STREAM_CODEC, BulkFilterUpdateMessage::handleData,
                     (c, p) -> p.locator().equals(RouterMenus.locator(c.menu())));
         } else {
+            // Only the locator normally travels with the menu. The 26.x client
+            // router doesn't have a live copy of the installed module's filters.
+            var version = ModList.get().getModContainerById("modularrouters").orElseThrow().getModInfo().getVersion().toString();
+            if (version.equals("26.1.2.2") || version.equals("26.2.0.1")) {
+                DesktopServerApi.registerOpeningData(type, (owner, menu, data) -> {
+                    var filter = (AbstractSmartFilterMenu) menu;
+                    filter.getLocator().toNetwork(data);
+                    if (filter.getRouter() != null)
+                        ItemStack.STREAM_CODEC.encode(data, filter.getFilterStack());
+                });
+            }
             DesktopServerApi.registerNativePayload(type, FilterUpdateMessage.TYPE.id(),
                     (DesktopServerPayloadHandler.Ordered<AbstractContainerMenu>) RouterControls::filter);
         }
@@ -77,7 +91,9 @@ final class RouterControls {
             TagFilter.setTagList(current, TagFilter.getTagList(proposed));
         } else return;
         target.setFilterStack(player, current);
-        context.sendToClient(GuiSyncMessage.TYPE.id(), new GuiSyncMessage(current), GuiSyncMessage.STREAM_CODEC);
+        var saved = target.getTargetItem(player);
+        if (saved.is(proposed.getItem()))
+            context.sendToClient(GuiSyncMessage.TYPE.id(), new GuiSyncMessage(saved), GuiSyncMessage.STREAM_CODEC);
         context.broadcastChanges();
     }
 
