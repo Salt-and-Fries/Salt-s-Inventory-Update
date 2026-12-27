@@ -4686,7 +4686,10 @@ final class NativeReference {
             Client.hover(mc, containerScreen(), slot.x + 8, slot.y + 8);
         }, () -> true, 6, () -> {}));
         steps.add(new Step("ae2-crystal-recipe", () -> JeiLookup.lookup(mc, plan.minecraft),
-                () -> OccultGuide.displayed(mc, Client.screen(mc), JeiLookup.VIEWER), 10, () -> {}));
+                () -> Client.screen(mc) != null && JeiLookup.VIEWER.equals(Client.screen(mc).getClass().getName())
+                        && mc.player.containerMenu != mc.player.inventoryMenu
+                        && AePatternFixture.MENU.equals(String.valueOf(BuiltInRegistries.MENU.getKey(
+                                mc.player.containerMenu.getType()))), 10, () -> {}));
         var point = new int[2];
         steps.add(new Step("ae2-crystal-jei", () -> {
             var screen = Client.screen(mc);
