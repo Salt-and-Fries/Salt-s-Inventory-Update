@@ -1,11 +1,421 @@
 {
+  "4861834": {
+    "project_id": "856996",
+    "version_id": "4861834",
+    "filename": "cristellib-1.1.5-fabric.jar",
+    "sha512": "50ac2ac365932c5ea43a8baa67c2509292ae810fbe15848f202160c0bac3ef5ae648f175ae93436a9226e5b082cec562fab8da17c524bb642360aa859ef52652",
+    "size": 431581,
+    "curseforge": true
+  },
+  "4923828": {
+    "project_id": "626761",
+    "version_id": "4923828",
+    "filename": "Towns-and-Towers-1.12-Fabric+Forge.jar",
+    "sha512": "ed734046c356bb996b628c2e0c47e64ba598c87016591fd77533069de68f27b8bfdcd2173d7d3db97f1981ebb806133c3d1751c330d539ade3d6c37ed2d5598f",
+    "size": 2864275,
+    "curseforge": true
+  },
+  "5550394": {
+    "project_id": "915115",
+    "version_id": "5550394",
+    "filename": "formations-1.0.2-fabric-mc1.21.jar",
+    "sha512": "f0524d4f11f2905df57f147d1696dadc2bab753c52f176a7b92cbf89df02a5e07b2b5a77e4ad1e617c01bfa71dbbe9b82b81ea9d080fea413995d254c95db004",
+    "size": 279097,
+    "curseforge": true
+  },
+  "5550420": {
+    "project_id": "918840",
+    "version_id": "5550420",
+    "filename": "formationsnether-1.0.5.jar",
+    "sha512": "890724a9ba25f8e5be4c4afb9f73086f5153cc70cb45b9a8963a895309d6ca575410446eb6366b77c25e6301cc2cc0abbc7f78069051efcec97fc9e771e6b8de",
+    "size": 942157,
+    "curseforge": true
+  },
+  "5869180": {
+    "project_id": "856996",
+    "version_id": "5869180",
+    "filename": "cristellib-1.1.6-forge.jar",
+    "sha512": "8d5c8bb59be56c49ef0fcc3593862ad09862210e5099f39bf66c29c73f1b54b637ec6e6fa01b2e1409dafe4cc3e2f2e43d9c6113c78372f49d7c2ff71d056ca0",
+    "size": 431318,
+    "curseforge": true
+  },
+  "6047153": {
+    "project_id": "324973",
+    "version_id": "6047153",
+    "filename": "Dungeon Crawl-1.20.1-2.3.15.jar",
+    "sha512": "90a9d1fb91a90bd3cb65a392df6f2482e7f45c8fbb60adb8d15b2400ef3d5932a555a36a94ab37e32fd1fa9463ff9931251585021528f98d62e9df527b65e4d8",
+    "size": 758123,
+    "curseforge": true
+  },
+  "6789339": {
+    "project_id": "915115",
+    "version_id": "6789339",
+    "filename": "formations-1.0.4-forge-mc1.20.2.jar",
+    "sha512": "d07b66dd6b97208898b84ed84a0238045ce0cfd0e51cb5432534ddfd44e6fb42753dffd616b96b17ace9d301a116b97c7dd13b2c291d276afef22f891a71cfeb",
+    "size": 290100,
+    "curseforge": true
+  },
+  "6789355": {
+    "project_id": "915115",
+    "version_id": "6789355",
+    "filename": "formations-1.0.4-fabric-mc1.20.2.jar",
+    "sha512": "1afc89fff07164aaa9702d78e32113c72dbe0a034887ce9f75834303594b9a75a94b19dafd96d95cb6f0726788b35a270f6a3166c75f41a20d7d78dc4e40249b",
+    "size": 284795,
+    "curseforge": true
+  },
+  "6792379": {
+    "project_id": "915324",
+    "version_id": "6792379",
+    "filename": "formationsoverworld-1.0.5-mc1.20.jar",
+    "sha512": "4fabff31bd82835d9950b75d7678d1feeb169859ddb57fe1ed70512bf4b120c13fd4ebdfe0f718dbca54622e2e9fc3a8dce2c4c3ccf657c6df11f1255ea4bf41",
+    "size": 873590,
+    "curseforge": true
+  },
+  "7359600": {
+    "project_id": "915115",
+    "version_id": "7359600",
+    "filename": "formations-1.0.4-fabric-mc1.21.11.jar",
+    "sha512": "79967079011b19da86d943ee0bf06a437926a1869ca3e030ad35965eb156e5e997b49ba6b2ad4661507d43d2cb4f149ef3c5875d8634bdb338a145d0c81fff7a",
+    "size": 286681,
+    "curseforge": true
+  },
+  "7359604": {
+    "project_id": "915115",
+    "version_id": "7359604",
+    "filename": "formations-1.0.4-neoforge-mc1.21.11.jar",
+    "sha512": "663efad6ecbaabf1e4da5ec680890bbc4c332989e0a89f25190a34d053cb615471fc39dfcda8bf3c7a4dd8aaa787f68416ad4d40490e07c7c6aa269bd4ccf4e8",
+    "size": 290445,
+    "curseforge": true
+  },
+  "7445278": {
+    "project_id": "1414295",
+    "version_id": "7445278",
+    "filename": "HellishTrials-fabric-1.0.5.jar",
+    "sha512": "d4bc108ca8a119cf786c69ca4a2bcc6636aec842f443aacae09a08d5f4a7d22672aaf039965d9b7b3980627c1a2e65f99c7cc58722c2ac83c3489b12daf96833",
+    "size": 582848,
+    "curseforge": true
+  },
+  "7806247": {
+    "project_id": "626761",
+    "version_id": "7806247",
+    "filename": "t_and_t-fabric-neoforge-1.13.9.jar",
+    "sha512": "e0f743b746e78b271bca04c8684408eeb8e4a8570dccc4eebabc62a774c8404569963090f04056bb0f25bb39116a1b8ee47840dfd75a1c415ac5dfb41678b6c9",
+    "size": 3507359,
+    "curseforge": true
+  },
+  "7886369": {
+    "project_id": "626761",
+    "version_id": "7886369",
+    "filename": "t_and_t-fabric-neoforge-1.13.11.jar",
+    "sha512": "e318ec6ea4c15b456c188fdaec3447b8ae875efa21961be5fc365a50aacf4bd7b6b939950a48707a20764a78c42eea37e19052e3cc55c843e147dfb788c2e959",
+    "size": 3566810,
+    "curseforge": true
+  },
+  "8241768": {
+    "project_id": "856996",
+    "version_id": "8241768",
+    "filename": "cristellib-fabric-1.21.1-3.1.7.jar",
+    "sha512": "7a71a8f409d14268461bebb8d7c45a1e15e82f379d92c6f6938eb20cc480cc6bbb763affc1ac582c3733eac2c403788f1cf43edcb4abe345054b0acc5c4c045d",
+    "size": 584853,
+    "curseforge": true
+  },
+  "8242172": {
+    "project_id": "856996",
+    "version_id": "8242172",
+    "filename": "cristellib-fabric-1.21.11-3.1.7.jar",
+    "sha512": "0ef8f505f8acd70b67d72933fe41aff0831b8d6dee40d1e2058b7ac1d5b8fb9324b5ad978e072799fda2e1bba72725ea4323aa3c6243c5a284bec47b0f613c0c",
+    "size": 585390,
+    "curseforge": true
+  },
+  "8242201": {
+    "project_id": "856996",
+    "version_id": "8242201",
+    "filename": "cristellib-neoforge-1.21.11-3.1.7.jar",
+    "sha512": "120dc80f8c93df143a76124cfea3c34ca0861947df581a8649ab2c750ecbc4ab344c88b54f33d1ead9e73e87d2bf4db64c3ad8cb458af231b146568ba4eee04b",
+    "size": 584662,
+    "curseforge": true
+  },
+  "8374810": {
+    "project_id": "915115",
+    "version_id": "8374810",
+    "filename": "formations-1.0.4-fabric-mc26.1.jar",
+    "sha512": "86dce9e0c4d32402bf31dcfe8ebc7a3d8099cc88a9e293ec59a44555fbbdd2bb73c911787d6f6cc047dfed5415476566f159022939ea5b0455fd52cc4029c75d",
+    "size": 291342,
+    "curseforge": true
+  },
   "8374812": {
     "project_id": "915115",
     "version_id": "8374812",
     "filename": "formations-1.0.4-neoforge-mc26.1.jar",
+    "sha512": "bafa2f33f72626f6ec07b313da488ae49c26fab86a49aa2849f5aeef914ada9780f36de3f96f51e166d1daf469f2c8c84045f5618c033b906766b3db653fcff6",
     "size": 290760,
-    "curseforge": true,
-    "sha512": "bafa2f33f72626f6ec07b313da488ae49c26fab86a49aa2849f5aeef914ada9780f36de3f96f51e166d1daf469f2c8c84045f5618c033b906766b3db653fcff6"
+    "curseforge": true
+  },
+  "8374817": {
+    "project_id": "915115",
+    "version_id": "8374817",
+    "filename": "formations-1.0.4-fabric-mc26.2.jar",
+    "sha512": "48d07e60d5486ebea6a041e96c3a80af290a8d4a4278b90c6ac9d7a3a6a7487bf422b57710844163f4370af3b9d5102965bd989190f57aada46cbf2d6cc15616",
+    "size": 292196,
+    "curseforge": true
+  },
+  "8616173": {
+    "project_id": "324973",
+    "version_id": "8616173",
+    "filename": "DungeonCrawl-NeoForge-26.2-2.3.17.jar",
+    "sha512": "2e3a8295e4d93528134941ea1a2825365db4e3cdcaa4ba29cd5b154b92ba98e2d61893ed43fa7333b85b7787db3d057bdd17aeb9ed76099b58d6946df92c2d5d",
+    "size": 728989,
+    "curseforge": true
+  },
+  "8657120": {
+    "project_id": "626761",
+    "version_id": "8657120",
+    "filename": "t_and_t-fabric-neoforge-1.13.11.jar",
+    "sha512": "7464b1556250ceee25b4b531e07f65568c98a9d26f97232c1f6016be63ff243891de8283e072981deb968ea7d8b83bdc1579ee842b6b792446f4c26a43af4b62",
+    "size": 3553006,
+    "curseforge": true
+  },
+  "8858613": {
+    "project_id": "915115",
+    "version_id": "8858613",
+    "filename": "formations-1.0.4a-neoforge-mc26.2.jar",
+    "sha512": "a56f97f8dcbc4cbbe46ad83be1e17da2289217c1c1682493763461455aa2c897ed2ab7bacb3bc4e8e148f90b31e5a5fb477b6d3a898dbb57ee427c030f52da95",
+    "size": 297528,
+    "curseforge": true
+  },
+  "8858626": {
+    "project_id": "918840",
+    "version_id": "8858626",
+    "filename": "formationsnether-1.0.5b-mc1.21+.jar",
+    "sha512": "4f551944809f6efdf0c09eea78b8b7dcfaba75fea2b07aa84598eab961260984524c2bb7abca9778e878378d3d6f3883448e49f04230966fe32b9a60065fa88f",
+    "size": 330916,
+    "curseforge": true
+  },
+  "8888143": {
+    "project_id": "915115",
+    "version_id": "8888143",
+    "filename": "formations-1.0.4-fabric-mc26.3.jar",
+    "sha512": "9675daeb36174b20104359ebcc5133e8afe531269617318205a75a3809e5b770f7629fd3758c9f5e87b4c36f6d7ef3dcc3d228d1b32d7cae2ce73e4d59eb3896",
+    "size": 292174,
+    "curseforge": true
+  },
+  "8888173": {
+    "project_id": "915115",
+    "version_id": "8888173",
+    "filename": "formations-1.0.4-neoforge-mc26.3.jar",
+    "sha512": "4fa06a9ef50795280a4856225ab32d83363565299af1f089c3720698f1230d75d5ce3cc6f6e1c74c5e66aa316691fd742762b2b44b047d2528159b01681281a7",
+    "size": 296433,
+    "curseforge": true
+  },
+  "8897484": {
+    "project_id": "915324",
+    "version_id": "8897484",
+    "filename": "formationsoverworld-1.0.5c-mc1.21+.jar",
+    "sha512": "1266db4bd02ea08ba73b0f8f525adddf4bfe3217eeca0f86715d72ee26db05ebb8d0c3c92c360132408015fed1391e7b20c459b3e6681372613367204390d3cf",
+    "size": 600780,
+    "curseforge": true
+  },
+  "8921444": {
+    "project_id": "856996",
+    "version_id": "8921444",
+    "filename": "cristellib-fabric-26.1.2-3.1.13.jar",
+    "sha512": "747e346398875fdf4666205eb7735eaff830307c11213901204fbdf7822812491762e1800b3192219ff35036a846a9caaa6675d20f3d763bacbb589b95cfcdaf",
+    "size": 588318,
+    "curseforge": true
+  },
+  "8921487": {
+    "project_id": "856996",
+    "version_id": "8921487",
+    "filename": "cristellib-neoforge-26.2-3.1.13.jar",
+    "sha512": "71673805b6bbab99d6672eb2fe7acf81d278a85e31b7cd0386111050d510a5f678fd855cd2c36ba21bb6a5bbd7009dbf4f9274264b1caf427fbfad5280c21c13",
+    "size": 581554,
+    "curseforge": true
+  },
+  "8921491": {
+    "project_id": "856996",
+    "version_id": "8921491",
+    "filename": "cristellib-fabric-26.2-3.1.13.jar",
+    "sha512": "15444c2166b7504cf88af4f15bc831dbc056d2cdbe7d5ae4c6d1980179ea70ddfbe5d3ce2cd1615a14741f7fe5d5ab7fff41dd26b78e3ef89866b28416ce895c",
+    "size": 588321,
+    "curseforge": true
+  },
+  "8921501": {
+    "project_id": "856996",
+    "version_id": "8921501",
+    "filename": "cristellib-neoforge-26.3-3.1.13.jar",
+    "sha512": "efb06f8c5cdc8ec4852e705fab68fb6f1668be0b226058a24d7ae9d511d8eb77800d128f314fb5d7652fc56faef81c430d8becb376d54991fb14ec1ebeb1dea3",
+    "size": 581558,
+    "curseforge": true
+  },
+  "8921504": {
+    "project_id": "856996",
+    "version_id": "8921504",
+    "filename": "cristellib-fabric-26.3-3.1.13.jar",
+    "sha512": "96198dfc067ce7003cad9b211286e58e36efcaa29729af3c09c643d3e8bd8a54e5814eb8d88680a38caf9e6328a541151b6c6b1bd9ac117d9c7278d93d6de88c",
+    "size": 588323,
+    "curseforge": true
+  },
+  "9166853": {
+    "project_id": "1414295",
+    "version_id": "9166853",
+    "filename": "HellishTrials-fabric-1.0.7.jar",
+    "sha512": "526c55622d8f7d512833cf7259cc3cab3a33aa0435b468faa48574bf0534aaa4b10fcf87ab8c37e9385c4d89f7eeafd20dc0ff621d80a802b4dd64f69736456e",
+    "size": 591118,
+    "curseforge": true
+  },
+  "9341836": {
+    "project_id": "626761",
+    "version_id": "9341836",
+    "filename": "t_and_t-fabric-neoforge-1.13.13.jar",
+    "sha512": "bd0469d23a80d1bbbb0a3696b3c1a62f90cc5ad16e4cc58fe9e0e08e7453c3015ff7619b1d429106a034279b46fe909a0962b6dc9e970920f717fc518d9e292d",
+    "size": 3194933,
+    "curseforge": true
+  },
+  "9608862": {
+    "project_id": "419699",
+    "version_id": "9608862",
+    "filename": "architectury-13.0.12-fabric.jar",
+    "sha512": "e436b24aa54f9401bd0c3bfff95fd8df1fe44ebb7ea6e41aca0b337e09413265fbf96761065b8d7ebf3fabe45bd0fad0dee43d302efbf43e7bb8853dc9c821af",
+    "size": 600949,
+    "curseforge": true
+  },
+  "10181898": {
+    "project_id": "1414295",
+    "version_id": "10181898",
+    "filename": "HellishTrials-forge-1.20.1-1.0.7.1.jar",
+    "sha512": "59a1b2dc20122c5e698ea9c842155f5da1c9e70cd6f1abf3a16d0bbd0a23ef792c3828f5690a57ff4b7cef230d94896194e4796ecadd5629c546bb49295986c8",
+    "size": 557420,
+    "curseforge": true
+  },
+  "10181905": {
+    "project_id": "1414295",
+    "version_id": "10181905",
+    "filename": "HellishTrials-fabric-1.20.1-1.0.7.1.jar",
+    "sha512": "4b9ab7b8bc93a5a558e793f5c8fe93eb03f5e5ac61ab601fd02534d6163b3678f07dbab4de4d293143d03c38794e4077967db02b4a7a096935e64d69bf1d052b",
+    "size": 558345,
+    "curseforge": true
+  },
+  "10467070": {
+    "project_id": "915531",
+    "version_id": "10467070",
+    "filename": "villagesandpillages-fabric-2.0.1-mc1.20.1.jar",
+    "sha512": "86906f639dcb4c0d46ce7269115b80c9d14e051aa7d1be7dfa9baf8b7a66be09386753c4df6983ed31fe829ee3adc639abf55f41c3e5d878440b72603f752c95",
+    "size": 154454,
+    "curseforge": true
+  },
+  "10467072": {
+    "project_id": "915531",
+    "version_id": "10467072",
+    "filename": "villagesandpillages-fabric-2.0.1-mc1.21.1.jar",
+    "sha512": "0246bd9529ec4284d07663679507003175f277cbc232eb7cb982e60282136660993cfaf6f867ed1eb4771e85ce916419f60416bc9f5eca12f6c7856f4d3bb166",
+    "size": 154383,
+    "curseforge": true
+  },
+  "10467109": {
+    "project_id": "915531",
+    "version_id": "10467109",
+    "filename": "villagesandpillages-fabric-2.0.1-mc1.21.11.jar",
+    "sha512": "23f6016dd3fe6fefb773657cef745816192b63453a49659cb5693aff9c6da3333079a4d6c5d997be5a1412456862b96d2af133b1089981311ee39eba216ce520",
+    "size": 154496,
+    "curseforge": true
+  },
+  "10467113": {
+    "project_id": "915531",
+    "version_id": "10467113",
+    "filename": "villagesandpillages-fabric-2.0.1-mc26.1.2.jar",
+    "sha512": "10b0a904f2b92f39907eb5d21df64cdb2663059f2dbf7f6863d7387b49729be37f553fe8c0f2300d14a83989b7b1a1a77f98c93dd922a389dedef8ede608a42c",
+    "size": 154159,
+    "curseforge": true
+  },
+  "10467117": {
+    "project_id": "915531",
+    "version_id": "10467117",
+    "filename": "villagesandpillages-fabric-2.0.1-mc26.2.jar",
+    "sha512": "075ebc1362d2efdad77c813926a5deac977971735e8e6b6b0bf34d1f2d498bf13e1ca59cd05dd5747204e064cd5472ab8b400a11df60ca1bf8ba2023c7189a61",
+    "size": 153084,
+    "curseforge": true
+  },
+  "10467128": {
+    "project_id": "915531",
+    "version_id": "10467128",
+    "filename": "villagesandpillages-fabric-2.0.1-mc26.3.jar",
+    "sha512": "0587a4ec124369b561edbfe766c18477a2e0b60610f3bf7ed5fdb6c5c47485131e80f28d57eeb3504dbd4d856d622b3e497c0d5823829d13daa3d87d233229dd",
+    "size": 153352,
+    "curseforge": true
+  },
+  "10467239": {
+    "project_id": "915531",
+    "version_id": "10467239",
+    "filename": "villagesandpillages-neoforge-2.0.1-mc1.21.11.jar",
+    "sha512": "c8e67b5274763cd951a099d5cfec7bb96a87bb0e126f0b273df4b58914a12ebee4835cae68f4e46af7921a86080fa54073557039ad9e6ae45b783b8f1a7faa9b",
+    "size": 153469,
+    "curseforge": true
+  },
+  "10467262": {
+    "project_id": "915531",
+    "version_id": "10467262",
+    "filename": "villagesandpillages-neoforge-2.0.1-mc26.2.jar",
+    "sha512": "33c3de15608ef5088326f40517dd5eaa8399fa737da9aba6eccf19494dc4ce0765f6fb511f4d51ef50895c842b30e7b7bbc83571c6d2369e92e0bfe04009304b",
+    "size": 152406,
+    "curseforge": true
+  },
+  "10467292": {
+    "project_id": "915531",
+    "version_id": "10467292",
+    "filename": "villagesandpillages-neoforge-2.0.1-mc26.3.jar",
+    "sha512": "c10b9d1787e96b937311c0ce49cfb6c4cf909e51f82496b83df2eae88e85b65bc8839173e36a0ae0669f4f168f8e9ba80b968786480be42cb798b59c6e99283a",
+    "size": 152675,
+    "curseforge": true
+  },
+  "10467322": {
+    "project_id": "915531",
+    "version_id": "10467322",
+    "filename": "villagesandpillages-forge-2.0.1-mc1.20.1.jar",
+    "sha512": "6ea5afd31f5aeb0c6b5308f2b2bc6bdf98cdfeb13d7c97edb6895da1c19e9d594287f885e143a7e0e9583ef1a5d8e59b128bc8d619cf4d65e76d4cab9f566455",
+    "size": 340316,
+    "curseforge": true
+  },
+  "9rzwORd6": {
+    "project_id": "Ua7DFN59",
+    "version_id": "9rzwORd6",
+    "filename": "YungsApi-1.21.1-Fabric-5.1.9.jar",
+    "sha512": "5043333d42236c477f7269d4735ec1e0b782ccabf8152adfd2ed2767ebec9d22c5d05b7cb90464934241fc223b3d12ed4d786ac68b4b0dd46dfe5aa69149b4c3"
+  },
+  "aVsikHca": {
+    "project_id": "ZYgyPyfq",
+    "version_id": "aVsikHca",
+    "filename": "YungsExtras-1.21.1-Fabric-5.1.1.jar",
+    "sha512": "a5b3281fc482167864745df34d80c834c42aa434f372ebb6ccb0cd84a8882ce344c247db5a8dea0300fe30ef39e2a85fa650216ff12adeb6c435e182e0ae2e55"
+  },
+  "h4m8J7w8": {
+    "project_id": "ZYgyPyfq",
+    "version_id": "h4m8J7w8",
+    "filename": "YungsExtras-1.20-Forge-4.0.3.jar",
+    "sha512": "2c70e8e2c8e6161139bd19d302e225f7c12dc44f9cbdd63f4a548645fe923eb16de930abe2d2f8a89bee99f31d77798b7352bbd33f3642560cad18d86d372d4f"
+  },
+  "jPWeixDa": {
+    "project_id": "Ua7DFN59",
+    "version_id": "jPWeixDa",
+    "filename": "YungsApi-26.1.2-NeoForge-6.1.3.jar",
+    "sha512": "ed1a6f619667dd542db3d340c2a98b82cf69fc7e6f9b5d71f10e3469a683815ca997bd1f43c31f8d1d0cb5c223c5ec94a51b78c8f79dd6b6afc44d1ae9247ce3"
+  },
+  "lmLenYfY": {
+    "project_id": "Ua7DFN59",
+    "version_id": "lmLenYfY",
+    "filename": "YungsApi-26.1.2-Fabric-6.1.3.jar",
+    "sha512": "a7fde2de897a17a3cdb0a84bc5b993de5ce01577e894360af9aac4b67d38b9101ae9ffc6eba5b69c1bd669316985a9394b2848bf73c1614fc9ce096cb9da937b"
+  },
+  "lscV1N5k": {
+    "project_id": "Ua7DFN59",
+    "version_id": "lscV1N5k",
+    "filename": "YungsApi-1.20-Fabric-4.0.6.jar",
+    "sha512": "90fea70f21cd09bdeefe9cb6bd23677595b32156b1b8053611449504ba84a21ee1e13e5a620851299090ce989f41b97b9b4bdc98def1ccecb33115e19553c64e"
+  },
+  "LxlVkvKv": {
+    "project_id": "ZYgyPyfq",
+    "version_id": "LxlVkvKv",
+    "filename": "YungsExtras-26.1.2-Fabric-6.1.0.jar",
+    "sha512": "39f0668ae6639165485e7aa107c6fee570c9f574f8497b44def3efff40360464942f54bd931ecee82d080434dfae65fa4b106c1d33a391d6aff0369916f8bb14"
   },
   "nxaj9k0R": {
     "project_id": "ZYgyPyfq",
@@ -13,10 +423,16 @@
     "filename": "YungsExtras-26.1.2-NeoForge-6.1.0.jar",
     "sha512": "cca70df46c3cb455601cf0fb55076a5e9be01dbe58f88a418a54b8c0c570ea254d746eec28dd4886daa212a2eecc061a3d2a77118070dafd6ada28adeebf9222"
   },
-  "jPWeixDa": {
+  "pfVTUz1L": {
+    "project_id": "ZYgyPyfq",
+    "version_id": "pfVTUz1L",
+    "filename": "YungsExtras-1.20-Fabric-4.0.3.jar",
+    "sha512": "9fb06e136b12548ca9cb82d5d1035d760b74c7acded4b0d01ea29fb1e47c4666e1f289e6ce3e0c77510bc4bd10a64946e17633f99f60b5424a535d8d88025412"
+  },
+  "PJOYAmAs": {
     "project_id": "Ua7DFN59",
-    "version_id": "jPWeixDa",
-    "filename": "YungsApi-26.1.2-NeoForge-6.1.3.jar",
-    "sha512": "ed1a6f619667dd542db3d340c2a98b82cf69fc7e6f9b5d71f10e3469a683815ca997bd1f43c31f8d1d0cb5c223c5ec94a51b78c8f79dd6b6afc44d1ae9247ce3"
+    "version_id": "PJOYAmAs",
+    "filename": "YungsApi-1.20-Forge-4.0.6.jar",
+    "sha512": "7d83d94a90e55a712f6508485c044ff202916e9b9b9166b75177cb8f2eb919543bbbe1547d11c41cfd4763820f934235f47c0b26dd9e89bc1030954afa9fb889"
   }
 }

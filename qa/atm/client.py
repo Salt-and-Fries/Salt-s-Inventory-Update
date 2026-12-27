@@ -1731,6 +1731,15 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
             if mc.startswith("26."):
                 frames.add("fa-select")
                 required.update(("fa-select-server", "fa-deselect-server"))
+        if scenario == "villages":
+            for name in villages.sites(mc, loader == "fabric"):
+                frames.add(name)
+                required.update(name + "-" + step for step in ("place", "open", "pick", "close", "server"))
+                if name != "beach-cache":
+                    required.add(name + "-return")
+            if mc in villages.TRIALS:
+                frames.update(("trial-diary", "trial-diary-next"))
+                required.update(("trial-diary-next", "trial-diary-saved"))
         if scenario == "discoveries":
             for name, block in discoveries.sites(mc).items():
                 frames.add(name)

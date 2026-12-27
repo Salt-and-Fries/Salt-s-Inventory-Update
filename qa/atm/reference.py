@@ -1947,7 +1947,7 @@ def verify(plan, expected, output):
         required["patchouli-book"] = "vazkii.patchouli.client.book.gui.GuiBook"
     elif plan["scenario"] == "villages":
         prefix = "net.minecraft.client.gui.screens.inventory."
-        for label, block in client.villages.SITES.items():
+        for label, block in client.villages.sites(plan["minecraft"], "fabricloader" in expected).items():
             screen, menu, slots = (("DispenserScreen", "generic_3x3", 45) if block == "dispenser"
                                    else ("ContainerScreen", "generic_9x3", 63))
             required[label] = prefix + screen
@@ -1955,7 +1955,9 @@ def verify(plan, expected, output):
             if (cell["block"], cell["menu"], cell["slots"]) != ("minecraft:" + block, "minecraft:" + menu, slots):
                 raise RuntimeError("Unexpected village container " + label)
         required["witch-sign"] = prefix + "SignEditScreen"
-        required.update(dict.fromkeys(client.villages.BOOKS | {"trial-diary-next"}, prefix + "BookEditScreen"))
+        required.update(dict.fromkeys(client.villages.FRAMES - {"witch-sign"}, prefix + "BookEditScreen"))
+        if plan["minecraft"] in client.villages.TRIALS:
+            required.update(dict.fromkeys(("trial-diary", "trial-diary-next"), prefix + "BookEditScreen"))
     elif plan["scenario"] == "discoveries":
         required.update(dict.fromkeys(client.discoveries.TREES,
                                       "net.minecraft.client.gui.screens.advancements.AdvancementsScreen"))

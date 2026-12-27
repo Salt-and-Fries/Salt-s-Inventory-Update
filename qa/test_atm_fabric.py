@@ -125,6 +125,11 @@ class FabricFixtureTests(unittest.TestCase):
                     if profile.startswith("workbenches-"):
                         names.update({"964817": "sawmill", "499980": "moonlight", "456956": "chipped",
                                       "841890": "athena", "570073": "resourcefullib"})
+                    if profile.startswith("villages-"):
+                        names.update({"626761": "t_and_t", "856996": "cristellib", "915115": "formations",
+                                      "915324": "formationsoverworld", "918840": "formationsnether",
+                                      "915531": "villagesandpillages", "1414295": "hellish_trials",
+                                      "419699": "architectury", "Ua7DFN59": "yungsapi", "ZYgyPyfq": "yungsextras"})
                     if profile.startswith("pantry-"):
                         names.update({"993166": "farmersdelight", "499980": "moonlight", "412082": "supplementaries"})
                     if profile.startswith("inherited-"):
@@ -396,6 +401,15 @@ class FabricFixtureTests(unittest.TestCase):
                     self.assertEqual(set(expected), {"fabric-api", "fabricloader", target, "balm"})
                 elif profile.startswith("lantern-"):
                     self.assertEqual(set(expected), {"fabric-api", "fabricloader", "torchmaster", "owo"})
+                elif profile.startswith("villages-"):
+                    mods = {"fabric-api", "fabricloader", "t_and_t", "cristellib", "formations",
+                            "formationsoverworld", "formationsnether", "villagesandpillages"}
+                    if mc in ("1.20.1", "1.21.1", "26.1.2"):
+                        mods.update({"yungsapi", "yungsextras", "cloth-config", "hellish_trials"})
+                    if mc == "1.21.1":
+                        mods.add("architectury")
+                    self.assertEqual(set(expected), mods)
+                    self.assertNotIn("crawl-treasure", client.villages.sites(mc, True))
                 elif profile.startswith("discoveries-"):
                     self.assertEqual(set(expected), {"fabric-api", "fabricloader", "moogs_structures", "mns",
                                                      "mes", "mss", "mvs", "nullscape"})
