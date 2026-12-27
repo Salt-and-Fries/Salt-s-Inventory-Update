@@ -196,6 +196,7 @@
     "RefinedRecipeMixin",
     "RefinedRecipeParentMixin",
     "RefinedGridScrollMixin",
+    "RefinedGridInputMixin",
     "RefinedSearchMixin",
     "RefinedSecurityCardMixin",
     "RefinedCheckboxAccessor",

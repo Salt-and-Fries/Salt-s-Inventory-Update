@@ -9,6 +9,17 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
 final class RefinedLayoutTest {
+    @Test void gridPointerUsesTheDrawnCellAndSkipsGutters() {
+        assertEquals(0, RefinedLayout.gridCell(1, 1));
+        assertEquals(0, RefinedLayout.gridCell(17, 17));
+        assertEquals(1, RefinedLayout.gridCell(19, 8));
+        assertEquals(8, RefinedLayout.gridCell(161, 17));
+        assertEquals(9, RefinedLayout.gridCell(1, 19));
+        assertEquals(29, RefinedLayout.gridCell(41, 7 + 48));
+        for (int x : new int[]{-1, 0, 18, 162, 163}) assertEquals(-1, RefinedLayout.gridCell(x, 9));
+        for (int y : new int[]{-1, 0, 18, 36}) assertEquals(-1, RefinedLayout.gridCell(9, y));
+    }
+
     @Test void recipeTransfersAcceptOnlyTheIntendedPublisherAndGrid() {
         String root = "com.refinedmods.refinedstorage.jei.common.";
         String crafting = root + "CraftingGridRecipeTransferHandler";

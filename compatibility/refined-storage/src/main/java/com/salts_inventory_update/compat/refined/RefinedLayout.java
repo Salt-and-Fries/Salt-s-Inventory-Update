@@ -7,8 +7,16 @@ import com.salts_inventory_update.api.client.desktop.DesktopWindowBounds;
 
 /** RS stretches the search results before adding inventory slots. Use the actual
  * resized slots as the seam, so a larger GUI scale never drops a working row. */
-final class RefinedLayout {
+public final class RefinedLayout {
     private RefinedLayout() {}
+
+    /** Both publishers draw a nine-column 18px grid. The rendered hit runs
+     * from the first inner pixel through the trailing edge, inclusive. Pass
+     * coordinates relative to the appropriate row bank, including scroll. */
+    public static int gridCell(int x, int y) {
+        if (x <= 0 || x >= 9 * 18 || y <= 0 || x % 18 == 0 || y % 18 == 0) return -1;
+        return y / 18 * 9 + x / 18;
+    }
 
     static DesktopNativeLayout compose(DesktopNativeView view, boolean universal, boolean flowDetails) {
         var image = view.imageBounds();

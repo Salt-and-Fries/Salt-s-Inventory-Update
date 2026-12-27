@@ -189,6 +189,22 @@ card has no player selector. These results established that the stale
 italic change markers after editing and resetting were a separate
 rendering issue.
 
+### Picking the right Grid resource
+
+The UI draws the Grid's hover once per frame. On a fast move and
+click, RS reused the previous cell. In [52055015641](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52055015641)
+and [52055018946](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52055018946) the probe hovered the log, moved
+to the adjacent craftable planks and clicked before another render.
+It picked up the log instead of opening the planks preview.
+
+Hosted Grids now refresh the selection from the incoming event.
+RS 2 acts on press. RS 3 needs the press for dragging and the
+release for extraction. Both use the event position for scrolling.
+The hit calculation matches the publisher's nine columns and
+one-pixel gaps. It includes partial-row scrolling for storage and
+keeps pinned cells stationary. RS still decides the operation,
+requested resource and quantity, and its server handles each request.
+
 ### Live grid gestures and detached inventory
 
 The publisher checks the player slot under its own screen for Shift-wheel.
@@ -762,6 +778,12 @@ cursors, the empty crafting matrix and empty storage through a second
 wired Grid. The ordinary iron block transfer ran afterward. This
 probes the SIU browser and publisher handler together. It does not
 measure the standalone JEI recipe screen.
+
+Fabric [52055028922](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52055028922) on 1.21.1 and [52055031991](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52055031991)
+on 26.1.2 at `f365ad2af7dc05c5e37d2af5cca29332d7efd4e1`
+each passed 307 checks and saved 52 frames. The Ctrl previews showed
+the same eight planks, two missing logs and disabled Start. Both
+the live owner and server inventory checks passed after cancellation.
 
 ### Processing Pattern ingredients
 
