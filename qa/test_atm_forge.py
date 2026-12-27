@@ -188,6 +188,10 @@ class ForgeFixtureTests(unittest.TestCase):
     def test_neoforge_modal_dependency_failure_stops_client_even_across_log_reads(self):
         self.assert_client_stops("launch.log", b"startup\n-- Mod load", b"ing issue for: ctm --\n", "Minecraft crashed")
 
+    def test_fml_startup_failure_stops_before_blocking_at_the_error_dialog(self):
+        self.assert_client_stops("fml.log", b"[main/ERROR] Failed to start FML: net.neoforged.fml.",
+                                 b"ModLoadingException: Loading errors encountered:\n", "Minecraft crashed")
+
     def test_harness_setup_failure_stops_the_title_screen(self):
         self.assert_client_stops("driver.log", b"[ERROR] Functional test harness failed to ini",
                                  b"tialize\njava.lang.reflect.InvocationTargetException\n", "harness unavailable")

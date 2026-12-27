@@ -2331,7 +2331,7 @@ def _run_gradle(command, log):
         harness = (b"Functional test harness failed to initialize",
                    b"Functional tests requested, but test sources were not included.")
         fatal = (*harness, b"#@!@# Game crashed!", b"java.lang.Exception: Mod Loading has failed",
-                 b"-- Mod loading issue for: ",
+                 b"-- Mod loading issue for: ", b"Failed to start FML: net.neoforged.fml.ModLoadingException:",
                  b"ModLoader/LOADING]: Failed to complete lifecycle event")
         overlap = max(map(len, fatal)) - 1
         tail = b""
