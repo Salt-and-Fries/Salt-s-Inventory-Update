@@ -105,3 +105,24 @@ and [desktop](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/
 passed. Each desktop recorded 51 checks and 11 frames, including the
 creative, JEI and ordinary-inventory colour checks. These focused worlds
 use the publisher's default tool settings and a single linked switch.
+
+## Other releases
+
+Each desktop on `7eb0a4022` passed 51 checks with 11 frames. The original
+builds initially failed to compile because their harness still called the
+removed browser guard. The table links the corrected originals on
+`482cdfe4f` and the corresponding desktop runs.
+
+| Target | Original | Desktop | JEI preview in the two captures |
+| --- | --- | --- | --- |
+| Forge 1.20.1 | [52038036628](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52038036628) | [52037404596](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52037404596) | Original grey, SIU green to pink |
+| NeoForge 1.21.11 | [52038039598](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52038039598) | [52037411305](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52037411305) | Original grey, SIU yellow to green |
+| NeoForge 26.2 | [52038042455](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52038042455) | [52037418024](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52037418024) | Both yellow to green |
+| NeoForge 26.3 | [52038045522](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52038045522) | [52037424347](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52037424347) | Both yellow to green |
+
+All four desktops recorded 92 changed pixels in both the creative and
+JEI samples and zero in the player's lamp. As with 1.21.1, the two older
+JEI overlays kept the original preview grey across the sampled interval.
+The SIU previews follow the mod's colour clock. Each pair also showed the
+world-tool mode and device count in the inventory, then the linked switch
+coordinates on Shift. The full tooltip stayed inside the screen edges.

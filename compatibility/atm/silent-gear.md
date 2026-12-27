@@ -113,6 +113,22 @@ six and seven. The separated player grid leaves the full charge bar,
 output well and moving arrow visible. The only unpaired view is the
 desktop's final return to the world.
 
+The remaining NeoForge pairs passed the same tier-one transition on
+`482cdfe4f`.
+
+| Target | Original | Desktop | Desktop checks / frames |
+| --- | --- | --- | ---: |
+| NeoForge 1.21.11 | [52038051739](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52038051739) | [52038048730](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52038048730) | 187 / 28 |
+| NeoForge 26.2 | [52038057821](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52038057821) | [52038054967](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52038054967) | 201 / 30 |
+| NeoForge 26.3 | [52038063458](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52038063458) | [52038060646](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52038060646) | 201 / 30 |
+
+The three pairs show the same two inputs and charged flint result.
+The originals omit the structure caption in these captures. Each desktop
+shows level 0 before formation and level 1 while charging and after
+completion. The Material Grader rating, Metal Press gauge, Salvager
+outputs and selected blueprint also remain visible. The smaller 1.21.11
+profile reflects the absence of the Paint Mixer in that release.
+
 ## Scope and follow-up
 
 The ATM10 lock uses [Gear 4.2.7](https://www.curseforge.com/minecraft/mc-mods/silent-gear/files/10371407) in place of the audit's [4.2.6](https://www.curseforge.com/minecraft/mc-mods/silent-gear/files/10096442). Static comparison found matching machine menus, screens and book selection classes. The runtime rows refer to the pack build. Forge also needs Curios loaded because Forge's game-test discovery resolves a Gear method signature containing a Curios type.

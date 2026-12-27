@@ -309,6 +309,19 @@ In the 1.21.1 comparison [52035725430](https://github.com/Salt-and-Fries/Salt-s-
 and four upgrade sockets fit next to a separate inventory. The 26.1.2
 equipment regression [52036496541](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52036496541) passed all 176 checks with 15 frames.
 
+The 1.21.1 and 26.1.2 comparisons [52037457054](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52037457054) and
+[52037453461](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52037453461) at `7eb0a402213c41ae3507bcf343713e87e4750c01`
+paired the amount and storage frames. Both also repeated the exact
+Flow item, label and legend checks with zero differing pixels.
+
+At `b02cd90d5658df5a6dddb44a26d0993228739899` Fabric 1.21.1
+[52037663599](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52037663599) passed 211 checks with 41 captures. On 26.1.2
+[52037669765](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52037669765) the debit still closed the wireless crafting grid.
+The mixin selector had required the Curios integration even for an
+inventory item. The Fabric transaction also exchanges the source.
+Apply the RS 3 debit wrapper whenever that publisher class exists.
+The separate equipment writer continues to require Curios.
+
 ### Worn sources and chemical storage
 
 The Curios integration stores the group and slot on the grid's slot
@@ -624,6 +637,16 @@ crafting frame keeps the complete matrix and result while the monitor
 keeps the scrollable task list and both cancellation buttons. In both
 layouts the tab rail ends above or beside the separate player inventory.
 
+The additional comparisons [52038255199](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52038255199) and [52038258240](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52038258240) at
+`8ac1e387e1546fc9c2f97183d359cc169f8a99c8` measured the same icons
+in the crafting, monitor and regular grid views. All three icons
+matched in each view after offsets of (+34, −178), (+226, −154) and
+(+34, −182) respectively. Fabric desktops [52037430674](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52037430674) and
+[52037438647](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52037438647) at `7eb0a402213c41ae3507bcf343713e87e4750c01`
+passed 341 checks with 43 frames each. Their 1.21.1 and 26.1.2
+originals [52038221753](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52038221753) and [52038224759](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52038224759) at
+`8ac1e387e1546fc9c2f97183d359cc169f8a99c8` captured 40 frames each.
+
 The same tier runs also changed priority from zero to one on the four
 finite item and fluid blocks from Extra Storage and Extra Disks. Each
 dialog opens over its own menu, confirms and returns to the same
@@ -735,6 +758,15 @@ cancellation buttons. The server confirmed cancellation. The shared
 save and rejoin utility also passed the Forge Dank regression
 [52035358046](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52035358046) at `33d03808fd38341a32464831aa6fd935673afdc7`
 with 134 checks and 17 frames.
+
+Fabric 1.21.1 [52038240939](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52038240939) and 26.1.2 [52038246773](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52038246773) at
+`8ac1e387e1546fc9c2f97183d359cc169f8a99c8` passed the same clean
+checkpoint, disk amount, restored job and cancellation checks. Each
+of the four desktop runs passed 171 checks with 32 captures. Original
+1.21.1 [52038243734](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52038243734) retained 37. Original 26.1.2 [52038249323](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52038249323)
+lost the job. It logged 37 pending in a clean chunk, no encoded order
+on disk and no job after rejoin. That original reference remains a
+failed check and independent reproduction of the publisher defect.
 
 ## Limits
 
