@@ -32819,6 +32819,38 @@ public final class InWorldGameplayHarness {
     }
 
     private static final class RelicsProbe {
+        private static final java.util.Map<Integer, ItemStack> published = new java.util.HashMap<>();
+        private static int remaining, previousRevision = -1;
+
+        private static void tracePair() {
+            if (remaining == 0) return;
+            remaining--;
+            int seen = mc.player.inventoryMenu.getStateId();
+            mc.getSingleplayerServer().execute(() -> {
+                var menu = player().inventoryMenu;
+                int revision = menu.getStateId();
+                if (previousRevision == revision) return;
+                var changes = new java.util.ArrayList<String>();
+                for (var slot : menu.slots) {
+                    var stack = slot.getItem();
+                    var before = published.getOrDefault(slot.index, ItemStack.EMPTY);
+                    if (ItemStack.matches(before, stack)) continue;
+                    var keys = new java.util.LinkedHashSet<Object>();
+                    var components = call(stack, "getComponentsPatch");
+                    var prior = call(before, "getComponentsPatch");
+                    for (Object set : java.util.List.of(components, prior))
+                        for (Object object : (java.util.Set<?>) call(set, "entrySet")) {
+                            Object key = ((java.util.Map.Entry<?, ?>) object).getKey();
+                            if (!Objects.equals(call(components, "get", key), call(prior, "get", key))) keys.add(key);
+                        }
+                    changes.add(slot.index + "=" + stack + " keys=" + keys);
+                    published.put(slot.index, stack.copy());
+                }
+                System.out.println("RELICS_REVISION client=" + seen + " server=" + revision + " " + changes);
+                previousRevision = revision;
+            });
+        }
+
         private net.minecraft.world.item.Item satchel;
         private int alternative;
         private com.salts_inventory_update.api.client.desktop.DesktopWindowHandle handle;
@@ -33061,14 +33093,14 @@ public final class InWorldGameplayHarness {
             add("relics-pair", () -> server(() -> { RelicsFixture.secondBag(player()); return null; }),
                 () -> taskDone() && RelicsFixture.pair(mc.player, 0, 0), () -> {}, 8);
             add("relics-pair-inventory", () -> InventoryDesktopScreen.openOrToggleInventory(mc),
-                () -> windowKind("INVENTORY") != null, () -> {}, 8);
+                () -> windowKind("INVENTORY") != null, () -> remaining = 320, 8);
             select("primary", RelicsFixture.BAG);
             select("second", RelicsFixture.SECOND);
             deposit("diamonds", RelicsFixture.DIAMONDS, 0, 3);
             select("first", RelicsFixture.BAG);
             deposit("stone", RelicsFixture.SOURCE, 36, 3);
             add("relics-pair-close", InWorldGameplayHarness::closeWindows,
-                () -> nativeScreen() == null && RelicsFixture.clear(), () -> {}, 7);
+                () -> nativeScreen() == null && RelicsFixture.clear(), () -> remaining = 0, 7);
             add("relics-pair-sync", () -> server(() -> RelicsFixture.pair(player(), 36, 3)),
                 InWorldGameplayHarness::taskDone, () -> check("relics-pair-server", Boolean.TRUE.equals(task.join())
                     && field(bridge, "mirror") == null && noCursor()), 5);
@@ -40747,6 +40779,7 @@ public final class InWorldGameplayHarness {
         if (SCENARIO.equals("atm10") || SCENARIO.equals("atm11")) lastClientTick = System.nanoTime();
         if(finished||!clientReady) return;
         mc=client; elapsedTicks++;
+        if (SCENARIO.equals("relics")) RelicsProbe.tracePair();
         for(var action:new ArrayList<>(spatialActions))if(System.currentTimeMillis()>=action.at()){
             spatialActions.remove(action);action.action().run();
         }
