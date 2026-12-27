@@ -1104,6 +1104,11 @@ public final class DesktopContainerClient {
             && MUTATION_QUEUE.size() < MAX_QUEUED_MUTATIONS;
     }
 
+    /** A timed-out request may remain in flight while the connection recovers. */
+    public static boolean awaitingMutationAck() {
+        return !mutationQueueBlocked && hasPendingSlotMutations();
+    }
+
     public static boolean hasPendingSlotMutations() {
         return inFlightMutation != null || !MUTATION_QUEUE.isEmpty();
     }

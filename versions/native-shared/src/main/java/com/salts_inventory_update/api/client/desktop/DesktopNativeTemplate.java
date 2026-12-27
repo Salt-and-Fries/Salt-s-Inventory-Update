@@ -24,6 +24,18 @@ public interface DesktopNativeTemplate<T extends AbstractContainerMenu,S> extend
     default @Nullable NativeScope enterNativeScope(T menu) { return null; }
 
     /**
+     * Prepare a final publisher action for a visible, authenticated menu on an
+     * explicit user close (including a non-persistent workspace dismissal).
+     * Return null for normal closing. Preparation must not change state.
+     * The returned action runs at most once, in this menu's native input scope,
+     * after earlier inventory actions settle and before cleanup and the close
+     * packet. Send one native operation only. Do not close or replace the screen.
+     * Hiding, replacement, loss of authority or teardown cancels a waiting action.
+     * Use closed() for unconditional resource cleanup.
+     */
+    default @Nullable Runnable userCloseAction(T menu) { return null; }
+
+    /**
      * Opt in a publisher's action glyph beside a carried stack. Core replays the
      * captured tooltip only if every component qualifies and the pointer is idle
      * over this window. Item details and normal hover text should return false.

@@ -667,6 +667,11 @@ public final class DesktopContainerClient {
     public static boolean supportsClickSequences() {
         return hasCapability(DesktopPackets.CAP_CLICK_SEQUENCES, true) && !clickSequencesBlocked;
     }
+    /** A timed-out request may remain in flight while the connection recovers. */
+    public static boolean awaitingMutationAck() {
+        return !clickSequencesBlocked && hasPendingSlotMutations();
+    }
+
     public static boolean hasPendingSlotMutations() {
         return !clickSequencesBlocked && (inFlightClickSequence != 0 || !CLICK_SEQUENCES.isEmpty());
     }

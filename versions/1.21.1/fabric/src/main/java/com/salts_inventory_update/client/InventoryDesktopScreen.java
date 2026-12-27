@@ -176,6 +176,7 @@ import com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserSearchOv
 import com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserBridge;
 import com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserEntry;
 import com.salts_inventory_update.client.automatic.NativeIngredientDrag;
+import com.salts_inventory_update.client.automatic.NativeCloseAction;
 import com.salts_inventory_update.client.automatic.NativeInventoryInput;
 import com.salts_inventory_update.client.automatic.NativeTemplateWindow;
 import com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserTab;
@@ -8864,7 +8865,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
         DesktopDebug.log("client close all desktop={} windows={} sessions={}", this.desktopId, this.windows.size(), this.sessions.size());
         DesktopWindowStateStore.client().batch(() -> {
             for (InventoryWindow window : List.copyOf(this.windows)) {
-                this.closeWindow(window, "close-all", forcePermanent);
+                this.closeWindow(window, "close-all", forcePermanent, false, true);
             }
         });
         this.clearTransientInteractionState("close-all");
@@ -8900,6 +8901,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
         this.rememberCreativeWindow(window);
         this.saveWindowState(window);
         this.clearPopupStateFor(window);
+        window.pendingNativeClose = null;
         window.persistentHidden = true;
         window.focused = false;
 
@@ -9172,6 +9174,10 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
     }
 
     private void closeWindow(InventoryWindow window, String reason, boolean forcePermanent, boolean individualClose) {
+        this.closeWindow(window, reason, forcePermanent, individualClose, individualClose && !forcePermanent);
+    }
+
+    private void closeWindow(InventoryWindow window, String reason, boolean forcePermanent, boolean individualClose, boolean userClose) {
         if (this.externallyPresented() && this.workspaceProtectedWindows.contains(window.apiInstanceId)) return;
         if (this.isCompanion(window)) return; // Its server ownership, rather than desktop user cleanup, owns disposal.
         if (!this.windows.contains(window)) {
@@ -9179,6 +9185,16 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
         }
 
         if (!forcePermanent && !this.apiOptions(window).closable()) return;
+        if (userClose && window.apiDefinition instanceof NativeTemplateWindow nativeWindow) {
+            if (window.pendingNativeClose != null) return;
+            var context = this.apiContext(window, null, Integer.MIN_VALUE, Integer.MIN_VALUE);
+            window.pendingNativeClose = NativeCloseAction.prepare(nativeWindow, context,
+                    () -> this.closeWindow(window, reason, forcePermanent, individualClose, false));
+            if (window.pendingNativeClose != null) {
+                if (window.pendingNativeClose.finishIfReady()) window.pendingNativeClose = null;
+                return;
+            }
+        }
         if (!this.externallyPresented()) this.closeLinkedWindows(window, reason, forcePermanent);
         this.exitLinkMode("window-close");
         this.clearItemSelection();
@@ -10636,6 +10652,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
     private void apiClosed(InventoryWindow window) {
         if (window.apiDisposed) return;
         // Invalidate the handle before any callbacks can re-enter the close path.
+        window.pendingNativeClose = null;
         window.apiDisposed = true;
         this.workspaceProtectedWindows.remove(window.apiInstanceId);
         if (this.workspaceLastPointerWindow == window) this.workspaceLastPointerWindow = null;
@@ -10742,6 +10759,10 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
     @SuppressWarnings({"rawtypes", "unchecked"})
     private boolean apiTick(InventoryWindow window) {
         if (window.apiClosedDelivered || window.apiDisposed) return true;
+        if (window.pendingNativeClose != null && window.pendingNativeClose.finishIfReady()) {
+            window.pendingNativeClose = null;
+            if (window.apiDisposed) return true;
+        }
         if (window.apiDefinition == null) {
             return false;
         }
@@ -20600,6 +20621,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
         private @Nullable DesktopWindowHandle apiHandle;
         private volatile boolean apiDisposed;
         private boolean apiClosedDelivered;
+        private @Nullable NativeCloseAction pendingNativeClose;
         private DesktopWindowState apiLastState;
         private long apiInputRevision;
         private long apiPressCaptureRevision;
