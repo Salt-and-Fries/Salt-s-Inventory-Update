@@ -57,6 +57,7 @@ class FrameReview {
             boolean ars = label.matches("ars-(listed|expanded|linked|overflow|seven|(deep|reset)(-tooltip)?|tail|installed"
                     + "|(binder|curio|caster|jar|carrier)-loaded|(repository|altar)(-stored)?)");
             boolean magica = label.startsWith("magica-");
+            boolean relicHint = label.matches("relics-(hint|hold|remap)");
             boolean jewelry = label.startsWith("jewelry-") && !label.matches("jewelry-(guide|page)");
             boolean astral = label.startsWith("astral-") && !label.matches("astral-(tome|paper)");
             boolean vest = label.startsWith("vest-");
@@ -79,7 +80,7 @@ class FrameReview {
                 if (catalog || scoped || attachment || water || xyTank || foundry || drawer || furnace || transferLabel || industrial || sushi || mystical || pipe || requester || frequency || label.startsWith("cloud-") || create != null || label.equals("crashed-ship")
                         || label.startsWith("energy-") || label.startsWith("collector-")
                         || label.startsWith("rf-") || refinedGrid(label) || belt || laserPage || label.startsWith("laser-node")
-                        || shelf || colony || ars || magica || jewelry || astral || vest || aura || station || boat || meter || torch || room || pylon || pocket || starlight || coven || label.startsWith("occnet-order")
+                        || shelf || colony || ars || magica || relicHint || jewelry || astral || vest || aura || station || boat || meter || torch || room || pylon || pocket || starlight || coven || label.startsWith("occnet-order")
                         || label.startsWith("classic-request") || scriptEditor(label)
                         || label.matches("idnet-(focus|search|rename|delete)")
                         || label.startsWith("transmog-") || label.matches("overlays-(filter|off)")
@@ -143,6 +144,7 @@ class FrameReview {
             if (colony) observation = compareColony(label, a, b, missing);
             if (ars) observation = compareArs(label, a, b, files.contains("ars-altar.png"), missing);
             if (magica) observation = compareMagica(label, a, b, skills, missing);
+            if (relicHint) observation = compareResearchHint(label, a, b, files.contains("relics-open.png"), missing);
             if (jewelry) observation = compareJewelry(label, a, b, missing);
             if (astral) observation = compareAstral(label, a, b, missing);
             if (vest || aura) observation = comparePortableStorage(label, a, b, missing);
@@ -1731,6 +1733,47 @@ class FrameReview {
             default -> -1;
         };
         return rgb != -1 && source == (0xff000000 | rgb) && desktop == source + 0x020202 ? 1 : 0;
+    }
+
+    private static String compareResearchHint(String label, BufferedImage a, BufferedImage b, boolean satchel,
+            java.util.List<String> missing) throws IOException {
+        if (a.getWidth() != 1280 || a.getHeight() != 900)
+            throw new IOException("Relics requires the hosted scale-2 capture");
+        // Slot 10 moves by (-2, -40). The Jellyfish's name and frame animate,
+        // but the equipment line and research shortcut use fixed text colors.
+        int changed = 0, slot = 0, prompt = 0;
+        for (int y = 468; y < 524; y++) for (int x = 556; x < 864; x++) {
+            if (y < 484 ? x >= 696 : y < 508) continue;
+            int source = a.getRGB(x, y), desktop = b.getRGB(x - 2, y - 40);
+            boolean ink = y < 484 ? source == 0xfffcfc54 || source == 0xfffca800 : source == 0xffa8a8a8;
+            boolean copy = y < 484 ? desktop == 0xfffcfc54 || desktop == 0xfffca800 : desktop == 0xffa8a8a8;
+            if ((ink || copy) && source != desktop) changed++;
+            if (ink && y < 484) slot++;
+            if (ink && y >= 508) prompt++;
+        }
+        // The fill advances between frames. Require a non-empty purple prefix
+        // only during the held gesture, and the entire gray remainder on both.
+        int bars = satchel ? 99 : 77;
+        int original = researchProgress(a, 556, 554, bars), hosted = researchProgress(b, 554, 514, bars);
+        boolean held = label.equals("relics-hold");
+        String note = "slot ink=" + slot + " prompt ink=" + prompt + " changed=" + changed
+            + " progress=" + original + "/" + hosted + " of " + bars;
+        if (changed != 0 || slot != 588 || prompt != (label.equals("relics-remap") ? 852 : 1196)
+                || original < 0 || hosted < 0 || (original > 0) != held || (hosted > 0) != held)
+            missing.add(label + " " + note);
+        return note;
+    }
+
+    private static int researchProgress(BufferedImage image, int x, int y, int bars) {
+        int active = 0;
+        for (int i = 0; i < bars; i++) {
+            int pixel = image.getRGB(x + i * 4, y);
+            if (pixel == 0xff545454) continue;
+            int blue = pixel & 255;
+            if (active != i || blue <= ((pixel >> 16) & 255) || blue <= ((pixel >> 8) & 255)) return -1;
+            active++;
+        }
+        return active < bars ? active : -1;
     }
 
     private static String compareMagica(String label, BufferedImage a, BufferedImage b, LegacySkills skills,
