@@ -70,6 +70,8 @@ public final class ReviewedNativeWindows {
         CompatibilityRegistrations.register("transmog", TransmogOpening::initialize);
         if (DesktopEnvironment.isModLoaded("fuelgoeshere"))
             CompatibilityRegistrations.register("fuelgoeshere", FuelRouting::install);
+        if (DesktopEnvironment.isModLoaded("eternal_starlight"))
+            DesktopEnvironment.onServerStarting(server -> bindAlloyFurnace());
         if (DesktopEnvironment.isModLoaded("craftingtweaks")) CompatibilityRegistrations.register("craftingtweaks", () -> {
             var actions = CraftingGridActions.bind(net.minecraft.world.entity.player.Player.class);
             DesktopServerApi.registerPayload(MenuType.CRAFTING, CRAFTING_TWEAKS, actions);
@@ -146,6 +148,12 @@ public final class ReviewedNativeWindows {
             }
         });
     }
+    // Fuel and coolant must take precedence over the nine unrestricted ingredient slots.
+    private static void bindAlloyFurnace() {
+        CompatibilityRegistrations.register("eternal_starlight", () ->
+                FuelRouting.bind(NativeMenuSupport.type("eternal_starlight:alloy_furnace")));
+    }
+
     private static void bindAppliances() {
         CompatibilityRegistrations.register(FurnitureAppliance.MOD, () -> {
             var channel = ResourceLocation.fromNamespaceAndPath("salts_inventory_compat", "refurbished_furniture/machine");
@@ -300,10 +308,12 @@ public final class ReviewedNativeWindows {
                     }
                 });
         });
-        if (DesktopEnvironment.isModLoaded("eternal_starlight"))
+        if (DesktopEnvironment.isModLoaded("eternal_starlight")) {
+            DesktopClientApi.onClientStarted(client -> bindAlloyFurnace());
             CompatibilityRegistrations.register("eternal_starlight", () -> DesktopClientApi.registerBuiltinAttachment(
                 ResourceLocation.fromNamespaceAndPath("salts_inventory_compat", "eternal_starlight/sections"),
                 DesktopWorkspaceWindow.Kind.PLAYER_INVENTORY, StarlightSections.bind()));
+        }
         if (DesktopEnvironment.isModLoaded(StationSupport.MOD))
             CompatibilityRegistrations.register(StationSupport.MOD, StationWindows::initialize);
         if (DesktopEnvironment.isModLoaded("fastbench"))

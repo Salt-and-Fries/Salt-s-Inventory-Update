@@ -65,10 +65,20 @@ public enum StarlightFixture {
             // iron_from_raw_materials consumes one of the seven original ore items and one in another slot.
             menu.getSlot(1).set(new ItemStack(Items.RAW_IRON));
             menu.getSlot(2).set(new ItemStack(item.apply("eternal_starlight:saltpeter_powder")));
-            menu.getSlot(10).set(new ItemStack(item.apply("minecraft:blue_ice")));
+            player.getInventory().setItem(10, new ItemStack(item.apply("minecraft:blue_ice")));
             player.getInventory().setItem(9, new ItemStack(Items.COAL));
         }
         player.inventoryMenu.broadcastFullState();
+    }
+
+    private static boolean blueIce(ItemStack stack) {
+        return !stack.isEmpty() && "minecraft:blue_ice".equals(BuiltInRegistries.ITEM.getKey(stack.getItem()).toString());
+    }
+
+    public static boolean cooled(AbstractContainerMenu menu) {
+        var ice = menu.getSlot(10).getItem();
+        return ice.getCount() == 1 && blueIce(ice)
+                && !menu.getSlot(9).hasItem() && !menu.getSlot(3).hasItem() && menu.getCarried().isEmpty();
     }
 
     private static float progress(AbstractContainerMenu menu, String method) {
@@ -107,6 +117,10 @@ public enum StarlightFixture {
                 || player.getInventory().countItem(Items.COAL) != 0
                 || player.getInventory().countItem(Items.IRON_INGOT) != 3)
             throw new IllegalStateException("Unexpected alloy ingredient, fuel, coolant or result balance");
+        var inventory = player.getInventory();
+        for (int i = 0; i < inventory.getContainerSize(); i++) {
+            if (blueIce(inventory.getItem(i))) throw new IllegalStateException("Unconsumed blue ice in player inventory");
+        }
         // The recipe rolls the amount of each secondary result independently.
         for (int index : new int[]{12, 13}) {
             var slag = menu.getSlot(index).getItem();

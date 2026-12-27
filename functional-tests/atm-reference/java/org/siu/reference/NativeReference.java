@@ -10790,6 +10790,11 @@ final class NativeReference {
             String label = fixture.label;
             steps.add(new Step(label + "-process", () -> server(p -> fixture.prepare(p, Client.level(p), origin,
                     p.containerMenu, Client::item)), () -> !mc.player.getInventory().getItem(9).isEmpty(), 7, () -> {}));
+            if (fixture == StarlightFixture.FURNACE) {
+                steps.add(new Step(label + "-coolant", () -> transfer(playerSource(10)),
+                        () -> StarlightFixture.cooled(mc.player.containerMenu) && !playerSource(10).hasItem(),
+                        6, () -> capture(label + "-coolant", id)));
+            }
             steps.add(new Step(label + "-power", () -> transfer(playerSource(9)),
                     () -> fixture.running(mc.player.containerMenu), 3, () -> {
                 require(mc.player.getInventory().getItem(9).isEmpty() && mc.player.containerMenu.getCarried().isEmpty(),

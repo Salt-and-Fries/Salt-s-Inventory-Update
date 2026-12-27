@@ -32107,6 +32107,16 @@ public final class InWorldGameplayHarness {
                         key -> (net.minecraft.world.item.Item) registryValue("ITEM", key));
                 return null;
             }), () -> taskDone() && !mc.player.getInventory().getItem(9).isEmpty(), () -> {}, 7);
+            if (fixture == StarlightFixture.FURNACE) {
+                add(label + "-coolant", () -> {
+                    var point = slotPoint(0, 10, windowKind("INVENTORY"));
+                    HostedInput.shiftClick(screen(), VersionInfo.MINECRAFT_VERSION, point[0], point[1]);
+                }, () -> !DesktopContainerClient.hasPendingSlotMutations() && StarlightFixture.cooled(currentSession().menu())
+                        && mc.player.getInventory().getItem(10).isEmpty(), () -> {
+                    check(label + "-coolant-route", carried() == 0 && mc.player.getInventory().getItem(9).is(Items.COAL));
+                    capture(label + "-coolant");
+                }, 6);
+            }
             add(label + "-power", () -> {
                 var point = slotPoint(0, 9, windowKind("INVENTORY"));
                 HostedInput.shiftClick(screen(), VersionInfo.MINECRAFT_VERSION, point[0], point[1]);
