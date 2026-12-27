@@ -1081,10 +1081,14 @@ final class NativeReference {
             var bindings = new org.siu.fixture.KeyBindings(plan.minecraft, () -> Client.screen(mc),
                     screen -> Client.screen(mc, screen), name -> {
                         if (Client.screen(mc) == null) worldFrame(name);
+                        else if (Client.screen(mc) instanceof InventoryScreen) capture(name, "");
+                        else if (name.startsWith("zoom-")) captureStandalone(name, "justzoom");
                         else captureStandalone(name, "controlling");
                     },
                     (name, start, ready, verify, ticks) -> steps.add(new Step(name, start, ready, ticks, verify)));
             bindings.schedule(loaded, null, null, null);
+            new org.siu.fixture.ZoomView(bindings).run(NativeReference.this::server, () -> pending.isDone(),
+                    () -> Client.screen(mc) instanceof InventoryScreen);
             if (loaded.containsKey("keybindbundles")) {
                 bindings.bundle((x, y) -> pointer(mc, Client.screen(mc), x, y));
                 new org.siu.fixture.CreativeHotbar(() -> Client.screen(mc), NativeReference.this::server,

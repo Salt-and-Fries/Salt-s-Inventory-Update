@@ -157,6 +157,7 @@ class FabricFixtureTests(unittest.TestCase):
                         mod = pin["mod"]
                     if profile.startswith("bindings-"):
                         names.update({"250398": "controlling", "858542": "searchables",
+                                      "561885": "justzoom", "410295": "konkrete", "J81TRJWm": "konkrete",
                                       "232131": "defaultoptions", "1099143": "keybindspurger"})
                     if profile.startswith("enchants-"):
                         names.update({"250419": "enchdesc", "5faXoLqX": "iceberg", "1OE8wbN0": "prism"})
@@ -463,7 +464,8 @@ class FabricFixtureTests(unittest.TestCase):
                     self.assertEqual(set(expected), {"fabric-api", "fabricloader", "jade"})
                     self.assertEqual("jade-pin" in client.jade.screens(mc), mc not in ("1.20.1", "1.21.1"))
                 elif profile.startswith("bindings-"):
-                    components = {"fabric-api", "fabricloader", "controlling", "searchables", "balm", "defaultoptions"}
+                    components = {"fabric-api", "fabricloader", "controlling", "searchables", "balm", "defaultoptions",
+                                  "justzoom", "konkrete"}
                     if mc in ("1.20.1", "1.21.1", "26.1.2"):
                         components.add("keybindspurger")
                     self.assertEqual(set(expected), components)

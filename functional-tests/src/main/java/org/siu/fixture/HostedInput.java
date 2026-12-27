@@ -258,21 +258,19 @@ public final class HostedInput {
     static void press(KeyMapping mapping) throws ReflectiveOperationException {
         requireHostedDisplay();
         var key = key(mapping);
-        if (CreativeInput.sdlKeys()) {
-            int scan = key.getValue();
-            int symbol;
-            if (scan >= 89 && scan <= 98) {
-                // SDL_SCANCODE_KP_1 .. KP_0 are sequential. X11 starts with XK_KP_0.
-                symbol = 0xffb0 + (scan - 88) % 10;
-            } else {
-                // Printable ASCII keycodes (including the chat key) are also X11 keysyms.
-                symbol = CreativeInput.sdlCode(scan);
-                if (symbol < 32 || symbol > 126) throw new IllegalArgumentException("No X11 keysym for " + key);
-            }
-            withKey(null, symbol, () -> {});
-            return;
-        }
-        withKey(Class.forName("org.lwjgl.glfw.GLFW"), key.getValue(), () -> {});
+        if (CreativeInput.sdlKeys()) withKey(null, sdlSymbol(key.getValue()), () -> {});
+        else withKey(Class.forName("org.lwjgl.glfw.GLFW"), key.getValue(), () -> {});
+    }
+
+    private static int sdlSymbol(int scan) throws ReflectiveOperationException {
+        if (scan == InputConstants.KEY_LSHIFT) return 0xffe1;
+        if (scan == InputConstants.KEY_LALT) return 0xffe9;
+        // SDL_SCANCODE_KP_1 .. KP_0 are sequential. X11 starts with XK_KP_0.
+        if (scan >= 89 && scan <= 98) return 0xffb0 + (scan - 88) % 10;
+        // Printable ASCII keycodes (including the chat key) are also X11 keysyms.
+        int symbol = CreativeInput.sdlCode(scan);
+        if (symbol < 32 || symbol > 126) throw new IllegalArgumentException("No X11 keysym for scancode " + scan);
+        return symbol;
     }
 
     private static void withKey(Class<?> glfw, int key, Action action) throws ReflectiveOperationException {
@@ -298,9 +296,8 @@ public final class HostedInput {
 
     static void hold(int key, boolean down) throws ReflectiveOperationException {
         requireHostedDisplay();
-        if (CreativeInput.sdlKeys() && (key == InputConstants.KEY_LSHIFT || key == InputConstants.KEY_LALT)) {
-            int symbol = key == InputConstants.KEY_LSHIFT ? 0xffe1 : 0xffe9;
-            try (var control = Modifier.open(null, symbol)) {
+        if (CreativeInput.sdlKeys()) {
+            try (var control = Modifier.open(null, sdlSymbol(key))) {
                 control.set(down);
                 Class.forName("org.lwjgl.sdl.SDLEvents").getMethod("SDL_PumpEvents").invoke(null);
             }

@@ -1,6 +1,7 @@
 package org.siu.fixture;
 
 import static org.siu.fixture.KeyBindings.hold;
+import static org.siu.fixture.KeyBindings.press;
 
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
@@ -71,11 +72,6 @@ public record CreativeHotbar(Supplier<Object> active, Consumer<Consumer<ServerPl
     private static boolean restored(Player player) {
         var stack = player.getInventory().getItem(0);
         return stack.is(Items.EMERALD) && stack.getCount() == 4 && player.getInventory().getItem(1).isEmpty();
-    }
-
-    private static void press(KeyMapping key) {
-        try { HostedInput.press(key); }
-        catch (ReflectiveOperationException e) { throw new IllegalStateException("Cannot tap " + key.getName(), e); }
     }
 
 }

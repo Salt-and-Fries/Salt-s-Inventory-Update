@@ -10,12 +10,15 @@ PROFILES = landmarks.PROFILES
 KEYS = "com.blamejared.controlling.client.NewKeyBindsScreen"
 CONTROLS = {"bind-controls", "bind-return"}
 LIST = {"bind-list", "bind-search", "bind-conflicts", "bind-unbound", "bind-reset"}
-FRAMES = CONTROLS | LIST
+ZOOM_WORLD = {"zoom-normal", "zoom-in", "zoom-wheel", "zoom-release"}
+ZOOM_OPTIONS = {"zoom-general", "zoom-advanced", "zoom-controls"}
+FRAMES = CONTROLS | LIST | ZOOM_WORLD | ZOOM_OPTIONS | {"zoom-inventory"}
 PURGE = {"bind-purge", "bind-restore"}
 DESKTOP = {"bind-toggle", "bind-shortcut"}
 WORLD = {"bind-radial", "bind-radial-restored", "bind-store", "bind-load", "bind-bookmark", "bind-alt-radial"}
 BUNDLE = WORLD | {"bind-bundle", "bind-editor", "bind-reordered", "bind-camera", "bind-character"}
-CHECKS = {"bind-default", "bind-change", "bind-clear", "bind-close", "bind-shortcut", "bind-config-return"}
+CHECKS = {"bind-default", "bind-change", "bind-clear", "bind-close", "bind-shortcut", "bind-config-return",
+          "zoom-interrupt", "zoom-restore", "zoom-close"}
 
 
 def configure(game):
@@ -70,6 +73,9 @@ def screens(mc, mods):
     entries = LIST | (PURGE if "keybindspurger" in mods else set())
     result = dict.fromkeys(CONTROLS, f"net.minecraft.client.gui.screens.{folder}.ControlsScreen")
     result.update(dict.fromkeys(entries, KEYS))
+    result.update(dict.fromkeys(ZOOM_WORLD, ""))
+    result.update(dict.fromkeys(ZOOM_OPTIONS, "de.keksuccino.justzoom.OptionsScreen"))
+    result["zoom-inventory"] = "net.minecraft.client.gui.screens.inventory.InventoryScreen"
     if "keybindbundles" in mods:
         result["bind-bundle"] = KEYS
         editor = "com.matyrobbrt.keybindbundles.render.KeyBundleModificationScreen"

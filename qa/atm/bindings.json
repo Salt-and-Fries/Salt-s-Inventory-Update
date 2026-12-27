@@ -35,6 +35,22 @@
       "curseforge": true,
       "sha512": "70ed6bfc86ea30acadfc292800590fd1908c169d8f9297d6ebfcf335c823abf05b681b75ccd62c3a6aa7a3263461abdfb88327e5bc4aeb4099f77650d3dde4fa",
       "release": "1.4.0"
+    },
+    "justzoom": {
+      "project_id": "561885",
+      "version_id": "9325442",
+      "filename": "justzoom_fabric_3.1.0_MC_1.20.1.jar",
+      "size": 350942,
+      "curseforge": true,
+      "sha512": "83cbbac5411b3972dc3c11d1472ead6f065570456bc3c277c87609095e8abbf4b3a8226edb77af71fd915f5ba516a774366f8f58ec5647b1cd8a71a94e2babe7",
+      "release": "3.1.0"
+    },
+    "konkrete": {
+      "project_id": "J81TRJWm",
+      "version_id": "RlBGFlWp",
+      "filename": "konkrete_fabric_1.8.1_MC_1.20.1.jar",
+      "sha512": "ca65343bd3b063f3e0f68cc1d40da1969cf07ca038670f22a2bac91c2f34162f2c455ceb309680d57da13267ffc99fc7f8d40bb9451e93ff56ab2a688c0e3a45",
+      "release": "1.8.1"
     }
   },
   "1.20.1": {
@@ -82,6 +98,24 @@
       "curseforge": true,
       "sha512": "48071a734974a31c0024aa6e0ea4f5d4684ea9fdfa4934a389441dae4a98a5a3b9d1b4f46ecc1f9ddc701650efe6a3ec3e3dccf91ae4b899c88ab40e80a348e5",
       "release": "1.20.1-1.1.0"
+    },
+    "justzoom": {
+      "project_id": "561885",
+      "version_id": "9325446",
+      "filename": "justzoom_forge_3.1.0_MC_1.20.1.jar",
+      "size": 355850,
+      "curseforge": true,
+      "sha512": "dfe39fe7fdfda16609ebd939f040577bee19655db8051d8ca26200d26927858165a9d599d5d83f745ec3c0fe8e2d7ccbd84264fba8e6c72f1e1be0e113301a16",
+      "release": "3.1.0"
+    },
+    "konkrete": {
+      "project_id": "410295",
+      "version_id": "5028413",
+      "filename": "konkrete_forge_1.8.0_MC_1.20-1.20.1.jar",
+      "size": 625185,
+      "curseforge": true,
+      "sha512": "df79a0c64da14ca2b27dc04a72d85ce5c8e7c498e7b72da4d7bfddd592bb4bac165e70afe33fac97446e4996fffd8003350df07ede2a77233dddec77b8ff0ee7",
+      "release": "1.8.0"
     }
   },
   "1.21.1-fabric": {
@@ -120,6 +154,22 @@
       "curseforge": true,
       "sha512": "5c9ed115079f8d1bc9d8c86059178cf396e2a8b95e8c4ad2f216c0a7b86b74a30ef6bcc5b317934d0162fad360832373f7aa899f978ec4621b8a7dd46bcc1a75",
       "release": "1.4.0"
+    },
+    "justzoom": {
+      "project_id": "561885",
+      "version_id": "9325458",
+      "filename": "justzoom_fabric_3.1.0_MC_1.21.1.jar",
+      "size": 351227,
+      "curseforge": true,
+      "sha512": "9d5d6c58af72b469c2d454d611e623f301cfbb4c7b8190d102edab656d564e0797bae6c7b5b0ca67118185d9a7ac01a5fe58d9b5995145974851907588d026db",
+      "release": "3.1.0"
+    },
+    "konkrete": {
+      "project_id": "J81TRJWm",
+      "version_id": "Qvrc7DuG",
+      "filename": "konkrete_fabric_1.9.9_MC_1.21.jar",
+      "sha512": "6d4c65a0a9d51b2b956ba61f926f642e901573c9621289cf7a387996370fcab23c69ee6e698596965e9bd68b86b1e96e44295172a880a979105347719228ecf8",
+      "release": "1.9.9"
     }
   },
   "1.21.1": {
@@ -167,6 +217,24 @@
       "curseforge": true,
       "sha512": "58bd32bce5bd701dfdf1c920cbceb04eba1296436a73c19e01aba78896a5e96b36ea4c288333efa227db7b071064bf66ce0a37fcb8516f0f1eabad4acc139fb7",
       "release": "1.5.0"
+    },
+    "justzoom": {
+      "project_id": "561885",
+      "version_id": "9325459",
+      "filename": "justzoom_neoforge_3.1.0_MC_1.21.1.jar",
+      "size": 168109,
+      "curseforge": true,
+      "sha512": "4e673b1dadfb4c84cf0ad113b4199d8c9ef8677fbc4fc27e403cc2b0ab481e261d8d4b46383ce845c7063bfdc0aba3f87008b36cb9c5ec2edd272984b0ea6b17",
+      "release": "3.1.0"
+    },
+    "konkrete": {
+      "project_id": "410295",
+      "version_id": "5453385",
+      "filename": "konkrete_neoforge_1.9.9_MC_1.21.jar",
+      "size": 618842,
+      "curseforge": true,
+      "sha512": "378bd12e3c32329abbae5cd514e1d1cc2a3cc3a45979fedb1d4e4c0a6732bdcf4b7d1bf7f7a112074bf288957edf86152c9c090a27d1d5de84a9a7825d3d6511",
+      "release": "1.9.9"
     }
   },
   "1.21.11-fabric": {
@@ -196,6 +264,24 @@
       "curseforge": true,
       "sha512": "8500b0400c41059aad8d4e0b63edf886bffec65269344bb630e794d91bdc2b42ac5f924eeab0ae1ebfcee56d3a1baf8ca2b8ce608f299e4caf7b7ce14d2ac516",
       "release": "21.11.2"
+    },
+    "justzoom": {
+      "project_id": "561885",
+      "version_id": "9325522",
+      "filename": "justzoom_fabric_3.1.0_MC_1.21.11.jar",
+      "size": 342251,
+      "curseforge": true,
+      "sha512": "0a0e95eba8d5d2f07825757fc78415d13892f7c61fe3cbcae80ca4e00d9c58b76159432eea47d93675f9d9c19f61d68e245ca017fee721e29abcd34697543c49",
+      "release": "3.1.0"
+    },
+    "konkrete": {
+      "project_id": "410295",
+      "version_id": "7561170",
+      "filename": "konkrete_fabric_1.9.18_MC_1.21.11.jar",
+      "size": 771623,
+      "curseforge": true,
+      "sha512": "44d787e88d9e3991df90d8926b93620b7e347a5f30c27bd6bfa58016f38d3e549f2eafe7c66d9654f22c5d5fdc32ad977aec3be7d488efb766f6ce1b89f1f2fd",
+      "release": "1.9.18"
     }
   },
   "1.21.11": {
@@ -225,6 +311,24 @@
       "curseforge": true,
       "sha512": "6dcb5705f84a42f05cb3c9e9ce01ec26b9a4a0ba050020aaaa65d38c0d78d4878707b051cfa3e771ed4f931fa9a42c311d13eb38732c1f359d353592431a0389",
       "release": "21.11.2"
+    },
+    "justzoom": {
+      "project_id": "561885",
+      "version_id": "9325524",
+      "filename": "justzoom_neoforge_3.1.0_MC_1.21.11.jar",
+      "size": 161744,
+      "curseforge": true,
+      "sha512": "ed85484457151391c50571bbf64a0431d8a6665593ac6e2cc0c6f372932d37a6b4c97e4780ab6c940f4505c5135575b49057c3e60ed7a1994bb76c3344cf9f9d",
+      "release": "3.1.0"
+    },
+    "konkrete": {
+      "project_id": "410295",
+      "version_id": "7561173",
+      "filename": "konkrete_neoforge_1.9.18_MC_1.21.11.jar",
+      "size": 579885,
+      "curseforge": true,
+      "sha512": "891234d4391fc5a483fb595619dea385fbfd73f3a64b5e0395aa10120d555487dcbbab78ac60d707a49cacf3f011e14b159ad48acc6f14536c4e2fb4f46d510a",
+      "release": "1.9.18"
     }
   },
   "26.1.2-fabric": {
@@ -263,6 +367,24 @@
       "curseforge": true,
       "sha512": "b64add0c3642773537a84e43ed211f74eb98230c846c61f115048462e1c0fa16ca78c88a6fde6236daf9892a334b2939539d1c86f7c9eec67f7d433c94c5b847",
       "release": "1.4.0"
+    },
+    "justzoom": {
+      "project_id": "561885",
+      "version_id": "9325558",
+      "filename": "justzoom_fabric_3.1.0_MC_26.1.2.jar",
+      "size": 339987,
+      "curseforge": true,
+      "sha512": "689ff8a344d94833a0ed0394358a3243c38232fb9a1e132f4786352d163710dd82b28f9667a0de04f7be824cb48181868ffab7c19da7ea90a95da369cd5e41ff",
+      "release": "3.1.0"
+    },
+    "konkrete": {
+      "project_id": "410295",
+      "version_id": "8089261",
+      "filename": "konkrete_fabric_1.10.2_MC_26.1.1.jar",
+      "size": 809836,
+      "curseforge": true,
+      "sha512": "03790c7f83e6c6c0dce0dcb0143680972eb93d32f88094b83aedb5d6e99caba61b8c7cf985c7863f23b7df41aa1da3fb453ffc8e3807b90653a827fd02afe7e9",
+      "release": "1.10.2"
     }
   },
   "26.1.2": {
@@ -310,6 +432,24 @@
       "curseforge": true,
       "sha512": "f8085913931d072e1ac471cb6872ff4fe35602398a24cedc05629ad8ab5acec1588b9643b49a1458c09ce7d4b886bce39fc881076ab0eb0b11143637a246c30f",
       "release": "2.1.1"
+    },
+    "justzoom": {
+      "project_id": "561885",
+      "version_id": "9325562",
+      "filename": "justzoom_neoforge_3.1.0_MC_26.1.2.jar",
+      "size": 161893,
+      "curseforge": true,
+      "sha512": "4a80c289580869b68adaac581dfb84fbddcb0c4feb9ff462f6e05a385579dc0ecd3dec4c5cb4f60ee1071d93b725f461e8a60b6edfe720ca39d104a5cacebe52",
+      "release": "3.1.0"
+    },
+    "konkrete": {
+      "project_id": "410295",
+      "version_id": "7891762",
+      "filename": "konkrete_neoforge_1.10.1_MC_26.1.1.jar",
+      "size": 612182,
+      "curseforge": true,
+      "sha512": "c03ea1493bb73381d82d0c8bf8c3fd0a78ad1e8d330b884731534aa5b7e2a4d2c24aa27e337ffc7e8b7bd96f772b94fd45dfd94396eb35148eee1d4420c17f4c",
+      "release": "1.10.1"
     }
   },
   "26.2-fabric": {
@@ -339,6 +479,24 @@
       "curseforge": true,
       "sha512": "e605c02dd4899c582678472a1f4651d34a229d671f7a60dd06587eb1c4ed2e73fcbd109746aa449a32616014c478583fb28dd855f3c6d8805fb8a0bc1c9562b0",
       "release": "26.2.0.3"
+    },
+    "justzoom": {
+      "project_id": "561885",
+      "version_id": "9325612",
+      "filename": "justzoom_fabric_3.1.0_MC_26.2.jar",
+      "size": 336577,
+      "curseforge": true,
+      "sha512": "4255f5f43d489456aa4458373350ba3dc6428aa2813ae14a2158fdfff64a58bc23e180e88acfafb4593b4bcf9c7bfa682d5069bd6c39f10d7598dde5976e166a",
+      "release": "3.1.0"
+    },
+    "konkrete": {
+      "project_id": "410295",
+      "version_id": "8321891",
+      "filename": "konkrete_fabric_1.11.1_MC_26.2.jar",
+      "size": 764987,
+      "curseforge": true,
+      "sha512": "9679b1512ec7fd64a5ac49c2de24daabc6308956d7c5144e5c6d6f8ed5f6d40c3fa903ec329adf315a8ea806b841a49b6f5521edeec3ea114a9d2abef5e06154",
+      "release": "1.11.1"
     }
   },
   "26.2": {
@@ -368,6 +526,24 @@
       "curseforge": true,
       "sha512": "ccf9032f528b12d8a6c39521cc35e4bfee2c2599299c8a78b90263842f060fc319490ab1d45c0ce6b237b42dcf815953cc10c20788a50e350387f5c491c5ca20",
       "release": "26.2.0.3"
+    },
+    "justzoom": {
+      "project_id": "561885",
+      "version_id": "9325617",
+      "filename": "justzoom_neoforge_3.1.0_MC_26.2.jar",
+      "size": 158542,
+      "curseforge": true,
+      "sha512": "561932d8cc5526ebd7e3fd02ef20ebd375e0237007a7b4878b85770896798c69bf5867b1f59ecdb38fd817a5fcd01cce58b603503fc8efa12bde61767a460d60",
+      "release": "3.1.0"
+    },
+    "konkrete": {
+      "project_id": "410295",
+      "version_id": "8321892",
+      "filename": "konkrete_neoforge_1.11.1_MC_26.2.jar",
+      "size": 580739,
+      "curseforge": true,
+      "sha512": "69d20d2ebb94d5c0b82e7724220e9127dcaabe39c61968a0ef3be2a69399d01895b1a1dc3f852d911763b2541b17a9602572a1d76e86fa83ffd95737d75eccc2",
+      "release": "1.11.1"
     }
   },
   "26.3-fabric": {
@@ -397,6 +573,24 @@
       "curseforge": true,
       "sha512": "d7a06faf92b1a1c7154abde1fc19a35c24978ae7a52064a35fa3352cb46c0eae3e8a7682eb02872c6eeab89a1e50af090312d95166b605f9a92bf9c8b349e378",
       "release": "26.3.0.1"
+    },
+    "justzoom": {
+      "project_id": "561885",
+      "version_id": "9325670",
+      "filename": "justzoom_fabric_3.1.0_MC_26.3.jar",
+      "size": 793627,
+      "curseforge": true,
+      "sha512": "8fe2d7b45fb3e72931c71ff07cb0dec8d9cddfb1b701b07bf4ccb609f70c92d378d9672e82f2534b30aa888321b83d331d0674fb3b17c5bf56e41787b127b3d9",
+      "release": "3.1.0"
+    },
+    "konkrete": {
+      "project_id": "410295",
+      "version_id": "8911219",
+      "filename": "konkrete_fabric_1.11.1_MC_26.3.jar",
+      "size": 1214374,
+      "curseforge": true,
+      "sha512": "ef6b12dbf3f616ba4089e706f27d76c543987f4a20509bf3def711ddb9279b94170c67228b9e44a2e2c189a80a7c9a5cd4c7e079281b7ac1cb0ec7d9c46b9aa8",
+      "release": "1.11.1"
     }
   },
   "26.3": {
@@ -426,6 +620,24 @@
       "curseforge": true,
       "sha512": "79ed8c0326e5ff5b71638c5c8df23e6e9166c100ad0466c3e6f5e58ca447cd53cb8c70c13a9a7566b0ca2ca44575674caeb0a12e3d237d6a6bb7e541d0418c5a",
       "release": "26.3.0.1"
+    },
+    "justzoom": {
+      "project_id": "561885",
+      "version_id": "9325674",
+      "filename": "justzoom_neoforge_3.1.0_MC_26.3.jar",
+      "size": 161325,
+      "curseforge": true,
+      "sha512": "0174b1fa71b33fd059c9f2c705b517c6460c4902452c0dd4065f7120d9e70631791b9157b431ffaa84b2fe573a5ec0d6e61dfe3969a6193a1c0a6f1bf6f3d875",
+      "release": "3.1.0"
+    },
+    "konkrete": {
+      "project_id": "410295",
+      "version_id": "8911221",
+      "filename": "konkrete_neoforge_1.11.1_MC_26.3.jar",
+      "size": 580901,
+      "curseforge": true,
+      "sha512": "067e84f44f48da1773e0885b76d1b35efeba09e9a9642b6f43e4cfab241b1a63adbf785e866e49ee17bdea850294320ff9abfb74511dbd39349ad136761bc673",
+      "release": "1.11.1"
     }
   }
 }

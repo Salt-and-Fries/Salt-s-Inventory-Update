@@ -180,6 +180,11 @@ public record KeyBindings(String version, Supplier<Object> active, Consumer<Scre
         catch (ReflectiveOperationException e) { throw new IllegalStateException("Cannot hold Alt", e); }
     }
 
+    static void press(KeyMapping key) {
+        try { HostedInput.press(key); }
+        catch (ReflectiveOperationException e) { throw new IllegalStateException("Cannot tap " + key.getName(), e); }
+    }
+
     static void hold(KeyMapping key, boolean down) {
         try { HostedInput.hold(key, down); }
         catch (ReflectiveOperationException e) { throw new IllegalStateException("Cannot hold " + key.getName(), e); }
@@ -239,7 +244,7 @@ public record KeyBindings(String version, Supplier<Object> active, Consumer<Scre
         } catch (ReflectiveOperationException e) { throw new IllegalStateException("Cannot open Controls", e); }
     }
 
-    private Screen screen() { return (Screen) active.get(); }
+    Screen screen() { return (Screen) active.get(); }
     private boolean inKeys() { return named("NewKeyBindsScreen"); }
     private boolean inControls() { return named("ControlsScreen"); }
     private boolean inConfig() { return named("SaltsInventoryConfigScreen"); }
@@ -248,7 +253,7 @@ public record KeyBindings(String version, Supplier<Object> active, Consumer<Scre
         return current != null && current.getClass().getSimpleName().equals(type);
     }
 
-    private void frame(String label, Runnable start, BooleanSupplier ready) {
+    void frame(String label, Runnable start, BooleanSupplier ready) {
         steps.add(label, start, ready, () -> capture.accept(label), 7);
     }
 
@@ -267,12 +272,12 @@ public record KeyBindings(String version, Supplier<Object> active, Consumer<Scre
 
     private void done() { click(button(CommonComponents.GUI_DONE.getString())); }
 
-    private void click(AbstractWidget button) {
+    void click(AbstractWidget button) {
         if (!button.visible || !button.active) throw new IllegalStateException("Disabled " + button.getMessage());
         HostedInput.click(screen(), version, button.getX() + button.getWidth() / 2., button.getY() + button.getHeight() / 2.);
     }
 
-    private AbstractWidget button(String caption) {
+    AbstractWidget button(String caption) {
         var button = find(screen(), caption);
         if (button == null) throw new IllegalStateException("Missing button " + caption);
         return button;

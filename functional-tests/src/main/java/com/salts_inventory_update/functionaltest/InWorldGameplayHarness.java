@@ -31716,13 +31716,16 @@ public final class InWorldGameplayHarness {
                     com.salts_inventory_update.client.WindowedInventoryClient.mouseFocusKey(),
                     () -> com.salts_inventory_update.client.WindowedInventoryClient.createConfigScreen(null),
                     () -> configControl("movement_control_key"));
+            java.util.function.Consumer<java.util.function.Consumer<net.minecraft.server.level.ServerPlayer>> submit =
+                    action -> server(() -> { action.accept(player()); return null; });
+            new org.siu.fixture.ZoomView(bindings).run(submit, InWorldGameplayHarness::taskDone,
+                    () -> windowKind("INVENTORY") != null);
             if (mods.containsKey("keybindbundles")) {
                 bindings.bundle(InWorldGameplayHarness::hudPointerAt);
                 bindings.camera(com.salts_inventory_update.client.WindowedInventoryClient.mouseFocusKey(),
                         () -> InventoryDesktopScreen.openOrToggleInventory(mc), () -> windowKind("INVENTORY") != null,
                         InWorldGameplayHarness::closeWindows);
-                new org.siu.fixture.CreativeHotbar(InWorldGameplayHarness::nativeScreen,
-                        action -> server(() -> { action.accept(player()); return null; }), InWorldGameplayHarness::taskDone,
+                new org.siu.fixture.CreativeHotbar(InWorldGameplayHarness::nativeScreen, submit, InWorldGameplayHarness::taskDone,
                         InWorldGameplayHarness::capture, InWorldGameplayHarness::add)
                         .run(com.salts_inventory_update.client.WindowedInventoryClient.characterWindowKey(),
                                 () -> windowKind("CHARACTER") != null, InWorldGameplayHarness::closeWindows);
