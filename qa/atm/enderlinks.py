@@ -14,8 +14,12 @@ CHECKS = {"link-editor", "link-palette", "link-save", "link-label-22", "link-lab
           "link-key-take", "link-key-return", "link-key-close", "link-lock-install",
           "link-private-locks", "link-private-held", "link-private-revoke", "link-private-released",
           "link-bound-install", "link-bound-uuid", "link-other-install", "link-other-uuid"}
-CHECKS.update(f"link-{route}-{state}-{probe}" for route in ("key", "vault", "bound", "other")
+CHECKS.add("link-vanilla-storage")
+CHECKS.update(f"link-{route}-{state}-{probe}" for route in ("vanilla", "key", "vault", "bound", "other")
               for state in ("active", "shut") for probe in ("viewer", "lid"))
+CHECKS.update(f"link-{route}-{probe}" for route in ("key", "vault")
+              for probe in ("retained", "restored", "hidden-shut-viewer", "hidden-shut-lid",
+                            "resumed-active-viewer", "resumed-active-lid"))
 THINGS = {
     "1.20.1": (244421, 4582536, "Enderthing-1.20-1.4.6.jar", 174391,
         "bb0d34484d8216b8a8c117f6914c567ba4ef2652964dae7d4915de478bd0ce1e"

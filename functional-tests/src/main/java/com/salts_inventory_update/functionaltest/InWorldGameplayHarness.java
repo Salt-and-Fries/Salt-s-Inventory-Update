@@ -23353,10 +23353,45 @@ public final class InWorldGameplayHarness {
                     }, 4);
         }
 
+        static void suspend(String name) {
+            int[] session = {-1};
+            var previous = new java.util.concurrent.atomic.AtomicBoolean();
+            add(name + "-dismiss", () -> {
+                session[0] = currentSession().sessionId();
+                previous.set(SaltsInventoryConfig.get().persistentWindows);
+                SaltsInventoryConfig.update(c -> c.persistentWindows = true);
+                screen().onClose();
+            }, () -> nativeScreen() == null, () -> check(name + "-retained", windowSession(session[0]) != null
+                    && (boolean) field(windowSession(session[0]), "persistentHidden")), 8);
+            lid(name + "-hidden", false);
+            add(name + "-resume", () -> InventoryDesktopScreen.openOrToggleInventory(mc),
+                    () -> nativeScreen() instanceof InventoryDesktopScreen && windowSession(session[0]) != null
+                            && !(boolean) field(windowSession(session[0]), "persistentHidden"), () -> {
+                        SaltsInventoryConfig.update(c -> c.persistentWindows = previous.get());
+                        check(name + "-restored", sessions().size() == 1 && currentSession().sessionId() == session[0]
+                                && EnderLink.VAULT.verified(mc.player, currentSession().menu()));
+                    }, 8);
+            lid(name + "-resumed", true);
+        }
+
         static void convertChest() {
             // Sneak-use the key on vanilla's block, then install a matching lock
             // on that same block. Both routes must reopen the pack's inventory.
             var vault = EnderLink.VAULT;
+            add("link-vanilla-place", () -> server(() -> {
+                serverLevel().setBlockAndUpdate(origin, block("minecraft:ender_chest").defaultBlockState());
+                player().setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+                player().inventoryMenu.broadcastFullState();
+                return true;
+            }), () -> taskDone() && mc.player.getMainHandItem().isEmpty()
+                    && mc.level.getBlockState(origin).is(block("minecraft:ender_chest")), () -> {}, 6);
+            add("link-vanilla-open", () -> vault.use(mc, origin), () -> sessions().size() == 1,
+                    () -> check("link-vanilla-storage", sessions().get(0).menu() instanceof net.minecraft.world.inventory.ChestMenu
+                            && !sessions().get(0).menu().getSlot(0).hasItem()), 8);
+            lid("link-vanilla", true);
+            add("link-vanilla-close", InWorldGameplayHarness::closeWindows,
+                    () -> nativeScreen() == null && sessions().isEmpty(), () -> {}, 8);
+            lid("link-vanilla", false);
             sneakWith("key");
             add("link-key-open", () -> vault.use(mc, origin), InWorldGameplayHarness::singleNativeWindow, () -> {
                 mc.options.keyShift.setDown(false);
@@ -23370,6 +23405,7 @@ public final class InWorldGameplayHarness {
             add("link-key-return", () -> clickSlot(0, left()), () -> !DesktopContainerClient.hasPendingSlotMutations()
                     && carried() == 0 && vault.verified(mc.player, currentSession().menu()), () -> {}, 6);
             lid("link-key", true);
+            suspend("link-key");
             add("link-key-close", InWorldGameplayHarness::closeWindows,
                     () -> nativeScreen() == null && sessions().isEmpty() && mc.player.containerMenu == mc.player.inventoryMenu,
                     () -> {}, 8);
@@ -23461,6 +23497,7 @@ public final class InWorldGameplayHarness {
                             capture(name);
                         }, 8);
                 if (route == EnderLink.VAULT || route.boundLock()) lid(name, true);
+                if (route == EnderLink.VAULT) suspend(name);
                 if (route == EnderLink.PRIVATE) add(name + "-revoke", () -> server(() -> {
                     EnderLink.equip(player(), item(pack)); // Same key and slot, different access scope.
                     return true;
@@ -25316,21 +25353,19 @@ public final class InWorldGameplayHarness {
             return true;
         }
 
-        private static void drag(Object window, int x, int y) {
+        private static void drag(List<DesktopWindowHandle> unlocked, Object window, int x, int y) {
             var handle = (DesktopWindowHandle) call(screen(), "apiWindowHandle", window);
-            boolean locked = handle.state().locked();
-            if (locked && !handle.request(DesktopWindowAction.UNLOCK))
-                throw new IllegalStateException("Cannot unlock the Reliquary test window");
-            try {
-                moveQaWindow(window, x, y);
-            } finally {
-                if (locked && !handle.request(DesktopWindowAction.LOCK))
-                    throw new IllegalStateException("Cannot restore the Reliquary window lock");
+            if (handle.state().locked()) {
+                if (!handle.request(DesktopWindowAction.UNLOCK))
+                    throw new IllegalStateException("Cannot unlock the Reliquary test window");
+                unlocked.add(handle);
             }
+            moveQaWindow(window, x, y);
         }
 
         private static void dense() {
             var full = new ReliquaryFixture.FullBelt();
+            var unlocked = new java.util.ArrayList<DesktopWindowHandle>();
             var main = net.minecraft.world.InteractionHand.MAIN_HAND;
             int remove = 10;
             add("reliq-dense-seed", () -> server(() -> {
@@ -25346,7 +25381,7 @@ public final class InWorldGameplayHarness {
                     }, 15);
             add("reliq-authority", () -> server(() -> locked(player()) && full.matches(player(), serverMenu(), -1)),
                     InWorldGameplayHarness::taskDone, () -> check("reliq-full-server", Boolean.TRUE.equals(task.join())), 5);
-            add("reliq-edge", () -> drag(activeWindow, 4, 18),
+            add("reliq-edge", () -> drag(unlocked, activeWindow, 4, 18),
                     () -> number(activeWindow, "x") < 30, () -> check("reliq-edge-targets", distinct(full.size())), 8);
             var point = new double[2];
             var book = new Object[1];
@@ -25358,7 +25393,7 @@ public final class InWorldGameplayHarness {
             }, () -> sessions().size() == 2, () -> {
                 var reader = sessions().stream().filter(s -> s.menu().slots.isEmpty()).findFirst().orElseThrow();
                 book[0] = windowSession(reader.sessionId());
-                drag(book[0], (int) point[0] - 52, (int) point[1] - 32);
+                drag(unlocked, book[0], (int) point[0] - 52, (int) point[1] - 32);
             }, 12);
             add("reliq-overlap", () -> {}, () -> !hit(remove, point[0], point[1]), () -> {
                 check("reliq-covered-slot", point[0] > number(book[0], "x") && point[1] > number(book[0], "y")
@@ -25366,11 +25401,11 @@ public final class InWorldGameplayHarness {
                         && point[1] < number(book[0], "y") + number(book[0], "height"));
                 capture("reliq-covered");
             }, 7);
-            add("reliq-uncover", () -> drag(book[0], mc.getWindow().getGuiScaledWidth() - 206,
+            add("reliq-uncover", () -> drag(unlocked, book[0], mc.getWindow().getGuiScaledWidth() - 206,
                     mc.getWindow().getGuiScaledHeight() - 234), () -> hit(remove, point[0], point[1]), () -> {}, 7);
             add("reliq-inventory", () -> {
                 if (windowKind("INVENTORY") == null) InventoryDesktopScreen.openOrToggleInventory(mc);
-            }, () -> windowKind("INVENTORY") != null, () -> drag(windowKind("INVENTORY"),
+            }, () -> windowKind("INVENTORY") != null, () -> drag(unlocked, windowKind("INVENTORY"),
                     mc.getWindow().getGuiScaledWidth() - 215, 18), 7);
             add("reliq-extract", () -> clickAt(point[0], point[1]),
                     () -> carried() == 1 && !DesktopContainerClient.hasPendingSlotMutations(), () -> {}, 7);
@@ -25381,7 +25416,13 @@ public final class InWorldGameplayHarness {
                     }, 11);
             add("reliq-reflow-check", () -> server(() -> locked(player()) && full.matches(player(), serverMenu(), remove)),
                     InWorldGameplayHarness::taskDone, () -> check("reliq-reflow-server", Boolean.TRUE.equals(task.join())), 5);
-            add("reliq-close-both", InWorldGameplayHarness::closeWindows, () -> nativeScreen() == null && sessions().isEmpty(), () -> {}, 8);
+            add("reliq-close-both", () -> {
+                // The default resetLockedWindows setting restores the home position on Lock.
+                // Keep the moved geometry until the occlusion and reflow checks are complete.
+                for (var window : unlocked)
+                    if (!window.request(DesktopWindowAction.LOCK)) throw new IllegalStateException("Cannot restore window lock");
+                closeWindows();
+            }, () -> nativeScreen() == null && sessions().isEmpty(), () -> {}, 8);
             add("reliq-reopen-dense", () -> mc.gameMode.useItem(mc.player, main),
                     () -> sessions().size() == 1 && full.visible(sessions().get(0).menu(), remove), () -> {
                         activeSession = sessions().get(0);
