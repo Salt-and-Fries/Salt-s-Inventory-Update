@@ -41,7 +41,8 @@ PIPE_CHECKS.update(f"mi-{machine}-{action}" for machine in ("hammer", "furnace")
 HATCHES = {name for name in BLOCKS if name.endswith(("-input", "-output"))}
 REACTOR = {"mi-reactor-" + key: "mi-reactor" for key in (
     "formed", "broken", "repaired", "temperature", "absorption", "spectrum", "reverse", "tile")}
-WATER = {"mi-tank-formed": "mi-tank", "mi-tank-filled": "mi-tank", "mi-reactor-filled": "mi-reactor",
+WATER = {"mi-tank-expanded": "mi-tank", "mi-tank-larger": "mi-tank", "mi-tank-smaller": "mi-tank", "mi-tank-folded": "mi-tank",
+         "mi-tank-formed": "mi-tank", "mi-tank-filled": "mi-tank", "mi-reactor-filled": "mi-reactor",
          "mi-bronze-fill": "mi-bronze", "mi-bronze-drain": "mi-bronze"}
 STRUCTURES = ("mi-array", "mi-beacon", "mi-multi")
 SHAPE_FRAMES = {key + suffix: key for key in STRUCTURES for suffix in ("-formed", "-broken", "-repaired")}

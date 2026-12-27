@@ -1590,6 +1590,7 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         required.update(miaddons.REACTOR.keys() - {"mi-reactor-formed", "mi-reactor-broken", "mi-reactor-repaired"})
         frames.update(miaddons.WATER)
         required.update(key + suffix for key in miaddons.WATER for suffix in ("-layout", "-inventory"))
+        required.update(("mi-tank-expanded", "mi-tank-larger", "mi-tank-smaller", "mi-tank-folded"))
         required.update(("mi-reactor-reset", "mi-reactor-fill", "mi-tank-form", "mi-tank-fill", "mi-tank-restore",
                          "mi-bronze-fill-server", "mi-bronze-drain-server"))
         if mc == "1.21.1":

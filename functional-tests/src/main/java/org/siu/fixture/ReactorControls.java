@@ -4,16 +4,17 @@ import static org.siu.fixture.IndustrialRoute.field;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.function.Supplier;
 import net.minecraft.core.BlockPos;
 
 /** MI's two local display controls only become usable when the server publishes a grid. */
 final class ReactorControls {
     private ReactorControls() {}
 
-    static void visit(IndustrialRoute route, BlockPos coolant, boolean legacy) {
+    static void visit(IndustrialRoute route, Supplier<BlockPos> coolant, boolean legacy) {
         long bucket = legacy ? 81_000 : 1000;
         route.step("mi-reactor-fill", () -> route.server(player -> {
-            var hatch = player.level().getBlockEntity(coolant);
+            var hatch = player.level().getBlockEntity(coolant.get());
             var inventory = IndustrialStructure.read(hatch, "getInventory");
             IndustrialWater.insert(field(inventory, "fluidStorage"), bucket, legacy);
             if ((long) IndustrialStructure.read(hatch, "getVariantAmount") != bucket)

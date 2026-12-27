@@ -54,33 +54,30 @@ public final class IndustrialStructure {
         }
         var structure = new IndustrialStructure(label, version);
         route.playerInventory(label);
+        if (structure.tank) IndustrialWater.dimensions(route, origin, structure.legacy);
         route.step(label + "-form", () -> route.server(p -> structure.build(p, origin.get(), blocks)),
                 () -> route.done() && structure.valid(route.active()), () -> route.capture(label + "-formed"));
         // Large Tank retains its capacity even when the structure is interrupted.
         // It has no client-side shape-valid property to assert on the broken frame.
         if (structure.tank) {
             structure.fillTank(route);
-            route.step(label + "-restore", () -> route.server(p -> {
+        } else {
+            route.step(label + "-interrupt", () -> route.server(p -> {
                 structure.assertShape(true);
-                structure.previous.forEach(p.level()::setBlockAndUpdate);
-            }), route::done, () -> {});
-            return;
+                p.level().setBlockAndUpdate(structure.casing, Blocks.AIR.defaultBlockState());
+            }), () -> route.done() && !structure.valid(route.active()), () -> route.capture(label + "-broken"));
+            route.step(label + "-repair", () -> route.server(p -> {
+                structure.assertShape(false);
+                p.level().setBlockAndUpdate(structure.casing, structure.replacement);
+            }), () -> route.done() && structure.valid(route.active()), () -> route.capture(label + "-repaired"));
+            if (structure.reactor) ReactorControls.visit(route, () -> structure.coolant, structure.legacy);
+            else if (structure.beacon) structure.light(route, items);
+            else structure.process(route, label, items);
         }
-        route.step(label + "-interrupt", () -> route.server(p -> {
-            structure.assertShape(true);
-            p.level().setBlockAndUpdate(structure.casing, Blocks.AIR.defaultBlockState());
-        }), () -> route.done() && !structure.valid(route.active()), () -> route.capture(label + "-broken"));
-        route.step(label + "-repair", () -> route.server(p -> {
-            structure.assertShape(false);
-            p.level().setBlockAndUpdate(structure.casing, structure.replacement);
-        }), () -> route.done() && structure.valid(route.active()), () -> route.capture(label + "-repaired"));
-        if (structure.reactor) ReactorControls.visit(route, structure.coolant, structure.legacy);
-        else if (structure.beacon) structure.light(route, items);
-        else structure.process(route, label, items);
         route.step(label + "-restore", () -> route.server(p -> {
             structure.assertShape(true);
             structure.previous.forEach(p.level()::setBlockAndUpdate);
-        }), () -> route.done() && !structure.valid(route.active()), () -> {});
+        }), () -> route.done() && (structure.tank || !structure.valid(route.active())), () -> {});
     }
 
     private void build(ServerPlayer player, BlockPos origin, Function<String, Block> blocks) {
