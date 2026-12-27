@@ -6533,6 +6533,7 @@ public final class InWorldGameplayHarness {
                     InWorldGameplayHarness::taskDone, () -> check("magica-name-server", Boolean.TRUE.equals(task.join())), 5);
             if (label.equals("magica-table")) MagicaProbe.reopen(position);
             if (label.equals("jewelry-station")) JewelryRail.reopen(position);
+            if (label.equals("astral-radiance")) AstralProbe.expand(position);
             if (label.equals("ars-nexus")) {
                 add("ars-reopen", () -> mc.gameMode.useItemOn(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND,
                             HostedInput.hit(mc, position.get())),
@@ -25537,6 +25538,52 @@ public final class InWorldGameplayHarness {
                     () -> carried() == 0 && !DesktopContainerClient.hasPendingSlotMutations(), () -> {}, 6);
             add(label + "-inventory-check", () -> server(() -> AstralFixture.state(player(), serverMenu(), false)),
                     InWorldGameplayHarness::taskDone, () -> check(label + "-restored", Boolean.TRUE.equals(task.join())), 5);
+            if (AstralFixture.slots(label) == 70) focus(label);
+        }
+
+        private static void focus(String label) {
+            var focus = new AstralFixture.Focus();
+            int slot = AstralFixture.FOCUS;
+            add(label + "-crystals", () -> server(() -> {
+                focus.seed(player(), item(AstralFixture.CRYSTAL));
+                return null;
+            }), () -> taskDone() && focus.empty(mc.player, currentSession().menu()), () -> {}, 8);
+            add(label + "-unattuned", () -> pickPlayer(10), () -> carried() == 1, () -> {}, 5);
+            add(label + "-reject", () -> clickSlot(slot, left()), () -> carried() == 1
+                    && !DesktopContainerClient.hasPendingSlotMutations() && !currentSession().menu().getSlot(slot).hasItem(),
+                    () -> {}, 7);
+            add(label + "-replace-crystal", () -> pickPlayer(10),
+                    () -> carried() == 0 && focus.empty(mc.player, currentSession().menu()), () -> {}, 6);
+            add(label + "-focus", () -> {
+                var at = slotPoint(DesktopPackets.PLAYER_MENU_SESSION, 11, windowKind("INVENTORY"));
+                HostedInput.shiftClick(screen(), VersionInfo.MINECRAFT_VERSION, at[0], at[1]);
+            }, () -> carried() == 0 && !DesktopContainerClient.hasPendingSlotMutations()
+                    && focus.valid(mc.player, currentSession().menu(), true), () -> capture(label + "-focused"), 10);
+            add(label + "-verify-focus", () -> server(() -> focus.valid(player(), serverMenu(), true)),
+                    InWorldGameplayHarness::taskDone, () -> check(label + "-focused-server", Boolean.TRUE.equals(task.join())), 5);
+            add(label + "-remove-focus", () -> clickSlot(slot, left()), () -> carried() == 1, () -> {}, 6);
+            add(label + "-recover", () -> pickPlayer(11), () -> carried() == 0 && focus.empty(mc.player, currentSession().menu()),
+                    () -> {}, 6);
+            add(label + "-verify-recovery", () -> server(() -> focus.empty(player(), serverMenu())),
+                    InWorldGameplayHarness::taskDone, () -> check(label + "-unfocused-server", Boolean.TRUE.equals(task.join())), 5);
+        }
+
+        private static void expand(java.util.function.Supplier<BlockPos> position) {
+            add("astral-build", () -> server(() -> {
+                AstralFixture.expand(player(), position.get(), (net.minecraft.world.level.block.Block)
+                        registryValue("BLOCK", AstralFixture.RESONANCE));
+                return null;
+            }), InWorldGameplayHarness::taskDone, () -> {}, 32);
+            add("astral-expand", () -> mc.gameMode.useItemOn(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND,
+                            HostedInput.outlineHit(mc, position.get())),
+                    () -> singleNativeWindow() && AstralFixture.expanded(mc.player, currentSession().menu()),
+                    () -> capture("astral-expanded"), 12);
+            for (int slot : new int[]{45, 68})
+                add("astral-relay-" + slot, () -> clickSlot(slot, left()),
+                        () -> carried() == 0 && AstralFixture.expanded(mc.player, currentSession().menu()), () -> {}, 6);
+            add("astral-verify-relays", () -> server(() -> AstralFixture.expanded(player(), serverMenu())),
+                    InWorldGameplayHarness::taskDone, () -> check("astral-relays-server", Boolean.TRUE.equals(task.join())), 5);
+            add("astral-dismiss", InWorldGameplayHarness::closeWindows, () -> sessions().isEmpty(), () -> {}, 7);
         }
     }
 

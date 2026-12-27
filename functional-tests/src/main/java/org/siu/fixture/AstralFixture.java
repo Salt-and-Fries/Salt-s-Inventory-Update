@@ -1,13 +1,20 @@
 package org.siu.fixture;
 
 import java.util.List;
+import java.util.Map;
+import java.util.function.Predicate;
 import java.util.function.Supplier;
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.LevelWriter;
+import net.minecraft.world.level.block.Block;
 
 /** One real research entry is enough to distinguish a learned paper from ordinary storage. */
 public final class AstralFixture {
@@ -17,6 +24,9 @@ public final class AstralFixture {
     public static final String PAGES = "astralsorcery:tome_papers";
     public static final List<String> TIERS = List.of("illumination", "resonance", "luminance", "radiance");
     public static final int FIRST = 36;
+    public static final int FOCUS = 69;
+    public static final String CRYSTAL = "astralsorcery:attuned_rock_crystal";
+    public static final String RESONANCE = "astralsorcery:altar_resonance";
 
     private AstralFixture() {}
 
@@ -79,6 +89,90 @@ public final class AstralFixture {
         var inventory = player.getInventory().getItem(9);
         var grid = menu.getSlot(FIRST).getItem();
         return (inserted ? three(grid) && inventory.isEmpty() : three(inventory) && grid.isEmpty())
+                && menu.getCarried().isEmpty() && player.inventoryMenu.getCarried().isEmpty();
+    }
+
+    public static final class Focus {
+        private ItemStack expected;
+
+        public void seed(ServerPlayer player, Item crystal) {
+            try {
+                var component = Class.forName(MOD + "common.component.AttunedConstellationComponent")
+                        .getConstructor(Class.forName(MOD + "common.constellation.BaseConstellation"))
+                        .newInstance(((Supplier<?>) Class.forName(MOD + "common.lib.ConstellationsAS")
+                                .getField("AEVITAS").get(null)).get());
+                var key = (Supplier<?>) Class.forName(MOD + "common.lib.DataComponentsAS")
+                        .getField("ATTUNED_CONSTELLATION").get(null);
+                expected = new ItemStack(crystal);
+                ItemStack.class.getMethod("set", Class.forName("net.minecraft.core.component.DataComponentType"), Object.class)
+                        .invoke(expected, key.get(), component);
+                player.getInventory().setItem(10, new ItemStack(crystal));
+                player.getInventory().setItem(11, expected.copy());
+                player.inventoryMenu.broadcastFullState();
+            } catch (ReflectiveOperationException error) { throw new IllegalStateException(error); }
+        }
+
+        public boolean empty(Player player, AbstractContainerMenu menu) {
+            return menu.getSlot(FOCUS).getItem().isEmpty() && menu.getSlot(FOCUS).mayPlace(expected)
+                    && !menu.getSlot(FOCUS).mayPlace(player.getInventory().getItem(10))
+                    && valid(player, menu, false);
+        }
+
+        public boolean valid(Player player, AbstractContainerMenu menu, boolean inAltar) {
+            var inventory = player.getInventory();
+            for (int i = FIRST; i < FOCUS; i++) if (menu.getSlot(i).hasItem()) return false;
+            var focus = menu.getSlot(FOCUS).getItem();
+            return three(inventory.getItem(9)) && ItemStack.matches(inventory.getItem(10), new ItemStack(expected.getItem()))
+                    && ItemStack.matches(inAltar ? focus : inventory.getItem(11), expected)
+                    && (inAltar ? inventory.getItem(11) : focus).isEmpty()
+                    && inventory.countItem(expected.getItem()) == (inAltar ? 1 : 2)
+                    && menu.getCarried().isEmpty() && player.inventoryMenu.getCarried().isEmpty();
+        }
+    }
+
+    /** Install the publisher's real pattern. Its structure observer decides which menu opens. */
+    public static void expand(ServerPlayer player, BlockPos origin, Block resonance) {
+        var level = (ServerLevel) player.level();
+        player.teleportTo(origin.getX() - 0.5, origin.getY(), origin.getZ() + 0.5);
+        try {
+            var pattern = Class.forName(MOD + "common.structure.PatternAltarT2Expanded").getConstructor().newInstance();
+            var place = pattern.getClass().getMethod("place", LevelWriter.class, BlockPos.class, Predicate.class);
+            // Lay the supports first and put the actual altar down last.
+            for (int y = -1; y <= 1; y++) {
+                int row = origin.getY() + y;
+                Predicate<BlockPos> layer = p -> p.getY() == row && !p.equals(origin);
+                place.invoke(pattern, level, origin, layer);
+            }
+            level.setBlock(origin, resonance.defaultBlockState(), 3);
+            resonance.setPlacedBy(level, origin, level.getBlockState(origin), player, new ItemStack(resonance.asItem()));
+            var offsets = (Map<?, ?>) Class.forName(MOD + "common.tile.TileAltar").getMethod("getRelayGridOffsets").invoke(null);
+            relay(level, origin.offset((BlockPos) offsets.get(6)), Items.EMERALD);
+            relay(level, origin.offset((BlockPos) offsets.get(24)), Items.DIAMOND);
+        } catch (ReflectiveOperationException error) { throw new IllegalStateException(error); }
+    }
+
+    private static void relay(ServerLevel level, BlockPos pos, Item item) throws ReflectiveOperationException {
+        var tile = level.getBlockEntity(pos);
+        if (tile == null) throw new IllegalStateException("Missing Focus Relay at " + pos);
+        var data = tile.getClass().getMethod("getTileData").invoke(tile);
+        var contents = data.getClass().getMethod("getInventory").invoke(data);
+        var remainder = (ItemStack) contents.getClass().getMethod("insertItem", int.class, ItemStack.class, boolean.class)
+                .invoke(contents, 0, new ItemStack(item), false);
+        if (!remainder.isEmpty()) throw new IllegalStateException("Relay refused " + item);
+        tile.getClass().getMethod("markForUpdate").invoke(tile);
+    }
+
+    public static boolean expanded(Player player, AbstractContainerMenu menu) {
+        if (menu.slots.size() != 69) return false;
+        for (int slot = 45; slot <= 68; slot++) {
+            var cell = menu.getSlot(slot);
+            var item = cell.getItem();
+            if (cell.mayPickup(player) || cell.mayPlace(new ItemStack(Items.IRON_INGOT))) return false;
+            if (slot == 45 || slot == 68) {
+                if (item.getCount() != 1 || !item.is(slot == 45 ? Items.EMERALD : Items.DIAMOND)) return false;
+            } else if (!item.isEmpty()) return false;
+        }
+        return player.getInventory().countItem(Items.DIAMOND) == 0 && player.getInventory().countItem(Items.EMERALD) == 0
                 && menu.getCarried().isEmpty() && player.inventoryMenu.getCarried().isEmpty();
     }
 }

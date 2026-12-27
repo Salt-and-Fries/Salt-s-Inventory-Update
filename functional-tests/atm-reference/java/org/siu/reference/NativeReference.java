@@ -3114,6 +3114,51 @@ final class NativeReference {
         steps.add(new Step(name + "-put-back", () -> Client.click(containerScreen(), playerSource(9)),
                 () -> mc.player.containerMenu.getCarried().isEmpty() && AstralFixture.three(mc.player.getInventory().getItem(9)),
                 6, () -> {}));
+        if (AstralFixture.slots(name) == 70) new AstralExtended().focus(name, block);
+    }
+
+    private final class AstralExtended {
+        void focus(String name, String block) {
+            var focus = new AstralFixture.Focus();
+            int slot = AstralFixture.FOCUS;
+            steps.add(new Step(name + "-crystals", () -> server(p -> focus.seed(p, Client.item(AstralFixture.CRYSTAL))),
+                    () -> focus.empty(mc.player, mc.player.containerMenu), 8, () -> {}));
+            steps.add(new Step(name + "-unattuned", () -> Client.click(containerScreen(), playerSource(10)),
+                    () -> mc.player.containerMenu.getCarried().getCount() == 1, 5, () -> {}));
+            steps.add(new Step(name + "-reject", () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(slot)),
+                    () -> mc.player.containerMenu.getCarried().getCount() == 1
+                            && !mc.player.containerMenu.getSlot(slot).hasItem(), 7, () -> {}));
+            steps.add(new Step(name + "-replace-crystal", () -> Client.click(containerScreen(), playerSource(10)),
+                    () -> focus.empty(mc.player, mc.player.containerMenu), 6, () -> {}));
+            steps.add(new Step(name + "-focus", () -> {
+                var screen = containerScreen();
+                var source = playerSource(11);
+                HostedInput.shiftClick(screen, plan.minecraft, (int) screenField(screen, "leftPos") + source.x + 8,
+                        (int) screenField(screen, "topPos") + source.y + 8);
+            }, () -> focus.valid(mc.player, mc.player.containerMenu, true), 10, () -> {
+                server(p -> require(focus.valid(p, p.containerMenu, true), "Altar did not receive Aevitas"));
+                capture(name + "-focused", block);
+            }));
+            steps.add(new Step(name + "-remove-focus", () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(slot)),
+                    () -> mc.player.containerMenu.getCarried().getCount() == 1, 6, () -> {}));
+            steps.add(new Step(name + "-recover", () -> Client.click(containerScreen(), playerSource(11)),
+                    () -> focus.empty(mc.player, mc.player.containerMenu), 6, () ->
+                    server(p -> require(focus.empty(p, p.containerMenu), "Failed to recover Aevitas"))));
+        }
+
+        void expand() {
+            steps.add(new Step("astral-build", () -> server(p -> AstralFixture.expand(p, origin,
+                    Client.block(AstralFixture.RESONANCE))), () -> true, 32, () -> {}));
+            steps.add(new Step("astral-expand", () -> mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND,
+                            HostedInput.outlineHit(mc, origin)),
+                    () -> Client.screen(mc) instanceof AbstractContainerScreen<?> && AstralFixture.expanded(mc.player, mc.player.containerMenu),
+                    12, () -> capture("astral-expanded", AstralFixture.RESONANCE)));
+            for (int slot : new int[]{45, 68})
+                steps.add(new Step("astral-relay-" + slot, () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(slot)),
+                        () -> AstralFixture.expanded(mc.player, mc.player.containerMenu), 6, () -> server(p ->
+                        require(AstralFixture.expanded(p, p.containerMenu), "Relay content changed at " + slot))));
+            close("astral-expanded", false);
+        }
     }
 
     private void automaticTable(String id, boolean enabled) {
@@ -14048,6 +14093,7 @@ final class NativeReference {
                             "Inscription name not retained")), () -> true, 5, () -> {}));
             if (name.equals("magica-table")) new MagicaProbe().reopen();
             if (name.equals("jewelry-station")) new JewelryRail().reopen(id);
+            if (name.equals("astral-radiance")) new AstralExtended().expand();
             if (name.equals("aura-crate")) auraRemote();
             if (name.equals("ars-lectern")) arsRemote(id);
             if (name.equals("ars-nexus")) {

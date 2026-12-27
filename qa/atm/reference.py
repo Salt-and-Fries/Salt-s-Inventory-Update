@@ -1199,6 +1199,9 @@ def verify(plan, expected, output):
             tier = label.removeprefix("astral-")
             for name in label, label + "-grid":
                 sources[name] = ("container.altar.ScreenContainerAltar" + tier.title(), block, block, module.SLOTS[tier])
+            if tier in ("luminance", "radiance"):
+                sources[label + "-focused"] = sources[label]
+        sources["astral-expanded"] = (*sources["astral-resonance"][:3], 69)
         for name, (screen, source, menu, slots) in sources.items():
             required[name] = module.ROOT + screen
             frame = report["frames"][name]
