@@ -37,7 +37,7 @@ class FrameReview {
             boolean attachment = label.matches("pipe-md-(item|fluid)-(extractor|attractor|filter)");
             boolean water = label.matches("pipe-md-fluid-(sample|refilled)");
             boolean pipe = label.matches("pipe-(item|controls|route)");
-            boolean laserPage = label.matches("laser-filter_(tag|nbt)-(selected|next|removed|reopen)");
+            boolean laserPage = label.matches("laser-filter_(tag|nbt)(-(selected|next|removed|reopen))?");
             boolean belt = label.matches("toolbelt-(storage|reopened|radial)");
             boolean requester = label.matches("ae2-request-(tail-disabled|tail-restored|return)");
             boolean frequency = label.matches("ender-(item|fluid)(-(personal-|team-)?(edit|reopen)|-handoff)?");
@@ -86,7 +86,7 @@ class FrameReview {
                 observation = compareController(a, b);
             if (label.equals("laser-node") || label.matches("laser-node-(east|north|installed|return|copy|paste)"))
                 observation = compareNode(a, b);
-            if (laserPage) observation = compareLaserPage(label, a, b);
+            if (laserPage) observation = compareLaserPage(label, a, b, missing);
             if (belt) observation = compareBelt(label, a, b);
             if (label.matches("laser-node-(holder|removed|restored)")) observation = compareLaserHolder(label, a, b);
             if (label.matches("overlays-(filter|off)")) observation = compareOverlay(a, b);
@@ -1009,15 +1009,20 @@ class FrameReview {
                 + " editor=" + editor.pixels + "/" + 324 * 296 + " shift (" + (62 + editor.dx) + " " + editor.dy + ")";
     }
 
-    private static String compareLaserPage(String label, BufferedImage a, BufferedImage b) throws IOException {
+    private static String compareLaserPage(String label, BufferedImage a, BufferedImage b, java.util.List<String> missing)
+            throws IOException {
         if (a.getWidth() != 1280 || a.getHeight() != 900)
             throw new IOException("LaserIO requires the hosted scale-2 capture");
         // Only the page digits and slash stay constant under a moved pointer.
         // Use one translation for all 11 rows, excluding the cycling tag icons.
         var page = align(b, a.getRGB(584, 516, 54, 14, null, 0, 54), 584, 516, 54, 14, -410, 468, 2, 866);
-        int x = label.contains("_tag-") ? 474 : 454;
+        int x = label.contains("_tag") ? 474 : 454;
+        boolean opening = label.endsWith("_tag") || label.endsWith("_nbt");
+        if (page.dy < -196 || page.dx + 850 > b.getWidth())
+            throw new IOException(label + " clipped panel or sample");
         int rows = label.endsWith("-next") ? 1 : 11;
-        int glyphs = 0, changed = 0;
+        int glyphs = 0, changed = 0, displaced = 0;
+        var points = new StringBuilder();
         for (int row = 0; row < 11; ++row) {
             int top = 288 + 20 * row;
             // A translucent white hover covers both glyphs and background.
@@ -1025,19 +1030,34 @@ class FrameReview {
             int nativeGray = a.getRGB(756, top + 6) & 255;
             int desktopGray = b.getRGB(756 + page.dx, top + 6 + page.dy) & 255;
             int ink = 0;
+            var expectedBounds = new java.awt.Rectangle(-1, -1, -1, -1);
+            var actualBounds = new java.awt.Rectangle(-1, -1, -1, -1);
             for (int j = top; j < top + 16; ++j) for (int i = x; i < 752; ++i) {
                 boolean expected = (a.getRGB(i, j) & 255) < nativeGray - 20;
                 boolean actual = (b.getRGB(i + page.dx, j + page.dy) & 255) < desktopGray - 20;
-                if (expected) ++ink;
-                if (expected != actual) ++changed;
+                if (expected) {
+                    expectedBounds.add(i, j);
+                    ++ink;
+                }
+                if (actual) actualBounds.add(i, j);
+                if (expected != actual && ++changed <= 8)
+                    points.append(expected ? " -" : " +").append(i).append('/').append(j);
             }
+            if (!expectedBounds.equals(actualBounds)) ++displaced;
             if (row < rows ? ink < 30 : ink != 0)
                 throw new IOException(label + " unexpected original row " + row + " ink=" + ink);
             glyphs += ink;
         }
+        // The sample is exterior, five GUI units farther out to clear SIU's border.
+        // On first open verify its full bevel, the search box and each row's ink
+        // bounds in place. At the native origin require exact scaled glyph masks too.
+        int sample = differences(a, b, 792, 206, 36, 36, page.dx + 10, page.dy);
+        int search = opening ? differences(a, b, 454, 246, 320, 30, page.dx, page.dy) : 0;
         String result = "page=" + page.pixels + " shift (" + page.dx + " " + page.dy
-                + ") rows=" + rows + " changed glyph pixels=" + changed + "/" + glyphs;
-        if (page.pixels != 0 || changed != 0) throw new IOException(label + " " + result);
+                + ") rows=" + rows + " displaced=" + displaced + " sample=" + sample + " search=" + search
+                + " changed glyph pixels=" + changed + "/" + glyphs + points;
+        if (page.pixels != 0 || displaced != 0 || sample != 0 || search != 0
+                || !opening && (page.dx != 0 || page.dy != 0 || changed != 0)) missing.add(label + " " + result);
         return result;
     }
 

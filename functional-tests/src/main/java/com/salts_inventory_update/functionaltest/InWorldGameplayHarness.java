@@ -15885,6 +15885,22 @@ public final class InWorldGameplayHarness {
     private static final class LaserPageProbe {
         private static Object content() { return field(field(activeWindow, "apiState"), "screen"); }
 
+        private static void alignPage(String label) {
+            // The initial capture keeps the desktop's chosen location. Drag the
+            // title to match the original 200x254 panel's origin before comparing
+            // LaserIO's 3/4-scale glyphs, including after a fresh item use.
+            var corner = new DesktopWindowBounds(4, 4, 1, 1);
+            add(label + "-align", () -> {
+                var point = projectedPoint(corner, -1);
+                int dx = 224 - (int) point[0], dy = 102 - (int) point[1];
+                if (dx != 0 || dy != 0)
+                    moveQaWindow(activeWindow, number(activeWindow, "x") + dx, number(activeWindow, "y") + dy);
+            }, () -> {
+                var point = projectedPoint(corner, -1);
+                return point[0] == 224.5 && point[1] == 102.5;
+            }, () -> {}, 5);
+        }
+
         private static void invalidTag(LaserPages pages) {
             // Stock accepts this string but throws while rendering its preview.
             String bad = "forge:ores:copper";
@@ -15904,6 +15920,7 @@ public final class InWorldGameplayHarness {
         }
 
         static void run(String label, LaserPages pages) {
+            alignPage(label);
             for (var action : LaserPages.Action.values()) {
                 // Exercise a direct click from the selected row to Remove
                 // without relying on an intervening render to refresh hover.
@@ -15928,6 +15945,7 @@ public final class InWorldGameplayHarness {
                         activeSession = sessions().get(0);
                         activeWindow = windowSession(activeSession.sessionId());
                     }, 6);
+            alignPage(label + "-reopen");
             add(label + "-reopened", () -> {}, () -> pages.ready(LaserPages.Action.REMOVE, content(), true)
                     && carried() == 0 && com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(mc.player),
                     () -> capture(label + "-reopen"), 5);
