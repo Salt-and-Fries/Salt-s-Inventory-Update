@@ -33,12 +33,15 @@ public final class RefinedSources {
         public boolean owns(ItemStack candidate) { return candidate == stack; }
 
         public void confirmDebit(ItemStack previous, ItemStack next, DataComponentType<Long> energy, long remaining) {
-            if (!owns(previous) || next.isEmpty() || remaining < 0
-                    || remaining >= previous.getOrDefault(energy, 0L)) return;
-            var expected = previous.copy();
-            expected.set(energy, remaining);
-            if (ItemStack.matches(expected, next)) stack = next;
+            if (owns(previous) && matchesDebit(previous, next, energy, remaining)) stack = next;
         }
+    }
+
+    public static boolean matchesDebit(ItemStack previous, ItemStack next, DataComponentType<Long> energy, long remaining) {
+        if (next.isEmpty() || remaining < 0 || remaining >= previous.getOrDefault(energy, 0L)) return false;
+        var expected = previous.copy();
+        expected.set(energy, remaining);
+        return ItemStack.matches(expected, next);
     }
 
     public interface Owner {

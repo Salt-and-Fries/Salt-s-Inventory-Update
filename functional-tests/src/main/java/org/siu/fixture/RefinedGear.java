@@ -153,7 +153,7 @@ public final class RefinedGear {
 
         public void reopened(ServerPlayer player) {
             debit("Open");
-            verify(equipped(player));
+            verify(name.equals(QUARTZ) ? player.getInventory().getItem(QUARTZ_SLOT) : equipped(player));
         }
 
         public boolean retained(ServerPlayer player, ServerLevel level) {

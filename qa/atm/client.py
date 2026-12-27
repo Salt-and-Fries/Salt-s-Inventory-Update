@@ -939,6 +939,7 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         required.add("rs-flow-server")
         frames.update(refined.QUARTZ_FRAMES)
         required.update({"rs-quartz-server", refined.QUARTZ_POWERED + "-bound", refined.QUARTZ_POWERED + "-debited"})
+        required.update({"rs-quartz-swapped-closed", "rs-quartz-released"})
         if "rs-network_energizer" in menus:
             frames.update(refined.ENERGY_FRAMES)
             required.update(name + "-server" for name in refined.ENERGY_FRAMES)

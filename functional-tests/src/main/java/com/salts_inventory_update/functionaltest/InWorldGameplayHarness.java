@@ -13532,6 +13532,7 @@ public final class InWorldGameplayHarness {
                     && player().containerMenu == player().inventoryMenu && player().inventoryMenu.getCarried().isEmpty();
         }), InWorldGameplayHarness::taskDone, () -> check(label + "-retained", Boolean.TRUE.equals(task.join())), 3);
         if (pair != null) UniversalRadio.select(1);
+        if (quartz) QuartzCraft.replacement(power);
         if (label.equals(RefinedRadio.SOURCE)) UniversalRadio.addAll();
         if (power != null && power.grid() && !power.empty()) {
             add("rs-rewear", () -> server(() -> {
@@ -16500,6 +16501,24 @@ public final class InWorldGameplayHarness {
         static boolean locked(net.minecraft.world.entity.player.Player owner) {
             return com.salts_inventory_update.api.desktop.DesktopItemSources.isInventorySlotLocked(owner, RefinedGear.QUARTZ_SLOT)
                     && !com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(owner);
+        }
+
+        static void replacement(RefinedGear.Power power) {
+            add("rs-quartz-reopen", () -> RefinedGear.open(RefinedGear.QUARTZ),
+                    () -> refinedMenu(RefinedFixture.menu(RefinedGear.QUARTZ)) && locked(mc.player), () -> {}, 12);
+            add("rs-quartz-replace", () -> server(() -> {
+                var p = player();
+                power.reopened(p);
+                if (!locked(p)) return false;
+                var source = p.getInventory().getItem(RefinedGear.QUARTZ_SLOT);
+                p.getInventory().setItem(RefinedGear.QUARTZ_SLOT, source.copy());
+                return source != p.getInventory().getItem(RefinedGear.QUARTZ_SLOT);
+            }), () -> taskDone() && sessions().isEmpty() && !locked(mc.player),
+                    () -> check("rs-quartz-swapped-closed", Boolean.TRUE.equals(task.join()) && carried() == 0), 8);
+            add("rs-quartz-release", () -> server(() -> !locked(player())
+                    && power.retained(player(), serverLevel(player())) && player().inventoryMenu.getCarried().isEmpty()),
+                    InWorldGameplayHarness::taskDone, () -> check("rs-quartz-released", Boolean.TRUE.equals(task.join())
+                            && mc.player.getInventory().countItem(Items.OAK_PLANKS) == 4), 4);
         }
 
         static void addAll(RefinedGear.Power power) {
