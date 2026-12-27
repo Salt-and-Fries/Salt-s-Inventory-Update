@@ -640,17 +640,18 @@ class FrameReview {
                     + differences(a, b, 460, 622, 358, 40, 0, 0);
             // The hover stripe behind the label follows the pointer. Its dark ink must match.
             int glyphs = 0, check = 0;
-            for (int y = 478; y < 496; y++) {
-                for (int x = 466; x < 484; x++) if ((a.getRGB(x, y) & 255) > 235) check++;
-                for (int x = 490; x < 640; x++) {
-                    int ink = a.getRGB(x, y);
-                    if ((ink & 255) < 120) glyphs++;
-                    if (((ink & 255) < 120 || (b.getRGB(x, y) & 255) < 120) && ink != b.getRGB(x, y)) changed++;
-                }
+            for (int y = 478; y < 496; y++) for (int x = 490; x < 640; x++) {
+                int ink = a.getRGB(x, y);
+                if ((ink & 255) < 120) glyphs++;
+                if (((ink & 255) < 120 || (b.getRGB(x, y) & 255) < 120) && ink != b.getRGB(x, y)) changed++;
             }
+            // The one-pixel focus outline is white even on a cleared box. Its 68 pixels
+            // are compared above. Count only the 19 tick pixels inside the outline.
+            for (int y = 479; y < 495; y++) for (int x = 467; x < 483; x++)
+                if ((a.getRGB(x, y) & 255) > 235) check++;
             String summary = "dialog differences=" + changed + " label ink=" + glyphs + " check ink=" + check;
             boolean selected = label.matches("rs-alternative-(cancel|select|retain)");
-            if (changed != 0 || glyphs < 120 || (check != 0) != selected)
+            if (changed != 0 || glyphs != 628 || check != (selected ? 19 : 0))
                 missing.add(label + " changed Processing Pattern editor " + summary);
             return summary;
         }
