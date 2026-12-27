@@ -1,22 +1,19 @@
 package com.salts_inventory_update.compat.nativewindows;
 
-import com.salts_inventory_update.api.server.desktop.DesktopServerApi;
-import com.salts_inventory_update.api.server.desktop.DesktopServerWindowHandler;
-import net.minecraft.world.inventory.AbstractFurnaceMenu;
+import com.salts_inventory_update.api.desktop.DesktopMenuBindings;
+import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.MenuType;
 
-/** Use Fuel Goes Here's patched native quick-move with the authorized player slot.
- * The menu owns smelting eligibility, the reloadable forced-fuel tag and occupied-slot fallback. */
+/** Route a validated physical slot through the menu's full QUICK_MOVE click.
+ * A partially filled fuel stack can take some logs, then Fuel Goes Here re-evaluates
+ * the remainder as smelting input on the next quickMoveStack call in that click. */
 final class FuelRouting {
-    static void install() {
-        useNativeTransfer(MenuType.FURNACE);
-        useNativeTransfer(MenuType.SMOKER);
-        useNativeTransfer(MenuType.BLAST_FURNACE);
-    }
+    private static final DesktopMenuBindings.GesturePolicy NATIVE = new DesktopMenuBindings.GesturePolicy() {
+        @Override public boolean useNativeQuickMove(AbstractContainerMenu menu) { return true; }
+    };
 
-    private static <T extends AbstractFurnaceMenu> void useNativeTransfer(MenuType<T> type) {
-        DesktopServerApi.registerWindow(type, new DesktopServerWindowHandler<T, Void>() {
-            @Override public boolean usesNativePlayerInventoryQuickMove(T menu) { return true; }
-        });
+    static void install() {
+        for (var type : java.util.List.of(MenuType.FURNACE, MenuType.SMOKER, MenuType.BLAST_FURNACE))
+            DesktopMenuBindings.register(type, menu -> menu.slots.size(), false, null, null, NATIVE);
     }
 }
