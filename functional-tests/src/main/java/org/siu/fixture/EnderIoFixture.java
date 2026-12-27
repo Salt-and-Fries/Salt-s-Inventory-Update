@@ -239,6 +239,13 @@ public final class EnderIoFixture {
                 player.inventoryMenu.broadcastFullState();
                 level.removeBlock(pos, false);
                 level.setBlock(pos.south(), machine.defaultBlockState(), 3);
+                if (extension == Extension.CHEMICAL) {
+                    // Bare setBlock leaves every Mekanism tank face at NONE. Apply the same
+                    // default side configuration the BlockItem supplies on player placement.
+                    var tank = level.getBlockEntity(pos.south());
+                    tank.getClass().getMethod("applyComponentsFromItemStack", net.minecraft.world.item.ItemStack.class)
+                            .invoke(tank, new net.minecraft.world.item.ItemStack(machine));
+                }
                 level.setBlock(pos, conduit.defaultBlockState(), 3);
                 var bundle = level.getBlockEntity(pos);
                 if (bundle.getClass().getName().startsWith("com.enderio.conduits.")) {
