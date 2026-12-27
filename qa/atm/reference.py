@@ -2406,6 +2406,7 @@ def verify(plan, expected, output):
         auto_scaled = ((plan["scenario"] == "relics" and label == "relics-research" and plan["minecraft"] == "1.20.1")
                        or (plan["scenario"] == "tombstone" and label in client.tombstone.PAGES)
                        or (plan["scenario"] == "circuitry" and label in ("pen-large", "pen-last"))
+                       or (plan["scenario"] == "aetree" and label == "ae2-tree-scale-3")
                        or (label.startswith(("magnet-", "chisel-")) and label.endswith("-scale-3")))
         if not frame["screen"].startswith(prefix) or frame["guiScale"] != (3 if auto_scaled else 2):
             raise RuntimeError(f"Unexpected native screen or scale for {label}: {frame}")

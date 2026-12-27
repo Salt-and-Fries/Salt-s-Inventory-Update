@@ -30904,6 +30904,9 @@ public final class InWorldGameplayHarness {
                             check(detail.label + "-visible", !screen().isCameraControlActive());
                             var stack = (ItemStack) call(screen(), "mouseFocusItem");
                             detail.verify(mc, stack, VersionInfo.MINECRAFT_VERSION);
+                            if (VersionInfo.MINECRAFT_VERSION.equals("26.3")
+                                    && detail == org.siu.fixture.TooltipFixture.Detail.COMPONENTS)
+                                check("tooltips-patched-defaults", org.siu.fixture.TooltipFixture.patchedDefaults(mc, stack));
                             capture(detail.label);
                         }
                     } finally { detail.release(); }

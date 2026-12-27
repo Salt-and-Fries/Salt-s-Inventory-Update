@@ -76,6 +76,28 @@ public final class TooltipFixture {
         }
     }
 
+    /** 26.3 NeoForge distinguishes absent patches, removals, and replacement values. */
+    public static boolean patchedDefaults(Minecraft mc, ItemStack original) {
+        var copy = original.copy();
+        try {
+            var type = Class.forName("net.minecraft.core.component.DataComponentType");
+            var keys = Class.forName("net.minecraft.core.component.DataComponents");
+            ItemStack.class.getMethod("set", type, Object.class)
+                    .invoke(copy, keys.getField("MAX_STACK_SIZE").get(null), 32);
+            ItemStack.class.getMethod("remove", type).invoke(copy, keys.getField("LORE").get(null));
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot create component patch", failure);
+        }
+        var lines = Screen.getTooltipFromItem(mc, copy).stream().map(Component::getString).toList();
+        if (lines.stream().filter(s -> s.contains("max_stack_size")).count() != 1
+                || lines.stream().noneMatch(s -> s.contains("max_stack_size=32"))
+                || lines.stream().filter(s -> s.contains("lore")).count() != 1
+                || lines.stream().noneMatch(s -> s.contains("!lore"))
+                || lines.stream().filter(s -> s.contains("break_sound=")).count() != 1)
+            throw new IllegalStateException("Wrong patched BAT tooltip " + lines);
+        return copy.getMaxStackSize() == 32 && original.getMaxStackSize() == 64;
+    }
+
     static Object jadeSettings() throws ReflectiveOperationException {
         var api = Class.forName("snownee.jade.api.config.IWailaConfig");
         var jade = api.getMethod("get").invoke(null);

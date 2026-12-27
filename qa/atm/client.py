@@ -1488,6 +1488,8 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
             required.update(fuel.IRON_CHECKS)
         if scenario in ("jade", "tooltips"):
             screens = jade.screens(mc, with_bat=scenario == "tooltips")
+            if scenario == "tooltips" and mc == "26.3":
+                required.add("tooltips-patched-defaults")
             frames.update(screens)
             required.update(jade.HUD_CHECKS)
             if "jade-inventory" in screens:
