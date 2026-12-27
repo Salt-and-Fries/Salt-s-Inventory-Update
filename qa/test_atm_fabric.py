@@ -425,6 +425,8 @@ class FabricFixtureTests(unittest.TestCase):
                     self.assertEqual(set(expected), {"fabric-api", "fabricloader", "livingthings"})
                 elif profile.startswith("hamlets-"):
                     mods = {"fabric-api", "fabricloader", "ctov", "lithostitched", "wits"}
+                    if mc == "26.3":
+                        self.assertEqual(expected["fabric-api"], "0.170.0+26.3")
                     if mc.startswith("26."):
                         mods.add("cloth-config")
                     if mc in ("1.21.1", "26.3"):
@@ -447,6 +449,7 @@ class FabricFixtureTests(unittest.TestCase):
                         mods.update({"yungsapi", "yungsextras", "cloth-config", "hellish_trials"})
                     if mc == "1.21.1":
                         mods.add("architectury")
+                        self.assertEqual(expected["fabric-api"], "0.116.14+1.21.1")
                     self.assertEqual(set(expected), mods)
                     self.assertNotIn("crawl-treasure", client.villages.sites(mc, True))
                 elif profile.startswith("discoveries-"):

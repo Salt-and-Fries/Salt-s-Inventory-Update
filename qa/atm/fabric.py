@@ -428,7 +428,8 @@ def selection(mc, scenario):
         from . import hamlets
         files = hamlets.pins(mc, "fabric")
         if mc == "26.3":
-            target["qa_runtime"].update(fabric_loader="0.20.1", fabric_api=MCJTY_API[mc])
+            # Mo' Structures bundles Omega Config 1.5.4, which requires Fabric API >= 0.169.4.
+            target["qa_runtime"].update(fabric_loader="0.20.1", fabric_api="0.170.0+26.3")
     elif scenario == "villagesdata":
         from . import villages
         files = villages.Data.pins(mc, fabric_port=True)
@@ -442,6 +443,9 @@ def selection(mc, scenario):
         if scenario == "villages" and mc == "1.20.1":
             # Hellish Trials 1.0.7.1 requires Fabric Loader 0.20.1 or newer.
             target["qa_runtime"]["fabric_loader"] = "0.20.1"
+        if scenario == "villages" and mc == "1.21.1":
+            # Cristel Lib 3.1.7 requires Fabric API 0.116.12 or later.
+            target["qa_runtime"]["fabric_api"] = "0.116.14+1.21.1"
     elif scenario == "discoveries":
         from . import discoveries
         files = discoveries.pins(mc, fabric_port=True)
