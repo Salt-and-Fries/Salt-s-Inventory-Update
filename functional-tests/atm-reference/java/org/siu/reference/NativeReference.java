@@ -9291,7 +9291,7 @@ final class NativeReference {
         }
 
         void device(String name, String id) {
-            var device = new XyFixture.Device(name, Client::item);
+            var device = new XyFixture.Device(name, plan.minecraft, Client::item);
             steps.add(new Step(name + "-stock", () -> server(p -> device.stock(p.containerMenu, p)),
                     () -> pending.isDone() && device.stocked(mc.player), 6, () -> {}));
             for (var action : XyFixture.Device.Action.values()) {

@@ -20048,7 +20048,7 @@ public final class InWorldGameplayHarness {
     }
 
     private static void xyDevice(String name) {
-        var device = new XyFixture.Device(name, id -> (net.minecraft.world.item.Item) registryValue("ITEM", id));
+        var device = new XyFixture.Device(name, VersionInfo.MINECRAFT_VERSION, id -> (net.minecraft.world.item.Item) registryValue("ITEM", id));
         addTankInventory(name);
         add(name + "-stock", () -> server(() -> {
             device.stock(serverMenu(), player());

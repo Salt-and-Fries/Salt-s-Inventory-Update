@@ -27,30 +27,35 @@ public final class XyFixture {
     public static final class Device {
         public final String label;
         public final int output;
-        private final Item sample;
+        private final Item sample, invalid;
 
-        public Device(String label, Function<String, Item> items) {
+        public Device(String label, String version, Function<String, Item> items) {
             this.label = label;
             boolean charger = label.equals("xy-charger");
             output = charger ? 45 : 36;
-            sample = items.apply("xycraft_machines:" + (charger ? "creative_cell" : "gauntlet"));
+            // In 0.9.2 the basic GauntletItemNewNew lacks the module-container
+            // capability. The Improved and Perfected variants still provide it.
+            boolean improved = !charger && version.equals("26.1.2");
+            sample = items.apply("xycraft_machines:" + (charger ? "creative_cell" : improved ? "gauntlet_improved" : "gauntlet"));
+            invalid = improved ? items.apply("xycraft_machines:gauntlet") : Items.DIRT;
         }
 
         public void stock(AbstractContainerMenu menu, Player player) {
-            if (sample == null || sample == Items.AIR || !sample.isEnabled(player.level().enabledFeatures()))
+            if (sample == null || invalid == null || sample == Items.AIR || invalid == Items.AIR
+                    || !sample.isEnabled(player.level().enabledFeatures()) || !invalid.isEnabled(player.level().enabledFeatures()))
                 throw new IllegalStateException("No available sample for " + label);
             player.getInventory().setItem(9, new ItemStack(sample));
-            player.getInventory().setItem(10, new ItemStack(Items.DIRT));
+            player.getInventory().setItem(10, new ItemStack(invalid));
             menu.broadcastChanges();
             player.inventoryMenu.broadcastChanges();
         }
 
         public boolean stocked(Player player) {
-            return player.getInventory().getItem(9).is(sample) && player.getInventory().getItem(10).is(Items.DIRT);
+            return player.getInventory().getItem(9).is(sample) && player.getInventory().getItem(10).is(invalid);
         }
 
         public enum Action {
-            DIRT("dirt", 10), REJECT("reject", 36), RETURN("return", 10), TAKE("take", 9),
+            INVALID("invalid", 10), REJECT("reject", 36), RETURN("return", 10), TAKE("take", 9),
             LOADED("loaded", 36), SHIFT("shift", -1);
 
             public final String suffix;
@@ -67,11 +72,11 @@ public final class XyFixture {
         public boolean matches(Action action, AbstractContainerMenu menu, Player player, int carried) {
             if (menu.slots.size() != (output == 45 ? 54 : 43)) return false;
             var inventory = player.getInventory();
-            boolean dirt = action == Action.DIRT || action == Action.REJECT;
+            boolean rejecting = action == Action.INVALID || action == Action.REJECT;
             boolean missing = action == Action.TAKE || action == Action.LOADED;
-            if (carried != (dirt || action == Action.TAKE ? 1 : 0)
+            if (carried != (rejecting || action == Action.TAKE ? 1 : 0)
                     || inventory.countItem(sample) != (missing ? 0 : 1)
-                    || inventory.countItem(Items.DIRT) != (dirt ? 0 : 1)) return false;
+                    || inventory.countItem(invalid) != (rejecting ? 0 : 1)) return false;
             for (int index = 36; index < menu.slots.size(); index++) {
                 var stack = menu.getSlot(index).getItem();
                 if (index == output && action == Action.LOADED) {
