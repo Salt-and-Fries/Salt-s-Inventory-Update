@@ -3773,6 +3773,8 @@ public final class DesktopContainerSessions {
         boolean carrying = !player.inventoryMenu.getCarried().isEmpty();
         if (player.containerMenu != player.inventoryMenu || carrying && !storageAction.acceptsCarried()
                 || session != null && !menu.getCarried().isEmpty()) return;
+        // A disposal chest must not opt back into automatic deposits as a machine.
+        if (DesktopSortSlots.manualOnly(menu)) return;
         boolean machine = session != null && !DesktopSortSlots.isStorage(menu);
         var machineSlots = machine ? storageAction.machineSlots(menu) : null;
         if (machine && machineSlots == null) return;
