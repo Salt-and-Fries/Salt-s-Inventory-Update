@@ -106,6 +106,24 @@ public final class DiscoveryTabs {
         return current != null && current == tab(tree, mod);
     }
 
+    /** Check the texture already requested by the visible tree, without loading one in the probe. */
+    public static boolean mangroveBackdrop(Minecraft mc, Object screen) {
+        try {
+            var tab = field(screen, "selectedTab");
+            var display = tab.getClass().getMethod("getDisplay").invoke(tab);
+            var background = (java.util.Optional<?>) display.getClass().getMethod("getBackground").invoke(display);
+            var asset = background.orElseThrow();
+            var path = asset.getClass().getMethod("texturePath").invoke(asset);
+            var loaded = (Map<?, ?>) field(mc.getTextureManager(), "byPath");
+            var resources = net.minecraft.server.packs.resources.ResourceProvider.class
+                    .getMethod("getResource", path.getClass()).invoke(mc.getResourceManager(), path);
+            return path.toString().equals("minecraft:textures/block/mangrove_planks.png")
+                    && ((java.util.Optional<?>) resources).isPresent() && loaded.get(path) != null;
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Could not inspect the rendered advancement background", failure);
+        }
+    }
+
     private static Screen settings(Screen parent, boolean cloth) {
         String prefix = "com.finndog.moogs_structures.client.";
         try {

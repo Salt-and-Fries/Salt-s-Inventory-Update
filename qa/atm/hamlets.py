@@ -15,6 +15,8 @@ CHECKS.update(label + "-" + step for label in ("wagon", "wreck")
 def extra(version, fabric_port):
     frames = set()
     checks = set()
+    if version == "26.1.2" and not fabric_port:
+        checks.add("tree-mangrove-backdrop")
     if version in ("1.20.1", "1.21.1") or (version == "26.1.2" and not fabric_port):
         frames.update(("pub-book", "pub-book-next", "pub-book-back", "tree-dungeons_arise"))
         checks.update(label + suffix for label in ("pub-book-next", "pub-book-back") for suffix in ("", "-server"))

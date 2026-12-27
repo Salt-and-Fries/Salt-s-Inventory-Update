@@ -99,6 +99,7 @@
     "UniversalGravesMenuMixin"
   ],
   "client": [
+    "DungeonBackdropMixin",
     "ReliquaryBeltMixin",
     "PipeFilterInput",
     "TrashSlotBackgroundMixin",

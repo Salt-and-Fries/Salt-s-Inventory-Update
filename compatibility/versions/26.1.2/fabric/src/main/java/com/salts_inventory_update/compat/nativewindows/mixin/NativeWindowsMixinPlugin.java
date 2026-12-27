@@ -6,6 +6,8 @@ import org.spongepowered.asm.mixin.extensibility.*;
 import org.spongepowered.asm.service.MixinService;
 public final class NativeWindowsMixinPlugin implements IMixinConfigPlugin {
     @Override public boolean shouldApplyMixin(String target,String mixin){
+        if (mixin.endsWith(".DungeonBackdropMixin"))
+            return present("net.aurelj.dungeons_arise.neoforge.DungeonsAriseNeoForge");
         if (mixin.endsWith(".TrinketChiselMixin") && !present("com.supermartijn642.rechiseled.screen.ChiselContainer"))
             return false;
         // The network debit also applies to inventory devices without Curios.

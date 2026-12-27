@@ -32206,7 +32206,11 @@ public final class InWorldGameplayHarness {
                 String name = "tree-" + mod;
                 add(name + "-selected", () -> DiscoveryTabs.select(nativeScreen(), mod, version),
                         () -> DiscoveryTabs.selected(nativeScreen(), mod)
-                                && (hamlets == null || hamlets.selected(nativeScreen(), mod)), () -> capture(name), 10);
+                                && (hamlets == null || hamlets.selected(nativeScreen(), mod)), () -> {
+                            if (mod.equals("dungeons_arise") && version.equals("26.1.2"))
+                                check("tree-mangrove-backdrop", DiscoveryTabs.mangroveBackdrop(mc, nativeScreen()));
+                            capture(name);
+                        }, 10);
             }
             if (hamlets == null) for (var editor : DiscoveryTabs.editors(yungs, fabric, version.equals("1.21.1") && !fabric, version)) {
                 var parent = new net.minecraft.client.gui.screens.Screen[1];
