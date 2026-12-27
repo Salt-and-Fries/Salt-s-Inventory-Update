@@ -1010,7 +1010,7 @@ def verify(plan, expected, output):
             frame = report["frames"][label]
             if (frame["block"], frame["menu"], frame["slots"]) != (source, "", 0):
                 raise RuntimeError(f"Unexpected BlockUI owner for {label}: {frame}")
-        for kind, editor in (("crafting", "crafting"), ("smelting", "furnace")):
+        for kind, editor in (("crafting", "crafting"), ("hay", "crafting"), ("smelting", "furnace")):
             menu = colony.SETTLEMENT["colony-" + editor]
             for suffix in ("", "-preview"):
                 label = "colony-jei-" + kind + suffix

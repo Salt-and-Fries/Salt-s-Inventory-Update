@@ -24,6 +24,8 @@ public final class ColonistFixture {
     private final boolean forge;
     private int citizenId;
     private String citizenName;
+    private Object bakery;
+    private int moduleId;
 
     public ColonistFixture(String minecraft) {
         forge = minecraft.equals("1.20.1");
@@ -62,7 +64,8 @@ public final class ColonistFixture {
                 var site = brewer ? origin.west() : origin.east();
                 level.setBlockAndUpdate(site, block.apply(brewer ? "minecolonies:blockhutalchemist"
                         : "minecolonies:blockhutbaker").defaultBlockState());
-                register(buildings, level, site);
+                var building = register(buildings, level, site);
+                if (!brewer) bakery = building;
             }
 
             // CommandCitizenSpawnNew uses this same API with force=true.
@@ -86,11 +89,12 @@ public final class ColonistFixture {
         }
     }
 
-    private static void register(Object manager, ServerLevel level, BlockPos site) throws ReflectiveOperationException {
+    private static Object register(Object manager, ServerLevel level, BlockPos site) throws ReflectiveOperationException {
         var building = manager.getClass().getMethod("addNewBuilding", type("api.tileentities.AbstractTileEntityColonyBuilding"),
                 Level.class).invoke(manager, level.getBlockEntity(site), level);
         // Bakery crafting and smelting unlock together at level three.
         building.getClass().getMethod("setBuildingLevel", int.class).invoke(building, 3);
+        return building;
     }
 
     public boolean synced(Minecraft mc, BlockPos origin) {
@@ -147,8 +151,52 @@ public final class ColonistFixture {
             var sample = menu.getSlot(0).getItem();
             return (sample.is(Items.SAND) || sample.is(Items.RED_SAND)) && menu.getSlot(1).getItem().is(output);
         }
-        for (int i = 1; i <= 9; i++) if (!menu.getSlot(i).getItem().is(Items.EMERALD)) return false;
+        var input = output == Items.EMERALD_BLOCK ? Items.EMERALD : Items.WHEAT;
+        for (int i = 1; i <= 9; i++) if (!menu.getSlot(i).getItem().is(input)) return false;
         return menu.getSlot(0).getItem().is(output);
+    }
+
+    // The bakery excludes ordinary bread and unrelated emerald recipes. A hay
+    // bale is a valid wheat recipe and is absent from its initial recipe set.
+    public static final String HAY = "minecraft:hay_block";
+
+    private static boolean hay(Object recipe, net.minecraft.world.item.Item output) throws ReflectiveOperationException {
+        if (!((net.minecraft.world.item.ItemStack) read(recipe, "getPrimaryOutput")).is(output)) return false;
+        int wheat = 0;
+        for (var ingredient : (List<?>) read(recipe, "getInput")) {
+            if (!((net.minecraft.world.item.ItemStack) read(ingredient, "getItemStack")).is(Items.WHEAT)) return false;
+            wheat += (int) read(ingredient, "getAmount");
+        }
+        return wheat == 9;
+    }
+
+    public boolean saved(ServerPlayer player, net.minecraft.world.inventory.AbstractContainerMenu menu,
+                         net.minecraft.world.item.Item output, boolean expected) {
+        try {
+            if (!expected) moduleId = (int) read(menu, "getModuleId");
+            var module = bakery.getClass().getMethod("getModule", int.class).invoke(bakery, moduleId);
+            var known = (java.util.Map<?, ?>) read(read(manager(), "getRecipeManager"), "getRecipes");
+            int matches = 0;
+            for (var token : (List<?>) read(module, "getRecipes"))
+                if (known.containsKey(token) && hay(known.get(token), output)) matches++;
+            return matches == (expected ? 1 : 0) && player.getInventory().countItem(Items.WHEAT) == 7
+                    && player.getInventory().countItem(output) == 0 && player.inventoryMenu.getCarried().isEmpty()
+                    && menu.getCarried().isEmpty();
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot inspect the bakery's saved recipes", failure);
+        }
+    }
+
+    public boolean syncedRecipe(Minecraft mc, BlockPos origin, net.minecraft.world.item.Item output) {
+        try {
+            var view = view(mc, origin.east());
+            var module = view.getClass().getMethod("getModuleView", int.class).invoke(view, moduleId);
+            int matches = 0;
+            for (var recipe : (List<?>) read(module, "getRecipes")) if (hay(recipe, output)) matches++;
+            return matches == 1;
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot inspect the synced bakery recipe list", failure);
+        }
     }
 
     public static boolean tooltipOwner(Object expected) {

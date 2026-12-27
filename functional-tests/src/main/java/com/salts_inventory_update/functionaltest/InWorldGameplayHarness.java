@@ -7873,6 +7873,7 @@ public final class InWorldGameplayHarness {
                 if (route == ColonistFixture.Route.CRAFTING) {
                     samples();
                     transfer("crafting", Items.EMERALD_BLOCK);
+                    teachBakery(colony);
                 } else if (route == ColonistFixture.Route.FURNACE) {
                     addTankInventory("colony-smelt");
                     transfer("smelting", Items.GLASS);
@@ -7907,8 +7908,9 @@ public final class InWorldGameplayHarness {
             String name = "colony-jei-" + kind;
             // JEI 15 calls its smelting category minecraft:furnace. JEI 19
             // uses the vanilla recipe type ID instead.
-            String key = VersionInfo.MINECRAFT_VERSION.equals("1.20.1") && kind.equals("smelting")
-                    ? "minecraft:furnace" : "minecraft:" + kind;
+            String key = kind.equals("hay") ? "minecraft:crafting"
+                    : VersionInfo.MINECRAFT_VERSION.equals("1.20.1") && kind.equals("smelting")
+                            ? "minecraft:furnace" : "minecraft:" + kind;
             var action = new com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserNativeTransfer.Action[1];
             var point = nativeCraftingButton(name, output, true, action, () ->
                     add(name + "-category", () -> {
@@ -7928,6 +7930,20 @@ public final class InWorldGameplayHarness {
                     InWorldGameplayHarness::taskDone, () -> check(name + "-server", Boolean.TRUE.equals(task.join())), 6);
             add(name + "-close", () -> InventoryDesktopScreen.openOrToggleJei(mc),
                     () -> windowKind("JEI") == null, () -> {}, 6);
+        }
+
+        private static void teachBakery(ColonistFixture colony) {
+            var hay = (net.minecraft.world.item.Item) registryValue("ITEM", ColonistFixture.HAY);
+            transfer("hay", hay);
+            add("colony-before-done", () -> server(() -> colony.saved(player(), serverMenu(), hay, false)),
+                    InWorldGameplayHarness::taskDone, () -> check("colony-untaught", Boolean.TRUE.equals(task.join())), 6);
+            add("colony-done", () -> {
+                var done = machineLayout().regions().stream().filter(r -> r.id().equals("done")).findFirst().orElseThrow();
+                var ctx = call(screen(), "apiContext", activeWindow, null, 0, 0);
+                clickAt((int) call(ctx, "contentX") + done.x() + 75, (int) call(ctx, "contentY") + done.y() + 10);
+            }, () -> colony.syncedRecipe(mc, origin, hay), () -> {}, 12);
+            add("colony-after-done", () -> server(() -> colony.saved(player(), serverMenu(), hay, true)),
+                    InWorldGameplayHarness::taskDone, () -> check("colony-learned", Boolean.TRUE.equals(task.join())), 6);
         }
 
         static void blockUi() {

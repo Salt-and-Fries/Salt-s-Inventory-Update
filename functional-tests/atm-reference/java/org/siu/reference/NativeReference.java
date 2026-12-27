@@ -9970,10 +9970,25 @@ final class NativeReference {
                         && p.getInventory().getItem(9).getCount() == 7 && p.containerMenu.getCarried().isEmpty(),
                         "Recipe samples consumed wheat")), () -> true, 5, () -> {}));
                 colonyTransfer("crafting", route.menu, Items.EMERALD_BLOCK);
+                new Bakery().teach(settlement, route.menu);
             } else if (route == ColonistFixture.Route.FURNACE) {
                 colonyTransfer("smelting", route.menu, Items.GLASS);
             }
             close(route.label, false);
+        }
+    }
+
+    private final class Bakery {
+        void teach(ColonistFixture colony, String menu) {
+            var hay = Client.item(ColonistFixture.HAY);
+            colonyTransfer("hay", menu, hay);
+            steps.add(new Step("colony-before-done", () -> server(p -> require(
+                    colony.saved(p, p.containerMenu, hay, false), "Unexpected recipe before Done")), () -> true, 6, () -> {}));
+            steps.add(new Step("colony-done", () -> Client.click(containerScreen(), 76, 180),
+                    () -> colony.syncedRecipe(mc, origin, hay), 12, () -> {}));
+            steps.add(new Step("colony-after-done", () -> server(p -> require(
+                    colony.saved(p, p.containerMenu, hay, true), "Bakery failed to save exactly one recipe")),
+                    () -> true, 6, () -> {}));
         }
     }
 

@@ -1320,7 +1320,8 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         required.update(("colony-selected", "colony-piston-saved", "colony-return", "colony-shape-server"))
         required.update(("colony-voices", "colony-picker-return", "colony-cancel", "colony-picker-server"))
         required.update(("colony-tooltip", "colony-tooltip-released", "colony-samples"))
-        for case in ("colony-jei-crafting", "colony-jei-smelting"):
+        required.update(("colony-untaught", "colony-done", "colony-learned"))
+        for case in ("colony-jei-crafting", "colony-jei-hay", "colony-jei-smelting"):
             frames.update((case, case + "-preview"))
             required.update((case + "-target", case + "-server"))
     elif scenario in ("fieldnet", "fieldchem"):

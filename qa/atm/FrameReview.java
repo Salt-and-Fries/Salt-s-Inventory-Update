@@ -1628,18 +1628,64 @@ class FrameReview {
         return result;
     }
 
+    private static boolean roomFrame(BufferedImage image, int x, int y) {
+        // MachineRoomScreen paints 180/255 white over the blurred world. Bound
+        // the hidden backdrop by nearby samples just outside this two-pixel edge.
+        int actual = image.getRGB(x, y);
+        int sx = x < 380 ? 377 : x >= 900 ? 902 : x;
+        int sy = y < 210 ? 207 : y >= 730 ? 732 : y;
+        for (int shift = 0; shift <= 16; shift += 8) {
+            int low = 255, high = 0;
+            for (int delta = -4; delta <= 4; delta++) {
+                int world = image.getRGB(sx == x ? sx + delta : sx, sy == y ? sy + delta : sy);
+                int channel = world >> shift & 255;
+                low = Math.min(low, channel);
+                high = Math.max(high, channel);
+            }
+            int value = actual >> shift & 255;
+            if (value < 180 + 75 * low / 255 - 1 || value > 180 + (75 * high + 254) / 255 + 1) return false;
+        }
+        return true;
+    }
+
+    private static boolean roomBackdrop(int color) {
+        // The second fill is (8,90,120) at 250/255 over the first fill,
+        // whose channel values range from 180 to 255.
+        int red = color >> 16 & 255, green = color >> 8 & 255, blue = color & 255;
+        return red >= 11 && red <= 13 && green >= 91 && green <= 94 && blue >= 121 && blue <= 123;
+    }
+
     private static String compareRoom(String label, BufferedImage a, BufferedImage b, boolean forge,
                                       java.util.List<String> missing) throws IOException {
         if (a.getWidth() != 1280 || a.getHeight() != 900)
             throw new IOException("Compact Machines requires the hosted scale-2 capture");
         int changed;
+        String detail = "";
         if (label.equals("room-guide")) {
             changed = differences(a, b, 394, 500, 492, 400, 0, 0);
         } else if (label.equals("room-preview")) {
             // The random room code, surrounding world and hand differ between launches.
             // The tiny room itself has the same floor and a gold block beside the entry.
-            changed = forge ? differences(a, b, 820, 630, 40, 44, 0, 0)
-                    : differences(a, b, 378, 208, 524, 524, 0, 0);
+            if (forge) {
+                changed = differences(a, b, 820, 630, 40, 44, 0, 0);
+            } else {
+                changed = 0;
+                int edge = 0, backdrop = 0, model = 0;
+                for (int y = 208; y < 732; y++) for (int x = 378; x < 902; x++) {
+                    int original = a.getRGB(x, y), desktop = b.getRGB(x, y);
+                    if (x < 380 || x >= 900 || y < 210 || y >= 730) {
+                        if (original != desktop) edge++;
+                        if (!roomFrame(a, x, y) || !roomFrame(b, x, y)) changed++;
+                    } else if (roomBackdrop(original) && roomBackdrop(desktop)) {
+                        if (original != desktop) backdrop++;
+                    } else {
+                        model++;
+                        if (original != desktop) changed++;
+                    }
+                }
+                detail = " raw frame delta=" + edge + " backdrop delta=" + backdrop + " model pixels=" + model;
+                if (model < 15000) missing.add(label + " incomplete floor and marker " + model);
+            }
             for (var frame : java.util.List.of(a, b)) {
                 int marker = 0;
                 for (int y = 280; y < 665; y++) for (int x = 450; x < 830; x++) {
@@ -1664,8 +1710,8 @@ class FrameReview {
                 if (arrow != 233) missing.add(label + " changed Back arrow " + arrow);
             }
         }
-        if (changed != 0) missing.add(label + " changed pixels=" + changed);
-        return "changed pixels=" + changed;
+        if (changed != 0) missing.add(label + " changed pixels=" + changed + detail);
+        return "changed pixels=" + changed + detail;
     }
 
     private static String compareTorch(String label, BufferedImage a, BufferedImage b,
