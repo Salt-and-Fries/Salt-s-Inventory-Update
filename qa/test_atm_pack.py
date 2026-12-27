@@ -35,6 +35,7 @@ class ClientPreparation(unittest.TestCase):
         self.assertEqual(version, pack.read_lock("atm10")["neoforge"])
         self.assertTrue(client.ftb.PROFILES["1.21.1"][1].items() <= expected.items())
         self.assertNotIn("ftbranks", expected)
+        self.assertNotIn("ftbxmodcompat", expected)
         self.assertEqual(len({pin["project"] for pin in receipt["files"]}), download.call_count)
         self.assertTrue({label + "-no-sidebar" for label in client.miaddons.BLOCKS}
                         <= client.miaddons.checks("1.21.1"))
@@ -63,6 +64,9 @@ class ClientPreparation(unittest.TestCase):
                   patch.object(client, "EVIDENCE", Path(root))):
                 _, _, expected = client.prepare("ftb-1.21.1", Path(root), reference=original)
                 self.assertEqual(expected["ftbranks"], "2101.1.5")
+                self.assertEqual(expected["ftbxmodcompat"], "21.1.15")
+                self.assertEqual(expected["jei"], "19.76.1.484")
+                self.assertTrue((Path(root) / "game/config/ftbquests/quests/chapters/expedition.snbt").is_file())
                 self.assertEqual(downloads, [lock["export"]])
                 self.assertTrue({"darkmodeeverywhere", "invtweaks", "ftblibrary", "fastbench"} <= expected.keys())
                 for name, payload in configs.items():
@@ -77,6 +81,9 @@ class ClientPreparation(unittest.TestCase):
                   patch.object(pack, "download") as download, patch.object(client, "EVIDENCE", Path(root))):
                 _, _, expected = client.prepare("ftb-26.1.2", Path(root), reference=original)
                 self.assertTrue({"ftbranks", "ftblibrary", "fastbench", "refurbished_furniture"} <= expected.keys())
+                self.assertEqual(expected["ftbxmodcompat"], "26.1.2.6")
+                self.assertEqual(expected["jei"], "29.54.0.123")
+                self.assertTrue((Path(root) / "game/config/ftbquests/quests/reward_tables/expedition.json5").is_file())
                 pins.append((expected, [call.args[0]["file"] for call in download.call_args_list]))
         self.assertEqual(pins[0], pins[1])
 

@@ -386,7 +386,7 @@ def selection(mc, scenario):
         from . import ftb, myths, pantry, workbenches
         module = {"ftb": ftb, "fts": fts, "amendments": amendments, "myths": myths, "tamed": myths,
                   "pantry": pantry, "workbenches": workbenches}[scenario]
-        files = _fabric_pins(module, mc, ranks=True) if scenario == "ftb" else _fabric_pins(module, mc)
+        files = _fabric_pins(module, mc, sidebar=True) if scenario == "ftb" else _fabric_pins(module, mc)
         if scenario in ("myths", "tamed") and mc == "1.21.1":
             target["qa_runtime"].update(fabric_loader="0.20.1", fabric_api="0.116.14+1.21.1")
         if scenario in ("amendments", "pantry", "workbenches") and mc == "1.21.1":

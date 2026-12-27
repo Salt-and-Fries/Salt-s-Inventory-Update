@@ -5,7 +5,7 @@ import java.util.List;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 
-/** Observe the real JEI screen and drive legacy lookup controls. */
+/** Observe the real JEI screen and drive recipe lookup controls. */
 public final class JeiLookup {
     public static final String VIEWER = "mezz.jei.gui.recipes.RecipesGui";
 
@@ -40,6 +40,25 @@ public final class JeiLookup {
             method.invoke(keyboard, window, InputConstants.KEY_R, 0, 0, 0);
         } catch (ReflectiveOperationException failure) {
             throw new IllegalStateException("Cannot send recipe key", failure);
+        }
+    }
+
+    public static void lookup(Minecraft mc, String version) {
+        if (CreativeInput.classic(version)) {
+            lookup(mc);
+            return;
+        }
+        try {
+            var keyboard = Minecraft.class.getField("keyboardHandler").get(mc);
+            var type = Class.forName("net.minecraft.client.input.KeyEvent");
+            var send = keyboard.getClass().getDeclaredMethod("keyPress", long.class, int.class, type);
+            send.setAccessible(true);
+            var window = mc.getWindow().getClass().getMethod("handle").invoke(mc.getWindow());
+            var event = type.getConstructor(int.class, int.class, int.class).newInstance(InputConstants.KEY_R, 0, 0);
+            send.invoke(keyboard, window, 1, event);
+            send.invoke(keyboard, window, 0, event);
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot send recipe key on " + version, failure);
         }
     }
 

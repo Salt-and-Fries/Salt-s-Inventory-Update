@@ -115,6 +115,7 @@ class FabricFixtureTests(unittest.TestCase):
                     names = {**ae, "gu7yAYhd": "computercraft", "359540": "mcwfurnitures", "1040076": "iceandfire", "1294777": "exoconfig", "943925": "ftbfiltersystem", "438495": "ftblibrary",
                              "472657": "ftbchunks", "410811": "ftbessentials", "438496": "ftbquests",
                              "438497": "ftbteams", "448231": "ftbultimine", "472659": "ftbranks",
+                             "889915": "ftbxmodcompat",
                              "5IIKsxiL": "extremesoundmuffler", "XaT8sLP6": "trinkets_updated",
                              "353928": "botanypots", "411357": "botanytrees", "228525": "bookshelf", "1023259": "prickle",
                              "Ha28R6CL": "fabric-language-kotlin", "1125946": "witchery",
@@ -327,7 +328,10 @@ class FabricFixtureTests(unittest.TestCase):
                 elif profile.startswith("amendments-"):
                     self.assertEqual(set(expected), {"fabric-api", "fabricloader", "amendments", "moonlight"})
                 elif profile.startswith("ftb-"):
-                    self.assertEqual(set(expected), {"fabric-api", "fabricloader", "ftbranks", *client.ftb.PROFILES[mc][1]})
+                    self.assertEqual(set(expected), {"fabric-api", "fabricloader", "ftbranks", "ftbxmodcompat",
+                                                     "jei", "mezz_config", *client.ftb.PROFILES[mc][1]})
+                    self.assertEqual(sum(pin["filename"] == f"ftb-xmod-compat-fabric-{client.ftb.XMOD[mc]}.jar"
+                                         for pin in data["artifacts"]), 1)
                     self.assertEqual(sum(pin["filename"] == f"ftb-ranks-fabric-{client.ftb.RANKS[mc]}.jar"
                                          for pin in data["artifacts"]), 1)
                 elif profile.startswith("fts-"):

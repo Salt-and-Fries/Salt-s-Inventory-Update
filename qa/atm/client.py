@@ -139,6 +139,8 @@ def prepare(profile, directory, *, reference=False):
         derivatives.configure(version, game)
     if scenario == "waystones":
         mode = waystones.configure(version, loader, game)
+    if scenario == "ftb":
+        ftb.configure(version, game)
     if loader == "fabric":
         data, expected = fabric.stage(version, scenario, directory)
         if scenario == "villagesdata":
@@ -259,7 +261,7 @@ def prepare(profile, directory, *, reference=False):
     elif scenario == "ftb":
         mc = version
         destination = directory / "forge-inputs" if loader == "forge" else game
-        runtime, expected, receipt = ftb.stage(version, destination, ranks=True)
+        runtime, expected, receipt = ftb.stage(version, destination, sidebar=True)
         if loader == "neoforge" and version in appliances.PROFILES:
             # Match the machine and inventory widgets in both control and desktop
             # captures. Different mod sets invalidate the sidebar comparison.
@@ -2047,6 +2049,8 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
     elif scenario == "ftb":
         if loaded.get("ftbranks") != ftb.RANKS[mc]:
             raise RuntimeError("Unexpected FTB Ranks release")
+        if loaded.get("ftbxmodcompat") != ftb.XMOD[mc]:
+            raise RuntimeError("Unexpected FTB XMod Compat release")
         menus = set()
         captures, checks = ftb.evidence(mc, loader)
         frames.update(captures)

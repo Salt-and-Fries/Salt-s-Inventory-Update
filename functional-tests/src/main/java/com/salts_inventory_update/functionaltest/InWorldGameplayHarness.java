@@ -57,6 +57,7 @@ import org.siu.fixture.WorkshopFixture;
 import org.siu.fixture.FtbFixture;
 import org.siu.fixture.PackOverlays;
 import org.siu.fixture.FtbRanks;
+import org.siu.fixture.FtbRecipe;
 import org.siu.fixture.UltimineHud;
 import org.siu.fixture.FlyPonder;
 import org.siu.fixture.FlyGoggles;
@@ -21103,6 +21104,52 @@ public final class InWorldGameplayHarness {
                     InWorldGameplayHarness::taskDone, () -> check("ftb-named-server", Boolean.TRUE.equals(task.join())), 4);
         }
 
+        private void recipe(FtbRecipe page) {
+            String label = page.label;
+            String version = VersionInfo.MINECRAFT_VERSION;
+            var point = new double[2];
+            add(label + "-seed", () -> server(() -> { page.seed(player()); return null; }),
+                    () -> taskDone() && page.retained(mc.player), () -> {}, 6);
+            add(label + "-hover", () -> {
+                var pos = slotPoint(DesktopPackets.PLAYER_MENU_SESSION, FtbRecipe.SLOT, windowKind("INVENTORY"));
+                hudPointerAt(pos[0], pos[1]);
+            }, () -> true, () -> {}, 6);
+            add(label + "-lookup", () -> JeiLookup.lookup(mc, version), () -> windowKind("JEI") != null, () -> {
+                var window = windowKind("JEI");
+                var categories = (List<?>) field(window, "jeiRecipeCategories");
+                var category = categories.stream().filter(c -> page.category.equals(call(c, "uid")))
+                        .findFirst().orElseThrow(() -> new IllegalStateException("Missing " + page.category + " in " + categories));
+                call(screen(), "selectRecipeBrowserCategory", window, category);
+            }, 10);
+            add(label + "-layout", () -> {
+                var window = windowKind("JEI");
+                var category = call(screen(), "selectedRecipeBrowserCategory", window);
+                var placements = (List<?>) call(screen(), "visibleJeiRecipePlacements", window, category);
+                var first = placements.get(0);
+                point[0] = number(first, "x") + number(call(first, "recipe"), "width") / 2.0;
+                point[1] = number(first, "y") + 10;
+                check(label + "-recipe", page.category.equals(call(category, "uid"))
+                        && page.owner.equals(call(category, "category").getClass().getName())
+                        && call(screen(), "windowAt", point[0], point[1]) == window);
+                hudPointerAt(point[0], point[1]);
+            }, () -> true, () -> capture(label), 10);
+            if (page == FtbRecipe.QUEST) {
+                add(label + "-link", () -> clickAt(point[0], point[1]), () -> FtbRecipe.viewed(nativeScreen()), () -> {
+                    check(label + "-open", page.retained(mc.player) && sessions().isEmpty());
+                    capture(label + "-detail");
+                }, 15);
+                add(label + "-return", () -> FtbRecipe.closeQuest((net.minecraft.client.gui.screens.Screen) nativeScreen(), version),
+                        () -> nativeScreen() == null || nativeScreen() == screen(), () -> {}, 8);
+                restore(label);
+            }
+            add(label + "-back", () -> {
+                if (windowKind("JEI") != null) InventoryDesktopScreen.openOrToggleJei(mc);
+            }, () -> windowKind("JEI") == null && windowKind("INVENTORY") != null && page.retained(mc.player),
+                    () -> {}, 6);
+            add(label + "-check", () -> server(() -> page.retained(player())), InWorldGameplayHarness::taskDone,
+                    () -> check(label + "-server", Boolean.TRUE.equals(task.join()) && carried() == 0 && sessions().isEmpty()), 5);
+        }
+
         private void trash() {
             namedChest();
             add("ftb-trash-seed", () -> server(() -> {
@@ -21295,6 +21342,7 @@ public final class InWorldGameplayHarness {
                 route("ftb-library", LIBRARY, "EditConfigScreen");
                 route("ftb-ultimine", ULTIMINE, "ChooseConfigScreen");
             }
+            for (var page : FtbRecipe.values()) recipe(page);
             trash();
             if ((LEGACY || VersionInfo.MINECRAFT_VERSION.equals("26.1.2"))
                     && !"fabric".equals(System.getenv("SIU_FUNCTIONAL_TEST_LOADER"))) operatorButtons();

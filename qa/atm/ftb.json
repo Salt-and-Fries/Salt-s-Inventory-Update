@@ -43,6 +43,14 @@
         {"project":438497,"file":9405341,"path":"mods/ftb-teams-fabric-26.1.2.5.jar","size":349744,"sha512":"1c4ee4cb6d48680188491ad4d563250392b6d0b0f2442370e1d0caca9402431a3d2394e4e08fd9ab9886289db50e2833aa22af164b1bc2829bb3004760e3096d"},
         {"project":448231,"file":10522178,"path":"mods/ftb-ultimine-fabric-26.1.2.8.jar","size":201151,"sha512":"604406f9eb24cb816e692e4935ee9656b34deec4b44131f2ece993b12b5f31b464c41eb8362473293a766f3f6ec7fbe4005c933be02ba2cdad9902784517657f"}
     ],
+    "xmod": {
+        "1.20.1-fabric": {"project":889915,"file":6402485,"path":"mods/ftb-xmod-compat-fabric-2.1.3.jar","size":131086,"sha512":"2e99ce5d32c4ada845001c39a71b4b018e1e9e096ddbd5c017c4f4bd89c716f2ce23970100569d2c63eb5f10e311c66bbefeb420e3c11b79556b34abb11b2766"},
+        "1.20.1": {"project":889915,"file":6402486,"path":"mods/ftb-xmod-compat-forge-2.1.3.jar","size":129725,"sha512":"4eb5aba1aff66721d19e54ceb40863684d0caab0735a9dcc04df86804ffcc19454f88ff89eb000db166aae2c1ef53ddbdadf61a62814db227638a8e86d37f2b9"},
+        "1.21.1-fabric": {"project":889915,"file":10118843,"path":"mods/ftb-xmod-compat-fabric-21.1.15.jar","size":119886,"sha512":"f6a3db635f3c45e95316f68c943bd010f9d0291ad5dd999b386c07be059734fbec4372fb1a619c260cafd2a3f79f267d2ffdbc275c8b1ad7830bb538e93a03ea"},
+        "1.21.11-fabric": {"project":889915,"file":7719953,"path":"mods/ftb-xmod-compat-fabric-21.11.0.jar","size":110519,"sha512":"f88336b2b3ee083e5a644adeaf23e572ce0022fe6ca77ed2c8342c01c62c758b1070f96a9ceac24fa9e1a750c0b09b0243ed60f0d512a7dfee1d8460eeae96aa"},
+        "1.21.11": {"project":889915,"file":7719954,"path":"mods/ftb-xmod-compat-neoforge-21.11.0.jar","size":141267,"sha512":"74c03e00f1c21a5c3a7eb4733bbb10f9e4c07870a15add331fd0e529354d9ff3b53d6141fead3cd674ffcb0c840f11bf642e6d99ce8fbd083945147cfae71f8a"},
+        "26.1.2-fabric": {"project":889915,"file":9456175,"path":"mods/ftb-xmod-compat-fabric-26.1.2.6.jar","size":123258,"sha512":"f16c03ff00bd1c42bd4262fc0df83978cb16813776cdadbdb629b847d9c14cadfee71b117b967e2b2e454f5400b002e10e9f8d6a0ffe6f5b15885e7084d8580c"}
+    },
     "ranks": {
         "1.20.1-fabric": {"project":472659,"file":6522071,"path":"mods/ftb-ranks-fabric-2001.1.7.jar","size":85307,"sha512":"9b10378993045120d53366c7355896d700e085cad13aee1c954a55d1f4f25a3f55fbf5c1726258268e1d783a4a2b51886e851362d80293aff97edd94ae7e8471"},
         "1.20.1": {"project":314905,"file":6522073,"path":"mods/ftb-ranks-forge-2001.1.7.jar","size":87362,"sha512":"deadd14f32e6a256cd81febaa49e377316c3d33851e584937eeb164f2e826adebeb855c83d80045b8524a4dd020f4bc9c41574cb58ed9f5961db2a1ed803658d"},

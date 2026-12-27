@@ -68,6 +68,7 @@ import org.siu.fixture.WorkshopFixture;
 import org.siu.fixture.FtbFixture;
 import org.siu.fixture.PackOverlays;
 import org.siu.fixture.FtbRanks;
+import org.siu.fixture.FtbRecipe;
 import org.siu.fixture.UltimineHud;
 import org.siu.fixture.FlyPonder;
 import org.siu.fixture.FlyGoggles;
@@ -2881,6 +2882,35 @@ final class NativeReference {
                             && p.containerMenu.slots.subList(0, 36).stream().noneMatch(Slot::hasItem)
                             && p.containerMenu.getCarried().isEmpty(), "Expected fresh server Trash Can")), () -> true, 5, () -> {}));
             close("ftb-trash-empty", false);
+            for (var page : FtbRecipe.values()) recipe(page);
+        }
+
+        private void recipe(FtbRecipe page) {
+            String label = page.label;
+            steps.add(new Step(label + "-seed", () -> server(page::seed), () -> pending.isDone() && page.retained(mc.player), 6, () -> {}));
+            steps.add(new Step(label + "-inventory", () -> Client.screen(mc, new InventoryScreen(mc.player)),
+                    () -> Client.screen(mc) instanceof InventoryScreen, 6, () -> {}));
+            steps.add(new Step(label + "-hover", () -> {
+                var slot = playerSource(FtbRecipe.SLOT);
+                Client.hover(mc, containerScreen(), slot.x + 8, slot.y + 8);
+            }, () -> screenField(containerScreen(), "hoveredSlot") == playerSource(FtbRecipe.SLOT), 5, () -> {}));
+            steps.add(new Step(label + "-lookup", () -> JeiLookup.lookup(mc, plan.minecraft),
+                    () -> NativeJei.open(Client.screen(mc)), 7, () -> page.select(Client.screen(mc))));
+            steps.add(new Step(label, () -> NativeJei.hoverHeading(mc, page.owner),
+                    () -> JeiLookup.selected(Client.screen(mc), page.owner), 10, () -> captureStandalone(label, "")));
+            if (page == FtbRecipe.QUEST) {
+                steps.add(new Step(label + "-link", () -> NativeJei.click(mc),
+                        () -> FtbRecipe.viewed(Client.screen(mc)), 15, () -> captureStandalone(label + "-detail", "")));
+                steps.add(new Step(label + "-return", () -> FtbRecipe.closeQuest(Client.screen(mc), plan.minecraft),
+                        () -> !PackOverlays.questScreen(Client.screen(mc)), 8, () -> {}));
+            }
+            steps.add(new Step(label + "-back", () -> {
+                if (NativeJei.open(Client.screen(mc))) Client.screen(mc).onClose();
+            }, () -> Client.screen(mc) instanceof InventoryScreen || page == FtbRecipe.QUEST && Client.screen(mc) == null,
+                    6, () -> server(p -> require(page.retained(p), "Wrong FTB reward subject " + label))));
+            steps.add(new Step(label + "-close", () -> {
+                if (Client.screen(mc) instanceof InventoryScreen inventory) inventory.onClose();
+            }, () -> pending.isDone() && Client.screen(mc) == null && page.retained(mc.player), 6, () -> {}));
         }
 
         private void ftbTrash(boolean legacy, String name) {

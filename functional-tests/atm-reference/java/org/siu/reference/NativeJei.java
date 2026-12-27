@@ -96,6 +96,23 @@ final class NativeJei {
         return screen != null && screen.getClass().getName().equals(SCREEN);
     }
 
+    static void hoverHeading(Minecraft mc, String category) {
+        var screen = Client.screen(mc);
+        try {
+            var entries = (List<?>) field(field(screen, "layouts"), "recipeLayoutsWithButtons");
+            var recipe = field(entries.get(0), "recipeLayout");
+            var layout = Class.forName("mezz.jei.api.gui.IRecipeLayoutDrawable");
+            var displayed = layout.getMethod("getRecipeCategory").invoke(recipe);
+            if (!category.equals(displayed.getClass().getName()))
+                throw new IllegalStateException("Expected JEI category " + category + " but got " + displayed);
+            Object base = layout.getMethod("getRect").invoke(recipe);
+            NativeReference.pointer(mc, screen, coordinate(base, "X") + coordinate(base, "Width") / 2,
+                    coordinate(base, "Y") + 10);
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot locate JEI recipe heading", failure);
+        }
+    }
+
     static void hover(Minecraft mc) {
         var screen = Client.screen(mc);
         try {
