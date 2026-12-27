@@ -34,6 +34,7 @@ import org.siu.fixture.MahouFixture;
 import org.siu.fixture.GuideMeBook;
 import org.siu.fixture.HerbsGuide;
 import org.siu.fixture.HostFixture;
+import org.siu.fixture.SolderingStock;
 import org.siu.fixture.Workbenches;
 import org.siu.fixture.CataclysmFixture;
 import org.siu.fixture.Landmark;
@@ -32766,18 +32767,14 @@ public final class InWorldGameplayHarness {
     }
 
     private static void solderingRecipe() {
-        boolean search = !LEGACY && !VersionInfo.MINECRAFT_VERSION.equals("1.21.1");
-        var first = new DesktopWindowBounds(28, search ? 39 : 27, 1, 1);
-        // In More Red 4.0.0.4 the first row is the two-input variant.
-        int cost = LEGACY ? 4 : 5;
-        var gate = (net.minecraft.world.item.Item) registryValue("ITEM", LEGACY ? "morered:and_2_gate" : "morered:and_gate");
-        var plate = (net.minecraft.world.item.Item) registryValue("ITEM", "morered:stone_plate");
+        var stock = SolderingStock.first(VersionInfo.MINECRAFT_VERSION, id -> (net.minecraft.world.item.Item) registryValue("ITEM", id));
+        var first = new DesktopWindowBounds(28, stock.row(), 1, 1);
+        var gate = stock.gate();
+        addTankInventory("solder");
         add("solder-materials", () -> server(() -> {
-            player().getInventory().setItem(9, new ItemStack(plate, 4));
-            player().getInventory().setItem(10, new ItemStack(Items.REDSTONE, 20));
+            stock.supply(player());
             return null;
-        }), () -> taskDone() && mc.player.getInventory().getItem(9).is(plate)
-                && mc.player.getInventory().getItem(10).getCount() == 20, () -> {}, 8);
+        }), () -> taskDone() && stock.payment(mc.player, 0), () -> {}, 8);
         add("solder-wheel", () -> {
             var point = projectedPoint(first, -1);
             scroll(point[0], point[1], -3);
@@ -32786,7 +32783,7 @@ public final class InWorldGameplayHarness {
             var point = projectedPoint(first, -1);
             scroll(point[0], point[1], 3);
         }, () -> (float) field(solderPanel(), "scrollDistance") == 0, () -> {}, 6);
-        if (search) {
+        if (stock.search()) {
             add("solder-search", () -> {
                 clickProjected(new DesktopWindowBounds(28, 22, 1, 1), -1);
                 CreativeInput.type(screen(), "zzzz", false);
@@ -32800,13 +32797,13 @@ public final class InWorldGameplayHarness {
         add("solder-select", () -> clickProjected(first, -1),
                 () -> currentSession().menu().getSlot(0).getItem().is(gate), () -> capture("solder-result"), 10);
         add("solder-preview", () -> server(() -> serverMenu().getSlot(0).getItem().is(gate)
-                && player().getInventory().getItem(9).getCount() == 4 && player().getInventory().getItem(10).getCount() == 20),
+                && stock.payment(player(), 0)),
                 InWorldGameplayHarness::taskDone, () -> check("solder-preview-server", Boolean.TRUE.equals(task.join())), 5);
         add("solder-pickup", () -> clickSlot(0, left()), () -> carried() > 0
                 && !DesktopContainerClient.hasPendingSlotMutations(), () -> {}, 7);
         add("solder-applied", () -> server(() -> player().inventoryMenu.getCarried().is(gate)
                 && player().inventoryMenu.getCarried().getCount() == 1
-                && player().getInventory().getItem(9).getCount() == 3 && player().getInventory().getItem(10).getCount() == 20 - cost),
+                && stock.payment(player(), 1)),
                 InWorldGameplayHarness::taskDone, () -> check("solder-cost-server", Boolean.TRUE.equals(task.join())), 5);
         add("solder-return", InWorldGameplayHarness::storeInPlayer, () -> carried() == 0, () -> {}, 7);
         // Another open window can use the plates while the output is still on screen.
@@ -32814,8 +32811,8 @@ public final class InWorldGameplayHarness {
         add("solder-reserve", () -> server(() -> {
             reserved.set(player().getInventory().removeItem(9, 3));
             player().inventoryMenu.broadcastChanges();
-            return reserved.get().is(plate) && reserved.get().getCount() == 3
-                    && player().getInventory().countItem(plate) == 0 && player().getInventory().countItem(gate) == 1;
+            return reserved.get().is(stock.plate()) && reserved.get().getCount() == 3
+                    && player().getInventory().countItem(stock.plate()) == 0 && player().getInventory().countItem(gate) == 1;
         }), () -> taskDone() && mc.player.getInventory().getItem(9).isEmpty(),
                 () -> check("solder-reserve-server", Boolean.TRUE.equals(task.join())), 6);
         add("solder-unpaid", () -> clickSlot(0, left()), () -> !DesktopContainerClient.hasPendingSlotMutations(),
@@ -32826,7 +32823,7 @@ public final class InWorldGameplayHarness {
             var cursor = p.inventoryMenu.getCarried();
             var redstone = inventory.getItem(10);
             if (!cursor.isEmpty() || inventory.countItem(gate) != 1 || !inventory.getItem(9).isEmpty()
-                    || !redstone.is(Items.REDSTONE) || redstone.getCount() != 20 - cost)
+                    || !redstone.is(Items.REDSTONE) || redstone.getCount() != 20 - stock.cost())
                 throw new IllegalStateException("Soldering without plates produced cursor=" + cursor + ", gates="
                         + inventory.countItem(gate) + ", redstone=" + redstone);
             inventory.setItem(9, reserved.getAndSet(ItemStack.EMPTY));
@@ -32834,6 +32831,16 @@ public final class InWorldGameplayHarness {
             return true;
         }), InWorldGameplayHarness::taskDone, () -> check("solder-refused-server", Boolean.TRUE.equals(task.join())
                 && carried() == 0), 4);
+        add("solder-resume", () -> clickProjected(first, -1), () -> stock.payment(mc.player, 1)
+                && currentSession().menu().getSlot(0).getItem().is(gate), () -> {}, 7);
+        add("solder-bulk", () -> {
+            var point = slotPoint(0);
+            HostedInput.shiftClick(screen(), VersionInfo.MINECRAFT_VERSION, point[0], point[1]);
+        }, () -> !DesktopContainerClient.hasPendingSlotMutations() && carried() == 0
+                && stock.complete(mc.player, currentSession().menu(), mc.player.inventoryMenu.getCarried()),
+                () -> capture("solder-bulk"), 9);
+        add("solder-verify", () -> server(() -> stock.complete(player(), serverMenu(), player().inventoryMenu.getCarried())),
+                InWorldGameplayHarness::taskDone, () -> check("solder-bulk-server", Boolean.TRUE.equals(task.join())), 5);
     }
 
     private static void machineClick(int x, int y) {

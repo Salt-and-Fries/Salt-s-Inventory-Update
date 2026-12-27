@@ -1472,8 +1472,8 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
                 required.update({"infuser-book-open", "infuser-book-query", "infuser-book-empty", "infuser-book-close",
                                  "infuser-catalyst-layer", "host-totem-claimed-server"})
             if "host-solder" in surfaces:
-                frames.update({"solder-result", "solder-scrolled", "solder-unpaid"})
-                required.update({"solder-reserve-server", "solder-refused-server"})
+                frames.update({"solder-result", "solder-scrolled", "solder-unpaid", "solder-bulk"})
+                required.update({"solder-reserve-server", "solder-refused-server", "solder-bulk-server"})
                 required.update({"solder-wheel", "solder-top"})
                 if mc in ("1.21.11", "26.1.2"):
                     frames.add("solder-empty")

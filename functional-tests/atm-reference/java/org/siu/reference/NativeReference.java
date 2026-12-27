@@ -45,6 +45,7 @@ import org.siu.fixture.MahouFixture;
 import org.siu.fixture.GuideMeBook;
 import org.siu.fixture.HerbsGuide;
 import org.siu.fixture.HostFixture;
+import org.siu.fixture.SolderingStock;
 import org.siu.fixture.Workbenches;
 import org.siu.fixture.CataclysmFixture;
 import org.siu.fixture.Landmark;
@@ -8595,6 +8596,36 @@ final class NativeReference {
         close("gift-reopened", false);
     }
 
+    private void solderingRecipe(String id) {
+        var stock = SolderingStock.first(plan.minecraft, Client::item);
+        steps.add(new Step("solder-materials", () -> server(stock::supply),
+                () -> stock.payment(mc.player, 0), 8, () -> {}));
+        steps.add(new Step("solder-select", () -> Client.click(containerScreen(), 28, stock.row()),
+                () -> mc.player.containerMenu.getSlot(0).getItem().is(stock.gate()), 10, () -> capture("solder-result", id)));
+        steps.add(new Step("solder-preview", () -> server(p -> require(stock.payment(p, 0)
+                && p.containerMenu.getSlot(0).getItem().is(stock.gate()), "Wrong soldering preview or cost")),
+                () -> pending.isDone(), 4, () -> {}));
+        steps.add(new Step("solder-pickup", () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(0)),
+                () -> stock.payment(mc.player, 1) && mc.player.containerMenu.getCarried().is(stock.gate()),
+                8, () -> {}));
+        steps.add(new Step("solder-return", () -> Client.click(containerScreen(), playerSource(11)),
+                () -> mc.player.containerMenu.getCarried().isEmpty() && mc.player.getInventory().countItem(stock.gate()) == 1,
+                7, () -> {}));
+        steps.add(new Step("solder-paid", () -> server(p -> require(stock.payment(p, 1)
+                && p.getInventory().countItem(stock.gate()) == 1, "Incorrect payment for one soldered gate")),
+                () -> pending.isDone(), 4, () -> {}));
+        steps.add(new Step("solder-bulk", () -> {
+            var owner = containerScreen();
+            var slot = mc.player.containerMenu.getSlot(0);
+            HostedInput.shiftClick(owner, plan.minecraft, (int) screenField(owner, "leftPos") + slot.x + 8,
+                    (int) screenField(owner, "topPos") + slot.y + 8);
+        }, () -> stock.complete(mc.player, mc.player.containerMenu, mc.player.containerMenu.getCarried()),
+                9, () -> capture("solder-bulk", id)));
+        steps.add(new Step("solder-verify", () -> server(p -> require(
+                stock.complete(p, p.containerMenu, p.containerMenu.getCarried()), "Wrong bulk soldering payment")),
+                () -> pending.isDone(), 4, () -> {}));
+    }
+
     private void workstationProduct(HostFixture fixture, String id) {
         String label = fixture.label;
         steps.add(new Step(label + "-stock", () -> server(p -> {
@@ -9342,6 +9373,7 @@ final class NativeReference {
                 hostRecipeBook(HostRecipeBook.POT, id);
                 if (!CreativeInput.classic(plan.minecraft)) hostRecipeBook(HostRecipeBook.SOUP, id);
             }
+            if (name.equals("host-solder")) solderingRecipe(id);
             if (fixture != null) workstationProduct(fixture, id);
         }
         if (name.equals("st-engineering_station")) {
