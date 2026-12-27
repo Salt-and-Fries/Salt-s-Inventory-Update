@@ -66,7 +66,7 @@ def stage(version, game):
     files = pack.read_lock(receipt["source"])["files"]
     # The publisher ships a Chronicle recipe referencing Patchouli's item and component.
     for project, mod, release in zip((313970, 1063926, 306770), ("apotheosis", "apothic_enchanting", "patchouli"),
-                                     (*PROFILES[version], patchouli.PROFILES[version][1])):
+                                     (*PROFILES[version], patchouli.PACKS[version][1])):
         pin, = [entry for entry in files if entry["project"] == project]
         pack.download(pin, game)
         receipt["files"].append(pin)

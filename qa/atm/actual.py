@@ -70,5 +70,5 @@ def stage(version, game):
     files = [next(f for f in lock["files"] if f["project"] == project) for project in (228404, 306770)]
     for record in files:
         pack.download(record, game)
-    return lock["neoforge"], {MOD: PROFILES[version], "patchouli": patchouli.PROFILES[version][1]}, {
+    return lock["neoforge"], {MOD: PROFILES[version], "patchouli": patchouli.PACKS[version][1]}, {
         "source": "atm10", "files": files}

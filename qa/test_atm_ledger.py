@@ -22,6 +22,24 @@ def key(row):
 
 
 class AtmLedgerTest(unittest.TestCase):
+    def test_patchouli_consumers_stage_the_matching_pack_book(self):
+        from unittest.mock import patch
+        from qa.atm import actual, apotheosis, apothlatest, pack, patchouli
+
+        for mc, (source, release) in patchouli.PACKS.items():
+            lock = pack.read_lock(source)
+            book, = [pin for pin in lock["files"] if pin["project"] == 306770]
+            for fixture in (actual, apotheosis, apothlatest):
+                if mc not in fixture.PROFILES:
+                    continue
+                with self.subTest(version=mc, fixture=fixture.__name__), patch.object(pack, "download") as download:
+                    loader, expected, receipt = fixture.stage(mc, Path("unused"))
+                    self.assertEqual(loader, lock["neoforge"])
+                    self.assertEqual(receipt["source"], source)
+                    self.assertEqual(expected["patchouli"], release)
+                    self.assertIn(book, receipt["files"])
+                    download.assert_any_call(book, Path("unused"))
+
     def test_trial_vaults_catalog_keeps_each_loadable_release(self):
         from qa.atm import catalogfiles, catalogitems
 

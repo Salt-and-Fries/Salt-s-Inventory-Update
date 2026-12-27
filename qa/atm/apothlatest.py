@@ -32,5 +32,5 @@ def stage(version, game):
     for pin in files:
         pack.download(pin, game)
     expected = {"apotheosis": release, "placebo": placebo, "apothic_attributes": attrs,
-                "apothic_enchanting": apotheosis.PROFILES[version][1], "patchouli": patchouli.PROFILES[version][1]}
+                "apothic_enchanting": apotheosis.PROFILES[version][1], "patchouli": patchouli.PACKS[version][1]}
     return lock["neoforge"], expected, {"source": source, "files": files}
