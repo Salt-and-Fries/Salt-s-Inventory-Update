@@ -132,6 +132,13 @@ logs a warning and uses the standard light-panel ink until reload. On 1.21.1
 the upper readout moves one GUI pixel away from the clear button. Modern
 dark panels keep their white labels. The table above predates this change.
 
+At `f13d0d561` the [26.2 comparison](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52066469010) and
+[26.3 comparison](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52066472413) matched the toolbar and capacity
+glyphs exactly. All 44, 55 and 55 cell positions agreed on the four-row,
+five-row and scrolled displays, including ten empty cells at the end.
+The comparator uses the common quantity glyph because tied stacks can
+appear in a different order in separate processes.
+
 ### Connected machines
 
 At `c010ed57f`, the 1.21.1 [original](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52065847236) and
@@ -197,6 +204,13 @@ The [Forge correction](../versions/1.20.1/fabric/src/main/java/com/salts_invento
 supplies the actual offhand inventory index to both the server constructor and
 the native opening bytes on SIU connections. The equipped key retains its
 original sentinel and the native source checks remain enabled.
+The unmodified [Forge run](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52064977054) closed the offhand
+screen immediately. At `f13d0d561`, [52066410471](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52066410471) first verifies the
+server rejects that filled bag with an empty Curios slot. Equipping an
+empty second bag lets the original screen stay open for comparison. The
+offhand captures show the same 13-by-9 layout with the item in the last
+cell. Only the original needs the second equipped bag. It is removed
+before the separate worn-bag hotkey check.
 
 Forge also uses a six-argument machine reference and an older guide map.
 The original [click location](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51900772938) landed on the

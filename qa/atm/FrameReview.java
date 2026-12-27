@@ -1024,10 +1024,12 @@ class FrameReview {
         var anchor = align(b, a.getRGB(x, y, 84, 20, null, 0, 84), x, y, 84, 20, -380, 380, 2, 500);
         // Legacy desktop text uses the publisher's intended dark ink. The upper
         // 1.21.1 label also moves a GUI pixel right to clear its adjacent X.
-        int ink = dark ? 0xffffff : 0x404040;
-        int changed = capacityGlyphs(a, b, anchor, ink, fixed ? 650 : dark ? 686 : 626,
+        // The legacy font shader renders #FFFFFF as #FCFCFC and #404040 as #3F3F3F.
+        int white = dark ? 0xffffff : 0xfcfcfc;
+        int ink = dark ? white : 0x3f3f3f;
+        int changed = capacityGlyphs(a, b, anchor, white, ink, fixed ? 650 : dark ? 686 : 626,
                 (fixed ? 424 : dark ? 402 : 416) + offset, fixed ? 84 : 132, fixed || dark ? 0 : 2);
-        if (!fixed) changed += capacityGlyphs(a, b, anchor, ink, dark ? 690 : 608,
+        if (!fixed) changed += capacityGlyphs(a, b, anchor, white, ink, dark ? 690 : 608,
                 (dark ? 484 : 496) + offset, 142, 0);
         // Equal quantity ties have no stable item ordering. Intersect the original
         // glyphs to isolate '7' from the icon underneath, then verify each cell.
@@ -1036,12 +1038,12 @@ class FrameReview {
         int startX = dark ? 470 : 458, startY = (dark ? 270 : fixed ? 266 : 274) - offset;
         long seven = -1L;
         for (int i = 0; i < occupied; i++)
-            seven &= shelfInk(a, startX + 36 * (i % columns), startY + 36 * (i / columns));
+            seven &= shelfInk(a, startX + 36 * (i % columns), startY + 36 * (i / columns), white);
         int misplaced = 0;
         for (int i = 0; i < slots; i++) {
             int px = startX + 36 * (i % columns), py = startY + 36 * (i / columns);
-            if (((shelfInk(b, px + anchor.dx, py + anchor.dy) & seven) == seven) != (i < occupied)
-                    || i >= occupied && (shelfInk(a, px, py) & seven) == seven) misplaced++;
+            if (((shelfInk(b, px + anchor.dx, py + anchor.dy, white) & seven) == seven) != (i < occupied)
+                    || i >= occupied && (shelfInk(a, px, py, white) & seven) == seven) misplaced++;
         }
         var result = "shift (" + anchor.dx + " " + anchor.dy + ") toolbar=" + anchor.pixels
                 + " changed label pixels=" + changed + " count ink=" + Long.bitCount(seven)
@@ -1051,12 +1053,12 @@ class FrameReview {
         return result;
     }
 
-    private static int capacityGlyphs(BufferedImage a, BufferedImage b, Shift anchor, int ink,
+    private static int capacityGlyphs(BufferedImage a, BufferedImage b, Shift anchor, int white, int ink,
                                       int x, int y, int width, int shift) throws IOException {
         int count = 0, changed = 0;
         for (int py = y; py < y + 14; py++)
             for (int px = x; px < x + width; px++) {
-                boolean original = (a.getRGB(px, py) & 0xffffff) == 0xffffff;
+                boolean original = (a.getRGB(px, py) & 0xffffff) == white;
                 if (original) count++;
                 if (original != ((b.getRGB(px + anchor.dx + shift, py + anchor.dy) & 0xffffff) == ink)) changed++;
             }
@@ -1064,11 +1066,11 @@ class FrameReview {
         return changed;
     }
 
-    private static long shelfInk(BufferedImage image, int x, int y) {
+    private static long shelfInk(BufferedImage image, int x, int y, int white) {
         long bits = 0;
         for (int py = y; py < y + 9; py++)
             for (int px = x; px < x + 7; px++)
-                bits = bits << 1 | ((image.getRGB(px, py) & 0xffffff) == 0xffffff ? 1 : 0);
+                bits = bits << 1 | ((image.getRGB(px, py) & 0xffffff) == white ? 1 : 0);
         return bits;
     }
 
