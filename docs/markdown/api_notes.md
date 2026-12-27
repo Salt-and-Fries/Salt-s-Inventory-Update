@@ -34,6 +34,17 @@ that choice during open and restoration. Automatic deposits, sorting
 and recipe pools exclude reserved storage. Explicit player actions are
 still available.
 
+Use `registerPassiveMetadata` only when an item advances a passive statistic
+while another inventory slot is clicked. Register the exact item once during
+common setup. Close the returned subscription to remove the rule. The predicate
+receives copies of the previously published and live stacks with the same item
+and count. Reconstruct the one expected change from the older copy and compare
+the entire result with the newer copy, including nested inventories. Return false
+for any other difference. The server still verifies the original publication,
+slot identities, clicked stack and cursor. This rule can admit an ordinary
+pickup of a different stack. It never permits a quick transfer or an edit to
+the clicked stack.
+
 ## DesktopServerWindowHandler
 
 When `usesNativePlayerInventoryQuickMove` returns true, a directed player inventory

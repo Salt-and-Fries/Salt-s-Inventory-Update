@@ -140,7 +140,7 @@ final class PlayerMenuClickSnapshotsTest {
             mark(source, 6);
             assertFalse(history.permits(10, 1, slots, cursor, cursor, s -> false, NOW + 2));
             mark(source, 5);
-            slots.get(2).set(new ItemStack(Items.STONE));
+            slots.get(2).set(new ItemStack(Items.COAL));
             assertFalse(history.permits(10, 1, slots, cursor, cursor, s -> false, NOW + 2));
             slots.get(2).set(ItemStack.EMPTY);
         }
