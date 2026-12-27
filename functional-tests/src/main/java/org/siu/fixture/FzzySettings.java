@@ -9,7 +9,7 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.locale.Language;
 import net.minecraft.network.chat.Component;
 
-/** Fzzy's real client commands. Only the two empty consumer scopes belong to QA. */
+/** Fzzy's real client commands. Only the two single-setting consumer scopes belong to QA. */
 public final class FzzySettings {
     private static final String ROOT = "me.fzzyhmstrs.fzzy_config.";
     private static final String SCOPE = "siu_fixture";
@@ -75,9 +75,10 @@ public final class FzzySettings {
                     + (CreativeInput.classic(version) ? "ResourceLocation" : "Identifier"));
             var id = version.equals("1.20.1") ? key.getConstructor(String.class, String.class).newInstance(SCOPE, path)
                     : key.getMethod("fromNamespaceAndPath", String.class, String.class).invoke(null, SCOPE, path);
-            var constructor = config.getConstructor(key);
+            var scopeId = config.getConstructor(key).newInstance(id);
+            var constructor = Class.forName("org.siu.fixture.FzzyPreferences").getConstructor(config);
             Supplier<Object> factory = () -> {
-                try { return constructor.newInstance(id); }
+                try { return constructor.newInstance(scopeId); }
                 catch (ReflectiveOperationException failure) { throw new IllegalStateException("Cannot create Fzzy config", failure); }
             };
             Object client = type.getField("CLIENT").get(null);
@@ -85,7 +86,7 @@ public final class FzzySettings {
             String scope = SCOPE + "." + path;
             // Fzzy's String overload looks up the config owning a member. It tries
             // only prefixes before a dot, so a bare scope tests the namespace alone.
-            String member = scope + ".name";
+            String member = scope + ".visible";
             if ((boolean) loaded.invoke(null, member, client)) throw new IllegalStateException("Scope already in use " + scope);
             // First launch needs Fzzy's read-or-create step before its file watcher registers.
             Object created = api.getMethod("registerAndLoadConfig", Supplier.class, type).invoke(null, factory, client);

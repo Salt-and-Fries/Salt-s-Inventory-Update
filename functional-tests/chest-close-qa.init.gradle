@@ -102,6 +102,13 @@ gradle.projectsEvaluated {
     if (stagedClient && fullScenario == 'villagesdata')
         qa.resources.srcDir(new File(stagedDir.parentFile, loader == 'forge' ? 'forge-inputs/village-data' : 'game/village-data'))
     qa.compileClasspath += target.sourceSets.main.compileClasspath + target.sourceSets.main.output
+    if (stagedClient && fullScenario == 'fzzy') {
+        qa.java.srcDir(root.file('functional-tests/atm-fzzy'))
+        if (loader != 'fabric' || mc.startsWith('26.')) {
+            def inputs = loader == 'neoforge' ? stagedDir : new File(stagedDir.parentFile, loader + '-inputs')
+            qa.compileClasspath += target.fileTree(inputs) { include 'mods/fzzy_config-*.jar', 'fzzy_config-*.jar' }
+        }
+    }
     def spatialPrepare = null
     if (spatialQa) {
         def spatialGenerated = target.layout.buildDirectory.dir('generated/release-spatial-qa')

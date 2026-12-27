@@ -62,6 +62,13 @@ gradle.projectsEvaluated {
     if (mc.startsWith('26.'))
         observer.java.srcDir(new File(sources, mc == '26.1.2' ? 'java-26.1.2' : 'java-26.2+'))
     observer.compileClasspath += target.sourceSets.main.compileClasspath
+    if (scenario == 'fzzy') {
+        observer.java.srcDir(root.file('functional-tests/atm-fzzy'))
+        if (!fabric || mc.startsWith('26.')) {
+            def inputs = neo ? game : new File(directory, loader + '-inputs')
+            observer.compileClasspath += target.fileTree(inputs) { include 'mods/fzzy_config-*.jar', 'fzzy_config-*.jar' }
+        }
+    }
     def artifact = target.tasks.register('atmReferenceJar', Jar) {
         from(observer.output)
         if (scenario == 'fuel') {
