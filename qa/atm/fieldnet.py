@@ -43,7 +43,7 @@ def blocks(mc):
 
 
 def items(mc):
-    return {"bbl-mod": "routers:mod_filter", "bbl-tag": "routers:tag_filter"} if mc == "1.21.1" else {}
+    return {"bbl-mod": "routers:mod_filter", "bbl-tag": "routers:tag_filter"} if mc in ("1.21.1", "1.21.11") else {}
 
 
 def menu(source):

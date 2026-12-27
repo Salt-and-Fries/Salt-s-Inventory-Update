@@ -68,7 +68,7 @@ diamond in both views. The BBL exporter accepts its upgrade, opens
 the two-row filter, then returns with the same installed upgrade. The
 original header exposes `tooltip.routers.menu.item`. SIU uses Item Filter
 and retains the Back arrow below the window controls. The importer
-keeps both complete rows. These menus have no held filter in BBL 1.3.0.
+keeps both complete rows. These block-menu checks do not cover held filters.
 
 ### Forge battery display
 
