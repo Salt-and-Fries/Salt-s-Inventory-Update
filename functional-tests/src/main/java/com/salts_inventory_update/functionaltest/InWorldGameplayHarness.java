@@ -15548,6 +15548,10 @@ public final class InWorldGameplayHarness {
             server(() -> ShellFixture.conserved(serverMenu(), player(), forge, shown));
         },
                 InWorldGameplayHarness::taskDone, () -> check(label + "-conserved", Boolean.TRUE.equals(task.join())), 5);
+        if (forge) ShellFixture.lifecycle(VersionInfo.MINECRAFT_VERSION, InWorldGameplayHarness::add,
+                () -> currentSession().menu(), (x, y) -> clickProjected(new DesktopWindowBounds(x, y, 1, 1), -1),
+                value -> CreativeInput.type(screen(), value, false), InWorldGameplayHarness::capture,
+                action -> server(() -> { action.accept(serverMenu()); return null; }), InWorldGameplayHarness::taskDone);
         addTransferFocus(label);
     }
 

@@ -13618,6 +13618,11 @@ final class NativeReference {
                     server(p -> require(ShellFixture.conserved(p.containerMenu, p, forge, shown),
                             "Shell sample was not conserved, displayed yield " + shown));
                 }, () -> true, 5, () -> {}));
+                if (forge) ShellFixture.lifecycle(plan.minecraft,
+                        (key, start, ready, verify, ticks) -> steps.add(new Step(key, start, ready, ticks, verify)),
+                        () -> mc.player.containerMenu, (x, y) -> Client.click(containerScreen(), x, y),
+                        value -> CreativeInput.type(containerScreen(), value, false), key -> capture(key, id),
+                        action -> server(p -> action.accept(p.containerMenu)), () -> pending.isDone());
             }
             if (name.equals("sushi-roller")) {
                 for (int choice = 1; choice <= 6; choice++) {

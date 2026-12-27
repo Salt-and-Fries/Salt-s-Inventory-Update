@@ -1642,6 +1642,10 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         menus = set()
         fixture = villages if scenario == "villagesprod" else PANELS[scenario]
         frames.update(fixture.FRAMES)
+        if scenario == "shell" and mc == "26.1.2":
+            frames.update(shell.MODERN)
+            required.update(shell.MODERN)
+            required.add("shell-name-server")
         if scenario == "configured" and mc == "26.2" and loader == "neoforge":
             frames.add("configured-modlist")
             required.update(("configured-modlist", "configured-modlist-native", "configured-modlist-close"))

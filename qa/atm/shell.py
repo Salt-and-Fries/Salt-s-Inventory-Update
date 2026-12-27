@@ -1,4 +1,4 @@
-"""Crouch at the lower half of the shell forge to avoid starting a transfer."""
+"""Power the shell machines and operate the forge through its crouch-use menu."""
 from . import pack
 
 PROFILES = ("1.21.1", "26.1.2")
@@ -8,9 +8,12 @@ BLOCKS = {"shell-centrifuge": "playershells:centrifuge", "shell-forge": "players
 SCREENS = {"shell-centrifuge": "CentrifugeScreen", "shell-forge": "ShellForgeScreen"}
 SLOTS = {"shell-centrifuge": 38, "shell-forge": 37}
 STATES = {name + suffix: name for name in BLOCKS for suffix in ("-loaded", "-result")}
+STATES.update({"shell-" + state: "shell-forge" for state in ("ready", "retiring", "empty")})
+MODERN = {"shell-" + state: "shell-forge" for state in ("edit", "named", "confirm")}
 FRAMES = set(BLOCKS) | set(STATES)
 CHECKS = {label + "-" + suffix for label in BLOCKS
           for suffix in ("menu-type", "slot-count", "api-definition", "captured-session", "session-closed", "inventory", "conserved")}
+CHECKS.update(("shell-power", "shell-ready", "shell-retiring", "shell-empty", "shell-cleared"))
 
 OLDER = {"project": 1367394, "file": 8214750, "path": "mods/playershells-1.21.1-0.0.11.jar",
          "size": 249761, "sha512": "2fc438f4a630fa8d29bd435251ba515130726b6890b1ff70ebe11b38278608cd"
@@ -22,4 +25,9 @@ def stage(version, game):
     lock = pack.read_lock("atm10" if older else "atm11")
     pin = OLDER if older else next(f for f in lock["files"] if f["project"] == OLDER["project"])
     pack.download(pin, game)
+    # One tick per percent, plus the older port's two additional ticks.
+    # Creation consumes the full default buffer and still costs 64 DNA.
+    path = game / "config/playershells-common.toml"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text("shellForgeCreationCooldown = 1\n", encoding="utf-8")
     return lock["neoforge"], {MOD: "1.21.1-0.0.11" if older else "26.1.2-1.0.2"}, {"files": [pin]}
