@@ -135,6 +135,7 @@ import org.siu.fixture.RailFixture;
 import org.siu.fixture.RailEditors;
 import org.siu.fixture.SteveCartFixture;
 import org.siu.fixture.OritechFixture;
+import org.siu.fixture.FluxControls;
 import org.siu.fixture.ReactorFixture;
 import org.siu.fixture.ColonistFixture;
 import org.siu.fixture.BblEditors;
@@ -28728,7 +28729,7 @@ public final class InWorldGameplayHarness {
                 .findFirst().orElseThrow().index;
     }
 
-    private static final class FluxProbe {
+    private static final class FluxProbe extends FluxControls {
         static void run(String label, String source, String menu) {
             boolean held = source.endsWith("_configurator");
             boolean admin = source.equals("fluxnetworks:admin_configurator");
@@ -28766,6 +28767,13 @@ public final class InWorldGameplayHarness {
                                  : provider == mc.level.getBlockEntity(origin)));
                 capture(label);
             }, 12);
+            if (label.equals("fn-gargantuan_flux_storage")) {
+                add("fn-name-tip", () -> {
+                    var box = (net.minecraft.client.gui.components.EditBox) field(nativeScreen(), "mCustomName");
+                    hudPointerAt(box.getX() + 8, box.getY() + 4);
+                }, () -> true, () -> capture("fn-name-tip"), 8);
+                add("fn-name-leave", () -> hudPointerAt(4, 4), () -> true, () -> {}, 3);
+            }
             if (label.equals("fn-flux_controller")) {
                 for (boolean enabled : new boolean[]{true, false}) {
                     String state = enabled ? "fn-surge-on" : "fn-surge-off";
@@ -28794,6 +28802,7 @@ public final class InWorldGameplayHarness {
                             }, 8);
                 }
             }
+            new FluxProbe().visit(label, VersionInfo.MINECRAFT_VERSION);
             add(label + "-close", () -> call(nativeScreen(), "onClose"),
                     () -> mc.player.containerMenu == mc.player.inventoryMenu && nativeScreen() == null, () -> {}, 7);
             add(label + "-closed", () -> server(() -> {
@@ -28802,6 +28811,22 @@ public final class InWorldGameplayHarness {
                         && (!held || p.getMainHandItem().getItem() == registryValue("ITEM", source));
             }), InWorldGameplayHarness::taskDone,
                     () -> check(label + "-return", Boolean.TRUE.equals(task.join()) && sessions().isEmpty()), 5);
+        }
+
+        @Override protected net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?> screen() {
+            return nativeScreen() instanceof net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?> view
+                    && view.getMenu() == mc.player.containerMenu && sessions().isEmpty() ? view : null;
+        }
+        @Override protected void step(String name, Runnable input, java.util.function.BooleanSupplier ready, Runnable finish) {
+            add(name, input, ready, finish, 10);
+        }
+        @Override protected void click(int x, int y) { nativeClick(x, y); }
+        @Override protected void takeFrame(String frame) { InWorldGameplayHarness.capture(frame); }
+        @Override protected void verify(String name, java.util.function.Predicate<AbstractContainerMenu> valid) {
+            add(name, () -> server(() -> {
+                var current = player().containerMenu;
+                return field(current, "mProvider") == serverLevel().getBlockEntity(origin) && valid.test(current);
+            }), InWorldGameplayHarness::taskDone, () -> check(name, Boolean.TRUE.equals(task.join())), 5);
         }
 
         private static boolean surge(AbstractContainerMenu menu) {

@@ -206,6 +206,8 @@ config="salts_inventory_compat.crashutilities.mixins.json"
 [[mixins]]
 config="salts_inventory_compat.modernindustrialization.mixins.json"
 [[mixins]]
+config="salts_inventory_compat.fluxnetworks.mixins.json"
+[[mixins]]
 config="salts_inventory_compat.aquaculture.mixins.json"
 [[mixins]]
 config="salts_inventory_compat.biblio.mixins.json"

@@ -116,6 +116,10 @@ subprojects { target ->
             transitive = false
         }
     }
+    if ((target.parent.name == '1.20.1' && target.name == 'forge')
+            || (target.parent.name == '1.21.1' && target.name == 'neoforge')) target.afterEvaluate {
+        target.sourceSets.main.java.srcDir(rootProject.file('compatibility/flux-networks/src/main/java'))
+    }
     def pocket = ['1.20.1': [forge: 4689362], '1.21.1': [neoforge: 6834323]][target.parent.name]?.get(target.name)
     if (pocket != null) target.afterEvaluate {
         ['main', target.name].each { part ->

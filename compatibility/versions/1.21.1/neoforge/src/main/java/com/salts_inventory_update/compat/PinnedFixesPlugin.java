@@ -11,6 +11,7 @@ import org.spongepowered.asm.mixin.extensibility.IMixinInfo;
 public final class PinnedFixesPlugin implements IMixinConfigPlugin {
     @Override public boolean shouldApplyMixin(String target, String mixin) {
         if (mixin.endsWith(".ReactorSnapshotMixin")) return installed("modern_industrialization", "2.5.14");
+        if (mixin.endsWith(".FluxNameMixin")) return installed("fluxnetworks", "8.0.0");
         if (mixin.endsWith(".NiardRangeMixin")) return installed("enderio", "8.2.15-beta");
         if (mixin.endsWith(".InventoryRequestMixin")) return installed("crashutilities", "9.0.4")
                 && LoadingModList.get().getModFileById("curios") != null;

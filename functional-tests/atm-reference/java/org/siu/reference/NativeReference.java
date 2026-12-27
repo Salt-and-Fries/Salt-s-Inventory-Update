@@ -145,6 +145,7 @@ import org.siu.fixture.RailFixture;
 import org.siu.fixture.RailEditors;
 import org.siu.fixture.SteveCartFixture;
 import org.siu.fixture.OritechFixture;
+import org.siu.fixture.FluxControls;
 import org.siu.fixture.ReactorFixture;
 import org.siu.fixture.ColonistFixture;
 import org.siu.fixture.BblEditors;
@@ -14460,6 +14461,21 @@ final class NativeReference {
                         (int) screenField(containerScreen(), "leftPos") + slot.x + 8,
                         (int) screenField(containerScreen(), "topPos") + slot.y + 8
                     }, key -> NativeReference.this.capture(key, id));
+            if (name.startsWith("fn-")) new FluxControls() {
+                @Override protected AbstractContainerScreen<?> screen() { return containerScreen(); }
+                @Override protected void step(String key, Runnable input, BooleanSupplier ready, Runnable finish) {
+                    steps.add(new Step(key, input, ready, 10, finish));
+                }
+                @Override protected void click(int x, int y) {
+                    HostedInput.click(screen(), plan.minecraft, (int) screenField(screen(), "leftPos") + x,
+                            (int) screenField(screen(), "topPos") + y);
+                }
+                @Override protected void takeFrame(String key) { NativeReference.this.capture(key, id); }
+                @Override protected void verify(String key, java.util.function.Predicate<net.minecraft.world.inventory.AbstractContainerMenu> valid) {
+                    steps.add(new Step(key, () -> server(p -> require(valid.test(p.containerMenu), key)),
+                            () -> pending.isDone(), 5, () -> {}));
+                }
+            }.visit(name, plan.minecraft);
             if (name.equals("if-netherite")) ironFactory(id);
             else if (HostFixture.gift(name)) packGift(name, id);
             else close(name, true);

@@ -13,10 +13,16 @@ BLOCKS = {"fn-" + name: MOD + ":" + name for name in (
 ITEMS = {"fn-" + name: MOD + ":" + name for name in ("flux_configurator", "admin_configurator")}
 ROUTES = {**dict.fromkeys(BLOCKS, (MENU, PREFIX + "GuiFluxDeviceHome", 0)),
           **dict.fromkeys(ITEMS, (MENU, PREFIX + "GuiFluxAdminHome", 0))}
-FRAMES = set(ROUTES)
+ACTIONS = {
+    "fn-edited": "GuiFluxDeviceHome", "fn-edited-reopen": "GuiFluxDeviceHome",
+    "fn-network-private": "GuiTabCreate", "fn-network-select": "GuiTabSelection", "fn-network-home": "GuiFluxDeviceHome",
+    "fn-joined-home": "GuiFluxDeviceHome",
+    **{"fn-joined-" + tab.lower(): "GuiTab" + tab for tab in ("Wireless", "Connections", "Statistics", "Members", "Settings")},
+}
+FRAMES = set(ROUTES) | set(ACTIONS) | {"fn-name-tip"}
 FRAMES.update(("fn-surge-on", "fn-surge-off"))
 CHECKS = {label + suffix for label in ROUTES for suffix in ("-provider", "-return")}
-CHECKS.update(("fn-surge-on-server", "fn-surge-off-server"))
+CHECKS.update(("fn-surge-on-server", "fn-surge-off-server", "fn-edited-server", "fn-network-server", "fn-joined-server"))
 for page in ("selection", "wireless", "connections", "statistics", "members", "settings", "create", "home"):
     FRAMES.add("fn-" + page)
     CHECKS.add("fn-" + page + "-owner")

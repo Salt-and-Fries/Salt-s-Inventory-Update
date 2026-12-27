@@ -1595,6 +1595,13 @@ def verify(plan, expected, output):
             required[label] = screen
             if (frame["block"], frame["menu"], frame["slots"]) != (source, menu, slots):
                 raise RuntimeError(f"Unexpected route for {label}: {frame}")
+    if plan["scenario"] == "fluxgrid":
+        for label, screen in client.fluxgrid.ACTIONS.items():
+            frame = report["frames"][label]
+            required[label] = client.fluxgrid.PREFIX + screen
+            source = client.fluxgrid.BLOCKS["fn-gargantuan_flux_storage" if label.startswith("fn-edited") else "fn-flux_controller"]
+            if (frame["block"], frame["menu"], frame["slots"]) != (source, client.fluxgrid.MENU, 0):
+                raise RuntimeError(f"Unexpected Flux Networks action for {label}: {frame}")
     if plan["scenario"] == "myths":
         for label, owner in client.myths.ACTIONS.items():
             required[label] = required[owner]

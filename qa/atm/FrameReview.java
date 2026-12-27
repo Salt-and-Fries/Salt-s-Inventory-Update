@@ -49,6 +49,7 @@ class FrameReview {
             boolean catalog = label.startsWith("mcw") && label.endsWith("-search")
                     || label.equals("regions_unexplored-search") || label.equals("deeperdarker-search");
             boolean scoped = label.equals("baobab-filter");
+            boolean fluxName = label.equals("fn-gargantuan_flux_storage");
             boolean pipe = label.matches("pipe-(item|controls|route)|mi-(solar|bronze-fill|bronze-drain|reactor-filled|tank-filled)|mi-pipe-(item|fluid)(-configured|-reopen|-cleared)?");
             boolean laserPage = label.matches("laser-filter_(tag|nbt)(-(selected|next|removed|reopen))?");
             boolean shelf = label.matches("occnet-(listed|rows|tail)");
@@ -86,7 +87,7 @@ class FrameReview {
             boolean frequency = label.matches("ender-(item|fluid)(-(personal-|team-)?(edit|reopen)|-handoff)?");
             if (!Files.isRegularFile(left) || !Files.isRegularFile(right)) {
                 notes.append(label).append(Files.isRegularFile(left) ? ",original only\n" : ",desktop only\n");
-                if (catalog || scoped || attachment || water || xyTank || foundry || drawer || furnace || transferLabel || industrial || sushi || mystical || pipe || requester || frequency || enderRows || ioScene || moddedConduit || label.startsWith("cloud-") || create != null || label.equals("crashed-ship")
+                if (catalog || scoped || attachment || water || xyTank || foundry || drawer || furnace || transferLabel || industrial || sushi || mystical || pipe || fluxName || requester || frequency || enderRows || ioScene || moddedConduit || label.startsWith("cloud-") || create != null || label.equals("crashed-ship")
                         || label.startsWith("energy-") || label.startsWith("collector-")
                         || label.startsWith("rf-") || refinedGrid(label) || belt || laserPage || label.startsWith("laser-node")
                         || shelf || colony || ars || magica || relicHint || jewelry || astral || vest || aura || station || boat || meter || torch || room || pylon || pocket || starlight || coven || label.startsWith("occnet-order")
@@ -127,6 +128,7 @@ class FrameReview {
             if (sushi) observation = compareSushi(label, a, b, missing);
             if (mystical) observation = compareMystical(label, a, b, missing);
             if (pipe) observation = comparePipe(label, a, b, missing);
+            if (fluxName) observation = compareFluxName(a, b, missing);
             if (create != null) observation = compareCreate(label, create, a, b);
             if (label.startsWith("ada-") || label.startsWith("gis-")) observation = compareAstra(label, a, b);
             if (label.matches("transmog-(table|preview|used|reopen|strip|shift)")) observation = compareTransmog(a, b);
@@ -1027,6 +1029,33 @@ class FrameReview {
         if (grid != 0 || changes != 0 || (ink > 0) != label.equals("mi-pipe-item"))
             missing.add(label + " MI filter artwork differs " + result);
         return result;
+    }
+
+    private static String compareFluxName(BufferedImage a, BufferedImage b, java.util.List<String> missing)
+            throws IOException {
+        if (a.getWidth() != 1280 || a.getHeight() != 900)
+            throw new IOException("Flux device names require the hosted scale-2 capture");
+        // The empty field ends at x=785. Its translucent background shows the world, so compare
+        // the publisher's opaque grey label and translated prefix independently of the scenery.
+        int prefix = 0, changed = 0, tail = 0, originalOverflow = 0, overflow = 0;
+        for (int y = 344; y < 360; y++) for (int x = 504; x < 806; x++) {
+            boolean raw = (a.getRGB(x, y) & 0xffffff) == 0xb2b2b2;
+            boolean fitted = (b.getRGB(x, y) & 0xffffff) == 0xb2b2b2;
+            if (x < 724) {
+                if (x >= 564 && raw) prefix++;
+                if (raw != fitted) changed++;
+            } else if (x < 776) {
+                if (fitted) tail++;
+            } else if (x >= 788) {
+                if (raw) originalOverflow++;
+                if (fitted) overflow++;
+            }
+        }
+        String note = "Flux hint prefix=" + prefix + " changed=" + changed + " tail=" + tail
+                + " overflow=" + originalOverflow + "/" + overflow;
+        if (prefix == 0 || changed != 0 || tail == 0 || originalOverflow == 0 || overflow != 0)
+            missing.add("fn-gargantuan_flux_storage " + note);
+        return note;
     }
 
     private static String comparePipe(String label, BufferedImage a, BufferedImage b,
