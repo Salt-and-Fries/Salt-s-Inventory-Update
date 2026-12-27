@@ -200,6 +200,8 @@ config="salts_inventory_compat.apotheosis.mixins.json"
 [[mixins]]
 config="salts_inventory_compat.jewelry.mixins.json"
 [[mixins]]
+config="salts_inventory_compat.thaumaturge.mixins.json"
+[[mixins]]
 config="salts_inventory_compat.artifice.mixins.json"
 [[mixins]]
 config="salts_inventory_compat.enderio.mixins.json"

@@ -4,6 +4,6 @@
   "compatibilityLevel": "JAVA_21",
   "package": "com.salts_inventory_update.compat.thaumaturge.mixin",
   "plugin": "com.salts_inventory_update.compat.nativewindows.mixin.NativeWindowsMixinPlugin",
-  "client": ["ThaumBlendMixin"],
+  "client": ["ThaumBlendMixin", "ThaumatoriumRecipesMixin"],
   "injectors": { "defaultRequire": 1 }
 }

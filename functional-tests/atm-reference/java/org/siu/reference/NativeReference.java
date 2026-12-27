@@ -925,6 +925,11 @@ final class NativeReference {
         }
 
         void exercise(String name, String id) {
+            new org.siu.fixture.ThaumControls(plan.minecraft,
+                (label, start, ready, verify, delay) -> steps.add(new Step(label, start, ready, delay, verify)),
+                action -> server(p -> action.accept(p, p.containerMenu)), () -> pending.isDone(),
+                () -> mc.player.containerMenu, NativeReference.this::containerScreen, NativeReference.this::containerScreen,
+                (x, y) -> Client.click(containerScreen(), x, y), label -> capture(label, id)).schedule(name);
             if (name.equals(ThaumFixture.FOCAL)) {
                 steps.add(new Step("thaum-draft", () -> ThaumFixture.edit(containerScreen(), plan.minecraft),
                     () -> ThaumFixture.focal(Client.screen(mc), true), 10, () -> capture("thaum-draft", id)));

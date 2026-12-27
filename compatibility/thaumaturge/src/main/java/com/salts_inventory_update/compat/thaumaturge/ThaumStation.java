@@ -38,5 +38,6 @@ enum ThaumStation {
             NativeMenuSupport.bindNative(menu, station != GRINDSTONE);
             DesktopMenuBindings.registerStorage(menu, (owner, slot) -> false);
         }
+        ThaumActions.bind();
     }
 }

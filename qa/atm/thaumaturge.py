@@ -21,12 +21,18 @@ ROUTES = {
 }
 BLOCKS = {"thaum-" + name: "thaumaturge:" + name for name in ROUTES}
 EXTRA = {"thaum-spa-mix": "thaum-spa", "thaum-spa-return": "thaum-spa",
+         "thaum-catalyst": "thaum-thaumatorium", "thaum-queued": "thaum-thaumatorium",
+         "thaum-unqueued": "thaum-thaumatorium", "thaum-combine": "thaum-research_table",
+         "thaum-aer-search": "thaum-research_table", "thaum-ignis-search": "thaum-research_table",
+         "thaum-material-next": "thaum-golem_builder", "thaum-material-back": "thaum-golem_builder",
          "thaum-draft": "thaum-focal_manipulator", "thaum-draft-return": "thaum-focal_manipulator",
          "thaum-arcane_workbench-preview": "thaum-arcane_workbench"}
 FRAMES = set(BLOCKS) | set(EXTRA)
 CHECKS = {label + "-" + action for label in BLOCKS if label != "thaum-focal_manipulator"
           for action in ("menu-type", "api-definition", "slot-count", "captured-session", "session-closed", "tray")}
 CHECKS.update(("thaum-draft-owner", "thaum-draft-server", "thaum-draft-return", "thaum-draft-close"))
+CHECKS.update(("thaum-queued-server", "thaum-unqueued-server", "thaum-combine-server", "thaum-materials",
+               "thaum-material-next", "thaum-material-back"))
 CHECKS.update(("thaum-denied", "thaum-spa-mix-server", "thaum-spa-return-server", "thaum-arcane_workbench-server"))
 
 

@@ -32817,6 +32817,12 @@ public final class InWorldGameplayHarness {
         }
 
         static void exercise(String name) {
+            new org.siu.fixture.ThaumControls(VersionInfo.MINECRAFT_VERSION, InWorldGameplayHarness::add,
+                action -> server(() -> { action.accept(player(), serverMenu()); return null; }),
+                InWorldGameplayHarness::taskDone, () -> currentSession().menu(), InWorldGameplayHarness::screen,
+                () -> (net.minecraft.client.gui.screens.Screen) field(field(activeWindow, "apiState"), "screen"),
+                (x, y) -> clickProjected(new DesktopWindowBounds(x - 1, y - 1, 2, 2), -1),
+                InWorldGameplayHarness::capture).schedule(name);
             if (name.equals("thaum-spa")) for (var suffix : List.of("-mix", "-return")) {
                 String action = name + suffix;
                 boolean[] before = new boolean[1];
