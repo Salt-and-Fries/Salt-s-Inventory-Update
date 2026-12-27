@@ -235,6 +235,31 @@ class ClientPreparation(unittest.TestCase):
 
 
 class BookPins(unittest.TestCase):
+    def test_packdata_uses_the_release_builder_and_a_disposable_crop(self):
+        scenario = client.PANELS["packdata"]
+        for mc, addon in (("1.20.1", 5154371), ("26.1.2", 8759621)):
+            with self.subTest(mc=mc), tempfile.TemporaryDirectory() as temp, patch.object(pack, "download") as download:
+                root = Path(temp)
+                self.assertIn("packdata-" + mc, reference.PROFILES)
+                _, mods, receipt = scenario.stage(mc, root)
+                ids = [call.args[0]["file"] for call in download.call_args_list]
+                self.assertCountEqual(ids, [pin["file"] for pin in receipt["files"]])
+                self.assertEqual(len(ids), len(set(ids)))
+                self.assertIn(addon, ids)
+                self.assertIn("occultism_kubejs", mods)
+                self.assertNotIn("theurgy_kubejs", mods)
+                self.assertEqual(mc == "1.20.1", 6880327 in ids)
+                scenario.configure(mc, root)
+                data = (root / "kubejs/startup_scripts/siu_ritual.js").read_text()
+                self.assertIn("occultism:ritual_dummy", data)
+                self.assertEqual(mc == "26.1.2", ".ritualTooltip(" in data)
+                crop = root / "config/mysticalcustomization/crops/sunstone.json"
+                self.assertEqual(mc == "1.20.1", crop.is_file())
+                if mc == "1.20.1":
+                    self.assertEqual("Sunstone", json.loads(crop.read_text())["name"])
+                with self.assertRaises(FileExistsError):
+                    scenario.configure(mc, root)
+
     def test_theurgy_derivatives_stay_isolated_and_load_builders(self):
         releases = {
             "1.20.1": {5399967, 8020595, 6186971, 5137938, 9530571, 7446143, 9842853},

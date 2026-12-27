@@ -101,7 +101,7 @@ import org.siu.fixture.StellarVehicle;
 import org.siu.fixture.TamedMount;
 import org.siu.fixture.StellarTablet;
 import org.siu.fixture.MythMachine;
-import org.siu.fixture.TheurgyDerivative;
+import org.siu.fixture.GeneratedItem;
 import org.siu.fixture.TheurgySulfur;
 import org.siu.fixture.ModonomiconGuide;
 import org.siu.fixture.OccultGuide;
@@ -441,7 +441,7 @@ final class NativeReference {
         if (plan.scenario.equals("lights")) lights();
         if (plan.scenario.equals("scans")) scans();
         if (plan.scenario.equals("tooltips")) tooltips();
-        if (plan.scenario.equals("derivatives")) derivatives();
+        if (plan.scenario.equals("derivatives") || plan.scenario.equals("packdata")) generatedItems(GeneratedItem.pair(plan.scenario, plan.minecraft));
         if (plan.scenario.equals("modonomicon")) modonomicon();
         if (plan.scenario.equals("patchouli")) patchouli();
         if (plan.scenario.equals("tanks") || plan.scenario.startsWith("mobile") || plan.scenario.startsWith("mounted")) {
@@ -2188,12 +2188,13 @@ final class NativeReference {
             () -> mc.player.getVehicle() == null && mc.level.getEntity(id.get()) == null, 8, () -> {}));
     }
 
-    private void derivatives() {
-        steps.add(new Step("derivative-seed", () -> server(p -> TheurgyDerivative.seed(p, Client::item)),
-            () -> pending.isDone() && TheurgyDerivative.retained(mc.player, false), 8, () -> {}));
-        steps.add(new Step("derivative-open", () -> Client.screen(mc, new InventoryScreen(mc.player)),
+    private void generatedItems(GeneratedItem.Pair pair) {
+        String prefix = pair.prefix();
+        steps.add(new Step(prefix + "seed", () -> server(p -> pair.seed(p, Client::item)),
+            () -> pending.isDone() && pair.retained(mc.player, false), 8, () -> {}));
+        steps.add(new Step(prefix + "open", () -> Client.screen(mc, new InventoryScreen(mc.player)),
             () -> Client.screen(mc) instanceof InventoryScreen, 8, () -> {}));
-        for (var material : TheurgyDerivative.values()) {
+        for (var material : pair.items()) {
             steps.add(new Step(material.label + "-hover", () -> {
                 var slot = playerSource(material.slot);
                 Client.hover(mc, containerScreen(), slot.x + 8, slot.y + 8);
@@ -2202,19 +2203,19 @@ final class NativeReference {
                 capture(material.label, "");
             }));
         }
-        for (var material : TheurgyDerivative.values()) {
+        for (var material : pair.items()) {
             steps.add(new Step(material.label + "-pick", () -> Client.click(containerScreen(), playerSource(material.slot)),
                 () -> material.matches(mc.player.inventoryMenu.getCarried()), 6, () -> {}));
         }
-        steps.add(new Step("derivative-return", () -> Client.click(containerScreen(), playerSource(TheurgyDerivative.SULFUR.slot)),
-            () -> TheurgyDerivative.retained(mc.player, true), 6, () -> {}));
-        steps.add(new Step("derivative-close", () -> Client.screen(mc).onClose(), () -> Client.screen(mc) == null, 6, () -> {}));
-        steps.add(new Step("derivative-server", () -> server(p ->
-            require(TheurgyDerivative.retained(p, true), "Missing swapped materials")), () -> pending.isDone(), 6, () -> {}));
-        steps.add(new Step("derivative-reopen", () -> Client.screen(mc, new InventoryScreen(mc.player)),
-            () -> Client.screen(mc) instanceof InventoryScreen && TheurgyDerivative.retained(mc.player, true),
-            9, () -> capture("derivative-swapped", "")));
-        steps.add(new Step("derivative-finish", () -> Client.screen(mc).onClose(), () -> Client.screen(mc) == null, 6, () -> {}));
+        steps.add(new Step(prefix + "return", () -> Client.click(containerScreen(), playerSource(pair.first().slot)),
+            () -> pair.retained(mc.player, true), 6, () -> {}));
+        steps.add(new Step(prefix + "close", () -> Client.screen(mc).onClose(), () -> Client.screen(mc) == null, 6, () -> {}));
+        steps.add(new Step(prefix + "server", () -> server(p ->
+            require(pair.retained(p, true), "Missing swapped materials")), () -> pending.isDone(), 6, () -> {}));
+        steps.add(new Step(prefix + "reopen", () -> Client.screen(mc, new InventoryScreen(mc.player)),
+            () -> Client.screen(mc) instanceof InventoryScreen && pair.retained(mc.player, true),
+            9, () -> capture(prefix + "swapped", "")));
+        steps.add(new Step(prefix + "finish", () -> Client.screen(mc).onClose(), () -> Client.screen(mc) == null, 6, () -> {}));
     }
 
     private void modonomicon() {

@@ -90,7 +90,7 @@ import org.siu.fixture.StellarVehicle;
 import org.siu.fixture.TamedMount;
 import org.siu.fixture.StellarTablet;
 import org.siu.fixture.MythMachine;
-import org.siu.fixture.TheurgyDerivative;
+import org.siu.fixture.GeneratedItem;
 import org.siu.fixture.TheurgySulfur;
 import org.siu.fixture.ModonomiconGuide;
 import org.siu.fixture.OccultGuide;
@@ -12585,8 +12585,8 @@ public final class InWorldGameplayHarness {
                 TooltipsProbe.schedule();
                 return;
             }
-            if (SCENARIO.equals("derivatives")) {
-                derivatives();
+            if (SCENARIO.equals("derivatives") || SCENARIO.equals("packdata")) {
+                generatedItems(GeneratedItem.pair(SCENARIO, VersionInfo.MINECRAFT_VERSION));
                 return;
             }
             if (SCENARIO.equals("modonomicon")) {
@@ -22491,14 +22491,15 @@ public final class InWorldGameplayHarness {
         }
     }
 
-    private static void derivatives() {
-        add("derivative-seed", () -> server(() -> {
-            TheurgyDerivative.seed(player(), id -> (net.minecraft.world.item.Item) registryValue("ITEM", id));
+    private static void generatedItems(GeneratedItem.Pair pair) {
+        String prefix = pair.prefix();
+        add(prefix + "seed", () -> server(() -> {
+            pair.seed(player(), id -> (net.minecraft.world.item.Item) registryValue("ITEM", id));
             return null;
-        }), () -> taskDone() && TheurgyDerivative.retained(mc.player, false), () -> {}, 8);
-        add("derivative-open", () -> InventoryDesktopScreen.openOrToggleInventory(mc),
+        }), () -> taskDone() && pair.retained(mc.player, false), () -> {}, 8);
+        add(prefix + "open", () -> InventoryDesktopScreen.openOrToggleInventory(mc),
             () -> windowKind("INVENTORY") != null, () -> {}, 8);
-        for (var material : TheurgyDerivative.values()) {
+        for (var material : pair.items()) {
             add(material.label + "-hover", () -> {
                 var point = slotPoint(0, material.slot, windowKind("INVENTORY"));
                 hudPointerAt(point[0], point[1]);
@@ -22506,25 +22507,26 @@ public final class InWorldGameplayHarness {
                 check(material.label + "-caption", material.tooltip(mc));
                 capture(material.label);
             }, 9);
-            materialModifiers(material.label, suffix -> material.tooltip(mc, suffix));
+            if (SCENARIO.equals("derivatives"))
+                materialModifiers(material.label, suffix -> material.tooltip(mc, suffix));
         }
-        add("derivative-pick", () -> pickPlayer(TheurgyDerivative.SULFUR.slot),
-            () -> TheurgyDerivative.SULFUR.matches((ItemStack) field(screen(), "sharedCarried")), () -> {}, 6);
-        add("derivative-swap", () -> pickPlayer(TheurgyDerivative.NITER.slot),
-            () -> TheurgyDerivative.NITER.matches((ItemStack) field(screen(), "sharedCarried")), () -> {}, 6);
-        add("derivative-return", () -> pickPlayer(TheurgyDerivative.SULFUR.slot),
+        add(prefix + "pick", () -> pickPlayer(pair.first().slot),
+            () -> pair.first().matches((ItemStack) field(screen(), "sharedCarried")), () -> {}, 6);
+        add(prefix + "swap", () -> pickPlayer(pair.second().slot),
+            () -> pair.second().matches((ItemStack) field(screen(), "sharedCarried")), () -> {}, 6);
+        add(prefix + "return", () -> pickPlayer(pair.first().slot),
             () -> carried() == 0 && !DesktopContainerClient.hasPendingSlotMutations()
-                && TheurgyDerivative.retained(mc.player, true), () -> {}, 6);
-        add("derivative-close", InWorldGameplayHarness::closeWindows,
+                && pair.retained(mc.player, true), () -> {}, 6);
+        add(prefix + "close", InWorldGameplayHarness::closeWindows,
             () -> nativeScreen() == null && sessions().isEmpty(), () -> {}, 8);
-        add("derivative-authority", () -> server(() -> TheurgyDerivative.retained(player(), true)),
-            InWorldGameplayHarness::taskDone, () -> check("derivative-ownership", Boolean.TRUE.equals(task.join())), 6);
-        add("derivative-reopen", () -> InventoryDesktopScreen.openOrToggleInventory(mc),
+        add(prefix + "authority", () -> server(() -> pair.retained(player(), true)),
+            InWorldGameplayHarness::taskDone, () -> check(prefix + "ownership", Boolean.TRUE.equals(task.join())), 6);
+        add(prefix + "reopen", () -> InventoryDesktopScreen.openOrToggleInventory(mc),
             () -> windowKind("INVENTORY") != null, () -> {
-                check("derivative-persisted", TheurgyDerivative.retained(mc.player, true) && carried() == 0);
-                capture("derivative-swapped");
+                check(prefix + "persisted", pair.retained(mc.player, true) && carried() == 0);
+                capture(prefix + "swapped");
             }, 9);
-        add("derivative-finish", InWorldGameplayHarness::closeWindows, () -> nativeScreen() == null, () -> {}, 6);
+        add(prefix + "finish", InWorldGameplayHarness::closeWindows, () -> nativeScreen() == null, () -> {}, 6);
     }
 
     private static void bookMovement(Runnable hover, Class<?> tracker) {
