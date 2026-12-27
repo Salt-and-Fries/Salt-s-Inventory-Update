@@ -229,6 +229,7 @@ import org.siu.fixture.TombstoneFixture;
 import org.siu.fixture.SilentFixture;
 import org.siu.fixture.SilentWork;
 import org.siu.fixture.DireCopier;
+import org.siu.fixture.DireCanisters;
 import org.siu.fixture.DireFixture;
 import org.siu.fixture.AstraDrawer;
 import org.siu.fixture.AstraFlight;
@@ -6894,6 +6895,7 @@ final class NativeReference {
                 if (plan.minecraft.equals("1.20.1")) SilentFixture.readLegacyBook(held);
             }
             if (name.startsWith("ln-")) LogisticsFixture.seed(p, name, held);
+            DireCanisters.seed(p, id);
             if (id.equals(DireFixture.TOOL)) DireFixture.secondTool(p, held);
             if (id.equals(GadgetFixture.LASER)) held = GadgetFixture.filter(p, held, Client::item);
             if (name.startsWith("rf-item-tablet_"))
@@ -7058,6 +7060,7 @@ final class NativeReference {
         if (LogisticsFixture.PATTERN.equals(name)) steps.add(new Step(name + "-feedback",
                 () -> Client.click(containerScreen(), 100, 44), () -> LogisticsFixture.feedback(containerScreen()),
                 4, () -> capture(name + "-feedback", id)));
+        DireCanisterProbe.schedule(this, id);
         if (id.equals(DireFixture.TOOL)) direTool(id);
         if (id.equals(GadgetFixture.LASER) || LaserFixture.FILTER.equals(name)) ghostFilter(name, id);
         if (LaserFixture.COUNT.equals(name)) laserCount(id);
@@ -8219,6 +8222,37 @@ final class NativeReference {
             steps.add(new Step(label + "-server", () -> server(p -> require((laser ? LaserFixture.sample(p.containerMenu, set)
                     : GadgetFixture.filterState(p.containerMenu, set))
                     && p.containerMenu.getCarried().getCount() == (set ? 3 : 0), "Wrong sample or cursor")), () -> true, 4, () -> {}));
+        }
+    }
+
+    private static final class DireCanisterProbe {
+        static void schedule(NativeReference host, String id) {
+            var can = DireCanisters.forItem(id);
+            if (can == null) return;
+            var name = can.frame();
+            var game = host.mc;
+            java.util.function.IntConsumer click = index -> {
+                var screen = host.containerScreen();
+                Client.click(screen, screen.getMenu().getSlot(index));
+            };
+            // One input, then the player's main inventory starting at index 9.
+            host.steps.add(new Step(name + "-take", () -> click.accept(2),
+                    () -> game.player.containerMenu.getCarried().getCount() == 1, 5, () -> {}));
+            host.steps.add(new Step(name, () -> click.accept(0),
+                    () -> game.player.containerMenu.getCarried().isEmpty()
+                            && can.charged(game.player, game.player.containerMenu, false), 10,
+                    () -> host.capture(name, id)));
+            if (can == DireCanisters.POTION) {
+                host.steps.add(new Step(name + "-bottle", () -> click.accept(0),
+                        () -> game.player.containerMenu.getCarried().getCount() == 1, 5, () -> {}));
+                host.steps.add(new Step(name + "-collect", () -> click.accept(2),
+                        () -> game.player.containerMenu.getCarried().isEmpty()
+                                && can.charged(game.player, game.player.containerMenu, true), 5, () -> {}));
+            }
+            host.steps.add(new Step(name + "-server", () -> host.server(p ->
+                    require(p.containerMenu.getCarried().isEmpty() && can.charged(p, p.containerMenu, true),
+                            "Wrong charge or bottle at " + name)), () -> host.pending.isDone(), 5,
+                    () -> require(can.display(host.containerScreen()), "Stale gauge at " + name)));
         }
     }
 

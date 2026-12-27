@@ -219,6 +219,7 @@ import org.siu.fixture.TombstoneFixture;
 import org.siu.fixture.SilentFixture;
 import org.siu.fixture.SilentWork;
 import org.siu.fixture.DireCopier;
+import org.siu.fixture.DireCanisters;
 import org.siu.fixture.DireFixture;
 import org.siu.fixture.AstraDrawer;
 import org.siu.fixture.AstraFlight;
@@ -16085,6 +16086,28 @@ public final class InWorldGameplayHarness {
         activeWindow = windowSession(activeSession.sessionId());
         check(frame + "-owner", activeWindow != null && field(activeWindow, "apiDefinition") != null && carried() == 0);
         capture(frame);
+    }
+
+    private static void direCanister(DireCanisters can) {
+        if (can == null) return;
+        var name = can.frame();
+        add(name + "-take", () -> pickPlayer(10), () -> carried() == 1
+                && !DesktopContainerClient.hasPendingSlotMutations(), () -> {}, 5);
+        add(name, () -> clickSlot(0, left()), () -> carried() == 0 && !DesktopContainerClient.hasPendingSlotMutations()
+                && can.charged(mc.player, currentSession().menu(), false), () -> {
+            capture(name);
+            check(name + "-gauge", can.display(field(field(activeWindow, "apiState"), "screen")));
+        }, 10);
+        if (can == DireCanisters.POTION) {
+            add(name + "-bottle", () -> clickSlot(0, left()), () -> carried() == 1
+                    && !DesktopContainerClient.hasPendingSlotMutations(), () -> {}, 5);
+            add(name + "-collect", () -> pickPlayer(10), () -> carried() == 0
+                    && !DesktopContainerClient.hasPendingSlotMutations()
+                    && can.charged(mc.player, currentSession().menu(), true), () -> {}, 5);
+        }
+        add(name + "-authority", () -> server(() -> can.charged(player(), serverMenu(), true)
+                        && com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(player())),
+                InWorldGameplayHarness::taskDone, () -> check(name + "-server", Boolean.TRUE.equals(task.join())), 5);
     }
 
     private static void direToolControls() {
@@ -40265,6 +40288,7 @@ public final class InWorldGameplayHarness {
                     if (SilentFixture.contents(itemId) != null)
                         p.getInventory().setItem(9, new ItemStack((net.minecraft.world.item.Item) registryValue("ITEM", SilentFixture.contents(itemId))));
                     if (label.startsWith("ln-")) LogisticsFixture.seed(p, label, stack);
+                    DireCanisters.seed(p, itemId);
                     if (itemId.equals(DireFixture.TOOL)) DireFixture.secondTool(p, stack);
                     if (LaserFixture.FILTER.equals(label) || LaserFixture.COUNT.equals(label) || LaserFixture.CARD.equals(label))
                         p.getInventory().setItem(9, new ItemStack(Items.COAL, 3));
@@ -40502,6 +40526,7 @@ public final class InWorldGameplayHarness {
                     () -> clickProjected(new DesktopWindowBounds(100, 44, 1, 1), -1),
                     () -> LogisticsFixture.feedback(logisticsScreen()), () -> capture(label + "-feedback"), 4);
             if (itemId.equals(DireFixture.TOOL)) direToolControls();
+            direCanister(DireCanisters.forItem(itemId));
             if (label.startsWith("id-") || itemId.equals(EvilFixture.BOOK)) dynamicsActions(label);
             if (itemId.equals(EvilFixture.CRAFTER)) evilCrafting();
             if (itemId.equals(BiblioFixture.BOOK)) insertAndReopen(label, heldMenu, ready, "minecraft:diamond", 0, false,

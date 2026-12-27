@@ -246,11 +246,11 @@ def prepare(profile, directory, *, reference=False):
                 or (scenario == "energized" and version in energized.CATALOG)
                 or (scenario == "agritech" and version in agritech.JEI)
                 or (scenario == "lights" and version in ("1.21.1", "26.1.2"))
-                or scenario in ("modbees", "vitae", "mijei")
+                or scenario in ("modbees", "vitae", "mijei", "dire")
                 or (scenario == "mystical" and version != "1.20.1")
                 or (scenario == "flow" and version in flow.PROFILES)
                 or (scenario == "pipez" and version in pipez.JEI)
-                or (not reference and scenario in ("dire", "railfilters"))):
+                or (not reference and scenario == "railfilters")):
             catalog.stage(version, destination, expected, receipt)
         if loader == "forge":
             (game / "mods").mkdir(parents=True)
@@ -882,6 +882,7 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         frames.update(dire.COPIER)
         required.update(name + "-standalone" for name in dire.COPIER)
         required.update(name + "-server" for name in dire.FRAMES)
+        required.update(name + "-gauge" for name in dire.CANISTERS)
         required.add("dire-sensor-properties")
         required.update(name + "-menu-type" for name in menus)
         required.update(name + "-" + suffix for name in dire.ITEMS
