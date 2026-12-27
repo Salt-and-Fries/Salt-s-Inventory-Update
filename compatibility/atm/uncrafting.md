@@ -111,3 +111,21 @@ desktop [52028472843](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/
 all five rows, five diamonds in the bottom-right cell and the same
 title. The desktop moves the player slots to their own window and
 keeps controls clear of the first row.
+
+At `b24fdd66b` each additional original captured nine frames and each
+desktop passed 113 checks with ten frames.
+
+| Target | Original | Desktop |
+| --- | --- | --- |
+| 1.21.1 Fabric | [52029850122](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52029850122) | [52029846890](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52029846890) |
+| 26.1.2 NeoForge | [52029856724](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52029856724) | [52029853407](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52029853407) |
+| 26.2 NeoForge | [52029863436](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52029863436) | [52029859993](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52029859993) |
+| 26.2 Fabric | [52029870106](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52029870106) | [52029866760](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52029866760) |
+| 26.3 NeoForge | [52029876906](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52029876906) | [52029873706](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52029873706) |
+
+Both 26.3 Skull Chest images show the complete 9 × 5 grid with the
+five-diamond sample in the final cell. Each also shows five diamonds
+in the player's hotbar from breaking the preceding casket. The checks
+counted the contents of each block separately. The next fixture clears
+the verified casket sample before replacing the block so the hotbar is
+independent of drop pickup timing.

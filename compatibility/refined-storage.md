@@ -172,6 +172,16 @@ have a focused grid in front of it. The 26.1.2 NeoForge withdrawal pair
 shows the same scrolled row, thumb, counts and cell clipping. SIU hides
 the resource tooltip while carrying the withdrawn block.
 
+Hosted image comparisons at `dd23e020e4f04dd4b5a04b5e28eb7e0ee196b0e1`
+used the above captures for NeoForge 1.21.1 [52030244571](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52030244571),
+NeoForge 26.1.2 [52030247855](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52030247855), Fabric 1.21.1 [52030251670](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52030251670)
+and Fabric 26.1.2 [52030255240](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52030255240). Aligning each original 18 pixels
+right and six up gave zero changed pixels across the cells and scroll
+area (194,400 sampled), first cell (1,296) and buttons (7,168) for
+search, clear, stow and both directions of wheel transfer. The populated
+search field matched over 1,332 samples. These comparisons exclude the
+desktop frame and detached inventory.
+
 ### Wireless ownership and add-ons
 
 The publisher uses a disabled player-slot index on one menu and a direct
@@ -363,6 +373,19 @@ Grid's amount dialog. The remaining stepped frame edge on two
 Grid variants prompted a further two-pixel trim in the empty margin
 below their controls. The earlier review does not verify that trim.
 
+At `fccb54ae7a21636615f8d341c01d96a2e2b8f937`,
+the original [52030047386](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52030047386) captured 48 frames and SIU
+[52030044094](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52030044094) passed 408 checks with 50 frames. The Crafting
+and Pattern Grid frames show a continuous bottom edge with the four-slot
+upgrade rail, output slot and pattern switches intact. The extended
+powered Grid sequence checks search and clear, split and reinsertion,
+then Shift-wheel over detached player stock (17 stored to 18 and back)
+and Ctrl-wheel over that slot to and from the carried stack (16 stored
+and one carried, then 17 and none). A final Ctrl-wheel over the resource
+extracts one of 32 stone and a click returns it. RS 1.12.4’s direction flag
+for the player-slot message follows the original client, which uses the
+opposite sign to the modern protocol.
+
 ### Cable Tiers, Extra Storage, Extra Disks and Universal Grid
 
 `rstiers` covers seven machine families at each of four Cable Tiers
@@ -502,7 +525,11 @@ unavailable ingredient warning and both cancellation controls. The latter
 SIU pattern editor capture caught a dark backdrop without the fields
 despite successful input and a confirmed update. The follow-up check
 waits for rendering and requires visible numeric text inside the two
-pattern fields and all three requester fields.
+pattern fields and all three requester fields. On the repeat runs at
+`dd23e020e4f04dd4b5a04b5e28eb7e0ee196b0e1` both Fabric clients
+passed 156 checks with 32 frames each. The pattern editors in 1.21.1
+[52030241228](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52030241228) and 26.1.2 [52030237708](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52030237708) show 11 and 48,
+the oak planks icon and the complete Set button.
 
 ## Limits
 
@@ -511,8 +538,7 @@ establish full-pack playability, dedicated-server behavior, performance,
 or visual acceptance at other GUI scales. Forge evidence for RS 1.12.4
 and its add-ons is confined to the profiles and actions above.
 For manual follow-up, drag a filter across the edges of a populated grid.
-Repeat the modern search, split and wireless probes on the older Forge
-implementation. In two overlapping terminals,
+In two overlapping terminals,
 change a storage priority and start and cancel a job. Resize while an
 item is selected and inspect the narrowest view, scrollbar limits,
 tooltips, task names and resource counts. Verify the original source item

@@ -137,11 +137,13 @@ The selector passed on the following hosted clients.
 | 1.20.1 Forge | `4da328d96` | [52026528924](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52026528924) | [52026525078](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52026525078) | 855 / 118 | [52027650235](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52027650235) |
 | 1.21.1 NeoForge | `4da328d96` | [52026536133](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52026536133) | [52026532645](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52026532645) | 1114 / 160 | [52027646662](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52027646662) |
 | 26.1.2 NeoForge | `4da328d96` | [52026550199](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52026550199) | [52026546684](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52026546684) | 1114 / 160 | [52027643099](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52027643099) |
-| 26.1.2 Fabric | `91b865d8d` | [52027600497](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52027600497) | [52027597063](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52027597063) | 1083 / 154 | Direct frames |
+| 26.1.2 Fabric | `91b865d8d` | [52027600497](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52027600497) | [52027597063](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52027597063) | 1083 / 154 | [52029038628](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52029038628) |
 
 In the Forge and NeoForge comparisons the cleared tank matched all
 34,992 sampled body pixels. The filled-state difference was 15,600
 pixels for 1.20.1 and 1.21.1 and 2,060 for 26.1.2. In the 1.21.1 pair,
 the desktop water appears brighter blue. The liquid height, gauge ticks,
 frame and full bucket on the cursor align. The cleared state, completed
-smelt body and guide page match in those three comparisons.
+smelt body and guide page match in those three comparisons. Fabric
+26.1.2 differs in 2,880 of the 34,992 selected-water pixels. Its cleared
+state and all five 144,480-pixel guide and lectern comparisons match.
