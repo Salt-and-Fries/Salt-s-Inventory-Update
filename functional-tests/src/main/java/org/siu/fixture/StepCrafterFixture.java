@@ -148,6 +148,28 @@ public final class StepCrafterFixture {
         }
     }
 
+    /** Server evidence on both sides of the real save. Never regenerate a missing order. */
+    public static boolean restartState(ServerPlayer player, ServerLevel level, BlockPos pos, String phase) {
+        var machine = level.getBlockEntity(pos.south().west());
+        var inventory = player.getInventory();
+        int encoded;
+        try {
+            var save = machine.getClass().getMethod("saveWithoutMetadata", net.minecraft.core.HolderLookup.Provider.class);
+            var data = (net.minecraft.nbt.CompoundTag) save.invoke(machine, level.registryAccess());
+            encoded = data.get("tasks") instanceof net.minecraft.nbt.ListTag tasks ? tasks.size() : -1;
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot inspect saved Step tasks", failure);
+        }
+        boolean pending = queued(level, pos, REQUEST);
+        boolean empty = RefinedFixture.stored(level, pos, Items.OAK_PLANKS, 0);
+        int planks = inventory.countItem(Items.OAK_PLANKS);
+        int logs = inventory.countItem(Items.OAK_LOG);
+        System.out.println("RS_STEP_RESTART phase=" + phase + " encoded=" + encoded + " pending37=" + pending
+                + " storageEmpty=" + empty + " planks=" + planks + " logs=" + logs);
+        return encoded == 1 && pending && empty && planks == BATCH && logs == 0 && planks(inventory.getItem(9))
+                && player.containerMenu == player.inventoryMenu && player.inventoryMenu.getCarried().isEmpty();
+    }
+
     public static boolean queued(ServerLevel level, BlockPos pos, int pending) {
         var machine = level.getBlockEntity(pos.south().west());
         var node = read(machine, REFINED + "api.support.network.AbstractNetworkNodeContainerBlockEntity", "mainNetworkNode");

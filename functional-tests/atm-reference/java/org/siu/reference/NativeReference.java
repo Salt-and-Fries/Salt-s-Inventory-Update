@@ -9965,6 +9965,7 @@ final class NativeReference {
         if (name.equals("if-netherite")) ironFactory(id);
         else if (HostFixture.gift(name)) packGift(name, id);
         else close(name, true);
+        if (plan.scenario.equals("steps") && name.equals("rs-crafting_grid")) stepRestart();
         if (name.equals("ae2-sky_stone_chest")) skyOpeners(false);
         if (name.equals("sfm-tunnel")) factoryLabel();
         if (name.equals("void-control")) steps.add(new Step("void-control-release",
@@ -10456,6 +10457,25 @@ final class NativeReference {
                 && view.getMenu() == mc.player.containerMenu && RefinedFixture.active(view, true), 12, () -> {}));
         steps.add(new Step(prefix + "-queued", () -> server(p -> require(StepCrafterFixture.queued(Client.level(p), origin, amount),
                 "Step request did not reach the machine")), () -> true, 4, () -> {}));
+    }
+
+    private void stepRestart() {
+        var save = new java.util.concurrent.atomic.AtomicReference<org.siu.fixture.WorldRestart>();
+        steps.add(new Step("rs-step-before-restart", () -> {
+            save.set(org.siu.fixture.WorldRestart.remember(mc));
+            server(p -> require(StepCrafterFixture.restartState(p, Client.level(p), origin, "before"),
+                    "Step request missing before disconnect"));
+        }, () -> StepCrafterFixture.planks(mc.player.getInventory().getItem(9)), 5, () -> {}));
+        steps.add(new Step("rs-step-disconnect", () -> save.get().disconnect(mc, plan.minecraft, "Step restart"),
+                () -> mc.player == null && mc.level == null && mc.getSingleplayerServer() == null, 20, () -> {}));
+        steps.add(new Step("rs-step-load-save", () -> save.get().reopen(mc, plan.minecraft),
+                () -> mc.player != null && mc.level != null && mc.getSingleplayerServer() != null, 40, () -> {}));
+        steps.add(new Step("rs-step-rejoin", () -> Client.screen(mc, null),
+                () -> Client.screen(mc) == null && !Client.overlay(mc) && mc.level.getBlockEntity(origin.south().west()) != null
+                        && StepCrafterFixture.planks(mc.player.getInventory().getItem(9)), 15, () -> {}));
+        steps.add(new Step("rs-step-restored-server", () -> server(p -> require(save.get().owner().equals(p.getUUID())
+                && StepCrafterFixture.restartState(p, Client.level(p), origin, "after"),
+                "Step request missing after reconnect")), () -> true, 5, () -> {}));
     }
 
     private void stepCancel(String id) {

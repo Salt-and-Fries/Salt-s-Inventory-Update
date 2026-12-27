@@ -13163,14 +13163,13 @@ public final class InWorldGameplayHarness {
     }
 
     private static final class SavedWorld {
-        private UUID owner;
-        private String folder;
+        private org.siu.fixture.WorldRestart save;
 
         void remember() {
-            owner = mc.player.getUUID();
-            folder = mc.getSingleplayerServer().getWorldPath(net.minecraft.world.level.storage.LevelResource.ROOT)
-                    .normalize().getFileName().toString();
+            save = org.siu.fixture.WorldRestart.remember(mc);
         }
+
+        UUID owner() { return save.owner(); }
 
         void reload(String prefix, int openSessions) {
             add(prefix + "-disconnect", () -> {
@@ -13179,27 +13178,14 @@ public final class InWorldGameplayHarness {
                 activeWindow = null;
                 activeSession = null;
                 worldConnected = false;
-                if (VersionInfo.MINECRAFT_VERSION.startsWith("1.")) {
-                    call(mc.level, "disconnect");
-                    call(mc, VersionInfo.MINECRAFT_VERSION.equals("1.20.1") ? "clearLevel" : "disconnect");
-                } else {
-                    call(mc, "disconnectFromWorld", net.minecraft.network.chat.Component.literal(prefix + " restart"));
-                }
+                save.disconnect(mc, VersionInfo.MINECRAFT_VERSION, prefix + " restart");
             }, () -> mc.level == null && mc.player == null && mc.getSingleplayerServer() == null,
                     () -> check(prefix + "-disconnected", !DesktopContainerClient.canUseServerSessions()), 20);
-            add(prefix + "-load-save", () -> {
-                Object flows = call(mc, "createWorldOpenFlows");
-                if (VersionInfo.MINECRAFT_VERSION.equals("1.20.1")) {
-                    call(flows, "loadLevel", new net.minecraft.client.gui.screens.TitleScreen(), folder);
-                } else {
-                    call(flows, "openWorld", folder, (Runnable) () -> {
-                        throw new IllegalStateException("Failed to rejoin " + folder);
-                    });
-                }
-            }, () -> mc.player != null && mc.level != null && mc.getSingleplayerServer() != null,
+            add(prefix + "-load-save", () -> save.reopen(mc, VersionInfo.MINECRAFT_VERSION),
+                    () -> mc.player != null && mc.level != null && mc.getSingleplayerServer() != null,
                     () -> worldConnected = true, 40);
             add(prefix + "-rejoin", () -> setNativeScreen(null), DesktopContainerClient::canUseServerSessions, () ->
-                    check(prefix + "-reconnected", owner.equals(mc.player.getUUID()) && sessions().isEmpty()
+                    check(prefix + "-reconnected", save.owner().equals(mc.player.getUUID()) && sessions().isEmpty()
                             && mc.player.containerMenu == mc.player.inventoryMenu && mc.player.inventoryMenu.getCarried().isEmpty()), 15);
         }
     }
@@ -13231,7 +13217,7 @@ public final class InWorldGameplayHarness {
             var player = player();
             var item = (net.minecraft.world.item.Item) registryValue("ITEM", DankFixture.ITEM);
             var state = call(ClassFor("com.salts_inventory_update.server.DesktopContainerSessions"), "sessions", player);
-            return ((Map<?, ?>) field(state, "sessions")).isEmpty() && save.owner.equals(player.getUUID())
+            return ((Map<?, ?>) field(state, "sessions")).isEmpty() && save.owner().equals(player.getUUID())
                     && player.getMainHandItem().is(item) && player.getInventory().countItem(item) == 1
                     && player.getInventory().countItem(Items.STONE) == 0 && player.inventoryMenu.getCarried().isEmpty()
                     && !com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(player);
@@ -16234,6 +16220,8 @@ public final class InWorldGameplayHarness {
         var save = new SavedWorld();
         add("rs-step-before-restart", () -> {}, () -> sessions().isEmpty() && PENDING_CAPTURES.get() == 0
                 && StepCrafterFixture.planks(mc.player.getInventory().getItem(9)), save::remember, 5);
+        add("rs-step-persist", () -> server(() -> StepCrafterFixture.restartState(player(), serverLevel(player()), origin, "before")),
+                InWorldGameplayHarness::taskDone, () -> check("rs-step-persist-server", Boolean.TRUE.equals(task.join())), 5);
         save.reload("rs-step", 0);
         add("rs-step-loaded", () -> {}, () -> mc.level.getBlockEntity(origin.south().west()) != null
                 && StepCrafterFixture.planks(mc.player.getInventory().getItem(9)), () -> {}, 12);
@@ -16241,13 +16229,8 @@ public final class InWorldGameplayHarness {
             var p = player();
             var level = serverLevel(p);
             var state = call(ClassFor("com.salts_inventory_update.server.DesktopContainerSessions"), "sessions", p);
-            return save.owner.equals(p.getUUID()) && ((Map<?, ?>) field(state, "sessions")).isEmpty()
-                    && p.containerMenu == p.inventoryMenu && p.inventoryMenu.getCarried().isEmpty()
-                    && StepCrafterFixture.planks(p.getInventory().getItem(9))
-                    && p.getInventory().countItem(Items.OAK_PLANKS) == StepCrafterFixture.BATCH
-                    && p.getInventory().countItem(Items.OAK_LOG) == 0
-                    && RefinedFixture.stored(level, origin, Items.OAK_PLANKS, 0)
-                    && StepCrafterFixture.queued(level, origin, StepCrafterFixture.REQUEST);
+            return save.owner().equals(p.getUUID()) && ((Map<?, ?>) field(state, "sessions")).isEmpty()
+                    && StepCrafterFixture.restartState(p, level, origin, "after");
         }), InWorldGameplayHarness::taskDone, () -> check("rs-step-restored-server", Boolean.TRUE.equals(task.join())), 5);
     }
 
