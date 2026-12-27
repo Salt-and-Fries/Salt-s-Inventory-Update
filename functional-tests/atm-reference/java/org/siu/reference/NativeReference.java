@@ -2015,6 +2015,8 @@ final class NativeReference {
             return Client.screen(mc) instanceof AbstractContainerScreen<?> screen ? screen.getMenu() : null;
         }
         @Override protected AbstractContainerMenu authoritative(ServerPlayer user) { return user.containerMenu; }
+        @Override protected Object machineScreen() { return containerScreen(); }
+        @Override protected void hover(int x, int y) { Client.hover(mc, containerScreen(), x, y); }
         @Override protected void sample() { Client.click(containerScreen(), playerSource(9)); }
         @Override protected void click(int x, int y, boolean shift) {
             var screen = containerScreen();
@@ -2026,6 +2028,7 @@ final class NativeReference {
         @Override protected void capture(String key) {
             String primary = key.substring(0, key.lastIndexOf('-'));
             String block = switch (primary) {
+                case "mi-reactor" -> "modern_industrialization:nuclear_reactor";
                 case "mi-array" -> "extended_industrialization:processing_array";
                 case "mi-beacon" -> "extended_industrialization:electric_beacon";
                 case "mi-multi" -> "industrialization_overdrive:multi_processing_array";
@@ -14234,7 +14237,7 @@ final class NativeReference {
             if (name.equals("mi-hammer") || name.equals("mi-furnace"))
                 new IndustrialVisit().craft(name, () -> origin, Client::item, plan.minecraft);
             if (IndustrialStructure.supports(name))
-                IndustrialStructure.visit(new IndustrialVisit(), name, () -> origin, Client::block, Client::item);
+                IndustrialStructure.visit(new IndustrialVisit(), name, () -> origin, Client::block, Client::item, plan.minecraft);
             if (HatchEditors.supports(name)) HatchEditors.visit(new IndustrialVisit(), name,
                     NativeReference.this::containerScreen, slot -> new double[]{
                         (int) screenField(containerScreen(), "leftPos") + slot.x + 8,

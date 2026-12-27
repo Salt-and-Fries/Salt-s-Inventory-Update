@@ -25,23 +25,28 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 
-/** Build the add-on's own selected structure and exercise its live machine panel. */
+/** Build the publisher's selected structure and exercise its live machine panel. */
 public final class IndustrialStructure {
     private final Map<BlockPos, BlockState> previous = new LinkedHashMap<>();
-    private final boolean beacon;
+    private static final String TYPES = "aztech.modern_industrialization.machines.multiblocks.";
+    private final boolean beacon, reactor, legacy;
     private BlockPos origin, casing, energy, hopper;
     private BlockState replacement;
     private Object controller;
 
-    private IndustrialStructure(boolean beacon) { this.beacon = beacon; }
+    private IndustrialStructure(String label, String version) {
+        beacon = label.equals("mi-beacon");
+        reactor = label.equals("mi-reactor");
+        legacy = version.equals("1.20.1");
+    }
 
     public static boolean supports(String label) {
-        return label.equals("mi-beacon") || label.equals("mi-array") || label.equals("mi-multi");
+        return label.equals("mi-reactor") || label.equals("mi-beacon") || label.equals("mi-array") || label.equals("mi-multi");
     }
 
     public static void visit(IndustrialRoute route, String label, Supplier<BlockPos> origin, Function<String, Block> blocks,
-                             Function<String, Item> items) {
-        var structure = new IndustrialStructure(label.equals("mi-beacon"));
+                             Function<String, Item> items, String version) {
+        var structure = new IndustrialStructure(label, version);
         route.playerInventory(label);
         route.step(label + "-form", () -> route.server(p -> structure.build(p, origin.get(), blocks)),
                 () -> route.done() && structure.valid(route.active()), () -> route.capture(label + "-formed"));
@@ -53,7 +58,9 @@ public final class IndustrialStructure {
             structure.assertShape(false);
             p.level().setBlockAndUpdate(structure.casing, structure.replacement);
         }), () -> route.done() && structure.valid(route.active()), () -> route.capture(label + "-repaired"));
-        if (!structure.beacon) structure.process(route, label, items);
+        if (structure.reactor) ReactorControls.visit(route);
+        else if (structure.beacon) structure.light(route, items);
+        else structure.process(route, label, items);
         route.step(label + "-restore", () -> route.server(p -> {
             structure.assertShape(true);
             structure.previous.forEach(p.level()::setBlockAndUpdate);
@@ -66,24 +73,34 @@ public final class IndustrialStructure {
         controller = level.getBlockEntity(origin);
         assertShape(false);
         try {
-            var matcher = read(controller, "createShapeMatcher");
+            var matcher = legacy ? field(controller, "shapeMatcher") : read(controller, "createShapeMatcher");
             var positions = ((Set<?>) read(matcher, "getPositions")).stream().map(BlockPos.class::cast)
                     .sorted(Comparator.<BlockPos>comparingInt(BlockPos::getY).reversed().thenComparingInt(BlockPos::getX)
                             .thenComparingInt(BlockPos::getZ)).toList();
-            Map<BlockPos, Set<?>> flags = new LinkedHashMap<>();
+            Map<BlockPos, Object> flags = new LinkedHashMap<>();
             for (var at : positions) {
                 if (at.equals(origin) || at.equals(player.blockPosition()) || at.equals(player.blockPosition().above())
                         || level.getBlockEntity(at) != null)
                     throw new IllegalStateException("Occupied MI test footprint at " + at);
                 previous.put(at, level.getBlockState(at));
                 var entry = matcher.getClass().getMethod("getHatchFlags", BlockPos.class).invoke(matcher, at);
-                if (entry != null) flags.put(at, (Set<?>) read(entry, "values"));
+                if (entry != null) flags.put(at, entry);
             }
-            matcher.getClass().getMethod("buildMultiblock", Level.class).invoke(matcher, level);
-            if (!beacon) {
+            if (legacy) {
+                // MI 1.8.6 exposes a preview state per world position and has no buildMultiblock.
+                var member = matcher.getClass().getMethod("getSimpleMember", BlockPos.class);
+                var preview = Class.forName(TYPES + "SimpleMember").getMethod("getPreviewState");
+                for (var at : positions)
+                    level.setBlockAndUpdate(at, (BlockState) preview.invoke(member.invoke(matcher, at)));
+            } else matcher.getClass().getMethod("buildMultiblock", Level.class).invoke(matcher, level);
+            if (reactor) {
+                hatch(level, flags, blocks, "NUCLEAR_ITEM", "nuclear_item_hatch");
+            } else {
                 var input = hatch(level, flags, blocks, "ITEM_INPUT", "steel_item_input_hatch");
                 hopper = input.above();
-                if (previous.containsKey(hopper) || !level.isEmptyBlock(hopper))
+                // Beacon hatches sit one level below the grass surface in the flat fixture.
+                if (previous.containsKey(hopper) || level.getBlockEntity(hopper) != null
+                        || !level.isEmptyBlock(hopper.above()) || hopper.equals(player.blockPosition()))
                     throw new IllegalStateException("No space for MI input hopper");
                 previous.put(hopper, level.getBlockState(hopper));
                 hatch(level, flags, blocks, "ITEM_OUTPUT", "steel_item_output_hatch");
@@ -97,14 +114,21 @@ public final class IndustrialStructure {
         }
     }
 
-    private static BlockPos hatch(Level level, Map<BlockPos, Set<?>> flags, Function<String, Block> blocks,
-                                  String type, String id) throws ReflectiveOperationException {
-        var key = Class.forName("aztech.modern_industrialization.machines.multiblocks.HatchTypes").getField(type).get(null);
-        var pos = flags.entrySet().stream().filter(entry -> entry.getValue().contains(key))
-                .map(Map.Entry::getKey).findFirst().orElseThrow(() -> new IllegalStateException("Missing " + type));
-        flags.remove(pos);
-        level.setBlockAndUpdate(pos, blocks.apply("modern_industrialization:" + id).defaultBlockState());
-        return pos;
+    private BlockPos hatch(Level level, Map<BlockPos, Object> flags, Function<String, Block> blocks,
+                           String type, String id) throws ReflectiveOperationException {
+        var hatchType = Class.forName(TYPES + "HatchType");
+        var key = (legacy ? hatchType : Class.forName(TYPES + "HatchTypes")).getField(type).get(null);
+        var allows = Class.forName(TYPES + "HatchFlags").getMethod("allows", hatchType);
+        var entries = flags.entrySet().iterator();
+        while (entries.hasNext()) {
+            var entry = entries.next();
+            if (!(boolean) allows.invoke(entry.getValue(), key)) continue;
+            var pos = entry.getKey();
+            entries.remove();
+            level.setBlockAndUpdate(pos, blocks.apply("modern_industrialization:" + id).defaultBlockState());
+            return pos;
+        }
+        throw new IllegalStateException("Missing " + type);
     }
 
     private void pick(IndustrialRoute route, String label, Item machine) {
@@ -146,12 +170,7 @@ public final class IndustrialStructure {
             if ((int) read(controller, "getMaxMultiplier") != 1 || p.getInventory().countItem(furnace) != 0)
                 throw new IllegalStateException("Expected one installed furnace");
             var level = p.level();
-            level.setBlockAndUpdate(hopper, Blocks.HOPPER.defaultBlockState());
-            var ore = new ItemEntity(level, hopper.getX() + 0.5, hopper.getY() + 1.25, hopper.getZ() + 0.5,
-                    new ItemStack(input));
-            ore.setDeltaMovement(Vec3.ZERO);
-            ore.setPickUpDelay(2000);
-            if (!level.addFreshEntity(ore)) throw new IllegalStateException("Missing hopper input");
+            feed(level, new ItemStack(input));
             IndustrialRoute.charge(level, energy, origin, true);
         }), () -> route.done() && running(route.active()), () -> route.capture(label + "-running"));
         route.step(label + "-resume", () -> route.server(p -> IndustrialRoute.charge(p.level(), energy, origin, false)),
@@ -160,14 +179,57 @@ public final class IndustrialStructure {
         route.step(label + "-extract", () -> route.press(tray(route.active()), true),
                 () -> !tray(route.active()).hasItem() && game.player.getInventory().countItem(furnace) == 1, () -> {});
         route.step(label + "-paid", () -> route.server(p -> {
-            var inventory = read(controller, "getMultiblockInventoryComponent");
-            var outputs = (List<?>) read(inventory, "getItemOutputs");
-            var stacks = outputs.stream().map(s -> (ItemStack) read(s, "toStack")).filter(s -> !s.isEmpty()).toList();
-            if (stacks.size() != 1 || !stacks.get(0).is(result) || stacks.get(0).getCount() != 1
-                    || ((List<?>) read(inventory, "getItemInputs")).stream().anyMatch(s -> !((ItemStack) read(s, "toStack")).isEmpty())
-                    || (int) read(controller, "getMaxMultiplier") != 0 || p.getInventory().countItem(furnace) != 1
+            assertOutput(result);
+            if ((int) read(controller, "getMaxMultiplier") != 0 || p.getInventory().countItem(furnace) != 1
                     || !route.authoritative(p).getCarried().isEmpty())
-                throw new IllegalStateException("Unexpected array balance " + stacks);
+                throw new IllegalStateException("Unexpected array balance");
+        }), route::done, () -> {});
+    }
+
+    private void feed(Level level, ItemStack stack) {
+        level.setBlockAndUpdate(hopper, Blocks.HOPPER.defaultBlockState());
+        var dropped = new ItemEntity(level, hopper.getX() + 0.5, hopper.getY() + 1.25, hopper.getZ() + 0.5, stack);
+        dropped.setDeltaMovement(Vec3.ZERO);
+        dropped.setPickUpDelay(2000);
+        if (!level.addFreshEntity(dropped)) throw new IllegalStateException("Missing hopper input");
+    }
+
+    private void assertOutput(Item expected) {
+        var inventory = read(controller, "getMultiblockInventoryComponent");
+        var outputs = (List<?>) read(inventory, "getItemOutputs");
+        var stacks = outputs.stream().map(s -> (ItemStack) read(s, "toStack")).filter(s -> !s.isEmpty()).toList();
+        if (stacks.size() != 1 || !stacks.get(0).is(expected) || stacks.get(0).getCount() != 1
+                || ((List<?>) read(inventory, "getItemInputs")).stream().anyMatch(s -> !((ItemStack) read(s, "toStack")).isEmpty()))
+            throw new IllegalStateException("Unexpected MI output " + stacks);
+    }
+
+    private void light(IndustrialRoute route, Function<String, Item> items) {
+        route.step("mi-beacon-charge", () -> route.server(player -> {
+            assertShape(true);
+            var hatch = read(player.level().getBlockEntity(energy), "getEnergyComponent");
+            try {
+                IndustrialRoute.supply(hatch, (long) read(hatch, "getCapacity"));
+                // The beacon add-on is only present on the 1.21.1 target.
+                var speed = Class.forName("net.minecraft.world.item.alchemy.Potions").getField("SWIFTNESS").get(null);
+                var potion = Class.forName("net.minecraft.world.item.alchemy.PotionContents")
+                        .getMethod("createItemStack", Item.class, net.minecraft.core.Holder.class);
+                feed(player.level(), (ItemStack) potion.invoke(null, items.apply("minecraft:potion"), speed));
+            } catch (ReflectiveOperationException failure) {
+                throw new IllegalStateException("Cannot supply the electric beacon", failure);
+            }
+        }), () -> {
+            if (!route.done()) return false;
+            var state = data(route.active());
+            int left = (int) field(state, "remainingTicks");
+            return ((List<?>) field(state, "effects")).size() == 1 && left > 0 && left < (int) field(state, "totalTicks");
+        }, () -> route.capture("mi-beacon-powered"));
+        route.step("mi-beacon-paid", () -> route.server(player -> {
+            assertOutput(items.apply("minecraft:glass_bottle"));
+            var effect = field(controller, "effect");
+            int ticks = (int) read(effect, "getRemainingTicks");
+            if (ticks <= 0 || ticks >= (int) read(effect, "getTotalTicks")
+                    || ((List<?>) read(effect, "getActiveEffects")).size() != 1)
+                throw new IllegalStateException("Missing active beacon effect");
         }), route::done, () -> {});
     }
 
@@ -177,11 +239,13 @@ public final class IndustrialStructure {
     }
 
     private Object data(AbstractContainerMenu menu) {
-        return field(IndustrialRoute.component(menu, beacon ? "BeaconEffectsViewClient" : "ModularMultiblockGuiClient"), "data");
+        var type = reactor ? "NuclearReactorGuiClient" : beacon ? "BeaconEffectsViewClient" : "ModularMultiblockGuiClient";
+        return field(IndustrialRoute.component(menu, type), "data");
     }
 
     private boolean valid(AbstractContainerMenu menu) {
         var data = data(menu);
+        if (reactor) return (boolean) field(data, "valid");
         if (beacon) return (boolean) field(data, "shapeValid") && (boolean) field(data, "beamActive");
         var shape = line(data, "MultiblockShapeValid");
         if (shape == null && line(data, "MultiblockShapeInvalid") == null)

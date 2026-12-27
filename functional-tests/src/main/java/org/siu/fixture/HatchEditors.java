@@ -62,7 +62,7 @@ public final class HatchEditors {
         route.step(key + "-open", () -> {
             previous[0] = route.active();
             if (priority) {
-                route.priority();
+                route.header(5, false);
             } else {
                 var xy = point.apply(channel(previous[0], fluid));
                 try {

@@ -7,6 +7,7 @@ MI = "modern_industrialization:"
 EI = "extended_industrialization:"
 IO = "industrialization_overdrive:"
 BLOCKS = {"mi-hammer": MI + "forge_hammer", "mi-furnace": MI + "electric_furnace",
+          "mi-reactor": MI + "nuclear_reactor",
           "mi-transformer": EI + "universal_transformer", "mi-array": EI + "processing_array",
           "mi-beacon": EI + "electric_beacon", "mi-solar": EI + "lv_solar_panel",
           "mi-tesla": EI + "tesla_coil", "mi-multi": IO + "multi_processing_array"}
@@ -38,8 +39,11 @@ PIPE_CHECKS.update(f"mi-{machine}-{action}" for machine in ("hammer", "furnace")
                    for action in ("insert", "output", "withdraw", "paid"))
 
 HATCHES = {name for name in BLOCKS if name.endswith(("-input", "-output"))}
+REACTOR = {"mi-reactor-" + key: "mi-reactor" for key in (
+    "formed", "broken", "repaired", "temperature", "absorption", "spectrum", "reverse", "tile")}
 STRUCTURES = ("mi-array", "mi-beacon", "mi-multi")
 SHAPE_FRAMES = {key + suffix: key for key in STRUCTURES for suffix in ("-formed", "-broken", "-repaired")}
+SHAPE_FRAMES["mi-beacon-powered"] = "mi-beacon"
 SHAPE_FRAMES.update({key + suffix: key for key in ("mi-array", "mi-multi")
                      for suffix in ("-installed", "-running", "-complete")})
 EDITORS = ("mi-item-input-amount-editor", "mi-fluid-input-amount-editor", "mi-item-output-priority-editor")

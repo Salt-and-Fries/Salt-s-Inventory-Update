@@ -5585,7 +5585,7 @@ public final class InWorldGameplayHarness {
             if (IndustrialStructure.supports(label))
                 IndustrialStructure.visit(new IndustrialVisit(), label, () -> origin,
                         id -> (net.minecraft.world.level.block.Block) registryValue("BLOCK", id),
-                        id -> (net.minecraft.world.item.Item) registryValue("ITEM", id));
+                        id -> (net.minecraft.world.item.Item) registryValue("ITEM", id), VersionInfo.MINECRAFT_VERSION);
             if (SCENARIO.equals("miaddons") && (label.endsWith("-input") || label.endsWith("-output"))) {
                 HatchProbe.controls(label);
                 if (HatchEditors.supports(label)) HatchEditors.visit(new IndustrialVisit(), label,
@@ -27898,7 +27898,12 @@ public final class InWorldGameplayHarness {
     }
 
     private static final class IndustrialVisit extends IndustrialRoute {
-        @Override protected void priority() { click(162, -14, false); }
+        @Override protected Object machineScreen() { return field(field(activeWindow, "apiState"), "screen"); }
+        @Override protected void hover(int x, int y) {
+            var point = projectedPoint(new DesktopWindowBounds(x, y, 1, 1), -1);
+            hudPointerAt(point[0], point[1]);
+        }
+        @Override protected void header(int y, boolean shift) { click(162, -14, shift); }
         @Override protected void playerInventory(String label) { addTankInventory(label); }
         @Override protected void step(String key, Runnable start, BooleanSupplier ready, Runnable finish) {
             add(key, start, ready, finish, 10);

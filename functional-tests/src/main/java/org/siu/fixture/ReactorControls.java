@@ -1,0 +1,56 @@
+package org.siu.fixture;
+
+import static org.siu.fixture.IndustrialRoute.field;
+
+import java.util.List;
+import java.util.Optional;
+
+/** MI's two local display controls only become usable when the server publishes a grid. */
+final class ReactorControls {
+    private ReactorControls() {}
+
+    static void visit(IndustrialRoute route) {
+        switchMode(route, "temperature", false, "TEMPERATURE");
+        switchMode(route, "absorption", false, "NEUTRON_ABSORPTION");
+        route.step("mi-reactor-spectrum", () -> route.click(162, 160, false),
+                () -> !mode(route, "neutronMode").equals("BOTH"), () -> route.capture("mi-reactor-spectrum"));
+        route.step("mi-reactor-reset", () -> route.click(162, 160, true),
+                () -> mode(route, "neutronMode").equals("BOTH"), () -> {});
+        switchMode(route, "reverse", true, "TEMPERATURE");
+        route.step("mi-reactor-tile", () -> hoverTile(route),
+                () -> mode(route, "currentMode").equals("TEMPERATURE"), () -> route.capture("mi-reactor-tile"));
+    }
+
+    private static void switchMode(IndustrialRoute route, String name, boolean reverse, String expected) {
+        String label = "mi-reactor-" + name;
+        route.step(label, () -> route.header(14, reverse), () -> mode(route, "currentMode").equals(expected),
+                () -> route.capture(label));
+    }
+
+    private static String mode(IndustrialRoute route, String key) {
+        for (var renderer : (List<?>) field(route.machineScreen(), "renderers")) {
+            if (renderer.getClass().getName().endsWith(".NuclearReactorGuiClient$Renderer"))
+                return ((Enum<?>) field(renderer, key)).name();
+        }
+        throw new IllegalStateException("Missing MI reactor renderer");
+    }
+
+    private static void hoverTile(IndustrialRoute route) {
+        var data = field(IndustrialRoute.component(route.active(), "NuclearReactorGuiClient"), "data");
+        int width = (int) field(data, "gridSizeX"), height = (int) field(data, "gridSizeY");
+        var cells = field(data, "tilesData");
+        int index = -1;
+        for (int i = 0; i < width * height; ++i) {
+            // 1.8.6 sends an array of optional tiles, 2.5.14 wraps each in a TileData record.
+            var entry = cells instanceof Optional<?>[] array ? array[i]
+                    : (Optional<?>) field(((List<?>) cells).get(i), "data");
+            if (entry.isPresent()) {
+                if (index != -1) throw new IllegalStateException("Unexpected extra MI hatch");
+                index = i;
+            }
+        }
+        if (index < 0) throw new IllegalStateException("MI hatch missing from the live grid");
+        // Both publishers use x * height + y and center the grid at (88,88).
+        route.hover(88 - 9 * width + 18 * (index / height) + 9, 88 - 9 * height + 18 * (index % height) + 9);
+    }
+}

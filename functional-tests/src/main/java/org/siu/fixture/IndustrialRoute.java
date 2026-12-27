@@ -42,8 +42,10 @@ public abstract class IndustrialRoute {
     protected void playerInventory(String label) {}
     protected abstract void sample();
     protected abstract void click(int x, int y, boolean shift);
-    // Native Overdrive puts this 20 px header action at (152, -5).
-    protected void priority() { click(162, 5, false); }
+    protected abstract Object machineScreen();
+    protected abstract void hover(int x, int y);
+    // Native MI centers the reactor control at y=14, Overdrive its priority at y=5.
+    protected void header(int y, boolean shift) { click(162, y, shift); }
     protected abstract void close();
     protected abstract void capture(String key);
 
@@ -143,14 +145,17 @@ public abstract class IndustrialRoute {
                 var progress = (float) crafter.getClass().getMethod("getProgress").invoke(crafter);
                 if (!(progress > 0 && progress < 1)) throw new IllegalStateException("Unexpected progress " + progress);
             }
-            var action = Class.forName("aztech.modern_industrialization.util.Simulation");
-            long supply = start ? 128L : (long) energy.getClass().getMethod("getCapacity").invoke(energy) - eu;
-            long inserted = (long) energy.getClass().getMethod("insertEu", long.class, action)
-                    .invoke(energy, supply, action.getField("ACT").get(null));
-            if (inserted != supply) throw new IllegalStateException("Wrong furnace delivery " + inserted);
+            supply(energy, start ? 128L : (long) energy.getClass().getMethod("getCapacity").invoke(energy) - eu);
         } catch (ReflectiveOperationException e) {
             throw new IllegalStateException("Missing furnace components", e);
         }
+    }
+
+    static void supply(Object energy, long eu) throws ReflectiveOperationException {
+        var action = Class.forName("aztech.modern_industrialization.util.Simulation");
+        long inserted = (long) energy.getClass().getMethod("insertEu", long.class, action)
+                .invoke(energy, eu, action.getField("ACT").get(null));
+        if (inserted != eu) throw new IllegalStateException("Wrong MI energy delivery " + inserted);
     }
 
     private static boolean progress(AbstractContainerMenu menu, String version) {
