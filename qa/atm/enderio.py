@@ -4,6 +4,9 @@ from . import pack
 
 FORGE = {"project": 64578, "file": 7726916, "path": "mods/EnderIO-1.20.1-6.2.18-beta-all.jar",
          "size": 8086393, "sha512": "343b5b06a5dd2d8c0d08743229a153d75d19f6587f6a6b4d3a26873cf754d24c2f9e8a113e168f4b1258a10f132d9f820feb6a030bd111ab5377916a64dcb9dc"}
+# ATM11 includes Endergy. For 1.21.1 use the audited standalone release.
+ENDERGY = {"project": 304346, "file": 8017169, "path": "mods/enderio_endergy-8.0.1-alpha.jar",
+           "size": 112583, "sha512": "b833ce76389618b03d10c4db84a5e25d69f960e0cb6b4dbdceadd76718c2a2daac4632b2e77db42134e103ae048389532b1354c0c0ffe0bfcda3b83f6001d720"}
 PROFILES = {"1.21.1": ("atm10", "8.2.15-beta"), "26.1.2": ("atm11", "9.0.8-alpha")}
 FILTERS = {"eio-" + item: "enderio:" + item for item in (
     "basic_item_filter", "advanced_item_filter", "big_item_filter", "big_advanced_item_filter",
@@ -50,7 +53,7 @@ def filter_menu(item, version):
 
 BUNDLE = {"eio-conduit-" + kind: "enderio:" + ("basic_item_filter" if kind == "filter" else "conduit")
           for kind in ("item", "energy", "filter", "return")}
-CONTROLS = {"eio-picker", "eio-control-mode", "eio-control-redstone", "eio-control-io", "eio-control-io-closed"}
+CONTROLS = {"eio-endergy", "eio-endergy-tooltip", "eio-picker", "eio-control-mode", "eio-control-redstone", "eio-control-io", "eio-control-io-closed"}
 BLOCKS = {
     "eio-" + menu: "enderio:" + {"slice_n_splice": "slice_and_splice",
                                 "capacitor_bank": "basic_capacitor_bank"}.get(menu, menu)
@@ -91,7 +94,15 @@ def stage(version, game, *, with_filters=False):
     lock = pack.read_lock(profile)
     pin, = [row for row in lock["files"] if row["project"] == 64578]
     files = [pin]
-    mods = {"enderio": release, "endercore": release}
+    mods = {"enderio": release, "endercore": release, "enderio_modded_conduits": release}
+    if not with_filters:
+        if version == "1.21.1":
+            files.append(ENDERGY)
+            mods["enderio_endergy"] = "8.0.1-alpha"
+        else:
+            endergy, = [row for row in lock["files"] if row["project"] == 304346]
+            files.append(endergy)
+            mods["enderio_endergy"] = "9.0.1-alpha"
     if with_filters and version == "1.21.1":
         # The pack's chemical filter lives in Ender IO's bundled Mekanism extension.
         mekanism, = [row for row in lock["files"] if row["project"] == 268560]

@@ -37173,6 +37173,33 @@ public final class InWorldGameplayHarness {
                 capture(name);
             }, 10);
         }
+        if (!forge) endergyCapacitor();
+    }
+
+    private static void endergyCapacitor() {
+        var item = (net.minecraft.world.item.Item) registryValue("ITEM", EnderIoFixture.TOTEMIC);
+        addTankInventory("eio-endergy");
+        add("eio-endergy-seed", () -> server(() -> {
+            player().getInventory().setItem(9, new ItemStack(item));
+            player().inventoryMenu.broadcastFullState();
+            return true;
+        }), () -> taskDone() && mc.player.getInventory().getItem(9).is(item), () -> {}, 8);
+        add("eio-endergy-pick", () -> pickPlayer(9), () -> carried() == 1, () -> {}, 6);
+        add("eio-endergy-install", () -> clickSlot(EnderIoFixture.capacitor(currentSession().menu()).index, 0),
+                () -> carried() == 0 && EnderIoFixture.capacitor(currentSession().menu()).getItem().is(item),
+                () -> capture("eio-endergy"), 8);
+        add("eio-endergy-verify", () -> server(() -> EnderIoFixture.installed(serverMenu(), player(), item, true)),
+                InWorldGameplayHarness::taskDone, () -> check("eio-endergy-powered", Boolean.TRUE.equals(task.join())), 6);
+        add("eio-endergy-hover", () -> {
+            var point = slotPoint(EnderIoFixture.capacitor(currentSession().menu()).index);
+            hudPointerAt(point[0], point[1]);
+        }, () -> true, () -> capture("eio-endergy-tooltip"), 10);
+        add("eio-endergy-remove", () -> clickSlot(EnderIoFixture.capacitor(currentSession().menu()).index, 0),
+                () -> carried() == 1, () -> {}, 6);
+        add("eio-endergy-return", () -> pickPlayer(9), () -> carried() == 0
+                && mc.player.getInventory().getItem(9).is(item), () -> hudPointerAt(2, 2), 6);
+        add("eio-endergy-restore", () -> server(() -> EnderIoFixture.installed(serverMenu(), player(), item, false)),
+                InWorldGameplayHarness::taskDone, () -> check("eio-endergy-restored", Boolean.TRUE.equals(task.join())), 6);
     }
 
     private static void checkEnderScene(String name) {

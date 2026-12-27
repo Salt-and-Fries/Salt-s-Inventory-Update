@@ -13,7 +13,22 @@ public final class EnderIoFixture {
     public static final String SMELTER = "eio-alloy_smelter";
     public static final String PANEL = "eio-control-io";
 
+    public static final String TOTEMIC = "enderio_endergy:totemic_capacitor";
+
     private EnderIoFixture() {}
+
+    public static net.minecraft.world.inventory.Slot capacitor(AbstractContainerMenu menu) {
+        return menu.slots.stream().filter(slot -> slot.x == 8 && slot.y == 89).findFirst().orElseThrow();
+    }
+
+    public static boolean installed(AbstractContainerMenu menu, net.minecraft.world.entity.player.Player player,
+                                    net.minecraft.world.item.Item item, boolean expected) {
+        var held = player.getInventory().getItem(9);
+        var socket = capacitor(menu).getItem();
+        return menu.getCarried().isEmpty() && (boolean) read(menu, "isCapacitorInstalled") == expected
+                && (expected ? held.isEmpty() && socket.is(item) && socket.getCount() == 1
+                             : socket.isEmpty() && held.is(item) && held.getCount() == 1);
+    }
 
     public static void prepareSelector(net.minecraft.world.entity.player.Player player, net.minecraft.world.item.Item item) {
         player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new net.minecraft.world.item.ItemStack(item));

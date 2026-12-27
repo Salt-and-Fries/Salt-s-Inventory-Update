@@ -13663,6 +13663,30 @@ final class NativeReference {
                     steps.add(new Step(label, () -> Client.click(containerScreen(), EnderIoFixture.BUTTON_X, forge ? 32 : EnderIoFixture.IO_Y),
                             () -> true, 10, () -> capture(label, id)));
                 }
+                if (!forge) {
+                    var item = Client.item(EnderIoFixture.TOTEMIC);
+                    steps.add(new Step("eio-endergy-seed", () -> server(p -> {
+                        p.getInventory().setItem(9, new ItemStack(item));
+                        p.containerMenu.broadcastFullState();
+                    }), () -> mc.player.getInventory().getItem(9).is(item), 8, () -> {}));
+                    steps.add(new Step("eio-endergy-pick", () -> Client.click(containerScreen(), playerSource(9)),
+                            () -> mc.player.containerMenu.getCarried().is(item), 6, () -> {}));
+                    steps.add(new Step("eio-endergy-install", () -> Client.click(containerScreen(), EnderIoFixture.capacitor(mc.player.containerMenu)),
+                            () -> EnderIoFixture.capacitor(mc.player.containerMenu).getItem().is(item), 8,
+                            () -> capture("eio-endergy", id)));
+                    steps.add(new Step("eio-endergy-verify", () -> server(p -> require(
+                            EnderIoFixture.installed(p.containerMenu, p, item, true), "Capacitor not installed")),
+                            () -> true, 6, () -> {}));
+                    steps.add(new Step("eio-endergy-hover", () -> Client.hover(mc, containerScreen(), 16, 97),
+                            () -> true, 10, () -> capture("eio-endergy-tooltip", id)));
+                    steps.add(new Step("eio-endergy-remove", () -> Client.click(containerScreen(), EnderIoFixture.capacitor(mc.player.containerMenu)),
+                            () -> mc.player.containerMenu.getCarried().is(item), 6, () -> {}));
+                    steps.add(new Step("eio-endergy-return", () -> Client.click(containerScreen(), playerSource(9)),
+                            () -> mc.player.getInventory().getItem(9).is(item), 6, () -> {}));
+                    steps.add(new Step("eio-endergy-restore", () -> server(p -> require(
+                            EnderIoFixture.installed(p.containerMenu, p, item, false), "Capacitor did not return")),
+                            () -> true, 6, () -> {}));
+                }
             }
             if (name.equals("energy-powered_furnace")) energyFurnace(id);
             if (name.startsWith("energy-")) {

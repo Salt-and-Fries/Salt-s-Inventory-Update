@@ -1222,7 +1222,8 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         if mc == "1.20.1":
             required.add("eio-filter-installed")
         else:
-            required.update({"eio-control-mode-server", "eio-control-redstone-server",
+            required.update({"eio-endergy-powered", "eio-endergy-restored",
+                             "eio-control-mode-server", "eio-control-redstone-server",
                              "eio-control-io-scene", "eio-picked-server", "eio-owner-retained", "eio-bundle-return"})
         required.update({"eio-control-io-extent", "eio-control-io-closed-extent"})
         required.update(name + "-menu-type" for name in menus)
