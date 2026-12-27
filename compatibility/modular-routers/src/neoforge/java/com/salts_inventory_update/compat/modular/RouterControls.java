@@ -25,7 +25,6 @@ import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.fml.ModList;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 import net.neoforged.neoforge.network.handling.ServerPayloadContext;
 
@@ -34,11 +33,6 @@ final class RouterControls {
 
     static boolean same(MFLocator left, MFLocator right) {
         return left.equals(right);
-    }
-
-    static boolean needsInstalledList() {
-        var version = ModList.get().getModContainerById("modularrouters").orElseThrow().getModInfo().getVersion().toString();
-        return version.equals("26.1.2.2") || version.equals("26.2.0.1");
     }
 
     static void bind(MenuType<AbstractContainerMenu> type, String id) {
@@ -60,7 +54,7 @@ final class RouterControls {
         } else {
             // Only the locator normally travels with the menu. The 26.x client
             // router doesn't have a live copy of the installed module's filters.
-            if (needsInstalledList()) {
+            if (RouterRelease.SNAPSHOT_FILTERS) {
                 DesktopServerApi.registerOpeningData(type, (owner, menu, data) -> {
                     var filter = (AbstractSmartFilterMenu) menu;
                     var stack = filter.getFilterStack();

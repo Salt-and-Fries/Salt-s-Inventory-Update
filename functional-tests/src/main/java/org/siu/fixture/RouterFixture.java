@@ -1,11 +1,13 @@
 package org.siu.fixture;
 
 import com.mojang.blaze3d.platform.InputConstants;
+import com.mojang.serialization.JsonOps;
 import java.util.List;
 import java.util.function.Function;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.resources.RegistryOps;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.inventory.AbstractContainerMenu;
@@ -65,6 +67,7 @@ public final class RouterFixture {
     public enum ListFilter {
         TAG("tag", "tag_filter", 3), BULK("bulk", "bulk_item_filter", 4);
 
+        public static final int BULK_SAMPLE = 17;
         public final String label, id;
         public final int slot, source;
 
@@ -80,16 +83,37 @@ public final class RouterFixture {
             var stack = parent.getSlot(slot).getItem();
             var bag = player.getInventory();
             if (!stack.is(item) || stack.getCount() != 1 || !parent.getCarried().isEmpty()
+                    || parent.getSlot(1).hasItem() || parent.getSlot(2).hasItem()
                     || !ItemStack.matches(bag.getItem(source), new ItemStack(item)) || bag.countItem(item) != 1
                     || !ItemStack.matches(bag.getItem(13), new ItemStack(Items.DIAMOND, 5))
                     || bag.countItem(Items.DIAMOND) != 5) return false;
             try {
+                if (player instanceof ServerPlayer owner && !roundTrip(parent, owner)) return false;
                 if (this == TAG) return (populated ? List.of(selected) : List.of())
                         .equals(item.getClass().getMethod("getTagList", ItemStack.class).invoke(null, stack));
                 return (int) item.getClass().getMethod("getSize", ItemStack.class).invoke(item, stack) == (populated ? 1 : 0);
             } catch (ReflectiveOperationException failure) {
                 throw new IllegalStateException("Missing installed filter data for " + id, failure);
             }
+        }
+
+        // Reload the actual installed module through its persistent component codec. Compare
+        // all nine addresses with the active server menu, including the two deliberately empty ones.
+        private static boolean roundTrip(AbstractContainerMenu parent, ServerPlayer owner) throws ReflectiveOperationException {
+            var locator = parent.getClass().getMethod("getLocator").invoke(parent);
+            var module = (ItemStack) locator.getClass().getMethod("getModuleStack", net.minecraft.world.entity.player.Player.class)
+                    .invoke(locator, owner);
+            var ops = RegistryOps.create(JsonOps.INSTANCE, owner.level().registryAccess());
+            var data = ItemStack.CODEC.encodeStart(ops, module).result().orElseThrow();
+            var saved = ItemStack.CODEC.parse(ops, data).result().orElseThrow();
+            if (!ItemStack.matches(module, saved)) return false;
+            var handler = Class.forName("me.desht.modularrouters.container.handler.BaseModuleHandler$ModuleFilterHandler");
+            var router = parent.getClass().getMethod("getRouter").getReturnType();
+            var loaded = handler.getConstructor(ItemStack.class, router).newInstance(saved, null);
+            var read = handler.getMethod("getStackInSlot", int.class);
+            for (int i = 0; i < 9; i++)
+                if (!ItemStack.matches(parent.getSlot(i).getItem(), (ItemStack) read.invoke(loaded, i))) return false;
+            return true;
         }
     }
 
@@ -254,7 +278,11 @@ public final class RouterFixture {
     }
 
     public static boolean copied(AbstractContainerMenu menu, ItemStack carried) {
-        var filter = menu.getSlot(0).getItem();
+        return copied(menu, carried, 0);
+    }
+
+    public static boolean copied(AbstractContainerMenu menu, ItemStack carried, int slot) {
+        var filter = menu.getSlot(slot).getItem();
         return filter.is(Items.DIAMOND) && filter.getCount() == 1
                 && carried.is(Items.DIAMOND) && carried.getCount() == 5;
     }

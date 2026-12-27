@@ -17,7 +17,7 @@ import net.minecraft.world.item.ItemStack;
 final class FilterWindow extends FilterSync {
     static void install(String name) {
         NativeWindowPolish.installTemplate("modularrouters", name, FilterWindow::new);
-        if (name.equals("modularrouters:bulk_item_filter") || !RouterControls.needsInstalledList()) return;
+        if (name.equals("modularrouters:bulk_item_filter") || !RouterRelease.SNAPSHOT_FILTERS) return;
         DesktopClientApi.onClientStarted(client -> {
             var type = NativeMenuSupport.type(name);
             if (type == null) return;

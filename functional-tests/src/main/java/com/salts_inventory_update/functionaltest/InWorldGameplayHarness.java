@@ -10649,6 +10649,7 @@ public final class InWorldGameplayHarness {
             String name = child.label;
             var source = item(child.id);
             boolean tag = child == RouterFixture.ListFilter.TAG;
+            int sample = tag ? 0 : RouterFixture.ListFilter.BULK_SAMPLE;
             Object[] selected = new Object[1];
             add(name + "-take", () -> pickPlayer(child.source), () -> carried() == 1, () -> {}, 5);
             add(name + "-copy", () -> clickSlot(child.slot, left()),
@@ -10661,13 +10662,13 @@ public final class InWorldGameplayHarness {
                 machinePage(open, () -> clickSlot(child.slot, 2), child.id, "editor");
                 add(open + "-contents", () -> {}, () -> tag
                         ? (adding ? List.of() : List.of(selected[0])).equals(filterField("addedTags"))
-                        : adding ? !currentSession().menu().getSlot(0).hasItem()
-                                 : ItemStack.matches(currentSession().menu().getSlot(0).getItem(), new ItemStack(Items.DIAMOND)),
+                        : !currentSession().menu().getSlot(0).hasItem() && (adding ? !currentSession().menu().getSlot(sample).hasItem()
+                                 : ItemStack.matches(currentSession().menu().getSlot(sample).getItem(), new ItemStack(Items.DIAMOND))),
                         () -> installedCaption(open + "-caption"), 4);
                 if (adding) {
                     add(name + "-sample", () -> pickPlayer(13), () -> carried() == 5, () -> {}, 5);
-                    add(name + "-select", () -> clickSlot(0, left()),
-                            () -> RouterFixture.copied(currentSession().menu(), (ItemStack) field(screen(), "sharedCarried")),
+                    add(name + "-select", () -> clickSlot(sample, left()),
+                            () -> RouterFixture.copied(currentSession().menu(), (ItemStack) field(screen(), "sharedCarried"), sample),
                             () -> {}, 7);
                     add(name + "-replace", () -> pickPlayer(13), () -> carried() == 0, () -> {}, 5);
                     if (tag) {
@@ -10687,7 +10688,7 @@ public final class InWorldGameplayHarness {
                             : new DesktopWindowBounds(8, 44, 16, 16), -1);
                     else if (!adding) clickProjected(new DesktopWindowBounds(8, 130, 16, 16), -1);
                 }, () -> tag ? (adding ? List.of(selected[0]) : List.of()).equals(filterField("addedTags"))
-                        : currentSession().menu().getSlot(0).hasItem() == adding, () -> capture(label), 8);
+                        : currentSession().menu().getSlot(sample).hasItem() == adding, () -> capture(label), 8);
                 machinePage(label + "-owner", () -> clickProjected(editorButton(tag ? -5 : 8), -1), RouterFixture.BASIC, "editor");
                 add(label + "-verify", () -> server(() -> child.persisted(serverMenu(), player(), source, selected[0], adding)
                                 && player().inventoryMenu.getCarried().isEmpty()), InWorldGameplayHarness::taskDone,

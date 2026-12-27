@@ -2,7 +2,7 @@
   "required": true,
   "package": "com.salts_inventory_update.compat.modular.mixin",
   "compatibilityLevel": "JAVA_21",
-  "mixins": ["RouterOwnerMixin", "InstalledFilterMixin"],
+  "mixins": ["RouterOwnerMixin", "InstalledFilterMixin", "FilterSlotsMixin"],
   "client": ["RouterInputMixin", "EditorButtonMixin", "RegexFilterListMixin", "ModuleHelpMixin", "RouterHelpMixin"],
   "injectors": { "defaultRequire": 1 }
 }

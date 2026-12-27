@@ -1,5 +1,6 @@
 package com.salts_inventory_update.compat.modular.mixin;
 
+import com.salts_inventory_update.compat.modular.RouterRelease;
 import me.desht.modularrouters.item.module.ModuleItem;
 import me.desht.modularrouters.item.smartfilter.InspectionFilter;
 import me.desht.modularrouters.item.smartfilter.ModFilter;
@@ -10,7 +11,6 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.fml.ModList;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Pseudo;
 import org.spongepowered.asm.mixin.Shadow;
@@ -31,8 +31,7 @@ abstract class InstalledFilterMixin {
         var locator = (MFLocator) (Object) this;
         var socket = locator.routerAndSlot().orElse(null);
         if (socket == null || locator.itemType() != MFLocator.ItemType.FILTER) return;
-        var version = ModList.get().getModContainerById("modularrouters").orElseThrow().getModInfo().getVersion().toString();
-        if (!version.equals("26.1.2.2") && !version.equals("26.2.0.1")) return;
+        if (!RouterRelease.SNAPSHOT_FILTERS) return;
         var item = proposed.getItem();
         if (!(item instanceof RegexFilter || item instanceof InspectionFilter
                 || item instanceof ModFilter || item instanceof TagFilter)) return;
