@@ -674,6 +674,8 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
     elif scenario == "silent":
         menus = set(silent.blocks(mc)) | set(silent.items(mc))
         frames.update(label + "-off" for label in silent.controls(mc))
+        frames.update(label + suffix for label in silent.WORK for suffix in ("-work", "-done"))
+        required.update(label + suffix for label in silent.WORK for suffix in ("-produced", "-collected"))
         frames.add(silent.BOOK + "-selected")
         required.add(silent.BOOK + "-selected-server")
         if mc != "1.20.1":

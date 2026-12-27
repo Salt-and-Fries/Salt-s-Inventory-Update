@@ -1551,6 +1551,7 @@ def verify(plan, expected, output):
                          for label, block in plan["blocks"].items()})
         item_screens.update({item: client.silent.screen(item, plan["minecraft"]) for item in plan["items"].values()})
         required.update({label + "-off": required[label] for label in client.silent.controls(plan["minecraft"])})
+        required.update({label + suffix: required[label] for label in client.silent.WORK for suffix in ("-work", "-done")})
         required[client.silent.BOOK + "-selected"] = item_screens[plan["items"][client.silent.BOOK]]
         if plan["minecraft"] == "1.20.1":
             required.update({label + "-loaded": item_screens[item] for label, item in plan["items"].items()
@@ -2392,7 +2393,8 @@ def verify(plan, expected, output):
                     block, client.productive.menu(block), client.productive.screen(block)):
                 raise RuntimeError(f"Wrong Productive machine {label}: {frame}")
         if label.startswith("silent-"):
-            subject = (plan["blocks"] | plan["items"])[label.removesuffix("-off").removesuffix("-selected").removesuffix("-loaded")]
+            owner = label.removesuffix("-off").removesuffix("-selected").removesuffix("-loaded")
+            subject = (plan["blocks"] | plan["items"])[owner.removesuffix("-work").removesuffix("-done")]
             if subject.startswith("silentgems:") and frame["slots"] != 63:
                 raise RuntimeError(f"Expected 27 bag and 36 player slots for {label}")
             # Stock SgMenuTypes uses getSuperMixer() in the crude factory, despite selecting CrudeMixerScreen.

@@ -56,6 +56,7 @@ PINS = {
 ROOT = "net.silentchaos512.gear."
 PREFIX = "silentgear:"
 BOOK = "silent-held-blueprint_book"
+WORK = ("silent-material_grader", "silent-metal_press", "silent-salvager")
 SCREENS = {"material_grader": "grader.Grader", "metal_press": "press.MetalPress",
            "salvager": "salvager.Salvager", "paint_mixer": "paintmixer.PaintMixer"}
 ALLOYS = ("recrystallizer", "refabricator", "crude_mixer", "super_mixer")

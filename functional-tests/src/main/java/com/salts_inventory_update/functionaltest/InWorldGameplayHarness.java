@@ -172,6 +172,7 @@ import org.siu.fixture.TempadFixture;
 import org.siu.fixture.GraveRecovery;
 import org.siu.fixture.TombstoneFixture;
 import org.siu.fixture.SilentFixture;
+import org.siu.fixture.SilentWork;
 import org.siu.fixture.DireFixture;
 import org.siu.fixture.AstraDrawer;
 import org.siu.fixture.AstraFlight;
@@ -5582,6 +5583,9 @@ public final class InWorldGameplayHarness {
         if (label.equals(ProductiveFixture.EXPANSION)) productiveExpansion();
         if (label.equals(ProductiveFixture.FOUNDRY)) productiveTanks();
         if (SilentFixture.MACHINES.contains(label)) silentControls(label);
+        if (label.startsWith("silent-")) {
+            for (var work : SilentWork.values()) if (work.label.equals(label)) silentWork(work);
+        }
         if (label.equals(PneumaticFixture.STATION)) pneumaticControls(label);
         if (label.equals(PneumaticFixture.CHEST)) pneumaticChest(label);
         if (PneumaticTools.charging(label)) pneumaticUpgrades(label);
@@ -14326,6 +14330,45 @@ public final class InWorldGameplayHarness {
             capture("gems-flavor");
         }, 10);
         add("gems-close", InWorldGameplayHarness::closeWindows, () -> nativeScreen() == null, () -> {}, 6);
+    }
+
+    private static void silentWork(SilentWork work) {
+        String label = work.label;
+        addTankInventory(label);
+        addTransferFocus(label);
+        add(label + "-prepare", () -> server(() -> {
+            work.seed(player(), id -> (net.minecraft.world.item.Item) registryValue("ITEM", id));
+            return true;
+        }), () -> taskDone() && work.ready(mc.player), () -> {}, 6);
+        for (int i = 0; i < work.inputs(); i++) {
+            int slot = i;
+            add(label + "-input-" + slot, () -> {
+                var point = slotPoint(0, 9 + slot, windowKind("INVENTORY"));
+                HostedInput.shiftClick(screen(), VersionInfo.MINECRAFT_VERSION, point[0], point[1]);
+            }, () -> !DesktopContainerClient.hasPendingSlotMutations() && work.inserted(currentSession().menu(), slot),
+                    () -> {}, 4);
+        }
+        add(label + "-work", () -> {}, () -> work.working(currentSession().menu()),
+                () -> capture(label + "-work"), 3);
+        add(label + "-done", () -> {}, () -> work.complete(mc.player, currentSession().menu(), false),
+                () -> capture(label + "-done"), 7);
+        silentBalance(work, false);
+        for (int i = 0; i < work.outputs(); i++) {
+            int slot = work.inputs() + i;
+            add(label + "-take-" + slot, () -> {
+                var point = slotPoint(slot);
+                HostedInput.shiftClick(screen(), VersionInfo.MINECRAFT_VERSION, point[0], point[1]);
+            }, () -> !DesktopContainerClient.hasPendingSlotMutations() && !currentSession().menu().getSlot(slot).hasItem(),
+                    () -> {}, 6);
+        }
+        silentBalance(work, true);
+    }
+
+    private static void silentBalance(SilentWork work, boolean collected) {
+        String name = work.label + (collected ? "-collected" : "-produced");
+        add(name + "-server", () -> server(() -> work.complete(player(), serverMenu(), collected)),
+                InWorldGameplayHarness::taskDone, () -> check(name, Boolean.TRUE.equals(task.join())
+                        && work.complete(mc.player, currentSession().menu(), collected) && carried() == 0), 6);
     }
 
     private static void silentControls(String label) {

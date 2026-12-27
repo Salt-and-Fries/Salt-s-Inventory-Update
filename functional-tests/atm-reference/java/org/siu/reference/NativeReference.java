@@ -182,6 +182,7 @@ import org.siu.fixture.TempadFixture;
 import org.siu.fixture.GraveRecovery;
 import org.siu.fixture.TombstoneFixture;
 import org.siu.fixture.SilentFixture;
+import org.siu.fixture.SilentWork;
 import org.siu.fixture.DireFixture;
 import org.siu.fixture.AstraDrawer;
 import org.siu.fixture.AstraFlight;
@@ -8239,6 +8240,37 @@ final class NativeReference {
                 () -> pending.isDone(), 6, () -> {}));
     }
 
+    private void silentWork(SilentWork work, String id) {
+        String name = work.label;
+        steps.add(new Step(name + "-prepare", () -> server(p -> work.seed(p, Client::item)),
+                () -> work.ready(mc.player), 6, () -> {}));
+        for (int i = 0; i < work.inputs(); i++) {
+            int slot = i;
+            steps.add(new Step(name + "-input-" + slot, () -> {
+                Client.click(containerScreen(), playerSource(9 + slot));
+                Client.click(containerScreen(), mc.player.containerMenu.getSlot(slot));
+            }, () -> work.inserted(mc.player.containerMenu, slot), 4, () -> {}));
+        }
+        steps.add(new Step(name + "-work", () -> {}, () -> work.working(mc.player.containerMenu),
+                3, () -> capture(name + "-work", id)));
+        steps.add(new Step(name + "-done", () -> {}, () -> work.complete(mc.player, mc.player.containerMenu, false),
+                7, () -> {
+            capture(name + "-done", id);
+            server(p -> require(work.complete(p, p.containerMenu, false), "Incorrect output from " + name));
+        }));
+        for (int i = 0; i < work.outputs(); i++) {
+            int slot = work.inputs() + i;
+            steps.add(new Step(name + "-take-" + slot, () -> {
+                var owner = containerScreen();
+                var cell = mc.player.containerMenu.getSlot(slot);
+                HostedInput.shiftClick(owner, plan.minecraft, (int) screenField(owner, "leftPos") + cell.x + 8,
+                        (int) screenField(owner, "topPos") + cell.y + 8);
+            }, () -> !mc.player.containerMenu.getSlot(slot).hasItem(), 6, () -> {}));
+        }
+        steps.add(new Step(name + "-collected", () -> {}, () -> work.complete(mc.player, mc.player.containerMenu, true),
+                6, () -> server(p -> require(work.complete(p, p.containerMenu, true), "Failed to collect " + name))));
+    }
+
     private void container(String name, String id) {
         if (name.equals("collector-advanced")) {
             collector(true);
@@ -9049,6 +9081,9 @@ final class NativeReference {
                     () -> ProductiveFixture.fluids(mc.level, origin, true), 8, () -> capture("pm-priority", id)));
             steps.add(new Step("pm-check", () -> server(p -> require(
                     ProductiveFixture.fluids(Client.level(p), origin, true), "Foundry fluids diverged")), () -> true, 5, () -> {}));
+        }
+        if (name.startsWith("silent-")) {
+            for (var work : SilentWork.values()) if (work.label.equals(name)) silentWork(work, id);
         }
         if (SilentFixture.MACHINES.contains(name)) {
             for (boolean enabled : new boolean[]{false, true}) {
