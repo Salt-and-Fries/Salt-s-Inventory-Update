@@ -70,6 +70,7 @@ import org.siu.fixture.SmartFilterFixture;
 import org.siu.fixture.OccultNetwork;
 import org.siu.fixture.FireproofBoat;
 import org.siu.fixture.FishingBoat;
+import org.siu.fixture.FishingTournament;
 import org.siu.fixture.InheritedMenus;
 import org.siu.fixture.JeiLookup;
 import org.siu.fixture.StellarVehicle;
@@ -21694,6 +21695,7 @@ public final class InWorldGameplayHarness {
             check(label + "-native", sessions().isEmpty() && mc.player.containerMenu.slots.isEmpty());
             capture(label);
         }, 10);
+        if (label.equals("fish-stand")) FishingProbe.journal();
         add(label + "-return", () -> call(nativeScreen(), "onClose"),
                 () -> nativeScreen() == null && mc.player.containerMenu == mc.player.inventoryMenu,
                 () -> check(label + "-closed", sessions().isEmpty()), 7);
@@ -21735,6 +21737,17 @@ public final class InWorldGameplayHarness {
             addContainer("fish-stand", "starcatcher:tournament_stand", 0, "starcatcher:stand_menu", 0);
             addItemIntegration("fish-held", "starcatcher:tackle_box_blue", BOX);
             boat();
+        }
+
+        static void journal() {
+            var journal = new FishingTournament();
+            for (var action : FishingTournament.Action.values()) {
+                add(action.frame, () -> journal.click(nativeScreen(), VersionInfo.MINECRAFT_VERSION, action),
+                        () -> journal.displayed(nativeScreen(), mc.player, action), () -> capture(action.frame), 9);
+                add(action.frame + "-server", () -> server(() -> journal.confirmed(player(), action)),
+                        InWorldGameplayHarness::taskDone, () -> check(action.frame + "-confirmed",
+                                Boolean.TRUE.equals(task.join()) && sessions().isEmpty()), 5);
+            }
         }
 
         static void boat() {

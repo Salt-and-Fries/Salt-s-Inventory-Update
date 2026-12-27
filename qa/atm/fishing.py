@@ -13,7 +13,8 @@ ROUTES = {"fish-box": BOX, "fish-held": BOX,
           "fish-stand": ("starcatcher:stand_menu", "com.wdiscute.starcatcher.tournament.StandScreen", 0)}
 SALES = {"fish-sound", "fish-stock", "fish-credit", "fish-sale", "fish-block-credit", "fish-block-sale"}
 BOAT_FRAMES = {"fish-boat", "fish-riding", "fish-return"}
-FRAMES = set(ROUTES) | {"fish-equipped"} | SALES | BOAT_FRAMES
+JOURNAL_FRAMES = {"fish-duration", "fish-active", "fish-reset"}
+FRAMES = set(ROUTES) | {"fish-equipped"} | SALES | BOAT_FRAMES | JOURNAL_FRAMES
 CHECKS = {label + "-" + suffix for label in ("fish-box", "fish-bin", "fish-held")
           for suffix in ("menu-type", "session-closed", "layout")}
 CHECKS.update({"fish-stand-native", "fish-stand-closed", "fish-held-client-lock",
@@ -23,6 +24,7 @@ CHECKS.update({"fish-credit-authority", "fish-sort-excluded", "fish-sort-sent", 
                "fish-block-authority", "fish-manual", "fish-best", "fish-instant"})
 CHECKS.update("fish-boat-" + suffix for suffix in ("bound", "deposit", "ridden", "toggle-rider",
                                                   "reopened", "conserved", "removed"))
+CHECKS.update(frame + "-confirmed" for frame in JOURNAL_FRAMES)
 
 # Filenames match each mod's declared version. Use the exact four ATM11 pins.
 FILES = {

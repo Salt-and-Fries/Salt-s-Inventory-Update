@@ -81,6 +81,7 @@ import org.siu.fixture.SmartFilterFixture;
 import org.siu.fixture.OccultNetwork;
 import org.siu.fixture.FireproofBoat;
 import org.siu.fixture.FishingBoat;
+import org.siu.fixture.FishingTournament;
 import org.siu.fixture.InheritedMenus;
 import org.siu.fixture.JeiLookup;
 import org.siu.fixture.StellarVehicle;
@@ -8873,6 +8874,16 @@ final class NativeReference {
                             && p.getInventory().countItem(Client.item("hephaestus_tools:pick_head")) == first,
                             "Wrong native part count")), () -> true, 9, () -> capture(state, id)));
                 }
+            }
+        }
+        if (name.equals("fish-stand")) {
+            var journal = new FishingTournament();
+            for (var action : FishingTournament.Action.values()) {
+                steps.add(new Step(action.frame, () -> journal.click(Client.screen(mc), plan.minecraft, action),
+                        () -> journal.displayed(Client.screen(mc), mc.player, action), 9, () -> {
+                    capture(action.frame, id);
+                    server(player -> require(journal.confirmed(player, action), "Tournament action failed " + action));
+                }));
             }
         }
         if (name.equals("fish-box")) {
