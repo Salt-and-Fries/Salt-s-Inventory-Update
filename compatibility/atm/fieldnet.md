@@ -59,3 +59,28 @@ entire arrow ring. `mffs-sample` retains the warning and action readouts
 above the sample strip and the frequency field below it. Both profiles
 also cover the BBL endpoints and their page changes. These figures are
 for the complete focused profiles.
+
+At `c149dc129` on 1.21.11, [52051685435](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52051685435) captured 15 original frames
+and [52051682301](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52051682301) passed 140 SIU checks with 20 captures. In [52052543257](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52052543257),
+the projector retains all four arrow edges. The first hotbar cell gets
+the charged battery and the first red Matrix cell holds the copied
+diamond in both views. The BBL exporter accepts its upgrade, opens
+the two-row filter, then returns with the same installed upgrade. The
+original header exposes `tooltip.routers.menu.item`. SIU uses Item Filter
+and retains the Back arrow below the window controls. The importer
+keeps both complete rows. These menus have no held filter in BBL 1.3.0.
+
+### Forge battery display
+
+The 5.1.29 derivation test first stalled on both clients in [52048827643](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52048827643)
+and [52048823616](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52048823616). At `7bbe35614` the original [52050756042](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52050756042) reported
+“Charged on server, awaiting MFFS client battery state” before timing out.
+SIU [52050752671](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52050752671) also passed `mffs-charging-server` then timed out waiting
+for the displayed charge. MFFS stores energy in its Forge capability.
+Forge checks the share tag for a client-visible change and the battery
+leaves that tag unchanged. A visible 5.1.29 Fortron menu now sends a
+session snapshot only when a battery reading or position changes. The
+client mirrors the readings for the battery bar and tooltip in that
+menu's physical slots, including player slots. A replacement stack can
+arrive after a reading, so the current window retains the last snapshot.
+No item NBT or client-to-server energy message is involved.

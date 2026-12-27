@@ -36,6 +36,12 @@ separately, then requires the live resource to come from `vanilla`
 and match 26.2's exact vanilla bytes. A working vanilla chest cannot
 establish coverage of the publisher's unavailable replacement.
 
+The paired 26.2 receipts below record `wreck=vanilla` and SHA-256
+`7ba7c48bb5c2e28768630ceb5e4aebfac5bca788b453bc22b563793efb106fe6`
+on NeoForge. The Fabric pair records `wreck=lithostitched` with the
+publisher checksum above. Both pairs show the six-row wagon, three-row
+wreck, regional debug setting and fresh `/wits` reply.
+
 ## How the captures are produced
 
 - [HamletSites](../../functional-tests/src/main/java/org/siu/fixture/HamletSites.java)
@@ -76,6 +82,8 @@ establish coverage of the publisher's unavailable replacement.
 | Fabric 1.21.11 | `d677b8ca0` | [52049295211](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52049295211) | [52049291134](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52049291134) | 36 / 7 |
 | NeoForge 26.1.2 before background correction | `98b3cb1c8` | [52044859120](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52044859120) | [52044855561](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52044855561) | 51 / 11 |
 | NeoForge 26.1.2 with background correction | `11ab2b39e` | See original above | [52047072735](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52047072735) | 52 / 11 |
+| Fabric 26.2 | `c149dc129` | [52051731664](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52051731664) | [52051728412](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52051728412) | 36 / 7 |
+| NeoForge 26.2, vanilla wreck | `c149dc129` | [52051725006](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52051725006) | [52051721595](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52051721595) | 36 / 7 |
 | Fabric 26.3 | `58767490d` | [52047892305](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52047892305) | [52047888876](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52047888876) | 49 / 10 |
 | NeoForge 26.3 | `11ab2b39e` | [52047078582](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52047078582) | [52047075631](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52047075631) | 49 / 10 |
 

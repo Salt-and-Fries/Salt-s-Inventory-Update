@@ -162,3 +162,21 @@ widget width. With the rail hidden it extended beyond the panel.
 The follow-up layout resizes the live field with its native insets
 and checks its outer hit bounds against the controls and the short
 edge of the panel.
+
+### Requester verification after the width correction
+
+| Game and loader | Original | Desktop at `c149dc129` | Paired frames | Desktop checks / captures |
+| --- | --- | --- | --- | --- |
+| 1.20.1 Forge | [52051701286](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52051701286) | [52051688739](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52051688739) | [52052714932](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52052714932) | 74 / 19 |
+| 1.20.1 Fabric | [52050749469](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52050749469) | [52051691865](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52051691865) | [52052556118](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52052556118) | 74 / 19 |
+| 1.21.1 NeoForge | [52050743267](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52050743267) | [52051694795](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52051694795) | [52052552757](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52052552757) | 90 / 21 |
+| 26.1.2 NeoForge | [52051704650](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52051704650) | [52051697713](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52051697713) | [52052559086](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52052559086) | 90 / 21 |
+
+Both original 1.20.1 screens retain a fixed gutter. The NeoForge
+desktop now fits the field between the header controls and the
+narrow right edge when no track is present. Filtering to Annex leaves
+room for the caret. All four originals logged
+`Native requester cleared while offline=false`. SIU deliberately
+clears offline rows so stale requests cannot be selected. These runs
+test four machines and one player, including removal and replacement
+of a machine. They do not simulate competing players.
