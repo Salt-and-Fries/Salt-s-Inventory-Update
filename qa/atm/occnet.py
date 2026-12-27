@@ -15,6 +15,8 @@ CHECKS.update({"occnet-wormhole-half", "occnet-wormhole-one", "occnet-wormhole-r
 FRAMES.update({"occnet-filtered", "occnet-machines"})
 CHECKS.update({"occnet-focus", "occnet-text", "occnet-filter", "occnet-refocus", "occnet-blur", "occnet-restored"})
 CHECKS.update({"occnet-jei-target", "occnet-jei-server", "occnet-crafted", "occnet-conserved", "occnet-stale"})
+CHECKS.update({"occnet-both-reserved", "occnet-direct-reserved", "occnet-both-restored", "occnet-proxy-reserved",
+               "occnet-disconnected", "occnet-reconnected", "occnet-reservations-released"})
 
 
 def stage(version, game):

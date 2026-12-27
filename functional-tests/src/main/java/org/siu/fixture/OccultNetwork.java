@@ -1,12 +1,15 @@
 package org.siu.fixture;
 
 import java.util.List;
+import java.util.UUID;
 import java.util.function.Function;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -77,6 +80,25 @@ public enum OccultNetwork {
     public void open(Minecraft mc, BlockPos origin) {
         if (this == REMOTE) mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND);
         else mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND, hit(this == WORMHOLE ? origin.east() : origin));
+    }
+
+    /** Exercise the same admission predicate used by both terminal blocks. The
+     * guest is a second server identity, not a second network connection. */
+    public static boolean reservations(ServerPlayer user, ServerLevel level, BlockPos origin,
+                                       boolean controller, boolean wormhole) {
+        try {
+            var guest = ServerPeer.at(level, user, new UUID(0, 16473), "OccultGuest");
+            var type = Class.forName("com.klikli_dev.occultism.common.container.storage.StorageControllerContainerBase");
+            var canOpen = type.getMethod("canOpen", Player.class, BlockPos.class);
+            boolean direct = (boolean) canOpen.invoke(null, guest, origin);
+            boolean proxy = (boolean) canOpen.invoke(null, guest, origin.east());
+            System.out.println("OCCULT_GUEST controllerAllowed=" + direct + " wormholeAllowed=" + proxy);
+            return direct != controller && proxy != wormhole
+                && (boolean) canOpen.invoke(null, user, origin)
+                && (boolean) canOpen.invoke(null, user, origin.east());
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot consult Occultism terminal reservations", failure);
+        }
     }
 
     public boolean owner(Level level, BlockPos origin, AbstractContainerMenu menu) {

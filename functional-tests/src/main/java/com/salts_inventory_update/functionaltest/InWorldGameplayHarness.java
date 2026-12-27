@@ -12770,6 +12770,7 @@ public final class InWorldGameplayHarness {
             }
             if (SCENARIO.equals("occnet")) {
                 for (var fixture : OccultNetwork.values()) occultStorage(fixture);
+                OccultPair.schedule();
                 return;
             }
             if (SCENARIO.equals("satchels")) {
@@ -22934,6 +22935,63 @@ public final class InWorldGameplayHarness {
             server(() -> !com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(player()));
         }, InWorldGameplayHarness::taskDone, () -> check("occnet-stale",
             Boolean.TRUE.equals(task.join()) && sessions().isEmpty() && carried() == 0), 6);
+    }
+
+    private static final class OccultPair {
+        private static DesktopContainerSession session(OccultNetwork route) {
+            return sessions().stream().filter(candidate -> candidate.menu().getType() == registryValue("MENU", route.id))
+                .findFirst().orElse(null);
+        }
+
+        private static void open(OccultNetwork route, String name, int count) {
+            add("occnet-pair-" + name, () -> route.open(mc, origin), () -> {
+                var target = session(route);
+                return sessions().size() == count && target != null && windowSession(target.sessionId()) != null
+                    && route.populated(target.menu());
+            }, () -> {}, 12);
+        }
+
+        private static void close(OccultNetwork route) {
+            add(route.label + "-individual", () -> {
+                var window = windowSession(session(route).sessionId());
+                var context = (DesktopWindowContext<?, ?>) call(screen(), "apiContext", window, null, 0, 0);
+                if (!context.windowHandle().close()) throw new IllegalStateException("Cannot close " + route.id);
+            }, () -> sessions().size() == 1 && session(route) == null, () -> {}, 8);
+        }
+
+        private static void guest(String label, boolean direct, boolean proxy) {
+            add(label, () -> server(() -> OccultNetwork.reservations(player(), serverLevel(player()), origin, direct, proxy)),
+                InWorldGameplayHarness::taskDone, () -> check(label, Boolean.TRUE.equals(task.join())
+                    && (session(OccultNetwork.CONTROLLER) != null) == direct
+                    && (session(OccultNetwork.WORMHOLE) != null) == proxy), 6);
+        }
+
+        static void schedule() {
+            var direct = OccultNetwork.CONTROLLER;
+            var proxy = OccultNetwork.WORMHOLE;
+            var save = new SavedWorld();
+            java.util.function.Function<String, net.minecraft.world.level.block.Block> block =
+                id -> (net.minecraft.world.level.block.Block) registryValue("BLOCK", id);
+            java.util.function.Function<String, net.minecraft.world.item.Item> item =
+                id -> (net.minecraft.world.item.Item) registryValue("ITEM", id);
+            add("occnet-pair-seed", () -> server(() -> {
+                direct.seed(player(), serverLevel(player()), origin, block, item);
+                proxy.seed(player(), serverLevel(player()), origin, block, item);
+                return null;
+            }), () -> taskDone() && mc.player.getMainHandItem().isEmpty() && direct.ready(mc, block, item, origin)
+                && proxy.ready(mc, block, item, origin) && PENDING_CAPTURES.get() == 0, save::remember, 10);
+            open(direct, "direct", 1);
+            open(proxy, "proxy", 2);
+            guest("occnet-both-reserved", true, true);
+            close(proxy);
+            guest("occnet-direct-reserved", true, false);
+            open(proxy, "reopen", 2);
+            guest("occnet-both-restored", true, true);
+            close(direct);
+            guest("occnet-proxy-reserved", false, true);
+            save.reload("occnet", 1, null);
+            guest("occnet-reservations-released", false, false);
+        }
     }
 
     private static final class SatchelProbe {
