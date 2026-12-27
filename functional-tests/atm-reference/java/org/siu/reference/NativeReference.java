@@ -4626,7 +4626,32 @@ final class NativeReference {
         steps.add(new Step(name + "-authority", () -> server(p -> require(
                 AeKeyFixture.stored(mc.getSingleplayerServer(), p, origin, id), "Server storage mismatch for " + id)),
                 () -> true, 3, () -> {}));
+        if (plan.scenario.equals("aekeys")) transferKey(name, id);
         close(name, false);
+    }
+
+    private void transferKey(String name, String id) {
+        var carrier = AeKeyFixture.Carrier.forKey(id);
+        var item = Client.item(carrier.item);
+        steps.add(new Step(name + "-take", () -> Client.click(containerScreen(), playerSource(9)),
+                () -> carrier.matches(mc.player.containerMenu.getCarried(), item, id, false), 6, () -> {}));
+        for (boolean right : List.of(false, true)) {
+            var label = name + carrier.action(right);
+            steps.add(new Step(label, () -> {
+                var cell = WirelessTerminalFixture.firstCell(mc.player.containerMenu.slots);
+                if (right) Client.click(containerScreen(), cell.x + 8, cell.y + 8,
+                        com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_RIGHT);
+                else Client.click(containerScreen(), cell);
+            }, () -> carrier.matches(mc.player.containerMenu.getCarried(), item, id, !right)
+                    && carrier.changed(WirelessTerminalFixture.firstCell(mc.player.containerMenu.slots), id, right),
+                    10, () -> capture(label, id)));
+            steps.add(new Step(label + "-server", () -> server(p -> require(carrier.balanced(mc.getSingleplayerServer(),
+                    p, origin, p.containerMenu.getCarried(), item, id, right), "Wrong balance for " + label)),
+                    () -> true, 4, () -> {}));
+        }
+        steps.add(new Step(name + "-stow", () -> Client.click(containerScreen(), playerSource(9)),
+                () -> mc.player.containerMenu.getCarried().isEmpty()
+                        && carrier.matches(mc.player.getInventory().getItem(9), item, id, false), 6, () -> {}));
     }
 
     private void noteBoard() {

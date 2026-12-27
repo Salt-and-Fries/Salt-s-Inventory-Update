@@ -1799,6 +1799,7 @@ def verify(plan, expected, output):
     if plan["scenario"] == "aekeys":
         item_screens.update(dict.fromkeys(plan["items"].values(), aekeys.TERMINAL))
         required.update({label + "-hover": aekeys.TERMINAL for label in plan["items"]})
+        required.update(dict.fromkeys(aekeys.transfers(plan["minecraft"]), aekeys.TERMINAL))
     if plan["scenario"] == "rstiers" and plan["minecraft"] == "1.20.1":
         required.update(dict.fromkeys(refined.CLASSIC_CABLES, "com.ultramega.cabletiers.screen."))
         required.update(dict.fromkeys(refined.CLASSIC_MODES | refined.CLASSIC_RADIO,
@@ -2917,7 +2918,7 @@ def verify(plan, expected, output):
         if label == "ae2-stick-linked" and not frame["block"] == frame["menu"] == aenet.RADIO:
             raise RuntimeError("Stick was linked outside the access point")
         if plan["scenario"] == "aekeys" and label != "inventory-after-resource-reload":
-            source = label.removesuffix("-hover")
+            source = aekeys.transfers(plan["minecraft"]).get(label, label.removesuffix("-hover"))
             item = plan["items"][source]
             expected_item_menu = aekeys.menus(plan["minecraft"])[source]
         if plan["scenario"] == "aearcane":

@@ -326,6 +326,12 @@ class AeNetworkFixtures(unittest.TestCase):
                 _, expected, receipt = aekeys.stage(mc, Path("fixtures"))
                 self.assertEqual(set(aekeys.items(mc)), {"ae2-" + key for key in keys})
                 self.assertEqual(set(), set(aekeys.items(mc)) - set(aekeys.menus(mc)))
+                for key in keys:
+                    base = "ae2-" + key
+                    for verb in ("fill", "drain"):
+                        action = base + ("-reject-" if key == "souls" else "-") + verb
+                        self.assertEqual(aekeys.transfers(mc)[action], base)
+                        self.assertIn(action + "-authority", aekeys.checks(mc))
                 self.assertEqual(len(receipt["files"]), len(expected))
                 self.assertEqual(len({pin["project"] for pin in receipt["files"]}), download.call_count)
                 self.assertEqual("mekanism" in expected, "chemical" in keys)

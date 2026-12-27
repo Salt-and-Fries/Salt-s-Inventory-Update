@@ -9319,8 +9319,14 @@ public final class InWorldGameplayHarness {
         }
 
         private static void aeSlotClick(Slot slot) {
-            clickAt((int) call(content(), "getGuiLeft") + slot.x + 8,
-                    (int) call(content(), "getGuiTop") + slot.y + 8);
+            aeSlotClick(slot, left());
+        }
+
+        private static void aeSlotClick(Slot slot, int button) {
+            int x = (int) call(content(), "getGuiLeft") + slot.x + 8;
+            int y = (int) call(content(), "getGuiTop") + slot.y + 8;
+            mouse("mouseClicked", x, y, button, 0, 0);
+            mouse("mouseReleased", x, y, button, 0, 0);
         }
 
         static void requester() {
@@ -9449,6 +9455,27 @@ public final class InWorldGameplayHarness {
                     () -> AeKeyFixture.listed(wirelessCell(), item), () -> capture(label + "-hover"), 8);
             add(label + "-server", () -> server(() -> AeKeyFixture.stored(mc.getSingleplayerServer(), player(), origin, item)),
                     InWorldGameplayHarness::taskDone, () -> check(label + "-authority", Boolean.TRUE.equals(task.join())), 3);
+            if (SCENARIO.equals("aekeys")) transferKey(label, item);
+        }
+
+        private static void transferKey(String name, String id) {
+            var carrier = AeKeyFixture.Carrier.forKey(id);
+            var item = AeNetworkProbe.item(carrier.item);
+            addTankInventory(name);
+            add(name + "-take", () -> pickPlayer(9), () -> !DesktopContainerClient.hasPendingSlotMutations()
+                    && carrier.matches((ItemStack) field(screen(), "sharedCarried"), item, id, false), () -> {}, 6);
+            for (boolean rightClick : List.of(false, true)) {
+                var label = name + carrier.action(rightClick);
+                add(label, () -> aeSlotClick(wirelessCell(), rightClick ? right() : left()),
+                        () -> !DesktopContainerClient.hasPendingSlotMutations()
+                                && carrier.matches((ItemStack) field(screen(), "sharedCarried"), item, id, !rightClick)
+                                && carrier.changed(wirelessCell(), id, rightClick), () -> capture(label), 10);
+                add(label + "-server", () -> server(() -> carrier.balanced(mc.getSingleplayerServer(), player(),
+                                origin, player().inventoryMenu.getCarried(), item, id, rightClick)),
+                        InWorldGameplayHarness::taskDone, () -> check(label + "-authority", Boolean.TRUE.equals(task.join())), 4);
+            }
+            add(name + "-stow", () -> pickPlayer(9), () -> carried() == 0 && !DesktopContainerClient.hasPendingSlotMutations()
+                    && carrier.matches(mc.player.getInventory().getItem(9), item, id, false), () -> {}, 6);
         }
 
         private static void omniFluid() {
@@ -9459,11 +9486,7 @@ public final class InWorldGameplayHarness {
             for (var action : WirelessTerminalFixture.OmniFluid.values()) {
                 add(action.label, () -> {
                     var cell = action.target((List<?>) call(content(), "desktopSlots"));
-                    int x = (int) call(content(), "getGuiLeft") + cell.x + 8;
-                    int y = (int) call(content(), "getGuiTop") + cell.y + 8;
-                    int button = action == WirelessTerminalFixture.OmniFluid.DEPOSIT ? right() : left();
-                    mouse("mouseClicked", x, y, button, 0, 0);
-                    mouse("mouseReleased", x, y, button, 0, 0);
+                    aeSlotClick(cell, action == WirelessTerminalFixture.OmniFluid.DEPOSIT ? right() : left());
                 }, () -> !DesktopContainerClient.hasPendingSlotMutations() && action.applied(
                         (List<?>) call(content(), "desktopSlots"), (ItemStack) field(screen(), "sharedCarried")),
                         () -> capture(action.label), 10);

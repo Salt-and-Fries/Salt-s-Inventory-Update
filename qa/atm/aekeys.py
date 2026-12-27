@@ -46,8 +46,14 @@ def menus(mc):
             "ae2-source": "ae2:portable_fluid_cell", "ae2-souls": "ae2:item_terminal"}
 
 
+def transfers(mc):
+    return {label + "-" + action: label for label in items(mc)
+            for action in (("reject-fill", "reject-drain") if label == "ae2-souls" else ("fill", "drain"))}
+
+
 def checks(mc):
     expected = {label + "-" + check for label in items(mc) for check in ("item-menu", "key", "authority")}
+    expected.update(label + "-authority" for label in transfers(mc))
     if "ae2-source" in items(mc):
         expected.update(("ae2-source-title", "ae2-source-localized"))
     return expected

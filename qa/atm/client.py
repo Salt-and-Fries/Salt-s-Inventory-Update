@@ -2168,6 +2168,7 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
     elif scenario == "aekeys":
         menus = set(aekeys.items(mc))
         frames.update(name + "-hover" for name in menus)
+        frames.update(aekeys.transfers(mc))
         required.update(aekeys.checks(mc))
     elif scenario == "aearcane":
         menus = set(aearcane.BLOCKS) | set(aearcane.ITEMS)

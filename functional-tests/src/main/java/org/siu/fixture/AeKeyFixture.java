@@ -89,6 +89,8 @@ public final class AeKeyFixture {
                 + " industrialforegoingsouls:soul_laser_base");
         try {
             // This machine has no fill API. Seed only its starting inventory, before attaching the storage bus.
+            player.getInventory().setItem(9, new ItemStack(lookup.apply(Carrier.LASER.item)));
+            player.inventoryMenu.broadcastFullState();
             var laser = level.getBlockEntity(pos.below());
             var souls = laser.getClass().getDeclaredField("soulAmount");
             souls.setAccessible(true);
@@ -101,6 +103,74 @@ public final class AeKeyFixture {
                 throw new IllegalStateException("Cannot attach storage bus above Soul Laser Base");
         } catch (ReflectiveOperationException failure) {
             throw new IllegalStateException("Cannot prepare Warden Soul storage", failure);
+        }
+    }
+
+    /** An actual cursor item, inspected via the same key provider as AE2. */
+    public enum Carrier {
+        JAR("ars_nouveau:source_jar", "gripe._90.arseng.me.strategy.SourceContainerItemStrategy"),
+        TANK("mekanism:basic_chemical_tank", "me.ramidzkh.mekae2.ae2.ChemicalContainerItemStrategy"),
+        LASER("industrialforegoingsouls:soul_laser_base",
+                "com.buuz135.soulplied_energistics.applied.strategies.SoulContainerStrategy");
+
+        public final String item;
+        private final String provider;
+
+        Carrier(String item, String provider) {
+            this.item = item;
+            this.provider = provider;
+        }
+
+        public static Carrier forKey(String id) {
+            return switch (id) {
+                case SOURCE -> JAR;
+                case GAS, CHEMICAL -> TANK;
+                case SOULS -> LASER;
+                default -> throw new IllegalArgumentException(id);
+            };
+        }
+
+        public String action(boolean right) {
+            if (this == LASER) return right ? "-reject-drain" : "-reject-fill";
+            return right ? "-drain" : "-fill";
+        }
+
+        // Soulplied advertises a nominal five souls on every mod item. Its container
+        // strategy refuses both insertion and extraction. Only the world laser stores souls.
+        public boolean matches(ItemStack stack, Item expected, String id, boolean filled) {
+            if (!stack.is(expected) || stack.getCount() != 1) return false;
+            try {
+                var type = Class.forName(provider);
+                var strategy = this == JAR ? type.getField("INSTANCE").get(null) : type.getConstructor().newInstance();
+                var value = type.getMethod("getContainedStack", ItemStack.class).invoke(strategy, stack);
+                int amount = this == LASER ? 5 : filled ? WirelessTerminalFixture.STOCK : 0;
+                if (value == null) return amount == 0;
+                return (long) value.getClass().getMethod("amount").invoke(value) == amount
+                        && key(id).equals(value.getClass().getMethod("what").invoke(value));
+            } catch (ReflectiveOperationException failure) {
+                throw new IllegalStateException("Cannot inspect " + item, failure);
+            }
+        }
+
+        public boolean changed(Slot cell, String id, boolean right) {
+            if (right || this == LASER) return listed(cell, id);
+            try {
+                return (long) cell.getClass().getMethod("getStoredAmount").invoke(cell) == 0;
+            } catch (ReflectiveOperationException failure) {
+                throw new IllegalStateException("Cannot read remaining amount in " + id, failure);
+            }
+        }
+
+        public boolean balanced(MinecraftServer server, ServerPlayer player, BlockPos pos, ItemStack carried,
+                                Item expected, String id, boolean right) {
+            if (!matches(carried, expected, id, !right) || !player.getInventory().getItem(9).isEmpty()) return false;
+            if (right || this == LASER) return stored(server, player, pos, id);
+            try {
+                return WirelessTerminalFixture.hasStock(WirelessTerminalFixture.storage(player.getMainHandItem()),
+                        key(id), 0);
+            } catch (ReflectiveOperationException failure) {
+                throw new IllegalStateException("Cannot read depleted cell " + id, failure);
+            }
         }
     }
 
