@@ -1,0 +1,193 @@
+package org.siu.fixture;
+
+import com.mojang.blaze3d.platform.InputConstants;
+import java.util.List;
+import java.util.Map;
+import java.util.function.BooleanSupplier;
+import java.util.function.Consumer;
+import java.util.function.Supplier;
+import net.minecraft.client.KeyMapping;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.Options;
+import net.minecraft.client.gui.components.AbstractSelectionList;
+import net.minecraft.client.gui.components.AbstractWidget;
+import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.gui.components.events.ContainerEventHandler;
+import net.minecraft.client.gui.components.events.GuiEventListener;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.network.chat.CommonComponents;
+import net.minecraft.network.chat.Component;
+
+/** Controlling replaces the keybinding screen. Drive its actual buttons, edit box and list rows. */
+public record KeyBindings(String version, Supplier<Object> active, Consumer<Screen> show,
+                          Consumer<String> capture, Steps steps) {
+    public interface Steps {
+        void add(String label, Runnable start, BooleanSupplier ready, Runnable verify, int ticks);
+    }
+
+    public void schedule(Map<String, ?> mods, KeyMapping movement, Supplier<Screen> settings,
+                         Supplier<Object> shortcut) {
+        var options = Minecraft.getInstance().options;
+        var jump = options.keyJump;
+        boolean desktop = movement != null;
+        steps.add("bind-default", () -> show.accept(controls(options)), this::inControls, () -> {
+            if (!configured(jump)) throw new IllegalStateException("Jump " + jump.saveString()
+                    + ", configured default " + jump.getDefaultKey());
+            if ((find(screen(), "Window Movement: Hold") != null) != desktop)
+                throw new IllegalStateException("Unexpected movement selector");
+            capture.accept("bind-controls");
+        }, 8);
+        if (desktop) {
+            frame("bind-toggle", () -> click(button("Window Movement: Hold")),
+                    () -> inControls() && find(screen(), "Window Movement: Toggle") != null);
+            steps.add("bind-hold", () -> click(button("Window Movement: Toggle")),
+                    () -> inControls() && find(screen(), "Window Movement: Hold") != null, () -> {}, 4);
+        }
+        frame("bind-list", () -> click(button(Component.translatable("controls.keybinds").getString())),
+                () -> inKeys() && entry(jump) != null && entry(options.keyInventory) != null
+                        && (!desktop || entry(movement) != null));
+        if (mods.containsKey("keybindspurger")) {
+            frame("bind-purge", () -> click(categoryButton(jump, "purgeButton")),
+                    () -> inKeys() && jump.isUnbound() && options.keyUp.isUnbound() && options.keyInventory.isDefault());
+            frame("bind-restore", () -> click(categoryButton(jump, "resetButton")),
+                    () -> inKeys() && configured(jump) && options.keyUp.isDefault() && options.keyInventory.isDefault());
+        }
+        frame("bind-search", () -> search("jump"), () -> filtered(jump) && entry(options.keyUp) == null);
+        steps.add("bind-change", () -> rebind(jump, InputConstants.KEY_W),
+                () -> inKeys() && !jump.isDefault() && jump.saveString().equals(options.keyUp.saveString()),
+                () -> {}, 5);
+        steps.add("bind-all", () -> search(""), () -> inKeys() && entry(options.keyUp) != null, () -> {}, 4);
+        frame("bind-conflicts", () -> click(button(Component.translatable("options.showConflicts").getString())),
+                () -> inKeys() && entry(jump) != null && entry(options.keyUp) != null && entry(options.keyInventory) == null);
+        steps.add("bind-refilter", () -> {
+            click(button(Component.translatable("options.showAll").getString()));
+            search("jump");
+        }, () -> filtered(jump), () -> {}, 5);
+        steps.add("bind-clear", () -> rebind(jump, InputConstants.KEY_ESCAPE),
+                () -> inKeys() && jump.isUnbound(), () -> {}, 5);
+        frame("bind-unbound", () -> click(button(Component.translatable("options.showNone").getString())),
+                () -> filtered(jump) && jump.isUnbound());
+        steps.add("bind-show-all", () -> click(button(Component.translatable("options.showAll").getString())),
+                () -> filtered(jump), () -> {}, 4);
+        frame("bind-reset", () -> click(rowButton(jump, "getBtnResetKeyBinding")),
+                () -> filtered(jump) && configured(jump));
+        frame("bind-return", this::done, this::inControls);
+        steps.add("bind-close", this::done, () -> active.get() == null && configured(jump), () -> {}, 5);
+
+        if (desktop) {
+            steps.add("bind-config", () -> show.accept(settings.get()), this::inConfig, () -> {}, 5);
+            steps.add("bind-config-open", () -> click((AbstractWidget) shortcut.get()), this::inKeys, () -> {}, 5);
+            frame("bind-shortcut", () -> search("movement control"),
+                    () -> filtered(movement) && entry(jump) == null && movement.isDefault());
+            steps.add("bind-config-return", this::done, this::inConfig, () -> {}, 4);
+            steps.add("bind-config-close", () -> screen().onClose(), () -> active.get() == null, () -> {}, 5);
+        }
+    }
+
+    private static boolean configured(KeyMapping mapping) {
+        return mapping.isDefault() && mapping.getDefaultKey().getValue() == InputConstants.KEY_J;
+    }
+
+    private void rebind(KeyMapping mapping, int key) {
+        click(rowButton(mapping, "getBtnChangeKeyBinding"));
+        CreativeInput.tap(screen(), key, CreativeInput.classic(version));
+    }
+
+    private Screen controls(Options options) {
+        var pkg = version.equals("1.20.1") ? "controls" : "options.controls";
+        try {
+            return (Screen) Class.forName("net.minecraft.client.gui.screens." + pkg + ".ControlsScreen")
+                    .getConstructor(Screen.class, Options.class).newInstance(null, options);
+        } catch (ReflectiveOperationException e) { throw new IllegalStateException("Cannot open Controls", e); }
+    }
+
+    private Screen screen() { return (Screen) active.get(); }
+    private boolean inKeys() { return named("NewKeyBindsScreen"); }
+    private boolean inControls() { return named("ControlsScreen"); }
+    private boolean inConfig() { return named("SaltsInventoryConfigScreen"); }
+    private boolean named(String type) {
+        var current = screen();
+        return current != null && current.getClass().getSimpleName().equals(type);
+    }
+
+    private void frame(String label, Runnable start, BooleanSupplier ready) {
+        steps.add(label, start, ready, () -> capture.accept(label), 7);
+    }
+
+    private boolean filtered(KeyMapping mapping) {
+        return inKeys() && entry(mapping) != null && entry(Minecraft.getInstance().options.keyInventory) == null;
+    }
+
+    private void search(String query) {
+        var search = screen().children().stream().filter(EditBox.class::isInstance)
+                .map(EditBox.class::cast).filter(w -> w.getClass().getSimpleName().equals("AutoCompletingEditBox"))
+                .findFirst().orElseThrow();
+        CreativeInput.clickSearch(screen(), version, search, false);
+        try { CreativeInput.replace(screen(), search, query, CreativeInput.classic(version)); }
+        catch (ReflectiveOperationException e) { throw new IllegalStateException("Cannot search bindings", e); }
+    }
+
+    private void done() { click(button(CommonComponents.GUI_DONE.getString())); }
+
+    private void click(AbstractWidget button) {
+        if (!button.visible || !button.active) throw new IllegalStateException("Disabled " + button.getMessage());
+        HostedInput.click(screen(), version, button.getX() + button.getWidth() / 2., button.getY() + button.getHeight() / 2.);
+    }
+
+    private AbstractWidget button(String caption) {
+        var button = find(screen(), caption);
+        if (button == null) throw new IllegalStateException("Missing button " + caption);
+        return button;
+    }
+
+    private static AbstractWidget find(GuiEventListener element, String caption) {
+        if (element instanceof AbstractWidget w && w.visible && w.getMessage().getString().equals(caption)) return w;
+        if (element instanceof ContainerEventHandler container) {
+            for (var child : container.children()) {
+                var match = find(child, caption);
+                if (match != null) return match;
+            }
+        }
+        return null;
+    }
+
+    private List<?> entries() {
+        return screen().children().stream().filter(w -> w.getClass().getSimpleName().equals("NewKeyBindsList"))
+                .map(w -> ((AbstractSelectionList<?>) w).children()).findFirst().orElseThrow();
+    }
+
+    private Object entry(KeyMapping mapping) {
+        for (var row : entries()) {
+            if (row.getClass().getSimpleName().equals("KeyEntry") && read(row, "getKey") == mapping) return row;
+        }
+        return null;
+    }
+
+    private AbstractWidget rowButton(KeyMapping mapping, String name) {
+        return (AbstractWidget) read(entry(mapping), name);
+    }
+
+    private static Object read(Object owner, String name) {
+        try {
+            var method = owner.getClass().getMethod(name);
+            method.setAccessible(true);
+            return method.invoke(owner);
+        } catch (ReflectiveOperationException e) { throw new IllegalStateException("Cannot read " + name, e); }
+    }
+
+    private AbstractWidget categoryButton(KeyMapping mapping, String name) {
+        Object category = null;
+        var selected = entry(mapping);
+        for (var row : entries()) {
+            if (row.getClass().getSimpleName().equals("CategoryEntry")) category = row;
+            if (row == selected && category != null) {
+                try {
+                    var field = category.getClass().getDeclaredField(name);
+                    field.setAccessible(true);
+                    return (AbstractWidget) field.get(category);
+                } catch (ReflectiveOperationException e) { throw new IllegalStateException("Cannot access " + name, e); }
+            }
+        }
+        throw new IllegalStateException("Missing movement category");
+    }
+}

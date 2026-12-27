@@ -155,6 +155,9 @@ class FabricFixtureTests(unittest.TestCase):
                         names.update({"252848": "naturescompass", "491794": "explorerscompass", "419699": "architectury"})
                     if profile.startswith("macaw-"):
                         mod = pin["mod"]
+                    if profile.startswith("bindings-"):
+                        names.update({"250398": "controlling", "858542": "searchables",
+                                      "232131": "defaultoptions", "1099143": "keybindspurger"})
                     if profile.startswith("enchants-"):
                         names.update({"250419": "enchdesc", "5faXoLqX": "iceberg", "1OE8wbN0": "prism"})
                     write_jar(path, names.get(pin["project_id"], mod))
@@ -459,6 +462,14 @@ class FabricFixtureTests(unittest.TestCase):
                 elif profile.startswith("jade-"):
                     self.assertEqual(set(expected), {"fabric-api", "fabricloader", "jade"})
                     self.assertEqual("jade-pin" in client.jade.screens(mc), mc not in ("1.20.1", "1.21.1"))
+                elif profile.startswith("bindings-"):
+                    components = {"fabric-api", "fabricloader", "controlling", "searchables", "balm", "defaultoptions"}
+                    if mc in ("1.20.1", "1.21.1", "26.1.2"):
+                        components.add("keybindspurger")
+                    self.assertEqual(set(expected), components)
+                    config = root / "game/config/defaultoptions/keybindings.txt"
+                    self.assertEqual(config.read_text(), "key_key.jump:key.keyboard.j\n")
+                    self.assertEqual(data["configuredKeys"], config.read_text())
                 elif profile.startswith("enchants-"):
                     components = {"fabric-api", "fabricloader", "enchdesc", "prism", "iceberg"}
                     if mc != "1.21.11":

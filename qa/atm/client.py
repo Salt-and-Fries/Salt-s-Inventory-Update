@@ -11,7 +11,7 @@ import time
 
 from . import adastra, biblio, cataclysm, catalog, coils, collectors, create, createfly, decor, dummysolo, fabric, hosted, pantry, workbenches, performance, trainingdummy, waystones
 
-from . import advancements, ae2, aearcane, aeflux, dank, drawers, industrial, aekeys, aeemc, aenet, aeworn, evil, fieldnet, fieldchem, colony, engineering, railcraft, steves, oritech, circuitry, automation, idnet, dynamics, modular, aether, aetherii, attributes, beltslot, cc, cosmetic, craftingtweaks, darkmode, enderio, energized, esm, forge, ftb, fuel, enchants, nutrition, essentials, overlays, pack, patchouli, modonomicon, derivatives, packdata, tooltips, jade, transmog, relics, scans, lights, witchery, lootr, fastbench, stations, refoxed, mekanism, villagers, mystical, gadgets, laserio, dire, classicpipes, labels, logistics, pnc, pnctools, pncwork, silent, productive, modbees, mgu, theurgy, forcecraft, security, sushi, agritech, equipment, quarry, farming, kitchen, pocket, neural, refined, sections, categories, starlight, mahou, magnets, chisel, corelib, carving, pylons, meter, pipez, framing, framingae, uncraft, extcraft, shell, epitaphs, enderlinks, compactrooms, witchtrades, witchmagic, crashui, arsenal, arsenalnext, vitae, fishing, tempad, tombstone, miaddons, flow, rftools, xycraft, xyexperimental, xytank, xynegative, xyore, lantern, tabfocus, appliances, workshop, refurbished, occultism, satchels, occnet, spirits, boats, apotheosis, bhearts, jewelry, artifice, spells, ars, magica, vest, astral, aura, reliq, fa, fapreview, draconic, actual, enviro, reactors, fluxgrid, stellaris, stellarcraft, myths, tamed, galore, furnaces, disposal, disenchant, amendments, fts, stick_links, sticks, tanks, toolbelt, trashslot
+from . import advancements, ae2, aearcane, aeflux, dank, drawers, industrial, aekeys, aeemc, aenet, aeworn, evil, fieldnet, fieldchem, colony, engineering, railcraft, steves, oritech, circuitry, automation, idnet, dynamics, modular, aether, aetherii, attributes, beltslot, cc, cosmetic, craftingtweaks, darkmode, enderio, energized, esm, forge, ftb, fuel, bindings, enchants, nutrition, essentials, overlays, pack, patchouli, modonomicon, derivatives, packdata, tooltips, jade, transmog, relics, scans, lights, witchery, lootr, fastbench, stations, refoxed, mekanism, villagers, mystical, gadgets, laserio, dire, classicpipes, labels, logistics, pnc, pnctools, pncwork, silent, productive, modbees, mgu, theurgy, forcecraft, security, sushi, agritech, equipment, quarry, farming, kitchen, pocket, neural, refined, sections, categories, starlight, mahou, magnets, chisel, corelib, carving, pylons, meter, pipez, framing, framingae, uncraft, extcraft, shell, epitaphs, enderlinks, compactrooms, witchtrades, witchmagic, crashui, arsenal, arsenalnext, vitae, fishing, tempad, tombstone, miaddons, flow, rftools, xycraft, xyexperimental, xytank, xynegative, xyore, lantern, tabfocus, appliances, workshop, refurbished, occultism, satchels, occnet, spirits, boats, apotheosis, bhearts, jewelry, artifice, spells, ars, magica, vest, astral, aura, reliq, fa, fapreview, draconic, actual, enviro, reactors, fluxgrid, stellaris, stellarcraft, myths, tamed, galore, furnaces, disposal, disenchant, amendments, fts, stick_links, sticks, tanks, toolbelt, trashslot
 
 
 from . import bumblezone, cloudglass, colorwheel, compasses, discoveries, elevators, hamlets, inherited, landmarks, living, macaw, vessels, villages, wearables, yungs
@@ -37,6 +37,7 @@ PANELS["villagesdata"] = villages.Data
 PANELS["hamlets"] = hamlets
 PANELS["living"] = living
 PANELS["macaw"] = macaw
+PANELS["bindings"] = bindings
 PANELS["enchants"] = enchants
 PANELS["nutrition"] = nutrition
 PANELS["compasses"] = compasses
@@ -155,6 +156,8 @@ def prepare(profile, directory, *, reference=False):
         ftb.configure(version, game)
     if loader == "fabric":
         data, expected = fabric.stage(version, scenario, directory)
+        if scenario == "bindings":
+            data["configuredKeys"] = bindings.configure(game)
         if profile == compasses.SAVED:
             data["savedCompass"] = compasses.configure_saved(game)
         if scenario == "villagesdata":
@@ -193,6 +196,8 @@ def prepare(profile, directory, *, reference=False):
             runtime, expected, receipt = fixture.stage(version, destination)
         if scenario == "refoxed" and version != "1.21.1":
             receipt["config"] = refoxed.configure_overrides(game)
+        if scenario == "bindings":
+            receipt["configuredKeys"] = bindings.configure(game)
         if scenario == "enderlinks" and version in enderlinks.CHESTS:
             receipt["config"] = enderlinks.configure(version, game)
         if scenario == "galore" and not reference:
@@ -1520,6 +1525,12 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         menus = set()
         fixture = villages if scenario == "villagesprod" else PANELS[scenario]
         frames.update(fixture.FRAMES)
+        if scenario == "bindings":
+            frames.update(bindings.DESKTOP)
+            required.update(bindings.DESKTOP)
+            if "keybindspurger" in expected:
+                frames.update(bindings.PURGE)
+                required.update(bindings.PURGE)
         if scenario == "enchants" and enchants.chest(mc, expected):
             frames.add("ench-chest")
             required.update(("ench-chest-owned", "ench-move", "ench-authority"))

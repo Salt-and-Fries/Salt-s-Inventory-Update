@@ -12882,6 +12882,10 @@ public final class InWorldGameplayHarness {
                 LivingProbe.run();
                 return;
             }
+            if (SCENARIO.equals("bindings")) {
+                BindingsProbe.run();
+                return;
+            }
             if (SCENARIO.equals("enchants")) {
                 TooltipsProbe.enchants();
                 return;
@@ -31501,6 +31505,21 @@ public final class InWorldGameplayHarness {
                 InWorldGameplayHarness::taskDone, () -> check("transmog-shift-server", Boolean.TRUE.equals(task.join())), 5);
             add("transmog-finish", InWorldGameplayHarness::closeWindows,
                 () -> nativeScreen() == null && carried() == 0 && sessions().isEmpty(), () -> {}, 6);
+        }
+    }
+
+    private static final class BindingsProbe {
+        static void run() {
+            var bindings = new org.siu.fixture.KeyBindings(VersionInfo.MINECRAFT_VERSION,
+                    InWorldGameplayHarness::nativeScreen, InWorldGameplayHarness::setNativeScreen, name -> {
+                        check(name + "-native", sessions().isEmpty() && carried() == 0
+                                && mc.player.containerMenu == mc.player.inventoryMenu);
+                        capture(name);
+                    }, InWorldGameplayHarness::add);
+            bindings.schedule(loadedMods(),
+                    com.salts_inventory_update.client.WindowedInventoryClient.mouseFocusKey(),
+                    () -> com.salts_inventory_update.client.WindowedInventoryClient.createConfigScreen(null),
+                    () -> configControl("movement_control_key"));
         }
     }
 

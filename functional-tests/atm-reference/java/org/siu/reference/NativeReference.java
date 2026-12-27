@@ -378,6 +378,7 @@ final class NativeReference {
         if (plan.scenario.equals("villages") || plan.scenario.equals("villagesdata")
                 || plan.scenario.equals("villagesprod")) villages();
         if (plan.scenario.equals("living")) living();
+        if (plan.scenario.equals("bindings")) new BindingsProbe().run();
         if (plan.scenario.equals("enchants")) new TooltipsProbe().enchants();
         if (plan.scenario.equals("nutrition")) new TooltipsProbe().nutrition();
         if (plan.scenario.equals("compasses")) new CompassProbe().run();
@@ -1072,6 +1073,15 @@ final class NativeReference {
             require(TransmogFixture.removal(p.containerMenu, p, true), "Invalid payment or duplicate helmet")),
             () -> pending.isDone(), 4, () -> {}));
         close("transmog-reopen", false);
+    }
+
+    private final class BindingsProbe {
+        void run() {
+            var bindings = new org.siu.fixture.KeyBindings(plan.minecraft, () -> Client.screen(mc),
+                    screen -> Client.screen(mc, screen), name -> captureStandalone(name, "controlling"),
+                    (name, start, ready, verify, ticks) -> steps.add(new Step(name, start, ready, ticks, verify)));
+            bindings.schedule(loaded, null, null, null);
+        }
     }
 
     private final class TooltipsProbe {

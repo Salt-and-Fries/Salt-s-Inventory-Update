@@ -1,0 +1,431 @@
+{
+  "1.20.1-fabric": {
+    "controlling": {
+      "project_id": "250398",
+      "version_id": "4646681",
+      "filename": "Controlling-fabric-1.20.1-12.0.2.jar",
+      "size": 122777,
+      "curseforge": true,
+      "sha512": "42fc46928520dff0fa8382a8f49a7d84ec5dadcfcd8fd4d9be3e1151f7c1538f26675905b4f05a7e807d9ded9fed3a41faeee30d573aa246aea962bc76a4217a",
+      "release": "12.0.2"
+    },
+    "searchables": {
+      "project_id": "858542",
+      "version_id": "5284014",
+      "filename": "Searchables-fabric-1.20.1-1.0.3.jar",
+      "size": 80283,
+      "curseforge": true,
+      "sha512": "8e5c2e4b399d0fcd76297dae2a09e251b914542c93545387e19c89f4ac9343439255abf691fc82b10165086c2697da00f2867768318ccca2975b875f82c61b42",
+      "release": "1.0.3"
+    },
+    "defaultoptions": {
+      "project_id": "232131",
+      "version_id": "8498203",
+      "filename": "defaultoptions-fabric-1.20.1-18.0.6.jar",
+      "size": 102627,
+      "curseforge": true,
+      "sha512": "0c2f62231c341e80a8d14a1ab19caf985778a4505d52363b24c01f28475aa062b50a201c1047ecf0f29ede7f0fd4056b39c61c7480750c960b7f6f88dd5fb638",
+      "release": "18.0.6"
+    },
+    "keybindspurger": {
+      "project_id": "1099143",
+      "version_id": "7733196",
+      "filename": "KeybindsPurger-1.4.0-fabric-1.20.1.jar",
+      "size": 39368,
+      "curseforge": true,
+      "sha512": "70ed6bfc86ea30acadfc292800590fd1908c169d8f9297d6ebfcf335c823abf05b681b75ccd62c3a6aa7a3263461abdfb88327e5bc4aeb4099f77650d3dde4fa",
+      "release": "1.4.0"
+    }
+  },
+  "1.20.1": {
+    "controlling": {
+      "project_id": "250398",
+      "version_id": "4646682",
+      "filename": "Controlling-forge-1.20.1-12.0.2.jar",
+      "size": 115280,
+      "curseforge": true,
+      "sha512": "622aaf07a0f0f0fb7a96bd68fc52716b67e3e06547674207e7af4a26afebbfe5379b5553feef8b3258964ecd288844f0018be7848a5cb4b86de375a24470cac6",
+      "release": "12.0.2"
+    },
+    "searchables": {
+      "project_id": "858542",
+      "version_id": "5284015",
+      "filename": "Searchables-forge-1.20.1-1.0.3.jar",
+      "size": 77732,
+      "curseforge": true,
+      "sha512": "35ca37665b72dce28b76406441a2040cda96fb2945fa1473d0373806fdbaeedf877ea55957768224d23de199649f8b5ed1f66a314fdc86be462369bdeac4a267",
+      "release": "1.0.3"
+    },
+    "defaultoptions": {
+      "project_id": "232131",
+      "version_id": "8286304",
+      "filename": "defaultoptions-forge-1.20.1-18.0.5.jar",
+      "size": 101393,
+      "curseforge": true,
+      "sha512": "6783a66eb2cf08af36c5026fc8899fdc928a9d6f06f7a5ffb8fbe9057568b5bcb644ba5bd8b170163a846b5f5bce9677a58df8b1e1cfd656f7999d51ba6c3d1c",
+      "release": "18.0.5"
+    },
+    "keybindspurger": {
+      "project_id": "1099143",
+      "version_id": "7733191",
+      "filename": "KeybindsPurger-1.4.0-forge-1.20.1.jar",
+      "size": 39988,
+      "curseforge": true,
+      "sha512": "e2eb43a5f45fe97fc74534a4da31b0671e188002eb9d8b2f5244a7870e21802ed5b9969e164dcbac4f3d8f981d9630ba93ba6c6d1535fcc8175df1dbdbc1a120",
+      "release": "1.4.0"
+    },
+    "keybindbundles": {
+      "project_id": "1172594",
+      "version_id": "6455346",
+      "filename": "keybindbundles-1.20.1-1.1.0.jar",
+      "size": 273517,
+      "curseforge": true,
+      "sha512": "48071a734974a31c0024aa6e0ea4f5d4684ea9fdfa4934a389441dae4a98a5a3b9d1b4f46ecc1f9ddc701650efe6a3ec3e3dccf91ae4b899c88ab40e80a348e5",
+      "release": "1.20.1-1.1.0"
+    }
+  },
+  "1.21.1-fabric": {
+    "controlling": {
+      "project_id": "250398",
+      "version_id": "9874875",
+      "filename": "Controlling-fabric-1.21.1-19.0.7.jar",
+      "size": 83680,
+      "curseforge": true,
+      "sha512": "6394e12a42c12d161d8a2bce6c91b94e499df93ef601072083bc72b8002a02c4dc36d598e8b63eed3fcdcc8c44762ca03c3d5f28059b0d0fd721355bf9b52d7e",
+      "release": "19.0.7"
+    },
+    "searchables": {
+      "project_id": "858542",
+      "version_id": "5831690",
+      "filename": "Searchables-fabric-1.21.1-1.0.2.jar",
+      "size": 79531,
+      "curseforge": true,
+      "sha512": "1d57bd196a1122953a4f80d18af660be7ad791b9264e46666b273172c448df4de9acf2630fae7d196a4da8168c829fad18756c86b2cd3dd1068a0b453d8ec222",
+      "release": "1.0.2"
+    },
+    "defaultoptions": {
+      "project_id": "232131",
+      "version_id": "8498225",
+      "filename": "defaultoptions-fabric-1.21.1-21.1.8.jar",
+      "size": 107949,
+      "curseforge": true,
+      "sha512": "bb9364233d0d2ce83ed28d2dc27c2d493677094971349b25716bb3d54bb7cf3d99f4d91b550a989ee0a5093b2c3b6e581639855f9f0b14656a0aed837f0ce89b",
+      "release": "21.1.8"
+    },
+    "keybindspurger": {
+      "project_id": "1099143",
+      "version_id": "7733188",
+      "filename": "KeybindsPurger-1.4.0-fabric-1.21.1.jar",
+      "size": 39622,
+      "curseforge": true,
+      "sha512": "5c9ed115079f8d1bc9d8c86059178cf396e2a8b95e8c4ad2f216c0a7b86b74a30ef6bcc5b317934d0162fad360832373f7aa899f978ec4621b8a7dd46bcc1a75",
+      "release": "1.4.0"
+    }
+  },
+  "1.21.1": {
+    "controlling": {
+      "project_id": "250398",
+      "version_id": "9874881",
+      "filename": "Controlling-neoforge-1.21.1-19.0.7.jar",
+      "size": 77540,
+      "curseforge": true,
+      "sha512": "b7d2cec22a40642db9669fedd054a0277fb1f5c7750a89b5fbb3fabeae33e2a21ef1d89d1e87892c0b46fdaa4bdd4e74087bf375bf1d3f22f1492efa5406f916",
+      "release": "19.0.7"
+    },
+    "searchables": {
+      "project_id": "858542",
+      "version_id": "5831692",
+      "filename": "Searchables-neoforge-1.21.1-1.0.2.jar",
+      "size": 77326,
+      "curseforge": true,
+      "sha512": "d0824bac1900142ac9a53e68f7ec3b4c0d33d9366bbd3f1d0d93eed860e5eb6b5e6f5a215a69bfffa70bcb48573ff49b5a12bbaa96096ceac6636000d506027a",
+      "release": "1.0.2"
+    },
+    "defaultoptions": {
+      "project_id": "232131",
+      "version_id": "8498229",
+      "filename": "defaultoptions-neoforge-1.21.1-21.1.8.jar",
+      "size": 105507,
+      "curseforge": true,
+      "sha512": "29f66777068d92b1e149630d569441e5176ac40ec5cb4ee6c63c565aa7d475587a5097f59c433d69a39fd238b64902e2ba742b30c26419de901c86a3300b848e",
+      "release": "21.1.8"
+    },
+    "keybindspurger": {
+      "project_id": "1099143",
+      "version_id": "7733186",
+      "filename": "KeybindsPurger-1.4.0-neoforge-1.21.1.jar",
+      "size": 39710,
+      "curseforge": true,
+      "sha512": "6620077c2131e60984f31c3636c7b6887284d4f89582b92a55a6e165ac72e18c6235f032fc208d433dad140fd664f67410e95179e6e8e5a24f3d5bfa1ffe3a95",
+      "release": "1.4.0"
+    },
+    "keybindbundles": {
+      "project_id": "1172594",
+      "version_id": "9425844",
+      "filename": "keybindbundles-1.5.0.jar",
+      "size": 96494,
+      "curseforge": true,
+      "sha512": "58bd32bce5bd701dfdf1c920cbceb04eba1296436a73c19e01aba78896a5e96b36ea4c288333efa227db7b071064bf66ce0a37fcb8516f0f1eabad4acc139fb7",
+      "release": "1.5.0"
+    }
+  },
+  "1.21.11-fabric": {
+    "controlling": {
+      "project_id": "250398",
+      "version_id": "7349341",
+      "filename": "Controlling-fabric-1.21.11-29.0.1.jar",
+      "size": 83259,
+      "curseforge": true,
+      "sha512": "fae3f7be237b901783b873ecc3167e04fdc24819f16539610565993b7916691058b8d6e1aba4c13c0c75503bbd07a8ec4d2d6ce2bf5f94433fdee58933b049d9",
+      "release": "29.0.1"
+    },
+    "searchables": {
+      "project_id": "858542",
+      "version_id": "7757274",
+      "filename": "Searchables-fabric-1.21.11-1.0.4.jar",
+      "size": 79919,
+      "curseforge": true,
+      "sha512": "e9b3d4d1fe7297d4476db1c9f909c209da360c46e7a5a0fef691e43d8fe6a2ba28fdb9e5afc393289785f0ed392252c98896b231901f29e31d01d430a3b55a07",
+      "release": "1.0.4"
+    },
+    "defaultoptions": {
+      "project_id": "232131",
+      "version_id": "7314043",
+      "filename": "defaultoptions-fabric-1.21.11-21.11.2.jar",
+      "size": 98716,
+      "curseforge": true,
+      "sha512": "8500b0400c41059aad8d4e0b63edf886bffec65269344bb630e794d91bdc2b42ac5f924eeab0ae1ebfcee56d3a1baf8ca2b8ce608f299e4caf7b7ce14d2ac516",
+      "release": "21.11.2"
+    }
+  },
+  "1.21.11": {
+    "controlling": {
+      "project_id": "250398",
+      "version_id": "7349343",
+      "filename": "Controlling-neoforge-1.21.11-29.0.1.jar",
+      "size": 78398,
+      "curseforge": true,
+      "sha512": "22d3ca6031aee4e1c74345f6ac3b2cf7d0268c5a28460e97a44adef6b68dbe1d2739eee2a5a77601ac138b8760c6a5a3188c77c949303e54c9d20862a3e80149",
+      "release": "29.0.1"
+    },
+    "searchables": {
+      "project_id": "858542",
+      "version_id": "7757277",
+      "filename": "Searchables-neoforge-1.21.11-1.0.4.jar",
+      "size": 77971,
+      "curseforge": true,
+      "sha512": "5193f35776cbb59e093bfc2363b0b5ebf761bbd58b7dafb2cb1fc887bcd86f79b5f68943bd07acaf92ce59106d58c713fa43309a09d62425fac792ff1b85c605",
+      "release": "1.0.4"
+    },
+    "defaultoptions": {
+      "project_id": "232131",
+      "version_id": "7314039",
+      "filename": "defaultoptions-neoforge-1.21.11-21.11.2.jar",
+      "size": 96668,
+      "curseforge": true,
+      "sha512": "6dcb5705f84a42f05cb3c9e9ce01ec26b9a4a0ba050020aaaa65d38c0d78d4878707b051cfa3e771ed4f931fa9a42c311d13eb38732c1f359d353592431a0389",
+      "release": "21.11.2"
+    }
+  },
+  "26.1.2-fabric": {
+    "controlling": {
+      "project_id": "250398",
+      "version_id": "8925602",
+      "filename": "Controlling-fabric-26.1.2-26.1.2.7.jar",
+      "size": 86342,
+      "curseforge": true,
+      "sha512": "56315394b38b6c15e4e6a520c14385bbb25c74d40f96b08b6cf7f8c04a501aa64ccc0a008a93030cf4a344fdda488354e656d451b31b2b621cd56ca9ca9825a8",
+      "release": "26.1.2.7"
+    },
+    "searchables": {
+      "project_id": "858542",
+      "version_id": "8218527",
+      "filename": "Searchables-fabric-26.1.2-1.0.2.jar",
+      "size": 79083,
+      "curseforge": true,
+      "sha512": "be190f746f3e4a59b1e58a1bcc8804473179c91f7485718f3832e20c249b5e804e2de00d5cc0b9197ca74fc1e8fc64b0783bf808d5298b78a36bb595c2db58e6",
+      "release": "1.0.2"
+    },
+    "defaultoptions": {
+      "project_id": "232131",
+      "version_id": "8498222",
+      "filename": "defaultoptions-fabric-26.1.2-26.1.2.2.jar",
+      "size": 108263,
+      "curseforge": true,
+      "sha512": "abe39419d40c2bc337bb837acaeb4ec7466271bc5847135ae82553992808497fd5db95e839ea2f9fa1ef48f9fcf425a34e0fc701d266c1731bdca550032088a8",
+      "release": "26.1.2.2"
+    },
+    "keybindspurger": {
+      "project_id": "1099143",
+      "version_id": "8432723",
+      "filename": "KeybindsPurger-1.4.0-fabric-26.1.2.jar",
+      "size": 40166,
+      "curseforge": true,
+      "sha512": "b64add0c3642773537a84e43ed211f74eb98230c846c61f115048462e1c0fa16ca78c88a6fde6236daf9892a334b2939539d1c86f7c9eec67f7d433c94c5b847",
+      "release": "1.4.0"
+    }
+  },
+  "26.1.2": {
+    "controlling": {
+      "project_id": "250398",
+      "version_id": "8925599",
+      "filename": "Controlling-neoforge-26.1.2-26.1.2.7.jar",
+      "size": 78627,
+      "curseforge": true,
+      "sha512": "e723fc980a91165e30b6225ae74d869abcdaea6b6f3676f3775a2e9b61e9d9a73074eedacd32f6f59732f35c923cf14dbf510d79f731440d7114a4558a9bfcbf",
+      "release": "26.1.2.7"
+    },
+    "searchables": {
+      "project_id": "858542",
+      "version_id": "8218526",
+      "filename": "Searchables-neoforge-26.1.2-1.0.2.jar",
+      "size": 78262,
+      "curseforge": true,
+      "sha512": "0efac965f0904f2ff092b38a1b0a6c8b61e0c826b16cca10a2ba6886600543ac4da86ce70443acaa40b4487473c6cf0943cafd0f5c1c1c50ae789cbc01304ee2",
+      "release": "1.0.2"
+    },
+    "defaultoptions": {
+      "project_id": "232131",
+      "version_id": "8498224",
+      "filename": "defaultoptions-neoforge-26.1.2-26.1.2.2.jar",
+      "size": 110211,
+      "curseforge": true,
+      "sha512": "478203219bf5bb195c161b78bb47243c812978b2e04877ad4bac8ca3a8124294260479df5659b3f67da186a7ae7c2a334823b1c3a78dae963034039d896fbc6e",
+      "release": "26.1.2.2"
+    },
+    "keybindspurger": {
+      "project_id": "1099143",
+      "version_id": "8432717",
+      "filename": "KeybindsPurger-1.4.0-neoforge-26.1.2.jar",
+      "size": 40095,
+      "curseforge": true,
+      "sha512": "c1e260584f0608ba0327df019459d1587aed135733f2d6b5750be33b56cfab46ad7f8491206c07ed243beb78a0cf57311e87476ea725a64a01ce187e2346b658",
+      "release": "1.4.0"
+    },
+    "keybindbundles": {
+      "project_id": "1172594",
+      "version_id": "9426935",
+      "filename": "keybindbundles-2.1.1.jar",
+      "size": 98923,
+      "curseforge": true,
+      "sha512": "f8085913931d072e1ac471cb6872ff4fe35602398a24cedc05629ad8ab5acec1588b9643b49a1458c09ce7d4b886bce39fc881076ab0eb0b11143637a246c30f",
+      "release": "2.1.1"
+    }
+  },
+  "26.2-fabric": {
+    "controlling": {
+      "project_id": "250398",
+      "version_id": "8925564",
+      "filename": "Controlling-fabric-26.2-26.2.4.jar",
+      "size": 86209,
+      "curseforge": true,
+      "sha512": "27147edf57915d88db8d2cbda8a54e97f4dd36bb7379e191d6fec67fe2c42f8f1f96d75a5afc8b84c9177661089ec28f0e89b519321e5d2fcf512a3df27e22c4",
+      "release": "26.2.4"
+    },
+    "searchables": {
+      "project_id": "858542",
+      "version_id": "8262513",
+      "filename": "Searchables-fabric-26.2-1.0.1.jar",
+      "size": 78982,
+      "curseforge": true,
+      "sha512": "342f6b9ddee7391f0f5c30090dc7b7fe0b9638c86b729d3e989360ccdf5e5a85d729decc3e27efcdaeaad6b4696e9dd8fb48391c803d8324195b6f5194761a70",
+      "release": "1.0.1"
+    },
+    "defaultoptions": {
+      "project_id": "232131",
+      "version_id": "8498218",
+      "filename": "defaultoptions-fabric-26.2-26.2.0.3.jar",
+      "size": 108260,
+      "curseforge": true,
+      "sha512": "e605c02dd4899c582678472a1f4651d34a229d671f7a60dd06587eb1c4ed2e73fcbd109746aa449a32616014c478583fb28dd855f3c6d8805fb8a0bc1c9562b0",
+      "release": "26.2.0.3"
+    }
+  },
+  "26.2": {
+    "controlling": {
+      "project_id": "250398",
+      "version_id": "8925565",
+      "filename": "Controlling-neoforge-26.2-26.2.4.jar",
+      "size": 78488,
+      "curseforge": true,
+      "sha512": "959774d5999d51ac0effe8106e1e63886ca3f10ff40cb4760e5b6bf1f9481fe2c59fe6b6f3dcba6bbdde3d11b1dc1b8b79a958da917488754af4c00b4f4cd5e2",
+      "release": "26.2.4"
+    },
+    "searchables": {
+      "project_id": "858542",
+      "version_id": "8262511",
+      "filename": "Searchables-neoforge-26.2-1.0.1.jar",
+      "size": 78160,
+      "curseforge": true,
+      "sha512": "85c2388343c6fa33e1adb889e42df9136c6d105a89af7934ee60eb56a93ae7859c448dc3b2d015c4320a9b73df8a8ad038190fcf648739a8ecb1dc8f00f4dc75",
+      "release": "1.0.1"
+    },
+    "defaultoptions": {
+      "project_id": "232131",
+      "version_id": "8498219",
+      "filename": "defaultoptions-neoforge-26.2-26.2.0.3.jar",
+      "size": 110210,
+      "curseforge": true,
+      "sha512": "ccf9032f528b12d8a6c39521cc35e4bfee2c2599299c8a78b90263842f060fc319490ab1d45c0ce6b237b42dcf815953cc10c20788a50e350387f5c491c5ca20",
+      "release": "26.2.0.3"
+    }
+  },
+  "26.3-fabric": {
+    "controlling": {
+      "project_id": "250398",
+      "version_id": "9110875",
+      "filename": "Controlling-fabric-26.3-26.3.4.jar",
+      "size": 87230,
+      "curseforge": true,
+      "sha512": "a3b4d3f5d764421c247c61251a0ee60a612dd2c2df35a998341b910f2e502a514b20aad3cb47df0a202a62e84edaf512bb27331406553e6ea9203410e9c04751",
+      "release": "26.3.4"
+    },
+    "searchables": {
+      "project_id": "858542",
+      "version_id": "9110866",
+      "filename": "Searchables-fabric-26.3-1.0.3.jar",
+      "size": 79857,
+      "curseforge": true,
+      "sha512": "70d4b55990beaa0a5902d8d1b92243430a0e3abaab177dd2273c0996fba6eac566f727802f78be3a9498feac71f7e83b500d0844ae30f33666cf90ee7f167b35",
+      "release": "1.0.3"
+    },
+    "defaultoptions": {
+      "project_id": "232131",
+      "version_id": "8893535",
+      "filename": "defaultoptions-fabric-26.3-26.3.0.1.jar",
+      "size": 108208,
+      "curseforge": true,
+      "sha512": "d7a06faf92b1a1c7154abde1fc19a35c24978ae7a52064a35fa3352cb46c0eae3e8a7682eb02872c6eeab89a1e50af090312d95166b605f9a92bf9c8b349e378",
+      "release": "26.3.0.1"
+    }
+  },
+  "26.3": {
+    "controlling": {
+      "project_id": "250398",
+      "version_id": "9110876",
+      "filename": "Controlling-neoforge-26.3-26.3.4.jar",
+      "size": 78847,
+      "curseforge": true,
+      "sha512": "c254af0386e1f8d6a5512cd7a25edeefbd02a404d51ec768326cc9f4ba800a57d2f3211046099f70edfb8593070a43d740e822c4ad60973d114d574cc1b61214",
+      "release": "26.3.4"
+    },
+    "searchables": {
+      "project_id": "858542",
+      "version_id": "9110867",
+      "filename": "Searchables-neoforge-26.3-1.0.3.jar",
+      "size": 78423,
+      "curseforge": true,
+      "sha512": "6e502811734298c43dba32b38416ce93b6f10ceafe171512d7d332089737eea24d816ec00faf4a55db9996cbdcba40eac40aa22820078409c39073b9207e8c7f",
+      "release": "1.0.3"
+    },
+    "defaultoptions": {
+      "project_id": "232131",
+      "version_id": "8893539",
+      "filename": "defaultoptions-neoforge-26.3-26.3.0.1.jar",
+      "size": 110159,
+      "curseforge": true,
+      "sha512": "79ed8c0326e5ff5b71638c5c8df23e6e9166c100ad0466c3e6f5e58ca447cd53cb8c70c13a9a7566b0ca2ca44575674caeb0a12e3d237d6a6bb7e541d0418c5a",
+      "release": "26.3.0.1"
+    }
+  }
+}
