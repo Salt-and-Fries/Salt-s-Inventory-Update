@@ -9,7 +9,7 @@ import appeng.menu.AEBaseMenu;
 import com.salts_inventory_update.api.server.desktop.*;
 import com.salts_inventory_update.compat.ae2.menu.MenuPacketScope;
 import io.netty.buffer.Unpooled;
-import java.util.*;
+import java.util.Set;
 import net.minecraft.nbt.*;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.resources.ResourceLocation;
@@ -20,7 +20,6 @@ import net.minecraft.world.item.ItemStack;
 public final class RequesterDesktop {
     public static final ResourceLocation SYNC=ResourceLocation.fromNamespaceAndPath("salts_inventory_compat","requester/sync");
     private static final ResourceLocation ACTION=ResourceLocation.fromNamespaceAndPath("salts_inventory_compat","requester/action");
-    private static final Map<AEBaseMenu,CompoundTag> LAST=Collections.synchronizedMap(new WeakHashMap<>());
     private RequesterDesktop() { }
 
     /** Finish the addon's custom background with its original inventory footer. */
@@ -68,30 +67,11 @@ public final class RequesterDesktop {
             } finally { b.release(); }
         });
     }
-    public static void update(DesktopServerSessionContext<AEBaseMenu,?> c) {
-        if(!supports(c.menu()))return;
-        var trackers=new ArrayList<Object>();
-        Object own=optionalField(c.menu(),"requestTracker");
-        if(own!=null)trackers.add(own);
-        Object all=optionalField(c.menu(),"byId");if(all instanceof Map<?,?> map)trackers.addAll(map.values());
-        var entries=new ListTag();
-        for(Object t:trackers){
-            var manager = invoke(t, "getServer");
-            var data=(CompoundTag)invoke(manager,"serializeNBT",c.player().registryAccess());
-            data.putInt("request_count", ((Number) invoke(manager, "size")).intValue());
-            data.putString("unique_name",(String)invoke(t,"getName"));data.putLong("sort_by",((Number)invoke(t,"getSortBy")).longValue());
-            var entry=new CompoundTag();entry.putLong("id",((Number)invoke(t,"getId")).longValue());entry.put("data",data);entries.add(entry);
-        }
-        var snapshot=new CompoundTag();snapshot.put("entries",entries);
-        if(snapshot.equals(LAST.get(c.menu())))return;
-        // A terminal can see many requesters. Keep packets bounded per native
-        // tracker rather than imposing a 32 KiB limit on the whole network.
-        var packets=new ArrayList<byte[]>();var reset=new CompoundTag();reset.putBoolean("reset",true);packets.add(encode(reset));
-        for(var entry:entries){var packet=new CompoundTag();var one=new ListTag();one.add(entry);packet.put("entries",one);packets.add(encode(packet));}
-        for(var packet:packets)c.sendToClient(SYNC,packet);
-        LAST.put(c.menu(),snapshot);
+    public static void update(DesktopServerSessionContext<AEBaseMenu, ?> context) {
+        if (!supports(context.menu())) return;
+        RequesterSync.update(context, manager -> (CompoundTag) invoke(manager, "serializeNBT", context.player().registryAccess()));
     }
-    private static byte[] encode(CompoundTag packet){var b=new FriendlyByteBuf(Unpooled.buffer());try{b.writeNbt(packet);byte[] bytes=new byte[b.readableBytes()];b.readBytes(bytes);if(bytes.length>32768)throw new IllegalStateException("Native requester data exceeds window payload limit");return bytes;}finally{b.release();}}
+
     public static void receive(Object screen,byte[] bytes) {
         if(!supports(screen))return;
         var b=new FriendlyByteBuf(Unpooled.wrappedBuffer(bytes));
