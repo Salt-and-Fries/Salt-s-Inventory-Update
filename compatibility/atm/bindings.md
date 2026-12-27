@@ -198,3 +198,13 @@ desktop path, rebound V and the first Survival C press.
 | 1.20.1 Fabric | [52089877033](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52089877033) |
 | 1.21.1 NeoForge | [52089884085](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52089884085) |
 | 26.3 Fabric | [52089880581](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52089880581) |
+
+## Rebind Narrator and its embedded library
+
+The eight published target files on the [route list](route-files.csv) bundle `modder_name_lib` at the same release date. Rebind Narrator relies on its client bootstrap and key modifier support. The `bindings` profile with these files checks the real `options.narrator` row inside Controlling. The test holds and releases Ctrl on the hosted display and checks the exact predicate used by the publisher’s keyboard hook. It assigns K through the row, confirms that B no longer matches, presses Done, checks the saved entry in `options.txt`, reopens and uses Reset. B must be saved again and the Ctrl condition must be restored. No speech device or actual speech output is tested.
+
+The 1.21.1 NeoForge captures have the same filter result, Ctrl+B label and conflict marker on both clients. Assigning K clears that marker and Reset restores it. The Fabric 26.1.2 [first comparison](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52115276431) and its [52115280569](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52115280569) control reached the end of these interactions but failed the release check. The archive declares `2026.08.31` and Fabric Loader reports the date as `2026.8.31`. Receipt generation now normalizes only the numeric components for this mod on Fabric, retaining the exact archive and version comparison.
+
+| Client | Revision | Original | SIU | SIU checks / frames |
+|---|---|---|---|---|
+| 1.21.1 NeoForge | `1a0a2c5b0` | [52115272147](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52115272147) | [52115268004](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52115268004) | 125 / 35 |
