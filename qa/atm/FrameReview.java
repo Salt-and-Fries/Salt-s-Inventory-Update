@@ -76,6 +76,7 @@ class FrameReview {
             boolean coven = label.matches("cov-(wheel|distillery)-(processing|finished)");
             boolean belt = label.matches("toolbelt-(storage|reopened|radial)");
             boolean requester = label.matches("ae2-request-(tail-disabled|tail-restored|return)");
+            boolean ioScene = label.equals("eio-control-io");
             boolean forgeFilters = files.contains("eio-entity_filter.png");
             boolean enderRows = forgeFilters
                     ? label.matches("eio-((advanced|basic)_item|basic_fluid|entity)_filter(-loaded)?")
@@ -84,7 +85,7 @@ class FrameReview {
             boolean frequency = label.matches("ender-(item|fluid)(-(personal-|team-)?(edit|reopen)|-handoff)?");
             if (!Files.isRegularFile(left) || !Files.isRegularFile(right)) {
                 notes.append(label).append(Files.isRegularFile(left) ? ",original only\n" : ",desktop only\n");
-                if (catalog || scoped || attachment || water || xyTank || foundry || drawer || furnace || transferLabel || industrial || sushi || mystical || pipe || requester || frequency || enderRows || label.startsWith("cloud-") || create != null || label.equals("crashed-ship")
+                if (catalog || scoped || attachment || water || xyTank || foundry || drawer || furnace || transferLabel || industrial || sushi || mystical || pipe || requester || frequency || enderRows || ioScene || label.startsWith("cloud-") || create != null || label.equals("crashed-ship")
                         || label.startsWith("energy-") || label.startsWith("collector-")
                         || label.startsWith("rf-") || refinedGrid(label) || belt || laserPage || label.startsWith("laser-node")
                         || shelf || colony || ars || magica || relicHint || jewelry || astral || vest || aura || station || boat || meter || torch || room || pylon || pocket || starlight || coven || label.startsWith("occnet-order")
@@ -103,6 +104,7 @@ class FrameReview {
             var observation = "paired";
             if (attachment) observation = compareAttachment(label, a, b, files.contains("pipe-md-fluid-upgrades.png"), missing);
             if (water) observation = compareWater(label, a, b, missing);
+            if (ioScene) observation = compareEnderScene(a, b, files.contains("eio-primitive_alloy_smelter.png"), missing);
             if (enderRows) observation = compareEnderRows(label, a, b, forgeFilters, missing);
             if (catalog || scoped) {
                 var original = catalogLabel(a);
@@ -3085,6 +3087,21 @@ class FrameReview {
             for (int i = x; i < x + w; i++)
                 if (a.getRGB(i, j) != b.getRGB(i + dx, j + dy)) diff++;
         return diff;
+    }
+
+    private static String compareEnderScene(BufferedImage a, BufferedImage b, boolean forge,
+                                             java.util.List<String> missing) throws IOException {
+        if (a.getWidth() != 1280 || a.getHeight() != 900)
+            throw new IOException("Ender IO requires the hosted scale-2 capture");
+        // The preview replaces the original inventory. Check its entire viewport,
+        // including the translucent stone neighbor and the visibility control.
+        int x = forge ? 474 : 478, y = forge ? 446 : 470;
+        int w = forge ? 332 : 324, h = forge ? 160 : 174;
+        int dy = 342 - y;
+        int pixels = differences(a, b, x, y, w, h, 0, dy);
+        String result = "IO preview changed pixels=" + pixels;
+        if (pixels != 0) missing.add(result + describeChange(a, b, x, y, w, h, 0, dy));
+        return result;
     }
 
     private static String compareEnderRows(String label, BufferedImage a, BufferedImage b, boolean forge,

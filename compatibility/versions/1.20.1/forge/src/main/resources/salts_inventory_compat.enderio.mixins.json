@@ -6,6 +6,6 @@
   "compatibilityLevel": "JAVA_17",
   "mixins": ["CoordinateAccess", "PrintoutMixin", "EntityFilterMenuMixin"],
   "client": ["ConduitMenuMixin", "CoordinateScreenMixin", "FilterSourceAccess",
-    "FilterSlotArtworkMixin", "FluidFilterLayerMixin", "PickerAccess", "PickerScreenMixin"],
+    "FilterSlotArtworkMixin", "FluidFilterLayerMixin", "PreviewLayerMixin", "PickerAccess", "PickerScreenMixin"],
   "injectors": { "defaultRequire": 1 }
 }
