@@ -264,6 +264,7 @@ final class NativeReference {
     private final Map<String, Frame> frames = new LinkedHashMap<>();
     private final List<String> closed = new ArrayList<>();
     private final List<String> gated = new ArrayList<>();
+    private final List<String> missedFlowClicks = new ArrayList<>();
     private final ArrayDeque<Step> steps = new ArrayDeque<>();
     private final long started = System.currentTimeMillis();
     private Minecraft mc;
@@ -605,6 +606,10 @@ final class NativeReference {
             theurgyHud();
             theurgyCreative();
         }
+        if (plan.scenario.equals("flow") && plan.minecraft.equals("26.3"))
+            steps.add(new Step("pipe-md-physical-tabs", () -> require(missedFlowClicks.isEmpty(),
+                    "Modern Dynamics ignored SDL left " + missedFlowClicks
+                            + ". Legacy button frames are diagnostic only."), () -> true, 0, () -> {}));
         // This deliberately synthetic hit can disconnect the upstream game. Keep it last.
         if (plan.blocks.containsKey(BOUNDARY)) container(BOUNDARY, plan.blocks.get(BOUNDARY));
     }
@@ -7585,6 +7590,48 @@ final class NativeReference {
         }
     }
 
+    private boolean flowTabOpen() {
+        try {
+            var field = Class.forName("dev.technici4n.moderndynamics.client.screen.AttachedIoScreen")
+                    .getDeclaredField("redstoneTabOpen");
+            field.setAccessible(true);
+            return field.getBoolean(containerScreen());
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot observe Modern Dynamics tab", failure);
+        }
+    }
+
+    private void flowTab(String io, String id, boolean open) {
+        String action = io + (open ? "-open-tab" : "-folded");
+        boolean sdl = plan.scenario.equals("flow") && plan.minecraft.equals("26.3");
+        steps.add(new Step(action, () -> Client.click(containerScreen(), 187, 15), () -> true, 9, () -> {
+            if (sdl && flowTabOpen() != open) {
+                missedFlowClicks.add(action);
+                System.err.println("Modern Dynamics missed SDL left at " + action
+                        + ". Reference will fail. Continuing with diagnostic legacy input only.");
+                capture(action + "-missed-physical", id);
+            } else if (!open) capture(flowFrame(io, action), id);
+        }));
+        if (sdl) steps.add(new Step(action + "-legacy-diagnostic", () -> {
+            if (missedFlowClicks.contains(action)) Client.click(containerScreen(), 187, 15, 0);
+        }, () -> flowTabOpen() == open, 9, () -> {
+            if (!open && missedFlowClicks.contains(action)) capture(flowFrame(io, action), id);
+        }));
+    }
+
+    private String flowFrame(String io, String name) {
+        return missedFlowClicks.contains(io + "-open-tab") || missedFlowClicks.contains(io + "-folded")
+                ? name + "-diagnostic" : name;
+    }
+
+    private static boolean originalBucket(net.minecraft.world.entity.player.Player player) {
+        var inventory = player.getInventory();
+        var menu = player.containerMenu;
+        return inventory.getItem(0).is(Items.WATER_BUCKET) && inventory.countItem(Items.WATER_BUCKET) == 1
+                && inventory.getItem(10).isEmpty() && menu.getCarried().isEmpty()
+                && PipeFixture.sampled(menu, true, false) && PipeFixture.upgraded(menu) && PipeFixture.high(menu);
+    }
+
     private void nativePipeSample(int x, int y) {
         var view = containerScreen();
         NativeJei.sample(view, new ItemStack(Items.CRAFTING_TABLE),
@@ -9789,18 +9836,17 @@ final class NativeReference {
                             && PipeFixture.sampled(mc.player.containerMenu, fluid, true), 6, () -> {}));
             steps.add(new Step(io + "-sample", () -> Client.click(containerScreen(), playerSource(10)),
                     () -> mc.player.containerMenu.getCarried().isEmpty(), 6, () -> capture(io + "-sample", id)));
-            Runnable tab = () -> Client.click(containerScreen(), 187, 15);
-            steps.add(new Step(io + "-open-tab", tab, () -> true, 9, () -> {}));
+            flowTab(io, id, true);
             steps.add(new Step(io + "-signal", () -> Client.click(containerScreen(), 252, 34),
-                    () -> PipeFixture.high(mc.player.containerMenu), 8, () -> capture(io + "-signal", id)));
-            steps.add(new Step(io + "-folded", tab, () -> true, 9, () -> capture(io + "-folded", id)));
+                    () -> PipeFixture.high(mc.player.containerMenu), 8, () -> capture(flowFrame(io, io + "-signal"), id)));
+            flowTab(io, id, false);
             if (fluid && plan.minecraft.startsWith("26.")) {
                 var owner = new AbstractContainerScreen<?>[1];
                 steps.add(new Step(io + "-upgrades", () -> {
                     owner[0] = containerScreen();
                     Client.click(owner[0], -10, 90);
                 }, () -> JeiLookup.selected(Client.screen(mc), PipeFixture.UPGRADES), 9,
-                        () -> captureNativeMenu(io + "-upgrades", id)));
+                        () -> captureNativeMenu(flowFrame(io, io + "-upgrades"), id)));
                 steps.add(new Step(io + "-return", () -> Client.screen(mc).onClose(),
                         () -> Client.screen(mc) == owner[0] && mc.player.containerMenu == owner[0].getMenu(),
                         8, () -> {}));
@@ -9816,20 +9862,34 @@ final class NativeReference {
             if (!fluid && !plan.minecraft.equals("1.20.1")) {
                 steps.add(new Step("pipe-md-jei-applied", () -> nativePipeSample(52, 28),
                         () -> mc.player.containerMenu.getSlot(40).getItem().is(Items.CRAFTING_TABLE), 6,
-                        () -> capture("pipe-md-jei-applied", id)));
+                        () -> capture(flowFrame(io, "pipe-md-jei-applied"), id)));
                 steps.add(new Step("pipe-md-jei-server", () -> server(p -> require(
                         p.containerMenu.getSlot(40).getItem().is(Items.CRAFTING_TABLE)
                                 && p.getInventory().countItem(Items.CRAFTING_TABLE) == 0
                                 && p.getInventory().countItem(Items.DIAMOND) == 13,
                         "Wrong JEI sample or physical stack")), () -> true, 5, () -> {}));
             } else {
-                steps.add(new Step(io + "-refill", () -> {
+                // Modern Dynamics 0.9.6 checks the cursor instead of the Shift-clicked slot.
+                boolean legacyBucket = fluid && plan.minecraft.equals("1.21.1");
+                steps.add(new Step(io + (legacyBucket ? "-hotbar" : "-refill"), () -> {
                     var owner = containerScreen();
                     var slot = playerSource(10);
                     HostedInput.shiftClick(owner, plan.minecraft, (int) screenField(owner, "leftPos") + slot.x + 8,
                             (int) screenField(owner, "topPos") + slot.y + 8);
-                }, () -> PipeFixture.extracted(mc.player, mc.player.containerMenu, fluid, true),
-                        8, () -> capture(io + "-refilled", id)));
+                }, () -> legacyBucket ? originalBucket(mc.player)
+                        : PipeFixture.extracted(mc.player, mc.player.containerMenu, fluid, true),
+                        8, () -> capture(flowFrame(io, io + (legacyBucket ? "-hotbar" : "-refilled")), id)));
+                if (legacyBucket) {
+                    steps.add(new Step(io + "-hotbar-server", () -> server(p -> require(originalBucket(p),
+                            "Expected the intact bucket in hotbar 0 and an empty native well")), () -> true, 5, () -> {}));
+                    steps.add(new Step(io + "-recover-bucket", () -> Client.click(containerScreen(), playerSource(0)),
+                            () -> mc.player.containerMenu.getCarried().is(Items.WATER_BUCKET), 6, () -> {}));
+                    steps.add(new Step(io + "-recover-click", sample, () -> PipeFixture.sampled(mc.player.containerMenu, true, true)
+                            && mc.player.containerMenu.getCarried().is(Items.WATER_BUCKET), 6, () -> {}));
+                    steps.add(new Step(io + "-recover-return", () -> Client.click(containerScreen(), playerSource(10)),
+                            () -> PipeFixture.extracted(mc.player, mc.player.containerMenu, true, true),
+                            8, () -> capture(io + "-refilled", id)));
+                }
             }
         }
         if (RfTool.hasCardEditor(name)) {
@@ -10270,7 +10330,8 @@ final class NativeReference {
                     () -> Client.screen(mc) instanceof AbstractContainerScreen<?> view
                             && view.getMenu() == mc.player.containerMenu && PipeFixture.restored(name, plan.minecraft,
                                     mc.player, mc.player.containerMenu, before.get()),
-                    10, () -> capture(name + "-reopen", id)));
+                    10, () -> capture(name.equals("pipe-universal") ? name + "-reopen" :
+                            flowFrame(name.equals(PipeFixture.FLUID) ? "pipe-md-fluid" : "pipe-md", name + "-reopen"), id)));
             steps.add(new Step(name + "-persistence", () -> server(p -> require(PipeFixture.restored(name,
                     plan.minecraft, p, p.containerMenu, before.get()), "Lost configuration after opening the pipe again")),
                     () -> true, 5, () -> {}));
