@@ -32814,6 +32814,7 @@ public final class InWorldGameplayHarness {
             return cursor.isEmpty() && stored.is(item.get()) && stored.getCount() == 1;
         }), InWorldGameplayHarness::taskDone, () -> check(label + "-placed-server", Boolean.TRUE.equals(task.join())), 6);
         if (eject) {
+            MoreRedProbe.transfer(label, destination);
             add(label + "-outlet", () -> server(() -> {
                 ((Container) serverLevel().getBlockEntity(destination.get())).clearContent();
                 serverLevel().removeBlock(destination.get(), false);
@@ -32832,6 +32833,60 @@ public final class InWorldGameplayHarness {
             return stack.is(item.get()) && stack.getCount() == 1 && serverMenu().getSlot(slot).getItem().isEmpty()
                     && player().inventoryMenu.getCarried().isEmpty();
         }), InWorldGameplayHarness::taskDone, () -> check(label + "-conserved-server", Boolean.TRUE.equals(task.join())), 6);
+        if (reject || label.equals("host-filter") || label.equals("host-multi")) MoreRedProbe.transfer(label, null);
+    }
+
+    private static final class MoreRedProbe {
+        static void transfer(String label, java.util.concurrent.atomic.AtomicReference<BlockPos> outlet) {
+            boolean mill = label.equals("host-mill");
+            var sample = mill ? Items.COBBLESTONE : Items.DIAMOND;
+            int amount = outlet != null || mill ? 2 : 1;
+            int source = HostFixture.TRANSFER_SLOT;
+            int[] count = new int[1];
+            add(label + "-shift-prepare", () -> server(() -> {
+                var menu = serverMenu();
+                var inventory = player().getInventory();
+                count[0] = inventory.countItem(sample);
+                // Seed the publisher's actual cobblestone output. The empty
+                // mill's previous click already checked that input is refused.
+                if (mill) menu.getSlot(0).set(new ItemStack(sample, amount));
+                else inventory.setItem(source, new ItemStack(sample, amount));
+                menu.broadcastChanges();
+                player().inventoryMenu.broadcastChanges();
+                return roles(menu, mill);
+            }), () -> taskDone() && (mill ? currentSession().menu().getSlot(0).getItem()
+                    : mc.player.getInventory().getItem(source)).is(sample),
+                    () -> check(label + "-roles", Boolean.TRUE.equals(task.join()) && roles(currentSession().menu(), mill)), 6);
+            add(label + "-shift", () -> {
+                var point = mill ? slotPoint(0) : slotPoint(0, source, windowKind("INVENTORY"));
+                HostedInput.shiftClick(screen(), VersionInfo.MINECRAFT_VERSION, point[0], point[1]);
+            }, () -> carried() == 0 && !DesktopContainerClient.hasPendingSlotMutations()
+                    && (mill ? !currentSession().menu().getSlot(0).hasItem()
+                    : mc.player.getInventory().getItem(source).isEmpty()), () -> capture(label + "-shift"), 8);
+            if (!mill && outlet == null) {
+                add(label + "-reserved", () -> server(() -> reservedFromRecipes(player(), serverMenu(), 0)),
+                        InWorldGameplayHarness::taskDone, () -> check(label + "-reserved-server",
+                                Boolean.TRUE.equals(task.join()) && reservedFromRecipes(mc.player, currentSession().menu(), 0)), 4);
+                add(label + "-withdraw", () -> {
+                    var point = slotPoint(0);
+                    HostedInput.shiftClick(screen(), VersionInfo.MINECRAFT_VERSION, point[0], point[1]);
+                }, () -> !currentSession().menu().getSlot(0).hasItem() && !DesktopContainerClient.hasPendingSlotMutations(),
+                        () -> {}, 7);
+            }
+            add(label + "-shift-read", () -> server(() -> {
+                if (serverMenu().getSlot(0).hasItem() || !player().inventoryMenu.getCarried().isEmpty()) return false;
+                int held = player().getInventory().countItem(sample);
+                if (outlet == null) return held == count[0] + amount;
+                var barrel = (Container) serverLevel().getBlockEntity(outlet.get());
+                return held == count[0] && barrel.countItem(sample) == amount && barrel.countItem(Items.REDSTONE) == 1;
+            }), InWorldGameplayHarness::taskDone, () -> check(label + "-shift-server", Boolean.TRUE.equals(task.join())
+                    && carried() == 0 && mc.player.getInventory().countItem(sample) == count[0] + (outlet == null ? amount : 0)), 5);
+        }
+
+        private static boolean roles(AbstractContainerMenu menu, boolean mill) {
+            return !com.salts_inventory_update.internal.desktop.DesktopSortSlots.isStorage(menu)
+                    && com.salts_inventory_update.internal.desktop.DesktopSortSlots.manualOnly(menu) != mill;
+        }
     }
 
     private static void solderingRecipe() {
@@ -32877,11 +32932,15 @@ public final class InWorldGameplayHarness {
         // Another open window can use the plates while the output is still on screen.
         var reserved = new java.util.concurrent.atomic.AtomicReference<ItemStack>();
         add("solder-reserve", () -> server(() -> {
+            var preview = serverMenu().getSlot(0);
+            if (!preview.getItem().is(gate) || !preview.mayPickup(player())) return false;
             reserved.set(player().getInventory().removeItem(9, 3));
+            boolean deniedBeforeSync = !preview.mayPickup(player());
             player().inventoryMenu.broadcastChanges();
-            return reserved.get().is(stock.plate()) && reserved.get().getCount() == 3
+            return deniedBeforeSync && reserved.get().is(stock.plate()) && reserved.get().getCount() == 3
                     && player().getInventory().countItem(stock.plate()) == 0 && player().getInventory().countItem(gate) == 1;
-        }), () -> taskDone() && mc.player.getInventory().getItem(9).isEmpty(),
+        }), () -> taskDone() && mc.player.getInventory().getItem(9).isEmpty()
+                        && (LEGACY || !currentSession().menu().getSlot(0).hasItem()),
                 () -> check("solder-reserve-server", Boolean.TRUE.equals(task.join())), 6);
         add("solder-unpaid", () -> clickSlot(0, left()), () -> !DesktopContainerClient.hasPendingSlotMutations(),
                 () -> capture("solder-unpaid"), 7);
@@ -32899,7 +32958,7 @@ public final class InWorldGameplayHarness {
             return true;
         }), InWorldGameplayHarness::taskDone, () -> check("solder-refused-server", Boolean.TRUE.equals(task.join())
                 && carried() == 0), 4);
-        add("solder-resume", () -> clickProjected(first, -1), () -> stock.payment(mc.player, 1)
+        add("solder-resume", () -> {}, () -> stock.payment(mc.player, 1)
                 && currentSession().menu().getSlot(0).getItem().is(gate), () -> {}, 7);
         add("solder-bulk", () -> {
             var point = slotPoint(0);

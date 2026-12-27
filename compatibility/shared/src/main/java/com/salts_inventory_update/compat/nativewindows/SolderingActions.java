@@ -1,5 +1,6 @@
 package com.salts_inventory_update.compat.nativewindows;
 
+import com.salts_inventory_update.api.desktop.DesktopMenuBindings;
 import com.salts_inventory_update.api.integration.DesktopEnvironment;
 import com.salts_inventory_update.api.server.desktop.DesktopServerApi;
 import com.salts_inventory_update.api.server.desktop.DesktopServerPayloadHandler;
@@ -30,6 +31,17 @@ final class SolderingActions {
 
     static void bind(Function<String, ?> parseKey) {
         CompatibilityRegistrations.register(MOD, () -> {
+            // Filters retain one sample of each type. The loader immediately
+            // forwards what it receives. Neither is a general storage grid.
+            for (String id : new String[]{"filter", "multifilter", "loader"}) {
+                var menu = NativeMenuSupport.type(MOD + ":" + id);
+                if (menu != null && BOUND.add(menu)) {
+                    NativeMenuSupport.bindNative(menu, false);
+                    DesktopMenuBindings.registerManualStorage(menu);
+                }
+            }
+            // The mill's extract-only product is a genuine output.
+            NativeMenuSupport.bindNative(NativeMenuSupport.type(MOD + ":stonemill"), false);
             var type = NativeMenuSupport.type(TABLE);
             if (type == null || !BOUND.add(type)) return;
             NativeMenuSupport.bindNative(type, false);
@@ -49,6 +61,8 @@ final class SolderingActions {
                     context.reject("Invalid soldering recipe");
                     return;
                 }
+                if (menu.getSlot(0) instanceof SolderingPreview.Result result)
+                    result.salts_inventory_update$watchRecipe(menu, player);
                 if (key instanceof net.minecraft.resources.ResourceKey<?>) {
                     ForeignMenuAccess.invoke(menu, "onPlayerChoseRecipe",
                             new Class<?>[]{ServerPlayer.class, net.minecraft.resources.ResourceKey.class}, player, key);

@@ -1463,6 +1463,11 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
             frames.update(label + "-action" for label in transfers)
             required.update(label + "-placed-server" for label in transfers)
             required.update(label + "-conserved-server" for label in transfers - {"host-loader"})
+            for label in transfers & {"host-filter", "host-multi", "host-loader", "host-mill"}:
+                frames.add(label + "-shift")
+                required.update((label + "-roles", label + "-shift-server"))
+                if label in ("host-filter", "host-multi"):
+                    required.add(label + "-reserved-server")
             if "host-cold" in surfaces:
                 required.add("host-cold-description")
             if "host-cheese" in surfaces:

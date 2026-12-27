@@ -68,6 +68,7 @@
     "RefinedPatternGridMixin",
     "ChargerTickMixin",
     "StorageOpenersMixin",
+    "SolderingResultMixin",
     "EnderKeyViewerMixin",
     "EnderKeyMenuMixin",
     "CreateHolderMixin",

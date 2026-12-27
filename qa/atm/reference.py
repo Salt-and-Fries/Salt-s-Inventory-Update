@@ -1227,8 +1227,6 @@ def verify(plan, expected, output):
         platform = "fabric" if "fabricloader" in expected else client.loader_for(plan["minecraft"])
         if "herbsandharvest" in expected:
             required.update(dict.fromkeys(client.hosted.GUIDE_FRAMES, "com.mamailes.herbsandharvest.book.HHGuideBookScreen"))
-        if "host-solder" in plan["blocks"]:
-            required.update(dict.fromkeys(("solder-result", "solder-bulk"), required["host-solder"]))
         if "host-infuser" in plan["blocks"]:
             for label in client.hosted.infuser_frames(plan["minecraft"]):
                 required[label] = required["host-infuser"]
@@ -1246,6 +1244,11 @@ def verify(plan, expected, output):
             if (frame["block"], frame["menu"], frame["screen"].split(".")[-1], frame["slots"]) != (
                     block, menu, screen, client.hosted.slots(label, plan["minecraft"])):
                 raise RuntimeError(f"Unexpected original screen for {label}: {frame}")
+            if label == "host-solder":
+                for action in ("solder-result", "solder-bulk"):
+                    required[action] = frame["screen"]
+                    if any(report["frames"][action][key] != frame[key] for key in ("block", "menu", "screen", "slots")):
+                        raise RuntimeError(f"Soldering screen changed during {action}")
             for product in client.hosted.product_frames(label):
                 required[product] = frame["screen"]
                 if report["frames"][product]["menu"] != menu:

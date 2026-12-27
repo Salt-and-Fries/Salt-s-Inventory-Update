@@ -24,6 +24,7 @@
     "ChargerTickMixin",
     "HeartCanisterSourceMixin",
     "StorageOpenersMixin",
+    "SolderingResultMixin",
     "EnderKeyViewerMixin",
     "EnderKeyMenuMixin",
     "CreateHolderMixin",
