@@ -16441,6 +16441,28 @@ public final class InWorldGameplayHarness {
         add(name + "-verify", () -> server(() -> LogisticsFixture.assigned(serverMenu()) && LogisticsFixture.channel(serverMenu())),
                 InWorldGameplayHarness::taskDone, () -> check(name + "-server", Boolean.TRUE.equals(task.join())), 5);
         logisticsSettings(name);
+        addTankInventory(name);
+        add(name + "-export", () -> clickProjected(new DesktopWindowBounds(72, 85, 1, 1), -1),
+                () -> LogisticsFixture.exporting(currentSession().menu(), false, false), () -> {}, 7);
+        add(name + "-take-sample", () -> pickPlayer(9), () -> carried() == 3, () -> {}, 5);
+        add(name + "-add-filter", () -> clickProjected(new DesktopWindowBounds(176, 80, 1, 1), -1),
+                () -> carried() == 3 && LogisticsFixture.exporting(currentSession().menu(), false, true), () -> {}, 8);
+        add(name + "-return-sample", () -> pickPlayer(9), () -> carried() == 0, () -> {}, 5);
+        for (var route : LogisticsFixture.Route.values()) {
+            if (route != LogisticsFixture.Route.HELD)
+                add(route.stage() + "-toggle", () -> clickProjected(new DesktopWindowBounds(72, 71, 1, 1), -1),
+                        () -> LogisticsFixture.exporting(currentSession().menu(), route.enabled, true), () -> {}, 8);
+            if (route == LogisticsFixture.Route.PAUSED)
+                add(name + "-refill", () -> server(() -> {
+                    LogisticsFixture.refill(serverLevel(), origin, serverMenu());
+                    return true;
+                }), InWorldGameplayHarness::taskDone, () -> task.join(), 4);
+            add(route.stage() + "-ticks", () -> {}, () -> true, () -> capture(route.stage()), route.ticks());
+            add(route.stage() + "-verify", () -> server(() -> {
+                route.verify(player(), serverLevel(), origin, serverMenu());
+                return true;
+            }), InWorldGameplayHarness::taskDone, () -> check(route.stage() + "-server", Boolean.TRUE.equals(task.join())), 4);
+        }
     }
 
     private static void logisticsSettings(String name) {

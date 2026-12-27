@@ -812,7 +812,7 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
     elif scenario == "logistics":
         native = (set(logistics.BLOCKS) - {logistics.NODE}) | {"ln-mass_placement"}
         frames.update(logistics.FRAMES)
-        required.update(name + "-server" for name in logistics.EDITS)
+        required.update(name + "-server" for name in (*logistics.EDITS, *logistics.ROUTING))
         menus = set(logistics.ITEMS) - native
         frames.add(logistics.NODE)
         required.update(logistics.NODE + "-" + suffix for suffix in ("menu-type", "api-definition", "server"))

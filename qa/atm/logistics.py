@@ -9,7 +9,9 @@ BLOCKS = {"ln-computer": PREFIX + "computer", "ln-server_rack": PREFIX + "server
 NODE = "ln-node"
 BLOCKS[NODE] = "minecraft:barrel"
 EDITS = ("ln-medium_filter", "ln-recipe_card", "ln-clipboard")
+ROUTING = tuple(NODE + "-" + stage for stage in ("held", "sent", "paused", "resumed"))
 FRAMES = {name + "-configured": name for name in EDITS}
+FRAMES.update(dict.fromkeys(ROUTING, NODE))
 FRAMES.update({"ln-pattern_setter-feedback": "ln-pattern_setter", "ln-node-network": NODE, "ln-node-assigned": NODE, "ln-node-settings": NODE,
                "ln-clipboard-settings": "ln-clipboard"})
 FILTERS = ("small_filter", "medium_filter", "big_filter", "mod_filter", "name_filter")

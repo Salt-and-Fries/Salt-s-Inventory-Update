@@ -4,6 +4,7 @@ import java.util.List;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.Container;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.Level;
@@ -42,6 +43,7 @@ public final class LogisticsFixture {
         level.setBlock(pos, Blocks.BARREL.defaultBlockState(), 3);
         player.getInventory().clearContent();
         player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(wrench));
+        player.getInventory().setItem(9, new ItemStack(Items.COAL, 3));
         player.inventoryMenu.broadcastFullState();
         try {
             var helper = Class.forName("me.almana.logisticsnetworks.logic.NodePlacementHelper");
@@ -50,10 +52,78 @@ public final class LogisticsFixture {
             if (node == null) throw new IllegalStateException("Failed to place logistics node on barrel");
             var type = Class.forName("me.almana.logisticsnetworks.data.NetworkRegistry");
             Object registry = type.getMethod("get", ServerLevel.class).invoke(null, level);
-            type.getMethod("createNetwork", String.class, UUID.class).invoke(registry, NETWORK, player.getUUID());
+            var network = type.getMethod("createNetwork", String.class, UUID.class).invoke(registry, NETWORK, player.getUUID());
+            // The receiver uses the publisher's join operation. The player configures
+            // the other end with the wrench, including assignment, mode and filter.
+            var receiver = pos.east(2);
+            level.setBlock(receiver, Blocks.BARREL.defaultBlockState(), 3);
+            var target = helper.getMethod("placeNode", Level.class, BlockPos.class, UUID.class)
+                    .invoke(null, level, receiver, player.getUUID());
+            if (target == null) throw new IllegalStateException("Failed to place receiving node");
+            var input = target.getClass().getMethod("getChannel", int.class).invoke(target, 1);
+            input.getClass().getMethod("setEnabled", boolean.class).invoke(input, true);
+            Class.forName("me.almana.logisticsnetworks.data.NodeClipboardConfig")
+                    .getMethod("joinNetwork", target.getClass(), type, network.getClass()).invoke(null, target, registry, network);
+            var source = (Container) level.getBlockEntity(pos);
+            source.setItem(0, new ItemStack(Items.REDSTONE, 5));
+            source.setItem(1, new ItemStack(Items.COAL, 3));
         } catch (ReflectiveOperationException failure) {
             throw new IllegalStateException("Cannot prepare Logistics Networks fixture", failure);
         }
+    }
+
+    public static boolean exporting(AbstractContainerMenu menu, boolean enabled, boolean filtered) {
+        if (!assigned(menu) || !channel(menu)) return false;
+        try {
+            var node = read(menu, "getNode");
+            var lane = node.getClass().getMethod("getChannel", int.class).invoke(node, 1);
+            if (!((Enum<?>) read(lane, "getMode")).name().equals("EXPORT")
+                    || !read(lane, "isEnabled").equals(enabled)) return false;
+            var filter = (ItemStack) lane.getClass().getMethod("getFilterItem", int.class).invoke(lane, 0);
+            if (!filtered) return filter.isEmpty();
+            var rules = Class.forName("me.almana.logisticsnetworks.filter.FilterItemData");
+            return !filter.isEmpty() && (boolean) rules.getMethod("hasAnyEntries", ItemStack.class).invoke(null, filter)
+                    && !(boolean) rules.getMethod("isBlacklist", ItemStack.class).invoke(null, filter);
+        } catch (ReflectiveOperationException error) {
+            throw new IllegalStateException("Cannot inspect Logistics Networks route", error);
+        }
+    }
+
+    public enum Route {
+        HELD(false, 0), SENT(true, 3), PAUSED(false, 3), RESUMED(true, 6);
+
+        public final boolean enabled;
+        private final int received;
+
+        Route(boolean enabled, int received) {
+            this.enabled = enabled;
+            this.received = received;
+        }
+
+        public String stage() { return NODE + "-" + name().toLowerCase(java.util.Locale.ROOT); }
+
+        public int ticks() { return enabled ? 120 : 65; }
+
+        public void verify(ServerPlayer player, ServerLevel level, BlockPos pos, AbstractContainerMenu menu) {
+            var source = (Container) level.getBlockEntity(pos);
+            var target = (Container) level.getBlockEntity(pos.east(2));
+            int pending = enabled ? 0 : 3;
+            if (!exporting(menu, enabled, true) || !menu.getCarried().isEmpty()
+                    || !player.getInventory().getItem(9).is(Items.COAL) || player.getInventory().countItem(Items.COAL) != 3
+                    || source.countItem(Items.COAL) != pending || target.countItem(Items.COAL) != received
+                    || source.countItem(Items.REDSTONE) != 5 || target.countItem(Items.REDSTONE) != 0)
+                throw new IllegalStateException(stage() + " expected " + pending + "/" + received
+                        + " coal and 5/0 redstone in barrels, found " + source.countItem(Items.COAL) + "/"
+                        + target.countItem(Items.COAL) + " and " + source.countItem(Items.REDSTONE) + "/"
+                        + target.countItem(Items.REDSTONE));
+        }
+    }
+
+    public static void refill(ServerLevel level, BlockPos pos, AbstractContainerMenu menu) {
+        var source = (Container) level.getBlockEntity(pos);
+        if (!exporting(menu, false, true) || source.countItem(Items.COAL) != 0 || !source.getItem(1).isEmpty())
+            throw new IllegalStateException("Refill requires a paused, drained exporter");
+        source.setItem(1, new ItemStack(Items.COAL, 3));
     }
 
     private static Object field(Object screen, String name) {

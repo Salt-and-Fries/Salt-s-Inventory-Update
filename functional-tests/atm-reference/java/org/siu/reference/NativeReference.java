@@ -7588,6 +7588,33 @@ final class NativeReference {
                     "Network or channel selection failed on server"));
         }));
         logisticsSettings(name, id);
+        new LogisticsRoute().append(name, id);
+    }
+
+    private final class LogisticsRoute {
+        void append(String name, String id) {
+            steps.add(new Step(name + "-export", () -> Client.click(containerScreen(), 72, 85),
+                    () -> LogisticsFixture.exporting(mc.player.containerMenu, false, false), 7, () -> {}));
+            steps.add(new Step(name + "-take-sample", () -> Client.click(containerScreen(), playerSource(9)),
+                    () -> mc.player.containerMenu.getCarried().getCount() == 3, 5, () -> {}));
+            steps.add(new Step(name + "-add-filter", () -> Client.click(containerScreen(), 176, 80),
+                    () -> mc.player.containerMenu.getCarried().getCount() == 3
+                            && LogisticsFixture.exporting(mc.player.containerMenu, false, true), 8, () -> {}));
+            steps.add(new Step(name + "-return-sample", () -> Client.click(containerScreen(), playerSource(9)),
+                    () -> mc.player.containerMenu.getCarried().isEmpty(), 5, () -> {}));
+            for (var route : LogisticsFixture.Route.values()) {
+                if (route != LogisticsFixture.Route.HELD)
+                    steps.add(new Step(route.stage() + "-toggle", () -> Client.click(containerScreen(), 72, 71),
+                            () -> LogisticsFixture.exporting(mc.player.containerMenu, route.enabled, true), 8, () -> {}));
+                if (route == LogisticsFixture.Route.PAUSED)
+                    steps.add(new Step(name + "-refill", () -> server(p ->
+                            LogisticsFixture.refill(Client.level(p), origin, p.containerMenu)), () -> true, 4, () -> {}));
+                steps.add(new Step(route.stage() + "-ticks", () -> {}, () -> true, route.ticks(), () -> {
+                    capture(route.stage(), id);
+                    server(p -> route.verify(p, Client.level(p), origin, p.containerMenu));
+                }));
+            }
+        }
     }
 
     private void logisticsSettings(String name, String id) {
@@ -7640,6 +7667,25 @@ final class NativeReference {
         private void aim(String stage, String name) {
             steps.add(new Step(stage + "-aim", () -> HostedInput.aim(mc, TransferLabelFixture.hit(origin, name).getLocation()),
                     () -> true, 6, () -> {}));
+        }
+
+        private void aimAmount(String stage, boolean carrying, java.util.function.Supplier<net.minecraft.world.item.Item> item) {
+            java.util.function.Supplier<Slot> target = () -> carrying ? mc.player.containerMenu.getSlot(0) : playerSource(11);
+            steps.add(new Step(stage, () -> {
+                var slot = target.get();
+                Client.hover(mc, containerScreen(), slot.x + 8, slot.y + 8);
+            }, () -> screenField(containerScreen(), "hoveredSlot") == target.get(), 6, () -> {
+                var menu = mc.player.containerMenu;
+                var stack = carrying ? menu.getCarried() : target.get().getItem();
+                require(stack.is(item.get()) && stack.getCount() == TransferLabelFixture.AMOUNT_UPGRADES
+                        && (carrying ? target.get().mayPlace(stack) : menu.getCarried().isEmpty()),
+                        "Incorrect amount upgrade source or destination " + target.get().index + ", stack " + stack);
+                server(p -> {
+                    var live = carrying ? p.containerMenu.getCarried() : p.getInventory().getItem(11);
+                    require(live.is(item.get()) && live.getCount() == TransferLabelFixture.AMOUNT_UPGRADES,
+                            "Server amount stack " + live);
+                });
+            }));
         }
 
         void controls(String name, String id) {
@@ -7701,8 +7747,10 @@ final class NativeReference {
                 });
             }));
             if (TransferLabelFixture.fluid(name)) {
+                aimAmount(name + "-amount-source", false, item);
                 steps.add(new Step(name + "-amount-take", () -> Client.click(containerScreen(), playerSource(11)),
                         () -> mc.player.containerMenu.getCarried().getCount() == TransferLabelFixture.AMOUNT_UPGRADES, 4, () -> {}));
+                aimAmount(name + "-amount-target", true, item);
                 steps.add(new Step(name + "-amount", () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(0)),
                         () -> TransferLabelFixture.fullRate(mc.player.containerMenu, item.get()), 8, () -> {}));
             }
