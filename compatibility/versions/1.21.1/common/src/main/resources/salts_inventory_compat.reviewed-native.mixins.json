@@ -62,6 +62,8 @@
     "RefinedTaskWatcherMixin",
     "DankGhostMixin",
     "RefinedStepTaskMixin",
+    "RefinedStepOwnerAccessor",
+    "RefinedStepPersistenceMixin",
     "RefinedStepActivityMixin",
     "RefinedNetworkMixin",
     "RefinedExtraStorageMixin",
