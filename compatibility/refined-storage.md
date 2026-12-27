@@ -182,6 +182,39 @@ search, clear, stow and both directions of wheel transfer. The populated
 search field matched over 1,332 samples. These comparisons exclude the
 desktop frame and detached inventory.
 
+### Grid shortcuts and autocrafter names
+
+The publisher checks the configured physical search key on the screen.
+Offering keys only to an already focused text box meant a detached grid
+could never receive that shortcut. SIU now forwards the registered key
+to the live Grid or Autocrafter Manager. It also forwards the two clear
+keys to crafting grids on loaders that register them. The publisher's
+Fabric builds omit both clear keys. The tests check that distinction,
+temporarily rebind the available shortcuts, press the keys and restore
+the user's mappings. Each search box gains and loses focus. On NeoForge,
+four stone travel from inventory to the matrix, then into storage,
+back through the matrix and finally into inventory. Server and cursor
+checks confirm both destinations.
+
+Autocrafter screens also handle Enter and Escape themselves. Delivering
+those keys only to the name field lost the save or cancel action. The
+base screen, Cable Tiers and Extra Storage now receive the event while
+their editor has focus. The tests type “Discard”, cancel and verify the
+old title, then save “Copper 19” and verify the client and server titles.
+
+| Target at `6fd3ba5ad1c1a1bc33b81a188fa1deff8a294e43` | Original | SIU | Paired review | SIU checks / frames |
+|---|---|---|---|---:|
+| 1.21.1 NeoForge | [52043459458](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52043459458) | [52043456126](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52043456126) | [52044248628](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52044248628) | 331 / 50 |
+| 26.1.2 NeoForge | [52043466098](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52043466098) | [52043462612](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52043462612) | [52044252355](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52044252355) | 331 / 50 |
+| 1.21.1 Fabric | [52043473162](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52043473162) | [52043469598](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52043469598) | [52044698135](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52044698135) | 318 / 48 |
+| 26.1.2 Fabric | [52043479886](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52043479886) | [52043476435](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52043476435) | [52044701989](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52044701989) | 318 / 48 |
+
+The 1.21.1 NeoForge tier desktop [52043483009](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52043483009) passed 511 checks
+with 69 frames at the same revision. The paired review [52044713305](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52044713305)
+uses [52042543181](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52042543181) as its original. It includes both add-on name
+editors, both advanced filter sockets and the Nether grid's three
+tabs. Each tab matches its 1,024-pixel original in all three states.
+
 ### Wireless ownership and add-ons
 
 The publisher uses a disabled player-slot index on one menu and a direct
@@ -296,6 +329,37 @@ SIU now converts the publisher's original viewport into the active
 capture's pixel coordinates on 1.21.1. Ordinary screens retain the
 publisher's calculation. The 26.1.2 version already draws the rows.
 
+The corrected 1.21.1 desktop at `6fd3ba5ad` passed [52043435673](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52043435673)
+on NeoForge and [52043439389](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52043439389) on Fabric. Paired reviews
+[52044224514](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52044224514) and [52044228218](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52044228218) showed zero differences
+in the Stone tile (2,300 pixels) and border (2,400 pixels) on first
+opening, after Back and after Escape. The rate text drew 192 ink
+pixels on both sides. Both detail views preserved the original 5,120
+item and label pixels and 8,400 legend pixels.
+
+The same comparisons on 26.1.2 passed for NeoForge
+[52044232176](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52044232176) and Fabric [52044235322](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52044235322). Both retained the
+complete tile on each visit and matching detail artwork. This
+version uses the publisher's own clipping on both loaders.
+
+| Flow and fluid pattern | Original | SIU | SIU revision | Checks / frames |
+|---|---|---|---|---:|
+| 1.21.1 NeoForge | [52034866650](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52034866650) | [52043435673](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52043435673) | `6fd3ba5ad` | 254 / 48 |
+| 1.21.1 Fabric | [52038908647](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52038908647) | [52043439389](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52043439389) | `6fd3ba5ad` | 236 / 45 |
+| 26.1.2 NeoForge | [52034873010](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52034873010) | [52040720685](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52040720685) | `31e990536` | 254 / 48 |
+| 26.1.2 Fabric | [52038901972](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52038901972) | [52040727526](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52040727526) | `31e990536` | 236 / 45 |
+
+Each SIU run transferred nine iron ingot samples into the Pattern Grid
+through JEI. A second transfer used the test recipe for a wet sponge.
+It replaced the first two cells with water bucket and sponge samples
+and cleared the remaining seven. Clicking the publisher's encode button
+consumed one blank medium. The server checked the substitution marker
+at ingredient zero, both samples and empty cursor. Cancelling a transfer
+into a second grid and then filling it left this encoded pattern intact.
+The original comparison starts with the wet sponge samples already set.
+It covers encoding, tooltip and visual layout. Only the desktop runs
+exercise JEI hover and replacement of all nine samples.
+
 ### Block Picker amount and Quartz Arsenal crafting
 
 The Block Picker's +10 button takes an initial value of 1 to 10.
@@ -382,13 +446,15 @@ or adjacent artwork produces no clipped-title hint. In
 `rs-type-essentia-title` the translated name ends 24 pixels before
 the first button and the old translation key stays hidden.
 
-In the first original captures the default pointer opened a tooltip
-over the energy gauge rim, hiding 56 pixels. New originals [52042775874](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52042775874)
-and [52042779036](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52042779036) move the pointer clear before the opening capture and
-retain the separate hover check. Paired reviews [52043312773](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52043312773) (1.21.1)
-and [52043492372](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52043492372) (26.1.2) matched every one of the 11,664 filter pixels,
-5,184 gauge pixels and 4,896 visible gauge pixels on hover in all six
-views. Each meter showed only the lower 70 of 140 interior rows filled.
+The first comparisons [52042122125](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52042122125) and [52042118996](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52042118996) found 56
+different pixels on the gauge rim in the initial view. The original
+cursor was already over the bar and its tooltip covered that strip.
+Moving the pointer onto empty space for that capture kept the separate
+hover case intact. With originals [52042775874](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52042775874) and [52042779036](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52042779036),
+reviews [52043312773](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52043312773) and [52043492372](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52043492372) matched all six provider
+views. The 11,664 filter pixels, 5,184 initial gauge pixels and 4,896
+visible gauge pixels under hover matched exactly. Every fill sample
+showed 70 blue pixels in the lower region and zero in the upper one.
 
 ### Worn sources and chemical storage
 
@@ -702,6 +768,16 @@ wireless travel check. The out-of-range message appeared correctly.
 The test stopped because storage had to be empty before sending stone.
 The three specific destructor fixtures now use bedrock, keeping the
 empty-storage requirement intact.
+
+Forge original [52041936917](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52041936917) at `f97c3368a` captured 57 frames.
+Desktop [52042910015](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52042910015) at `8b608eadb` passed 470 checks with 58
+captures. With the transmitter disabled, the Nether player was refused
+and the server confirmed storage stayed empty. Restoring power allowed
+the same bound grid to deposit and recover all 32 stone. The disk
+output and return checks also passed. In Extra Storage's advanced
+importer and exporter, copying the carried stack into the bottom-right
+filter and clearing the sample retained all 32 items. Both captures
+show the full two rows of filter sockets and four upgrade sockets.
 
 The initial Forge JUnit discovery [52031487990](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52031487990) used the patched
 Minecraft archive. The legacy compatibility test task now uses the full

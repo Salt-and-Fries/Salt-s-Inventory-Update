@@ -18,7 +18,7 @@ check. Structure generation by itself does not require an SIU adapter.
 | Better Witch Huts | `witch_hut_lg`, barrel at 7,3,5 | Open the hut's 27-slot barrel with `betterwitchhuts:chests/hut_0` and return the same stack. |
 | Better Ocean Monuments | `start`, chest at 87,26,102 | Open the upper side chamber chest. Placement uses Minecraft's original template and clips it to the chest to avoid placing a 115 by 64 by 126 structure across unloaded chunks. |
 | Better Mineshafts | `BigTunnel.generateChestCarts` | Open a generated chest cart, return the picked stack, close and remove the vehicle. |
-| Better End Island | The inspected templates and dragon fight hooks supply no inventory menu | On Fabric the configuration editor is exercised with the other eight. The boss fight and respawn sequence are outside these checks. |
+| Better End Island | The dragon fight controls Minecraft's boss event | Fabric adds a configuration editor. End travel and HUD checks are separate from the initial structure runs. |
 
 [YungSites](../../functional-tests/src/main/java/org/siu/fixture/YungSites.java)
 reads the installed mineshaft configuration from the structure registry.
@@ -77,11 +77,11 @@ and desktop [52041025985](https://github.com/Salt-and-Fries/Salt-s-Inventory-Upd
 
 | Target | Original and commit | Desktop and commit | Desktop checks / frames |
 | --- | --- | --- | ---: |
-| Forge 1.20.1 | [52043295271](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52043295271) `d2914beb1` | Pending | — |
+| Forge 1.20.1 | [52043295271](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52043295271) `d2914beb1` | [52044196749](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52044196749) `509a84543` | 78 / 16 |
 | NeoForge 1.21.1 | [52042557834](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52042557834) `a491a971a` | [52042913319](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52042913319) `8b608eadb` | 78 / 16 |
-| NeoForge 26.1.2 | [52043302055](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52043302055) `d2914beb1` | Pending | — |
-| Fabric 1.20.1 | [52043298617](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52043298617) `d2914beb1` | Pending | — |
-| Fabric 1.21.1 | [52043305519](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52043305519) `d2914beb1` | Pending | — |
+| NeoForge 26.1.2 | [52043302055](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52043302055) `d2914beb1` | [52044200064](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52044200064) `509a84543` | 78 / 16 |
+| Fabric 1.20.1 | [52043298617](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52043298617) `d2914beb1` | [52044203676](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52044203676) `509a84543` | 96 / 25 |
+| Fabric 1.21.1 | [52043305519](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52043305519) `d2914beb1` | [52044207223](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52044207223) `509a84543` | 96 / 25 |
 | Fabric 26.1.2 | [52042565170](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52042565170) `a491a971a` | [52043486009](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52043486009) `6fd3ba5ad` | 96 / 25 |
 
 All six original captures show the 15-page puzzle opening on the authored
@@ -95,7 +95,26 @@ versions add a centered Done button and the current tab's title. The Fabric
 switches. The later Fabric releases show a translucent background and six
 End Island switches. All nine pages have the search field, Cancel and
 Save and Quit controls. A gray Save and Quit is expected without edits.
-The 26.1.2 Fabric desktop repeats the page transitions and shows all
+All three Fabric desktops repeat the page transitions and show all
 nine settings pages with the same groups, values and actions as the
-matching original. The mineshaft cart retains its title above 27 cells
+matching original. The Forge and NeoForge desktops also keep the 15-page book
+and native advancement tabs. The mineshaft cart retains its title above 27 cells
 without the player's inventory attached.
+
+## Better End Island boss display
+
+All six `ServerLevelMixin` builds check the player's horizontal distance
+to the island center. Within 25 blocks, a player can start the first
+summoning sequence. The fight mixin controls the visibility of Minecraft's
+`dragonEvent`. Its visibility depends on whether the dragon has spawned
+and whether it has died. This is a real HUD route despite the absence
+of a new container screen.
+
+The travel probe approaches the center from outside that radius and
+waits through the publisher's summoning ticks. It checks a hidden bar
+before the initial spawn, then checks that the client receives the same
+event ID and title as the active server fight with a living dragon.
+It opens and closes player gear before returning to the Overworld.
+Temporary slow falling and resistance keep the observer safe. The probe
+restores position and rotation and checks that the effects and event are
+gone. It does not cover killing or resummoning the dragon.

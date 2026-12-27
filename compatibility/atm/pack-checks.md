@@ -174,5 +174,29 @@ The two ATM10 scripts recorded 427.0 s for the original and 608.3 s
 for SIU. The corresponding ATM11 scripts recorded 460.8 s to failure
 and 409.2 s to completion. These scripts perform different actions and
 capture different frame counts. Use the paired measurements above for
-frame timing. Fresh full-pack acceptance with the new opening protocol
-is still needed.
+frame timing.
+
+### Recheck with the new opening protocol
+
+The normal pack clients at `6fd3ba5ad1c1a1bc33b81a188fa1deff8a294e43`
+used packaged Core 0.1.7 and Compatibility 0.1.4. Both reached the
+resource reload and final world save. Counts include scripted steps.
+These runs cover the pack scenarios, with `completeCoreFeatureSuite=false`.
+
+| Pack | NeoForge | Desktop | Steps and checks | Captures | Scenario duration |
+| --- | --- | --- | ---: | ---: | ---: |
+| ATM10 8.8 | 21.1.268 | [52043429518](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52043429518) | 751 | 118 | 539.778 s |
+| ATM11 1.0.0 | 26.1.2.130 | [52043432552](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52043432552) | 582 | 91 | 521.294 s |
+
+ATM10 original [52040407087](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52040407087) (`153b89eea6a1aa7ce388b4f4c98e3ad42de253c7`)
+completed in 504.716 s with 85 captures. Both clients loaded AE2
+19.2.20, CC: Tweaked 1.120.2, Colorwheel 1.3.3+mc1.21.1, JEI and
+Flywheel. Opening chat with T, typing `/colorwheel alertIncompatiblePack`
+and submitting returned “Incompatible shader pack alert is enabled”
+in each client without changing the option. This checks command input
+and feedback. It does not exercise shader rendering. The two scripts
+perform different actions, so total durations cannot establish overhead.
+
+The hosted comparison [52045098125](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52045098125) paired the two ATM10 runs.
+The original ATM11 Creative failure described above still limits the
+comparison for that pack. Recheck both clients on the release candidate.

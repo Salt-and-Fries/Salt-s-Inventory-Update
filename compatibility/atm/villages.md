@@ -44,6 +44,7 @@ can reach the editor hooks even when it loads packaged jars.
 | NeoForge 26.1.2 | `67eb25862` | [52039717355](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52039717355) | [52039714256](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52039714256) | 81 / 13 |
 | NeoForge 26.3 | `153b89eea` | [52040441661](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52040441661) | [52040438660](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52040438660) | 52 / 8 |
 | Fabric 1.20.1 | `f97c3368a` original, `6fd3ba5ad` desktop | [52041917056](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52041917056) | [52043488943](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52043488943) | 74 / 12 |
+| Forge 1.20.1 template control | `509a84543` | [52044193128](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52044193128) | [52044189917](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52044189917) | 81 / 13 |
 
 The pack-version comparisons are [1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52040476584)
 and [26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52040479878).
@@ -101,6 +102,11 @@ or loading the full Formations jars. The original `villages-1.20.1`
 reproducer is still available. In the Forge development remap, Towns and
 Towers reports `0.0NONE` because the manifest version is lost. The control
 checks file 4923828 and the remapped archive against the lineage receipt.
+Both successful controls recorded matching hashes for all three extracted
+resources. The barrel and chest faces preserve their three rows, the
+dispenser has its bucket in the first well and the diary pages and sign
+match the original. The live Dungeon Crawl chest comes from the installed
+Forge mod and its loot generator.
 
 Hellish Trials 1.0.7.1 also logs four loot-table parse failures on both
 1.20.1 loaders. Its normal, treasure and two vault tables use `value` for

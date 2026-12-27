@@ -207,3 +207,26 @@ tests passed on Fabric 1.20.1 at `b02cd90d5` in [52037634059](https://github.com
 The 26.3 fixture initially lacked stack defaults for the planks.
 After binding their normal capacity, all 28 passed in [52038214998](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52038214998)
 at `8ac1e387e`.
+
+### Recipe optimizations on the character, table and furnace
+
+FastFurnace uses the vanilla furnace interface. FastSuite's
+`TestMenu` backs a temporary crafting container used by its diagnostic
+code. It has no player opening route. Keep both in the same scenario
+as FastWorkbench to exercise the actual recipe and result paths.
+
+| Target | FastWorkbench / FastFurnace / FastSuite | Original | SIU | Paired review |
+| --- | --- | --- | --- | --- |
+| Forge 1.20.1 | 8.0.4 / 8.0.2 / 5.1.2 | [52041887873](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52041887873) | [52043452637](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52043452637) | [52044693988](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52044693988) |
+| NeoForge 1.21.1 | 9.1.3 / 9.0.1 / 6.0.7 | [52041895409](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52041895409) | [52043446047](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52043446047) | [52044238790](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52044238790) |
+| NeoForge 26.1.2 | 10.0.0 / 10.0.0 / 7.0.0 | [52041902907](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52041902907) | [52043449406](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52043449406) | [52044242194](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52044242194) |
+
+Each SIU run at `6fd3ba5ad` passed 86 steps and checks with 11
+captures. The original pairs show the same crafting grids, furnace
+input, burn indicator and output, with the player slots separated on
+the desktop. Check the recipe book setting on both crafting views
+before and after restoration. The server exercises blocked, partial and
+successful result transfers. After crafting and smelting, the reloaded
+inventory contains the four planks, table and iron ingot. Core now
+dispatches each physical quick move once, even if the source count
+happens to match after a successful transfer.

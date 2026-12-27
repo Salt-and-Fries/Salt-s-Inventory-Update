@@ -111,3 +111,54 @@ the extraction count and routing for both extractor and attractor. Filters
 omit those two controls. The standard attachments do not enable a destination
 stock cap or oversending button. The packet handler checks the attachment's
 own supported settings before applying an update.
+
+## Controls and artwork after the comparator extension
+
+The item extractor starts with no comparator upgrade. Attempts to toggle
+advanced routing must leave both the client and the integrated server on
+the basic mode. Shift-clicking a comparator then unlocks the controls.
+The test reduces, restores and reduces the extraction limit again to 8.
+It checks matching, NBT comparison, routing and fluid matching on the
+server, then reopens the attachment to check the saved values.
+
+| NeoForge target | SIU | Checks / frames | Original | Paired review |
+| --- | --- | --- | --- | --- |
+| 26.1.2 | [52042906639](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52042906639) | 174 / 20 | [52041924025](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52041924025) | [52043495920](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52043495920) |
+| 26.2 | [52043921137](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52043921137) | 174 / 20 | [52043292005](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52043292005) | [52044690070](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52044690070) |
+| 26.3 | [52043924765](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52043924765) | 174 / 20 | [52040713922](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52040713922) **failed** | Physical SDL checks on SIU only |
+
+The two successful pairs found no changed pixels in the six layouts'
+sample grids, settings, rate controls, upgrade rails, recipe buttons or
+folded tabs. The largest mean channel change for the animated water was
+zero on 26.1.2 and one on 26.2. The 26.3 SIU run shows the open item
+attachment at 8 with a high signal requirement, its routing arrow, both
+upgrades and the full recipe control visible.
+
+On the two older renderers, the initial paired reviews [52042785598](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52042785598) and
+[52042788797](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52042788797) showed a mean water channel change of 86. They also found
+280 physical pixels that were two RGB levels lighter on the disabled
+routing arrow. The publisher's atlas contains 70 partially transparent
+texels in the icon. The setting-button capture now keeps the panel alpha
+during the icon blit and restores the publisher's default blend factors.
+The next pairs [52044245506](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52044245506) and [52044686194](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52044686194) measured zero changes for
+the six panels, with a remaining water channel change of 28.
+
+The original draws the hopper upgrade before the fluid sample. Finishing
+the vanilla item batch disables blending. SIU draws those ordinary item
+slots separately, so the sample had blended with the grey well. The
+[legacy capture](../shared/src/main/java/com/salts_inventory_update/compat/nativewindows/mixin/FlowScissorMixin.java)
+now disables blending just for the direct sprite draw and restores it on
+exit. The original shader still discards transparent pixels.
+
+| Legacy target | SIU at `cad247deb` | Checks / frames | Original | Paired review |
+| --- | --- | --- | --- | --- |
+| 1.20.1 Fabric | [52044657734](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52044657734) | 162 / 18 | [52043288507](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52043288507) | [52045512327](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52045512327) |
+| 1.21.1 NeoForge | [52044654193](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52044654193) | 171 / 19 | [52041930436](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52041930436) | [52045509028](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52045509028) |
+
+Both paired reviews at `628d778ec` measured zero changes to the sampled
+panel regions across the six layouts. The maximum integer mean channel
+change was zero for the initial water and its refill in both releases.
+The Fabric sample and NeoForge open signal view now show the original
+deep blue with the bucket in the separate inventory. The open flyout
+keeps its title, signal choices, status and required signal readable.
+Measurements cover those specific regions and animation frames.
