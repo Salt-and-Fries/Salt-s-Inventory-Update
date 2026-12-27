@@ -117,6 +117,27 @@ same position, centered over the three controls.
 At `6aa035e7e` GitHub passed the [Fabric staging tests](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51881103918)
 and [profile catalog tests](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51881100243).
 
+### Ultimine 2001.1.8 in the world
+
+Neither 1.20.1 release registers the settings launcher. Its selection
+UI belongs to the world HUD. [The 1.20.1 probe](../../functional-tests/src/main/java/org/siu/fixture/UltimineHud.java)
+holds the configured Ultimine key over three adjacent gold blocks,
+holds Shift and sends one wheel step through Minecraft. In all four
+clients the top-left **Shapeless** preview counts three blocks, the
+expanded list highlights **Small Tunnel** with one block and releasing
+the keys removes the overlay. The pickaxe stays selected. The server
+confirms the chosen shape and the end of the key press. No desktop
+window opens. This tests selection and cancellation without mining.
+
+| Release | Original at `ba94ddbb6` | SIU at `52cdb886c` | SIU checks / captures |
+|---|---|---|---|
+| Forge file 7880472 | [52060787114](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52060787114) | [52060212260](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52060212260) | 211 / 25 |
+| Fabric file 7880470 | [52060784060](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52060784060) | [52060219296](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52060219296) | 185 / 25 |
+
+The original pilots hit Java's class constant limit during compilation.
+The FTB steps now live in their own nested probe. No gameplay checks
+were removed.
+
 ## FTB Ranks in chat
 
 The [rank fixture](../../functional-tests/src/main/java/org/siu/fixture/FtbRanks.java)

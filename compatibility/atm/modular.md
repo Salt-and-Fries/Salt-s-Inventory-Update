@@ -158,6 +158,118 @@ after moving decoding to the client menu factory on 26.1.2 in
 [52054189780](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52054189780) (336 checks and 47 frames) and 26.2 in [52054193027](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52054193027)
 (340 checks and 48 frames).
 
+### Sparse filter slots
+
+In [52055022500](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52055022500) (26.1.2) and [52055406120](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52055406120) (26.2), a Tag Filter copied
+to the fourth cell of a module would not open. A Mod Filter occupied
+the first cell, leaving cells two and three empty. The menu still
+showed the right positions. Reconstructing the module with
+`nonEmptyItemCopyStream` moved the Tag Filter into the second slot.
+The server then rejected an open for what it saw as an empty cell.
+This could also select a different filter if other entries followed.
+
+The persistent component already records the slot index. Network
+serialization also preserves the empty positions. The fix reads all
+positions of the FILTER component on releases 26.1.2.2 and 26.2.0.1.
+The same handler reads the 54-cell Bulk Filter. The augment component
+keeps the publisher's path. Menu authorization still requires an exact
+socket match. The server check serializes and decodes the installed
+module and compares all nine entries with the live menu. The Bulk
+Filter trial places a diamond in slot 17, checks the first slot stays
+empty, reopens and clears the filter, and counts the original samples.
+
+The 26.1.2 desktop in [52056641407](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52056641407) at `c1a6a3e8b` passed all four
+installed Tag and Bulk Filter checks before its later held chooser
+failure. The reopened diamond occupies the last cell of row two.
+The original five diamonds, Tag Filter and Bulk Filter remain in
+the separate inventory. The installed Tag Filter shows all six
+diamond options above that inventory.
+
+### Long tag choices
+
+The same check with a diamond sword exposes 11 tags on 1.21.1
+([52056638044](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52056638044)) and 12 on 26.1.2 ([52056644498](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52056644498)). The original menu
+draws rows nine onward over the player slots. The sword in the
+inventory partially covers the lower choices. Clicking the final
+choice still saved `c:tools/melee_weapon` in both originals. These
+runs then failed at the unrelated regex reply and installed
+Mod Filter update, respectively. SIU [52056635082](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52056635082) and [52056641407](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52056641407)
+correctly separate inventory, but the final options used to have
+no reachable hit target. Wheel input left the list at the top.
+
+The selector now keeps eight complete rows and uses the original
+buttons, in order, with a narrow pair of page controls for longer
+lists. Wheel input over the list moves one row. Choosing a tag closes
+the dropdown and returns to the same Add control. Short lists keep
+their full-width buttons. Resizing reattaches the option widgets when
+the sample remains unchanged.
+
+At `adf082d5a`, [52057336856](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52057336856) exercised both paging arrows, wheel
+input and the bottom choice on 26.1.2. In `mr-tag-bottom` the last
+label and its beveled button are completely visible above the lower
+border. The server saved that choice. The run then exposed a separate
+failure when the player tried to save a seventh distinct tag.
+
+### Filter list capacity
+
+The three NeoForge releases store Tags, Mods and Regex patterns in
+`ModDataComponents.FILTER_STRINGS`. Both its persistent list and its
+packet codec accept six strings. The Add callbacks built an oversized
+copy that failed when encoding `modularrouters:filter_update`. The
+screen now disables Add once its sixth row is filled and refreshes
+that state on a server reply. Deleting an entry frees the space. The
+Regex editor also accepts Enter directly in its text field, so that
+path checks the same capacity before sending. The stored lists, their
+order and the publisher's wire format stay unchanged. Forge uses a
+different protocol and already checks the limit.
+
+The first capacity run [52059252640](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52059252640) still let Add through because
+the shared mixin declared a remappable shadow on multiple target
+classes. The publisher's `deleteButtons` field now has an explicit
+unmapped name. The trial confirmed six tags remained on the server
+after the rejected packet, then deletion and replacement worked.
+
+### Inspection comparisons
+
+This list uses a separate component that accepts more than six rows.
+In the original 26.1.2 capture [52058885026](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52058885026) the text for Durability
+above 13% covers Match Any even after scrolling. The later installed
+Mod Filter encoder error is unrelated. The same overlap on SIU in
+[52059252640](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52059252640) made the sixth Delete control remove the 12% condition
+instead of the last one. The original seven conditions had reached
+the server before this mismatch.
+
+The Inspection dialog now shows six labels at a time with page controls
+next to Match Any or Match All. The wheel acts only over the list.
+The displayed rows are a read-only snapshot refreshed on input and
+server replies. Delete sends the selected row's absolute index through
+the original editor. The underlying comparisons retain their order and
+the publisher still owns the match mode and item update.
+
+The 26.1.2 desktop passed 485 checks with 72 frames in [52060229891](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52060229891)
+at `52cdb886c`. The full Tag, Mod and Regex lists each show six
+Delete controls and a disabled Add button. The server kept all six
+entries after the extra click and the Regex Enter attempt. Removing
+tag six and saving its replacement kept the same sword in inventory.
+In `mr-inspect-scroll` the 8–13% rows align with the original six
+Delete controls, the match button is clear, and only the up arrow is
+active. The trial used both arrows and removed the 13% entry. The
+server retained 7–12%, in order, with Match Any still selected.
+
+The other desktops at `52cdb886c` completed the same routes where
+available. Forge's four sword choices stay full width in `mr-tag-options`.
+On 1.21.1 the final melee tag is wholly visible above the inventory.
+On 26.2 the last inspection condition remains inside the list, aligned
+with its Delete control. Both 26.x releases passed the sparse-slot
+serialization and installed filter round trips.
+
+| Runtime | SIU | Checks | Frames |
+| --- | --- | ---: | ---: |
+| Forge 1.20.1 | [52060240148](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52060240148) | 334 | 49 |
+| NeoForge 1.21.1 with Mekanistic Routers | [52060233463](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52060233463) | 450 | 63 |
+| NeoForge 26.1.2 | [52060229891](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52060229891) | 485 | 72 |
+| NeoForge 26.2 | [52060236710](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52060236710) | 489 | 73 |
+
 ## Limits
 
 These are isolated hosted clients. They do not establish performance
