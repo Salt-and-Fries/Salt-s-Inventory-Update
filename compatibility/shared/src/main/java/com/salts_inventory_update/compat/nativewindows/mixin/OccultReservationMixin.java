@@ -41,6 +41,9 @@ abstract class OccultReservationMixin {
     private boolean siu$releaseTerminal(Collection<UUID> owners, Predicate<UUID> matches,
                                         Operation<Boolean> original, Player player) {
         var menu = (AbstractContainerMenu) (Object) this;
+        // In single-player the client mirror shares the publisher's static
+        // reservation map with the server. Only the server may release it.
+        if (menu instanceof OccultStorage.ClientTerminal client && client.siu$hostedTerminal()) return false;
         if (!(player instanceof ServerPlayer user) || user.containerMenu == menu || !DesktopSessions.shouldCapture(user))
             return original.call(owners, matches);
         var position = OccultStorage.reservation(menu);

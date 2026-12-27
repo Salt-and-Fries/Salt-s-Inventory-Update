@@ -37,6 +37,11 @@ public final class OccultStorage {
 
     private OccultStorage() {}
 
+    /** Implemented on client menus without loading any screen types on a dedicated server. */
+    public interface ClientTerminal {
+        boolean siu$hostedTerminal();
+    }
+
     enum Action {
         REFRESH("RequestStacks", 1), CLEAR("ClearCraftingMatrix", 5), TAKE("TakeItem", 6),
         INSERT("InsertMouseHeldItem", 8), ORDER("RequestOrder", 9), SORT("SortItems", 10),
