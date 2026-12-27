@@ -16,6 +16,9 @@ BLOCKS.update({"mi-" + kind + "-" + flow: IO + "me_" + kind + "_" + flow + "_hat
                for kind in ("item", "fluid", "mixed") for flow in ("input", "output")})
 
 
+JEI_BLOCKS = {"mi-ghost": MI + "electric_furnace", "mi-wiremill": MI + "electric_wiremill"}
+
+
 def blocks(mc):
     if mc == "1.20.1":
         return {k: v for k, v in BLOCKS.items() if v.startswith(MI)}
@@ -62,14 +65,16 @@ def screen(label, mc):
     return package + ("blocks.forgehammer.ForgeHammerScreen" if label == "mi-hammer" else "machines.gui.MachineScreen")
 
 
-def stage(version, game):
+def stage(version, game, *, jei_only=False):
     lock = pack.read_lock("atm10")
-    files = [next(row for row in lock["files"] if row["project"] == project)
-             for project in (405388, 1068418, 1089065, 1067672, 1173950, 223794, 957920)]
+    projects = (405388, 1173950) if jei_only else (405388, 1068418, 1089065, 1067672, 1173950, 223794, 957920)
+    files = [next(row for row in lock["files"] if row["project"] == project) for project in projects]
     expected = {"modern_industrialization": "2.5.14", "extended_industrialization": "1.16.5-1.21.1",
                 "industrialization_overdrive": "1.15.3+1.21.1", "tesseract_api": "1.12.24-1.21.1",
                 "guideme": "21.1.22", "ae2": "19.2.20", "glodium": "1.21-2.2-neoforge"}
     for record in files:
         pack.download(record, game)
+    if jei_only:
+        return lock["neoforge"], {key: expected[key] for key in ("modern_industrialization", "guideme")}, {"files": files}
     runtime, sidebar, receipt = ftb.stage(version, game)
     return runtime, {**expected, **sidebar}, {"files": files + receipt["files"]}

@@ -97,10 +97,24 @@ public abstract class IndustrialRoute {
 
     void press(Slot slot, boolean shift) { click(slot.x + 8, slot.y + 8, shift); }
 
+    public static Slot input(AbstractContainerMenu menu) { return cell(menu, false, false); }
+
+    /** JEI changes the lock template. It must not put a real stack into either slot. */
+    public static boolean locks(AbstractContainerMenu menu, Item input, Item output) {
+        for (boolean result : new boolean[] {false, true}) {
+            var conf = IndustrialStructure.read(cell(menu, false, result), "getConfStack");
+            Item expected = result ? output : input;
+            if ((long) IndustrialStructure.read(conf, "getAmount") != 0
+                    || (boolean) IndustrialStructure.read(conf, "isPlayerLocked") != (expected != null)
+                    || IndustrialStructure.read(conf, "getLockedInstance") != expected) return false;
+        }
+        return menu.getCarried().isEmpty();
+    }
+
     private static Slot cell(AbstractContainerMenu menu, boolean hammer, boolean output) {
         if (hammer) return menu.getSlot(output ? 38 : 36);
         var cells = menu.slots.stream().filter(s -> s.getClass().getName().endsWith("$ConfigurableItemSlot")).toList();
-        if (cells.size() != 2) throw new IllegalStateException("Expected two furnace item cells, got " + cells);
+        if (cells.size() != 2) throw new IllegalStateException("Expected two MI machine item cells, got " + cells);
         return cells.get(output ? 1 : 0);
     }
 

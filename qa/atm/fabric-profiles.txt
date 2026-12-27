@@ -238,6 +238,7 @@ macaw-26.1.2-fabric
 macaw-26.2-fabric
 macaw-26.3-fabric
 miaddons-1.20.1-fabric
+mijei-1.20.1-fabric
 modonomicon-1.20.1-fabric
 modonomicon-1.21.1-fabric
 modonomicon-1.21.11-fabric

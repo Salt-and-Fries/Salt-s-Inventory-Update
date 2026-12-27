@@ -2066,6 +2066,36 @@ final class NativeReference {
         @Override protected Object machineScreen() { return containerScreen(); }
         @Override protected void hover(int x, int y) { Client.hover(mc, containerScreen(), x, y); }
         @Override protected void sample() { Client.click(containerScreen(), playerSource(9)); }
+
+        private void catalog(String name, String id) {
+            boolean sample = name.equals("mi-ghost");
+            String label = sample ? "mi-lock" : "mi-wire";
+            var input = sample ? Items.CRAFTING_TABLE : Client.item("modern_industrialization:copper_wire");
+            var output = sample ? null : Client.item("modern_industrialization:copper_fine_wire");
+            String loaded = sample ? "mi-lock-applied" : "mi-wire-locked";
+            step(label + "-empty", () -> {}, () -> locks(active(), null, null), () -> {});
+            if (sample) {
+                step(label + "-sample", () -> {
+                    var screen = containerScreen();
+                    var hit = input(active());
+                    NativeJei.sample(screen, new ItemStack(input), (int) screenField(screen, "leftPos") + hit.x + 8,
+                            (int) screenField(screen, "topPos") + hit.y + 8);
+                }, () -> locks(active(), input, null), () -> NativeReference.this.capture(loaded, id));
+            } else {
+                step(label + "-show", () -> NativeJei.show(new ItemStack(output)),
+                        () -> NativeJei.open(Client.screen(mc)), () -> {});
+                step(label, () -> NativeJei.hover(mc), () -> NativeJei.open(Client.screen(mc)),
+                        () -> captureMenuDialog(label, id));
+                step(label + "-transfer", () -> NativeJei.click(mc),
+                        () -> active() != null && locks(active(), input, output),
+                        () -> NativeReference.this.capture(loaded, id));
+            }
+            step(label + "-server", () -> server(player -> require(locks(player.containerMenu, input, output)
+                    && player.getInventory().countItem(input) == 0
+                    && (output == null || player.getInventory().countItem(output) == 0),
+                    "JEI modified MI inventory contents")), this::done, () -> {});
+        }
+
         @Override protected void click(int x, int y, boolean shift) {
             var screen = containerScreen();
             if (shift) HostedInput.shiftClick(screen, plan.minecraft,
@@ -14310,6 +14340,7 @@ final class NativeReference {
 
         private void finishContainer(String name, String id, DungeonStorage dungeon, ReactorFixture extreme,
                                      EngineeringStructure factory, MekanismStructures structure) {
+            if (plan.scenario.equals("mijei")) new IndustrialVisit().catalog(name, id);
             if (name.equals("mi-hammer") || name.equals("mi-furnace"))
                 new IndustrialVisit().craft(name, () -> origin, Client::item, plan.minecraft);
             if (IndustrialStructure.supports(name))
@@ -16868,7 +16899,8 @@ final class NativeReference {
             return;
         }
         if (plan.scenario.equals("create") || plan.scenario.equals("fly")) org.siu.fixture.FlyMenu.keeper(level, origin, player, id, Client::block);
-        if (plan.scenario.equals("miaddons") || plan.scenario.equals("create") || plan.scenario.equals("fly")) return;
+        if (plan.scenario.equals("miaddons") || plan.scenario.equals("mijei")
+                || plan.scenario.equals("create") || plan.scenario.equals("fly")) return;
         if (id.equals("tempad:metronome")) {
             TempadFixture.power(player, level.getBlockEntity(origin));
             return;

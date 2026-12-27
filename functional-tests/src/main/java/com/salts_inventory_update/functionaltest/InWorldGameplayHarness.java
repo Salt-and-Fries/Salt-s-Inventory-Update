@@ -4873,7 +4873,7 @@ public final class InWorldGameplayHarness {
                     }
                     if (label.startsWith("fly-")) org.siu.fixture.FlyMenu.keeper(level, pos, p, blockId,
                             id -> (net.minecraft.world.level.block.Block) registryValue("BLOCK", id));
-                    if (SCENARIO.equals("miaddons") || label.startsWith("fly-")) return null;
+                    if (SCENARIO.equals("miaddons") || SCENARIO.equals("mijei") || label.startsWith("fly-")) return null;
                     if (blockId.equals("tempad:metronome")) {
                         TempadFixture.power(p, level.getBlockEntity(pos));
                         return null;
@@ -5450,10 +5450,12 @@ public final class InWorldGameplayHarness {
                             && screen.children().stream().noneMatch(w -> w.getClass().getName().equals(
                             "dev.ftb.mods.ftblibrary.sidebar.SidebarGroupGuiButton")));
                 }
+                if (SCENARIO.equals("mijei")) RouterProbe.layout(label, "native-working-body");
                 if (label.equals("tp-metronome")) RouterProbe.layout(label, "meter");
                 if (label.startsWith("nv-")) RouterProbe.layout(label, "face");
                 if (label.startsWith("ec-") || label.startsWith("shell-") || label.startsWith("ht-") || label.startsWith("nv-")
-                        || label.equals("tp-metronome") || label.startsWith("fish-") || SCENARIO.equals("miaddons") || SCENARIO.equals("coven")) {
+                        || label.equals("tp-metronome") || label.startsWith("fish-") || SCENARIO.equals("mijei")
+                        || SCENARIO.equals("miaddons") || SCENARIO.equals("coven")) {
                     var menu = currentSession().menu();
                     check(label + "-menu-type", menu.getType() == registryValue("MENU", expectedMenu));
                     check(label + "-api-definition", field(activeWindow, "apiDefinition") != null);
@@ -5581,6 +5583,7 @@ public final class InWorldGameplayHarness {
                             && inventoryClearOfActiveWindow());
                 }, 7);
             }
+            if (SCENARIO.equals("mijei")) IndustrialVisit.catalog(label);
             if (label.equals("mi-hammer") || label.equals("mi-furnace"))
                 new IndustrialVisit().craft(label, () -> origin, id -> (net.minecraft.world.item.Item) registryValue("ITEM", id),
                         VersionInfo.MINECRAFT_VERSION);
@@ -12976,7 +12979,7 @@ public final class InWorldGameplayHarness {
                 }
                 return;
             }
-            if (SCENARIO.equals("miaddons") || SCENARIO.equals("coven")) {
+            if (SCENARIO.equals("miaddons") || SCENARIO.equals("mijei") || SCENARIO.equals("coven")) {
                 for (String entry : System.getenv("SIU_QA_STATIONS").split(",")) {
                     String[] fields = entry.split("=");
                     BlockScenarios.addContainer(fields[0], fields[1], 0, fields[2]);
@@ -27907,6 +27910,29 @@ public final class InWorldGameplayHarness {
     }
 
     private static final class IndustrialVisit extends IndustrialRoute {
+        private static void catalog(String label) {
+            if (label.equals("mi-ghost")) {
+                addCatalogSample("mi-lock", Items.CRAFTING_TABLE, "crafting table",
+                        () -> slotPoint(input(currentSession().menu()).index),
+                        menu -> locks(menu, null, null), menu -> locks(menu, Items.CRAFTING_TABLE, null));
+                return;
+            }
+            var copper = (net.minecraft.world.item.Item) registryValue("ITEM", "modern_industrialization:copper_wire");
+            var fine = (net.minecraft.world.item.Item) registryValue("ITEM", "modern_industrialization:copper_fine_wire");
+            var transfer = new com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserNativeTransfer.Action[1];
+            var point = nativeCraftingButton("mi-wire", fine, true, transfer, () ->
+                    add("mi-wire-preview", () -> {}, () -> windowKind("JEI") != null, () -> {
+                        check("mi-wire-empty", locks(currentSession().menu(), null, null));
+                        InWorldGameplayHarness.capture("mi-wire-preview");
+                    }, 6));
+            add("mi-wire-click", () -> clickAt(point[0], point[1]),
+                    () -> carried() == 0 && locks(currentSession().menu(), copper, fine),
+                    () -> InWorldGameplayHarness.capture("mi-wire-locked"), 10);
+            add("mi-wire-check", () -> InWorldGameplayHarness.server(() -> locks(serverMenu(), copper, fine)
+                            && player().getInventory().countItem(copper) == 0 && player().getInventory().countItem(fine) == 0),
+                    InWorldGameplayHarness::taskDone, () -> check("mi-wire-server", Boolean.TRUE.equals(task.join())), 5);
+        }
+
         @Override protected Object machineScreen() { return field(field(activeWindow, "apiState"), "screen"); }
         @Override protected void hover(int x, int y) {
             var point = projectedPoint(new DesktopWindowBounds(x, y, 1, 1), -1);

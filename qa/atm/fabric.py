@@ -302,7 +302,7 @@ def selection(mc, scenario):
              "sha512": "0453a8a4eb8d791b5f0097a6628fae6f13b6dfba1e2bd1f91218769123808c43"
                        "96a88bcdfc785f1d6bca348f267b32afc2aa9e0d5ec93a7b35bcfe295268c7bc"},
         ]
-    elif scenario == "miaddons":
+    elif scenario in ("miaddons", "mijei"):
         if mc != "1.20.1":
             raise ValueError("Modern Industrialization Fabric requires Minecraft 1.20.1")
         project, release, filename, digest = CLOTH_CONFIG
@@ -311,8 +311,12 @@ def selection(mc, scenario):
                   "filename": "Modern-Industrialization-1.8.6.jar", "size": 7223370,
                   "sha512": "da1d05f6eacdd4f5ebb104bf331fcebc757874deb6a0d8d4dfb9954a4bb3411d"
                             "ba19dd24778983a1c5e42616a388e2fb62284a870aeaed7733f933a60ce6fb20"}]
-        from . import ftb
-        files.extend(_fabric_pins(ftb, mc))
+        if scenario == "mijei":
+            from . import overlays
+            files.extend((overlays.mezz_config(mc, "fabric"), target["integrations"]["jei"]))
+        else:
+            from . import ftb
+            files.extend(_fabric_pins(ftb, mc))
     elif scenario == "lantern":
         files = [{"project_id": "254268", "version_id": "8949980", "curseforge": True,
                   "filename": "torchmaster-fabric-1.21.1-21.1.13.jar", "size": 184884,
