@@ -139,7 +139,13 @@ public final class AeCardFixture {
                 int free = player.getInventory().countItem(card);
                 boolean retained = rows(menu) && active == 18 + 9 * count && selected(values) && free == 3 - count
                         && player.inventoryMenu.getCarried().isEmpty() && menu.getCarried().isEmpty();
-                System.out.println("SIU_CAPACITY " + label + " active=" + active + " free=" + free
+                var sample = new ItemStack(card);
+                var sockets = menu.slots.stream()
+                        .filter(slot -> !(slot.container instanceof net.minecraft.world.entity.player.Inventory))
+                        .filter(slot -> slot.isActive() && !slot.hasItem() && slot.mayPlace(sample))
+                        .map(slot -> slot.index + "/" + slot.getClass().getSimpleName() + "/" + slot.getMaxStackSize(sample))
+                        .toList();
+                System.out.println("SIU_CAPACITY " + label + " active=" + active + " free=" + free + " sockets=" + sockets
                         + " selection=" + java.util.Arrays.toString(values) + " retained=" + retained);
                 return retained;
             } catch (ReflectiveOperationException failure) {
