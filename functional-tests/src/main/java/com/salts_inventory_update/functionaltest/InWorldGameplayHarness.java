@@ -21595,6 +21595,7 @@ public final class InWorldGameplayHarness {
             BlockScenarios.addContainer("ftb-machine", "minecraft:furnace", 0);
             if (com.salts_inventory_update.api.integration.DesktopEnvironment.isModLoaded("refurbished_furniture"))
                 ApplianceProbe.schedule(ApplianceFixture.STOVE);
+            if (loadedMods().containsKey("jade")) TooltipsProbe.questBook();
         }
 
         private void edit() {
@@ -30461,7 +30462,7 @@ public final class InWorldGameplayHarness {
             }
         }
 
-        private static void hover(String mode) {
+        private static ItemStack hover(String mode) {
             var owner = windowKind("CREATIVE");
             org.siu.fixture.TooltipFixture.mode(mc, mode, WITH_BAT);
             int x = (int) call(screen(), "creativePanelX", owner) + 12;
@@ -30477,6 +30478,7 @@ public final class InWorldGameplayHarness {
                 check("tooltips-no-hit", api.creativeItemAt(api.windowX() + 1, api.windowY() + 1) == null);
             }
             hudPointerAt(x, y);
+            return hit.stack();
         }
 
         private static org.siu.fixture.JadeProbe jade() {
@@ -30485,14 +30487,43 @@ public final class InWorldGameplayHarness {
                     name -> { hudCheck(name); capture(name); }, TooltipsProbe::hudCheck, InWorldGameplayHarness::add);
         }
 
-        static void schedule() {
-            jade().schedule();
+        private static void openCreative() {
             add("tooltips-creative", () -> server(() -> { command("gamemode creative @a"); return null; }),
                 () -> taskDone() && infiniteItems(), () -> {}, 8);
             add("tooltips-open", () -> InventoryDesktopScreen.openOrToggleCreative(mc),
                 () -> windowKind("CREATIVE") != null, () ->
                     check("tooltips-bound", ((List<?>) field(windowKind("CREATIVE"), "builtinAttachments")).stream()
                         .filter(a -> a.getClass().getSimpleName().equals("AdvancedTooltips")).count() == 1), 10);
+        }
+
+        static void questBook() {
+            openCreative();
+            addCreativeTabCheck("Search");
+            add("jade-quest-filter", () -> {
+                var rect = call(screen(), "creativeSearchRect", windowKind("CREATIVE"));
+                clickAt(number(rect, "x") + 5, number(rect, "y") + 4);
+                CreativeInput.type(screen(), "quest book", CreativeInput.classic(VersionInfo.MINECRAFT_VERSION));
+            }, () -> "quest book".equals(field(windowKind("CREATIVE"), "creativeSearch")), () -> {}, 6);
+            add("jade-quest-book", () -> check("jade-quest-item", hover("jade-advanced")
+                    .is((net.minecraft.world.item.Item) registryValue("ITEM", "ftbquests:book"))), () -> true, () -> {
+                var area = creativeArea();
+                CAPTURE_CHECKS.put("jade-quest-book", path -> {
+                    try {
+                        var pixels = area.read(path);
+                        int owner = pixels.color(0x5555ff, 0, 9);
+                        int duplicate = pixels.color(0x5555ff, 10, 29);
+                        record("jade-quest-owner", owner > 220 && duplicate == 0 ? "PASS" : "FAIL",
+                                "FTB Quests tab and extra blue glyph pixels " + owner + "/" + duplicate);
+                    } catch (java.io.IOException failure) { throw new IllegalStateException(failure); }
+                });
+                capture("jade-quest-book");
+            }, 12);
+            reset();
+        }
+
+        static void schedule() {
+            jade().schedule();
+            openCreative();
             for (String mode : org.siu.fixture.TooltipFixture.modes(WITH_BAT)) {
                 if (mode.equals("search")) addCreativeTabCheck("Search");
                 String name = "tooltips-" + mode;
@@ -30541,6 +30572,10 @@ public final class InWorldGameplayHarness {
                     capture(name);
                 }, 12);
             }
+            reset();
+        }
+
+        private static void reset() {
             add("tooltips-reset", () -> {
                 org.siu.fixture.TooltipFixture.mode(mc, "reset", WITH_BAT);
                 closeWindows();

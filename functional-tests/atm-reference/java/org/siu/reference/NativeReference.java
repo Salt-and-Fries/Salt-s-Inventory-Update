@@ -1063,14 +1063,40 @@ final class NativeReference {
                     (name, start, ready, verify, ticks) -> steps.add(new Step(name, start, ready, ticks, verify)));
         }
 
-        void schedule() {
-            boolean withBat = plan.scenario.equals("tooltips");
-            jade().schedule();
+        private void openCreative() {
             steps.add(new Step("tooltips-mode", () -> server(p -> p.setGameMode(net.minecraft.world.level.GameType.CREATIVE)),
                 () -> mc.player.isCreative(), 8, () -> {}));
             steps.add(new Step("tooltips-open", () -> Client.screen(mc, new CreativeModeInventoryScreen(
                 mc.player, mc.player.connection.enabledFeatures(), mc.options.operatorItemsTab().get())),
                 () -> Client.screen(mc) instanceof CreativeModeInventoryScreen, 12, () -> {}));
+        }
+
+        void questBook() {
+            openCreative();
+            steps.add(new Step("jade-quest-tab", () -> Client.click(containerScreen(), 178, -14),
+                    () -> containerScreen().children().stream().anyMatch(child ->
+                        child instanceof net.minecraft.client.gui.components.EditBox box && box.visible), 5, () -> {}));
+            steps.add(new Step("jade-quest-filter", () -> {
+                var search = containerScreen().children().stream()
+                        .filter(child -> child instanceof net.minecraft.client.gui.components.EditBox box && box.visible)
+                        .map(net.minecraft.client.gui.components.EditBox.class::cast).findFirst().orElseThrow();
+                if (!search.isFocused())
+                    HostedInput.click(containerScreen(), plan.minecraft, search.getX() + 5, search.getY() + 4);
+                CreativeInput.type(containerScreen(), "quest book", CreativeInput.classic(plan.minecraft));
+            }, () -> containerScreen().getMenu().getSlot(0).getItem().is(Client.item("ftbquests:book")), 6, () -> {}));
+            steps.add(new Step("jade-quest-book", () -> {
+                org.siu.fixture.TooltipFixture.mode(mc, "jade-advanced", false);
+                var slot = containerScreen().getMenu().getSlot(0);
+                Client.hover(mc, containerScreen(), slot.x + 8, slot.y + 8);
+            }, () -> screenField(containerScreen(), "hoveredSlot") == containerScreen().getMenu().getSlot(0),
+                    12, () -> capture("jade-quest-book", "")));
+            reset(false);
+        }
+
+        void schedule() {
+            boolean withBat = plan.scenario.equals("tooltips");
+            jade().schedule();
+            openCreative();
             for (String mode : org.siu.fixture.TooltipFixture.modes(withBat)) {
                 String frame = "tooltips-" + mode;
                 steps.add(new Step(frame, () -> {
@@ -1081,6 +1107,10 @@ final class NativeReference {
                     Client.hover(mc, containerScreen(), slot.x + 8, slot.y + 8);
                 }, () -> true, 11, () -> capture(frame, "")));
             }
+            reset(withBat);
+        }
+
+        private void reset(boolean withBat) {
             close("tooltips-creative", false);
             steps.add(new Step("tooltips-reset", () -> {
                 org.siu.fixture.TooltipFixture.mode(mc, "reset", withBat);
@@ -3105,6 +3135,7 @@ final class NativeReference {
                             && p.containerMenu.getCarried().isEmpty(), "Expected fresh server Trash Can")), () -> true, 5, () -> {}));
             close("ftb-trash-empty", false);
             for (var page : FtbRecipe.REWARDS) recipe(page);
+            if (loaded.containsKey("jade")) new TooltipsProbe().questBook();
         }
 
         private void extended() {

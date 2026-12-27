@@ -96,6 +96,8 @@ def evidence(version, loader):
     if version in tooltips.PACK_JADE and loader == "neoforge":
         frames.update(BARRIER_FRAMES)
         frames.update(JADE_LOOKUPS)
+        frames.add("jade-quest-book")
+        checks.update({"tooltips-bound", "jade-quest-item", "jade-quest-owner", "tooltips-clean"})
         checks.update(JADE_LOOKUPS)
         checks.update(name + "-return" for name in JADE_LOOKUPS)
         checks.add("jade-lookup-server")
