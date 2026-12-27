@@ -52,10 +52,12 @@ jobs:
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
           python3 -B -m qa.atm.review "$PROFILE"
       - name: Compare captured artwork
+        id: compare
         run: java -Djava.awt.headless=true -Xmx512m qa/atm/FrameReview.java
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: ${{ !cancelled() && (steps.compare.outcome == 'success' || steps.compare.outcome == 'failure') }}
         with:
-          name: ${{ inputs.profile }}-${{ github.sha }}
+          name: ${{ inputs.profile }}-${{ github.sha }}-${{ github.run_attempt }}
           retention-days: 5
           if-no-files-found: error
           path: build/atm-review/report

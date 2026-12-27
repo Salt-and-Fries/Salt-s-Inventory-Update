@@ -9179,8 +9179,12 @@ final class NativeReference {
                             Client.item(TransferLabelFixture.item(name))), "Wrong label on west face " + name);
                     if (name.equals(ClassicPipeFixture.REQUEST)) require(ClassicPipeFixture.listed(mc.player.containerMenu, 24),
                             "Request pipe did not discover all 24 ingots");
-                    capture(name, id);
+                    if (!name.startsWith("rs-type-")) capture(name, id);
                 }));
+        // The centered opening pointer lands on the gauge in the original
+        // screen. Record the entire rim first, then its explicit hover state.
+        if (name.startsWith("rs-type-")) steps.add(new Step(name + "-unhovered",
+                () -> Client.hover(mc, containerScreen(), 10, 42), () -> true, 5, () -> capture(name, id)));
         if (plan.scenario.equals("extcraft")) {
             var sample = ExtendedCraftingCase.find(name);
             if (sample != null) extendedRecipe(sample, id);
