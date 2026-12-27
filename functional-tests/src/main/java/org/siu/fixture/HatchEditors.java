@@ -27,7 +27,7 @@ public final class HatchEditors {
         return label.equals("mi-item-input") || label.equals("mi-fluid-input") || label.equals("mi-item-output");
     }
 
-    public static void visit(IndustrialRoute route, String label, Supplier<Screen> editor,
+    public static void visit(IndustrialRoute route, String label, Supplier<Screen> editor, Supplier<Screen> input,
                              Function<Slot, double[]> point, Consumer<String> capture) {
         var game = Minecraft.getInstance();
         boolean priority = label.endsWith("-output");
@@ -103,7 +103,7 @@ public final class HatchEditors {
                 () -> textField(editor.get(), priority).isFocused(), () -> {});
         route.step(key + "-replace", () -> {
             try {
-                CreativeInput.replace(game.screen, textField(editor.get(), priority), Integer.toString(typed), true);
+                CreativeInput.replace(input.get(), textField(editor.get(), priority), Integer.toString(typed), true);
             } catch (ReflectiveOperationException e) {
                 throw new IllegalStateException("Cannot replace the hatch editor value", e);
             }

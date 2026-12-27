@@ -14280,7 +14280,7 @@ final class NativeReference {
             if (IndustrialStructure.supports(name))
                 IndustrialStructure.visit(new IndustrialVisit(), name, () -> origin, Client::block, Client::item, plan.minecraft);
             if (HatchEditors.supports(name)) HatchEditors.visit(new IndustrialVisit(), name,
-                    NativeReference.this::containerScreen, slot -> new double[]{
+                    NativeReference.this::containerScreen, NativeReference.this::containerScreen, slot -> new double[]{
                         (int) screenField(containerScreen(), "leftPos") + slot.x + 8,
                         (int) screenField(containerScreen(), "topPos") + slot.y + 8
                     }, key -> NativeReference.this.capture(key, id));

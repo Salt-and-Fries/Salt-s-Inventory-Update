@@ -5591,7 +5591,7 @@ public final class InWorldGameplayHarness {
             if (SCENARIO.equals("miaddons") && (label.endsWith("-input") || label.endsWith("-output"))) {
                 HatchProbe.controls(label);
                 if (HatchEditors.supports(label)) HatchEditors.visit(new IndustrialVisit(), label,
-                        AdvancedAeProbe::content, slot -> slotPoint(slot.index), key -> {
+                        AdvancedAeProbe::content, InWorldGameplayHarness::screen, slot -> slotPoint(slot.index), key -> {
                             check(key + "-owner", sessions().size() == 1 && activeWindow != null
                                     && field(activeWindow, "apiDefinition") != null && carried() == 0);
                             capture(key);
