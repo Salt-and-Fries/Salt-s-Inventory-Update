@@ -103,7 +103,9 @@ final class StellarStationActions {
     }
 
     private static void research(DesktopServerPayloadContext<AbstractContainerMenu> context) {
-        if (!(context.menu() instanceof ResearchMenu lab) || owner(context) == null) return;
+        // A completed countdown can race an output update. The publisher
+        // writes the new card directly into slot 1, even when occupied.
+        if (!(context.menu() instanceof ResearchMenu lab) || owner(context) == null || lab.getSlot(1).hasItem()) return;
         var player = context.player();
         var request = DesktopPayloadCodecs.decode(player.registryAccess(),
                 InfectionResearchPacket.STREAM_CODEC, body(context));

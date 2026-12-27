@@ -1619,7 +1619,7 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
             required.update(label + "-server" for label in stellaris.production(mc) if label.endswith("-output"))
             if mc == "26.1.2":
                 required.update(("st-wiki-owner", "st-planets-owner", "st-stats-owner", "st-reader-owner", "st-reader-server",
-                                 "st-return-server", "st-research-blocked"))
+                                 "st-return-server", "st-research-blocked", "st-research-overlap-server", "st-research-ready"))
             else:
                 required.update(label + "-owner" for label in stellaris.tablet(mc))
             required.update(label + "-route" for label in stellaris.routes(mc) | stellaris.tabs(mc))

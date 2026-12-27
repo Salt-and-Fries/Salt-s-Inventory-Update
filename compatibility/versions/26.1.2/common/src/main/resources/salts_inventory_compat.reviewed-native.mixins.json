@@ -126,6 +126,8 @@
     "BiblioGridMixin",
     "MythDragonLabelsMixin",
     "StellarTabCloseMixin",
+    "StellarPlannerLabelMixin",
+    "StellarResearchStartMixin",
     "StellarEnergyUsageMixin",
     "SilentBlueprintInput",
     "ForceInfuserGuideMixin",

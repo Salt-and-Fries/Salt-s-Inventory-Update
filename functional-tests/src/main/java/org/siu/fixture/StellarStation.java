@@ -132,10 +132,31 @@ public final class StellarStation {
         }
     }
 
-    public static boolean running(AbstractContainerMenu menu) {
+    public static boolean startActive(Screen screen) {
+        try {
+            var field = screen.getClass().getDeclaredField("startResearchButton");
+            field.setAccessible(true);
+            return ((AbstractWidget) field.get(screen)).active;
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException("Cannot inspect research control", e);
+        }
+    }
+
+    // Model a pending completion after another player has filled the output.
+    // The next real frame issues Stellaris's normal requestResearch packet.
+    public static void pendingCompletion(AbstractContainerMenu menu) {
+        try {
+            var lab = menu.getClass().getField("blockEntity").get(menu);
+            lab.getClass().getField("progressTickLeft").setInt(lab, 0);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException("Cannot stage an overlapping research completion", e);
+        }
+    }
+
+    public static int remaining(AbstractContainerMenu menu) {
         try {
             var laboratory = menu.getClass().getField("blockEntity").get(menu);
-            return laboratory.getClass().getField("progressTickLeft").getInt(laboratory) > 0;
+            return laboratory.getClass().getField("progressTickLeft").getInt(laboratory);
         } catch (ReflectiveOperationException e) {
             throw new IllegalStateException("Cannot inspect active laboratory", e);
         }

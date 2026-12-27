@@ -26527,7 +26527,7 @@ public final class InWorldGameplayHarness {
                 }, () -> true, () -> {}, 5);
             } else if (job == StellarStation.Job.RESEARCH) {
                 add("st-research-progress", () -> clickProjected(new DesktopWindowBounds(89, 76, 2, 2), -1),
-                        () -> StellarStation.running(currentSession().menu()), () -> capture("st-research-progress"), 20);
+                        () -> StellarStation.remaining(currentSession().menu()) > 0, () -> capture("st-research-progress"), 20);
             }
             add(name + "-output", () -> {}, () -> trial.produced(currentSession().menu()),
                     () -> capture(name + "-output"), 7);
@@ -26539,10 +26539,16 @@ public final class InWorldGameplayHarness {
                         () -> capture("st-research-occupied"), 8);
                 add("st-research-retry", () -> clickProjected(new DesktopWindowBounds(89, 76, 2, 2), -1),
                         () -> true, () -> {
-                            check("st-research-blocked", !StellarStation.running(currentSession().menu())
+                            check("st-research-blocked", !StellarStation.startActive(page())
+                                    && StellarStation.remaining(currentSession().menu()) == -1
                                     && trial.occupied(currentSession().menu(), mc.player));
                             capture("st-research-retry");
                         }, 12);
+                add("st-research-overlap", () -> StellarStation.pendingCompletion(currentSession().menu()),
+                        () -> StellarStation.remaining(currentSession().menu()) == -1, () -> {}, 12);
+                add("st-research-overlap-verify", () -> server(() -> trial.occupied(serverMenu(), player())),
+                        InWorldGameplayHarness::taskDone, () -> check("st-research-overlap-server",
+                                Boolean.TRUE.equals(task.join()) && trial.occupied(currentSession().menu(), mc.player)), 6);
             }
             add(name + "-collect", () -> {
                 if (job == StellarStation.Job.PLAN) trial.requirePlan(currentSession().menu(), page(), false);
@@ -26550,7 +26556,9 @@ public final class InWorldGameplayHarness {
             }, () -> carried() == 1, () -> {}, 6);
             add(name + "-store", () -> pickPlayer(StellarStation.PLAYER),
                     () -> carried() == 0 && !DesktopContainerClient.hasPendingSlotMutations()
-                            && trial.collected(currentSession().menu(), mc.player), () -> {}, 8);
+                            && trial.collected(currentSession().menu(), mc.player), () -> {
+                        if (job == StellarStation.Job.RESEARCH) check("st-research-ready", StellarStation.startActive(page()));
+                    }, 8);
             add(name + "-verify", () -> server(() -> trial.collected(serverMenu(), player())
                             && player().containerMenu == player().inventoryMenu && player().inventoryMenu.getCarried().isEmpty()),
                     InWorldGameplayHarness::taskDone, () -> check(name + "-output-server", Boolean.TRUE.equals(task.join())), 5);

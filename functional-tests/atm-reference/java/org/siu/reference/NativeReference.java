@@ -467,7 +467,10 @@ final class NativeReference {
         // the teardown cannot refill the selected slot as the bag is placed.
         // On Modular Routers 26.1.2 the original installed editor can fail
         // to open. Capture the independent handheld dialogs before that use.
-        boolean itemsFirst = plan.scenario.equals("infinity") || plan.scenario.equals("modular");
+        // Capture the independent tablet before the original 2.0.11 lab
+        // overwrites a card on the second research action.
+        boolean itemsFirst = plan.scenario.equals("infinity") || plan.scenario.equals("modular")
+                || (plan.scenario.equals("stellaris") && plan.minecraft.equals("26.1.2"));
         if (itemsFirst) plan.items.forEach(this::heldItem);
         if (plan.scenario.equals("modular")) {
             heldRouterDialog(RouterFixture.Dialog.SYNC);
@@ -9184,7 +9187,7 @@ final class NativeReference {
                 }, () -> true, 5, () -> {}));
             } else if (job == StellarStation.Job.RESEARCH) {
                 steps.add(new Step("st-research-progress", () -> Client.click(containerScreen(), 90, 77),
-                        () -> StellarStation.running(mc.player.containerMenu), 20,
+                        () -> StellarStation.remaining(mc.player.containerMenu) > 0, 20,
                         () -> capture("st-research-progress", source)));
             }
             steps.add(new Step(name + "-output", () -> {}, () -> trial.produced(mc.player.containerMenu),
@@ -9194,7 +9197,7 @@ final class NativeReference {
                         () -> trial.occupied(mc.player.containerMenu, mc.player),
                         8, () -> capture("st-research-occupied", source)));
                 steps.add(new Step("st-research-retry", () -> Client.click(containerScreen(), 90, 77),
-                        () -> !StellarStation.running(mc.player.containerMenu),
+                        () -> StellarStation.remaining(mc.player.containerMenu) == -1,
                         16, () -> capture("st-research-retry", source)));
                 steps.add(new Step("st-research-preserved", () -> server(p -> require(
                         trial.occupied(p.containerMenu, p), "Stellaris replaced the first uncollected SD card")),
