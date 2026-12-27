@@ -1833,6 +1833,8 @@ def verify(plan, expected, output):
             required["ae2-giga_pattern_provider"] = "lu.kolja.expandedae.screen.GigaPatternProviderScreen"
             required.update(dict.fromkeys(ae2.GIGA_PAGES, required["ae2-giga_pattern_provider"]))
     if plan["scenario"] == "aeaddons" and "extendedae" in expected:
+        if "ftbjeiextras" in expected:
+            required.update(dict.fromkeys(ae2.JEI_EXTRAS, "mezz.jei.gui.recipes.RecipesGui"))
         required.update({name: item_screens["extendedae:pattern_modifier"] for name in ae2.PATTERN_PAGES})
         required["ae2-void-matter"] = item_screens["extendedae:void_cell"]
         for name in ae2.WORK_AREA:

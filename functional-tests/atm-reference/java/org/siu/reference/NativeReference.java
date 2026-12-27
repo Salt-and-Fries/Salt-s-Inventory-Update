@@ -391,6 +391,7 @@ final class NativeReference {
         if (plan.scenario.equals("reliq")) reliquary();
         if (plan.scenario.equals("amendments")) amendments();
         if (plan.scenario.equals("ftb")) ftbSidebar();
+        if (plan.scenario.equals("aeaddons") && plan.minecraft.equals("1.21.1")) new FtbProbe().extended();
         if (plan.scenario.equals("esm") || plan.scenario.equals("trashslot")) inventoryControl();
         if (plan.scenario.equals("fts")) filters();
         if (plan.scenario.equals("draconic")) draconicGear();
@@ -2958,12 +2959,17 @@ final class NativeReference {
                             && p.containerMenu.slots.subList(0, 36).stream().noneMatch(Slot::hasItem)
                             && p.containerMenu.getCarried().isEmpty(), "Expected fresh server Trash Can")), () -> true, 5, () -> {}));
             close("ftb-trash-empty", false);
-            for (var page : FtbRecipe.values()) recipe(page);
+            for (var page : FtbRecipe.REWARDS) recipe(page);
+        }
+
+        private void extended() {
+            for (var page : FtbRecipe.EXTENDED) recipe(page);
         }
 
         private void recipe(FtbRecipe page) {
             String label = page.label;
-            steps.add(new Step(label + "-seed", () -> server(page::seed), () -> pending.isDone() && page.retained(mc.player), 6, () -> {}));
+            var sample = new FtbRecipe.Sample(Client.item(page.source));
+            steps.add(new Step(label + "-seed", () -> server(sample::seed), () -> pending.isDone() && sample.retained(mc.player), 6, () -> {}));
             steps.add(new Step(label + "-inventory", () -> Client.screen(mc, new InventoryScreen(mc.player)),
                     () -> Client.screen(mc) instanceof InventoryScreen, 6, () -> {}));
             steps.add(new Step(label + "-hover", () -> {
@@ -2972,7 +2978,7 @@ final class NativeReference {
             }, () -> screenField(containerScreen(), "hoveredSlot") == playerSource(FtbRecipe.SLOT), 5, () -> {}));
             steps.add(new Step(label + "-lookup", () -> JeiLookup.lookup(mc, plan.minecraft),
                     () -> NativeJei.open(Client.screen(mc)), 7, () -> page.select(Client.screen(mc))));
-            steps.add(new Step(label, () -> NativeJei.hoverHeading(mc, page.owner),
+            steps.add(new Step(label, () -> NativeJei.hoverRecipe(mc, page),
                     () -> JeiLookup.selected(Client.screen(mc), page.owner), 10, () -> captureStandalone(label, "")));
             if (page == FtbRecipe.QUEST) {
                 steps.add(new Step(label + "-link", () -> NativeJei.click(mc),
@@ -2983,10 +2989,12 @@ final class NativeReference {
             steps.add(new Step(label + "-back", () -> {
                 if (NativeJei.open(Client.screen(mc))) Client.screen(mc).onClose();
             }, () -> Client.screen(mc) instanceof InventoryScreen || page == FtbRecipe.QUEST && Client.screen(mc) == null,
-                    6, () -> server(p -> require(page.retained(p), "Wrong FTB reward subject " + label))));
+                    6, () -> require(sample.retained(mc.player), "Wrong FTB recipe subject " + label)));
             steps.add(new Step(label + "-close", () -> {
                 if (Client.screen(mc) instanceof InventoryScreen inventory) inventory.onClose();
-            }, () -> pending.isDone() && Client.screen(mc) == null && page.retained(mc.player), 6, () -> {}));
+            }, () -> Client.screen(mc) == null && sample.retained(mc.player), 6, () -> {}));
+            steps.add(new Step(label + "-server", () -> server(p -> require(sample.restore(p), "Lost " + page.source)),
+                    () -> pending.isDone(), 5, () -> {}));
         }
 
         private void ftbTrash(boolean legacy, String name) {

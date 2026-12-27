@@ -96,20 +96,20 @@ final class NativeJei {
         return screen != null && screen.getClass().getName().equals(SCREEN);
     }
 
-    static void hoverHeading(Minecraft mc, String category) {
+    static void hoverRecipe(Minecraft mc, org.siu.fixture.FtbRecipe page) {
         var screen = Client.screen(mc);
         try {
             var entries = (List<?>) field(field(screen, "layouts"), "recipeLayoutsWithButtons");
             var recipe = field(entries.get(0), "recipeLayout");
             var layout = Class.forName("mezz.jei.api.gui.IRecipeLayoutDrawable");
             var displayed = layout.getMethod("getRecipeCategory").invoke(recipe);
-            if (!category.equals(displayed.getClass().getName()))
-                throw new IllegalStateException("Expected JEI category " + category + " but got " + displayed);
+            if (!page.owner.equals(displayed.getClass().getName()))
+                throw new IllegalStateException("Expected JEI category " + page.owner + " but got " + displayed);
             Object base = layout.getMethod("getRect").invoke(recipe);
-            NativeReference.pointer(mc, screen, coordinate(base, "X") + coordinate(base, "Width") / 2,
-                    coordinate(base, "Y") + 10);
+            NativeReference.pointer(mc, screen, coordinate(base, "X") + page.x(coordinate(base, "Width")),
+                    coordinate(base, "Y") + page.y());
         } catch (ReflectiveOperationException failure) {
-            throw new IllegalStateException("Cannot locate JEI recipe heading", failure);
+            throw new IllegalStateException("Cannot locate JEI recipe " + page.category, failure);
         }
     }
 

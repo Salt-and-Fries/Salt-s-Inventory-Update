@@ -175,6 +175,7 @@ CHECKS.update(OMNI_CHECKS)
 FORGE_CHECKS.update(OMNI_CHECKS)
 REACTION = {"ae2-reaction-filled", "ae2-reaction-drained"}
 JEI_TRANSFERS = {"ae2-jei-missing", "ae2-jei-partial", "ae2-jei-craft", "ae2-jei-pattern"}
+JEI_EXTRAS = {"ae2-jei-fixer", "ae2-jei-cutter", "ae2-jei-assembler"}
 
 
 def card_edits(version):
@@ -298,6 +299,8 @@ def checks(version):
     card_checks.update(("ae2-card-picker-footer", "ae2-card-export-reopen-authority"))
     card_checks.update(f"{name}-{check}" for name in CAPACITY_EDITS for check in ("authority", "height"))
     if version == "1.21.1":
+        card_checks.update(f"{name}-{check}" for name in JEI_EXTRAS for check in ("recipe", "output", "server"))
+        card_checks.add("ae2-jei-back")
         return CHECKS | card_checks | {name + "-hit" for name in WUT_PANELS} | {
                          "ae2-expanded-double-authority", "ae2-expanded-halve-authority", "ae2-tree-authority",
                          "ae2-tree-settings-tab", "ae2-jei-clear-authority", "ae2-jei-partial-clear-authority",
@@ -354,6 +357,8 @@ def frames(version):
     if "ae2jeiintegration" in PINS[version][1]:
         expected.update(JEI_TRANSFERS)
         expected.update(name + "-hover" for name in JEI_TRANSFERS)
+    if "ftbjeiextras" in PINS[version][1]:
+        expected.update(JEI_EXTRAS)
     return expected
 
 
@@ -467,6 +472,7 @@ PINS = {
         "extendedae": "1.21-2.2.44-neoforge", "megacells": "4.11.0", "expandedae": "2.1.4",
         "ae2wtlib": "19.6.1", "ae2wtlib_api": "19.6.1", "ae2ct": "1.21.1-1.1.1",
         "jei": "19.76.1.484", "mezz_config": "0.7.5", "ae2jeiintegration": "1.2.1",
+        "ftbjeiextras": "21.1.7",
     }),
     "26.1.2": ("atm11", {
         "merequester": "26.1.2-1.5.2",
@@ -538,6 +544,8 @@ def stage(version, game):
         projects.append(1086241)
     if "ae2jeiintegration" in expected:
         projects.extend((238222, 1689768, 1074338))
+    if "ftbjeiextras" in expected:
+        projects.append(1103259)
     files = {item["project"]: item for item in lock["files"]}
     if source == "atm11":
         projects.extend((1359517, 1739441))

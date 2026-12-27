@@ -12242,6 +12242,7 @@ public final class InWorldGameplayHarness {
                 return;
             }
             if (SCENARIO.equals("aeaddons")) {
+                if (VersionInfo.MINECRAFT_VERSION.equals("1.21.1")) FtbJeiProbe.extended();
                 if (WirelessTerminalFixture.portableOnly(VersionInfo.MINECRAFT_VERSION)) {
                     AdvancedAeProbe.survival();
                     AdvancedAeProbe.terminalsAndParts();
@@ -20953,6 +20954,71 @@ public final class InWorldGameplayHarness {
     }
 
     /** Compare the live FTB widget on a vanilla inventory with the movable player window. */
+    private static final class FtbJeiProbe {
+        private static void extended() {
+            add("ae2-jei-inventory", () -> InventoryDesktopScreen.openOrToggleInventory(mc),
+                    () -> windowKind("INVENTORY") != null, () -> {}, 8);
+            for (var page : FtbRecipe.EXTENDED) schedule(page, null);
+            add("ae2-jei-back", InWorldGameplayHarness::closeWindows, () -> nativeScreen() == null,
+                    () -> check("ae2-jei-back", carried() == 0 && sessions().isEmpty()), 8);
+        }
+
+        private static void schedule(FtbRecipe page, java.util.function.Consumer<String> returnToInventory) {
+            String label = page.label;
+            String version = VersionInfo.MINECRAFT_VERSION;
+            var point = new double[2];
+            var item = (net.minecraft.world.item.Item) registryValue("ITEM", page.source);
+            var sample = new FtbRecipe.Sample(item);
+            add(label + "-seed", () -> server(() -> { sample.seed(player()); return null; }),
+                    () -> taskDone() && sample.retained(mc.player), () -> {}, 6);
+            add(label + "-hover", () -> {
+                var pos = slotPoint(DesktopPackets.PLAYER_MENU_SESSION, FtbRecipe.SLOT, windowKind("INVENTORY"));
+                hudPointerAt(pos[0], pos[1]);
+            }, () -> true, () -> {}, 6);
+            add(label + "-lookup", () -> JeiLookup.lookup(mc, version), () -> windowKind("JEI") != null, () -> {
+                var window = windowKind("JEI");
+                var categories = (List<?>) field(window, "jeiRecipeCategories");
+                var category = categories.stream().filter(c -> page.category.equals(call(c, "uid")))
+                        .findFirst().orElseThrow(() -> new IllegalStateException("Missing " + page.category + " in " + categories));
+                call(screen(), "selectRecipeBrowserCategory", window, category);
+            }, 10);
+            add(label + "-layout", () -> {
+                var window = windowKind("JEI");
+                var category = call(screen(), "selectedRecipeBrowserCategory", window);
+                var placements = (List<?>) call(screen(), "visibleJeiRecipePlacements", window, category);
+                var first = placements.get(0);
+                int x = number(first, "x"), y = number(first, "y");
+                var recipe = (com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserRecipe) call(first, "recipe");
+                point[0] = x + page.x(recipe.width());
+                point[1] = y + page.y();
+                if (page.output()) {
+                    var access = com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserBridge.access();
+                    var hit = access.recipeIngredientAt(recipe, x, y, (int) point[0], (int) point[1]);
+                    check(label + "-output", hit != null && hit.ingredient() instanceof ItemStack stack && stack.is(item));
+                }
+                check(label + "-recipe", page.category.equals(call(category, "uid"))
+                        && page.owner.equals(call(category, "category").getClass().getName())
+                        && call(screen(), "windowAt", point[0], point[1]) == window);
+                hudPointerAt(point[0], point[1]);
+            }, () -> true, () -> capture(label), 10);
+            if (page == FtbRecipe.QUEST) {
+                add(label + "-link", () -> clickAt(point[0], point[1]), () -> FtbRecipe.viewed(nativeScreen()), () -> {
+                    check(label + "-open", sample.retained(mc.player) && sessions().isEmpty());
+                    capture(label + "-detail");
+                }, 15);
+                add(label + "-return", () -> FtbRecipe.closeQuest((net.minecraft.client.gui.screens.Screen) nativeScreen(), version),
+                        () -> nativeScreen() == null || nativeScreen() == screen(), () -> {}, 8);
+                returnToInventory.accept(label);
+            }
+            add(label + "-back", () -> {
+                if (windowKind("JEI") != null) InventoryDesktopScreen.openOrToggleJei(mc);
+            }, () -> windowKind("JEI") == null && windowKind("INVENTORY") != null && sample.retained(mc.player),
+                    () -> {}, 6);
+            add(label + "-check", () -> server(() -> sample.restore(player())), InWorldGameplayHarness::taskDone,
+                    () -> check(label + "-server", Boolean.TRUE.equals(task.join()) && carried() == 0 && sessions().isEmpty()), 5);
+        }
+    }
+
     private static final class FtbProbe {
         private static final Class<?> GROUP = ClassFor(FtbFixture.GROUP);
         private static final Class<?> ATTACHMENT = ClassFor("com.salts_inventory_update.compat.nativewindows.FtbSidebar");
@@ -21132,52 +21198,6 @@ public final class InWorldGameplayHarness {
             add("ftb-named-retained", () -> server(() -> storage.countItem(Items.EMERALD) == 5
                             && storage.countItem(Items.DIAMOND) == 5 && player().containerMenu == player().inventoryMenu),
                     InWorldGameplayHarness::taskDone, () -> check("ftb-named-server", Boolean.TRUE.equals(task.join())), 4);
-        }
-
-        private void recipe(FtbRecipe page) {
-            String label = page.label;
-            String version = VersionInfo.MINECRAFT_VERSION;
-            var point = new double[2];
-            add(label + "-seed", () -> server(() -> { page.seed(player()); return null; }),
-                    () -> taskDone() && page.retained(mc.player), () -> {}, 6);
-            add(label + "-hover", () -> {
-                var pos = slotPoint(DesktopPackets.PLAYER_MENU_SESSION, FtbRecipe.SLOT, windowKind("INVENTORY"));
-                hudPointerAt(pos[0], pos[1]);
-            }, () -> true, () -> {}, 6);
-            add(label + "-lookup", () -> JeiLookup.lookup(mc, version), () -> windowKind("JEI") != null, () -> {
-                var window = windowKind("JEI");
-                var categories = (List<?>) field(window, "jeiRecipeCategories");
-                var category = categories.stream().filter(c -> page.category.equals(call(c, "uid")))
-                        .findFirst().orElseThrow(() -> new IllegalStateException("Missing " + page.category + " in " + categories));
-                call(screen(), "selectRecipeBrowserCategory", window, category);
-            }, 10);
-            add(label + "-layout", () -> {
-                var window = windowKind("JEI");
-                var category = call(screen(), "selectedRecipeBrowserCategory", window);
-                var placements = (List<?>) call(screen(), "visibleJeiRecipePlacements", window, category);
-                var first = placements.get(0);
-                point[0] = number(first, "x") + number(call(first, "recipe"), "width") / 2.0;
-                point[1] = number(first, "y") + 10;
-                check(label + "-recipe", page.category.equals(call(category, "uid"))
-                        && page.owner.equals(call(category, "category").getClass().getName())
-                        && call(screen(), "windowAt", point[0], point[1]) == window);
-                hudPointerAt(point[0], point[1]);
-            }, () -> true, () -> capture(label), 10);
-            if (page == FtbRecipe.QUEST) {
-                add(label + "-link", () -> clickAt(point[0], point[1]), () -> FtbRecipe.viewed(nativeScreen()), () -> {
-                    check(label + "-open", page.retained(mc.player) && sessions().isEmpty());
-                    capture(label + "-detail");
-                }, 15);
-                add(label + "-return", () -> FtbRecipe.closeQuest((net.minecraft.client.gui.screens.Screen) nativeScreen(), version),
-                        () -> nativeScreen() == null || nativeScreen() == screen(), () -> {}, 8);
-                restore(label);
-            }
-            add(label + "-back", () -> {
-                if (windowKind("JEI") != null) InventoryDesktopScreen.openOrToggleJei(mc);
-            }, () -> windowKind("JEI") == null && windowKind("INVENTORY") != null && page.retained(mc.player),
-                    () -> {}, 6);
-            add(label + "-check", () -> server(() -> page.retained(player())), InWorldGameplayHarness::taskDone,
-                    () -> check(label + "-server", Boolean.TRUE.equals(task.join()) && carried() == 0 && sessions().isEmpty()), 5);
         }
 
         private void trash() {
@@ -21372,7 +21392,7 @@ public final class InWorldGameplayHarness {
                 route("ftb-library", LIBRARY, "EditConfigScreen");
                 route("ftb-ultimine", ULTIMINE, "ChooseConfigScreen");
             }
-            for (var page : FtbRecipe.values()) recipe(page);
+            for (var page : FtbRecipe.REWARDS) FtbJeiProbe.schedule(page, this::restore);
             trash();
             if ((LEGACY || VersionInfo.MINECRAFT_VERSION.equals("26.1.2"))
                     && !"fabric".equals(System.getenv("SIU_FUNCTIONAL_TEST_LOADER"))) operatorButtons();

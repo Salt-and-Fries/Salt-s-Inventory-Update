@@ -87,6 +87,16 @@ class ClientPreparation(unittest.TestCase):
                 pins.append((expected, [call.args[0]["file"] for call in download.call_args_list]))
         self.assertEqual(pins[0], pins[1])
 
+    def test_ftb_jei_extras_replaces_extendedae_categories_on_atm10_only(self):
+        for version in ("1.21.1", "26.1.2"):
+            with self.subTest(version=version), patch.object(pack, "download"):
+                _, expected, receipt = client.ae2.stage(version, Path("game"))
+                extras = [f["file"] for f in receipt["files"] if f["project"] == 1103259]
+                self.assertEqual(extras, [6695679] if version == "1.21.1" else [])
+                self.assertEqual("ftbjeiextras" in expected, bool(extras))
+                self.assertEqual(client.ae2.frames(version) & client.ae2.JEI_EXTRAS,
+                                 client.ae2.JEI_EXTRAS if extras else set())
+
     def test_theurgy_catalog_only_on_desktops_with_filter_ghost_handlers(self):
         releases = {"26.1.2": {9751901, 10459384}, "26.3": {9885462, 10459388}}
         for mc in client.PANELS["theurgy"].PROFILES:
