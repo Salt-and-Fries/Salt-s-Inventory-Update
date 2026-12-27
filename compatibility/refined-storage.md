@@ -708,6 +708,17 @@ sessions, an empty cursor, exactly four delivered planks and no logs.
 Finally cancel the 37-plank order through the monitor. The original
 comparison follows the ordinary save schedule without the extra flush.
 
+At `7eb0a402213c41ae3507bcf343713e87e4750c01`, NeoForge 1.21.1
+[52037397881](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52037397881) and 26.1.2 [52037401457](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52037401457) both recorded a clean
+checkpoint, one pending order of 37 with the chunk now dirty, one
+stored amount of 37 in the region, and the same order after rejoin.
+The player still had four planks and zero logs. Storage was empty.
+The reopened monitor showed 37 at 0%, a missing input and both
+cancellation buttons. The server confirmed cancellation. The shared
+save and rejoin utility also passed the Forge Dank regression
+[52035358046](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52035358046) at `33d03808fd38341a32464831aa6fd935673afdc7`
+with 134 checks and 17 frames.
+
 ## Limits
 
 These profiles isolate the menu and its direct dependencies. They do not

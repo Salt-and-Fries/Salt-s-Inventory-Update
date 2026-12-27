@@ -962,6 +962,10 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         required.update({"rs-magnet-toggle-hit", "rs-jei-source-protected", "rs-block_picker-editor-hit",
                          "rs-block_picker-owned", "rs-block_picker-server"})
         frames.update(refined.UPGRADE_MENUS)
+        required.add("rs-jei-peer-empty")
+        for action in ("rs-jei-peer-cancel", "rs-jei-peer-fill"):
+            required.update((action + "-target", action + "-server"))
+            frames.add(action)
         for action in ("rs-jei-pattern", "rs-jei-crafting", "rs-jei-processing", "rs-jei-stonecutter", "rs-jei-smithing"):
             required.update((action + "-target", action + "-server", action + "-clearance"))
             frames.update((action + "-hover", action))

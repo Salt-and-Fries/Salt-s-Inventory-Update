@@ -15967,6 +15967,38 @@ public final class InWorldGameplayHarness {
             addRefinedRecipe("smithing", Items.NETHERITE_PICKAXE, "smithing");
             addRefinedRecipe("pattern", Items.IRON_BLOCK, "crafting");
             addRefinedFluidPattern();
+            addRefinedPatternPeer();
+        }
+    }
+
+    private static void addRefinedPatternPeer() {
+        var original = new int[1];
+        add("rs-jei-peer-place", () -> {
+            original[0] = activeSession.sessionId();
+            server(() -> serverLevel().setBlock(origin.north(), serverLevel().getBlockState(origin), 3));
+        }, () -> taskDone() && mc.level.getBlockEntity(origin.north()) != null, () -> {}, 12);
+        add("rs-jei-peer-open", () -> mc.gameMode.useItemOn(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND,
+                HostedInput.hit(mc, origin.north())), () -> sessions().size() == 2, () -> {
+            activeSession = sessions().stream().filter(s -> s.sessionId() != original[0]).findFirst().orElseThrow();
+            activeWindow = windowSession(activeSession.sessionId());
+            check("rs-jei-peer-empty", activeWindow != null && refinedIngredients(currentSession().menu(), "pattern", false));
+        }, 8);
+        for (boolean commit : List.of(false, true)) {
+            String label = commit ? "rs-jei-peer-fill" : "rs-jei-peer-cancel";
+            var point = nativeCraftingButton(label, Items.IRON_BLOCK, true,
+                    new com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserNativeTransfer.Action[1]);
+            if (commit) add(label + "-click", () -> clickAt(point[0], point[1]),
+                    () -> !DesktopContainerClient.hasPendingSlotMutations()
+                            && refinedIngredients(currentSession().menu(), "pattern", true), () -> {}, 10);
+            add(label + "-close", () -> InventoryDesktopScreen.openOrToggleJei(mc),
+                    () -> windowKind("JEI") == null && sessions().size() == 2
+                            && refinedIngredients(currentSession().menu(), "pattern", commit), () -> {}, 6);
+            add(label + "-authority", () -> server(() -> RefinedFixture.fluidPattern(serverMenu(original[0]),
+                            (net.minecraft.world.item.Item) registryValue("ITEM", RefinedFixture.FLUID_PATTERN), serverLevel())
+                    && refinedIngredients(serverMenu(), "pattern", commit)
+                    && player().getInventory().countItem(Items.IRON_INGOT) == 0 && player().inventoryMenu.getCarried().isEmpty()),
+                    InWorldGameplayHarness::taskDone, () -> check(label + "-server", Boolean.TRUE.equals(task.join())
+                            && carried() == 0 && !DesktopContainerClient.hasPendingSlotMutations()), 4);
         }
     }
 
