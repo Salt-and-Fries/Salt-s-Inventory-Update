@@ -207,6 +207,8 @@ def select(paths, cases, targets=()):
         candidates = [t for t in (targets or available)
                       if (not version or t.split(":")[0] == version[1])
                       and (not loader or shared or t.endswith(":" + loader))
+                      and (not path.startswith("versions/classic-shared/") or t.startswith(("1.20.1:", "1.21.1:")))
+                      and (not path.startswith("compatibility/betterblockz/") or t in ("1.20.1:forge", "1.21.1:neoforge"))
                       and (not path.startswith("versions/modern-shared/") or not t.startswith("1.20.1:"))
                       and (not path.startswith("versions/identifier-shared/") or not t.startswith(("1.20.1:", "1.21.1:")))
                       and ("fabric-platform-legacy/" not in path or t == "1.20.1:fabric")

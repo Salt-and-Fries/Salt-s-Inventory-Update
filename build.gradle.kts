@@ -601,6 +601,11 @@ subprojects {
     plugins.withId("java") {
         if (minecraftVersion != null && name in setOf("fabric", "forge", "neoforge")) {
             if (coreModule) {
+                if (name == "fabric" && minecraftVersion in setOf("1.20.1", "1.21.1")) {
+                    extensions.getByType<SourceSetContainer>().named("test") {
+                        java.srcDir(rootProject.file("versions/classic-shared/src/test/java"))
+                    }
+                }
                 val main = extensions.getByType<SourceSetContainer>().named("main")
                 tasks.register<Jar>("publicApiJar") {
                     group = "build"
@@ -615,6 +620,9 @@ subprojects {
             extensions.getByType<SourceSetContainer>().named("main") {
                 if (coreModule) {
                     java.srcDir(rootProject.file("versions/native-shared/src/main/java"))
+                    if (minecraftVersion in setOf("1.20.1", "1.21.1")) {
+                        java.srcDir(rootProject.file("versions/classic-shared/src/main/java"))
+                    }
                     if (minecraftVersion != "1.20.1") java.srcDir(rootProject.file("versions/modern-shared/src/main/java"))
                     if (minecraftVersion !in setOf("1.20.1", "1.21.1")) {
                         java.srcDir(rootProject.file("versions/identifier-shared/src/main/java"))

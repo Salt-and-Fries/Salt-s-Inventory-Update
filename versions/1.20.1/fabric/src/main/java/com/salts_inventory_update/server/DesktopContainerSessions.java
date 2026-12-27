@@ -117,6 +117,7 @@ import com.salts_inventory_update.internal.desktop.ContextualRecipes;
 import com.salts_inventory_update.api.desktop.DesktopItemSources;
 import com.salts_inventory_update.internal.desktop.DesktopItemSourceLocks;
 import com.salts_inventory_update.internal.desktop.ItemSelections;
+import com.salts_inventory_update.internal.desktop.ItemVariants;
 import com.salts_inventory_update.internal.desktop.DesktopSessionSynchronizer;
 import com.salts_inventory_update.internal.desktop.DesktopSynchronizerOverride;
 import com.salts_inventory_update.network.DesktopPackets.DesktopPacket;
@@ -164,6 +165,7 @@ import com.salts_inventory_update.protocol.TokenBucket;
 
 public final class DesktopContainerSessions {
     private static final ResourceLocation INSPECTION_CHANNEL = DesktopPackets.id(ItemInspections.CHANNEL);
+    private static final ResourceLocation VARIANT_CHANNEL = DesktopPackets.id(ItemVariants.CHANNEL);
     private static final ResourceLocation SELECTION_CHANNEL = DesktopPackets.id("item_selection");
     private static final int MAX_SESSIONS = DesktopProtocol.MAX_DESKTOP_SESSIONS;
     private static final int MAX_SOURCE_GRANTS = DesktopProtocol.MAX_LINK_NODES;
@@ -2739,6 +2741,18 @@ public final class DesktopContainerSessions {
         });
     }
 
+    private static void cycleItem(ServerPlayer player, PlayerSessions sessions, AbstractContainerMenu menu, byte[] data) {
+        if (!player.isAlive() || player.isSpectator() || player.containerMenu != player.inventoryMenu
+                || !sessions.controlRate.tryConsume(System.nanoTime())) return;
+        withMenuNetworkSession(player, sessions, menu, () -> {
+            if (ItemVariants.apply(player, menu, data, slot -> true, (stack, variant) -> {
+                var next = new ItemStack(variant, stack.getCount());
+                if (stack.hasTag()) next.setTag(stack.getTag().copy());
+                return next;
+            })) sessions.broadcastAll(player);
+        });
+    }
+
     private static void customPayload(ServerPlayer player, DesktopCustomPayload payload) {
         PlayerSessions sessions = existingSessions(player);
         if (sessions == null || !sessions.isReady()) {
@@ -2747,6 +2761,10 @@ public final class DesktopContainerSessions {
         }
 
         if (payload.sessionId() == DesktopPackets.PLAYER_MENU_SESSION) {
+            if (VARIANT_CHANNEL.equals(payload.channel())) {
+                cycleItem(player, sessions, player.inventoryMenu, payload.data());
+                return;
+            }
             if (SELECTION_CHANNEL.equals(payload.channel())) {
                 selectItem(player, sessions, player.inventoryMenu, payload.data());
                 return;
@@ -2788,6 +2806,10 @@ public final class DesktopContainerSessions {
             return;
         }
 
+        if (VARIANT_CHANNEL.equals(payload.channel())) {
+            cycleItem(player, sessions, session.menu, payload.data());
+            return;
+        }
         if (SELECTION_CHANNEL.equals(payload.channel())) {
             if (session.visibleToClient) selectItem(player, sessions, session.menu, payload.data());
             return;

@@ -20,6 +20,8 @@ public final class SaltsInventoryCompatibilityNeoForge {
             com.salts_inventory_update.compat.nativewindows.IronFurnaceMenus.install(ITEM_SLOTS);
             com.salts_inventory_update.compat.nativewindows.EquipmentMenus.install(ITEM_SLOTS);
             com.salts_inventory_update.compat.nativewindows.AgritechMenus.install(ITEM_SLOTS);
+            net.neoforged.fml.ModList.get().getModContainerById("betterblockz").ifPresent(mod ->
+                    com.salts_inventory_update.compat.betterblockz.BetterBlockVariants.install(mod.getModInfo().getVersion().toString()));
             if (com.salts_inventory_update.api.integration.DesktopEnvironment.isModLoaded("routers")) {
                 CompatibilityRegistrations.register("routers", com.salts_inventory_update.compat.fieldnet.BblMenus::bind);
             }
@@ -42,6 +44,8 @@ public final class SaltsInventoryCompatibilityNeoForge {
             CompatibilityRegistrations.initialize("thaumaturge", "com.salts_inventory_update.compat.thaumaturge.Thaumometer",
                 "initialize", com.salts_inventory_update.api.integration.DesktopEnvironment::isModLoaded)));
         bus.addListener((FMLClientSetupEvent event) -> event.enqueueWork(CompatibilityBootstrap::initializeClient));
+        bus.addListener((FMLClientSetupEvent event) -> event.enqueueWork(
+                com.salts_inventory_update.compat.betterblockz.BetterBlockVariants::installClient));
         bus.addListener((FMLClientSetupEvent event) -> event.enqueueWork(() ->
                 com.salts_inventory_update.compat.nativewindows.IronFurnaceWindow.install(false)));
         com.salts_inventory_update.compat.sophisticated.SophisticatedCompatBootstrap.initialize(bus);

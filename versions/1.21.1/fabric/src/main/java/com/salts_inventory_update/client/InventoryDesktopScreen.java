@@ -192,6 +192,7 @@ import com.salts_inventory_update.inventory.InventoryExpansion;
 import com.salts_inventory_update.api.desktop.DesktopItemSources;
 import com.salts_inventory_update.internal.desktop.DesktopItemSourceLocks;
 import com.salts_inventory_update.internal.desktop.ItemSelections;
+import com.salts_inventory_update.internal.desktop.ItemVariants;
 import com.salts_inventory_update.api.desktop.DesktopMenuBindings;
 import com.salts_inventory_update.internal.desktop.PhysicalSlotKey;
 import com.salts_inventory_update.internal.desktop.RecipeSourcePool;
@@ -4835,6 +4836,13 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
         if (hit == null || hit.sessionId() == LEGACY_MENU_SESSION || this.minecraft.player == null
                 || hit.slot().isFake()) return false;
         var stack = hit.slot().getItem();
+        if (ItemVariants.scrolling(stack, dy)) {
+            if (this.sharedCarried.isEmpty() && this.apiModalWindow() == null && !this.tooltipGestureActive()
+                    && !this.externallyPresented() && ItemVariants.canRequest(this.minecraft.player, hit.menu(), hit.slot(), hit.slotId()))
+                DesktopContainerClient.sendCustomPayload(hit.sessionId(), DesktopPackets.id(ItemVariants.CHANNEL),
+                        ItemVariants.request(hit.slotId(), dy < 0));
+            return true;
+        }
         var adapter = ItemSelections.find(stack);
         if (adapter == null || !ItemSelections.realSlot(this.minecraft.player, hit.menu(), hit.slotId(), hit.slot())) return false;
         if (DesktopItemSourceLocks.isSlotLocked(this.minecraft.player, hit.slot())) return true;
@@ -5332,8 +5340,9 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
             return true;
         }
 
-        SlotHit hoveredSlot = ItemSelections.active() || !this.sessions.isEmpty() ? this.slotAt(x, y) : null;
-        if (ItemSelections.active() && this.scrollItemEntry(hoveredSlot, scrollX, scrollY)) return true;
+        boolean itemScroll = ItemSelections.active() || ItemVariants.active();
+        SlotHit hoveredSlot = itemScroll || !this.sessions.isEmpty() ? this.slotAt(x, y) : null;
+        if (itemScroll && this.scrollItemEntry(hoveredSlot, scrollX, scrollY)) return true;
         // Let item selection and native inventory gestures run before Mouse Tweaks claims real slots.
         if (hoveredSlot != null && hoveredSlot.sessionId() == DesktopPackets.PLAYER_MENU_SESSION
                 && hoveredSlot.menu() == this.playerMenu() && !this.sessions.isEmpty()

@@ -1949,6 +1949,38 @@ public interface DesktopItemSelection {
 }
 ```
 
+## DesktopItemVariants
+
+`com.salts_inventory_update.api.desktop` on 1.20.1 and 1.21.1. [Source](../../versions/classic-shared/src/main/java/com/salts_inventory_update/api/desktop/DesktopItemVariants.java).
+
+Register disjoint, ordered item families on both sides once items are available.
+Use this only for interchangeable items that accept the same count and custom
+data. Downward scroll advances to the next member, wrapping at the end.
+`modifierHeld` runs on the client and should read the current binding.
+The returned items can also be used to reserve that binding with
+[`DesktopMouseFocus`](#desktopmousefocus). Keep client references out of
+common initialization.
+
+The client sends the session, slot and direction. The server checks the
+active slot, source locks, cursor and slot rules, resolves the neighbor from
+its own inventory and checks capacity before replacing the stack.
+`allows` can add publisher restrictions on either side and must not mutate
+the menu. Use [`DesktopItemSelection`](#desktopitemselection) for a selection
+inside a stack that retains its item type.
+
+```java
+import java.util.Collection;
+import java.util.List;
+import java.util.Set;
+import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.item.Item;
+public interface DesktopItemVariants {
+    boolean modifierHeld();
+    boolean allows(Slot slot);
+    static Set<Item> register(Collection<? extends List<Item>> families, DesktopItemVariants policy);
+}
+```
+
 ## DesktopMenuBindings
 
 `com.salts_inventory_update.api.desktop`. Native 26.3; available with the version-specific types described above. [Source](../../versions/native-shared/src/main/java/com/salts_inventory_update/api/desktop/DesktopMenuBindings.java).

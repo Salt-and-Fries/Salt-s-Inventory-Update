@@ -100,6 +100,7 @@ import com.salts_inventory_update.inventory.InventoryExpansion;
 import com.salts_inventory_update.api.desktop.DesktopItemSources;
 import com.salts_inventory_update.internal.desktop.DesktopItemSourceLocks;
 import com.salts_inventory_update.internal.desktop.ItemSelections;
+import com.salts_inventory_update.internal.desktop.ItemVariants;
 import com.salts_inventory_update.api.desktop.DesktopMenuBindings;
 import com.salts_inventory_update.internal.desktop.PhysicalSlotKey;
 import com.salts_inventory_update.internal.desktop.RecipeSourcePool;
@@ -156,6 +157,7 @@ import net.minecraft.world.item.crafting.Recipe;
 
 public final class DesktopContainerSessions {
     private static final ResourceLocation INSPECTION_CHANNEL = DesktopPackets.id(ItemInspections.CHANNEL);
+    private static final ResourceLocation VARIANT_CHANNEL = DesktopPackets.id(ItemVariants.CHANNEL);
     private static List<Slot> contextualCraftingGrid(RecipeBookMenu<?, ?> menu) {
         if (!(menu instanceof CraftingMenu || menu instanceof InventoryMenu)) return List.of();
         return List.copyOf(menu.slots.subList(1, 1 + menu.getGridWidth() * menu.getGridHeight()));
@@ -3779,6 +3781,16 @@ public final class DesktopContainerSessions {
             return;
         }
 
+        if (VARIANT_CHANNEL.equals(payload.channel())) {
+            if (player.containerMenu != player.inventoryMenu) return;
+            var menu = authorization.menu();
+            runGestureMutation(player, sessions, ItemVariants.CHANNEL, () ->
+                    withMenuNetworkSession(player, sessions, menu, () -> {
+                        if (ItemVariants.apply(player, menu, payload.data(), slot -> !slot.isFake(), ItemStack::transmuteCopy))
+                            broadcastGesture(player, sessions);
+                    }));
+            return;
+        }
         if (INSPECTION_CHANNEL.equals(payload.channel())) {
             if (authorization.menu() != player.inventoryMenu || !player.isCreative())
                 ItemInspections.dispatch(player, authorization.menu(), payload.data(), slot -> !slot.isFake());
