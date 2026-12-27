@@ -41,6 +41,7 @@ import org.siu.fixture.Landmark;
 import org.siu.fixture.VillageSites;
 import org.siu.fixture.YungSites;
 import org.siu.fixture.HamletSites;
+import org.siu.fixture.LivingThings;
 import org.siu.fixture.PackChat;
 import org.siu.fixture.DiscoveryTabs;
 import org.siu.fixture.HostRecipeBook;
@@ -12095,6 +12096,10 @@ public final class InWorldGameplayHarness {
             }
             if (SCENARIO.equals("villages") || SCENARIO.equals("villagesdata")) {
                 VillageProbe.run();
+                return;
+            }
+            if (SCENARIO.equals("living")) {
+                LivingProbe.run();
                 return;
             }
             if (SCENARIO.equals("discoveries") || SCENARIO.equals("yungs") || SCENARIO.equals("hamlets")) {
@@ -32237,6 +32242,54 @@ public final class InWorldGameplayHarness {
                     && currentSession().menu().getType() == registryValue("MENU", expectedMenu));
             capture(label + "-player");
         }, 7);
+    }
+
+    private static final class LivingProbe {
+        static boolean ready(LivingThings animal, boolean loaded) {
+            if (sessions().size() != 1) return false;
+            activeSession = sessions().get(0);
+            activeWindow = windowSession(activeSession.sessionId());
+            return activeWindow != null && animal.cargo(mc.player, currentSession().menu(), loaded);
+        }
+
+        static void run() {
+            var animal = new LivingThings();
+            String version = VersionInfo.MINECRAFT_VERSION;
+            add("elephant-spawn", () -> server(() -> {
+                animal.spawn(player(), serverLevel());
+                return null;
+            }), () -> taskDone() && animal.ready(mc), () -> {}, 8);
+            add("elephant-saddle", () -> animal.interact(mc, version), () -> mc.player.getMainHandItem().isEmpty(), () -> {}, 7);
+            add("elephant-equip", () -> server(() -> {
+                animal.chest(player());
+                return null;
+            }), () -> taskDone() && animal.holdingChest(mc.player), () -> {}, 7);
+            add("elephant-chest", () -> animal.interact(mc, version), () -> mc.player.getMainHandItem().isEmpty(), () -> {}, 7);
+            add("elephant-crouch", () -> mc.options.keyShift.setDown(true), () -> mc.player.isCrouching(), () -> {}, 7);
+            add("elephant-open", () -> animal.interact(mc, version), () -> ready(animal, false), () -> {
+                mc.options.keyShift.setDown(false);
+                capture("elephant");
+            }, 10);
+            showSeparateInventory("elephant", "minecraft:generic_9x3");
+            add("elephant-pick", () -> {
+                var p = slotPoint(0, 9, windowKind("INVENTORY"));
+                clickAt(p[0], p[1]);
+            }, () -> carried() == 7, () -> {}, 6);
+            add("elephant-store", () -> clickSlot(26, left()), () -> carried() == 0 && ready(animal, true),
+                    () -> capture("elephant-loaded"), 8);
+            add("elephant-verify", () -> server(() -> animal.distance(player(), serverLevel(), serverMenu())),
+                    InWorldGameplayHarness::taskDone, () -> check("elephant-distance", Boolean.TRUE.equals(task.join())), 6);
+            add("elephant-close", InWorldGameplayHarness::closeWindows,
+                    () -> sessions().isEmpty() && screen() == null && !mc.player.isCrouching(), () -> {}, 7);
+            add("elephant-mount", () -> animal.interact(mc, version), () -> animal.riding(mc.player), () -> {}, 8);
+            add("elephant-key", () -> animal.openMounted(mc), () -> ready(animal, true),
+                    () -> capture("elephant-mounted"), 10);
+            add("elephant-kill", () -> server(() -> animal.death(player(), serverLevel(), serverMenu(),
+                    InWorldGameplayHarness::command)), InWorldGameplayHarness::taskDone,
+                    () -> check("elephant-dead", Boolean.TRUE.equals(task.join())), 7);
+            add("elephant-invalidate", () -> {}, () -> sessions().isEmpty() && !animal.riding(mc.player),
+                    InWorldGameplayHarness::closeWindows, 9);
+        }
     }
 
     private static final class DiscoveryProbe {

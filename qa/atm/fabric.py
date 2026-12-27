@@ -421,6 +421,9 @@ def selection(mc, scenario):
         files = colorwheel.pins(mc, "fabric")
         if mc == "1.21.1":
             target["qa_runtime"].update(fabric_api="0.116.14+1.21.1")
+    elif scenario == "living":
+        from . import living
+        files = [living.PINS[mc]["fabric"]]
     elif scenario == "hamlets":
         from . import hamlets
         files = hamlets.pins(mc, "fabric")

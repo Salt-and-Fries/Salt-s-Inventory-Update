@@ -1,0 +1,110 @@
+{
+  "1.20.1": {
+    "fabric": {
+      "project_id": "397252",
+      "version_id": "8715663",
+      "filename": "livingthings-fabric-1.20.1-2.3.1.jar",
+      "curseforge": true,
+      "size": 938626,
+      "sha512": "3c84d54d6d2c7ec9e729d834d2c9c7a9ee8cea1ee60a88905bc5da599b9bdf3b57074df97c269b864683887c671ac7b5d7cf645dd4f84d18716a56eece5d9059"
+    },
+    "forge": {
+      "project_id": "397252",
+      "version_id": "8715671",
+      "filename": "livingthings-forge-1.20.1-2.3.1.jar",
+      "curseforge": true,
+      "size": 978586,
+      "sha512": "973b9c1dd799a4a3c308448a0392921fcc37a8ca6c95344ec38c7ed918ae69c1a9bb9f5ebb684319a3b01d7d51967cad89f10af59616bf8abf4c4b1aa3a4d942"
+    }
+  },
+  "1.21.1": {
+    "fabric": {
+      "project_id": "397252",
+      "version_id": "8769735",
+      "filename": "livingthings-fabric-1.21.1-2.3.2.jar",
+      "curseforge": true,
+      "size": 934809,
+      "sha512": "8f19ce6a8a20439aae410483b99b1ef3f4dc1a684fa7538b0f261e79f5c8256d50d3a3429bd5dd30acd1c656927b9db175bb1e6c5861774141b79147a101a3c1"
+    },
+    "neoforge": {
+      "project_id": "397252",
+      "version_id": "8769733",
+      "filename": "livingthings-neoforge-1.21.1-2.3.2.jar",
+      "curseforge": true,
+      "size": 966572,
+      "sha512": "05e713f49430488a347a61380da279431dbcc1133754023e071f059e1daf3e53bc9d77dbc274c2257a94d150184316567b0b56752bb32e426728c0ec90f220ff"
+    }
+  },
+  "1.21.11": {
+    "fabric": {
+      "project_id": "397252",
+      "version_id": "9196997",
+      "filename": "livingthings-fabric-1.21.11-2.3.2.jar",
+      "curseforge": true,
+      "size": 986818,
+      "sha512": "36ba5f2fdea4fd655d911000212d9be3e15cdbb7aabb808b016549c3d35e481003a2bd7c8994354a039b2bd7da390f0d3f5a9e270da133ca28b7534aa7e7c386"
+    },
+    "neoforge": {
+      "project_id": "397252",
+      "version_id": "9196996",
+      "filename": "livingthings-neoforge-1.21.11-2.3.2.jar",
+      "curseforge": true,
+      "size": 1017814,
+      "sha512": "36ca884c4b666b7512e9eebd1887a87be3eb3e008cb4686b25f057adc093c30255d173c3adf99cf1e5708d7b93b52969927f7a1a081a5019ba0a11cf3e95ff63"
+    }
+  },
+  "26.1.2": {
+    "fabric": {
+      "project_id": "397252",
+      "version_id": "9225479",
+      "filename": "livingthings-fabric-26.1.2-2.3.2.jar",
+      "curseforge": true,
+      "size": 1002423,
+      "sha512": "19a0480630487c4d7743dc2347190bfe3f9251994931823083dcf87ac963ce107c95bcc8301e42cf7297480b689987ed55613e35e72e1491544b8ce53944aab5"
+    },
+    "neoforge": {
+      "project_id": "397252",
+      "version_id": "9225477",
+      "filename": "livingthings-neoforge-26.1.2-2.3.2.jar",
+      "curseforge": true,
+      "size": 1018014,
+      "sha512": "3c0be5f06516e11b78d0dd89ec452f7a428445490637000a50a99d5e3df7f5aff3a56db8703227c81ab0d0ac52c4bc32b5077e1f9b9864dad6b4cfb19f79e941"
+    }
+  },
+  "26.2": {
+    "fabric": {
+      "project_id": "397252",
+      "version_id": "9227500",
+      "filename": "livingthings-fabric-26.2-2.3.2.jar",
+      "curseforge": true,
+      "size": 1002467,
+      "sha512": "c84bb9ed4e9e80d0efdbb12bbeca6bb5c0f429920655fda8f0cc466ff4d8749273314183903b31f7e5ecfe8583f4a063099466da1e8f9c7eb8db641302be60a5"
+    },
+    "neoforge": {
+      "project_id": "397252",
+      "version_id": "9227498",
+      "filename": "livingthings-neoforge-26.2-2.3.2.jar",
+      "curseforge": true,
+      "size": 1018074,
+      "sha512": "013313f62813251adb359e6976d11f9ae45f053cb56b06a5897f78dd781bd07a77c3f1572f95c35699245b114e778c934ae6fa5c3a38d36a87c0ab66d16f04e6"
+    }
+  },
+  "26.3": {
+    "fabric": {
+      "project_id": "397252",
+      "version_id": "9230656",
+      "filename": "livingthings-fabric-26.3-2.3.2.jar",
+      "curseforge": true,
+      "size": 1002654,
+      "sha512": "f16d209ad9000d7f468a55af8a2cdd42d96076f024e209acc092cb8de07d218585c7ffe7957c9bc54ebeb2bc748fdea8327e148a9cfdf6047e1c44b994e17810"
+    },
+    "neoforge": {
+      "project_id": "397252",
+      "version_id": "9230655",
+      "filename": "livingthings-neoforge-26.3-2.3.2.jar",
+      "curseforge": true,
+      "size": 1018345,
+      "sha512": "86d694b95a6e650abea82dbde69179cab1198f4786f52f942202781c18a0ab8aeea70baeb966c79afd1bfa36c704d160ef2136112ab302452730b428bdf2fe6a"
+    }
+  }
+}

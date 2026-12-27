@@ -421,6 +421,8 @@ class FabricFixtureTests(unittest.TestCase):
                                      "betterdeserttemples", "betterdungeons", "betterendisland", "betterjungletemples",
                                      "bettermineshafts", "betterfortresses", "betteroceanmonuments", "betterstrongholds",
                                      "betterwitchhuts"})
+                elif profile.startswith("living-"):
+                    self.assertEqual(set(expected), {"fabric-api", "fabricloader", "livingthings"})
                 elif profile.startswith("hamlets-"):
                     mods = {"fabric-api", "fabricloader", "ctov", "lithostitched", "wits"}
                     if mc.startswith("26."):

@@ -52,6 +52,7 @@ import org.siu.fixture.Landmark;
 import org.siu.fixture.VillageSites;
 import org.siu.fixture.YungSites;
 import org.siu.fixture.HamletSites;
+import org.siu.fixture.LivingThings;
 import org.siu.fixture.PackChat;
 import org.siu.fixture.DiscoveryTabs;
 import org.siu.fixture.HostRecipeBook;
@@ -336,6 +337,7 @@ final class NativeReference {
         if (plan.scenario.equals("stellarcraft")) for (var vehicle : StellarVehicle.values())
             mount(vehicle.label, p -> vehicle.spawn(p, Client.level(p), origin, plan.minecraft), vehicle::open);
         if (plan.scenario.equals("villages") || plan.scenario.equals("villagesdata")) villages();
+        if (plan.scenario.equals("living")) living();
         if (plan.scenario.equals("discoveries") || plan.scenario.equals("yungs") || plan.scenario.equals("hamlets")) discoveries();
         if (plan.scenario.equals("landmarks")) {
             for (var site : Landmark.ORIGINALS) visitLandmark(site);
@@ -8219,6 +8221,45 @@ final class NativeReference {
                 () -> captureStandalone(chat.name + "-feedback", chat.mod)));
         steps.add(new Step(chat.name + "-close", () -> Client.screen(mc).onClose(),
                 () -> Client.screen(mc) == null, 6, () -> {}));
+    }
+
+    private void living() {
+        var animal = new LivingThings();
+        steps.add(new Step("elephant-spawn", () -> server(p -> animal.spawn(p, Client.level(p))),
+                () -> pending.isDone() && animal.ready(mc), 8, () -> {}));
+        steps.add(new Step("elephant-saddle", () -> animal.interact(mc, plan.minecraft),
+                () -> mc.player.getMainHandItem().isEmpty(), 7, () -> {}));
+        steps.add(new Step("elephant-equip", () -> server(animal::chest), () -> pending.isDone()
+                && animal.holdingChest(mc.player), 7, () -> {}));
+        steps.add(new Step("elephant-chest", () -> animal.interact(mc, plan.minecraft),
+                () -> mc.player.getMainHandItem().isEmpty(), 7, () -> {}));
+        steps.add(new Step("elephant-crouch", () -> mc.options.keyShift.setDown(true),
+                () -> mc.player.isCrouching(), 7, () -> {}));
+        steps.add(new Step("elephant-open", () -> animal.interact(mc, plan.minecraft),
+                () -> Client.screen(mc) instanceof AbstractContainerScreen<?>
+                        && animal.cargo(mc.player, mc.player.containerMenu, false), 10, () -> {
+                    mc.options.keyShift.setDown(false);
+                    capture("elephant", LivingThings.ELEPHANT);
+                }));
+        steps.add(new Step("elephant-store", () -> {
+            Client.click(containerScreen(), playerSource(9));
+            Client.click(containerScreen(), mc.player.containerMenu.getSlot(26));
+        }, () -> animal.cargo(mc.player, mc.player.containerMenu, true), 8,
+                () -> capture("elephant-loaded", LivingThings.ELEPHANT)));
+        steps.add(new Step("elephant-distance", () -> server(p -> animal.distance(p, Client.level(p), p.containerMenu)),
+                () -> pending.isDone(), 6, () -> {}));
+        close("elephant", false);
+        steps.add(new Step("elephant-mount", () -> animal.interact(mc, plan.minecraft),
+                () -> animal.riding(mc.player), 8, () -> {}));
+        steps.add(new Step("elephant-key", () -> animal.openMounted(mc),
+                () -> Client.screen(mc) instanceof AbstractContainerScreen<?>
+                        && animal.cargo(mc.player, mc.player.containerMenu, true), 10,
+                () -> capture("elephant-mounted", LivingThings.ELEPHANT)));
+        steps.add(new Step("elephant-death", () -> server(p -> animal.death(p, Client.level(p), p.containerMenu,
+                this::placeStructure)), () -> pending.isDone() && !animal.riding(mc.player), 7, () -> {}));
+        close("elephant-mounted", false, () -> {
+            if (Client.screen(mc) instanceof AbstractContainerScreen<?> screen) screen.onClose();
+        });
     }
 
     private void hamlets(HamletSites sites) {
