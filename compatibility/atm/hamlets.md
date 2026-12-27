@@ -50,6 +50,25 @@ The corresponding vanilla resources differ on all six Minecraft versions.
   for the feedback image. The isolated flat world has no structure start
   there. Placing a template does not register a structure start.
 
+## Hosted comparisons
+
+| Target | Commit | Original | Desktop | Checks / frames |
+| --- | --- | --- | --- | ---: |
+| Fabric 1.20.1 | `98b3cb1c8` | [52044866367](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52044866367) | [52044862789](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52044862789) | 55 / 13 |
+| Forge 1.20.1 | `9114e5bf0` | [52045943412](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52045943412) | [52045940009](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52045940009) | 46 / 10 |
+| Fabric 1.21.1 | `9114e5bf0` | [52045949606](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52045949606) | [52045946492](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52045946492) | 54 / 12 |
+| NeoForge 1.21.1 | `7755a14d8` | [52046317124](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52046317124) | [52046313877](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52046313877) | 54 / 12 |
+| NeoForge 26.1.2 before background correction | `98b3cb1c8` | [52044859120](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52044859120) | [52044855561](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52044855561) | 51 / 11 |
+
+The double chest shows six rows and the wreck three. The desktop
+keeps the complete storage grid separate from player slots. Random
+loot differs across worlds. The comparison pairs retain the same page
+counters, Done and Take Book buttons and text after going back. The
+prison log uses the native signing controls. Fabric 1.20.1 also shows
+the second discovery tab for Mo' Structures. The 26.1.2 debug page
+displays the filtered region setting and all three visibility choices.
+The chat reply appears above the hotbar on both clients.
+
 ## When Dungeons Arise advancement limits
 
 The original and desktop runs on `449f8fa53` stopped at the Greenwood
@@ -67,10 +86,26 @@ the Fishing Hut. Those nodes reference a separate missing parent,
 `find_small_prairie_house`.
 
 The subsequent comparison requires the Lighthouse node under the same
-published tab. It reads the installed server advancement registry and
-reports whether Greenwood exists. When available, it grants and checks
-that node under the same tab too. Greenwood is required on 1.20.1. No
+published tab. Fabric 1.21.1 and NeoForge 26.1.2 logged no registered
+Greenwood advancement. NeoForge 1.21.1 reported a registered entry, but
+the original [52044852259](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52044852259) and desktop [52044848924](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52044848924)
+could not select the associated widget. The probe now checks completed
+server progress on any registered entry and requires the widget for any
+display the server retained. Both 1.21.1 NeoForge reruns recorded
+`registered=true granted=true displayed=false`. Greenwood is required on 1.20.1. No
 advancement assets are supplied by the fixture.
+
+When Dungeons Arise 2.1.71 uses the legacy file path
+`minecraft:textures/block/mangrove_planks.png` for the background.
+26.1.2 treats it as a texture ID and requests
+`minecraft:textures/textures/block/mangrove_planks.png.png`. Both
+original and desktop captures show a black and magenta grid. The
+client-side correction applies only to this root and this malformed
+path, and only when that resource is missing and the actual texture
+is available. It replaces the root display in the client tree used
+by both Minecraft and Better Advancements. The server entry, progress
+and rewards remain intact. The other four audited releases of When
+Dungeons Arise predate this texture API.
 
 ## Limits
 

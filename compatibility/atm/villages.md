@@ -45,6 +45,9 @@ can reach the editor hooks even when it loads packaged jars.
 | NeoForge 26.3 | `153b89eea` | [52040441661](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52040441661) | [52040438660](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52040438660) | 52 / 8 |
 | Fabric 1.20.1 | `f97c3368a` original, `6fd3ba5ad` desktop | [52041917056](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52041917056) | [52043488943](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52043488943) | 74 / 12 |
 | Forge 1.20.1 template control | `509a84543` | [52044193128](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52044193128) | [52044189917](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52044189917) | 81 / 13 |
+| NeoForge 26.2 | `98b3cb1c8` | [52044894078](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52044894078) | [52044891055](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52044891055) | 59 / 9 |
+| NeoForge 1.21.11 template control | `7755a14d8` | [52046336840](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52046336840) | [52046333677](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52046333677) | 52 / 8 |
+| Fabric 1.21.11 template control | `2dd67f5ea` | [52046571202](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52046571202) | [52046568329](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52046568329) | 52 / 8 |
 
 The pack-version comparisons are [1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52040476584)
 and [26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52040479878).
@@ -57,8 +60,30 @@ all nine dispenser wells, the same journal in the center of the beach
 chest and the saved word on the house sign. The narrow desktop dispenser
 shortens its heading to leave room for the controls. This comparison uses
 the earlier development-compatible Formations release described below.
+On 26.2 the original and desktop Dungeon Crawl chests both retain all
+27 cells, as do the beach chest and two barrels. The two journals and
+the witch-house sign keep Minecraft's native editors.
 
 ## Development and publisher limits
+
+On 1.21.11 the publisher's development-only
+`dev.RespawnAnchorBlockMixin` targets a method taking `Level`.
+Minecraft's actual parameter is `ServerLevel`. Both clients fail
+during startup on NeoForge file 7359604 ([52044887753](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52044887753) original,
+[52044884484](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52044884484) desktop) and Fabric file 7359600 ([52045547154](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52045547154)
+original, [52045543801](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52045543801) desktop). The mod's mixin plugin limits
+the affected class to development. These failures cannot establish
+the behavior of a normal installed game.
+
+The `villagesdata` control keeps the three other mods present and
+loads just the published mushroom hut, basalt hut and barrel loot
+table from files 8897484 and 8858626. Its receipt records source
+and resource hashes. The original `villages` scenario still requires
+the three Formations releases. A production check needs a normal
+installed launcher and the matching loader. Loading release JARs
+under Gradle's development client leaves the editor hooks active.
+Both template controls retained the journals' page lengths, four
+diamonds around the beach book, all 27 barrel slots and the edited sign.
 
 The first pack-target attempts failed before a world opened on `482a4123c`
 ([52038885105](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52038885105), [52038888216](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52038888216),

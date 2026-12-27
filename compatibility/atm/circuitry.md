@@ -58,4 +58,19 @@ desktop run passed 97 checks and saved 18 frames. On 1.21.1 the
 at the same revision passed 138 checks and saved 29 frames, including
 the note at the same location.
 
+The expanded checks matched every publisher frame. The extra SIU
+frame in each run is the world after teardown. The two 1.20.1 clients
+and Fabric 1.21.1 ran at `cad247deb`, both NeoForge clients at
+`98b3cb1c8`. The original clients ran at `9114e5bf0` except 26.1.2
+at `98b3cb1c8`. Comparisons recorded the exact revisions and loaded
+versions in `sources.json`.
+
+| Target | Original | SIU | Checks / frames | Paired frames |
+|---|---|---|---|---|
+| 1.20.1 Forge | [52045921334](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52045921334) | [52044661351](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52044661351) | 53 / 13 | [52046589213](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52046589213) (12) |
+| 1.20.1 Fabric | [52045924448](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52045924448) | [52044669862](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52044669862) | 53 / 13 | [52046592664](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52046592664) (12) |
+| 1.21.1 Fabric | [52045930349](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52045930349) | [52044677855](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52044677855) | 53 / 13 | [52046599170](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52046599170) (12) |
+| 1.21.1 NeoForge | [52045927272](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52045927272) | [52044870044](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52044870044) | 138 / 29 | [52046596051](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52046596051) (28) |
+| 26.1.2 NeoForge | [52044880952](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52044880952) | [52044877363](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52044877363) | 97 / 18 | [52045933708](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52045933708) (17) |
+
 These are isolated integrated-server checks. Forge uses development mappings. The profiles do not cover competing editors, every wire or gate, sticky note text formatting, every alternate GUI scale, or the full packs.

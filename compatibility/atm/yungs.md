@@ -118,3 +118,12 @@ It opens and closes player gear before returning to the Overworld.
 Temporary slow falling and resistance keep the observer safe. The probe
 restores position and rotation and checks that the effects and event are
 gone. It does not cover killing or resummoning the dragon.
+
+On NeoForge 1.21.1, `628d778ec` completed the
+[original run](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52045505728)
+and [desktop run](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52045502378)
+with 85 desktop checks and 21 frames. The purple Ender Dragon bar
+appears at the top after summoning and remains clear of player gear
+and both effect labels. The original darkens the world behind the
+central inventory. The separate character window leaves the bar bright
+above the controls. In both captures the bar disappears on return.
