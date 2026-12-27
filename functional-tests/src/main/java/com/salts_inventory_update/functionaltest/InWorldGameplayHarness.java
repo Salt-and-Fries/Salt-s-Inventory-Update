@@ -5833,6 +5833,35 @@ public final class InWorldGameplayHarness {
                 HostedInput.shiftClick(screen(), VersionInfo.MINECRAFT_VERSION, point[0], point[1]);
             }, () -> PipeFixture.upgraded(currentSession().menu()),
                     () -> check(io + "-upgrade", carried() == 0), 8);
+            if (!fluid) {
+                var route = PipeFixture.FlowButton.ROUTE;
+                Object[] before = new Object[1];
+                add(io + "-locked", () -> {
+                    check(io + "-basic", !PipeFixture.advanced(currentSession().menu()));
+                    before[0] = route.value(currentSession().menu());
+                    clickProjected(new DesktopWindowBounds(route.x - 1, route.y - 1, 2, 2), -1);
+                }, () -> true, () -> {}, 6);
+                addTransferFocus(io + "-comparator");
+                add(io + "-advanced", () -> {
+                    var point = slotPoint(0, 11, windowKind("INVENTORY"));
+                    HostedInput.shiftClick(screen(), VersionInfo.MINECRAFT_VERSION, point[0], point[1]);
+                }, () -> PipeFixture.advanced(currentSession().menu()), () -> {}, 7);
+                add(io + "-unlocked", () -> server(() -> PipeFixture.advanced(serverMenu())
+                                && route.value(serverMenu()).equals(before[0])), InWorldGameplayHarness::taskDone,
+                        () -> check(io + "-gated", Boolean.TRUE.equals(task.join())
+                                && route.value(currentSession().menu()).equals(before[0]) && carried() == 0), 5);
+            }
+            for (var button : PipeFixture.FlowButton.values()) {
+                if ((button == PipeFixture.FlowButton.FLUID_MATCH) != fluid) continue;
+                Object[] before = new Object[1];
+                add(button.label(), () -> {
+                    before[0] = button.value(currentSession().menu());
+                    clickProjected(new DesktopWindowBounds(button.x - 1, button.y - 1, 2, 2), -1);
+                }, () -> button.changed(currentSession().menu(), before[0]), () -> {}, 6);
+                add(button.label() + "-verify", () -> server(() -> button.value(serverMenu())),
+                        InWorldGameplayHarness::taskDone, () -> check(button.label() + "-server",
+                                button.value(currentSession().menu()).equals(task.join())), 4);
+            }
             add(io + "-carry", () -> accessoryPlayerClick(10, left()), () -> carried() == amount, () -> {}, 5);
             Runnable sample = () -> clickProjected(new DesktopWindowBounds(44, 20, 16, 16), 40);
             add(io + "-copy", sample, () -> carried() == amount
@@ -32888,7 +32917,7 @@ public final class InWorldGameplayHarness {
     }
 
     private static void reopenPipe(String label, Supplier<BlockPos> pos) {
-        var before = new java.util.concurrent.atomic.AtomicReference<List<Enum<?>>>();
+        var before = new java.util.concurrent.atomic.AtomicReference<PipeFixture.Modes>();
         add(label + "-dismiss", () -> {
             before.set(PipeFixture.modes(label, currentSession().menu()));
             closeWindows();

@@ -118,9 +118,12 @@ public final class FlowMenus {
     private static <E extends Enum<E>> void choice(MenuType<AbstractContainerMenu> type, String path,
             Class<E> values, Setting required, BiConsumer<AttachedIoMenu<?>, E> apply) {
         E[] modes = values.getEnumConstants();
+        boolean advanced = required == Setting.FILTER_NBT || required == Setting.ROUTING_MODE
+                || required == Setting.OVERSENDING_MODE;
         FlowPackets.setting(type, path, true, (menu, selected) -> {
-            if (selected >= 0 && selected < modes.length && (required == null || menu.isSettingSupported(required)))
-                apply.accept(menu, modes[selected]);
+            if (selected < 0 || selected >= modes.length || required != null && !menu.isSettingSupported(required)) return;
+            // The attachment masks disabled advanced values on read but still stores writes.
+            if (!advanced || menu.isAdvancedBehaviorAllowed()) apply.accept(menu, modes[selected]);
         });
     }
 

@@ -9832,6 +9832,38 @@ final class NativeReference {
                 HostedInput.shiftClick(owner, plan.minecraft, (int) screenField(owner, "leftPos") + slot.x + 8,
                         (int) screenField(owner, "topPos") + slot.y + 8);
             }, () -> PipeFixture.upgraded(mc.player.containerMenu), 8, () -> {}));
+            if (!fluid) {
+                var route = PipeFixture.FlowButton.ROUTE;
+                Object[] before = new Object[1];
+                steps.add(new Step(io + "-locked", () -> {
+                    require(!PipeFixture.advanced(mc.player.containerMenu), "Routing already enabled");
+                    before[0] = route.value(mc.player.containerMenu);
+                    Client.click(containerScreen(), route.x, route.y);
+                }, () -> true, 6, () -> {}));
+                steps.add(new Step(io + "-advanced", () -> {
+                    var owner = containerScreen();
+                    var slot = playerSource(11);
+                    HostedInput.shiftClick(owner, plan.minecraft, (int) screenField(owner, "leftPos") + slot.x + 8,
+                            (int) screenField(owner, "topPos") + slot.y + 8);
+                }, () -> PipeFixture.advanced(mc.player.containerMenu), 7, () ->
+                        require(route.value(mc.player.containerMenu).equals(before[0]), "Locked routing changed")));
+                steps.add(new Step(io + "-unlocked", () -> server(p -> require(
+                        PipeFixture.advanced(p.containerMenu) && route.value(p.containerMenu).equals(before[0]),
+                        "Server accepted a disabled control")), () -> true, 5, () -> {}));
+            }
+            for (var button : PipeFixture.FlowButton.values()) {
+                if ((button == PipeFixture.FlowButton.FLUID_MATCH) != fluid) continue;
+                Object[] before = new Object[1];
+                steps.add(new Step(button.label(), () -> {
+                    before[0] = button.value(mc.player.containerMenu);
+                    Client.click(containerScreen(), button.x, button.y);
+                }, () -> button.changed(mc.player.containerMenu, before[0]), 6, () -> {}));
+                steps.add(new Step(button.label() + "-server", () -> {
+                    var current = button.value(mc.player.containerMenu);
+                    server(p -> require(current.equals(button.value(p.containerMenu)),
+                            "Wrong server attachment setting " + button));
+                }, () -> true, 4, () -> {}));
+            }
             steps.add(new Step(io + "-carry", () -> Client.click(containerScreen(), playerSource(10)),
                     () -> mc.player.containerMenu.getCarried().getCount() == amount, 5, () -> {}));
             Runnable sample = () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(40));
@@ -10323,7 +10355,7 @@ final class NativeReference {
                 () -> capture("cc-printer-printing", id)));
         }
         if (PipeFixture.extractor(name)) {
-            var before = new java.util.concurrent.atomic.AtomicReference<List<Enum<?>>>();
+            var before = new java.util.concurrent.atomic.AtomicReference<PipeFixture.Modes>();
             close(name + "-dismiss", false, () -> {
                 before.set(PipeFixture.modes(name, mc.player.containerMenu));
                 containerScreen().onClose();

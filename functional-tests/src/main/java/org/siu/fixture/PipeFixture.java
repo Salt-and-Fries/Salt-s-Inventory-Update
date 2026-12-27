@@ -67,6 +67,7 @@ public final class PipeFixture {
             player.getInventory().setItem(9, new ItemStack(Items.HOPPER));
             player.getInventory().setItem(10, name.equals(FLUID)
                     ? new ItemStack(Items.WATER_BUCKET) : new ItemStack(Items.DIAMOND, 13));
+            if (name.equals(EXTRACTOR)) player.getInventory().setItem(11, new ItemStack(Items.COMPARATOR));
         }
         player.inventoryMenu.broadcastFullState();
     }
@@ -78,17 +79,65 @@ public final class PipeFixture {
         return EXTRACTOR.equals(name) || FLUID.equals(name) || "pipe-universal".equals(name);
     }
 
-    public static List<Enum<?>> modes(String name, AbstractContainerMenu menu) {
-        return name.equals("pipe-universal") ? List.of(Control.SIGNAL.value(menu),
-                Control.DISTRIBUTION.value(menu), Control.FILTER.value(menu)) : List.of();
+    public record Modes(List<Enum<?>> choices, int limit) { }
+
+    public static Modes modes(String name, AbstractContainerMenu menu) {
+        if (name.equals("pipe-universal")) return new Modes(List.of(Control.SIGNAL.value(menu),
+                Control.DISTRIBUTION.value(menu), Control.FILTER.value(menu)), 0);
+        var inversion = (Enum<?>) setting(menu, "getFilterMode");
+        return name.equals(FLUID) ? new Modes(List.of(inversion), 0) : new Modes(List.of(inversion,
+                (Enum<?>) setting(menu, "getFilterNbt"), (Enum<?>) setting(menu, "getRoutingMode")),
+                (int) setting(menu, "getMaxItemsExtracted"));
+    }
+
+    private static Object setting(AbstractContainerMenu menu, String name) {
+        try {
+            return menu.getClass().getMethod(name).invoke(menu);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException("Cannot read attachment setting " + name, e);
+        }
+    }
+
+    public static boolean advanced(AbstractContainerMenu menu) {
+        return menu.getSlot(37).getItem().is(Items.COMPARATOR) && (boolean) setting(menu, "isAdvancedBehaviorAllowed");
+    }
+
+    public enum FlowButton {
+        LESS("getMaxItemsExtracted", 144, 64, -1),
+        MORE("getMaxItemsExtracted", 160, 64, 1),
+        LIMIT("getMaxItemsExtracted", 144, 64, -1),
+        MATCH("getFilterMode", 62, 92, 0),
+        NBT("getFilterNbt", 88, 92, 0),
+        ROUTE("getRoutingMode", 114, 92, 0),
+        FLUID_MATCH("getFilterMode", 88, 92, 0);
+
+        private final String getter;
+        public final int x, y;
+        private final int delta;
+
+        FlowButton(String getter, int x, int y, int delta) {
+            this.getter = getter;
+            this.x = x;
+            this.y = y;
+            this.delta = delta;
+        }
+
+        public String label() { return "pipe-md-button-" + name().toLowerCase(java.util.Locale.ROOT); }
+        public Object value(AbstractContainerMenu menu) { return setting(menu, getter); }
+        public boolean changed(AbstractContainerMenu menu, Object before) {
+            var now = value(menu);
+            return delta == 0 ? !now.equals(before) : (int) now == (int) before + delta;
+        }
     }
 
     public static boolean restored(String name, String version, net.minecraft.world.entity.player.Player player,
-                                   AbstractContainerMenu menu, List<Enum<?>> expected) {
+                                   AbstractContainerMenu menu, Modes expected) {
+        if (!expected.equals(modes(name, menu))) return false;
         if (name.equals("pipe-universal")) {
-            return expected.equals(modes(name, menu)) && routed(player, menu)
+            return routed(player, menu)
                     && (classic(version) ? catalogSaved(menu) : finalStock(player, menu));
         }
+        if (EXTRACTOR.equals(name) && (!advanced(menu) || player.getInventory().countItem(Items.COMPARATOR) != 0)) return false;
         if (FLUID.equals(name) || version.equals("1.20.1")) return extracted(player, menu, FLUID.equals(name), true);
         return sampledCatalog(menu) && high(menu) && upgraded(menu) && menu.getCarried().isEmpty()
                 && player.getInventory().countItem(Items.DIAMOND) == 13

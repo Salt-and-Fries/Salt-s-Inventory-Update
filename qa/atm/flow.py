@@ -25,7 +25,9 @@ CHECKS = {label + "-" + check for label in BLOCKS
 CHECKS.update(f"{name}-{check}" for name in EXTRACTORS for check in ("upgrade", "authority", "cleared"))
 CHECKS.update(name + "-restored" for name in EXTRACTORS.values())
 CHECKS.update(name + "-signal-content" for name in EXTRACTORS)
-CHECKS.add("pipe-md-fluid-water")
+CHECKS.update({"pipe-md-basic", "pipe-md-gated", "pipe-md-fluid-water"})
+CHECKS.update(f"pipe-md-button-{button}-server"
+              for button in ("less", "more", "limit", "match", "nbt", "route", "fluid_match"))
 
 
 def stage(version, game):
