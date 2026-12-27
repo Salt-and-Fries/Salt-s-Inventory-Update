@@ -634,9 +634,10 @@ subprojects {
             }
             tasks.named("check").configure { dependsOn(sharedTextureSources) }
         }
-        if (minecraftVersion == "1.20.1" && name == "fabric") {
-            // Shared 1.20.1 configs name the Forge annotation processor's refmap.
-            // Loom remaps Fabric selectors inline and does not produce that map.
+        if (name == "fabric" && (minecraftVersion == "1.20.1" ||
+                    (compatibilityModule && minecraftVersion.startsWith("26.")))) {
+            // Cupboard shares its config with Forge 1.20.1. Fabric uses inline
+            // selectors or the official names on 26.x and ships no Forge map.
             tasks.named<ProcessResources>("processResources") {
                 // Gradle tracks file contents, but a changed line filter alone can leave stale outputs.
                 inputs.property("mixinRemapping", "inline")

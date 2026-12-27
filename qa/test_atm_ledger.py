@@ -257,8 +257,9 @@ class AtmLedgerTest(unittest.TestCase):
         # Legacy Forge is configured even for a packaged client on another
         # target. Catch missing refmaps before scheduling gameplay profiles.
         legacy = ROOT / "compatibility" / "versions" / "1.20.1"
-        for source in ("common", "forge"):
-            resources = legacy / source / "src" / "main" / "resources"
+        roots = (legacy / "common", legacy / "forge", ROOT / "compatibility" / "cupboard")
+        for source in roots:
+            resources = source / "src" / "main" / "resources"
             for config in resources.glob("*.mixins.json"):
                 with self.subTest(config=config.name):
                     refmap = json.loads(config.read_text(encoding="utf8")).get("refmap")
