@@ -19657,6 +19657,49 @@ public final class InWorldGameplayHarness {
                     check(label + "-client", ForceCraftFixture.complete(id, version, currentSession().menu(), mc.player, items));
                     capture(label + "-active");
                 }, 10);
+        if (ForceCraftFixture.FURNACE.equals(id)) ForceControls.smelt();
+    }
+
+    private static final class ForceControls {
+        static void smelt() {
+            for (int slot = 0; slot < 2; slot++) {
+                int target = slot;
+                var item = slot == 0 ? Items.COBBLESTONE : Items.COAL;
+                add("fc-smelt-take-" + slot, () -> pickPlayer(10 + target), () -> carried() == 1, () -> {}, 5);
+                add("fc-smelt-put-" + slot, () -> clickSlot(target, left()), () -> carried() == 0
+                        && !DesktopContainerClient.hasPendingSlotMutations()
+                        && (target == 1 || currentSession().menu().getSlot(target).getItem().is(item)), () -> {}, 6);
+            }
+            add("fc-smelted", () -> {}, () -> ForceCraftFixture.smelted(currentSession().menu(), mc.player, false),
+                    () -> capture("fc-smelted"), 6);
+            add("fc-collect", () -> {
+                var point = slotPoint(2);
+                HostedInput.shiftClick(screen(), VersionInfo.MINECRAFT_VERSION, point[0], point[1]);
+            }, () -> !DesktopContainerClient.hasPendingSlotMutations()
+                    && ForceCraftFixture.smelted(currentSession().menu(), mc.player, true), () -> {}, 8);
+            add("fc-output", () -> server(() -> ForceCraftFixture.smelted(serverMenu(), player(), true)
+                            && player().inventoryMenu.getCarried().isEmpty()), InWorldGameplayHarness::taskDone,
+                    () -> check("fc-smelted-server", Boolean.TRUE.equals(task.join()) && carried() == 0), 5);
+        }
+
+        static void fullPack(String menuId, BooleanSupplier ready) {
+            add("fc-pack-close", InWorldGameplayHarness::closeWindows, () -> sessions().isEmpty(), () -> {}, 8);
+            add("fc-pack-upgrade", () -> server(() -> {
+                ForceCraftFixture.upgradePack(player(), VersionInfo.MINECRAFT_VERSION);
+                return null;
+            }), () -> taskDone() && ready.getAsBoolean() && mc.player.getInventory().getItem(9).is(Items.DIAMOND),
+                    () -> {}, 6);
+            Runnable open = () -> mc.gameMode.useItem(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND);
+            add("fc-pack-rows", open, () -> sessions().size() == 1, () -> {
+                activeSession = sessions().get(0);
+                activeWindow = windowSession(activeSession.sessionId());
+                check("fc-pack-rows", ForceCraftFixture.packRows(currentSession().menu(), mc.player, false));
+            }, 12);
+            insertAndReopen("fc-full", menuId, ready, "minecraft:diamond", 39, false, open);
+            add("fc-pack-preserved", () -> server(() -> ForceCraftFixture.packRows(serverMenu(), player(), true)),
+                    InWorldGameplayHarness::taskDone, () -> check("fc-pack-preserved", Boolean.TRUE.equals(task.join())
+                            && ForceCraftFixture.packRows(currentSession().menu(), mc.player, true)), 5);
+        }
     }
 
     private static void forceGuide() {
@@ -19687,10 +19730,20 @@ public final class InWorldGameplayHarness {
                 () -> carried() == 3 && currentSession().menu().getSlot(0).hasItem(), () -> {}, 7);
         add(label + "-return", () -> pickPlayer(9),
                 () -> carried() == 0 && ForceCraftFixture.edited(currentSession().menu(), mc.player), () -> {}, 7);
+        saveCard(label, menuId, ForceCraftFixture::edited, null);
+        var transfer = new com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserNativeTransfer.Action[1];
+        ironPattern("fc-card-jei", ForceCraftFixture::ironPattern, transfer);
+        saveCard("fc-card-iron", menuId, ForceCraftFixture::ironCard, transfer);
+    }
+
+    private static void saveCard(String label, String menuId,
+            java.util.function.BiPredicate<AbstractContainerMenu, net.minecraft.world.entity.player.Player> saved,
+            com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserNativeTransfer.Action[] transfer) {
         add(label + "-record", () -> clickProjected(new DesktopWindowBounds(160, 17, 1, 1), -1),
                 () -> !DesktopContainerClient.hasPendingSlotMutations(), () -> {}, 10);
         add(label + "-save", InWorldGameplayHarness::closeWindows,
                 () -> sessions().isEmpty() && nativeScreen() == null, () -> {}, 8);
+        if (transfer != null) stalePattern("fc-card-jei", transfer);
         add(label + "-resneak", () -> mc.options.keyShift.setDown(true), () -> mc.player.isShiftKeyDown(), () -> {}, 6);
         add(label + "-reopen", () -> mc.gameMode.useItem(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND),
                 () -> sessions().size() == 1, () -> {
@@ -19698,10 +19751,10 @@ public final class InWorldGameplayHarness {
                     activeSession = sessions().get(0);
                     activeWindow = windowSession(activeSession.sessionId());
                     check(label + "-restored", currentSession().menu().getType() == registryValue("MENU", menuId)
-                            && ForceCraftFixture.edited(currentSession().menu(), mc.player) && carried() == 0);
+                            && saved.test(currentSession().menu(), mc.player) && carried() == 0);
                     capture(label + "-loaded");
                 }, 12);
-        add(label + "-verify", () -> server(() -> ForceCraftFixture.edited(serverMenu(), player())),
+        add(label + "-verify", () -> server(() -> saved.test(serverMenu(), player())),
                 InWorldGameplayHarness::taskDone, () -> check(label + "-server-restored", Boolean.TRUE.equals(task.join())), 5);
     }
 
@@ -36422,6 +36475,7 @@ public final class InWorldGameplayHarness {
             if (storageSample != null)
                 insertAndReopen(label, heldMenu, ready, storageSample, 0, false,
                         () -> mc.gameMode.useItem(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND));
+            if (ForceCraftFixture.PACK.equals(itemId)) ForceControls.fullPack(heldMenu, ready);
             if (SCENARIO.equals("theurgy")) editTheurgy(label, heldMenu);
             if (label.startsWith("aa-")) ActuallyProbe.controls(label);
             if (SilentFixture.BOOK.equals(label)) {

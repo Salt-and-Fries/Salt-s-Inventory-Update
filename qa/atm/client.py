@@ -192,6 +192,7 @@ def prepare(profile, directory, *, reference=False):
         desktop_catalog = not reference and (
             (scenario == "security" and version in security.JEI)
             or (scenario == "wearables" and version in ("1.21.1", "26.1.2"))
+            or (scenario == "forcecraft" and version in ("1.20.1", "1.21.1"))
             or scenario == "darkmode"
         )
         theurgy_catalog = not reference and scenario == "theurgy" and version in theurgy.CATALOG
@@ -669,6 +670,12 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         required.update(label + "-" + suffix for action, label in actions.items() if action.endswith("-loaded")
                         for suffix in ("restored", "server-restored"))
         required.update(label + "-" + side for label in ("fc-furnace", "fc-engine") for side in ("client", "server"))
+        required.update({"fc-smelted-server", "fc-pack-rows", "fc-pack-preserved",
+                         "fc-full-restored", "fc-full-server-restored"})
+        if "jei" in expected:
+            frames.update({"fc-card-jei", "fc-card-jei-preview", "fc-card-iron-loaded"})
+            required.update({"fc-card-jei-target", "fc-card-jei-server", "fc-card-jei-stale",
+                             "fc-card-iron-restored", "fc-card-iron-server-restored"})
         if "fc-infuser-guide" in actions:
             required.add("fc-infuser-guide-server")
         required.update(label + "-" + suffix for label in menus

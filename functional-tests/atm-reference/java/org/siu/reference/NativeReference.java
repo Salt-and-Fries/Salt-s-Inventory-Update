@@ -5791,6 +5791,7 @@ final class NativeReference {
                     && (!disguise || OwnedDeviceFixture.savedStairs(p.containerMenu)), "Lost item or state " + item)),
                     () -> !disguise || OwnedDeviceFixture.savedStairs(mc.player.containerMenu), 5, () -> {}));
             if (disguise) disguisePages(name, id);
+            if (ForceCraftFixture.PACK.equals(id)) new ForceControls().fullPack(id);
         }
         if (id.equals(AeKeyFixture.ARCANE_WT)) {
             steps.add(new Step("ae2-arcane-hold", () -> Client.click(containerScreen(), playerSource(ScanFixture.HELD)),
@@ -6470,6 +6471,58 @@ final class NativeReference {
                 "Incomplete ForceCraft machine transfer " + label)),
                 () -> ForceCraftFixture.complete(id, plan.minecraft, mc.player.containerMenu, mc.player, Client::item),
                 10, () -> capture(label + "-active", id)));
+        if (ForceCraftFixture.FURNACE.equals(id)) new ForceControls().smelt(id);
+    }
+
+    private final class ForceControls {
+        void smelt(String id) {
+            for (int slot = 0; slot < 2; slot++) {
+                int target = slot;
+                var item = Client.item(slot == 0 ? "minecraft:cobblestone" : "minecraft:coal");
+                steps.add(new Step("fc-smelt-take-" + slot,
+                        () -> Client.click(containerScreen(), playerSource(10 + target)),
+                        () -> mc.player.containerMenu.getCarried().is(item), 5, () -> {}));
+                steps.add(new Step("fc-smelt-put-" + slot,
+                        () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(target)),
+                        () -> mc.player.containerMenu.getCarried().isEmpty()
+                                && (target == 1 || mc.player.containerMenu.getSlot(target).getItem().is(item)), 6, () -> {}));
+            }
+            steps.add(new Step("fc-smelted", () -> {},
+                    () -> ForceCraftFixture.smelted(mc.player.containerMenu, mc.player, false),
+                    6, () -> capture("fc-smelted", id)));
+            steps.add(new Step("fc-collect", () -> {
+                var owner = containerScreen();
+                var slot = mc.player.containerMenu.getSlot(2);
+                HostedInput.shiftClick(owner, plan.minecraft, (int) screenField(owner, "leftPos") + slot.x + 8,
+                        (int) screenField(owner, "topPos") + slot.y + 8);
+            }, () -> ForceCraftFixture.smelted(mc.player.containerMenu, mc.player, true), 8, () -> {}));
+            steps.add(new Step("fc-output", () -> server(p -> require(
+                    ForceCraftFixture.smelted(p.containerMenu, p, true), "Missing Force Furnace output")),
+                    () -> true, 5, () -> {}));
+        }
+
+        void fullPack(String id) {
+            close("fc-pack-close", false);
+            steps.add(new Step("fc-pack-upgrade", () -> server(p -> ForceCraftFixture.upgradePack(p, plan.minecraft)),
+                    () -> mc.player.getInventory().getItem(9).is(Client.item("minecraft:diamond")), 6, () -> {}));
+            Runnable open = () -> mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND);
+            steps.add(new Step("fc-pack-rows", open, () -> showingPack(false), 10, () -> {}));
+            steps.add(new Step("fc-full-pick", () -> Client.click(containerScreen(), playerSource(9)),
+                    () -> mc.player.containerMenu.getCarried().is(Client.item("minecraft:diamond")), 5, () -> {}));
+            steps.add(new Step("fc-full-insert", () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(39)),
+                    () -> showingPack(true), 7, () -> {}));
+            close("fc-full-save", false);
+            steps.add(new Step("fc-full-reopen", open, () -> showingPack(true), 10,
+                    () -> capture("fc-full-loaded", id)));
+            steps.add(new Step("fc-pack-preserved", () -> server(p -> require(
+                    ForceCraftFixture.packRows(p.containerMenu, p, true), "Force Pack lost first or last row")),
+                    () -> true, 5, () -> {}));
+        }
+
+        private boolean showingPack(boolean filled) {
+            return Client.screen(mc) instanceof AbstractContainerScreen<?> view && view.getMenu() == mc.player.containerMenu
+                    && ForceCraftFixture.packRows(view.getMenu(), mc.player, filled);
+        }
     }
 
     private void forceGuide(String id) {
