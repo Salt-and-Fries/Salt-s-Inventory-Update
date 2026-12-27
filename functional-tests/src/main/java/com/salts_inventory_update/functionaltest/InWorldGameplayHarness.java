@@ -16102,6 +16102,36 @@ public final class InWorldGameplayHarness {
         addStepQueueCheck("rs-step-cancel", 0);
     }
 
+    private static final class StepEditorFrame {
+        static void captureFields(StepCrafterFixture.Device device) {
+            String label = device.prefix + "-editor";
+            var names = device == StepCrafterFixture.Device.CRAFTER
+                    ? List.of("minAmountField", "maxAmountField")
+                    : List.of("minAmountField", "maxAmountField", "batchSizeField");
+            var points = new java.util.ArrayList<int[]>();
+            for (String name : names) {
+                var box = (net.minecraft.client.gui.components.EditBox) field(nativeScreen(), name);
+                points.add(new int[]{box.getX(), box.getY()});
+            }
+            int guiWidth = mc.getWindow().getGuiScaledWidth();
+            CAPTURE_CHECKS.put(label, path -> {
+                try {
+                    var image = javax.imageio.ImageIO.read(path.toFile());
+                    double scale = image.getWidth() / (double) guiWidth;
+                    for (int i = 0; i < points.size(); i++) {
+                        var point = points.get(i);
+                        // Exclude the field bevel and the caret following the digits.
+                        assertTextPixels(image, scale, label + "-" + names.get(i), point[0] + 1, point[1] + 1,
+                                i == 2 ? 6 : 12, 9, true);
+                    }
+                } catch (java.io.IOException failure) {
+                    throw new IllegalStateException("Cannot read Step Crafter editor", failure);
+                }
+            });
+            capture(label);
+        }
+    }
+
     private static void addStepEditor(StepCrafterFixture.Device device) {
         var prefix = device.prefix;
         Runnable filter = () -> {
@@ -16122,7 +16152,7 @@ public final class InWorldGameplayHarness {
         add(prefix + "-open", () -> device.open(filter), () -> StepCrafterFixture.editor(nativeScreen()),
                 () -> check(prefix + "-owned", mc.player.containerMenu == activeSession.menu()), 6);
         add(prefix + "-editor", () -> StepCrafterFixture.edit(nativeScreen(), VersionInfo.MINECRAFT_VERSION, device, press),
-                () -> StepCrafterFixture.editor(nativeScreen()), () -> capture(prefix + "-editor"), 5);
+                () -> StepCrafterFixture.editor(nativeScreen()), () -> StepEditorFrame.captureFields(device), 12);
         add(prefix + "-confirm", () -> StepCrafterFixture.confirm(nativeScreen(), press),
                 () -> nativeScreen() == screen() && sessions().size() == 1 && activeSession.menu() == sessions().get(0).menu()
                         && mc.player.containerMenu == mc.player.inventoryMenu && StepCrafterFixture.configured(activeSession.menu(), device)
