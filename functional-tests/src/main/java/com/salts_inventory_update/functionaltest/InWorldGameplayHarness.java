@@ -30437,8 +30437,11 @@ public final class InWorldGameplayHarness {
                 clickAt(number(rect, "x") + 5, number(rect, "y") + 4);
                 // SIU remembers the previous query when leaving Search.
                 boolean classic = CreativeInput.classic(VersionInfo.MINECRAFT_VERSION);
-                if (!"".equals(field(windowKind("CREATIVE"), "creativeSearch"))) {
-                    CreativeInput.tap(screen(), InputConstants.KEY_ESCAPE, classic);
+                String previous = (String) field(windowKind("CREATIVE"), "creativeSearch");
+                if (!previous.isEmpty()) {
+                    CreativeInput.tap(screen(), InputConstants.KEY_END, classic);
+                    for (int i = 0; i < previous.length(); i++)
+                        CreativeInput.tap(screen(), InputConstants.KEY_BACKSPACE, classic);
                     check(mod + "-cleared", "".equals(field(windowKind("CREATIVE"), "creativeSearch")));
                 }
                 CreativeInput.type(screen(), sample.query(), classic);

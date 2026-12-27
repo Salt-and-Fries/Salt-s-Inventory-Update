@@ -12496,18 +12496,6 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
             this.editingCreativeSearchWindow = null;
             return true;
         }
-        if (event.isEscape()) {
-            if (!window.creativeSearch.isEmpty()) {
-                window.creativeSearch = "";
-                searchBox.text("");
-                window.creativeScrollRow = 0;
-                this.rememberCreativeWindow(window);
-            } else {
-                searchBox.focused(false);
-                this.editingCreativeSearchWindow = null;
-            }
-            return true;
-        }
 
         DesktopWidgets.TextEditResult result = DesktopWidgets.editTextBoxKey(searchBox, event);
         if (result.changed()) {
