@@ -40,15 +40,20 @@ public final class CreativeInput {
             var type = Class.forName("net.minecraft.client.input.KeyEvent");
             // 26.3 uses SDL scancodes for bindings but reads the translated keycode for editing.
             // Older versions carry the GLFW key in the first field and an optional scan in the second.
-            int code = 0;
-            if (InputConstants.KEY_RETURN == SDL_SCANCODE_RETURN) {
-                code = (int) Class.forName("org.lwjgl.sdl.SDLKeyboard")
-                        .getMethod("SDL_GetKeyFromScancode", int.class, short.class, boolean.class)
-                        .invoke(null, key, (short) 0, true);
-            }
+            int code = sdlKeys() ? sdlCode(key) : 0;
             var event = type.getConstructor(int.class, int.class, int.class).newInstance(key, code, modifiers);
             Screen.class.getMethod(method, type).invoke(screen, event);
         }
+    }
+
+    static boolean sdlKeys() {
+        return InputConstants.KEY_RETURN == SDL_SCANCODE_RETURN;
+    }
+
+    static int sdlCode(int scan) throws ReflectiveOperationException {
+        return (int) Class.forName("org.lwjgl.sdl.SDLKeyboard")
+                .getMethod("SDL_GetKeyFromScancode", int.class, short.class, boolean.class)
+                .invoke(null, scan, (short) 0, true);
     }
 
     public static void replace(Screen screen, EditBox field, String number, boolean classic) throws ReflectiveOperationException {

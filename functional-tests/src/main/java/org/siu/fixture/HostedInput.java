@@ -201,10 +201,17 @@ public final class HostedInput {
             throw new IllegalStateException("Physical keys require the isolated hosted display");
     }
 
-    /** Exercise the configured GLFW key through the game's normal key event handlers. */
+    /** Exercise the configured binding through the game's normal key event handlers. */
     static void press(KeyMapping mapping) throws ReflectiveOperationException {
         requireHostedDisplay();
         var key = key(mapping);
+        if (CreativeInput.sdlKeys()) {
+            // Only printable ASCII keycodes (including the chat key) are also X11 keysyms.
+            var symbol = CreativeInput.sdlCode(key.getValue());
+            if (symbol < 32 || symbol > 126) throw new IllegalArgumentException("No X11 keysym for " + key);
+            withKey(null, symbol, () -> {});
+            return;
+        }
         withKey(Class.forName("org.lwjgl.glfw.GLFW"), key.getValue(), () -> {});
     }
 
