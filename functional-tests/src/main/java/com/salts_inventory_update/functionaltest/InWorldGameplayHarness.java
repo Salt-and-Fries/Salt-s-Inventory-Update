@@ -31877,7 +31877,8 @@ public final class InWorldGameplayHarness {
                         InWorldGameplayHarness::capture, enqueue)
                         .run(com.salts_inventory_update.client.WindowedInventoryClient.characterWindowKey(),
                                 () -> windowKind("CHARACTER") != null, InWorldGameplayHarness::closeWindows);
-                bindings.modifiedBundle();
+                bindings.modifiedBundle(() -> nativeScreen() instanceof InventoryDesktopScreen desktop
+                        && desktop.canCloseHotbarOnly());
             }
             while (!planned.isEmpty()) STEPS.addFirst(planned.removeLast());
         }

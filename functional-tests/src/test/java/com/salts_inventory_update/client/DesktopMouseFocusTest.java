@@ -1,10 +1,13 @@
 package com.salts_inventory_update.client;
 
+import com.mojang.blaze3d.platform.InputConstants;
+import com.salts_inventory_update.api.client.desktop.DesktopHotbarChord;
 import com.salts_inventory_update.api.client.desktop.DesktopMouseFocus;
 import com.salts_inventory_update.functionaltest.HeadlessItemDefaults;
 import com.salts_inventory_update.integration.DesktopClientEvents;
 import com.salts_inventory_update.integration.DesktopRegistrationScope;
 import java.util.ArrayList;
+import net.minecraft.client.KeyMapping;
 import net.minecraft.SharedConstants;
 import net.minecraft.server.Bootstrap;
 import net.minecraft.world.item.ItemStack;
@@ -48,6 +51,28 @@ final class DesktopMouseFocusTest {
         assertFalse(DesktopClientEvents.hasFocusListeners());
         assertFalse(DesktopClientEvents.reserveMouseFocus(342, false, item));
         assertEquals(3, samples.size());
+    }
+
+    @Test void worldShortcutsAreLiveAndRetainNoClaimAfterClosing() {
+        class Owner implements DesktopHotbarChord {
+            boolean active;
+            int queries;
+            @Override public KeyMapping modifierFor(InputConstants.Key trigger) { queries++; return null; }
+            @Override public boolean active() { return active; }
+        }
+        var owner = new Owner();
+        assertFalse(DesktopClientEvents.hasHotbarChords());
+        try (var handle = DesktopHotbarChord.register(owner)) {
+            assertTrue(DesktopClientEvents.hasHotbarChords());
+            assertFalse(DesktopClientEvents.worldOverlayActive());
+            owner.active = true;
+            assertTrue(DesktopClientEvents.worldOverlayActive());
+            assertEquals(0, owner.queries);
+            assertFalse(DesktopClientEvents.yieldHotbar(InputConstants.UNKNOWN, mapping -> fail("No binding")));
+            assertEquals(1, owner.queries);
+        }
+        assertFalse(DesktopClientEvents.hasHotbarChords());
+        assertFalse(DesktopClientEvents.worldOverlayActive());
     }
 
     @Test void failedProviderCannotRetainCameraOwnership() {

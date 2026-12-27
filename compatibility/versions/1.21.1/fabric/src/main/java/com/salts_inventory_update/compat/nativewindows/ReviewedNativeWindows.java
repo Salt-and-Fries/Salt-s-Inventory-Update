@@ -209,6 +209,8 @@ public final class ReviewedNativeWindows {
     }
 
     public static void initializeClient() {
+        if (DesktopEnvironment.isModLoaded("keybindbundles")) CompatibilityRegistrations.register("keybindbundles",
+                () -> DesktopClientApi.onClientStarted(client -> KeybindBundleFocus.install("ModKeyBindBundles")));
         WorkstationWindows.install();
         EnderWindows.install();
         CompactMachineWindow.install();

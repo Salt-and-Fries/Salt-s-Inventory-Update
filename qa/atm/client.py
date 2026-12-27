@@ -1546,7 +1546,7 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
                 required.update(bindings.BUNDLE)
                 required.update(("bind-assign", "bind-save", "bind-radial-release", "bind-radial-restored-release"))
                 required.update(("bind-bookmark-sprint", "bind-bookmark-release"))
-                required.update(("bind-camera-release", "bind-hotbar-authority", "bind-survival", "bind-alt-release"))
+                required.update(("bind-camera-release", "bind-hotbar-authority", "bind-survival", "bind-alt", "bind-alt-release"))
         if scenario == "enchants" and enchants.chest(mc, expected):
             frames.add("ench-chest")
             required.update(("ench-chest-owned", "ench-move", "ench-authority"))

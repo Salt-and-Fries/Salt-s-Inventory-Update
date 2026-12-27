@@ -1100,7 +1100,7 @@ final class NativeReference {
                         () -> pending.isDone(), NativeReference.this::worldFrame,
                         (name, start, ready, verify, ticks) -> steps.add(new Step(name, start, ready, ticks, verify)))
                         .run(null, null, null);
-                bindings.modifiedBundle();
+                bindings.modifiedBundle(() -> Client.screen(mc) == null);
             }
         }
     }

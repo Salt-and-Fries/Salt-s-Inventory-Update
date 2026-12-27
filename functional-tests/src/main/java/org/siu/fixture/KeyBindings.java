@@ -142,7 +142,7 @@ public record KeyBindings(String version, Supplier<Object> active, Consumer<Scre
         steps.add("bind-camera-close", close, () -> active.get() == null, () -> {}, 5);
     }
 
-    public void modifiedBundle() {
+    public void modifiedBundle(BooleanSupplier standaloneAlt) {
         // With no bookmark even unmodified K opens the radial. Set a real default first.
         var mc = Minecraft.getInstance();
         var sprint = mc.options.keySprint;
@@ -158,9 +158,12 @@ public record KeyBindings(String version, Supplier<Object> active, Consumer<Scre
                 && read(overlay(), "getDisplayedMapping") == null && sprint.isDown(), () -> {}, 5);
         steps.add("bind-bookmark-release", () -> hold(bundleKey(), false),
                 () -> !bundleKey().isDown() && !sprint.isDown(), () -> {}, 5);
-        steps.add("bind-alt", () -> alt(true), () -> true, () -> {}, 5);
+        steps.add("bind-alt", () -> alt(true), standaloneAlt, () -> {
+            if (read(overlay(), "getDisplayedMapping") != null) throw new IllegalStateException("Alt alone opened a radial");
+        }, 5);
         steps.add("bind-alt-radial", () -> hold(bundleKey(), true), () -> true, () -> {
-            if (read(overlay(), "getDisplayedMapping") != bundleKey() || !order(overlay(), "sprint", "jump")) {
+            if (active.get() != null || sprint.isDown() || read(overlay(), "getDisplayedMapping") != bundleKey()
+                    || !order(overlay(), "sprint", "jump")) {
                 releaseChord();
                 throw new IllegalStateException("Alt + K did not open the bundle in " + active.get());
             }

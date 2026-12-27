@@ -3100,7 +3100,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
         return this.minecraft != null && this.modifierHeld(this.minecraft.options.keyShift);
     }
 
-    private boolean modifierHeld(net.minecraft.client.KeyMapping mapping) {
+    boolean modifierHeld(net.minecraft.client.KeyMapping mapping) {
         if (mapping.isUnbound() || !com.salts_inventory_update.platform.fabric.api.client.keybinding.v1.KeyBindingHelper.isKeyModifierActive(mapping)) return false;
         var binding = com.salts_inventory_update.platform.fabric.api.client.keybinding.v1.KeyBindingHelper.getBoundKeyOf(mapping);
         if (binding.getType() == InputConstants.Type.MOUSE)

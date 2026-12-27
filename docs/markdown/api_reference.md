@@ -1022,6 +1022,22 @@ public record DesktopHelpPage(String title, String iconText, List<Section> secti
 }
 ```
 
+## DesktopHotbarChord
+
+`com.salts_inventory_update.api.client.desktop`. Native 26.3; available with the version-specific types described above. [Source](../../versions/native-shared/src/main/java/com/salts_inventory_update/api/client/desktop/DesktopHotbarChord.java).
+
+```java
+import com.mojang.blaze3d.platform.InputConstants;
+import com.salts_inventory_update.api.integration.DesktopSubscription;
+import net.minecraft.client.KeyMapping;
+import org.jspecify.annotations.Nullable;
+public interface DesktopHotbarChord {
+    @Nullable KeyMapping modifierFor(InputConstants.Key trigger);
+    boolean active();
+    static DesktopSubscription register(DesktopHotbarChord owner);
+}
+```
+
 ## DesktopHudView
 
 `com.salts_inventory_update.api.client.desktop`. Native 26.3; available with the version-specific types described above. [Source](../../versions/native-shared/src/main/java/com/salts_inventory_update/api/client/desktop/DesktopHudView.java).

@@ -1,15 +1,20 @@
 package com.salts_inventory_update.integration;
 
+import com.mojang.blaze3d.platform.InputConstants.Key;
+import com.salts_inventory_update.api.client.desktop.DesktopHotbarChord;
 import com.salts_inventory_update.api.client.desktop.DesktopMouseFocus;
 import com.salts_inventory_update.api.integration.DesktopSubscription;
 import java.util.Objects;
 import java.util.function.BiPredicate;
+import java.util.function.Predicate;
+import net.minecraft.client.KeyMapping;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.item.ItemStack;
+import org.jspecify.annotations.Nullable;
 
 /** Client-only events must never be resolved from the common server bootstrap. */
 public final class DesktopClientEvents {
@@ -39,6 +44,52 @@ public final class DesktopClientEvents {
     /** Run after loader init listeners and before capturing native geometry, including resize. */
     public static void detachedWidgets(AbstractContainerScreen<?> screen) {
         DETACHED.fire(screen);
+    }
+
+    private static final DesktopEvent<Chord> CHORDS = new DesktopEvent<>("world-hotbar-chord");
+
+    public static DesktopSubscription registerHotbarChord(DesktopHotbarChord owner) {
+        Objects.requireNonNull(owner);
+        return CHORDS.subscribe(request -> {
+            if (request.claimed) return;
+            if (request.trigger == null) {
+                request.claimed = owner.active();
+            } else {
+                var modifier = owner.modifierFor(request.trigger);
+                if (modifier != null && request.held.test(modifier)) {
+                    // Opening any screen cleared the mapping. Restore its physically held
+                    // state before Minecraft re-polls all keys while grabbing the mouse.
+                    modifier.setDown(true);
+                    request.claimed = true;
+                }
+            }
+        });
+    }
+
+    public static boolean hasHotbarChords() { return CHORDS.hasListeners(); }
+
+    public static boolean yieldHotbar(Key trigger, Predicate<KeyMapping> held) {
+        var request = new Chord(trigger, held);
+        CHORDS.fire(request);
+        return request.claimed;
+    }
+
+    public static boolean worldOverlayActive() {
+        if (!hasHotbarChords()) return false;
+        var request = new Chord(null, key -> false);
+        CHORDS.fire(request);
+        return request.claimed;
+    }
+
+    private static final class Chord {
+        final @Nullable Key trigger;
+        final Predicate<KeyMapping> held;
+        boolean claimed;
+
+        Chord(@Nullable Key trigger, Predicate<KeyMapping> held) {
+            this.trigger = trigger;
+            this.held = held;
+        }
     }
 
     private static final DesktopEvent<Focus> FOCUS = new DesktopEvent<>("mouse-focus");

@@ -225,6 +225,13 @@ public final class WindowedInventoryClient {
     }
 
     public static void handleMovementKeyAction(Minecraft minecraft, int action, net.minecraft.client.input.KeyEvent event) {
+        if (action == GLFW.GLFW_PRESS && DesktopClientEvents.hasHotbarChords()
+                && minecraft.screen instanceof InventoryDesktopScreen desktop
+                && desktop.canCloseHotbarOnly() && minecraft.isWindowActive() && isMouseFocusKeyDown(minecraft)
+                && DesktopClientEvents.yieldHotbar(InputConstants.getKey(event), desktop::modifierHeld)) {
+            desktop.onClose();
+            return; // Leave the physical event to the world's original key handler.
+        }
         if (mouseFocusKey == null || action != GLFW.GLFW_PRESS || !canControlWindows(minecraft)
             || !KeyMappingHelper.isKeyModifierActive(mouseFocusKey)) return;
         if (mouseFocusKey.matches(event) || mouseFocusKey.isDefault() && (event.key() == GLFW.GLFW_KEY_LEFT_ALT || event.key() == GLFW.GLFW_KEY_RIGHT_ALT)) {
@@ -316,7 +323,7 @@ public final class WindowedInventoryClient {
             movementControl.reset();
             setCameraMouseGrab(minecraft, false);
 
-            if (screen == null && isMouseFocusKeyDown(minecraft)) {
+            if (screen == null && isMouseFocusKeyDown(minecraft) && !DesktopClientEvents.worldOverlayActive()) {
                 InventoryDesktopScreen.openHotbarOnly(minecraft);
             }
         }
