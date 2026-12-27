@@ -214,6 +214,7 @@ def prepare(profile, directory, *, reference=False):
                 or (scenario == "agritech" and version in agritech.JEI)
                 or (scenario == "lights" and version in ("1.21.1", "26.1.2"))
                 or scenario == "modbees"
+                or (scenario == "mystical" and version != "1.20.1")
                 or (scenario == "flow" and version in flow.PROFILES)
                 or (scenario == "pipez" and version in pipez.JEI)
                 or (not reference and scenario in ("dire", "railfilters"))):
@@ -881,6 +882,11 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
     elif scenario == "mystical":
         menus = set(mystical.blocks(mc))
         required.update(("mystical-enchanter-replaced-closed", "mystical-harvester-removed-closed"))
+        required.update(name + "-full-title" for name in menus - {mystical.LEGACY})
+        if mc != "1.20.1":
+            required.update(("mystical-farmer-replaced-closed", "mystical-fertilizer-removed-closed",
+                             "mystical-crafter-jei-target"))
+            frames.add("mystical-crafter-jei")
         states = {frame for name in menus for frame in mystical.frames(name)}
         frames.update(states)
         required.update(frame + "-server" for frame in states)

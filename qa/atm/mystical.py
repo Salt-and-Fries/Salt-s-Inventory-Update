@@ -41,6 +41,10 @@ def frames(label):
         names.extend((label + "-selected", label + "-reset"))
     if name in ("tinkering_table", "crafter", "infusion_altarnator", "awakening_altarnator", "enchanternator"):
         names.extend((label + "-loaded", label + "-cleared"))
+    if name in ("seed_reprocessor", "crafter"):
+        names.extend(label + "-" + stage for stage in ("stock", "running", "finished", "collected"))
+    if name == "crafter":
+        names.append(label + "-jei-preview")
     return names
 
 

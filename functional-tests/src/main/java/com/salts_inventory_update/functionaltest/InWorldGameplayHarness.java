@@ -4726,7 +4726,7 @@ public final class InWorldGameplayHarness {
                     }
                     if (label.startsWith("mystical-")) {
                         MysticalFixture.place(level, pos, p, (net.minecraft.world.level.block.Block) block, label,
-                                (net.minecraft.world.item.Item) registryValue("ITEM", MysticalFixture.PICK));
+                                item -> (net.minecraft.world.item.Item) registryValue("ITEM", item));
                         return null;
                     }
                     if (label.startsWith("farm-")) {
@@ -5308,7 +5308,8 @@ public final class InWorldGameplayHarness {
                     check(label + "-menu-type", currentSession().menu().getType() == registryValue("MENU", expectedMenu));
                     check(label + "-api-definition", field(activeWindow, "apiDefinition") != null);
                 }
-                if (SCENARIO.equals("productive") || label.startsWith("mb-")) {
+                if (SCENARIO.equals("productive") || label.startsWith("mb-")
+                        || label.startsWith("mystical-") && !label.equals("mystical-inferium_furnace")) {
                     var title = call(screen(), "apiTitle", activeWindow);
                     check(label + "-full-title", title instanceof net.minecraft.network.chat.Component component
                             && !component.getString().isBlank()
@@ -5676,8 +5677,12 @@ public final class InWorldGameplayHarness {
             if (label.startsWith("quarry-")) addQuarryControls(label);
             if (label.startsWith("mystical-")) {
                 addMysticalControls(label);
-                if (label.equals("mystical-enchanter") || label.equals("mystical-harvester"))
-                    addMachineSourceCheck(label, position, label.equals("mystical-enchanter"));
+                if (label.equals(MysticalFixture.REPROCESSOR)) new MysticalCycle(MysticalFixture.Cycle.SEED).schedule();
+                if (label.equals(MysticalFixture.CRAFTER)) new MysticalCycle(MysticalFixture.Cycle.EMERALDS).schedule();
+                if (label.equals("mystical-enchanter") || label.equals("mystical-farmer"))
+                    addMachineSourceCheck(label, position, true);
+                if (label.equals("mystical-harvester") || label.equals("mystical-fertilizer"))
+                    addMachineSourceCheck(label, position, false);
             }
             if (label.startsWith("farm-")) addFarmControls(label, position);
             if (label.equals(KitchenFixture.BOARD)) addCuttingBoardControls(label);
@@ -16591,6 +16596,56 @@ public final class InWorldGameplayHarness {
                 && (name.equals("quarry-adv_pump") || name.equals("quarry-adv_quarry")))
             machinePage(name + "-modules", () -> clickProjected(new DesktopWindowBounds(31, 62, 1, 1), -1),
                     "quarryplus:gui_quarry_module");
+    }
+
+    private static final class MysticalCycle {
+        private final MysticalFixture.Cycle cycle;
+
+        MysticalCycle(MysticalFixture.Cycle cycle) {
+            this.cycle = cycle;
+        }
+
+        private void phase(MysticalFixture.Stage stage, Runnable click) {
+            String label = cycle.label + "-" + stage.suffix;
+            add(label, click, () -> !DesktopContainerClient.hasPendingSlotMutations()
+                    && cycle.matches(stage, currentSession().menu(), mc.player,
+                            (ItemStack) field(screen(), "sharedCarried"), VersionInfo.MINECRAFT_VERSION),
+                    () -> capture(label), 9);
+            add(label + "-verify", () -> server(() -> cycle.matches(stage, serverMenu(), player(),
+                            player().inventoryMenu.getCarried(), VersionInfo.MINECRAFT_VERSION)),
+                    InWorldGameplayHarness::taskDone, () -> check(label + "-server", Boolean.TRUE.equals(task.join())), 5);
+        }
+
+        void schedule() {
+            String label = cycle.label;
+            if (cycle == MysticalFixture.Cycle.EMERALDS) {
+                var action = new com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserNativeTransfer.Action[1];
+                var point = nativeCraftingButton(label + "-jei", Items.EMERALD_BLOCK, true, action);
+                phase(MysticalFixture.Stage.PATTERN, () -> clickAt(point[0], point[1]));
+                add(label + "-jei-close", () -> InventoryDesktopScreen.openOrToggleJei(mc),
+                        () -> windowKind("JEI") == null, () -> {}, 6);
+            } else {
+                add(label + "-inventory", () -> {
+                    if (windowKind("INVENTORY") == null) InventoryDesktopScreen.openOrToggleInventory(mc);
+                }, () -> windowKind("INVENTORY") != null && cycle.payment(mc.player.getInventory().getItem(cycle.source)),
+                        () -> {}, 5);
+            }
+            add(label + "-payment", () -> pickPlayer(cycle.source), () -> cycle.payment((ItemStack) field(screen(), "sharedCarried")),
+                    () -> {}, 5);
+            phase(MysticalFixture.Stage.STOCK, () -> clickSlot(cycle.input, left()));
+            add(label + "-fuel", () -> pickPlayer(10), () -> carried() == 1
+                    && ((ItemStack) field(screen(), "sharedCarried")).is(Items.COAL), () -> {}, 5);
+            phase(MysticalFixture.Stage.RUNNING, () -> {
+                clickSlot(cycle.fuel, left());
+                var point = projectedPoint(new DesktopWindowBounds(11, 42, 2, 2), -1);
+                hudPointerAt(point[0], point[1]);
+            });
+            phase(MysticalFixture.Stage.FINISHED, () -> hudPointerAt(2, 2));
+            phase(MysticalFixture.Stage.COLLECTED, () -> {
+                var point = slotPoint(cycle.output);
+                HostedInput.shiftClick(screen(), VersionInfo.MINECRAFT_VERSION, point[0], point[1]);
+            });
+        }
     }
 
     private static void addMysticalControls(String name) {

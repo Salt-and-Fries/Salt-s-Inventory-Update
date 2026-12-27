@@ -2,7 +2,10 @@ package org.siu.fixture;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Function;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.Item;
@@ -38,7 +41,92 @@ public final class MysticalFixture {
     }
 
     public static final String TABLE = "mystical-tinkering_table";
-    public static final String PICK = "mysticalagriculture:supremium_pickaxe";
+    private static final String PICK = "mysticalagriculture:supremium_pickaxe";
+
+    public static final String REPROCESSOR = "mystical-seed_reprocessor";
+    public static final String CRAFTER = "mystical-crafter";
+    private static final String SEEDS = "mysticalagriculture:inferium_seeds";
+    private static final String ESSENCE = "mysticalagriculture:inferium_essence";
+
+    public enum Stage {
+        PATTERN("jei-preview"), STOCK("stock"), RUNNING("running"), FINISHED("finished"), COLLECTED("collected");
+
+        public final String suffix;
+        Stage(String suffix) { this.suffix = suffix; }
+    }
+
+    /** Only physical input and output count towards the balance. The pattern
+     *  and its hidden result must survive crafting but can never be collected. */
+    public enum Cycle {
+        SEED(REPROCESSOR, 9, 1, 1, 2, 3),
+        EMERALDS(CRAFTER, 11, 9, 9, 10, 11);
+
+        public final String label;
+        public final int source, amount, input, fuel, output;
+
+        Cycle(String label, int source, int amount, int input, int fuel, int output) {
+            this.label = label;
+            this.source = source;
+            this.amount = amount;
+            this.input = input;
+            this.fuel = fuel;
+            this.output = output;
+        }
+
+        public boolean payment(ItemStack stack) {
+            return stack.getCount() == amount && (this == SEED ? is(stack, SEEDS) : stack.is(Items.EMERALD));
+        }
+
+        private boolean product(ItemStack stack) {
+            return this == SEED ? is(stack, ESSENCE) && stack.getCount() == 2
+                    : stack.is(Items.EMERALD_BLOCK) && stack.getCount() == 1;
+        }
+
+        private static boolean is(ItemStack stack, String id) {
+            return !stack.isEmpty() && id.equals(String.valueOf(BuiltInRegistries.ITEM.getKey(stack.getItem())));
+        }
+
+        public boolean matches(Stage stage, AbstractContainerMenu menu, Player player, ItemStack cursor, String version) {
+            if (!cursor.isEmpty() || !menu.getCarried().isEmpty()) return false;
+            if (this == EMERALDS) {
+                for (int i = 12; i <= 20; i++) {
+                    var cell = menu.getSlot(i);
+                    var item = cell.getItem();
+                    if (cell.mayPickup(player) || !item.is(Items.EMERALD) || item.getCount() != 1) return false;
+                }
+                if (!product((ItemStack) inspect(menu, "getResult"))) return false;
+            }
+            for (int i = 0; i <= output; ++i) {
+                var stack = menu.getSlot(i).getItem();
+                if (i == input && (stage == Stage.STOCK || stage == Stage.RUNNING)) {
+                    if (!payment(stack)) return false;
+                } else if (i == output && stage == Stage.FINISHED) {
+                    if (!product(stack)) return false;
+                } else if (!stack.isEmpty()) return false;
+            }
+            int awards = 0;
+            for (int i = 0; i < 36; ++i) {
+                var stack = player.getInventory().getItem(i);
+                if (i == source && stage == Stage.PATTERN) {
+                    if (!payment(stack)) return false;
+                } else if (i == 9 && this == EMERALDS) {
+                    if (!stack.is(Items.OAK_LOG) || stack.getCount() != 3) return false;
+                } else if (i == 10 && (stage == Stage.PATTERN || stage == Stage.STOCK)) {
+                    if (!stack.is(Items.COAL) || stack.getCount() != 1) return false;
+                } else if (!stack.isEmpty()) {
+                    if (!product(stack)) return false;
+                    awards++;
+                }
+            }
+            if (awards != (stage == Stage.COLLECTED ? 1 : 0)) return false;
+            if (stage != Stage.RUNNING) return true;
+            // Legacy Cucumber syncs the Reprocessor tile. Newer releases moved
+            // the bars into menu data, and both Crafters use the latter model.
+            Object state = this == SEED && !version.equals("26.1.2")
+                    ? player.level().getBlockEntity((BlockPos) inspect(menu, "getBlockPos")) : menu;
+            return state != null && (int) inspect(state, "getProgress") >= 16;
+        }
+    }
 
     public record Selector(int x, int y, int selected, String getter) {
         public boolean matches(AbstractContainerMenu menu, int value) {
@@ -88,7 +176,7 @@ public final class MysticalFixture {
         return filled ? result.is(Items.OAK_PLANKS) && result.getCount() == 4 : result.isEmpty();
     }
 
-    private static Object inspect(AbstractContainerMenu menu, String getter) {
+    private static Object inspect(Object menu, String getter) {
         try {
             return menu.getClass().getMethod(getter).invoke(menu);
         } catch (ReflectiveOperationException ex) {
@@ -96,13 +184,19 @@ public final class MysticalFixture {
         }
     }
 
-    public static void place(Level level, BlockPos pos, ServerPlayer player, Block block, String name, Item pick) {
+    public static void place(Level level, BlockPos pos, ServerPlayer player, Block block, String name, Function<String, Item> item) {
         player.getInventory().clearContent();
         level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
         level.setBlock(pos, block.defaultBlockState(), 3);
         block.setPlacedBy(level, pos, level.getBlockState(pos), player, new ItemStack(block));
-        player.getInventory().setItem(9, name.equals(TABLE) ? new ItemStack(pick) : new ItemStack(Items.OAK_LOG, 3));
-        player.getInventory().setItem(10, new ItemStack(Items.COAL, 4));
+        var inventory = player.getInventory();
+        inventory.setItem(9, switch (name) {
+            case TABLE -> new ItemStack(item.apply(PICK));
+            case REPROCESSOR -> new ItemStack(item.apply(SEEDS));
+            default -> new ItemStack(Items.OAK_LOG, 3);
+        });
+        inventory.setItem(10, new ItemStack(Items.COAL, name.equals(CRAFTER) || name.equals(REPROCESSOR) ? 1 : 4));
+        if (name.equals(CRAFTER)) inventory.setItem(11, new ItemStack(Items.EMERALD, 9));
         player.inventoryMenu.broadcastFullState();
     }
 }

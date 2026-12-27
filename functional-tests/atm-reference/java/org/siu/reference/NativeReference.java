@@ -4081,17 +4081,6 @@ final class NativeReference {
         steps.add(new Step("categories-first", () -> Client.click(containerScreen(), -12, 24),
             () -> CreativeCategoriesFixture.enabled().equals(java.util.Set.of(0)), 10,
             () -> capture("categories-first", "")));
-        if (plan.scenario.equals("categories") && plan.minecraft.equals("1.21.1")) {
-            steps.add(new Step("categories-starlight", () -> selectCreativeCategory(
-                CreativeCategoriesFixture.tab(CreativeCategoriesFixture.STARLIGHT)),
-                () -> CreativeCategoriesFixture.sections().size() > 1, 10, () -> capture("categories-starlight", "")));
-            steps.add(new Step("categories-section", () -> Client.click(containerScreen(), -15, 22),
-                () -> CreativeCategoriesFixture.sections().equals(java.util.Set.of(0)), 10,
-                () -> capture("categories-section", "")));
-        }
-        close("categories-creative", false);
-        steps.add(new Step("categories-survival", () -> server(p -> p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL)),
-            () -> !mc.player.isCreative(), 8, () -> {}));
     }
 
     private void creativeSections() {
@@ -7754,6 +7743,57 @@ final class NativeReference {
         }
     }
 
+    private final class MysticalCycle {
+        private final MysticalFixture.Cycle cycle;
+        private final String block;
+
+        MysticalCycle(MysticalFixture.Cycle cycle, String block) {
+            this.cycle = cycle;
+            this.block = block;
+        }
+
+        private boolean matches(MysticalFixture.Stage stage) {
+            var menu = mc.player.containerMenu;
+            return cycle.matches(stage, menu, mc.player, menu.getCarried(), plan.minecraft);
+        }
+
+        private void phase(MysticalFixture.Stage stage, Runnable click) {
+            String label = cycle.label + "-" + stage.suffix;
+            steps.add(new Step(label, click, () -> Client.screen(mc) instanceof AbstractContainerScreen<?> screen
+                    && screen.getMenu() == mc.player.containerMenu && matches(stage), 9, () -> capture(label, block)));
+            steps.add(new Step(label + "-server", () -> server(p -> require(cycle.matches(stage, p.containerMenu, p,
+                    p.containerMenu.getCarried(), plan.minecraft), "Wrong materials at " + label)), () -> true, 4, () -> {}));
+        }
+
+        void schedule() {
+            String label = cycle.label;
+            if (cycle == MysticalFixture.Cycle.EMERALDS) {
+                steps.add(new Step(label + "-jei-open", () -> NativeJei.show(new ItemStack(Items.EMERALD_BLOCK)),
+                        () -> NativeJei.open(Client.screen(mc)), 12, () -> {}));
+                steps.add(new Step(label + "-jei", () -> NativeJei.hover(mc), () -> NativeJei.open(Client.screen(mc)),
+                        8, () -> captureMenuDialog(label + "-jei", block)));
+                phase(MysticalFixture.Stage.PATTERN, () -> NativeJei.click(mc));
+            }
+            steps.add(new Step(label + "-payment", () -> Client.click(containerScreen(), playerSource(cycle.source)),
+                    () -> cycle.payment(mc.player.containerMenu.getCarried()), 5, () -> {}));
+            phase(MysticalFixture.Stage.STOCK, () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(cycle.input)));
+            steps.add(new Step(label + "-fuel", () -> Client.click(containerScreen(), playerSource(10)),
+                    () -> mc.player.containerMenu.getCarried().is(Items.COAL) && mc.player.containerMenu.getCarried().getCount() == 1,
+                    5, () -> {}));
+            phase(MysticalFixture.Stage.RUNNING, () -> {
+                Client.click(containerScreen(), mc.player.containerMenu.getSlot(cycle.fuel));
+                Client.hover(mc, containerScreen(), 12, 43);
+            });
+            phase(MysticalFixture.Stage.FINISHED, () -> Client.hover(mc, containerScreen(), 1, 1));
+            phase(MysticalFixture.Stage.COLLECTED, () -> {
+                var page = containerScreen();
+                var slot = page.getMenu().getSlot(cycle.output);
+                HostedInput.shiftClick(page, plan.minecraft, (int) screenField(page, "leftPos") + slot.x + 8,
+                        (int) screenField(page, "topPos") + slot.y + 8);
+            });
+        }
+    }
+
     private void mysticalControls(String name, String id) {
         var selector = MysticalFixture.selector(name);
         if (selector != null) for (int value : new int[]{selector.selected(), 0}) {
@@ -11137,7 +11177,7 @@ final class NativeReference {
                     return;
                 }
                 if (name.startsWith("mystical-")) {
-                    MysticalFixture.place(Client.level(p), origin, p, Client.block(id), name, Client.item(MysticalFixture.PICK));
+                    MysticalFixture.place(Client.level(p), origin, p, Client.block(id), name, Client::item);
                     return;
                 }
                 if (name.startsWith("farm-")) {
@@ -11816,6 +11856,8 @@ final class NativeReference {
             if (name.startsWith("dire-")) direControls(name, id);
             if (name.startsWith("quarry-")) quarryControls(name, id);
             if (name.startsWith("mystical-")) mysticalControls(name, id);
+            if (name.equals(MysticalFixture.REPROCESSOR)) new MysticalCycle(MysticalFixture.Cycle.SEED, id).schedule();
+            if (name.equals(MysticalFixture.CRAFTER)) new MysticalCycle(MysticalFixture.Cycle.EMERALDS, id).schedule();
             if (name.startsWith("farm-")) farmControls(name, id);
             if (name.equals(KitchenFixture.BOARD)) cuttingBoardControls(name, id);
             if (name.startsWith("kitchen-")) kitchenControls(name, id);

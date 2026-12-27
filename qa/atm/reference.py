@@ -1729,6 +1729,8 @@ def verify(plan, expected, output):
         for label, block in plan["blocks"].items():
             required[label] = mystical.screen(block)
             required.update(dict.fromkeys(mystical.frames(label), mystical.screen(block)))
+            if label == "mystical-crafter":
+                required["mystical-crafter-jei"] = "mezz.jei.gui.recipes.RecipesGui"
     if plan["scenario"] == "essentials":
         chest = report["frames"]["essentials-chest"]
         if (chest["block"], chest["menu"], chest["slots"]) != ("minecraft:chest", "minecraft:generic_9x3", 63):
