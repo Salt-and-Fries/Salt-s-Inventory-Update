@@ -1055,9 +1055,10 @@ def verify(plan, expected, output):
         item_screens.update({item: screen for item, (_, screen) in devices.items()})
         required.update(dict.fromkeys(client.modular.ROUTER_STEPS, SCREEN_PACKAGES["modularrouters"]))
         required.update(client.modular.DIALOGS)
-        required.update(dict.fromkeys((*client.modular.FILTER_STEPS, "mr-child", "mr-parent", *client.modular.RETURN),
+        required.update(dict.fromkeys((*client.modular.FILTER_STEPS, *client.modular.INSTALLED, *client.modular.RETURN),
                                      devices[client.modular.PULLER][1]))
-        required.update(dict.fromkeys((*client.modular.MOD_STEPS, "mr-nested"), devices[client.modular.BASE + "mod_filter"][1]))
+        required.update(dict.fromkeys((*client.modular.MOD_STEPS, *client.modular.NESTED),
+                                      devices[client.modular.BASE + "mod_filter"][1]))
         required.update({label: devices[item][1] for label, item in client.modular.CHEMICAL.items() if item in devices})
     if plan["scenario"] == "bumblezone":
         root = SCREEN_PACKAGES["the_bumblezone"]
@@ -2431,11 +2432,11 @@ def verify(plan, expected, output):
                 if (frame["block"], frame["screen"], frame["menu"], frame["slots"]) != (
                         owner, client.modular.DIALOGS[label], "", 0):
                     raise RuntimeError("Incorrect native router dialog " + label)
-            if label in ("mr-child", "mr-parent", *client.modular.RETURN) and (
+            if label in (*client.modular.INSTALLED, *client.modular.RETURN) and (
                     frame["menu"] != devices[client.modular.PULLER][0] or frame["block"] != client.modular.ROUTER):
                 raise RuntimeError("Incorrect installed module editor")
-            if label == "mr-nested" and (frame["menu"] != client.modular.BASE + "mod_filter"
-                                          or frame["block"] != client.modular.ROUTER):
+            if label in client.modular.NESTED and (frame["menu"] != client.modular.BASE + "mod_filter"
+                                                   or frame["block"] != client.modular.ROUTER):
                 raise RuntimeError("Wrong installed smart filter")
             if label in client.modular.FILTER_STEPS:
                 item = client.modular.PULLER

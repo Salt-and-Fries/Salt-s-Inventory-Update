@@ -4266,20 +4266,28 @@ final class NativeReference {
         steps.add(new Step("mr-nested-put", () -> Client.click(containerScreen(), playerSource(10)),
                 () -> mc.player.containerMenu.getCarried().isEmpty()
                         && playerSource(10).getItem().is(Client.item(RouterFixture.MOD_FILTER)), 5, () -> {}));
-        steps.add(new Step("mr-nested-hover", () -> {
-            var slot = mc.player.containerMenu.getSlot(0);
-            Client.hover(mc, containerScreen(), slot.x + 8, slot.y + 8);
-        }, () -> true, 5, () -> {}));
-        steps.add(new Step("mr-nested", () -> {
-            var slot = mc.player.containerMenu.getSlot(0);
-            Client.click(containerScreen(), slot.x + 8, slot.y + 8, 2);
-        }, () -> mc.player.containerMenu != mc.player.inventoryMenu && RouterFixture.MOD_FILTER.equals(
-                String.valueOf(BuiltInRegistries.MENU.getKey(mc.player.containerMenu.getType()))),
-                8, () -> capture("mr-nested", id)));
-        machinePage("mr-parent", id, -4, 8, RouterFixture.BASIC);
-        steps.add(new Step("mr-nested-check", () -> server(p -> require(
-                RouterFixture.nested(p.containerMenu, Client.item(RouterFixture.MOD_FILTER)),
-                "Installed filter missing after return")), () -> true, 5, () -> {}));
+        for (boolean adding : new boolean[]{true, false}) {
+            String open = adding ? "mr-nested" : "mr-nested-reopen";
+            String label = adding ? "mr-nested-added" : "mr-nested-removed";
+            var filter = Client.item(RouterFixture.MOD_FILTER);
+            steps.add(new Step(open + "-hover", () -> {
+                var slot = mc.player.containerMenu.getSlot(0);
+                Client.hover(mc, containerScreen(), slot.x + 8, slot.y + 8);
+            }, () -> true, 5, () -> {}));
+            steps.add(new Step(open, () -> {
+                var slot = mc.player.containerMenu.getSlot(0);
+                Client.click(containerScreen(), slot.x + 8, slot.y + 8, 2);
+            }, () -> mc.player.containerMenu != mc.player.inventoryMenu && RouterFixture.MOD_FILTER.equals(
+                    String.valueOf(BuiltInRegistries.MENU.getKey(mc.player.containerMenu.getType())))
+                    && RouterFixture.displayed(containerScreen(), !adding), 8, () -> capture(open, id)));
+            if (adding) routerModSample("mr-nested-mod", 13);
+            steps.add(new Step(label, () -> Client.click(containerScreen(), adding ? 162 : 16, adding ? 27 : 52),
+                    () -> RouterFixture.displayed(containerScreen(), adding), 8, () -> capture(label, id)));
+            machinePage(adding ? "mr-parent" : "mr-parent-cleared", id, -4, 8, RouterFixture.BASIC);
+            steps.add(new Step(label + "-check", () -> server(p -> require(
+                    RouterFixture.nestedSaved(p.containerMenu, p, filter, adding), "Wrong source or list after " + label)),
+                    () -> RouterFixture.nestedSaved(mc.player.containerMenu, mc.player, filter, adding), 5, () -> {}));
+        }
     }
 
     private void chemicalModule(String id, RouterFixture.Chemical control) {
@@ -4297,13 +4305,17 @@ final class NativeReference {
                 "Chemical module setting did not reach server")), () -> true, 6, () -> {}));
     }
 
-    private void routerModFilter(String id) {
-        steps.add(new Step("mr-mod-take", () -> Client.click(containerScreen(), playerSource(9)),
+    private void routerModSample(String label, int source) {
+        steps.add(new Step(label + "-take", () -> Client.click(containerScreen(), playerSource(source)),
                 () -> mc.player.containerMenu.getCarried().getCount() == 5, 5, () -> {}));
-        steps.add(new Step("mr-mod-select", () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(0)),
+        steps.add(new Step(label + "-select", () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(0)),
                 () -> RouterFixture.copied(mc.player.containerMenu, mc.player.containerMenu.getCarried()), 7, () -> {}));
-        steps.add(new Step("mr-mod-put", () -> Client.click(containerScreen(), playerSource(9)),
-                () -> mc.player.containerMenu.getCarried().isEmpty() && playerSource(9).getItem().getCount() == 5, 6, () -> {}));
+        steps.add(new Step(label + "-put", () -> Client.click(containerScreen(), playerSource(source)),
+                () -> mc.player.containerMenu.getCarried().isEmpty() && playerSource(source).getItem().getCount() == 5, 6, () -> {}));
+    }
+
+    private void routerModFilter(String id) {
+        routerModSample("mr-mod", 9);
         for (boolean add : new boolean[]{true, false}) {
             String label = add ? "mr-mod-added" : "mr-mod-removed";
             steps.add(new Step(label, () -> Client.click(containerScreen(), add ? 162 : 16, add ? 27 : 52),

@@ -1308,6 +1308,7 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         required.update(name + "-layout" for name in menus)
         required.update({"mr-eco-server", "mr-child-replaced", "mr-back-replaced", "mr-installed-server",
                          "mr-nested-replaced", "mr-parent-replaced", "mr-nested-server", "mr-installed-caption",
+                         "mr-nested-reopen-replaced", "mr-parent-cleared-replaced", "mr-nested-cleared-server",
                          "mr-toggle-server", "mr-ghost-server", "mr-ghost-conserved", "mr-help-outside"})
         required.update(name + suffix for name in modular.held(mc)
                         for suffix in ("-server-lock", "-client-lock"))

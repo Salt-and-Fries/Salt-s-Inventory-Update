@@ -10548,14 +10548,28 @@ public final class InWorldGameplayHarness {
                 var p = slotPoint(0, 10, windowKind("INVENTORY"));
                 clickAt(p[0], p[1]);
             }, () -> carried() == 0 && mc.player.getInventory().getItem(10).is(filter()), () -> {}, 5);
-            machinePage("mr-nested", () -> clickSlot(0, 2), RouterFixture.MOD_FILTER, "editor");
-            add("mr-nested-layout", () -> {}, () -> true,
-                    () -> check("mr-inventory-clear", inventoryClearOfActiveWindow()), 2);
-            machinePage("mr-parent", () -> clickProjected(new DesktopWindowBounds(-5, 7, 2, 2), -1),
-                    RouterFixture.BASIC, "editor");
-            add("mr-nested-verify", () -> server(() -> RouterFixture.nested(serverMenu(), filter())),
-                    InWorldGameplayHarness::taskDone, () -> check("mr-nested-server", Boolean.TRUE.equals(task.join())
-                            && RouterFixture.nested(currentSession().menu(), filter())), 5);
+            for (boolean adding : new boolean[]{true, false}) {
+                String open = adding ? "mr-nested" : "mr-nested-reopen";
+                String label = adding ? "mr-nested-added" : "mr-nested-removed";
+                machinePage(open, () -> clickSlot(0, 2), RouterFixture.MOD_FILTER, "editor");
+                add(open + "-contents", () -> {}, () -> displayed(!adding), () -> {
+                    if (adding) check("mr-inventory-clear", inventoryClearOfActiveWindow());
+                }, 3);
+                if (adding) {
+                    add("mr-nested-sample", () -> pickPlayer(13), () -> carried() == 5, () -> {}, 5);
+                    add("mr-nested-select", () -> clickSlot(0, left()),
+                            () -> RouterFixture.copied(currentSession().menu(), (ItemStack) field(screen(), "sharedCarried")),
+                            () -> {}, 7);
+                    add("mr-nested-replace", () -> pickPlayer(13), () -> carried() == 0, () -> {}, 5);
+                }
+                add(label, () -> editMod(adding), () -> displayed(adding), () -> capture(label), 8);
+                machinePage(adding ? "mr-parent" : "mr-parent-cleared",
+                        () -> clickProjected(new DesktopWindowBounds(-5, 7, 2, 2), -1), RouterFixture.BASIC, "editor");
+                add(label + "-verify", () -> server(() -> RouterFixture.nestedSaved(serverMenu(), player(), filter(), adding)
+                                && player().inventoryMenu.getCarried().isEmpty()), InWorldGameplayHarness::taskDone,
+                        () -> check(adding ? "mr-nested-server" : "mr-nested-cleared-server", Boolean.TRUE.equals(task.join())
+                                && carried() == 0 && RouterFixture.nestedSaved(currentSession().menu(), mc.player, filter(), adding)), 5);
+            }
         }
 
         private static void held() {
@@ -10618,6 +10632,15 @@ public final class InWorldGameplayHarness {
                     InWorldGameplayHarness::taskDone, () -> check(control.step() + "-server", Boolean.TRUE.equals(task.join())), 5);
         }
 
+        private static void editMod(boolean addMod) {
+            clickProjected(addMod ? new DesktopWindowBounds(154, 19, 16, 16)
+                    : new DesktopWindowBounds(8, 44, 16, 16), -1);
+        }
+
+        private static boolean displayed(boolean added) {
+            return RouterFixture.displayed(field(field(activeWindow, "apiState"), "screen"), added);
+        }
+
         private static void modFilter() {
             source("mr-mod", 5);
             add("mr-mod-select", () -> clickSlot(0, left()),
@@ -10626,9 +10649,7 @@ public final class InWorldGameplayHarness {
             add("mr-mod-put", InWorldGameplayHarness::storeInPlayer, () -> carried() == 0, () -> {}, 5);
             for (boolean addMod : new boolean[]{true, false}) {
                 String label = addMod ? "mr-mod-added" : "mr-mod-removed";
-                add(label, () -> clickProjected(addMod ? new DesktopWindowBounds(154, 19, 16, 16)
-                                : new DesktopWindowBounds(8, 44, 16, 16), -1),
-                        () -> RouterFixture.displayed(field(field(activeWindow, "apiState"), "screen"), addMod)
+                add(label, () -> editMod(addMod), () -> displayed(addMod)
                                 && RouterFixture.saved(mc.player.getMainHandItem(), addMod),
                         () -> capture(label), 8);
                 add(label + "-state", () -> server(() -> RouterFixture.saved(player().getMainHandItem(), addMod)

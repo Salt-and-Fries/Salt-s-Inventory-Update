@@ -55,6 +55,7 @@ public final class RouterFixture {
         owner.getInventory().clearContent();
         owner.getInventory().setItem(9, new ItemStack(item.apply(PULLER)));
         owner.getInventory().setItem(10, new ItemStack(item.apply(MOD_FILTER)));
+        owner.getInventory().setItem(13, new ItemStack(Items.DIAMOND, 5));
         for (var dialog : Dialog.FILTERS)
             owner.getInventory().setItem(dialog.source(), new ItemStack(item.apply(dialog.item)));
         owner.inventoryMenu.broadcastFullState();
@@ -187,6 +188,16 @@ public final class RouterFixture {
     public static boolean nested(AbstractContainerMenu menu, Item filter) {
         var ghost = menu.getSlot(0).getItem();
         return ghost.is(filter) && ghost.getCount() == 1;
+    }
+
+    /** Only the installed copy may change. Neither the original filter nor its sample is consumed. */
+    public static boolean nestedSaved(AbstractContainerMenu menu, net.minecraft.world.entity.player.Player player,
+                                      Item filter, boolean added) {
+        var inventory = player.getInventory();
+        return nested(menu, filter) && saved(menu.getSlot(0).getItem(), added)
+                && ItemStack.matches(inventory.getItem(10), new ItemStack(filter)) && inventory.countItem(filter) == 1
+                && ItemStack.matches(inventory.getItem(13), new ItemStack(Items.DIAMOND, 5))
+                && inventory.countItem(Items.DIAMOND) == 5 && menu.getCarried().isEmpty();
     }
 
     public static boolean eco(AbstractContainerMenu menu) {
