@@ -591,6 +591,8 @@ def selection(mc, scenario):
                  for project, release, filename, digest in releases[scenario]]
         if scenario in ("aefabric", "aeworn"):
             files.append(target["integrations"]["ae2-wireless-terminals"])
+        if scenario == "aefabric":
+            files.append(target["integrations"]["jei"])
         if scenario == "aenet":
             files.append(ANALYSER)
     else:

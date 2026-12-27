@@ -37,6 +37,20 @@ class AeNetworkFixtures(unittest.TestCase):
                 self.assertTrue({phase + "-server" for phase in frames} <= required)
                 self.assertIn("ae2-ex_emc_interface-page-two-config-rows", required)
 
+    def test_jei_transfers_cover_each_wireless_terminal_port(self):
+        for mc in ae2.PINS:
+            with self.subTest(mc=mc):
+                for suffix in ("missing", "partial", "craft", "pattern"):
+                    label = "ae2-jei-" + suffix
+                    self.assertTrue({label, label + "-hover"} <= ae2.frames(mc))
+                    for checks in (ae2.checks(mc), ae2.FABRIC_CHECKS):
+                        self.assertIn(label + "-authority", checks)
+                        self.assertIn(label + "-tooltip", checks)
+        _, fabric_files = fabric.selection("1.20.1", "aefabric")
+        self.assertEqual(sum(pin["filename"].startswith("jei-") for pin in fabric_files), 1)
+        _, network_only = fabric.selection("1.20.1", "aenet")
+        self.assertFalse(any(pin["filename"].startswith("jei-") for pin in network_only))
+
     def test_omni_fluid_uses_a_separate_high_capacity_cell(self):
         for mc in ae2.PINS:
             with self.subTest(mc=mc):

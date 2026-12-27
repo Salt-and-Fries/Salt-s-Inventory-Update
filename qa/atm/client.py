@@ -293,6 +293,12 @@ def prepare(profile, directory, *, reference=False):
         if loader == "forge":
             (game / "mods").mkdir(parents=True)
             artifacts = forge.artifacts(destination, receipt["files"]) + receipt.get("artifacts", [])
+        if scenario == "aeaddons" and "jei" not in expected:
+            # Keep the base network, tree and armor fixtures independent of the JEI catalog.
+            expected = expected.copy()
+            if loader == "forge":
+                receipt["artifacts"] = artifacts
+            catalog.stage(version, destination, expected, receipt)
         write(EVIDENCE / f"{scenario}-fixtures.json", receipt)
     elif scenario == "ftb":
         mc = version
@@ -2258,7 +2264,7 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         required.update(name + "-item-menu" for name in ae2.FABRIC_ITEMS)
         required.update(ae2.FABRIC_CHECKS)
         ae2.require_panels(menus, frames, required)
-        frames.update(ae2.FORGE_PAGES | set(ae2.FABRIC_ACTIONS) | set(ae2.requester_actions(mc)))
+        frames.update(ae2.FORGE_PAGES | ae2.JEI_FRAMES | set(ae2.FABRIC_ACTIONS) | set(ae2.requester_actions(mc)))
     elif scenario == "aeflow":
         menus = set(ae2.FLOW_TERMINAL)
         frames.update(ae2.FLOW_HISTORY)

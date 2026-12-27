@@ -185,6 +185,11 @@ CHECKS.update(OMNI_CHECKS)
 FORGE_CHECKS.update(OMNI_CHECKS)
 REACTION = {"ae2-reaction-filled", "ae2-reaction-drained"}
 JEI_TRANSFERS = {"ae2-jei-missing", "ae2-jei-partial", "ae2-jei-craft", "ae2-jei-pattern"}
+JEI_FRAMES = JEI_TRANSFERS | {name + "-hover" for name in JEI_TRANSFERS}
+JEI_CHECKS = {"ae2-jei-clear-authority", "ae2-jei-partial-clear-authority",
+              "ae2-jei-craft-first-target", "ae2-jei-pattern-first-target"} | {
+                  f"{name}-{check}" for name in JEI_TRANSFERS for check in (
+                      "preview", "target", "authority", "tooltip", "tab-clearance", "stable", "browser-hit")}
 JEI_EXTRAS = {"ae2-jei-fixer", "ae2-jei-cutter", "ae2-jei-assembler"}
 
 
@@ -299,8 +304,8 @@ def powered_panels(menus):
 
 def checks(version):
     if version in PORTABLE_RUNTIME:
-        return OMNI_CHECKS | WUT_CHECKS | WUT_LAYOUT | {"ae2-survival", "ae2-wt-withdraw-authority", "ae2-wt-deposit-authority"}
-    card_checks = {name + "-single-session" for name in card_actions(version)}
+        return OMNI_CHECKS | WUT_CHECKS | WUT_LAYOUT | JEI_CHECKS | {"ae2-survival", "ae2-wt-withdraw-authority", "ae2-wt-deposit-authority"}
+    card_checks = JEI_CHECKS | {name + "-single-session" for name in card_actions(version)}
     for editor in card_edits(version):
         card_checks.update((f"ae2-card-{editor}-locked", f"ae2-card-{editor}-back-locked"))
     card_checks.update(name + "-authority" for name in requester_actions(version))
@@ -316,10 +321,7 @@ def checks(version):
         card_checks.add("ae2-jei-back")
         return CHECKS | card_checks | {name + "-hit" for name in WUT_PANELS} | {
                          "ae2-expanded-double-authority", "ae2-expanded-halve-authority", "ae2-tree-authority",
-                         "ae2-tree-settings-tab", "ae2-jei-clear-authority", "ae2-jei-partial-clear-authority",
-                         "ae2-jei-craft-first-target", "ae2-jei-pattern-first-target"} | {
-                             f"{name}-{check}" for name in JEI_TRANSFERS for check in (
-                                 "preview", "target", "authority", "tooltip", "tab-clearance", "stable", "browser-hit")}
+                         "ae2-tree-settings-tab"}
     return CHECKS | card_checks | WUT_LAYOUT | {"ae2-wut-extended-access-single-session", "ae2-wut-extended-access-authority",
                                   "ae2-wut-extended-access-panel-hit", "ae2-wut-extended-access-panel-fit"}
 
@@ -346,7 +348,7 @@ FABRIC_ITEMS = {
     **{"ae2-" + item.split(":")[1]: item for item in FABRIC_WIRELESS},
     **{"ae2-part-" + item.split(":")[1]: item for item in FABRIC_PARTS},
 }
-FABRIC_CHECKS = WUT_CHECKS | FILTER_CLEARANCE | {"ae2-survival", "ae2-part-active_formation_plane-placement-mode",
+FABRIC_CHECKS = WUT_CHECKS | FILTER_CLEARANCE | JEI_CHECKS | {"ae2-survival", "ae2-part-active_formation_plane-placement-mode",
                  "ae2-wt-withdraw-authority", "ae2-wt-deposit-authority"}
 FABRIC_CHECKS.update(name + "-authority" for name in FORGE_PAGES)
 FABRIC_CHECKS.update(name + "-authority" for name in requester_actions("1.20.1"))
@@ -358,18 +360,16 @@ FABRIC_CHECKS.update(f"ae2-{panel}-{check}" for panel in (
 
 
 def frames(version):
+    wireless = set(wireless_actions(version)) | JEI_FRAMES
     if version in PORTABLE_RUNTIME:
-        return set(wireless_actions(version))
+        return wireless
     if version == "1.20.1":
-        return (REACTION | FORGE_PAGES | GIGA_PAGES | ARMOR_TOGGLES | ARMOR_STYLE | set(wireless_actions(version))
+        return (REACTION | FORGE_PAGES | GIGA_PAGES | ARMOR_TOGGLES | ARMOR_STYLE | wireless
                 | set(requester_actions(version)) | {"ae2-expanded-scale-3", "ae2-expanded-scale-2"})
-    expected = REACTION | WORK_AREA | PATTERN_PAGES | ARMOR_TOGGLES | ARMOR_STYLE | set(wireless_actions(version)) | {"ae2-void-matter"}
+    expected = REACTION | WORK_AREA | PATTERN_PAGES | ARMOR_TOGGLES | ARMOR_STYLE | wireless | {"ae2-void-matter"}
     expected.update(requester_actions(version))
     if version == "26.1.2":
         expected.add("ae2-wut-extended-access")
-    if "ae2jeiintegration" in PINS[version][1]:
-        expected.update(JEI_TRANSFERS)
-        expected.update(name + "-hover" for name in JEI_TRANSFERS)
     if "ftbjeiextras" in PINS[version][1]:
         expected.update(JEI_EXTRAS)
     return expected

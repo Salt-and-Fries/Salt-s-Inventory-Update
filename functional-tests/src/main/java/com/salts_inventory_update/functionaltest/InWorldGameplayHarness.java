@@ -8968,8 +8968,8 @@ public final class InWorldGameplayHarness {
                 }
                 return;
             }
-            if (VersionInfo.MINECRAFT_VERSION.equals("1.21.1")
-                    && (item.equals(WirelessTerminalFixture.CRAFTING) || item.equals(WirelessTerminalFixture.ENCODING))) {
+            boolean transfers = AE_FABRIC || SCENARIO.equals("aeaddons");
+            if (transfers && (item.equals(WirelessTerminalFixture.CRAFTING) || item.equals(WirelessTerminalFixture.ENCODING))) {
                 String label = item.equals(WirelessTerminalFixture.CRAFTING) ? "ae2-jei-craft" : "ae2-jei-pattern";
                 add(label + "-initial-focus", () -> {}, () -> true, () ->
                         check(label + "-first-target", field(screen(), "lastFocusedJeiTransferTargetWindow") == activeWindow
@@ -8988,15 +8988,14 @@ public final class InWorldGameplayHarness {
                             () -> check(action.label() + "-authority", Boolean.TRUE.equals(task.join())), 3);
                 if (action.expandedProcessing(SCENARIO.equals("aeaddons") && VersionInfo.MINECRAFT_VERSION.equals("1.20.1"))) patternAmounts();
             }
-            if (AE_FABRIC || !WirelessTerminalFixture.hasCraftingTree(VersionInfo.MINECRAFT_VERSION)) return;
             if (item.equals(WirelessTerminalFixture.CRAFTING)) {
-                if (VersionInfo.MINECRAFT_VERSION.equals("1.21.1")) {
+                if (transfers) {
                     jeiTransfer("ae2-jei-missing", Items.DIAMOND_BLOCK, true, 0);
                     jeiTransfer("ae2-jei-partial", Items.COMPASS, true, 4);
                     jeiTransfer("ae2-jei-craft", Items.IRON_BLOCK, true, 9);
                 }
-                craftingTree();
-            } else if (item.equals(WirelessTerminalFixture.ENCODING) && VersionInfo.MINECRAFT_VERSION.equals("1.21.1")) {
+                if (!AE_FABRIC && WirelessTerminalFixture.hasCraftingTree(VersionInfo.MINECRAFT_VERSION)) craftingTree();
+            } else if (transfers && item.equals(WirelessTerminalFixture.ENCODING)) {
                 jeiTransfer("ae2-jei-pattern", Items.IRON_BLOCK, false, 9);
             }
         }
@@ -9132,6 +9131,10 @@ public final class InWorldGameplayHarness {
                 Object window = windowKind("JEI");
                 call(screen(), "enterJeiRecipeView", window, access.entryForItemStack(new ItemStack(output)),
                         com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserMode.RECIPES);
+                var categories = (List<?>) field(window, "jeiRecipeCategories");
+                var craftingTab = categories.stream().filter(c -> "minecraft:crafting".equals(call(c, "uid")))
+                        .findFirst().orElseThrow(() -> new IllegalStateException("Missing crafting recipes for " + output));
+                call(screen(), "selectRecipeBrowserCategory", window, craftingTab);
             }, () -> windowKind("JEI") != null && ironGrid(currentSession().menu(), crafting, 0), () -> {}, 10);
             var point = new double[2];
             add(label + "-hover", () -> {
