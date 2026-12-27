@@ -1597,6 +1597,10 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
             settings, options = building.settings(mc, expected, True)
             frames.update(settings)
             required.update(options)
+            if mc.startswith("26."):
+                required.update(("lights-title", "lights-editor-clear"))
+            if mc in ("26.2", "26.3"):
+                required.update(("lights-extra-tab", "lights-paged", "lights-page-clear", "operator-restore"))
         if scenario == "catalogitems":
             extra_frames, extra_checks = catalogitems.additional(expected)
             frames.update(extra_frames)

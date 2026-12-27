@@ -79,7 +79,8 @@ final class BuildingSettings {
     }
 
     private void escape() {
-        CreativeInput.tap((Screen) active.get(), 256, CreativeInput.classic(version));
+        CreativeInput.tap((Screen) active.get(), com.mojang.blaze3d.platform.InputConstants.KEY_ESCAPE,
+                CreativeInput.classic(version));
     }
 
     @SuppressWarnings("unchecked")

@@ -4642,10 +4642,14 @@ final class NativeReference {
     private final class CreativeSearch {
         private void catalog(String label, List<CatalogProbe> probes) {
             boolean transfer = label.equals("building") || label.equals("catalogitems") || label.equals("itemtabs") || label.equals("variants");
-            var operators = label.equals("itemtabs") ? new org.siu.fixture.CatalogItems.OperatorOption() : null;
-            if (operators != null) steps.add(new Step("operator-disable", operators::disable, () -> true, 3, () -> {}));
+            boolean paged = label.equals("building") && org.siu.fixture.LightCategory.paged(plan.minecraft);
+            var operators = label.equals("itemtabs") || paged ? new org.siu.fixture.CatalogItems.OperatorOption() : null;
+            if (operators != null) steps.add(new Step(paged ? "lights-extra-tab" : "operator-disable",
+                    () -> operators.set(paged), () -> true, 3, () -> {}));
             new TooltipsProbe().openCreative();
-            if (operators != null) {
+            if (paged) {
+                steps.add(new Step("lights-paged", () -> {}, () -> operators.matches(true), 5, () -> {}));
+            } else if (operators != null) {
                 steps.add(new Step("operator-hidden", () -> {}, () -> operators.matches(false),
                         6, () -> capture("operator-hidden", "")));
                 close("operator-hidden", false);
@@ -4727,7 +4731,8 @@ final class NativeReference {
                                     else captureStandalone(name, "");
                                 }, NativeReference.this::worldFrame, () -> Client.screen(mc, new InventoryScreen(mc.player)),
                                 () -> Client.screen(mc) instanceof InventoryScreen,
-                                () -> CreativeInput.tap((Screen) Client.screen(mc), 256, CreativeInput.classic(plan.minecraft)));
+                                () -> CreativeInput.tap((Screen) Client.screen(mc),
+                                        com.mojang.blaze3d.platform.InputConstants.KEY_ESCAPE, CreativeInput.classic(plan.minecraft)));
             }
             if (label.equals("variants")) variants();
             if (label.equals("catalogitems")) {

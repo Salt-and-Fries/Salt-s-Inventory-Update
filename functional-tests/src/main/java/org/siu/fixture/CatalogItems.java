@@ -25,9 +25,9 @@ public final class CatalogItems {
         private final Minecraft mc = Minecraft.getInstance();
         private boolean previous;
 
-        public void disable() {
+        public void set(boolean enabled) {
             previous = mc.options.operatorItemsTab().get();
-            mc.options.operatorItemsTab().set(false);
+            mc.options.operatorItemsTab().set(enabled);
         }
 
         public void enable() { mc.options.operatorItemsTab().set(true); }

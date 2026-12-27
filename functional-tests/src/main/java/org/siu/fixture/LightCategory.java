@@ -18,6 +18,8 @@ import net.minecraft.world.item.ItemStack;
 public final class LightCategory {
     private LightCategory() {}
 
+    public static boolean paged(String version) { return version.equals("26.2") || version.equals("26.3"); }
+
     public static void schedule(String version, CatalogProbe sample, KeyBindings.Steps steps,
                                 Supplier<Screen> screen, Supplier<int[]> editor, Supplier<Collection<?>> items,
                                 BooleanSupplier scrolled, BiConsumer<Integer, Integer> hover, Runnable ordinary,

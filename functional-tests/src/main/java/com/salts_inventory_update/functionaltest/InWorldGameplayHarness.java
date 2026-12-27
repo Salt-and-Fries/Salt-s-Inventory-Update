@@ -32269,13 +32269,18 @@ public final class InWorldGameplayHarness {
 
     private static void addCatalog(String label, List<CatalogProbe> probes) {
         boolean transfer = label.equals("building") || label.equals("catalogitems") || label.equals("itemtabs") || label.equals("variants");
-        var operators = label.equals("itemtabs") ? new org.siu.fixture.CatalogItems.OperatorOption() : null;
+        boolean paged = label.equals("building") && org.siu.fixture.LightCategory.paged(VersionInfo.MINECRAFT_VERSION);
+        var operators = label.equals("itemtabs") || paged ? new org.siu.fixture.CatalogItems.OperatorOption() : null;
         add(label + "-mode", () -> server(() -> { command("gamemode creative @a"); return null; }),
                 () -> taskDone() && infiniteItems(), () -> {}, 8);
-        if (operators != null) add("operator-disable", operators::disable, () -> true, () -> {}, 3);
+        if (operators != null) add(paged ? "lights-extra-tab" : "operator-disable",
+                () -> operators.set(paged), () -> true, () -> {}, 3);
         add(label + "-open", () -> InventoryDesktopScreen.openOrToggleCreative(mc),
                 () -> windowKind("CREATIVE") != null, () -> {}, 10);
-        if (operators != null) {
+        if (paged) {
+            add("lights-paged", () -> {}, () -> operators.matches(true)
+                    && (int) call(call(screen(), "creativeTabLayout"), "maxPage") > 0, () -> {}, 5);
+        } else if (operators != null) {
             add("operator-hidden", () -> {}, () -> true, () -> {
                 check("operator-off-state", operators.matches(false));
                 capture("operator-hidden");
@@ -32356,6 +32361,19 @@ public final class InWorldGameplayHarness {
 
     private static final class ItemCatalogProbe {
         static void lightOrder(CatalogProbe sample) {
+            add("lights-title", () -> {}, () -> true, () -> {
+                var owner = windowKind("CREATIVE");
+                var layout = call(screen(), "titleBarLayout", owner);
+                var search = call(screen(), "creativeSearchRect", owner);
+                int x = number(search, "x"), right = x + number(search, "width");
+                int edge = ((List<?>) field(layout, "controls")).stream().mapToInt(control -> number(control, "x"))
+                        .min().orElseThrow();
+                check("lights-editor-clear", number(search, "width") >= 24 && right < edge);
+                if ((int) call(call(screen(), "creativeTabLayout"), "maxPage") > 0) {
+                    var next = call(screen(), "creativeTabPageButtonRect", owner, layout, 1);
+                    check("lights-page-clear", number(next, "x") + number(next, "width") < x - 30);
+                }
+            }, 4);
             org.siu.fixture.LightCategory.schedule(VersionInfo.MINECRAFT_VERSION, sample,
                     InWorldGameplayHarness::add, InWorldGameplayHarness::screen, () -> {
                         var rect = call(screen(), "creativeSearchRect", windowKind("CREATIVE"));
