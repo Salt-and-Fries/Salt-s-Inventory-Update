@@ -219,6 +219,9 @@ class ClientPreparation(unittest.TestCase):
                 self.assertEqual("witchery" in expected, mc in ("1.21.1", "26.1.2"))
                 self.assertEqual("regions_unexplored" in expected, mc in ("1.20.1", "1.21.1", "26.1.2"))
                 woods = client.vessels.WOODS[mc, client.loader_for(mc)]
+                catalog, required = client.vessels.catalog(mc, client.loader_for(mc))
+                self.assertEqual("baobab-filter" in catalog, mc in ("1.20.1", "1.21.1"))
+                self.assertEqual("deeperdarker-editor" in required, "deeperdarker" in expected)
                 frames = client.vessels.native(mc, woods)
                 signless = 2 if "forbidden_arcanus" in expected else 0
                 self.assertEqual("transmitter-return" in frames, "deeperdarker" in expected)

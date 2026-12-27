@@ -118,7 +118,7 @@ import org.siu.fixture.SatchelFixture;
 import org.siu.fixture.TransmogFixture;
 import org.siu.fixture.RelicsFixture;
 import org.siu.fixture.CreativeInput;
-import org.siu.fixture.MacawCatalog;
+import org.siu.fixture.CatalogProbe;
 import org.siu.fixture.LightsFixture;
 import org.siu.fixture.LightingDevices;
 import org.siu.fixture.WitcheryFixture;
@@ -344,7 +344,7 @@ final class NativeReference {
             if (plan.scenario.equals("atm10")) packOverlays();
             if (!plan.scenario.equals("atm11")) creativeSearch();
         }
-        if (plan.scenario.equals("macaw")) new CreativeSearch().macaw();
+        if (plan.scenario.equals("macaw")) new CreativeSearch().catalog("macaw", CatalogProbe.macaw());
         if (plan.scenario.equals("tabfocus") || plan.scenario.equals("tabmanual")) creativeSearch();
         if (plan.scenario.equals("sticks")) {
             if (loaded.containsKey("curios")) equippedStation();
@@ -2243,6 +2243,8 @@ final class NativeReference {
         for (var vessel : ChestVessel.values())
             if (loaded.containsKey(vessel.mod)) routes.schedule(vessel);
         if (loaded.containsKey("deeperdarker")) routes.transmitter();
+        if (loaded.containsKey("regions_unexplored"))
+            new CreativeSearch().catalog("vessels", CatalogProbe.vessels(plan.minecraft, ReferenceLoader.FABRIC));
     }
 
     private final class BoatRoutes {
@@ -4048,10 +4050,10 @@ final class NativeReference {
     }
 
     private final class CreativeSearch {
-        private void macaw() {
+        private void catalog(String label, List<CatalogProbe> probes) {
             new TooltipsProbe().openCreative();
-            for (String mod : MacawCatalog.MODS) {
-                var sample = new MacawCatalog(mod);
+            for (var sample : probes) {
+                var mod = sample.mod;
                 steps.add(new Step(mod + "-category", () -> selectPagedCategory(sample.category()),
                         () -> sample.belongs(containerScreen().getMenu().getSlot(0).getItem()), 9, () -> {
                     var slots = containerScreen().getMenu().slots;
@@ -4060,8 +4062,11 @@ final class NativeReference {
                         require(slots.get(i).getItem().is(item.getItem()), mod + " mismatched category at " + i);
                         if (++i == 45) break;
                     }
+                    if (label.equals("vessels")) require((search() != null) == sample.searchableCategory,
+                            "Unexpected category search availability for " + sample.id());
                     capture(mod + "-category", "");
                 }));
+                if (sample.searchableCategory) categoryFilter(sample);
                 steps.add(new Step(mod + "-tab", () -> Client.click(containerScreen(), 178, -14),
                         () -> search() != null, 5, () -> {}));
                 steps.add(new Step(mod + "-filter", () -> {
@@ -4075,9 +4080,34 @@ final class NativeReference {
                 }, () -> screenField(containerScreen(), "hoveredSlot") == containerScreen().getMenu().getSlot(0),
                         10, () -> capture(mod + "-search", "")));
             }
-            close("macaw", false);
-            steps.add(new Step("macaw-reset", () -> server(p -> p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL)),
+            close(label, false);
+            steps.add(new Step(label + "-reset", () -> server(p -> p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL)),
                     () -> !mc.player.isCreative() && mc.player.inventoryMenu.getCarried().isEmpty(), 8, () -> {}));
+        }
+
+        private void categoryFilter(CatalogProbe sample) {
+            boolean classic = CreativeInput.classic(plan.minecraft);
+            steps.add(new Step("baobab-filter", () -> {
+                require(search().getValue().isEmpty(), "Global query leaked into a category");
+                CreativeInput.clickSearch(containerScreen(), plan.minecraft, search(), false);
+                CreativeInput.type(containerScreen(), "boat", classic);
+            }, () -> "boat".equals(search().getValue()), 9, () -> {
+                var slots = containerScreen().getMenu().slots.stream().limit(45).map(slot -> slot.getItem())
+                        .filter(stack -> !stack.isEmpty()).toList();
+                require(slots.size() > 1 && slots.stream().allMatch(sample::belongs)
+                        && slots.stream().anyMatch(sample::found), "Unscoped or missing boat results");
+                capture("baobab-filter", "");
+            }));
+            steps.add(new Step("baobab-clear", () -> {
+                CreativeInput.clickSearch(containerScreen(), plan.minecraft, search(), true);
+                require("boat".equals(search().getValue()), "Unmodified category right-click cleared text");
+                Client.clickAbsolute(containerScreen(), search().getX() + search().getWidth() - 5, search().getY() + 4);
+                for (int i = 0; i < 4; i++) CreativeInput.tap(containerScreen(),
+                    com.mojang.blaze3d.platform.InputConstants.KEY_BACKSPACE, classic);
+            }, () -> search().getValue().isEmpty(), 7, () -> {
+                var first = sample.category().getDisplayItems().iterator().next();
+                require(containerScreen().getMenu().getSlot(0).getItem().is(first.getItem()), "Category did not reset");
+            }));
         }
 
         private net.minecraft.client.gui.components.EditBox search() {

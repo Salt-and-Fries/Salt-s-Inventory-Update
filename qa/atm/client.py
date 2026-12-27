@@ -1792,6 +1792,9 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
             woods = vessels.WOODS[mc, loader]
             frames.update(vessels.native(mc, woods))
             required.update(vessels.checks(mc, woods))
+            vessel_tabs, vessel_controls = vessels.catalog(mc, loader)
+            frames.update(vessel_tabs)
+            required.update(vessel_controls)
         if scenario == "inherited":
             if "everythingcopper" in expected:
                 frames.add("copper-jei")

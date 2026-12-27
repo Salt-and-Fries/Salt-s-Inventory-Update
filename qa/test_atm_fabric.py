@@ -558,6 +558,9 @@ class FabricFixtureTests(unittest.TestCase):
                     }
                     self.assertEqual(set(expected), {"fabric-api", "fabricloader"} | dependencies[mc])
                     woods = client.vessels.WOODS[mc, "fabric"]
+                    catalog, required = client.vessels.catalog(mc, "fabric")
+                    self.assertNotIn("baobab-filter", catalog)
+                    self.assertEqual("regions_unexplored-editor" in required, "regions_unexplored" in expected)
                     frames = client.vessels.native(mc, woods)
                     if mc == "1.21.1":
                         self.assertNotIn("canopy", woods)

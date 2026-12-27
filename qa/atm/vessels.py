@@ -27,6 +27,17 @@ def labels(woods, shared):
     return {f"boats-{wood}-{label.removeprefix('boats-')}" for wood in woods for label in shared}
 
 
+def catalog(mc, loader):
+    woods = WOODS[mc, loader]
+    mods = {mod for wood, mod in (("echo", "deeperdarker"), ("baobab", "regions_unexplored")) if wood in woods}
+    frames = {f"{mod}-{state}" for mod in mods for state in ("category", "search")}
+    required = {f"{mod}-{state}" for mod in mods for state in ("contents", "editor", "item")}
+    if loader != "fabric" and mc in ("1.20.1", "1.21.1"):
+        frames.add("baobab-filter")
+        required.update(("baobab-empty", "baobab-only", "baobab-secondary", "baobab-restored"))
+    return dict.fromkeys(frames, "net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen"), required
+
+
 def signs(woods):
     normal = "net.minecraft.client.gui.screens.inventory.SignEditScreen"
     hanging = "net.minecraft.client.gui.screens.inventory.HangingSignEditScreen"
