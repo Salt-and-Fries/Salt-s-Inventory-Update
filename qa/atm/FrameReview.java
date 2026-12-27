@@ -3307,13 +3307,14 @@ class FrameReview {
             int dx = shift.dx - 8, dy = shift.dy + 8;
             tabs = differences(a, b, 440, 318, 24, 24, dx, dy);
             var sheet = ImageIO.read(ROOT.resolve("vlib-symbols.png").toFile());
+            var buttons = ImageIO.read(ROOT.resolve("vlib-buttons.png").toFile());
             for (int j = 0; j < 24; j++) for (int i = 0; i < 24; i++) {
                 int original = a.getRGB(440 + i, 290 + j);
                 int desktop = b.getRGB(440 + i + dx, 290 + j + dy);
                 if (i < 6 || j < 6 || i >= 18 || j >= 18) {
                     if (original != desktop) tabs++;
-                } else if (!constructionPixel(sheet, i - 6, j - 6, original)
-                        || !constructionPixel(sheet, i - 6, j - 6, desktop)) {
+                } else if (!constructionPixel(sheet, buttons, i - 6, j - 6, original)
+                        || !constructionPixel(sheet, buttons, i - 6, j - 6, desktop)) {
                     if (tabs++ == 0) missing.add(label + " invalid construction sample " + i + " " + j
                             + " " + Integer.toHexString(original) + " " + Integer.toHexString(desktop));
                 } else if (original != desktop) ties++;
@@ -3326,11 +3327,15 @@ class FrameReview {
     // The 12-unit SideMenuButton fits a 48x48 icon into 6 GUI units. At scale
     // two each sample center lies on a four-texel corner. Verify every pixel
     // of BOTH icons against the exact publisher sprite over its gray button.
-    private static boolean constructionPixel(BufferedImage sheet, int i, int j, int pixel) {
+    private static boolean constructionPixel(BufferedImage sheet, BufferedImage buttons, int i, int j, int pixel) {
+        // GSB_VANILLA_MAIN_BUTTON_ENA is a 200x20 nine-slice at (0,176).
+        // Four-unit borders, then a clipped repeat of the textured middle.
+        int bx = 3 + i / 2, by = 3 + j / 2;
+        int base = buttons.getRGB(bx < 8 ? bx : 196, 176 + (by < 8 ? by : 16));
         int u = 48 + i * 4 + 2, v = 48 + j * 4 + 2;
         for (int y = v - 1; y <= v; y++) for (int x = u - 1; x <= u; x++) {
             int texel = sheet.getRGB(x, y);
-            if (pixel == (texel >>> 24 == 0 ? 0xff6b6b6b : texel)) return true;
+            if (pixel == (texel >>> 24 == 0 ? base : texel)) return true;
         }
         return false;
     }

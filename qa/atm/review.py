@@ -76,6 +76,8 @@ def miner_atlas(profile, report):
     with ZipFile(ROOT / pin["path"]) as jar:
         path = "assets/valkyrielib/textures/gui/themes/default/vlib_tex_symbols_flat_48x48.png"
         (ROOT / "vlib-symbols.png").write_bytes(jar.read(path))
+        buttons = "assets/valkyrielib/textures/gui/themes/default/vanilla_gsb_buttons.png"
+        (ROOT / "vlib-buttons.png").write_bytes(jar.read(buttons))
     (report / "valkyrielib.json").write_text(json.dumps(pin, indent=2), encoding="utf8")
 
 
