@@ -29045,7 +29045,7 @@ public final class InWorldGameplayHarness {
             check(label + "-layout", player == 36 && menu.getType() == registryValue("MENU", expected)
                     && "".equals(field(definition, "layoutError")) && Boolean.FALSE.equals(field(definition, "failed"))
                     && plan.regions().stream().anyMatch(r -> r.id().equals("machine"))
-                    && plan.regions().stream().filter(r -> r.exterior()).count() == (label.equals("etech-miner") ? 2 : 1));
+                    && plan.regions().stream().filter(r -> r.exterior()).count() == (label.startsWith("etech-miner-") ? 2 : 1));
             if (label.equals("ecore-lens_grinder") || label.equals("ecore-memory_programmer")) requireRow(label);
         }
 
@@ -29077,9 +29077,9 @@ public final class InWorldGameplayHarness {
         }
 
         static void controls(String label) {
-            if (label.equals("etech-miner")) {
-                dialog("etech-auto", "ControllerAutoGui", 10);
-                dialog("etech-drops", "VoidMinerDropGUI", 24);
+            if (label.startsWith("etech-miner-")) {
+                dialog(label + "-auto", "ControllerAutoGui", 10);
+                dialog(label + "-drops", "VoidMinerDropGUI", 24);
                 return;
             }
             if (label.equals("ecore-assembler")) toggle(label + "-size", "getStackSize", 16, 76);
@@ -29136,14 +29136,9 @@ public final class InWorldGameplayHarness {
         private static void dialog(String name, String type, int tabY) {
             add(name, () -> click(-6, tabY), () -> nativeScreen() != null
                     && nativeScreen().getClass().getSimpleName().equals(type), () -> capture(name), 8);
-            add(name + "-back", () -> {
-                var dialog = nativeScreen();
-                var back = field(dialog, "back");
-                double x = (int) call(back, "getActualX") + 6;
-                double y = (int) call(back, "getActualY") + 6;
-                mouseOn(dialog, "mouseClicked", x, y, left(), 0, 0);
-                mouseOn(dialog, "mouseReleased", x, y, left(), 0, 0);
-            }, () -> nativeScreen() instanceof InventoryDesktopScreen && currentSession().menu() == activeSession.menu(),
+            add(name + "-back", () -> org.siu.fixture.EnviroFixture.back(
+                    (net.minecraft.client.gui.screens.Screen) nativeScreen(), VersionInfo.MINECRAFT_VERSION),
+                    () -> nativeScreen() instanceof InventoryDesktopScreen && currentSession().menu() == activeSession.menu(),
                     () -> check(name + "-owner", sessions().size() == 1 && currentSession().menu() == activeSession.menu()), 7);
         }
 

@@ -14514,6 +14514,18 @@ final class NativeReference {
             else HostedInput.click(screen, plan.minecraft, x, y);
         }
 
+        private void minerDialog(String name, String id, String dialog, int y) {
+            var owner = new AbstractContainerScreen<?>[1];
+            steps.add(new Step(name, () -> {
+                owner[0] = containerScreen();
+                HostedInput.click(owner[0], plan.minecraft, (int) screenField(owner[0], "leftPos") - 6,
+                        (int) screenField(owner[0], "topPos") + y);
+            }, () -> Client.screen(mc) != null && Client.screen(mc).getClass().getSimpleName().equals(dialog)
+                    && mc.player.containerMenu == owner[0].getMenu(), 8, () -> captureMenuDialog(name, id)));
+            steps.add(new Step(name + "-back", () -> org.siu.fixture.EnviroFixture.back(Client.screen(mc), plan.minecraft),
+                    () -> Client.screen(mc) == owner[0] && mc.player.containerMenu == owner[0].getMenu(), 7, () -> {}));
+        }
+
         private void finishContainer(String name, String id, DungeonStorage dungeon, ReactorFixture extreme,
                                      EngineeringStructure factory, MekanismStructures structure) {
             if (plan.scenario.equals("mijei")) new IndustrialVisit().catalog(name, id);
@@ -14542,6 +14554,10 @@ final class NativeReference {
                             () -> pending.isDone(), 5, () -> {}));
                 }
             }.visit(name, plan.minecraft);
+            if (name.startsWith("etech-miner-")) {
+                minerDialog(name + "-auto", id, "ControllerAutoGui", 10);
+                minerDialog(name + "-drops", id, "VoidMinerDropGUI", 24);
+            }
             if (name.equals("er-reactor-chargingport")) reactorCharge(id);
             if (name.equals("if-netherite")) ironFactory(id);
             else if (HostFixture.gift(name)) packGift(name, id);

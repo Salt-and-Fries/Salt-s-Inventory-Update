@@ -18,17 +18,23 @@ MACHINES = {
     "memory_programmer": ("mem_progrm.ui.client.MemProgrmGui", 38),
 }
 BLOCKS = {"ecore-" + name: "envirocore:" + name for name in MACHINES}
-BLOCKS["etech-miner"] = "envirotech:litherite_void_miner_ccu"
+TIERS = ("litherite", "erodium", "kyronite", "pladium", "ionite", "aethium", "nanorite", "xerothium")
+MINERS = {"etech-miner-" + tier: f"envirotech:{tier}_void_miner_ccu" for tier in TIERS}
+BLOCKS.update(MINERS)
 ITEMS = {"ecore-rgb": "envirocore:rgb_controller", "vlib-tablet": "valkyrielib:info_tablet"}
 ROUTES = {"ecore-" + name: ("envirocore:" + name, "com.valoryk.envirocore.m_machines.m_" + screen, slots)
           for name, (screen, slots) in MACHINES.items()}
-ROUTES["etech-miner"] = ("envirotech:void_miner", "com.valoryk.envirotech.m_voidminer.ui.VoidMinerGUI", 37)
+ROUTES.update(dict.fromkeys(MINERS, ("envirotech:void_miner", "com.valoryk.envirotech.m_voidminer.ui.VoidMinerGUI", 37)))
 ROUTES["ecore-rgb"] = (ITEMS["ecore-rgb"], "com.valoryk.envirocore.m_tools.m_rgb_controller.ui.client.RGBControllerGUI", 0)
 ROUTES["vlib-tablet"] = (ITEMS["vlib-tablet"], "com.valoryk.vlib.core.infotablet.client.InfoTabletGui", 0)
-FRAMES = set(ROUTES) | {"etech-auto", "etech-drops"}
+DIALOGS = {miner + "-" + action: (miner, screen)
+           for miner in MINERS
+           for action, screen in (("auto", "com.valoryk.vlib.multiblock.ui.client.ControllerAutoGui"),
+                                  ("drops", "com.valoryk.envirotech.m_voidminer.ui.VoidMinerDropGUI"))}
+FRAMES = set(ROUTES) | DIALOGS.keys()
 CHECKS = {label + "-" + phase for label in BLOCKS for phase in ("layout", "captured-session", "session-closed")}
 CHECKS.update(label + "-" + phase for label in ITEMS for phase in ("standalone", "return"))
-CHECKS.update({"etech-auto-owner", "etech-drops-owner"})
+CHECKS.update(name + "-owner" for name in DIALOGS)
 for machine in MACHINES:
     label = "ecore-" + machine
     FRAMES.add(label + "-sides")

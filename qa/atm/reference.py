@@ -1603,6 +1603,12 @@ def verify(plan, expected, output):
             required[label] = screen
             if (frame["block"], frame["menu"], frame["slots"]) != (source, menu, slots):
                 raise RuntimeError(f"Unexpected route for {label}: {frame}")
+    if plan["scenario"] == "enviro":
+        for label, (owner, screen) in client.enviro.DIALOGS.items():
+            required[label] = screen
+            frame, opened = report["frames"][label], report["frames"][owner]
+            if any(frame[key] != opened[key] for key in ("block", "menu", "slots")):
+                raise RuntimeError(f"Unexpected Void Miner dialog owner for {label}: {frame}")
     if plan["scenario"] == "reactors":
         for label in ("er-charging", "er-ejected"):
             owner = "er-reactor-chargingport"
