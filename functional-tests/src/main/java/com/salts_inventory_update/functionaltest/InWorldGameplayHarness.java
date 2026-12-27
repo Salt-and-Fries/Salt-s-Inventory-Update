@@ -32395,9 +32395,22 @@ public final class InWorldGameplayHarness {
 
         static void transfer(CatalogProbe sample, int slot) {
             org.siu.fixture.CatalogItems.transfer(sample, slot, InWorldGameplayHarness::add, TooltipsProbe::hoverFirst,
-                    () -> clickAt(x(), y()), () -> clickHud(slot), () -> (ItemStack) field(screen(), "sharedCarried"),
+                    () -> clickAt(x(), y()), () -> place(sample, slot), () -> (ItemStack) field(screen(), "sharedCarried"),
                     action -> server(() -> { action.accept(player()); return null; }), InWorldGameplayHarness::taskDone,
                     InWorldGameplayHarness::capture);
+        }
+
+        private static void place(CatalogProbe sample, int slot) {
+            var point = hudPoint(slot);
+            int revision = mc.player.inventoryMenu.getStateId();
+            clickAt(point[0], point[1]);
+            if (VersionInfo.MINECRAFT_VERSION.equals("1.20.1")) {
+                var hit = call(screen(), "slotAt", point[0], point[1]);
+                record(sample.label + "-hud", "INFO", "target=" + slot + " revision=" + revision
+                        + " hit=" + (hit == null ? "none" : call(hit, "slotId"))
+                        + " clicks=" + (number(screen(), "nextDebugClickId") - 1)
+                        + " pending=" + (field(screen(), "pendingSlotClick") != null) + " carried=" + carried());
+            }
         }
     }
 
