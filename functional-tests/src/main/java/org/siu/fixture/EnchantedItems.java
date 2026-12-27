@@ -1,6 +1,8 @@
 package org.siu.fixture;
 
+import java.io.IOException;
 import java.lang.reflect.Proxy;
+import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
 import java.util.function.BooleanSupplier;
@@ -125,6 +127,28 @@ public record EnchantedItems(String version, Consumer<Consumer<ServerPlayer>> se
             var stack = (ItemStack) type.getMethod("getHoveredStack").invoke(null);
             if (!stack.isEmpty()) throw new IllegalStateException("Stale hovered item after closing " + stack);
         } catch (ReflectiveOperationException e) { throw new IllegalStateException("Missing hover reader", e); }
+    }
+
+    public void verifyRendered(Path output) {
+        if (!version.equals("1.21.11")) return;
+        // Iceberg can rebuild and replace an otherwise correct tooltip during rendering.
+        // Both original clients draw exactly 1,380 dark gray glyph pixels for this English
+        // line at scale two. Include the desktop and vanilla positions, excluding item sprites.
+        steps.add("ench-rendered", () -> {}, () -> true, () -> {
+            for (String name : List.of("book", "sword", "plain", "return", "chest")) {
+                var file = output.resolve("screenshots/ench-" + name + ".png");
+                int top = name.equals("chest") ? 255 : 440;
+                int bottom = name.equals("chest") ? 375 : 520;
+                int count = 0;
+                try {
+                    var image = javax.imageio.ImageIO.read(file.toFile());
+                    for (int y = top; y < bottom; y++) for (int x = 508; x < 925; x++)
+                        if ((image.getRGB(x, y) & 0xffffff) == 0x545454) count++;
+                } catch (IOException e) { throw new IllegalStateException("Missing " + file, e); }
+                if (count != (name.equals("plain") ? 0 : 1380))
+                    throw new IllegalStateException(name + " displayed Sharpness pixels " + count);
+            }
+        }, 2);
     }
 
     private void item(ServerPlayer p, int index, String item, String name) {

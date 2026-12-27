@@ -31683,6 +31683,7 @@ public final class InWorldGameplayHarness {
                     () -> chestPoint(false), () -> chestPoint(true), InWorldGameplayHarness::closeWindows,
                     () -> sessions().isEmpty() && nativeScreen() == null);
             if (mods.containsKey("bookshelf")) DiscoveryProbe.query(fixture.handCommand());
+            fixture.verifyRendered(output);
         }
 
         private static void chestPoint(boolean move) {

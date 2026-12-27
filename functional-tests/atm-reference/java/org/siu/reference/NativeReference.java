@@ -1140,6 +1140,7 @@ final class NativeReference {
                                 (int) screenField(view, "topPos") + slot.y + 8);
                     }, () -> Client.screen(mc).onClose(), () -> Client.screen(mc) == null);
             if (loaded.containsKey("bookshelf")) query(fixture.handCommand());
+            fixture.verifyRendered(output);
         }
 
         void nutrition() {

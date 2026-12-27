@@ -15,7 +15,7 @@ abstract class EnchantmentHoverMixin {
     @ModifyReturnValue(method = "getHoveredStack", at = @At("RETURN"), require = 1)
     private static ItemStack salts$desktopHover(ItemStack original) {
         var mc = Minecraft.getInstance();
-        if (!mc.isSameThread() || !(mc.screen instanceof DesktopHudView)) return original;
+        if (mc == null || !mc.isSameThread() || !(mc.screen instanceof DesktopHudView)) return original;
         return EnchantmentHover.fallback(original);
     }
 }
