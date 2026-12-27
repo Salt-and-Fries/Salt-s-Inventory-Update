@@ -3,6 +3,7 @@ package org.siu.fixture;
 import java.util.List;
 import java.util.function.Function;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.Slot;
@@ -47,13 +48,14 @@ public final class RefinedDisks {
     }
 
     public static Slot input(AbstractContainerMenu menu, ItemStack disk) {
-        // Elite has three rows in the left column. Exclude the ghost filters above them.
-        return menu.slots.stream().filter(s -> s.x == 44 && s.y >= 57 && s.mayPlace(disk))
-                .filter(s -> !s.hasItem()).findFirst().orElseThrow();
+        // The left column shares x=44 with player slots, hidden when Inventory detaches.
+        return menu.slots.stream().filter(s -> !(s.container instanceof Inventory))
+                .filter(s -> s.x == 44 && s.y >= 57 && !s.hasItem() && s.mayPlace(disk)).findFirst().orElseThrow();
     }
 
     public Slot output(AbstractContainerMenu menu, int i) {
-        return menu.slots.stream().filter(s -> s.x >= 116 && holding(s.getItem(), i)).findFirst().orElseThrow();
+        return menu.slots.stream().filter(s -> !(s.container instanceof Inventory))
+                .filter(s -> s.x >= 116 && holding(s.getItem(), i)).findFirst().orElseThrow();
     }
 
     public boolean moved(Player player, AbstractContainerMenu menu, int i, boolean returned) {
