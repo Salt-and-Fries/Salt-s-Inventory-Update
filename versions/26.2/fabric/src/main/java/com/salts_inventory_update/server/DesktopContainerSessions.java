@@ -4859,7 +4859,7 @@ public final class DesktopContainerSessions {
                 openPayload.specialKind(),
                 openPayload.entityId(),
                 openPayload.columns(),
-                openPayload.visible(),
+                openPayload.display().visible(),
                 openPayload.sourceKey(),
                 openPayload.items().size(),
                 openPayload.data().length,
