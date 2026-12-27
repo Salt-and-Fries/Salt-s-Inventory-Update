@@ -1,7 +1,8 @@
 # Shared library evidence
 
 Each row ties a published file in [the route inventory](route-files.csv)
-to an actual consumer. The file's SHA-512 matches the hosted fixture,
+to an actual consumer. Except for the documented Balm repacks,
+the file's SHA-512 matches the hosted fixture,
 and the Minecraft result lists its loaded mod ID and version. For
 remapped launches the hash identifies the publisher input. The controls,
 screens and server assertions below establish what the player could
@@ -78,21 +79,81 @@ integration untested.
 | 26.1.2 NeoForge | [7961578](https://www.curseforge.com/minecraft/mc-mods/edivadlib/files/7961578) | equipment | [51949267321](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51949267321) | [51949263394](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51949263394) |
 | 26.3 NeoForge | [9221330](https://www.curseforge.com/minecraft/mc-mods/edivadlib/files/9221330) | equipment | [51940809605](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51940809605) | [51940806453](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51940806453) |
 
+## Balm
+
+Balm provides the loader-specific network and menu services behind
+[Waystones](waystones.md), [Crafting Tweaks](crafting-tweaks.md),
+[Extended Crafting's Crafting Tweaks actions](extended-crafting.md)
+and [Inventory Essentials](inventory-essentials.md). Their tests
+exercise real menu opens and gameplay packets. The 26.2 and 26.3
+Balm editor uses Shogi controls on a separate Waystones settings screen.
+
+Of these twelve releases only Fabric 26.3 includes
+`FabricModListButton` and `FabricModListScreen`. On `6797b17a3`,
+with Mod Menu absent, both clients opened Pause, clicked Mods,
+filtered the list to Waystones, selected the matching row and
+backed out through the list and pause menu to gameplay. The
+`balm-pause`, `balm-mods`, `balm-search` and `balm-settings`
+frames agree on the launcher position, search text, row, category
+headings, scrollbar and Done/Cancel controls. The desktop passed
+129 checks with 27 frames, paired in [52060247438](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52060247438). This tests navigation without saving edits.
+A separate Mod Menu installation and the title-screen button were
+outside this route.
+
+The 1.20.1 runs use Balm 7.3.44 from Modrinth
+([Fabric](https://modrinth.com/mod/MBAkmtvl/version/R0jLIYXC),
+[Forge](https://modrinth.com/mod/MBAkmtvl/version/dDN38ae7)).
+Comparison against the listed CurseForge files found only
+`META-INF/MANIFEST.MF` differed. All other entries matched byte for
+byte, 552 on Fabric and 548 on Forge.
+
+| Target | File | Profile | Original | SIU |
+|---|---|---|---|---|
+| 1.20.1 Fabric | [8969704](https://www.curseforge.com/minecraft/mc-mods/balm/files/8969704) | tweaks | [51938450267](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51938450267) | [51938446998](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51938446998) |
+| 1.20.1 Forge | [8969708](https://www.curseforge.com/minecraft/mc-mods/balm/files/8969708) | extcraft | [51940829867](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51940829867) | [51940826480](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51940826480) |
+| 1.21.1 Fabric | [10032227](https://www.curseforge.com/minecraft/mc-mods/balm/files/10032227) | waystones | [51878933064](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51878933064) | [51880062045](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51880062045) |
+| 1.21.1 NeoForge | [10032224](https://www.curseforge.com/minecraft/mc-mods/balm/files/10032224) | extcraft | [51940816351](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51940816351) | [51940812680](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51940812680) |
+| 1.21.11 Fabric | [8252754](https://www.curseforge.com/minecraft/mc-mods/balm/files/8252754) | waystones | [52059064589](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52059064589) | [51880600387](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51880600387) |
+| 1.21.11 NeoForge | [8252750](https://www.curseforge.com/minecraft/mc-mods/balm/files/8252750) | waystones | [51881216280](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51881216280) | [51880596358](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51880596358) |
+| 26.1.2 Fabric | [10032236](https://www.curseforge.com/minecraft/mc-mods/balm/files/10032236) | waystones | [52059067610](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52059067610) | [51880592218](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51880592218) |
+| 26.1.2 NeoForge | [10032237](https://www.curseforge.com/minecraft/mc-mods/balm/files/10032237) | extcraft | [51940823169](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51940823169) | [51940819823](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51940819823) |
+| 26.2 Fabric | [10032271](https://www.curseforge.com/minecraft/mc-mods/balm/files/10032271) | waystones | [52059070574](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52059070574) | [51880608365](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51880608365) |
+| 26.2 NeoForge | [10032275](https://www.curseforge.com/minecraft/mc-mods/balm/files/10032275) | waystones | [52049802735](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52049802735) | [52050778182](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52050778182) |
+| 26.3 Fabric | [10032249](https://www.curseforge.com/minecraft/mc-mods/balm/files/10032249) | waystones | [52059279589](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52059279589) | [52059276818](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52059276818) |
+| 26.3 NeoForge | [10032253](https://www.curseforge.com/minecraft/mc-mods/balm/files/10032253) | essentials | [51883451617](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51883451617) | [51884903252](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51884903252) |
+
 ## Cucumber
 
 All three Extended Crafting releases use Cucumber's
 `BaseContainerMenu` and `BaseContainerScreen`. [The paired tests](extended-crafting.md)
 open fifteen menu types. The basic table retains the left-side controls,
 grid, output arrow and result slot after the player grid separates.
-`ec-craft-server` checks the craft in the server menu. These runs
-exercise standard settings. The tag and NBT or data component tooltip
-options require separate observations.
+`ec-craft-server` checks the craft in the server menu.
+
+The first tooltip runs at `2cd17c5d9` produced the expected Cucumber
+text but the [Forge](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52057869314),
+[ATM10](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52057875249)
+and [ATM11](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52057881614)
+`ec-data` frames showed the mouse returning to the crosshair.
+Compatibility now reserves Alt via `DesktopMouseFocus` over an item
+when advanced tooltips and Cucumber's data option are enabled.
+On Forge 1.20.1 that also requires an NBT tag.
+
+The table compares originals at `2cd17c5d9` with desktops at
+`6797b17a3`. Each desktop passed 299 checks with 34 frames.
+The pointer stays on the first diamond through the prompt, Ctrl tag
+list and Alt expansion. Forge shows the custom name's NBT and the
+two NeoForge versions show the plain diamond's data components.
+`ec-alt-camera` checks that disabling data hints leaves camera control
+available. The fixture restores both preferences. Paired capture reviews passed
+on Forge [52060250899](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52060250899), ATM10's version [52060257575](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52060257575) and ATM11's version
+[52060254206](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52060254206).
 
 | Target | File | Profile | Original | SIU |
 |---|---|---|---|---|
-| 1.20.1 Forge | [7180783](https://www.curseforge.com/minecraft/mc-mods/cucumber/files/7180783) | extcraft | [51940829867](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51940829867) | [51940826480](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51940826480) |
-| 1.21.1 NeoForge | [8035802](https://www.curseforge.com/minecraft/mc-mods/cucumber/files/8035802) | extcraft | [51940816351](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51940816351) | [51940812680](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51940812680) |
-| 26.1.2 NeoForge | [9459215](https://www.curseforge.com/minecraft/mc-mods/cucumber/files/9459215) | extcraft | [51940823169](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51940823169) | [51940819823](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51940819823) |
+| 1.20.1 Forge | [7180783](https://www.curseforge.com/minecraft/mc-mods/cucumber/files/7180783) | extcraft | [52057872380](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52057872380) | [52059264922](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52059264922) |
+| 1.21.1 NeoForge | [8035802](https://www.curseforge.com/minecraft/mc-mods/cucumber/files/8035802) | extcraft | [52057878508](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52057878508) | [52059258689](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52059258689) |
+| 26.1.2 NeoForge | [9459215](https://www.curseforge.com/minecraft/mc-mods/cucumber/files/9459215) | extcraft | [52057884866](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52057884866) | [52059261768](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52059261768) |
 
 ## Glodium
 
