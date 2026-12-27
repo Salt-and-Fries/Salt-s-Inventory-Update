@@ -531,6 +531,9 @@ def selection(mc, scenario):
     elif scenario == "macaw":
         from . import macaw
         files = macaw.inputs(mc, "fabric")
+    elif scenario == "building":
+        from . import building
+        files = building.inputs(mc, "fabric")
     elif scenario == "catalogitems":
         from . import catalogitems
         files = catalogitems.inputs(mc, "fabric")

@@ -357,6 +357,7 @@ final class NativeReference {
             if (!plan.scenario.equals("atm11")) creativeSearch();
         }
         if (plan.scenario.equals("macaw")) new CreativeSearch().catalog("macaw", CatalogProbe.macaw());
+        if (plan.scenario.equals("building")) new CreativeSearch().catalog("building", CatalogProbe.building(loaded));
         if (plan.scenario.equals("catalogitems")) new CreativeSearch().catalog("catalogitems", CatalogProbe.catalogItems(loaded));
         if (plan.scenario.equals("itemtabs")) new CreativeSearch().catalog("itemtabs", CatalogProbe.itemTabs(loaded));
         if (plan.scenario.equals("variants")) new CreativeSearch().catalog("variants", CatalogProbe.variants(loaded));
@@ -4548,7 +4549,7 @@ final class NativeReference {
 
     private final class CreativeSearch {
         private void catalog(String label, List<CatalogProbe> probes) {
-            boolean transfer = label.equals("catalogitems") || label.equals("itemtabs") || label.equals("variants");
+            boolean transfer = label.equals("building") || label.equals("catalogitems") || label.equals("itemtabs") || label.equals("variants");
             var operators = label.equals("itemtabs") ? new org.siu.fixture.CatalogItems.OperatorOption() : null;
             if (operators != null) steps.add(new Step("operator-disable", operators::disable, () -> true, 3, () -> {}));
             new TooltipsProbe().openCreative();
@@ -4599,6 +4600,10 @@ final class NativeReference {
                     Client.hover(mc, containerScreen(), slot.x + 8, slot.y + 8);
                 }, () -> screenField(containerScreen(), "hoveredSlot") == containerScreen().getMenu().getSlot(0),
                         10, () -> capture(mod + "-search", "")));
+                if (mod.equals("additional_lights"))
+                    org.siu.fixture.BuildingTools.wand(
+                            (name, start, ready, verify, ticks) -> steps.add(new Step(name, start, ready, ticks, verify)),
+                            () -> containerScreen().getMenu().getSlot(0).getItem(), name -> capture(name, ""));
                 if (transfer && !sample.searchOnly()) {
                     int slot = probes.indexOf(sample);
                     org.siu.fixture.CatalogItems.transfer(sample, slot,
@@ -4619,6 +4624,16 @@ final class NativeReference {
                         (name, start, ready, verify, ticks) -> steps.add(new Step(name, start, ready, ticks, verify)),
                         NativeReference.this::server, () -> pending.isDone(),
                         name -> captureStandalone(name, "trophymanager:trophy"), NativeReference.this::worldFrame, false);
+            }
+            if (label.equals("building")) {
+                new org.siu.fixture.BuildingTools(plan.minecraft, () -> Client.screen(mc), view -> Client.screen(mc, view))
+                        .schedule((name, start, ready, verify, ticks) -> steps.add(new Step(name, start, ready, ticks, verify)),
+                                NativeReference.this::server, () -> pending.isDone(), name -> {
+                                    if (Client.screen(mc) instanceof InventoryScreen) capture(name, "");
+                                    else captureStandalone(name, "");
+                                }, NativeReference.this::worldFrame, () -> Client.screen(mc, new InventoryScreen(mc.player)),
+                                () -> Client.screen(mc) instanceof InventoryScreen,
+                                () -> CreativeInput.tap((Screen) Client.screen(mc), 256, CreativeInput.classic(plan.minecraft)));
             }
             if (label.equals("variants")) variants();
             if (label.equals("catalogitems")) {

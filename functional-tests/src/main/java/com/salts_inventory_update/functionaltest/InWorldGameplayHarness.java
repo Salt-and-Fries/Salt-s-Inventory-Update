@@ -13107,6 +13107,11 @@ public final class InWorldGameplayHarness {
                 addCatalog("macaw", CatalogProbe.macaw());
                 return;
             }
+            if (SCENARIO.equals("building")) {
+                addCatalog("building", CatalogProbe.building(loadedMods()));
+                ItemCatalogProbe.building();
+                return;
+            }
             if (SCENARIO.equals("catalogitems")) {
                 addCatalog("catalogitems", CatalogProbe.catalogItems(loadedMods()));
                 ItemCatalogProbe.settings();
@@ -32240,7 +32245,7 @@ public final class InWorldGameplayHarness {
     }
 
     private static void addCatalog(String label, List<CatalogProbe> probes) {
-        boolean transfer = label.equals("catalogitems") || label.equals("itemtabs") || label.equals("variants");
+        boolean transfer = label.equals("building") || label.equals("catalogitems") || label.equals("itemtabs") || label.equals("variants");
         var operators = label.equals("itemtabs") ? new org.siu.fixture.CatalogItems.OperatorOption() : null;
         add(label + "-mode", () -> server(() -> { command("gamemode creative @a"); return null; }),
                 () -> taskDone() && infiniteItems(), () -> {}, 8);
@@ -32308,6 +32313,9 @@ public final class InWorldGameplayHarness {
                 }
                 capture(mod + "-search");
             }, 10);
+            if (mod.equals("additional_lights"))
+                org.siu.fixture.BuildingTools.wand(InWorldGameplayHarness::add, TooltipsProbe::hoverFirst,
+                        InWorldGameplayHarness::capture);
             if (transfer && !sample.searchOnly())
                 ItemCatalogProbe.transfer(sample, probes.indexOf(sample));
         }
@@ -32318,6 +32326,15 @@ public final class InWorldGameplayHarness {
     }
 
     private static final class ItemCatalogProbe {
+        static void building() {
+            new org.siu.fixture.BuildingTools(VersionInfo.MINECRAFT_VERSION, InWorldGameplayHarness::nativeScreen,
+                    InWorldGameplayHarness::setNativeScreen).schedule(InWorldGameplayHarness::add,
+                    action -> server(() -> { action.accept(player()); return null; }), InWorldGameplayHarness::taskDone,
+                    InWorldGameplayHarness::capture, InWorldGameplayHarness::capture,
+                    () -> InventoryDesktopScreen.openOrToggleInventory(mc), () -> windowKind("INVENTORY") != null,
+                    InWorldGameplayHarness::closeWindows);
+        }
+
         static void variants() {
             var probe = new org.siu.fixture.BlockVariants(VersionInfo.MINECRAFT_VERSION, InWorldGameplayHarness::nativeScreen);
             probe.schedule(InWorldGameplayHarness::add, action -> server(() -> { action.accept(player()); return null; }),

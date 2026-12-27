@@ -58,6 +58,8 @@ class FrameReview {
             boolean magica = label.startsWith("magica-");
             boolean jewelry = label.startsWith("jewelry-") && !label.matches("jewelry-(guide|page)");
             boolean astral = label.startsWith("astral-") && !label.matches("astral-(tome|paper)");
+            boolean vest = label.startsWith("vest-");
+            boolean aura = label.matches("aura-(crate|stock|eye|emptied)");
             boolean station = label.matches("spells-(anvil|forge|inscription)(-(preview|crafted|next|end|top))?");
             boolean boat = label.matches("boats-([a-z]+-)?(sneak|riding|return|second|second-return)")
                 || label.matches("transmitter-(open|return)");
@@ -76,7 +78,7 @@ class FrameReview {
                 if (catalog || scoped || attachment || water || xyTank || foundry || drawer || furnace || transferLabel || industrial || sushi || mystical || pipe || requester || frequency || label.startsWith("cloud-") || create != null || label.equals("crashed-ship")
                         || label.startsWith("energy-") || label.startsWith("collector-")
                         || label.startsWith("rf-") || refinedGrid(label) || belt || laserPage || label.startsWith("laser-node")
-                        || shelf || colony || ars || magica || jewelry || astral || station || boat || meter || torch || room || pylon || pocket || starlight || coven || label.startsWith("occnet-order")
+                        || shelf || colony || ars || magica || jewelry || astral || vest || aura || station || boat || meter || torch || room || pylon || pocket || starlight || coven || label.startsWith("occnet-order")
                         || label.startsWith("classic-request") || scriptEditor(label)
                         || label.matches("idnet-(focus|search|rename|delete)")
                         || label.startsWith("transmog-") || label.matches("overlays-(filter|off)")
@@ -142,6 +144,7 @@ class FrameReview {
             if (magica) observation = compareMagica(label, a, b, files.contains("magica-obelisk.png"), missing);
             if (jewelry) observation = compareJewelry(label, a, b, missing);
             if (astral) observation = compareAstral(label, a, b, missing);
+            if (vest || aura) observation = comparePortableStorage(label, a, b, missing);
             if (station) observation = compareSpellbooks(label, a, b, missing);
             if (boat) observation = compareBoat(label, a, b, missing);
             if (meter) observation = compareMeter(label, a, b, files.contains("meter-monitor.png"), missing);
@@ -1753,6 +1756,60 @@ class FrameReview {
         String note = "changed pixels=" + changed + " " + area + " " + shift;
         if (changed != 0) missing.add(label + " " + note);
         return note;
+    }
+
+    private static String comparePortableStorage(String label, BufferedImage a, BufferedImage b,
+                                                 java.util.List<String> missing) throws IOException {
+        if (a.getWidth() != 1280 || a.getHeight() != 900)
+            throw new IOException("Portable storage requires the hosted scale-2 capture");
+        if (label.equals("vest-wheel") || label.equals("vest-next")) {
+            // Native radial selector. Compare the page number and all three tooltip
+            // lines without the translucent view of the world behind them.
+            int page = 0, text = 0, changed = 0;
+            for (int y = 424; y < 488; y++) for (int x = 622; x < 1136; x++) {
+                int original = wheelInk(a.getRGB(x, y), x < 656);
+                if (original != wheelInk(b.getRGB(x, y), x < 656)) changed++;
+                if (original != 0) {
+                    if (x < 656) page++;
+                    else text++;
+                }
+            }
+            String result = "wheel page ink=" + page + " help=" + text + " changed=" + changed;
+            if (page < 20 || text < 4000 || changed != 0) missing.add(label + " " + result);
+            return result;
+        }
+        boolean aura = label.startsWith("aura-");
+        int rows = aura ? 3 : label.matches("vest-(template|filter)") ? 1 : 5;
+        var numbered = java.util.regex.Pattern.compile("vest-(?:banks|filter)-([1-5])").matcher(label);
+        if (numbered.lookingAt()) rows = Integer.parseInt(numbered.group(1));
+        int top = 370 - 18 * rows, height = 36 * rows, desktop = 332 - height;
+        int cells = 0, ink = 0, changed = 0;
+        for (int y = 0; y < height; y++) for (int x = 478; x < 802; x++) {
+            int original = a.getRGB(x, top + y), hosted = b.getRGB(x, desktop + y);
+            // Only a five-row original puts the cursor inside the bottom row.
+            // Both the highlighted empty well and the unhovered one must be exact.
+            if (rows == 5 && x >= 624 && x < 656 && y >= 146 && y < 178) {
+                if (original != 0xffc5c5c5 || hosted != 0xff8b8b8b) cells++;
+            } else if (original != hosted) cells++;
+        }
+        // Nature's Aura adds a shadow to its italic channel name. Keep each
+        // foreground glyph while allowing SIU to supply the title-bar color.
+        int span = aura ? 260 : 160;
+        for (int y = 0; y < 18; y++) for (int x = 0; x < span; x++) {
+            int pixel = a.getRGB(480 + x, top - 22 + y);
+            boolean source = aura ? pixel == 0xff3f3f3f : (pixel & 255) < 100;
+            boolean target = (b.getRGB(474 + x, desktop - 38 + y) & 255) < 100;
+            if (source) ink++;
+            if (source != target) changed++;
+        }
+        String result = "changed grid=" + cells + "/" + (324 * height) + " title=" + changed + "/" + ink;
+        if (cells != 0 || ink < (aura ? 900 : 180) || changed != 0) missing.add(label + " " + result);
+        return result;
+    }
+
+    private static int wheelInk(int color, boolean page) {
+        if (page) return color == 0xfffcfcfc ? color : 0;
+        return color == 0xff545454 || color == 0xfffca800 ? color : 0;
     }
 
     private static String compareAstral(String label, BufferedImage a, BufferedImage b,

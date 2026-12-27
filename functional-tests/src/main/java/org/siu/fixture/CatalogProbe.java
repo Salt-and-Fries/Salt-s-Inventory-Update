@@ -35,6 +35,14 @@ public final class CatalogProbe {
         this.searchableCategory = searchableCategory;
     }
 
+    public static List<CatalogProbe> building(Map<String, ?> mods) {
+        List<CatalogProbe> probes = new ArrayList<>();
+        probes.add(new CatalogProbe("measurements", "minecraft:tools_and_utilities", "measurements:tape_measure", false));
+        if (mods.containsKey("additional_lights"))
+            probes.add(new CatalogProbe("additional_lights", null, "additional_lights:soul_wand", false));
+        return probes;
+    }
+
     public static List<CatalogProbe> macaw() {
         return MACAW_MODS.stream().map(mod -> new CatalogProbe(mod, null, null, false)).toList();
     }

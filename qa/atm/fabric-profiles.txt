@@ -144,6 +144,12 @@ bindings-1.21.11-fabric
 bindings-26.1.2-fabric
 bindings-26.2-fabric
 bindings-26.3-fabric
+building-1.20.1-fabric
+building-1.21.1-fabric
+building-1.21.11-fabric
+building-26.1.2-fabric
+building-26.2-fabric
+building-26.3-fabric
 catalogitems-1.20.1-fabric
 catalogitems-1.21.1-fabric
 catalogitems-1.21.11-fabric
