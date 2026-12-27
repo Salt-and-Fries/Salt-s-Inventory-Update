@@ -52,7 +52,7 @@ final class PlayerMenuClickSnapshotsTest {
 
     @Test void quickMoveRequiresOnlyLockedMetadataDriftInEitherDirection() {
         cursor = ItemStack.EMPTY;
-        slots.get(1).set(new ItemStack(Items.STONE, 3));
+        slots.get(1).set(new ItemStack(Items.OAK_LOG, 3));
         remember(11);
         assertFalse(quickMove(1, true), "no passive update explains the old revision");
         mark(slots.get(0).getItem(), 5);
