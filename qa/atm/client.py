@@ -479,6 +479,7 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
                          "rs-step-batch-grid-owned", "rs-step-batch-queued-server",
                          "rs-step-crafted-server", "rs-step-inventory-clear", "rs-step-delivered-server",
                          "rs-step-grid-owned", "rs-step-dismiss-server", "rs-step-queued-server", "rs-step-cancel-server",
+                         "rs-step-disconnected", "rs-step-reconnected", "rs-step-restored-server",
                          "rs-step-pattern-server", "rs-step-pattern-owned", "rs-step-editor-batchSizeField"})
         required.update(prefix + "-editor-" + field for prefix in ("rs-step", "rs-step-pattern")
                         for field in ("minAmountField", "maxAmountField"))

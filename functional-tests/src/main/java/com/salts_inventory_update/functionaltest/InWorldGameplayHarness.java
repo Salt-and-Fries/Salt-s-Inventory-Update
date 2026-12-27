@@ -12226,6 +12226,7 @@ public final class InWorldGameplayHarness {
             }
             addContainer("rs-grid", "refinedstorage:grid", 0);
             addContainer("rs-crafting_grid", "refinedstorage:crafting_grid", 0);
+            addStepRestart();
             addContainer("rs-step_crafting_monitor", "stepcrafter:step_crafting_monitor", 0);
             return;
         }
@@ -13160,18 +13161,57 @@ public final class InWorldGameplayHarness {
         }
     }
 
+    private static final class SavedWorld {
+        private UUID owner;
+        private String folder;
+
+        void remember() {
+            owner = mc.player.getUUID();
+            folder = mc.getSingleplayerServer().getWorldPath(net.minecraft.world.level.storage.LevelResource.ROOT)
+                    .normalize().getFileName().toString();
+        }
+
+        void reload(String prefix, int openSessions) {
+            add(prefix + "-disconnect", () -> {
+                if (mc.player == null || mc.getSingleplayerServer() == null || sessions().size() != openSessions)
+                    throw new IllegalStateException(prefix + " world disconnected early");
+                activeWindow = null;
+                activeSession = null;
+                worldConnected = false;
+                if (VersionInfo.MINECRAFT_VERSION.startsWith("1.")) {
+                    call(mc.level, "disconnect");
+                    call(mc, VersionInfo.MINECRAFT_VERSION.equals("1.20.1") ? "clearLevel" : "disconnect");
+                } else {
+                    call(mc, "disconnectFromWorld", net.minecraft.network.chat.Component.literal(prefix + " restart"));
+                }
+            }, () -> mc.level == null && mc.player == null && mc.getSingleplayerServer() == null,
+                    () -> check(prefix + "-disconnected", !DesktopContainerClient.canUseServerSessions()), 20);
+            add(prefix + "-load-save", () -> {
+                Object flows = call(mc, "createWorldOpenFlows");
+                if (VersionInfo.MINECRAFT_VERSION.equals("1.20.1")) {
+                    call(flows, "loadLevel", new net.minecraft.client.gui.screens.TitleScreen(), folder);
+                } else {
+                    call(flows, "openWorld", folder, (Runnable) () -> {
+                        throw new IllegalStateException("Failed to rejoin " + folder);
+                    });
+                }
+            }, () -> mc.player != null && mc.level != null && mc.getSingleplayerServer() != null,
+                    () -> worldConnected = true, 40);
+            add(prefix + "-rejoin", () -> setNativeScreen(null), DesktopContainerClient::canUseServerSessions, () ->
+                    check(prefix + "-reconnected", owner.equals(mc.player.getUUID()) && sessions().isEmpty()
+                            && mc.player.containerMenu == mc.player.inventoryMenu && mc.player.inventoryMenu.getCarried().isEmpty()), 15);
+        }
+    }
+
     private static void addDankRestart() {
         // Keep the ordinary close/release test above. Quit the same save with a live
         // portable session, then use its only surviving bag for the dock transfers.
-        var folder = new String[1];
-        var owner = new UUID[1];
+        var save = new SavedWorld();
         add("dank-before-restart", () -> mc.gameMode.useItem(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND),
                 () -> sessions().size() == 1 && windowSession(sessions().get(0).sessionId()) != null
                         && DankFixture.contains(sessions().get(0).menu(), 97) && DankFixture.locked(sessions().get(0).menu())
                         && PENDING_CAPTURES.get() == 0, () -> {
-                    owner[0] = mc.player.getUUID();
-                    folder[0] = mc.getSingleplayerServer().getWorldPath(net.minecraft.world.level.storage.LevelResource.ROOT)
-                            .normalize().getFileName().toString();
+                    save.remember();
                     activeSession = sessions().get(0);
                 }, 12);
         var saved = new DankFixture.Snapshot[1];
@@ -13184,40 +13224,13 @@ public final class InWorldGameplayHarness {
                     && com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(player());
         }),
                 InWorldGameplayHarness::taskDone, () -> check("dank-live-lock", Boolean.TRUE.equals(task.join())), 5);
-        add("dank-disconnect", () -> {
-            if (mc.player == null || mc.getSingleplayerServer() == null || sessions().size() != 1)
-                throw new IllegalStateException("Dank world disconnected early");
-            activeWindow = null;
-            activeSession = null;
-            worldConnected = false;
-            if (VersionInfo.MINECRAFT_VERSION.startsWith("1.")) {
-                call(mc.level, "disconnect");
-                call(mc, VersionInfo.MINECRAFT_VERSION.equals("1.20.1") ? "clearLevel" : "disconnect");
-            } else {
-                call(mc, "disconnectFromWorld", net.minecraft.network.chat.Component.literal("Dank Storage restart"));
-            }
-        }, () -> mc.level == null && mc.player == null && mc.getSingleplayerServer() == null,
-                () -> check("dank-disconnected", !DesktopContainerClient.canUseServerSessions()), 20);
-        add("dank-load-save", () -> {
-            Object flows = call(mc, "createWorldOpenFlows");
-            if (VersionInfo.MINECRAFT_VERSION.equals("1.20.1")) {
-                call(flows, "loadLevel", new net.minecraft.client.gui.screens.TitleScreen(), folder[0]);
-            } else {
-                call(flows, "openWorld", folder[0], (Runnable) () -> {
-                    throw new IllegalStateException("Failed to rejoin " + folder[0]);
-                });
-            }
-        }, () -> mc.player != null && mc.level != null && mc.getSingleplayerServer() != null,
-                () -> worldConnected = true, 40);
-        add("dank-rejoin", () -> setNativeScreen(null), DesktopContainerClient::canUseServerSessions, () ->
-                check("dank-reconnected", owner[0].equals(mc.player.getUUID()) && sessions().isEmpty()
-                        && mc.player.containerMenu == mc.player.inventoryMenu && mc.player.inventoryMenu.getCarried().isEmpty()), 15);
+        save.reload("dank", 1);
         add("dank-rejoin-verify", () -> server(() -> {
             if (saved[0] != null) saved[0].verify(mc.getSingleplayerServer());
             var player = player();
             var item = (net.minecraft.world.item.Item) registryValue("ITEM", DankFixture.ITEM);
             var state = call(ClassFor("com.salts_inventory_update.server.DesktopContainerSessions"), "sessions", player);
-            return ((Map<?, ?>) field(state, "sessions")).isEmpty() && owner[0].equals(player.getUUID())
+            return ((Map<?, ?>) field(state, "sessions")).isEmpty() && save.owner.equals(player.getUUID())
                     && player.getMainHandItem().is(item) && player.getInventory().countItem(item) == 1
                     && player.getInventory().countItem(Items.STONE) == 0 && player.inventoryMenu.getCarried().isEmpty()
                     && !com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(player);
@@ -16174,6 +16187,29 @@ public final class InWorldGameplayHarness {
     private static void addStepQueueCheck(String label, int pending) {
         add(label + "-authority", () -> server(() -> StepCrafterFixture.queued(serverLevel(player()), origin, pending)),
                 InWorldGameplayHarness::taskDone, () -> check(label + "-server", Boolean.TRUE.equals(task.join())), 4);
+    }
+
+    private static void addStepRestart() {
+        // Preserve the Step Crafter and storage block beside the grid. Do not run
+        // the world fixture or encode a fresh pattern on this second connection.
+        var save = new SavedWorld();
+        add("rs-step-before-restart", () -> {}, () -> sessions().isEmpty() && PENDING_CAPTURES.get() == 0
+                && StepCrafterFixture.planks(mc.player.getInventory().getItem(9)), save::remember, 5);
+        save.reload("rs-step", 0);
+        add("rs-step-loaded", () -> {}, () -> mc.level.getBlockEntity(origin.south().west()) != null
+                && StepCrafterFixture.planks(mc.player.getInventory().getItem(9)), () -> {}, 12);
+        add("rs-step-restored", () -> server(() -> {
+            var p = player();
+            var level = serverLevel(p);
+            var state = call(ClassFor("com.salts_inventory_update.server.DesktopContainerSessions"), "sessions", p);
+            return save.owner.equals(p.getUUID()) && ((Map<?, ?>) field(state, "sessions")).isEmpty()
+                    && p.containerMenu == p.inventoryMenu && p.inventoryMenu.getCarried().isEmpty()
+                    && StepCrafterFixture.planks(p.getInventory().getItem(9))
+                    && p.getInventory().countItem(Items.OAK_PLANKS) == StepCrafterFixture.BATCH
+                    && p.getInventory().countItem(Items.OAK_LOG) == 0
+                    && RefinedFixture.stored(level, origin, Items.OAK_PLANKS, 0)
+                    && StepCrafterFixture.queued(level, origin, StepCrafterFixture.REQUEST);
+        }), InWorldGameplayHarness::taskDone, () -> check("rs-step-restored-server", Boolean.TRUE.equals(task.join())), 5);
     }
 
     private static void addStepCancel() {
