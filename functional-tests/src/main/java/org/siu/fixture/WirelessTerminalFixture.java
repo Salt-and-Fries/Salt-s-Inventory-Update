@@ -93,7 +93,7 @@ public final class WirelessTerminalFixture {
             } else if (AeKeyFixture.portable(item)) {
                 stockCell(terminal, AeKeyFixture.key(item));
                 if (item.equals(AeKeyFixture.SOURCE) || item.equals(AeKeyFixture.CHEMICAL) || item.equals(AeKeyFixture.GAS))
-                    player.getInventory().setItem(9, new ItemStack(lookup.apply(AeKeyFixture.Carrier.forKey(item).item)));
+                    player.getInventory().setItem(9, new ItemStack(lookup.apply(AeKeyFixture.Carrier.forKey(item, version).item)));
             } else {
                 if (UniversalTerminalFixture.ITEM.equals(item))
                     UniversalTerminalFixture.install(terminal, integrated && version.equals("26.1.2"));

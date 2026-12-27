@@ -9459,7 +9459,7 @@ public final class InWorldGameplayHarness {
         }
 
         private static void transferKey(String name, String id) {
-            var carrier = AeKeyFixture.Carrier.forKey(id);
+            var carrier = AeKeyFixture.Carrier.forKey(id, VersionInfo.MINECRAFT_VERSION);
             var item = AeNetworkProbe.item(carrier.item);
             addTankInventory(name);
             add(name + "-take", () -> pickPlayer(9), () -> !DesktopContainerClient.hasPendingSlotMutations()

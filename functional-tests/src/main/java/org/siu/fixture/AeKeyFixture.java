@@ -108,22 +108,27 @@ public final class AeKeyFixture {
 
     /** An actual cursor item, inspected via the same key provider as AE2. */
     public enum Carrier {
-        JAR("ars_nouveau:source_jar", "gripe._90.arseng.me.strategy.SourceContainerItemStrategy"),
-        TANK("mekanism:basic_chemical_tank", "me.ramidzkh.mekae2.ae2.ChemicalContainerItemStrategy"),
+        // A single click in AE2 19 fills at most one key unit. AE2 15 offers the whole stack.
+        JAR("ars_nouveau:source_jar", "gripe._90.arseng.me.strategy.SourceContainerItemStrategy", 1),
+        LEGACY_JAR(JAR.item, JAR.provider, WirelessTerminalFixture.STOCK),
+        TANK("mekanism:basic_chemical_tank", "me.ramidzkh.mekae2.ae2.ChemicalContainerItemStrategy", WirelessTerminalFixture.STOCK),
         LASER("industrialforegoingsouls:soul_laser_base",
-                "com.buuz135.soulplied_energistics.applied.strategies.SoulContainerStrategy");
+                "com.buuz135.soulplied_energistics.applied.strategies.SoulContainerStrategy", 0);
 
         public final String item;
         private final String provider;
 
-        Carrier(String item, String provider) {
+        private final int withdrawn;
+
+        Carrier(String item, String provider, int withdrawn) {
+            this.withdrawn = withdrawn;
             this.item = item;
             this.provider = provider;
         }
 
-        public static Carrier forKey(String id) {
+        public static Carrier forKey(String id, String version) {
             return switch (id) {
-                case SOURCE -> JAR;
+                case SOURCE -> version.equals("1.20.1") ? LEGACY_JAR : JAR;
                 case GAS, CHEMICAL -> TANK;
                 case SOULS -> LASER;
                 default -> throw new IllegalArgumentException(id);
@@ -141,9 +146,9 @@ public final class AeKeyFixture {
             if (!stack.is(expected) || stack.getCount() != 1) return false;
             try {
                 var type = Class.forName(provider);
-                var strategy = this == JAR ? type.getField("INSTANCE").get(null) : type.getConstructor().newInstance();
+                var strategy = id.equals(SOURCE) ? type.getField("INSTANCE").get(null) : type.getConstructor().newInstance();
                 var value = type.getMethod("getContainedStack", ItemStack.class).invoke(strategy, stack);
-                int amount = this == LASER ? 5 : filled ? WirelessTerminalFixture.STOCK : 0;
+                int amount = this == LASER ? 5 : filled ? withdrawn : 0;
                 if (value == null) return amount == 0;
                 return (long) value.getClass().getMethod("amount").invoke(value) == amount
                         && key(id).equals(value.getClass().getMethod("what").invoke(value));
@@ -155,7 +160,7 @@ public final class AeKeyFixture {
         public boolean changed(Slot cell, String id, boolean right) {
             if (right || this == LASER) return listed(cell, id);
             try {
-                return (long) cell.getClass().getMethod("getStoredAmount").invoke(cell) == 0;
+                return (long) cell.getClass().getMethod("getStoredAmount").invoke(cell) == WirelessTerminalFixture.STOCK - withdrawn;
             } catch (ReflectiveOperationException failure) {
                 throw new IllegalStateException("Cannot read remaining amount in " + id, failure);
             }
@@ -167,9 +172,9 @@ public final class AeKeyFixture {
             if (right || this == LASER) return stored(server, player, pos, id);
             try {
                 return WirelessTerminalFixture.hasStock(WirelessTerminalFixture.storage(player.getMainHandItem()),
-                        key(id), 0);
+                        key(id), WirelessTerminalFixture.STOCK - withdrawn);
             } catch (ReflectiveOperationException failure) {
-                throw new IllegalStateException("Cannot read depleted cell " + id, failure);
+                throw new IllegalStateException("Cannot read cell " + id, failure);
             }
         }
     }

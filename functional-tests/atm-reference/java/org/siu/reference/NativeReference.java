@@ -4636,7 +4636,7 @@ final class NativeReference {
     }
 
     private void transferKey(String name, String id) {
-        var carrier = AeKeyFixture.Carrier.forKey(id);
+        var carrier = AeKeyFixture.Carrier.forKey(id, plan.minecraft);
         var item = Client.item(carrier.item);
         steps.add(new Step(name + "-take", () -> Client.click(containerScreen(), playerSource(9)),
                 () -> carrier.matches(mc.player.containerMenu.getCarried(), item, id, false), 6, () -> {}));
