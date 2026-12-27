@@ -6723,7 +6723,7 @@ final class NativeReference {
         // The original starts with row nine under the pointer and tests its
         // last rendered hover before checking the actual field coordinates.
         steps.add(new Step(name + "-aim-field", () -> Client.hover(mc, containerScreen(), 30, 31),
-                () -> (int) screenField(containerScreen(), "overSlot") == -1, 5, () -> {}));
+                () -> pages.ready(LaserPages.Action.LEAVE, containerScreen(), false), 5, () -> {}));
         for (var action : LaserPages.Action.values()) {
             // A stale selection on the original can index beyond the short
             // last page. Observe it, then use the buttons and a fresh selection.
