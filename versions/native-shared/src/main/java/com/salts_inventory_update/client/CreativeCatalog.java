@@ -39,7 +39,8 @@ public final class CreativeCatalog {
                 && categorySearch != null && categorySearch.supports(tab);
     }
 
-    static boolean hasSearchBox(CreativeModeTab tab) {
+    /** Loader-defined search tabs also opt out of owner labels in global Search tooltips. */
+    public static boolean hasSearchBox(CreativeModeTab tab) {
         return tab.getType() == CreativeModeTab.Type.SEARCH || scoped(tab);
     }
 

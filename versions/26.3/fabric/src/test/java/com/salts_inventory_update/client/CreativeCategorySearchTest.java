@@ -2,9 +2,11 @@ package com.salts_inventory_update.client;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+import com.salts_inventory_update.api.client.desktop.DesktopWindowContext.CreativeItem;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.SharedConstants;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.Bootstrap;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.CreativeModeTabs;
@@ -36,6 +38,13 @@ class CreativeCategorySearchTest {
         try {
             assertTrue(CreativeCatalog.hasSearchBox(first));
             assertFalse(CreativeCatalog.hasSearchBox(plain));
+            var name = Component.literal("Boat");
+            var tooltip = new ArrayList<Component>(List.of(name));
+            var inCategory = new CreativeItem(first, "boat", ItemStack.EMPTY);
+            assertEquals(0, inCategory.insertCatalogLabels(tooltip, CreativeCatalog::hasSearchBox, true, first));
+            var inSearch = new CreativeItem(global, "boat", ItemStack.EMPTY);
+            assertEquals(1, inSearch.insertCatalogLabels(tooltip, CreativeCatalog::hasSearchBox, true, first));
+            assertEquals(List.of(name), tooltip);
             queries.remember(global, "echo");
             assertEquals("", queries.forTab(first));
             queries.remember(first, "boat");

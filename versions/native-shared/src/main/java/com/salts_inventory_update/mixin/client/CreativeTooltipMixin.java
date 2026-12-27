@@ -6,7 +6,6 @@ import java.util.List;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
-import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.ItemStack;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -22,7 +21,7 @@ abstract class CreativeTooltipMixin {
         var hit = CreativeCatalog.tooltipFor(stack);
         if (hit == null || result.getReturnValue().isEmpty()) return;
         var lines = new ArrayList<>(result.getReturnValue());
-        hit.insertCatalogLabels(lines, tab -> tab.getType() == CreativeModeTab.Type.SEARCH, true, null);
+        hit.insertCatalogLabels(lines, CreativeCatalog::hasSearchBox, true, null);
         result.setReturnValue(lines);
     }
 }

@@ -76,8 +76,11 @@ class FrameReview {
                 var original = catalogLabel(a);
                 var desktop = catalogLabel(b);
                 observation = "blue category pixels " + original.cardinality() + " / " + desktop.cardinality();
-                if ((scoped ? !original.isEmpty() : original.cardinality() <= 120) || !original.equals(desktop))
+                // Forge and NeoForge omit an owner with its own search box, even in global Search.
+                boolean ownSearch = scoped || label.equals("regions_unexplored-search") && files.contains("baobab-filter.png");
+                if ((ownSearch ? !original.isEmpty() : original.cardinality() <= 120) || !original.equals(desktop))
                     missing.add(label + " " + observation);
+                if (ownSearch) observation += compareBaobabTitle(label, a, b, scoped, missing);
             }
             if (xyTank) observation = compareXyTank(label, a, b, missing);
             if (foundry) observation = compareFoundry(label, a, b, missing);
@@ -494,6 +497,24 @@ class FrameReview {
         int delta = waterDifference(a, b, anchor, 556, 290, 24, 24);
         String result = "grid=" + anchor.pixels + " largest mean water channel change=" + delta;
         if (anchor.pixels != 0 || delta > 12) missing.add(label + " changed water sample " + result);
+        return result;
+    }
+
+    // The category resolves Baobab Boat, global Search resolves Baobab Boat with Chest.
+    // Require their complete white title masks even when no blue line should be present.
+    private static String compareBaobabTitle(String label, BufferedImage a, BufferedImage b, boolean scoped,
+                                             java.util.List<String> missing) {
+        int ink = 0, changed = 0;
+        for (int y = 342; y < 358; y++) {
+            for (int x = 502; x < (scoped ? 626 : 734); x++) {
+                boolean source = (a.getRGB(x, y) & 0xf8f8f8) == 0xf8f8f8;
+                boolean target = (b.getRGB(x + 2, y + 28) & 0xf8f8f8) == 0xf8f8f8;
+                if (source) ink++;
+                if (source != target) changed++;
+            }
+        }
+        String result = " title ink " + ink + " changed " + changed;
+        if (ink < (scoped ? 300 : 600) || changed != 0) missing.add(label + result);
         return result;
     }
 
