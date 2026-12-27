@@ -9666,14 +9666,17 @@ final class NativeReference {
         void schedule(String label, String id) {
             for (var action : RollerFixture.actions(label)) {
                 String name = label + "-" + action.name();
+                if (action.target() == RollerFixture.Target.REOPEN) close(label + "-weighted", false);
                 steps.add(new Step(name, () -> {
                     switch (action.target()) {
                         case PLAYER -> Client.click(containerScreen(), playerSource(action.x()));
                         case SLOT -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(action.x()));
                         case BUTTON -> Client.click(containerScreen(), action.x(), action.y(), action.right() ? 1 : 0);
                         case WAIT -> {}
+                        case REOPEN -> mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND, HostedInput.hit(mc, origin));
                     }
-                }, () -> action.matches(mc.player.containerMenu, mc.player, mc.player.containerMenu.getCarried()),
+                }, () -> Client.screen(mc) instanceof AbstractContainerScreen<?> && mc.player.containerMenu != mc.player.inventoryMenu
+                        && action.matches(mc.player.containerMenu, mc.player, mc.player.containerMenu.getCarried()),
                         5, () -> { if (action.capture()) capture(name, id); }));
                 if (action.capture()) steps.add(new Step(name + "-server", () -> server(p -> require(
                         action.matches(p.containerMenu, p, p.containerMenu.getCarried()), "Wrong state at " + name)),

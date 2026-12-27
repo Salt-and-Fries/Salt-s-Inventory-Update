@@ -50,7 +50,7 @@ public final class RollerFixture {
         player.inventoryMenu.broadcastFullState();
     }
 
-    public enum Target { PLAYER, SLOT, BUTTON, WAIT }
+    public enum Target { PLAYER, SLOT, BUTTON, WAIT, REOPEN }
     @FunctionalInterface
     public interface Check {
         boolean matches(AbstractContainerMenu menu, Player player, ItemStack cursor) throws ReflectiveOperationException;
@@ -89,7 +89,7 @@ public final class RollerFixture {
     }
 
     private static Action fill(String name, boolean rice) {
-        return new Action(name, Target.BUTTON, rice ? 76 : 66, rice ? 47 : 55, false, true,
+        return new Action(name, Target.BUTTON, rice ? 77 : 68, rice ? 36 : 55, false, true,
                 (m,p,c) -> is(c, "minecraft:bucket", 1) && p.getInventory().getItem(9).isEmpty()
                         && water(m, rice) == 1000);
     }
@@ -100,13 +100,17 @@ public final class RollerFixture {
     }
 
     private static Action weight(String name, boolean right, int expected) {
-        return new Action(name, Target.BUTTON, 112, 57, right, true, (m,p,c) -> {
-            Object tile = provider(m);
-            Object tracker = tile.getClass().getMethod("getWeightTracker").invoke(tile);
-            var values = (List<?>) tracker.getClass().getMethod("getWeights").invoke(tracker);
-            return c.isEmpty() && values.get(0).equals(expected) && values.get(1).equals(0)
-                    && is(m.getSlot(0).getItem(), NORI, 3);
-        });
+        return new Action(name, Target.BUTTON, 112, 57, right, true, (m,p,c) ->
+                c.isEmpty() && loaded(m, expected));
+    }
+
+    private static boolean loaded(AbstractContainerMenu m, int expected) throws ReflectiveOperationException {
+        Object tile = provider(m);
+        Object tracker = tile.getClass().getMethod("getWeightTracker").invoke(tile);
+        var values = (List<?>) tracker.getClass().getMethod("getWeights").invoke(tracker);
+        return selected(m, 4) && values.get(0).equals(expected) && values.get(1).equals(0)
+                && is(m.getSlot(0).getItem(), NORI, 3) && portion(m.getSlot(1).getItem(), RICE, 50)
+                && portion(m.getSlot(6).getItem(), SOY, 20);
     }
 
     public static List<Action> actions(String label) {
@@ -150,6 +154,8 @@ public final class RollerFixture {
                     take("rice", 11, RICE, 1), put("grain", 1, RICE, 1),
                     take("spice", 12, SOY, 1), put("soy", 6, SOY, 1),
                     weight("increase", false, 1), weight("decrease", true, 0), weight("weighted", false, 1),
+                    new Action("reopened", Target.REOPEN, 0, 0, false, true, (m,p,c) -> c.isEmpty()
+                            && loaded(m, 1) && !m.getSlot(2).hasItem() && inventory(p, SALMON) == 1),
                     new Action("crafted", Target.BUTTON, 157, 29, false, true, (m,p,c) -> c.isEmpty()
                             && is(m.getSlot(0).getItem(), NORI, 1) && portion(m.getSlot(1).getItem(), RICE, 44)
                             && portion(m.getSlot(6).getItem(), SOY, 19) && inventory(p, SALMON) == 1

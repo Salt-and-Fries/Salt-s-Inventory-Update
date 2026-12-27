@@ -5652,7 +5652,7 @@ public final class InWorldGameplayHarness {
                             InWorldGameplayHarness::taskDone, () -> check(frame + "-server", Boolean.TRUE.equals(task.join())), 5);
                 }
             }
-            if (label.startsWith("sushi-")) SushiProbe.schedule(label);
+            if (label.startsWith("sushi-")) SushiProbe.schedule(label, position);
             if (SCENARIO.equals("security") || SCENARIO.equals("agritech")
                     || SCENARIO.equals("equipment") || SCENARIO.equals("coven"))
                 MachineProbe.controls(label, blockId);
@@ -15753,12 +15753,15 @@ public final class InWorldGameplayHarness {
     }
 
     private static final class SushiProbe {
-        static void schedule(String label) {
+        static void schedule(String label, Supplier<BlockPos> position) {
             add(label + "-stock", () -> {
                 if (windowKind("INVENTORY") == null) InventoryDesktopScreen.openOrToggleInventory(mc);
             }, () -> windowKind("INVENTORY") != null && !mc.player.getInventory().getItem(9).isEmpty(), () -> {}, 5);
             for (var action : RollerFixture.actions(label)) {
                 String name = label + "-" + action.name();
+                if (action.target() == RollerFixture.Target.REOPEN)
+                    add(name + "-dismiss", InWorldGameplayHarness::closeWindows,
+                            () -> sessions().isEmpty() && nativeScreen() == null, () -> {}, 7);
                 add(name, () -> {
                     switch (action.target()) {
                         case PLAYER -> pickPlayer(action.x());
@@ -15770,10 +15773,19 @@ public final class InWorldGameplayHarness {
                             mouse("mouseReleased", point[0], point[1], button, 0, 0);
                         }
                         case WAIT -> {}
+                        case REOPEN -> mc.gameMode.useItemOn(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND,
+                                HostedInput.hit(mc, position.get()));
                     }
-                }, () -> !DesktopContainerClient.hasPendingSlotMutations()
-                        && action.matches(currentSession().menu(), mc.player, (ItemStack) field(screen(), "sharedCarried")),
-                        () -> { if (action.capture()) capture(name); }, 5);
+                }, () -> {
+                    if (action.target() == RollerFixture.Target.REOPEN) {
+                        if (sessions().size() != 1 || screen() == null) return false;
+                        activeSession = sessions().get(0);
+                        activeWindow = windowSession(activeSession.sessionId());
+                        if (activeWindow == null) return false;
+                    }
+                    return !DesktopContainerClient.hasPendingSlotMutations()
+                            && action.matches(currentSession().menu(), mc.player, (ItemStack) field(screen(), "sharedCarried"));
+                }, () -> { if (action.capture()) capture(name); }, 5);
                 if (action.capture()) add(name + "-verify", () -> server(() ->
                         action.matches(serverMenu(), player(), player().inventoryMenu.getCarried())),
                         InWorldGameplayHarness::taskDone, () -> check(name + "-server", Boolean.TRUE.equals(task.join())), 4);

@@ -10,7 +10,7 @@ for machine, stages in {
         "cooler_box": ("reject", "combined", "stored"),
         "fermentation_barrel": ("filled", "brewing", "fermented", "stored"),
         "rice_cooker": ("filled", "cooking", "cooked", "stored"),
-        "roller": ("onigiri", "increase", "decrease", "weighted", "crafted"),
+        "roller": ("onigiri", "increase", "decrease", "weighted", "reopened", "crafted"),
 }.items():
     FRAMES.update({f"sushi-{machine}-{stage}": f"sushi-{machine}" for stage in stages})
 FORGE = {"project": PROJECT, "file": 5638169, "path": "mods/sushigocrafting-1.20.1-0.5.3.jar", "size": 707425,
