@@ -52,10 +52,15 @@ public abstract class EnderKeyMenuMixin implements DesktopEnderChestMenu, EnderK
         return !salts$hidden && salts$viewer != null && salts$chest == chest;
     }
 
-    @WrapOperation(method = "<init>", at = @At(value = "INVOKE",
-            target = "Ldev/gigaherz/enderthing/gui/IContainerInteraction;openChest(Lnet/minecraft/world/entity/player/Player;)V"))
-    private void salts$opened(@Coerce Object interaction, Player player, Operation<Void> original) {
-        original.call(interaction, player);
+    // Every route delegates to the five-argument constructor. Its inventory type
+    // changed from Forge to NeoForge and then to the vanilla Container interface.
+    @Inject(method = {
+            "<init>(ILnet/minecraft/world/entity/player/Inventory;ILnet/minecraftforge/items/IItemHandler;Ldev/gigaherz/enderthing/gui/IContainerInteraction;)V",
+            "<init>(ILnet/minecraft/world/entity/player/Inventory;ILnet/neoforged/neoforge/items/IItemHandler;Ldev/gigaherz/enderthing/gui/IContainerInteraction;)V",
+            "<init>(ILnet/minecraft/world/entity/player/Inventory;ILnet/minecraft/world/Container;Ldev/gigaherz/enderthing/gui/IContainerInteraction;)V"
+    }, at = @At("RETURN"), require = 1, allow = 1)
+    private void salts$opened(int id, Inventory inventory, int slot, @Coerce Object contents,
+                              @Coerce Object interaction, CallbackInfo ci) {
         salts$viewer = (EnderKeyBinding.Viewer) interaction;
     }
 
