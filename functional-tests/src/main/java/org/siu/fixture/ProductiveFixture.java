@@ -6,6 +6,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.Item;
@@ -29,6 +30,81 @@ public final class ProductiveFixture {
     private static final String IRON = "productivemetalworks:molten_iron";
     private static final String FLUID = "net.neoforged.neoforge.fluids.FluidStack";
 
+    /** Exercise the outermost interactive cells and a real inventory-changing mill cycle. */
+    public enum Work {
+        GENE("pb-gene_indexer", 103, 103, "productivebees:gene", 1),
+        CAGE("pb-cryo_stasis", 1, 1, "productivebees:bee_cage", 1),
+        FARM("pf-farm_controller", 26, 26, "minecraft:wheat", 3),
+        STRIP("pt-stripper", 0, 2, "minecraft:oak_log", 1);
+
+        public final String label;
+        public final int input, output, count;
+        private final String item;
+
+        Work(String label, int input, int output, String item, int count) {
+            this.label = label;
+            this.input = input;
+            this.output = output;
+            this.item = item;
+            this.count = count;
+        }
+
+        public static Work at(String label) {
+            for (var work : values()) if (work.label.equals(label)) return work;
+            return null;
+        }
+
+        private ItemStack sample(Function<String, Item> items) {
+            if (this == GENE) {
+                try {
+                    return (ItemStack) items.apply(item).getClass().getMethod("getStack", String.class, int.class)
+                            .invoke(null, "productivebees:iron", 100);
+                } catch (ReflectiveOperationException error) {
+                    throw new IllegalStateException("Cannot make the pure iron bee gene", error);
+                }
+            }
+            return new ItemStack(items.apply(item), count);
+        }
+
+        public boolean prepared(AbstractContainerMenu menu, Player player) {
+            var stack = player.getInventory().getItem(9);
+            return is(stack, item, count) && menu.getSlot(input).mayPlace(stack)
+                    && (this != STRIP || menu.getSlot(1).mayPlace(player.getInventory().getItem(10)));
+        }
+
+        public boolean axe(AbstractContainerMenu menu) {
+            return is(menu.getSlot(1).getItem(), "minecraft:iron_axe", 1);
+        }
+
+        public boolean matches(AbstractContainerMenu menu, Player player, int carried, boolean collected) {
+            if (carried != 0) return false;
+            var inv = player.getInventory();
+            if (this == STRIP && (!axe(menu) || menu.getSlot(1).getItem().getDamageValue() != 1
+                    || menu.getSlot(input).hasItem() || menu.getSlot(3).hasItem() || !inv.getItem(10).isEmpty())) return false;
+            String result = this == STRIP ? "minecraft:stripped_oak_log" : item;
+            var stack = menu.getSlot(output).getItem();
+            if (collected ? !stack.isEmpty() : !is(stack, result, count)) return false;
+            int total = 0;
+            for (int i = 0; i < 36; ++i) {
+                var slot = inv.getItem(i);
+                if (slot.isEmpty()) continue;
+                if (!collected || !is(slot, result, count)) return false;
+                total += slot.getCount();
+            }
+            return total == (collected ? count : 0);
+        }
+
+        private static boolean is(ItemStack stack, String id, int count) {
+            return stack.getCount() == count && id.equals(String.valueOf(BuiltInRegistries.ITEM.getKey(stack.getItem())));
+        }
+    }
+
+    public static boolean searching(Object screen) {
+        return screen instanceof net.minecraft.client.gui.screens.Screen page
+                && page.getFocused() instanceof net.minecraft.client.gui.components.EditBox input
+                && input.isFocused() && "bee".equals(input.getValue());
+    }
+
     public static String simulator(String version) {
         return (version.equals("1.20.1") ? "productivebees:" : "productivelib:") + "upgrade_simulator";
     }
@@ -39,6 +115,17 @@ public final class ProductiveFixture {
         if (EXPANSION_BLOCK.equals(block)) {
             level.setBlockAndUpdate(pos.below(), blocks.apply("productivebees:advanced_oak_beehive").defaultBlockState());
             player.getInventory().setItem(9, new ItemStack(items.apply(simulator(version))));
+        }
+        var work = switch (block) {
+            case "productivebees:gene_indexer" -> Work.GENE;
+            case "productivebees:cryo_stasis" -> version.equals("1.20.1") ? Work.CAGE : null;
+            case "productivefarming:farm_controller" -> Work.FARM;
+            case "productivetrees:stripper" -> Work.STRIP;
+            default -> null;
+        };
+        if (work != null) {
+            player.getInventory().setItem(9, work.sample(items));
+            if (work == Work.STRIP) player.getInventory().setItem(10, new ItemStack(items.apply("minecraft:iron_axe")));
         }
         player.inventoryMenu.broadcastFullState();
     }

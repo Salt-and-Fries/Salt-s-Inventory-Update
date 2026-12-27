@@ -5302,7 +5302,7 @@ public final class InWorldGameplayHarness {
                     check(label + "-menu-type", currentSession().menu().getType() == registryValue("MENU", expectedMenu));
                     check(label + "-api-definition", field(activeWindow, "apiDefinition") != null);
                 }
-                if (label.equals("pb-feeder") || label.startsWith("mb-")) {
+                if (SCENARIO.equals("productive") || label.startsWith("mb-")) {
                     var title = call(screen(), "apiTitle", activeWindow);
                     check(label + "-full-title", title instanceof net.minecraft.network.chat.Component component
                             && !component.getString().isBlank()
@@ -5654,6 +5654,7 @@ public final class InWorldGameplayHarness {
             if (label.equals("fc-infuser") && VersionInfo.MINECRAFT_VERSION.startsWith("26.")) forceGuide();
             if (label.startsWith("mgu-")) grindingControls(label);
             if (label.equals(ModularBeeFixture.FILTER)) modularBeeFilter();
+            if (SCENARIO.equals("productive")) ProductiveProbe.schedule(label);
             if (label.equals(ProductiveFixture.EXPANSION)) productiveExpansion();
             if (label.equals(ProductiveFixture.FOUNDRY)) productiveTanks();
             if (SilentFixture.MACHINES.contains(label)) silentControls(label);
@@ -15486,6 +15487,44 @@ public final class InWorldGameplayHarness {
         add("mb-verify", () -> server(() -> ModularBeeFixture.conserved(player(), serverMenu(),
                         player().inventoryMenu.getCarried())),
                 InWorldGameplayHarness::taskDone, () -> check("mb-clear-server", Boolean.TRUE.equals(task.join())), 5);
+    }
+
+    private static final class ProductiveProbe {
+        static void schedule(String label) {
+            var work = ProductiveFixture.Work.at(label);
+            if (work == null) return;
+            add(label + "-stock", () -> {
+                if (windowKind("INVENTORY") == null) InventoryDesktopScreen.openOrToggleInventory(mc);
+            }, () -> windowKind("INVENTORY") != null && work.prepared(currentSession().menu(), mc.player), () -> {}, 5);
+            if (work == ProductiveFixture.Work.CAGE) {
+                add("pb-search", () -> {
+                    clickProjected(new DesktopWindowBounds(14, 148, 4, 4), -1);
+                    CreativeInput.type(screen(), "bee", true);
+                }, () -> ProductiveFixture.searching(field(field(activeWindow, "apiState"), "screen")),
+                        () -> capture("pb-search"), 6);
+            }
+            if (work == ProductiveFixture.Work.STRIP) {
+                add("pt-pick-axe", () -> pickPlayer(10), () -> carried() == 1, () -> {}, 5);
+                add("pt-axe", () -> clickSlot(1, left()), () -> carried() == 0
+                        && work.axe(currentSession().menu()), () -> {}, 5);
+            }
+            add(label + "-pick", () -> pickPlayer(9), () -> carried() == work.count, () -> {}, 5);
+            for (boolean collected : new boolean[]{false, true}) {
+                String phase = label + (collected ? "-collected" : "-ready");
+                add(phase, () -> {
+                    if (collected) {
+                        var point = slotPoint(work.output);
+                        HostedInput.shiftClick(screen(), VersionInfo.MINECRAFT_VERSION, point[0], point[1]);
+                    } else clickSlot(work.input, left());
+                }, () -> !DesktopContainerClient.hasPendingSlotMutations()
+                        && work.matches(currentSession().menu(), mc.player, carried(), collected), () -> {
+                    if (!collected) capture(phase);
+                }, 8);
+                add(phase + "-verify", () -> server(() -> work.matches(serverMenu(), player(),
+                                player().inventoryMenu.getCarried().getCount(), collected) && serverMenu().getCarried().isEmpty()),
+                        InWorldGameplayHarness::taskDone, () -> check(phase + "-server", Boolean.TRUE.equals(task.join())), 5);
+            }
+        }
     }
 
     private static void productiveExpansion() {

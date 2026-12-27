@@ -9308,6 +9308,46 @@ final class NativeReference {
         saveFrame(name);
     }
 
+    private final class ProductiveProbe {
+        void schedule(String label, String id) {
+            var work = ProductiveFixture.Work.at(label);
+            if (work == null) return;
+            steps.add(new Step(label + "-stock", () -> {}, () -> work.prepared(mc.player.containerMenu, mc.player),
+                    5, () -> {}));
+            if (work == ProductiveFixture.Work.CAGE) {
+                steps.add(new Step("pb-search", () -> {
+                    Client.click(containerScreen(), 16, 150);
+                    CreativeInput.type(containerScreen(), "bee", true);
+                }, () -> ProductiveFixture.searching(containerScreen()), 6, () -> capture("pb-search", id)));
+            }
+            if (work == ProductiveFixture.Work.STRIP) {
+                steps.add(new Step("pt-pick-axe", () -> Client.click(containerScreen(), playerSource(10)),
+                        () -> mc.player.containerMenu.getCarried().getCount() == 1, 5, () -> {}));
+                steps.add(new Step("pt-axe", () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(1)),
+                        () -> mc.player.containerMenu.getCarried().isEmpty() && work.axe(mc.player.containerMenu), 5, () -> {}));
+            }
+            steps.add(new Step(label + "-pick", () -> Client.click(containerScreen(), playerSource(9)),
+                    () -> mc.player.containerMenu.getCarried().getCount() == work.count, 5, () -> {}));
+            for (boolean collected : new boolean[]{false, true}) {
+                String phase = label + (collected ? "-collected" : "-ready");
+                steps.add(new Step(phase, () -> {
+                    var page = containerScreen();
+                    if (collected) {
+                        var slot = page.getMenu().getSlot(work.output);
+                        HostedInput.shiftClick(page, plan.minecraft, (int) screenField(page, "leftPos") + slot.x + 8,
+                                (int) screenField(page, "topPos") + slot.y + 8);
+                    } else Client.click(page, page.getMenu().getSlot(work.input));
+                }, () -> work.matches(mc.player.containerMenu, mc.player,
+                        mc.player.containerMenu.getCarried().getCount(), collected), 8, () -> {
+                    if (!collected) capture(phase, id);
+                }));
+                steps.add(new Step(phase + "-server", () -> server(p -> require(work.matches(p.containerMenu, p,
+                                p.containerMenu.getCarried().getCount(), collected), "Wrong server balance at " + phase)),
+                        () -> true, 5, () -> {}));
+            }
+        }
+    }
+
     private final class XyProbe {
         void ordinary() {
             steps.add(new Step("xy-build-tool-disabled", () -> server(p -> require(
@@ -11438,6 +11478,7 @@ final class NativeReference {
                         () -> server(p -> require(ModularBeeFixture.conserved(p, p.containerMenu,
                                 p.containerMenu.getCarried()), "ME sample or mode changed after clearing"))));
             }
+            if (plan.scenario.equals("productive")) new ProductiveProbe().schedule(name, id);
             if (name.equals(ProductiveFixture.EXPANSION)) {
                 String simulator = ProductiveFixture.simulator(plan.minecraft);
                 steps.add(new Step("pb-pick", () -> Client.click(containerScreen(), playerSource(9)),

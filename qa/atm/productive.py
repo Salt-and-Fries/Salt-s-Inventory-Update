@@ -45,8 +45,15 @@ def inactive(version):
     return {"pt-wood_worker"} if version == "1.20.1" else {"pt-wood_worker", "pb-cryo_stasis"}
 
 
+def transfers(version):
+    return ("pb-gene_indexer", "pt-stripper", "pb-cryo_stasis" if version == "1.20.1" else "pf-farm_controller")
+
+
 def states(version):
     extra = {"pb-simulated": "pb-expansion_box_oak"}
+    extra.update({label + "-ready": label for label in transfers(version)})
+    if version == "1.20.1":
+        extra["pb-search"] = "pb-cryo_stasis"
     if version != "1.20.1":
         extra.update({"pm-tanks": "pm-foundry", "pm-priority": "pm-foundry"})
     return extra

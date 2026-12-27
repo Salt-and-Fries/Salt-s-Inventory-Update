@@ -717,7 +717,10 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         menus = set(productive.blocks(mc)) - productive.inactive(mc)
         required.update(label + "-inactive" for label in productive.inactive(mc))
         frames.update(productive.states(mc))
-        required.update({"pb-simulation-server", "pb-feeder-full-title"})
+        required.add("pb-simulation-server")
+        required.update(label + "-full-title" for label in menus)
+        required.update(label + "-" + phase + "-server" for label in productive.transfers(mc)
+                        for phase in ("ready", "collected"))
         if mc != "1.20.1":
             required.add("pm-priority-server")
         required.update(label + "-" + suffix for label in menus
