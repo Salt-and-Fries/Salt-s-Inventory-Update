@@ -8082,6 +8082,7 @@ public final class InWorldGameplayHarness {
             }), () -> taskDone() && UniversalTerminalFixture.worn(mc.player), () -> {}, 10);
             openWorn("ae2-worn-open");
             AdvancedAeProbe.wirelessStock(false);
+            AdvancedAeProbe.wirelessActions("ae2-worn", UniversalTerminalFixture.ITEM);
             // Replace while connected, so a radio timeout cannot mask an orphaned session.
             add("ae2-worn-replace", () -> server(() -> UniversalTerminalFixture.replaceWithCopy(player())),
                     () -> taskDone() && sessions().isEmpty(), () -> check("ae2-worn-replaced", Boolean.TRUE.equals(task.join())), 7);
@@ -8451,7 +8452,9 @@ public final class InWorldGameplayHarness {
             if (item.equals(UniversalTerminalFixture.ITEM)) {
                 // WTLib and ExtendedAE register the same access hotkey. Check
                 // both adjacent buttons while both cards are actually installed.
-                for (var mode : UniversalTerminalFixture.Switch.installed(VersionInfo.MINECRAFT_VERSION.equals("26.1.2"))) {
+                boolean worn = SCENARIO.equals("aeworn");
+                boolean extended = !worn && VersionInfo.MINECRAFT_VERSION.equals("26.1.2");
+                for (var mode : UniversalTerminalFixture.Switch.installed(extended)) {
                     boolean panel = VersionInfo.MINECRAFT_VERSION.equals("1.21.1");
                     if (panel) add(mode.label + "-panel",
                             () -> UniversalTerminalFixture.openPanel(content(), (x, y) -> clickAt(x, y)),
@@ -8463,13 +8466,15 @@ public final class InWorldGameplayHarness {
                                 call(screen(), "windowAt", x.doubleValue(), y.doubleValue()) == activeWindow);
                         clickAt(x, y);
                     }),
-                            () -> showingContent() && mode.ready(content(), mc.player.getMainHandItem()), () -> {
+                            () -> showingContent() && mode.ready(content(), UniversalTerminalFixture.source(mc.player, worn)), () -> {
                         check(mode.label + "-single-session", sessions().size() == 1);
                         capture(mode.label);
                     }, 12);
-                    add(mode.label + "-server", () -> server(() ->
-                                    player().getMainHandItem().getItem() == registryValue("ITEM", item)
-                                    && mode.selected(player().getMainHandItem())),
+                    add(mode.label + "-server", () -> server(() -> {
+                        var stack = UniversalTerminalFixture.source(player(), worn);
+                        return stack.getItem() == registryValue("ITEM", item) && mode.selected(stack)
+                                && (!worn || player().getMainHandItem().isEmpty() && AeNetworkProbe.wornLocked());
+                    }),
                             InWorldGameplayHarness::taskDone,
                             () -> check(mode.label + "-authority", Boolean.TRUE.equals(task.join())), 3);
                 }

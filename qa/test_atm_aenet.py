@@ -169,6 +169,21 @@ class AeNetworkFixtures(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "Unexpected mixin selector"):
                 mapper.remap_selectors(jar, mappings, mapper.PINNED_SELECTORS[mapper.BOOSTER_SHA512])
 
+    def test_equipped_terminal_keeps_all_native_modes_and_release_specific_controls(self):
+        for version in client.aeworn.VERSIONS:
+            with self.subTest(version=version):
+                names = {"ae2-wut-encoding", "ae2-wut-access", "ae2-wut-crafting"}
+                steps = client.aeworn.switches(version)
+                checks = client.aeworn.checks(version)
+                panels = {name + "-panel" for name in names} if version == "1.21.1" else set()
+                self.assertEqual(set(steps), names | panels)
+                self.assertTrue({name + "-authority" for name in names} <= checks)
+                self.assertTrue({name + "-single-session" for name in names} <= checks)
+                self.assertEqual("ae2-worn-offline-authority" in checks, version != "1.20.1")
+                self.assertEqual("ae2-wut-encoding-panel-fit" in checks, version.startswith("26."))
+                self.assertEqual(steps["ae2-wut-crafting"][1],
+                                 "ae2:wireless_crafting_terminal" if version == "1.20.1" else ae2.CRAFTING_MENU)
+
     def test_radio_uses_release_matched_ae_and_no_wireless_terminal_library(self):
         profiles = {"aenet-" + mc for mc in ("1.20.1", "1.20.1-fabric", "1.21.1", "26.1.2", "26.2", "26.3")}
         for suite in (client.PROFILES, reference.PROFILES):

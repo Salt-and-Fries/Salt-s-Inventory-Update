@@ -1734,6 +1734,8 @@ def verify(plan, expected, output):
     wireless = ae2.wireless_actions(plan["minecraft"]) if plan["scenario"] == "aeaddons" else {}
     if plan["scenario"] == "aefabric":
         wireless = ae2.FABRIC_ACTIONS
+    if plan["scenario"] == "aeworn":
+        wireless = client.aeworn.switches(plan["minecraft"])
     required.update({name: view for name, (_, _, view) in wireless.items()})
     if plan["scenario"] == "aeaddons" and plan["minecraft"] not in ae2.PORTABLE_RUNTIME:
         required.update({name: ae2.ADVANCED + "ReactionChamberScreen" for name in ae2.REACTION})

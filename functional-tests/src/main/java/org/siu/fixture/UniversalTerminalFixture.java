@@ -64,6 +64,10 @@ public final class UniversalTerminalFixture {
         return slot.getItem() != previous && ItemStack.matches(slot.getItem(), previous);
     }
 
+    public static ItemStack source(Player player, boolean worn) {
+        return worn ? equipped(player) : player.getMainHandItem();
+    }
+
     public static boolean worn(Player owner) {
         return owner.getMainHandItem().isEmpty() && Switch.CRAFT.selected(equipped(owner));
     }

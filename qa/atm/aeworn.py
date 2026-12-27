@@ -10,8 +10,15 @@ def frames(version):
     return common if version == "1.20.1" else common | {"ae2-worn-offline"}
 
 
+def switches(version):
+    return {name: view for name, view in ae2.wireless_actions(version).items() if name.startswith("ae2-wut-")}
+
+
 def checks(version):
-    return {name + "-authority" for name in frames(version)} | {
+    layout = ae2.WUT_LAYOUT if version.startswith("26.") else set()
+    if version == "1.21.1":
+        layout = {name + "-hit" for name in ae2.WUT_PANELS}
+    return ae2.WUT_CHECKS | layout | {name + "-authority" for name in frames(version)} | {
         "ae2-worn-replaced", "ae2-worn-reopened-authority", "ae2-worn-released", "ae2-worn-stock-safe"}
 
 

@@ -7015,6 +7015,7 @@ final class NativeReference {
             return;
         }
         if (id.equals(UniversalTerminalFixture.ITEM)) {
+            boolean worn = plan.scenario.equals("aeworn") && !plan.minecraft.equals("26.2");
             for (var mode : UniversalTerminalFixture.Switch.installed(false)) {
                 if (plan.minecraft.equals("1.21.1"))
                     steps.add(new Step(mode.label + "-panel", () -> UniversalTerminalFixture.openPanel(containerScreen(),
@@ -7025,10 +7026,11 @@ final class NativeReference {
                         (x, y) -> Client.clickAbsolute(containerScreen(), x, y)),
                         () -> Client.screen(mc) instanceof AbstractContainerScreen<?> view
                                 && view.getMenu() == mc.player.containerMenu
-                                && mode.ready(view, mc.player.getMainHandItem()),
+                                && mode.ready(view, UniversalTerminalFixture.source(mc.player, worn)),
                         12, () -> capture(mode.label, id)));
                 steps.add(new Step(mode.label + "-server", () -> server(p -> require(
-                        p.getMainHandItem().is(Client.item(id)) && mode.selected(p.getMainHandItem()),
+                        UniversalTerminalFixture.source(p, worn).is(Client.item(id))
+                                && mode.selected(UniversalTerminalFixture.source(p, worn)),
                         "Server did not retain " + mode.label)), () -> true, 3, () -> {}));
             }
             return;
@@ -10478,6 +10480,7 @@ final class NativeReference {
                                 ? mc.player.getMainHandItem() : UniversalTerminalFixture.equipped(mc.player)),
                 10, () -> capture("ae2-worn-open", id)));
         wirelessStock(id);
+        terminalActions("ae2-worn", id);
         boolean legacy = plan.minecraft.equals("1.20.1");
         steps.add(new Step("ae2-worn-unplug", () -> server(p -> AeNetworkFixture.breakRadio(mc.getSingleplayerServer(), origin)),
                 () -> legacy ? mc.player.containerMenu == mc.player.inventoryMenu

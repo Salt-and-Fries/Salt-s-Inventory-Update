@@ -258,6 +258,8 @@ class FabricFixtureTests(unittest.TestCase):
                     self.assertEqual(set(expected), {"fabric-api", "fabricloader", "ae2", "cloth-config", "ae2wtlib", "trinkets"})
                     self.assertEqual(client.aeworn.frames(mc), {"ae2-worn-open", "ae2-wt-withdraw", "ae2-wt-deposit"})
                     self.assertIn("ae2-worn-reopened-authority", client.aeworn.checks(mc))
+                    self.assertEqual(set(client.aeworn.switches(mc)),
+                                     {"ae2-wut-crafting", "ae2-wut-encoding", "ae2-wut-access"})
                 elif profile.startswith("aenet-"):
                     self.assertEqual(set(expected), {"fabric-api", "fabricloader", "ae2", "glodium", "cloth-config",
                                                      "aeinfinitybooster", "ae2netanalyser"})
