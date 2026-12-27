@@ -9701,7 +9701,7 @@ final class NativeReference {
                         case SERVER -> server(p -> action.setup().accept(p, p.containerMenu));
                         case BUTTON -> Client.click(containerScreen(), action.x(), action.y(), action.right() ? 1 : 0);
                         case WAIT -> {}
-                        case REOPEN -> mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND, HostedInput.hit(mc, origin));
+                        case REOPEN -> mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND, HostedInput.outlineHit(mc, origin));
                     }
                 }, () -> Client.screen(mc) instanceof AbstractContainerScreen<?> && mc.player.containerMenu != mc.player.inventoryMenu
                         && (action.target() != TitaniumAction.Target.SERVER || pending.isDone())
@@ -11779,6 +11779,7 @@ final class NativeReference {
                         : name.startsWith("bbl-") || name.startsWith("drawer-") || name.startsWith("idnet-")
                                 || name.startsWith("xy-") || name.startsWith("station-")
                                 || name.startsWith("inherited-") ? HostedInput.hit(mc, origin)
+                        : name.startsWith("sushi-") ? HostedInput.outlineHit(mc, origin)
                         : name.startsWith("rail-") ? RailFixture.hit(mc, origin, id)
                         : TransportFixture.matches(name) ? TransportFixture.hit(mc, origin, name)
                         : name.equals(DecorationFixture.LIMITED) ? DecorationFixture.top(origin)

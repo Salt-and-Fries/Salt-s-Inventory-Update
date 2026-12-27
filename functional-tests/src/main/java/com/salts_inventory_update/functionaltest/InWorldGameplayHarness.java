@@ -15803,7 +15803,7 @@ public final class InWorldGameplayHarness {
                         }
                         case WAIT -> {}
                         case REOPEN -> mc.gameMode.useItemOn(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND,
-                                HostedInput.hit(mc, position.get()));
+                                HostedInput.outlineHit(mc, position.get()));
                     }
                 }, () -> {
                     if (action.target() == TitaniumAction.Target.SERVER && !taskDone()) return false;
