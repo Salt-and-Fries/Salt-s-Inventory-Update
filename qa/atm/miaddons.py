@@ -47,7 +47,7 @@ SHAPE_FRAMES["mi-beacon-powered"] = "mi-beacon"
 SHAPE_FRAMES.update({key + suffix: key for key in ("mi-array", "mi-multi")
                      for suffix in ("-installed", "-running", "-complete")})
 EDITORS = ("mi-item-input-amount-editor", "mi-fluid-input-amount-editor", "mi-item-output-priority-editor")
-EDITOR_FRAMES = {key + suffix for key in EDITORS for suffix in ("", "-incremented", "-restored")}
+EDITOR_FRAMES = {key + suffix for key in EDITORS for suffix in ("", "-incremented", "-typed", "-restored")}
 
 
 def menu(label):

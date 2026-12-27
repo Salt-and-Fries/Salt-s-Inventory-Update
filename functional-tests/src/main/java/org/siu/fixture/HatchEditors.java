@@ -10,6 +10,7 @@ import java.util.function.Function;
 import java.util.function.Supplier;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.AbstractWidget;
+import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.Slot;
@@ -34,7 +35,9 @@ public final class HatchEditors {
         var sample = fluid ? Items.WATER_BUCKET : Items.IRON_INGOT;
         int count = fluid ? 1 : 3;
         long initial = priority ? 0 : fluid ? 1000 : count;
-        long edited = initial + (fluid ? 1000 : 1);
+        long incremented = initial + (fluid ? 1000 : 1);
+        int typed = priority ? 12 : fluid ? 5 : 17;
+        long edited = typed * (fluid ? 1000 : 1);
         String key = label + (priority ? "-priority-editor" : "-amount-editor");
         String type = priority ? "PriorityMenu" : "MEHatchAmountMenu";
         AbstractContainerMenu[] previous = new AbstractContainerMenu[1];
@@ -93,9 +96,20 @@ public final class HatchEditors {
         route.step(key + "-increment", () -> {
             var buttons = (List<?>) field(entry(editor.get(), priority), "buttons");
             press(game, (AbstractWidget) buttons.get(0));
+        }, () -> number(editor.get(), priority) == incremented
+                && (!priority || (int) field(route.active(), "priorityValue") == incremented),
+                () -> capture.accept(key + "-incremented"));
+        route.step(key + "-focus", () -> press(game, textField(editor.get(), priority)),
+                () -> textField(editor.get(), priority).isFocused(), () -> {});
+        route.step(key + "-replace", () -> {
+            try {
+                CreativeInput.replace(game.screen, textField(editor.get(), priority), Integer.toString(typed), true);
+            } catch (ReflectiveOperationException e) {
+                throw new IllegalStateException("Cannot replace the hatch editor value", e);
+            }
         }, () -> number(editor.get(), priority) == edited
                 && (!priority || (int) field(route.active(), "priorityValue") == edited),
-                () -> capture.accept(key + "-incremented"));
+                () -> capture.accept(key + "-typed"));
         route.step(key + "-apply", () -> {
             var controls = (Map<?, ?>) field(field(editor.get(), "widgets"), "widgets");
             press(game, (AbstractWidget) controls.get(priority ? "back" : "save"));
@@ -143,6 +157,10 @@ public final class HatchEditors {
 
     private static Object entry(Screen editor, boolean priority) {
         return field(editor, priority ? "priority" : "amount");
+    }
+
+    private static EditBox textField(Screen editor, boolean priority) {
+        return (EditBox) field(entry(editor, priority), "textField");
     }
 
     private static long number(Screen editor, boolean priority) {
