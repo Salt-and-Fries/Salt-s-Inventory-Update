@@ -8,6 +8,7 @@ import com.salts_inventory_update.compat.refined.RefinedRecipeTarget;
 import com.salts_inventory_update.compat.nativewindows.NativeCraftingJei;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Function;
 import java.util.function.Supplier;
 import mezz.jei.api.gui.IRecipeLayoutDrawable;
 import mezz.jei.api.gui.builder.ITooltipBuilder;
@@ -24,7 +25,7 @@ final class NativeJeiTransfers {
     private static final String AE_HANDLERS = "tamaized.ae2jeiintegration.integration.modules.jei.transfer.";
     static @Nullable RecipeBrowserTransferPlan plan(AbstractContainerMenu menu,
             IRecipeLayoutDrawable<?> layout, IRecipeTransferHandler<AbstractContainerMenu, Object> handler,
-            Supplier<?> tooltipBuilder) {
+            Supplier<?> tooltipBuilder, Function<IRecipeTransferError, RecipeBrowserNativeTransfer.TransferOverlay> overlay) {
         if (!(menu instanceof NativeRecipeMenu target) || !target.siu$hasRecipeTarget()) return null;
         String name = NativeCraftingJei.nativeHandlerName(handler);
         if (target instanceof RefinedRecipeTarget) {
@@ -43,12 +44,14 @@ final class NativeJeiTransfers {
         var preview = handler.transferRecipe(menu, recipe, slots, player, false, false);
         if (preview != null && preview.getType() == IRecipeTransferError.Type.INTERNAL) return null;
         boolean enabled = preview == null || preview.getType().allowsTransfer;
+        var feedback = preview == null ? null : new RecipeBrowserNativeTransfer.Feedback(
+                preview.getButtonHighlightColor(), overlay.apply(preview));
         var action = new RecipeBrowserNativeTransfer.Action(enabled,
                 () -> nativeTransferTooltip(preview, name, tooltipBuilder), maximum -> {
             if (!enabled || player != Minecraft.getInstance().player || !target.siu$hasRecipeTarget()) return;
             target.siu$invokeRecipeTransfer(() ->
                     handler.transferRecipe(menu, recipe, slots, player, maximum, true));
-        });
+        }, feedback);
         return new RecipeBrowserTransferPlan(new RecipeBrowserTransferRect(rect.getX(), rect.getY(),
                 rect.getWidth(), rect.getHeight()), List.of(), List.of(), action);
     }

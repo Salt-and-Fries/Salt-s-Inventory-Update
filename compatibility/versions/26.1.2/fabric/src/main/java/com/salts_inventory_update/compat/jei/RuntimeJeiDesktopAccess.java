@@ -375,7 +375,9 @@ final class RuntimeRecipeBrowserAccess implements RecipeBrowserNativeTransfer, R
 
         if (NativeCraftingJei.supports(menu)) return NativeCraftingJei.plan(menu, layout, handler);
         if (supportsNativeTransfer(menu)) return NativeJeiTransfers.plan(menu, layout, handler,
-                () -> invoke(runtime.getJeiHelpers().getGuiHelper(), "createTooltipBuilder"));
+                () -> invoke(runtime.getJeiHelpers().getGuiHelper(), "createTooltipBuilder"),
+                error -> (graphics, x, y, mouseX, mouseY) -> error.showError(
+                        graphics, mouseX, mouseY, layout.getRecipeSlotsView(), x, y));
         Object rawRecipe = layout.getRecipe();
         List<IRecipeSlotView> inputSlots = layout.getRecipeSlotsView().getSlotViews(RecipeIngredientRole.INPUT);
         TransferPlanSlots transferSlots = this.transferPlanSlots(handler, menu, rawRecipe, inputSlots);

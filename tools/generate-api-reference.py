@@ -68,6 +68,9 @@ lines = ['# Public API signature reference — 0.1.7 / API 7', '',
          'This inventory lists public consumer declarations from the shared API and the 26.3 native API. Signatures are reference notation, not standalone implementations. Record components supply their corresponding accessors and canonical constructor; enum values are listed. Bodies and private implementation members are omitted. The [API guide](desktop_window_api.md) specifies defaults, lifecycle, geometry, threading and ownership; the [transfer reference](recipe_transfer_api.md) specifies transfer validation and bounds.', '',
          'The shared contracts apply to every supported target. Native declarations use 26.3 names/imports here. On 1.20.1/1.21.1, `Identifier` is `ResourceLocation` and input events use Salt’s legacy event package; 1.20.1 lacks typed payload codecs. Its [DesktopClientApi](../../versions/1.20.1/fabric/src/main/java/com/salts_inventory_update/api/client/desktop/DesktopClientApi.java) additionally supplies `boolean sendNativePayload(Class<? extends AbstractContainerMenu> owner, ResourceLocation channel, Supplier<byte[]> encoder)` for legacy transports. It claims matching native input and its authenticated local dialogs. A true result prevents native replay even if the action could not be queued. Use `currentNativeMenu()` to scope legacy reads during a hosted native callback or authenticated dialog. The lookup returns null outside that context. `nativeGraphics()` is `GuiGraphics` through 1.21.11 and `GuiGraphicsExtractor` on 26.x. Slot action types are `ClickType` through 1.21.11 and `ContainerInput` on 26.x. Compile the examples on the matching target to resolve native binary differences.', '',
          'Regenerate with `python tools/generate-api-reference.py`; verify without writing with `python tools/generate-api-reference.py --check`.', '']
+# Keep hand-written usage guidance across signature refreshes.
+notes = dict(section.split('\n', 1) for section in
+             TARGET.with_name('api_notes.md').read_text(encoding='utf-8').split('\n## ')[1:])
 count = 0
 for root in SOURCES:
     for path in sorted(root.rglob('*.java')):
@@ -84,6 +87,8 @@ for root in SOURCES:
         lines += [f'## {path.stem}', '', f'`{package}`. {origin} [Source](../../{relative}).', '']
         if path.stem in {'DesktopChromeMetrics', 'DesktopSurfaceControl'}:
             lines += ['[Standard control placement and compression](desktop_window_api.md#matching-the-controls-on-salts-vanilla-windows) specifies ordering, full-title fit thresholds, the expanded-or-More/Close policy, trailing gap/right inset, title minimum and the supported mod-owned control subset.', '']
+        if path.stem in notes:
+            lines += [notes.pop(path.stem).strip(), '']
         lines += ['```java']
         lines += [line for line in source.splitlines() if line.startswith('import ')
                   and not re.match(r'import (?:static )?com\.salts_inventory_update\.(?!api\.)', line)]
@@ -91,6 +96,8 @@ for root in SOURCES:
         lines += inventory(source, masked, opening, end, match[1] == 'interface', match[1] == 'enum', '    ', record_constructor(header))
         lines += ['}', '```', '']
         count += 1
+if notes:
+    raise ValueError(f"API notes have no matching public type: {sorted(notes)}")
 output = '\n'.join(lines).rstrip() + '\n'
 if '--check' in sys.argv:
     if not TARGET.exists() or TARGET.read_text(encoding='utf-8') != output:

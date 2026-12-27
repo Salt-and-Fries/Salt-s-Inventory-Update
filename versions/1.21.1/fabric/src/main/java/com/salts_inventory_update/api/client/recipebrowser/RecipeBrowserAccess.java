@@ -68,6 +68,12 @@ public interface RecipeBrowserAccess {
 
     void renderRecipeSlotHighlights(GuiGraphicsExtractor graphics, RecipeBrowserRecipe recipe, int x, int y, List<Integer> inputIndexes, int color);
 
+    /** Draw the provider's transfer preview at the displayed recipe origin, in screen coordinates. */
+    @FunctionalInterface
+    interface TransferOverlay {
+        void render(GuiGraphicsExtractor graphics, int x, int y, int mouseX, int mouseY);
+    }
+
     void tickRecipe(RecipeBrowserRecipe recipe);
 
     boolean canBookmarkRecipe(RecipeBrowserRecipe recipe);

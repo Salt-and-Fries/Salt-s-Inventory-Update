@@ -587,6 +587,7 @@ public interface DesktopInputContext<T, S> extends DesktopWindowContext<T, S> {
     default boolean sendTransferPayload(int menuSlotId, Identifier channel, java.util.function.Function<TransferTarget, byte[]> payload);
     boolean toggleRecipeBook();
     boolean setRecipeBookSearch(String search);
+    default boolean sendCraftingPayload(Identifier channel, byte[] data, java.util.function.Predicate<net.minecraft.world.inventory.AbstractContainerMenu> accepts);
     boolean sendPayload(Identifier channel, byte[] data);
     <P> boolean sendPayload(Identifier channel, P payload, StreamCodec<? super RegistryFriendlyByteBuf, P> codec);
 }
@@ -875,6 +876,9 @@ public interface RecipeBrowserAccess {
     void renderRecipe(GuiGraphicsExtractor graphics, RecipeBrowserRecipe recipe, int x, int y, int mouseX, int mouseY);
     void renderRecipeOverlays(GuiGraphicsExtractor graphics, RecipeBrowserRecipe recipe, int x, int y, int mouseX, int mouseY);
     void renderRecipeSlotHighlights(GuiGraphicsExtractor graphics, RecipeBrowserRecipe recipe, int x, int y, List<Integer> inputIndexes, int color);
+    @FunctionalInterface interface TransferOverlay {
+        void render(GuiGraphicsExtractor graphics, int x, int y, int mouseX, int mouseY);
+    }
     void tickRecipe(RecipeBrowserRecipe recipe);
     boolean canBookmarkRecipe(RecipeBrowserRecipe recipe);
     boolean isRecipeBookmarked(RecipeBrowserRecipe recipe);
@@ -1082,6 +1086,19 @@ public final class DesktopMenuFactories {
 }
 ```
 
+## DesktopMouseFocus
+
+`com.salts_inventory_update.api.client.desktop`. Native 26.3; available with the version-specific types described above. [Source](../../versions/native-shared/src/main/java/com/salts_inventory_update/api/client/desktop/DesktopMouseFocus.java).
+
+```java
+import com.salts_inventory_update.api.integration.DesktopSubscription;
+import net.minecraft.world.item.ItemStack;
+public interface DesktopMouseFocus {
+    boolean reserved(int code, boolean mouseButton, ItemStack hovered);
+    static DesktopSubscription register(DesktopMouseFocus owner);
+}
+```
+
 ## DesktopNativeContext
 
 `com.salts_inventory_update.api.client.desktop`. Native 26.3; available with the version-specific types described above. [Source](../../versions/native-shared/src/main/java/com/salts_inventory_update/api/client/desktop/DesktopNativeContext.java).
@@ -1124,7 +1141,13 @@ public interface DesktopNativeInventoryScroll {
 
 ## DesktopNativeInventoryShiftClick
 
-`com.salts_inventory_update.api.client.desktop` on all supported targets. [Source](../../versions/native-shared/src/main/java/com/salts_inventory_update/api/client/desktop/DesktopNativeInventoryShiftClick.java).
+`com.salts_inventory_update.api.client.desktop`. Native 26.3; available with the version-specific types described above. [Source](../../versions/native-shared/src/main/java/com/salts_inventory_update/api/client/desktop/DesktopNativeInventoryShiftClick.java).
+
+Implement this on a native template to observe an explicit Shift-click from the
+detached main inventory or hotbar to this focused target. The callback runs
+synchronously within the live screen's input scope, before normal quick move.
+Do not retain the screen or slot, move the stack yourself or dispatch another
+quick move. API transfers and bulk moves never send this gesture.
 
 ```java
 import net.minecraft.client.gui.screens.Screen;
@@ -1133,12 +1156,6 @@ public interface DesktopNativeInventoryShiftClick {
     void beforeInventoryShiftClick(Screen screen, Slot slot);
 }
 ```
-
-Implement this on a native template to observe an explicit Shift-click from the
-detached main inventory or hotbar to this focused target. The callback runs
-synchronously within the live screen's input scope, before normal quick move.
-Do not retain the screen or slot, move the stack yourself or dispatch another
-quick move. API transfers and bulk moves never send this gesture.
 
 ## DesktopNativeLayout
 
@@ -1284,11 +1301,11 @@ import net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipComponent
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import org.jspecify.annotations.Nullable;
 public interface DesktopNativeTemplate<T extends AbstractContainerMenu,S> extends DesktopWindowDefinition<T,S> {
-    @FunctionalInterface
-    interface NativeScope extends AutoCloseable {
+    @FunctionalInterface interface NativeScope extends AutoCloseable {
         @Override void close();
     }
     default @Nullable NativeScope enterNativeScope(T menu);
+    default @Nullable Runnable userCloseAction(T menu);
     default boolean isCarriedActionHint(ClientTooltipComponent component);
     default boolean supportsGhostIngredients();
     default DesktopNativeLayout nativeLayout(DesktopNativeContext<T,S> context);
@@ -1314,11 +1331,14 @@ public interface DesktopNativeTextInput {
 `com.salts_inventory_update.api.client.desktop`. Native 26.3; available with the version-specific types described above. [Source](../../versions/native-shared/src/main/java/com/salts_inventory_update/api/client/desktop/DesktopNativeView.java).
 
 ```java
+import com.salts_inventory_update.api.integration.DesktopSubscription;
+import java.util.function.BiPredicate;
 import java.util.List;
 import java.util.Optional;
 import net.minecraft.network.chat.Component;
 public record DesktopNativeView(String screenType, DesktopWindowBounds imageBounds, DesktopWindowBounds automaticBounds, List<Slot> slots, List<Widget> widgets) {
     public DesktopNativeView(String screenType, DesktopWindowBounds imageBounds, DesktopWindowBounds automaticBounds, List<Slot> slots, List<Widget> widgets);
+    public static DesktopSubscription claimPlayerWidget(BiPredicate<String, Component> match);
     public record Slot(int menuSlotId, DesktopWindowBounds bounds, boolean player, boolean active) {
     }
     public record Widget(String id, String type, Component label, DesktopWindowBounds bounds, boolean visible, boolean active) {
@@ -1751,6 +1771,13 @@ public enum RecipeBrowserMode {
 
 `com.salts_inventory_update.api.client.recipebrowser`. Native 26.3; available with the version-specific types described above. [Source](../../versions/native-shared/src/main/java/com/salts_inventory_update/api/client/recipebrowser/RecipeBrowserNativeTransfer.java).
 
+An action may provide feedback even when a partial transfer is allowed.
+The desktop draws its ARGB color over the button and calls the overlay
+on hover with the current recipe origin and pointer in screen coordinates.
+Draw only inside the recipe. Do not store the graphics object, send a
+packet or change slots in a preview. The click resolves a fresh action
+against the live menu. Its server still authorizes the transfer.
+
 ```java
 import java.util.List;
 import java.util.Objects;
@@ -1758,10 +1785,15 @@ import java.util.function.Consumer;
 import java.util.function.Supplier;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.inventory.AbstractContainerMenu;
+import org.jspecify.annotations.Nullable;
 public interface RecipeBrowserNativeTransfer extends RecipeBrowserAccess {
     boolean supportsNativeTransfer(AbstractContainerMenu menu);
-    record Action(boolean enabled, Supplier<List<Component>> tooltip, Consumer<Boolean> transfer) {
+    record Feedback(int buttonColor, TransferOverlay overlay) {
+        public Feedback(int buttonColor, TransferOverlay overlay);
+    }
+    record Action(boolean enabled, Supplier<List<Component>> tooltip, Consumer<Boolean> transfer, @Nullable Feedback feedback) {
         public Action(boolean enabled, Supplier<List<Component>> tooltip, Consumer<Boolean> transfer);
+        public Action(boolean enabled, Supplier<List<Component>> tooltip, Consumer<Boolean> transfer, @Nullable Feedback feedback);
     }
 }
 ```
@@ -1864,13 +1896,16 @@ public record RecipeBrowserTransferRect(int x, int y, int width, int height) {
 `com.salts_inventory_update.api.desktop`. Native 26.3; available with the version-specific types described above. [Source](../../versions/native-shared/src/main/java/com/salts_inventory_update/api/desktop/DesktopExternalItemSources.java).
 
 ```java
+import java.util.function.Supplier;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.MenuType;
+import net.minecraft.world.item.ItemStack;
 import org.jspecify.annotations.Nullable;
 public final class DesktopExternalItemSources {
     public static void register(MenuType<?> type, Resolver resolver);
-    public static <T> T open(net.minecraft.server.level.ServerPlayer owner, String key, java.util.function.Supplier<net.minecraft.world.item.ItemStack> current, Lease lease, java.util.function.Supplier<T> opener);
+    public static <T> T open(ServerPlayer owner, String key, Supplier<ItemStack> current, Lease lease, Supplier<T> opener);
     @FunctionalInterface public interface Resolver {
         @Nullable Lease acquire(Player player, AbstractContainerMenu menu);
     }
@@ -1916,16 +1951,17 @@ and recipe pools exclude reserved storage. Explicit player actions are
 still available.
 
 ```java
-import com.salts_inventory_update.api.integration.DesktopSubscription;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.concurrent.ConcurrentHashMap;
 import org.jspecify.annotations.Nullable;
+import com.salts_inventory_update.api.integration.DesktopSubscription;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.DataSlot;
 import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.inventory.ResultSlot;
 import net.minecraft.world.inventory.Slot;
@@ -1935,7 +1971,7 @@ public final class DesktopMenuBindings {
     public static DesktopSubscription registerCraftingResultSlot(Class<? extends ResultSlot> type);
     public static <T> T openFromItem(Player player, ItemStack stack, T locked, java.util.function.Supplier<T> open);
     public static int itemSourceSlot(AbstractContainerMenu menu);
-    public static java.util.function.Predicate<ItemStack> itemSourceFilter(AbstractContainerMenu menu, java.util.function.Predicate<ItemStack> filter);
+    public static java.util.function.Predicate<ItemStack> itemSourceFilter( AbstractContainerMenu menu, java.util.function.Predicate<ItemStack> filter);
     public static int maxMenuSlots();
     public static void registerStorage(MenuType<?> type, java.util.function.BiPredicate<AbstractContainerMenu, Slot> slots);
     public static void registerManualStorage(MenuType<?> type);
@@ -1946,6 +1982,7 @@ public final class DesktopMenuBindings {
     public static void register( MenuType<?> menuType, SlotAccess slotAccess, boolean requiresOpeningData, @Nullable SourceKeyResolver sourceKeyResolver, @Nullable SnapshotPreparer snapshotPreparer );
     public static void register( MenuType<?> menuType, SlotAccess slotAccess, boolean requiresOpeningData, @Nullable SourceKeyResolver sourceKeyResolver, @Nullable SnapshotPreparer snapshotPreparer, @Nullable GesturePolicy gesturePolicy );
     public static void prepareSnapshot(AbstractContainerMenu menu, List<ItemStack> items);
+    public static int clientDataValue(AbstractContainerMenu menu, int index, DataSlot slot);
     public static int size(AbstractContainerMenu menu);
     public static @Nullable Slot slot(AbstractContainerMenu menu, int slotId);
     public static int indexOf(AbstractContainerMenu menu, Slot slot);
@@ -1969,6 +2006,7 @@ public final class DesktopMenuBindings {
     public static boolean isSamePhysicalSlot( AbstractContainerMenu firstMenu, Slot first, AbstractContainerMenu secondMenu, Slot second );
     @FunctionalInterface public interface SlotAccess {
         int size(AbstractContainerMenu menu);
+        default int clientDataValue(AbstractContainerMenu menu, int index, DataSlot slot);
         default boolean allowsNativeGeometry(AbstractContainerMenu menu);
         default boolean isVirtualSlot(AbstractContainerMenu menu, Slot slot);
         default boolean isPlayerInventorySlot(AbstractContainerMenu menu, Slot slot, net.minecraft.world.entity.player.Inventory inventory);
@@ -2089,6 +2127,29 @@ public record DesktopCompanionSpec(DesktopInventoryIdentity identity, MenuProvid
 }
 ```
 
+## DesktopEnderChestMenu
+
+`com.salts_inventory_update.api.server.desktop`. Native 26.3; available with the version-specific types described above. [Source](../../versions/native-shared/src/main/java/com/salts_inventory_update/api/server/desktop/DesktopEnderChestMenu.java).
+
+The server asks this [optional menu interface](../../versions/native-shared/src/main/java/com/salts_inventory_update/api/server/desktop/DesktopEnderChestMenu.java)
+during vanilla Ender Chest viewer recounts and before restoring a retained
+vanilla or keyed Ender Chest menu. The shared server-side `LidBlockEntity`
+type allows a modded chest with its own block entity to participate.
+Return true only for the exact chest that opened the menu, including
+while the window is hidden, and false after removal. Only visible sessions
+count as viewers. A retained menu also needs a valid, reachable source and
+an unobstructed lid. Handheld items and other chests can share the same
+storage without owning this lid. The predicate must have no side effects.
+The publisher remains responsible for access checks and balanced opening
+and closing, including any transitions in `DesktopServerWindowHandler.visibilityChanged`.
+
+```java
+import net.minecraft.world.level.block.entity.LidBlockEntity;
+public interface DesktopEnderChestMenu {
+    boolean ownsEnderChest(LidBlockEntity chest);
+}
+```
+
 ## DesktopItemInspector
 
 `com.salts_inventory_update.api.server.desktop`. Native 26.3; available with the version-specific types described above. [Source](../../versions/native-shared/src/main/java/com/salts_inventory_update/api/server/desktop/DesktopItemInspector.java).
@@ -2100,6 +2161,18 @@ import net.minecraft.world.item.ItemStack;
 public interface DesktopItemInspector {
     void inspect(ServerPlayer player, ItemStack carried, ItemStack target);
     static void register(Item item, DesktopItemInspector inspector);
+}
+```
+
+## DesktopRetainedBlockMenu
+
+`com.salts_inventory_update.api.server.desktop`. Native 26.3; available with the version-specific types described above. [Source](../../versions/native-shared/src/main/java/com/salts_inventory_update/api/server/desktop/DesktopRetainedBlockMenu.java).
+
+```java
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.level.block.entity.BlockEntity;
+public interface DesktopRetainedBlockMenu {
+    boolean canResumeDesktopMenu(ServerPlayer player, BlockEntity source);
 }
 ```
 
@@ -2122,6 +2195,13 @@ public interface DesktopServerPayloadHandler<T extends AbstractContainerMenu> {
 
 `com.salts_inventory_update.api.server.desktop`. Native 26.3; available with the version-specific types described above. [Source](../../versions/native-shared/src/main/java/com/salts_inventory_update/api/server/desktop/DesktopServerWindowHandler.java).
 
+When `usesNativePlayerInventoryQuickMove` returns true, a directed player inventory
+transfer calls the target menu's `quickMoveStack` once for the matching physical
+slot. Sampling a filter or rejecting a transfer may leave the stack unchanged.
+SIU still synchronizes the menu and never retries that gesture through a second
+transfer policy. Return false to leave routing to the ordinary menu policy.
+A missing slot match also leaves normal routing in charge.
+
 ```java
 import org.jspecify.annotations.Nullable;
 import net.minecraft.world.inventory.AbstractContainerMenu;
@@ -2136,13 +2216,6 @@ public interface DesktopServerWindowHandler<T extends AbstractContainerMenu, S> 
     default void visibilityChanged(DesktopServerSessionContext<T, S> context, boolean visible);
 }
 ```
-
-When `usesNativePlayerInventoryQuickMove` returns true, a directed player inventory
-transfer calls the target menu's `quickMoveStack` once for the matching physical
-slot. Sampling a filter or rejecting a transfer may leave the stack unchanged.
-SIU still synchronizes the menu and never retries that gesture through a second
-transfer policy. Return false to leave routing to the ordinary menu policy.
-A missing slot match also leaves normal routing in charge.
 
 ## DesktopStorageAction
 
@@ -2273,6 +2346,7 @@ import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.MenuType;
 public final class DesktopClientApi {
     public static DesktopNativePayload routeNativePayload( net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?> owner, Identifier channel, byte[] data);
+    public static DesktopNativePayload routeNativePacket(Identifier channel, java.util.function.Supplier<byte[]> encoder);
     public static @Nullable AbstractContainerMenu findHostedMenu(int containerId, MenuType<?> expectedType);
     public static synchronized <T extends AbstractContainerMenu> void registerNativeScreen(MenuType<T> type,NativeScreenFactory<T> factory);
     ) public static net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?> createNativeScreen( AbstractContainerMenu menu,net.minecraft.world.entity.player.Inventory inventory,net.minecraft.network.chat.Component title);
@@ -2555,30 +2629,6 @@ public interface DesktopServerSessionContext<T extends AbstractContainerMenu, S>
     net.minecraft.world.item.ItemStack carriedStack();
     void setCarriedStack(net.minecraft.world.item.ItemStack stack);
     void broadcastChanges();
-}
-```
-
-## DesktopEnderChestMenu
-
-The server asks this [optional menu interface](../../versions/native-shared/src/main/java/com/salts_inventory_update/api/server/desktop/DesktopEnderChestMenu.java)
-during vanilla Ender Chest viewer recounts and before restoring a retained
-vanilla or keyed Ender Chest menu. The shared server-side `LidBlockEntity`
-type allows a modded chest with its own block entity to participate.
-Return true only for the exact chest that opened the menu, including
-while the window is hidden, and false after removal. Only visible sessions
-count as viewers. A retained menu also needs a valid, reachable source and
-an unobstructed lid. Handheld items and other chests can share the same
-storage without owning this lid. The predicate must have no side effects.
-The publisher remains responsible for access checks and balanced opening
-and closing, including any transitions in `DesktopServerWindowHandler.visibilityChanged`.
-
-```java
-package com.salts_inventory_update.api.server.desktop;
-
-import net.minecraft.world.level.block.entity.LidBlockEntity;
-
-public interface DesktopEnderChestMenu {
-    boolean ownsEnderChest(LidBlockEntity chest);
 }
 ```
 

@@ -13243,19 +13243,19 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
 
         this.renderJeiRecipeScrollbar(graphics, window, category);
         this.renderJeiRecipeOptionButtons(graphics, window, access, mouseX, mouseY);
-        this.renderJeiRecipeTransferButtons(graphics, window, access, placements, mouseX, mouseY);
+        JeiRecipeTransferButtonHit transferHit = this.renderJeiRecipeTransferButtons(graphics, access, placements, mouseX, mouseY);
         this.renderJeiRecipeBookmarkButtons(graphics, window, access, placements, mouseX, mouseY);
-        JeiRecipeTransferButtonHit transferHit = this.jeiRecipeTransferButtonAt(window, placements, mouseX, mouseY);
-        if (transferHit != null && !transferHit.availability().missingInputIndexes().isEmpty()) {
+        if (transferHit != null) {
+            var placement = transferHit.placement();
+            var action = transferHit.target().plan().nativeAction();
+            var missing = transferHit.availability().missingInputIndexes();
             try {
-                access.renderRecipeSlotHighlights(
-                    graphics,
-                    transferHit.placement().recipe(),
-                    transferHit.placement().x(),
-                    transferHit.placement().y(),
-                    transferHit.availability().missingInputIndexes(),
-                    JEI_RECIPE_MISSING_SLOT_COLOR
-                );
+                if (action != null && action.feedback() != null) {
+                    action.feedback().overlay().render(graphics, placement.x(), placement.y(), mouseX, mouseY);
+                } else if (!missing.isEmpty()) {
+                    access.renderRecipeSlotHighlights(graphics, placement.recipe(), placement.x(), placement.y(),
+                            missing, JEI_RECIPE_MISSING_SLOT_COLOR);
+                }
             } catch (RuntimeException exception) {
                 DesktopDebug.warn("client JEI recipe transfer highlight failed desktop={} window={} index={} reason={}", this.desktopId, window.debugName(), transferHit.placement().index(), exception.toString());
             }
@@ -13391,7 +13391,9 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
         );
     }
 
-    private void renderJeiRecipeTransferButtons(GuiGraphicsExtractor graphics, InventoryWindow window, RecipeBrowserAccess access, List<JeiRecipeLayoutPlacement> placements, int mouseX, int mouseY) {
+    private @Nullable JeiRecipeTransferButtonHit renderJeiRecipeTransferButtons(GuiGraphicsExtractor graphics, RecipeBrowserAccess access, List<JeiRecipeLayoutPlacement> placements, int mouseX, int mouseY) {
+        // Use the same preview for the button and its overlay. Clicks still revalidate the live menu.
+        JeiRecipeTransferButtonHit hit = null;
         for (JeiRecipeLayoutPlacement placement : placements) {
             JeiRecipeTransferTarget target = this.jeiRecipeTransferTargetFor(access, placement.recipe());
             if (target == null) {
@@ -13409,10 +13411,17 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
                 false,
                 JEI_RECIPE_TRANSFER_BUTTON_ICON_SIZE
             );
-            if (!availability.craftable()) {
+            var action = target.plan().nativeAction();
+            if (action != null && action.feedback() != null) {
+                graphics.fill(rect.x(), rect.y(), rect.x() + rect.width(), rect.y() + rect.height(), action.feedback().buttonColor());
+            } else if (!availability.craftable()) {
                 graphics.fill(rect.x(), rect.y(), rect.x() + rect.width(), rect.y() + rect.height(), this.uiColor(0x44FF0000));
             }
+            if (hit == null && contains(mouseX, mouseY, rect.x(), rect.y(), rect.width(), rect.height())) {
+                hit = new JeiRecipeTransferButtonHit(placement, target, availability);
+            }
         }
+        return hit;
     }
 
     private void renderJeiRecipeBookmarkButtons(GuiGraphicsExtractor graphics, InventoryWindow window, RecipeBrowserAccess access, List<JeiRecipeLayoutPlacement> placements, int mouseX, int mouseY) {

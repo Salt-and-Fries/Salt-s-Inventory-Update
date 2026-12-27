@@ -25,11 +25,28 @@ class RecipeBrowserNativeTransferTest {
         var plan = new RecipeBrowserTransferPlan(BUTTON, List.of(), List.of(),
                 new RecipeBrowserNativeTransfer.Action(true, List::of, requests::add));
         assertTrue(plan.nativeAction().enabled());
+        assertNull(plan.nativeAction().feedback());
         assertTrue(plan.nativeAction().tooltip().get().isEmpty());
         assertTrue(requests.isEmpty());
         plan.nativeAction().transfer().accept(false);
         plan.nativeAction().transfer().accept(true);
         assertEquals(List.of(false, true), requests);
+    }
+
+    @Test void partialAndBlockedTransfersCanBothExplainMissingSlots() {
+        assertThrows(NullPointerException.class, () -> new RecipeBrowserNativeTransfer.Feedback(0, null));
+        for (boolean enabled : List.of(true, false)) {
+            var drawn = new ArrayList<Integer>();
+            var feedback = new RecipeBrowserNativeTransfer.Feedback(0x80FF0000,
+                    (graphics, x, y, mouseX, mouseY) -> drawn.addAll(List.of(x, y, mouseX, mouseY)));
+            var action = new RecipeBrowserNativeTransfer.Action(enabled, List::of, ignored -> fail("Hover must not send"), feedback);
+            var plan = new RecipeBrowserTransferPlan(BUTTON, List.of(), List.of(), action);
+            assertEquals(enabled, plan.nativeAction().enabled());
+            assertEquals(0x80FF0000, plan.nativeAction().feedback().buttonColor());
+            assertTrue(drawn.isEmpty());
+            plan.nativeAction().feedback().overlay().render(null, 4, 23, 62, 71);
+            assertEquals(List.of(4, 23, 62, 71), drawn);
+        }
     }
 
     @Test void ordinaryTransfersKeepAnIndependentSnapshot() {
