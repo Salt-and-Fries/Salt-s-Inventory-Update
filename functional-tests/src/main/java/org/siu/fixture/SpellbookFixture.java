@@ -2,10 +2,14 @@ package org.siu.fixture;
 
 import java.util.List;
 import java.util.Locale;
+import java.util.UUID;
 import java.util.function.BiConsumer;
+import java.util.function.Consumer;
 import java.util.function.Function;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.MenuProvider;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.Item;
@@ -113,6 +117,7 @@ public final class SpellbookFixture {
 
     public static final class Cards {
         private ItemStack expected = ItemStack.EMPTY;
+        private ItemStack initial = ItemStack.EMPTY;
 
         public boolean page(Object screen, int offset) {
             try {
@@ -144,12 +149,41 @@ public final class SpellbookFixture {
                         .invoke(spell, rarity);
                 if (!new Spell(id, level).equals(first(stack))) return false;
                 expected = stack.copy();
+                if (offset == 0) initial = expected.copy();
                 return true;
             } catch (ReflectiveOperationException error) { throw new IllegalStateException(error); }
         }
 
         public boolean matches(ItemStack stack) {
             return !expected.isEmpty() && ItemStack.matches(expected, stack);
+        }
+
+        /** A different server identity selecting a different recipe in the same physical station. */
+        public boolean peer(ServerPlayer user, AbstractContainerMenu owner, Consumer<AbstractContainerMenu> release) {
+            try {
+                var guest = ServerPeer.at((ServerLevel) user.level(), user,
+                        UUID.fromString("3ce7f238-4817-47d5-9731-1ba581ee9345"), "SiuForgePeer");
+                var tile = (MenuProvider) owner.getClass().getField("blockEntity").get(owner);
+                var other = tile.createMenu(owner.containerId + 1, guest.getInventory(), guest);
+                if (other == null) return false;
+                int slot = output(FORGE);
+                boolean changed;
+                try {
+                    var recipe = Class.forName(ROOT + "registry.SpellRegistry").getMethod("getSpell", String.class)
+                            .invoke(null, first(initial).id);
+                    other.getClass().getMethod("setRecipeSpell", Class.forName(ROOT + "spells.AbstractSpell"))
+                            .invoke(other, recipe);
+                    release.accept(owner);
+                    changed = other.stillValid(guest) && field(tile, "menu") == other && !matches(initial)
+                            && ItemStack.matches(initial, other.getSlot(slot).getItem())
+                            && ItemStack.matches(initial, owner.getSlot(slot).getItem());
+                } finally {
+                    release.accept(other);
+                    other.removed(guest);
+                }
+                return changed && field(tile, "menu") == owner && matches(owner.getSlot(slot).getItem())
+                        && guest.getInventory().isEmpty() && other.getCarried().isEmpty();
+            } catch (ReflectiveOperationException error) { throw new IllegalStateException(error); }
         }
     }
 

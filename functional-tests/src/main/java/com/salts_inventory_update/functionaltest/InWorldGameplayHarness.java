@@ -30870,7 +30870,7 @@ public final class InWorldGameplayHarness {
                 add(label, () -> {
                     // Scroll Forge's paper center is (43,25). The rail spans (199,15)..(211,71).
                     var anchor = slotPoint(37);
-                    int x = anchor[0] + 162, top = anchor[1] - 3, bottom = anchor[1] + 41;
+                    double x = anchor[0] + 162, top = anchor[1] - 3, bottom = anchor[1] + 41;
                     HostedInput.drag(screen(), VersionInfo.MINECRAFT_VERSION, x, down ? top : bottom, x, down ? bottom : top);
                 }, () -> cards.page(panel(), down ? -1 : 0) && cards.matches(currentSession().menu().getSlot(39).getItem()),
                         () -> capture(label), 8);
@@ -30923,6 +30923,10 @@ public final class InWorldGameplayHarness {
                     && cards.matches(owner.getSlot(output).getItem());
         }), InWorldGameplayHarness::taskDone,
                 () -> check("spells-forge-handoff-safe", Boolean.TRUE.equals(task.join())), 5);
+        if (cards != null) add("spells-forge-other-viewer", () -> server(() -> {
+            var handler = ClassFor("com.salts_inventory_update.compat.nativewindows.SpellStations");
+            return cards.peer(player(), serverMenu(), menu -> call(handler, "releaseViewer", menu));
+        }), InWorldGameplayHarness::taskDone, () -> check("spells-forge-peer", Boolean.TRUE.equals(task.join())), 5);
         add(label + "-extract", () -> {
             // The extraction socket is on the tall exterior parchment, below the trimmed main pane.
             if (book) clickAt(number(activeWindow, "x") + number(activeWindow, "width") + 40, number(activeWindow, "y") + 147);
