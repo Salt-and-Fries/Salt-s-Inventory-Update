@@ -1813,26 +1813,45 @@ class FrameReview {
             case "thaum-research_table" -> new Body[] {
                 new Body(400, 204, 168, 70), new Body(404, 276, 158, 16),
                 new Body(400, 434, 168, 84), new Body(570, 208, 308, 304)};
-            case "thaum-thaumatorium" -> new Body[] {new Body(532, 254, 216, 214)};
-            case "thaum-golem_builder" -> new Body[] {new Body(448, 234, 384, 256)};
+            case "thaum-aer-search", "thaum-ignis-search", "thaum-combine" -> new Body[] {
+                new Body(400, 204, 168, 70), new Body(404, 276, 158, 16),
+                new Body(400, 310, 168, 208), new Body(570, 208, 308, 304)};
+            case "thaum-thaumatorium", "thaum-catalyst", "thaum-queued", "thaum-unqueued" ->
+                new Body[] {new Body(532, 254, 216, 214)};
+            case "thaum-golem_builder", "thaum-material-next", "thaum-material-back" ->
+                new Body[] {new Body(448, 234, 384, 256)};
             default -> throw new IOException("Unmapped Thaumaturge station " + label);
         };
         var anchor = parts[0];
         var shift = full ? new Shift(0, 0, 0) : align(b,
                 a.getRGB(anchor.x, anchor.y, 48, 44, null, 0, 48),
                 anchor.x, anchor.y, 48, 44, -48, 460, 2, 518);
-        int delta = 0, area = 0;
+        boolean press = label.equals("thaum-golem_builder") || label.startsWith("thaum-material-");
+        boolean workbench = label.startsWith("thaum-arcane_workbench");
+        int delta = 0, area = 0, transparent = 0, animated = 0;
+        String frames = "";
+        if (press) {
+            var sheet = ImageIO.read(ROOT.resolve("mind_clockwork.png").toFile());
+            boolean legacy = Files.readString(REPORT.resolve("thaumaturge-file.txt")).strip().equals("9815157");
+            frames = " clockwork=" + clockworkFrame(sheet, a, 0, 0, legacy) + "/"
+                    + clockworkFrame(sheet, b, shift.dx, shift.dy, legacy);
+            animated = differences(a, b, 732, 364, 8, 8, shift.dx, shift.dy);
+        }
         for (var part : parts) {
             if (part.x + part.width + shift.dx > b.getWidth() || part.y + part.height + shift.dy > b.getHeight())
                 throw new IOException("Clipped " + label + " at " + shift);
             int changed = differences(a, b, part.x, part.y, part.width, part.height, shift.dx, shift.dy);
-            if (changed > 0) missing.add(label + " " + part + " differs by " + changed + " at " + shift
+            int gaps = workbench && part != anchor ? workbenchGaps(part, a, b, shift) : 0;
+            transparent += gaps;
+            if (changed != gaps + animated) missing.add(label + " " + part + " differs by " + changed + " at " + shift
                     + differenceExtent(a, b, part.x, part.y, part.width, part.height, shift));
             area += part.width * part.height;
             delta += changed;
         }
         String note = "work area=" + delta + "/" + area + " shift (" + shift.dx + " " + shift.dy + ")";
-        if (label.startsWith("thaum-arcane_workbench")) {
+        if (press) note += frames + " animated=" + animated;
+        if (workbench) {
+            note += " transparent=" + transparent;
             // Vis is world-dependent. The complete localized suffix must retain its
             // native size, position and outline against the desktop's dark backing.
             int changed = 0, ink = 0;
@@ -1847,6 +1866,48 @@ class FrameReview {
             if (ink < 60 || changed != 0 || after < 4.0 || after <= before) missing.add(label + " " + note);
         }
         return note;
+    }
+
+    // Only the four narrow interruptions between the publisher's corner strips
+    // show the world or window behind the output and wand sockets. The strips
+    // and the complete socket interiors must still match.
+    private static int workbenchGaps(Body part, BufferedImage a, BufferedImage b, Shift shift) throws IOException {
+        int corner = part.width == 76 ? 18 : 16;
+        int changed = 0;
+        for (int j = 0; j < part.height; j++) for (int i = 0; i < part.width; i++) {
+            int edgeX = Math.min(i, part.width - i - 1), edgeY = Math.min(j, part.height - j - 1);
+            if (!(edgeX < 2 && edgeY >= corner || edgeY < 2 && edgeX >= corner)) continue;
+            int x = part.x + i, y = part.y + j;
+            int world = a.getRGB(x, y), chrome = b.getRGB(x + shift.dx, y + shift.dy);
+            if (world != a.getRGB(736, y) || chrome != 0xffc6c6c6 || chrome != b.getRGB(736 + shift.dx, y + shift.dy))
+                throw new IOException("Covered workbench opening at " + x + "," + y);
+            if (world != chrome) changed++;
+        }
+        return changed;
+    }
+
+    // The clockwork mind glows at different phases. Match all opaque texels,
+    // at 2x scale, against one complete frame from the exact published archive.
+    private static int clockworkFrame(BufferedImage sheet, BufferedImage image, int dx, int dy, boolean legacy)
+            throws IOException {
+        if (sheet == null || sheet.getWidth() != 16 || sheet.getHeight() != 80)
+            throw new IOException("Unexpected clockwork mind animation");
+        frame: for (int index = 0; index < 5; index++) {
+            for (int y = 0; y < 32; y++) for (int x = 0; x < 32; x++) {
+                int color = sheet.getRGB(x / 2, index * 16 + y / 2);
+                if (color >>> 24 == 0) continue;
+                if (legacy) {
+                    // The 1.21.1 GUI item lighting multiplies each channel by 252/255.
+                    int lit = 0xff000000;
+                    for (int bit = 0; bit < 24; bit += 8)
+                        lit |= ((color >> bit & 255) * 252 + 127) / 255 << bit;
+                    color = lit;
+                }
+                if (image.getRGB(720 + dx + x, 354 + dy + y) != color) continue frame;
+            }
+            return index;
+        }
+        throw new IOException("Incomplete or shifted clockwork mind at " + (720 + dx) + "," + (354 + dy));
     }
 
     private static boolean visInk(int rgb) {

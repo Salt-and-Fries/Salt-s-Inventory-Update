@@ -60,6 +60,27 @@ def foundry_sprite(profile, report):
     (report / "metalworks-file.txt").write_text(str(pin["file"]) + "\n", encoding="ascii")
 
 
+def thaum_clockwork(profile, report):
+    from zipfile import ZipFile
+    from . import scans, pack
+
+    _, version = profile.split("-")
+    if version == "1.21.1":
+        pin = scans.PORT
+    else:
+        lock = pack.read_lock(scans.PROFILES[version])
+        pin, = (mod for mod in lock["files"] if mod["project"] == 1628024)
+    for side in ("native", "desktop"):
+        receipt = json.loads((ROOT / side / "thaumaturge-fixtures.json").read_bytes())
+        selected, = (mod for mod in receipt["files"] if mod["project"] == 1628024)
+        if selected != pin:
+            raise ValueError("Thaumaturge receipt differs from the selected archive")
+    pack.download(pin, ROOT)
+    with ZipFile(ROOT / pin["path"]) as jar:
+        (ROOT / "mind_clockwork.png").write_bytes(jar.read("assets/thaumaturge/textures/item/mind_clockwork.png"))
+    (report / "thaumaturge-file.txt").write_text(str(pin["file"]) + "\n", encoding="ascii")
+
+
 def gem_animations(profile, report):
     from zipfile import ZipFile
     from . import apothlatest, attributes, pack
@@ -135,6 +156,8 @@ def main(profile):
         inscription_skills(report)
     if re.fullmatch(r"apoth(eosis|latest)-(1\.21\.1|26\.1\.2)", original["profile"]):
         gem_animations(original["profile"], report)
+    if original["profile"].startswith("thaumaturge-"):
+        thaum_clockwork(original["profile"], report)
     if original["profile"].startswith("pipez-"):
         def pipe_pin(side):
             receipt = json.loads((ROOT / side / "pipez-fixtures.json").read_bytes())

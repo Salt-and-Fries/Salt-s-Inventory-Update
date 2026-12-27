@@ -5,16 +5,27 @@ import com.salts_inventory_update.api.client.desktop.DesktopNativeLayout;
 import com.salts_inventory_update.api.client.desktop.DesktopNativeTemplate;
 import com.salts_inventory_update.api.client.desktop.DesktopRenderContext;
 import com.salts_inventory_update.api.client.desktop.DesktopWindowBounds;
+import com.salts_inventory_update.api.client.desktop.DesktopWindowContext;
 import com.salts_inventory_update.compat.nativewindows.NativeWindowPolish;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 
 final class ThaumWindow implements DesktopNativeTemplate<AbstractContainerMenu, Void> {
     private final ThaumStation station;
+    private final PressStock stock;
     private int visRight;
 
     private ThaumWindow(ThaumStation station) {
         this.station = station;
+        this.stock = station == ThaumStation.GOLEM ? new PressStock() : null;
+    }
+
+    @Override public NativeScope enterNativeScope(AbstractContainerMenu menu) {
+        return stock == null ? null : stock.enter(menu);
+    }
+
+    @Override public void tick(DesktopWindowContext<AbstractContainerMenu, Void> context) {
+        if (stock != null) stock.flush(context);
     }
 
     static void install() {
