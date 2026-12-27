@@ -5054,6 +5054,7 @@ public final class InWorldGameplayHarness {
                     () -> HostedInput.aim(mc, label.startsWith("pipe-") ? PipeFixture.hit(position.get()).getLocation()
                             : net.minecraft.world.phys.Vec3.atCenterOf(position.get())),
                     () -> mc.level.getBlockState(position.get()).getBlock() == registryValue("BLOCK", blockId), () -> {}, 7);
+            if (label.equals("pylon-harvester")) PylonRoute.waitForHarvester(position);
             if (XyTank.LABEL.equals(label)) add(label + "-form", () -> XyTank.form(mc, position.get()),
                     () -> XyTank.formed(mc, position.get(), VersionInfo.MINECRAFT_VERSION)
                             && mc.player.containerMenu == mc.player.inventoryMenu, () -> {}, 12);
@@ -37558,12 +37559,23 @@ public final class InWorldGameplayHarness {
     private static final class PylonRoute {
         private PylonFixture initial, configured, restored;
 
+        static void waitForHarvester(Supplier<BlockPos> position) {
+            Runnable observe = () -> server(() -> PylonFixture.missingInventory(serverLevel(), position.get()));
+            add("pylon-harvester-output", observe, () -> {
+                if (!taskDone()) return false;
+                if (Boolean.TRUE.equals(task.join())) return true;
+                observe.run();
+                return false;
+            }, () -> {}, 4);
+        }
+
         void actions(String label, Supplier<BlockPos> position) {
             boolean tool = label.equals("pylon-harvester");
             boolean range = !label.equals("pylon-infusion");
             add(label + "-access", () -> server(() -> PylonFixture.denied(player(), serverLevel(), position.get())),
                     InWorldGameplayHarness::taskDone, () -> check(label + "-visitor-denied", Boolean.TRUE.equals(task.join())), 4);
             add(label + "-disable", () -> {
+                if (tool) check(label + "-warning", PylonFixture.warning(currentSession().menu()));
                 initial = PylonFixture.read(currentSession().menu());
                 machineClick(154, 14);
             }, () -> initial.toggled(currentSession().menu()), () -> {

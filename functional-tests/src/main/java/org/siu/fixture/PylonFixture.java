@@ -18,6 +18,27 @@ import net.minecraft.world.phys.Vec3;
 
 /** Pylons 4, 5 and 6 display the same work state, range and owner in different menu implementations. */
 public record PylonFixture(String owner, String work, String range) {
+    // HarvesterPylonContainer snapshots this field once in its opening data. The first
+    // work tick depends on world time and block position, so waiting a fixed time races it.
+    public static boolean missingInventory(ServerLevel level, BlockPos pos) {
+        try {
+            var tile = level.getBlockEntity(pos);
+            var state = tile.getClass().getDeclaredField("workStatus");
+            state.setAccessible(true);
+            return ((Enum<?>) state.get(tile)).name().equals("MISSING_INVENTORY");
+        } catch (ReflectiveOperationException error) {
+            throw new IllegalStateException("Cannot inspect Harvester work status", error);
+        }
+    }
+
+    public static boolean warning(AbstractContainerMenu menu) {
+        try {
+            return ((Enum<?>) get(menu, "getWorkStatus")).name().equals("MISSING_INVENTORY");
+        } catch (ReflectiveOperationException error) {
+            throw new IllegalStateException("Cannot inspect Harvester menu warning", error);
+        }
+    }
+
     public static PylonFixture read(AbstractContainerMenu menu) {
         try {
             return new PylonFixture((String) get(menu, "getOwnerName"), text(menu, "getWorkComponent"),

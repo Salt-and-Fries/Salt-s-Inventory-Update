@@ -11320,12 +11320,22 @@ final class NativeReference {
     private final class PylonRoute {
         private PylonFixture initial, configured;
 
+        void waitForHarvester() {
+            var ready = new java.util.concurrent.atomic.AtomicBoolean();
+            steps.add(new Step("pylon-harvester-output", () -> {}, () -> {
+                if (ready.get()) return true;
+                if (pending.isDone()) server(p -> ready.set(PylonFixture.missingInventory(Client.level(p), origin)));
+                return false;
+            }, 4, () -> {}));
+        }
+
         void actions(String name, String id) {
             boolean tool = name.equals("pylon-harvester");
             boolean range = !name.equals("pylon-infusion");
             steps.add(new Step(name + "-access", () -> server(p -> require(PylonFixture.denied(p, Client.level(p), origin),
                     "Expected Pylons to reject a separate player")), () -> true, 4, () -> {}));
             steps.add(new Step(name + "-disable", () -> {
+                if (tool) require(PylonFixture.warning(mc.player.containerMenu), "Missing inventory warning");
                 initial = PylonFixture.read(mc.player.containerMenu);
                 Client.click(containerScreen(), 154, 14);
             }, () -> initial.toggled(mc.player.containerMenu), 6, () -> {
@@ -12013,6 +12023,7 @@ final class NativeReference {
                         }));
                 return;
             }
+            if (name.equals("pylon-harvester")) new PylonRoute().waitForHarvester();
             if (XyTank.LABEL.equals(name)) steps.add(new Step(name + "-form", () -> XyTank.form(mc, origin),
                     () -> XyTank.formed(mc, origin, plan.minecraft) && mc.player.containerMenu == mc.player.inventoryMenu,
                     12, () -> {}));
