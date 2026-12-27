@@ -53,6 +53,7 @@
     "UniversalGravesMenuMixin"
   ],
   "client": [
+    "FtbRecipeTypeMixin",
     "ReliquaryBeltMixin",
     "PipeFilterInput",
     "TrashSlotBackgroundMixin",
