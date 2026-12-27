@@ -1821,6 +1821,9 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
             else:
                 required.update({"meter-monitor-formed", "meter-consume-server", "meter-left-server", "meter-right-server",
                                  "meter-bottom-server", "meter-625-fe", "meter-return", "meter-reset-server"})
+                required.update("meter-" + control + "-server" for control in
+                                ("pause", "resume", "analog", "log", "invert", "normal", "linear", "threshold",
+                                 "control", "off", "smoothed", "instant", "limit", "unlimited"))
                 frames.update(meter.TABS | {"meter-guide"})
         if scenario == "pylons":
             for name in pylons.blocks(mc):

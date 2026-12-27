@@ -11031,8 +11031,11 @@ final class NativeReference {
                 steps.add(new Step("meter-total", () -> server(p -> require(
                         MeterFixture.reading(p.containerMenu, false, true, false), "Expected 625 FE")), () -> true, 4, () -> {}));
                 tab("GRAPH", 140);
+                options(MeterFixture.Option.PAUSE, MeterFixture.Option.RESUME);
                 tab("REDSTONE", 167);
+                options(MeterFixture.Option.ANALOG, MeterFixture.Option.OFF);
                 tab("CONFIGURATION", 114);
+                options(MeterFixture.Option.SMOOTHED, MeterFixture.Option.UNLIMITED);
                 var guide = new GuideMeBook(plan.minecraft);
                 steps.add(new Step("meter-help", () -> {
                     owner = containerScreen();
@@ -11053,6 +11056,18 @@ final class NativeReference {
                                 "Meter retained energy after reset"))));
             }
             MeterFixture.reset(legacy).forEach(this::control);
+        }
+
+        private void options(MeterFixture.Option first, MeterFixture.Option last) {
+            for (var option : java.util.EnumSet.range(first, last)) {
+                steps.add(new Step(option.label(), () -> {
+                    Client.click(containerScreen(), option.x, option.y);
+                    option.edit(containerScreen(), plan.minecraft);
+                }, () -> option.matches(mc.player.containerMenu, false), 8, () -> {
+                    if (option.capture()) capture(option.label(), "energymeter:meter");
+                    server(p -> require(option.matches(p.containerMenu, true), "Incorrect setting after " + option.label()));
+                }));
+            }
         }
 
         private void control(MeterFixture.Control action) {

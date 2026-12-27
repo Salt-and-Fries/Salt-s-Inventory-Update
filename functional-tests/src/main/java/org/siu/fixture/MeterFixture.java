@@ -105,6 +105,49 @@ public final class MeterFixture {
                 new Control("restore", 129, 47, false, "SPLIT", 0));
     }
 
+    /** Controls present in both 0.6.0 releases, in the order a player uses each tab. */
+    public enum Option {
+        PAUSE(247, 6), RESUME(247, 6),
+        ANALOG(125, 35), LOG(125, 105), INVERT(222, 164), NORMAL(222, 164), LINEAR(125, 92),
+        THRESHOLD(125, 48), CONTROL(125, 61), OFF(125, 22),
+        SMOOTHED(129, 118), INSTANT(129, 105), LIMIT(199, 153), UNLIMITED(199, 153);
+
+        public final int x, y;
+        Option(int x, int y) { this.x = x; this.y = y; }
+
+        public String label() { return "meter-" + name().toLowerCase(java.util.Locale.ROOT); }
+        public boolean capture() { return this == PAUSE || this == INVERT || this == LIMIT; }
+
+        public void edit(net.minecraft.client.gui.screens.Screen screen, String version) {
+            if (this != LIMIT && this != UNLIMITED) return;
+            boolean classic = CreativeInput.classic(version);
+            CreativeInput.tap(screen, com.mojang.blaze3d.platform.InputConstants.KEY_END, classic);
+            for (int i = 0; i < (this == LIMIT ? 1 : 3); i++)
+                CreativeInput.tap(screen, com.mojang.blaze3d.platform.InputConstants.KEY_BACKSPACE, classic);
+            CreativeInput.type(screen, this == LIMIT ? "250" : "0", classic);
+            CreativeInput.tap(screen, com.mojang.blaze3d.platform.InputConstants.KEY_RETURN, classic);
+        }
+
+        public boolean matches(AbstractContainerMenu menu, boolean server) {
+            try {
+                Object view = server ? get(menu, "getBlockEntity") : menu;
+                var signal = get(view, "getRedstoneHandler");
+                return switch (this) {
+                    case PAUSE, RESUME -> (boolean) (server ? get(get(view, "getGraphHandler"), "isPaused")
+                            : get(view, "isGraphPaused")) == (this == PAUSE);
+                    case ANALOG, THRESHOLD, CONTROL, OFF -> name().equals(((Enum<?>) get(signal, "getFunction")).name());
+                    case LOG, LINEAR -> (this == LOG ? "LOGARITHMIC" : "LINEAR")
+                            .equals(((Enum<?>) get(signal, "getScale")).name());
+                    case INVERT, NORMAL -> (boolean) get(signal, "isInverted") == (this == INVERT);
+                    case SMOOTHED, INSTANT -> name().equals(((Enum<?>) get(view, "getMeasureMode")).name());
+                    case LIMIT, UNLIMITED -> (long) get(view, "getTransferLimit") == (this == LIMIT ? 250 : 0);
+                };
+            } catch (ReflectiveOperationException error) {
+                throw new IllegalStateException("Cannot inspect " + label(), error);
+            }
+        }
+    }
+
     private static Object get(Object host, String method) throws ReflectiveOperationException {
         return host.getClass().getMethod(method).invoke(host);
     }

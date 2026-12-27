@@ -48,6 +48,7 @@ class FrameReview {
             boolean shelf = label.matches("occnet-(listed|rows|tail)");
             boolean boat = label.matches("boats-([a-z]+-)?(sneak|riding|return|second|second-return)")
                 || label.matches("transmitter-(open|return)");
+            boolean meter = label.startsWith("meter-");
             boolean starlight = label.matches("starlight-(crate|catalyst(-running)?|alloy(-(coolant|running|result))?|waxed|oxidized)");
             boolean coven = label.matches("cov-(wheel|distillery)-(processing|finished)");
             boolean belt = label.matches("toolbelt-(storage|reopened|radial)");
@@ -58,7 +59,7 @@ class FrameReview {
                 if (catalog || scoped || attachment || water || xyTank || foundry || mystical || pipe || requester || frequency || label.startsWith("cloud-") || create != null || label.equals("crashed-ship")
                         || label.startsWith("energy-") || label.startsWith("collector-")
                         || label.startsWith("rf-") || refinedGrid(label) || belt || laserPage || label.startsWith("laser-node")
-                        || shelf || boat || starlight || coven || label.startsWith("occnet-order")
+                        || shelf || boat || meter || starlight || coven || label.startsWith("occnet-order")
                         || label.startsWith("classic-request") || scriptEditor(label)
                         || label.matches("idnet-(focus|search|rename|delete)")
                         || label.startsWith("transmog-") || label.matches("overlays-(filter|off)")
@@ -115,6 +116,7 @@ class FrameReview {
             if (laserPage) observation = compareLaserPage(label, a, b, missing);
             if (shelf) observation = compareShelf(label, a, b, !files.contains("occnet-rows.png"), missing);
             if (boat) observation = compareBoat(label, a, b, missing);
+            if (meter) observation = compareMeter(label, a, b, files.contains("meter-monitor.png"), missing);
             if (starlight) observation = compareStarlight(label, a, b, missing);
             if (coven) observation = compareCoven(label, a, b, missing);
             if (belt) observation = compareBelt(label, a, b);
@@ -1313,6 +1315,44 @@ class FrameReview {
                 + " fixed differences=" + fixed + details;
         if (fixed != 0) missing.add(label + " " + note + describeChange(a, b, art.x, art.y, art.width, art.height, dx, dy));
         return note;
+    }
+
+    private static String compareMeter(String label, BufferedImage a, BufferedImage b, boolean modern,
+                                       java.util.List<String> missing) throws IOException {
+        if (a.getWidth() != 1280 || a.getHeight() != 900)
+            throw new IOException("Energy Meter requires the hosted scale-2 capture");
+        if (label.equals("meter-monitor")) {
+            // Upstream renders only the Inventory caption. SIU shows its existing WIP tooltip.
+            int ink = 0;
+            for (int y = 300; y < 316; y++) {
+                for (int x = 548; x < 726; x++) if ((b.getRGB(x, y) & 255) >= 248) ink++;
+            }
+            if (ink < 400) missing.add(label + " missing status text");
+            return "desktop status pixels=" + ink;
+        }
+        if (label.equals("meter-guide")) return "native GuideME page and return checked in both clients";
+
+        int changed;
+        if (modern) {
+            // A five-tick sampling interval can end between the two captures. The rate,
+            // connection status and live graph are transient. The total must be stable.
+            changed = differences(a, b, 386, 234, 180, 62, 0, -134)
+                    + differences(a, b, 386, 326, 180, 54, 0, -134)
+                    + differences(a, b, 386, 426, 180, 238, 0, -134);
+            for (int x : new int[]{594, 646, 698})
+                changed += differences(a, b, x, 202, 42, 32, 0, -134);
+            int controlsHeight = label.matches("meter-(graph|pause)") ? 24 : 430;
+            changed += differences(a, b, 574, 234, 320, controlsHeight, 0, -134);
+        } else {
+            // The Forge title moves into the frame. Compare the original side and setting buttons
+            // inside their rounded edges, then the readout below the instantaneous transfer rate.
+            changed = differences(a, b, 718, 326, 114, 114, 2, -246)
+                    + differences(a, b, 460, 418, 234, 144, 2, -246);
+            for (int y : new int[]{454, 498, 542})
+                changed += differences(a, b, 720, y, 110, 30, 2, -246);
+        }
+        if (changed != 0) missing.add(label + " changed " + changed + " static meter pixels");
+        return "changed meter pixels=" + changed;
     }
 
     private static String compareBoat(String label, BufferedImage a, BufferedImage b,

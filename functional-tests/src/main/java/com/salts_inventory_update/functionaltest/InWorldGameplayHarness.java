@@ -37087,8 +37087,11 @@ public final class InWorldGameplayHarness {
                 add("meter-total", () -> server(() -> MeterFixture.reading(serverMenu(), false, true, false)),
                         InWorldGameplayHarness::taskDone, () -> check("meter-625-fe", Boolean.TRUE.equals(task.join())), 4);
                 tab("GRAPH", 140);
+                options(MeterFixture.Option.PAUSE, MeterFixture.Option.RESUME);
                 tab("REDSTONE", 167);
+                options(MeterFixture.Option.ANALOG, MeterFixture.Option.OFF);
                 tab("CONFIGURATION", 114);
+                options(MeterFixture.Option.SMOOTHED, MeterFixture.Option.UNLIMITED);
                 var guide = new GuideMeBook(version);
                 add("meter-help", () -> {
                     owner = currentSession().menu();
@@ -37103,6 +37106,19 @@ public final class InWorldGameplayHarness {
                         InWorldGameplayHarness::taskDone, () -> check("meter-reset-server", Boolean.TRUE.equals(task.join())), 4);
             }
             MeterFixture.reset(legacy).forEach(this::control);
+        }
+
+        private void options(MeterFixture.Option first, MeterFixture.Option last) {
+            for (var option : java.util.EnumSet.range(first, last)) {
+                add(option.label(), () -> {
+                    machineClick(option.x, option.y);
+                    option.edit(screen(), version);
+                }, () -> option.matches(currentSession().menu(), false), () -> {
+                    if (option.capture()) capture(option.label());
+                }, 8);
+                add(option.label() + "-verify", () -> server(() -> option.matches(serverMenu(), true)),
+                        InWorldGameplayHarness::taskDone, () -> check(option.label() + "-server", Boolean.TRUE.equals(task.join())), 4);
+            }
         }
 
         private void control(MeterFixture.Control action) {
