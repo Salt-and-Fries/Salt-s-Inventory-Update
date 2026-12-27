@@ -13605,6 +13605,22 @@ public final class InWorldGameplayHarness {
                 && upgrade.socket(currentSession().menu()).getItem().is(
                         (net.minecraft.world.item.Item) registryValue("ITEM", upgrade.id())),
                 () -> capture(action + "-installed"), 10);
+        if (upgrade.picker()) {
+            add(action + "-open", () -> clickRefinedUpgradeButton(upgrade, false),
+                    () -> RefinedFixture.pickerAmount(nativeScreen(), 1), () -> {}, 8);
+            add(action + "-increment", () -> RefinedFixture.pickerClick(nativeScreen(), VersionInfo.MINECRAFT_VERSION, false),
+                    () -> RefinedFixture.pickerAmount(nativeScreen(), 11), () -> capture(action + "-amount"), 8);
+            add(action + "-return", () -> RefinedFixture.pickerClick(nativeScreen(), VersionInfo.MINECRAFT_VERSION, true),
+                    () -> nativeScreen() == screen() && sessions().size() == 1 && sessions().get(0).menu() == activeSession.menu()
+                            && upgrade.stored(currentSession().menu(), (net.minecraft.world.item.Item) registryValue("ITEM", upgrade.id())),
+                    () -> check(action + "-owned", carried() == 0), 10);
+            add(action + "-authority", () -> server(() -> upgrade.stored(serverMenu(),
+                    (net.minecraft.world.item.Item) registryValue("ITEM", upgrade.id()))
+                    && com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(player())
+                    && player().getInventory().getItem(upgrade.source()).isEmpty() && serverMenu().getCarried().isEmpty()),
+                    InWorldGameplayHarness::taskDone, () -> check(action + "-server", Boolean.TRUE.equals(task.join())), 4);
+            return;
+        }
         add(action + "-open", () -> clickRefinedUpgradeButton(upgrade, false), () -> refinedMenu(upgrade.id()), () -> {
             adoptRefinedMenu();
             check(action + "-owned", field(activeWindow, "apiDefinition") != null && carried() == 0);

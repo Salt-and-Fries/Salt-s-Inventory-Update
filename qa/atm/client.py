@@ -945,7 +945,8 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         required.update({"rs-wireless_crafting_grid-bound", "rs-pattern-grid-authority", "rs-flow-initial-snapshot"})
         required.update(action + suffix for action in refined.UPGRADE_ACTIONS
                         for suffix in ("-owned", "-install", "-editor-hit", "-editor-lock", "-select", "-return", "-server"))
-        required.update({"rs-magnet-toggle-hit", "rs-jei-source-protected"})
+        required.update({"rs-magnet-toggle-hit", "rs-jei-source-protected", "rs-block_picker-editor-hit",
+                         "rs-block_picker-owned", "rs-block_picker-server"})
         frames.update(refined.UPGRADE_MENUS)
         for action in ("rs-jei-pattern", "rs-jei-crafting", "rs-jei-processing", "rs-jei-stonecutter", "rs-jei-smithing"):
             required.update((action + "-target", action + "-server", action + "-clearance"))

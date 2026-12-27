@@ -1822,7 +1822,9 @@ def verify(plan, expected, output):
             required.update(dict.fromkeys(refined.ENERGY_FRAMES, SCREEN_PACKAGES["refinedtypes"] + "NetworkEnergizerScreen"))
         required["rs-fluid-pattern"] = SCREEN_PACKAGES["refinedstorage"] + "autocrafting.patterngrid.PatternGridScreen"
         for label, menu in refined.UPGRADE_MENUS.items():
-            if menu == refined.WIRELESS_MENU:
+            if label == refined.PICKER_AMOUNT:
+                required[label] = "com.ultramega.refinedwirelessupgrades.common.screen.BlockPickerAmountScreen"
+            elif menu == refined.WIRELESS_MENU:
                 required[label] = SCREEN_PACKAGES["refinedstorage"]
             else:
                 screen = "MagnetScreen" if label.startswith("rs-magnet-") else "UpgradeScreen"

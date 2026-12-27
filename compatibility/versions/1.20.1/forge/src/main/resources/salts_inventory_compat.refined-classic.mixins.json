@@ -4,9 +4,10 @@
   "package": "com.salts_inventory_update.compat.refined.mixin",
   "compatibilityLevel": "JAVA_17",
   "plugin": "com.salts_inventory_update.compat.nativewindows.mixin.NativeWindowsMixinPlugin",
-  "mixins": ["ClassicNetworkMixin", "ClassicGridMixin", "ClassicMonitorMixin", "ClassicMenuMixin"],
+  "mixins": ["ClassicNetworkMixin", "ClassicGridMixin", "ClassicMonitorMixin", "ClassicMenuMixin", "ClassicUniversalSettingsMixin"],
   "client": ["ClassicGridFactoryMixin", "ClassicViewMixin", "ClassicParameterMixin", "ClassicScreenMixin", "ClassicInputMixin", "ClassicTabsMixin",
-             "ClassicInventoryScrollMixin", "ClassicAmountMixin", "ClassicPreviewMixin", "ClassicUpgradeScreenMixin", "ClassicUpgradeFactoryMixin"],
+             "ClassicInventoryScrollMixin", "ClassicAmountMixin", "ClassicPreviewMixin", "ClassicUniversalButtonMixin",
+             "ClassicUpgradeScreenMixin", "ClassicUpgradeFactoryMixin"],
   "refmap": "salts_inventory_compat.refmap.json",
   "injectors": {"defaultRequire": 1}
 }

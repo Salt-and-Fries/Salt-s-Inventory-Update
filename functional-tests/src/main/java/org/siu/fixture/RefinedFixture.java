@@ -4,6 +4,8 @@ import java.util.List;
 import java.util.function.Function;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.AbstractWidget;
+import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -206,13 +208,15 @@ public final class RefinedFixture {
 
     public static final String CRAFTING = "rs-wireless_crafting_grid";
     public static final List<Upgrade> UPGRADES =
-            List.of(new Upgrade("insert", 0), new Upgrade("export", 1), new Upgrade("magnet", 2));
+            List.of(new Upgrade("insert", 0), new Upgrade("export", 1), new Upgrade("magnet", 2),
+                    new Upgrade("block_picker", 3));
 
     public record Upgrade(String name, int index) {
         public String id() { return "rsinsertexportupgrade:" + name + "_upgrade"; }
         public String label() { return "rs-" + name; }
         public String action() { return index == 0 ? "rs-upgrade" : label(); }
         public boolean magnet() { return name.equals("magnet"); }
+        public boolean picker() { return name.equals("block_picker"); }
         public int source() { return 9 + index; }
 
         public net.minecraft.world.inventory.Slot socket(AbstractContainerMenu menu) {
@@ -222,8 +226,10 @@ public final class RefinedFixture {
 
         public AbstractWidget button(AbstractContainerScreen<?> owner) {
             for (var child : owner.children()) {
-                if (!(child instanceof AbstractWidget widget) || !widget.visible
-                        || !widget.getClass().getSimpleName().equals("UpgradeSideButtonWidget")) continue;
+                if (!(child instanceof AbstractWidget widget) || !widget.visible) continue;
+                if (picker() && widget.getClass().getSimpleName().equals("BlockPickerAmountSideButtonWidget"))
+                    return widget;
+                if (!widget.getClass().getSimpleName().equals("UpgradeSideButtonWidget")) continue;
                 try {
                     var type = widget.getClass().getDeclaredField("type");
                     type.setAccessible(true);
@@ -265,12 +271,39 @@ public final class RefinedFixture {
                             .invoke(null, stack, "ToNetwork");
                 }
                 var config = Class.forName(prefix + "UpgradeConfiguration");
+                if (picker()) return (int) config.getMethod("getBlockPickerAmount", ItemStack.class).invoke(null, stack) == 11;
                 var selected = config.getMethod("getSelectedInventorySlots", ItemStack.class);
                 return ((int[]) selected.invoke(null, stack))[9] == 1;
             } catch (ReflectiveOperationException failure) {
                 throw new IllegalStateException("Expected wireless upgrade selection storage", failure);
             }
         }
+    }
+
+    public static boolean pickerAmount(Object dialog, int value) {
+        return dialog instanceof Screen screen && screen.getClass().getSimpleName().equals("BlockPickerAmountScreen")
+                && screen.children().stream().anyMatch(widget -> widget instanceof EditBox box && box.visible
+                        && box.getValue().equals(Integer.toString(value)));
+    }
+
+    public static void pickerClick(Object dialog, String version, boolean confirm) {
+        var screen = (Screen) dialog;
+        AbstractWidget widget;
+        if (confirm) {
+            try {
+                var button = Class.forName("com.refinedmods.refinedstorage.common.support.amount.AbstractAmountScreen")
+                        .getDeclaredField("confirmButton");
+                button.setAccessible(true);
+                widget = (AbstractWidget) button.get(screen);
+            } catch (ReflectiveOperationException failure) {
+                throw new IllegalStateException("Missing block picker confirm button", failure);
+            }
+        } else {
+            widget = screen.children().stream().filter(AbstractWidget.class::isInstance).map(AbstractWidget.class::cast)
+                    .filter(w -> w.getMessage().getString().equals("+10")).findFirst().orElseThrow();
+        }
+        if (!widget.visible || !widget.active) throw new IllegalStateException("Inactive block picker control");
+        HostedInput.click(screen, version, widget.getX() + widget.getWidth() / 2.0, widget.getY() + widget.getHeight() / 2.0);
     }
 
     public static AbstractWidget magnetTarget(AbstractContainerScreen<?> owner) {

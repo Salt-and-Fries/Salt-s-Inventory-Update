@@ -3699,6 +3699,21 @@ final class NativeReference {
                 () -> mc.player.containerMenu.getCarried().isEmpty()
                         && upgrade.socket(mc.player.containerMenu).getItem().is(Client.item(upgrade.id())),
                 10, () -> capture(action + "-installed", id)));
+        if (upgrade.picker()) {
+            steps.add(new Step(action + "-open", () -> {
+                var button = upgrade.button(containerScreen());
+                Client.clickAbsolute(containerScreen(), button.getX() + 9, button.getY() + 9);
+            }, () -> RefinedFixture.pickerAmount(Client.screen(mc), 1), 8, () -> {}));
+            steps.add(new Step(action + "-increment", () -> RefinedFixture.pickerClick(Client.screen(mc), plan.minecraft, false),
+                    () -> RefinedFixture.pickerAmount(Client.screen(mc), 11), 8, () -> captureMenuDialog(action + "-amount", id)));
+            steps.add(new Step(action + "-return", () -> RefinedFixture.pickerClick(Client.screen(mc), plan.minecraft, true),
+                    () -> Client.screen(mc) instanceof AbstractContainerScreen<?> screen
+                            && screen.getMenu() == mc.player.containerMenu
+                            && upgrade.stored(mc.player.containerMenu, Client.item(upgrade.id())),
+                    10, () -> server(p -> require(upgrade.stored(p.containerMenu, Client.item(upgrade.id()))
+                            && p.getInventory().getItem(upgrade.source()).isEmpty(), "Block picker amount did not persist"))));
+            return;
+        }
         steps.add(new Step(action + "-open", () -> {
             var button = upgrade.button(containerScreen());
             Client.clickAbsolute(containerScreen(), button.getX() + 9, button.getY() + 9);

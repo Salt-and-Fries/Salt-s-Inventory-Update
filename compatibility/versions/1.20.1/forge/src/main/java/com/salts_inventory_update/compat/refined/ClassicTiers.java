@@ -92,7 +92,10 @@ public final class ClassicTiers {
         }
 
         private static boolean owns(BaseContainerMenu menu) {
-            return menu instanceof GridContainerMenu grid && grid.getGrid() instanceof WirelessUniversalGrid;
+            if (!(menu instanceof GridContainerMenu grid) || !(grid.getGrid() instanceof WirelessUniversalGrid owner))
+                return false;
+            int index = grid.getDisabledSlotNumber();
+            return index < 0 || grid.getPlayer().getInventory().getItem(index) == owner.getStack();
         }
     }
 

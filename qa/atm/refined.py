@@ -61,7 +61,9 @@ ADDON_ITEMS = {"rs-wireless_crafting_grid": "refinedstorage_quartz_arsenal:creat
                QUARTZ_POWERED: "refinedstorage_quartz_arsenal:wireless_crafting_grid"}
 UPGRADE_ACTIONS = ("rs-upgrade", "rs-export", "rs-magnet")
 WIRELESS_MENU = "refinedstorage_quartz_arsenal:wireless_crafting_grid"
-UPGRADE_MENUS = {**{action + "-installed": WIRELESS_MENU for action in UPGRADE_ACTIONS},
+PICKER_AMOUNT = "rs-block_picker-amount"
+UPGRADE_MENUS = {**{action + "-installed": WIRELESS_MENU for action in (*UPGRADE_ACTIONS, "rs-block_picker")},
+                 PICKER_AMOUNT: WIRELESS_MENU,
                  **{f"rs-{upgrade}-{frame}": "rsinsertexportupgrade:" + upgrade + "_upgrade"
                     for upgrade in ("insert", "export", "magnet") for frame in ("upgrade", "selected")}}
 FLOW_FRAMES = {"rs-flow-stored", "rs-flow-details", "rs-flow-back", "rs-flow-forward", "rs-flow-escape"}
