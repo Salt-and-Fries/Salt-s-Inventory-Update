@@ -16279,7 +16279,7 @@ public final class InWorldGameplayHarness {
                     && player().inventoryMenu.getCarried().getCount() == cursor
                     && player().getInventory().getItem(9).isEmpty()), InWorldGameplayHarness::taskDone,
                     () -> check(name + "-server", Boolean.TRUE.equals(task.join())), 3);
-            if (deposit && SCENARIO.equals("refined")) GridGestures.addAll();
+            if (deposit && (SCENARIO.equals("refined") || SCENARIO.equals("rsclassic"))) GridGestures.addAll();
         }
         add(label + "-return", () -> {
             focusRefinedInventory();
@@ -16465,12 +16465,13 @@ public final class InWorldGameplayHarness {
 
         static void addAll() {
             var home = new DesktopWindowState[1];
-            for (var gesture : RefinedGrid.values()) {
+            for (var gesture : RefinedGrid.actions(VersionInfo.MINECRAFT_VERSION)) {
+                String frame = gesture.frame(VersionInfo.MINECRAFT_VERSION);
                 if (gesture == RefinedGrid.SEND) plainWheel();
                 if (gesture == RefinedGrid.SEND) coveredWheel(home);
                 if (gesture == RefinedGrid.DEPOSIT) hotbar();
                 double[] point = new double[2];
-                add(gesture.label + "-hover", () -> {
+                add(frame + "-hover", () -> {
                     if (gesture.playerSlot()) {
                         focusRefinedInventory();
                         if (gesture == RefinedGrid.TAKE) check("rs-grid-focused-wheel", grid().focus());
@@ -16484,16 +16485,16 @@ public final class InWorldGameplayHarness {
                     }
                     hudPointerAt(point[0], point[1]);
                 }, () -> true, () -> {}, 5);
-                add(gesture.label, () -> gesture.perform(screen(), VersionInfo.MINECRAFT_VERSION, point[0], point[1]),
+                add(frame, () -> gesture.perform(screen(), VersionInfo.MINECRAFT_VERSION, point[0], point[1]),
                         () -> !DesktopContainerClient.hasPendingSlotMutations() && gesture.client(
                                 (net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?>)
                                         field(field(activeWindow, "apiState"), "screen"),
                                 (ItemStack) field(screen(), "sharedCarried"), mc.player.getInventory().getItem(9)),
-                        () -> capture(gesture.label), 8);
-                add(gesture.label + "-authority", () -> server(() -> gesture.server(player(), serverLevel(player()),
+                        () -> capture(frame), 8);
+                add(frame + "-authority", () -> server(() -> gesture.server(player(), serverLevel(player()),
                         origin, player().inventoryMenu.getCarried())), InWorldGameplayHarness::taskDone,
                         () -> {
-                            check(gesture.label + "-server", Boolean.TRUE.equals(task.join()));
+                            check(frame + "-server", Boolean.TRUE.equals(task.join()));
                             if (gesture == RefinedGrid.TAKE) {
                                 var inventory = refinedInventory();
                                 check("rs-grid-restore-inventory", inventory.moveTo(home[0].x(), home[0].y()));

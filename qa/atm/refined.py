@@ -14,7 +14,10 @@ CLASSIC_ITEMS = {"rs-classic-" + kind: "refinedstorage:" + item for kind, item i
     ("wireless_grid", "creative_wireless_grid"), ("wireless_fluid_grid", "creative_wireless_fluid_grid"),
     ("wireless_crafting_monitor", "creative_wireless_crafting_monitor"),
 )}
-CLASSIC_ACTIONS = {"rs-grid-deposit": "grid", "rs-grid-extract": "grid", "rs-priority-edit": "1k_storage_block"}
+BASIC_GESTURES = ("search", "clear", "half", "insert-one", "stow", "wheel-send", "wheel-take", "repick",
+                  "restore", "wheel-cursor", "wheel-return")
+CLASSIC_ACTIONS = {"rs-classic-grid-" + action: "grid" for action in (*BASIC_GESTURES, "slot-cursor", "slot-return")}
+CLASSIC_ACTIONS.update({"rs-grid-deposit": "grid", "rs-grid-extract": "grid", "rs-priority-edit": "1k_storage_block"})
 CLASSIC_PIN = {"project": 243076, "file": 4844585, "path": "mods/refinedstorage-1.12.4.jar",
                "size": 3300191, "sha512": "c5567666f7337c2c260bd8de96fafd8ebeddd33b0df61b76cb70f7b3940dafb5"
                "f40c082b0d897677aa47264f06c800ee24890db9e02382e9c55039e9d1248ef6"}
@@ -45,9 +48,7 @@ ITEMS = {"rs-" + menu: "refinedstorage:" + item for menu, item in (
 )}
 PATTERNS = {"rs-pattern-" + mode: "pattern_grid" for mode in ("processing", "stonecutter", "smithing", "crafting")}
 GRID_GESTURES = {"rs-grid-" + action: "grid" for action in (
-    "search", "clear", "half", "insert-one", "stow", "wheel-send", "wheel-take", "repick",
-    "restore", "wheel-cursor", "wheel-return",
-    "load-fill", "load-page", "load-withdraw", "load-return", "load-drain",
+    *BASIC_GESTURES, "load-fill", "load-page", "load-withdraw", "load-return", "load-drain",
 )}
 FRAMES = {**PATTERNS, **GRID_GESTURES, "rs-grid-deposit": "grid", "rs-grid-extract": "grid",
           "rs-detector-filter": "detector", "rs-detector-clear": "detector",

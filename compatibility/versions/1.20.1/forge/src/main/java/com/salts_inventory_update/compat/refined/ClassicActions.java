@@ -53,7 +53,9 @@ final class ClassicActions {
         }
         if (type == GridItemInventoryScrollMessage.class) {
             int index = data.readInt();
-            return index >= 0 && index < 36 && !DesktopItemSources.isInventorySlotLocked(player, index);
+            return index >= 0 && index < 36 && menu instanceof GridContainerMenu grid
+                    && grid.getGrid().getGridType() != GridType.FLUID && grid.getDisabledSlotNumber() != index
+                    && !player.getInventory().getItem(index).isEmpty() && !DesktopItemSources.isInventorySlotLocked(player, index);
         }
         if (type == GridCraftingPreviewRequestMessage.class || type == GridCraftingStartRequestMessage.class) {
             data.readUUID();

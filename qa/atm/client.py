@@ -942,7 +942,9 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         required.update(name + "-bound" for name in refined.CLASSIC_ITEMS if name.startswith("rs-classic-wireless_"))
         required.update(name + "-menu-type" for name in menus)
         required.update(name + "-server" for name in refined.CLASSIC_ACTIONS)
-        required.update({"rs-priority-owned", "rs-priority-isolated"})
+        required.update({"rs-priority-owned", "rs-priority-isolated", "rs-grid-plain-wheel-restored",
+                         "rs-grid-focused-wheel", "rs-grid-covered-server"})
+        required.update(f"rs-grid-{action}-hotbar-server" for action in ("stow", "wheel-send", "wheel-take", "repick"))
         frames.add("rs-priority-isolated")
     elif scenario == "rsroutes":
         menus = set(refined.MOUNTED) | set(refined.ITEMS)
