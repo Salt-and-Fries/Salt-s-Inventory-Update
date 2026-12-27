@@ -3035,8 +3035,17 @@ public final class InWorldGameplayHarness {
         }
 
         public void enable(boolean enabled) {
-            com.salts_inventory_update.SaltsInventoryRuntime.setConfiguredEnabled(enabled);
-            check(enabled ? "bind-enabled" : "bind-disabled", com.salts_inventory_update.SaltsInventoryRuntime.isEnabled() == enabled);
+            SaltsInventoryConfig.update(config -> {
+                config.enableMod = enabled;
+                config.enableDetailedConsoleLogs = enabled;
+            });
+            check(enabled ? "bind-enabled" : "bind-disabled",
+                    com.salts_inventory_update.SaltsInventoryRuntime.isConfiguredEnabled() == enabled);
+        }
+
+        public boolean available(boolean enabled) {
+            return com.salts_inventory_update.SaltsInventoryRuntime.isEnabled() == enabled
+                    && DesktopContainerClient.canUseServerSessions() == enabled;
         }
     }
 

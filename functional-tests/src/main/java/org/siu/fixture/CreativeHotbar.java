@@ -25,6 +25,7 @@ public record CreativeHotbar(Supplier<Object> active, Consumer<Consumer<ServerPl
         boolean warningVisible();
         void unlock();
         void enable(boolean enabled);
+        boolean available(boolean enabled);
     }
 
     public void run(KeyMapping character, BooleanSupplier visible, Runnable close) {
@@ -64,7 +65,7 @@ public record CreativeHotbar(Supplier<Object> active, Consumer<Consumer<ServerPl
             p.inventoryMenu.broadcastFullState();
         }), () -> done.getAsBoolean() && !mc.player.isCreative() && active.get() == null, () -> {}, 7);
         if (desktop != null) {
-            steps.add("bind-survival-press", () -> hold(character, true), visible, () -> hold(character, false), 4);
+            steps.add("bind-survival-press", () -> holdCharacter(character, desktop), visible, () -> hold(character, false), 4);
             steps.add("bind-survival-return", close, () -> active.get() == null, () -> {}, 5);
         }
     }
@@ -118,20 +119,28 @@ public record CreativeHotbar(Supplier<Object> active, Consumer<Consumer<ServerPl
         steps.add("bind-desktop-authority", () -> server.accept(p -> {
             if (!restored(p)) throw new IllegalStateException("Unlocked preset did not reach the server");
         }), done, close, 5);
-        steps.add("bind-disable", () -> desktop.enable(false), world, () -> {}, 4);
+        steps.add("bind-disable", () -> desktop.enable(false), () -> world.getAsBoolean() && desktop.available(false), () -> {}, 4);
         chord("bind-disabled-store", options.keySaveHotbarActivator, 2, world,
                 () -> !mc.getHotbarManager().get(2).isEmpty());
-        steps.add("bind-disabled-release", () -> desktop.enable(true), world, () -> {}, 5);
+        // The client advertises the mode on one tick and observes the negotiated state on a later tick.
+        steps.add("bind-disabled-release", () -> desktop.enable(true), () -> world.getAsBoolean() && desktop.available(true), () -> {}, 5);
         steps.add("bind-character-rebound", () -> {
             character.setKey(InputConstants.getKey("key.keyboard.v"));
             KeyMapping.resetMapping();
-            hold(character, true);
+            holdCharacter(character, desktop);
         }, visible, () -> {
             hold(character, false);
             character.setKey(character.getDefaultKey());
             KeyMapping.resetMapping();
             close.run();
         }, 5);
+    }
+
+    private void holdCharacter(KeyMapping character, Desktop desktop) {
+        var mc = Minecraft.getInstance();
+        System.out.println("SIU_CHARACTER_HOLD key=" + character.saveString() + " creative=" + mc.player.isCreative()
+                + " active=" + mc.isWindowActive() + " desktop=" + desktop.available(true) + " screen=" + active.get());
+        hold(character, true);
     }
 
     private void replace(String label) {
