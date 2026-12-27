@@ -15814,7 +15814,8 @@ public final class InWorldGameplayHarness {
                         activeWindow = windowSession(activeSession.sessionId());
                     }, 9);
             addTankInventory("laser-holder");
-            add("laser-node-holder", () -> LaserPageProbe.move(130, 55),
+            var placement = new LaserMove();
+            add("laser-node-holder", () -> placement.move(130, 55),
                     () -> holderState(2) && number(activeWindow, "x") == 130 && number(activeWindow, "y") == 55,
                     () -> capture("laser-node-holder"), 6);
             add("laser-node-removed", () -> clickSlot(10, right()), () -> holderState(1),
@@ -15830,6 +15831,7 @@ public final class InWorldGameplayHarness {
                     InWorldGameplayHarness::taskDone, () -> check("laser-holder-server", Boolean.TRUE.equals(task.join())), 4);
             // Keep the same accessory through another face and its nested item
             // editor. A stale holder copy would now show the wrong card count.
+            placement.restore("laser-holder");
             add("laser-holder-north", () -> clickProjected(new DesktopWindowBounds(74, 10, 1, 1), -1),
                     () -> laserFace(2) && holderLocked(mc.player, sessions().get(0).menu(), 10), () -> {
                         activeSession = sessions().get(0);
@@ -15878,20 +15880,29 @@ public final class InWorldGameplayHarness {
         }
     }
 
-    private static final class LaserPageProbe {
-        private static Object content() { return field(field(activeWindow, "apiState"), "screen"); }
+    private static final class LaserMove {
+        private DesktopWindowHandle relock;
 
-        private static void move(int x, int y) {
+        void move(int x, int y) {
             var handle = (DesktopWindowHandle) call(screen(), "apiWindowHandle", activeWindow);
-            boolean locked = handle.state().locked();
-            if (locked && !handle.request(DesktopWindowAction.UNLOCK))
-                throw new IllegalStateException("Cannot unlock the LaserIO window");
+            if (handle.state().locked()) {
+                if (!handle.request(DesktopWindowAction.UNLOCK))
+                    throw new IllegalStateException("Cannot unlock the LaserIO window");
+                relock = handle;
+            }
             moveQaWindow(activeWindow, x, y);
-            if (locked && !handle.request(DesktopWindowAction.LOCK))
-                throw new IllegalStateException("Cannot restore the LaserIO window lock");
         }
 
-        private static void alignPage(String label) {
+        void restore(String label) {
+            // The default Reset locked windows option also changes geometry.
+            // Retain the player's drag until the last capture and interaction.
+            add(label + "-lock", () -> {}, () -> PENDING_CAPTURES.get() == 0, () -> {
+                if (relock != null && !relock.request(DesktopWindowAction.LOCK))
+                    throw new IllegalStateException("Cannot restore the LaserIO window lock");
+            }, 5);
+        }
+
+        void alignPage(String label) {
             // The initial capture keeps the desktop's chosen location. Drag the
             // title to match the original 200x254 panel's origin before comparing
             // LaserIO's 3/4-scale glyphs, including after a fresh item use.
@@ -15906,6 +15917,10 @@ public final class InWorldGameplayHarness {
                 return point[0] == 224.5 && point[1] == 102.5;
             }, () -> {}, 5);
         }
+    }
+
+    private static final class LaserPageProbe {
+        private static Object content() { return field(field(activeWindow, "apiState"), "screen"); }
 
         private static void invalidTag(LaserPages pages) {
             // Stock accepts this string but throws while rendering its preview.
@@ -15926,7 +15941,8 @@ public final class InWorldGameplayHarness {
         }
 
         static void run(String label, LaserPages pages) {
-            alignPage(label);
+            var placement = new LaserMove();
+            placement.alignPage(label);
             for (var action : LaserPages.Action.values()) {
                 // Exercise a direct click from the selected row to Remove
                 // without relying on an intervening render to refresh hover.
@@ -15943,6 +15959,7 @@ public final class InWorldGameplayHarness {
                     if (action.frame != null) capture(label + "-" + action.frame);
                 }, 5);
             }
+            placement.restore(label);
             add(label + "-close-edited", InWorldGameplayHarness::closeWindows, () -> sessions().isEmpty(), () -> {}, 5);
             add(label + "-authority", () -> server(() -> pages.saved(player().getMainHandItem())),
                     InWorldGameplayHarness::taskDone, () -> check(label + "-saved", Boolean.TRUE.equals(task.join())), 5);
@@ -15951,10 +15968,12 @@ public final class InWorldGameplayHarness {
                         activeSession = sessions().get(0);
                         activeWindow = windowSession(activeSession.sessionId());
                     }, 6);
-            alignPage(label + "-reopen");
+            var reopened = new LaserMove();
+            reopened.alignPage(label + "-reopen");
             add(label + "-reopened", () -> {}, () -> pages.ready(LaserPages.Action.REMOVE, content(), true)
                     && carried() == 0 && com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(mc.player),
                     () -> capture(label + "-reopen"), 5);
+            reopened.restore(label + "-reopen");
         }
     }
 
