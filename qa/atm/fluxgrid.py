@@ -15,9 +15,9 @@ ROUTES = {**dict.fromkeys(BLOCKS, (MENU, PREFIX + "GuiFluxDeviceHome", 0)),
           **dict.fromkeys(ITEMS, (MENU, PREFIX + "GuiFluxAdminHome", 0))}
 ACTIONS = {
     "fn-edited": "GuiFluxDeviceHome", "fn-edited-reopen": "GuiFluxDeviceHome",
-    "fn-network-private": "GuiTabCreate", "fn-network-select": "GuiTabSelection", "fn-network-home": "GuiFluxDeviceHome",
+    "fn-network-private": "tab.GuiTabCreate", "fn-network-select": "tab.GuiTabSelection", "fn-network-home": "GuiFluxDeviceHome",
     "fn-joined-home": "GuiFluxDeviceHome",
-    **{"fn-joined-" + tab.lower(): "GuiTab" + tab for tab in ("Wireless", "Connections", "Statistics", "Members", "Settings")},
+    **{"fn-joined-" + tab.lower(): "tab.GuiTab" + tab for tab in ("Wireless", "Connections", "Statistics", "Members", "Settings")},
 }
 FRAMES = set(ROUTES) | set(ACTIONS) | {"fn-name-tip"}
 FRAMES.update(("fn-surge-on", "fn-surge-off"))

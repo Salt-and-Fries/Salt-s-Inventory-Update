@@ -25,6 +25,14 @@ class FabricFixtureTests(unittest.TestCase):
                 write_jar(path, "storagedelight", declared)
                 self.assertEqual(fabric.metadata(path), ("storagedelight", loaded))
 
+    def test_narrator_matches_fabric_loader_release_date(self):
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp) / "narrator.jar"
+            write_jar(path, "rebind_narrator", "2026.08.31")
+            self.assertEqual(fabric.metadata(path), ("rebind_narrator", "2026.8.31"))
+            write_jar(path, "unrelated", "2026.08.31")
+            self.assertEqual(fabric.metadata(path), ("unrelated", "2026.08.31"))
+
     def test_muffler_matches_fabric_loader_minor_version(self):
         with tempfile.TemporaryDirectory() as temp:
             path = Path(temp) / "muffler.jar"

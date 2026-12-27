@@ -45,7 +45,8 @@ public record ThaumCodex(String version, ThaumControls.Steps steps, Supplier<Scr
                 () -> capture.accept("codex-search"), 9);
         steps.add("codex-entry", () -> HostedInput.click(screen.get(), version, 38, 36),
                 () -> page("EntryDetailScreen"), () -> capture.accept("codex-entry"), 12);
-        steps.add("codex-back", () -> ThaumFixture.escape(screen.get(), version), this::browser, () -> {}, 7);
+        // EntryDetailScreen returns to the browser on right click. Escape dismisses the entire book.
+        steps.add("codex-back", () -> HostedInput.click(screen.get(), version, 38, 36, 1), this::browser, () -> {}, 7);
         steps.add("codex-dismiss", () -> screen.get().onClose(), this::world, () -> {}, 8);
         steps.add("codex-shortcut", () -> hold(OPEN, true), this::browser, () -> {
             hold(OPEN, false);

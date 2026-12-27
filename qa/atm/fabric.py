@@ -635,8 +635,8 @@ def metadata(path):
         manifest = json.loads(archive.read("fabric.mod.json"), strict=False)
     mod, version = manifest["id"], manifest["version"]
     # Fabric Loader formats numeric components as integers, including
-    # ESM's minor version and Storage Delight's date. Keep suffixes intact.
-    if mod in ("storagedelight", "extremesoundmuffler"):
+    # ESM's minor version and the dated Storage Delight and Rebind Narrator releases.
+    if mod in ("storagedelight", "extremesoundmuffler", "rebind_narrator"):
         release, dash, qualifier = version.partition("-")
         version = ".".join(str(int(part)) for part in release.split(".")) + dash + qualifier
     return mod, version
