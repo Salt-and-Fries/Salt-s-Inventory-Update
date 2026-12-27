@@ -14444,6 +14444,7 @@ final class NativeReference {
     private void platform(ServerPlayer player) {
         var level = Client.level(player);
         if (plan.scenario.equals("reactors")) ReactorFixture.elevate(player, level);
+        XyTank.position(plan.scenario, plan.minecraft, level, player);
         if (plan.scenario.equals("rftools") && plan.minecraft.startsWith("26.") && loaded.containsKey("neoforge")) {
             // The original NeoForge projectors can lose chunk updates on
             // placement. Exercise each tier in its own naturally tracked

@@ -356,6 +356,7 @@ public final class InWorldGameplayHarness {
             var p = player();
             var level = serverLevel(p);
             if (SCENARIO.equals("reactors")) ReactorFixture.elevate(p, level);
+            XyTank.position(SCENARIO, VersionInfo.MINECRAFT_VERSION, level, p);
             // Stand north of the station so neither side barrel blocks the player's ray.
             origin = SCENARIO.equals("stations") ? p.blockPosition().south(2) : p.blockPosition().east(2);
             Object stone = field(ClassFor("net.minecraft.world.level.block.Blocks"), "STONE");
@@ -12433,7 +12434,7 @@ public final class InWorldGameplayHarness {
                 for (String kind : List.of("chest", "barrel", "trapped_chest", "shulker")) new LootrProbe(kind).schedule();
                 return;
             }
-            if (SCENARIO.equals("xytank")) {
+            if (SCENARIO.equals("xytank") || SCENARIO.equals("xynegative")) {
                 BlockScenarios.addContainer(XyTank.LABEL, XyTank.VALVE, 0, XyTank.MENU, 41);
                 return;
             }

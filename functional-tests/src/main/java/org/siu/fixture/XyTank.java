@@ -21,6 +21,17 @@ public final class XyTank {
 
     private XyTank() {}
 
+    public static void position(String scenario, String version, ServerLevel level, ServerPlayer player) {
+        boolean negative = scenario.equals("xynegative");
+        if (!version.equals("1.20.1") || !(negative || scenario.equals("xytank"))) return;
+        player.teleportTo(4.5, player.blockPosition().getY(), negative ? -7.5 : 8.5);
+        var min = player.blockPosition().east(2).offset(0, -1, -1);
+        long clock = min.hashCode() + level.getGameTime();
+        if (negative ? clock >= -2000 : clock <= 0)
+            throw new IllegalStateException("Unexpected tank scheduling offset " + clock + " for " + min);
+        System.out.println("XyCraft tank at " + min + " with unadjusted clock " + clock);
+    }
+
     public static void shell(ServerLevel level, BlockPos valve, ServerPlayer player) {
         for (int x = 0; x <= 2; x++) {
             for (int y = -1; y <= 1; y++) {

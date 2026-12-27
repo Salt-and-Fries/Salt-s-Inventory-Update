@@ -47,7 +47,7 @@ public final class XyWindow implements DesktopNativeTemplate<AbstractContainerMe
             }
             // The fluid gauge plate begins above the nominal canvas. The menu's fifth
             // machine slot is a hidden fluid synchronization item, not an input.
-            case "tank" -> layout.keep("tank", new DesktopWindowBounds(0, -8, width, 100), 0, 0);
+            case "tank" -> layout.keep("tank", new DesktopWindowBounds(15, -8, width - 30, 100), 0, 0);
             // Both Charger plates share a canvas at -8. Keep the complete
             // 78-high frames and none of the separate player panel below.
             case "charger" -> layout.keep("banks", new DesktopWindowBounds(16, 3, width - 32, 78), 0, 0);
