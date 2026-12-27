@@ -1237,6 +1237,10 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
             frames.update(fieldnet.CONSOLES)
             frames.update(("mffs-jei-drag", "mffs-jei-applied"))
             frames.update(fieldnet.frames(mc))
+            frames.update(fieldnet.selectors(mc))
+            required.update(name + "-standalone" for name in fieldnet.selectors(mc))
+            required.update(name + suffix for name in fieldnet.selectors(mc) if name.count("-") == 1
+                            for suffix in ("-plain", "-select", "-server", "-exit"))
         else:
             frames.update(fieldnet.pages(mc))
         required.update(name + suffix for name in menus for suffix in ("-menu-type", "-api-definition", "-layout"))

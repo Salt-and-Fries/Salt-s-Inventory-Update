@@ -121,6 +121,7 @@ import org.siu.fixture.SteveCartFixture;
 import org.siu.fixture.OritechFixture;
 import org.siu.fixture.ReactorFixture;
 import org.siu.fixture.ColonistFixture;
+import org.siu.fixture.BblEditors;
 import org.siu.fixture.FieldNetworkFixture;
 import org.siu.fixture.CircuitFixture;
 import org.siu.fixture.CrashUtilitiesFixture;
@@ -11790,6 +11791,13 @@ public final class InWorldGameplayHarness {
                     ColonyProbe.blockUi();
                     ColonyProbe.settlement();
                 }
+                if (SCENARIO.equals("fieldnet") && VersionInfo.MINECRAFT_VERSION.equals("26.1.2"))
+                    new BblEditors(VersionInfo.MINECRAFT_VERSION, InWorldGameplayHarness::nativeScreen,
+                            action -> server(() -> { action.accept(player()); return null; }),
+                            InWorldGameplayHarness::taskDone, (name, id) -> {
+                        check(name + "-standalone", sessions().isEmpty());
+                        capture(name);
+                    }, InWorldGameplayHarness::add).schedule();
                 if (SCENARIO.equals("engineering")) crateCart();
                 if (SCENARIO.equals("steves")) addCart(SteveCartFixture.CART, SteveCartFixture.MENU,
                         () -> SteveCartFixture.vehicle(player(), serverLevel(), origin));

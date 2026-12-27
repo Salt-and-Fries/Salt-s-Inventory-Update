@@ -972,6 +972,11 @@ def verify(plan, expected, output):
     if plan["scenario"] in ("fieldnet", "fieldchem"):
         item_screens.update(dict.fromkeys(plan["items"].values(), "com.benbenlaw.routers.screen.ConfigScreen"))
         if plan["scenario"] == "fieldnet":
+            for label, source in client.fieldnet.selectors(plan["minecraft"]).items():
+                required[label] = "com.benbenlaw.routers.screen.ConfigScreen"
+                frame = report["frames"][label]
+                if (frame["block"], frame["menu"], frame["slots"]) != (source, "", 0):
+                    raise RuntimeError("Unexpected standalone router selector " + label)
             for label, source in client.fieldnet.CONSOLES.items():
                 frame = report["frames"][label]
                 expected = report["frames"][source.replace(":", "-")]

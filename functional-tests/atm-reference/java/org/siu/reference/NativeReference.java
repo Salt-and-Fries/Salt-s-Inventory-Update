@@ -131,6 +131,7 @@ import org.siu.fixture.SteveCartFixture;
 import org.siu.fixture.OritechFixture;
 import org.siu.fixture.ReactorFixture;
 import org.siu.fixture.ColonistFixture;
+import org.siu.fixture.BblEditors;
 import org.siu.fixture.FieldNetworkFixture;
 import org.siu.fixture.CircuitFixture;
 import org.siu.fixture.CrashUtilitiesFixture;
@@ -499,6 +500,10 @@ final class NativeReference {
         if (plan.scenario.equals("transmog")) transmogCharacter();
         if (plan.scenario.equals("energized")) for (var cart : EnergizedFixture.Cart.routes(plan.minecraft))
             cart(cart.label, cart.menu, p -> cart.place(Client.level(p), p, origin));
+        if (plan.scenario.equals("fieldnet") && plan.minecraft.equals("26.1.2"))
+            new BblEditors(plan.minecraft, () -> Client.screen(mc), this::server, () -> pending.isDone(),
+                    this::captureStandalone, (name, start, ready, verify, ticks) ->
+                        steps.add(new Step(name, start, ready, ticks, verify))).schedule();
         if (plan.scenario.equals("railedit"))
             new RailEditors(plan.minecraft, () -> origin, () -> Client.screen(mc),
                     action -> server(p -> action.accept(p, Client.level(p))), () -> pending.isDone(),

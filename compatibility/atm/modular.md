@@ -14,7 +14,7 @@ controls. Maintain the module color, ghost positions, targeting buttons,
 direction pads and numeric editors. Remove the original inventory rows
 and duplicate heading. Move Help and Back from opposite ends of the
 heading into a small right gutter, retaining their native hit regions.
-Give mounted modules their publisher-localized installed suffix.
+Give mounted modules and their filter children the localized installed suffix.
 
 An installed editor must lead back to the same block and module. A held
 module locks the actual source stack. Middle-click resolves the slot at
@@ -121,6 +121,31 @@ its copy.
   At `7bbe35614`, [52050733904](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52050733904) (26.1.2, 318 checks and 43 frames) and
   [52050736962](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52050736962) (26.2, 322 checks and 44 frames) passed all three installed
   dialog edits and both held filters, including close and reopen.
+
+### Installed list edits
+
+In [52051310781](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52051310781) and [52051317414](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52051317414) the independent handheld trial counted
+two sets of five diamonds. Resetting its fixture on each tool change
+kept the conservation and server assertions intact. On 1.21.1,
+[52052696371](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52052696371) at `8cfac6568` passed 368 checks with 51 captures. In
+`mr-nested-added`, the Minecraft row, delete icon and arrow all sit
+inside their original control bounds. The old title bevel had bled
+into the transparent margins of Back and Help. The desktop now takes
+their whole 16 by 16 source rectangles above the old heading, keeping
+their hover outlines. Both first use and reopen check the installed
+caption and click the complete original arrow.
+
+On 26.1.2, [52052699257](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52052699257) exposed a separate stale snapshot. Mod and Tag
+editors populate their lists and construct outbound edits by copying
+the source stack when the screen is created. The client's router
+reported Air, so pressing Add failed while encoding the update. The
+first correction supplied the real stack at open in [52053570117](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52053570117) (336
+checks, 47 frames) and [52053572953](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52053572953) (340 checks, 48 frames on 26.2),
+both at `e8e030bfe`. The follow-up moved decoding into SIU's own
+client menu factory, keeping third-party opening bytes out of scope.
+It reads a server-provided sample for an installed editor and leaves
+the ordinary held menu with the publisher. Edit replies reflect the
+live stack after the server's own save.
 
 ## Limits
 

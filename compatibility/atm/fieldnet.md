@@ -84,3 +84,29 @@ client mirrors the readings for the battery bar and tooltip in that
 menu's physical slots, including player slots. A replacement stack can
 arrive after a reading, so the current window retains the last snapshot.
 No item NBT or client-to-server energy message is involved.
+
+The Forge desktop passed 110 checks and captured 15 frames in [52052513193](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52052513193)
+at `b5afc719b`. In `mffs-charging` the running Deriver shows the orange
+charge bar in its first battery socket. In `mffs-return` the socket shows
+the empty lightning marker and the same bar appears in the first
+hotbar cell. A full inventory refresh then replaces the client's stack
+object. `mffs-charge-exact` verifies that the new stack still displays
+the exact charge fraction read from the server. The original failure
+prevents a same-state visual pair for these two charging frames.
+
+### Handheld BBL filters
+
+Version 1.3.0 registers both handheld FilterItems and opens ConfigMenu
+when the player uses either one. The published English names explicitly
+say “Mod Filter Upgrade (Not Yet Implemented)” and “Tag Filter Upgrade
+(Not Yet Implemented)”. The original `bbl-mod` capture in [52053301345](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52053301345)
+shows the untranslated `screen.routers.config_screen` heading and the
+first warning. The initial SIU capture [52053298167](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52053298167) also exposed the key
+and lacked source locks. Both trials used a legacy test driver that
+stopped before typing. The corrected driver uses the new input event
+format on 1.21.11. FilterItem.setMod and setTag in that jar only edit a
+client preview. There is no FilterItemUpdate message in this release.
+Preserve the warnings, provide a translatable Filter Preview fallback,
+lock the active source and verify the sample list. The server must
+remain unconfigured for these two unfinished upgrades. Routers 1.2.0
+still has its own message and requires exact client and server values.

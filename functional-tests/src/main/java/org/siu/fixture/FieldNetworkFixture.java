@@ -81,15 +81,28 @@ public final class FieldNetworkFixture {
         return ItemStack.EMPTY;
     }
 
-    private static String query(String label) {
-        return label.equals("bbl-mod") ? "minecraft" : "minecraft:logs";
+    static String query(String label) {
+        return switch (label) {
+            case "bbl-mod" -> "minecraft";
+            case "bbl-tag" -> "minecraft:logs";
+            case "bbl-stock" -> "minecraft:clay_ball";
+            default -> throw new IllegalArgumentException(label);
+        };
+    }
+
+    static Object member(Object editor, String name) {
+        try {
+            var member = editor.getClass().getDeclaredField(name);
+            member.setAccessible(true);
+            return member.get(editor);
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Missing " + name + " in " + editor, failure);
+        }
     }
 
     public static void type(net.minecraft.client.gui.screens.Screen target, Object editor, String label, String version) {
         try {
-            var member = editor.getClass().getDeclaredField("searchBox");
-            member.setAccessible(true);
-            var field = (net.minecraft.client.gui.components.EditBox) member.get(editor);
+            var field = (net.minecraft.client.gui.components.EditBox) member(editor, "searchBox");
             CreativeInput.replace(target, field, query(label), CreativeInput.classic(version));
         } catch (ReflectiveOperationException failure) {
             throw new IllegalStateException("Missing router filter", failure);
@@ -97,13 +110,7 @@ public final class FieldNetworkFixture {
     }
 
     public static boolean preview(Object editor) {
-        try {
-            var member = editor.getClass().getDeclaredField("previewStacks");
-            member.setAccessible(true);
-            return ((List<?>) member.get(editor)).stream().anyMatch(sample -> !((ItemStack) sample).isEmpty());
-        } catch (ReflectiveOperationException failure) {
-            throw new IllegalStateException("Missing sample list", failure);
-        }
+        return ((List<?>) member(editor, "previewStacks")).stream().anyMatch(sample -> !((ItemStack) sample).isEmpty());
     }
 
     public static boolean serverValue(ItemStack stack, String label, boolean previewOnly) {
@@ -111,11 +118,11 @@ public final class FieldNetworkFixture {
         return previewOnly ? value == null : query(label).equals(String.valueOf(value));
     }
 
-    private static Object component(ItemStack stack, String label) {
+    static Object component(ItemStack stack, String label) {
         try {
             var components = Class.forName("com.benbenlaw.routers.item.RoutersDataComponents");
             var entry = (java.util.function.Supplier<?>) components.getField(
-                    label.equals("bbl-mod") ? "MOD_FILTER" : "TAG_FILTER").get(null);
+                    label.substring(4).toUpperCase(java.util.Locale.ROOT) + "_FILTER").get(null);
             var type = Class.forName("net.minecraft.core.component.DataComponentType");
             return ItemStack.class.getMethod("get", type).invoke(stack, entry.get());
         } catch (ReflectiveOperationException failure) {

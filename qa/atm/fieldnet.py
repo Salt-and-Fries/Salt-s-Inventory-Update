@@ -46,6 +46,13 @@ def items(mc):
     return {"bbl-mod": "routers:mod_filter", "bbl-tag": "routers:tag_filter"} if mc in ("1.21.1", "1.21.11") else {}
 
 
+def selectors(mc):
+    if mc != "26.1.2":
+        return {}
+    return {"bbl-" + kind + suffix: "routers:" + kind + "_filter"
+            for kind in ("mod", "tag", "stock") for suffix in ("", "-query", "-reopen")}
+
+
 def menu(source):
     if source.startswith("mffs:"):
         return source
