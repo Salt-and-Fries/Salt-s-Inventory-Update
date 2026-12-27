@@ -36,7 +36,7 @@ public final class FlowAnalytics {
                 || !(MenuPacketScope.current() instanceof AEBaseMenu menu) || menu.desktopSyncId() == null)
             return false;
         String name = menu.getClass().getName();
-        if (!name.equals(FLOW + "container.FlowMonitorContainerMenu")
+        if (!name.equals(MENU) && !name.equals(FLOW + "container.FlowMonitorContainerMenu")
                 && !name.equals(FLOW + "container.FlowLevelEmitterContainerMenu")) return false;
         menu.sendPacketToServer(packet);
         return true;
