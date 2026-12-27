@@ -8440,6 +8440,28 @@ final class NativeReference {
     }
 
     private final class ElevatorProbe {
+        private void selectTab() {
+            var tab = CreativeCategoriesFixture.tab(Elevators.TAB);
+            if (!ReferenceLoader.FABRIC) {
+                selectCreativeCategory(tab);
+                return;
+            }
+            // Fabric cancels vanilla selection when a tab is on another page.
+            var screen = containerScreen();
+            try {
+                if (plan.minecraft.equals("1.21.1")) {
+                    // This build predates setSelectedItemGroup. Only the elevator tab is added.
+                    screen.getClass().getMethod("fabric_nextPage").invoke(screen);
+                    selectCreativeCategory(tab);
+                } else {
+                    var method = plan.minecraft.equals("1.21.11") ? "setSelectedItemGroup" : "setSelectedTab";
+                    screen.getClass().getMethod(method, net.minecraft.world.item.CreativeModeTab.class).invoke(screen, tab);
+                }
+            } catch (ReflectiveOperationException failure) {
+                throw new IllegalStateException("Cannot select the elevator tab on Fabric", failure);
+            }
+        }
+
         void run() {
             boolean amber = loaded.containsKey("dyenamicsandfriends");
             steps.add(new Step("lift-creative", () -> server(p -> p.setGameMode(net.minecraft.world.level.GameType.CREATIVE)),
@@ -8447,8 +8469,9 @@ final class NativeReference {
             steps.add(new Step("lift-catalog", () -> Client.screen(mc, new CreativeModeInventoryScreen(
                     mc.player, mc.player.connection.enabledFeatures(), mc.options.operatorItemsTab().get())),
                     () -> Client.screen(mc) instanceof CreativeModeInventoryScreen, 10, () -> {}));
-            steps.add(new Step("lift-tab", () -> selectCreativeCategory(CreativeCategoriesFixture.tab(Elevators.TAB)),
-                    () -> containerScreen().getMenu().getSlot(0).hasItem() && Elevators.catalog(amber),
+            steps.add(new Step("lift-tab", this::selectTab,
+                    () -> Elevators.catalog(amber, containerScreen().getMenu().slots.stream().limit(45)
+                            .map(slot -> slot.getItem()).filter(stack -> !stack.isEmpty()).toList()),
                     9, () -> capture("lift-tab", "")));
             close("lift-tab", false);
             steps.add(new Step("lift-survival", () -> server(p -> p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL)),
