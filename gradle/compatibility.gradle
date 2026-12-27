@@ -415,6 +415,15 @@ gradle.projectsEvaluated {
     def coreTargets = root.subprojects.findAll { !it.path.startsWith(':compatibility:') && !it.path.startsWith(':controlify:') && it.name in loaders }
     def extensionTargets = root.subprojects.findAll { it.path.startsWith(':compatibility:') && it.name in loaders }
 
+    // Legacy Forge's binary patches remap signed extension classes. The plain
+    // JUnit classloader fails during discovery of FriendlyByteBuf in CI. Use
+    // MDG's normal source-built development jar for the Forge test classpath.
+    extensionTargets.findAll { it.name == 'forge' && it.parent.name == '1.20.1' }.each { target ->
+        target.tasks.matching { it.name == 'createMinecraftArtifacts' }.configureEach {
+            disableRecompilation.set(false)
+        }
+    }
+
     // NeoForm's binary-patch cache can reuse output from another loader build.
     // AE2 requires the actual selected loader ABI on these modern targets.
     root.subprojects.findAll { it.name == 'neoforge' && it.parent?.name in ['26.2', '26.3'] }.each { target ->
