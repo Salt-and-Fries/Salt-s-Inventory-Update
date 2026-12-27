@@ -1,10 +1,11 @@
 package com.salts_inventory_update.compat.nativewindows.mixin;
 
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Pseudo;
 import org.spongepowered.asm.mixin.injection.At;
-import org.spongepowered.asm.mixin.injection.ModifyArgs;
-import org.spongepowered.asm.mixin.injection.invoke.arg.Args;
+import org.spongepowered.asm.mixin.injection.Coerce;
 
 /** Ender Storage 2.11 caches channels by string, but passes the tile's mutable
  * Frequency into each new storage. An update packet then rewrites the cached
@@ -13,12 +14,12 @@ import org.spongepowered.asm.mixin.injection.invoke.arg.Args;
 @Pseudo
 @Mixin(targets = "codechicken.enderstorage.plugin.EnderItemStoragePlugin", remap = false)
 abstract class EnderStorageFrequencyMixin {
-    @ModifyArgs(method = "createEnderStorage", require = 1, allow = 1, at = @At(value = "INVOKE", target =
-            "Lcodechicken/enderstorage/storage/EnderItemStorage;<init>(Lcodechicken/enderstorage/manager/EnderStorageManager;Lcodechicken/enderstorage/api/Frequency;)V"))
-    private void siu$snapshotFrequency(Args args) {
-        Object frequency = args.get(1);
+    @Coerce
+    @WrapOperation(method = "createEnderStorage", require = 1, allow = 1, at = @At(value = "NEW",
+            target = "codechicken/enderstorage/storage/EnderItemStorage"))
+    private Object siu$snapshotFrequency(@Coerce Object manager, @Coerce Object frequency, Operation<Object> create) {
         try {
-            args.set(1, frequency.getClass().getMethod("copy").invoke(frequency));
+            return create.call(manager, frequency.getClass().getMethod("copy").invoke(frequency));
         } catch (ReflectiveOperationException failure) {
             throw new IllegalStateException("Cannot snapshot Ender Storage channel", failure);
         }
