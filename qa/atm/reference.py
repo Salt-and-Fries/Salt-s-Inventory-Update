@@ -726,6 +726,12 @@ def verify(plan, expected, output):
                 required[label + "-loaded"] = screen
             else:
                 screen, menu = client.ars.SCREENS[label]
+                if label in ("ars-repository", "ars-altar"):
+                    loaded = report["frames"][label + "-stored"]
+                    count = 90 if label == "ars-repository" else 63
+                    if frame["slots"] != count or (loaded["menu"], loaded["block"], loaded["slots"]) != (menu, block, count):
+                        raise RuntimeError("Incorrect reopened Ars storage " + label)
+                    required[label + "-stored"] = screen
             if (frame["block"], frame["menu"], frame["screen"]) != (block, menu, screen) or frame["slots"] < 36:
                 raise RuntimeError(f"Incorrect Ars menu {label}: {frame}")
             required[label] = screen

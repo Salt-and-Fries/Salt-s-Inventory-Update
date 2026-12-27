@@ -32,6 +32,8 @@ CHECKS = {name + "-" + phase for name in FRAMES for phase in
 NETWORK = {"ars-listed", "ars-filter", "ars-withdrawn", "ars-expanded", "ars-remote", "ars-worn", "ars-linked"}
 NETWORK.update({"ars-overflow", "ars-seven", "ars-deep", "ars-deep-tooltip", "ars-tail", "ars-reset"})
 CHECKS.update({"ars-deep-debit-server", "ars-deep-credit-server", "ars-offset-reset"})
+FRAMES.add("ars-repository-stored")
+CHECKS.update({"ars-repository-saved-server", "ars-repository-returned-server"})
 OFFHAND = {"ars-curio-offhand", "ars-caster-offhand"}
 FRAMES.update(OFFHAND)
 CHECKS.update(label + "-" + phase for label in OFFHAND for phase in ("server", "client", "released"))

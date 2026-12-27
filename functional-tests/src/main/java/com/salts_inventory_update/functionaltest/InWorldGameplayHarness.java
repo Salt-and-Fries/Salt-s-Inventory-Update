@@ -4698,6 +4698,8 @@ public final class InWorldGameplayHarness {
                         if (label.startsWith("drawer-")) DrawerFixture.seed(level, pos, p, blockId,
                                 (net.minecraft.world.item.Item) registryValue("ITEM", DrawerFixture.COPPER));
                         if (label.equals("ars-lectern")) ArsFixture.connect(p, level, pos);
+                        var arsStorage = ArsFixture.Storage.find(label);
+                        if (arsStorage != null) arsStorage.seed(p, level, pos);
                         if (blockId.equals(ArsFixture.JAR)) ArsFixture.jar(label).contain(p, level, pos);
                         if (label.equals("ars-nexus")) ArsFixture.seedNexus(p, level,
                                 (net.minecraft.world.item.Item) registryValue("ITEM", ArsFixture.SCROLL));
@@ -6363,6 +6365,8 @@ public final class InWorldGameplayHarness {
             if (label.startsWith("astral-")) AstralProbe.grid(label);
             if (label.equals("aura-crate")) AuraProbe.stock();
             if (label.equals("ars-lectern")) arsTerminal(position);
+            var arsStorage = ArsFixture.Storage.find(label);
+            if (arsStorage != null) ArsOverflow.store(arsStorage, position);
             if (label.equals("ars-nexus")) arsNexus();
             if (blockId.equals(ArsFixture.JAR)) arsJar(label, position);
             if (label.startsWith("apoth-")) apothControls(label);
@@ -30267,6 +30271,31 @@ public final class InWorldGameplayHarness {
     private static final class ArsOverflow {
         private final ArsFixture.Shelf shelf = new ArsFixture.Shelf();
 
+        static void store(ArsFixture.Storage storage, java.util.function.Supplier<BlockPos> position) {
+            String name = storage.name;
+            boolean forge = VersionInfo.MINECRAFT_VERSION.equals("1.20.1");
+            addTankInventory(name);
+            add(name + "-pick", () -> pickPlayer(9), () -> carried() == 7, () -> {}, 7);
+            add(name + "-put", () -> clickSlot(storage.slot, left()),
+                    () -> carried() == 0 && storage.loaded(currentSession().menu())
+                        && !DesktopContainerClient.hasPendingSlotMutations(), () -> {}, 8);
+            add(name + "-close-loaded", InWorldGameplayHarness::closeWindows, () -> sessions().isEmpty(), () -> {}, 7);
+            add(name + "-saved", () -> server(() -> storage.saved(player(), serverLevel(), position.get(), true, forge)),
+                    InWorldGameplayHarness::taskDone, () -> check(name + "-saved-server", Boolean.TRUE.equals(task.join())), 5);
+            add(name + "-reopen", () -> mc.gameMode.useItemOn(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND,
+                        HostedInput.hit(mc, position.get())),
+                    () -> singleNativeWindow() && storage.loaded(currentSession().menu()), () -> capture(name + "-stored"), 10);
+            addTankInventory(name + "-return");
+            add(name + "-retrieve", () -> {
+                var at = slotPoint(storage.slot);
+                HostedInput.shiftClick(screen(), VersionInfo.MINECRAFT_VERSION, at[0], at[1]);
+            }, () -> !DesktopContainerClient.hasPendingSlotMutations() && carried() == 0
+                    && !currentSession().menu().getSlot(storage.slot).hasItem()
+                    && mc.player.getInventory().countItem(Items.DIRT) == 7, () -> {}, 8);
+            add(name + "-withdraw", () -> server(() -> storage.saved(player(), serverLevel(), position.get(), false, forge)),
+                    InWorldGameplayHarness::taskDone, () -> check(name + "-returned-server", Boolean.TRUE.equals(task.join())), 5);
+        }
+
         private Object terminal() { return field(field(activeWindow, "apiState"), "screen"); }
 
         private void scroll(boolean expanded) {
@@ -30275,7 +30304,8 @@ public final class InWorldGameplayHarness {
                 var at = arsPoint(21, 29);
                 hudPointerAt(at[0], at[1]);
                 for (int i = 0; i < 9; i++)
-                    HostedInput.scroll(screen(), VersionInfo.MINECRAFT_VERSION, at[0], at[1], -1);
+                    HostedInput.scroll(screen(), VersionInfo.MINECRAFT_VERSION, at[0], at[1],
+                            ArsFixture.Shelf.wheel(VersionInfo.MINECRAFT_VERSION));
             }, () -> shelf.page(terminal(), currentSession().menu(), expanded, true), () -> capture(label), 8);
         }
 

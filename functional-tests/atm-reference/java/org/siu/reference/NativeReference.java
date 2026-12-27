@@ -3740,6 +3740,32 @@ final class NativeReference {
     private final class ArsOverflow {
         private final ArsFixture.Shelf shelf = new ArsFixture.Shelf();
 
+        void store(ArsFixture.Storage storage, String block) {
+            String name = storage.name;
+            boolean forge = plan.minecraft.equals("1.20.1");
+            steps.add(new Step(name + "-pick", () -> Client.click(containerScreen(), playerSource(9)),
+                    () -> mc.player.containerMenu.getCarried().getCount() == 7, 7, () -> {}));
+            steps.add(new Step(name + "-put", () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(storage.slot)),
+                    () -> mc.player.containerMenu.getCarried().isEmpty() && storage.loaded(mc.player.containerMenu), 8, () -> {}));
+            close(name + "-loaded", false);
+            steps.add(new Step(name + "-saved", () -> server(p -> require(storage.saved(p, Client.level(p), origin, true, forge),
+                    "Lost " + name + " contents on close")), () -> true, 5, () -> {}));
+            steps.add(new Step(name + "-reopen", () -> mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND,
+                        HostedInput.hit(mc, origin)),
+                    () -> Client.screen(mc) instanceof AbstractContainerScreen<?> view
+                        && view.getMenu() == mc.player.containerMenu && storage.loaded(mc.player.containerMenu),
+                    10, () -> capture(name + "-stored", block)));
+            steps.add(new Step(name + "-retrieve", () -> {
+                var page = containerScreen();
+                var slot = mc.player.containerMenu.getSlot(storage.slot);
+                HostedInput.shiftClick(page, plan.minecraft, (int) screenField(page, "leftPos") + slot.x + 8,
+                        (int) screenField(page, "topPos") + slot.y + 8);
+            }, () -> mc.player.containerMenu.getCarried().isEmpty() && !mc.player.containerMenu.getSlot(storage.slot).hasItem()
+                    && mc.player.getInventory().countItem(Items.DIRT) == 7, 8, () -> {}));
+            steps.add(new Step(name + "-withdraw", () -> server(p -> require(storage.saved(p, Client.level(p), origin, false, forge),
+                    "Failed " + name + " withdrawal")), () -> true, 5, () -> {}));
+        }
+
         private void scroll(String block, boolean expanded) {
             String label = expanded ? "ars-deep" : "ars-tail";
             steps.add(new Step(label, () -> {
@@ -3747,7 +3773,7 @@ final class NativeReference {
                 Client.hover(mc, gui, 21, 29);
                 for (int i = 0; i < 9; i++)
                     HostedInput.scroll(gui, plan.minecraft, (int) screenField(gui, "leftPos") + 21,
-                            (int) screenField(gui, "topPos") + 29, -1);
+                            (int) screenField(gui, "topPos") + 29, ArsFixture.Shelf.wheel(plan.minecraft));
             }, () -> shelf.page(containerScreen(), mc.player.containerMenu, expanded, true),
                     8, () -> capture(label, block)));
         }
@@ -12058,6 +12084,8 @@ final class NativeReference {
                 if (name.startsWith("astral-")) AstralFixture.materials(p);
                 if (name.equals("aura-crate")) AuraFixture.name(p, Client.level(p), origin);
                 if (name.equals("ars-lectern")) ArsFixture.connect(p, Client.level(p), origin);
+                var arsStorage = ArsFixture.Storage.find(name);
+                if (arsStorage != null) arsStorage.seed(p, Client.level(p), origin);
                 if (id.equals(ArsFixture.JAR)) ArsFixture.jar(name).contain(p, Client.level(p), origin);
                 if (name.equals("ars-nexus")) ArsFixture.seedNexus(p, Client.level(p), Client.item(ArsFixture.SCROLL));
                 if (id.equals(AeFluxFixture.PROVIDER)) AeFluxFixture.prepare(p, Client::item);
@@ -12703,6 +12731,8 @@ final class NativeReference {
             if (name.startsWith("astral-")) astralAltar(name, id);
             if (name.equals("aura-crate")) auraStock(id);
             if (name.equals("ars-lectern")) arsTerminal(id);
+            var arsStorage = ArsFixture.Storage.find(name);
+            if (arsStorage != null) new ArsOverflow().store(arsStorage, id);
             if (id.equals(ArsFixture.JAR)) {
                 var fixture = ArsFixture.jar(name);
                 steps.add(new Step(name + "-take", () -> Client.click(containerScreen(), playerSource(9)),

@@ -219,6 +219,43 @@ public final class ArsFixture {
     public static BlockPos satellite(BlockPos base) { return base.south(2); }
     public static BlockPos hub(BlockPos base) { return satellite(base).east(10); }
 
+    /** Ordinary storage belongs to the actual tile, including after the window closes. */
+    public enum Storage {
+        REPOSITORY("ars-repository", 54), ALTAR("ars-altar", 27);
+
+        public final String name;
+        public final int slot;
+
+        Storage(String name, int cells) {
+            this.name = name;
+            this.slot = cells - 1;
+        }
+
+        public static Storage find(String name) {
+            return REPOSITORY.name.equals(name) ? REPOSITORY : ALTAR.name.equals(name) ? ALTAR : null;
+        }
+
+        public void seed(ServerPlayer player, Level level, BlockPos pos) {
+            ((Container) level.getBlockEntity(pos)).clearContent();
+            player.getInventory().clearContent();
+            player.getInventory().setItem(9, new ItemStack(Items.DIRT, 7));
+            player.inventoryMenu.broadcastFullState();
+        }
+
+        public boolean loaded(AbstractContainerMenu menu) {
+            return menu.slots.size() == slot + 37 && menu.getSlot(slot).getItem().is(Items.DIRT)
+                    && menu.getSlot(slot).getItem().getCount() == 7;
+        }
+
+        public boolean saved(ServerPlayer player, Level level, BlockPos pos, boolean stored, boolean legacyCounter) {
+            if (!(level.getBlockEntity(pos) instanceof Container tile) || tile.getContainerSize() != slot + 1) return false;
+            return tile.countItem(Items.DIRT) == (stored ? 7 : 0) && tile.getItem(slot).getCount() == (stored ? 7 : 0)
+                    && player.getInventory().countItem(Items.DIRT) == (stored ? 0 : 7)
+                    && player.inventoryMenu.getCarried().isEmpty() && player.containerMenu.getCarried().isEmpty()
+                    && (this != REPOSITORY || !legacyCounter || StorageOpeners.count(level, pos) == (stored ? 0 : 1));
+        }
+    }
+
     /** Use the publisher's Dominion Wand entry point. The main lectern is
      * intentionally farther from the player than a direct container may be. */
     public static void link(ServerPlayer player, ServerLevel level, BlockPos base, Block lectern) {
@@ -321,6 +358,10 @@ public final class ArsFixture {
         public static final int SIZE = 74;
         private final Map<Item, Integer> initial = new HashMap<>();
         private Item target;
+
+        // 5.14.0 negates wheel input before calling the Nuggets slider with
+        // invertLecternScrolling off. 4.12.7 subtracts it from currentScroll.
+        public static int wheel(String version) { return version.equals("1.20.1") ? -1 : 1; }
 
         public void fill(ServerPlayer player, Level level, BlockPos base, Function<String, Item> items) {
             var hub = hub(base);

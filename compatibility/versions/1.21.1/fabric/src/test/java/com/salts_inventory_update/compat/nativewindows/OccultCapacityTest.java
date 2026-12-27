@@ -15,4 +15,11 @@ final class OccultCapacityTest {
         assertEquals(0x000000, OccultCapacity.ink(0xff0000ff));
         assertEquals(0x404040, OccultCapacity.ink(0xff00ff00));
     }
+
+    @Test void spiritNamesRespectThePanelAndKeepGoldWhenItIsLegible() {
+        assertEquals(new OccultSpiritLabels.Palette(0x404040, 0x603400), OccultSpiritLabels.palette(0xffc6c6c6));
+        assertEquals(new OccultSpiritLabels.Palette(0x000000, 0x000000), OccultSpiritLabels.palette(0xff838383));
+        assertEquals(new OccultSpiritLabels.Palette(0xffffff, 0xffffff), OccultSpiritLabels.palette(0xff656565));
+        assertEquals(new OccultSpiritLabels.Palette(0xffffff, 0xffaa00), OccultSpiritLabels.palette(0xff302d2a));
+    }
 }

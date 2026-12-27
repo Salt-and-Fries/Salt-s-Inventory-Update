@@ -160,6 +160,7 @@
     "EnergizedCrafterMixin",
     "OccultScreenMixin",
     "OccultCapacityMixin",
+    "OccultSpiritLabelsMixin",
     "OccultFilterEditMixin",
     "OccultReplyMixin",
     "SolderingButtonMixin",

@@ -10,7 +10,7 @@ import net.minecraft.server.packs.resources.ReloadableResourceManager;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.server.packs.resources.ResourceManagerReloadListener;
 
-/** The two classic screens pass 0x404040 as LabelWidget's margin, leaving the
+/** The classic screens pass 0x404040 as LabelWidget's margin, leaving the
  * text white. Choose ink against the actual panel, including resource packs. */
 public final class OccultCapacity {
     private static final boolean FORGE = OccultWire.PACKETS.equals(OccultStorage.ROOT + "network.");
@@ -26,21 +26,28 @@ public final class OccultCapacity {
     }
 
     private static void reload(ResourceManager resources) {
-        var texture = ResourceLocation.tryParse("occultism:textures/gui/storage_controller_"
-            + (FORGE ? "droparea" : "bottom") + ".png");
+        color = ink(sample(resources, "storage_controller_" + (FORGE ? "droparea" : "bottom"), 180, FORGE ? 119 : 14));
+        OccultSpiritLabels.reload(sample(resources, "inventory_spirit", 86, 20),
+                sample(resources, "inventory_spirit_transporter_tagfilter", 86, 20));
+    }
+
+    private static int sample(ResourceManager resources, String name, int x, int y) {
+        var texture = ResourceLocation.tryParse("occultism:textures/gui/" + name + ".png");
         try (var input = resources.open(texture); var image = NativeImage.read(input)) {
-            // Both atlases are 256 units wide. Sample under the capacity text,
-            // above the crafting output, scaling for HD texture replacements.
-            int abgr = image.getPixelRGBA(180 * image.getWidth() / 256, (FORGE ? 119 : 14) * image.getHeight() / 256);
-            color = ink(abgr);
+            // The atlases are 256 units wide. Sample under the label, scaling for HD packs.
+            return image.getPixelRGBA(x * image.getWidth() / 256, y * image.getHeight() / 256);
         } catch (IOException error) {
-            color = 0x404040;
-            CompatibilityLog.LOGGER.warn("Cannot read {} for Occultism capacity text, using default panel ink", texture, error);
+            CompatibilityLog.LOGGER.warn("Cannot read {} for Occultism labels, using default panel ink", texture, error);
+            return 0xffc6c6c6;
         }
     }
 
+    static double luminance(int abgr) {
+        return 0.2126 * linear(abgr) + 0.7152 * linear(abgr >>> 8) + 0.0722 * linear(abgr >>> 16);
+    }
+
     static int ink(int abgr) {
-        double light = 0.2126 * linear(abgr) + 0.7152 * linear(abgr >>> 8) + 0.0722 * linear(abgr >>> 16);
+        double light = luminance(abgr);
         // Prefer the publisher's intended ink when it reaches 4.5:1.
         return light >= 0.406 ? 0x404040 : light >= 0.18 ? 0x000000 : 0xffffff;
     }

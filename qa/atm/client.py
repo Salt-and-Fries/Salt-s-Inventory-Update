@@ -2180,7 +2180,8 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
                 required.update(label + "-" + phase for phase in
                                 ("captured-session", "menu-type", "window-size-positive", "session-closed"))
         if scenario == "ars" and mc == "1.21.1":
-            frames.add("ars-altar")
+            frames.update(("ars-altar", "ars-altar-stored"))
+            required.update(("ars-altar-saved-server", "ars-altar-returned-server"))
             required.update("ars-altar-" + phase for phase in
                             ("captured-session", "menu-type", "window-size-positive", "session-closed"))
         if scenario == "artifice":
