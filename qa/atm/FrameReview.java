@@ -38,6 +38,7 @@ class FrameReview {
             boolean water = label.matches("pipe-md-fluid-(sample|refilled)");
             boolean xyTank = label.matches("xy-(tank|filled|drained)");
             boolean foundry = label.matches("pm-(foundry|large|large-ready|tanks|priority)");
+            boolean industrial = label.matches("industrial-(soul_laser_base-(stored|returned)|latex_processing_unit-(filled|processed))");
             boolean sushi = label.matches("sushi-(cooler_box-combined|fermentation_barrel-filled|rice_cooker|roller-(weighted|reopened))");
             boolean mystical = label.matches("mystical-(infuser|crafter-(loaded|jei-preview)"
                     + "|(infusion_altarnator|awakening_altarnator|enchanternator)-loaded)");
@@ -58,7 +59,7 @@ class FrameReview {
             boolean frequency = label.matches("ender-(item|fluid)(-(personal-|team-)?(edit|reopen)|-handoff)?");
             if (!Files.isRegularFile(left) || !Files.isRegularFile(right)) {
                 notes.append(label).append(Files.isRegularFile(left) ? ",original only\n" : ",desktop only\n");
-                if (catalog || scoped || attachment || water || xyTank || foundry || sushi || mystical || pipe || requester || frequency || label.startsWith("cloud-") || create != null || label.equals("crashed-ship")
+                if (catalog || scoped || attachment || water || xyTank || foundry || industrial || sushi || mystical || pipe || requester || frequency || label.startsWith("cloud-") || create != null || label.equals("crashed-ship")
                         || label.startsWith("energy-") || label.startsWith("collector-")
                         || label.startsWith("rf-") || refinedGrid(label) || belt || laserPage || label.startsWith("laser-node")
                         || shelf || boat || meter || pocket || starlight || coven || label.startsWith("occnet-order")
@@ -89,6 +90,7 @@ class FrameReview {
             }
             if (xyTank) observation = compareXyTank(label, a, b, missing);
             if (foundry) observation = compareFoundry(label, a, b, missing);
+            if (industrial) observation = compareIndustrial(label, a, b, missing);
             if (sushi) observation = compareSushi(label, a, b, missing);
             if (mystical) observation = compareMystical(label, a, b, missing);
             if (pipe) observation = comparePipe(label, a, b, missing);
@@ -544,6 +546,32 @@ class FrameReview {
             }
         }
         return glyphs;
+    }
+
+    private static String compareIndustrial(String label, BufferedImage a, BufferedImage b,
+                                            java.util.List<String> missing) throws IOException {
+        if (a.getWidth() != 1280 || a.getHeight() != 900)
+            throw new IOException("Industrial Foregoing requires the hosted scale-2 capture");
+        boolean laser = label.startsWith("industrial-soul");
+        // Align the lens, arrow and entire soul gauge together. On the processor
+        // use its arrow and nine outputs so changing fluid frames cannot shift the anchor.
+        int x = laser ? 560 : 604, w = laser ? 234 : 176, h = laser ? 120 : 112;
+        var body = align(b, a.getRGB(x, 306, w, h, null, 0, w), x, 306, w, h, -80, 40, 2, 450);
+        int controls = differences(a, b, 480, 434, 320, 28, body.dx, body.dy);
+        String result = "body=" + body.pixels + " controls=" + controls;
+        if (body.pixels + controls != 0)
+            missing.add(label + " " + result + describeChange(a, b, x, 306, w, h, body.dx, body.dy));
+        if (!laser) {
+            int tanks = differences(a, b, 484, 306, 112, 84, body.dx, body.dy);
+            result += " energy and tank scales=" + tanks;
+            if (tanks != 0) missing.add(label + " " + result + describeChange(a, b, 484, 306, 112, 84, body.dx, body.dy));
+            if (label.endsWith("-filled")) {
+                int water = waterDifference(a, b, body, 566, 402, 24, 10);
+                result += " animated water mean delta=" + water;
+                if (water > 12) missing.add(label + " " + result + describeChange(a, b, 566, 402, 24, 10, body.dx, body.dy));
+            }
+        }
+        return result;
     }
 
     private static String compareSushi(String label, BufferedImage a, BufferedImage b,
