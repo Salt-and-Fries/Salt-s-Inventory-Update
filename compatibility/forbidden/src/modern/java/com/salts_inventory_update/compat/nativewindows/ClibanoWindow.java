@@ -1,5 +1,6 @@
 package com.salts_inventory_update.compat.nativewindows;
 
+import com.salts_inventory_update.api.client.desktop.DesktopInputContext;
 import com.salts_inventory_update.api.client.desktop.DesktopNativeContext;
 import com.salts_inventory_update.api.client.desktop.DesktopNativeLayout;
 import com.salts_inventory_update.api.client.desktop.DesktopNativeTemplate;
@@ -9,6 +10,7 @@ import com.stal111.forbidden_arcanus.client.gui.screen.ClibanoScreen;
 import com.stal111.forbidden_arcanus.common.block.entity.clibano.material.MaterialStorage;
 import com.stal111.forbidden_arcanus.common.block.entity.clibano.material.SelectedSlotState;
 import com.stal111.forbidden_arcanus.common.inventory.ClibanoMenu;
+import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 
@@ -35,6 +37,16 @@ final class ClibanoWindow implements DesktopNativeTemplate<AbstractContainerMenu
             var state = menu.getSelectedMaterialState();
             if (!selected.equals(state.getSelected())) state.toggleSlot(selected.orElse(null));
         }
+    }
+
+    @Override public boolean mouseReleased(DesktopInputContext<AbstractContainerMenu, Void> context, MouseButtonEvent event) {
+        // Only the two releases without a native release handler implement this interface.
+        // Keep forwarding the actual event so the parent can finish the same gesture.
+        if (context instanceof DesktopNativeContext<?, ?> owner) owner.runNativeAction(screen -> {
+            if (((ClibanoScreen) screen).getMaterialList() instanceof ForbiddenClient.MaterialDrag drag)
+                drag.siu$releaseMaterialDrag();
+        });
+        return false;
     }
 
     @Override public void tick(DesktopWindowContext<AbstractContainerMenu, Void> context) {

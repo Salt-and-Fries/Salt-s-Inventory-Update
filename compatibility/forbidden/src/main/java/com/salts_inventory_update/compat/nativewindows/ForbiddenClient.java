@@ -11,6 +11,10 @@ import net.minecraft.world.inventory.AbstractContainerMenu;
 public final class ForbiddenClient {
     private ForbiddenClient() {}
 
+    public interface MaterialDrag {
+        void siu$releaseMaterialDrag();
+    }
+
     public static void initializeClient() {
         DesktopClientApi.onClientStarted(client -> ForbiddenMachines.register());
         NativeWindowPolish.installTemplate(ForbiddenMachines.MOD, ForbiddenMachines.FORGE,

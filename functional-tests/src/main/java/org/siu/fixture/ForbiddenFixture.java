@@ -233,7 +233,7 @@ public final class ForbiddenFixture {
 
         /** Move the 37-pixel thumb to the end of its 118-pixel track.
          * Confirm a real held gesture and release in the original component. */
-        public void drag(Screen host, Object screen, String mc, double x, double y) {
+        public boolean drag(Screen host, Object screen, String mc, double x, double y) {
             int left = InputConstants.MOUSE_BUTTON_LEFT;
             double endY = y + 82;
             try {
@@ -256,7 +256,10 @@ public final class ForbiddenFixture {
                 } finally {
                     HostedInput.transition(host, mc, x, endY, left, 0, false);
                 }
-                if ((boolean) read(browser, "scrolling")) throw new IllegalStateException("Scrollbar still captured after release");
+                boolean released = !(boolean) read(browser, "scrolling");
+                host.mouseMoved(x, y);
+                if (!last(screen).equals(this)) throw new IllegalStateException("Scrollbar followed motion after release");
+                return released && !(boolean) read(browser, "scrolling");
             } catch (ReflectiveOperationException failure) {
                 throw new IllegalStateException("Cannot drag the Clibano scrollbar", failure);
             }

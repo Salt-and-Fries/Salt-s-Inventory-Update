@@ -27717,7 +27717,8 @@ public final class InWorldGameplayHarness {
                     }, 8);
             add("fa-alloy-drag", () -> {
                 var thumb = projectedPoint(new DesktopWindowBounds(-12, 51, 2, 2), -1);
-                alloy[0].drag(screen(), field(field(activeWindow, "apiState"), "screen"), VERSION, thumb[0], thumb[1]);
+                check("fa-released", alloy[0].drag(screen(), field(field(activeWindow, "apiState"), "screen"),
+                        VERSION, thumb[0], thumb[1]));
             }, () -> alloy[0].selected(currentSession().menu()), () -> {}, 6);
             add("fa-alloy-tip", () -> {
                 var point = projectedPoint(new DesktopWindowBounds(alloy[0].x() - 2, alloy[0].y() - 2, 4, 4), -1);
