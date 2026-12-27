@@ -20,6 +20,10 @@ public final class FireproofBoat {
     private FireproofBoat() {}
 
     public static int spawn(ServerPlayer player, ServerLevel level, BlockPos origin, String version) {
+        return spawn(player, level, origin, crimson(level, version));
+    }
+
+    private static Entity crimson(ServerLevel level, String version) {
         try {
             var mod = Class.forName("cy.jdkdigital.fireproofboats.FireproofBoats");
             var item = (Supplier<?>) mod.getField("CRIMSON_CHEST_BOAT").get(null);
@@ -38,7 +42,7 @@ public final class FireproofBoat {
                 if (type.getMethod("getDropItem").invoke(boat) != item.get())
                     throw new IllegalStateException("Wrong fireproof boat variant");
             }
-            return spawn(player, level, origin, boat);
+            return boat;
         } catch (ReflectiveOperationException failure) {
             throw new IllegalStateException("Unable to initialize the crimson chest boat", failure);
         }
@@ -48,22 +52,59 @@ public final class FireproofBoat {
         player.getInventory().clearContent();
         player.getInventory().setItem(9, new ItemStack(Items.EMERALD, 7));
         player.inventoryMenu.broadcastFullState();
-        level.setBlock(origin, Blocks.AIR.defaultBlockState(), 3);
-        level.setBlock(origin.below(), Blocks.STONE.defaultBlockState(), 3);
-        boat.setPos(origin.getX() + 0.5, origin.getY(), origin.getZ() + 0.5);
-        ((Container) boat).setItem(0, new ItemStack(Items.DIAMOND, 11));
+        return place(level, origin, boat, 11);
+    }
+
+    public static int second(ServerLevel level, BlockPos origin, String version) {
+        return place(level, origin.south(2), crimson(level, version), 3);
+    }
+
+    private static int place(ServerLevel level, BlockPos origin, Entity boat, int diamonds) {
+        position(level, origin, boat);
+        ((Container) boat).setItem(0, new ItemStack(Items.DIAMOND, diamonds));
         if (!level.addFreshEntity(boat)) throw new IllegalStateException("Could not spawn the chest boat");
         return boat.getId();
     }
 
+    private static void position(ServerLevel level, BlockPos origin, Entity boat) {
+        level.setBlock(origin, Blocks.AIR.defaultBlockState(), 3);
+        level.setBlock(origin.below(), Blocks.STONE.defaultBlockState(), 3);
+        boat.setPos(origin.getX() + 0.5, origin.getY(), origin.getZ() + 0.5);
+    }
+
+    public static void move(ServerLevel level, BlockPos origin, int id, boolean away) {
+        position(level, origin.south(away ? 12 : 2), level.getEntity(id));
+    }
+
+    public static boolean near(Level level, BlockPos origin, int id, boolean away) {
+        var boat = level.getEntity(id);
+        var target = origin.south(away ? 12 : 2);
+        return boat != null && boat.distanceToSqr(target.getX() + 0.5, target.getY(), target.getZ() + 0.5) < 0.25;
+    }
+
+    /** A second crimson boat has the same title and menu type as the one still in reach. */
+    public static boolean paired(Player player, ServerLevel level, int firstId, int secondId, AbstractContainerMenu menu) {
+        var first = (Container) level.getEntity(firstId);
+        var second = level.getEntity(secondId);
+        if (first == null || second == null || first == second || !first.stillValid(player)
+                || menu.getSlot(0).container != second || !menu.stillValid(player) || !contents(menu, 3, 0)
+                || !player.inventoryMenu.getCarried().isEmpty() || count(player, Items.DIAMOND) != 0
+                || count(player, Items.EMERALD) != 0) return false;
+        for (int i = 0; i < 27; ++i)
+            if (!expected(first.getItem(i), i, 11, 7)) return false;
+        return true;
+    }
+
     public static boolean contents(AbstractContainerMenu menu, int diamonds, int emeralds) {
         if (menu.slots.size() != 63 || !menu.getCarried().isEmpty()) return false;
-        for (int i = 0; i < 27; ++i) {
-            var stack = menu.getSlot(i).getItem();
-            int count = i == 0 ? diamonds : i == 26 ? emeralds : 0;
-            if (stack.getCount() != count || count > 0 && !stack.is(i == 0 ? Items.DIAMOND : Items.EMERALD)) return false;
-        }
+        for (int i = 0; i < 27; ++i)
+            if (!expected(menu.getSlot(i).getItem(), i, diamonds, emeralds)) return false;
         return true;
+    }
+
+    private static boolean expected(ItemStack stack, int index, int diamonds, int emeralds) {
+        int count = index == 0 ? diamonds : index == 26 ? emeralds : 0;
+        return stack.getCount() == count && (count == 0 || stack.is(index == 0 ? Items.DIAMOND : Items.EMERALD));
     }
 
     private static int count(Player player, Item item) {

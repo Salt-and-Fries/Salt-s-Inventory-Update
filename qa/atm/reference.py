@@ -2219,8 +2219,9 @@ def verify(plan, expected, output):
                 required["copper-jei"] = "mezz.jei.gui.recipes.RecipesGui"
             for name in plan["blocks"]:
                 required[name + "-ready"] = required[name]
-        required.update(dict.fromkeys(client.PANELS["boats"].FRAMES,
-                                      "net.minecraft.client.gui.screens.inventory.ContainerScreen"))
+        boats = client.PANELS["boats"]
+        frames = boats.SHARED_FRAMES if plan["scenario"] == "inherited" else boats.FRAMES
+        required.update(dict.fromkeys(frames, "net.minecraft.client.gui.screens.inventory.ContainerScreen"))
     elif plan["scenario"] == "spirits":
         required.update(client.PANELS["spirits"].SCREENS)
         required.update(client.PANELS["spirits"].guides(plan["minecraft"]))

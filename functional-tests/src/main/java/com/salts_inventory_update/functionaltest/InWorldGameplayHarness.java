@@ -22681,6 +22681,7 @@ public final class InWorldGameplayHarness {
             () -> check("boats-authority", Boolean.TRUE.equals(task.join())), 6);
         add("boats-close", InWorldGameplayHarness::closeWindows,
             () -> sessions().isEmpty() && nativeScreen() == null && !mc.player.isCrouching(), () -> {}, 8);
+        if (SCENARIO.equals("boats")) BoatPair.schedule(id, version);
         add("boats-mount", () -> HostedInput.interact(mc, id.get(), version),
             () -> mc.player.getVehicle() != null && mc.player.getVehicle().getId() == id.get(), () -> {}, 10);
         add("boats-riding", () -> check("boats-ridden", InventoryDesktopScreen.openOrToggleRiddenInventory(mc)),
@@ -22706,6 +22707,45 @@ public final class InWorldGameplayHarness {
         }), () -> taskDone() && sessions().isEmpty() && mc.player.getVehicle() == null && mc.level.getEntity(id.get()) == null,
             () -> check("boats-removed", carried() == 0 && mc.player.containerMenu == mc.player.inventoryMenu), 9);
         add("boats-finish", InWorldGameplayHarness::closeWindows, () -> nativeScreen() == null, () -> {}, 6);
+    }
+
+    private static final class BoatPair {
+        static void schedule(java.util.concurrent.atomic.AtomicInteger first, String version) {
+            var second = new java.util.concurrent.atomic.AtomicInteger(-1);
+            add("boats-second-spawn", () -> server(() -> {
+                second.set(FireproofBoat.second(serverLevel(), origin, version));
+                return null;
+            }), () -> taskDone() && FireproofBoat.near(mc.level, origin, second.get(), false), () -> {}, 8);
+            for (String label : List.of("boats-second", "boats-second-return")) {
+                add(label + "-crouch", () -> mc.options.keyShift.setDown(true), () -> mc.player.isCrouching(), () -> {}, 7);
+                add(label + "-open", () -> HostedInput.interact(mc, second.get(), version),
+                    () -> boatOpen(3, 0), () -> {
+                        mc.options.keyShift.setDown(false);
+                        capture(label);
+                    }, 8);
+                add(label + "-authority", () -> server(() -> FireproofBoat.paired(player(), serverLevel(),
+                        first.get(), second.get(), serverMenu())), InWorldGameplayHarness::taskDone,
+                    () -> check(label + "-owner", Boolean.TRUE.equals(task.join()) && carried() == 0), 6);
+                if (label.equals("boats-second")) {
+                    add("boats-depart", () -> server(() -> {
+                        FireproofBoat.move(serverLevel(), origin, second.get(), true);
+                        return null;
+                    }), () -> taskDone() && sessions().isEmpty() && FireproofBoat.near(mc.level, origin, second.get(), true),
+                        () -> check("boats-reach", mc.player.containerMenu == mc.player.inventoryMenu
+                            && mc.player.inventoryMenu.getCarried().isEmpty() && mc.level.getEntity(first.get()) != null), 9);
+                    add("boats-return-near", () -> {
+                        if (nativeScreen() != null) closeWindows();
+                        server(() -> {
+                            FireproofBoat.move(serverLevel(), origin, second.get(), false);
+                            return null;
+                        });
+                    }, () -> taskDone() && nativeScreen() == null && FireproofBoat.near(mc.level, origin, second.get(), false),
+                        () -> {}, 9);
+                }
+            }
+            add("boats-second-close", InWorldGameplayHarness::closeWindows,
+                () -> sessions().isEmpty() && nativeScreen() == null && !mc.player.isCrouching(), () -> {}, 8);
+        }
     }
 
     private static void materialModifiers(String name, java.util.function.Predicate<String> visible) {

@@ -2214,6 +2214,37 @@ final class NativeReference {
             () -> mc.player.getVehicle() == null && mc.level.getEntity(id.get()) == null, 8, () -> {}));
     }
 
+    private final class BoatPair {
+        void schedule(java.util.concurrent.atomic.AtomicInteger first) {
+            var second = new java.util.concurrent.atomic.AtomicInteger(-1);
+            steps.add(new Step("boats-second-spawn", () -> server(p ->
+                second.set(FireproofBoat.second(Client.level(p), origin, plan.minecraft))),
+                () -> FireproofBoat.near(mc.level, origin, second.get(), false), 8, () -> {}));
+            for (String label : List.of("boats-second", "boats-second-return")) {
+                steps.add(new Step(label + "-crouch", () -> mc.options.keyShift.setDown(true),
+                    () -> mc.player.isCrouching(), 7, () -> {}));
+                steps.add(new Step(label + "-open", () -> HostedInput.interact(mc, second.get(), plan.minecraft),
+                    () -> Client.screen(mc) instanceof AbstractContainerScreen<?>
+                        && FireproofBoat.contents(mc.player.containerMenu, 3, 0), 8, () -> {
+                        mc.options.keyShift.setDown(false);
+                        capture(label, "");
+                        server(p -> require(FireproofBoat.paired(p, Client.level(p), first.get(), second.get(),
+                            p.containerMenu), "Wrong crimson boat source"));
+                    }));
+                if (label.equals("boats-second")) {
+                    close("boats-depart", false, () -> server(p ->
+                        FireproofBoat.move(Client.level(p), origin, second.get(), true)));
+                    steps.add(new Step("boats-far", () -> {}, () -> FireproofBoat.near(mc.level, origin, second.get(), true),
+                        8, () -> server(p -> FireproofBoat.move(Client.level(p), origin, second.get(), false))));
+                    steps.add(new Step("boats-near", () -> {}, () -> FireproofBoat.near(mc.level, origin, second.get(), false),
+                        8, () -> {}));
+                }
+            }
+            close("boats-second-return", false);
+            steps.add(new Step("boats-second-stand", () -> {}, () -> !mc.player.isCrouching(), 6, () -> {}));
+        }
+    }
+
     private void boats() {
         var id = new java.util.concurrent.atomic.AtomicInteger(-1);
         steps.add(new Step("boats-spawn", () -> server(player -> id.set(plan.scenario.equals("inherited")
@@ -2236,6 +2267,7 @@ final class NativeReference {
                 "Chest boat deposit lost items"))));
         close("boats-sneak", false);
         steps.add(new Step("boats-stand", () -> {}, () -> !mc.player.isCrouching(), 6, () -> {}));
+        if (plan.scenario.equals("boats")) new BoatPair().schedule(id);
         steps.add(new Step("boats-mount", () -> HostedInput.interact(mc, id.get(), plan.minecraft),
             () -> mc.player.getVehicle() != null && mc.player.getVehicle().getId() == id.get(), 10, () -> {}));
         steps.add(new Step("boats-riding", () -> mc.player.sendOpenInventory(),

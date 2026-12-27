@@ -13,8 +13,8 @@ ANVIL = "inherited-copper"
 MENUS = {ASPEN: ("minecraft:crafting", 46), ANVIL: ("minecraft:anvil", 39)}
 SIGNS = {"aspen-sign": "net.minecraft.client.gui.screens.inventory.SignEditScreen",
          "aspen-hanging": "net.minecraft.client.gui.screens.inventory.HangingSignEditScreen"}
-FRAMES = boats.FRAMES | SIGNS.keys()
-CHECKS = boats.CHECKS | {label + "-" + check for label in SIGNS for check in ("native", "saved")}
+FRAMES = boats.SHARED_FRAMES | SIGNS.keys()
+CHECKS = boats.SHARED_CHECKS | {label + "-" + check for label in SIGNS for check in ("native", "saved")}
 
 
 def blocks(version, loader):
