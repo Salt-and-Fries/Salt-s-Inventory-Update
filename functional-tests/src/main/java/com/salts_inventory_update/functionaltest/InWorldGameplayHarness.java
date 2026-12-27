@@ -30395,7 +30395,7 @@ public final class InWorldGameplayHarness {
             add("tooltips-open", () -> InventoryDesktopScreen.openOrToggleCreative(mc),
                 () -> windowKind("CREATIVE") != null, () ->
                     check("tooltips-bound", ((List<?>) field(windowKind("CREATIVE"), "builtinAttachments")).stream()
-                        .filter(a -> a.getClass().getSimpleName().equals("AdvancedTooltips")).count() == (WITH_BAT ? 1 : 0)), 10);
+                        .filter(a -> a.getClass().getSimpleName().equals("AdvancedTooltips")).count() == 1), 10);
             for (String mode : org.siu.fixture.TooltipFixture.modes(WITH_BAT)) {
                 if (mode.equals("search")) addCreativeTabCheck("Search");
                 String name = "tooltips-" + mode;
@@ -30409,10 +30409,14 @@ public final class InWorldGameplayHarness {
                                 "Jade glyph pixels off " + before + " on " + after);
                         } catch (java.io.IOException failure) { throw new IllegalStateException(failure); }
                     });
-                    if (WITH_BAT && mode.equals("jade-advanced")) CAPTURE_CHECKS.put(name, path -> {
+                    if (mode.equals("jade-advanced")) CAPTURE_CHECKS.put(name, path -> {
                         try {
-                            boolean modern = !VersionInfo.MINECRAFT_VERSION.equals("1.21.1");
+                            boolean modern = !Set.of("1.20.1", "1.21.1").contains(VersionInfo.MINECRAFT_VERSION);
                             var pixels = area.read(path);
+                            int building = pixels.color(0x5555ff, 0, 9);
+                            int natural = pixels.color(0x5555ff, 10, 9);
+                            record("tooltips-tabs", building > 220 && natural > 220 ? "PASS" : "FAIL",
+                                    "Building Blocks and Natural Blocks glyph pixels " + building + "/" + natural);
                             int beforeId = pixels.color(0x5555ff, 20, 9);
                             int afterId = pixels.color(0x5555ff, 30, 9);
                             int identifier = pixels.color(0x555555, modern ? 30 : 20, 9);
@@ -30431,10 +30435,8 @@ public final class InWorldGameplayHarness {
                     });
                     if (mode.equals("advanced")) CAPTURE_CHECKS.put(name, path -> {
                         try {
-                            // BAT inserts a category before the ID. The standalone catalog has no BAT line.
-                            int row = WITH_BAT ? 20 : 10;
-                            int before = area.read(path.resolveSibling("tooltips-search.png")).color(0x555555, row, 9);
-                            int advanced = area.read(path).color(0x555555, row, 9);
+                            int before = area.read(path.resolveSibling("tooltips-search.png")).color(0x555555, 20, 9);
+                            int advanced = area.read(path).color(0x555555, 20, 9);
                             record("tooltips-advanced-visible", advanced > before + 300 ? "PASS" : "FAIL",
                                 "Dark gray identifier glyph pixels normal " + before + " advanced " + advanced);
                         } catch (java.io.IOException failure) { throw new IllegalStateException(failure); }

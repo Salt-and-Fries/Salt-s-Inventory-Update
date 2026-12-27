@@ -7,13 +7,11 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.function.Predicate;
-import java.util.stream.Stream;
 import net.minecraft.ChatFormatting;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
-import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.CreativeModeTabs;
-import net.minecraft.world.item.Item;
 
 /** Creative catalog labels added after the upstream ItemTooltipEvent has run. */
 public final class CreativeTooltipLines {
@@ -21,6 +19,17 @@ public final class CreativeTooltipLines {
     private static final boolean JADE = DesktopEnvironment.isModLoaded("jade");
 
     record Labels(List<Component> lines, int afterTabs) {
+        // Jade only shows the owner when there are more details after the search
+        // labels and the tabs themselves don't already identify that mod.
+        boolean needsOwner(Component label) {
+            if (afterTabs == 0 || afterTabs >= lines.size() || label == null) return false;
+            String name = label.getString().toLowerCase(Locale.ROOT);
+            for (int tab = 1; tab < afterTabs; tab++) {
+                if (lines.get(tab).getString().toLowerCase(Locale.ROOT).startsWith(name)) return false;
+            }
+            return true;
+        }
+
         void render(java.util.function.Consumer<List<Component>> sink) {
             if (!JADE || afterTabs == 0) {
                 sink.accept(lines);
@@ -50,14 +59,7 @@ public final class CreativeTooltipLines {
             Object text = line.left().orElse(null);
             if (text == lines.get(0)) title = true;
             if (!title || text != lines.get(current.afterTabs() - 1)) continue;
-            // As in Jade's search tab, only insert before additional item details,
-            // and avoid duplicating a mod already named by one of the category tabs.
-            if (current.afterTabs() >= lines.size()) return true;
-            String name = label.getString().toLowerCase(Locale.ROOT);
-            for (int tab = 1; tab < current.afterTabs(); tab++) {
-                if (lines.get(tab).getString().toLowerCase(Locale.ROOT).startsWith(name)) return true;
-            }
-            elements.add(i + 1, entry);
+            if (current.needsOwner(label)) elements.add(i + 1, entry);
             return true;
         }
         return false;
@@ -78,8 +80,7 @@ public final class CreativeTooltipLines {
     }
 
     static Labels decorate(CreativeItem hit, List<Component> nativeLines,
-                                    Predicate<CreativeModeTab> searchable, boolean hideTabs,
-                                    Banner banner, Stream<TagKey<Item>> itemTags) {
+                           Predicate<CreativeModeTab> searchable, boolean hideTabs, Banner banner) {
         if (nativeLines.isEmpty() || hit.tab().getType() == CreativeModeTab.Type.CATEGORY) return new Labels(nativeLines, 0);
         var lines = new ArrayList<>(nativeLines);
         var search = hit.query().strip().toLowerCase(Locale.ROOT);
@@ -88,7 +89,7 @@ public final class CreativeTooltipLines {
             int separator = filter.indexOf(':');
             String namespace = separator < 0 ? "" : filter.substring(0, separator).strip();
             String path = filter.substring(separator + 1).strip();
-            itemTags.forEach(tag -> {
+            BuiltInRegistries.ITEM.wrapAsHolder(hit.stack().getItem()).tags().forEach(tag -> {
                 var id = tag.location();
                 if (id.getNamespace().contains(namespace) && id.getPath().contains(path))
                     lines.add(1, Component.literal("#" + id).withStyle(ChatFormatting.DARK_PURPLE));

@@ -41,6 +41,7 @@ public final class CompatibilityBootstrap {
         initialize("toms_storage", "com.salts_inventory_update.compat.toms_storage.server.TomsStorageServerCompat", "initialize");
     }
     public static void initializeClient() {
+        if (DesktopEnvironment.isModLoaded("fabricloader")) initialize("jade", "com.salts_inventory_update.compat.nativewindows.AdvancedTooltips", "initialize");
         if (DesktopEnvironment.isModLoaded("fabricloader")) initialize("create", "com.salts_inventory_update.compat.create.FlyScreens", "initialize");
         if (DesktopEnvironment.isModLoaded("neoforge"))
             initialize("neovitae", "com.salts_inventory_update.compat.neovitae.VitaeWindows", "initializeClient");
@@ -52,7 +53,8 @@ public final class CompatibilityBootstrap {
             initialize("moderndynamics", "com.salts_inventory_update.compat.nativewindows.FlowWindow", "initializeClient");
         }
         if (DesktopEnvironment.isModLoaded("neoforge"))
-            initialize("betteradvancedtooltips", "com.salts_inventory_update.compat.nativewindows.AdvancedTooltips", "initialize");
+            initialize(DesktopEnvironment.isModLoaded("betteradvancedtooltips") ? "betteradvancedtooltips" : "jade",
+                    "com.salts_inventory_update.compat.nativewindows.AdvancedTooltips", "initialize");
         if (DesktopEnvironment.isModLoaded("fabricloader")) initialize("techreborn", "com.salts_inventory_update.compat.techreborn.TechRebornClient", "initializeClient");
         if (DesktopEnvironment.isModLoaded("neoforge")) initialize("powah", "com.salts_inventory_update.compat.powah.PowahClient", "initializeClient");
         initialize("universal-graves", "com.salts_inventory_update.compat.graves.UniversalGravesWindows", "initializeClient");

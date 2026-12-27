@@ -12,6 +12,7 @@ FORGE = {"1.20.1": ("10373603", "11.13.4+forge"), "1.21.1": ("8591319", "15.10.6
 PROFILES = {mc: landmarks.PROFILES[mc] for mc in FORGE}
 FRAMES = {"tooltips-category", "tooltips-search", "tooltips-advanced", "tooltips-jade", "tooltips-jade-advanced"}
 CHECKS = {"tooltips-bound", "tooltips-snapshot", "tooltips-no-hit", "tooltips-jade-category", "tooltips-clean",
+          "tooltips-tabs", "tooltips-jade-search",
           "tooltips-advanced-visible", "creative-tab-search-matches-hit"}
 WORLD = {"jade-chest", "jade-off", "jade-on", "jade-expanded", "jade-clear"}
 HUD_CHECKS = WORLD | {"jade-config", "jade-back", "jade-server"}

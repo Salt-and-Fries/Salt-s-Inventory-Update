@@ -53,6 +53,7 @@
     "UniversalGravesMenuMixin"
   ],
   "client": [
+    "JadeCatalogMixin",
     "FtbRecipeTypeMixin",
     "FtbQuestClickMixin",
     "ReliquaryBeltMixin",

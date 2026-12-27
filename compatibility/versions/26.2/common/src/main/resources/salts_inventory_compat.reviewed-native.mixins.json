@@ -67,6 +67,7 @@
     "UniversalGravesMenuMixin"
   ],
   "client": [
+    "JadeCatalogMixin",
     "ReliquaryBeltMixin",
     "PipeFilterInput",
     "TrashSlotBackgroundMixin",

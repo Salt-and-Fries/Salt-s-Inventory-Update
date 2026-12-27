@@ -8,6 +8,7 @@ PACK_JADE = {"1.21.1": "15.11.0+neoforge", "26.1.2": "26.1.12+neoforge"}
 FRAMES = {"tooltips-category", "tooltips-search", "tooltips-hidden", "tooltips-advanced",
           "tooltips-jade", "tooltips-jade-advanced"}
 CHECKS = {"tooltips-bound", "tooltips-snapshot", "tooltips-no-hit", "tooltips-tab-color",
+          "tooltips-tabs",
           "tooltips-advanced-visible", "tooltips-jade-category", "tooltips-jade-search", "tooltips-clean", "creative-tab-search-matches-hit"}
 
 
