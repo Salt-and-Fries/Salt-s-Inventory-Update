@@ -1682,6 +1682,7 @@ def verify(plan, expected, output):
         required.update({label + "-hover": aekeys.TERMINAL for label in plan["items"]})
     if plan["scenario"] == "rstiers" and plan["minecraft"] == "1.20.1":
         required.update(dict.fromkeys(refined.CLASSIC_CABLES, "com.ultramega.cabletiers.screen."))
+        required.update(dict.fromkeys(refined.CLASSIC_MODES, "com.refinedmods.refinedstorage.screen.grid.GridScreen"))
         required["rs-amount-edit"] = "com.ultramega.cabletiers.screen.TieredItemAmountScreen"
         required["rs-amount-confirm"] = "com.ultramega.cabletiers.screen.TieredInterfaceScreen"
         required.update(dict.fromkeys(refined.CLASSIC_DISKS, "de.melanx.extradisks.blocks."))
@@ -2617,6 +2618,10 @@ def verify(plan, expected, output):
                 expected_item_menu = refined.menu(kind)
         if plan["scenario"] == "rstiers" and label.endswith("_upgrade-selected"):
             item = refined.CLASSIC_TIER_ITEMS[label.removesuffix("-selected")]
+        if plan["scenario"] == "rstiers" and label in refined.CLASSIC_MODES:
+            item = refined.CLASSIC_TIER_ITEMS["rs-classic-wireless_universal_grid"]
+            if frame["slots"] != (52 if label.endswith("-crafting") else 42):
+                raise RuntimeError("Wrong classic Universal Grid mode layout at " + label)
         if plan["scenario"] == "rstiers" and label in refined.RADIO_FRAMES:
             item = refined.UNIVERSAL["rs-wireless_universal_grid"]
         if plan["scenario"] == "rstiers" and item:

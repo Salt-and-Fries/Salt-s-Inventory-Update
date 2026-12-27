@@ -108,6 +108,70 @@ The same preview sequence passed with Fabric at
 ([51216858186](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51216858186) and [51216863904](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51216863904)) and
 26.1.2 ([51216869569](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51216869569) and [51216875263](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51216875263)).
 
+### Live grid gestures and detached inventory
+
+The publisher checks the player slot under its own screen for Shift-wheel.
+Separating Inventory removed that hit target. The initial packaged
+[51955839392](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51955839392) and [51955847031](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51955847031) runs stopped at the first deposit
+from Inventory. Their matching originals [51955843091](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51955843091) and [51955850392](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51955850392)
+passed the same search, split, single-item, scroll and restore sequence.
+
+Core's optional `DesktopNativeInventoryScroll` resolves a physical main
+inventory or hotbar slot through the window actually under the pointer.
+The focused menu can handle it. With Inventory focused, only a single
+visible eligible menu can receive it. An occupied, active, unlocked player
+slot must match a slot in that menu. On RS 2 and 3, Compatibility invokes
+the publisher's inventory handler only with Shift and passes the same horizontal/vertical
+choice. The server checks the slot, pickup permission and resource before
+handling targeted scroll requests. Network-cell scrolling retains its
+untargeted packet form.
+
+The first correction exposed a second issue in [52024358705](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52024358705) and
+[52024361967](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52024361967). The network held zero and the cursor held 32 after
+withdrawal, but the last row stayed visible. Refined Storage pauses sorting
+during a wheel gesture. Inventory or another focused control can receive
+the modifier release. Compatibility releases that pause when both modifiers
+are up and only sorts if the repository requests it.
+
+Ordinary wheel input on `e56cb8d81` remained available to
+[Mouse Tweaks](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52024352146). The chest moved from 32 to 33
+and player stock from four to three. [Without Mouse Tweaks](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52024355326)
+the stacks remained unchanged and the selected hotbar index advanced.
+
+The extended grid check moves Inventory over the grid to prove the covered
+slot cannot transfer, then moves it to one side before explicitly focusing
+the grid. It checks slot 9 and a detached hotbar slot, Ctrl-wheel pickup,
+right-click splitting and reinsertion, an empty search, right-click clear
+and the final full withdrawal. A second phase inserts two units of each
+of 432 block items through the server storage API. The first smooth scroll
+moves 34 pixels, placing the third row under the original pointer. Discrete
+scroll moves one row. Checking the settled offset avoids mistaking a
+transient animation frame for the final resource. The check withdraws and
+returns one unit of that exact item, verifies every server count, then
+drains the network. This exercises queued updates across 48 rows. It does
+not measure frame time.
+
+The original and SIU runs at `4db79ff475749108a531347352545ca60a8525a2`
+exercise the same network and quantity order. Releasing Ctrl promotes the
+new single item to the first position. The test checks its new rank and
+then checks the original pointed row after reinsertion. Each original
+has 44 frames. Each SIU client passed 302 checks with 45 frames.
+
+| Target | Original | SIU |
+|---|---|---|
+| NeoForge 1.21.1 | [52028829794](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52028829794) | [52028826054](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52028826054) |
+| NeoForge 26.1.2 | [52028836975](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52028836975) | [52028833564](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52028833564) |
+| Fabric 1.21.1 | [52028843665](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52028843665) | [52028840496](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52028840496) |
+| Fabric 26.1.2 | [52028850596](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52028850596) | [52028847036](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52028847036) |
+
+For placement review use the search and wheel captures. The Inventory
+begins to the right of the grid. The overlap test moves it left to
+restore access, then deliberately relocks it. The default reset-on-lock
+setting returns it to the screen center, so the subsequent load captures
+have a focused grid in front of it. The 26.1.2 NeoForge withdrawal pair
+shows the same scrolled row, thumb, counts and cell clipping. SIU hides
+the resource tooltip while carrying the withdrawn block.
+
 ### Wireless ownership and add-ons
 
 The publisher uses a disabled player-slot index on one menu and a direct
@@ -429,15 +493,26 @@ and 32 captures. The `rs-step-delivered` frames show all crafting
 cells, the left toolbar, the order tooltip and four oak planks in the
 separate inventory. Both clients leave eight GUI pixels between windows.
 
+Fabric at `5fa1b9f644d1cb9287c32105613b38a9e09203b6` passed the same
+151 SIU checks and 32 captures per client, with 31 captures per original.
+On 1.21.1 [52028652401](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52028652401) and [52028648672](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52028648672) show the oak pattern's
+11/48 thresholds, the Set button and the delivered four planks. On
+26.1.2 [52028659641](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52028659641) and [52028656087](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52028656087) show the 37-plank task,
+unavailable ingredient warning and both cancellation controls. The latter
+SIU pattern editor capture caught a dark backdrop without the fields
+despite successful input and a confirmed update. The follow-up check
+waits for rendering and requires visible numeric text inside the two
+pattern fields and all three requester fields.
+
 ## Limits
 
 These profiles isolate the menu and its direct dependencies. They do not
 establish full-pack playability, dedicated-server behavior, performance,
 or visual acceptance at other GUI scales. Forge evidence for RS 1.12.4
 and its add-ons is confined to the profiles and actions above.
-For manual follow-up, use a populated network and check grid search,
-filter drag, recipe transfers and stack splitting. Bind and reopen a
-wireless screen after changing dimensions. In two overlapping terminals,
+For manual follow-up, drag a filter across the edges of a populated grid.
+Repeat the modern search, split and wireless probes on the older Forge
+implementation. In two overlapping terminals,
 change a storage priority and start and cancel a job. Resize while an
 item is selected and inspect the narrowest view, scrollbar limits,
 tooltips, task names and resource counts. Verify the original source item

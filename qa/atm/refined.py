@@ -115,6 +115,7 @@ CLASSIC_EXTRA = {"rs-classic-extra-" + key: "extrastorage:" + key for key in (
 CLASSIC_DISKS = {"rs-classic-disks-" + key: "extradisks:" + key for key in (
     "256k_storage_block", "16384k_fluid_storage_block", "infinite_storage_block", "infinite_fluid_storage_block",
 )}
+CLASSIC_MODES = {"rs-classic-universal-" + mode for mode in ("crafting", "fluid", "normal")}
 CLASSIC_TIER_ITEMS = {"rs-classic-wireless_universal_grid": "universalgrid:creative_wireless_universal_grid",
                       "rs-classic-insert_upgrade": "rsinsertexportupgrade:insert_upgrade",
                       "rs-classic-export_upgrade": "rsinsertexportupgrade:export_upgrade"}

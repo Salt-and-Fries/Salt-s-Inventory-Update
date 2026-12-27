@@ -14,6 +14,38 @@ import net.minecraft.world.level.block.state.BlockState;
 /** Keep the bound short-range transmitter in place while the long-range antenna comes and goes. */
 public final class RefinedRadio {
     public static final String SOURCE = "rs-wireless_universal_grid";
+    public static final String CLASSIC_SOURCE = "rs-classic-wireless_universal_grid";
+
+    public enum ClassicMode {
+        CRAFTING, FLUID, NORMAL;
+
+        public final String label = "rs-classic-universal-" + name().toLowerCase(java.util.Locale.ROOT);
+
+        public static net.minecraft.client.gui.components.AbstractWidget button(
+                net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?> screen) {
+            return screen.children().stream()
+                    .filter(widget -> widget.getClass().getSimpleName().equals("UniversalGridSwitchGridTypeSideButton"))
+                    .map(net.minecraft.client.gui.components.AbstractWidget.class::cast).findFirst().orElseThrow();
+        }
+
+        public boolean active(net.minecraft.world.inventory.AbstractContainerMenu menu,
+                              net.minecraft.world.entity.player.Player player) {
+            // All three modes use the same menu ID. A crafting matrix adds ten slots.
+            if (!menu.getClass().getName().equals("com.refinedmods.refinedstorage.container.GridContainerMenu")
+                    || menu.slots.size() != (this == CRAFTING ? 52 : 42) || !menu.getCarried().isEmpty()) return false;
+            try {
+                var grid = menu.getClass().getMethod("getGrid").invoke(menu);
+                int slot = (int) menu.getClass().getMethod("getDisabledSlotNumber").invoke(menu);
+                return slot >= 0 && player.getInventory().getItem(slot) == player.getMainHandItem()
+                        && grid.getClass().getName().equals("com.ultramega.universalgrid.item.WirelessUniversalGrid")
+                        && ((Enum<?>) grid.getClass().getMethod("getGridType").invoke(grid)).name().equals(name())
+                        && RefinedFixture.bound(player.getMainHandItem());
+            } catch (ReflectiveOperationException failure) {
+                throw new IllegalStateException("Missing classic Universal Grid type or slot", failure);
+            }
+        }
+    }
+
     public enum Action {
         DEPOSIT("deposit"), OFFLINE("offline"), RECONNECT("reconnect");
         public final String label;

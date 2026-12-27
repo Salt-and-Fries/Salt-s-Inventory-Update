@@ -3569,6 +3569,7 @@ final class NativeReference {
                             && mc.player.containerMenu.getCarried().isEmpty(),
                     8, () -> capture(name + "-selected", id)));
         }
+        if (name.equals(RefinedRadio.CLASSIC_SOURCE)) classicUniversalModes(id);
         if (name.equals(RefinedFixture.CRAFTING))
             for (var upgrade : RefinedFixture.UPGRADES) refinedUpgrade(id, upgrade);
         close(name, false);
@@ -3583,6 +3584,22 @@ final class NativeReference {
                         && (!RefinedFixture.classicUpgrade(name) || RefinedFixture.classicSelected(p.getMainHandItem())),
                 "Refined Storage item was not retained after " + name)), () -> true, 3, () -> {}));
         if (name.equals(RefinedRadio.SOURCE)) universalRadio(id);
+    }
+
+    private void classicUniversalModes(String id) {
+        for (var mode : RefinedRadio.ClassicMode.values()) {
+            steps.add(new Step(mode.label + "-switch", () -> {
+                var button = RefinedRadio.ClassicMode.button(containerScreen());
+                Client.clickAbsolute(containerScreen(), button.getX() + 9, button.getY() + 9);
+            }, () -> Client.screen(mc) instanceof AbstractContainerScreen<?> view && view.getMenu() == mc.player.containerMenu
+                    && mode.active(mc.player.containerMenu, mc.player), 12, () -> {}));
+            steps.add(new Step(mode.label, () -> Client.hover(mc, containerScreen(), 48, 10),
+                    () -> mode.active(mc.player.containerMenu, mc.player), 6, () -> {
+                        RefinedRadio.ClassicMode.button(containerScreen());
+                        capture(mode.label, id);
+                        server(p -> require(mode.active(p.containerMenu, p), "Wrong Universal Grid mode " + mode));
+                    }));
+        }
     }
 
     private void universalRadio(String id) {

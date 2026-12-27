@@ -902,6 +902,8 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         required.update(name + "-menu-type" for name in menus)
         if loader == "forge":
             required.add("rs-classic-wireless_universal_grid-bound")
+            frames.update(refined.CLASSIC_MODES)
+            required.update(label + "-server" for label in refined.CLASSIC_MODES)
             frames.update({"rs-amount-edit", "rs-amount-confirm"})
             required.update({"rs-amount-server", "rs-amount-owned"})
             for label in refined.CLASSIC_TIER_ITEMS:
