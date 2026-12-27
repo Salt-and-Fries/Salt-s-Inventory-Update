@@ -54,6 +54,7 @@ class FrameReview {
                 || label.matches("transmitter-(open|return)");
             boolean meter = label.startsWith("meter-");
             boolean torch = label.startsWith("torch-") && !label.endsWith("-inventory");
+            boolean room = label.matches("room-(guide|preview|isolated|upgrades)");
             boolean pylon = label.matches("pylon-(harvester|infusion|interdiction|expulsion|protection)(-(disabled|area|tool))?");
             boolean pocket = label.matches("pocket-([1-4](-(up|down|load|return))?|offhand|inspect|saved)");
             boolean starlight = label.matches("starlight-(crate|catalyst(-running)?|alloy(-(coolant|running|result))?|waxed|oxidized)");
@@ -66,7 +67,7 @@ class FrameReview {
                 if (catalog || scoped || attachment || water || xyTank || foundry || drawer || transferLabel || industrial || sushi || mystical || pipe || requester || frequency || label.startsWith("cloud-") || create != null || label.equals("crashed-ship")
                         || label.startsWith("energy-") || label.startsWith("collector-")
                         || label.startsWith("rf-") || refinedGrid(label) || belt || laserPage || label.startsWith("laser-node")
-                        || shelf || boat || meter || torch || pylon || pocket || starlight || coven || label.startsWith("occnet-order")
+                        || shelf || boat || meter || torch || room || pylon || pocket || starlight || coven || label.startsWith("occnet-order")
                         || label.startsWith("classic-request") || scriptEditor(label)
                         || label.matches("idnet-(focus|search|rename|delete)")
                         || label.startsWith("transmog-") || label.matches("overlays-(filter|off)")
@@ -129,6 +130,7 @@ class FrameReview {
             if (boat) observation = compareBoat(label, a, b, missing);
             if (meter) observation = compareMeter(label, a, b, files.contains("meter-monitor.png"), missing);
             if (torch) observation = compareTorch(label, a, b, missing);
+            if (room) observation = compareRoom(label, a, b, files.contains("room-guide.png"), missing);
             if (pylon) observation = comparePylon(label, a, b, missing);
             if (pocket) observation = comparePocket(label, a, b, missing);
             if (starlight) observation = compareStarlight(label, a, b, missing);
@@ -1471,6 +1473,46 @@ class FrameReview {
         if (cells != 0) result += differenceExtent(a, b, 478, 304, 324, 152, new Shift(cells, 0, -124));
         if (cells != 0 || (inspection ? ink != 224 : ink < 1000) || title != 0) missing.add(label + " " + result);
         return result;
+    }
+
+    private static String compareRoom(String label, BufferedImage a, BufferedImage b, boolean forge,
+                                      java.util.List<String> missing) throws IOException {
+        if (a.getWidth() != 1280 || a.getHeight() != 900)
+            throw new IOException("Compact Machines requires the hosted scale-2 capture");
+        int changed;
+        if (label.equals("room-guide")) {
+            changed = differences(a, b, 394, 500, 492, 400, 0, 0);
+        } else if (label.equals("room-preview")) {
+            // The random room code, surrounding world and hand differ between launches.
+            // The tiny room itself has the same floor and a gold block beside the entry.
+            changed = forge ? differences(a, b, 820, 630, 40, 44, 0, 0)
+                    : differences(a, b, 378, 208, 524, 524, 0, 0);
+            for (var frame : java.util.List.of(a, b)) {
+                int marker = 0;
+                for (int y = 280; y < 665; y++) for (int x = 450; x < 830; x++) {
+                    int color = frame.getRGB(x, y);
+                    if ((color >> 16 & 255) > 175 && (color >> 8 & 255) > 130 && (color & 255) < 110) marker++;
+                }
+                if (marker < 1000) missing.add(label + " missing gold marker " + marker);
+            }
+        } else {
+            // The exterior Back arrow reserves twelve pixels at the left of the panel.
+            int dx = label.equals("room-upgrades") ? 12 : 0;
+            changed = differences(a, b, 478, 332, 324, 36, dx, -34)
+                    + differences(a, b, 478, 308, 168, 20, dx, -34);
+            if (dx != 0) {
+                int arrow = 0;
+                for (int y = 302; y < 326; y++) for (int x = 440; x < 456; x++) {
+                    int pixel = a.getRGB(x, y) & 0xffffff;
+                    if (pixel != 0 && pixel != 0xffffff && pixel != 0x8b8b8b && pixel != 0x373737) continue;
+                    arrow++;
+                    if (a.getRGB(x, y) != b.getRGB(x + dx, y - 34)) changed++;
+                }
+                if (arrow != 233) missing.add(label + " changed Back arrow " + arrow);
+            }
+        }
+        if (changed != 0) missing.add(label + " changed pixels=" + changed);
+        return "changed pixels=" + changed;
     }
 
     private static String compareTorch(String label, BufferedImage a, BufferedImage b,

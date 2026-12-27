@@ -1756,7 +1756,9 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
                 required.update(("room-isolated-route", "room-isolated-standalone", "room-isolated-close",
                                  "room-upgrades-route", "room-upgrades-released", "room-upgrades-server", "room-invalid",
                                  "room-back", "room-reopen-released", "room-persisted", "room-uninstall", "room-return-server"))
-                frames.add("room-back")
+                required.update({"room-travel-route", "room-disconnected", "room-reconnected", "room-restored-released",
+                                 "room-instance-retained", "room-distance-closed", "room-returned", "room-source-closed"})
+                frames.update({"room-back", "room-saved"})
             else:
                 required.add("room-guide-close")
         if scenario == "enderlinks":

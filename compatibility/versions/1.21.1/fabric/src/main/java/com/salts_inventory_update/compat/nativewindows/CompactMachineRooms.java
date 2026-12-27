@@ -7,7 +7,10 @@ import com.salts_inventory_update.api.server.desktop.DesktopServerSessionContext
 import com.salts_inventory_update.api.server.desktop.DesktopServerWindowHandler;
 import com.salts_inventory_update.compat.CompatibilityRegistrations;
 import com.salts_inventory_update.compat.RegistrationSet;
+import java.lang.reflect.Method;
 import java.util.Optional;
+import java.util.UUID;
+import java.util.function.Predicate;
 import java.util.function.Supplier;
 import net.minecraft.core.Direction;
 import net.minecraft.core.GlobalPos;
@@ -20,7 +23,7 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 
 /** Only NeoForge 7 has a physical upgrade menu. The preview and guide remain full-screen. */
-final class CompactMachineRooms implements DesktopServerWindowHandler<AbstractContainerMenu, CompactMachineRooms.Origin> {
+public final class CompactMachineRooms implements DesktopServerWindowHandler<AbstractContainerMenu, CompactMachineRooms.Origin> {
     static final String MOD = "compactmachines";
     static final String MENU = MOD + ":room_upgrades";
     static final ResourceLocation BACK = ResourceLocation.fromNamespaceAndPath("salts_inventory_compat", "compactmachines/preview");
@@ -52,10 +55,19 @@ final class CompactMachineRooms implements DesktopServerWindowHandler<AbstractCo
     @Override public boolean usesNativeOpening() { return true; }
     @Override public boolean usesNativePlayerInventoryQuickMove(AbstractContainerMenu menu) { return true; }
 
+    /** Only server menus accepted by SIU receive a source check. A native menu has no desktop binding. */
+    public interface Hosted {
+        void siu$bindRoom(Predicate<ServerPlayer> valid);
+    }
+
     static final class Origin {
         final BlockEntity machine;
+        final Predicate<ServerPlayer> valid;
         boolean back;
-        Origin(BlockEntity machine) { this.machine = machine; }
+        Origin(BlockEntity machine, Predicate<ServerPlayer> valid) {
+            this.machine = machine;
+            this.valid = valid;
+        }
     }
 
     private static String code(AbstractContainerMenu menu) {
@@ -66,27 +78,46 @@ final class CompactMachineRooms implements DesktopServerWindowHandler<AbstractCo
         }
     }
 
-    private static boolean matches(ServerPlayer player, BlockEntity machine, AbstractContainerMenu menu) {
-        return machine != null && !machine.isRemoved() && machine.getLevel() == player.level()
-                && player.canInteractWithBlock(machine.getBlockPos(), 1.0)
-                && player.level().hasChunkAt(machine.getBlockPos())
-                && player.level().getBlockEntity(machine.getBlockPos()) == machine
-                && machine.getClass().getName().equals("dev.compactmods.machines.machine.block.BoundCompactMachineBlockEntity")
-                && code(menu).equals(ForeignMenuAccess.invoke(machine, "connectedRoom"));
+    private static Object read(Method method, Object owner, Object... args) {
+        try {
+            return method.invoke(owner, args);
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot read Compact Machines room identity", failure);
+        }
+    }
+
+    private static Origin origin(ServerPlayer player, String code) throws ReflectiveOperationException {
+        var data = Class.forName("dev.compactmods.machines.api.attachment.CMDataAttachments");
+        var attachment = player.getClass().getMethod("getExistingData", Supplier.class);
+        var position = (Optional<?>) read(attachment, player, data.getField("OPEN_MACHINE_POS").get(null));
+        var level = player.level();
+        UUID owner = player.getUUID();
+        if (position.orElse(null) instanceof GlobalPos pos && pos.dimension() == level.dimension()
+                && level.hasChunkAt(pos.pos())) {
+            var machine = level.getBlockEntity(pos.pos());
+            if (machine != null && machine.getClass().getName().equals(
+                    "dev.compactmods.machines.machine.block.BoundCompactMachineBlockEntity")) {
+                var connected = machine.getClass().getMethod("connectedRoom");
+                if (code.equals(read(connected, machine))) {
+                    return new Origin(machine, p -> p.getUUID().equals(owner) && p.level() == level
+                            && !machine.isRemoved() && p.canInteractWithBlock(pos.pos(), 1.0)
+                            && level.hasChunkAt(pos.pos()) && level.getBlockEntity(pos.pos()) == machine
+                            && code.equals(read(connected, machine)));
+                }
+            }
+        }
+        // Inside a room no exterior machine needs to stay loaded. The server's current-room
+        // attachment changes on exit, including transfers to another room in the same level.
+        var current = data.getField("CURRENT_ROOM_CODE").get(null);
+        return new Origin(null, p -> p.getUUID().equals(owner) && p.level() == level
+                && code.equals(((Optional<?>) read(attachment, p, current)).orElse(null)));
     }
 
     @Override public Origin createState(DesktopServerSessionContext<AbstractContainerMenu, Origin> context) {
-        // The keybinding opens an isolated menu inside the room. Only a real
-        // preview can establish an originating block in the player's dimension.
-        var player = context.player();
         try {
-            var key = Class.forName("dev.compactmods.machines.api.attachment.CMDataAttachments")
-                    .getField("OPEN_MACHINE_POS").get(null);
-            var position = (Optional<?>) player.getClass().getMethod("getExistingData", Supplier.class).invoke(player, key);
-            if (!(position.orElse(null) instanceof GlobalPos pos) || pos.dimension() != player.level().dimension()
-                    || !player.level().hasChunkAt(pos.pos())) return null;
-            var machine = player.level().getBlockEntity(pos.pos());
-            return matches(player, machine, context.menu()) ? new Origin(machine) : null;
+            var source = origin(context.player(), code(context.menu()));
+            ((Hosted) context.menu()).siu$bindRoom(source.valid);
+            return source;
         } catch (ReflectiveOperationException failure) {
             throw new IllegalStateException("Cannot resolve Compact Machines preview origin", failure);
         }
@@ -95,8 +126,8 @@ final class CompactMachineRooms implements DesktopServerWindowHandler<AbstractCo
     @Override public void closed(DesktopServerSessionContext<AbstractContainerMenu, Origin> context) {
         var source = context.state();
         var player = context.player();
-        if (source == null || !source.back || !context.individualClose()
-                || !matches(player, source.machine, context.menu())) return;
+        if (source == null || source.machine == null || !source.back || !context.individualClose()
+                || !source.valid.test(player)) return;
         // 7.0.89's PlayerRequestedRoomUIPacket handler is empty. Reuse the
         // original block's preview request with a server-owned position.
         var pos = source.machine.getBlockPos();

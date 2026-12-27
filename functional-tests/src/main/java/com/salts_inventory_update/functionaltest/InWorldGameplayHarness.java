@@ -27312,6 +27312,58 @@ public final class InWorldGameplayHarness {
             HostedInput.shiftClick(screen(), VersionInfo.MINECRAFT_VERSION, point[0], point[1]);
         }
 
+        private static void reload() {
+            var save = new SavedWorld();
+            var upgrade = new java.util.concurrent.atomic.AtomicReference<CompactRoom.Upgrade>();
+            add("room-snapshot", () -> server(() -> CompactRoom.Upgrade.read(player(), serverMenu())),
+                    () -> taskDone() && PENDING_CAPTURES.get() == 0 && singleNativeWindow(), () -> {
+                        upgrade.set((CompactRoom.Upgrade) task.join());
+                        save.remember();
+                    }, 5);
+            save.reload("room", 1, null);
+            add("room-restored-preview", () -> CompactRoom.useBlock(mc, origin), CompactRoomProbe::preview,
+                    () -> {}, 30);
+            open("room-restored");
+            add("room-restored-state", () -> server(() -> upgrade.get().equals(CompactRoom.Upgrade.read(player(), serverMenu()))),
+                    () -> taskDone() && CompactRoom.installed(mc.player, currentSession().menu()), () -> {
+                        check("room-instance-retained", Boolean.TRUE.equals(task.join()));
+                        capture("room-saved");
+                    }, 9);
+        }
+
+        private static void interruptions() {
+            var start = new java.util.concurrent.atomic.AtomicReference<net.minecraft.world.phys.Vec3>();
+            add("room-out-of-range", () -> server(() -> {
+                var user = player();
+                var menu = serverMenu();
+                if (!menu.stillValid(user)) return false;
+                var here = user.position();
+                start.set(here);
+                user.teleportTo(here.x() - 12, here.y(), here.z());
+                return !menu.stillValid(user);
+            }), () -> taskDone() && sessions().isEmpty(),
+                    () -> check("room-distance-closed", Boolean.TRUE.equals(task.join())), 7);
+            add("room-approach", () -> {
+                closeWindows();
+                var pos = start.get();
+                server(() -> {
+                    player().teleportTo(pos.x(), pos.y(), pos.z());
+                    return player().containerMenu == player().inventoryMenu;
+                });
+            }, () -> taskDone() && page() == null && mc.player.position().distanceToSqr(start.get()) < 1,
+                    () -> check("room-returned", Boolean.TRUE.equals(task.join())), 6);
+            add("room-final-preview", () -> CompactRoom.useBlock(mc, origin), CompactRoomProbe::preview, () -> {}, 30);
+            open("room-final");
+            add("room-remove-machine", () -> server(() -> {
+                var menu = serverMenu();
+                var level = serverLevel();
+                if (!menu.stillValid(player()) || level.getBlockEntity(origin) == null) return false;
+                level.setBlockAndUpdate(origin, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState());
+                return !menu.stillValid(player()) && player().getInventory().countItem(Items.DIAMOND_AXE) == 1;
+            }), () -> taskDone() && sessions().isEmpty() && mc.level.getBlockState(origin).isAir(),
+                    () -> check("room-source-closed", Boolean.TRUE.equals(task.join()) && !CompactRoom.preview(page())), 8);
+        }
+
         static void schedule() {
             boolean forge = VersionInfo.MINECRAFT_VERSION.equals("1.20.1");
             var device = (net.minecraft.world.item.Item) registryValue("ITEM", CompactRoom.DEVICE);
@@ -27341,9 +27393,11 @@ public final class InWorldGameplayHarness {
                 }, 9);
                 add("room-isolated-close", InWorldGameplayHarness::closeWindows,
                         () -> sessions().isEmpty() && page() == null && CompactRoom.inside(mc), () -> {}, 8);
+                add("room-isolated-again", CompactRoom::isolatedUpgrades, InWorldGameplayHarness::singleNativeWindow,
+                        () -> checkNativeCells("room-travel", CompactRoom.MENU, "upgrades"), 8);
             }
             add("room-exit", () -> mc.gameMode.useItem(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND),
-                    () -> mc.level != null && !CompactRoom.inside(mc) && page() == null, () -> {}, 16);
+                    () -> mc.level != null && !CompactRoom.inside(mc) && page() == null && sessions().isEmpty(), () -> {}, 16);
             add("room-clear", () -> server(() -> {
                 CompactRoom.clearHand(player());
                 return true;
@@ -27372,12 +27426,14 @@ public final class InWorldGameplayHarness {
                     () -> capture("room-back"), 24);
             open("room-reopen");
             add("room-persisted", () -> {}, () -> CompactRoom.installed(mc.player, currentSession().menu()), () -> {}, 7);
+            reload();
             add("room-uninstall", () -> shift(slotPoint(0)), () -> !DesktopContainerClient.hasPendingSlotMutations()
                     && mc.player.getInventory().countItem(Items.DIAMOND_AXE) == 1
                     && currentSession().menu().getSlot(0).getItem().isEmpty() && carried() == 0, () -> {}, 8);
             add("room-return", () -> server(() -> player().getInventory().countItem(Items.DIAMOND_AXE) == 1
                     && player().getInventory().countItem(Items.EMERALD) == 7 && serverMenu().getSlot(0).getItem().isEmpty()),
                     InWorldGameplayHarness::taskDone, () -> check("room-return-server", Boolean.TRUE.equals(task.join())), 5);
+            interruptions();
             add("room-close", InWorldGameplayHarness::closeWindows, () -> sessions().isEmpty() && page() == null, () -> {}, 8);
         }
     }

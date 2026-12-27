@@ -2,6 +2,7 @@ package org.siu.fixture;
 
 import java.util.Comparator;
 import java.util.List;
+import java.util.UUID;
 import java.util.function.Supplier;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.AbstractWidget;
@@ -153,7 +154,26 @@ public final class CompactRoom {
 
     public static boolean installed(Player player, AbstractContainerMenu menu) {
         return menu.slots.size() == 45 && menu.getCarried().isEmpty() && menu.getSlot(0).getItem().is(Items.DIAMOND_AXE)
+                && menu.getSlot(0).getItem().getCount() == 1 && menu.slots.subList(1, 9).stream().noneMatch(slot -> slot.hasItem())
                 && player.getInventory().countItem(Items.DIAMOND_AXE) == 0
                 && player.getInventory().countItem(Items.EMERALD) == 7;
+    }
+
+    public record Upgrade(String room, UUID instance) {
+        public static Upgrade read(ServerPlayer player, AbstractContainerMenu menu) {
+            if (!installed(player, menu) || !menu.stillValid(player))
+                throw new IllegalStateException("Expected a live Compact Machine and one installed upgrade");
+            try {
+                var code = (String) menu.getClass().getField("roomCode").get(menu);
+                var type = ((Supplier<?>) Class.forName(ROOT + "api.component.CMDataComponents")
+                        .getField("UPGRADE_INSTANCE_ID").get(null)).get();
+                var instance = (UUID) ItemStack.class.getMethod("get", Class.forName("net.minecraft.core.component.DataComponentType"))
+                        .invoke(menu.getSlot(0).getItem(), type);
+                if (code.isBlank() || instance == null) throw new IllegalStateException("Missing room or upgrade identity");
+                return new Upgrade(code, instance);
+            } catch (ReflectiveOperationException failure) {
+                throw new IllegalStateException("Cannot verify the installed tree cutter", failure);
+            }
+        }
     }
 }
