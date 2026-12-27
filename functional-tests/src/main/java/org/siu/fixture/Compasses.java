@@ -53,9 +53,12 @@ public record Compasses(String version, Supplier<Object> active, Consumer<Consum
     }
 
     private static boolean glyph(java.awt.image.BufferedImage image, int x, int y) {
-        // Two physical pixels per GUI pixel. Allow rounding during font shadow extraction.
+        // At scale 2 the shadow sits two physical pixels down and right. The 1.21.1 compositor
+        // produces 252/62 rather than 255/63 on both the publisher and desktop captures.
+        int ink = image.getRGB(x, y) & 0xffffff;
         int shadow = image.getRGB(x + 2, y + 2) & 0xffffff;
-        return (image.getRGB(x, y) & 0xffffff) == 0xffffff && (shadow == 0x3f3f3f || shadow == 0x404040);
+        return ink == 0xfcfcfc && shadow == 0x3e3e3e
+                || ink == 0xffffff && (shadow == 0x3f3f3f || shadow == 0x404040);
     }
 
     private final class Route {
