@@ -117,12 +117,14 @@ public final class FieldNetworkFixture {
         try {
             var image = javax.imageio.ImageIO.read(path.toFile());
             double scale = image.getWidth() / (double) width;
-            int expected = valid ? 0x00ff00 : 0xff5555;
             int ink = 0;
             // Sample glyphs inside the publisher's 120 x 18 EditBox. Exclude its border and the stack preview.
             for (int y = 2; y < 16; y++) for (int x = 2; x < 118; x++) {
                 int rgb = image.getRGB((int) ((origin[0] + x) * scale), (int) ((origin[1] + y) * scale));
-                if ((rgb & 0xffffff) == expected) ink++;
+                int r = rgb >> 16 & 255, g = rgb >> 8 & 255, b = rgb & 255;
+                // The font atlas modulates brightness over black. Require the publisher's
+                // green or 3:1:1 red foreground hue at full glyph coverage, excluding shadows.
+                if (valid ? g >= 192 && r == 0 && b == 0 : r >= 192 && g == b && Math.abs(r - 3 * g) <= 2) ink++;
             }
             return ink >= 32;
         } catch (java.io.IOException failure) {
