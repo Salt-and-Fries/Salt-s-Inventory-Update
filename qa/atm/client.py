@@ -1852,6 +1852,9 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
             required.update(name + "-server" for name in controls)
             required.add("de-disenchanter-consumed")
         if scenario == "fa":
+            frames.add("fa-enhancer")
+            required.update(("fa-forge-locked-3", "fa-tier-open-menu", "fa-tier-unlocked",
+                             "fa-enhancer-server", "fa-enhancer-returned"))
             for label in fa.blocks(mc):
                 if label in ("fa-research", "fa-wand"):
                     required.add(label + "-disabled")

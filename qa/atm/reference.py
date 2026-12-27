@@ -1475,6 +1475,8 @@ def verify(plan, expected, output):
                 required.update(dict.fromkeys(client.fapreview.FRAMES, required[label]))
             else:
                 required[label + "-loaded"] = required[label]
+                if label == "fa-forge":
+                    required["fa-enhancer"] = required[label]
                 if label == "fa-clibano" and plan["minecraft"].startswith("26."):
                     required.update(dict.fromkeys(("fa-bottom", "fa-alloy", "fa-reopened"), required[label]))
             frame = report["frames"][label]

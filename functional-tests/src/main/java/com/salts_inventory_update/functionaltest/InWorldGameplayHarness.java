@@ -27478,6 +27478,7 @@ public final class InWorldGameplayHarness {
             add(label + "-return", () -> pickPlayer(9), () -> carried() == 0 && mc.player.getInventory().getItem(9).getCount() == 3
                     && !DesktopContainerClient.hasPendingSlotMutations(), () -> {}, 8);
             verify(label + "-recovered", slot, 0);
+            if (label.equals("fa-forge")) tierFive();
             if (label.equals("fa-clibano") && VERSION.startsWith("26.")) alloys();
         }
 
@@ -27519,11 +27520,40 @@ public final class InWorldGameplayHarness {
             }
         }
 
-        private static void reopenClibano(String stage) {
+        private static void tierFive() {
+            var relic = item(ForbiddenFixture.RELIC);
+            var forge = (net.minecraft.world.level.block.Block) registryValue("BLOCK", ForbiddenFixture.tierFiveBlock(VERSION));
+            add("fa-tier-close", InWorldGameplayHarness::closeWindows,
+                    () -> sessions().isEmpty() && nativeScreen() == null, () -> {}, 7);
+            add("fa-tier-build", () -> server(() -> {
+                ForbiddenFixture.upgrade(player(), serverLevel(), origin, VERSION, forge, relic);
+                return null;
+            }), () -> taskDone() && mc.player.getInventory().getItem(10).is(relic)
+                    && mc.level.getBlockState(origin).is(forge), () -> task.join(), 8);
+            if (VERSION.equals("1.21.1"))
+                add("fa-tier-activate", () -> ForbiddenFixture.click(mc, origin),
+                        () -> ForbiddenFixture.activated(mc, origin) && nativeScreen() == null && sessions().isEmpty(), () -> {}, 8);
+            reopenMachine("fa-tier-open", "hephaestus_forge");
+            add("fa-tier-unlocked", () -> {}, () -> ForbiddenFixture.fifth(currentSession().menu(), VERSION), () -> {}, 8);
+            addTankInventory("fa-tier");
+            add("fa-tier-grab", () -> pickPlayer(10), () -> carried() == 1, () -> {}, 6);
+            add("fa-tier-insert", () -> clickSlot(3, left()), () -> carried() == 0
+                    && currentSession().menu().getSlot(3).getItem().is(relic) && !DesktopContainerClient.hasPendingSlotMutations(),
+                    () -> capture("fa-enhancer"), 8);
+            add("fa-tier-installed", () -> server(() -> ForbiddenFixture.relic(player(), serverMenu(), VERSION, relic, true)),
+                    InWorldGameplayHarness::taskDone, () -> check("fa-enhancer-server", Boolean.TRUE.equals(task.join())), 6);
+            add("fa-tier-take", () -> clickSlot(3, left()), () -> carried() == 1, () -> {}, 6);
+            add("fa-tier-return", () -> pickPlayer(10), () -> carried() == 0 && mc.player.getInventory().getItem(10).is(relic)
+                    && !DesktopContainerClient.hasPendingSlotMutations(), () -> {}, 8);
+            add("fa-tier-restored", () -> server(() -> ForbiddenFixture.relic(player(), serverMenu(), VERSION, relic, false)),
+                    InWorldGameplayHarness::taskDone, () -> check("fa-enhancer-returned", Boolean.TRUE.equals(task.join())), 6);
+        }
+
+        private static void reopenMachine(String stage, String menu) {
             add(stage, () -> ForbiddenFixture.click(mc, origin), () -> sessions().size() == 1, () -> {
                 activeSession = sessions().get(0);
                 activeWindow = windowSession(activeSession.sessionId());
-                check(stage + "-menu", currentSession().menu().getType() == registryValue("MENU", ForbiddenFixture.ROOT + "clibano"));
+                check(stage + "-menu", currentSession().menu().getType() == registryValue("MENU", ForbiddenFixture.ROOT + menu));
             }, 10);
         }
 
@@ -27542,7 +27572,7 @@ public final class InWorldGameplayHarness {
                 ForbiddenFixture.fillBrowser(serverLevel(), origin, VERSION);
                 return null;
             }), InWorldGameplayHarness::taskDone, () -> task.join(), 5);
-            reopenClibano("fa-browser-open");
+            reopenMachine("fa-browser-open", "clibano");
             add("fa-browser-scroll", () -> {
                 var point = projectedPoint(new DesktopWindowBounds(-123, 35, 22, 22), -1);
                 scroll(point[0], point[1], -4);
@@ -27556,7 +27586,7 @@ public final class InWorldGameplayHarness {
                     InWorldGameplayHarness::taskDone, () -> check("fa-alloy-server", Boolean.TRUE.equals(task.join())), 6);
             add("fa-alloy-close", InWorldGameplayHarness::closeWindows,
                     () -> sessions().isEmpty() && nativeScreen() == null, () -> {}, 7);
-            reopenClibano("fa-alloy-open");
+            reopenMachine("fa-alloy-open", "clibano");
             add("fa-alloy-reopen", () -> server(() -> alloy[0].selected(serverMenu())),
                     () -> taskDone() && alloy[0].selected(currentSession().menu()), () -> {
                         check("fa-alloy-restored", Boolean.TRUE.equals(task.join()));

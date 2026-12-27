@@ -9416,12 +9416,46 @@ final class NativeReference {
             steps.add(new Step(name + "-return", inventory, () -> mc.player.containerMenu.getCarried().isEmpty()
                     && mc.player.getInventory().getItem(9).getCount() == 3, 8, () -> {}));
             verify(name + "-recovered", slot, 0);
+            if (name.equals("fa-forge")) tierFive();
             if (name.equals("fa-clibano") && plan.minecraft.startsWith("26.")) alloys(id);
         }
 
         private void verify(String name, int slot, int count) {
             steps.add(new Step(name, () -> server(p -> require(ForbiddenFixture.conserved(p, p.containerMenu, slot, count),
                     "Coal did not round-trip at " + name)), () -> pending.isDone(), 6, () -> {}));
+        }
+
+        private void tierFive() {
+            String blockId = ForbiddenFixture.tierFiveBlock(plan.minecraft);
+            var forge = Client.block(blockId);
+            var relic = Client.item(ForbiddenFixture.RELIC);
+            steps.add(new Step("fa-tier-close", () -> Client.screen(mc).onClose(),
+                    () -> Client.screen(mc) == null && mc.player.containerMenu == mc.player.inventoryMenu, 6, () -> {}));
+            steps.add(new Step("fa-tier-build", () -> server(p ->
+                    ForbiddenFixture.upgrade(p, Client.level(p), origin, plan.minecraft, forge, relic)),
+                    () -> pending.isDone() && mc.player.getInventory().getItem(10).is(relic)
+                            && mc.level.getBlockState(origin).is(forge), 8, () -> {}));
+            if (plan.minecraft.equals("1.21.1"))
+                steps.add(new Step("fa-tier-activate", () -> ForbiddenFixture.click(mc, origin),
+                        () -> ForbiddenFixture.activated(mc, origin) && Client.screen(mc) == null, 8, () -> {}));
+            steps.add(new Step("fa-tier-open", () -> ForbiddenFixture.click(mc, origin),
+                    () -> Client.screen(mc) instanceof AbstractContainerScreen<?>
+                            && ForbiddenFixture.fifth(mc.player.containerMenu, plan.minecraft), 10, () -> {}));
+            Runnable inventory = () -> Client.click(containerScreen(),
+                    mc.player.containerMenu.getSlot(mc.player.containerMenu.slots.size() - 35));
+            Runnable socket = () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(3));
+            steps.add(new Step("fa-tier-grab", inventory, () -> mc.player.containerMenu.getCarried().is(relic), 6, () -> {}));
+            steps.add(new Step("fa-tier-insert", socket, () -> mc.player.containerMenu.getCarried().isEmpty()
+                    && mc.player.containerMenu.getSlot(3).getItem().is(relic), 8, () -> capture("fa-enhancer", blockId)));
+            steps.add(new Step("fa-tier-installed", () -> server(p -> require(
+                    ForbiddenFixture.relic(p, p.containerMenu, plan.minecraft, relic, true), "Relic missing from fourth socket")),
+                    () -> pending.isDone(), 6, () -> {}));
+            steps.add(new Step("fa-tier-take", socket, () -> mc.player.containerMenu.getCarried().is(relic), 6, () -> {}));
+            steps.add(new Step("fa-tier-return", inventory, () -> mc.player.containerMenu.getCarried().isEmpty()
+                    && mc.player.getInventory().getItem(10).is(relic), 8, () -> {}));
+            steps.add(new Step("fa-tier-restored", () -> server(p -> require(
+                    ForbiddenFixture.relic(p, p.containerMenu, plan.minecraft, relic, false), "Relic did not return to player")),
+                    () -> pending.isDone(), 6, () -> {}));
         }
 
         private void reopen(String prefix, boolean fill) {

@@ -17,6 +17,8 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.WorldDataConfiguration;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.Property;
 
 import java.util.List;
 import java.util.Optional;
@@ -29,6 +31,7 @@ public final class ForbiddenFixture {
     public static final String SMELTER = ROOT + "clibano_center";
     public static final String RESEARCH = ROOT + "research_desk";
     public static final String WAND = ROOT + "wand_desk";
+    public static final String RELIC = ROOT + "artisan_relic";
     private static final String[] BASE = {
             "***PPP***", "*PPPAPPP*", "*PAPPPAP*", "PPPPCPPPP", "PAPCACPAP",
             "PPPPCPPPP", "*PAPPPAP*", "*PPPAPPP*", "***PPP***"
@@ -65,6 +68,50 @@ public final class ForbiddenFixture {
         Block block = registry.apply(id);
         world.setBlock(origin, block.defaultBlockState(), 3);
         block.setPlacedBy(world, origin, world.getBlockState(origin), player, new ItemStack(block.asItem()));
+    }
+
+    public static String tierFiveBlock(String mc) {
+        return mc.equals("1.21.1") ? ROOT + "hephaestus_forge_tier_5" : forge(mc);
+    }
+
+    /** Retain the assembled base. The 1.21.1 forge has a distinct block per
+     * tier. Other releases represent the same upgrade on the block state. */
+    public static void upgrade(ServerPlayer player, ServerLevel world, BlockPos origin, String mc, Block block, Item relic) {
+        var state = world.getBlockState(origin);
+        if (block == Blocks.AIR || relic == Items.AIR || player.containerMenu != player.inventoryMenu
+                || !player.getInventory().getItem(10).isEmpty())
+            throw new IllegalStateException("Cannot prepare the final forge tier");
+        if (mc.equals("1.21.1")) {
+            world.setBlock(origin, block.defaultBlockState(), 3);
+            block.setPlacedBy(world, origin, world.getBlockState(origin), player, new ItemStack(block.asItem()));
+        } else {
+            if (!state.is(block)) throw new IllegalStateException("Lost the assembled forge");
+            String key = mc.equals("1.20.1") ? "tier" : "forge_tier";
+            world.setBlock(origin, highest(state, block.getStateDefinition().getProperty(key)), 3);
+        }
+        player.getInventory().setItem(10, new ItemStack(relic));
+        player.inventoryMenu.broadcastFullState();
+    }
+
+    private static <T extends Comparable<T>> BlockState highest(BlockState state, Property<T> tier) {
+        return state.setValue(tier, tier.getValue("5").orElseThrow());
+    }
+
+    public static boolean fifth(AbstractContainerMenu menu, String mc) {
+        try {
+            var accessor = menu.getClass().getMethod(mc.startsWith("26.") ? "getTier" : "getLevel");
+            return ((Enum<?>) accessor.invoke(menu)).name().equals("FIVE") && menu.getSlot(3).isActive();
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot inspect the forge tier", failure);
+        }
+    }
+
+    public static boolean relic(ServerPlayer player, AbstractContainerMenu menu, String mc, Item relic, boolean installed) {
+        var socket = menu.getSlot(3).getItem();
+        var supply = player.getInventory().getItem(10);
+        var item = installed ? socket : supply;
+        return fifth(menu, mc) && conserved(player, menu, 4, 0) && item.is(relic) && item.getCount() == 1
+                && (installed ? supply : socket).isEmpty() && player.getInventory().countItem(relic) == (installed ? 0 : 1);
     }
 
     public static void click(Minecraft mc, BlockPos origin) {
