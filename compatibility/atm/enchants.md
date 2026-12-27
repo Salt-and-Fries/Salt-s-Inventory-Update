@@ -80,7 +80,10 @@ items qualify. The Creative search context cannot supply ordinary
 player and chest hovers.
 
 At `d39ebce8a`, both 1.21.11 pairs in the table passed the
-rendered-image check. Reviewing those frames confirmed a single
+rendered-image check. The paired sheets for
+[NeoForge](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52083526754)
+and [Fabric](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52083530213)
+confirmed a single
 explanation in each enchanted tooltip, including the chest. The
 plain book has only its name. [EnchantmentHoverTest](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52081280821)
 exercised the lookup guard and nesting, including exception cleanup,

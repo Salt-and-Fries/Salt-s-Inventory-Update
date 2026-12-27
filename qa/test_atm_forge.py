@@ -96,7 +96,7 @@ class ForgeFixtureTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "Unexpected mixin selector"):
             mapper.remap_selectors(jar, mappings, selectors)
 
-    def test_bwg_named_runtime_preserves_descriptors_and_owners(self):
+    def test_named_runtime_preserves_descriptors_and_owners(self):
         spec = importlib.util.spec_from_file_location(
             "forge_remap", Path(__file__).resolve().parents[1] / "tools/remap-controlify-forge-qa.py")
         mapper = importlib.util.module_from_spec(spec)
@@ -105,13 +105,14 @@ class ForgeFixtureTests(unittest.TestCase):
                  "m_188230_": "read", "m_63454_": "write", "m_156246_": "lambda$static$9",
                  "m_20183_": "blockPosition", "m_63706_": "read", "m_7495_": "below", "m_128928_": "read",
                  "m_8714_": "tickChunk", "m_91526_": "onScroll", "m_183407_": "getBlendingData",
-                 "m_5885_": "getHeight", "m_91265_": "getOverlay"}
+                 "m_5885_": "getHeight", "m_91265_": "getOverlay", "m_7856_": "init", "m_6311_": "render"}
         mappings = self.directory / "maps.zip"
         with zipfile.ZipFile(mappings, "w") as archive:
             archive.writestr("methods.csv", "searge,name,side,desc\n" + "".join(
                 f"{srg},{name},0,\n" for srg, name in names.items()))
         pins = {pin["mod"]: pin["sha512"] for pin in client.inherited.PINS["1.20.1"]["forge"]}
-        for mod, count in (("biomeswevegone", 7), ("corgilib", 7), ("ohthetreesyoullgrow", 6)):
+        pins["keybindspurger"] = client.bindings.PINS["1.20.1"]["keybindspurger"]["sha512"]
+        for mod, count in (("biomeswevegone", 7), ("corgilib", 7), ("ohthetreesyoullgrow", 6), ("keybindspurger", 2)):
             with self.subTest(mod=mod):
                 selectors = mapper.PINNED_SELECTORS[pins[mod]]
                 jar = self.directory / (mod + ".jar")

@@ -58,9 +58,18 @@ CHUNK_SERIALIZER = (
     "m_188230_(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/entity/ai/village/poi/PoiManager;"
     "Lnet/minecraft/world/level/ChunkPos;Lnet/minecraft/nbt/CompoundTag;)Lnet/minecraft/world/level/chunk/ProtoChunk;",
 )
+PURGER_SHA512 = ("e2eb43a5f45fe97fc74534a4da31b0671e188002eb9d8b2f5244a7870e21802e"
+                 "d5b9969e164dcbac4f3d8f981d9630ba93ba6c6d1535fcc8175df1dbdbc1a120")
 PINNED_SELECTORS = {
     BOOSTER_SHA512: BOOSTER_SELECTORS,
     CHUNKS_SHA512: CHUNKS_SELECTORS,
+    # The Controlling and vanilla variants of Purger 1.4.0 use the same two annotations.
+    PURGER_SHA512: {
+        f"dev/zeddevstuff/keybindspurger/mixin/{prefix}KeyBinds{suffix}Mixin.class": (selector,)
+        for prefix in ("CC", "")
+        for suffix, selector in (("Screen", "m_7856_()V"),
+                                 ("ListCategoryEntry", "m_6311_(Lnet/minecraft/client/gui/GuiGraphics;IIIIIIIZF)V"))
+    },
     BWG_SHA512: {
         BWG_MIXINS + "ChunkStatusMixin.class": ("m_156246_",),
         BWG_MIXINS + "EatBlockGoalMixin.class": (
