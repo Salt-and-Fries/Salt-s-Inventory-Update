@@ -52,9 +52,12 @@ def configure(version, game):
             stack = {"id": stack, "count": 1}
         return {"id": identifier, "type": "item", "item": stack}
 
-    # The JSON5 reader logs an error on a missing defaults file, even for a new quest book.
+    # 26.1.2.10 requires five book defaults in addition to the format version.
+    # Match ATM11's quests/data.json5 without importing pack-specific reward items.
     if suffix == ".json5":
-        write("data", {"version": 13})
+        write("data", {"version": 13, "default_reward_team": False, "default_consume_items": False,
+                       "default_quest_shape": "circle", "default_quest_disable_jei": False,
+                       "drop_loot_crates": False})
     write("chapters/expedition", {
         "id": "6156500000000001", "filename": "expedition", "order_index": 0,
         # 2111.1.5's Chapter.readData requires the field even to inherit the book's default.

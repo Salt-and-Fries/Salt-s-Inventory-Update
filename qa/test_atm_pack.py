@@ -94,6 +94,11 @@ class ClientPreparation(unittest.TestCase):
                 self.assertEqual(expected["jade"], "26.1.12+neoforge")
                 self.assertEqual(expected["jei"], "29.54.0.123")
                 self.assertTrue((Path(root) / "game/config/ftbquests/quests/reward_tables/expedition.json5").is_file())
+                book = Path(root) / "game/config/ftbquests/quests/data.json5"
+                defaults = json.loads(book.read_text(encoding="utf8"))
+                self.assertEqual(defaults["default_quest_shape"], "circle")
+                for flag in ("default_reward_team", "default_consume_items", "default_quest_disable_jei", "drop_loot_crates"):
+                    self.assertIs(defaults[flag], False)
                 pins.append((expected, [call.args[0]["file"] for call in download.call_args_list]))
         self.assertEqual(pins[0], pins[1])
 
