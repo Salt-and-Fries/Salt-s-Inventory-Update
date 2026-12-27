@@ -171,3 +171,39 @@ The `ftb-trash-filled` captures show the same tooltip and three poppies
 in the first cell on both sides. Each desktop shows the remaining
 apples and protected stacks in a separate inventory. The two sorting
 controls are absent on the disposable window.
+
+## Crafted output and the chest with the same title
+
+With FastWorkbench loaded, a normal four-row chest exposed a separate
+crafting failure in [52035858313](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52035858313). The publisher's result slot ignores
+`set`. The server saw four planks still in that slot after attempting
+to commit the transfer. The destination policy had correctly identified
+an ordinary chest.
+
+At `b02cd90d5`, the FastWorkbench integration registers the exact
+result class for both client display and authoritative transfer. The
+server uses the physical result container for commit and rollback only
+for that class at slot zero of the two vanilla crafting menus.
+The native take operation still consumes inputs. Display-only adapters
+remain unable to request server writes.
+
+Both the player grid in the sidebar scenario and the crafting table
+in the FastWorkbench scenario exercised a full destination, space for
+four planks across two partial stacks, and an empty destination. On
+each pass the server checked the logs, planks and empty cursor.
+The sidebar scenario separately verified deliberate disposal and an
+empty reopened Trash Can.
+
+| Target | Sidebar | Workbench |
+| --- | --- | --- |
+| 1.20.1 Forge | [52037650531](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52037650531) without FastWorkbench | [52037660303](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52037660303) |
+| 1.21.1 NeoForge | [52037643668](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52037643668) | [52037657189](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52037657189) |
+| 26.1.2 NeoForge | [52037640655](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52037640655) | [52037653943](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52037653943) |
+| 26.1.2 Fabric | [52037647034](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52037647034) without FastWorkbench | No publisher build in this fixture |
+
+Each table profile passed 86 checks with 11 frames. The API suite
+also exercised invalid ownership and registration cleanup. All 28
+tests passed on Fabric 1.20.1 at `b02cd90d5` in [52037634059](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52037634059).
+The 26.3 fixture initially lacked stack defaults for the planks.
+After binding their normal capacity, all 28 passed in [52038214998](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52038214998)
+at `8ac1e387e`.

@@ -74,3 +74,28 @@ is `net/darkhax/openloader/common/impl/unused/PackContainer.class`.
 It describes a resource pack. The loader registers data and resource pack
 repositories and owns no player inventory, menu or input surface.
 Resources loaded through it still apply during pack testing.
+
+## Player Animation Library and Uranus
+
+The release inventory in [51916655643](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51916655643) includes the exact installs as
+well as the target listings. Inspection of the bytecode behind the
+apparent candidates resolves two further projects.
+
+* **Player Animation Library** uses animation containers, equipment slots
+  and player models. The `PlayerAnimCommands` entries for animation and
+  binary tests are gated by the loader's development flag or a version
+  containing `dev`. This applies to the Fabric and NeoForge entry points
+  in 10493509 and 10493512 (1.1.7), 9866282 and 9866285 (1.1.13),
+  9866302 and 9866292 (1.2.10), and 10325390 (1.3.1, also installed in
+  ATM11). The shipped versions have no such suffix. The 26.x files
+  contain both loaders. Resource reload and pose processing do run
+  in production. The library registers no inventory, tab or key binding.
+* **Uranus** 10400117 and 10400125 expose helpers for banner data,
+  components and command arguments. The helpers have no registered
+  screen or command of their own. `EntityPropertyDelegate` is a data
+  carrier, also present in 8587523 and ATM10's 8587525. All four embed
+  Architectury. The calls made by Uranus use server ticks, networking
+  and in some builds platform detection. The embedded input and screen
+  event classes are never used by those callers. Releases 10400162
+  and 10400326 (the latter in ATM11) omit the embedded library.
+  The mods that actually call UI libraries retain their own entries.

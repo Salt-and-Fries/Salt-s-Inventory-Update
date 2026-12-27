@@ -91,3 +91,15 @@ the subsequent Omni Cell. The pre-use checks at `f074fd5d7` confirm
 the 1k cell in the main hand and no alternate use on either side.
 [The upstream client inventory limitation](../../functional-tests/atm-reference/README.md#portable-omni-cells)
 still prevents a complete original comparison on that loader.
+
+## Forge naming and scale
+
+The Forge [desktop](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52037158396)
+at `94b9437d7` passed 923 checks with 144 frames. The original's
+`ae2-expanded-edit` frame in [52034860091](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52034860091) shows the Set Name field,
+Set button and return icon before the unrelated Omni Cell failure.
+With SIU, changing GUI scale to 3 and back to 2 retained the unsubmitted
+`Crusher feed` draft. Both captures show the full text, button and icon
+clear of the desktop controls. Submission then changed the name on the
+server. The test also repeats the provider page, stack multiplier and
+powered port paths.

@@ -117,3 +117,34 @@ Verify production Forge, multiplayer on a dedicated server, chunk unload,
 shutdown and resumption of multiple dashboards, powered production lines,
 occupied equipment and translated labels in a full pack. No isolated run
 establishes sustained frame times or memory behavior under pack load.
+
+## Placed personal storage
+
+The Personal Chest and Personal Barrel share a counter on
+`TileEntityPersonalStorage`. Its periodic ownership test compares the
+menu's tile to this exact instance. `StorageOpenersMixin` runs that
+publisher check against visible desktop sessions, so a nearby unrelated
+storage window cannot keep the block open. The chest uses lid animation
+and the barrel uses the block's open property.
+
+At `8affcfad6` the 1.21.1 NeoForge [original](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52030653365) captured 120 frames.
+The [desktop](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52030650263) passed 1,088 checks with 134 frames. Both personal
+barrel captures show six complete rows, with the security tab on the
+right edge and the desktop inventory in a separate window.
+For each placed device the visual open state
+survived multiple recounts and the authoritative count remained one.
+After dismissal both devices closed with zero openers. These checks
+are separate from the portable item versions.
+
+On Forge 1.20.1, the no-JEI control [52034475276](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52034475276) and the original with
+JEI [52034478444](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52034478444) used different dependencies. The comparison [52036540267](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52036540267)
+correctly rejected them. Keep `mekanism-1.20.1` for the absent dependency
+check. Use `mekjei-1.20.1` for matching dependency sets in both clients.
+
+At `94b9437d7` the matching original [52037154727](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52037154727) and desktop [52037151258](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52037151258)
+passed. SIU recorded 1,033 checks and 118 frames. Review [52038252207](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52038252207)
+paired 104 frames and listed 14 desktop-only captures. Overview 21 shows
+both placed storage blocks. All 54 slots and the security control are
+visible on both sides. On the desktop the security control attaches to
+the title end of the right edge. The neighboring Painting Machine and
+Pigment Extractor retain the colored tanks and both control rails.
