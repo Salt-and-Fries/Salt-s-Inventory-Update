@@ -22,6 +22,7 @@ PANELS = {"adastra": adastra, "trainingdummy": trainingdummy, "dummysolo": dummy
 PANELS["crashcurios"] = crashui.Curios
 PANELS["apothlatest"] = apothlatest
 PANELS["thaumaturge"] = thaumaturge
+PANELS["thaumgear"] = thaumaturge.Gear
 PANELS["crashslots"] = crashui.Slots
 PANELS["modbeesplain"] = modbees.Plain
 PANELS["sushiunpaid"] = sushi.Unpaid

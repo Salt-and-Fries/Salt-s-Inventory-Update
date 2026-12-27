@@ -129,6 +129,7 @@ import org.siu.fixture.StationFixture;
 import org.siu.fixture.LootrFixture;
 import org.siu.fixture.ScanFixture;
 import org.siu.fixture.ThaumFixture;
+import org.siu.fixture.ThaumGear;
 import org.siu.fixture.MovingStorageFixture;
 import org.siu.fixture.StorageTankFixture;
 import org.siu.fixture.MekanismStructures;
@@ -488,6 +489,7 @@ final class NativeReference {
         if (plan.scenario.equals("lights")) lights();
         if (plan.scenario.equals("scans")) scans();
         if (plan.scenario.equals("thaumaturge")) new ThaumRoute().gate();
+        if (plan.scenario.equals("thaumgear")) new ThaumRoute().gear();
         if (plan.scenario.equals("tooltips") || plan.scenario.equals("jade")) new TooltipsProbe().schedule();
         if (plan.scenario.equals("derivatives") || plan.scenario.equals("packdata")) generatedItems(GeneratedItem.pair(plan.scenario, plan.minecraft));
         if (plan.scenario.equals("modonomicon")) modonomicon();
@@ -919,6 +921,46 @@ final class NativeReference {
     }
 
     private final class ThaumRoute {
+        void gear() {
+            for (var gear : ThaumGear.values()) {
+                var label = gear.label;
+                steps.add(new Step(label + "-seed", () -> server(p -> gear.seed(p, Client.level(p), origin,
+                        Client.block(ThaumGear.DESTINATION), Client::item)),
+                        () -> gear.ready(mc.player, false, Client::item), 12, () -> {}));
+                if (gear == ThaumGear.MIRROR) steps.add(new Step(label + "-bind", () -> ThaumFixture.use(mc, origin),
+                        () -> mc.player.getMainHandItem().hasFoil() && Client.screen(mc) == null, 9, () -> {}));
+                open(gear, false);
+                if (gear != ThaumGear.MIRROR) {
+                    steps.add(new Step(label + "-switch", () -> server(p -> gear.toOffhand(p, Client::item)),
+                            () -> gear.ready(mc.player, true, Client::item), 9, () -> {}));
+                    open(gear, true);
+                }
+                steps.add(new Step(label + "-balance", () -> server(p ->
+                        require(gear.returned(p, origin, Client::item), label + " unbalanced after close")),
+                        () -> pending.isDone(), 5, () -> {}));
+            }
+        }
+
+        void open(ThaumGear gear, boolean off) {
+            var label = gear.label + (off ? "-left" : "");
+            steps.add(new Step(label + "-open", () -> gear.open(off),
+                    () -> Client.screen(mc) instanceof AbstractContainerScreen<?>
+                            && mc.player.containerMenu != mc.player.inventoryMenu
+                            && mc.player.containerMenu.getSlot(gear.cell).hasItem() == off,
+                    11, () -> capture(label, "")));
+            steps.add(new Step(label + "-pick", () -> Client.click(containerScreen(),
+                    off ? mc.player.containerMenu.getSlot(gear.cell) : playerSource(9)),
+                    () -> mc.player.containerMenu.getCarried().is(Client.item(gear.sample)), 7, () -> {}));
+            steps.add(new Step(label + "-store", () -> Client.click(containerScreen(),
+                    off ? playerSource(9) : mc.player.containerMenu.getSlot(gear.cell)),
+                    () -> gear.balanced(mc.player, mc.player.containerMenu, off, Client::item),
+                    12, () -> capture(label + "-used", "")));
+            steps.add(new Step(label + "-server", () -> server(p -> require(
+                    gear.balanced(p, p.containerMenu, off, Client::item), "Failed transfer " + label)),
+                    () -> pending.isDone(), 5, () -> {}));
+            close(label, false);
+        }
+
         void gate() {
             steps.add(new Step("thaum-place", () -> server(p -> ThaumFixture.prepare(
                     p, Client.level(p), origin, Client.block(ThaumFixture.SPRAYER))),

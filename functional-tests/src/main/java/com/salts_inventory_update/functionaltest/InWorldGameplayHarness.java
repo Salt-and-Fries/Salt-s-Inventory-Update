@@ -119,6 +119,7 @@ import org.siu.fixture.StationFixture;
 import org.siu.fixture.LootrFixture;
 import org.siu.fixture.ScanFixture;
 import org.siu.fixture.ThaumFixture;
+import org.siu.fixture.ThaumGear;
 import org.siu.fixture.MovingStorageFixture;
 import org.siu.fixture.StorageTankFixture;
 import org.siu.fixture.MekanismStructures;
@@ -13162,6 +13163,10 @@ public final class InWorldGameplayHarness {
             }
             if (SCENARIO.equals("thaumaturge")) {
                 ThaumRoute.stations();
+                return;
+            }
+            if (SCENARIO.equals("thaumgear")) {
+                for (var gear : ThaumGear.values()) ThaumDevices.visit(gear);
                 return;
             }
             if (SCENARIO.equals("relics")) {
@@ -32769,6 +32774,76 @@ public final class InWorldGameplayHarness {
                 LightingDevices.Tooltip.POSITION.shift(mc, VersionInfo.MINECRAFT_VERSION, false);
                 closeWindows();
             }, () -> nativeScreen() == null && LightingDevices.stored(mc.player), () -> {}, 6);
+        }
+    }
+
+    private static final class ThaumDevices {
+        private static net.minecraft.world.item.Item item(String id) {
+            return (net.minecraft.world.item.Item) registryValue("ITEM", id);
+        }
+
+        private static boolean locks(net.minecraft.world.entity.player.Player owner, boolean main, boolean off) {
+            return com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(owner) == main
+                    && com.salts_inventory_update.api.desktop.DesktopItemSources.isOffhandSlotLocked(owner) == off
+                    && !com.salts_inventory_update.api.desktop.DesktopItemSources.isInventorySlotLocked(owner, 11);
+        }
+
+        static void visit(ThaumGear gear) {
+            String name = gear.label;
+            add(name + "-seed", () -> server(() -> {
+                gear.seed(player(), serverLevel(), origin, (net.minecraft.world.level.block.Block)
+                        registryValue("BLOCK", ThaumGear.DESTINATION), ThaumDevices::item);
+                return null;
+            }), () -> taskDone() && gear.ready(mc.player, false, ThaumDevices::item), () -> {}, 12);
+            if (gear == ThaumGear.MIRROR) add(name + "-bind", () -> ThaumFixture.use(mc, origin),
+                    () -> mc.player.getMainHandItem().hasFoil() && sessions().isEmpty(), () -> {}, 9);
+            open(gear, false);
+            if (gear != ThaumGear.MIRROR) {
+                add(name + "-switch", () -> server(() -> {
+                    gear.toOffhand(player(), ThaumDevices::item);
+                    return null;
+                }), () -> taskDone() && gear.ready(mc.player, true, ThaumDevices::item), () -> {}, 9);
+                open(gear, true);
+            }
+            add(name + "-balance", () -> server(() -> gear.returned(player(), origin, ThaumDevices::item)),
+                    InWorldGameplayHarness::taskDone, () -> check(name + "-conserved", Boolean.TRUE.equals(task.join())), 5);
+        }
+
+        private static void open(ThaumGear gear, boolean off) {
+            var label = gear.label + (off ? "-left" : "");
+            add(label + "-use", () -> gear.open(off), () -> sessions().size() == 1, () -> {
+                activeSession = sessions().get(0);
+                activeWindow = windowSession(activeSession.sessionId());
+                var menu = currentSession().menu();
+                check(label + "-slots", menu.slots.size() == 37 + gear.cell
+                        && menu.getSlot(gear.cell).hasItem() == off);
+                ThaumRoute.layout(label, gear.id);
+                capture(label);
+            }, 11);
+            add(label + "-owner", () -> server(() -> locks(player(), !off, off)),
+                InWorldGameplayHarness::taskDone, () -> check(label + "-source",
+                    Boolean.TRUE.equals(task.join()) && locks(mc.player, !off, off)), 5);
+            addTankInventory(label);
+            if (!off) add(label + "-blocked", () -> pickPlayer(mc.player.inventoryMenu.slots.stream()
+                    .filter(slot -> slot.container == mc.player.getInventory() && slot.getItem() == mc.player.getMainHandItem())
+                    .findFirst().orElseThrow().index),
+                    () -> carried() == 0 && mc.player.getMainHandItem().is(item(gear.id)), () -> {}, 5);
+            add(label + "-pick", () -> {
+                if (off) clickSlot(gear.cell, left()); else pickPlayer(9);
+            }, () -> carried() == 1 && !DesktopContainerClient.hasPendingSlotMutations(), () -> {}, 7);
+            add(label + "-store", () -> {
+                if (off) pickPlayer(9); else clickSlot(gear.cell, left());
+            }, () -> !DesktopContainerClient.hasPendingSlotMutations()
+                    && gear.balanced(mc.player, currentSession().menu(), off, ThaumDevices::item),
+                () -> capture(label + "-used"), 12);
+            add(label + "-server", () -> server(() -> gear.balanced(player(), serverMenu(), off, ThaumDevices::item)
+                    && locks(player(), !off, off)), InWorldGameplayHarness::taskDone,
+                    () -> check(label + "-authority", Boolean.TRUE.equals(task.join())), 5);
+            add(label + "-close", InWorldGameplayHarness::closeWindows,
+                    () -> sessions().isEmpty() && nativeScreen() == null, () -> {}, 8);
+            add(label + "-unlock", () -> server(() -> locks(player(), false, false)),
+                    InWorldGameplayHarness::taskDone, () -> check(label + "-released",
+                        Boolean.TRUE.equals(task.join()) && locks(mc.player, false, false)), 5);
         }
     }
 

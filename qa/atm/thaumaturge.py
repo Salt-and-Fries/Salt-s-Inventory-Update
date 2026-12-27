@@ -41,3 +41,20 @@ def route(block):
     screen, slots = ROUTES[key]
     menu = "thaumaturge:smelter" if key.startswith("smelter_") else block
     return menu, PREFIX + screen + "Screen", slots
+
+
+HELD = {"gear-pouch": ("thaumaturge:focus_pouch", PREFIX + "casters.FocusPouchScreen", 54),
+        "gear-harness": ("thaumaturge:thaumostatic_harness", PREFIX + "ThaumostaticHarnessScreen", 37),
+        "gear-mirror": ("thaumaturge:hand_mirror", PREFIX + "HandMirrorScreen", 37)}
+DEVICES = HELD | {name + "-left": route for name, route in HELD.items() if name != "gear-mirror"}
+
+
+class Gear:
+    PROFILES = scans.PROFILES
+    stage = staticmethod(scans.stage)
+    FRAMES = set(DEVICES) | {name + "-used" for name in DEVICES}
+    CHECKS = {name + "-" + check for name in DEVICES for check in
+              ("slots", "menu-type", "api-definition", "tray", "source", "authority", "released")}
+    CHECKS.update(name + "-conserved" for name in HELD)
+    CHECKS.update(name + "-blocked" for name in HELD)
+    CHECKS.add("gear-mirror-bind")
