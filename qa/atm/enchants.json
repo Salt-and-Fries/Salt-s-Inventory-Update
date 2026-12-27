@@ -1,0 +1,497 @@
+{
+  "1.20.1-fabric": {
+    "enchdesc": {
+      "project_id": "250419",
+      "version_id": "7612609",
+      "filename": "EnchantmentDescriptions-Fabric-1.20.1-17.1.21.jar",
+      "size": 60972,
+      "curseforge": true,
+      "sha512": "d5fc1b9cf448372dc1c904e7a61cc78cc796353ae97b277c4f37ba57527bb39021a0f869e676e12b38e1e539ae6f96df63fe10d7dafc3428ed82dca052ef55a1",
+      "release": "17.1.21"
+    },
+    "iceberg": {
+      "project_id": "5faXoLqX",
+      "version_id": "AiO84cp2",
+      "filename": "Iceberg-1.20.1-fabric-1.1.25.jar",
+      "sha512": "9eb15454de0d42aebbb6357dda55ddd7e634de58e71629b7344e6c6550cbb098002a8fe08aa827280d08ce5685c779398edd1d8fa66e3d4c1a0c43238250732c",
+      "release": "1.1.25"
+    },
+    "prism": {
+      "project_id": "1OE8wbN0",
+      "version_id": "Fmetb8IP",
+      "filename": "Prism-1.20.1-fabric-1.0.5.jar",
+      "sha512": "a381278e3573eecd5ca9e79de8f2df207e6788e6a911804ceab1288819fd043b48eb57f605b9c80cb8caaa2e716822cf301417bb8e87f75e5fe837e8d8a298b5",
+      "release": "1.0.5"
+    },
+    "bookshelf": {
+      "project_id": "228525",
+      "version_id": "7612391",
+      "filename": "Bookshelf-Fabric-1.20.1-20.2.15.jar",
+      "size": 315041,
+      "curseforge": true,
+      "sha512": "560d3a96857aca8049a485525a73b393d475c7cecb0b6c30808d51192277e3cc18cc1471556e9bdbb11e4013ecc60428dc0040f2b42f43978b15e66701a56db4",
+      "release": "20.2.15"
+    }
+  },
+  "1.20.1": {
+    "enchdesc": {
+      "project_id": "250419",
+      "version_id": "7612607",
+      "filename": "EnchantmentDescriptions-Forge-1.20.1-17.1.21.jar",
+      "size": 66883,
+      "curseforge": true,
+      "sha512": "5581f7d706809f079bb1847637c8ce8f9abbf0102c647960b54908e0080387702fdaedb31c87ec1e30f729051e3f7194d6ca33e3016a033bc794981b492def5e",
+      "release": "17.1.21"
+    },
+    "iceberg": {
+      "project_id": "520110",
+      "version_id": "5838149",
+      "filename": "Iceberg-1.20.1-forge-1.1.25.jar",
+      "size": 134551,
+      "curseforge": true,
+      "sha512": "8612097a014fcd6343a092cfeddb0e9d57c5a665b9ac61603a7760d156abd048ac548db55e750b369700b0475661e554f4b92b44677edf07574d4f9ffa42558c",
+      "release": "1.1.25"
+    },
+    "prism": {
+      "project_id": "638111",
+      "version_id": "4650325",
+      "filename": "Prism-1.20.1-forge-1.0.5.jar",
+      "size": 52205,
+      "curseforge": true,
+      "sha512": "b73de6bf581f5f28d86baa3eeb8ac0ff30aa9a35280da7fa528547bbb9e0aff5f931b434e143a4dfc4d11ae03ce52bc1cfa359beb8b656880e75bf1aa8d91b81",
+      "release": "1.0.5"
+    },
+    "bookshelf": {
+      "project_id": "228525",
+      "version_id": "7612389",
+      "filename": "Bookshelf-Forge-1.20.1-20.2.15.jar",
+      "size": 343925,
+      "curseforge": true,
+      "sha512": "b5e3d6031ea91aca65b059c84d813d248347a870fac4811cd1e9d649f2a37c857bbd32f2f071b69589c7b3940bf5bb4bdc0b82f62818bb03255be14d23cef170",
+      "release": "20.2.15"
+    },
+    "libtooltips": {
+      "project_id": "1370245",
+      "version_id": "10232894",
+      "filename": "libtooltips-4.0-FORGE-1.20.1.jar",
+      "size": 101723,
+      "curseforge": true,
+      "sha512": "776961ac74af9353c69ade042e3060783b97531116cdfd69f596645ea6bdbc538d9e157ef428618d177012c23ab6dc2f47c78a7ea77a14cc5b0d576f564507cb",
+      "release": "4.0-FORGE-1.20.1"
+    }
+  },
+  "1.21.1-fabric": {
+    "enchdesc": {
+      "project_id": "250419",
+      "version_id": "8693017",
+      "filename": "enchdesc-fabric-1.21.1-21.1.11.jar",
+      "size": 84229,
+      "curseforge": true,
+      "sha512": "2056f7e81b5bf92562c39218ed6b779a008b068b920358f689b785c80924a7b0795aa54f8b1cedfdbf86c09c260f3aa48abd7eebf29a396f642700694c5c1f3a",
+      "release": "21.1.11"
+    },
+    "iceberg": {
+      "project_id": "5faXoLqX",
+      "version_id": "MCZ22wpI",
+      "filename": "Iceberg-1.21.1-fabric-1.3.3.jar",
+      "sha512": "711e7d5521d06b9ec655789fb50b5045f915c4b854162073b652cf3178af962831fb628e998a29441bbcf207311e247f8d3c7ff21106aabb45f8455b795bff3a",
+      "release": "1.3.3"
+    },
+    "prism": {
+      "project_id": "1OE8wbN0",
+      "version_id": "obM5d9Uv",
+      "filename": "Prism-1.21.1-fabric-1.0.11.jar",
+      "sha512": "e6a3e6b272ea30e0a8f3b383c51651049e5df8a36a7c144fd9a3f2be089813ac7c21805495664f1faa7b456ac99b417cc65690fcf6c08860cd23cd7aba2f04c1",
+      "release": "1.0.11"
+    },
+    "bookshelf": {
+      "project_id": "228525",
+      "version_id": "7606241",
+      "filename": "bookshelf-fabric-1.21.1-21.1.81.jar",
+      "size": 330355,
+      "curseforge": true,
+      "sha512": "bde761951e48ce293dc99290a1e0139dcd10f96c01a0f1ec348e87c416b76f328490e226b5e0eb4fb61224a6f77718bf1c929868f07834f3bdecce8718074f97",
+      "release": "21.1.81"
+    },
+    "prickle": {
+      "project_id": "1023259",
+      "version_id": "6961454",
+      "filename": "prickle-fabric-1.21.1-21.1.11.jar",
+      "size": 87229,
+      "curseforge": true,
+      "sha512": "d161b19004c72f87763d7ca12b845482e656535991a779211cad248f2646fe83c985f26bbe910290fa514260c7a6bdb5f1dac59bb4774c93c513409a1c3cab07",
+      "release": "21.1.11"
+    }
+  },
+  "1.21.1": {
+    "enchdesc": {
+      "project_id": "250419",
+      "version_id": "8693034",
+      "filename": "enchdesc-neoforge-1.21.1-21.1.11.jar",
+      "size": 82648,
+      "curseforge": true,
+      "sha512": "b12eb7f5fe460b865d54c23aee04bb72ea47fd9681d29cf46d96ad672cbe8e5bb5cbce5b87baafc69146aee468c567cf6eeedc42fec08169fb4395c39ef92252",
+      "release": "21.1.11"
+    },
+    "iceberg": {
+      "project_id": "520110",
+      "version_id": "10170717",
+      "filename": "Iceberg-1.21.1-neoforge-1.3.3.jar",
+      "size": 212936,
+      "curseforge": true,
+      "sha512": "3cbdec94307ad66c496be5293a6b0ad1edc7a0eaa5e65a5cbdb584d2bb202bf88b603dae765110ead0e90a1d42fedaf08828787c03d5e703f780e08aaf2fc9bb",
+      "release": "1.3.3"
+    },
+    "prism": {
+      "project_id": "638111",
+      "version_id": "6372979",
+      "filename": "Prism-1.21.1-neoforge-1.0.11.jar",
+      "size": 62031,
+      "curseforge": true,
+      "sha512": "b3539b5dba6414b5f6db126dd703a0923984c1fa11a53e50090eb1b03ec3ef3a09fc048ae2d03b8241e4d182ec4e942cc905d0f3e7366608fd8a0bb2509f55f4",
+      "release": "1.0.11"
+    },
+    "bookshelf": {
+      "project_id": "228525",
+      "version_id": "7606240",
+      "filename": "bookshelf-neoforge-1.21.1-21.1.81.jar",
+      "size": 328813,
+      "curseforge": true,
+      "sha512": "78d4577a8e8fbb241216968475dd73f5b9e5efeb7da802b18a4e6c290e49af6cb4a5676e9855d0d8ff3613f967812e4bd363bbb9196c17c954d19454f84b2214",
+      "release": "21.1.81"
+    },
+    "prickle": {
+      "project_id": "1023259",
+      "version_id": "6961457",
+      "filename": "prickle-neoforge-1.21.1-21.1.11.jar",
+      "size": 84812,
+      "curseforge": true,
+      "sha512": "154d42795ccf1f3e07714775cdb82fd5db17574319286ced13d86b0456b64e4cf5bb89ffbcbfcefce67b73ed0b83e4e2944e493d79d9a385ff9de23006ee7bf5",
+      "release": "21.1.11"
+    },
+    "libtooltips": {
+      "project_id": "1370245",
+      "version_id": "10225215",
+      "filename": "libtooltips-4.0-NEOFORGE-1.21.1.jar",
+      "size": 99033,
+      "curseforge": true,
+      "sha512": "efb55fabc2a0a8ecaa3600e1b8057c555b0a0baa2f2e3e2835672ec815cb10f8ce7a50d6be76c5a4b22b35765af03aad98704eaa4e0cbd035c1e68a021b01c5a",
+      "release": "4.0-NEOFORGE-1.21.1"
+    }
+  },
+  "1.21.11-fabric": {
+    "enchdesc": {
+      "project_id": "250419",
+      "version_id": "8693045",
+      "filename": "enchdesc-fabric-1.21.11-21.11.2.jar",
+      "size": 82178,
+      "curseforge": true,
+      "sha512": "5003451f7353458430504a00a5a09d5a74c77c38834ee696720b9ce18044758d2bec3d61885747e7669c6f2bcdcd4fe565ad32f418fb4e024ade9c8dbe6097f6",
+      "release": "21.11.2"
+    },
+    "iceberg": {
+      "project_id": "5faXoLqX",
+      "version_id": "LLsFLOI1",
+      "filename": "Iceberg-1.21.11-fabric-1.4.0.2.jar",
+      "sha512": "e7f6ef5b3b6e5cc93ccafc3e221900e066f180365af29a4df00dab1208966eb2dd2955f7b6a1d2ff94594c0c51abddf3b2db05420d2bba81c7cc45d2a35ec2ab",
+      "release": "1.4.0.2"
+    },
+    "prism": {
+      "project_id": "1OE8wbN0",
+      "version_id": "QaLPTxR5",
+      "filename": "Prism-1.21.11-fabric-1.1.0.jar",
+      "sha512": "25f4f5d061a398e953561db2e1106ad5a92ff5081ddcc0034a0133287d9b1f90cda5eaf708d7b54f6b1e8f8edec9dd6474825fcff5b543a7b5c99ae1a4a2ecc3",
+      "release": "1.1.0"
+    },
+    "prickle": {
+      "project_id": "1023259",
+      "version_id": "7548168",
+      "filename": "prickle-fabric-1.21.11-21.11.1.jar",
+      "size": 87236,
+      "curseforge": true,
+      "sha512": "4643cb5bae5c108eb18fac2270e85ea0adcfe5201f188dcd26a1c14129b7dde7c89bfadf9ab6fe0a048b7e05f39217e969548c1f5c1d212c86abbaec7203a3c3",
+      "release": "21.11.1"
+    }
+  },
+  "1.21.11": {
+    "enchdesc": {
+      "project_id": "250419",
+      "version_id": "8693048",
+      "filename": "enchdesc-neoforge-1.21.11-21.11.2.jar",
+      "size": 81120,
+      "curseforge": true,
+      "sha512": "37c34a9711b2e048cc47910b628cf1ee5cbb0d2a7ee270a73c2756dc6d7b814e6e6c8d115611a2b8c6209c349a8a271dd6cd477aa6aabe52e0f3dc4b89086e62",
+      "release": "21.11.2"
+    },
+    "iceberg": {
+      "project_id": "520110",
+      "version_id": "8954867",
+      "filename": "Iceberg-1.21.11-neoforge-1.4.0.2.jar",
+      "size": 180389,
+      "curseforge": true,
+      "sha512": "b3dae8248dd1bca5bd34278e5e143fcd250f852c971853bcfe950671cc3d4b7081c81b0cd9030853a03479c588ee25942da302b28318f8e6fe5013cec3f66618",
+      "release": "1.4.0.2"
+    },
+    "prism": {
+      "project_id": "638111",
+      "version_id": "8124693",
+      "filename": "Prism-1.21.11-neoforge-1.1.0.jar",
+      "size": 61449,
+      "curseforge": true,
+      "sha512": "e60c7ec0e0cf0534e111a8cb29d229c65f3c6d6b16813041de24206c94180234da680d8f6a33a23a80833f0725f589dfa060d4db901633e5c9ce8d674f91002d",
+      "release": "1.1.0"
+    },
+    "prickle": {
+      "project_id": "1023259",
+      "version_id": "7548167",
+      "filename": "prickle-neoforge-1.21.11-21.11.1.jar",
+      "size": 84801,
+      "curseforge": true,
+      "sha512": "4bcb9b42ef7cb25b8d81038eef119accd5d45cfc90f077076c8d59508ed57af34cc90bd65e16a706be76d27a3b755b5ab8d5efa3168e087b5e7e66092edc7de8",
+      "release": "21.11.1"
+    }
+  },
+  "26.1.2-fabric": {
+    "enchdesc": {
+      "project_id": "250419",
+      "version_id": "8692949",
+      "filename": "EnchantmentDescriptions-fabric-MC26.1.2-26.1.2.6.jar",
+      "size": 81780,
+      "curseforge": true,
+      "sha512": "47591b96ad489bedd2bb329bd4de097c0b5a988e51e5a5ffa286196749d50ec4cc3d0accfcd2ad3306d3cc3e0054a87b79db8bd5441afc360f332768fae316e1",
+      "release": "26.1.2.6"
+    },
+    "iceberg": {
+      "project_id": "5faXoLqX",
+      "version_id": "UujfCDsB",
+      "filename": "Iceberg-26.1.2-fabric-1.4.1.2.jar",
+      "sha512": "6e5b4c9d5ee2b2a372709a2cd233206f792fb51fc5c6aa138da03f0f955185c2e227c58284fe6115ee8085ab37066532e52eff66a2b8a6b2ef1fbf57cf217a4a",
+      "release": "1.4.1.2"
+    },
+    "prism": {
+      "project_id": "1OE8wbN0",
+      "version_id": "uxupbyjR",
+      "filename": "Prism-26.1.2-fabric-1.1.1.jar",
+      "sha512": "5126585b729b48d8657d44228bb45d21ce1bd2dd9f661aee600706a18b07767cfcb02f26617db962db43da1eead8d0da518f2e3641d69700c84ca652d24a5dc9",
+      "release": "1.1.1"
+    },
+    "prickle": {
+      "project_id": "1023259",
+      "version_id": "8397190",
+      "filename": "PrickleMC-fabric-MC26.1.2-26.1.2.6.jar",
+      "size": 84886,
+      "curseforge": true,
+      "sha512": "60f7d103de10d8809ca19ea3fec4e2af28cb5d30e58bbc788975a67650865b3b7e525296b1f5c7f7a392b119921bc5c36d47468e9c3fdcdb73e3bb46dd601821",
+      "release": "26.1.2.6"
+    }
+  },
+  "26.1.2": {
+    "enchdesc": {
+      "project_id": "250419",
+      "version_id": "8692947",
+      "filename": "EnchantmentDescriptions-neoforge-MC26.1.2-26.1.2.6.jar",
+      "size": 80711,
+      "curseforge": true,
+      "sha512": "7e7ad483440840a6804413c12fc39ddf1bc3f41236dd45c698f513ff1c358de95d77dd40baf19955d222b13aa2b7a377e3baeca350b3bf6cd5b8ea5428b215c0",
+      "release": "26.1.2.6"
+    },
+    "iceberg": {
+      "project_id": "520110",
+      "version_id": "8954869",
+      "filename": "Iceberg-26.1.2-neoforge-1.4.1.2.jar",
+      "size": 178629,
+      "curseforge": true,
+      "sha512": "e0a8a68b505476665660728887821541b3ff7412a4a9672aee3e60e4ca2e9337bd7a1de7752c4ec06fbafa8b7eb51fbcc3e856c4804338035823b4928e266e80",
+      "release": "1.4.1.2"
+    },
+    "prism": {
+      "project_id": "638111",
+      "version_id": "8308350",
+      "filename": "Prism-26.1.2-neoforge-1.1.1.jar",
+      "size": 61217,
+      "curseforge": true,
+      "sha512": "c7cbb95be8ecf837aa7128c32ecc706a6120a4b4cef1e77db07638eced4c199b51f49584076e96bb983fcceb0a3aa21de37ac2b2964895a6900fb48f00393d72",
+      "release": "1.1.1"
+    },
+    "prickle": {
+      "project_id": "1023259",
+      "version_id": "8397189",
+      "filename": "PrickleMC-neoforge-MC26.1.2-26.1.2.6.jar",
+      "size": 82327,
+      "curseforge": true,
+      "sha512": "b6c04d8dfe7541aac9fbe78555a253dbbeac9e560fffc851bce65c2b980910c855824315612e47b316cb279d0405d3f67a775f8b239432f13bd50b16cdd9a6de",
+      "release": "26.1.2.6"
+    },
+    "libtooltips": {
+      "project_id": "1370245",
+      "version_id": "10224999",
+      "filename": "libtooltips-4.0-NEOFORGE-26.1.2.jar",
+      "size": 98909,
+      "curseforge": true,
+      "sha512": "b61b1f13a8efe136ebd170213cce598df31ab5b09969d8dc4a74cbab38813ef79d2bf4f48628d9e239ec20970abd6ecfe2e7f4643b4e387faf6c04796ae0d0aa",
+      "release": "4.0-NEOFORGE-26.1.2"
+    }
+  },
+  "26.2-fabric": {
+    "enchdesc": {
+      "project_id": "250419",
+      "version_id": "8692955",
+      "filename": "EnchantmentDescriptions-fabric-MC26.2-26.2.0.2.jar",
+      "size": 81821,
+      "curseforge": true,
+      "sha512": "946f5efd45b034941337ab592050604f09d6ec9455ef59449cabc3fe786ec5a83b3c0fff50e2c81c6f23f8a1e7fdd8fb44bf65fddb5bae571753bb134779cc1b",
+      "release": "26.2.0.2"
+    },
+    "iceberg": {
+      "project_id": "5faXoLqX",
+      "version_id": "c69GepxX",
+      "filename": "Iceberg-26.2-fabric-1.4.2.2.jar",
+      "sha512": "898d28ef16643faefdc6e081380d93aca0f53ae648974d4f61a5ac7b450c5d11af457da01061cc6b2a75516fa207caf1c359afab4104940fe1bd030a2bfffe55",
+      "release": "1.4.2.2"
+    },
+    "prism": {
+      "project_id": "1OE8wbN0",
+      "version_id": "aqZytbKT",
+      "filename": "Prism-26.2-fabric-1.1.2.jar",
+      "sha512": "00edae61c04990cc55efa58ef909d5ea52fce78bb714ec715122920ec897ceadb35b5bb27a4dccd6d0a448ffa63cbecad743702ea5df300cce6af060bfa0e839",
+      "release": "1.1.2"
+    },
+    "prickle": {
+      "project_id": "1023259",
+      "version_id": "8397204",
+      "filename": "PrickleMC-fabric-MC26.2-26.2.0.3.jar",
+      "size": 84889,
+      "curseforge": true,
+      "sha512": "2c75c61d3b367636f5c51f8a09c44321a9da6cd2fa146d247073bae9c40870613019c7b17f95487be515d9182795ae8f635cd9f251a0aeb7bc366491eb7c7cc1",
+      "release": "26.2.0.3"
+    }
+  },
+  "26.2": {
+    "enchdesc": {
+      "project_id": "250419",
+      "version_id": "8692954",
+      "filename": "EnchantmentDescriptions-neoforge-MC26.2-26.2.0.2.jar",
+      "size": 80751,
+      "curseforge": true,
+      "sha512": "e88330e646bf50c27e271e63f7ad084d24bfa13d3f4f5aed79f156b43e5f2e2fe43aeb357545bdf93d74bcfd1b6f52e3a82d971183ce134e3cb71c864d204f52",
+      "release": "26.2.0.2"
+    },
+    "iceberg": {
+      "project_id": "520110",
+      "version_id": "8954874",
+      "filename": "Iceberg-26.2-neoforge-1.4.2.2.jar",
+      "size": 165311,
+      "curseforge": true,
+      "sha512": "db0f3a3d990825246a4c84b7407dde661ccca51fbdd326b651996b479d2eaf31cdc4264b7171a46a0f506dd0a3fba6be4ba48aed4bf2b795c88d6a838d95132b",
+      "release": "1.4.2.2"
+    },
+    "prism": {
+      "project_id": "638111",
+      "version_id": "8348305",
+      "filename": "Prism-26.2-neoforge-1.1.2.jar",
+      "size": 61254,
+      "curseforge": true,
+      "sha512": "dc51befd36a763b226a5d77f12be1613be223bca08697b87fe72542d8fa1bab45af1cf76908feaf624e380abef5bd0999ab0ddd8a80d35c7f2d9a5ea3ddbe801",
+      "release": "1.1.2"
+    },
+    "prickle": {
+      "project_id": "1023259",
+      "version_id": "8397202",
+      "filename": "PrickleMC-neoforge-MC26.2-26.2.0.3.jar",
+      "size": 82325,
+      "curseforge": true,
+      "sha512": "66c760107bc872017cd132d4d785ab7acf790076e4084ad14f93ef3cdafa7740c86a1b93678f9dce2c026432b8cfac47ac5adfeb78c8de9d76dbcc75552ee184",
+      "release": "26.2.0.3"
+    },
+    "libtooltips": {
+      "project_id": "1370245",
+      "version_id": "10225522",
+      "filename": "libtooltips-4.0-NEOFORGE-26.2.jar",
+      "size": 99266,
+      "curseforge": true,
+      "sha512": "3b193a115efdc98f40db0a893e8007c7ad644775fa9760c4ba407439c0a75a65c51387b5e65c71d276acd753b4ac688e011359c12a701acb2f95384fd4850556",
+      "release": "4.0-NEOFORGE-26.2"
+    }
+  },
+  "26.3-fabric": {
+    "enchdesc": {
+      "project_id": "250419",
+      "version_id": "8993538",
+      "filename": "EnchantmentDescriptions-fabric-MC26.3-26.3.0.2.jar",
+      "size": 81219,
+      "curseforge": true,
+      "sha512": "143438ec287a5b591c64d527714d499086d20b3c8d87df35728249ab35cebaa2eba885e458bd3a9ca8b349be2ffb497308507c8bbce0e251437f43ab02d376e7",
+      "release": "26.3.0.2"
+    },
+    "iceberg": {
+      "project_id": "5faXoLqX",
+      "version_id": "zhVGUJyW",
+      "filename": "Iceberg-26.3-fabric-1.4.3.1.jar",
+      "sha512": "22ab9c3394a289b16463c00116c44013e421bfca16f5370b92f32a193675322a9f47be47b21058721ecb2ce9ba534723bb1f39fd83e0c17dd0573d228a44ad4f",
+      "release": "1.4.3.1"
+    },
+    "prism": {
+      "project_id": "1OE8wbN0",
+      "version_id": "ETN2U7Rc",
+      "filename": "Prism-26.3-fabric-1.1.3.jar",
+      "sha512": "fe6c9760c85ca6157e3219b1d61004ab8b2190a5ae9ccd1475a4ed2eec121dcf6c02883bb7575b4a31667c4f2d477d92081656c582f5274ee85a262fa9fb874f",
+      "release": "1.1.3"
+    },
+    "prickle": {
+      "project_id": "1023259",
+      "version_id": "8960729",
+      "filename": "PrickleMC-fabric-MC26.3-26.3.0.2.jar",
+      "size": 85386,
+      "curseforge": true,
+      "sha512": "8ac58d09d441e6c88c39b3e1f069ae674959c991389e35b27fa1f3e3a18ea1424d095697751e5618dd296b4eb120fe622ada7cd2214fd6bcfb2cafe398f9bffb",
+      "release": "26.3.0.2"
+    }
+  },
+  "26.3": {
+    "enchdesc": {
+      "project_id": "250419",
+      "version_id": "8993539",
+      "filename": "EnchantmentDescriptions-neoforge-MC26.3-26.3.0.2.jar",
+      "size": 79813,
+      "curseforge": true,
+      "sha512": "89e2f14bdb907931b89c6dfc11d0afeec3251101f0e9bae2050b24fd7a54d10c97485f493a1f019f3008e36e7ef6184e7dc944e702ad441170162e77256be2d0",
+      "release": "26.3.0.2"
+    },
+    "iceberg": {
+      "project_id": "520110",
+      "version_id": "9134438",
+      "filename": "Iceberg-26.3-neoforge-1.4.3.2.jar",
+      "size": 165630,
+      "curseforge": true,
+      "sha512": "613b90f0a976b5fae2493b7d4502f1fea311738c358762d16b68e8184f0794b722714133f164f3ad22360f29ba55d747d4c6d1fbe778a18fa2a2dbf0b53cbd53",
+      "release": "1.4.3.2"
+    },
+    "prism": {
+      "project_id": "638111",
+      "version_id": "8948611",
+      "filename": "Prism-26.3-neoforge-1.1.3.jar",
+      "size": 61255,
+      "curseforge": true,
+      "sha512": "cbffa48e228f64f7c183e0c1ea9cc085fc1b0f55891505ecbcacbb04358c73ab0a8b60a68fa72227178d15f7a3143803a8e5db1d1c3882acff69cd720d40d145",
+      "release": "1.1.3"
+    },
+    "prickle": {
+      "project_id": "1023259",
+      "version_id": "8960730",
+      "filename": "PrickleMC-neoforge-MC26.3-26.3.0.2.jar",
+      "size": 82319,
+      "curseforge": true,
+      "sha512": "8ae95d179ce5ca43cd0b44b4ad4c52d6008193bc53913807767a6095e0b0397dcb9f8eb455635151fb72a5271614cb28f02fc463b7e37ddd2a9f1618d3496862",
+      "release": "26.3.0.2"
+    },
+    "libtooltips": {
+      "project_id": "1370245",
+      "version_id": "10225962",
+      "filename": "libtooltips-4.0-NEOFORGE-26.3.jar",
+      "size": 99247,
+      "curseforge": true,
+      "sha512": "c960069d1e0872e6fddc335bacc2c0f237ad0a9ea4e852595df6213a310936508aa0149cabdb7608d2e5564fbe25c4f68f00aa38abd89b69bdb2eafc9feab254",
+      "release": "4.0-NEOFORGE-26.3"
+    }
+  }
+}

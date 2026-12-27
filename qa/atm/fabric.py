@@ -447,6 +447,9 @@ def selection(mc, scenario):
     elif scenario == "jade":
         from . import jade
         files = [jade.PINS[jade.FABRIC[mc]]]
+    elif scenario == "enchants":
+        from . import enchants
+        files = list(enchants.PINS[mc + "-fabric"].values())
     elif scenario == "nutrition":
         from . import nutrition
         files = nutrition.fabric_pins(mc)

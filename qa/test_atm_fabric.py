@@ -155,6 +155,8 @@ class FabricFixtureTests(unittest.TestCase):
                         names.update({"252848": "naturescompass", "491794": "explorerscompass", "419699": "architectury"})
                     if profile.startswith("macaw-"):
                         mod = pin["mod"]
+                    if profile.startswith("enchants-"):
+                        names.update({"250419": "enchdesc", "5faXoLqX": "iceberg", "1OE8wbN0": "prism"})
                     write_jar(path, names.get(pin["project_id"], mod))
                     if profile.startswith("villagesdata-") and pin["version_id"] in client.villages.Data.RESOURCES:
                         with ZipFile(path, "a") as jar:
@@ -457,6 +459,13 @@ class FabricFixtureTests(unittest.TestCase):
                 elif profile.startswith("jade-"):
                     self.assertEqual(set(expected), {"fabric-api", "fabricloader", "jade"})
                     self.assertEqual("jade-pin" in client.jade.screens(mc), mc not in ("1.20.1", "1.21.1"))
+                elif profile.startswith("enchants-"):
+                    components = {"fabric-api", "fabricloader", "enchdesc", "prism", "iceberg"}
+                    if mc in ("1.20.1", "1.21.1"):
+                        components.add("bookshelf")
+                    if mc != "1.20.1":
+                        components.add("prickle")
+                    self.assertEqual(set(expected), components)
                 elif profile.startswith("nutrition-"):
                     components = {"fabric-api", "fabricloader", "appleskin"}
                     if mc == "1.20.1":

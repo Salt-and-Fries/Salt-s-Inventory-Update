@@ -1,0 +1,27 @@
+"""Enchantment hover and decorated tooltip providers on both loaders."""
+
+import json
+from pathlib import Path
+
+from . import fabric, landmarks
+
+PINS = json.loads(Path(__file__).with_suffix(".json").read_bytes())
+PROFILES = landmarks.PROFILES
+FRAMES = {"ench-book", "ench-sword", "ench-plain", "ench-return"}
+LIBRARY = {"ench-hint", "ench-expanded", "ench-collapsed"}
+CHECKS = {name + "-owned" for name in FRAMES}
+
+
+def stage(version, game):
+    files = PINS[version]
+    artifacts = [fabric.artifact(file, game) for file in files.values()]
+    expected = {mod: file["release"] for mod, file in files.items()}
+    receipt = {"artifacts": artifacts}
+    if version == "1.21.1":
+        # ATM10 overrides the publisher default in overrides/config/enchdesc.json.
+        settings = {"only_on_books": {"value": True}}
+        path = game / "config/enchdesc.json"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps(settings), encoding="utf-8")
+        receipt["config"] = settings
+    return PROFILES[version], expected, receipt

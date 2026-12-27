@@ -377,6 +377,7 @@ final class NativeReference {
         if (plan.scenario.equals("villages") || plan.scenario.equals("villagesdata")
                 || plan.scenario.equals("villagesprod")) villages();
         if (plan.scenario.equals("living")) living();
+        if (plan.scenario.equals("enchants")) new TooltipsProbe().enchants();
         if (plan.scenario.equals("nutrition")) new TooltipsProbe().nutrition();
         if (plan.scenario.equals("compasses")) new CompassProbe().run();
         if (plan.scenario.equals("elevators")) new ElevatorProbe().run();
@@ -1109,6 +1110,15 @@ final class NativeReference {
         private void point(int slotId) {
             var slot = containerScreen().getMenu().getSlot(slotId);
             Client.hover(mc, containerScreen(), slot.x + 8, slot.y + 8);
+        }
+
+        void enchants() {
+            new org.siu.fixture.EnchantedItems(plan.minecraft, NativeReference.this::server,
+                    () -> pending.isDone(), name -> capture(name, ""),
+                    (name, start, ready, verify, ticks) -> steps.add(new Step(name, start, ready, ticks, verify)))
+                    .schedule(loaded, () -> Client.screen(mc, new InventoryScreen(mc.player)),
+                            () -> Client.screen(mc) instanceof InventoryScreen, this::point,
+                            () -> Client.screen(mc).onClose(), () -> Client.screen(mc) == null);
         }
 
         void nutrition() {

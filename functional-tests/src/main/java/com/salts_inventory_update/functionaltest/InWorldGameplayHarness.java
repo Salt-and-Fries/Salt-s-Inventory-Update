@@ -12835,6 +12835,10 @@ public final class InWorldGameplayHarness {
                 LivingProbe.run();
                 return;
             }
+            if (SCENARIO.equals("enchants")) {
+                TooltipsProbe.enchants();
+                return;
+            }
             if (SCENARIO.equals("nutrition")) {
                 TooltipsProbe.nutrition();
                 return;
@@ -31434,6 +31438,21 @@ public final class InWorldGameplayHarness {
                 clickAt(number(rect, "x") + 5, number(rect, "y") + 4);
                 CreativeInput.type(screen(), query, CreativeInput.classic(VersionInfo.MINECRAFT_VERSION));
             }, () -> query.equals(field(windowKind("CREATIVE"), "creativeSearch")), () -> {}, 6);
+        }
+
+        static void enchants() {
+            new org.siu.fixture.EnchantedItems(VersionInfo.MINECRAFT_VERSION,
+                    action -> server(() -> { action.accept(player()); return null; }), InWorldGameplayHarness::taskDone,
+                    name -> {
+                        check(name + "-owned", sessions().isEmpty() && mc.player.containerMenu == mc.player.inventoryMenu
+                                && mc.player.inventoryMenu.getCarried().isEmpty());
+                        capture(name);
+                    }, InWorldGameplayHarness::add)
+                    .schedule(loadedMods(), () -> InventoryDesktopScreen.openOrToggleInventory(mc),
+                            () -> windowKind("INVENTORY") != null, index -> {
+                                var slot = slotPoint(0, index, windowKind("INVENTORY"));
+                                hudPointerAt(slot[0], slot[1]);
+                            }, InWorldGameplayHarness::closeWindows, () -> nativeScreen() == null);
         }
 
         static void nutrition() {
