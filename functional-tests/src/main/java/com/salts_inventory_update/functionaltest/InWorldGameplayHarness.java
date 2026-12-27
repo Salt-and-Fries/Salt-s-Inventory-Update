@@ -8553,6 +8553,7 @@ public final class InWorldGameplayHarness {
             }, 6);
             addStickOptions(StickFixture.APPLIED);
             addStickJob(StickFixture.APPLIED);
+            addStickReplacement();
             add("ae2-stick-restore", () -> server(() -> {
                 NetworkStickJob.restoreRadio(serverLevel(), origin);
                 return null;
@@ -14096,6 +14097,32 @@ public final class InWorldGameplayHarness {
         add(network.label + "-reopen", shortcut::open, () -> shortcut.ready(nativeScreen())
                 && StickFixture.horizontal(mc.player.getMainHandItem()), () -> capture(network.label + "-reopen"), 6);
         add(network.label + "-end", () -> call(nativeScreen(), "onClose"), () -> nativeScreen() == null, () -> {}, 5);
+    }
+
+    private static void addStickReplacement() {
+        String version = VersionInfo.MINECRAFT_VERSION;
+        var shortcut = new StickFixture.Shortcut(version);
+        add("ae2-stick-swap", () -> server(() -> {
+            NetworkStickJob.replacement(player(), serverLevel());
+            return null;
+        }), () -> taskDone() && mc.player.getOffhandItem().is(Items.SPRUCE_PLANKS)
+                && !StickFixture.horizontal(mc.player.getMainHandItem()), () -> {}, 6);
+        add("ae2-stick-open-upgraded", shortcut::open, () -> shortcut.ready(nativeScreen()), () -> {}, 6);
+        for (int index : List.of(0, 1)) {
+            var label = index == 0 ? "ae2-stick-upgrade" : "ae2-stick-restrict";
+            add(label, () -> StickFixture.option(nativeScreen(), index, (x, y) -> {
+                mouseOn(nativeScreen(), "mouseClicked", x, y, left(), 0, 0);
+                mouseOn(nativeScreen(), "mouseReleased", x, y, left(), 0, 0);
+            }), () -> StickFixture.replacement(mc.player.getMainHandItem())
+                    && StickFixture.horizontal(mc.player.getMainHandItem()) == (index == 1), () -> capture(label), 7);
+        }
+        add("ae2-stick-upgrade-close", () -> call(nativeScreen(), "onClose"), () -> nativeScreen() == null, () -> {}, 5);
+        add("ae2-stick-targets", () -> NetworkStickJob.aim(mc, origin),
+                () -> NetworkStickJob.targets(origin, version), () -> capture("ae2-stick-targets"), 10);
+        add("ae2-stick-replace", () -> NetworkStickJob.use(mc, origin, false),
+                () -> NetworkStickJob.replaced(mc.player, mc.level, origin), () -> capture("ae2-stick-replace"), 8);
+        add("ae2-stick-balance", () -> server(() -> NetworkStickJob.replacementsBalanced(player(), serverLevel(), origin)),
+                InWorldGameplayHarness::taskDone, () -> check("ae2-stick-replace-server", Boolean.TRUE.equals(task.join())), 4);
     }
 
     private static void addRefinedStick() {

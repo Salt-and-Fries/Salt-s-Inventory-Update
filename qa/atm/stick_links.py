@@ -5,6 +5,9 @@ APPLIED = {"ae2-stick-options", "ae2-stick-horizontal", "ae2-stick-reopen"}
 REFINED = {name.replace("ae2-", "rs-") for name in APPLIED}
 APPLIED_JOB = {"ae2-stick-preview", "ae2-stick-place", "ae2-stick-undo"}
 REFINED_JOB = {name.replace("ae2-", "rs-") for name in APPLIED_JOB}
+# The unlinked smithing result is exercised after the AE2 job.
+APPLIED.update({"ae2-stick-upgrade", "ae2-stick-restrict"})
+APPLIED_JOB.update({"ae2-stick-targets", "ae2-stick-replace"})
 PORTS = {
     "appliedsticks": {"project": 1452253, "file": 8587998, "path": "mods/appliedsticks-1.21.1-1.2.1.jar", "size": 19380,
                       "sha512": "52dbb8b5eac0058654bd3efc320497ead2463a3780c74ed8fb0b73ecf986fb4c"

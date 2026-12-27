@@ -13076,6 +13076,7 @@ final class NativeReference {
                         () -> StickFixture.APPLIED.linked(mc.player.getMainHandItem(), origin), 6, () -> {}));
                 stickOptions(StickFixture.APPLIED);
                 stickJob(StickFixture.APPLIED);
+                stickReplacement();
                 steps.add(new Step("ae2-stick-restore", () -> server(p -> NetworkStickJob.restoreRadio(Client.level(p), origin)),
                         () -> true, 5, () -> {}));
             }
@@ -13234,6 +13235,31 @@ final class NativeReference {
                     job.balanced(p, Client.level(p), origin, undo), "Unbalanced stick job at " + label)),
                     () -> true, 4, () -> {}));
         }
+    }
+
+    private void stickReplacement() {
+        var shortcut = new StickFixture.Shortcut(plan.minecraft);
+        steps.add(new Step("ae2-stick-swap", () -> server(p -> NetworkStickJob.replacement(p, Client.level(p))),
+                () -> mc.player.getOffhandItem().is(Items.SPRUCE_PLANKS)
+                        && !StickFixture.horizontal(mc.player.getMainHandItem()), 6, () -> {}));
+        steps.add(new Step("ae2-stick-open-upgraded", shortcut::open, () -> shortcut.ready(Client.screen(mc)), 6, () -> {}));
+        for (int index : List.of(0, 1)) {
+            var label = index == 0 ? "ae2-stick-upgrade" : "ae2-stick-restrict";
+            steps.add(new Step(label, () -> StickFixture.option(Client.screen(mc), index,
+                    (x, y) -> Client.clickAbsolute(Client.screen(mc), x, y)),
+                    () -> StickFixture.replacement(mc.player.getMainHandItem())
+                            && StickFixture.horizontal(mc.player.getMainHandItem()) == (index == 1),
+                    7, () -> stickFrame(label)));
+        }
+        steps.add(new Step("ae2-stick-upgrade-close", () -> Client.screen(mc).onClose(),
+                () -> Client.screen(mc) == null, 5, () -> {}));
+        steps.add(new Step("ae2-stick-targets", () -> NetworkStickJob.aim(mc, origin),
+                () -> NetworkStickJob.targets(origin, plan.minecraft), 10, () -> worldFrame("ae2-stick-targets")));
+        steps.add(new Step("ae2-stick-replace", () -> NetworkStickJob.use(mc, origin, false),
+                () -> NetworkStickJob.replaced(mc.player, mc.level, origin), 8, () -> worldFrame("ae2-stick-replace")));
+        steps.add(new Step("ae2-stick-balance", () -> server(p -> require(
+                NetworkStickJob.replacementsBalanced(p, Client.level(p), origin), "Incorrect replacement balance")),
+                () -> true, 4, () -> {}));
     }
 
     private void stickOptions(StickFixture network) {

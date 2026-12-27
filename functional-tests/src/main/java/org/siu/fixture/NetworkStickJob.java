@@ -11,7 +11,9 @@ import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
@@ -127,6 +129,52 @@ public record NetworkStickJob(StickFixture network) {
                     ? RefinedFixture.stored(level, origin.south().west(), Items.COBBLESTONE, 1)
                     : WirelessTerminalFixture.serverStock(level.getServer(), origin, Items.COBBLESTONE, 1)
                         && WirelessTerminalFixture.serverStock(level.getServer(), origin, WirelessTerminalFixture.STOCK));
+    }
+
+    // After Undo the two recovered blocks are in the player's inventory. Use a
+    // fresh, unlinked smithing result so the offhand alone supplies replacements.
+    public static void replacement(ServerPlayer player, ServerLevel level) {
+        if (!player.getOffhandItem().isEmpty() || player.getInventory().countItem(Items.COBBLESTONE) != 2)
+            throw new IllegalStateException("Unbalanced inventory before replacement");
+        var server = level.getServer();
+        server.getCommands().performPrefixedCommand(server.createCommandSourceStack().withLevel(level).withEntity(player)
+                .withSuppressedOutput(), "item replace entity @s weapon.mainhand with " + StickFixture.ITEM
+                        + "[constructionstick:replacement=true]");
+        if (StickFixture.horizontal(player.getMainHandItem()))
+            throw new IllegalStateException("Expected a new stick");
+        player.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(Items.SPRUCE_PLANKS, 3));
+        player.inventoryMenu.broadcastFullState();
+    }
+
+    public static boolean targets(BlockPos origin, String version) {
+        try {
+            var renderer = Class.forName("mrbysco.constructionstick.client.RenderBlockPreview");
+            var owner = version.equals("1.21.1") ? Class.forName("mrbysco.constructionstick.client.ClientHandler")
+                    .getField("renderBlockPreview").get(null) : null;
+            var support = support(origin);
+            return Set.of(support, support.north()).equals(renderer.getField("previewBlocks").get(owner));
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot inspect the replacement preview", failure);
+        }
+    }
+
+    public static boolean replaced(Player player, Level level, BlockPos origin) {
+        var pos = support(origin);
+        return player.getOffhandItem().is(Items.SPRUCE_PLANKS) && player.getOffhandItem().getCount() == 1
+                && level.getBlockState(pos).is(Blocks.SPRUCE_PLANKS)
+                && level.getBlockState(pos.north()).is(Blocks.SPRUCE_PLANKS)
+                && level.getBlockState(pos.above()).is(Blocks.COBBLESTONE)
+                && level.getBlockState(pos.west()).isAir() && level.getBlockState(pos.west().north()).isAir();
+    }
+
+    public static boolean replacementsBalanced(ServerPlayer player, ServerLevel level, BlockPos origin) {
+        int loose = level.getEntitiesOfClass(ItemEntity.class, player.getBoundingBox().inflate(12)).stream()
+                .map(ItemEntity::getItem).filter(item -> item.is(Items.COBBLESTONE)).mapToInt(ItemStack::getCount).sum();
+        var stick = player.getMainHandItem();
+        return replaced(player, level, origin) && StickFixture.replacement(stick) && StickFixture.horizontal(stick)
+                && !StickFixture.APPLIED.linked(stick, origin) && player.inventoryMenu.getCarried().isEmpty()
+                && loose + player.getInventory().countItem(Items.COBBLESTONE) == 4
+                && WirelessTerminalFixture.serverStock(level.getServer(), origin, Items.COBBLESTONE, 1);
     }
 
     // The same radio is subsequently used for diagnostics and a single-key wireless withdrawal.

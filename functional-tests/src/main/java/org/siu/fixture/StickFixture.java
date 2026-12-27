@@ -132,11 +132,26 @@ public enum StickFixture {
     }
 
     public static void change(Object view, BiConsumer<Integer, Integer> click) {
+        option(view, 1, click);
+    }
+
+    public static void option(Object view, int index, BiConsumer<Integer, Integer> click) {
         var buttons = ((Screen) view).children().stream().filter(Button.class::isInstance).map(Button.class::cast).toList();
         if (buttons.size() != 6) throw new IllegalStateException("Unexpected Stick Options layout");
-        var lock = buttons.get(1);
-        if (!lock.active || !lock.visible) throw new IllegalStateException("Stick restriction disabled");
-        click.accept(lock.getX() + lock.getWidth() / 2, lock.getY() + lock.getHeight() / 2);
+        var button = buttons.get(index);
+        if (!button.active || !button.visible) throw new IllegalStateException("Stick option disabled " + index);
+        click.accept(button.getX() + button.getWidth() / 2, button.getY() + button.getHeight() / 2);
+    }
+
+    public static boolean replacement(ItemStack stick) {
+        try {
+            var type = Class.forName("mrbysco.constructionstick.basics.option.StickOptions");
+            var options = type.getConstructor(ItemStack.class).newInstance(stick);
+            var upgrades = type.getField("upgrades").get(options);
+            return "constructionstick:upgrade_replacement".equals(upgrades.getClass().getMethod("getValueString").invoke(upgrades));
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot read stick upgrade", failure);
+        }
     }
 
     public static boolean horizontal(ItemStack stick) {
