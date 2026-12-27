@@ -15,15 +15,11 @@ import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
-import net.minecraft.world.phys.BlockHitResult;
-import net.minecraft.world.phys.HitResult;
-import net.minecraft.world.phys.Vec3;
 
 /** Construct the publisher's machine around an accessible controller. Main
  * hand use opens the actual block, including on machines requiring cores. */
@@ -67,19 +63,7 @@ public final class OritechFixture {
         // Landing with enough velocity on the assembled pad auto-opens
         // the tree. Stationary players can also click the pad normally.
         if (label.equals("ori-modifier") && mc.player.containerMenu != mc.player.inventoryMenu) return;
-        mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND, hit(mc, pos));
-    }
-
-    /** Floor addons and the augmentation pad sit below the block midpoint.
-     * Find a real, unobstructed hit on one of the publisher's outline boxes. */
-    private static BlockHitResult hit(Minecraft mc, BlockPos pos) {
-        var eye = mc.player.getEyePosition();
-        for (var box : mc.level.getBlockState(pos).getShape(mc.level, pos).toAabbs()) {
-            var point = Vec3.atLowerCornerOf(pos).add(box.getCenter());
-            var hit = mc.level.clip(new ClipContext(eye, point, ClipContext.Block.OUTLINE, ClipContext.Fluid.NONE, mc.player));
-            if (hit.getType() == HitResult.Type.BLOCK && hit.getBlockPos().equals(pos)) return hit;
-        }
-        throw new IllegalStateException("No line of sight to " + mc.level.getBlockState(pos) + " at " + pos);
+        mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND, HostedInput.outlineHit(mc, pos));
     }
 
     public static boolean sample(AbstractContainerMenu menu, Item expected) {

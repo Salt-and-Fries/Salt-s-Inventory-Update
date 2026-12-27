@@ -60,6 +60,17 @@ public final class HostedInput {
         return hit;
     }
 
+    /** Aim at a visible piece of the actual outline for thin panels and floor addons. */
+    public static BlockHitResult outlineHit(Minecraft mc, BlockPos pos) {
+        var eye = mc.player.getEyePosition();
+        for (var box : mc.level.getBlockState(pos).getShape(mc.level, pos).toAabbs()) {
+            var point = Vec3.atLowerCornerOf(pos).add(box.getCenter());
+            var hit = mc.level.clip(new ClipContext(eye, point, ClipContext.Block.OUTLINE, ClipContext.Fluid.NONE, mc.player));
+            if (hit.getType() == HitResult.Type.BLOCK && hit.getBlockPos().equals(pos)) return hit;
+        }
+        throw new IllegalStateException("No line of sight to " + mc.level.getBlockState(pos) + " at " + pos);
+    }
+
     public static void aim(Minecraft mc, Vec3 target) {
         // Drawers and older Pipez releases raycast from the server player's view.
         var delta = target.subtract(mc.player.getEyePosition());

@@ -3929,7 +3929,7 @@ final class NativeReference {
             boolean reopen = edit == CircuitFixture.Change.REOPEN;
             if (reopen) close("pen-dismiss", false);
             steps.add(new Step(label, () -> {
-                if (reopen) mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND, HostedInput.hit(mc, origin));
+                if (reopen) mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND, HostedInput.outlineHit(mc, origin));
                 else edit.apply(containerScreen(), (x, y) -> Client.click(containerScreen(), x, y), () -> Client.resize(mc));
             }, () -> Client.screen(mc) instanceof AbstractContainerScreen<?> view && view.getMenu() == mc.player.containerMenu
                     && edit.ready(view), 10, () -> capture(label, id)));

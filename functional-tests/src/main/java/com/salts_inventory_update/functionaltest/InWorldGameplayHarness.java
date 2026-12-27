@@ -7853,7 +7853,7 @@ public final class InWorldGameplayHarness {
                 }
                 add(label, () -> {
                     if (reopen) mc.gameMode.useItemOn(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND,
-                            HostedInput.hit(mc, pos.get()));
+                            HostedInput.outlineHit(mc, pos.get()));
                     else edit.apply(screen(), CircuitProbe::click, InWorldGameplayHarness::resizeHudGui);
                 }, () -> {
                     if (sessions().size() != 1) return false;
