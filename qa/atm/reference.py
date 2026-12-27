@@ -1864,6 +1864,8 @@ def verify(plan, expected, output):
                 required[label] = "com.ultramega.refinedwirelessupgrades.common.screen." + screen
     if plan["scenario"] == "refined":
         required.update(dict.fromkeys(refined.FRAMES, SCREEN_PACKAGES["refinedstorage"]))
+        if "fabricloader" not in expected:
+            required.update(dict.fromkeys(refined.CLEAR_KEYS, SCREEN_PACKAGES["refinedstorage"] + "grid.screen.CraftingGridScreen"))
     if plan["scenario"] in ("refined", "rstiers"):
         for probe, label in refined.CRAFTER_NAMES.items():
             if label in plan["blocks"]:
@@ -2854,7 +2856,10 @@ def verify(plan, expected, output):
                 raise RuntimeError("Wrong Forge Refined Storage action owner for " + label)
         if plan["scenario"] == "rsroutes" and label in refined.MOUNTED and frame["menu"] != refined.MOUNTED[label]:
             raise RuntimeError("Wrong Refined Storage mounting route for " + label)
-        if label in refined.CRAFTER_NAMES:
+        if label in refined.CLEAR_KEYS:
+            if not frame["block"] == frame["menu"] == "refinedstorage:crafting_grid":
+                raise RuntimeError("Wrong Crafting Grid shortcut owner for " + label)
+        elif label in refined.CRAFTER_NAMES:
             source = refined.CRAFTER_NAMES[label]
             block = plan["blocks"][source]
             if (frame["block"], frame["menu"], frame["screen"]) != (block, block, report["frames"][source]["screen"]):

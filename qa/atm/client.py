@@ -1016,6 +1016,11 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
     elif scenario == "refined":
         menus = set(refined.BLOCKS)
         frames.update(refined.FRAMES)
+        required.update(label + suffix for label in ("rs-crafting_grid", "rs-autocrafter_manager")
+                        for suffix in ("-keys", "-focus", "-unfocus"))
+        if loader == "neoforge":
+            frames.update(refined.CLEAR_KEYS)
+            required.update(label + "-server" for label in refined.CLEAR_KEYS)
         required.update(("rs-grid-plain-wheel-restored", "rs-grid-focused-wheel", "rs-grid-covered-server"))
         required.update(f"rs-grid-{action}-hotbar-server" for action in ("stow", "wheel-send", "wheel-take", "repick"))
         required.update(name + "-menu-type" for name in menus)

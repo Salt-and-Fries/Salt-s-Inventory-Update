@@ -53,6 +53,7 @@ GRID_GESTURES = {"rs-grid-" + action: "grid" for action in (
 FRAMES = {**PATTERNS, **GRID_GESTURES, "rs-grid-deposit": "grid", "rs-grid-extract": "grid",
           "rs-detector-filter": "detector", "rs-detector-clear": "detector",
           "rs-priority-edit": "1k_storage_block"}
+CLEAR_KEYS = {"rs-clear-network", "rs-clear-inventory"}
 
 
 QUARTZ_POWERED = "rs-wireless_crafting_grid-powered"

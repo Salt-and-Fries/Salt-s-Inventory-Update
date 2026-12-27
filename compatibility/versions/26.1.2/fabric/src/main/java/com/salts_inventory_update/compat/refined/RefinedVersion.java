@@ -72,7 +72,8 @@ final class RefinedVersion {
         }
 
         @Override public boolean keyPressed(DesktopInputContext<AbstractContainerMenu, Void> context, KeyEvent event) {
-            return event.isEscape() && leaveFlowDetails(context);
+            if (event.isEscape()) return leaveFlowDetails(context);
+            return gridShortcut(context, key -> key.matches(event), screen -> screen.keyPressed(event));
         }
 
         @Override public void customPayload(DesktopWindowContext<AbstractContainerMenu, Void> context,

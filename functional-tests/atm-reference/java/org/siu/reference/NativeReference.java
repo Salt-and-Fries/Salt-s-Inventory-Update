@@ -146,6 +146,7 @@ import org.siu.fixture.PowahFixture;
 import org.siu.fixture.RefinedFixture;
 import org.siu.fixture.RefinedAnalytics;
 import org.siu.fixture.RefinedCrafterName;
+import org.siu.fixture.RefinedShortcuts;
 import org.siu.fixture.RefinedBurst;
 import org.siu.fixture.RefinedRadio;
 import org.siu.fixture.RefinedStickJob;
@@ -8804,6 +8805,8 @@ final class NativeReference {
             }
             if (name.startsWith("rs-")) {
                 RefinedFixture.prepare(p, Client.level(p), origin, id, Client::block);
+                if (plan.scenario.equals("refined") && name.equals("rs-crafting_grid") && !loaded.containsKey("fabricloader"))
+                    RefinedShortcuts.seed(p);
                 if (plan.scenario.equals("steps") && name.equals("rs-crafting_grid"))
                     StepCrafterFixture.attach(p, Client.level(p), origin, Client.block("stepcrafter:step_crafter"));
                 return;
@@ -10313,6 +10316,8 @@ final class NativeReference {
         if (name.equals("rs-pattern_grid")) refinedPatterns(id);
         if (name.equals("rs-flow_grid")) flowSnapshots(id);
         if (RefinedCrafterName.applies(name)) autocrafterName(name, id);
+        if (plan.scenario.equals("refined") && (name.equals("rs-crafting_grid") || name.equals("rs-autocrafter_manager")))
+            refinedShortcuts(name, id);
         if (name.equals("rs-network_energizer")) networkEnergizer(id);
         if (name.startsWith("rs-chemical-") || name.startsWith("rs-type-")) steps.add(new Step(name + "-gauge",
                 () -> Client.hover(mc, containerScreen(), 88, 89), () -> true, 8, () -> {
@@ -10868,6 +10873,36 @@ final class NativeReference {
         var dialog = Client.screen(mc);
         var widget = RefinedFixture.tagControl(dialog, confirm);
         Client.clickAbsolute(dialog, widget.getX() + 4, widget.getY() + 4);
+    }
+
+    private void refinedShortcuts(String label, String id) {
+        boolean fabric = loaded.containsKey("fabricloader");
+        steps.add(new Step(label + "-keys", () -> {}, () -> RefinedShortcuts.ready(fabric)
+                && !RefinedShortcuts.focused(containerScreen()), 5, () -> {}));
+        for (boolean focus : new boolean[]{true, false})
+            steps.add(new Step(label + (focus ? "-focus" : "-unfocus"), RefinedShortcuts.FOCUS::press,
+                    () -> RefinedShortcuts.focused(containerScreen()) == focus, 5, () -> {}));
+        if (fabric || !label.equals("rs-crafting_grid")) return;
+        for (var action : List.of(RefinedShortcuts.NETWORK, RefinedShortcuts.INVENTORY)) {
+            boolean network = action == RefinedShortcuts.NETWORK;
+            var name = network ? "rs-clear-network" : "rs-clear-inventory";
+            if (!network) steps.add(new Step(name + "-hover", () -> Client.hover(mc, containerScreen(), 15, 27),
+                    () -> true, 5, () -> {}));
+            steps.add(new Step(name + "-pickup", () -> {
+                if (network) Client.click(containerScreen(), playerSource(9));
+                else Client.click(containerScreen(), 15, 27);
+            }, () -> RefinedShortcuts.stack(mc.player.containerMenu.getCarried()), 5, () -> {}));
+            steps.add(new Step(name + "-place", () -> Client.click(containerScreen(), RefinedGear.matrix(mc.player.containerMenu)),
+                    () -> mc.player.containerMenu.getCarried().isEmpty()
+                            && RefinedShortcuts.stack(RefinedGear.matrix(mc.player.containerMenu).getItem())
+                            && !RefinedShortcuts.focused(containerScreen()), 7, () -> {}));
+            steps.add(new Step(name, action::press, () -> !RefinedGear.matrix(mc.player.containerMenu).hasItem()
+                    && RefinedFixture.active(containerScreen(), network) && mc.player.getInventory().countItem(Items.STONE) == (network ? 0 : 4)
+                    && mc.player.containerMenu.getCarried().isEmpty(), 8, () -> capture(name, id)));
+            steps.add(new Step(name + "-server", () -> server(p -> require(
+                    action.verified(p, Client.level(p), origin, p.containerMenu), "Wrong matrix destination at " + name)),
+                    () -> pending.isDone(), 4, () -> {}));
+        }
     }
 
     private void autocrafterName(String label, String id) {

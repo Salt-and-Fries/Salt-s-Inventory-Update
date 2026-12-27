@@ -10,6 +10,7 @@ import org.spongepowered.asm.mixin.Pseudo;
  * focused, and the autocrafters handle Enter and Escape outside the edit box. */
 @Pseudo
 @Mixin(targets = {"com.refinedmods.refinedstorage.common.grid.screen.AbstractGridScreen",
+        "com.refinedmods.refinedstorage.common.autocrafting.autocraftermanager.AutocrafterManagerScreen",
         "com.refinedmods.refinedstorage.common.autocrafting.autocrafter.AutocrafterScreen",
         "com.ultramega.cabletiers.common.autocrafting.autocrafter.TieredAutocrafterScreen",
         "edivad.extrastorage.autocrafting.advancedautocrafter.AdvancedAutocrafterScreen",

@@ -1,5 +1,9 @@
 package com.salts_inventory_update.compat.refined;
 
+import com.refinedmods.refinedstorage.common.autocrafting.autocraftermanager.AutocrafterManagerContainerMenu;
+import com.refinedmods.refinedstorage.common.content.KeyMappings;
+import com.refinedmods.refinedstorage.common.grid.AbstractCraftingGridContainerMenu;
+import com.refinedmods.refinedstorage.common.grid.AbstractGridContainerMenu;
 import com.salts_inventory_update.api.client.desktop.DesktopClientApi;
 import com.salts_inventory_update.api.client.desktop.DesktopInputContext;
 import com.salts_inventory_update.api.client.desktop.DesktopNativeContext;
@@ -11,6 +15,9 @@ import com.salts_inventory_update.api.client.desktop.DesktopRenderContext;
 import com.salts_inventory_update.api.client.desktop.DesktopNativeRegion;
 import com.salts_inventory_update.api.client.desktop.DesktopWindowBounds;
 import com.salts_inventory_update.api.integration.DesktopEnvironment;
+import java.util.function.Consumer;
+import java.util.function.Predicate;
+import net.minecraft.client.KeyMapping;
 import net.minecraft.client.gui.screens.Screen;
 import org.jspecify.annotations.Nullable;
 import net.minecraft.network.chat.Component;
@@ -126,6 +133,23 @@ public final class RefinedClient {
 
         private boolean flowDetails(AbstractContainerMenu menu) {
             return menu instanceof RefinedFlowSession flow && flow.siu$showingFlowDetails();
+        }
+
+        // These shortcuts belong to the grid even with no focused text widget.
+        // Forward a matching press once to the publisher, including its checks
+        // for auto-selected search and the platform-specific clear bindings.
+        final boolean gridShortcut(DesktopInputContext<AbstractContainerMenu, Void> context,
+                                   Predicate<KeyMapping> matches, Consumer<Screen> press) {
+            var menu = context.model();
+            if (!(menu instanceof AbstractGridContainerMenu || menu instanceof AutocrafterManagerContainerMenu)
+                    || !(context instanceof DesktopNativeContext<?, ?> owner)) return false;
+            var keys = KeyMappings.INSTANCE;
+            if (matches.test(keys.getFocusSearchBar())) return owner.runNativeAction(press);
+            if (!(menu instanceof AbstractCraftingGridContainerMenu)) return false;
+            var inventory = keys.getClearCraftingGridMatrixToInventory();
+            var network = keys.getClearCraftingGridMatrixToNetwork();
+            return (inventory != null && matches.test(inventory) || network != null && matches.test(network))
+                    && owner.runNativeAction(press);
         }
 
         // In graph detail onClose() returns to the list. Escape elsewhere retains the desktop policy.

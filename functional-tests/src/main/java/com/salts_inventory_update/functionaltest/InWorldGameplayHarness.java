@@ -136,6 +136,7 @@ import org.siu.fixture.PowahFixture;
 import org.siu.fixture.RefinedFixture;
 import org.siu.fixture.RefinedAnalytics;
 import org.siu.fixture.RefinedCrafterName;
+import org.siu.fixture.RefinedShortcuts;
 import org.siu.fixture.RefinedBurst;
 import org.siu.fixture.RefinedRadio;
 import org.siu.fixture.RefinedStickJob;
@@ -4528,6 +4529,9 @@ public final class InWorldGameplayHarness {
                     if (label.startsWith("rs-")) {
                         RefinedFixture.prepare(p, level, pos, blockId, id -> (net.minecraft.world.level.block.Block)
                                 registryValue("BLOCK", id));
+                        if (SCENARIO.equals("refined") && label.equals("rs-crafting_grid")
+                                && !com.salts_inventory_update.api.integration.DesktopEnvironment.isModLoaded("fabricloader"))
+                            RefinedShortcuts.seed(p);
                         if (SCENARIO.equals("steps") && label.equals("rs-crafting_grid"))
                             StepCrafterFixture.attach(p, level, pos, (net.minecraft.world.level.block.Block)
                                     registryValue("BLOCK", "stepcrafter:step_crafter"));
@@ -5536,9 +5540,11 @@ public final class InWorldGameplayHarness {
             if (crouch) add(label + "-release", () -> mc.options.keyShift.setDown(false),
                     () -> !mc.player.isShiftKeyDown(), () -> {}, 5);
             if (label.equals("rs-grid") || label.equals("rs-classic-grid")) addRefinedGrid(null);
-            if (label.equals("rs-flow_grid")) AnalyticsProbe.flow(label);
-            if (RefinedCrafterName.applies(label)) AnalyticsProbe.autocrafter(label);
-            if (label.equals("rs-network_energizer")) AnalyticsProbe.energizer();
+            if (label.equals("rs-flow_grid")) RefinedPanels.flow(label);
+            if (RefinedCrafterName.applies(label)) RefinedPanels.autocrafter(label);
+            if (label.equals("rs-network_energizer")) RefinedPanels.energizer();
+            if (SCENARIO.equals("refined") && (label.equals("rs-crafting_grid") || label.equals("rs-autocrafter_manager")))
+                RefinedPanels.shortcuts(label);
             if (label.equals("rs-detector") || RefinedFixture.advancedFilter(label)) addRefinedFilter(label);
             if (label.equals("rs-step_crafter")) {
                 addStepName();
@@ -16943,10 +16949,53 @@ public final class InWorldGameplayHarness {
         }
     }
 
-    private static final class AnalyticsProbe {
+    private static final class RefinedPanels {
         static net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?> owner() {
             return (net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?>)
                     field(field(activeWindow, "apiState"), "screen");
+        }
+
+        static void shortcuts(String label) {
+            boolean fabric = com.salts_inventory_update.api.integration.DesktopEnvironment.isModLoaded("fabricloader");
+            add(label + "-keys", () -> {}, () -> RefinedShortcuts.ready(fabric) && !RefinedShortcuts.focused(owner()),
+                    () -> {}, 5);
+            for (boolean focus : new boolean[]{true, false})
+                add(label + (focus ? "-focus" : "-unfocus"), RefinedShortcuts.FOCUS::press,
+                        () -> nativeScreen() == screen() && RefinedShortcuts.focused(owner()) == focus, () -> {}, 5);
+            if (fabric || !label.equals("rs-crafting_grid")) return;
+            add("rs-clear-stock", () -> {
+                if (windowKind("INVENTORY") == null) InventoryDesktopScreen.openOrToggleInventory(mc);
+            }, () -> windowKind("INVENTORY") != null && refinedGridActive(false)
+                    && RefinedShortcuts.stack(mc.player.getInventory().getItem(9)), () -> {}, 6);
+            for (var action : List.of(RefinedShortcuts.NETWORK, RefinedShortcuts.INVENTORY)) {
+                boolean network = action == RefinedShortcuts.NETWORK;
+                var name = network ? "rs-clear-network" : "rs-clear-inventory";
+                var point = new double[2];
+                add(name + "-hover", () -> {
+                    if (network) {
+                        focusRefinedInventory();
+                        var slot = slotPoint(0, 9, windowKind("INVENTORY"));
+                        point[0] = slot[0];
+                        point[1] = slot[1];
+                    } else {
+                        var context = call(screen(), "apiContext", activeWindow, null, 0, 0);
+                        point[0] = ((Number) call(context, "contentX")).intValue() + 15;
+                        point[1] = ((Number) call(context, "contentY")).intValue() + 27;
+                    }
+                    hudPointerAt(point[0], point[1]);
+                }, () -> true, () -> {}, 5);
+                add(name + "-pickup", () -> clickAt(point[0], point[1]),
+                        () -> carried() == 4 && !DesktopContainerClient.hasPendingSlotMutations(), () -> {}, 5);
+                add(name + "-place", () -> clickSlot(RefinedGear.matrix(currentSession().menu()).index, left()),
+                        () -> carried() == 0 && !DesktopContainerClient.hasPendingSlotMutations()
+                                && RefinedShortcuts.stack(RefinedGear.matrix(currentSession().menu()).getItem())
+                                && !RefinedShortcuts.focused(owner()), () -> {}, 7);
+                add(name, action::press, () -> !RefinedGear.matrix(currentSession().menu()).hasItem()
+                        && refinedGridActive(network) && mc.player.getInventory().countItem(Items.STONE) == (network ? 0 : 4)
+                        && carried() == 0, () -> capture(name), 8);
+                add(name + "-authority", () -> server(() -> action.verified(player(), serverLevel(player()), origin, serverMenu())),
+                        InWorldGameplayHarness::taskDone, () -> check(name + "-server", Boolean.TRUE.equals(task.join())), 4);
+            }
         }
 
         static void autocrafter(String label) {

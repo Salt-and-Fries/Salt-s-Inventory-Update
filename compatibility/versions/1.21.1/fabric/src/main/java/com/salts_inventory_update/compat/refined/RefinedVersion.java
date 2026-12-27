@@ -36,7 +36,9 @@ final class RefinedVersion {
 
     static final class View extends RefinedClient.Template {
         @Override public boolean keyPressed(DesktopInputContext<AbstractContainerMenu, Void> context, KeyEvent event) {
-            return event.isEscape() && leaveFlowDetails(context);
+            if (event.isEscape()) return leaveFlowDetails(context);
+            return gridShortcut(context, key -> key.matches(event.key(), event.scancode()),
+                    screen -> screen.keyPressed(event.key(), event.scancode(), event.modifiers()));
         }
 
         @Override public void customPayload(DesktopWindowContext<AbstractContainerMenu, Void> context,
