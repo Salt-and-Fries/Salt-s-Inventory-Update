@@ -2053,9 +2053,11 @@ public final class DesktopContainerSessions {
         var candidates=new ArrayList<com.salts_inventory_update.internal.desktop.ContextualRecipeSources.OwnedSlot>();
         for(Slot slot:DesktopMenuBindings.all(player.inventoryMenu))if(com.salts_inventory_update.internal.desktop.ContextualRecipeSources.eligible(player,slot,true))
             candidates.add(new com.salts_inventory_update.internal.desktop.ContextualRecipeSources.OwnedSlot(player.inventoryMenu,slot));
-        for(Session session:List.copyOf(sessions.sessions.values()))if(contextualMenu(player,sessions,session.sessionId)==session.menu)
+        for (Session session : List.copyOf(sessions.sessions.values())) {
+            if (DesktopSortSlots.manualOnly(session.menu) || contextualMenu(player, sessions, session.sessionId) != session.menu) continue;
             for(Slot slot:DesktopMenuBindings.all(session.menu))if(com.salts_inventory_update.internal.desktop.ContextualRecipeSources.eligible(player,slot,true))
                 candidates.add(new com.salts_inventory_update.internal.desktop.ContextualRecipeSources.OwnedSlot(session.menu,slot));
+        }
         var blocked=excluded.stream().map(slot->new com.salts_inventory_update.internal.desktop.ContextualRecipeSources.OwnedSlot(excludedMenu,slot)).toList();
         return com.salts_inventory_update.internal.desktop.ContextualRecipeSources.physicalPool(candidates,blocked);
     }

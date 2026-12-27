@@ -3371,6 +3371,7 @@ public final class DesktopContainerSessions {
         for (Slot slot : DesktopMenuBindings.all(player.inventoryMenu)) addContextualRecipeSource(player, result, player.inventoryMenu, slot, excludedPhysical);
         for (Session session : List.copyOf(sessions.sessions.values())) {
             if (sessions.sessions.get(session.sessionId) != session || !session.visibleToClient
+                || DesktopSortSlots.manualOnly(session.menu)
                 || !companionTransferAuthorized(player, sessions, session) || !session.stillValid(player)) continue;
             for (Slot slot : DesktopMenuBindings.all(session.menu)) addContextualRecipeSource(player, result, session.menu, slot, excludedPhysical);
         }

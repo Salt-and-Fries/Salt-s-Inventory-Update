@@ -33,6 +33,8 @@ import com.salts_inventory_update.internal.desktop.DesktopResultSnapshots;
 import com.salts_inventory_update.internal.desktop.DesktopSortSlots;
 import com.salts_inventory_update.api.server.desktop.DesktopServerWindowHandler;
 import com.salts_inventory_update.integration.DesktopRegistrationScope;
+import com.salts_inventory_update.internal.desktop.DesktopSortSlots;
+import com.salts_inventory_update.internal.desktop.RecipeSourcePool;
 import com.salts_inventory_update.network.DesktopPackets.DesktopHelloPayload;
 import com.salts_inventory_update.network.DesktopPackets.DesktopModePayload;
 import com.salts_inventory_update.network.DesktopPackets.DesktopOpenSessionPayload;
@@ -50,6 +52,7 @@ import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.ChestMenu;
 import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
@@ -620,6 +623,41 @@ final class DesktopApiContractTest {
         Class<?> access = Class.forName("net.minecraft.core.RegistryAccess");
         Object empty = access.getField("EMPTY").get(null);
         return (FriendlyByteBuf) registryBuffer.getConstructor(ByteBuf.class, access).newInstance(Unpooled.buffer(), empty);
+    }
+
+    private static final class RecipeChest extends ChestMenu implements DesktopSortSlots.ChestPolicy {
+        private boolean manual;
+        RecipeChest(Inventory inventory) {
+            super(MenuType.GENERIC_9x4, 1, inventory, new SimpleContainer(36), 4);
+        }
+        @Override public void salts_inventory_update$markManualChest() { manual = true; }
+        @Override public boolean salts_inventory_update$manualChest() { return manual; }
+    }
+
+    @Test @SuppressWarnings("unchecked")
+    void disposalExcludesBothRecipeIngredientsAndEmptyReturnSlots() throws Exception {
+        ServerPlayer player = HeadlessFixtures.playerWithInventory();
+        Object sessions = sessions();
+        var chest = new RecipeChest(player.getInventory());
+        Slot ingredient = chest.getSlot(0), free = chest.getSlot(1);
+        ingredient.set(new ItemStack(net.minecraft.world.item.Items.DIRT, 9));
+        Field sessionMap = sessions.getClass().getDeclaredField("sessions");
+        sessionMap.setAccessible(true);
+        ((Map<Integer, Object>) sessionMap.get(sessions)).put(1, HeadlessFixtures.serverSession(1, chest));
+        Method scan = DesktopContainerSessions.class.getDeclaredMethod(
+            isLegacy() ? "contextualSources" : "contextualRecipeSourceSlots",
+            ServerPlayer.class, sessions.getClass(), AbstractContainerMenu.class, isLegacy() ? List.class : Set.class);
+        scan.setAccessible(true);
+        for (boolean disposal : List.of(false, true)) {
+            if (disposal) DesktopSortSlots.markManualChest(chest);
+            var hover = (List<Slot>) scan.invoke(null, player, sessions, player.inventoryMenu, isLegacy() ? List.of() : Set.of());
+            assertEquals(!disposal, hover.contains(ingredient));
+            assertEquals(!disposal, hover.contains(free), "Hover clear must never return ingredients to disposal");
+            var transfer = new RecipeSourcePool(player, Set.of());
+            transfer.collect(chest);
+            assertEquals(!disposal, transfer.slots().contains(ingredient));
+            assertFalse(transfer.slots().contains(free), "JEI uses free player inventory cells only");
+        }
     }
 
     @Test @SuppressWarnings("unchecked")

@@ -3379,6 +3379,7 @@ public final class DesktopContainerSessions {
         menus.add(player.inventoryMenu);
         for (Session session : List.copyOf(sessions.sessions.values())) {
             if (sessions.sessions.get(session.sessionId) != session || !session.visibleToClient
+                || DesktopSortSlots.manualOnly(session.menu)
                 || !companionTransferAuthorized(player, sessions, session) || !session.stillValid(player)) continue;
             menus.add(session.menu);
         }

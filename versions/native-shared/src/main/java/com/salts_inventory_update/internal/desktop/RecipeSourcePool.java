@@ -22,7 +22,7 @@ public final class RecipeSourcePool {
     }
 
     public void collect(AbstractContainerMenu menu) {
-        collect(menu, false);
+        if (!DesktopSortSlots.manualOnly(menu)) collect(menu, false);
     }
 
     /** Grid replacement can return ingredients to unused player storage, never to empty work slots. */
