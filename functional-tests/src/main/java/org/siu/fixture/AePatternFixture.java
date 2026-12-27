@@ -67,12 +67,36 @@ public final class AePatternFixture {
         throw new NoSuchFieldException(name);
     }
 
+    private static Object transferButton(Object card) throws ReflectiveOperationException {
+        Object transfer = read(card, "transferButton");
+        if (transfer.getClass().getSimpleName().equals("RecipeTransferButton")) return read(transfer, "button");
+        for (var button : (List<?>) read(card, "buttons")) {
+            if (read(button, "controller") == transfer) return button;
+        }
+        throw new IllegalStateException("JEI has no visible button for its transfer controller");
+    }
+
     /** JEI 15 and 19 use different controllers around the visible plus button. */
     public static int[] transferPoint(Object viewer) {
         try {
             var cards = (List<?>) read(read(viewer, "layouts"), "recipeLayoutsWithButtons");
-            if (cards.size() != 1) throw new IllegalStateException("Expected one crystal recipe, got " + cards.size());
-            var button = read(read(cards.get(0), "transferButton"), "button");
+            var api = Class.forName("mezz.jei.api.gui.IRecipeLayoutDrawable");
+            var registry = Class.forName("mezz.jei.api.recipe.category.IRecipeCategory")
+                    .getMethod("getRegistryName", Object.class);
+            Object button = null;
+            var visible = new java.util.ArrayList<String>();
+            for (Object card : cards) {
+                Object layout = read(card, "recipeLayout");
+                Object category = api.getMethod("getRecipeCategory").invoke(layout);
+                Object recipe = api.getMethod("getRecipe").invoke(layout);
+                String key = String.valueOf(registry.invoke(category, recipe));
+                visible.add(category.getClass().getSimpleName() + "/" + key);
+                if (key.equals("mekanism:processing/osmium/crystal/from_slurry")) {
+                    button = transferButton(card);
+                    break;
+                }
+            }
+            if (button == null) throw new IllegalStateException("Missing crystal from slurry among " + visible);
             var method = button.getClass().getMethod("getArea");
             method.setAccessible(true);
             Object bounds = method.invoke(button);
