@@ -4085,10 +4085,6 @@ public final class InWorldGameplayHarness {
         return ((net.minecraft.client.gui.components.AbstractWidget) field(screen, "encodeButton")).visible;
     }
 
-    private static void BlockScenarios.addContainer(String label, String blockId, int offset) {
-        BlockScenarios.addContainer(label, blockId, offset, null);
-    }
-
     private static void astraLayout(String label, String expectedMenu) {
         var menu = currentSession().menu();
         var plan = machineLayout();
@@ -4380,6 +4376,10 @@ public final class InWorldGameplayHarness {
     // Keep the three large scenario groups in separate class files. Each group spins
     // up hundreds of lambdas, which otherwise exhaust one JVM constant pool.
     private static final class BlockScenarios {
+        private static void addContainer(String label, String blockId, int offset) {
+            addContainer(label, blockId, offset, null);
+        }
+
         private static void addContainer(String label, String blockId, int offset, String expectedMenu) {
             addContainer(label, blockId, offset, expectedMenu, -1);
         }
