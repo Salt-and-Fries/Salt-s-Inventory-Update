@@ -494,7 +494,33 @@ class FrameReview {
         int delta = filled ? waterDifference(a, b, anchor, 614, 394, 60, 6)
                 : differences(a, b, 614, 394, 60, 6, anchor.dx, anchor.dy);
         String result = "gauge=" + anchor.pixels + (filled ? " largest mean water channel change=" : " dry well pixels=") + delta;
-        if (anchor.pixels != 0 || delta > (filled ? 12 : 0)) missing.add(label + " changed XyCraft tank " + result);
+        if (anchor.pixels != 0 || delta > (filled ? 12 : 0)) {
+            int dx = anchor.dx, dy = anchor.dy;
+            result += " shift=" + dx + "/" + dy + describeChange(a, b, 580, 268, 120, 116, dx, dy)
+                    + " inner=" + differences(a, b, 596, 282, 88, 102, dx, dy)
+                    + " sample" + describeChange(a, b, 614, 394, 60, 6, dx, dy);
+            var other = ROOT.resolve("native").resolve(label.equals("xy-tank") ? "xy-drained.png" : "xy-tank.png");
+            var baseline = Files.isRegularFile(other) ? ImageIO.read(other.toFile()) : a;
+            var panel = new BufferedImage(360, 152, BufferedImage.TYPE_INT_RGB);
+            int fixed = 0;
+            for (int row = 0; row < 152; row++) {
+                for (int col = 0; col < 120; col++) {
+                    int x = 580 + col, y = 268 + row;
+                    int original = a.getRGB(x, y), actual = b.getRGB(x + dx, y + dy);
+                    boolean same = baseline.getRGB(x, y) == original;
+                    panel.setRGB(col, row, original);
+                    panel.setRGB(120 + col, row, actual);
+                    panel.setRGB(240 + col, row, original == actual ? 0 : same ? 0xff0000 : 0x00ffff);
+                    if (row < 116 && original != actual && same) fixed++;
+                }
+            }
+            var large = new BufferedImage(1080, 456, BufferedImage.TYPE_INT_RGB);
+            var graphics = large.createGraphics();
+            graphics.drawImage(panel, 0, 0, large.getWidth(), large.getHeight(), null);
+            graphics.dispose();
+            ImageIO.write(large, "png", REPORT.resolve(label + "-gauge.png").toFile());
+            missing.add(label + " changed XyCraft tank " + result + " fixed original differs=" + fixed);
+        }
         return result;
     }
 
