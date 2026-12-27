@@ -19676,16 +19676,42 @@ public final class InWorldGameplayHarness {
                         && !DesktopContainerClient.hasPendingSlotMutations()
                         && (target == 1 || currentSession().menu().getSlot(target).getItem().is(item)), () -> {}, 6);
             }
-            add("fc-smelted", () -> {}, () -> ForceCraftFixture.smelted(currentSession().menu(), mc.player, false),
-                    () -> capture("fc-smelted"), 6);
-            add("fc-collect", () -> {
+            collect("fc-smelted", false);
+            if (!VersionInfo.MINECRAFT_VERSION.startsWith("26.")) return;
+            java.util.function.Supplier<Object> book = () -> call(screen(), "visibleRecipeBook", activeWindow);
+            Runnable toggle = () -> clickProjected(new DesktopWindowBounds(20, 34, 20, 18), -1);
+            add("fc-book-grant", () -> server(() -> {
+                command(ForceCraftFixture.GRANT);
+                return null;
+            }), InWorldGameplayHarness::taskDone, () -> {}, 8);
+            add("fc-book-open", toggle, () -> book.get() != null && HostRecipeBook.recipe(book.get()) != null,
+                    () -> {}, 8);
+            add("fc-book-focus", () -> {
+                var box = HostRecipeBook.search(book.get());
+                clickAt(box.getX() + 5, box.getY() + 5);
+            }, () -> HostRecipeBook.search(book.get()).isFocused(), () -> {}, 6);
+            add("fc-book-search", () -> CreativeInput.type(screen(), ForceCraftFixture.QUERY, false),
+                    () -> ForceCraftFixture.QUERY.equals(HostRecipeBook.search(book.get()).getValue())
+                            && HostRecipeBook.recipe(book.get()) != null, () -> capture("fc-book"), 7);
+            add("fc-book-select", () -> {
+                var button = HostRecipeBook.recipe(book.get());
+                clickAt(button.getX() + 10, button.getY() + 10);
+            }, () -> ForceCraftFixture.placed(currentSession().menu(), mc.player), () -> capture("fc-placed"), 5);
+            add("fc-book-hide", toggle, () -> book.get() == null, () -> {}, 6);
+            collect("fc-smooth", true);
+        }
+
+        private static void collect(String label, boolean smooth) {
+            add(label, () -> {}, () -> ForceCraftFixture.smelted(currentSession().menu(), mc.player, smooth, false),
+                    () -> capture(label), 6);
+            add(label + "-collect", () -> {
                 var point = slotPoint(2);
                 HostedInput.shiftClick(screen(), VersionInfo.MINECRAFT_VERSION, point[0], point[1]);
             }, () -> !DesktopContainerClient.hasPendingSlotMutations()
-                    && ForceCraftFixture.smelted(currentSession().menu(), mc.player, true), () -> {}, 8);
-            add("fc-output", () -> server(() -> ForceCraftFixture.smelted(serverMenu(), player(), true)
+                    && ForceCraftFixture.smelted(currentSession().menu(), mc.player, smooth, true), () -> {}, 8);
+            add(label + "-output", () -> server(() -> ForceCraftFixture.smelted(serverMenu(), player(), smooth, true)
                             && player().inventoryMenu.getCarried().isEmpty()), InWorldGameplayHarness::taskDone,
-                    () -> check("fc-smelted-server", Boolean.TRUE.equals(task.join()) && carried() == 0), 5);
+                    () -> check(label + "-server", Boolean.TRUE.equals(task.join()) && carried() == 0), 5);
         }
 
         static void fullPack(String menuId, BooleanSupplier ready) {

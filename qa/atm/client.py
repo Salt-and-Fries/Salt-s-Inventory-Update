@@ -677,7 +677,7 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
             required.update({"fc-card-jei-target", "fc-card-jei-server", "fc-card-jei-stale",
                              "fc-card-iron-restored", "fc-card-iron-server-restored"})
         if "fc-infuser-guide" in actions:
-            required.add("fc-infuser-guide-server")
+            required.update({"fc-infuser-guide-server", "fc-smooth-server"})
         required.update(label + "-" + suffix for label in menus
                         for suffix in ("menu-type", "api-definition", "session-closed"))
         required.update(label + "-" + suffix for label in forcecraft.items(mc)

@@ -13,6 +13,8 @@ import net.minecraft.world.item.Items;
 public final class ForceCraftFixture {
     public static final String PACK = "forcecraft:force_pack";
     public static final String FURNACE = "forcecraft:force_furnace";
+    public static final String GRANT = "recipe give @a minecraft:smooth_stone";
+    public static final String QUERY = "smooth stone";
     public static final String ROD = "forcecraft:force_rod";
     public static final String CARD = "forcecraft:item_card";
 
@@ -82,11 +84,19 @@ public final class ForceCraftFixture {
         if ("forcecraft:force_infuser".equals(id)) player.getInventory().setItem(9, new ItemStack(registry.apply(TOME)));
     }
 
-    public static boolean smelted(AbstractContainerMenu menu, Player player, boolean collected) {
+    public static boolean placed(AbstractContainerMenu menu, Player player) {
+        var input = menu.getSlot(0).getItem();
+        return input.is(Items.STONE) && input.getCount() == 1 && menu.getSlot(39).hasItem()
+                && !menu.getSlot(2).hasItem() && player.getInventory().countItem(Items.STONE) == 0;
+    }
+
+    public static boolean smelted(AbstractContainerMenu menu, Player player, boolean smooth, boolean collected) {
         var output = menu.getSlot(2).getItem();
+        var result = smooth ? Items.SMOOTH_STONE : Items.STONE;
         return !menu.getSlot(0).hasItem() && !menu.getSlot(1).hasItem() && menu.getCarried().isEmpty()
-                && (collected ? output.isEmpty() : output.is(Items.STONE) && output.getCount() == 1)
-                && player.getInventory().countItem(Items.STONE) == (collected ? 1 : 0)
+                && (collected ? output.isEmpty() : output.is(result) && output.getCount() == 1)
+                && player.getInventory().countItem(result) == (collected ? 1 : 0)
+                && (!smooth || (menu.getSlot(39).hasItem() && player.getInventory().countItem(Items.STONE) == 0))
                 && player.getInventory().countItem(Items.COAL) == 0
                 && player.getInventory().countItem(Items.COBBLESTONE) == 0;
     }

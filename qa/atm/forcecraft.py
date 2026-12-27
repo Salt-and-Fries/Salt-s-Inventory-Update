@@ -34,6 +34,7 @@ def interactions(version):
                    "fc-smelted": "fc-furnace", "fc-full-loaded": "fc-held-force_pack"})
     if version.startswith("26."):
         loaded.update({"fc-infuser-guide": "fc-infuser", "fc-infuser-guide-entry": "fc-infuser"})
+        loaded.update(dict.fromkeys(("fc-book", "fc-placed", "fc-smooth"), "fc-furnace"))
     return loaded
 
 

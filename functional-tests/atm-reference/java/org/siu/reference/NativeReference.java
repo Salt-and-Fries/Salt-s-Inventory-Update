@@ -6488,17 +6488,44 @@ final class NativeReference {
                         () -> mc.player.containerMenu.getCarried().isEmpty()
                                 && (target == 1 || mc.player.containerMenu.getSlot(target).getItem().is(item)), 6, () -> {}));
             }
-            steps.add(new Step("fc-smelted", () -> {},
-                    () -> ForceCraftFixture.smelted(mc.player.containerMenu, mc.player, false),
-                    6, () -> capture("fc-smelted", id)));
-            steps.add(new Step("fc-collect", () -> {
+            collect("fc-smelted", id, false);
+            if (!plan.minecraft.startsWith("26.")) return;
+            java.util.function.Supplier<Object> book = () -> HostRecipeBook.book(containerScreen());
+            Runnable toggle = () -> Client.click(containerScreen(), 30, 43);
+            steps.add(new Step("fc-book-grant", () -> server(p -> {
+                var integrated = mc.getSingleplayerServer();
+                integrated.getCommands().performPrefixedCommand(
+                        integrated.createCommandSourceStack().withSuppressedOutput(), ForceCraftFixture.GRANT);
+            }), () -> pending.isDone(), 8, () -> {}));
+            steps.add(new Step("fc-book-open", toggle,
+                    () -> HostRecipeBook.open(book.get()) && HostRecipeBook.recipe(book.get()) != null, 8, () -> {}));
+            steps.add(new Step("fc-book-focus", () -> {
+                var box = HostRecipeBook.search(book.get());
+                Client.clickAbsolute(containerScreen(), box.getX() + 5, box.getY() + 5);
+            }, () -> HostRecipeBook.search(book.get()).isFocused(), 6, () -> {}));
+            steps.add(new Step("fc-book-search", () -> CreativeInput.type(containerScreen(), ForceCraftFixture.QUERY, false),
+                    () -> ForceCraftFixture.QUERY.equals(HostRecipeBook.search(book.get()).getValue())
+                            && HostRecipeBook.recipe(book.get()) != null, 7, () -> capture("fc-book", id)));
+            steps.add(new Step("fc-book-select", () -> {
+                var button = HostRecipeBook.recipe(book.get());
+                Client.clickAbsolute(containerScreen(), button.getX() + 10, button.getY() + 10);
+            }, () -> ForceCraftFixture.placed(mc.player.containerMenu, mc.player), 5,
+                    () -> capture("fc-placed", id)));
+            steps.add(new Step("fc-book-hide", toggle, () -> !HostRecipeBook.open(book.get()), 6, () -> {}));
+            collect("fc-smooth", id, true);
+        }
+
+        private void collect(String label, String id, boolean smooth) {
+            steps.add(new Step(label, () -> {}, () -> ForceCraftFixture.smelted(mc.player.containerMenu, mc.player, smooth, false),
+                    6, () -> capture(label, id)));
+            steps.add(new Step(label + "-collect", () -> {
                 var owner = containerScreen();
                 var slot = mc.player.containerMenu.getSlot(2);
                 HostedInput.shiftClick(owner, plan.minecraft, (int) screenField(owner, "leftPos") + slot.x + 8,
                         (int) screenField(owner, "topPos") + slot.y + 8);
-            }, () -> ForceCraftFixture.smelted(mc.player.containerMenu, mc.player, true), 8, () -> {}));
-            steps.add(new Step("fc-output", () -> server(p -> require(
-                    ForceCraftFixture.smelted(p.containerMenu, p, true), "Missing Force Furnace output")),
+            }, () -> ForceCraftFixture.smelted(mc.player.containerMenu, mc.player, smooth, true), 8, () -> {}));
+            steps.add(new Step(label + "-output", () -> server(p -> require(
+                    ForceCraftFixture.smelted(p.containerMenu, p, smooth, true), "Missing Force Furnace output")),
                     () -> true, 5, () -> {}));
         }
 
