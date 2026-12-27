@@ -87,8 +87,11 @@ class AtmLedgerTest(unittest.TestCase):
             prefix = "def stagedClient = fullGameplay && " if variable == "fullScenario" else "!("
             scenarios = re.search(rf"{re.escape(prefix)}{variable} in \[([^\]]+)\]", config)
             self.assertIsNotNone(scenarios, script)
-            self.assertEqual(set(re.findall(r"'([^']+)'", scenarios[1])),
-                             {p.split("-")[0] for p in profiles}, script)
+            # Distinguish dependency variants from distinct Gradle scenarios.
+            routed = {profile: client.scenario_for(profile) for profile in profiles}
+            self.assertEqual({p: route for p, route in routed.items() if route != p.partition("-")[0]},
+                             {"mekjei-1.20.1": "mekanism"}, script)
+            self.assertEqual(set(re.findall(r"'([^']+)'", scenarios[1])), set(routed.values()), script)
             catalog = "qa/atm/fabric-profiles.txt"
             self.assertIn(f"loader == 'fabric' && ({variable} + '-' + mc + '-fabric') in "
                           f"root.file('{catalog}').readLines('UTF-8')", config, script)
