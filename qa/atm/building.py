@@ -23,7 +23,8 @@ CONTROLS["measure-inventory"] = "net.minecraft.client.gui.screens.inventory.Inve
 CONTROLS["bridge-options"] = "dev.isxander.yacl3.gui.YACLScreen"
 CONTROLS["cloth-options"] = CONTROLS["cloth-expand"] = "me.shedaniel.clothconfig2.gui.GlobalizedClothConfigScreen"
 CHECKS.update(CONTROLS)
-CHECKS.update({"measure-ready", "measure-clear", "bridge-ready", "bridge-on", "bridge-authority", "bridge-close",
+CHECKS.update({"measure-ready", "measure-clear", "measure-retreat", "measure-return",
+               "bridge-ready", "bridge-on", "bridge-authority", "bridge-close",
                "cloth-collapse", "cloth-options-close"})
 
 

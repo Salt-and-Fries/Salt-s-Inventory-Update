@@ -31,6 +31,7 @@ public final class BuildingTools {
     private BlockPos start;
     private BlockPos end;
     private BlockPos gap;
+    private Vec3 origin;
 
     public BuildingTools(String version, boolean fabric, boolean desktop, Supplier<?> active, Consumer<Screen> show) {
         this.version = version;
@@ -57,6 +58,9 @@ public final class BuildingTools {
     public void schedule(KeyBindings.Steps steps, Consumer<Consumer<ServerPlayer>> server, BooleanSupplier done,
                          Consumer<String> capture, Consumer<String> world, Runnable open, BooleanSupplier inventory,
                          Runnable close) {
+        // An upstream render failure in the 26.3 Fabric original stops the client at the first preview.
+        // Exercise its independent settings before starting the tape, on both sides of every comparison.
+        new BuildingSettings(version, fabric, desktop, active, show).schedule(steps, capture, BuildingTools::enabled);
         steps.add("measure-ready", () -> {
             // Two reference points beside the edge of a real gap. The eye ray must miss
             // every block before Bridging Mod can offer a horizontal placement.
@@ -82,6 +86,12 @@ public final class BuildingTools {
         steps.add("measure-preview", () -> aim(end), () -> lookingAt(end) && measured(end, false),
                 () -> world.accept("measure-preview"), 8);
         steps.add("measure-done", this::useTape, () -> measured(end, true), () -> world.accept("measure-done"), 7);
+        // The closest annotation sits behind the hotbar when measuring at the player's feet.
+        steps.add("measure-retreat", () -> {
+            origin = mc.player.position();
+            server.accept(player -> player.teleportTo(origin.x - 2, origin.y, origin.z + 1));
+        }, () -> done.getAsBoolean() && mc.player.position().distanceToSqr(origin.add(-2, 0, 1)) < 0.01
+                && measured(end, true), () -> {}, 6);
         steps.add("measure-read", () -> HostedInput.aim(mc, Vec3.atCenterOf(start.south()).add(0, 0.6, 0)),
                 () -> measured(end, true), () -> world.accept("measure-read"), 8);
         steps.add("measure-inventory", open, () -> inventory.getAsBoolean() && measured(end, true),
@@ -90,6 +100,8 @@ public final class BuildingTools {
                 () -> world.accept("measure-resume"), 8);
         steps.add("measure-clear", () -> KeyBindings.press(mc.options.keyHotbarSlots[2]),
                 () -> boxes().isEmpty() && mc.player.getMainHandItem().is(Blocks.COBBLESTONE.asItem()), () -> {}, 6);
+        steps.add("measure-return", () -> server.accept(player -> player.teleportTo(origin.x, origin.y, origin.z)),
+                () -> done.getAsBoolean() && mc.player.position().distanceToSqr(origin) < 0.01, () -> {}, 6);
         steps.add("bridge-ready", () -> aim(gap), () -> missed() && enabled(), () -> {}, 5);
         steps.add("bridge-crosshair", () -> {}, () -> missed() && target(), () -> world.accept("bridge-crosshair"), 8);
         steps.add("bridge-off", this::toggle, () -> !enabled() && !target() && missed() && mc.level.isEmptyBlock(gap),
@@ -105,7 +117,6 @@ public final class BuildingTools {
                     || !player.getInventory().getItem(2).isEmpty() || !player.inventoryMenu.getCarried().isEmpty())
                 throw new IllegalStateException("Server did not confirm single-block bridge");
         }), done, () -> {}, 5);
-        new BuildingSettings(version, fabric, desktop, active, show).schedule(steps, capture, BuildingTools::enabled);
     }
 
     private void aim(BlockPos pos) { HostedInput.aim(mc, Vec3.atBottomCenterOf(pos.above())); }
