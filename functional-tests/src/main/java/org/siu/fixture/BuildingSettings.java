@@ -148,8 +148,12 @@ final class BuildingSettings {
                 CreativeInput.classic(version));
     }
 
-    @SuppressWarnings("unchecked")
     private Screen factory(String mod) {
+        return factory(version, fabric, mod, parent);
+    }
+
+    @SuppressWarnings("unchecked")
+    static Screen factory(String version, boolean fabric, String mod, Screen parent) {
         try {
             if (fabric) {
                 var api = Class.forName("com.terraformersmc.modmenu.ModMenu");

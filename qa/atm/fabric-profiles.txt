@@ -46,6 +46,11 @@ compasses-26.1.2-fabric
 compasses-26.2-fabric
 compasses-26.3-fabric
 compasssaved-1.21.11-fabric
+configured-1.20.1-fabric
+configured-1.21.1-fabric
+configured-1.21.11-fabric
+configured-26.1.2-fabric
+configured-26.2-fabric
 cookbook-1.20.1-fabric
 cookbook-1.21.1-fabric
 cookbook-1.21.11-fabric

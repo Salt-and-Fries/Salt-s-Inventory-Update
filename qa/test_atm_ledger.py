@@ -208,6 +208,7 @@ class AtmLedgerTest(unittest.TestCase):
             (("pantry", "landmarks", "discoveries", "villages", "hamlets", "living", "nutrition", "compasses"), all_versions),
             (("bindings", "building", "catalogitems", "enchants", "jade"), all_versions),
             (("compasssaved",), ("1.21.11",)),
+            (("configured",), all_versions[:-1]),
             (("elevators",), all_versions[1:]),
             (("villagesdata",), ("1.21.11", "26.1.2", "26.2", "26.3")),
             (("villagesprod",), ("26.1.2", "26.2", "26.3")),

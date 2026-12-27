@@ -397,6 +397,7 @@ final class NativeReference {
                 || plan.scenario.equals("villagesprod")) villages();
         if (plan.scenario.equals("living")) living();
         if (plan.scenario.equals("bindings")) new BindingsProbe().run();
+        if (plan.scenario.equals("configured")) new ConfiguredProbe().run();
         if (plan.scenario.equals("enchants")) new TooltipsProbe().enchants();
         if (plan.scenario.equals("nutrition")) new TooltipsProbe().nutrition();
         if (plan.scenario.equals("compasses")) new CompassProbe().run();
@@ -1226,6 +1227,15 @@ final class NativeReference {
                         saveFrame(label);
                     }).schedule((name, start, ready, verify, ticks) -> steps.add(new Step(name, start, ready, ticks, verify)),
                             () -> Client.resize(mc), (x, y) -> pointer(mc, Client.screen(mc), x, y));
+        }
+    }
+
+    private final class ConfiguredProbe {
+        void run() {
+            new org.siu.fixture.ConfiguredMenu(plan.minecraft, ReferenceLoader.FABRIC,
+                    () -> Client.screen(mc), view -> Client.screen(mc, view)).schedule(
+                    (name, start, ready, verify, ticks) -> steps.add(new Step(name, start, ready, ticks, verify)),
+                    name -> captureStandalone(name, "configured"), (x, y) -> pointer(mc, Client.screen(mc), x, y));
         }
     }
 

@@ -62,6 +62,12 @@ def settings(mc, mods, desktop):
     return frames, checks | frames.keys() | {name + "-close" for name in frames}
 
 
+def mod_menu(mc):
+    file, version, sha512 = MOD_MENU[mc]
+    return dict(mod="modmenu", project_id="mOgUt4GM", version_id=file,
+                filename=f"modmenu-{version}.jar", sha512=sha512)
+
+
 def inputs(mc, loader):
     projects = {"bridging-mod": "bridgingmod", "measurements": "measurements", "yacl": "yet_another_config_lib_v3"}
     if (mc, loader) != ("1.20.1", "fabric"):
@@ -71,9 +77,7 @@ def inputs(mc, loader):
         projects["forge-config-api-port"] = "forgeconfigapiport"
     pins = catalogfiles.inputs(mc, loader, projects, {}, ("Native", "Shared"))
     if loader == "fabric":
-        file, version, sha512 = MOD_MENU[mc]
-        pins.append(dict(mod="modmenu", project_id="mOgUt4GM", version_id=file,
-                         filename=f"modmenu-{version}.jar", sha512=sha512))
+        pins.append(mod_menu(mc))
     return pins
 
 

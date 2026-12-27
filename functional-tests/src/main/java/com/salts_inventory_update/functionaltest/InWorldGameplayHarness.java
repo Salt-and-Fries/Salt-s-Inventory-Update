@@ -13254,6 +13254,16 @@ public final class InWorldGameplayHarness {
                         InWorldGameplayHarness::closeWindows, 10);
                 return;
             }
+            if (SCENARIO.equals("configured")) {
+                new org.siu.fixture.ConfiguredMenu(VersionInfo.MINECRAFT_VERSION,
+                        loadedMods().containsKey("fabricloader"), InWorldGameplayHarness::nativeScreen,
+                        InWorldGameplayHarness::setNativeScreen).schedule(InWorldGameplayHarness::add, name -> {
+                            check(name + "-native", sessions().isEmpty() && carried() == 0
+                                    && mc.player.containerMenu == mc.player.inventoryMenu);
+                            capture(name);
+                        }, InWorldGameplayHarness::hudPointerAt);
+                return;
+            }
             if (SCENARIO.equals("bindings")) {
                 // Fabric registers the harness before Options and its key mappings exist.
                 add("bindings-ready", BindingsProbe::run, () -> true, () -> {}, 1);

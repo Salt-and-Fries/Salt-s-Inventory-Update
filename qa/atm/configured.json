@@ -1,0 +1,72 @@
+{
+  "1.20.1": {
+    "fabric": {
+      "filename": "refurbished_furniture-fabric-1.20.1-1.0.20.jar",
+      "sha512": "633ad641010a814ea1d8bebfe4504213b5be6936cd188a5d3d3cd125c86a1ca4d2b91e98e1fa961cc9bb424863c3497635a8d86700ddda4b98264a7a1a6ffc69",
+      "size": 6670371,
+      "version_id": "7110920"
+    },
+    "forge": {
+      "filename": "refurbished_furniture-forge-1.20.1-1.0.20.jar",
+      "sha512": "40fd537c4d6a85140d1132af6f36bb3b857ee34e41d6688a6ba3809ab3a63a7e4aece9e59d7fc3603b0a3130deb9af0593bca3683f888dd64eb4fa3ba492c8ad",
+      "size": 6689588,
+      "version_id": "7110922"
+    }
+  },
+  "1.21.1": {
+    "fabric": {
+      "filename": "refurbished_furniture-fabric-1.21.1-1.0.22.jar",
+      "sha512": "26ac6a8ec9a390d398a2007f66670f63a2ba104027c382dfc81dd3a7077a116bf304da481a0fa4229f72e579dc0a9b93b894cd0625bdfb39adb61d9f2da3bf4d",
+      "size": 6965259,
+      "version_id": "7473562"
+    },
+    "neoforge": {
+      "filename": "refurbished_furniture-neoforge-1.21.1-1.0.22.jar",
+      "sha512": "fde4f40a3a6439c43df1f522a92a1bd16e4a175966d17efe9dea425d42f7906e7ed7771fd84182b1fd7f3bb86ecd6b969fdca3c4aca4719597e4832e75ae2511",
+      "size": 7133477,
+      "version_id": "7473565"
+    }
+  },
+  "1.21.11": {
+    "fabric": {
+      "filename": "refurbished_furniture-fabric-1.21.11-1.0.23.jar",
+      "sha512": "7f758c35ebad8cf72b392f883a39ed23d148e55e1f09d2847070d4878e290a2ccb39b3a4625e20a1e73ba8398c7d1fa325f6808690d4fcb79ad2f63ca2988f41",
+      "size": 7129857,
+      "version_id": "7579266"
+    },
+    "neoforge": {
+      "filename": "refurbished_furniture-neoforge-1.21.11-1.0.23.jar",
+      "sha512": "67a0764da6eb36b770c538ebd52b47ff82a05651ece350aa9e4e44720550f23131e636d9ee312a37cf688c300d0d4f99f3e2791f245c6075edf6b0ada3dc9260",
+      "size": 7314003,
+      "version_id": "7579270"
+    }
+  },
+  "26.1.2": {
+    "fabric": {
+      "filename": "refurbished_furniture-fabric-26.1.2-1.0.23.jar",
+      "sha512": "9a148301755135ca5b4eca0a3be09302f05d8c7a1d14b7c01c71dfb4dcbc8a37959d175bbcd09f7d4348cc73fcbc70f8d7f7639f60c430ade83b047b711d3d6c",
+      "size": 7260140,
+      "version_id": "7943174"
+    },
+    "neoforge": {
+      "filename": "refurbished_furniture-neoforge-26.1.2-1.0.23.jar",
+      "sha512": "0e4c8993036468410f6398f70ae9dabad54ff12aae4b25f29f485390a4b72f8efb3646e8b8b01c558611060dab45bfdc711516f0f15ed7185d050183e9e0e710",
+      "size": 7308119,
+      "version_id": "7943178"
+    }
+  },
+  "26.2": {
+    "fabric": {
+      "filename": "refurbished_furniture-fabric-26.2-1.0.25.jar",
+      "sha512": "5208c5a935f6e36cad73d20ff688b3aa4a575a5fa2fca1f99767efa939a6ddad1de3ab836ed592b7df7bdff5397fec8cf59eb5e11ccf8f1e92335c3e02d47aa7",
+      "size": 7264418,
+      "version_id": "8403606"
+    },
+    "neoforge": {
+      "filename": "refurbished_furniture-neoforge-26.2-1.0.25.jar",
+      "sha512": "94ca53b664dfde8258217dd84c11d2a2ad5b17052ec651ce5671f8bf1dd83fd4d983bab419f54bd96836e8cc3d90280ec84bffbbe287e7067a9229218f0c3e9a",
+      "size": 7312090,
+      "version_id": "8403607"
+    }
+  }
+}

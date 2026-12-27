@@ -450,6 +450,9 @@ def selection(mc, scenario):
     elif scenario == "jade":
         from . import jade
         files = [jade.PINS[jade.FABRIC[mc]]]
+    elif scenario == "configured":
+        from . import configured
+        files = configured.inputs(mc, "fabric")
     elif scenario == "bindings":
         from . import bindings
         files = bindings.fabric_pins(mc)
