@@ -1065,8 +1065,8 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         frames.update(railcraft.VoidChest.BLOCKS)
         required.update(name + "-" + step for name in railcraft.VoidChest.BLOCKS for step in (
             "captured-session", "session-closed", "window-size-positive", "menu-type",
-            "sort-client", "sort-server", "request-sent", "request-server", "manual-server"))
-        required.update(("void-chest-lid", "void-chest-closed", "void-chest-released"))
+            "sort-client", "sort-server", "request-sent", "request-client", "request-server", "manual-server"))
+        required.update(("void-control-release", "void-chest-lid", "void-chest-closed", "void-chest-released"))
     elif scenario == "railfleet":
         menus = set(railcraft.carts(mc))
         required.update(name + suffix for name in menus for suffix in ("-menu-type", "-api-definition", "-layout"))

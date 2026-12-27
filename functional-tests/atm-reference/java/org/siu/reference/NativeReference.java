@@ -9787,6 +9787,9 @@ final class NativeReference {
         else close(name, true);
         if (name.equals("ae2-sky_stone_chest")) skyOpeners(false);
         if (name.equals("sfm-tunnel")) factoryLabel();
+        if (name.equals("void-control")) steps.add(new Step("void-control-release",
+                () -> server(p -> RailFixture.releaseControl(Client.level(p), origin, false)),
+                () -> pending.isDone(), 4, () -> {}));
         if (id.equals(RailFixture.VOID)) steps.add(new Step("void-chest-closed", () -> server(p -> require(
                 StorageOpeners.count(Client.level(p), origin) == 0, "Void Chest remained open")),
                 () -> pending.isDone() && StorageOpeners.lid(mc.level, origin, false), 5, () -> {}));

@@ -4,6 +4,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.Container;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
@@ -43,6 +44,17 @@ public final class RailFixture {
         return (disposal ? stack.isEmpty() : stack.is(Items.COBBLESTONE) && stack.getCount() == 3)
                 && owner.getInventory().countItem(Items.COBBLESTONE) == 0
                 && owner.inventoryMenu.getCarried().isEmpty() && menu.getCarried().isEmpty();
+    }
+
+    /** Verify the control survived closing, then prevent its drops entering the disposal case. */
+    public static void releaseControl(Level level, BlockPos pos, boolean sorted) {
+        int automatic = sorted ? 5 : 0;
+        if (!level.getBlockState(pos).is(Blocks.BARREL) || StorageOpeners.count(level, pos) != 0
+                || !(level.getBlockEntity(pos) instanceof Container barrel)
+                || barrel.countItem(Items.COBBLESTONE) != 3 || barrel.countItem(Items.EMERALD) != automatic
+                || barrel.countItem(Items.DIAMOND) != automatic)
+            throw new IllegalStateException("Unexpected control barrel after close");
+        barrel.clearContent();
     }
 
     public static void place(ServerPlayer player, Level level, BlockPos pos, Block block, String id, Item bar) {

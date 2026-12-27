@@ -6190,6 +6190,10 @@ public final class InWorldGameplayHarness {
         if (label.equals("host-supp-cannon")) add("cannon-verify",
                 () -> server(() -> HostFixture.cannonPower(serverLevel(), position.get())),
                 InWorldGameplayHarness::taskDone, () -> check("cannon-saved", task.join().equals(3)), 6);
+        if (label.equals("void-control")) add(label + "-release", () -> server(() -> {
+            RailFixture.releaseControl(serverLevel(), origin, true);
+            return null;
+        }), InWorldGameplayHarness::taskDone, () -> {}, 4);
         if (blockId.equals(RailFixture.VOID)) add(label + "-closed",
                 () -> server(() -> StorageOpeners.count(serverLevel(), origin) == 0),
                 () -> taskDone() && StorageOpeners.lid(mc.level, origin, false),
