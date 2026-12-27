@@ -5687,8 +5687,8 @@ public final class InWorldGameplayHarness {
             addRefinedFilter(label);
         }
         if (label.equals("rs-classic-cable-elite_interface")) addRefinedAmount();
-        if (label.equals("rs-1k_storage_block") || label.equals("rs-classic-1k_storage_block"))
-            addRefinedPriority(label.startsWith("rs-classic-"));
+        String priorityProbe = RefinedFixture.priorityProbe(label);
+        if (priorityProbe != null) addRefinedPriority(priorityProbe, label.startsWith("rs-classic-"));
         if (label.startsWith("magnet-"))
             magnetActions(label, false, "simplemagnets:filtered_demagnetization_coil_container".equals(expectedMenu));
         if (SCENARIO.equals("adastra")) astraControls(label);
@@ -15869,8 +15869,8 @@ public final class InWorldGameplayHarness {
                         && mc.player.getInventory().countItem(Items.IRON_INGOT) == 0 && carried() == 0), 4);
     }
 
-    private static void addRefinedPriority(boolean classic) {
-        add("rs-priority-open", () -> {
+    private static void addRefinedPriority(String probe, boolean classic) {
+        add(probe + "-open", () -> {
             if (classic) {
                 Object context = call(screen(), "apiContext", activeWindow, null, 0, 0);
                 clickAt(((Number) call(context, "contentX")).intValue() + 145,
@@ -15880,18 +15880,18 @@ public final class InWorldGameplayHarness {
             }
         },
                 () -> nativeScreen() != null && nativeScreen().getClass().getSimpleName().equals("PriorityScreen"),
-                () -> check("rs-priority-owned", mc.player.containerMenu == activeSession.menu()
+                () -> check(probe + "-owned", mc.player.containerMenu == activeSession.menu()
                         && RefinedFixture.priority(activeSession.menu(), 0)), 5);
-        add("rs-priority-edit", () -> clickPriorityDialog(18, 28), () -> true,
-                () -> capture("rs-priority-edit"), 5);
-        add("rs-priority-confirm", () -> clickPriorityDialog(classic ? 130 : 126, classic ? 40 : 51),
+        add(probe + "-edit", () -> clickPriorityDialog(18, 28), () -> true,
+                () -> capture(probe + "-edit"), 5);
+        add(probe + "-confirm", () -> clickPriorityDialog(classic ? 130 : 126, classic ? 40 : 51),
                 () -> nativeScreen() == screen() && sessions().size() == 1
                         && sessions().get(0).menu() == activeSession.menu()
                         && (classic ? storedPriority(activeSession.menu(), 1) : RefinedFixture.priority(activeSession.menu(), 1))
                         && mc.player.containerMenu == mc.player.inventoryMenu, () -> {}, 8);
-        add("rs-priority-authority", () -> server(() -> RefinedFixture.priority(serverMenu(), 1)
+        add(probe + "-authority", () -> server(() -> RefinedFixture.priority(serverMenu(), 1)
                 && player().inventoryMenu.getCarried().isEmpty()), InWorldGameplayHarness::taskDone,
-                () -> check("rs-priority-edit-server", Boolean.TRUE.equals(task.join())), 3);
+                () -> check(probe + "-edit-server", Boolean.TRUE.equals(task.join())), 3);
         if (!classic) return;
         // The attached 1k store is the same menu type but has the default priority.
         add("rs-priority-second", () -> mc.gameMode.useItemOn(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND,

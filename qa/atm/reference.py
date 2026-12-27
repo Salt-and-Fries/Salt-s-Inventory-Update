@@ -1801,6 +1801,9 @@ def verify(plan, expected, output):
         if "refinedsticks" in expected:
             required.update(dict.fromkeys(stick_links.REFINED, stick_links.SCREEN))
     if plan["scenario"] == "rstiers" and plan["minecraft"] != "1.20.1":
+        for probe, label in refined.TIER_PRIORITIES.items():
+            if label in plan["blocks"]:
+                required[probe + "-edit"] = SCREEN_PACKAGES["refinedstorage"] + "support.amount.PriorityScreen"
         required.update(dict.fromkeys(refined.RADIO_FRAMES, SCREEN_PACKAGES["refinedstorage"]))
         required.update(dict.fromkeys(refined.TAG_FRAMES, SCREEN_PACKAGES["cabletiers"] + "importer.TieredImporterScreen"))
         required["rs-tag-select"] = SCREEN_PACKAGES["cabletiers"] + "advancedfilter.AdvancedFilterScreen"
@@ -2711,6 +2714,11 @@ def verify(plan, expected, output):
             raise RuntimeError("Wrong Cable Tiers amount owner for " + label)
         if label in refined.TAG_FRAMES and not frame["block"] == frame["menu"] == "cabletiers:elite_importer":
             raise RuntimeError("Wrong Cable Tiers editor owner for " + label)
+        if plan["scenario"] == "rstiers" and label.endswith("-priority-edit"):
+            source = refined.TIER_PRIORITIES[label.removesuffix("-edit")]
+            block = plan["blocks"][source]
+            if (frame["block"], frame["menu"], frame["slots"]) != (block, refined.native_tier_menu(source, block), 45):
+                raise RuntimeError("Wrong priority dialog owner for " + label)
         if plan["scenario"] == "rstiers" and label in plan["blocks"]:
             block = plan["blocks"][label]
             if label in refined.TIERED_CABLES and label.endswith("_disk_interface"):

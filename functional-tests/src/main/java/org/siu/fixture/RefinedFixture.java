@@ -406,6 +406,12 @@ public final class RefinedFixture {
         }
     }
 
+    public static String priorityProbe(String label) {
+        if (label.equals("rs-1k_storage_block") || label.equals("rs-classic-1k_storage_block"))
+            return "rs-priority";
+        return label.startsWith("rs-extra-block_") || label.startsWith("rs-disks-") ? label + "-priority" : null;
+    }
+
     public static boolean priority(AbstractContainerMenu menu, int expected) {
         try {
             if (menu.getClass().getName().equals("com.refinedmods.refinedstorage.container.StorageContainerMenu")) {

@@ -90,6 +90,8 @@ EXTRA_BLOCKS = {"rs-extra-" + key: "extrastorage:" + key for key in (
 DISKS = {"rs-disks-" + key: "extradisks:" + key for key in (
     "256k_item_storage_block", "16384b_fluid_storage_block",
 )}
+TIER_PRIORITIES = {label + "-priority": label for label in EXTRA_BLOCKS | DISKS
+                   if label.startswith(("rs-extra-block_", "rs-disks-"))}
 TAG_FRAMES = {"rs-tag-seed", "rs-tag-select", "rs-tag-confirm"}
 UNIVERSAL_TABS = {"rs-universal-crafting": WIRELESS_MENU,
                   "rs-universal-monitor": "refinedstorage:wireless_autocrafting_monitor",

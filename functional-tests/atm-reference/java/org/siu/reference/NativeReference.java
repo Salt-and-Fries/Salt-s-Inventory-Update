@@ -9699,8 +9699,8 @@ final class NativeReference {
         if (name.equals("rs-step_crafting_monitor")) stepCancel(id);
         if (name.equals("rs-cable-elite_importer")) refinedTag(id);
         if (name.equals("rs-classic-cable-elite_interface")) refinedAmount(id);
-        if (name.equals("rs-1k_storage_block") || name.equals("rs-classic-1k_storage_block"))
-            refinedPriority(id, name.startsWith("rs-classic-"));
+        String priorityProbe = RefinedFixture.priorityProbe(name);
+        if (priorityProbe != null) refinedPriority(id, priorityProbe, name.startsWith("rs-classic-"));
         if (powah) for (var action : PowahFixture.actions(name)) powahInteraction(action, id);
         if (name.equals("cc-advanced")) {
             var alert = new ComputerMedia.UploadAlert();
@@ -10021,10 +10021,10 @@ final class NativeReference {
         require(Client.screen(mc) == view, "Ender IO lost the parent on picker close");
     }
 
-    private AbstractContainerScreen<?> priorityScreen() {
+    private AbstractContainerScreen<?> priorityScreen(AbstractContainerMenu owner) {
         if (Client.screen(mc) instanceof AbstractContainerScreen<?> screen
                 && screen.getClass().getSimpleName().equals("PriorityScreen") && screen.getMenu().containerId == 0
-                && mc.player.containerMenu.getClass().getName().startsWith("com.refinedmods.refinedstorage."))
+                && mc.player.containerMenu == owner)
             return screen;
         throw new IllegalStateException("Missing local priority dialog or its network owner");
     }
@@ -10053,22 +10053,27 @@ final class NativeReference {
         }, () -> true, 12, () -> capture("rs-fluid-pattern", id)));
     }
 
-    private void refinedPriority(String id, boolean classic) {
-        steps.add(new Step("rs-priority-open", () -> Client.click(containerScreen(), classic ? 149 : -11, classic ? 51 : 95),
+    private void refinedPriority(String id, String probe, boolean classic) {
+        var parent = new AbstractContainerMenu[1];
+        steps.add(new Step(probe + "-open", () -> {
+            parent[0] = containerScreen().getMenu();
+            Client.click(containerScreen(), classic ? 149 : -11, classic ? 51 : 95);
+        },
                 () -> Client.screen(mc) != null && Client.screen(mc).getClass().getSimpleName().equals("PriorityScreen"),
                 5, () -> require(RefinedFixture.priority(mc.player.containerMenu, 0), "Unexpected initial priority")));
-        steps.add(new Step("rs-priority-edit", () -> Client.click(priorityScreen(), 18, 28), () -> true, 5, () -> {
+        steps.add(new Step(probe + "-edit", () -> Client.click(priorityScreen(parent[0]), 18, 28), () -> true, 5, () -> {
             var owner = mc.player.containerMenu;
-            frames.put("rs-priority-edit", new Frame(id, priorityScreen().getClass().getName(),
+            frames.put(probe + "-edit", new Frame(id, priorityScreen(parent[0]).getClass().getName(),
                     BuiltInRegistries.MENU.getKey(owner.getType()).toString(), owner.slots.size(),
                     mc.getWindow().getGuiScale(), System.currentTimeMillis() - started));
-            saveFrame("rs-priority-edit");
+            saveFrame(probe + "-edit");
         }));
-        steps.add(new Step("rs-priority-confirm", () -> Client.click(priorityScreen(), classic ? 130 : 126, classic ? 40 : 51),
+        steps.add(new Step(probe + "-confirm", () -> Client.click(priorityScreen(parent[0]), classic ? 130 : 126, classic ? 40 : 51),
                 () -> Client.screen(mc) instanceof AbstractContainerScreen<?> screen
-                        && screen.getMenu() == mc.player.containerMenu && RefinedFixture.priority(screen.getMenu(), 1),
+                        && screen.getMenu() == parent[0] && parent[0] == mc.player.containerMenu
+                        && RefinedFixture.priority(screen.getMenu(), 1),
                 8, () -> {}));
-        steps.add(new Step("rs-priority-server", () -> server(p -> require(
+        steps.add(new Step(probe + "-server", () -> server(p -> require(
                 RefinedFixture.priority(p.containerMenu, 1), "Storage priorities were not updated together")),
                 () -> true, 3, () -> {}));
     }
