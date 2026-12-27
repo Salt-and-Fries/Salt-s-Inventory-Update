@@ -92,7 +92,7 @@ requires both lines.
 
 ## Hosted comparisons
 
-The original in each row ran at `9b4e8f653`. The desktop at
+The original in each of the next four rows ran at `9b4e8f653`. The desktop at
 `edc93ffeb` includes the corrected tag measurement. Each client
 used the matching audited file hashes. The counts are for SIU.
 All rows cover the first three item publishers plus Deimos and
@@ -136,3 +136,41 @@ remaining publishers. The ledger test checks the advertised pin independently
 of the installed set. It also checks that 8444064 remains installed on
 26.1.2 and that Fabric 26.2 retains 8444060, which requires Minecraft
 `>=26.1.2`. A replacement file will be staged by default.
+
+
+## Remaining loader comparisons
+
+The other eight pairs use the same category, transfer, tag, Deimos and
+Fusion checks. Reviewing the side-by-side frames showed the original
+darkened world behind vanilla Creative and an undimmed world behind
+SIU. Both retain the pane and fence icons, blue owner, Dotted Rusty
+Plate detail, tag line and matching selected Fusion pack after
+confirmation. Deimos keeps its stone backdrop on Fabric 1.20.1 and
+the translucent world on later releases. The four 99-check rows
+also show the gold reset line for both kinds of trial key.
+
+| Target | Original | SIU | Checks / frames |
+|---|---|---|---|
+| 1.20.1 Fabric | [52095967815](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52095967815) | [52097226158](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52097226158) | 77 / 20 |
+| 1.21.1 Fabric | [52095974650](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52095974650) | [52097052170](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52097052170) | 99 / 26 |
+| 1.21.11 Fabric | [52095995222](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52095995222) | [52095991805](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52095991805) | 77 / 20 |
+| 1.21.11 NeoForge | [52095953844](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52095953844) | [52095949945](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52095949945) | 77 / 20 |
+| 26.1.2 Fabric | [52095981594](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52095981594) | [52095978118](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52095978118) | 99 / 26 |
+| 26.2 Fabric | [52097059777](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52097059777) | [52097055935](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52097055935) | 99 / 26 |
+| 26.2 NeoForge | [52096861978](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52096861978) | [52096857915](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52096857915) | 77 / 20 |
+| 26.3 NeoForge | [52095961044](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52095961044) | [52095957611](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52095957611) | 99 / 26 |
+
+Runs use `754d789fe` except both NeoForge 26.2 jobs (`a4d22ed06`),
+both Fabric 26.2 jobs and the 1.21.1 Fabric desktop (`0e5e0abb6`),
+and the 1.20.1 Fabric desktop (`fe0eebcc5`). The initial Fabric 26.2
+[original](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52095988446)
+and [desktop](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52095985030)
+required a newer loader for Deimos 2.9 file 10042925. Only the QA runtime
+for that profile moves to Fabric Loader 0.20.1.
+
+On Fabric 1.20.1 [52095964321](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52095964321) timed out after picking up the
+Connected Glass pane, with one item still on the cursor. A traced repeat
+recorded menu zero, slot 36, quantity one and an empty cursor after
+placement. After removing the trace, [52098799489](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52098799489) reproduced
+the timeout on `206d26051`. The traced receipt alone does not establish
+reliable uninstrumented placement on this target.

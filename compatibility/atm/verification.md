@@ -407,8 +407,8 @@ Each run records its own tested revision. A passed case applies to that configur
 - At `98eac85f` [Ender IO 8.2.15-beta](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51179857544) and [9.0.8-alpha](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51179864352)
   opened the 27 original default-world stations without SIU. Ender IO gates
   the NIARD block behind `EIOFeatureFlags.NIARD`. The first attempts to
-  use that block in a default world timed out in both originals. Keep
-  opt-in NIARD activation open as a separate feature-pack case.
+  use that block in a default world timed out in both originals. The
+  [opt-in NIARD case](#experimental-niard-range) uses fresh experimental worlds.
 
 ## Ender IO workstations and held items
 
@@ -2333,3 +2333,14 @@ The same recovery passed on the other three releases at `79e45ab74`. Forge 1.20.
 
 The [Forge 1.20.1 Warp Nexus](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51298702673) belongs to Ars Additions. Its bound scroll acceptance and original destination selector are covered in [the Ars notes](ars.md). The baseline listed Forge [Torchmaster 20.1.9](https://www.curseforge.com/minecraft/mc-mods/torchmaster/files/5849456) alongside the 1.21.1 lantern settings. That earlier JAR implements the Feral Flare Lantern block and ticker without a use method, screen, menu provider or container menu. There is no matching 1.20.1 lantern panel to host. This observation applies only to that panel.
 
+
+## Experimental NIARD range
+
+The separate `niard` profiles enable the publisher feature for disposable test worlds. Normal pack worlds retain their existing feature sets. After using the block the player shows the radius, changes it from five to four and back to five, then hides the overlay. Server checks follow each action. Both desktops passed 37 checks with seven captures.
+
+| Target | Original | Desktop at `ac4af1264` | Paired captures |
+| --- | --- | --- | --- |
+| ATM10 Ender IO 8.2.15-beta | [52099291144](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52099291144) | [52099283742](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52099283742) | [52099930107](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52099930107) |
+| ATM11 Ender IO 9.0.8-alpha | [52097534774](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52097534774) | [52099287501](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52099287501) | [52099933864](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52099933864) |
+
+The original 8.2.15-beta client timed out at Hide ([52097527010](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52097527010)). The publisher omits the hidden default from block data but reads a missing range as seven. The original now explicitly checks five on the server and seven on that client. Compatibility writes the omitted range in this exact release, keeping five on both sides. The change preserves explicit values and leaves the interpretation of existing saves alone. The later release reads its default correctly. The early desktop probes ([52098298170](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52098298170) and [52098295071](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52098295071)) assumed a cropped title. They now locate the actual button from the input well.
