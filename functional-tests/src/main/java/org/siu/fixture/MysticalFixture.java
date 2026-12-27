@@ -110,7 +110,8 @@ public final class MysticalFixture {
     private static final String ESSENCE = "mysticalagriculture:inferium_essence";
 
     public enum Stage {
-        PATTERN("jei-preview"), STOCK("stock"), RUNNING("running"), FINISHED("finished"), COLLECTED("collected");
+        PATTERN("jei-preview"), STOCK("stock"), SPLIT("split"), RUNNING("running"), RUNNING_SPLIT("running"),
+        FINISHED("finished"), COLLECTED("collected");
 
         public final String suffix;
         Stage(String suffix) { this.suffix = suffix; }
@@ -153,9 +154,12 @@ public final class MysticalFixture {
                 }
                 if (!product((ItemStack) inspect(menu, "getResult"))) return false;
             }
+            boolean split = stage == Stage.SPLIT || stage == Stage.RUNNING_SPLIT;
             for (int i = 0; i <= output; ++i) {
                 var stack = menu.getSlot(i).getItem();
-                if (i == input && (stage == Stage.STOCK || stage == Stage.RUNNING)) {
+                if (split && i >= 1 && i <= input) {
+                    if (!stack.is(Items.EMERALD) || stack.getCount() != 1) return false;
+                } else if (i == input && (stage == Stage.STOCK || stage == Stage.RUNNING)) {
                     if (!payment(stack)) return false;
                 } else if (i == output && stage == Stage.FINISHED) {
                     if (!product(stack)) return false;
@@ -168,7 +172,7 @@ public final class MysticalFixture {
                     if (!payment(stack)) return false;
                 } else if (i == 9 && this == EMERALDS) {
                     if (!stack.is(Items.OAK_LOG) || stack.getCount() != 3) return false;
-                } else if (i == 10 && (stage == Stage.PATTERN || stage == Stage.STOCK)) {
+                } else if (i == 10 && (stage == Stage.PATTERN || stage == Stage.STOCK || stage == Stage.SPLIT)) {
                     if (!stack.is(Items.COAL) || stack.getCount() != 1) return false;
                 } else if (!stack.isEmpty()) {
                     if (!product(stack)) return false;
@@ -176,7 +180,7 @@ public final class MysticalFixture {
                 }
             }
             if (awards != (stage == Stage.COLLECTED ? 1 : 0)) return false;
-            if (stage != Stage.RUNNING) return true;
+            if (stage != Stage.RUNNING && stage != Stage.RUNNING_SPLIT) return true;
             // Legacy Cucumber syncs the Reprocessor tile. Newer releases moved
             // the bars into menu data, and both Crafters use the latter model.
             Object state = this == SEED && !version.equals("26.1.2")
@@ -213,6 +217,19 @@ public final class MysticalFixture {
         var stack = player.getInventory().getItem(9);
         if (name.equals(TABLE)) return tableMatches(menu, player, player.inventoryMenu.getCarried(), filled, false);
         return stack.is(Items.OAK_LOG) && stack.getCount() == 3;
+    }
+
+    /** Every physical input is gated by its corresponding pattern cell.
+     *  Exercise both matching and nonmatching stacks, including after clearing. */
+    public static boolean accepts(String name, AbstractContainerMenu menu, Item ingredient, int cells) {
+        int size = target(name) - 3;
+        var candidate = new ItemStack(ingredient);
+        var wrong = new ItemStack(Items.STONE);
+        for (int i = 0; i < size; ++i) {
+            var slot = menu.getSlot(1 + i);
+            if (slot.mayPlace(candidate) != (i < cells) || slot.mayPlace(wrong)) return false;
+        }
+        return !menu.getSlot(2 + size).mayPlace(candidate);
     }
 
     public static int target(String name) {

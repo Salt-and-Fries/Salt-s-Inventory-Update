@@ -16647,12 +16647,33 @@ public final class InWorldGameplayHarness {
                     InWorldGameplayHarness::taskDone, () -> check(label + "-server", Boolean.TRUE.equals(task.join())), 5);
         }
 
+        private void splitPayment() {
+            String label = cycle.label;
+            add(label + "-take-back", () -> clickSlot(cycle.input, left()),
+                    () -> !DesktopContainerClient.hasPendingSlotMutations()
+                            && cycle.payment((ItemStack) field(screen(), "sharedCarried")), () -> {}, 6);
+            add(label + "-drag", () -> {
+                var prev = slotPoint(1);
+                mouse("mouseClicked", prev[0], prev[1], left(), 0, 0);
+                for (int i = 2; i <= cycle.input; ++i) {
+                    var next = slotPoint(i);
+                    mouse("mouseDragged", next[0], next[1], left(), next[0] - prev[0], next[1] - prev[1]);
+                    prev = next;
+                }
+            }, () -> field(screen(), "dragDistribution") != null, () -> capture(label + "-drag"), 4);
+            phase(MysticalFixture.Stage.SPLIT, () -> {
+                var last = slotPoint(cycle.input);
+                mouse("mouseReleased", last[0], last[1], left(), 0, 0);
+            });
+        }
+
         void schedule() {
             String label = cycle.label;
             if (cycle == MysticalFixture.Cycle.EMERALDS) {
                 var action = new com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserNativeTransfer.Action[1];
                 var point = nativeCraftingButton(label + "-jei", Items.EMERALD_BLOCK, true, action);
                 phase(MysticalFixture.Stage.PATTERN, () -> clickAt(point[0], point[1]));
+                mysticalInputs(label + "-jei", label, Items.EMERALD, 9);
                 add(label + "-jei-close", () -> InventoryDesktopScreen.openOrToggleJei(mc),
                         () -> windowKind("JEI") == null, () -> {}, 6);
             } else {
@@ -16664,9 +16685,11 @@ public final class InWorldGameplayHarness {
             add(label + "-payment", () -> pickPlayer(cycle.source), () -> cycle.payment((ItemStack) field(screen(), "sharedCarried")),
                     () -> {}, 5);
             phase(MysticalFixture.Stage.STOCK, () -> clickSlot(cycle.input, left()));
+            boolean split = cycle == MysticalFixture.Cycle.EMERALDS;
+            if (split) splitPayment();
             add(label + "-fuel", () -> pickPlayer(10), () -> carried() == 1
                     && ((ItemStack) field(screen(), "sharedCarried")).is(Items.COAL), () -> {}, 5);
-            phase(MysticalFixture.Stage.RUNNING, () -> {
+            phase(split ? MysticalFixture.Stage.RUNNING_SPLIT : MysticalFixture.Stage.RUNNING, () -> {
                 clickSlot(cycle.fuel, left());
                 var point = projectedPoint(new DesktopWindowBounds(11, 42, 2, 2), -1);
                 hudPointerAt(point[0], point[1]);
@@ -16677,6 +16700,15 @@ public final class InWorldGameplayHarness {
                 HostedInput.shiftClick(screen(), VersionInfo.MINECRAFT_VERSION, point[0], point[1]);
             });
         }
+    }
+
+    private static void mysticalInputs(String label, String name, net.minecraft.world.item.Item ingredient, int cells) {
+        String test = label + "-inputs";
+        add(test + "-verify", () -> server(() -> MysticalFixture.accepts(name, serverMenu(), ingredient, cells)),
+                InWorldGameplayHarness::taskDone, () -> {
+                    check(test + "-server", Boolean.TRUE.equals(task.join()));
+                    check(test + "-client", MysticalFixture.accepts(name, currentSession().menu(), ingredient, cells));
+                }, 5);
     }
 
     private static void addMysticalTinkering() {
@@ -16727,7 +16759,9 @@ public final class InWorldGameplayHarness {
             if (MysticalFixture.cursorAfterClick(name, filled) > 0) add(label + "-return", transfer, () -> carried() == 0, () -> {}, 6);
             add(label + "-verify", () -> server(() -> MysticalFixture.authoritative(name, player(), serverMenu(), filled)),
                     InWorldGameplayHarness::taskDone, () -> check(label + "-server", Boolean.TRUE.equals(task.join())), 5);
-            if (filled && name.equals(MysticalFixture.TABLE)) addMysticalTinkering();
+            if (name.equals(MysticalFixture.TABLE)) {
+                if (filled) addMysticalTinkering();
+            } else mysticalInputs(label, name, Items.OAK_LOG, filled ? 1 : 0);
         }
     }
 

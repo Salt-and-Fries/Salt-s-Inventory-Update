@@ -886,7 +886,13 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         if mc != "1.20.1":
             required.update(("mystical-farmer-replaced-closed", "mystical-fertilizer-removed-closed",
                              "mystical-crafter-jei-target"))
-            frames.add("mystical-crafter-jei")
+            frames.update(("mystical-crafter-jei", "mystical-crafter-drag", "mystical-crafter-split"))
+            required.add("mystical-crafter-split-server")
+            patterns = ["mystical-" + name + "-" + state
+                        for name in ("crafter", "infusion_altarnator", "awakening_altarnator", "enchanternator")
+                        for state in ("loaded", "cleared")]
+            required.update(label + "-inputs-" + side for label in (*patterns, "mystical-crafter-jei")
+                            for side in ("server", "client"))
         states = {frame for name in menus for frame in mystical.frames(name)}
         frames.update(states)
         required.update(frame + "-server" for frame in states)
