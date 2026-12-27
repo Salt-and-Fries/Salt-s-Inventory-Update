@@ -6832,6 +6832,7 @@ final class NativeReference {
                 steps.add(new Step("ae2-arcane-deposit", inventory, () -> mc.player.containerMenu.getCarried().isEmpty(), 6, () -> {}));
                 steps.add(new Step("ae2-arcane-authority", () -> server(p -> require(AeArcaneFixture.crafted(p, p.containerMenu),
                         "Expected four crafted planks and an empty grid")), () -> true, 4, () -> {}));
+                arcaneRail(id);
             }
             if (id.equals(AeArcaneFixture.INSCRIBER) || id.equals(AeArcaneFixture.EMITTER)) {
                 var edit = new AeArcaneFixture.Edit(id);
@@ -7269,6 +7270,7 @@ final class NativeReference {
                     () -> true, 5, () -> {}));
             steps.add(new Step("ae2-arcane-put-away", () -> Client.click(containerScreen(), playerSource(ScanFixture.HELD)),
                     () -> mc.player.containerMenu.getCarried().isEmpty(), 6, () -> {}));
+            arcaneRail(id);
         }
         if (plan.scenario.equals("aetree")) {
             craftingTree(id);
@@ -8264,9 +8266,12 @@ final class NativeReference {
             host.steps.add(new Step(name + "-take", () -> click.accept(2),
                     () -> game.player.containerMenu.getCarried().getCount() == 1, 5, () -> {}));
             host.steps.add(new Step(name, () -> click.accept(0),
-                    () -> game.player.containerMenu.getCarried().isEmpty()
-                            && can.charged(game.player, game.player.containerMenu, false), 10,
-                    () -> host.capture(name, id)));
+                    () -> game.player.containerMenu.getCarried().isEmpty(), 10, () -> host.capture(name, id)));
+            host.steps.add(new Step(name + "-loaded", () -> host.server(p -> require(p.containerMenu.getCarried().isEmpty()
+                    && can.charged(p, p.containerMenu, false), "Server " + can.state(p, p.containerMenu))),
+                    () -> host.pending.isDone(), 5, () -> require(can.charged(game.player, game.player.containerMenu, false)
+                            && can.display(host.containerScreen()), "Client " + can.state(game.player, game.player.containerMenu)
+                            + " displayed " + can.displayed(host.containerScreen()))));
             if (can == DireCanisters.POTION) {
                 host.steps.add(new Step(name + "-bottle", () -> click.accept(0),
                         () -> game.player.containerMenu.getCarried().getCount() == 1, 5, () -> {}));
@@ -8276,7 +8281,7 @@ final class NativeReference {
             }
             host.steps.add(new Step(name + "-server", () -> host.server(p ->
                     require(p.containerMenu.getCarried().isEmpty() && can.charged(p, p.containerMenu, true),
-                            "Wrong charge or bottle at " + name)), () -> host.pending.isDone(), 5,
+                            "Server " + can.state(p, p.containerMenu))), () -> host.pending.isDone(), 5,
                     () -> require(can.display(host.containerScreen()), "Stale gauge at " + name)));
         }
     }
@@ -17045,6 +17050,15 @@ final class NativeReference {
         }
         steps.add(new Step("ae2-restore-providers", () -> CraftingTerminalFixture.providers(plan.minecraft, false),
                 () -> true, 3, () -> {}));
+    }
+
+    private void arcaneRail(String id) {
+        new org.siu.fixture.AeArcaneRail().schedule(id,
+                (label, start, ready, verify, delay) -> steps.add(new Step(label, start, ready, delay, verify)),
+                () -> mc.player.containerMenu, () -> mc.player.containerMenu.getCarried(),
+                () -> Client.click(containerScreen(), playerSource(org.siu.fixture.AeArcaneRail.SLOT)),
+                slot -> Client.click(containerScreen(), slot), label -> capture(label, id), Client::item,
+                action -> server(p -> action.accept(p, p.containerMenu)), () -> pending.isDone());
     }
 
     private void close(String name, boolean block) {

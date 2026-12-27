@@ -16103,12 +16103,15 @@ public final class InWorldGameplayHarness {
     private static void direCanister(DireCanisters can) {
         if (can == null) return;
         var name = can.frame();
+        addTankInventory(name);
         add(name + "-take", () -> pickPlayer(10), () -> carried() == 1
                 && !DesktopContainerClient.hasPendingSlotMutations(), () -> {}, 5);
-        add(name, () -> clickSlot(0, left()), () -> carried() == 0 && !DesktopContainerClient.hasPendingSlotMutations()
-                && can.charged(mc.player, currentSession().menu(), false), () -> {
+        add(name, () -> clickSlot(0, left()), () -> carried() == 0 && !DesktopContainerClient.hasPendingSlotMutations(), () -> {
             capture(name);
-            check(name + "-gauge", can.display(field(field(activeWindow, "apiState"), "screen")));
+            var menu = currentSession().menu();
+            var screen = field(field(activeWindow, "apiState"), "screen");
+            record(name + "-held", can.charged(mc.player, menu, false) ? "PASS" : "FAIL", can.state(mc.player, menu));
+            record(name + "-gauge", can.display(screen) ? "PASS" : "FAIL", "displayed " + can.displayed(screen));
         }, 10);
         if (can == DireCanisters.POTION) {
             add(name + "-bottle", () -> clickSlot(0, left()), () -> carried() == 1
@@ -16117,9 +16120,11 @@ public final class InWorldGameplayHarness {
                     && !DesktopContainerClient.hasPendingSlotMutations()
                     && can.charged(mc.player, currentSession().menu(), true), () -> {}, 5);
         }
-        add(name + "-authority", () -> server(() -> can.charged(player(), serverMenu(), true)
-                        && com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(player())),
-                InWorldGameplayHarness::taskDone, () -> check(name + "-server", Boolean.TRUE.equals(task.join())), 5);
+        add(name + "-authority", () -> server(() -> {
+            if (!can.charged(player(), serverMenu(), true))
+                throw new IllegalStateException(can.state(player(), serverMenu()));
+            return com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(player());
+        }), InWorldGameplayHarness::taskDone, () -> check(name + "-server", Boolean.TRUE.equals(task.join())), 5);
     }
 
     private static void direToolControls() {

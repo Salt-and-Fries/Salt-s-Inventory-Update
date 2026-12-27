@@ -37,6 +37,9 @@ SCANS = {"ae2-arcane-scan", "ae2-arcane-learned"}
 ACTIONS = {"ae2-arcane-recipe": ITEMS["ae2-part-arcane_terminal"], "ae2-arcane-result": ITEMS["ae2-part-arcane_terminal"],
            "ae2-arcane-substitutions": ITEMS["ae2-part-arcane_inscriber"],
            "ae2-essentia-threshold": ITEMS["ae2-part-essentia_level_emitter"]}
+for label, terminal in (("ae2-arcane-vis", "ae2-part-arcane_terminal"), ("ae2-wireless-vis", "ae2-wireless_arcane_terminal")):
+    ACTIONS.update(dict.fromkeys((label, label + "-craft"), ITEMS[terminal]))
+    CHECKS.update((label + "-price", label + "-debit", label + "-authority"))
 
 
 def stage(version, game):

@@ -20,6 +20,7 @@ public final class AeArcaneFixture {
 
     public static void prepare(ServerPlayer player) {
         player.getInventory().setItem(PLAYER_SLOT, new ItemStack(Items.OAK_LOG));
+        AeArcaneRail.prepare(player);
     }
 
     public static Slot grid(AbstractContainerMenu menu) {

@@ -62,14 +62,24 @@ public enum DireCanisters {
         }
     }
 
-    public boolean display(Object screen) {
+    public String state(Player player, AbstractContainerMenu menu) {
+        return kind + " expected " + amount + " held " + amount(player.getMainHandItem())
+                + " input " + menu.getSlot(0).getItem() + " inventory " + player.getInventory().getItem(10)
+                + " carried " + menu.getCarried();
+    }
+
+    public int displayed(Object screen) {
         try {
             var field = screen.getClass().getDeclaredField(kind + "Canister");
             field.setAccessible(true);
-            return amount((ItemStack) field.get(screen)) == amount;
+            return amount((ItemStack) field.get(screen));
         } catch (ReflectiveOperationException e) {
             throw new IllegalStateException("Cannot read " + kind + " gauge", e);
         }
+    }
+
+    public boolean display(Object screen) {
+        return displayed(screen) == amount;
     }
 
     public boolean charged(Player player, AbstractContainerMenu menu, boolean collected) {

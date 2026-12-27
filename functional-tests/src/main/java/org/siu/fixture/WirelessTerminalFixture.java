@@ -80,6 +80,7 @@ public final class WirelessTerminalFixture {
                         String item, String label, String version, boolean integrated, boolean magnet, Function<String, Item> lookup) {
         if (AeKeyFixture.ARCANE_WT.equals(item)) {
             ScanFixture.seed(player, lookup.apply(ScanFixture.TOOL));
+            AeArcaneRail.prepare(player);
             createGrid(server, access, lookup, Items.CLAY_BALL);
         } else if (CRAFTING.equals(item)) createGrid(server, access, lookup);
         else if (AeRequesterFixture.WIRELESS.equals(item)) access = AeRequesterFixture.radio(server, access);
