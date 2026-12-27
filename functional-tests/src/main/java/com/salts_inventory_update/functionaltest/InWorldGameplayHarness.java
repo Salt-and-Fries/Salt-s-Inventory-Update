@@ -9692,6 +9692,10 @@ public final class InWorldGameplayHarness {
                     () -> capture("ae2-armor-reopen"), 12);
             add("ae2-armor-restored", () -> AeArmorFixture.checkRestored(content(), mc.player, tint[1]),
                     () -> true, () -> {}, 1);
+            add("ae2-armor-unchanged", () -> AeArmorFixture.confirm(content(), (x, y) -> clickAt(x, y)),
+                    () -> AeArmorFixture.helmetColor(mc.player) == tint[1], () -> {}, 8);
+            add("ae2-armor-unchanged-server", () -> server(() -> AeArmorFixture.helmetColor(player()) == tint[1]),
+                    InWorldGameplayHarness::taskDone, () -> check("ae2-armor-unchanged-authority", Boolean.TRUE.equals(task.join())), 3);
             add("ae2-armor-discard", () -> AeArmorFixture.previewBlue((x, y) -> clickAt(
                             (int) call(content(), "getGuiLeft") + x, (int) call(content(), "getGuiTop") + y)),
                     () -> AeArmorFixture.bluePreview(content(), mc.player, tint[1]),

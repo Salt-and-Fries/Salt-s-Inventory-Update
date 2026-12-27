@@ -50,7 +50,7 @@ ADVANCED = "net.pedroksl.advanced_ae.client.gui."
 HELMET = "advanced_ae:quantum_helmet"
 ARMOR_TOGGLES = {"ae2-armor-enabled", "ae2-armor-disabled"}
 ARMOR_STYLE = {"ae2-armor-preview", "ae2-armor-tint", "ae2-armor-reopen", "ae2-armor-discard"}
-ARMOR_CHECKS = {"ae2-armor-tint-scope", "ae2-armor-tint-authority", "ae2-armor-retained",
+ARMOR_CHECKS = {"ae2-armor-unchanged-authority", "ae2-armor-tint-scope", "ae2-armor-tint-authority", "ae2-armor-retained",
                 "ae2-quantum_armor_config-armor-selectors", "ae2-quantum_armor_style_config-armor-selectors",
                 "ae2-quantum_armor_style_config-full-title", "ae2-quantum_armor_style_config-title-clearance",
                 "ae2-quantum_armor_config-full-title", "ae2-quantum_armor_config-title-clearance"}

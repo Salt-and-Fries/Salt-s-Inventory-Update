@@ -5585,6 +5585,12 @@ final class NativeReference {
                             12, () -> capture("ae2-armor-reopen", id)));
                     steps.add(new Step("armor-restored", () -> AeArmorFixture.checkRestored(containerScreen(), mc.player, tint[1]),
                             () -> true, 1, () -> {}));
+                    steps.add(new Step("armor-unchanged", () -> AeArmorFixture.confirm(containerScreen(),
+                            (x, y) -> Client.clickAbsolute(containerScreen(), x, y)),
+                            () -> AeArmorFixture.helmetColor(mc.player) == tint[1], 8, () -> {}));
+                    steps.add(new Step("armor-unchanged-server", () -> server(p -> require(
+                            AeArmorFixture.helmetColor(p) == tint[1], "Reconfirming changed the equipped tint")),
+                            () -> true, 3, () -> {}));
                     steps.add(new Step("ae2-armor-discard", () -> AeArmorFixture.previewBlue(
                             (x, y) -> Client.click(containerScreen(), x, y)),
                             () -> AeArmorFixture.bluePreview(containerScreen(), mc.player, tint[1]),
