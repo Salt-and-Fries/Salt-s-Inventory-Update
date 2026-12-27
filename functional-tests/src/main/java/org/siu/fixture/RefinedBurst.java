@@ -34,10 +34,21 @@ public final class RefinedBurst {
 
     /** Only seed and drain use the publisher's storage API. All browsing and transfers use the UI. */
     public void update(Action action, ServerPlayer player, ServerLevel level, BlockPos origin) {
+        var items = new java.util.ArrayList<Item>(SIZE);
+        for (Item item : BuiltInRegistries.ITEM) {
+            if (!(item instanceof BlockItem) || item == Items.STONE
+                    || !BuiltInRegistries.ITEM.getKey(item).getNamespace().equals("minecraft")) continue;
+            items.add(item);
+            if (items.size() == SIZE) break;
+        }
+        if (items.size() != SIZE) throw new IllegalStateException("Only " + items.size() + " distinct block items available");
+        transfer(player, level, origin, items, 2L, action == Action.FILL);
+    }
+
+    static void transfer(ServerPlayer player, ServerLevel level, BlockPos origin, List<Item> items, long amount, boolean insert) {
         try {
             var grid = level.getBlockEntity(origin);
             var storage = grid.getClass().getMethod("getItemStorage").invoke(grid);
-            var insert = action == Action.FILL;
             var api = Class.forName(ROOT + "api.storage." + (insert ? "InsertableStorage" : "ExtractableStorage"));
             var mode = Class.forName(ROOT + "api.core.Action");
             var method = api.getMethod(insert ? "insert" : "extract", Class.forName(ROOT + "api.resource.ResourceKey"),
@@ -45,15 +56,10 @@ public final class RefinedBurst {
             var execute = mode.getField("EXECUTE").get(null);
             var actor = Class.forName(ROOT + "common.api.storage.PlayerActor").getConstructor(Player.class).newInstance(player);
             var key = Class.forName(ROOT + "common.support.resource.ItemResource").getMethod("ofItemStack", ItemStack.class);
-            int changed = 0;
-            for (Item item : BuiltInRegistries.ITEM) {
-                if (!(item instanceof BlockItem) || item == Items.STONE
-                        || !BuiltInRegistries.ITEM.getKey(item).getNamespace().equals("minecraft")) continue;
-                if ((long) method.invoke(storage, key.invoke(null, new ItemStack(item)), 2L, execute, actor) != 2)
-                    throw new IllegalStateException("Refused " + action + " on " + BuiltInRegistries.ITEM.getKey(item));
-                if (++changed == SIZE) return;
+            for (Item item : items) {
+                if ((long) method.invoke(storage, key.invoke(null, new ItemStack(item)), amount, execute, actor) != amount)
+                    throw new IllegalStateException("Refused " + method.getName() + " on " + BuiltInRegistries.ITEM.getKey(item));
             }
-            throw new IllegalStateException("Only " + changed + " distinct block items available");
         } catch (ReflectiveOperationException failure) {
             throw new IllegalStateException("Could not access Refined Storage item storage", failure);
         }
@@ -92,11 +98,18 @@ public final class RefinedBurst {
             if (Math.abs(offset - expected) > .1) return false;
             int index = action == Action.FILL ? 0 : smooth ? 18 : 9;
             if (view.get(index) != current) return false;
-            var item = ((ItemStack) current.getClass().getMethod("getItemStack").invoke(current)).getItem();
+            // The publisher sorts by ascending quantity, with name breaking ties. Releasing
+            // Ctrl promotes the withdrawn stack to index 0. Reinserting it restores its row.
+            if (action == Action.WITHDRAW
+                    && (!menu.getClass().getMethod("getSortingType").invoke(menu).toString().equals("QUANTITY")
+                    || !menu.getClass().getMethod("getSortingDirection").invoke(menu).toString().equals("ASCENDING")))
+                throw new IllegalStateException("Expected the default Refined Storage quantity order");
+            var sampled = action == Action.WITHDRAW ? view.get(0) : current;
+            var item = ((ItemStack) sampled.getClass().getMethod("getItemStack").invoke(sampled)).getItem();
             if (action == Action.PAGE) selected = item;
             if (action != Action.FILL && item != selected) return false;
             var type = Class.forName(ROOT + "api.resource.repository.ResourceRepository");
-            long amount = (long) current.getClass().getMethod("getAmount", type).invoke(current, repo);
+            long amount = (long) sampled.getClass().getMethod("getAmount", type).invoke(sampled, repo);
             return action == Action.WITHDRAW ? amount == 1 && cursor.getCount() == 1 && cursor.is(selected)
                     : amount == 2 && cursor.isEmpty();
         } catch (ReflectiveOperationException failure) {
