@@ -14707,7 +14707,15 @@ public final class InWorldGameplayHarness {
             }, () -> mc.level == null && mc.player == null && mc.getSingleplayerServer() == null,
                     () -> check(prefix + "-disconnected", !DesktopContainerClient.canUseServerSessions()), 20);
             if (inspect != null) add(prefix + "-disk", () -> inspect.accept(save), () -> true, () -> {}, 0);
-            add(prefix + "-load-save", () -> save.reopen(mc, VersionInfo.MINECRAFT_VERSION),
+            Runnable load = () -> save.reopen(mc, VersionInfo.MINECRAFT_VERSION);
+            if (prefix.equals("room")) {
+                // Only this fixture opts into the experimental Room Upgrades feature.
+                add("room-backup-prompt", load, () -> CompactRoom.experimentalBackup((net.minecraft.client.gui.screens.Screen) nativeScreen()),
+                        () -> {}, 4);
+                load = () -> CompactRoom.backupAndLoad((net.minecraft.client.gui.screens.Screen) nativeScreen(),
+                        VersionInfo.MINECRAFT_VERSION);
+            }
+            add(prefix + "-load-save", load,
                     () -> mc.player != null && mc.level != null && mc.getSingleplayerServer() != null,
                     () -> worldConnected = true, 40);
             add(prefix + "-rejoin", () -> setNativeScreen(null), DesktopContainerClient::canUseServerSessions, () ->

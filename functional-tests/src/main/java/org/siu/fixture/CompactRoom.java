@@ -104,6 +104,20 @@ public final class CompactRoom {
         return screen != null && screen.getClass().getSimpleName().equals("MachineRoomScreen");
     }
 
+    public static boolean experimentalBackup(Screen screen) {
+        return screen != null && screen.getClass().getName().equals("net.minecraft.client.gui.screens.BackupConfirmScreen")
+                && screen.getTitle().getString().equals(net.minecraft.network.chat.Component.translatable(
+                        "selectWorld.backupQuestion.experimental").getString());
+    }
+
+    public static void backupAndLoad(Screen screen, String version) {
+        if (!experimentalBackup(screen)) throw new IllegalStateException("Expected the Room Upgrades experimental prompt");
+        var message = net.minecraft.network.chat.Component.translatable("selectWorld.backupJoinConfirmButton").getString();
+        var button = screen.children().stream().filter(AbstractWidget.class::isInstance).map(AbstractWidget.class::cast)
+                .filter(b -> b.visible && b.active && message.equals(b.getMessage().getString())).findFirst().orElseThrow();
+        HostedInput.click(screen, version, button.getX() + button.getWidth() / 2, button.getY() + button.getHeight() / 2);
+    }
+
     /** The unmodified keybinding reads an unsynced string. Ask for the original
      * isolated menu using the same packet and the synchronized room record. */
     public static void isolatedReference(Minecraft mc) {
