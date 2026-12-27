@@ -1,7 +1,9 @@
 package com.salts_inventory_update.compat.nativewindows;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import com.salts_inventory_update.api.client.desktop.DesktopBuiltinAttachment;
 import com.salts_inventory_update.api.client.desktop.DesktopClientApi;
+import com.salts_inventory_update.api.client.desktop.DesktopMouseFocus;
 import com.salts_inventory_update.api.client.desktop.DesktopRenderContext;
 import com.salts_inventory_update.api.client.desktop.DesktopWorkspaceWindow;
 import com.salts_inventory_update.api.client.desktop.DesktopWindowContext.CreativeItem;
@@ -21,6 +23,15 @@ public final class AdvancedTooltips implements DesktopBuiltinAttachment {
 
     public static void initialize() {
         BooleanSupplier hideTabs = BAT ? CreativeTooltipLines.hideTabs() : () -> false;
+        if (BAT) {
+            var components = CreativeTooltipLines.batOption("componentTooltip");
+            // Alt shows patched entries. Shift may be pressed afterwards to include
+            // defaults, even on a pristine stack. Core calls this only over an item.
+            DesktopMouseFocus.register((code, mouse, stack) -> !mouse
+                    && (code == InputConstants.KEY_LALT || code == InputConstants.KEY_RALT)
+                    && net.minecraft.client.Minecraft.getInstance().options.advancedItemTooltips
+                    && components.getAsBoolean());
+        }
         DesktopClientApi.registerBuiltinAttachment(CatalogPlatform.ID,
                 DesktopWorkspaceWindow.Kind.PLAYER_INVENTORY, () -> new AdvancedTooltips(hideTabs));
     }

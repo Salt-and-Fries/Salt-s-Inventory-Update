@@ -1057,6 +1057,7 @@ final class NativeReference {
             return new org.siu.fixture.JadeProbe(plan.minecraft, () -> Client.screen(mc), NativeReference.this::server,
                     () -> pending.isDone(), name -> {
                         if (Client.screen(mc) == null) worldFrame(name);
+                        else if (Client.screen(mc) instanceof InventoryScreen) capture(name, "");
                         else captureStandalone(name, "");
                     }, name -> require(Client.screen(mc) == null && mc.player.containerMenu == mc.player.inventoryMenu
                             && mc.player.inventoryMenu.getCarried().isEmpty(), "Unexpected menu after " + name),
@@ -1095,7 +1096,8 @@ final class NativeReference {
 
         void schedule() {
             boolean withBat = plan.scenario.equals("tooltips");
-            jade().schedule();
+            jade().schedule(withBat, () -> Client.screen(mc, new InventoryScreen(mc.player)),
+                    () -> Client.screen(mc).onClose());
             openCreative();
             for (String mode : org.siu.fixture.TooltipFixture.modes(withBat)) {
                 if (withBat && mode.equals("search")) {

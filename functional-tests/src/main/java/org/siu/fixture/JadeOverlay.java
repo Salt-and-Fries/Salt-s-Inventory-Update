@@ -14,6 +14,20 @@ public final class JadeOverlay {
         }
     }
 
+    static boolean hideFromScreens(Boolean change) {
+        try {
+            var settings = TooltipFixture.jadeSettings();
+            if (change != null)
+                settings.getClass().getMethod("setHideFromGUIs", boolean.class).invoke(settings, change);
+            boolean hidden = (boolean) settings.getClass().getMethod("shouldHideFromGUIs").invoke(settings);
+            if (change != null && hidden != change)
+                throw new IllegalStateException("Jade did not apply its GUI visibility setting");
+            return hidden;
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot read the Jade GUI visibility setting", failure);
+        }
+    }
+
     static ItemStack icon(boolean modern) {
         try {
             Object handler = modern

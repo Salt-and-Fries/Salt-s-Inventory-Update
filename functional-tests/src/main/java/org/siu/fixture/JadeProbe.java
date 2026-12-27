@@ -27,7 +27,7 @@ public record JadeProbe(String version, Supplier<Object> screen, Consumer<Consum
         return !version.equals("1.20.1") && !version.equals("1.21.1");
     }
 
-    public void schedule() {
+    public void schedule(boolean withBat, Runnable openInventory, Runnable closeInventory) {
         var mc = Minecraft.getInstance();
         class Target {
             BlockPos pos;
@@ -88,6 +88,32 @@ public record JadeProbe(String version, Supplier<Object> screen, Consumer<Consum
                 () -> capture.accept("jade-config"), 15);
         steps.add("jade-back", this::escape, () -> target.aimed() && JadeOverlay.shown(),
                 () -> verify.accept("jade-back"), 12);
+        if (withBat && (version.equals("1.21.1") || version.equals("26.1.2"))) {
+            class Display {
+                boolean hidden;
+
+                void open() {
+                    hidden = JadeOverlay.hideFromScreens(null);
+                    openInventory.run();
+                }
+
+                boolean displayed(boolean visible) {
+                    return screen.get() != null && JadeOverlay.shown() == visible
+                            && (!visible || JadeOverlay.icon(modern()).is(Blocks.CHEST.asItem()));
+                }
+            }
+            var display = new Display();
+            steps.add("jade-inventory", display::open, () -> display.displayed(!display.hidden),
+                    () -> capture.accept("jade-inventory"), 12);
+            steps.add("jade-inventory-switched", () -> JadeOverlay.hideFromScreens(!display.hidden),
+                    () -> display.displayed(display.hidden), () -> {
+                        try { capture.accept("jade-inventory-switched"); }
+                        finally { JadeOverlay.hideFromScreens(display.hidden); }
+                    }, 12);
+            steps.add("jade-inventory-return", closeInventory,
+                    () -> target.aimed() && JadeOverlay.shown() && JadeOverlay.icon(modern()).is(Blocks.CHEST.asItem()),
+                    () -> verify.accept("jade-inventory-return"), 12);
+        }
         steps.add("jade-server", () -> server.accept(target::finish), done, () -> verify.accept("jade-server"), 4);
         steps.add("jade-clear", () -> {}, () -> screen.get() == null && mc.level.getBlockState(target.pos).isAir()
                 && !JadeOverlay.shown(), () -> capture.accept("jade-clear"), 6);

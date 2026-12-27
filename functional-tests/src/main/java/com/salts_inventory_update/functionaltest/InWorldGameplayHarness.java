@@ -30597,7 +30597,11 @@ public final class InWorldGameplayHarness {
         private static org.siu.fixture.JadeProbe jade() {
             return new org.siu.fixture.JadeProbe(VersionInfo.MINECRAFT_VERSION, InWorldGameplayHarness::nativeScreen,
                     action -> server(() -> { action.accept(player()); return null; }), InWorldGameplayHarness::taskDone,
-                    name -> { hudCheck(name); capture(name); }, TooltipsProbe::hudCheck, InWorldGameplayHarness::add);
+                    name -> {
+                        hudCheck(name);
+                        if (name.startsWith("jade-inventory")) check(name + "-open", windowKind("INVENTORY") != null);
+                        capture(name);
+                    }, TooltipsProbe::hudCheck, InWorldGameplayHarness::add);
         }
 
         private static void openCreative() {
@@ -30640,7 +30644,8 @@ public final class InWorldGameplayHarness {
         }
 
         static void schedule() {
-            jade().schedule();
+            jade().schedule(WITH_BAT, () -> InventoryDesktopScreen.openOrToggleInventory(mc),
+                    InWorldGameplayHarness::closeWindows);
             openCreative();
             for (String mode : org.siu.fixture.TooltipFixture.modes(WITH_BAT)) {
                 if (WITH_BAT && mode.equals("search")) details();
@@ -30713,6 +30718,22 @@ public final class InWorldGameplayHarness {
                     } finally { detail.release(); }
                 }, 12);
                 add(detail.label + "-release", () -> {}, () -> !screen().isCameraControlActive(), () -> {}, 4);
+            }
+            var modifiers = org.siu.fixture.TooltipFixture.Detail.COMPONENTS;
+            for (String control : List.of("normal", "empty")) {
+                String name = "tooltips-alt-" + control;
+                add(name, () -> {
+                    if (control.equals("normal")) hover("category");
+                    else {
+                        org.siu.fixture.TooltipFixture.mode(mc, "advanced", true);
+                        hudPointerAt(2, 2);
+                    }
+                    modifiers.hold();
+                }, () -> true, () -> {
+                    try { check(name + "-camera", screen().isCameraControlActive()); }
+                    finally { modifiers.release(); }
+                }, 10);
+                add(name + "-release", () -> {}, () -> !screen().isCameraControlActive(), () -> {}, 4);
             }
         }
 

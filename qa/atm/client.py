@@ -1480,9 +1480,11 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         fixture = villages if scenario == "villagesprod" else PANELS[scenario]
         frames.update(fixture.FRAMES)
         if scenario in ("jade", "tooltips"):
-            screens = jade.screens(mc)
+            screens = jade.screens(mc, with_bat=scenario == "tooltips")
             frames.update(screens)
             required.update(jade.HUD_CHECKS)
+            if "jade-inventory" in screens:
+                required.update(("jade-inventory-open", "jade-inventory-switched-open", "jade-inventory-return"))
             if "jade-pin" in screens:
                 required.update(("jade-pin", "jade-unpin"))
         if scenario == "uncraft":

@@ -70,10 +70,14 @@ public final class CreativeTooltipLines {
     private CreativeTooltipLines() {}
 
     static java.util.function.BooleanSupplier hideTabs() {
+        return batOption("removeCreativeTabTooltip");
+    }
+
+    static java.util.function.BooleanSupplier batOption(String key) {
         try {
             var config = Class.forName("dev.latvian.mods.betteradvancedtooltips.BATConfig");
             var current = config.getField("CONFIG").get(null);
-            return (java.util.function.BooleanSupplier) config.getField("removeCreativeTabTooltip").get(current);
+            return (java.util.function.BooleanSupplier) config.getField(key).get(current);
         } catch (ReflectiveOperationException failure) {
             throw new IllegalStateException("Cannot resolve Better Advanced Tooltips config", failure);
         }

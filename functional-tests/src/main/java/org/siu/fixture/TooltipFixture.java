@@ -76,6 +76,13 @@ public final class TooltipFixture {
         }
     }
 
+    static Object jadeSettings() throws ReflectiveOperationException {
+        var api = Class.forName("snownee.jade.api.config.IWailaConfig");
+        var jade = api.getMethod("get").invoke(null);
+        return api.getMethod(java.util.Arrays.stream(api.getMethods())
+                .anyMatch(method -> method.getName().equals("general")) ? "general" : "getGeneral").invoke(jade);
+    }
+
     public static void mode(Minecraft mc, String mode, boolean withBat) {
         try {
             if (withBat) {
@@ -86,10 +93,7 @@ public final class TooltipFixture {
             if (originalModName == null) originalAdvanced = mc.options.advancedItemTooltips;
             mc.options.advancedItemTooltips = mode.equals("reset") ? originalAdvanced : mode.endsWith("advanced");
 
-            var api = Class.forName("snownee.jade.api.config.IWailaConfig");
-            var jade = api.getMethod("get").invoke(null);
-            var general = api.getMethod(java.util.Arrays.stream(api.getMethods())
-                .anyMatch(method -> method.getName().equals("general")) ? "general" : "getGeneral").invoke(jade);
+            var general = jadeSettings();
             var read = general.getClass().getMethod("showItemModNameTooltip");
             if (originalModName == null) originalModName = (boolean) read.invoke(general);
             boolean enabled = mode.equals("reset") ? originalModName : mode.startsWith("jade");

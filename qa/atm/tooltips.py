@@ -10,6 +10,7 @@ FRAMES = {"tooltips-category", "tooltips-search", "tooltips-hidden", "tooltips-a
 CHECKS = {"tooltips-bound", "tooltips-snapshot", "tooltips-no-hit", "tooltips-tab-color",
           "tooltips-tabs",
           "tooltips-tags-visible", "tooltips-components-visible", "tooltips-alt-camera",
+          "tooltips-alt-normal-camera", "tooltips-alt-empty-camera",
           "tooltips-advanced-visible", "tooltips-jade-category", "tooltips-jade-search", "tooltips-clean", "creative-tab-search-matches-hit"}
 
 

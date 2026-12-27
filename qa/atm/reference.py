@@ -2026,7 +2026,7 @@ def verify(plan, expected, output):
         required.update(dict.fromkeys(client.PANELS["transmog"].TABLE_STATES, SCREEN_PACKAGES["transmog"]))
         required.update(dict.fromkeys(client.PANELS["transmog"].MODES, "net.minecraft.client.gui.screens.inventory.InventoryScreen"))
     elif plan["scenario"] in ("jade", "tooltips"):
-        required.update(client.jade.screens(plan["minecraft"]))
+        required.update(client.jade.screens(plan["minecraft"], with_bat=plan["scenario"] == "tooltips"))
         for name in client.PANELS[plan["scenario"]].FRAMES:
             required[name] = "net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen"
     elif plan["scenario"] in ("derivatives", "packdata"):
