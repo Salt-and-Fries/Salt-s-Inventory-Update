@@ -4706,7 +4706,8 @@ final class NativeReference {
                         name -> captureStandalone(name, "trophymanager:trophy"), NativeReference.this::worldFrame, false);
             }
             if (label.equals("building")) {
-                new org.siu.fixture.BuildingTools(plan.minecraft, () -> Client.screen(mc), view -> Client.screen(mc, view))
+                new org.siu.fixture.BuildingTools(plan.minecraft, ReferenceLoader.FABRIC, false,
+                        () -> Client.screen(mc), view -> Client.screen(mc, view))
                         .schedule((name, start, ready, verify, ticks) -> steps.add(new Step(name, start, ready, ticks, verify)),
                                 NativeReference.this::server, () -> pending.isDone(), name -> {
                                     if (Client.screen(mc) instanceof InventoryScreen) capture(name, "");

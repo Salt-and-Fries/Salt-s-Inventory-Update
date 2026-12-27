@@ -2421,6 +2421,7 @@ def verify(plan, expected, output):
             frames, _ = client.building.additional(expected)
             required.update(dict.fromkeys(frames, "net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen"))
             required.update(client.building.CONTROLS)
+            required.update(client.building.settings(plan["minecraft"], expected, False)[0])
         if plan["scenario"] == "catalogitems":
             frames, _ = client.catalogitems.additional(expected)
             required.update(dict.fromkeys(frames, "net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen"))

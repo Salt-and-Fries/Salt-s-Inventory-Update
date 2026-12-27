@@ -1593,6 +1593,9 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
             frames.update(extra_frames)
             frames.update(building.CONTROLS)
             required.update(extra_checks)
+            settings, options = building.settings(mc, expected, True)
+            frames.update(settings)
+            required.update(options)
         if scenario == "catalogitems":
             extra_frames, extra_checks = catalogitems.additional(expected)
             frames.update(extra_frames)

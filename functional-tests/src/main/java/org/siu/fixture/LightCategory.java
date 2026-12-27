@@ -52,11 +52,16 @@ public final class LightCategory {
             saved(true, true);
             capture.accept("lights-color");
         }, 15);
-        steps.add("lights-ordinary", ordinary, () -> editor.get() == null, () -> {}, 6);
+        steps.add("lights-ordinary", () -> {
+            hover.accept(3, 3);
+            ordinary.run();
+        }, () -> editor.get() == null, () -> {}, 6);
         steps.add("lights-reopen", returnToLights, () -> editor.get() != null && same(sorted, items.get()),
                 () -> capture.accept("lights-reopen"), 10);
         steps.add("lights-search", () -> {
-            click(screen.get(), version, editor.get(), 4);
+            var area = editor.get();
+            hover.accept(area[0] + 4, area[1] + 5);
+            click(screen.get(), version, area, 4);
             CreativeInput.type(screen.get(), sample.query(), false);
         }, () -> items.get().size() == 1 && sample.found((ItemStack) items.get().iterator().next()),
                 () -> capture.accept("lights-search"), 8);

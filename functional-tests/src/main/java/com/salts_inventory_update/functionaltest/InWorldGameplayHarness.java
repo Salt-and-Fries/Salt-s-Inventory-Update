@@ -32348,7 +32348,8 @@ public final class InWorldGameplayHarness {
         }
 
         static void building() {
-            new org.siu.fixture.BuildingTools(VersionInfo.MINECRAFT_VERSION, InWorldGameplayHarness::nativeScreen,
+            new org.siu.fixture.BuildingTools(VersionInfo.MINECRAFT_VERSION, loadedMods().containsKey("fabricloader"), true,
+                    InWorldGameplayHarness::nativeScreen,
                     InWorldGameplayHarness::setNativeScreen).schedule(InWorldGameplayHarness::add,
                     action -> server(() -> { action.accept(player()); return null; }), InWorldGameplayHarness::taskDone,
                     InWorldGameplayHarness::capture, InWorldGameplayHarness::capture,

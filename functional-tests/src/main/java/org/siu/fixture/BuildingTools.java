@@ -23,15 +23,19 @@ import net.minecraft.world.phys.Vec3;
 public final class BuildingTools {
     private static final String BRIDGE = "me.cg360.mod.bridging.";
     private final Minecraft mc = Minecraft.getInstance();
-    private final boolean classic;
+    private final String version;
+    private final boolean fabric;
+    private final boolean desktop;
     private final Supplier<?> active;
     private final Consumer<Screen> show;
     private BlockPos start;
     private BlockPos end;
     private BlockPos gap;
 
-    public BuildingTools(String version, Supplier<?> active, Consumer<Screen> show) {
-        this.classic = CreativeInput.classic(version);
+    public BuildingTools(String version, boolean fabric, boolean desktop, Supplier<?> active, Consumer<Screen> show) {
+        this.version = version;
+        this.fabric = fabric;
+        this.desktop = desktop;
         this.active = active;
         this.show = show;
     }
@@ -99,11 +103,7 @@ public final class BuildingTools {
                     || !player.getInventory().getItem(2).isEmpty() || !player.inventoryMenu.getCarried().isEmpty())
                 throw new IllegalStateException("Server did not confirm single-block bridge");
         }), done, () -> {}, 5);
-        steps.add("bridge-options", this::options, () -> active.get() instanceof Screen view
-                && view.getClass().getName().equals("dev.isxander.yacl3.gui.YACLScreen") && !view.children().isEmpty(),
-                () -> capture.accept("bridge-options"), 12);
-        steps.add("bridge-close", () -> CreativeInput.tap((Screen) active.get(), 256, classic),
-                () -> active.get() == null && enabled(), () -> {}, 6);
+        new BuildingSettings(version, fabric, desktop, active, show).schedule(steps, capture, BuildingTools::enabled);
     }
 
     private void aim(BlockPos pos) { HostedInput.aim(mc, Vec3.atBottomCenterOf(pos.above())); }
@@ -148,14 +148,6 @@ public final class BuildingTools {
         try {
             KeyBindings.press((KeyMapping) Class.forName(BRIDGE + "BridgingKeyMappings").getField("TOGGLE_BRIDGING").get(null));
         } catch (ReflectiveOperationException e) { throw new IllegalStateException("Missing bridge switch", e); }
-    }
-
-    private void options() {
-        Object config = call(BRIDGE + "config.BridgingConfigUI", "buildConfig");
-        try {
-            var generate = Class.forName("dev.isxander.yacl3.api.YetAnotherConfigLib").getMethod("generateScreen", Screen.class);
-            show.accept((Screen) generate.invoke(config, (Object) null));
-        } catch (ReflectiveOperationException e) { throw new IllegalStateException("Cannot open YACL", e); }
     }
 
     private static Object call(String owner, String method) {

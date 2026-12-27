@@ -1,0 +1,111 @@
+package org.siu.fixture;
+
+import java.util.Arrays;
+import java.util.Optional;
+import java.util.function.BiFunction;
+import java.util.function.BooleanSupplier;
+import java.util.function.Consumer;
+import java.util.function.Supplier;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.screens.PauseScreen;
+import net.minecraft.client.gui.screens.Screen;
+
+/** Exercise the registered Mods-list factories, including their return screen, with the world still loaded. */
+final class BuildingSettings {
+    private static final String CLOTH = "me.shedaniel.clothconfig2.gui.ClothConfigScreen";
+    private static final String SECTION = "net.neoforged.neoforge.client.gui.ConfigurationScreen$ConfigurationSectionScreen";
+    private static final String LIGHTS = "com.mgen256.al.client.gui.AdditionalLightsConfigScreen";
+    private static final String SALT = "com.salts_inventory_update.client.SaltsInventoryConfigScreen";
+    private final String version;
+    private final boolean fabric;
+    private final boolean desktop;
+    private final Supplier<?> active;
+    private final Consumer<Screen> show;
+    private Screen parent;
+    private String initial;
+
+    BuildingSettings(String version, boolean fabric, boolean desktop, Supplier<?> active, Consumer<Screen> show) {
+        this.version = version;
+        this.fabric = fabric;
+        this.desktop = desktop;
+        this.active = active;
+        this.show = show;
+    }
+
+    void schedule(KeyBindings.Steps steps, Consumer<String> capture, BooleanSupplier enabled) {
+        steps.add("building-parent", () -> {
+            parent = new PauseScreen(true);
+            show.accept(parent);
+        }, () -> active.get() == parent, () -> {}, 5);
+        settings(steps, capture, "bridge-options", "bridgingmod", "dev.isxander.yacl3.gui.YACLScreen");
+        if (fabric || !version.equals("1.20.1"))
+            settings(steps, capture, "measure-options", "measurements", fabric && version.startsWith("1.") ? CLOTH : SECTION);
+        if (!CreativeInput.classic(version))
+            settings(steps, capture, "lights-options", "additional_lights",
+                    !fabric ? SECTION : version.startsWith("26.") ? LIGHTS : CLOTH);
+        if (desktop) {
+            settings(steps, capture, "core-options", "salts_inventory_update", SALT);
+            if (fabric) settings(steps, capture, "compat-options", "salts_inventory_compat", SALT);
+        }
+        steps.add("building-return", this::escape, () -> active.get() == null && enabled.getAsBoolean()
+                && Minecraft.getInstance().player.inventoryMenu.getCarried().isEmpty(), () -> {}, 6);
+    }
+
+    private void settings(KeyBindings.Steps steps, Consumer<String> capture, String label, String mod, String expected) {
+        steps.add(label, () -> show.accept(factory(mod)), () -> is(expected), () -> capture.accept(label), 10);
+        if (expected.equals(LIGHTS)) {
+            steps.add("lights-change", () -> {
+                Button change = fire();
+                initial = change.getMessage().getString();
+                HostedInput.click((Screen) active.get(), version, change.getX() + 4, change.getY() + 4);
+            }, () -> !initial.equals(fire().getMessage().getString()), () -> {}, 5);
+            steps.add("lights-cancel", this::escape, () -> active.get() == parent, () -> {}, 5);
+            steps.add("lights-verify", () -> show.accept(factory(mod)),
+                    () -> is(LIGHTS) && initial.equals(fire().getMessage().getString()), () -> {}, 6);
+        }
+        steps.add(label.equals("bridge-options") ? "bridge-close" : label + "-close",
+                this::escape, () -> active.get() == parent, () -> {}, 6);
+    }
+
+    private boolean is(String name) {
+        return active.get() instanceof Screen screen && screen.getClass().getName().equals(name) && !screen.children().isEmpty();
+    }
+
+    private Button fire() {
+        var screen = (Screen) active.get();
+        return screen.children().stream().filter(Button.class::isInstance).map(Button.class::cast)
+                .filter(button -> button.active && button.getY() == 88).findFirst().orElseThrow();
+    }
+
+    private void escape() {
+        CreativeInput.tap((Screen) active.get(), 256, CreativeInput.classic(version));
+    }
+
+    @SuppressWarnings("unchecked")
+    private Screen factory(String mod) {
+        try {
+            if (fabric) {
+                var api = Class.forName("com.terraformersmc.modmenu.ModMenu");
+                return java.util.Objects.requireNonNull((Screen) api.getMethod("getConfigScreen", String.class, Screen.class)
+                        .invoke(null, mod, parent), "No Mod Menu configuration for " + mod);
+            }
+            boolean forge = version.equals("1.20.1");
+            String fml = forge ? "net.minecraftforge.fml." : "net.neoforged.fml.";
+            var list = Class.forName(fml + "ModList");
+            var containerType = Class.forName(fml + "ModContainer");
+            var container = ((Optional<?>) list.getMethod("getModContainerById", String.class)
+                    .invoke(list.getMethod("get").invoke(null), mod)).orElseThrow();
+            var info = containerType.getMethod("getModInfo").invoke(container);
+            var handler = Class.forName(forge ? "net.minecraftforge.client.ConfigScreenHandler"
+                    : "net.neoforged.neoforge.client.gui.IConfigScreenFactory");
+            var method = Arrays.stream(handler.getMethods()).filter(m -> m.getParameterCount() == 1
+                    && m.getName().equals(forge ? "getScreenFactoryFor" : "getForMod")
+                    && m.getParameterTypes()[0].isInstance(info)).findFirst().orElseThrow();
+            var factory = ((Optional<?>) method.invoke(null, info))
+                    .orElseThrow(() -> new IllegalStateException("No configuration for " + mod));
+            if (forge) return ((BiFunction<Minecraft, Screen, Screen>) factory).apply(Minecraft.getInstance(), parent);
+            return (Screen) handler.getMethod("createScreen", containerType, Screen.class).invoke(factory, container, parent);
+        } catch (ReflectiveOperationException failure) { throw new IllegalStateException("Cannot open " + mod, failure); }
+    }
+}

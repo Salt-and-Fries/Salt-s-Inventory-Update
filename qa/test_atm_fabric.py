@@ -586,8 +586,12 @@ class FabricFixtureTests(unittest.TestCase):
                     self.assertEqual(reference.blocks("wearables", mc, loader="fabric"), {})
                     self.assertNotIn("wearables-curios", client.wearables.native(mc, expected))
                 elif profile.startswith("building-"):
-                    modules = {"fabric-api", "fabricloader", "measurements", "bridgingmod", "yet_another_config_lib_v3",
+                    modules = {"fabric-api", "fabricloader", "measurements", "bridgingmod", "yet_another_config_lib_v3", "modmenu",
                                "cloth-config" if mc.startswith("1.") else "forgeconfigapiport"}
+                    release = client.building.MOD_MENU[mc][1]
+                    self.assertIn(f"modmenu-{release}.jar", {file["filename"] for file in data["artifacts"]})
+                    if mc == "26.1.2":
+                        self.assertEqual(release, "18.0.2")
                     if mc != "1.20.1":
                         modules.add("additional_lights")
                     self.assertEqual(set(expected), modules)
