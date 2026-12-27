@@ -80,14 +80,18 @@ def release(pin):
     return pin.get("release", parts[1])
 
 
+def transfers(names):
+    return ({mod + "-" + phase for mod in names for phase in ("category", "search", "placed")},
+            {mod + "-" + phase for mod in names for phase in ("contents", "item", "label", "pickup", "authority")})
+
+
 def additional(mods):
     names = set()
     if "wstweaks" in mods:
         names.update((*FORGE_ITEMS.values(), "wstweaks-fragment"))
     if "repeatable_trial_vaults" in mods:
         names.update(("trial-key", "ominous-trial-key"))
-    frames = {mod + "-" + phase for mod in names for phase in ("category", "search", "placed")}
-    checks = {mod + "-" + phase for mod in names for phase in ("contents", "item", "label", "pickup", "authority")}
+    frames, checks = transfers(names)
     if "rangedpumps" in mods:
         frames.add("pump-status")
         checks.update(("pump-select", "pump-place", "pump-status"))

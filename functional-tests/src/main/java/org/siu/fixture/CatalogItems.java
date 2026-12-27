@@ -20,6 +20,28 @@ import net.minecraft.world.phys.Vec3;
 public final class CatalogItems {
     private CatalogItems() {}
 
+    /** Check vanilla's gated items separately from third-party additions to the same tab. */
+    public static final class OperatorOption {
+        private final Minecraft mc = Minecraft.getInstance();
+        private boolean previous;
+
+        public void disable() {
+            previous = mc.options.operatorItemsTab().get();
+            mc.options.operatorItemsTab().set(false);
+        }
+
+        public void enable() { mc.options.operatorItemsTab().set(true); }
+        public void restore() { mc.options.operatorItemsTab().set(previous); }
+        public boolean restored() { return mc.options.operatorItemsTab().get() == previous; }
+
+        public boolean matches(boolean enabled) {
+            var tab = CreativeCategoriesFixture.tab("minecraft:op_blocks");
+            boolean visible = tab.getDisplayItems().stream().anyMatch(stack ->
+                    BuiltInRegistries.ITEM.getKey(stack.getItem()).toString().equals("minecraft:command_block"));
+            return mc.player.canUseGameMasterBlocks() && mc.options.operatorItemsTab().get() == enabled && visible == enabled;
+        }
+    }
+
     /** Place the actual Creative pickup in survival and ask the server for its status. */
     public static void pump(String version, KeyBindings.Steps steps, BooleanSupplier inWorld, Consumer<String> capture) {
         var mc = Minecraft.getInstance();

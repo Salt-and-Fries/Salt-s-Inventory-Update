@@ -13059,6 +13059,10 @@ public final class InWorldGameplayHarness {
                 ItemCatalogProbe.settings();
                 return;
             }
+            if (SCENARIO.equals("itemtabs")) {
+                addCatalog("itemtabs", CatalogProbe.itemTabs(loadedMods()));
+                return;
+            }
             if (SCENARIO.equals("tabfocus") || SCENARIO.equals("tabmanual")) {
                 addPackCreativeSearch();
                 return;
@@ -31734,10 +31738,25 @@ public final class InWorldGameplayHarness {
     }
 
     private static void addCatalog(String label, List<CatalogProbe> probes) {
+        boolean transfer = label.equals("catalogitems") || label.equals("itemtabs");
+        var operators = label.equals("itemtabs") ? new org.siu.fixture.CatalogItems.OperatorOption() : null;
         add(label + "-mode", () -> server(() -> { command("gamemode creative @a"); return null; }),
                 () -> taskDone() && infiniteItems(), () -> {}, 8);
+        if (operators != null) add("operator-disable", operators::disable, () -> true, () -> {}, 3);
         add(label + "-open", () -> InventoryDesktopScreen.openOrToggleCreative(mc),
                 () -> windowKind("CREATIVE") != null, () -> {}, 10);
+        if (operators != null) {
+            add("operator-hidden", () -> {}, () -> true, () -> {
+                check("operator-off-state", operators.matches(false));
+                capture("operator-hidden");
+            }, 6);
+            add("operator-close", InWorldGameplayHarness::closeWindows, () -> nativeScreen() == null, () -> {}, 6);
+            add("operator-shown", () -> {
+                operators.enable();
+                InventoryDesktopScreen.openOrToggleCreative(mc);
+            }, () -> windowKind("CREATIVE") != null && operators.matches(true),
+                    () -> capture("operator-shown"), 9);
+        }
         for (var sample : probes) {
             var mod = sample.label;
             add(mod + (sample.sharedTab() ? "-tab-start" : "-category"), () -> selectCreativeCategory(sample.id()),
@@ -31770,7 +31789,7 @@ public final class InWorldGameplayHarness {
             }, () -> sample.query().equals(field(windowKind("CREATIVE"), "creativeSearch")), () -> {}, 8);
             add(mod + "-search", () -> check(mod + "-item", sample.found(TooltipsProbe.hoverFirst())),
                     () -> true, () -> {
-                if (label.equals("macaw") || label.equals("catalogitems")) {
+                if (label.equals("macaw") || transfer) {
                     var area = TooltipsProbe.creativeArea();
                     CAPTURE_CHECKS.put(mod + "-search", path -> {
                         try {
@@ -31787,10 +31806,11 @@ public final class InWorldGameplayHarness {
                 }
                 capture(mod + "-search");
             }, 10);
-            if (label.equals("catalogitems") && !sample.searchOnly())
+            if (transfer && !sample.searchOnly())
                 ItemCatalogProbe.transfer(sample, probes.indexOf(sample));
         }
         add(label + "-close", InWorldGameplayHarness::closeWindows, () -> nativeScreen() == null, () -> {}, 6);
+        if (operators != null) add("operator-restore", operators::restore, operators::restored, () -> {}, 3);
         add(label + "-reset", () -> server(() -> { command("gamemode survival @a"); return null; }),
                 () -> taskDone() && !infiniteItems() && mc.player.inventoryMenu.getCarried().isEmpty(), () -> {}, 8);
     }

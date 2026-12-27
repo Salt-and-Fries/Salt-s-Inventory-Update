@@ -39,6 +39,29 @@ public final class CatalogProbe {
         return MACAW_MODS.stream().map(mod -> new CatalogProbe(mod, null, null, false)).toList();
     }
 
+    public static List<CatalogProbe> itemTabs(Map<String, ?> mods) {
+        var probes = new ArrayList<CatalogProbe>();
+        if (mods.containsKey("pamhc2crops")) {
+            probes.add(item("pamhc2crops", "amaranthseeditem", "amaranth seed"));
+            probes.add(item("pamhc2trees", "roastedacornitem", "roasted acorn"));
+            probes.add(item("pamhc2foodcore", "applejellytoastitem", "apple jelly toast"));
+            probes.add(item("pamhc2foodextended", "applefritteritem", "apple fritter"));
+        }
+        if (mods.containsKey("xtonesreworked")) probes.add(item("xtonesreworked", "xtone_tile", "xtone tile"));
+        if (mods.containsKey("chromacarvings"))
+            probes.add(item("chromacarvings", "black_carved_pumpkin", "black carved pumpkin"));
+        if (mods.containsKey("shiny"))
+            probes.add(new CatalogProbe("shiny", "minecraft:tools_and_utilities", null, false));
+        if (mods.containsKey("trophymanager"))
+            probes.add(new CatalogProbe("trophymanager", "trophymanager", "minecraft:op_blocks",
+                    "trophymanager:trophy", mods.containsKey("shiny") ? "shiny allay" : "allay trophy", false));
+        return probes;
+    }
+
+    private static CatalogProbe item(String mod, String item, String query) {
+        return new CatalogProbe(mod, mod, null, mod + ":" + item, query, false);
+    }
+
     public static List<CatalogProbe> catalogItems(Map<String, ?> mods) {
         var probes = new ArrayList<CatalogProbe>();
         probes.add(new CatalogProbe("connectedglass", null, null, false));

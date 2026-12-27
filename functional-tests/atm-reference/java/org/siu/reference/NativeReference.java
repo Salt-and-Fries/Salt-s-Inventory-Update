@@ -355,6 +355,7 @@ final class NativeReference {
         }
         if (plan.scenario.equals("macaw")) new CreativeSearch().catalog("macaw", CatalogProbe.macaw());
         if (plan.scenario.equals("catalogitems")) new CreativeSearch().catalog("catalogitems", CatalogProbe.catalogItems(loaded));
+        if (plan.scenario.equals("itemtabs")) new CreativeSearch().catalog("itemtabs", CatalogProbe.itemTabs(loaded));
         if (plan.scenario.equals("tabfocus") || plan.scenario.equals("tabmanual")) creativeSearch();
         if (plan.scenario.equals("sticks")) {
             if (loaded.containsKey("curios")) equippedStation();
@@ -4283,7 +4284,21 @@ final class NativeReference {
 
     private final class CreativeSearch {
         private void catalog(String label, List<CatalogProbe> probes) {
+            boolean transfer = label.equals("catalogitems") || label.equals("itemtabs");
+            var operators = label.equals("itemtabs") ? new org.siu.fixture.CatalogItems.OperatorOption() : null;
+            if (operators != null) steps.add(new Step("operator-disable", operators::disable, () -> true, 3, () -> {}));
             new TooltipsProbe().openCreative();
+            if (operators != null) {
+                steps.add(new Step("operator-hidden", () -> {}, () -> operators.matches(false),
+                        6, () -> capture("operator-hidden", "")));
+                close("operator-hidden", false);
+                steps.add(new Step("operator-shown", () -> {
+                    operators.enable();
+                    Client.screen(mc, new CreativeModeInventoryScreen(mc.player, mc.player.connection.enabledFeatures(),
+                            mc.options.operatorItemsTab().get()));
+                }, () -> Client.screen(mc) instanceof CreativeModeInventoryScreen && operators.matches(true),
+                        9, () -> capture("operator-shown", "")));
+            }
             for (var sample : probes) {
                 var mod = sample.label;
                 steps.add(new Step(mod + (sample.sharedTab() ? "-tab-start" : "-category"),
@@ -4320,7 +4335,7 @@ final class NativeReference {
                     Client.hover(mc, containerScreen(), slot.x + 8, slot.y + 8);
                 }, () -> screenField(containerScreen(), "hoveredSlot") == containerScreen().getMenu().getSlot(0),
                         10, () -> capture(mod + "-search", "")));
-                if (label.equals("catalogitems") && !sample.searchOnly()) {
+                if (transfer && !sample.searchOnly()) {
                     int slot = probes.indexOf(sample);
                     org.siu.fixture.CatalogItems.transfer(sample, slot,
                             (name, start, ready, verify, ticks) -> steps.add(new Step(name, start, ready, ticks, verify)),
@@ -4332,6 +4347,7 @@ final class NativeReference {
                 }
             }
             close(label, false);
+            if (operators != null) steps.add(new Step("operator-restore", operators::restore, operators::restored, 3, () -> {}));
             steps.add(new Step(label + "-reset", () -> server(p -> p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL)),
                     () -> !mc.player.isCreative() && mc.player.inventoryMenu.getCarried().isEmpty(), 8, () -> {}));
             if (label.equals("catalogitems")) {
