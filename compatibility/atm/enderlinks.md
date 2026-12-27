@@ -26,4 +26,101 @@ The desktop profiles at `e3dbdd894` passed 88 checks on 1.21.1 and 59 on 26.1.2.
 
 [The Forge 1.20.1 desktop run](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51873583504) opened the supplier's original Ender Storage screens outside the desktop. CodeChickenLib 4.4 sends its own menu-opening packet. The Forge adapter now routes that specific call through a desktop session and decodes the original data with the publisher's own `MCDataInput` factory. [NeoForge 26.3](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51873594234) removed the old GUI position accessors, so the fixture uses the same menu-origin fields as its label measurements.
 
-The profiles cover the default Ender Storage capacity. Nondefault sizes, changes to the frequency during an open session, private Enderthing player bindings, multi-user access on a dedicated server, production Forge mappings and complete pack behavior require separate evidence.
+## Physical lids and bound keys
+
+The first expanded originals at `5fa1b9f64` passed on
+[1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52028450297)
+and [26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52028459367).
+Both showed the same eleven diamonds for a private pack and a matching
+owner-bound lock, an empty channel for a different owner, and the original
+seven emeralds on returning to the global key. On 1.21.1 the Ender Storage
+chest and pouch each showed the original stack for the public frequency
+and an empty grid with an owner label for the retuned one.
+
+The corresponding SIU runs
+([1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52028445996),
+[26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52028454783))
+exposed two separate problems.
+
+* A key used on an ordinary Ender Chest opens an Enderthing menu. The
+  periodic viewer recount could lose that menu because the player has a
+  detached session. The public `DesktopEnderChestMenu` query lets the menu
+  identify the exact physical chest it owns. Only visible sessions count.
+  The publisher's own viewer handles lid transitions on hide and resume.
+  The separate Key Chest keeps its own opener predicate.
+* The handheld interaction permits the original menu to remain usable after
+  a pack is replaced. The detached server menu now also checks the item and
+  components at the captured source slot. A different key invalidates the
+  session. This leaves placed containers independent of the selected hand.
+
+The initial implementation failed at mod loading on
+[1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52029589109)
+and [26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52029592548).
+The constructor hook matched zero targets. The corrected binding records
+the publisher's viewer when its common five-argument constructor returns.
+Its fourth argument is a Forge item handler on 1.20.1, a NeoForge item
+handler on 1.21.1 and a vanilla Container in the four other releases.
+
+Retaining the desktop exposed another difference on `8affcfad6`.
+On 1.21.1 [52030603509](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52030603509) and 26.1.2 [52030606545](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52030606545), returning to a
+key opened on a vanilla Ender Chest lost the session. The vanilla block
+constructs a provider during use, so looking up a provider on the block
+state when the desktop returns cannot establish ownership. Instead, a
+live bound menu can identify the same physical chest after the server
+has validated its source, world and reach. A blocked lid rejects the
+resume. Forge [52030609755](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52030609755) had the opposite symptom. A hidden Key
+Chest counted as a viewer during periodic recounts. Those queries now
+exclude hidden sessions on Forge too.
+
+The next runs on 1.21.1 [52033320001](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52033320001) and 26.1.2 [52033323825](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52033323825)
+restored the ordinary chest and the key on it, then stopped at the
+converted Key Chest. This block also opens on use without a provider on
+its state. A converted chest passes its own tile directly to the menu.
+The query now accepts the server-side `LidBlockEntity` type and checks
+exact identity against that object. The desktop exercises obstruction
+separately on a vanilla chest and a converted one.
+
+At `593073be2`, [1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52034422371)
+passed 259 checks with 14 frames and
+[26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52034425550)
+passed 213 with ten frames. The two chest types resumed with their original
+menu IDs and one viewer, then refused to reopen under stone. The two
+private key cases and global inventory match the original counts. On
+26.1.2 the passcode instructions missing from the original dark panel
+are visible in SIU, including the current key and the entered value.
+The 1.21.1 owner's name moved from the original right-hand label to the
+caption. It appears only on the empty private chest and private pouch.
+
+## Two upstream differences on Forge
+
+The [original 1.20.1 run](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52032915494)
+**failed** at the final `link-key-active-recount`. Enderthing file 4582536
+opens the vanilla lid, but lacks the `EnderChestOpenersCounterMixin` in
+the NeoForge releases. The viewer count dropped to zero with the key
+menu still open. The original assertion remains strict.
+
+Before the failure the original captured all four Ender Storage frames.
+The public chest showed seven emeralds with no owner. After the block
+changed frequency its private channel was empty and labelled Dev.
+The public pouch showed the correct seven emeralds but inherited the
+private owner label. The owned pouch was empty and also labelled Dev.
+SIU reproduced the misleading public caption in [52030609755](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52030609755).
+
+Ender Storage 2.11 stores an item channel under a string key and keeps
+the mutable frequency object supplied by the tile. Processing a later
+tile packet overwrites that object's owner UUID and display name.
+The Forge-only binding calls the publisher's `Frequency.copy()` when
+creating a new cached item channel. The manager, inventory, existing
+channels and packet format are unchanged. Newer releases use immutable
+records. The regression checks both UUID and owner name on client and
+server, including the menu kept open across the frequency change.
+
+The [first snapshot attempt](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52034418946)
+failed during mod loading. Forge could not resolve the synthetic
+`Args$1` class generated for `@ModifyArgs`. The binding now wraps the
+single storage allocation with the existing MixinExtras runtime.
+
+The earlier table covers the default Ender Storage capacity. The separate
+owner check uses two UUIDs in one integrated server. Simultaneous access
+from two clients, distributed Forge mappings and full-pack play require
+separate evidence.

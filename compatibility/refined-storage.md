@@ -221,6 +221,35 @@ At `9e5868ebf1570cd5d5d9fc056a71f09730259120`, NeoForge 1.21.1
 checks and produced 21 PNGs. The enlarged Insert and Export frames show
 both blue controls against the neutral panel without the dark strips.
 
+### Flow navigation, substitution and the Network Energizer
+
+The 26.1.2 graph capture [52029608235](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52029608235) showed only the bottom
+half of the Stone icon and title. On a list, SIU removes the original
+title to avoid repeating it. In graph detail, that rectangle instead
+contains the resource header. Keep the header unmasked while the
+publisher is showing details. Route Escape to the graph's own close
+action in that state, returning to the list. Mouse Back and Forward
+continue through the publisher's controls. The list's Done button is
+hidden in details. Clicking its old location was an invalid test.
+
+At `5e56318c46d684d55468c27182737c90827c48a0` the 1.21.1 pair
+[52031508779](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52031508779) and [52031504906](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52031504906) and 26.1.2 pair
+[52031515775](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52031515775) and [52031512088](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52031512088) each captured 28 original
+frames and passed 191 SIU checks with 39 frames. The test adds 32 stone
+to a live storage network, switches from changed resources to all stored,
+opens the graph, goes back, returns to detail with Forward, then leaves
+with Escape. The graph shows the full icon, name, axis and Inflow and
+Outflow panels. The line shape and estimates vary as the sample ages.
+The Pattern Grid also shows the wet sponge recipe and fluid substitution
+badge in the tooltip at the encoded result.
+
+On NeoForge the Network Energizer's left redstone button changes from
+High to Low in a world with no signal. Both the block and the client
+control are checked. On 1.21.1 the red bar and tooltip report 1,000
+when active and zero while inactive. On 26.1.2 this network has no
+energy disk and reports zero in both states. These are publisher
+readouts. This fixture does not measure power throughput.
+
 ### Worn sources and chemical storage
 
 The Curios integration stores the group and slot on the grid's slot
@@ -384,7 +413,9 @@ and Ctrl-wheel over that slot to and from the carried stack (16 stored
 and one carried, then 17 and none). A final Ctrl-wheel over the resource
 extracts one of 32 stone and a click returns it. RS 1.12.4’s direction flag
 for the player-slot message follows the original client, which uses the
-opposite sign to the modern protocol.
+opposite sign to the modern protocol. Comparison [52032075454](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52032075454)
+pairs all 48 original views. The two extra SIU frames record priority
+isolation between windows and the final world.
 
 ### Cable Tiers, Extra Storage, Extra Disks and Universal Grid
 
@@ -529,7 +560,12 @@ pattern fields and all three requester fields. On the repeat runs at
 `dd23e020e4f04dd4b5a04b5e28eb7e0ee196b0e1` both Fabric clients
 passed 156 checks with 32 frames each. The pattern editors in 1.21.1
 [52030241228](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52030241228) and 26.1.2 [52030237708](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52030237708) show 11 and 48,
-the oak planks icon and the complete Set button.
+the oak planks icon and the complete Set button. Comparisons
+[52032082180](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52032082180) and [52032078784](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52032078784) at
+`ff104faee7498dd95622f7b2b79f3c5f2f10474a` each pair all 31
+original views. The sheets show the 11/48 pattern, 11/48/7 requester,
+37-plank order with a missing log, both cancellation controls and the
+complete upgrade bank outside the detached inventory.
 
 ## Limits
 

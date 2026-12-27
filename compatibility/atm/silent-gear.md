@@ -25,10 +25,46 @@ These are individual GitHub packaging and gameplay runs with the matching publis
 
 The [first Forge comparison](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51336792109) exposed the two untranslated keys. The replacement pair and the title assertions confirm Material Grader and Salvager are readable. The reviewed pairs show the gauge fills, grid positions, paint strip and switch lettering retained without duplicating inventory rows. The selected blueprint highlight remains in the grid. The control pictures show opposite switch states, with the server assertions establishing the changes. [The focused unit job](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51336199009) covers geometry, channels, discriminator, invalid modes and lengths. The 26.3 hosted profile uses NeoForge 26.3.0.115 for the publisher's minimum.
 
+## Loaded machine probes
+
+The first loaded attempts on `5e56318c4` timed out before processing on
+both the [original Forge client](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52031528755)
+and [its desktop counterpart](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52031525344).
+The same failure appeared on 1.21.1 ([52031535134](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52031535134) and [52031532026](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52031532026))
+and the 26.1.2 original [52031541505](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52031541505).
+The placement fixture for ordinary containers had already put 32 dirt into
+slot zero. The three processing fixtures now start with empty inputs, and
+all ingredients enter through player inventory clicks.
+
+The three paired runs at `bd600ece6` passed.
+
+| Target | Original | Desktop | Desktop checks / frames |
+| --- | --- | --- | ---: |
+| Forge 1.20.1 | [52033351090](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52033351090) | [52033347403](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52033347403) | 181 / 24 |
+| NeoForge 1.21.1 | [52033358105](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52033358105) | [52033354740](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52033354740) | 185 / 27 |
+| NeoForge 26.1.2 | [52033364787](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52033364787) | [52033361403](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52033361403) | 185 / 27 |
+
+In every run the grader consumed iron and glowing dust. The item grade
+matched the machine's own last attempt on the client and server. The
+result is random, so identical grades between launches are not expected.
+The 26.1.2 original showed no rating text at completion. The desktop
+displayed a legible white “SS” below the arrow. Both other desktops showed
+“C” there. The Metal Press produced two sheets from one iron ingot and
+the Salvager returned four gold ingots and one redstone dust from a clock.
+The progress arrows, press gauge and output slots remained visible in
+their original positions with the player grid separate. Both harnesses
+checked the products in the machine and again after Shift-click collection,
+including empty input slots and cursor.
+
 ## Scope and follow-up
 
 The ATM10 lock uses [Gear 4.2.7](https://www.curseforge.com/minecraft/mc-mods/silent-gear/files/10371407) in place of the audit's [4.2.6](https://www.curseforge.com/minecraft/mc-mods/silent-gear/files/10096442). Static comparison found matching machine menus, screens and book selection classes. The runtime rows refer to the pack build. Forge also needs Curios loaded because Forge's game-test discovery resolves a Gear method signature containing a Curios type.
 
 Silent Lib supplies shared screens and debug overlays, without an independent machine menu. Silent Gear Metalworks [1.21.1](https://www.curseforge.com/minecraft/mc-mods/silent-gear-metalworks/files/7897500) and [26.1.2](https://www.curseforge.com/minecraft/mc-mods/silent-gear-metalworks/files/9635273) supply integration data for Productive Metalworks. Neither inspected add-on JAR registers a separate menu. The focused Gear profiles load Silent Lib and Gems. Metalworks recipe use remains a separate pack check.
 
-The probes do not establish material-specific outputs, a completed charged multiblock, live final grading text, each non-default language, two equal held books, offhand selection, optional recipe integrations or dedicated multiplayer behavior in a full pack. To check these, run the matching pack, grade and charge valid materials with power and a formed structure, compare the completed readouts, then open two identical books in turn and confirm that Ctrl-click only changes the original source. Check the Metalworks recipe and translated labels after a resource reload.
+Remaining checks include a formed Starlight Charger, other materials and
+languages, two equal held books, offhand selection, optional recipes and
+dedicated multiplayer. In the matching pack, charge valid materials with a
+formed structure and compare the completed readouts. Open two identical
+books in turn and confirm Ctrl-click only changes the original source.
+Check the Metalworks recipe and translated labels after a resource reload.

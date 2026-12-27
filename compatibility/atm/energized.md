@@ -162,8 +162,8 @@ All twelve desktop targets passed the selector and smelting checks.
 | 1.21.11 Fabric | `fccb54ae7` | [52030074109](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52030074109) | [52030070529](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52030070529) | 838 / 114 | [52032065607](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52032065607) |
 | 26.2 NeoForge | `dd23e020e` | [52030262210](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52030262210) | [52030258761](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52030258761) | 1,083 / 154 | [52032068746](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52032068746) |
 | 26.2 Fabric | `dd23e020e` | [52030268947](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52030268947) | [52030265819](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52030265819) | 1,083 / 154 | [52032072319](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52032072319) |
-| 26.3 NeoForge | `dd23e020e` | [52032040624](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52032040624) at `ff104faee` | [52030272705](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52030272705) | 1,083 / 154 | Pending |
-| 26.3 Fabric | `dd23e020e` | [52032044258](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52032044258) at `ff104faee` | [52030280080](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52030280080) | 1,083 / 154 | Pending |
+| 26.3 NeoForge | `dd23e020e` | [52032040624](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52032040624) at `ff104faee` | [52030272705](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52030272705) | 1,083 / 154 | [52034481192](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52034481192) |
+| 26.3 Fabric | `dd23e020e` | [52032044258](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52032044258) at `ff104faee` | [52030280080](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52030280080) | 1,083 / 154 | [52034484806](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52034484806) |
 
 All six comparisons at `ff104faee` matched the five guide and lectern
 frames and the cleared tank. The completed smelting panel matched
@@ -181,4 +181,8 @@ The first 26.3 originals [52030276055](https://github.com/Salt-and-Fries/Salt-s-
 the first pump fill after 41 frames. They sent the older numeric mouse
 button codes. After switching the reference fixture to Minecraft's
 left and right button constants in `ff104faee`, both originals completed
-all 153 frames.
+all 153 frames. Both comparisons at `593073be2` matched all five
+guide and lectern frames and every pixel of the cleared selector.
+The fourth well differed in 8 of 58,320 body pixels on NeoForge
+and 28 on Fabric. The completed smelting panel differed by 16
+pixels on NeoForge and matched on Fabric.

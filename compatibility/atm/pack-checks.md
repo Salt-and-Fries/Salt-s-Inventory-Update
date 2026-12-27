@@ -154,3 +154,25 @@ eight stone and seven dirt. Reverse transfer, the locked source slot,
 release and recovery all passed. See [TrashSlot](inventory-attachments.md#trashslot)
 for the isolated event checks. The original Creative failure still
 limits comparison later in that run.
+
+## Full pack snapshots before protocol 7
+
+| Pack | Commit | Original | SIU | Results |
+| --- | --- | --- | --- | --- |
+| ATM10 8.8 | `49093f067` | [51955458983](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51955458983) | [51955455292](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51955455292) | 83 original images, 732 passed SIU stages and checks, 116 desktop images |
+| ATM11 1.0.0 | `993d87127` | [51949918159](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51949918159) | [51949914455](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51949914455) | 49 images before the original failed, 476 passed SIU stages and checks, 70 desktop images |
+
+The [ATM10 comparison](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52024127305)
+contains 77 ordinary pairs and six magnet controls with region measurements.
+The other 33 frames show desktop-only states, including intermediate
+printer and turtle inventory gestures. The ATM11 original failed in
+Creative on the duplicate Theurgy Mercurial List Filter. It provides
+only a partial reference. The successful desktop route includes the
+workaround for the duplicate entry.
+
+The two ATM10 scripts recorded 427.0 s for the original and 608.3 s
+for SIU. The corresponding ATM11 scripts recorded 460.8 s to failure
+and 409.2 s to completion. These scripts perform different actions and
+capture different frame counts. Use the paired measurements above for
+frame timing. Fresh full-pack acceptance with the new opening protocol
+is still needed.

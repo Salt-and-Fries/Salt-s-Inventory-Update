@@ -162,3 +162,12 @@ closing. Opening the same icon again returns a fresh empty menu.
 | 1.21.1 NeoForge | `bd600ece6` | [52033309746](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52033309746) | 176 / 20 |
 | 26.1.2 NeoForge | `bd600ece6` | [52033316558](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52033316558) | 203 / 20 |
 | 26.1.2 Fabric | `bd600ece6` | [52033313115](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52033313115) | 150 / 17 |
+
+At `593073be2` the Forge 1.20.1 original [52034438384](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52034438384) and 26.1.2
+NeoForge original [52034444945](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52034444945) used the sidebar button, deposited the
+poppies by hand, then Shift-clicked four apples. Both recorded the
+empty, filled and reopened states and verified the server contents.
+The `ftb-trash-filled` captures show the same tooltip and three poppies
+in the first cell on both sides. Each desktop shows the remaining
+apples and protected stacks in a separate inventory. The two sorting
+controls are absent on the disposable window.
