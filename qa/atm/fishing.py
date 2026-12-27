@@ -1,4 +1,4 @@
-"""Tournament stand, both tackle-box owners and the paired Selling Bin dependency."""
+"""Tournament stand, all three tackle-box owners and the paired Selling Bin dependency."""
 from . import pack
 
 PROFILES = {"1.20.1": "47.4.0", "1.21.1": "21.1.268", "26.1.2": "26.1.2.130",
@@ -12,7 +12,8 @@ ROUTES = {"fish-box": BOX, "fish-held": BOX,
           "fish-bin": ("selling_bin:selling_bin_menu", "com.wdiscute.sellingbin.bin.SellingBinScreen", 38),
           "fish-stand": ("starcatcher:stand_menu", "com.wdiscute.starcatcher.tournament.StandScreen", 0)}
 SALES = {"fish-sound", "fish-stock", "fish-credit", "fish-sale", "fish-block-credit", "fish-block-sale"}
-FRAMES = set(ROUTES) | {"fish-equipped"} | SALES
+BOAT_FRAMES = {"fish-boat", "fish-riding", "fish-return"}
+FRAMES = set(ROUTES) | {"fish-equipped"} | SALES | BOAT_FRAMES
 CHECKS = {label + "-" + suffix for label in ("fish-box", "fish-bin", "fish-held")
           for suffix in ("menu-type", "session-closed", "layout")}
 CHECKS.update({"fish-stand-native", "fish-stand-closed", "fish-held-client-lock",
@@ -20,6 +21,8 @@ CHECKS.update({"fish-stand-native", "fish-stand-closed", "fish-held-client-lock"
                "fish-rod-authority", "fish-return-authority", "fish-sound-authority", "fish-sale-authority"})
 CHECKS.update({"fish-credit-authority", "fish-sort-excluded", "fish-sort-sent", "fish-sort-protected",
                "fish-block-authority", "fish-manual", "fish-best", "fish-instant"})
+CHECKS.update("fish-boat-" + suffix for suffix in ("bound", "deposit", "ridden", "toggle-rider",
+                                                  "reopened", "conserved", "removed"))
 
 # Filenames match each mod's declared version. Use the exact four ATM11 pins.
 FILES = {

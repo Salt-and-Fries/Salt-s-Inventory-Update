@@ -68,6 +68,7 @@ import org.siu.fixture.AmendmentsFixture;
 import org.siu.fixture.SmartFilterFixture;
 import org.siu.fixture.OccultNetwork;
 import org.siu.fixture.FireproofBoat;
+import org.siu.fixture.FishingBoat;
 import org.siu.fixture.InheritedMenus;
 import org.siu.fixture.JeiLookup;
 import org.siu.fixture.StellarVehicle;
@@ -21683,7 +21684,7 @@ public final class InWorldGameplayHarness {
 
     private static final class FishingProbe {
         static final String BOX = "starcatcher:tackle_box.png";
-        static final String ROD = "starcatcher:starcatcher_rod";
+        static final String ROD = FishingBoat.ROD;
 
         static void run() {
             addContainer("fish-box", "starcatcher:tackle_box", 0, BOX, 55);
@@ -21691,6 +21692,62 @@ public final class InWorldGameplayHarness {
                     VersionInfo.MINECRAFT_VERSION.startsWith("1.") ? 39 : 38);
             addContainer("fish-stand", "starcatcher:tournament_stand", 0, "starcatcher:stand_menu", 0);
             addItemIntegration("fish-held", "starcatcher:tackle_box_blue", BOX);
+            boat();
+        }
+
+        static void boat() {
+            var id = new java.util.concurrent.atomic.AtomicInteger(-1);
+            var rod = (net.minecraft.world.item.Item) registryValue("ITEM", ROD);
+            String version = VersionInfo.MINECRAFT_VERSION;
+            add("fish-boat-create", () -> server(() -> {
+                id.set(FishingBoat.spawn(player(), serverLevel(player()), origin, version, rod));
+                return true;
+            }), () -> taskDone() && FishingBoat.viewers(mc.level, id.get(), 0)
+                    && mc.player.getInventory().getItem(9).is(rod), () -> {}, 9);
+            add("fish-boat-crouch", () -> mc.options.keyShift.setDown(true), () -> mc.player.isCrouching(), () -> {}, 7);
+            add("fish-boat-use", () -> HostedInput.interact(mc, id.get(), version), () -> singleNativeWindow()
+                    && FishingBoat.contents(currentSession().menu(), rod, false) && FishingBoat.viewers(mc.level, id.get(), 1),
+                    () -> {
+                        mc.options.keyShift.setDown(false);
+                        check("fish-boat-bound", mc.player.getVehicle() == null && carried() == 0);
+                    }, 9);
+            addTankInventory("fish-boat");
+            addTransferFocus("fish-boat");
+            add("fish-boat-load", () -> {
+                var point = slotPoint(0, 9, windowKind("INVENTORY"));
+                HostedInput.shiftClick(screen(), version, point[0], point[1]);
+            }, () -> FishingBoat.contents(currentSession().menu(), rod, true)
+                    && !DesktopContainerClient.hasPendingSlotMutations(), () -> capture("fish-boat"), 8);
+            add("fish-boat-store", () -> server(() -> FishingBoat.conserved(player(), serverLevel(player()),
+                    id.get(), serverMenu(), rod, true)), InWorldGameplayHarness::taskDone,
+                    () -> check("fish-boat-deposit", Boolean.TRUE.equals(task.join()) && carried() == 0), 6);
+            add("fish-boat-close", InWorldGameplayHarness::closeWindows, () -> sessions().isEmpty()
+                    && nativeScreen() == null && !mc.player.isCrouching() && FishingBoat.viewers(mc.level, id.get(), 0),
+                    () -> {}, 8);
+            add("fish-boat-mount", () -> HostedInput.interact(mc, id.get(), version),
+                    () -> mc.player.getVehicle() == mc.level.getEntity(id.get()) && mc.player.getVehicle() != null, () -> {}, 10);
+            add("fish-boat-riding", () -> check("fish-boat-ridden", InventoryDesktopScreen.openOrToggleRiddenInventory(mc)),
+                    () -> singleNativeWindow() && FishingBoat.contents(currentSession().menu(), rod, true)
+                            && FishingBoat.viewers(mc.level, id.get(), 1), () -> capture("fish-riding"), 9);
+            add("fish-boat-take", () -> {
+                var point = slotPoint(0);
+                HostedInput.shiftClick(screen(), version, point[0], point[1]);
+            }, () -> FishingBoat.contents(currentSession().menu(), rod, false)
+                    && !DesktopContainerClient.hasPendingSlotMutations(), () -> {}, 8);
+            add("fish-boat-toggle", () -> check("fish-boat-toggle-rider", InventoryDesktopScreen.openOrToggleRiddenInventory(mc)),
+                    () -> sessions().isEmpty() && FishingBoat.viewers(mc.level, id.get(), 0), () -> {}, 7);
+            add("fish-boat-reopen", () -> check("fish-boat-reopened", InventoryDesktopScreen.openOrToggleRiddenInventory(mc)),
+                    () -> singleNativeWindow() && FishingBoat.contents(currentSession().menu(), rod, false)
+                            && FishingBoat.viewers(mc.level, id.get(), 1), () -> capture("fish-return"), 9);
+            add("fish-boat-server", () -> server(() -> FishingBoat.conserved(player(), serverLevel(player()),
+                    id.get(), serverMenu(), rod, false)), InWorldGameplayHarness::taskDone,
+                    () -> check("fish-boat-conserved", Boolean.TRUE.equals(task.join()) && carried() == 0), 6);
+            add("fish-boat-discard", () -> server(() -> {
+                serverLevel(player()).getEntity(id.get()).discard();
+                return true;
+            }), () -> taskDone() && sessions().isEmpty() && mc.player.getVehicle() == null && mc.level.getEntity(id.get()) == null,
+                    () -> check("fish-boat-removed", carried() == 0 && mc.player.containerMenu == mc.player.inventoryMenu), 9);
+            add("fish-boat-finish", InWorldGameplayHarness::closeWindows, () -> nativeScreen() == null, () -> {}, 6);
         }
 
         static void rod(String label) {

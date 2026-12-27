@@ -79,6 +79,7 @@ import org.siu.fixture.AmendmentsFixture;
 import org.siu.fixture.SmartFilterFixture;
 import org.siu.fixture.OccultNetwork;
 import org.siu.fixture.FireproofBoat;
+import org.siu.fixture.FishingBoat;
 import org.siu.fixture.InheritedMenus;
 import org.siu.fixture.JeiLookup;
 import org.siu.fixture.StellarVehicle;
@@ -308,6 +309,7 @@ final class NativeReference {
         if (plan.scenario.equals("security") || plan.scenario.equals("securitydevices")) securityLectern();
         if (plan.scenario.equals("keypads")) for (var device : KeypadFixture.values()) keypad(device);
         if (plan.scenario.equals("boats")) boats();
+        if (plan.scenario.equals("fishing")) fishingBoat();
         if (plan.scenario.equals("wearables")) wearables();
         if (plan.scenario.equals("cosmetic")) cosmeticArmor();
         if (plan.scenario.equals("aether")) aetherCloud();
@@ -1948,6 +1950,50 @@ final class NativeReference {
         } catch (ReflectiveOperationException failure) {
             throw new IllegalStateException("Cannot select native Accessories variant " + variant, failure);
         }
+    }
+
+    private void fishingBoat() {
+        var id = new java.util.concurrent.atomic.AtomicInteger(-1);
+        var rod = Client.item(FishingBoat.ROD);
+        steps.add(new Step("fish-boat-create", () -> server(player -> id.set(
+                FishingBoat.spawn(player, Client.level(player), origin, plan.minecraft, rod))),
+            () -> FishingBoat.viewers(mc.level, id.get(), 0) && mc.player.getInventory().getItem(9).is(rod), 9, () -> {}));
+        steps.add(new Step("fish-boat-crouch", () -> mc.options.keyShift.setDown(true), () -> mc.player.isCrouching(), 7, () -> {}));
+        steps.add(new Step("fish-boat-use", () -> HostedInput.interact(mc, id.get(), plan.minecraft),
+            () -> Client.screen(mc) instanceof AbstractContainerScreen<?> && FishingBoat.contents(mc.player.containerMenu, rod, false)
+                    && FishingBoat.viewers(mc.level, id.get(), 1), 9, () -> mc.options.keyShift.setDown(false)));
+        steps.add(new Step("fish-boat-load", () -> {
+            Client.click(containerScreen(), playerSource(9));
+            Client.click(containerScreen(), mc.player.containerMenu.getSlot(0));
+        }, () -> FishingBoat.contents(mc.player.containerMenu, rod, true), 8, () -> {
+            capture("fish-boat", "");
+            server(player -> require(FishingBoat.conserved(player, Client.level(player), id.get(), player.containerMenu, rod, true),
+                    "Tackle box boat lost the deposited rod"));
+        }));
+        close("fish-boat", false);
+        steps.add(new Step("fish-boat-stand", () -> {}, () -> !mc.player.isCrouching()
+                && FishingBoat.viewers(mc.level, id.get(), 0), 8, () -> {}));
+        steps.add(new Step("fish-boat-mount", () -> HostedInput.interact(mc, id.get(), plan.minecraft),
+            () -> mc.player.getVehicle() != null && mc.player.getVehicle().getId() == id.get(), 10, () -> {}));
+        steps.add(new Step("fish-boat-riding", () -> mc.player.sendOpenInventory(),
+            () -> Client.screen(mc) instanceof AbstractContainerScreen<?> && FishingBoat.contents(mc.player.containerMenu, rod, true)
+                    && FishingBoat.viewers(mc.level, id.get(), 1), 9, () -> capture("fish-riding", "")));
+        steps.add(new Step("fish-boat-take", () -> {
+            Client.click(containerScreen(), mc.player.containerMenu.getSlot(0));
+            Client.click(containerScreen(), playerSource(9));
+        }, () -> FishingBoat.contents(mc.player.containerMenu, rod, false), 8, () -> {}));
+        close("fish-riding", false);
+        steps.add(new Step("fish-boat-shut", () -> {}, () -> FishingBoat.viewers(mc.level, id.get(), 0), 7, () -> {}));
+        steps.add(new Step("fish-boat-return", () -> mc.player.sendOpenInventory(),
+            () -> Client.screen(mc) instanceof AbstractContainerScreen<?> && FishingBoat.contents(mc.player.containerMenu, rod, false)
+                    && FishingBoat.viewers(mc.level, id.get(), 1), 9, () -> {
+                capture("fish-return", "");
+                server(player -> require(FishingBoat.conserved(player, Client.level(player), id.get(), player.containerMenu, rod, false),
+                        "Tackle box boat lost the returned rod"));
+            }));
+        close("fish-return", false);
+        steps.add(new Step("fish-boat-remove", () -> server(player -> Client.level(player).getEntity(id.get()).discard()),
+            () -> mc.player.getVehicle() == null && mc.level.getEntity(id.get()) == null, 8, () -> {}));
     }
 
     private void boats() {
