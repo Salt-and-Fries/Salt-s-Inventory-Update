@@ -9730,7 +9730,7 @@ final class NativeReference {
                 TitaniumAction.Fill recovery = plan.minecraft.equals("26.1.2") && action.check() instanceof TitaniumAction.Fill fill
                         ? fill : null;
                 if (recovery != null) bucket(name, id, action, recovery);
-                if (action.target() == TitaniumAction.Target.REOPEN) close(label + "-before-reopen", false);
+                if (action.target() == TitaniumAction.Target.REOPEN) close(name + "-before-reopen", false);
                 steps.add(new Step(name, () -> {
                     switch (action.target()) {
                         case PLAYER -> Client.click(containerScreen(), playerSource(action.x()));
@@ -11548,7 +11548,7 @@ final class NativeReference {
                         level.setBlock(station, block.defaultBlockState(), 3);
                         block.setPlacedBy(level, station, level.getBlockState(station), p, new ItemStack(block.asItem()));
                     }
-                    if (name.startsWith("sushi-")) RollerFixture.seed(name, p, Client::item);
+                    if (name.startsWith("sushi-")) RollerFixture.seed(name, p, Client::item, plan.minecraft);
                     if (XyTank.LABEL.equals(name)) XyTank.shell(level, origin, p);
                     if (name.startsWith("xy-")) {
                         var state = level.getBlockState(origin);
@@ -12157,7 +12157,7 @@ final class NativeReference {
             if (plan.scenario.equals("security") || plan.scenario.equals("securitydevices") || plan.scenario.equals("agritech")
                     || plan.scenario.equals("equipment") || plan.scenario.equals("coven"))
                 machineControls(name, id);
-            if (name.startsWith("sushi-")) new TitaniumProbe().schedule(name, id, RollerFixture.actions(name));
+            if (name.startsWith("sushi-")) new TitaniumProbe().schedule(name, id, RollerFixture.actions(name, plan.minecraft, true));
             if (plan.scenario.equals("agritech")) agritechCycle(name, id);
             if (name.equals(OwnedDeviceFixture.STORAGE)) scannerCrossing(name, id);
             if (name.equals("cov-oven")) witcheryOven(id);

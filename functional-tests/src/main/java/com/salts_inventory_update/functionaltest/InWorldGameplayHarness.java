@@ -4684,7 +4684,7 @@ public final class InWorldGameplayHarness {
                             tile.setPlacedBy(level, pos, level.getBlockState(pos), p, new ItemStack(tile.asItem()));
                         }
                         if (label.startsWith("sushi-"))
-                            RollerFixture.seed(label, p, key -> (net.minecraft.world.item.Item) registryValue("ITEM", key));
+                            RollerFixture.seed(label, p, key -> (net.minecraft.world.item.Item) registryValue("ITEM", key), VersionInfo.MINECRAFT_VERSION);
                         if (XyTank.LABEL.equals(label)) XyTank.shell(level, pos, p);
                         if (label.startsWith("drawer-")) DrawerFixture.seed(level, pos, p, blockId,
                                 (net.minecraft.world.item.Item) registryValue("ITEM", DrawerFixture.COPPER));
@@ -5708,7 +5708,7 @@ public final class InWorldGameplayHarness {
                             InWorldGameplayHarness::taskDone, () -> check(frame + "-server", Boolean.TRUE.equals(task.join())), 5);
                 }
             }
-            if (label.startsWith("sushi-")) TitaniumProbe.schedule(label, position, RollerFixture.actions(label));
+            if (label.startsWith("sushi-")) TitaniumProbe.schedule(label, position, RollerFixture.actions(label, VersionInfo.MINECRAFT_VERSION, false));
             if (SCENARIO.equals("security") || SCENARIO.equals("agritech")
                     || SCENARIO.equals("equipment") || SCENARIO.equals("coven"))
                 MachineProbe.controls(label, blockId);
@@ -15872,6 +15872,7 @@ public final class InWorldGameplayHarness {
                 if (action.capture()) add(name + "-verify", () -> server(() ->
                         action.matches(serverMenu(), player(), player().inventoryMenu.getCarried())),
                         InWorldGameplayHarness::taskDone, () -> check(name + "-server", Boolean.TRUE.equals(task.join())), 4);
+                if (action.name().equals("reloaded") && !label.equals("sushi-roller")) addTankInventory(name);
             }
         }
     }

@@ -16,11 +16,23 @@ for machine, stages in {
     FRAMES.update({f"sushi-{machine}-{stage}": f"sushi-{machine}" for stage in stages})
 
 
+def frames(version):
+    if version != "26.1.2":
+        return FRAMES
+    return FRAMES | {"sushi-fermentation_barrel-combined": "sushi-fermentation_barrel"} | {
+        owner + "-reloaded": owner for owner in BLOCKS if owner != "sushi-cooler_box"}
+
+
 def reference_frames(version):
     if version != "26.1.2":
         return FRAMES
-    return FRAMES | {name + "-rejected": owner for name, owner in FRAMES.items()
-                     if name.endswith(("-filled", "-topped"))}
+    # 4.0.19 returns a stack snapshot. Unmodified Sushi leaves its consumed
+    # count in the snapshot, so record the persisted discrepancy explicitly.
+    names = frames(version)
+    return {name + "-unpaid" if name.endswith(("-fermented", "-cooked", "-crafted", "-reloaded",
+                                                "barrel-combined")) else name: owner
+            for name, owner in names.items()} | {
+        name + "-rejected": owner for name, owner in names.items() if name.endswith(("-filled", "-topped"))}
 
 
 FORGE = {"project": PROJECT, "file": 5638169, "path": "mods/sushigocrafting-1.20.1-0.5.3.jar", "size": 707425,
