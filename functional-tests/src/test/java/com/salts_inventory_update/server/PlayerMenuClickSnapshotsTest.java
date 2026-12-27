@@ -45,6 +45,46 @@ final class PlayerMenuClickSnapshotsTest {
     }
     private void remember(int revision){history.remember(revision,slots,cursor,NOW);}
     private boolean permits(){return history.permits(10,1,slots,cursor,cursor.copy(),s->s==slots.get(0),NOW+100_000_000L);}
+    private boolean quickMove(int slot, boolean fromPlayer) {
+        return history.permitsQuickMove(11, slot, fromPlayer, slots, cursor,
+                candidate -> candidate == slots.get(0), NOW + 100_000_000L);
+    }
+
+    @Test void quickMoveRequiresOnlyLockedMetadataDriftInEitherDirection() {
+        cursor = ItemStack.EMPTY;
+        slots.get(1).set(new ItemStack(Items.STONE, 3));
+        remember(11);
+        assertFalse(quickMove(1, true), "no passive update explains the old revision");
+        mark(slots.get(0).getItem(), 5);
+        assertTrue(quickMove(1, true));
+        assertTrue(quickMove(0, false), "a detached slot index is not a player index");
+        assertFalse(quickMove(0, true));
+        assertFalse(quickMove(-1, true));
+        assertFalse(quickMove(slots.size(), true));
+        assertFalse(history.permitsQuickMove(11, 1, true, slots, cursor, slot -> false, NOW + 1));
+        assertFalse(history.permitsQuickMove(11, 1, true, slots, cursor, slot -> true, NOW + 2_000_000_001L));
+        slots.get(1).getItem().shrink(1);
+        assertFalse(quickMove(1, true));
+        assertFalse(quickMove(0, false));
+    }
+
+    @Test void quickMoveRejectsOccupiedCursorBeforeOrAfterAndSourceReplacement() {
+        remember(11);
+        mark(slots.get(0).getItem(), 5);
+        assertFalse(quickMove(1, true));
+        var carried = cursor;
+        cursor = ItemStack.EMPTY;
+        assertFalse(quickMove(1, true));
+        history.clear();
+        remember(11);
+        mark(slots.get(0).getItem(), 6);
+        cursor = carried;
+        assertFalse(quickMove(1, true));
+        cursor = ItemStack.EMPTY;
+        slots.get(0).set(new ItemStack(Items.SAND));
+        assertFalse(quickMove(1, true));
+    }
+
     @Test void publishesNativeCursorChangesWithoutAnOpenDetachedMenu() {
         var menu = new net.minecraft.world.inventory.AbstractContainerMenu(null, 0) {
             @Override public boolean stillValid(net.minecraft.world.entity.player.Player player) { return true; }

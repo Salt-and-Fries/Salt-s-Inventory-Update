@@ -4652,6 +4652,19 @@ public final class DesktopContainerSessions {
                         && payload instanceof DesktopClickPayload click
                         && revalidatesPlayerClick(player, sessions, envelope.primaryStateId(), click.slotIndex(),
                             click.button(), click.inputName(), click.clientCarried())) primaryCurrent = true;
+                if (payload instanceof DesktopQuickMovePayload move && primary != secondary) {
+                    boolean fromPlayer = primary == DesktopPackets.PLAYER_MENU_SESSION;
+                    if ((fromPlayer || secondary == DesktopPackets.PLAYER_MENU_SESSION)
+                            && (fromPlayer ? !primaryCurrent && secondaryCurrent : primaryCurrent && !secondaryCurrent)
+                            && sessions.playerClickSnapshots.permitsQuickMove(
+                                fromPlayer ? envelope.primaryStateId() : envelope.secondaryStateId(),
+                                move.sourceSlotIndex(), fromPlayer, player.inventoryMenu.slots,
+                                player.inventoryMenu.getCarried(), slot -> DesktopItemSourceLocks.isSlotLocked(player, slot),
+                                System.nanoTime())) {
+                        if (fromPlayer) primaryCurrent = true;
+                        else secondaryCurrent = true;
+                    }
+                }
                 boolean hoverCleanup=payload instanceof DesktopPackets.DesktopRecipeHoverPayload hover && hover.action()==DesktopPackets.RECIPE_HOVER_END
                     && sessions.recipeHover!=null&&sessions.recipeHover.sessionId==hover.sessionId()&&sessions.recipeHover.epoch==hover.epoch();
                 // Closing a real authenticated owner is cleanup. Its input-return callbacks

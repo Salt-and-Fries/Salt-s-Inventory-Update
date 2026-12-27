@@ -70,11 +70,27 @@ final class PlayerMenuClickSnapshots {
 
     boolean permits(int revision, int clicked, List<Slot> slots, ItemStack carried,
                     ItemStack clientCarried, Predicate<Slot> lockedSource, long now) {
+        return clicked >= 0 && matchesPublished(revision, clicked, slots, carried, clientCarried, lockedSource, now, false);
+    }
+
+    // A charging, locked terminal can advance the player revision in flight.
+    // A shift-click carries no cursor proof, so both cursors must be empty and
+    // the only difference must be metadata on a different, still locked item.
+    boolean permitsQuickMove(int revision, int sourceSlot, boolean fromPlayer, List<Slot> slots,
+                             ItemStack carried, Predicate<Slot> lockedSource, long now) {
+        return sourceSlot >= 0 && matchesPublished(revision, fromPlayer ? sourceSlot : -1, slots,
+                carried, ItemStack.EMPTY, lockedSource, now, true);
+    }
+
+    private boolean matchesPublished(int revision, int clicked, List<Slot> slots, ItemStack carried,
+                                     ItemStack clientCarried, Predicate<Slot> lockedSource, long now,
+                                     boolean requireLockedChange) {
         Snapshot snapshot = snapshots.get(revision);
         if (snapshot == null || now - snapshot.publishedAt < 0 || now - snapshot.publishedAt > MAX_AGE_NANOS
-                || clicked < 0 || clicked >= slots.size() || slots.size() != snapshot.slots.size()
+                || clicked >= slots.size() || slots.size() != snapshot.slots.size()
                 || !ItemStack.matches(snapshot.carried, carried)
                 || !ItemStack.matches(snapshot.carried, clientCarried)) return false;
+        boolean lockedChange = false;
         for (int i = 0; i < slots.size(); i++) {
             Slot slot = slots.get(i);
             if (slot != snapshot.slots.get(i)) return false;
@@ -85,8 +101,9 @@ final class PlayerMenuClickSnapshots {
             // the complete cursor must still match the client's published view.
             if (i == clicked || !lockedSource.test(slot) || before.isEmpty() || current.isEmpty()
                     || before.getItem() != current.getItem() || before.getCount() != current.getCount()) return false;
+            lockedChange = true;
         }
-        return true;
+        return !requireLockedChange || lockedChange;
     }
 
     void expireIdle() {

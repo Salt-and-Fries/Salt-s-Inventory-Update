@@ -8862,10 +8862,7 @@ public final class InWorldGameplayHarness {
         }
 
         static void cardCapacity() {
-            boolean[] previousLogs = new boolean[1];
             add("ae2-card-export-inventory", () -> {
-                previousLogs[0] = com.salts_inventory_update.SaltsInventoryRuntime.detailedConsoleLogs();
-                com.salts_inventory_update.SaltsInventoryRuntime.setDetailedConsoleLogs(true);
                 if (windowKind("INVENTORY") == null) InventoryDesktopScreen.openOrToggleInventory(mc);
             }, () -> windowKind("INVENTORY") != null, () -> call(screen(), "setFocusedWindow", activeWindow), 6);
             for (var change : AeCardFixture.Capacity.values()) {
@@ -8896,9 +8893,6 @@ public final class InWorldGameplayHarness {
                         InWorldGameplayHarness::taskDone,
                         () -> check(change.label + "-authority", Boolean.TRUE.equals(task.join())), 3);
             }
-            add("ae2-card-export-end-trace", () ->
-                    com.salts_inventory_update.SaltsInventoryRuntime.setDetailedConsoleLogs(previousLogs[0]),
-                    () -> true, () -> {}, 1);
         }
 
         static void gigaPages() {

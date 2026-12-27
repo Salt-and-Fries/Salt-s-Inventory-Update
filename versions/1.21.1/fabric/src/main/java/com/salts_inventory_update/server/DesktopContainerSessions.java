@@ -2558,6 +2558,22 @@ public final class DesktopContainerSessions {
         syncCarried(player, sessions);
     }
 
+    private static @Nullable SessionAuthorization authorizeQuickMoveSide(
+        ServerPlayer player, PlayerSessions sessions, DesktopQuickMovePayload move, int sessionId,
+        long token, int revision, String operation
+    ) {
+        boolean fromPlayer = move.sourceSessionId() == DesktopPackets.PLAYER_MENU_SESSION;
+        if (sessionId == DesktopPackets.PLAYER_MENU_SESSION
+                && (!fromPlayer || move.targetKind() == DesktopPackets.QUICK_TARGET_SESSION)
+                && revision != player.inventoryMenu.getStateId()
+                && sessions.playerClickSnapshots.permitsQuickMove(revision, move.sourceSlotIndex(), fromPlayer,
+                    player.inventoryMenu.slots, player.inventoryMenu.getCarried(),
+                    slot -> DesktopItemSourceLocks.isSlotLocked(player, slot), System.nanoTime())) {
+            return authorizeSession(player, sessions, move.connectionNonce(), sessionId, token, 0L, true, operation);
+        }
+        return authorizeMenu(player, sessions, move.connectionNonce(), sessionId, token, revision, 0L, operation);
+    }
+
     private static void quickMove(ServerPlayer player, DesktopQuickMovePayload payload) {
         PlayerSessions sessions = PLAYERS.get(player);
         if (sessions == null) {
@@ -2572,20 +2588,16 @@ public final class DesktopContainerSessions {
             return;
         }
 
-        SessionAuthorization sourceAuthorization = authorizeMenu(
-            player, sessions, payload.connectionNonce(), payload.sourceSessionId(), payload.sourceSessionToken(),
-            payload.sourceStateId(), 0L, "quick-move-source"
-        );
+        SessionAuthorization sourceAuthorization = authorizeQuickMoveSide(player, sessions, payload,
+            payload.sourceSessionId(), payload.sourceSessionToken(), payload.sourceStateId(), "quick-move-source");
         if (sourceAuthorization == null) {
             return;
         }
         int authorizedTargetId = payload.targetKind() == DesktopPackets.QUICK_TARGET_SESSION
             ? payload.targetSessionId()
             : DesktopPackets.PLAYER_MENU_SESSION;
-        SessionAuthorization targetAuthorization = authorizeMenu(
-            player, sessions, payload.connectionNonce(), authorizedTargetId, payload.targetSessionToken(),
-            payload.targetStateId(), 0L, "quick-move-target"
-        );
+        SessionAuthorization targetAuthorization = authorizeQuickMoveSide(player, sessions, payload,
+            authorizedTargetId, payload.targetSessionToken(), payload.targetStateId(), "quick-move-target");
         if (targetAuthorization == null) {
             return;
         }
