@@ -4857,54 +4857,60 @@ final class NativeReference {
                 () -> true, 3, () -> {}));
         if (plan.scenario.equals("aekeys")) transferKey(name, id);
         close(name, false);
-        if (name.equals("ae2-source") && plan.scenario.equals("aekeys")) crystalRecipe();
+        if (name.equals("ae2-source") && plan.scenario.equals("aekeys")) processingRecipes();
     }
 
-    private void crystalRecipe() {
+    private void processingRecipes() {
         String id = AePatternFixture.TERMINAL;
         steps.add(new Step("ae2-crystal-prepare", () -> server(p ->
                 AePatternFixture.prepare(mc.getSingleplayerServer(), p, origin, Client::item)),
                 () -> AePartFixture.ready(mc, origin, Client.item(id))
-                        && mc.player.getInventory().getItem(9).is(Client.item(AePatternFixture.CRYSTAL)), 22, () -> {}));
-        steps.add(new Step("ae2-crystal", () -> AePartFixture.use(mc, origin),
+                        && mc.player.getInventory().getItem(9).is(Client.item(AePatternFixture.CRYSTAL.focus)), 22, () -> {}));
+        for (var test : AePatternFixture.values()) processingRecipe(test);
+    }
+
+    private void processingRecipe(AePatternFixture test) {
+        String id = AePatternFixture.TERMINAL;
+        String label = test.label;
+        steps.add(new Step(label, () -> AePartFixture.use(mc, origin),
                 () -> Client.screen(mc) instanceof AbstractContainerScreen<?> view
                         && mc.player.containerMenu == view.getMenu() && view.getMenu() != mc.player.inventoryMenu,
-                10, () -> capture("ae2-crystal", id)));
-        steps.add(new Step("ae2-crystal-hover", () -> {
-            var slot = playerSource(9);
+                10, () -> capture(label, id)));
+        steps.add(new Step(label + "-hover", () -> {
+            var slot = playerSource(test.slot);
             Client.hover(mc, containerScreen(), slot.x + 8, slot.y + 8);
         }, () -> true, 6, () -> {}));
-        steps.add(new Step("ae2-crystal-recipe", () -> JeiLookup.lookup(mc, plan.minecraft),
+        steps.add(new Step(label + "-recipe", () -> JeiLookup.lookup(mc, plan.minecraft),
                 () -> Client.screen(mc) != null && JeiLookup.VIEWER.equals(Client.screen(mc).getClass().getName())
                         && mc.player.containerMenu != mc.player.inventoryMenu
                         && AePatternFixture.MENU.equals(String.valueOf(BuiltInRegistries.MENU.getKey(
                                 mc.player.containerMenu.getType()))), 10,
-                () -> JeiLookup.selectCategory(Client.screen(mc), AePatternFixture.category(plan.minecraft))));
+                () -> JeiLookup.selectCategory(Client.screen(mc), test.category(plan.minecraft))));
         var point = new int[2];
-        steps.add(new Step("ae2-crystal-jei", () -> {
+        steps.add(new Step(label + "-jei", () -> {
             var screen = Client.screen(mc);
-            int[] button = AePatternFixture.transferPoint(screen);
+            int[] button = test.transferPoint(screen);
             point[0] = button[0];
             point[1] = button[1];
             pointer(mc, screen, point[0], point[1]);
         }, () -> true, 8, () -> {
             var menu = mc.player.containerMenu;
-            require(menu != mc.player.inventoryMenu && !AePatternFixture.encoded(menu),
-                    "Preview must preserve the empty encoder");
-            frames.put("ae2-crystal-jei", new Frame(id, Client.screen(mc).getClass().getName(),
+            require(menu != mc.player.inventoryMenu && test.unchanged(menu),
+                    "Preview must preserve the previous encoder state for " + label);
+            frames.put(label + "-jei", new Frame(id, Client.screen(mc).getClass().getName(),
                     BuiltInRegistries.MENU.getKey(menu.getType()).toString(), menu.slots.size(),
                     mc.getWindow().getGuiScale(), System.currentTimeMillis() - started));
-            saveFrame("ae2-crystal-jei");
+            saveFrame(label + "-jei");
         }));
-        steps.add(new Step("ae2-crystal-encoded", () ->
+        steps.add(new Step(label + "-encoded", () ->
                 HostedInput.clickWindow(mc, plan.minecraft, point[0], point[1]),
                 () -> Client.screen(mc) instanceof AbstractContainerScreen<?> view
-                        && view.getMenu() == mc.player.containerMenu && AePatternFixture.encoded(view.getMenu()),
-                12, () -> capture("ae2-crystal-encoded", id)));
-        steps.add(new Step("ae2-crystal-server", () -> server(p -> require(AePatternFixture.intact(
-                p, p.containerMenu, Client.item(AePatternFixture.CRYSTAL)), "Missing ghost recipe or lost crystal")),
+                        && view.getMenu() == mc.player.containerMenu && test.encoded(view.getMenu()),
+                12, () -> capture(label + "-encoded", id)));
+        steps.add(new Step(label + "-server", () -> server(p -> require(test.intact(
+                p, p.containerMenu, Client::item), "Missing ghost recipe or lost focus item for " + label)),
                 () -> true, 3, () -> {}));
-        close("ae2-crystal", false);
+        close(label, false);
     }
 
     private void transferKey(String name, String id) {

@@ -29,8 +29,9 @@ MODERN = (
 )
 TERMINAL = "appeng.client.gui.me.common.MEStorageScreen"
 ENCODER = "appeng.client.gui.me.items.PatternEncodingTermScreen"
-PATTERN = {"ae2-crystal": ENCODER, "ae2-crystal-jei": "mezz.jei.gui.recipes.RecipesGui",
-           "ae2-crystal-encoded": ENCODER}
+RECIPES = ("ae2-crystal", "ae2-pellet", "ae2-substrate")
+PATTERN = {label + suffix: screen for label in RECIPES for suffix, screen in (
+    ("", ENCODER), ("-jei", "mezz.jei.gui.recipes.RecipesGui"), ("-encoded", ENCODER))}
 
 
 def items(mc):
@@ -58,7 +59,7 @@ def checks(mc):
     expected = {label + "-" + check for label in items(mc) for check in ("item-menu", "key", "authority")}
     expected.update(label + "-authority" for label in transfers(mc))
     if "ae2-chemical" in items(mc):
-        expected.update(("ae2-crystal-target", "ae2-crystal-preview", "ae2-crystal-authority", "ae2-crystal-closed"))
+        expected.update(label + "-" + step for label in RECIPES for step in ("target", "preview", "authority", "closed"))
     if "ae2-source" in items(mc):
         expected.update(("ae2-source-title", "ae2-source-localized"))
     return expected

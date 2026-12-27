@@ -9609,13 +9609,17 @@ public final class InWorldGameplayHarness {
             }
         }
 
-        static void crystalRecipe() {
-            String label = "ae2-crystal";
-            add(label + "-prepare", () -> server(() -> {
+        static void processingRecipes() {
+            add("ae2-crystal-prepare", () -> server(() -> {
                 AePatternFixture.prepare(mc.getSingleplayerServer(), player(), origin, AeNetworkProbe::item);
                 return null;
             }), () -> taskDone() && AePartFixture.ready(mc, origin, AeNetworkProbe.item(AePatternFixture.TERMINAL))
-                    && mc.player.getInventory().getItem(9).is(AeNetworkProbe.item(AePatternFixture.CRYSTAL)), () -> {}, 22);
+                    && mc.player.getInventory().getItem(9).is(AeNetworkProbe.item(AePatternFixture.CRYSTAL.focus)), () -> {}, 22);
+            for (var test : AePatternFixture.values()) processingRecipe(test);
+        }
+
+        static void processingRecipe(AePatternFixture test) {
+            String label = test.label;
             add(label, () -> AePartFixture.use(mc, origin), () -> showingContent()
                     && currentSession().menu().getType() == registryValue("MENU", AePatternFixture.MENU),
                     () -> capture(label), 10);
@@ -9623,13 +9627,13 @@ public final class InWorldGameplayHarness {
                 InventoryDesktopScreen.openOrToggleJei(mc);
                 var access = com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserBridge.access();
                 access.setFilterText("");
-                var sample = mc.player.getInventory().getItem(9);
+                var sample = mc.player.getInventory().getItem(test.slot);
                 var window = windowKind("JEI");
                 call(screen(), "enterJeiRecipeView", window, access.entryForItemStack(sample),
                         com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserMode.RECIPES);
                 // JEI 15 sometimes lists item tags before the machine producing the focused item.
                 var categories = (List<?>) field(window, "jeiRecipeCategories");
-                String type = AePatternFixture.category(VersionInfo.MINECRAFT_VERSION);
+                String type = test.category(VersionInfo.MINECRAFT_VERSION);
                 var matching = categories.stream().filter(c -> type.equals(call(c, "category").getClass().getName()))
                         .findFirst().orElseThrow(() -> new IllegalStateException("Missing JEI tab " + type));
                 call(screen(), "selectRecipeBrowserCategory", window, matching);
@@ -9641,7 +9645,7 @@ public final class InWorldGameplayHarness {
                 var access = com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserBridge.access();
                 for (Object placement : (List<?>) call(screen(), "visibleJeiRecipePlacements", window, category)) {
                     var recipe = (com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserRecipe) call(placement, "recipe");
-                    if (!AePatternFixture.RECIPE.equals(recipe.recipeId())) continue;
+                    if (!test.recipeId.equals(recipe.recipeId())) continue;
                     var plan = access.recipeTransferPlan(recipe, currentSession().menu());
                     if (plan == null || plan.nativeAction() == null || !plan.nativeAction().enabled()) continue;
                     var rect = call(screen(), "jeiRecipeTransferButtonRect", placement, plan);
@@ -9657,17 +9661,16 @@ public final class InWorldGameplayHarness {
                     call(screen(), "mouseMoved", x, y);
                     return;
                 }
-                throw new IllegalStateException("Missing AE2 processing transfer for osmium crystal");
+                throw new IllegalStateException("Missing AE2 processing transfer for " + test.recipeId);
             }, () -> true, () -> {
-                check(label + "-preview", !AePatternFixture.encoded(currentSession().menu()));
+                check(label + "-preview", test.unchanged(currentSession().menu()));
                 capture(label + "-jei");
             }, 8);
             add(label + "-transfer", () -> clickAt(point[0], point[1]),
-                    () -> AePatternFixture.encoded(currentSession().menu()), () -> {}, 12);
+                    () -> test.encoded(currentSession().menu()), () -> {}, 12);
             add(label + "-encoded", () -> InventoryDesktopScreen.openOrToggleJei(mc),
                     () -> windowKind("JEI") == null, () -> capture(label + "-encoded"), 6);
-            add(label + "-server", () -> server(() -> AePatternFixture.intact(player(), serverMenu(),
-                    AeNetworkProbe.item(AePatternFixture.CRYSTAL))), InWorldGameplayHarness::taskDone,
+            add(label + "-server", () -> server(() -> test.intact(player(), serverMenu(), AeNetworkProbe::item)), InWorldGameplayHarness::taskDone,
                     () -> check(label + "-authority", Boolean.TRUE.equals(task.join())), 3);
             add(label + "-closed", InWorldGameplayHarness::closeWindows, () -> sessions().isEmpty(),
                     () -> check(label + "-closed", carried() == 0 && windowKind("JEI") == null), 6);
@@ -12657,7 +12660,7 @@ public final class InWorldGameplayHarness {
                 if (!version.equals("26.1.2")) {
                     ItemScenarios.addItemIntegration("ae2-chemical", version.equals("1.20.1") ? AeKeyFixture.GAS : AeKeyFixture.CHEMICAL);
                     ItemScenarios.addItemIntegration("ae2-source", AeKeyFixture.SOURCE);
-                    AdvancedAeProbe.crystalRecipe();
+                    AdvancedAeProbe.processingRecipes();
                 }
                 if (!version.equals("1.20.1")) ItemScenarios.addItemIntegration("ae2-souls", AeKeyFixture.SOULS);
                 return;
