@@ -1872,6 +1872,9 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
                 frames.update(("fa-select", "fa-depleted", "fa-bottom", "fa-alloy", "fa-reopened", "fa-tip"))
                 required.update(("fa-select-server", "fa-deselect-server", "fa-depleted-server", "fa-alloy-server", "fa-alloy-restored",
                                  "fa-browser-open-menu", "fa-alloy-open-menu", "fa-alloy-drag", "fa-alloy-tip", "fa-drag-server"))
+            if mc == "26.1.2":
+                frames.update(("fa-folded", "fa-unfolded"))
+                required.update(("fa-fold-layout", "fa-fold-selection", "fa-unfold-layout", "fa-unfold-server"))
         if scenario == "hamlets":
             pictures, checks = hamlets.extra(mc, loader == "fabric")
             frames.update(pictures)

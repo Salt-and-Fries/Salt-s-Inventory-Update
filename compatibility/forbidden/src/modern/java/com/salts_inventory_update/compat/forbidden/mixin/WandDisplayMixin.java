@@ -3,11 +3,14 @@ package com.salts_inventory_update.compat.forbidden.mixin;
 import com.salts_inventory_update.api.client.desktop.DesktopNativeRenderTarget;
 import com.salts_inventory_update.api.client.desktop.DesktopNativeSlotDecorations;
 import com.salts_inventory_update.api.client.desktop.DesktopRenderContext;
+import com.stal111.forbidden_arcanus.client.gui.components.tab.ScreenAccess;
 import com.stal111.forbidden_arcanus.client.gui.screen.wand.WandDeskScreen;
 import com.stal111.forbidden_arcanus.core.init.ModDataComponents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Pseudo;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
@@ -19,6 +22,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Pseudo
 @Mixin(targets = "com.stal111.forbidden_arcanus.client.gui.screen.TabbedContainerScreen", remap = false)
 abstract class WandDisplayMixin implements DesktopNativeSlotDecorations {
+    @Shadow(remap = false) @Final private ScreenAccess screenAccess;
     @Unique private boolean siu$wandPainted;
 
     @Inject(method = "extractContents", at = @At(value = "INVOKE", target =
@@ -28,8 +32,8 @@ abstract class WandDisplayMixin implements DesktopNativeSlotDecorations {
         if (!((Object) this instanceof WandDeskScreen desk) || DesktopNativeRenderTarget.current().isEmpty()) return;
         var slot = desk.getMenu().getSlot(0);
         if (!slot.isActive() || !slot.hasItem()) return;
-        int x = desk.getGuiLeft() + slot.x;
-        int y = desk.getGuiTop() + slot.y;
+        int x = screenAccess.getGuiLeft() + slot.x;
+        int y = screenAccess.getGuiTop() + slot.y;
         graphics.item(slot.getItem(), x, y, slot.index);
         graphics.itemDecorations(Minecraft.getInstance().font, slot.getItem(), x, y);
         siu$wandPainted = true;

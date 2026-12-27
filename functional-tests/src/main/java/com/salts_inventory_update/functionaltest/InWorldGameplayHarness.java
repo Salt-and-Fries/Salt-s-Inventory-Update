@@ -27720,6 +27720,56 @@ public final class InWorldGameplayHarness {
             }, () -> alloy[0].hovered(field(field(activeWindow, "apiState"), "screen")), () -> capture("fa-tip"), 10);
             add("fa-alloy-retained", () -> server(() -> alloy[0].selected(serverMenu())),
                     InWorldGameplayHarness::taskDone, () -> check("fa-drag-server", Boolean.TRUE.equals(task.join())), 5);
+            if (VERSION.equals("26.1.2")) compactBrowser(alloy);
+        }
+
+        private static void compactBrowser(ForbiddenFixture.Alloy[] alloy) {
+            var first = new Object[1];
+            var cell = new DesktopWindowBounds(-123, 35, 22, 22);
+            resizeBrowser("fa-fold", 960, 780, 3);
+            add("fa-fold-scroll", () -> {
+                var point = projectedPoint(cell, -1);
+                scroll(point[0], point[1], 6);
+            }, () -> number(materialList(), "scrollAmount") == 0, () -> {
+                var slots = (List<?>) field(materialList(), "slots");
+                first[0] = call(slots.get(0), "getSlotContent");
+                check("fa-fold-selection", slots.size() == 14 && alloy[0].selected(currentSession().menu()));
+            }, 8);
+            add("fa-fold-click", () -> clickProjected(cell, -1), () -> selectedFirst(first[0], currentSession().menu()),
+                    () -> capture("fa-folded"), 8);
+            resizeBrowser("fa-unfold", 1280, 900, 2);
+            add("fa-unfold-verify", () -> server(() -> selectedFirst(first[0], serverMenu())),
+                    () -> taskDone() && selectedFirst(first[0], currentSession().menu()), () -> {
+                        check("fa-unfold-server", Boolean.TRUE.equals(task.join()) && carried() == 0);
+                        capture("fa-unfolded");
+                    }, 8);
+        }
+
+        private static Object materialList() {
+            return call(field(field(activeWindow, "apiState"), "screen"), "getMaterialList");
+        }
+
+        private static boolean selectedFirst(Object expected, AbstractContainerMenu menu) {
+            return java.util.Optional.of(expected).equals(call(call(menu, "getSelectedMaterialState"), "getSelected"));
+        }
+
+        private static void resizeBrowser(String stage, int width, int height, int scale) {
+            add(stage, () -> {
+                hudPointerAt(2, 2);
+                call(mc.getWindow(), "setWindowed", width, height);
+                mc.options.guiScale().set(scale);
+                resizeHudGui();
+            }, () -> mc.getWindow().getGuiScaledWidth() == width / scale && windowSession(activeSession.sessionId()) != null,
+                    () -> {
+                        activeWindow = windowSession(activeSession.sessionId());
+                        var plan = machineLayout();
+                        var materials = plan.regions().stream().filter(r -> r.id().equals("materials")).findFirst().orElseThrow();
+                        boolean folded = width / scale < 327;
+                        int x = number(activeWindow, "x"), y = number(activeWindow, "y");
+                        check(stage + "-layout", plan.scrollable() == folded && materials.exterior() != folded
+                                && x >= 0 && y >= 0 && x + number(activeWindow, "width") <= screen().width
+                                && y + number(activeWindow, "height") <= screen().height);
+                    }, 12);
         }
 
         private static void wand() {
