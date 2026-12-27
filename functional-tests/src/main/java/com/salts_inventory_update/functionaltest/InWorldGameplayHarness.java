@@ -30574,10 +30574,15 @@ public final class InWorldGameplayHarness {
                 CAPTURE_CHECKS.put("jade-quest-book", path -> {
                     try {
                         var pixels = area.read(path);
-                        int owner = pixels.color(0x5555ff, 0, 9);
-                        int duplicate = pixels.color(0x5555ff, 10, 29);
-                        record("jade-quest-owner", owner > 220 && duplicate == 0 ? "PASS" : "FAIL",
-                                "FTB Quests tab and extra blue glyph pixels " + owner + "/" + duplicate);
+                        // Both originals use the shared FTB Suite tab. Only 26.1.2
+                        // also shows the distinct italic FTB Quests item owner.
+                        int suite = pixels.color(0x5555ff, 0, 9);
+                        int owner = pixels.color(0x5555ff, 10, 9);
+                        int duplicate = pixels.color(0x5555ff, 20, 39);
+                        boolean modern = VersionInfo.MINECRAFT_VERSION.equals("26.1.2");
+                        record("jade-quest-owner", suite > 220 && (modern ? owner > 220 : owner == 0)
+                                && duplicate == 0 ? "PASS" : "FAIL",
+                                "FTB Suite, FTB Quests and extra blue pixels " + suite + "/" + owner + "/" + duplicate);
                     } catch (java.io.IOException failure) { throw new IllegalStateException(failure); }
                 });
                 capture("jade-quest-book");
