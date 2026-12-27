@@ -15,6 +15,11 @@ public final class NativeMenuSupport {
         var key=ResourceIds.parse(id);
         return GameRegistries.MENU.containsKey(key)?(MenuType<AbstractContainerMenu>)GameRegistries.MENU.get(key):null;
     }
+    public static void excludeChestStorage(String id) {
+        var key = ResourceIds.parse(id);
+        if (GameRegistries.BLOCK.containsKey(key))
+            DesktopMenuBindings.excludeChestStorage(GameRegistries.BLOCK.get(key));
+    }
     public static void bindNative(MenuType<?> type,boolean openingData) {
         bindNative(type,openingData,menu->menu.slots.size(),null);
     }

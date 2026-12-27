@@ -691,6 +691,16 @@ a hovered slot. A key can reach the focused storage window without a hovered slo
 receives `-1` in that case. Use `sendPayload(channel, data)` on the storage context to
 address that session, even with multiple containers open.
 
+Use `DesktopMenuBindings.registerStorage(menuType, predicate)` on both sides to declare
+the storage cells of a dedicated menu. A disposal inventory with its own menu type can
+return false for every slot. If the block instead opens a vanilla `ChestMenu` backed
+directly by its own block entity, call `DesktopMenuBindings.excludeChestStorage(block)`
+on both sides. This leaves other users of the same generic chest menu type alone.
+The client resolves the placed block once when opening the session. A client missing
+that block can still show the controls. The server always checks the real backing block
+before allowing sorting or an automatic deposit. Picks, clicks and transfers to an
+explicitly chosen destination still follow the original menu's rules.
+
 Register `DesktopServerApi.registerStorageAction(channel, resolver)` on both logical sides
 using a channel distinct from per-menu payload handlers. The server passes the authorized
 player, detached menu and untrusted bytes. Reject malformed data or disabled operations by

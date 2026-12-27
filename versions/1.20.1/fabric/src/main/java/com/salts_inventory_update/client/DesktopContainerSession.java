@@ -75,6 +75,8 @@ public final class DesktopContainerSession {
         this.contentHeight = contentHeight(this.containerSlots, this.minSlotY);
         this.sourceLock = DesktopItemSourceLocks.acquire(playerInventory.player, menu);
         com.salts_inventory_update.internal.desktop.AutomaticContainerSources.bindClient(playerInventory.player, menu, sourceKey);
+        com.salts_inventory_update.internal.desktop.DesktopSortSlots.bindClientChest(
+                menu, playerInventory.player.level(), sourceKey, playerInventory.player.level().dimension().location().toString());
     }
 
     public static DesktopContainerSession create(Minecraft minecraft, DesktopOpenSessionPayload payload) {

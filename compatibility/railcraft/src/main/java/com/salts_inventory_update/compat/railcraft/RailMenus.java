@@ -39,6 +39,8 @@ public final class RailMenus implements DesktopServerWindowHandler<AbstractConta
 
     static void bind() {
         CompatibilityRegistrations.register(MOD, () -> {
+            // The Void Chest uses generic_9x3 and deletes its contents every eight ticks.
+            NativeMenuSupport.excludeChestStorage(MOD + ":void_chest");
             for (String name : MENUS) {
                 var type = NativeMenuSupport.type(MOD + ":" + name);
                 if (type == null || !BOUND.add(type)) continue;

@@ -5,11 +5,15 @@ import com.salts_inventory_update.integration.DesktopRegistrationScope;
 import com.salts_inventory_update.internal.desktop.DesktopSortSlots;
 import com.salts_inventory_update.network.DesktopPackets;
 import net.minecraft.SharedConstants;
+import net.minecraft.core.BlockPos;
 import net.minecraft.server.Bootstrap;
 import net.minecraft.world.SimpleContainer;
+import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.*;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.entity.BarrelBlockEntity;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
@@ -22,6 +26,28 @@ class NativeStorageRolesTest {
         @Override public boolean stillValid(Player p){return true;}
     }
     private static final class Rollback extends RuntimeException { }
+
+    @Test void manualBlockBeatsGenericStoragePolicyWithoutChangingOtherChestWindows() {
+        var inventory = new Inventory(null);
+        var barrel = new BarrelBlockEntity(BlockPos.ZERO, Blocks.BARREL.defaultBlockState()) {
+            @Override public void startOpen(Player player) { } // No connected player in this fixture.
+        };
+        var direct = ChestMenu.threeRows(1, inventory, barrel);
+        var unrelated = ChestMenu.threeRows(2, inventory, new SimpleContainer(27));
+        assertTrue(DesktopSortSlots.isStorage(direct));
+        assertThrows(Rollback.class, () -> DesktopRegistrationScope.run("test-manual-chest", () -> {
+            DesktopMenuBindings.registerStorage(MenuType.GENERIC_9x3, (menu, slot) -> true);
+            DesktopMenuBindings.excludeChestStorage(Blocks.BARREL);
+            assertFalse(DesktopSortSlots.isStorage(direct));
+            assertFalse(DesktopSortSlots.isSource(direct));
+            assertFalse(DesktopSortSlots.storageSlot(direct, direct.getSlot(0)));
+            assertTrue(DesktopSortSlots.isStorage(unrelated));
+            assertTrue(DesktopSortSlots.sourceSlot(unrelated, unrelated.getSlot(0)));
+            throw new Rollback();
+        }));
+        assertTrue(DesktopSortSlots.isStorage(direct));
+        assertTrue(DesktopSortSlots.storageSlot(direct, direct.getSlot(0)));
+    }
     @Test void onlyDefaultMovesUseOptedInMenusAndOrdinaryMovesRemainGeneric() {
         var menu = new Menu();
         assertFalse(DesktopContainerSessions.usesNativeQuickMove(DesktopPackets.QUICK_TARGET_DEFAULT, menu, 0));

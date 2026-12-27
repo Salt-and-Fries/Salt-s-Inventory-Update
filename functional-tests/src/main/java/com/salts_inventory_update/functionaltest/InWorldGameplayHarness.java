@@ -13716,6 +13716,8 @@ public final class InWorldGameplayHarness {
                     var menu = currentSession().menu();
                     check(label + "-menu-type", menu.getType() == registryValue("MENU", "minecraft:generic_9x3")
                             && menu.slots.size() == 63);
+                    check(label + "-sort-role", Boolean.TRUE.equals(call(screen(), "canSortWindow", activeWindow)) != disposal
+                            && Boolean.TRUE.equals(call(screen(), "canSortInventoryWindow", activeWindow)) != disposal);
                     var layout = call(screen(), "titleBarLayout", windowKind("INVENTORY"));
                     var sort = ((List<?>) call(layout, "controls")).stream()
                             .filter(rect -> call(rect, "control").toString().equals("SORT_WINDOWS")).findFirst().orElseThrow();
@@ -13732,13 +13734,23 @@ public final class InWorldGameplayHarness {
         }
         add(label + "-manual-seed", () -> server(() -> {
             player().getInventory().setItem(11, new ItemStack(Items.COBBLESTONE, 3));
+            player().getInventory().setItem(12, new ItemStack(Items.APPLE, 4));
             player().inventoryMenu.broadcastFullState();
             return null;
-        }), () -> taskDone() && mc.player.getInventory().getItem(11).getCount() == 3, () -> {}, 5);
+        }), () -> taskDone() && mc.player.getInventory().getItem(11).getCount() == 3
+                && mc.player.getInventory().getItem(12).getCount() == 4, () -> {}, 5);
+        add(label + "-directed", () -> check(label + "-directed-sent", DesktopContainerClient.quickMoveSlot(
+                DesktopPackets.PLAYER_MENU_SESSION, 12, DesktopPackets.QUICK_TARGET_SESSION, activeSession.sessionId())),
+                () -> !DesktopContainerClient.hasPendingSlotMutations() && mc.player.getInventory().getItem(12).isEmpty(),
+                () -> {}, 18);
+        add(label + "-directed-verify", () -> server(() -> RailFixture.directedBalance(player(), serverMenu(), disposal)),
+                () -> taskDone() && RailFixture.directedBalance(mc.player, currentSession().menu(), disposal),
+                () -> check(label + "-directed-server", Boolean.TRUE.equals(task.join())), 4);
         add(label + "-take", () -> pickPlayer(11), () -> carried() == 3, () -> {}, 5);
         add(label + "-discard", () -> clickSlot(26, left()),
                 () -> !DesktopContainerClient.hasPendingSlotMutations() && carried() == 0, () -> {}, 18);
         add(label + "-manual", () -> server(() -> RailFixture.manualBalance(player(), serverMenu(), disposal)
+                        && RailFixture.directedBalance(player(), serverMenu(), disposal)
                         && StorageOpeners.count(serverLevel(), origin) == 1),
                 () -> taskDone() && RailFixture.manualBalance(mc.player, currentSession().menu(), disposal),
                 () -> check(label + "-manual-server", Boolean.TRUE.equals(task.join())), 4);

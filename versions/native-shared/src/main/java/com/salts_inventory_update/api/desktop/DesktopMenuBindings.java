@@ -16,6 +16,7 @@ import net.minecraft.world.inventory.DataSlot;
 import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.Block;
 
 /** Shared slot/source/gesture bindings. Register once from a common integration provider. */
 public final class DesktopMenuBindings {
@@ -53,6 +54,16 @@ public final class DesktopMenuBindings {
     /** Declares slots eligible for storage sorting on both client and server. */
     public static void registerStorage(MenuType<?> type, java.util.function.BiPredicate<AbstractContainerMenu, Slot> slots) {
         com.salts_inventory_update.internal.desktop.DesktopSortSlots.registerStorage(type, slots);
+    }
+
+    /**
+     * Exclude a placed block that supplies its own block entity as the backing container of a
+     * vanilla ChestMenu from storage sorting and automatic deposits. Manual clicks and directed
+     * transfers keep the publisher's rules. Register on both sides. For a dedicated MenuType use
+     * {@link #registerStorage} instead.
+     */
+    public static void excludeChestStorage(Block block) {
+        com.salts_inventory_update.internal.desktop.DesktopSortSlots.excludeChestStorage(block);
     }
 
     private DesktopMenuBindings() {

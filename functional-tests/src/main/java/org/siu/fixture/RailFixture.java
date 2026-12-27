@@ -46,13 +46,20 @@ public final class RailFixture {
                 && owner.inventoryMenu.getCarried().isEmpty() && menu.getCarried().isEmpty();
     }
 
+    public static boolean directedBalance(Player owner, AbstractContainerMenu menu, boolean disposal) {
+        int moved = menu.slots.subList(0, 27).stream().map(slot -> slot.getItem())
+                .filter(stack -> stack.is(Items.APPLE)).mapToInt(ItemStack::getCount).sum();
+        return moved == (disposal ? 0 : 4) && owner.getInventory().countItem(Items.APPLE) == 0
+                && sortBalance(owner, menu, disposal, Items.EMERALD) && sortBalance(owner, menu, disposal, Items.DIAMOND);
+    }
+
     /** Verify the control survived closing, then prevent its drops entering the disposal case. */
     public static void releaseControl(Level level, BlockPos pos, boolean sorted) {
         int automatic = sorted ? 5 : 0;
         if (!level.getBlockState(pos).is(Blocks.BARREL) || StorageOpeners.count(level, pos) != 0
                 || !(level.getBlockEntity(pos) instanceof Container barrel)
                 || barrel.countItem(Items.COBBLESTONE) != 3 || barrel.countItem(Items.EMERALD) != automatic
-                || barrel.countItem(Items.DIAMOND) != automatic)
+                || barrel.countItem(Items.DIAMOND) != automatic || barrel.countItem(Items.APPLE) != (sorted ? 4 : 0))
             throw new IllegalStateException("Unexpected control barrel after close");
         barrel.clearContent();
     }
