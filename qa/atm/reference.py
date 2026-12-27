@@ -1417,6 +1417,7 @@ def verify(plan, expected, output):
             if (frame["menu"], frame["slots"]) != (menu, slots):
                 raise RuntimeError(f"Unexpected Stellaris tablet for {label}: {frame}")
         routes = client.stellaris.routes(plan["minecraft"]) | client.stellaris.tabs(plan["minecraft"])
+        routes.update(client.stellaris.production(plan["minecraft"]))
         for label, (source, menu, screen, slots) in routes.items():
             required[label] = screen
             if label in client.stellaris.ITEMS:

@@ -1607,6 +1607,8 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
             frames.update(stellaris.routes(mc))
             frames.update(stellaris.tabs(mc))
             frames.update(stellaris.tablet(mc))
+            frames.update(stellaris.production(mc))
+            required.update(label + "-server" for label in stellaris.production(mc) if label.endswith("-output"))
             if stellaris.tablet(mc):
                 required.update(("st-wiki-owner", "st-reader-owner", "st-reader-server", "st-return-server"))
             required.update(label + "-route" for label in stellaris.routes(mc) | stellaris.tabs(mc))

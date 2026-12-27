@@ -40,10 +40,14 @@ public final class StellarTablet {
     }
 
     public static boolean selected(Screen screen) {
+        return plan(screen) != null;
+    }
+
+    static Object plan(Screen screen) {
         try {
             var recipe = screen.getClass().getDeclaredField("selectedRecipe");
             recipe.setAccessible(true);
-            return recipe.get(screen) != null;
+            return recipe.get(screen);
         } catch (ReflectiveOperationException error) {
             throw new IllegalStateException("Cannot inspect selected station plan", error);
         }

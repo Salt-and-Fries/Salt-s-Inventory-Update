@@ -90,6 +90,7 @@ import org.siu.fixture.InheritedMenus;
 import org.siu.fixture.JeiLookup;
 import org.siu.fixture.StellarVehicle;
 import org.siu.fixture.TamedMount;
+import org.siu.fixture.StellarStation;
 import org.siu.fixture.StellarTablet;
 import org.siu.fixture.MythMachine;
 import org.siu.fixture.GeneratedItem;
@@ -26200,15 +26201,58 @@ public final class InWorldGameplayHarness {
                     InWorldGameplayHarness::taskDone, () -> check(label + "-server", Boolean.TRUE.equals(task.join())), 5);
         }
 
+        private static net.minecraft.client.gui.screens.Screen page() {
+            return (net.minecraft.client.gui.screens.Screen) field(field(activeWindow, "apiState"), "screen");
+        }
+
+        private static void produce(StellarStation.Job job) {
+            String name = job.label;
+            var trial = new StellarStation(job, id -> (net.minecraft.world.item.Item) registryValue("ITEM", id));
+            addTankInventory(name);
+            add(name + "-stock", () -> {
+                trial.readPlan(page());
+                server(() -> {
+                    trial.stock(serverMenu(), player());
+                    return null;
+                });
+            }, () -> taskDone() && trial.stocked(currentSession().menu(), mc.player), () -> {}, 8);
+            for (int i = 0; i < job.size(); i++) {
+                int index = i;
+                add(name + "-take-" + i, () -> pickPlayer(StellarStation.PLAYER + index),
+                        () -> carried() == 1, () -> {}, 5);
+                add(name + "-insert-" + i, () -> clickSlot(job.first + index, left()),
+                        () -> carried() == 0 && !DesktopContainerClient.hasPendingSlotMutations()
+                                && trial.funded(currentSession().menu(), index), () -> {}, 8);
+            }
+            if (job == StellarStation.Job.PLAN) {
+                Runnable press = () -> clickProjected(new DesktopWindowBounds(130, 93, 2, 2), -1);
+                add("st-plan-checked", press, () -> StellarStation.checked(currentSession().menu(), page()),
+                        () -> capture("st-plan-checked"), 7);
+                add("st-plan-build", press, () -> true, () -> {}, 5);
+            } else if (job == StellarStation.Job.RESEARCH) {
+                add("st-research-progress", () -> clickProjected(new DesktopWindowBounds(89, 76, 2, 2), -1),
+                        () -> StellarStation.running(currentSession().menu()), () -> capture("st-research-progress"), 20);
+            }
+            add(name + "-output", () -> {}, () -> trial.produced(currentSession().menu()),
+                    () -> capture(name + "-output"), 7);
+            add(name + "-collect", () -> clickSlot(job.output, left()), () -> carried() == 1, () -> {}, 6);
+            add(name + "-store", () -> pickPlayer(StellarStation.PLAYER),
+                    () -> carried() == 0 && !DesktopContainerClient.hasPendingSlotMutations()
+                            && trial.collected(currentSession().menu(), mc.player), () -> {}, 8);
+            add(name + "-verify", () -> server(() -> trial.collected(serverMenu(), player())
+                            && player().containerMenu == player().inventoryMenu && player().inventoryMenu.getCarried().isEmpty()),
+                    InWorldGameplayHarness::taskDone, () -> check(name + "-output-server", Boolean.TRUE.equals(task.join())), 5);
+        }
+
         static void controls(String label) {
+            if (label.equals("st-upgrade_station")) produce(StellarStation.Job.UPGRADE);
             if (label.equals("st-engineering_station")) {
                 tab("st-engine_upgrade", 1, "engine_upgrade");
                 tab("st-station_plan", 2, "space_station_planner");
                 add("st-selected", () -> {
                     var at = projectedPoint(new DesktopWindowBounds(-37, 14, 2, 2), -1);
                     clickAt(at[0], at[1]);
-                }, () -> StellarTablet.selected((net.minecraft.client.gui.screens.Screen)
-                                field(field(activeWindow, "apiState"), "screen")),
+                }, () -> StellarTablet.selected(page()),
                         () -> {
                             layout("st-selected", "stellaris:space_station_planner");
                             capture("st-selected");
@@ -26217,11 +26261,13 @@ public final class InWorldGameplayHarness {
                                 == registryValue("MENU", "stellaris:space_station_planner")
                                 && serverMenu().getCarried().isEmpty() && player().containerMenu == player().inventoryMenu),
                         InWorldGameplayHarness::taskDone, () -> check("st-selected-server", Boolean.TRUE.equals(task.join())), 6);
+                produce(StellarStation.Job.PLAN);
                 tab("st-rocket_return", 0, "rocket_station");
             }
             if (label.equals("st-laboratory")) {
                 tab("st-vaccine", 1, "laboratory_vaccine");
                 tab("st-research_return", 0, "laboratory_research");
+                produce(StellarStation.Job.RESEARCH);
             }
             if (label.equals("st-coal_generator")) addGeneratorFuel(label, "st", menu -> (boolean) call(menu, "isLit"));
         }

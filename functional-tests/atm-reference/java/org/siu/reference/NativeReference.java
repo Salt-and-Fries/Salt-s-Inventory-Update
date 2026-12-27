@@ -101,6 +101,7 @@ import org.siu.fixture.InheritedMenus;
 import org.siu.fixture.JeiLookup;
 import org.siu.fixture.StellarVehicle;
 import org.siu.fixture.TamedMount;
+import org.siu.fixture.StellarStation;
 import org.siu.fixture.StellarTablet;
 import org.siu.fixture.MythMachine;
 import org.siu.fixture.GeneratedItem;
@@ -8823,6 +8824,47 @@ final class NativeReference {
                 10, () -> capture(label + "-return", "")));
     }
 
+    private final class StellarControls {
+        void produce(StellarStation.Job job, String source) {
+            String name = job.label;
+            var trial = new StellarStation(job, Client::item);
+            steps.add(new Step(name + "-stock", () -> {
+                trial.readPlan(containerScreen());
+                server(p -> trial.stock(p.containerMenu, p));
+            }, () -> trial.stocked(mc.player.containerMenu, mc.player), 8, () -> {}));
+            for (int i = 0; i < job.size(); i++) {
+                int index = i;
+                steps.add(new Step(name + "-take-" + i,
+                        () -> Client.click(containerScreen(), playerSource(StellarStation.PLAYER + index)),
+                        () -> mc.player.containerMenu.getCarried().getCount() == 1, 5, () -> {}));
+                steps.add(new Step(name + "-insert-" + i,
+                        () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(job.first + index)),
+                        () -> mc.player.containerMenu.getCarried().isEmpty()
+                                && trial.funded(mc.player.containerMenu, index), 8, () -> {}));
+            }
+            if (job == StellarStation.Job.PLAN) {
+                Runnable press = () -> Client.click(containerScreen(), 131, 94);
+                steps.add(new Step("st-plan-checked", press,
+                        () -> StellarStation.checked(mc.player.containerMenu, containerScreen()),
+                        7, () -> capture("st-plan-checked", source)));
+                steps.add(new Step("st-plan-build", press, () -> true, 5, () -> {}));
+            } else if (job == StellarStation.Job.RESEARCH) {
+                steps.add(new Step("st-research-progress", () -> Client.click(containerScreen(), 90, 77),
+                        () -> StellarStation.running(mc.player.containerMenu), 20,
+                        () -> capture("st-research-progress", source)));
+            }
+            steps.add(new Step(name + "-output", () -> {}, () -> trial.produced(mc.player.containerMenu),
+                    7, () -> capture(name + "-output", source)));
+            steps.add(new Step(name + "-collect",
+                    () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(job.output)),
+                    () -> mc.player.containerMenu.getCarried().getCount() == 1, 6, () -> {}));
+            steps.add(new Step(name + "-store", () -> Client.click(containerScreen(), playerSource(StellarStation.PLAYER)),
+                    () -> trial.collected(mc.player.containerMenu, mc.player), 8, () -> {}));
+            steps.add(new Step(name + "-verify", () -> server(p -> require(trial.collected(p.containerMenu, p),
+                    "Invalid payment or output in " + name)), () -> true, 5, () -> {}));
+        }
+    }
+
     private void stellarTab(String label, String source, int index, String menu) {
         int center = menu.equals("laboratory_research") ? 58 : 48 + 16 * index;
         steps.add(new Step(label, () -> Client.click(containerScreen(), 188, center),
@@ -10484,16 +10526,19 @@ final class NativeReference {
                 if (name.equals("host-solder")) solderingRecipe(id);
                 if (fixture != null) workstationProduct(fixture, id);
             }
+            if (name.equals("st-upgrade_station")) new StellarControls().produce(StellarStation.Job.UPGRADE, id);
             if (name.equals("st-engineering_station")) {
                 stellarTab("st-engine_upgrade", id, 1, "engine_upgrade");
                 stellarTab("st-station_plan", id, 2, "space_station_planner");
                 steps.add(new Step("st-selected", () -> Client.click(containerScreen(), -36, 15),
                         () -> StellarTablet.selected(containerScreen()), 9, () -> capture("st-selected", id)));
+                new StellarControls().produce(StellarStation.Job.PLAN, id);
                 stellarTab("st-rocket_return", id, 0, "rocket_station");
             }
             if (name.equals("st-laboratory")) {
                 stellarTab("st-vaccine", id, 1, "laboratory_vaccine");
                 stellarTab("st-research_return", id, 0, "laboratory_research");
+                new StellarControls().produce(StellarStation.Job.RESEARCH, id);
             }
             if (name.equals("de-generator")) {
                 steps.add(new Step("de-generator-charge",
