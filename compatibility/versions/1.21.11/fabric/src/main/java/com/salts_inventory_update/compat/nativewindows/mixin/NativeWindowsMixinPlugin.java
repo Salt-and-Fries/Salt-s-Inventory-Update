@@ -14,6 +14,8 @@ public final class NativeWindowsMixinPlugin implements IMixinConfigPlugin {
     private static final String TYPE = "Lmezz/jei/api/recipe/types/IRecipeType;";
 
     @Override public boolean shouldApplyMixin(String target,String mixin){
+        if (mixin.endsWith(".FtbQuestClickMixin"))
+            return present("mezz.jei.api.gui.inputs.IJeiUserInput") && present(target);
         if (mixin.endsWith(".FtbRecipeTypeMixin")) {
             if (!present("mezz.jei.api.recipe.types.IRecipeType") || !present(target)) return false;
             var types = inspect("dev.ftb.mods.ftbxmodcompat.ftbquests.jei.JEIRecipeTypes");

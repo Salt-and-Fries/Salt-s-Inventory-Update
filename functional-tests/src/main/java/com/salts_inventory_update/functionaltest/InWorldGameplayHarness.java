@@ -21123,7 +21123,15 @@ public final class InWorldGameplayHarness {
                 hudPointerAt(point[0], point[1]);
             }, () -> true, () -> capture(label), 10);
             if (page == FtbRecipe.QUEST) {
-                add(label + "-link", () -> clickAt(point[0], point[1]), () -> FtbRecipe.viewed(nativeScreen(), version), () -> {
+                if (version.equals("1.21.11")) {
+                    add(label + "-press", () -> mouse("mouseClicked", point[0], point[1], left(), 0, 0),
+                            () -> true, () -> check(label + "-preflight", nativeScreen() == screen()
+                                    && windowKind("JEI") != null && sample.retained(mc.player)), 5);
+                }
+                add(label + "-link", () -> {
+                    if (version.equals("1.21.11")) mouse("mouseReleased", point[0], point[1], left(), 0, 0);
+                    else clickAt(point[0], point[1]);
+                }, () -> FtbRecipe.viewed(nativeScreen(), version), () -> {
                     check(label + "-open", sample.retained(mc.player) && sessions().isEmpty());
                     capture(label + "-detail");
                 }, 15);

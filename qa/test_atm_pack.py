@@ -97,6 +97,7 @@ class ClientPreparation(unittest.TestCase):
                 book = Path(root) / "game/config/ftbquests/quests/data.json5"
                 defaults = json.loads(book.read_text(encoding="utf8"))
                 self.assertEqual(defaults["default_quest_shape"], "circle")
+                self.assertEqual(defaults["default_autoclaim_rewards"], "disabled")
                 for flag in ("default_reward_team", "default_consume_items", "default_quest_disable_jei", "drop_loot_crates"):
                     self.assertIs(defaults[flag], False)
                 pins.append((expected, [call.args[0]["file"] for call in download.call_args_list]))

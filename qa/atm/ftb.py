@@ -53,10 +53,11 @@ def configure(version, game):
             stack = {"id": stack, "count": 1}
         return {"id": identifier, "type": "item", "item": stack}
 
-    # 26.1.2.10 requires five book defaults in addition to the format version.
+    # 26.1.2.10 requires six book defaults in addition to the format version.
     # Match ATM11's quests/data.json5 without importing pack-specific reward items.
     if suffix == ".json5":
         write("data", {"version": 13, "default_reward_team": False, "default_consume_items": False,
+                       "default_autoclaim_rewards": "disabled",
                        "default_quest_shape": "circle", "default_quest_disable_jei": False,
                        "drop_loot_crates": False})
     write("chapters/expedition", {
@@ -89,6 +90,8 @@ def evidence(version, loader):
     frames.update((*JEI_PAGES, "ftb-reward-detail"))
     checks.update(page + "-" + part for page in JEI_PAGES for part in ("recipe", "server"))
     checks.update({"ftb-reward-open", "ftb-reward-restored"})
+    if version == "1.21.11":
+        checks.add("ftb-reward-preflight")
     checks.update({"rank-setup", "rank-active", "rank-cleanup"})
     if version in tooltips.PACK_JADE and loader == "neoforge":
         frames.update(BARRIER_FRAMES)

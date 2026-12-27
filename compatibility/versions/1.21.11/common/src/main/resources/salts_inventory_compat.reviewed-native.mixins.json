@@ -54,6 +54,7 @@
   ],
   "client": [
     "FtbRecipeTypeMixin",
+    "FtbQuestClickMixin",
     "ReliquaryBeltMixin",
     "PipeFilterInput",
     "TrashSlotBackgroundMixin",
