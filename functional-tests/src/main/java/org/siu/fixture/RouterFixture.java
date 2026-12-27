@@ -1,6 +1,13 @@
 package org.siu.fixture;
 
+import com.mojang.blaze3d.platform.InputConstants;
+import java.util.List;
+import java.util.function.Function;
+import net.minecraft.client.gui.components.AbstractWidget;
+import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -44,11 +51,115 @@ public final class RouterFixture {
         }
     }
 
-    public static void prepare(ServerPlayer owner, Item module, Item filter) {
+    public static void prepare(ServerPlayer owner, Function<String, Item> item) {
         owner.getInventory().clearContent();
-        owner.getInventory().setItem(9, new ItemStack(module));
-        owner.getInventory().setItem(10, new ItemStack(filter));
+        owner.getInventory().setItem(9, new ItemStack(item.apply(PULLER)));
+        owner.getInventory().setItem(10, new ItemStack(item.apply(MOD_FILTER)));
+        for (var dialog : Dialog.FILTERS)
+            owner.getInventory().setItem(dialog.source(), new ItemStack(item.apply(dialog.item)));
         owner.inventoryMenu.broadcastFullState();
+    }
+
+    /** These three publisher screens have no menu of their own. */
+    public enum Dialog {
+        REGEX("mr-regex", "regex_filter", "filter.RegexFilterScreen", "getRegexList", ".*iron.*", 1),
+        INSPECT("mr-inspect", "inspection_filter", "filter.InspectionFilterScreen", "getComparisonList", "7", 2),
+        SYNC("mr-sync", "sync_upgrade", "upgrade.SyncUpgradeScreen", "getTunedValue", "3", -1);
+
+        public static final List<Dialog> FILTERS = List.of(REGEX, INSPECT);
+        public final String label, item;
+        public final int slot;
+        private final String screenClass, getter, text;
+
+        Dialog(String label, String id, String screenClass, String getter, String text, int slot) {
+            this.label = label;
+            item = "modularrouters:" + id;
+            this.screenClass = "me.desht.modularrouters.client.gui." + screenClass;
+            this.getter = getter;
+            this.text = text;
+            this.slot = slot;
+        }
+
+        public int source() { return 10 + slot; }
+
+        public boolean open(Object screen) {
+            return screen != null && screen.getClass().getName().equals(screenClass);
+        }
+
+        private EditBox input(Object screen) {
+            return ((Screen) screen).children().stream().filter(EditBox.class::isInstance)
+                    .map(EditBox.class::cast).findFirst().orElseThrow();
+        }
+
+        public void type(Object active, String version) {
+            var screen = (Screen) active;
+            var edit = input(active);
+            if (this == INSPECT) {
+                // The first two buttons on the entry row cycle None to Durability and >.
+                for (var control : screen.children())
+                    if (control instanceof AbstractWidget button && button.visible && button.active
+                            && button.getClass().getSimpleName().equals("ExtendedButton")
+                            && Math.abs(button.getY() - edit.getY()) < 6 && button.getX() < edit.getX())
+                        HostedInput.click(screen, version, button.getX() + 6, button.getY() + 6);
+            }
+            HostedInput.click(screen, version, edit.getX() + 3, edit.getY() + 3);
+            try {
+                CreativeInput.replace(screen, edit, text, CreativeInput.classic(version));
+            } catch (ReflectiveOperationException failure) {
+                throw new IllegalStateException("Cannot type in " + label, failure);
+            }
+        }
+
+        public void addEntry(Object active, String version) {
+            var screen = (Screen) active;
+            var button = screen.children().stream().filter(AbstractWidget.class::isInstance)
+                    .map(AbstractWidget.class::cast).filter(w -> w.visible && w.active
+                            && w.getClass().getSimpleName().equals("AddButton")).findFirst().orElseThrow();
+            HostedInput.click(screen, version, button.getX() + 4, button.getY() + 4);
+        }
+
+        public static void close(Object active, String version) {
+            CreativeInput.tap((Screen) active, InputConstants.KEY_ESCAPE, CreativeInput.classic(version));
+        }
+
+        public boolean displayed(Object screen) {
+            if (!open(screen)) return false;
+            if (this == SYNC) return text.equals(input(screen).getValue());
+            try {
+                return matches(field(screen, this == REGEX ? "regexList" : "comparisonList"));
+            } catch (ReflectiveOperationException failure) {
+                throw new IllegalStateException("Cannot inspect " + label, failure);
+            }
+        }
+
+        public boolean saved(ItemStack stack, Item expected) {
+            if (!stack.is(expected) || stack.getCount() != 1) return false;
+            try {
+                return matches(expected.getClass().getMethod(getter, ItemStack.class).invoke(null, stack));
+            } catch (ReflectiveOperationException failure) {
+                throw new IllegalStateException("Cannot inspect " + item, failure);
+            }
+        }
+
+        private boolean matches(Object value) throws ReflectiveOperationException {
+            if (this == SYNC) return value.equals(Integer.valueOf(text));
+            if (this == REGEX) return List.of(text).equals(value);
+            var entries = (List<?>) field(value, "items");
+            return entries.size() == 1 && ((Number) field(entries.get(0), "target")).longValue() == Long.parseLong(text)
+                    && ((Enum<?>) field(entries.get(0), "subject")).name().equals("DURABILITY")
+                    && ((Enum<?>) field(entries.get(0), "op")).name().equals("GT");
+        }
+
+        private static Object field(Object object, String name) throws ReflectiveOperationException {
+            var field = object.getClass().getDeclaredField(name);
+            field.setAccessible(true);
+            return field.get(object);
+        }
+
+        public static void equip(ServerPlayer player, Item syncUpgrade) {
+            player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(syncUpgrade));
+            player.inventoryMenu.broadcastFullState();
+        }
     }
 
     public static boolean installed(AbstractContainerMenu menu, Item item) {

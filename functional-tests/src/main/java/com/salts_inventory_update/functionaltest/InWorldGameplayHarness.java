@@ -4803,7 +4803,7 @@ public final class InWorldGameplayHarness {
                         p.inventoryMenu.broadcastFullState();
                     }
                     if (label.equals("mek-qio-linked")) prepareQio(pos);
-                    if (label.equals("mr-router")) RouterFixture.prepare(p, RouterProbe.module(), RouterProbe.filter());
+                    if (label.equals("mr-router")) RouterFixture.prepare(p, RouterProbe::item);
                     if (connectedCable) {
                         var cell = (net.minecraft.world.level.block.Block) registryValue("BLOCK", "powah:energy_cell_basic");
                         var south = pos.south();
@@ -10313,12 +10313,16 @@ public final class InWorldGameplayHarness {
     }
 
     private static final class RouterProbe {
+        private static net.minecraft.world.item.Item item(String id) {
+            return (net.minecraft.world.item.Item) registryValue("ITEM", id);
+        }
+
         private static net.minecraft.world.item.Item module() {
-            return (net.minecraft.world.item.Item) registryValue("ITEM", RouterFixture.PULLER);
+            return item(RouterFixture.PULLER);
         }
 
         private static net.minecraft.world.item.Item filter() {
-            return (net.minecraft.world.item.Item) registryValue("ITEM", RouterFixture.MOD_FILTER);
+            return item(RouterFixture.MOD_FILTER);
         }
 
         private static void source(String name, int count) {
@@ -10345,6 +10349,7 @@ public final class InWorldGameplayHarness {
                     () -> capture("mr-installed"), 7);
             machinePage("mr-child", () -> clickSlot(RouterFixture.MODULE, 2), RouterFixture.BASIC, "editor");
             nested();
+            for (var dialog : RouterFixture.Dialog.FILTERS) installedDialog(dialog);
             machinePage("mr-back", () -> {
                 var caption = (net.minecraft.network.chat.Component) call(screen(), "titleBarTitle", activeWindow);
                 check("mr-installed-caption", caption.getString().endsWith(
@@ -10356,6 +10361,70 @@ public final class InWorldGameplayHarness {
                             && player().getInventory().getItem(9).isEmpty() && player().getInventory().countItem(filter()) == 1),
                     InWorldGameplayHarness::taskDone,
                     () -> check("mr-installed-server", Boolean.TRUE.equals(task.join())), 5);
+        }
+
+        private static void installedDialog(RouterFixture.Dialog dialog) {
+            var sample = item(dialog.item);
+            var label = dialog.label;
+            var version = VersionInfo.MINECRAFT_VERSION;
+            add(label + "-inventory", () -> {
+                if (windowKind("INVENTORY") == null) InventoryDesktopScreen.openOrToggleInventory(mc);
+            }, () -> windowKind("INVENTORY") != null, () -> {}, 6);
+            Runnable playerSlot = () -> {
+                var point = slotPoint(0, dialog.source(), windowKind("INVENTORY"));
+                clickAt(point[0], point[1]);
+            };
+            add(label + "-take", playerSlot, () -> carried() == 1, () -> {}, 5);
+            add(label + "-copy", () -> clickSlot(dialog.slot, left()), () -> carried() == 1
+                    && currentSession().menu().getSlot(dialog.slot).getItem().is(sample), () -> {}, 7);
+            add(label + "-put", playerSlot, () -> carried() == 0
+                    && mc.player.getInventory().getItem(dialog.source()).is(sample), () -> {}, 5);
+            add(label + "-open", () -> {
+                moveQaWindow(activeWindow, 32, 65);
+                check(label + "-dragged", Math.abs(number(activeWindow, "x") - 32) < 4
+                        && Math.abs(number(activeWindow, "y") - 65) < 4);
+                clickSlot(dialog.slot, 2);
+            }, () -> dialog.open(nativeScreen()), () -> {}, 8);
+            add(label + "-type", () -> dialog.type(nativeScreen(), version), () -> true, () -> {}, 4);
+            add(label, () -> dialog.addEntry(nativeScreen(), version), () -> dialog.displayed(nativeScreen()),
+                    () -> capture(label), 7);
+            add(label + "-return", () -> RouterFixture.Dialog.close(nativeScreen(), version),
+                    () -> sessions().size() == 1 && sessions().get(0).menu().getType() == registryValue("MENU", RouterFixture.BASIC)
+                            && dialog.saved(sessions().get(0).menu().getSlot(dialog.slot).getItem(), sample), () -> {
+                activeSession = sessions().get(0);
+                activeWindow = windowSession(activeSession.sessionId());
+                check(label + "-parent", activeWindow != null && machineLayout().regions().stream()
+                        .anyMatch(r -> r.id().equals("editor")) && RouterFixture.nested(currentSession().menu(), filter()));
+                capture(label + "-return");
+            }, 8);
+            add(label + "-state", () -> server(() -> player().containerMenu == player().inventoryMenu
+                            && dialog.saved(serverMenu().getSlot(dialog.slot).getItem(), sample)
+                            && ItemStack.matches(player().getInventory().getItem(dialog.source()), new ItemStack(sample))),
+                    InWorldGameplayHarness::taskDone, () -> check(label + "-server", Boolean.TRUE.equals(task.join())), 5);
+        }
+
+        private static void syncUpgrade() {
+            var sync = RouterFixture.Dialog.SYNC;
+            var upgrade = item(sync.item);
+            var version = VersionInfo.MINECRAFT_VERSION;
+            add("mr-sync-equip", () -> server(() -> {
+                RouterFixture.Dialog.equip(player(), upgrade);
+                return null;
+            }), () -> taskDone() && mc.player.getMainHandItem().is(upgrade), () -> {}, 7);
+            Runnable open = () -> mc.gameMode.useItem(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND);
+            Runnable close = () -> RouterFixture.Dialog.close(nativeScreen(), version);
+            add("mr-sync-open", open, () -> sync.open(nativeScreen()) && sessions().isEmpty(), () -> {}, 7);
+            add(sync.label, () -> sync.type(nativeScreen(), version), () -> sync.displayed(nativeScreen()),
+                    () -> capture(sync.label), 6);
+            add("mr-sync-save", close, () -> nativeScreen() == null && sync.saved(mc.player.getMainHandItem(), upgrade),
+                    () -> {}, 7);
+            add("mr-sync-state", () -> server(() -> player().containerMenu == player().inventoryMenu
+                            && sync.saved(player().getMainHandItem(), upgrade)), InWorldGameplayHarness::taskDone,
+                    () -> check("mr-sync-server", Boolean.TRUE.equals(task.join())), 5);
+            add("mr-sync-reopen", open, () -> sync.displayed(nativeScreen()) && sessions().isEmpty(),
+                    () -> capture("mr-sync-reopen"), 7);
+            add("mr-sync-close", close, () -> nativeScreen() == null && sync.saved(mc.player.getMainHandItem(), upgrade),
+                    () -> {}, 5);
         }
 
         private static void flingerSpeed() {
@@ -11563,6 +11632,7 @@ public final class InWorldGameplayHarness {
                     String[] route = entry.split("=", 3);
                     ItemScenarios.addItemIntegration(route[0], route[1], route[2]);
                 }
+                RouterProbe.syncUpgrade();
                 return;
             }
             if (SCENARIO.equals("bumblezone")) {

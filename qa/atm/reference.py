@@ -1037,7 +1037,8 @@ def verify(plan, expected, output):
         devices = client.modular.items(plan["minecraft"])
         item_screens.update({item: screen for item, (_, screen) in devices.items()})
         required.update(dict.fromkeys(client.modular.ROUTER_STEPS, SCREEN_PACKAGES["modularrouters"]))
-        required.update(dict.fromkeys((*client.modular.FILTER_STEPS, "mr-child", "mr-parent"),
+        required.update(client.modular.DIALOGS)
+        required.update(dict.fromkeys((*client.modular.FILTER_STEPS, "mr-child", "mr-parent", *client.modular.RETURN),
                                      devices[client.modular.PULLER][1]))
         required.update(dict.fromkeys((*client.modular.MOD_STEPS, "mr-nested"), devices[client.modular.BASE + "mod_filter"][1]))
         required.update({label: devices[item][1] for label, item in client.modular.CHEMICAL.items() if item in devices})
@@ -2374,8 +2375,13 @@ def verify(plan, expected, output):
             if label in ("mr-router", *client.modular.ROUTER_STEPS) and (
                     frame["menu"] != client.modular.ROUTER or frame["block"] != client.modular.ROUTER):
                 raise RuntimeError("Unexpected Modular Router menu")
-            if label in ("mr-child", "mr-parent") and (frame["menu"] != devices[client.modular.PULLER][0]
-                                                       or frame["block"] != client.modular.ROUTER):
+            if label in client.modular.DIALOGS:
+                owner = client.modular.BASE + "sync_upgrade" if label.startswith("mr-sync") else client.modular.ROUTER
+                if (frame["block"], frame["screen"], frame["menu"], frame["slots"]) != (
+                        owner, client.modular.DIALOGS[label], "", 0):
+                    raise RuntimeError("Incorrect native router dialog " + label)
+            if label in ("mr-child", "mr-parent", *client.modular.RETURN) and (
+                    frame["menu"] != devices[client.modular.PULLER][0] or frame["block"] != client.modular.ROUTER):
                 raise RuntimeError("Incorrect installed module editor")
             if label == "mr-nested" and (frame["menu"] != client.modular.BASE + "mod_filter"
                                           or frame["block"] != client.modular.ROUTER):

@@ -13,6 +13,11 @@ CHEMICAL = {"mr-direction": "mekanisticrouters:chemical_module_mk1",
 FRAMES = ROUTER_STEPS + FILTER_STEPS + MOD_STEPS + ("mr-child", "mr-nested", "mr-parent")
 BLOCKS = {"mr-router": ROUTER}
 SCREENS = "me.desht.modularrouters.client.gui."
+DIALOGS = {"mr-regex": SCREENS + "filter.RegexFilterScreen",
+           "mr-inspect": SCREENS + "filter.InspectionFilterScreen",
+           "mr-sync": SCREENS + "upgrade.SyncUpgradeScreen",
+           "mr-sync-reopen": SCREENS + "upgrade.SyncUpgradeScreen"}
+RETURN = ("mr-regex-return", "mr-inspect-return")
 
 
 def items(mc):

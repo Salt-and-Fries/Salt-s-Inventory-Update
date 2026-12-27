@@ -1260,6 +1260,11 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
     elif scenario == "modular":
         menus = set(modular.BLOCKS) | set(modular.held(mc))
         frames.update(modular.FRAMES)
+        frames.update(modular.DIALOGS)
+        frames.update(modular.RETURN)
+        required.update(label + suffix for label in ("mr-regex", "mr-inspect")
+                        for suffix in ("-dragged", "-parent", "-server"))
+        required.add("mr-sync-server")
         required.add("mr-inventory-clear")
         if mc == "26.2":
             frames.add("mr-speed")

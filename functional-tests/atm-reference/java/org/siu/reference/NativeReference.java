@@ -485,6 +485,7 @@ final class NativeReference {
         if (plan.scenario.equals("steves")) cart(SteveCartFixture.CART, SteveCartFixture.MENU,
                 p -> SteveCartFixture.vehicle(p, Client.level(p), origin));
         if (!infinity) plan.items.forEach(this::heldItem);
+        if (plan.scenario.equals("modular")) routerSync();
         if (plan.scenario.equals("aeworn")) wornTerminal();
         if (plan.scenario.equals("aenet")) remoteTerminal();
         if (mcjty) rfTools();
@@ -4067,6 +4068,7 @@ final class NativeReference {
                 && RouterFixture.BASIC.equals(String.valueOf(BuiltInRegistries.MENU.getKey(mc.player.containerMenu.getType()))),
                 8, () -> capture("mr-child", id)));
         nestedFilter(id);
+        for (var dialog : RouterFixture.Dialog.FILTERS) routerDialog(id, dialog);
         machinePage("mr-back", id, 9, 8, id);
         steps.add(new Step("mr-persisted", () -> server(p -> require(
                 RouterFixture.installed(p.containerMenu, Client.item(RouterFixture.PULLER))
@@ -4075,6 +4077,64 @@ final class NativeReference {
                         && p.getInventory().countItem(Client.item(RouterFixture.MOD_FILTER)) == 1,
                 "Router settings, module or filter missing after return")),
                 () -> true, 5, () -> {}));
+    }
+
+    private void routerDialog(String id, RouterFixture.Dialog dialog) {
+        String label = dialog.label;
+        var item = Client.item(dialog.item);
+        steps.add(new Step(label + "-take", () -> Client.click(containerScreen(), playerSource(dialog.source())),
+                () -> mc.player.containerMenu.getCarried().is(item), 5, () -> {}));
+        steps.add(new Step(label + "-copy", () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(dialog.slot)),
+                () -> mc.player.containerMenu.getSlot(dialog.slot).getItem().is(item)
+                        && mc.player.containerMenu.getCarried().is(item), 6, () -> {}));
+        steps.add(new Step(label + "-put", () -> Client.click(containerScreen(), playerSource(dialog.source())),
+                () -> mc.player.containerMenu.getCarried().isEmpty() && playerSource(dialog.source()).getItem().is(item),
+                6, () -> {}));
+        steps.add(new Step(label + "-hover", () -> {
+            var slot = mc.player.containerMenu.getSlot(dialog.slot);
+            Client.hover(mc, containerScreen(), slot.x + 8, slot.y + 8);
+        }, () -> true, 7, () -> {}));
+        steps.add(new Step(label + "-open", () -> {
+            var slot = mc.player.containerMenu.getSlot(dialog.slot);
+            Client.click(containerScreen(), slot.x + 8, slot.y + 8, 2);
+        }, () -> dialog.open(Client.screen(mc)), 8, () -> {}));
+        steps.add(new Step(label + "-type", () -> dialog.type(Client.screen(mc), plan.minecraft),
+                () -> true, 4, () -> {}));
+        steps.add(new Step(label, () -> dialog.addEntry(Client.screen(mc), plan.minecraft),
+                () -> dialog.displayed(Client.screen(mc)), 7, () -> {
+            frames.put(label, new Frame(id, Client.screen(mc).getClass().getName(), "", 0,
+                    mc.getWindow().getGuiScale(), System.currentTimeMillis() - started));
+            saveFrame(label);
+        }));
+        steps.add(new Step(label + "-return", () -> RouterFixture.Dialog.close(Client.screen(mc), plan.minecraft),
+                () -> Client.screen(mc) instanceof AbstractContainerScreen<?> host
+                        && RouterFixture.BASIC.equals(String.valueOf(BuiltInRegistries.MENU.getKey(host.getMenu().getType())))
+                        && dialog.saved(host.getMenu().getSlot(dialog.slot).getItem(), item),
+                8, () -> capture(label + "-return", id)));
+        steps.add(new Step(label + "-persisted", () -> server(p -> require(
+                dialog.saved(p.containerMenu.getSlot(dialog.slot).getItem(), item)
+                        && ItemStack.matches(p.getInventory().getItem(dialog.source()), new ItemStack(item)),
+                "Lost installed filter or changed original " + label)), () -> true, 4, () -> {}));
+    }
+
+    private void routerSync() {
+        var sync = RouterFixture.Dialog.SYNC;
+        var item = Client.item(sync.item);
+        steps.add(new Step("mr-sync-equip", () -> server(p -> RouterFixture.Dialog.equip(p, item)),
+                () -> mc.player.getMainHandItem().is(item), 7, () -> {}));
+        steps.add(new Step("mr-sync-open", () -> mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND),
+                () -> sync.open(Client.screen(mc)), 7, () -> {}));
+        steps.add(new Step(sync.label, () -> sync.type(Client.screen(mc), plan.minecraft),
+                () -> sync.displayed(Client.screen(mc)), 6, () -> captureStandalone(sync.label, sync.item)));
+        steps.add(new Step("mr-sync-save", () -> RouterFixture.Dialog.close(Client.screen(mc), plan.minecraft),
+                () -> Client.screen(mc) == null && sync.saved(mc.player.getMainHandItem(), item), 7, () -> {}));
+        steps.add(new Step("mr-sync-check", () -> server(p -> require(
+                p.containerMenu == p.inventoryMenu && sync.saved(p.getMainHandItem(), item),
+                "Sync Upgrade did not save")), () -> true, 5, () -> {}));
+        steps.add(new Step("mr-sync-reopen", () -> mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND),
+                () -> sync.displayed(Client.screen(mc)), 7, () -> captureStandalone("mr-sync-reopen", sync.item)));
+        steps.add(new Step("mr-sync-close", () -> RouterFixture.Dialog.close(Client.screen(mc), plan.minecraft),
+                () -> Client.screen(mc) == null && sync.saved(mc.player.getMainHandItem(), item), 5, () -> {}));
     }
 
     private void nestedFilter(String id) {
@@ -9055,8 +9115,7 @@ final class NativeReference {
                 p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Client.item(ArsenalFixture.KEY)));
                 p.inventoryMenu.broadcastFullState();
             }
-            if (name.equals("mr-router")) RouterFixture.prepare(p, Client.item(RouterFixture.PULLER),
-                    Client.item(RouterFixture.MOD_FILTER));
+            if (name.equals("mr-router")) RouterFixture.prepare(p, Client::item);
             if (name.startsWith("mek-")) require(Client.level(p).getBlockState(origin).getBlock() == Client.block(id),
                     "Server failed to place " + id + ", got " + Client.level(p).getBlockState(origin));
             if (name.startsWith("spells-")) SpellbookFixture.seed(p, name, Client::item);
