@@ -11,11 +11,11 @@ import net.minecraft.world.level.levelgen.WorldOptions;
 import net.minecraft.world.level.levelgen.presets.WorldPresets;
 
 final class Client extends ClassicGame {
-    static void createWorld(Minecraft mc, WorldDataConfiguration config) {
+    static void createWorld(Minecraft mc, WorldDataConfiguration config, WorldOptions options) {
         mc.resizeDisplay();
         var settings = new LevelSettings("SIU disposable QA", GameType.SURVIVAL, false, Difficulty.PEACEFUL,
                 true, new GameRules(), config);
-        mc.createWorldOpenFlows().createFreshLevel("native-reference", settings, new WorldOptions(424242L, false, false),
+        mc.createWorldOpenFlows().createFreshLevel("native-reference", settings, options,
                 access -> access.registryOrThrow(Registries.WORLD_PRESET).getOrThrow(WorldPresets.FLAT)
                         .createWorldDimensions());
     }

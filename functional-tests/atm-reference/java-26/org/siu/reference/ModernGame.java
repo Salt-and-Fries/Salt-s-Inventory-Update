@@ -26,11 +26,11 @@ abstract class ModernGame {
     static Block block(String id) { return BuiltInRegistries.BLOCK.getValue(Identifier.parse(id)); }
     static Item item(String id) { return BuiltInRegistries.ITEM.getValue(Identifier.parse(id)); }
 
-    static void createWorld(Minecraft mc, WorldDataConfiguration config) {
+    static void createWorld(Minecraft mc, WorldDataConfiguration config, WorldOptions options) {
         mc.resizeGui();
         var settings = new LevelSettings("SIU disposable QA", GameType.SURVIVAL,
                 new LevelSettings.DifficultySettings(Difficulty.PEACEFUL, false, false), true, config);
-        mc.createWorldOpenFlows().createFreshLevel("native-reference", settings, new WorldOptions(424242L, false, false),
+        mc.createWorldOpenFlows().createFreshLevel("native-reference", settings, options,
                 access -> access.lookupOrThrow(Registries.WORLD_PRESET).getOrThrow(WorldPresets.FLAT)
                         .value().createWorldDimensions(), null);
     }

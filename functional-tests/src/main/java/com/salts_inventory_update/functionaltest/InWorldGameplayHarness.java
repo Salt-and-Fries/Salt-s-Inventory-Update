@@ -12825,6 +12825,10 @@ public final class InWorldGameplayHarness {
                 LivingProbe.run();
                 return;
             }
+            if (SCENARIO.equals("compasses")) {
+                CompassProbe.run();
+                return;
+            }
             if (SCENARIO.equals("elevators")) {
                 ElevatorProbe.run();
                 return;
@@ -34762,6 +34766,20 @@ public final class InWorldGameplayHarness {
         }, 7);
     }
 
+    private static final class CompassProbe {
+        private static void run() {
+            new org.siu.fixture.Compasses(VersionInfo.MINECRAFT_VERSION, InWorldGameplayHarness::nativeScreen,
+                    action -> server(() -> { action.accept(player()); return null; }), InWorldGameplayHarness::taskDone,
+                    (name, id) -> {
+                        check(name + "-owned", sessions().isEmpty()
+                                && mc.player.containerMenu == mc.player.inventoryMenu && mc.player.inventoryMenu.getCarried().isEmpty());
+                        capture(name);
+                    }, InWorldGameplayHarness::add).schedule(() -> InventoryDesktopScreen.openOrToggleInventory(mc),
+                            () -> nativeScreen() instanceof InventoryDesktopScreen && windowKind("INVENTORY") != null,
+                            InWorldGameplayHarness::closeWindows);
+        }
+    }
+
     private static final class ElevatorProbe {
         private static final String VERSION = VersionInfo.MINECRAFT_VERSION;
 
@@ -38306,7 +38324,7 @@ public final class InWorldGameplayHarness {
             }
             settings=construct(ClassFor("net.minecraft.world.level.LevelSettings"),"SIU disposable QA",enumValue("net.minecraft.world.level.GameType","SURVIVAL"),false,enumValue("net.minecraft.world.Difficulty","PEACEFUL"),true,rules,config);
         }
-        Object options=construct(ClassFor("net.minecraft.world.level.levelgen.WorldOptions"),424242L,false,false);
+        Object options = org.siu.fixture.HostedWorld.options(SCENARIO);
         Function<Object,Object> dimensions=registries->{
             try {
                 Object key=field(ClassFor("net.minecraft.core.registries.Registries"),"WORLD_PRESET");

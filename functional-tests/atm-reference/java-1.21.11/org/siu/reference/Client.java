@@ -39,11 +39,11 @@ final class Client {
     static Block block(String id) { return BuiltInRegistries.BLOCK.getValue(Identifier.parse(id)); }
     static Item item(String id) { return BuiltInRegistries.ITEM.getValue(Identifier.parse(id)); }
 
-    static void createWorld(Minecraft mc, WorldDataConfiguration configuration) {
+    static void createWorld(Minecraft mc, WorldDataConfiguration configuration, WorldOptions options) {
         mc.resizeDisplay();
         var settings = new LevelSettings("SIU disposable QA", GameType.SURVIVAL, false, Difficulty.PEACEFUL,
                 true, new GameRules(configuration.enabledFeatures()), configuration);
-        mc.createWorldOpenFlows().createFreshLevel("native-reference", settings, new WorldOptions(424242L, false, false),
+        mc.createWorldOpenFlows().createFreshLevel("native-reference", settings, options,
                 access -> access.lookupOrThrow(Registries.WORLD_PRESET).getOrThrow(WorldPresets.FLAT)
                         .value().createWorldDimensions(), null);
     }

@@ -377,6 +377,7 @@ final class NativeReference {
         if (plan.scenario.equals("villages") || plan.scenario.equals("villagesdata")
                 || plan.scenario.equals("villagesprod")) villages();
         if (plan.scenario.equals("living")) living();
+        if (plan.scenario.equals("compasses")) new CompassProbe().run();
         if (plan.scenario.equals("elevators")) new ElevatorProbe().run();
         if (plan.scenario.equals("discoveries") || plan.scenario.equals("yungs") || plan.scenario.equals("hamlets")) discoveries();
         if (plan.scenario.equals("landmarks")) {
@@ -9565,6 +9566,19 @@ final class NativeReference {
         }
     }
 
+    private final class CompassProbe {
+        void run() {
+            new org.siu.fixture.Compasses(plan.minecraft, () -> Client.screen(mc), NativeReference.this::server,
+                    () -> pending.isDone(), (name, id) -> {
+                        if (Client.screen(mc) == null) worldFrame(name);
+                        else if (Client.screen(mc) instanceof InventoryScreen) capture(name, id);
+                        else captureStandalone(name, id);
+                    }, (name, start, ready, verify, ticks) -> steps.add(new Step(name, start, ready, ticks, verify)))
+                    .schedule(() -> Client.screen(mc, new InventoryScreen(mc.player)),
+                            () -> Client.screen(mc) instanceof InventoryScreen, () -> Client.screen(mc).onClose());
+        }
+    }
+
     private final class ElevatorProbe {
 
         void run() {
@@ -14576,7 +14590,8 @@ final class NativeReference {
         mc.getWindow().setWindowed(1280, 900);
         mc.options.guiScale().set(2);
         mc.getTutorial().setStep(TutorialSteps.NONE);
-        Client.createWorld(mc, org.siu.fixture.HostedWorld.configuration(plan.scenario, plan.minecraft, Client::block));
+        Client.createWorld(mc, org.siu.fixture.HostedWorld.configuration(plan.scenario, plan.minecraft, Client::block),
+                org.siu.fixture.HostedWorld.options(plan.scenario));
     }
 
     private void platform(ServerPlayer player) {

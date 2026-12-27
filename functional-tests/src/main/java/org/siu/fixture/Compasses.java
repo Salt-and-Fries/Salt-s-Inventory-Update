@@ -1,0 +1,196 @@
+package org.siu.fixture;
+
+import java.util.function.BiConsumer;
+import java.util.function.BooleanSupplier;
+import java.util.function.Consumer;
+import java.util.function.Supplier;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.components.AbstractSelectionList;
+import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.item.ItemStack;
+
+/** Both clients drive the publisher's standalone screen and wait for its real server search. */
+public record Compasses(String version, Supplier<Object> active, Consumer<Consumer<ServerPlayer>> server,
+                        BooleanSupplier done, BiConsumer<String, String> capture, Steps steps) {
+    public interface Steps {
+        void add(String label, Runnable start, BooleanSupplier ready, Runnable verify, int ticks);
+    }
+
+    public void schedule(Runnable openInventory, BooleanSupplier inventoryOpen, Runnable closeInventory) {
+        new Route(true).run(openInventory, inventoryOpen, closeInventory);
+        new Route(false).run(openInventory, inventoryOpen, closeInventory);
+    }
+
+    private record Location(String id, int x, int z) {}
+
+    private final class Route {
+        final Minecraft mc = Minecraft.getInstance();
+        final String label, source, publisher, screenType, destination;
+        final boolean biome;
+        final boolean legacy = CreativeInput.classic(version);
+        Location found;
+        Object initialSort;
+        int initialTop;
+        int unfiltered;
+
+        Route(boolean biome) {
+            this.biome = biome;
+            label = biome ? "compass-biome-" : "compass-structure-";
+            String mod = biome ? "naturescompass" : "explorerscompass";
+            String name = biome ? "NaturesCompass" : "ExplorersCompass";
+            source = mod + ":" + mod;
+            String pkg = "com.chaosthedude." + mod;
+            publisher = pkg + "." + name;
+            screenType = pkg + ".gui." + name + "Screen";
+            destination = biome ? "minecraft:plains" : "minecraft:village_plains";
+        }
+
+        void run(Runnable openInventory, BooleanSupplier inventoryOpen, Runnable closeInventory) {
+            var registry = BuiltInRegistries.ITEM;
+            var item = registry.stream().filter(i -> source.equals(registry.getKey(i).toString())).findFirst().orElseThrow();
+            steps.add(label + "equip", () -> server.accept(p -> {
+                p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(item));
+                p.inventoryMenu.broadcastChanges();
+            }), () -> done.getAsBoolean() && held().is(item), () -> {}, 6);
+            frame("open", this::use, this::loaded);
+            frame("sort", () -> {
+                initialSort = field("sortingCategory");
+                press("sortByButton");
+            }, () -> field("sortingCategory").getClass() != initialSort.getClass());
+            frame("scroll", () -> {
+                initialTop = rowTop();
+                HostedInput.scroll(screen(), version, screen().width / 2.0 + 50, screen().height / 2.0, -3);
+            }, () -> rowTop() < initialTop);
+            steps.add(label + "cancel", () -> press("cancelButton"),
+                    () -> closed() && idle(held()), () -> {}, 6);
+            steps.add(label + "fresh", this::use, this::loaded, () -> unfiltered = list().children().size(), 7);
+            frame("filter", () -> {
+                CreativeInput.clickSearch(screen(), version, editor(), false);
+                CreativeInput.type(screen(), "plains", legacy);
+            }, () -> editor().getValue().equals("plains") && !list().children().isEmpty()
+                    && list().children().size() < unfiltered);
+            // The name ordering puts Plains before Sunflower Plains. Check the actual server identifier below.
+            frame("select", () -> HostedInput.click(screen(), version, screen().width / 2.0 + 50, rowTop() + 9),
+                    () -> list().getSelected() == list().children().get(0) && button(submit()).active);
+            frame("target", () -> press(submit()), () -> closed() && located(held()));
+            steps.add(label + "authority", () -> {
+                found = readLocation(held());
+                if (!found.id().equals(destination)) throw new IllegalStateException(label + "wrong target " + found);
+                server.accept(p -> {
+                    var stack = p.getMainHandItem();
+                    if (!located(stack) || !found.equals(readLocation(stack)) || !p.inventoryMenu.getCarried().isEmpty())
+                        throw new IllegalStateException(label + "server location differs from " + found);
+                });
+            }, done, () -> {}, 5);
+            frame("inventory", openInventory, () -> inventoryOpen.getAsBoolean() && unchanged());
+            frame("restored", closeInventory, () -> closed() && unchanged());
+            frame("reopen", this::use, () -> loaded() && unchanged() && button("searchForNextButton").visible);
+            steps.add(label + "back", () -> press("cancelButton"), () -> closed() && unchanged(), () -> {}, 5);
+            steps.add(label + "crouch", () -> mc.options.keyShift.setDown(true), () -> mc.player.isCrouching(),
+                    () -> {}, 7);
+            steps.add(label + "clear", this::use, () -> closed() && idle(held()),
+                    () -> mc.options.keyShift.setDown(false), 6);
+            frame("reset", () -> server.accept(p -> {
+                if (!idle(p.getMainHandItem())) throw new IllegalStateException(label + "server still tracking");
+            }), () -> done.getAsBoolean() && !mc.player.isCrouching() && closed() && idle(held()));
+        }
+
+        void frame(String suffix, Runnable action, BooleanSupplier ready) {
+            steps.add(label + suffix, action, ready, () -> capture.accept(label + suffix, source), 8);
+        }
+
+        void use() { mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND); }
+        ItemStack held() { return mc.player.getMainHandItem(); }
+        boolean closed() { return active.get() == null && mc.player.containerMenu == mc.player.inventoryMenu; }
+        boolean loaded() {
+            return active.get() instanceof Screen screen && screen.getClass().getName().equals(screenType)
+                    && list() != null && list().children().size() > 10 && editor().getValue().isEmpty();
+        }
+        boolean unchanged() { return located(held()) && found.equals(readLocation(held())); }
+        Screen screen() { return (Screen) active.get(); }
+        AbstractSelectionList<?> list() { return (AbstractSelectionList<?>) field("selectionList"); }
+        EditBox editor() { return (EditBox) field(legacy ? "searchTextField" : "searchBox"); }
+        Button button(String name) { return (Button) field(name); }
+        String submit() {
+            if (!biome) return "searchButton";
+            return version.equals("1.20.1") && hasField("startSearchButton") ? "startSearchButton" : "searchForBiomeButton";
+        }
+
+        void press(String name) {
+            var button = button(name);
+            if (!button.active || !button.visible) throw new IllegalStateException(label + "disabled " + name);
+            HostedInput.click(screen(), version, button.getX() + 6, button.getY() + 6);
+        }
+
+        int rowTop() {
+            try {
+                var top = AbstractSelectionList.class.getDeclaredMethod("getRowTop", int.class);
+                top.setAccessible(true);
+                return (int) top.invoke(list(), 0);
+            } catch (ReflectiveOperationException e) { throw new IllegalStateException(label + "rows", e); }
+        }
+
+        boolean hasField(String name) {
+            try { screen().getClass().getDeclaredField(name); return true; }
+            catch (NoSuchFieldException absent) { return false; }
+        }
+
+        Object field(String name) {
+            try {
+                var f = screen().getClass().getDeclaredField(name);
+                f.setAccessible(true);
+                return f.get(screen());
+            } catch (ReflectiveOperationException e) { throw new IllegalStateException(label + name, e); }
+        }
+
+        boolean idle(ItemStack stack) {
+            if (!owns(stack)) return false;
+            Object state = property(stack, "getCompassState", "getState");
+            // Explorer's Compass removes the state component on modern releases.
+            return state == null || state.toString().equals("INACTIVE");
+        }
+
+        boolean owns(ItemStack stack) {
+            return stack.getCount() == 1 && BuiltInRegistries.ITEM.getKey(stack.getItem()).toString().equals(source);
+        }
+
+        boolean located(ItemStack stack) {
+            if (!owns(stack)) return false;
+            String state = String.valueOf(property(stack, "getCompassState", "getState"));
+            if (state.equals("NOT_FOUND")) throw new IllegalStateException(label + "no result for " + destination);
+            return state.equals("FOUND");
+        }
+
+        Location readLocation(ItemStack stack) {
+            if (legacy) {
+                String kind = biome ? "Biome" : "Structure";
+                return new Location(property(stack, "get" + kind + "Key", "get" + kind + "ID").toString(),
+                        (int) property(stack, "getFound" + kind + "X"), (int) property(stack, "getFound" + kind + "Z"));
+            }
+            return new Location((String) component(stack, biome ? "BIOME_ID" : "STRUCTURE_ID"),
+                    (int) component(stack, "FOUND_X"), (int) component(stack, "FOUND_Z"));
+        }
+
+        Object component(ItemStack stack, String name) {
+            try {
+                var key = Class.forName(publisher).getField(name);
+                return ItemStack.class.getMethod("get", key.getType()).invoke(stack, key.get(null));
+            } catch (ReflectiveOperationException e) { throw new IllegalStateException(label + name, e); }
+        }
+
+        Object property(ItemStack stack, String... names) {
+            var item = stack.getItem();
+            for (var name : names) {
+                try { return item.getClass().getMethod(name, ItemStack.class).invoke(item, stack); }
+                catch (NoSuchMethodException absent) { /* Publisher renamed the getter across loaders. */ }
+                catch (ReflectiveOperationException e) { throw new IllegalStateException(label + name, e); }
+            }
+            throw new IllegalStateException(label + "unknown publisher getter " + names[0]);
+        }
+    }
+}

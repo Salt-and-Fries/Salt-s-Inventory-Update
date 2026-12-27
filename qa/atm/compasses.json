@@ -1,0 +1,218 @@
+{
+  "1.20.1-fabric": [
+    {
+      "project_id": "252848",
+      "version_id": "7892950",
+      "filename": "NaturesCompass-1.20.1-2.6.0-fabric.jar",
+      "size": 238575,
+      "curseforge": true,
+      "sha512": "d43c93dd476803bba76ab2efe16ff0df199c2dae425be513c0a35561c209bfac781062ee3f8cfab2a9987a6758aa04b5d7d2f9f2cb222aba70fceb59af786eb9"
+    },
+    {
+      "project_id": "491794",
+      "version_id": "7892929",
+      "filename": "ExplorersCompass-1.20.1-2.6.0-fabric.jar",
+      "size": 179781,
+      "curseforge": true,
+      "sha512": "91679584c85dc4583996bb47202bbaaf93abf9678526d8a4360ae7b8c708508dfe5abc5cefc26f63a4211fef80d2aa8005bc97a244690e78f903e11a035d4161"
+    }
+  ],
+  "1.20.1": [
+    {
+      "project_id": "252848",
+      "version_id": "7892948",
+      "filename": "NaturesCompass-1.20.1-1.12.0-forge.jar",
+      "size": 227495,
+      "curseforge": true,
+      "sha512": "885671553f322c3125557343a66260b0723e6ad474d6786b1f252712162fee6175666f6ec640969dd9e0e09a26e95a69c3ab3626d78341644d3c0c86a244939c"
+    },
+    {
+      "project_id": "491794",
+      "version_id": "7892927",
+      "filename": "ExplorersCompass-1.20.1-1.4.0-forge.jar",
+      "size": 174387,
+      "curseforge": true,
+      "sha512": "cc95056c371c4588d7e5f26509f58118f2335faa6985832cb9df0814877ac8b0aee7910dc5d30953b8b3571d7b6a99d76871a22f55f8f415266185ce6ec2285e"
+    }
+  ],
+  "1.21.1-fabric": [
+    {
+      "project_id": "252848",
+      "version_id": "7892952",
+      "filename": "NaturesCompass-1.21.1-2.6.0-fabric.jar",
+      "size": 233392,
+      "curseforge": true,
+      "sha512": "e39a30da8ad209223c508174c267a7cb59dfd78d25cf38dd2a7ac76f783a669fe3407aeaddc05550ef2cbf2614e9886464bef5ba236edb6e8bdabea9fe3035f8"
+    },
+    {
+      "project_id": "491794",
+      "version_id": "7892942",
+      "filename": "ExplorersCompass-1.21.1-2.6.0-fabric.jar",
+      "size": 177481,
+      "curseforge": true,
+      "sha512": "134501d97f0c264e609a67a8416dbae7bb5dc7f8e11f82b8130efd7ea0cedc6f3be153f0f61b2c503e5ea1efd4734a12c6edfa922503a94981565adfca8b2402"
+    }
+  ],
+  "1.21.1": [
+    {
+      "project_id": "252848",
+      "version_id": "7892954",
+      "filename": "NaturesCompass-1.21.1-3.4.0-neoforge.jar",
+      "size": 224657,
+      "curseforge": true,
+      "sha512": "5314b536bcb9a594a9cf2bbd46c82468d17e1559bd6c00da9d91e96c0814f50416799a011705f0d184bd731dac3f03dec009c76fea3d02b3556a6013f9649014"
+    },
+    {
+      "project_id": "491794",
+      "version_id": "7892943",
+      "filename": "ExplorersCompass-1.21.1-3.4.0-neoforge.jar",
+      "size": 174668,
+      "curseforge": true,
+      "sha512": "a1b2e385aaacb547763441fc23e9a33a0b1d67bd32094cd605ded3fbdd1c7a0e5fc4520fdfa090c29d2d3384b685e3ead91b32d20030e45632c94145ee3ec668"
+    }
+  ],
+  "1.21.11-fabric": [
+    {
+      "project_id": "252848",
+      "version_id": "7808581",
+      "filename": "NaturesCompass-1.21.11-2.5.0-fabric.jar",
+      "size": 232525,
+      "curseforge": true,
+      "sha512": "2cbf53044dcc0564da8098bbbc96e3c0dd49781f020a629642fe5345e1b2b2718ab61ba0bd50f631bae4b13081ee767a2fed29667f7793b44ba2eeed56799cb8"
+    },
+    {
+      "project_id": "491794",
+      "version_id": "7901537",
+      "filename": "ExplorersCompass-1.21.11-2.5.1-fabric.jar",
+      "size": 176925,
+      "curseforge": true,
+      "sha512": "86771761605af0841f3277a4150847552266be1ffeb95544b4ae7d0137d864ba6cc8e8e74ea23c4b930e5c2bdfa0c73702ea3b1b7f67f3c5391864cf18d1e664"
+    }
+  ],
+  "1.21.11": [
+    {
+      "project_id": "252848",
+      "version_id": "7808586",
+      "filename": "NaturesCompass-1.21.11-3.3.0-neoforge.jar",
+      "size": 225375,
+      "curseforge": true,
+      "sha512": "249104ad3bde4603aa42a98619602c1458f4f8b3697c9cdb9cb46b1ba1dea9eee9a635b2900d127de9eaf099b737589db761eefca2d6a2244386346531973a06"
+    },
+    {
+      "project_id": "491794",
+      "version_id": "7808555",
+      "filename": "ExplorersCompass-1.21.11-3.3.0-neoforge.jar",
+      "size": 172358,
+      "curseforge": true,
+      "sha512": "39fd0a1574dbe5e9ef9a78d102ad6b5b19f680d1a121906cec4aed11e111a9b8787e6c9857b03e980dfab1114bbe69d9f0de9e2bd9d026c78316ac203534251b"
+    }
+  ],
+  "26.1.2-fabric": [
+    {
+      "project_id": "252848",
+      "version_id": "8262895",
+      "filename": "NaturesCompass-26.1-2.5.1-fabric.jar",
+      "size": 232610,
+      "curseforge": true,
+      "sha512": "225b4916966a060b94d4e62fad0192d5b3c89f43d32795b646faf6a795a189e0b66dfdb8af4c12dab05a78c6c51ca2586b52ee67c1b860c87c9c8783588f2e88"
+    },
+    {
+      "project_id": "491794",
+      "version_id": "7901542",
+      "filename": "ExplorersCompass-26.1-2.5.1-fabric.jar",
+      "size": 176799,
+      "curseforge": true,
+      "sha512": "3a405b5f5304d4940baa4b4a3cb03c741c018f755d87cb53f1b030850b9c109dcd24758c8ce5e644305abf006c76c196ce2bf4e0eacdf6392bbe00bae5e522b5"
+    }
+  ],
+  "26.1.2": [
+    {
+      "project_id": "252848",
+      "version_id": "7808597",
+      "filename": "NaturesCompass-26.1-3.3.0-neoforge.jar",
+      "size": 225441,
+      "curseforge": true,
+      "sha512": "ff962ad1e53133f6f1aaa43832eee053b13695172e71fea14d4b699a61da6d59dc3c3a238b5c2df556b2099b099b04c59c369bbea7dd084a98997b326f9f1fb9"
+    },
+    {
+      "project_id": "491794",
+      "version_id": "7808575",
+      "filename": "ExplorersCompass-26.1-3.3.0-neoforge.jar",
+      "size": 171903,
+      "curseforge": true,
+      "sha512": "af4f1f22c9155bcb40e2315b1cb9176d52b70ab545163b2b697bac9366069eb867ad0e05c1a399545298082d7a68597b63d1d0548f2e5a0264cad47ff2ebc066"
+    }
+  ],
+  "26.2-fabric": [
+    {
+      "project_id": "252848",
+      "version_id": "8262900",
+      "filename": "NaturesCompass-26.2-2.5.1-fabric.jar",
+      "size": 232686,
+      "curseforge": true,
+      "sha512": "3e596e8cf29f28d2fb827fd8cd1272c7914334f55779f1dcc19df2651dba28a593e2b5178852a55e5114b02e93c276a3b09282d9c174e5e7191ea2c4fc5370f7"
+    },
+    {
+      "project_id": "491794",
+      "version_id": "8262912",
+      "filename": "ExplorersCompass-26.2-2.5.1-fabric.jar",
+      "size": 176869,
+      "curseforge": true,
+      "sha512": "f8f4c9a55ba2678e908352c17368272b26bbf159c78dd94bf799feb4d51f9c3cb8c201cd69ff8bf079f509acdb9ab9e19e9aaa4275e4ce4d881084ed8e6ebd77"
+    }
+  ],
+  "26.2": [
+    {
+      "project_id": "252848",
+      "version_id": "8262902",
+      "filename": "NaturesCompass-26.2-3.3.0-neoforge.jar",
+      "size": 225546,
+      "curseforge": true,
+      "sha512": "52308d6d88224c2f0f213f56bfe80df5670ce2329043a30d83056366a6847a8ae3e4a4f71c4be1eef01474224814d667af1bcb0dc332dc4ccb32bb0688ca21cd"
+    },
+    {
+      "project_id": "491794",
+      "version_id": "8262917",
+      "filename": "ExplorersCompass-26.2-3.3.0-neoforge.jar",
+      "size": 171987,
+      "curseforge": true,
+      "sha512": "8187207390004ad2b23b601be03883e108be5590090d3f0f18ebc285ac569374823885733d5bd7ee8811d556d1b1c3a3bdc2aad09e8845754d10d1126a238c10"
+    }
+  ],
+  "26.3-fabric": [
+    {
+      "project_id": "252848",
+      "version_id": "8916820",
+      "filename": "NaturesCompass-26.3-2.5.1-fabric.jar",
+      "size": 232647,
+      "curseforge": true,
+      "sha512": "3a6801d74a0427cb4a041b2bc15068e76858ecb0a4aaa221675b40eb2e26b3e20a25dfc00320802af33a0f9cc06e95dfd4b61805452aa33408056f94f664c475"
+    },
+    {
+      "project_id": "491794",
+      "version_id": "8916807",
+      "filename": "ExplorersCompass-26.3-2.5.2-fabric.jar",
+      "size": 178009,
+      "curseforge": true,
+      "sha512": "83e7b4217fee0eda42bf91ced65ea66135846a03e6cfc353067ccbbfab279e967d3c59887de286c90742d3ed95946398e4362d506092a34d0d99b39b502b6428"
+    }
+  ],
+  "26.3": [
+    {
+      "project_id": "252848",
+      "version_id": "9064133",
+      "filename": "NaturesCompass-26.3-3.3.1-neoforge.jar",
+      "size": 225483,
+      "curseforge": true,
+      "sha512": "07c93a33bea0692a643c01fa4750497068ec848c341d2b506bc8b4d5de1c5e6f0cd85f98ec863f6758d70232b27be01ab1d5d2fd4824cbcbe2c10a5bf11f0558"
+    },
+    {
+      "project_id": "491794",
+      "version_id": "9064124",
+      "filename": "ExplorersCompass-26.3-3.3.2-neoforge.jar",
+      "size": 173201,
+      "curseforge": true,
+      "sha512": "c29e8633cbea1f1debb1f4980fd7894995d0be63925c5e6f63abd295730bfe632c858f6879212289abb7d45345bd0adcb17c91b1189617d0f17ec12b5e933d10"
+    }
+  ]
+}

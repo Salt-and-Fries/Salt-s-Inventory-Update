@@ -4,10 +4,16 @@ import java.util.function.Function;
 import net.minecraft.world.level.WorldDataConfiguration;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.levelgen.WorldOptions;
 
 /** Both hosted clients must request the same world features before opening the test level. */
 public final class HostedWorld {
     private HostedWorld() {}
+
+    public static WorldOptions options(String scenario) {
+        // Explorer's Compass stops its village worker immediately when structures are disabled.
+        return new WorldOptions(424242L, scenario.equals("compasses"), false);
+    }
 
     public static WorldDataConfiguration configuration(String scenario, String minecraft, Function<String, Block> block) {
         return switch (scenario) {
