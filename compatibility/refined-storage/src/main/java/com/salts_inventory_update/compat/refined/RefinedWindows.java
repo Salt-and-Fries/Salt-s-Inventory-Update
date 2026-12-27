@@ -77,8 +77,9 @@ public final class RefinedWindows {
             if (key.startsWith("cabletiers:")) RefinedCables.bind(type, name);
             if (key.startsWith("stepcrafter:")) RefinedSteps.bind(type, name);
             if (key.startsWith("extrastorage:") && !name.endsWith("_crafter")) resources(type);
-            if (name.equals("wireless_autocrafting_monitor") && DesktopEnvironment.isModLoaded("universalgrid"))
-                RefinedUniversal.monitor(type);
+            if ((name.equals("wireless_grid") || name.equals("wireless_crafting_grid")
+                    || name.equals("wireless_autocrafting_monitor")) && DesktopEnvironment.isModLoaded("universalgrid"))
+                RefinedUniversal.bind(type, name.equals("wireless_autocrafting_monitor"));
             if (GRIDS.contains(name)) {
                 if (DesktopEnvironment.isModLoaded("stepcrafter")) RefinedSteps.grid(type);
                 RefinedVersion.bindGrid(type);

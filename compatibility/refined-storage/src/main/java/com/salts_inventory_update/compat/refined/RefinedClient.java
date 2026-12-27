@@ -104,6 +104,17 @@ public final class RefinedClient {
             }
         }
 
+        final void applyUpdate(DesktopWindowContext<AbstractContainerMenu, Void> context, String channel, byte[] data) {
+            // The publisher replies with a second, client-selected grid request. Keep it under
+            // the same live menu so a closed or hidden tab cannot reopen an item from the world.
+            if ("universalgrid:use_universal_grid_on_client".equals(channel)) {
+                if (context instanceof DesktopNativeContext<?, ?> owner)
+                    owner.runNativeAction(screen -> RefinedUpdates.apply(context.minecraft().player, context.model(), channel, data));
+                return;
+            }
+            RefinedUpdates.apply(context.minecraft().player, context.model(), channel, data);
+        }
+
         private boolean flowDetails(AbstractContainerMenu menu) {
             return menu instanceof RefinedFlowSession flow && flow.siu$showingFlowDetails();
         }
