@@ -648,6 +648,7 @@ class FrameReview {
 
     static boolean refinedGrid(String label) {
         return label.matches("rs-grid-(search|clear|stow|wheel-send|wheel-take)")
+                || label.matches("rs-pin-(automatic|remove|manual|clear)")
                 || gridPreview(label) || cardPermissions(label)
                 || label.matches("rs-alternative-(cancel|select|retain|clear|plain)")
                 || label.matches("rs-classic-(crafting|pattern)_grid-(loaded|cleared)")
@@ -872,6 +873,16 @@ class FrameReview {
         String summary = "cells and scroll=" + body.pixels + "/194400 shift (" + body.dx + " " + body.dy
                 + ") first=" + first + "/1296 buttons=" + buttons + "/7168";
         if (body.pixels != 0 || buttons != 0) missing.add(label + " changed grid artwork " + summary);
+        if (label.startsWith("rs-pin-")) {
+            // With a pin the first row holds its copy and storage starts one row
+            // lower. Both become one visible stack again after each removal.
+            boolean pinned = label.equals("rs-pin-automatic") || label.equals("rs-pin-manual");
+            int top = woodPixels(a, 462, 102), next = woodPixels(a, 462, 138);
+            int pin = differences(a, a, 498, 102, 32, 32, 36, 0);
+            summary += " oak pixels=" + top + "/" + next + " pin pixels=" + pin;
+            if (top < 100 || (pinned ? next < 100 || pin < 40 : next != 0 || pin != 0))
+                missing.add(label + " unexpected Grid pin or stored stack " + summary);
+        }
         if (label.equals("rs-grid-search")) {
             // Ignore the blinking insertion caret at the end of the query.
             int query = differences(a, b, 636, 76, 74, 18, body.dx, body.dy);
