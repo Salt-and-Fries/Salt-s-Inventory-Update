@@ -51,7 +51,9 @@ class FrameReview {
             boolean pipe = label.matches("pipe-(item|controls|route)");
             boolean laserPage = label.matches("laser-filter_(tag|nbt)(-(selected|next|removed|reopen))?");
             boolean shelf = label.matches("occnet-(listed|rows|tail)");
-            boolean ars = label.matches("ars-(listed|expanded|linked|overflow|seven|deep(-tooltip)?|tail|reset|installed"
+            boolean colony = label.matches("colony-((rack|grave|building|citizen)(-stored)?|variant|gate|piston|range"
+                    + "|nile|hive|brewing|crafting|furnace|result|jei-(smelting|crafting|hay)-preview)");
+            boolean ars = label.matches("ars-(listed|expanded|linked|overflow|seven|(deep|reset)(-tooltip)?|tail|installed"
                     + "|(binder|curio|caster|jar|carrier)-loaded|(repository|altar)(-stored)?)");
             boolean boat = label.matches("boats-([a-z]+-)?(sneak|riding|return|second|second-return)")
                 || label.matches("transmitter-(open|return)");
@@ -70,7 +72,7 @@ class FrameReview {
                 if (catalog || scoped || attachment || water || xyTank || foundry || drawer || furnace || transferLabel || industrial || sushi || mystical || pipe || requester || frequency || label.startsWith("cloud-") || create != null || label.equals("crashed-ship")
                         || label.startsWith("energy-") || label.startsWith("collector-")
                         || label.startsWith("rf-") || refinedGrid(label) || belt || laserPage || label.startsWith("laser-node")
-                        || shelf || ars || boat || meter || torch || room || pylon || pocket || starlight || coven || label.startsWith("occnet-order")
+                        || shelf || colony || ars || boat || meter || torch || room || pylon || pocket || starlight || coven || label.startsWith("occnet-order")
                         || label.startsWith("classic-request") || scriptEditor(label)
                         || label.matches("idnet-(focus|search|rename|delete)")
                         || label.startsWith("transmog-") || label.matches("overlays-(filter|off)")
@@ -131,6 +133,7 @@ class FrameReview {
                 observation = compareNode(a, b);
             if (laserPage) observation = compareLaserPage(label, a, b, missing);
             if (shelf) observation = compareShelf(label, a, b, !files.contains("occnet-rows.png"), missing);
+            if (colony) observation = compareColony(label, a, b, missing);
             if (ars) observation = compareArs(label, a, b, files.contains("ars-altar.png"), missing);
             if (boat) observation = compareBoat(label, a, b, missing);
             if (meter) observation = compareMeter(label, a, b, files.contains("meter-monitor.png"), missing);
@@ -1554,6 +1557,116 @@ class FrameReview {
         return result;
     }
 
+    private static String compareColony(String label, BufferedImage a, BufferedImage b,
+                                        java.util.List<String> missing) throws IOException {
+        if (a.getWidth() != 1280 || a.getHeight() != 900)
+            throw new IOException("Colony requires the hosted scale-2 capture");
+        String detail = "";
+        int changed;
+        if (label.equals("colony-nile") || label.equals("colony-hive")) {
+            // BlockUI renders the author and title glyphs over the live world.
+            changed = differences(a, b, 220, 490, 160, 160, 0, 0)
+                    + differences(a, b, 226, 654, 158, 22, 0, 0)
+                    + differences(a, b, 528, 224, label.endsWith("hive") ? 38 : 32, 16, 0, 0);
+            int letters = 0;
+            for (int y = 350; y < 678; y++) for (int x = 350; x < 890; x++) {
+                if (y > 424 && (x < 396 || y < 490)) continue;
+                int rgb = a.getRGB(x, y);
+                if ((rgb >> 16 & 255) < 220 || (rgb >> 8 & 255) < 220) continue;
+                letters++;
+                if (rgb != b.getRGB(x, y)) changed++;
+            }
+            if (letters < 2000) missing.add(label + " missing style title " + letters);
+            detail = " style ink=" + letters;
+        } else if (label.equals("colony-piston") || label.equals("colony-range")) {
+            // Include both color selectors, Range, Speed and Confirm. Stop at
+            // the end of the digit to leave out the native blinking caret.
+            changed = differences(a, b, 600, 415, 160, 24, 0, 0) + differences(a, b, 600, 455, 160, 24, 0, 0)
+                    + differences(a, b, 594, 492, 18, 84, 0, 0) + differences(a, b, 540, 586, 160, 22, 0, 0);
+        } else if (label.equals("colony-gate") || label.equals("colony-variant")) {
+            // The input fixture moves the cutter to clear the detached inventory.
+            var shift = align(b, a.getRGB(510, 280, 36, 40, null, 0, 36), 510, 280, 36, 40, -392, 24, 2, 280);
+            changed = differences(a, b, 410, 278, 456, 178, shift.dx, shift.dy);
+            detail = " cutter " + shift;
+        } else if (label.startsWith("colony-citizen")) {
+            // The Forge portrait's duplicated floating name crosses the upper
+            // right cell and helmet in the original. Compare the unobscured
+            // parts and verify the empty corner from the adjacent cell.
+            var shift = align(b, a.getRGB(408, 326, 288, 108, null, 0, 288), 408, 326, 288, 108, -24);
+            int dx = shift.dx, dy = shift.dy;
+            changed = shift.pixels + differences(a, b, 696, 344, 36, 90, dx, dy)
+                    + differences(a, b, 660, 326, 36, 18, dx + 36, dy)
+                    + differences(a, b, 838, 344, 36, 126, dx, dy);
+            int letters = 0;
+            for (int y = 300; y < 316; y++) for (int x = 554; x < 762; x++) {
+                boolean glyph = (a.getRGB(x, y) & 255) < 120;
+                if (glyph) letters++;
+                if (glyph != ((b.getRGB(x + dx - 146, y + dy - 4) & 255) < 120)) changed++;
+            }
+            if (letters < 500) missing.add(label + " missing citizen name " + letters);
+            detail = " citizen " + shift + " name ink=" + letters;
+        } else if (label.matches("colony-(rack|grave|building)(-stored)?")) {
+            boolean grave = label.startsWith("colony-grave");
+            int y = grave ? 262 : 316, h = grave ? 180 : 108;
+            var shift = align(b, a.getRGB(478, y, 324, h, null, 0, 324), 478, y, 324, h, -24);
+            changed = shift.pixels;
+            if (grave) {
+                // Native pointer highlights the fifth cell in the last row.
+                changed += differences(a, b, 478, 442, 146, 36, shift.dx, shift.dy)
+                        + differences(a, b, 656, 442, 146, 36, shift.dx, shift.dy);
+            }
+            detail = " stock " + shift;
+        } else {
+            boolean brew = label.equals("colony-brewing");
+            // Sand and red sand both make glass. The recipe result, switch,
+            // furnace controls and fuel area must still match the publisher.
+            boolean smelt = label.equals("colony-jei-smelting-preview");
+            int x = brew ? 496 : smelt ? 614 : label.equals("colony-furnace") ? 574 : 522;
+            int width = (brew ? 702 : x == 522 ? 754 : 738) - x;
+            var shift = align(b, a.getRGB(x, 316, width, 108, null, 0, width), x, 316, width, 108,
+                    label.equals("colony-result") ? -408 : -110, 24, 2, 320);
+            changed = shift.pixels;
+            if (brew) changed += differences(a, b, 574, 424, 128, 10, shift.dx, shift.dy);
+            if (smelt) changed += differences(a, b, 574, 352, 40, 72, shift.dx, shift.dy);
+            // Done is re-centered below the workspace after removing the hotbar.
+            changed += differences(a, b, 466, 624, 300, 40, shift.dx + 24, shift.dy - (brew ? 180 : 184));
+            detail = " lesson " + shift;
+        }
+        String result = "changed pixels=" + changed + detail;
+        if (changed != 0) missing.add(label + " " + result);
+        return result;
+    }
+
+    // The unbound scroll in player slot 10 and the recorded scroll in the nexus
+    // share one interpolated sprite at the same game tick. The 19 atlas frames
+    // change only these spans of visible texels (texture coordinates, scale 2).
+    private static int animatedWarpPixels(BufferedImage a, BufferedImage b, int dx, int dy) {
+        int[] start = {8, 7, 7, 8, 4, 3, 3, 6, 7, 7}, end = {12, 13, 14, 14, 14, 14, 9, 10, 10, 10};
+        int animated = 0;
+        for (int i = 0; i < start.length; i++)
+            animated += differences(a, b, 588 + 2 * start[i], 322 + 2 * i, 2 * (end[i] - start[i]), 2, dx, dy);
+        return animated;
+    }
+
+    // SpiritTransporterGui's SizedImageButton scales a 20x20 sprite to 18 GUI
+    // units. Exactly seventeen texels have alpha 253. In the hosted pass these
+    // combine with the light panel, while the original blit writes raw RGB.
+    private static int filterButtonBlend(int x, int y, int source, int desktop) {
+        int u = (2 * x + 1) * 20 / 72, v = (2 * y + 1) * 20 / 72;
+        int rgb = switch (v) {
+            case 5, 13 -> u == 7 ? 0x717171 : -1;
+            case 9 -> u == 11 ? 0x717171 : -1;
+            case 11 -> u == 13 ? 0x717171 : -1;
+            case 12 -> u == 6 ? 0x717171 : -1;
+            case 14 -> u == 4 ? 0x717171 : -1;
+            case 15 -> u == 5 || u == 13 ? 0x717171 : -1;
+            case 16 -> u == 15 ? 0x717171 : -1;
+            case 19 -> u >= 11 && u <= 18 ? 0x030303 : -1;
+            default -> -1;
+        };
+        return rgb != -1 && source == (0xff000000 | rgb) && desktop == source + 0x020202 ? 1 : 0;
+    }
+
     private static String compareArs(String label, BufferedImage a, BufferedImage b, boolean neo,
                                      java.util.List<String> missing) throws IOException {
         if (a.getWidth() != 1280 || a.getHeight() != 900)
@@ -1563,7 +1676,7 @@ class FrameReview {
         boolean carrier = label.equals("ars-carrier-loaded");
         boolean largeBag = neo && label.equals("ars-caster-loaded");
         boolean repository = label.startsWith("ars-repository");
-        boolean terminal = label.matches("ars-(listed|expanded|linked|overflow|seven|deep(-tooltip)?|tail|reset)");
+        boolean terminal = label.matches("ars-(listed|expanded|linked|overflow|seven|(deep|reset)(-tooltip)?|tail)");
         Body area = switch (label) {
             case "ars-installed" -> new Body(586, 316, 108, 108);
             case "ars-altar", "ars-altar-stored" -> new Body(478, 318, 324, 108);
@@ -1580,11 +1693,25 @@ class FrameReview {
         var shift = align(b, a.getRGB(x, y, w, h, null, 0, w), x, y, w, h, -24);
         int dx = shift.dx, dy = shift.dy, changed = shift.pixels, ink = 0;
         if (dy < -220) throw new IOException(label + " cannot align body with controls " + shift);
-        if (repository || largeBag) {
+        String detail = "";
+        if (label.equals("ars-installed")) {
+            int original = differences(a, a, x, y, 36, 36, 514 - x, 450 - y);
+            int desktop = differences(b, b, x + dx, y + dy, 36, 36, 512 - x - dx, 410 - y - dy);
+            int animated = animatedWarpPixels(a, b, dx, dy);
+            changed += original + desktop - animated;
+            detail = " animated=" + animated + " same-frame scroll differences=" + original + "/" + desktop;
+        } else if (repository || largeBag) {
             changed += differences(a, b, x, y + h, 624 - x, 36, dx, dy);
             changed += differences(a, b, 656, y + h, x + w - 656, 36, dx, dy);
         } else if (carrier || label.equals("ars-jar-loaded")) {
-            if (carrier) changed += differences(a, b, 766, 396, 36, 36, dx, dy);
+            if (carrier) {
+                int raw = differences(a, b, 766, 396, 36, 36, dx, dy), blends = 0;
+                for (int row = 0; row < 36; row++) for (int col = 0; col < 36; col++)
+                    blends += filterButtonBlend(col, row, a.getRGB(766 + col, 396 + row),
+                            b.getRGB(766 + col + dx, 396 + row + dy));
+                changed += raw - blends;
+                detail = " filter button differences=" + raw + " alpha-253 composites=" + blends;
+            }
             for (int top : carrier ? new int[]{264, 330} : new int[]{318, 346}) {
                 int paper = a.getRGB(592, top), glyphs = 0;
                 for (int row = top; row < top + 18; row++) for (int col = 590; col < (carrier ? 754 : 790); col++) {
@@ -1622,7 +1749,7 @@ class FrameReview {
             }
         }
         var result = "body=" + shift.pixels + "/" + w * h + " shift (" + dx + " " + dy
-                + ") total changed=" + changed + " label pixels=" + ink;
+                + ") total changed=" + changed + " label pixels=" + ink + detail;
         if (shift.pixels > 0) result += differenceExtent(a, b, x, y, w, h, shift);
         if (changed > 0) missing.add(label + " " + result);
         return result;
