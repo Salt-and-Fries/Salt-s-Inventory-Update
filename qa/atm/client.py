@@ -1007,6 +1007,8 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
                          "rs-block_picker-owned", "rs-block_picker-server"})
         frames.update(refined.UPGRADE_MENUS)
         required.add("rs-jei-peer-empty")
+        required.update(("rs-jei-ctrl-target", "rs-jei-ctrl-owner", "rs-jei-ctrl-server"))
+        frames.update(("rs-jei-ctrl", "rs-jei-ctrl-preview"))
         for action in ("rs-jei-peer-cancel", "rs-jei-peer-fill"):
             required.update((action + "-target", action + "-server"))
             frames.add(action)

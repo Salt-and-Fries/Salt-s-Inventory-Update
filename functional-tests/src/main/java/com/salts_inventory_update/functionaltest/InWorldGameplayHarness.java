@@ -13981,6 +13981,7 @@ public final class InWorldGameplayHarness {
         }
         if (label.equals(RefinedFixture.CRAFTING)) {
             for (var upgrade : RefinedFixture.UPGRADES) addRefinedUpgrade(upgrade);
+            QuartzCraft.preview();
             addRefinedRecipe("crafting", Items.IRON_BLOCK, "crafting");
             addRefinedSourceGuard();
         }
@@ -17057,6 +17058,37 @@ public final class InWorldGameplayHarness {
     }
 
     private static final class QuartzCraft {
+        static void preview() {
+            String version = VersionInfo.MINECRAFT_VERSION;
+            var state = new RefinedGridPreview.Wireless();
+            var preview = new RefinedGridPreview(version, () -> (net.minecraft.client.gui.screens.Screen) nativeScreen());
+            add("rs-jei-ctrl-attach", () -> server(() -> {
+                state.prepare(player(), serverLevel(player()), origin,
+                        id -> (net.minecraft.world.level.block.Block) registryValue("BLOCK", id));
+                return null;
+            }), () -> taskDone() && refinedGridActive(true), () -> {}, 10);
+            var point = nativeCraftingButton("rs-jei-ctrl", Items.CHEST, true,
+                    new com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserNativeTransfer.Action[1]);
+            add("rs-jei-ctrl-open-preview", () -> preview.open(activeSession.menu(), () ->
+                            HostedInput.control(version, () -> clickAt(point[0], point[1]))),
+                    preview::chestIngredients, () -> {
+                        check("rs-jei-ctrl-owner", sessions().size() == 1 && mc.player.containerMenu == activeSession.menu()
+                                && com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(mc.player));
+                        capture("rs-jei-ctrl-preview");
+                    }, 10);
+            add("rs-jei-ctrl-cancel", preview::cancel,
+                    () -> stepGridRestored() && currentSession() == activeSession && carried() == 0
+                            && refinedIngredients(currentSession().menu(), "crafting", false), () -> {}, 8);
+            add("rs-jei-ctrl-conserved", () -> server(() -> {
+                var level = serverLevel(player());
+                boolean conserved = state.conserved(player(), level, origin) && serverMenu().getCarried().isEmpty()
+                        && refinedIngredients(serverMenu(), "crafting", false)
+                        && com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(player());
+                level.removeBlock(origin.south().east(), false);
+                return conserved;
+            }), InWorldGameplayHarness::taskDone, () -> check("rs-jei-ctrl-server", Boolean.TRUE.equals(task.join())), 6);
+        }
+
         static boolean locked(net.minecraft.world.entity.player.Player owner) {
             return com.salts_inventory_update.api.desktop.DesktopItemSources.isInventorySlotLocked(owner, RefinedGear.QUARTZ_SLOT)
                     && !com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(owner);

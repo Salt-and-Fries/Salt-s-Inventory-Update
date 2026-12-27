@@ -9,8 +9,13 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Block;
 
 /** The Grid remains the network owner while both preview screens are local children. */
 public final class RefinedGridPreview {
@@ -76,6 +81,29 @@ public final class RefinedGridPreview {
     public void cancel() {
         var cancel = (AbstractWidget) field(screen.get(), "cancelButton");
         HostedInput.click(screen.get(), version, cancel.getX() + 4, cancel.getY() + 4);
+    }
+
+    /** Observe the wireless network independently through a wired grid on the same controller. */
+    public static final class Wireless {
+        private ItemStack source;
+        private ItemStack[] inventory;
+
+        public void prepare(ServerPlayer player, ServerLevel level, BlockPos origin,
+                            java.util.function.Function<String, Block> lookup) {
+            RefinedFixture.place(player, level, origin.south().west(), lookup.apply("refinedstorage:grid"));
+            RefinedFixture.attachCrafter(player, level, origin, lookup);
+            source = player.getMainHandItem();
+            inventory = new ItemStack[player.getInventory().getContainerSize()];
+            for (int i = 0; i < inventory.length; i++) inventory[i] = player.getInventory().getItem(i).copy();
+        }
+
+        public boolean conserved(ServerPlayer player, ServerLevel level, BlockPos origin) {
+            if (source.isEmpty() || player.getMainHandItem() != source || !player.inventoryMenu.getCarried().isEmpty()
+                    || player.getInventory().getContainerSize() != inventory.length) return false;
+            for (int i = 0; i < inventory.length; i++)
+                if (!ItemStack.matches(inventory[i], player.getInventory().getItem(i))) return false;
+            return RefinedFixture.stored(level, origin.south().west(), 0);
+        }
     }
 
     private boolean owner() {
