@@ -26436,11 +26436,15 @@ public final class InWorldGameplayHarness {
                     var level = serverLevel();
                     level.setBlock(origin, block.defaultBlockState(), 3);
                     block.setPlacedBy(level, origin, level.getBlockState(origin), p, new ItemStack(block.asItem()));
+                    p.inventoryMenu.broadcastFullState();
                 }
                 return null;
             }), () -> taskDone() && (tablet ? mc.player.getMainHandItem().getItem() == registryValue("ITEM", source)
-                    : mc.player.getMainHandItem().isEmpty() && mc.level.getBlockState(origin).getBlock() == registryValue("BLOCK", source)),
-                    () -> {}, 8);
+                    : mc.level.getBlockState(origin).getBlock() == registryValue("BLOCK", source)),
+                    () -> {
+                        if (!tablet && !mc.player.getMainHandItem().isEmpty())
+                            throw new IllegalStateException("Expected empty hand for " + source + ", got " + mc.player.getMainHandItem());
+                    }, 8);
             add(label + "-open", () -> {
                 var hand = net.minecraft.world.InteractionHand.MAIN_HAND;
                 if (tablet) mc.gameMode.useItem(mc.player, hand);
@@ -26601,6 +26605,17 @@ public final class InWorldGameplayHarness {
             add(name + "-verify", () -> server(() -> trial.collected(serverMenu(), player())
                             && player().containerMenu == player().inventoryMenu && player().inventoryMenu.getCarried().isEmpty()),
                     InWorldGameplayHarness::taskDone, () -> check(name + "-output-server", Boolean.TRUE.equals(task.join())), 5);
+            if (job == StellarStation.Job.RESEARCH) {
+                // Recover the unused full cell before replacing the lab block. A
+                // dropped cell could otherwise refill the hand during the next use.
+                add("st-research-take-cell", () -> clickSlot(0, left()), () -> carried() == 1, () -> {}, 6);
+                add("st-research-save-cell", () -> pickPlayer(StellarStation.PLAYER + 2),
+                        () -> carried() == 0 && !DesktopContainerClient.hasPendingSlotMutations()
+                                && trial.recovered(currentSession().menu(), mc.player), () -> {}, 8);
+                add("st-research-confirm-cell", () -> server(() -> trial.recovered(serverMenu(), player())),
+                        InWorldGameplayHarness::taskDone, () -> check("st-research-recovered-server",
+                                Boolean.TRUE.equals(task.join())), 5);
+            }
         }
 
         static void controls(String label) {

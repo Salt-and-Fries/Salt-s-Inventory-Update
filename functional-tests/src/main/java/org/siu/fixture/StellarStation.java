@@ -231,6 +231,18 @@ public final class StellarStation {
         }
     }
 
+    public boolean recovered(AbstractContainerMenu menu, Player player) {
+        var inventory = player.getInventory();
+        try {
+            return !menu.getSlot(0).hasItem() && !menu.getSlot(1).hasItem() && menu.getCarried().isEmpty()
+                    && inventory.countItem(input(0)) == 2 && result(inventory.getItem(PLAYER))
+                    && stored(inventory.getItem(PLAYER + 1)) == 0 && stored(inventory.getItem(PLAYER + 2)) == 500
+                    && (!(player instanceof net.minecraft.server.level.ServerPlayer) || progress(player) == stage);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException("Cannot verify recovered pathogen cell", e);
+        }
+    }
+
     private boolean result(ItemStack stack) throws ReflectiveOperationException {
         if (stack.getCount() != 1) return false;
         return switch (job) {
