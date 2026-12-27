@@ -52,6 +52,7 @@ class FrameReview {
             boolean boat = label.matches("boats-([a-z]+-)?(sneak|riding|return|second|second-return)")
                 || label.matches("transmitter-(open|return)");
             boolean meter = label.startsWith("meter-");
+            boolean torch = label.startsWith("torch-") && !label.endsWith("-inventory");
             boolean pylon = label.matches("pylon-(harvester|infusion|interdiction|expulsion|protection)(-(disabled|area|tool))?");
             boolean pocket = label.matches("pocket-([1-4](-(up|down|load|return))?|offhand|inspect|saved)");
             boolean starlight = label.matches("starlight-(crate|catalyst(-running)?|alloy(-(coolant|running|result))?|waxed|oxidized)");
@@ -64,7 +65,7 @@ class FrameReview {
                 if (catalog || scoped || attachment || water || xyTank || foundry || transferLabel || industrial || sushi || mystical || pipe || requester || frequency || label.startsWith("cloud-") || create != null || label.equals("crashed-ship")
                         || label.startsWith("energy-") || label.startsWith("collector-")
                         || label.startsWith("rf-") || refinedGrid(label) || belt || laserPage || label.startsWith("laser-node")
-                        || shelf || boat || meter || pylon || pocket || starlight || coven || label.startsWith("occnet-order")
+                        || shelf || boat || meter || torch || pylon || pocket || starlight || coven || label.startsWith("occnet-order")
                         || label.startsWith("classic-request") || scriptEditor(label)
                         || label.matches("idnet-(focus|search|rename|delete)")
                         || label.startsWith("transmog-") || label.matches("overlays-(filter|off)")
@@ -125,6 +126,7 @@ class FrameReview {
             if (shelf) observation = compareShelf(label, a, b, !files.contains("occnet-rows.png"), missing);
             if (boat) observation = compareBoat(label, a, b, missing);
             if (meter) observation = compareMeter(label, a, b, files.contains("meter-monitor.png"), missing);
+            if (torch) observation = compareTorch(label, a, b, missing);
             if (pylon) observation = comparePylon(label, a, b, missing);
             if (pocket) observation = comparePocket(label, a, b, missing);
             if (starlight) observation = compareStarlight(label, a, b, missing);
@@ -1450,6 +1452,57 @@ class FrameReview {
         String result = "changed grid pixels=" + cells + "/49248 title=" + title + "/" + ink;
         if (cells != 0) result += differenceExtent(a, b, 478, 304, 324, 152, new Shift(cells, 0, -124));
         if (cells != 0 || (inspection ? ink != 224 : ink < 1000) || title != 0) missing.add(label + " " + result);
+        return result;
+    }
+
+    private static String compareTorch(String label, BufferedImage a, BufferedImage b,
+                                       java.util.List<String> missing) throws IOException {
+        if (a.getWidth() != 1280 || a.getHeight() != 900)
+            throw new IOException("Torchmaster requires the hosted scale-2 capture");
+        int changed = 0, ink = 0;
+        if (label.matches("torch-(lantern|changed|restored)")) {
+            changed = differences(a, b, 478, 396, 324, 128, 0, -188);
+            for (int y = 374; y < 394; y++) for (int x = 534; x < 746; x++) {
+                boolean source = (a.getRGB(x, y) & 255) < 100;
+                if (source) ink++;
+                if (source != ((b.getRGB(x - 64, y - 206) & 255) < 100)) changed++;
+            }
+        } else if (label.matches("torch-(megatorch|dreadlamp)-(show|tint|hide|volume)")) {
+            // The animated barrier moves across the sky. Check its hue, independently of phase.
+            boolean hidden = label.endsWith("-hide");
+            for (var frame : java.util.List.of(a, b)) {
+                int bands = 0;
+                for (int y = 8; y < 86; y++) for (int x = 80; x < 1200; x++) {
+                    int color = frame.getRGB(x, y);
+                    int r = color >> 16 & 255, g = color >> 8 & 255, blue = color & 255;
+                    if (label.endsWith("-show") ? g > blue + 20
+                            : label.endsWith("-tint") ? r > g + 35 : r > blue + 25) bands++;
+                }
+                if (hidden ? bands != 0 : bands < 500) missing.add(label + " incorrect range color " + bands);
+            }
+            if (label.endsWith("-volume")) return "both range overlays visible";
+            for (int y = 754; y < 774; y++) for (int x = 220; x < 1060; x++) {
+                boolean source = (a.getRGB(x, y) & 0xffffff) == 0xffffff;
+                if (source) ink++;
+                if (source != ((b.getRGB(x, y) & 0xffffff) == 0xffffff)) changed++;
+            }
+        } else {
+            // The range editor keeps its original controls over an animated, blurred scene.
+            int width = label.endsWith("-open") || label.endsWith("-disable") ? 400 : 440;
+            changed = differences(a, b, 440, 440, width, 40, 0, 0) + differences(a, b, 442, 524, 400, 40, 0, 0);
+            for (int top : new int[]{340, 390}) {
+                int before = ink;
+                for (int y = top; y < top + 18; y++) for (int x = 408; x < 872; x++) {
+                    int color = top == 340 ? 0xffffff : 0xcccccc;
+                    boolean source = (a.getRGB(x, y) & 0xffffff) == color;
+                    if (source) ink++;
+                    if (source != ((b.getRGB(x, y) & 0xffffff) == color)) changed++;
+                }
+                if (ink - before < 500) missing.add(label + " missing caption at " + top);
+            }
+        }
+        String result = "changed pixels=" + changed + " caption ink=" + ink;
+        if (changed != 0 || ink < 500) missing.add(label + " " + result);
         return result;
     }
 
