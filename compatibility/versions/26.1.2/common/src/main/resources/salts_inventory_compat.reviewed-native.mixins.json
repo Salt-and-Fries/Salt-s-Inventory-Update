@@ -161,6 +161,7 @@
     "AutoChiselPickerMixin",
     "CoreLibTextMixin",
     "MeterPaneMixin",
+    "MeterCheckboxMixin",
     "MeterSyncMixin",
     "CoreLibPictureMixin",
     "MoonlightPictureMixin",

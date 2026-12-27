@@ -1356,6 +1356,7 @@ class FrameReview {
         if (label.equals("meter-guide")) return "native GuideME page and return checked in both clients";
 
         int changed;
+        int checkboxInk = 0;
         if (modern) {
             // A five-tick sampling interval can end between the two captures. The rate,
             // connection status and live graph are transient. The total must be stable.
@@ -1366,15 +1367,31 @@ class FrameReview {
                 changed += differences(a, b, x, 202, 42, 32, 0, -134);
             int controlsHeight = label.matches("meter-(graph|pause)") ? 24 : 430;
             changed += differences(a, b, 574, 234, 320, controlsHeight, 0, -134);
+            if (label.equals("meter-invert") || label.equals("meter-normal")) {
+                boolean checked = label.equals("meter-invert");
+                // Only the active 13x13 border and its inset 7x7 square change ink.
+                // The disabled state on meter-redstone and all other pixels stay exact.
+                int white = b.getRGB(616, 360) & 0xffffff;
+                if ((white & 0xf8f8f8) != 0xf8f8f8) missing.add(label + " missing white settings border");
+                for (int y = 0; y < 26; y++) for (int x = 0; x < 26; x++) {
+                    int edge = Math.min(Math.min(x, 25 - x), Math.min(y, 25 - y));
+                    if (edge < 2 || (checked && edge >= 6)) {
+                        if ((a.getRGB(818 + x, 550 + y) & 0xffffff) == 0
+                                && (b.getRGB(818 + x, 416 + y) & 0xffffff) == white) checkboxInk++;
+                    }
+                }
+                if (checkboxInk != (checked ? 388 : 192)) missing.add(label + " wrong Invert ink " + checkboxInk);
+                changed -= checkboxInk;
+            }
         } else {
             // The Forge title moves into the frame. Compare the original side and setting buttons
-            // inside their rounded edges, then the readout below the instantaneous transfer rate.
+            // inside their rounded edges and the complete 25 FE/t sample and status.
             changed = differences(a, b, 718, 326, 114, 114, 2, -246)
-                    + differences(a, b, 460, 418, 234, 144, 2, -246);
+                    + differences(a, b, 460, 370, 234, 192, 2, -246);
             for (int y : new int[]{454, 498, 542})
                 changed += differences(a, b, 720, y, 110, 30, 2, -246);
         }
-        String result = "changed meter pixels=" + changed;
+        String result = "changed meter pixels=" + changed + (checkboxInk == 0 ? "" : " active ink=" + checkboxInk);
         if (changed != 0 && modern && differences(a, b, 574, 234, 320, 430, 0, -134) > 0)
             result += differenceExtent(a, b, 574, 234, 320, 430, new Shift(changed, 0, -134));
         if (changed != 0) missing.add(label + " " + result);

@@ -194,6 +194,7 @@
     "AutoChiselPickerMixin",
     "CoreLibTextMixin",
     "MeterPaneMixin",
+    "MeterCheckboxMixin",
     "MeterSyncMixin",
     "CoreLibScissorMixin",
     "FurnitureWorkshopInput",

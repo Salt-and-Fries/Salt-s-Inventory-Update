@@ -11101,7 +11101,7 @@ final class NativeReference {
                     () -> MeterFixture.connected(mc.player.containerMenu), 5, () -> {}));
             steps.add(new Step("meter-power", () -> server(p -> require(MeterFixture.power(p.containerMenu, plan.minecraft),
                     "Rejected meter pulse")), () -> MeterFixture.reading(mc.player.containerMenu, legacy, false, false),
-                    legacy ? 0 : 5, () -> capture("meter-powered", "energymeter:meter")));
+                    legacy ? 2 : 5, () -> capture("meter-powered", "energymeter:meter")));
             if (!legacy) {
                 steps.add(new Step("meter-total", () -> server(p -> require(
                         MeterFixture.reading(p.containerMenu, false, true, false), "Expected 625 FE")), () -> true, 4, () -> {}));

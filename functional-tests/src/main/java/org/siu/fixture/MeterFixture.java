@@ -116,7 +116,7 @@ public final class MeterFixture {
         Option(int x, int y) { this.x = x; this.y = y; }
 
         public String label() { return "meter-" + name().toLowerCase(java.util.Locale.ROOT); }
-        public boolean capture() { return this == PAUSE || this == INVERT || this == LIMIT; }
+        public boolean capture() { return this == PAUSE || this == INVERT || this == NORMAL || this == LIMIT; }
 
         public void edit(net.minecraft.client.gui.screens.Screen screen, String version) {
             if (this != LIMIT && this != UNLIMITED) return;

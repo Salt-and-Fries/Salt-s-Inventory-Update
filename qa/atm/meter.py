@@ -4,7 +4,7 @@ from . import pack, pipez
 PROFILES = ("1.20.1", "1.21.1", "26.1.2")
 FRAMES = {"meter-transfer", "meter-ports", "meter-powered"}
 TABS = {"meter-graph", "meter-redstone", "meter-configuration", "meter-return",
-        "meter-pause", "meter-invert", "meter-limit"}
+        "meter-pause", "meter-invert", "meter-normal", "meter-limit"}
 CHECKS = {"meter-server", "meter-mode", "meter-restore", "meter-server-restored", "meter-top-server",
           "meter-ports-server", "meter-power-server", "meter-disconnect-server"}
 

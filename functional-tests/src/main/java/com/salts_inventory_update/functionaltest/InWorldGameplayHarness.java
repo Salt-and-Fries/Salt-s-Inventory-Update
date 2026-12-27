@@ -37213,11 +37213,12 @@ public final class InWorldGameplayHarness {
                 MeterFixture.connect(serverMenu());
                 return null;
             }), () -> taskDone() && MeterFixture.connected(currentSession().menu()), () -> {}, 5);
+            // The previous framebuffer can still show Connected on the tick the rate first arrives.
             add("meter-power", () -> server(() -> MeterFixture.power(serverMenu(), version)),
                     () -> taskDone() && MeterFixture.reading(currentSession().menu(), legacy, false, false), () -> {
                         check("meter-power-server", Boolean.TRUE.equals(task.join()));
                         capture("meter-powered");
-                    }, legacy ? 0 : 5);
+                    }, legacy ? 2 : 5);
             if (!legacy) {
                 add("meter-total", () -> server(() -> MeterFixture.reading(serverMenu(), false, true, false)),
                         InWorldGameplayHarness::taskDone, () -> check("meter-625-fe", Boolean.TRUE.equals(task.join())), 4);
