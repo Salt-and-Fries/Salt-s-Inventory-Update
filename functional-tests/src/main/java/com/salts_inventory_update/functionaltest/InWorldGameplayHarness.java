@@ -27702,6 +27702,17 @@ public final class InWorldGameplayHarness {
                         check("fa-alloy-restored", Boolean.TRUE.equals(task.join()));
                         capture("fa-reopened");
                     }, 8);
+            add("fa-alloy-drag", () -> {
+                var thumb = projectedPoint(new DesktopWindowBounds(-12, 51, 2, 2), -1);
+                alloy[0].drag(screen(), field(field(activeWindow, "apiState"), "screen"), VERSION, thumb[0], thumb[1]);
+            }, () -> alloy[0].selected(currentSession().menu()), () -> {}, 6);
+            add("fa-alloy-tip", () -> {
+                var point = projectedPoint(new DesktopWindowBounds(alloy[0].x() - 2, alloy[0].y() - 2, 4, 4), -1);
+                hudPointerAt(point[0], point[1]);
+                screen().mouseMoved(point[0], point[1]);
+            }, () -> alloy[0].hovered(field(field(activeWindow, "apiState"), "screen")), () -> capture("fa-tip"), 10);
+            add("fa-alloy-retained", () -> server(() -> alloy[0].selected(serverMenu())),
+                    InWorldGameplayHarness::taskDone, () -> check("fa-drag-server", Boolean.TRUE.equals(task.join())), 5);
         }
 
         private static void wand() {

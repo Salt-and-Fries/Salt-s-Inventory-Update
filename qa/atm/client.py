@@ -1869,9 +1869,9 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
                 frames.add("fa-materials")
                 required.add("fa-synced")
             if mc.startswith("26."):
-                frames.update(("fa-select", "fa-depleted", "fa-bottom", "fa-alloy", "fa-reopened"))
+                frames.update(("fa-select", "fa-depleted", "fa-bottom", "fa-alloy", "fa-reopened", "fa-tip"))
                 required.update(("fa-select-server", "fa-deselect-server", "fa-depleted-server", "fa-alloy-server", "fa-alloy-restored",
-                                 "fa-browser-open-menu", "fa-alloy-open-menu"))
+                                 "fa-browser-open-menu", "fa-alloy-open-menu", "fa-alloy-drag", "fa-alloy-tip", "fa-drag-server"))
         if scenario == "hamlets":
             pictures, checks = hamlets.extra(mc, loader == "fabric")
             frames.update(pictures)

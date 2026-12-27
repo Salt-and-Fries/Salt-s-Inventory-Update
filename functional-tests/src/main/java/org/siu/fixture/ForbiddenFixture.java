@@ -4,6 +4,8 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.AbstractWidget;
+import net.minecraft.client.gui.screens.Screen;
+import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.MenuProvider;
 import net.minecraft.world.phys.BlockHitResult;
@@ -226,6 +228,47 @@ public final class ForbiddenFixture {
                         last.getY() - (int) read(browser, "yOrigin") + last.getHeight() / 2, content.invoke(last));
             } catch (ReflectiveOperationException failure) {
                 throw new IllegalStateException("Cannot inspect material browser", failure);
+            }
+        }
+
+        /** Move the 37-pixel thumb to the end of its 118-pixel track.
+         * Confirm a real held gesture and release in the original component. */
+        public void drag(Screen host, Object screen, String mc, double x, double y) {
+            int left = InputConstants.MOUSE_BUTTON_LEFT;
+            double endY = y + 82;
+            try {
+                var browser = screen.getClass().getMethod("getMaterialList").invoke(screen);
+                if ((int) read(browser, "scrollAmount") != 0 || (boolean) read(browser, "scrolling"))
+                    throw new IllegalStateException("Expected an idle scrollbar at the top after reopening");
+                host.mouseMoved(x, y);
+                HostedInput.transition(host, mc, x, y, left, 0, true);
+                try {
+                    if (!(boolean) read(browser, "scrolling") || (int) read(browser, "scrollAmount") != 0)
+                        throw new IllegalStateException("Did not grab the top of the Clibano scrollbar");
+                    var info = Class.forName("net.minecraft.client.input.MouseButtonInfo");
+                    var button = info.getConstructor(int.class, int.class).newInstance(left, 0);
+                    var event = Class.forName("net.minecraft.client.input.MouseButtonEvent");
+                    var move = event.getConstructor(double.class, double.class, info).newInstance(x, endY, button);
+                    host.mouseMoved(x, endY);
+                    Screen.class.getMethod("mouseDragged", event, double.class, double.class)
+                            .invoke(host, move, 0D, endY - y);
+                    if (!last(screen).equals(this)) throw new IllegalStateException("Drag did not reach the selected alloy");
+                } finally {
+                    HostedInput.transition(host, mc, x, endY, left, 0, false);
+                }
+                if ((boolean) read(browser, "scrolling")) throw new IllegalStateException("Scrollbar still captured after release");
+            } catch (ReflectiveOperationException failure) {
+                throw new IllegalStateException("Cannot drag the Clibano scrollbar", failure);
+            }
+        }
+
+        public boolean hovered(Object screen) {
+            try {
+                var browser = screen.getClass().getMethod("getMaterialList").invoke(screen);
+                var slots = (List<?>) read(browser, "slots");
+                return ((AbstractWidget) slots.get(slots.size() - 1)).isHovered() && last(screen).equals(this);
+            } catch (ReflectiveOperationException failure) {
+                throw new IllegalStateException("Cannot inspect the alloy tooltip target", failure);
             }
         }
 

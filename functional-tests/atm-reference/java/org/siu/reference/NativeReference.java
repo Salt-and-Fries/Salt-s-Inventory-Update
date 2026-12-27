@@ -9512,6 +9512,15 @@ final class NativeReference {
             steps.add(new Step("fa-reopened", () -> server(p -> require(choice.selected(p.containerMenu),
                     "Clibano forgot its selection")), () -> pending.isDone() && choice.selected(mc.player.containerMenu),
                     8, () -> capture("fa-reopened", id)));
+            steps.add(new Step("fa-alloy-drag", () -> {
+                var screen = containerScreen();
+                choice.drag(screen, screen, plan.minecraft, (int) screenField(screen, "leftPos") - 11,
+                        (int) screenField(screen, "topPos") + 52);
+            }, () -> choice.selected(mc.player.containerMenu), 6, () -> {}));
+            steps.add(new Step("fa-alloy-tip", () -> Client.hover(mc, containerScreen(), choice.x(), choice.y()),
+                    () -> choice.hovered(containerScreen()), 10, () -> capture("fa-tip", id)));
+            steps.add(new Step("fa-alloy-retained", () -> server(p -> require(choice.selected(p.containerMenu),
+                    "Dragging changed the selected alloy")), () -> pending.isDone(), 6, () -> {}));
         }
 
         private void wand(String id) {

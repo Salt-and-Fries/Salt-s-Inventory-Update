@@ -1482,7 +1482,7 @@ def verify(plan, expected, output):
                 if label == "fa-forge":
                     required["fa-enhancer"] = required[label]
                 if label == "fa-clibano" and plan["minecraft"].startswith("26."):
-                    required.update(dict.fromkeys(("fa-bottom", "fa-alloy", "fa-reopened"), required[label]))
+                    required.update(dict.fromkeys(("fa-bottom", "fa-alloy", "fa-reopened", "fa-tip"), required[label]))
             frame = report["frames"][label]
             if (frame["block"], frame["menu"], frame["slots"]) != (block, client.fa.MOD + ":" + menu, slots):
                 raise RuntimeError(f"Wrong Forbidden & Arcanus block or slots for {label}: {frame}")
