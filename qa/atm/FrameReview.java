@@ -438,13 +438,38 @@ class FrameReview {
 
     static boolean refinedGrid(String label) {
         // Keep the older classic grid and the worn wireless grid out of this measurement.
-        return label.matches("rs-grid-(search|clear|stow|wheel-send|wheel-take)");
+        return label.matches("rs-grid-(search|clear|stow|wheel-send|wheel-take)")
+                || label.matches("rs-radio-(deposit|offline|reconnect)") || label.matches("rs-flow-(details|forward)");
     }
 
     static String compareRefinedGrid(String label, BufferedImage a, BufferedImage b,
                                      java.util.List<String> missing) throws IOException {
         if (a.getWidth() != 1280 || a.getHeight() != 900)
             throw new IOException("Refined Storage requires the hosted scale-2 capture");
+        if (label.startsWith("rs-radio-")) {
+            // Anchor the whole strip at the first of the three tabs. Comparing the
+            // following two at fixed offsets catches a detached or clipped tab.
+            var tab = align(b, a.getRGB(808, 692, 32, 32, null, 0, 32), 808, 692, 32, 32, 12, 56, 2, 556);
+            int crafting = differences(a, b, 808, 744, 32, 32, tab.dx, tab.dy);
+            int monitor = differences(a, b, 808, 796, 32, 32, tab.dx, tab.dy);
+            String summary = "tab changes per 1024 grid=" + tab.pixels + " crafting=" + crafting + " monitor=" + monitor
+                    + " shift (" + tab.dx + " " + tab.dy + ")";
+            if (tab.pixels + crafting + monitor != 0) missing.add(label + " changed Universal Grid strip " + summary);
+            return summary;
+        }
+        if (label.startsWith("rs-flow-")) {
+            // Exclude the animated chart and rate fields. The header contains
+            // the entire Stone icon and name. Verify both against the fixed legend.
+            var header = align(b, a.getRGB(400, 236, 128, 40, null, 0, 128), 400, 236, 128, 40, -24, 24, 2, 146);
+            int legend = differences(a, b, 402, 506, 300, 28, header.dx, header.dy);
+            int ink = 0;
+            for (int y = 248; y < 264; y++) for (int x = 452; x < 514; x++)
+                if ((a.getRGB(x, y) & 0xffffff) == 0xffffff) ink++;
+            String summary = "item and name=" + header.pixels + "/5120 legend=" + legend
+                    + "/8400 original text pixels=" + ink + " shift (" + header.dx + " " + header.dy + ")";
+            if (ink == 0 || header.pixels + legend != 0) missing.add(label + " changed Flow detail " + summary);
+            return summary;
+        }
         // The pointer is outside the network in these frames. Keep the first stack,
         // amount and scrollbar together with the other 134 cells when aligning.
         var body = align(b, a.getRGB(460, 100, 360, 540, null, 0, 360), 460, 100, 360, 540, -24, 24, 2, 140);

@@ -1234,7 +1234,11 @@ gradle.projectsEvaluated {
             }
             extension.dependencies.add('testImplementation', 'org.junit.jupiter:junit-jupiter:5.11.4')
             extension.dependencies.add('testRuntimeOnly', 'org.junit.platform:junit-platform-launcher:1.11.4')
-            extension.tasks.withType(Test).configureEach { useJUnitPlatform() }
+            extension.tasks.withType(Test).configureEach {
+                useJUnitPlatform()
+                // Discovery errors occur before JUnit can produce its per-class report.
+                testLogging.exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL
+            }
         }
         if (extension.name in ['forge', 'neoforge']) {
             def loader = extension.extensions.findByName(extension.name == 'forge' ? 'legacyForge' : 'neoForge')
