@@ -72,10 +72,10 @@ public final class Elevators {
         return blocks.stream().filter(block -> id.equals(String.valueOf(blocks.getKey(block)))).findFirst().orElseThrow();
     }
 
-    public static boolean catalog(boolean amber) {
-        var entries = CreativeCategoriesFixture.tab(TAB).getDisplayItems();
-        return entries.stream().anyMatch(stack -> WHITE.equals(item(stack)))
-                && entries.stream().anyMatch(stack -> AMBER.equals(item(stack))) == amber;
+    public static boolean catalog(boolean amber, java.util.List<ItemStack> visible) {
+        var entries = CreativeCategoriesFixture.tab(TAB).getDisplayItems().stream().map(Elevators::item).toList();
+        return entries.contains(WHITE) && entries.contains(AMBER) == amber
+                && entries.equals(visible.stream().map(Elevators::item).toList());
     }
 
     private static BooleanProperty property(BlockState state, String key) {

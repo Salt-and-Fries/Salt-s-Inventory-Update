@@ -32901,7 +32901,8 @@ public final class InWorldGameplayHarness {
             add("lift-tab", () -> selectCreativeCategory(Elevators.TAB), () -> {
                 var ctx = (DesktopWindowContext<?, ?>) call(screen(), "apiContext", windowKind("CREATIVE"), null, 0, 0);
                 return ctx.creativeGrid() != null && ctx.creativeGrid().tab() == CreativeCategoriesFixture.tab(Elevators.TAB)
-                        && Elevators.catalog(amber);
+                        && Elevators.catalog(amber, ((Collection<?>) call(screen(), "creativeVisibleItems",
+                                windowKind("CREATIVE"))).stream().map(ItemStack.class::cast).toList());
             }, () -> capture("lift-tab"), 9);
             add("lift-catalog-close", InWorldGameplayHarness::closeWindows, () -> nativeScreen() == null, () -> {}, 5);
             add("lift-survival", () -> server(() -> { command("gamemode survival @a"); return null; }),

@@ -37,12 +37,13 @@ public record BblEditors(String version, Supplier<Object> active, Consumer<Consu
             steps.add(label + "-plain", () -> mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND),
                     this::closed, () -> {}, 4);
             open(label, () -> capture.accept(label, id));
+            // Suggestions update while typing. Wait beyond a catch-up frame for the dropdown to be painted.
             steps.add(label + "-query", () -> {
                 var count = box("countBox");
                 if (count.visible != kind.equals("stock")) throw new IllegalStateException("Wrong amount field for " + kind);
                 if (count.visible) replace(count, "37");
                 replace(box("searchBox"), query.substring(0, query.length() - 1));
-            }, () -> suggestions().contains(query), () -> capture.accept(label + "-query", id), 5);
+            }, () -> suggestions().contains(query), () -> capture.accept(label + "-query", id), 12);
             steps.add(label + "-select", () -> {
                 var search = box("searchBox");
                 HostedInput.click(screen(), version, search.getX() + 7, search.getY() + 23 + 12 * suggestions().indexOf(query));
