@@ -434,8 +434,14 @@ final class NativeReference {
         if (plan.scenario.equals("stash")) new MobileReference().stash();
         // Follow the desktop sequence so detached transport components from
         // the teardown cannot refill the selected slot as the bag is placed.
-        boolean infinity = plan.scenario.equals("infinity");
-        if (infinity) plan.items.forEach(this::heldItem);
+        // On Modular Routers 26.1.2 the original installed editor can fail
+        // to open. Capture the independent handheld dialogs before that use.
+        boolean itemsFirst = plan.scenario.equals("infinity") || plan.scenario.equals("modular");
+        if (itemsFirst) plan.items.forEach(this::heldItem);
+        if (plan.scenario.equals("modular")) {
+            heldRouterDialog(RouterFixture.Dialog.SYNC);
+            for (var dialog : RouterFixture.Dialog.FILTERS) heldRouterDialog(dialog);
+        }
         boolean mcjty = plan.scenario.equals("rftools");
         if (mcjty) breakProjectors(true);
         plan.blocks.forEach((name, id) -> {
@@ -488,9 +494,8 @@ final class NativeReference {
             if (cart.supported(plan.minecraft)) cart(cart.label, cart.menu, p -> cart.place(Client.level(p), p, origin));
         if (plan.scenario.equals("steves")) cart(SteveCartFixture.CART, SteveCartFixture.MENU,
                 p -> SteveCartFixture.vehicle(p, Client.level(p), origin));
-        if (!infinity) plan.items.forEach(this::heldItem);
+        if (!itemsFirst) plan.items.forEach(this::heldItem);
         if (plan.scenario.equals("modular")) {
-            routerSync();
             steps.add(new Step("mr-filter-sync", () -> require(staleRegex.isEmpty(),
                     "Modular Routers did not apply its own GUI replies " + staleRegex),
                     () -> true, 0, () -> {}));
@@ -4172,13 +4177,7 @@ final class NativeReference {
         boolean immutable = dialog != RouterFixture.Dialog.INSPECT && !plan.minecraft.equals("1.20.1");
         steps.add(new Step(label, () -> dialog.addEntry(Client.screen(mc), plan.minecraft),
                 () -> immutable ? dialog.open(Client.screen(mc)) : dialog.displayed(Client.screen(mc)),
-                immutable ? 25 : 7, () -> {
-            if (!dialog.displayed(Client.screen(mc))) {
-                staleRegex.add(label);
-                System.err.println("Stale Regex Filter after server reply. This reference will fail at mr-filter-sync.");
-                routerDialogFrame(label + "-stale", id);
-            } else routerDialogFrame(label, id);
-        }));
+                immutable ? 25 : 7, () -> routerDialogFrame(routerReplyLabel(dialog, label), id)));
         steps.add(new Step(label + "-return", () -> RouterFixture.Dialog.close(Client.screen(mc), plan.minecraft),
                 () -> Client.screen(mc) instanceof AbstractContainerScreen<?> host
                         && RouterFixture.BASIC.equals(String.valueOf(BuiltInRegistries.MENU.getKey(host.getMenu().getType())))
@@ -4196,24 +4195,36 @@ final class NativeReference {
         saveFrame(label);
     }
 
-    private void routerSync() {
-        var sync = RouterFixture.Dialog.SYNC;
-        var item = Client.item(sync.item);
-        steps.add(new Step("mr-sync-equip", () -> server(p -> RouterFixture.Dialog.equip(p, item)),
+    private void heldRouterDialog(RouterFixture.Dialog dialog) {
+        String label = dialog.heldLabel();
+        var item = Client.item(dialog.item);
+        steps.add(new Step(label + "-equip", () -> server(p -> RouterFixture.Dialog.equip(p, item)),
                 () -> mc.player.getMainHandItem().is(item), 7, () -> {}));
-        steps.add(new Step("mr-sync-open", () -> mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND),
-                () -> sync.open(Client.screen(mc)), 7, () -> {}));
-        steps.add(new Step(sync.label, () -> sync.type(Client.screen(mc), plan.minecraft),
-                () -> sync.displayed(Client.screen(mc)), 6, () -> captureStandalone(sync.label, sync.item)));
-        steps.add(new Step("mr-sync-save", () -> RouterFixture.Dialog.close(Client.screen(mc), plan.minecraft),
-                () -> Client.screen(mc) == null && sync.saved(mc.player.getMainHandItem(), item), 7, () -> {}));
-        steps.add(new Step("mr-sync-check", () -> server(p -> require(
-                p.containerMenu == p.inventoryMenu && sync.saved(p.getMainHandItem(), item),
-                "Sync Upgrade did not save")), () -> true, 5, () -> {}));
-        steps.add(new Step("mr-sync-reopen", () -> mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND),
-                () -> sync.displayed(Client.screen(mc)), 7, () -> captureStandalone("mr-sync-reopen", sync.item)));
-        steps.add(new Step("mr-sync-close", () -> RouterFixture.Dialog.close(Client.screen(mc), plan.minecraft),
-                () -> Client.screen(mc) == null && sync.saved(mc.player.getMainHandItem(), item), 5, () -> {}));
+        Runnable open = () -> mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND);
+        Runnable close = () -> RouterFixture.Dialog.close(Client.screen(mc), plan.minecraft);
+        steps.add(new Step(label + "-open", open, () -> dialog.open(Client.screen(mc)), 7, () -> {}));
+        boolean immutable = dialog == RouterFixture.Dialog.REGEX && !plan.minecraft.equals("1.20.1");
+        steps.add(new Step(label, () -> {
+            dialog.type(Client.screen(mc), plan.minecraft);
+            if (dialog != RouterFixture.Dialog.SYNC) dialog.addEntry(Client.screen(mc), plan.minecraft);
+        }, () -> immutable ? dialog.open(Client.screen(mc)) : dialog.displayed(Client.screen(mc)),
+                immutable ? 25 : 7, () -> captureStandalone(routerReplyLabel(dialog, label), dialog.item)));
+        steps.add(new Step(label + "-save", close, () -> Client.screen(mc) == null
+                && dialog.saved(mc.player.getMainHandItem(), item), 7, () -> {}));
+        steps.add(new Step(label + "-check", () -> server(p -> require(
+                p.containerMenu == p.inventoryMenu && dialog.saved(p.getMainHandItem(), item),
+                "Lost handheld settings for " + label)), () -> true, 5, () -> {}));
+        steps.add(new Step(label + "-reopen", open, () -> dialog.displayed(Client.screen(mc)), 7,
+                () -> captureStandalone(label + "-reopen", dialog.item)));
+        steps.add(new Step(label + "-close", close, () -> Client.screen(mc) == null
+                && dialog.saved(mc.player.getMainHandItem(), item), 5, () -> {}));
+    }
+
+    private String routerReplyLabel(RouterFixture.Dialog dialog, String label) {
+        if (dialog.displayed(Client.screen(mc))) return label;
+        staleRegex.add(label);
+        System.err.println("Stale Regex Filter after server reply. This reference will fail at mr-filter-sync.");
+        return label + "-stale";
     }
 
     private void nestedFilter(String id) {

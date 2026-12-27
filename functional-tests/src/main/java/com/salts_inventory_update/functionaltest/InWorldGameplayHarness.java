@@ -10473,27 +10473,29 @@ public final class InWorldGameplayHarness {
                     InWorldGameplayHarness::taskDone, () -> check(label + "-server", Boolean.TRUE.equals(task.join())), 5);
         }
 
-        private static void syncUpgrade() {
-            var sync = RouterFixture.Dialog.SYNC;
-            var upgrade = item(sync.item);
+        private static void heldDialog(RouterFixture.Dialog dialog) {
+            String label = dialog.heldLabel();
+            var sample = item(dialog.item);
             var version = VersionInfo.MINECRAFT_VERSION;
-            add("mr-sync-equip", () -> server(() -> {
-                RouterFixture.Dialog.equip(player(), upgrade);
+            add(label + "-equip", () -> server(() -> {
+                RouterFixture.Dialog.equip(player(), sample);
                 return null;
-            }), () -> taskDone() && mc.player.getMainHandItem().is(upgrade), () -> {}, 7);
+            }), () -> taskDone() && mc.player.getMainHandItem().is(sample), () -> {}, 7);
             Runnable open = () -> mc.gameMode.useItem(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND);
             Runnable close = () -> RouterFixture.Dialog.close(nativeScreen(), version);
-            add("mr-sync-open", open, () -> sync.open(nativeScreen()) && sessions().isEmpty(), () -> {}, 7);
-            add(sync.label, () -> sync.type(nativeScreen(), version), () -> sync.displayed(nativeScreen()),
-                    () -> capture(sync.label), 6);
-            add("mr-sync-save", close, () -> nativeScreen() == null && sync.saved(mc.player.getMainHandItem(), upgrade),
+            add(label + "-open", open, () -> dialog.open(nativeScreen()) && sessions().isEmpty(), () -> {}, 7);
+            add(label, () -> {
+                dialog.type(nativeScreen(), version);
+                if (dialog != RouterFixture.Dialog.SYNC) dialog.addEntry(nativeScreen(), version);
+            }, () -> dialog.displayed(nativeScreen()), () -> capture(label), 7);
+            add(label + "-save", close, () -> nativeScreen() == null && dialog.saved(mc.player.getMainHandItem(), sample),
                     () -> {}, 7);
-            add("mr-sync-state", () -> server(() -> player().containerMenu == player().inventoryMenu
-                            && sync.saved(player().getMainHandItem(), upgrade)), InWorldGameplayHarness::taskDone,
-                    () -> check("mr-sync-server", Boolean.TRUE.equals(task.join())), 5);
-            add("mr-sync-reopen", open, () -> sync.displayed(nativeScreen()) && sessions().isEmpty(),
-                    () -> capture("mr-sync-reopen"), 7);
-            add("mr-sync-close", close, () -> nativeScreen() == null && sync.saved(mc.player.getMainHandItem(), upgrade),
+            add(label + "-state", () -> server(() -> player().containerMenu == player().inventoryMenu
+                            && dialog.saved(player().getMainHandItem(), sample)), InWorldGameplayHarness::taskDone,
+                    () -> check(label + "-server", Boolean.TRUE.equals(task.join())), 5);
+            add(label + "-reopen", open, () -> dialog.displayed(nativeScreen()) && sessions().isEmpty(),
+                    () -> capture(label + "-reopen"), 7);
+            add(label + "-close", close, () -> nativeScreen() == null && dialog.saved(mc.player.getMainHandItem(), sample),
                     () -> {}, 5);
         }
 
@@ -11702,7 +11704,8 @@ public final class InWorldGameplayHarness {
                     String[] route = entry.split("=", 3);
                     ItemScenarios.addItemIntegration(route[0], route[1], route[2]);
                 }
-                RouterProbe.syncUpgrade();
+                RouterProbe.heldDialog(RouterFixture.Dialog.SYNC);
+                for (var dialog : RouterFixture.Dialog.FILTERS) RouterProbe.heldDialog(dialog);
                 return;
             }
             if (SCENARIO.equals("bumblezone")) {

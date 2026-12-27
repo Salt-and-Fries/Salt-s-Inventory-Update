@@ -17,6 +17,9 @@ EDITS = {"mr-regex": "Regex", "mr-append": "Regex", "mr-inspect": "Inspection"}
 DIALOGS = {label + suffix: SCREENS + "filter." + kind + "FilterScreen"
            for label, kind in EDITS.items() for suffix in ("", "-entered")}
 DIALOGS.update(dict.fromkeys(("mr-sync", "mr-sync-reopen"), SCREENS + "upgrade.SyncUpgradeScreen"))
+HELD_FILTERS = {"mr-held-regex": BASE + "regex_filter", "mr-held-inspect": BASE + "inspection_filter"}
+for label in HELD_FILTERS:
+    DIALOGS.update(dict.fromkeys((label, label + "-reopen"), DIALOGS[label.replace("held-", "")]))
 RETURN = tuple(label + "-return" for label in EDITS)
 
 

@@ -83,14 +83,25 @@ public final class RouterFixture {
         }
 
         public int source() { return 10 + slot; }
+        public String heldLabel() { return this == SYNC ? label : label.replace("mr-", "mr-held-"); }
 
         public boolean open(Object screen) {
             return screen != null && screen.getClass().getName().equals(screenClass);
         }
 
         private EditBox input(Object screen) {
-            return ((Screen) screen).children().stream().filter(EditBox.class::isInstance)
-                    .map(EditBox.class::cast).findFirst().orElseThrow();
+            var edit = ((Screen) screen).children().stream().filter(EditBox.class::isInstance)
+                    .map(EditBox.class::cast).findFirst();
+            if (edit.isPresent()) return edit.get();
+            // 12.1.1 dispatches text through its own manager outside Screen.children().
+            try {
+                var manager = screen.getClass().getMethod("getOrCreateTextFieldManager").invoke(screen);
+                var fields = (List<?>) field(manager, "textFields");
+                if (fields.size() != 1) throw new IllegalStateException("Wrong editor count in " + label);
+                return (EditBox) fields.get(0);
+            } catch (ReflectiveOperationException failure) {
+                throw new IllegalStateException("Missing input in " + label, failure);
+            }
         }
 
         public void type(Object active, String version) {
@@ -163,8 +174,8 @@ public final class RouterFixture {
             return field.get(object);
         }
 
-        public static void equip(ServerPlayer player, Item syncUpgrade) {
-            player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(syncUpgrade));
+        public static void equip(ServerPlayer player, Item item) {
+            player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(item));
             player.inventoryMenu.broadcastFullState();
         }
     }

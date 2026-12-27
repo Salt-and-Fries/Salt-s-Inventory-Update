@@ -1284,6 +1284,7 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         required.update(label + suffix for label in modular.EDITS
                         for suffix in ("-dragged", "-parent", "-server"))
         required.add("mr-sync-server")
+        required.update(label + "-server" for label in modular.HELD_FILTERS)
         required.add("mr-inventory-clear")
         if mc == "26.2":
             frames.add("mr-speed")

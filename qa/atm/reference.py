@@ -2403,7 +2403,8 @@ def verify(plan, expected, output):
                     frame["menu"] != client.modular.ROUTER or frame["block"] != client.modular.ROUTER):
                 raise RuntimeError("Unexpected Modular Router menu")
             if label in client.modular.DIALOGS:
-                owner = client.modular.BASE + "sync_upgrade" if label.startswith("mr-sync") else client.modular.ROUTER
+                owner = client.modular.BASE + "sync_upgrade" if label.startswith("mr-sync") else (
+                    client.modular.HELD_FILTERS.get(label.removesuffix("-reopen"), client.modular.ROUTER))
                 if (frame["block"], frame["screen"], frame["menu"], frame["slots"]) != (
                         owner, client.modular.DIALOGS[label], "", 0):
                     raise RuntimeError("Incorrect native router dialog " + label)
