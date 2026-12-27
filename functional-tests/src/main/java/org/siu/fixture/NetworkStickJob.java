@@ -148,11 +148,17 @@ public record NetworkStickJob(StickFixture network) {
 
     public static boolean targets(BlockPos origin, String version) {
         try {
-            var renderer = Class.forName("mrbysco.constructionstick.client.RenderBlockPreview");
-            var owner = version.equals("1.21.1") ? Class.forName("mrbysco.constructionstick.client.ClientHandler")
-                    .getField("renderBlockPreview").get(null) : null;
             var support = support(origin);
-            return Set.of(support, support.north()).equals(renderer.getField("previewBlocks").get(owner));
+            var expected = Set.of(support, support.north());
+            if (version.equals("1.21.1")) {
+                // Applied Sticks 1.2.1 also renders unlinked sticks, cancelling the base highlight.
+                var field = Class.forName("com.benbenlaw.appliedsticks.event.ClientEvents").getDeclaredField("stickJob");
+                field.setAccessible(true);
+                var job = field.get(null);
+                return job != null && expected.equals(job.getClass().getMethod("getBlockPositions").invoke(job));
+            }
+            var renderer = Class.forName("mrbysco.constructionstick.client.RenderBlockPreview");
+            return expected.equals(renderer.getField("previewBlocks").get(null));
         } catch (ReflectiveOperationException failure) {
             throw new IllegalStateException("Cannot inspect the replacement preview", failure);
         }
