@@ -9388,7 +9388,7 @@ final class NativeReference {
                             (int) screenField(page, "topPos") + 24, -7);
                 }, () -> ProductiveFixture.viewport(mc.player.containerMenu, true), 5, () -> {}));
             }
-            steps.add(new Step(label + "-stock", () -> {}, () -> work.prepared(mc.player.containerMenu, mc.player),
+            steps.add(new Step(label + "-stock", () -> {}, () -> work.prepared(mc.player.containerMenu, mc.player, plan.minecraft),
                     5, () -> {}));
             if (work == ProductiveFixture.Work.CAGE) {
                 steps.add(new Step("pb-search", () -> {
@@ -9404,6 +9404,16 @@ final class NativeReference {
             }
             steps.add(new Step(label + "-pick", () -> Client.click(containerScreen(), playerSource(9)),
                     () -> mc.player.containerMenu.getCarried().getCount() == work.count, 5, () -> {}));
+            if (work.outputOnly(plan.minecraft)) {
+                steps.add(new Step(label + "-reject", () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(work.input)),
+                        () -> work.rejected(mc.player.containerMenu, mc.player.containerMenu.getCarried()), 6, () ->
+                        server(p -> require(work.rejected(p.containerMenu, p.containerMenu.getCarried()), "Server did not reject " + label))));
+                steps.add(new Step(label + "-return", () -> Client.click(containerScreen(), playerSource(9)),
+                        () -> work.matches(mc.player.containerMenu, mc.player, mc.player.containerMenu.getCarried().getCount(),
+                                true, plan.minecraft), 5, () -> {}));
+                steps.add(new Step(label + "-fixture-output", () -> server(p -> work.stockOutput(p.containerMenu, p, plan.minecraft)),
+                        () -> mc.player.containerMenu.getSlot(work.output).hasItem(), 6, () -> {}));
+            }
             for (boolean collected : new boolean[]{false, true}) {
                 String phase = label + (collected ? "-collected" : "-ready");
                 steps.add(new Step(phase, () -> {
@@ -9412,14 +9422,23 @@ final class NativeReference {
                         var slot = page.getMenu().getSlot(work.output);
                         HostedInput.shiftClick(page, plan.minecraft, (int) screenField(page, "leftPos") + slot.x + 8,
                                 (int) screenField(page, "topPos") + slot.y + 8);
-                    } else Client.click(page, page.getMenu().getSlot(work.input));
+                    } else if (!work.outputOnly(plan.minecraft)) Client.click(page, page.getMenu().getSlot(work.input));
                 }, () -> work.matches(mc.player.containerMenu, mc.player,
-                        mc.player.containerMenu.getCarried().getCount(), collected), 8, () -> {
+                        mc.player.containerMenu.getCarried().getCount(), collected, plan.minecraft), 8, () -> {
                     if (!collected) capture(phase, id);
                 }));
                 steps.add(new Step(phase + "-server", () -> server(p -> require(work.matches(p.containerMenu, p,
-                                p.containerMenu.getCarried().getCount(), collected), "Wrong server balance at " + phase)),
+                                p.containerMenu.getCarried().getCount(), collected, plan.minecraft), "Wrong server balance at " + phase)),
                         () -> true, 5, () -> {}));
+            }
+            if (work == ProductiveFixture.Work.CAGE) {
+                steps.add(new Step("pb-cage-bee", () -> server(p -> ProductiveFixture.cageBee(p, Client.level(p))),
+                        () -> mc.player.containerMenu.getSlot(0).mayPlace(mc.player.getInventory().getItem(9)), 6, () -> {}));
+                steps.add(new Step("pb-cage-pick", () -> Client.click(containerScreen(), playerSource(9)),
+                        () -> mc.player.containerMenu.getCarried().getCount() == 1, 5, () -> {}));
+                steps.add(new Step("pb-freeze", () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(0)),
+                        () -> mc.player.containerMenu.getCarried().isEmpty() && mc.player.containerMenu.slots.stream().noneMatch(Slot::hasItem),
+                        8, () -> server(p -> require(ProductiveFixture.frozen(p.containerMenu), "Expected one frozen bee"))));
             }
             if (work == ProductiveFixture.Work.MELT) {
                 steps.add(new Step("pm-drag", () -> {

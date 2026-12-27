@@ -720,6 +720,10 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         required.update(label + "-inactive" for label in productive.inactive(mc))
         frames.update(productive.states(mc))
         required.add("pb-simulation-server")
+        if mc == "1.20.1":
+            required.update(("pb-cryo_stasis-reject-server", "pb-frozen-server"))
+        if mc == "1.21.1":
+            required.add("pf-farm_controller-reject-server")
         required.update(label + "-full-title" for label in menus)
         required.update(label + "-" + phase + "-server" for label in productive.transfers(mc)
                         for phase in ("ready", "collected"))

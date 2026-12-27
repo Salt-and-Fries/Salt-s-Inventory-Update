@@ -15528,6 +15528,7 @@ public final class InWorldGameplayHarness {
 
     private static final class ProductiveProbe {
         static void schedule(String label) {
+            String version = VersionInfo.MINECRAFT_VERSION;
             var work = ProductiveFixture.Work.at(label);
             if (work == null) return;
             if (work == ProductiveFixture.Work.MELT) {
@@ -15541,7 +15542,7 @@ public final class InWorldGameplayHarness {
             }
             add(label + "-stock", () -> {
                 if (windowKind("INVENTORY") == null) InventoryDesktopScreen.openOrToggleInventory(mc);
-            }, () -> windowKind("INVENTORY") != null && work.prepared(currentSession().menu(), mc.player), () -> {}, 5);
+            }, () -> windowKind("INVENTORY") != null && work.prepared(currentSession().menu(), mc.player, version), () -> {}, 5);
             if (work == ProductiveFixture.Work.CAGE) {
                 add("pb-search", () -> {
                     clickProjected(new DesktopWindowBounds(14, 148, 4, 4), -1);
@@ -15555,20 +15556,45 @@ public final class InWorldGameplayHarness {
                         && work.axe(currentSession().menu()), () -> {}, 5);
             }
             add(label + "-pick", () -> pickPlayer(9), () -> carried() == work.count, () -> {}, 5);
+            if (work.outputOnly(version)) {
+                add(label + "-reject", () -> clickSlot(work.input, left()), () -> !DesktopContainerClient.hasPendingSlotMutations()
+                        && work.rejected(currentSession().menu(), (ItemStack) field(screen(), "sharedCarried")), () -> {}, 6);
+                add(label + "-reject-verify", () -> server(() -> work.rejected(serverMenu(), player().inventoryMenu.getCarried())),
+                        InWorldGameplayHarness::taskDone, () -> check(label + "-reject-server", Boolean.TRUE.equals(task.join())), 5);
+                add(label + "-return", () -> pickPlayer(9), () -> !DesktopContainerClient.hasPendingSlotMutations()
+                        && work.matches(currentSession().menu(), mc.player, carried(), true, version), () -> {}, 5);
+                add(label + "-fixture-output", () -> server(() -> {
+                    work.stockOutput(serverMenu(), player(), version);
+                    return true;
+                }), () -> taskDone() && currentSession().menu().getSlot(work.output).hasItem(), () -> {}, 6);
+            }
             for (boolean collected : new boolean[]{false, true}) {
                 String phase = label + (collected ? "-collected" : "-ready");
                 add(phase, () -> {
                     if (collected) {
                         var point = slotPoint(work.output);
                         HostedInput.shiftClick(screen(), VersionInfo.MINECRAFT_VERSION, point[0], point[1]);
-                    } else clickSlot(work.input, left());
+                    } else if (!work.outputOnly(version)) clickSlot(work.input, left());
                 }, () -> !DesktopContainerClient.hasPendingSlotMutations()
-                        && work.matches(currentSession().menu(), mc.player, carried(), collected), () -> {
+                        && work.matches(currentSession().menu(), mc.player, carried(), collected, version), () -> {
                     if (!collected) capture(phase);
                 }, 8);
                 add(phase + "-verify", () -> server(() -> work.matches(serverMenu(), player(),
-                                player().inventoryMenu.getCarried().getCount(), collected) && serverMenu().getCarried().isEmpty()),
+                                player().inventoryMenu.getCarried().getCount(), collected, version) && serverMenu().getCarried().isEmpty()),
                         InWorldGameplayHarness::taskDone, () -> check(phase + "-server", Boolean.TRUE.equals(task.join())), 5);
+            }
+            if (work == ProductiveFixture.Work.CAGE) {
+                add("pb-cage-bee", () -> server(() -> {
+                    ProductiveFixture.cageBee(player(), serverLevel());
+                    return true;
+                }), () -> taskDone() && currentSession().menu().getSlot(0).mayPlace(mc.player.getInventory().getItem(9)),
+                        () -> {}, 6);
+                add("pb-cage-pick", () -> pickPlayer(9), () -> carried() == 1, () -> {}, 5);
+                add("pb-freeze", () -> clickSlot(0, left()), () -> carried() == 0 && !DesktopContainerClient.hasPendingSlotMutations()
+                        && currentSession().menu().slots.stream().noneMatch(Slot::hasItem), () -> {}, 8);
+                add("pb-frozen", () -> server(() -> player().inventoryMenu.getCarried().isEmpty()
+                                && ProductiveFixture.frozen(serverMenu())),
+                        InWorldGameplayHarness::taskDone, () -> check("pb-frozen-server", Boolean.TRUE.equals(task.join())), 5);
             }
             if (work == ProductiveFixture.Work.MELT) {
                 add("pm-drag", () -> {

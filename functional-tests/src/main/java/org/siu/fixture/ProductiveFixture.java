@@ -67,9 +67,34 @@ public final class ProductiveFixture {
             return new ItemStack(items.apply(item), count);
         }
 
-        public boolean prepared(AbstractContainerMenu menu, Player player) {
+        // These two releases inherit ProductiveLib's container-slot rule.
+        // Neither a spare empty cage nor wheat can be placed in the tested output.
+        public boolean outputOnly(String version) {
+            return this == CAGE || this == FARM && version.equals("1.21.1");
+        }
+
+        public boolean rejected(AbstractContainerMenu menu, ItemStack held) {
+            return is(held, item, count) && !menu.getSlot(input).mayPlace(held)
+                    && menu.slots.stream().noneMatch(Slot::hasItem);
+        }
+
+        public void stockOutput(AbstractContainerMenu menu, ServerPlayer player, String version) {
+            if (!outputOnly(version) || !matches(menu, player, 0, true, version)
+                    || !is(player.getInventory().getItem(9), item, count) || !menu.getCarried().isEmpty()
+                    || !player.inventoryMenu.getCarried().isEmpty()) {
+                throw new IllegalStateException("Rejected sample lost or duplicated on " + label);
+            }
+            // Fixture stock for a separate withdrawal test. Preserve the exact returned stack.
+            var sample = player.getInventory().getItem(9);
+            player.getInventory().setItem(9, ItemStack.EMPTY);
+            menu.getSlot(output).set(sample);
+            menu.broadcastChanges();
+            player.inventoryMenu.broadcastChanges();
+        }
+
+        public boolean prepared(AbstractContainerMenu menu, Player player, String version) {
             var stack = player.getInventory().getItem(9);
-            return is(stack, item, count) && menu.getSlot(input).mayPlace(stack)
+            return is(stack, item, count) && menu.getSlot(input).mayPlace(stack) != outputOnly(version)
                     && (this != STRIP || menu.getSlot(1).mayPlace(player.getInventory().getItem(10)));
         }
 
@@ -77,22 +102,30 @@ public final class ProductiveFixture {
             return is(menu.getSlot(1).getItem(), "minecraft:iron_axe", 1);
         }
 
-        public boolean matches(AbstractContainerMenu menu, Player player, int carried, boolean collected) {
+        public boolean matches(AbstractContainerMenu menu, Player player, int carried, boolean collected, String version) {
             if (carried != 0) return false;
             var inv = player.getInventory();
-            if (this == STRIP && (!axe(menu) || menu.getSlot(1).getItem().getDamageValue() != 1
+            // Trees 1.3.1 applies wear only to a detached ItemResource copy.
+            int damage = version.equals("26.1.2") ? 0 : 1;
+            if (this == STRIP && (!axe(menu) || menu.getSlot(1).getItem().getDamageValue() != damage
                     || menu.getSlot(input).hasItem() || menu.getSlot(3).hasItem() || !inv.getItem(10).isEmpty())) return false;
             String result = this == STRIP ? "minecraft:stripped_oak_log" : item;
             var stack = menu.getSlot(output).getItem();
-            if (collected ? !stack.isEmpty() : !is(stack, result, count)) return false;
+            if (collected ? !stack.isEmpty() : !resultMatches(stack, result)) return false;
+            for (int i = 0; i < menu.slots.size() - 36; i++)
+                if (i != output && !(this == STRIP && i == 1) && menu.getSlot(i).hasItem()) return false;
             int total = 0;
             for (int i = 0; i < 36; ++i) {
                 var slot = inv.getItem(i);
                 if (slot.isEmpty()) continue;
-                if (!collected || !is(slot, result, count)) return false;
+                if (!collected || !resultMatches(slot, result)) return false;
                 total += slot.getCount();
             }
             return total == (collected ? count : 0);
+        }
+
+        private boolean resultMatches(ItemStack stack, String result) {
+            return is(stack, result, count) && (this != GENE || ItemStack.matches(stack, sample(id -> stack.getItem())));
         }
 
         private static boolean is(ItemStack stack, String id, int count) {
@@ -120,6 +153,46 @@ public final class ProductiveFixture {
             return !scrolling.getBoolean(screen);
         } catch (ReflectiveOperationException failure) {
             throw new IllegalStateException("Cannot inspect the foundry scrollbar", failure);
+        }
+    }
+
+    /** Refill the one recovered cage through the publisher's helper with a real vanilla bee. */
+    public static void cageBee(ServerPlayer player, ServerLevel level) {
+        var inventory = player.getInventory();
+        for (int slot = 0; slot < 36; slot++) {
+            var stack = inventory.getItem(slot);
+            if (!Work.is(stack, Work.CAGE.item, 1)) continue;
+            try {
+                var type = Class.forName("net.minecraft.world.entity.animal.Bee");
+                var bee = type.getConstructor(net.minecraft.world.entity.EntityType.class, Level.class)
+                        .newInstance(net.minecraft.world.entity.EntityType.BEE, level);
+                var filled = stack.copy();
+                filled.getItem().getClass().getMethod("captureEntity", type, ItemStack.class).invoke(null, bee, filled);
+                inventory.setItem(slot, ItemStack.EMPTY);
+                inventory.setItem(9, filled);
+                player.containerMenu.broadcastChanges();
+                player.inventoryMenu.broadcastChanges();
+                return;
+            } catch (ReflectiveOperationException failure) {
+                throw new IllegalStateException("Cannot prepare the captured bee", failure);
+            }
+        }
+        throw new IllegalStateException("No recovered cage");
+    }
+
+    public static boolean frozen(AbstractContainerMenu menu) {
+        if (!menu.getCarried().isEmpty() || menu.slots.stream().anyMatch(Slot::hasItem)) return false;
+        try {
+            var block = menu.getClass().getField("blockEntity").get(menu);
+            var field = block.getClass().getDeclaredField("cryoBees");
+            field.setAccessible(true);
+            var entries = (java.util.List<?>) field.get(block);
+            if (entries.size() != 1) return false;
+            var id = entries.get(0).getClass().getDeclaredMethod("id");
+            id.setAccessible(true);
+            return "minecraft:bee".equals(id.invoke(entries.get(0)).toString());
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot inspect the frozen bee", failure);
         }
     }
 
