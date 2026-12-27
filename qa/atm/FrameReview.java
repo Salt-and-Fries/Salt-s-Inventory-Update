@@ -37,6 +37,7 @@ class FrameReview {
             boolean attachment = label.matches("pipe-md-(item|fluid)-(extractor|attractor|filter)");
             boolean water = label.matches("pipe-md-fluid-(sample|refilled)");
             boolean xyTank = label.matches("xy-(tank|filled|drained)");
+            boolean macaw = label.startsWith("mcw") && label.endsWith("-search");
             boolean pipe = label.matches("pipe-(item|controls|route)");
             boolean laserPage = label.matches("laser-filter_(tag|nbt)(-(selected|next|removed|reopen))?");
             boolean shelf = label.matches("occnet-(listed|rows|tail)");
@@ -48,7 +49,7 @@ class FrameReview {
             boolean frequency = label.matches("ender-(item|fluid)(-(personal-|team-)?(edit|reopen)|-handoff)?");
             if (!Files.isRegularFile(left) || !Files.isRegularFile(right)) {
                 notes.append(label).append(Files.isRegularFile(left) ? ",original only\n" : ",desktop only\n");
-                if (attachment || water || xyTank || pipe || requester || frequency || label.startsWith("cloud-") || create != null || label.equals("crashed-ship")
+                if (macaw || attachment || water || xyTank || pipe || requester || frequency || label.startsWith("cloud-") || create != null || label.equals("crashed-ship")
                         || label.startsWith("energy-") || label.startsWith("collector-")
                         || label.startsWith("rf-") || refinedGrid(label) || belt || laserPage || label.startsWith("laser-node")
                         || shelf || boat || coven || label.startsWith("occnet-order")
@@ -67,6 +68,12 @@ class FrameReview {
             var observation = "paired";
             if (attachment) observation = compareAttachment(label, a, b, files.contains("pipe-md-fluid-upgrades.png"), missing);
             if (water) observation = compareWater(label, a, b, missing);
+            if (macaw) {
+                var original = catalogLabel(a);
+                var desktop = catalogLabel(b);
+                observation = "blue category pixels " + original.cardinality() + " / " + desktop.cardinality();
+                if (original.cardinality() <= 120 || !original.equals(desktop)) missing.add(label + " " + observation);
+            }
             if (xyTank) observation = compareXyTank(label, a, b, missing);
             if (pipe) observation = comparePipe(label, a, b, missing);
             if (create != null) observation = compareCreate(label, create, a, b);
@@ -481,6 +488,25 @@ class FrameReview {
         String result = "grid=" + anchor.pixels + " largest mean water channel change=" + delta;
         if (anchor.pixels != 0 || delta > 12) missing.add(label + " changed water sample " + result);
         return result;
+    }
+
+    // Both clients hover the first result at scale two. Compare the entire
+    // category lettering independent of the window's position and backdrop.
+    private static java.util.BitSet catalogLabel(BufferedImage frame) throws IOException {
+        if (frame.getWidth() != 1280 || frame.getHeight() != 900)
+            throw new IOException("Catalog comparison requires the hosted scale-2 capture");
+        var glyphs = new java.util.BitSet();
+        int first = -1;
+        for (int y = 340; y < 454; y++) {
+            for (int x = 490; x < 920; x++) {
+                int color = frame.getRGB(x, y) & 0xffffff;
+                if (color != 0x5555ff && color != 0x5454fc) continue;
+                int index = y * frame.getWidth() + x;
+                if (first < 0) first = index;
+                glyphs.set(index - first);
+            }
+        }
+        return glyphs;
     }
 
     private static String compareXyTank(String label, BufferedImage a, BufferedImage b,
