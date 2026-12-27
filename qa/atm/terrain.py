@@ -1,5 +1,5 @@
 """World generation settings from the actual Mods list factories, with Tectonic's preset selector."""
-from . import building, catalogfiles, fabric
+from . import building, catalogfiles, fabric, pack as packs
 
 PROFILES = building.PROFILES
 FRAMES = {"terrain-tectonic", "terrain-presets"}
@@ -86,11 +86,12 @@ def inputs(mc, loader, *, pack=False):
             projects["forge-config-api-port"] = "forgeconfigapiport"
     files = catalogfiles.inputs(mc, loader, projects, MODRINTH, ("Native", "Shared", "Inspect"))
     if pack:
-        # ATM11 includes Terralith 2.6.1 and resolves Tectonic's nested Apollib 1.1.6.
-        files.append(dict(project_id="513688", version_id="7841479", filename="Terralith_26.1_v2.6.1_Neoforge.jar",
-                          size=2976720, mod="terralith", curseforge=True,
-                          sha512="5f45bbfebac54e97e2cbe9408f799f36e5885d95382f8fede8e0ce5aeb93601c"
-                                 "cf0d14a0f500ed5a1ec75be9501ef0f7d72982ad5b23bcef57ee3398eec5ecf5"))
+        # ATM11 resolves Lithostitched's nested Apollib 1.2.0 ahead of Tectonic's 1.1.6.
+        # Keep both originals intact and check the winning version in the loaded mod list.
+        pin, = (f for f in packs.read_lock("atm11")["files"] if f["project"] == 513688)
+        files.append(dict(project_id=str(pin["project"]), version_id=str(pin["file"]),
+                          filename=pin["path"].rsplit("/", 1)[-1], size=pin["size"],
+                          mod="terralith", curseforge=True, sha512=pin["sha512"]))
     if loader == "fabric":
         files.append(building.mod_menu(mc))
     return files
@@ -101,7 +102,7 @@ def stage(mc, game, *, pack=False):
     files = inputs(mc, loader, pack=pack)
     expected = dict(VERSIONS[mc])
     if pack:
-        expected.update(terralith="2.6.1", apollib="1.1.6")
+        expected["terralith"] = "2.6.1"
     return catalogfiles.runtime(mc, loader), expected, {"artifacts": [fabric.artifact(pin, game) for pin in files]}
 
 
