@@ -9312,6 +9312,14 @@ final class NativeReference {
         void schedule(String label, String id) {
             var work = ProductiveFixture.Work.at(label);
             if (work == null) return;
+            if (work == ProductiveFixture.Work.MELT) {
+                steps.add(new Step("pm-wheel", () -> {
+                    var page = containerScreen();
+                    require(ProductiveFixture.viewport(page.getMenu(), false), "Large foundry missing first twelve cells");
+                    HostedInput.scroll(page, plan.minecraft, (int) screenField(page, "leftPos") + 162,
+                            (int) screenField(page, "topPos") + 24, -7);
+                }, () -> ProductiveFixture.viewport(mc.player.containerMenu, true), 5, () -> {}));
+            }
             steps.add(new Step(label + "-stock", () -> {}, () -> work.prepared(mc.player.containerMenu, mc.player),
                     5, () -> {}));
             if (work == ProductiveFixture.Work.CAGE) {
@@ -9344,6 +9352,15 @@ final class NativeReference {
                 steps.add(new Step(phase + "-server", () -> server(p -> require(work.matches(p.containerMenu, p,
                                 p.containerMenu.getCarried().getCount(), collected), "Wrong server balance at " + phase)),
                         () -> true, 5, () -> {}));
+            }
+            if (work == ProductiveFixture.Work.MELT) {
+                steps.add(new Step("pm-drag", () -> {
+                    var page = containerScreen();
+                    int x = (int) screenField(page, "leftPos") + 162, y = (int) screenField(page, "topPos");
+                    HostedInput.drag(page, plan.minecraft, x, y + 61, x, y + 24);
+                }, () -> ProductiveFixture.viewport(mc.player.containerMenu, false), 5, () ->
+                        require(ProductiveFixture.released(containerScreen()),
+                                "Large foundry thumb still grabbed")));
             }
         }
     }

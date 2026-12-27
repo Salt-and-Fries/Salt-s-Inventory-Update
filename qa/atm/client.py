@@ -722,7 +722,7 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         required.update(label + "-" + phase + "-server" for label in productive.transfers(mc)
                         for phase in ("ready", "collected"))
         if mc != "1.20.1":
-            required.add("pm-priority-server")
+            required.update(("pm-priority-server", "pm-drag-release"))
         required.update(label + "-" + suffix for label in menus
                         for suffix in ("menu-type", "api-definition", "session-closed"))
     elif scenario == "silent":

@@ -133,6 +133,31 @@ public final class HostedInput {
         };
     }
 
+    /** One continuous primary-button gesture, including release when a movement handler fails. */
+    public static void drag(Screen screen, String version, double x, double y, double endX, double endY) {
+        int left = InputConstants.MOUSE_BUTTON_LEFT;
+        try {
+            transition(screen, version, x, y, left, 0, true);
+            try {
+                if (version.equals("1.20.1") || version.equals("1.21.1")) {
+                    Screen.class.getMethod("mouseDragged", double.class, double.class, int.class, double.class, double.class)
+                            .invoke(screen, endX, endY, left, endX - x, endY - y);
+                } else {
+                    var info = Class.forName("net.minecraft.client.input.MouseButtonInfo");
+                    var button = info.getConstructor(int.class, int.class).newInstance(left, 0);
+                    var event = Class.forName("net.minecraft.client.input.MouseButtonEvent");
+                    var end = event.getConstructor(double.class, double.class, info).newInstance(endX, endY, button);
+                    Screen.class.getMethod("mouseDragged", event, double.class, double.class)
+                            .invoke(screen, end, endX - x, endY - y);
+                }
+            } finally {
+                transition(screen, version, endX, endY, left, 0, false);
+            }
+        } catch (ReflectiveOperationException error) {
+            throw new IllegalStateException("Cannot drag on " + screen.getClass().getName(), error);
+        }
+    }
+
     static void transition(Screen screen, String version, double x, double y, int mouseButton, int modifiers,
                            boolean down) throws ReflectiveOperationException {
         if (version.equals("1.20.1") || version.equals("1.21.1")) {

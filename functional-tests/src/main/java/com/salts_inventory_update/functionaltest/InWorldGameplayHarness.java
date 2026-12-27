@@ -15493,6 +15493,15 @@ public final class InWorldGameplayHarness {
         static void schedule(String label) {
             var work = ProductiveFixture.Work.at(label);
             if (work == null) return;
+            if (work == ProductiveFixture.Work.MELT) {
+                add("pm-wheel", () -> {
+                    if (!ProductiveFixture.viewport(currentSession().menu(), false))
+                        throw new IllegalStateException("Large foundry missing first twelve cells");
+                    var point = projectedPoint(new DesktopWindowBounds(156, 17, 12, 14), -1);
+                    HostedInput.scroll(screen(), VersionInfo.MINECRAFT_VERSION, point[0], point[1], -7);
+                }, () -> ProductiveFixture.viewport(currentSession().menu(), true), () ->
+                        projectedPoint(new DesktopWindowBounds(80, 53, 16, 16), 24), 5);
+            }
             add(label + "-stock", () -> {
                 if (windowKind("INVENTORY") == null) InventoryDesktopScreen.openOrToggleInventory(mc);
             }, () -> windowKind("INVENTORY") != null && work.prepared(currentSession().menu(), mc.player), () -> {}, 5);
@@ -15523,6 +15532,17 @@ public final class InWorldGameplayHarness {
                 add(phase + "-verify", () -> server(() -> work.matches(serverMenu(), player(),
                                 player().inventoryMenu.getCarried().getCount(), collected) && serverMenu().getCarried().isEmpty()),
                         InWorldGameplayHarness::taskDone, () -> check(phase + "-server", Boolean.TRUE.equals(task.join())), 5);
+            }
+            if (work == ProductiveFixture.Work.MELT) {
+                add("pm-drag", () -> {
+                    var from = projectedPoint(new DesktopWindowBounds(156, 54, 12, 14), -1);
+                    var to = projectedPoint(new DesktopWindowBounds(156, 17, 12, 14), -1);
+                    HostedInput.drag(screen(), VersionInfo.MINECRAFT_VERSION, from[0], from[1], to[0], to[1]);
+                }, () -> ProductiveFixture.viewport(currentSession().menu(), false), () -> {
+                    projectedPoint(new DesktopWindowBounds(80, 17, 16, 16), 0);
+                    check("pm-drag-release", ProductiveFixture.released(
+                            field(field(activeWindow, "apiState"), "screen")));
+                }, 5);
             }
         }
     }

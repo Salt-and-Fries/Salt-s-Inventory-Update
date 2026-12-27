@@ -34,6 +34,7 @@ public final class ProductiveFixture {
     public enum Work {
         GENE("pb-gene_indexer", 103, 103, "productivebees:gene", 1),
         CAGE("pb-cryo_stasis", 1, 1, "productivebees:bee_cage", 1),
+        MELT("pm-large", 24, 24, "minecraft:iron_ingot", 1),
         FARM("pf-farm_controller", 26, 26, "minecraft:wheat", 3),
         STRIP("pt-stripper", 0, 2, "minecraft:oak_log", 1);
 
@@ -99,6 +100,29 @@ public final class ProductiveFixture {
         }
     }
 
+    /** Visible foundry cells move, disabled cells cannot keep stale hit targets. */
+    public static boolean viewport(AbstractContainerMenu menu, boolean bottom) {
+        int first = bottom ? 16 : 0;
+        if (menu.slots.size() != 25 + 4 + 36) return false;
+        for (int i = 0; i < 25; i++) {
+            var cell = menu.getSlot(i);
+            boolean visible = i >= first && i < first + 12;
+            if (cell.isActive() != visible || visible && (cell.x != 80 + i % 4 * 18
+                    || cell.y != 17 + (i - first) / 4 * 18)) return false;
+        }
+        return true;
+    }
+
+    public static boolean released(Object screen) {
+        try {
+            var scrolling = screen.getClass().getDeclaredField("isScrolling");
+            scrolling.setAccessible(true);
+            return !scrolling.getBoolean(screen);
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot inspect the foundry scrollbar", failure);
+        }
+    }
+
     public static boolean searching(Object screen) {
         return screen instanceof net.minecraft.client.gui.screens.Screen page
                 && page.getFocused() instanceof net.minecraft.client.gui.components.EditBox input
@@ -120,6 +144,7 @@ public final class ProductiveFixture {
             case "productivebees:gene_indexer" -> Work.GENE;
             case "productivebees:cryo_stasis" -> version.equals("1.20.1") ? Work.CAGE : null;
             case "productivefarming:farm_controller" -> Work.FARM;
+            case "productivemetalworks:blue_foundry_controller" -> Work.MELT;
             case "productivetrees:stripper" -> Work.STRIP;
             default -> null;
         };
@@ -190,19 +215,24 @@ public final class ProductiveFixture {
     }
 
     public static void structure(ServerLevel level, BlockPos pos, String block, Function<String, Block> lookup) {
-        boolean foundry = block.equals("productivemetalworks:black_foundry_controller");
+        boolean large = block.equals("productivemetalworks:blue_foundry_controller");
+        boolean foundry = large || block.equals("productivemetalworks:black_foundry_controller");
+        String metal = large ? "productivemetalworks:blue_" : "productivemetalworks:black_";
         if (!foundry && !block.equals("productivefarming:farm_controller")) return;
-        var wall = foundry ? lookup.apply("productivemetalworks:black_fire_bricks") : Blocks.BRICKS;
+        var wall = foundry ? lookup.apply(metal + "fire_bricks") : Blocks.BRICKS;
         var base = foundry ? lookup.apply("productivemetalworks:liquid_heating_coil") : Blocks.DIRT;
-        var tank = foundry ? lookup.apply("productivemetalworks:black_foundry_tank") : wall;
+        var tank = foundry ? lookup.apply(metal + "foundry_tank") : wall;
         // The hosted player stands west of the work site. Build away from the player
-        // and let each controller validate a three-by-three interior on normal use.
+        // and let the controller form on normal use. Only the blue foundry
+        // exceeds the twelve-slot viewport. Leave it without fuel for the transfer.
+        int radius = large ? 3 : 2;
+        int end = radius * 2;
         level.setBlockAndUpdate(pos, level.getBlockState(pos).setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.WEST));
-        for (int x = 0; x <= 4; x++) for (int z = -2; z <= 2; z++) {
+        for (int x = 0; x <= end; x++) for (int z = -radius; z <= radius; z++) {
             if (x == 0 && z == 0) continue;
             var cell = pos.offset(x, 0, z);
-            if (x == 0 || x == 4 || Math.abs(z) == 2) {
-                level.setBlockAndUpdate(cell, (x == 4 && z == 0 ? tank : wall).defaultBlockState());
+            if (x == 0 || x == end || Math.abs(z) == radius) {
+                level.setBlockAndUpdate(cell, (x == end && z == 0 ? tank : wall).defaultBlockState());
             } else {
                 level.setBlockAndUpdate(cell.below(), base.defaultBlockState());
                 level.setBlockAndUpdate(cell, Blocks.AIR.defaultBlockState());

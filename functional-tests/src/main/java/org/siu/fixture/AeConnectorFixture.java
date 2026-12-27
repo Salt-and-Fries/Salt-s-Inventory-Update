@@ -85,32 +85,12 @@ public final class AeConnectorFixture {
             }
             case ROTATE -> {
                 rotation = angle(target);
-                drag(surface, x, y);
+                HostedInput.drag(surface, version, x, y, x + 12D, y);
             }
             case MARK -> {
                 if (marked()) throw new IllegalStateException("Stale remote connector highlight");
                 HostedInput.click(surface, version, x, y);
             }
-        }
-    }
-
-    private void drag(Screen surface, int x, int y) {
-        try {
-            HostedInput.transition(surface, version, x, y, 0, 0, true);
-            try {
-                if (version.equals("26.1.2")) {
-                    var info = Class.forName("net.minecraft.client.input.MouseButtonInfo");
-                    var button = info.getConstructor(int.class, int.class).newInstance(0, 0);
-                    var event = Class.forName("net.minecraft.client.input.MouseButtonEvent");
-                    var end = event.getConstructor(double.class, double.class, info).newInstance(x + 12D, (double) y, button);
-                    Screen.class.getMethod("mouseDragged", event, double.class, double.class).invoke(surface, end, 12D, 0D);
-                } else Screen.class.getMethod("mouseDragged", double.class, double.class, int.class, double.class, double.class)
-                        .invoke(surface, x + 12D, (double) y, 0, 12D, 0D);
-            } finally {
-                HostedInput.transition(surface, version, x + 12D, y, 0, 0, false);
-            }
-        } catch (ReflectiveOperationException error) {
-            throw new IllegalStateException("Cannot turn the wireless connector preview", error);
         }
     }
 

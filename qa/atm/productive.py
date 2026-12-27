@@ -37,6 +37,7 @@ def blocks(version):
     cases.update({"pt-" + name: TREES + ":" + name for name in ("sawmill", "stripper", "wood_worker", "pollen_sifter")})
     if version != "1.20.1":
         cases["pm-foundry"] = METALS + ":black_foundry_controller"
+        cases["pm-large"] = METALS + ":blue_foundry_controller"
         cases.update({"pf-" + name: FARMS + ":" + name for name in ("feeding_trough", "farm_controller")})
     return cases
 
@@ -46,7 +47,8 @@ def inactive(version):
 
 
 def transfers(version):
-    return ("pb-gene_indexer", "pt-stripper", "pb-cryo_stasis" if version == "1.20.1" else "pf-farm_controller")
+    common = ("pb-gene_indexer", "pt-stripper")
+    return common + (("pb-cryo_stasis",) if version == "1.20.1" else ("pf-farm_controller", "pm-large"))
 
 
 def states(version):
@@ -62,6 +64,7 @@ def states(version):
 def menu(block):
     return {BEES + ":advanced_oak_beehive": BEES + ":advanced_beehive",
             BEES + ":expansion_box_oak": BEES + ":advanced_beehive",
+            METALS + ":blue_foundry_controller": METALS + ":foundry_controller",
             METALS + ":black_foundry_controller": METALS + ":foundry_controller"}.get(block, block)
 
 
