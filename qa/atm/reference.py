@@ -1813,10 +1813,13 @@ def verify(plan, expected, output):
         required["rs-monitor-preview"] = SCREEN_PACKAGES["refinedstorage"] + "autocrafting.preview.AutocraftingPreviewScreen"
         if "refinedsticks" in expected:
             required.update(dict.fromkeys(stick_links.REFINED, stick_links.SCREEN))
-    if plan["scenario"] == "rstiers" and plan["minecraft"] != "1.20.1":
+    if plan["scenario"] == "rstiers":
+        priority = ("com.refinedmods.refinedstorage.screen.PriorityScreen" if plan["minecraft"] == "1.20.1"
+                    else SCREEN_PACKAGES["refinedstorage"] + "support.amount.PriorityScreen")
         for probe, label in refined.TIER_PRIORITIES.items():
             if label in plan["blocks"]:
-                required[probe + "-edit"] = SCREEN_PACKAGES["refinedstorage"] + "support.amount.PriorityScreen"
+                required[probe + "-edit"] = priority
+    if plan["scenario"] == "rstiers" and plan["minecraft"] != "1.20.1":
         required.update(dict.fromkeys(refined.RADIO_FRAMES, SCREEN_PACKAGES["refinedstorage"]))
         required.update(dict.fromkeys(refined.TAG_FRAMES, SCREEN_PACKAGES["cabletiers"] + "importer.TieredImporterScreen"))
         required["rs-tag-select"] = SCREEN_PACKAGES["cabletiers"] + "advancedfilter.AdvancedFilterScreen"

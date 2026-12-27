@@ -442,19 +442,31 @@ public final class RefinedFixture {
     public static String priorityProbe(String label) {
         if (label.equals("rs-1k_storage_block") || label.equals("rs-classic-1k_storage_block"))
             return "rs-priority";
-        return label.startsWith("rs-extra-block_") || label.startsWith("rs-disks-") ? label + "-priority" : null;
+        boolean addon = label.startsWith("rs-extra-block_") || label.startsWith("rs-disks-")
+                || label.startsWith("rs-classic-extra-block_")
+                || label.startsWith("rs-classic-disks-") && !label.contains("-infinite");
+        return addon ? label + "-priority" : null;
+    }
+
+    public static Object classicPriorityKey(AbstractContainerMenu menu) {
+        try {
+            // The Forge addons inherit StorageScreen but publish their own parameters.
+            Object owner = menu.getClass().getMethod("getBlockEntity").invoke(menu);
+            return owner.getClass().getField("PRIORITY").get(null);
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot resolve the storage block priority", failure);
+        }
     }
 
     public static boolean priority(AbstractContainerMenu menu, int expected) {
         try {
-            if (menu.getClass().getName().equals("com.refinedmods.refinedstorage.container.StorageContainerMenu")) {
+            if (menu.getClass().getSuperclass().getName().equals("com.refinedmods.refinedstorage.container.BaseContainerMenu")) {
                 if (menu.getClass().getMethod("getPlayer").invoke(menu) instanceof ServerPlayer) {
                     var block = menu.getClass().getMethod("getBlockEntity").invoke(menu);
                     var node = block.getClass().getMethod("getNode").invoke(block);
                     return (int) node.getClass().getMethod("getPriority").invoke(node) == expected;
                 }
-                var type = Class.forName("com.refinedmods.refinedstorage.blockentity.StorageBlockEntity");
-                var parameter = type.getField("PRIORITY").get(null);
+                var parameter = classicPriorityKey(menu);
                 return (int) parameter.getClass().getMethod("getValue").invoke(parameter) == expected;
             }
             String root = "com.refinedmods.refinedstorage.common.";

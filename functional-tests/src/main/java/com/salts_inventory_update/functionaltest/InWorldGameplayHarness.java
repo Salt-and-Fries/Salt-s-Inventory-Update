@@ -16027,7 +16027,7 @@ public final class InWorldGameplayHarness {
         add(probe + "-authority", () -> server(() -> RefinedFixture.priority(serverMenu(), 1)
                 && player().inventoryMenu.getCarried().isEmpty()), InWorldGameplayHarness::taskDone,
                 () -> check(probe + "-edit-server", Boolean.TRUE.equals(task.join())), 3);
-        if (!classic) return;
+        if (!classic || !probe.equals("rs-priority")) return;
         // The attached 1k store is the same menu type but has the default priority.
         add("rs-priority-second", () -> mc.gameMode.useItemOn(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND,
                 new net.minecraft.world.phys.BlockHitResult(net.minecraft.world.phys.Vec3.atCenterOf(origin.south(2)),
@@ -16044,7 +16044,7 @@ public final class InWorldGameplayHarness {
     }
 
     private static boolean storedPriority(AbstractContainerMenu menu, int expected) {
-        Object key = field(ClassFor("com.refinedmods.refinedstorage.blockentity.StorageBlockEntity"), "PRIORITY");
+        Object key = RefinedFixture.classicPriorityKey(menu);
         return Integer.valueOf(expected).equals(call(menu, "siu$classicParameter", key));
     }
 
@@ -19399,7 +19399,23 @@ public final class InWorldGameplayHarness {
                 check("ftb-named-title", currentSession().title().getString().equals("Trash Can"));
             }, 12);
             automaticDeposit("ftb-named", false, 4, false);
+            add("ftb-named-log", () -> server(() -> {
+                var grid = player().inventoryMenu;
+                grid.getSlot(1).set(new ItemStack(Items.OAK_LOG));
+                grid.broadcastFullState();
+                return null;
+            }), () -> taskDone() && mc.player.inventoryMenu.getSlot(0).getItem().is(Items.OAK_PLANKS), () -> {}, 8);
+            add("ftb-named-craft", () -> check("ftb-named-craft-sent", DesktopContainerClient.quickMoveSlot(
+                    DesktopPackets.PLAYER_MENU_SESSION, 0, DesktopPackets.QUICK_TARGET_SESSION, activeSession.sessionId())),
+                    () -> !DesktopContainerClient.hasPendingSlotMutations()
+                            && !mc.player.inventoryMenu.getSlot(1).hasItem()
+                            && currentSession().menu().slots.subList(0, 36).stream().anyMatch(slot ->
+                                    slot.getItem().is(Items.OAK_PLANKS) && slot.getItem().getCount() == 4), () -> {}, 8);
             closeTrash("ftb-named");
+            add("ftb-named-crafted", () -> server(() -> storage.countItem(Items.OAK_PLANKS) == 4
+                            && !player().inventoryMenu.getSlot(1).hasItem() && !player().inventoryMenu.getSlot(0).hasItem()
+                            && player().inventoryMenu.getCarried().isEmpty() && player().getInventory().countItem(Items.OAK_PLANKS) == 0),
+                    InWorldGameplayHarness::taskDone, () -> check("ftb-named-craft-retained", Boolean.TRUE.equals(task.join())), 4);
             add("ftb-named-retained", () -> server(() -> storage.countItem(Items.EMERALD) == 5
                             && storage.countItem(Items.DIAMOND) == 5 && player().containerMenu == player().inventoryMenu),
                     InWorldGameplayHarness::taskDone, () -> check("ftb-named-server", Boolean.TRUE.equals(task.join())), 4);

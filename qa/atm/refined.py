@@ -96,8 +96,6 @@ EXTRA_BLOCKS = {"rs-extra-" + key: "extrastorage:" + key for key in (
 DISKS = {"rs-disks-" + key: "extradisks:" + key for key in (
     "256k_item_storage_block", "16384b_fluid_storage_block",
 )}
-TIER_PRIORITIES = {label + "-priority": label for label in EXTRA_BLOCKS | DISKS
-                   if label.startswith(("rs-extra-block_", "rs-disks-"))}
 TAG_FRAMES = {"rs-tag-seed", "rs-tag-select", "rs-tag-confirm"}
 UNIVERSAL_TABS = {"rs-universal-crafting": WIRELESS_MENU,
                   "rs-universal-monitor": "refinedstorage:wireless_autocrafting_monitor",
@@ -120,6 +118,9 @@ CLASSIC_EXTRA = {"rs-classic-extra-" + key: "extrastorage:" + key for key in (
 CLASSIC_DISKS = {"rs-classic-disks-" + key: "extradisks:" + key for key in (
     "256k_storage_block", "16384k_fluid_storage_block", "infinite_storage_block", "infinite_fluid_storage_block",
 )}
+TIER_PRIORITIES = {label + "-priority": label for label in EXTRA_BLOCKS | DISKS | CLASSIC_EXTRA | CLASSIC_DISKS
+                   if label.startswith(("rs-extra-block_", "rs-disks-", "rs-classic-extra-block_", "rs-classic-disks-"))
+                   and "-infinite" not in label}
 CLASSIC_MODES = {"rs-classic-universal-" + mode for mode in ("crafting", "fluid", "normal")}
 CLASSIC_TIER_ITEMS = {"rs-classic-wireless_universal_grid": "universalgrid:creative_wireless_universal_grid",
                       "rs-classic-insert_upgrade": "rsinsertexportupgrade:insert_upgrade",

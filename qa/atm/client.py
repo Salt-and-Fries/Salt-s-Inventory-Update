@@ -904,6 +904,10 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
     elif scenario == "rstiers":
         menus = set(refined.tier_blocks(loader)) | set(refined.CLASSIC_TIER_ITEMS if loader == "forge" else refined.UNIVERSAL)
         required.update(name + "-menu-type" for name in menus)
+        for probe, label in refined.TIER_PRIORITIES.items():
+            if label in menus:
+                frames.add(probe + "-edit")
+                required.update((probe + "-owned", probe + "-edit-server"))
         if loader == "forge":
             required.add("rs-classic-wireless_universal_grid-bound")
             frames.update(refined.CLASSIC_MODES)
