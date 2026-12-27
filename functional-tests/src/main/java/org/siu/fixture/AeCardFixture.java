@@ -76,11 +76,35 @@ public final class AeCardFixture {
                 : List.of(Step.IMPORT, Step.IMPORT_BACK, Step.EXPORT, Step.EXPORT_BACK, Step.REOPEN, Step.RETURN);
     }
 
-    /** Grow by three nine-slot rows, select the previously cleared second
-     * hotbar position at its new location, then shrink the editor again. */
+    /** Preparatory clicks before testing the final filter and the next transition.
+     * Leave one tick between releases so each one takes the normal input path. */
+    public enum Cycle {
+        BASE(1, 0, 18, 0), EXPANDED(2, 1, 45, 3);
+        public final int slot, initial, limit, rows;
+        Cycle(int slot, int initial, int limit, int rows) {
+            this.slot = slot;
+            this.initial = initial;
+            this.limit = limit;
+            this.rows = rows;
+        }
+
+        public int x(boolean legacy) { return Edit.SECOND.x(legacy) + (slot - 1) * 18; }
+        public int y(boolean legacy) { return Edit.SECOND.y(legacy) + rows * 18; }
+
+        public boolean at(Screen screen, int number) {
+            try {
+                return ((int[]) Edit.get(screen, "selectedInventorySlots"))[slot] == number;
+            } catch (ReflectiveOperationException failure) {
+                throw new IllegalStateException("Missing displayed selection", failure);
+            }
+        }
+    }
+
+    /** Grow three rows, keep the second hotbar slot on filter one and
+     * choose filter 45 on the third. Shrinking clears only the third. */
     public enum Capacity {
         FIRST("one", 1, 9), SECOND("two", 2, 10), THIRD("three", 3, 11),
-        SELECT("select", 3, -1), REMOVE("shrink", 2, -1);
+        SELECT("select", 3, -1), LAST("last", 3, -1), REMOVE("shrink", 2, -1);
 
         public final String label;
         public final int count, playerSlot;
@@ -131,7 +155,13 @@ public final class AeCardFixture {
         }
 
         private boolean selected(int[] values) {
-            return (this == SELECT || this == REMOVE ? Edit.HOTBAR : Edit.RESET).expected(values);
+            if (this == LAST || this == REMOVE) {
+                if (values.length != 40 || values[2] != (this == LAST ? 45 : 0)) return false;
+                for (int i = 0; i < values.length; i++)
+                    if (i != 2 && values[i] != (i < 9 ? 1 : 0)) return false;
+                return true;
+            }
+            return (this == SELECT ? Edit.HOTBAR : Edit.RESET).expected(values);
         }
     }
 
@@ -145,6 +175,8 @@ public final class AeCardFixture {
         HOTBAR("export-hotbar", 186, 137, 0),
         SECOND("export-second", 49, 145, 0),
         RESET("export-reset", 49, 145, 1),
+        LIMIT("export-limit", 49, 145, 0),
+        WRAP("export-wrap", 49, 145, 0),
         // AdvancedAE supplies one visible Curios slot. The native panel uses
         // one column immediately left of the body on this reference viewport.
         OPEN("export-curios", 9, 62, 0),
@@ -222,7 +254,8 @@ public final class AeCardFixture {
                     case HELMET -> i == 39 ? 1 : 0;
                     case HOTBAR -> i < 9 ? 1 : 0;
                     case SECOND -> i == 1 ? 2 : i < 9 ? 1 : 0;
-                    case RESET -> i < 9 && i != 1 ? 1 : 0;
+                    case RESET, WRAP -> i < 9 && i != 1 ? 1 : 0;
+                    case LIMIT -> i == 1 ? 18 : i < 9 ? 1 : 0;
                     default -> throw new IllegalStateException("Not a selector");
                 };
                 if (selection[i] != value) return false;
@@ -235,8 +268,8 @@ public final class AeCardFixture {
         return switch (step) {
             case IMPORT -> legacy ? List.of(Edit.SLOT, Edit.MAIN, Edit.CLEAR)
                     : List.of(Edit.SLOT, Edit.MAIN, Edit.CLEAR, Edit.HELMET);
-            case EXPORT -> legacy ? List.of(Edit.HOTBAR, Edit.SECOND, Edit.RESET)
-                    : List.of(Edit.HOTBAR, Edit.SECOND, Edit.RESET, Edit.OPEN, Edit.SELECT, Edit.REMOVE, Edit.CLOSE);
+            case EXPORT -> legacy ? List.of(Edit.HOTBAR, Edit.SECOND, Edit.RESET, Edit.LIMIT, Edit.WRAP)
+                    : List.of(Edit.HOTBAR, Edit.SECOND, Edit.RESET, Edit.LIMIT, Edit.WRAP, Edit.OPEN, Edit.SELECT, Edit.REMOVE, Edit.CLOSE);
             case PICK_AMOUNT -> List.of(Edit.ADD, Edit.SUBTRACT);
             default -> List.of();
         };

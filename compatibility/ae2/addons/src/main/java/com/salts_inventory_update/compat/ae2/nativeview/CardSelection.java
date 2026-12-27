@@ -73,6 +73,7 @@ final class CardSelection {
         if (legacy) return;
         int count = (int) field(screen, "displayedCapacityCardCount");
         if (count != rows) {
+            if (export && count < rows) CardSelectionRules.discardRemovedFilters(values, 18 + 9 * count);
             rows = count;
             cancel();
             screen.requestDesktopSize(191, height());

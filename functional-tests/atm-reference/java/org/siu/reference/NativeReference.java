@@ -7843,6 +7843,15 @@ final class NativeReference {
                 () -> true, 5, () -> {}));
     }
 
+    private void cycleCard(AeCardFixture.Cycle cycle, boolean legacy) {
+        for (int i = cycle.initial + 1; i < cycle.limit; i++) {
+            int value = i;
+            steps.add(new Step("ae2-card-cycle-" + cycle.slot + "-" + value,
+                    () -> Client.click(containerScreen(), cycle.x(legacy), cycle.y(legacy), 0),
+                    () -> cycle.at(containerScreen(), value), 1, () -> {}));
+        }
+    }
+
     private void terminalActions(String label, String id) {
         if (id.equals(AeRequesterFixture.TERMINAL)) {
             requesterNumbers("ae2-request-enter", id, RequestState.SUBMITTED, RequestState.EDITED);
@@ -7867,6 +7876,7 @@ final class NativeReference {
                             "Reopened card lost filters or capacity")), () -> true, 3, () -> {}));
                 }
                 for (var edit : AeCardFixture.edits(action, legacy)) {
+                    if (edit == AeCardFixture.Edit.LIMIT) cycleCard(AeCardFixture.Cycle.BASE, legacy);
                     steps.add(new Step(edit.label, () -> Client.click(containerScreen(), edit.x(legacy), edit.y(legacy), edit.button),
                             () -> edit.visible(containerScreen()), 6, () -> capture(edit.label, id)));
                     steps.add(new Step(edit.label + "-server", () -> server(p -> require(
@@ -7874,10 +7884,12 @@ final class NativeReference {
                 }
                 if (!legacy && action == AeCardFixture.Step.EXPORT) {
                     for (var change : AeCardFixture.Capacity.values()) {
+                        boolean last = change == AeCardFixture.Capacity.LAST;
+                        if (last) cycleCard(AeCardFixture.Cycle.EXPANDED, false);
                         steps.add(new Step(change.label, () -> {
                             var view = containerScreen();
-                            if (change == AeCardFixture.Capacity.SELECT) {
-                                Client.click(view, 49, 145 + 18 * change.count);
+                            if (change == AeCardFixture.Capacity.SELECT || last) {
+                                Client.click(view, last ? 67 : 49, 145 + 18 * change.count);
                                 return;
                             }
                             var slot = change.playerSlot >= 0 ? playerSource(change.playerSlot)

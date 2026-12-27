@@ -179,7 +179,7 @@ JEI_EXTRAS = {"ae2-jei-fixer", "ae2-jei-cutter", "ae2-jei-assembler"}
 
 
 def card_edits(version):
-    actions = {"import": ("slot", "bulk", "clear"), "export": ("hotbar", "second", "reset")}
+    actions = {"import": ("slot", "bulk", "clear"), "export": ("hotbar", "second", "reset", "limit", "wrap")}
     if version != "1.20.1":
         actions["import"] += ("helmet",)
         actions["export"] += ("curios", "accessory", "remove", "close")
@@ -187,7 +187,7 @@ def card_edits(version):
     return actions
 
 
-CAPACITY_EDITS = tuple(f"ae2-card-export-{step}" for step in ("one", "two", "three", "select", "shrink"))
+CAPACITY_EDITS = tuple(f"ae2-card-export-{step}" for step in ("one", "two", "three", "select", "last", "shrink"))
 
 
 def card_actions(version):

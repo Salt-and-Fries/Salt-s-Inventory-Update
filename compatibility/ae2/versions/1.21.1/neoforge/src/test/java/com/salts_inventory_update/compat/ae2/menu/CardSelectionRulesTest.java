@@ -37,6 +37,22 @@ class CardSelectionRulesTest {
     }
 
     @Test
+    void removingCapacityPreservesValidHotbarInventoryAndArmorFilters() {
+        for (int active : new int[]{18, 27, 36}) {
+            var values = new int[40];
+            values[1] = active;
+            values[10] = active + 1;
+            values[38] = 45;
+            values[39] = 1;
+            discardRemovedFilters(values, active);
+            assertEquals(active, values[1]);
+            assertEquals(0, values[10]);
+            assertEquals(0, values[38]);
+            assertEquals(1, values[39]);
+        }
+    }
+
+    @Test
     void exportWrapsAtInstalledCapacityAndHandlesRemoval() {
         for (int capacity : new int[] {18, 27, 36, 45}) {
             var values = new int[40];

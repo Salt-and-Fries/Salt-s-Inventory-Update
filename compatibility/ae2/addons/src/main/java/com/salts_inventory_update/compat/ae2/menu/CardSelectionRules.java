@@ -7,6 +7,13 @@ public final class CardSelectionRules {
 
     private CardSelectionRules() {}
 
+    /** Match UpgradeHost when a capacity card is removed. The screen keeps a
+     * separate selector array and would otherwise show deleted filter IDs. */
+    public static void discardRemovedFilters(int[] values, int active) {
+        for (int i = 0; i < values.length; i++)
+            if (values[i] > active) values[i] = 0;
+    }
+
     /** Import toggles each position. Export cycles through the active numbered filters. */
     public static boolean apply(int[] values, int position, int button, boolean export, int capacity) {
         if ((values.length != 36 && values.length != 40) || capacity < 18 || capacity > 45

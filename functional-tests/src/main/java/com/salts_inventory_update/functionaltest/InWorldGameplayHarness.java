@@ -8764,6 +8764,7 @@ public final class InWorldGameplayHarness {
                                 () -> check(action.label + "-authority", Boolean.TRUE.equals(task.join())), 3);
                     }
                     for (var edit : AeCardFixture.edits(action, legacy)) {
+                        if (edit == AeCardFixture.Edit.LIMIT) cycle(AeCardFixture.Cycle.BASE, legacy);
                         add(edit.label, () -> {
                             double x = (int) call(content(), "getGuiLeft") + edit.x(legacy);
                             double y = (int) call(content(), "getGuiTop") + edit.y(legacy);
@@ -8848,14 +8849,26 @@ public final class InWorldGameplayHarness {
             }
         }
 
+        private static void cycle(AeCardFixture.Cycle cycle, boolean legacy) {
+            for (int i = cycle.initial + 1; i < cycle.limit; i++) {
+                int value = i;
+                add("ae2-card-cycle-" + cycle.slot + "-" + value,
+                        () -> clickAt((int) call(content(), "getGuiLeft") + cycle.x(legacy),
+                                (int) call(content(), "getGuiTop") + cycle.y(legacy)),
+                        () -> cycle.at(content(), value), () -> {}, 1);
+            }
+        }
+
         static void cardCapacity() {
             add("ae2-card-export-inventory", () -> {
                 if (windowKind("INVENTORY") == null) InventoryDesktopScreen.openOrToggleInventory(mc);
             }, () -> windowKind("INVENTORY") != null, () -> call(screen(), "setFocusedWindow", activeWindow), 6);
             for (var change : AeCardFixture.Capacity.values()) {
+                boolean last = change == AeCardFixture.Capacity.LAST;
+                if (last) cycle(AeCardFixture.Cycle.EXPANDED, false);
                 add(change.label, () -> {
-                    if (change == AeCardFixture.Capacity.SELECT) {
-                        clickAt((int) call(content(), "getGuiLeft") + 49,
+                    if (change == AeCardFixture.Capacity.SELECT || last) {
+                        clickAt((int) call(content(), "getGuiLeft") + (last ? 67 : 49),
                                 (int) call(content(), "getGuiTop") + 145 + 18 * change.count);
                         return;
                     }
