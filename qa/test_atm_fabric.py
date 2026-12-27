@@ -304,7 +304,7 @@ class FabricFixtureTests(unittest.TestCase):
                         self.assertEqual(expected["fabric-api"], fabric.MCJTY_API[mc])
                 elif profile.startswith("aether-"):
                     extras = {"accessories", "cloth-config", "sodium", "indium"} if mc == "1.20.1" else {"owo"}
-                    self.assertEqual(bool(fabric.renderer_args(profile)), mc == "1.20.1")
+                    self.assertEqual(bool(fabric.launch_args(profile)), mc == "1.20.1")
                     self.assertEqual(set(expected), {"fabric-api", "fabricloader", "aether", *extras})
                     self.assertTrue(data["artifacts"][0]["coordinate"].startswith("curseforge:255308:"))
                 elif profile.startswith("dank-"):
@@ -464,7 +464,7 @@ class FabricFixtureTests(unittest.TestCase):
                 elif profile.startswith("lantern-"):
                     self.assertEqual(set(expected), {"fabric-api", "fabricloader", "torchmaster", "owo"})
                 elif profile.startswith("colorwheel-"):
-                    self.assertEqual(bool(fabric.renderer_args(profile)), mc == "1.20.1")
+                    self.assertEqual(bool(fabric.launch_args(profile)), mc == "1.20.1")
                     mods = {"fabric-api", "fabricloader", "flywheel", "colorwheel", "iris", "sodium"}
                     if mc == "1.20.1":
                         mods.add("indium")
@@ -481,6 +481,10 @@ class FabricFixtureTests(unittest.TestCase):
                     self.assertEqual("jade-pin" in client.jade.screens(mc), mc not in ("1.20.1", "1.21.1"))
                 elif profile.startswith("fzzy-"):
                     self.assertEqual(set(expected), {"fabric-api", "fabricloader", "fzzy_config", "fabric-language-kotlin"})
+                    mapped = [artifact["loomMod"] for artifact in data["artifacts"] if "loomMod" in artifact]
+                    self.assertEqual(mapped, ["fzzy_config"] if mc.startswith("1.") else [])
+                    self.assertEqual(fabric.launch_args(profile),
+                                     ["-Pkotlin.stdlib.default.dependency=false"] if mapped else [])
                 elif profile.startswith("libhooks-"):
                     components = {"fabric-api", "fabricloader", "polylib"}
                     if mc.startswith("1."):
@@ -632,7 +636,7 @@ class FabricFixtureTests(unittest.TestCase):
                     self.assertEqual(data["runtime"]["fabric_api"], "0.116.6+1.21.1")
                     self.assertEqual(reference.blocks("starlight", mc, loader="fabric"), client.starlight.BLOCKS)
                 elif profile.startswith("wearables-"):
-                    self.assertFalse(fabric.renderer_args(profile))
+                    self.assertFalse(fabric.launch_args(profile))
                     self.assertEqual(set(expected), {"fabric-api", "fabricloader", "accessories",
                                                      "cloth-config" if mc == "1.20.1" else "owo"})
                     release = "mee7rWXz" if mc == "1.20.1" else "YZ9RWTNl"
@@ -782,6 +786,21 @@ class FabricFixtureTests(unittest.TestCase):
             with self.assertRaisesRegex(RuntimeError, "Unverified Fabric archive"):
                 fabric.download(pin, target)
             self.assertFalse(target.exists())
+
+    def test_fzzy_requires_named_kotlin_metadata(self):
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp, "mapped.jar")
+            for suffix in (b"net/minecraft/class_3222", b""):
+                with ZipFile(path, "w") as archive:
+                    archive.writestr("me/fzzyhmstrs/fzzy_config/config/Config.class",
+                                     b"kotlin/Metadata\0net/minecraft/server/level/ServerPlayer\0" + suffix)
+                if suffix:
+                    with self.assertRaisesRegex(RuntimeError, "Missing named Fzzy"):
+                        fabric.verify_named_archive("fzzy_config", "1.21.1", path)
+                else:
+                    fabric.verify_named_archive("fzzy_config", "1.21.1", path)
+                with self.assertRaisesRegex(RuntimeError, "Unexpected Loom"):
+                    fabric.verify_named_archive("fzzy_config", "26.1.2", path)
 
     def test_cooking_book_requires_all_mapped_enum_extensions(self):
         with tempfile.TemporaryDirectory() as temp:

@@ -1,0 +1,24 @@
+import groovy.json.JsonSlurper
+import java.security.MessageDigest
+
+// Loom enables Kotlin metadata remapping when the JVM plugin is applied.
+// Match Loom 1.20.2's metadata library. This script runs only for the hosted
+// intermediary Fabric observer. Fabric Language Kotlin supplies the runtime.
+buildscript {
+    repositories { maven { url = uri("https://maven-central.storage-download.googleapis.com/maven2/") } }
+    dependencies { classpath "org.jetbrains.kotlin:kotlin-gradle-plugin:2.4.21" }
+}
+
+def fixture = new JsonSlurper().parse(rootProject.file(providers.gradleProperty('compatibilityQaManifest').get()))
+def inputs = fixture.artifacts.findAll { it.loomMod == 'fzzy_config' }
+if (inputs.size() != 1 || providers.gradleProperty('kotlin.stdlib.default.dependency').get() != 'false')
+    throw new GradleException('Expected a single hosted Fzzy archive and isolated Kotlin runtime')
+def archive = rootProject.file(inputs[0].path)
+if (MessageDigest.getInstance('SHA-512').digest(archive.bytes).encodeHex().toString() != inputs[0].sha512)
+    throw new GradleException('Changed Fzzy provider input')
+
+apply plugin: org.jetbrains.kotlin.gradle.plugin.KotlinPluginWrapper
+afterEvaluate {
+    dependencies.add('modCompileOnly', files(archive))
+    dependencies.add('modLocalRuntime', files(archive))
+}

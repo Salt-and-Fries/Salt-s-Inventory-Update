@@ -465,19 +465,13 @@ subprojects {
         }
     }
 
-    // Only the hosted Fzzy observer subclasses Config. On intermediary Fabric
-    // releases its constructor needs Loom's named Minecraft identifier type.
-    // Loader still remaps the unmodified publisher archive for the runtime.
-    if (coreModule && name == "fabric" && minecraftVersion != null && minecraftVersion.startsWith("1.") && System.getenv("RUNNER_ENVIRONMENT") == "github-hosted") {
+    // The hosted observer and Fzzy's reflective editor both need named types.
+    if (coreModule && name == "fabric" && minecraftVersion in setOf("1.20.1", "1.21.1", "1.21.11")
+        && System.getenv("RUNNER_ENVIRONMENT") == "github-hosted") {
         compatibilityQaManifest?.takeIf {
             it["minecraft"] == minecraftVersion && it["loader"] == name && it["scenario"] == "fzzy"
-        }?.let { snapshot ->
-            val inputs = snapshot["artifacts"] as List<*>
-            val mod = inputs.filterIsInstance<Map<*, *>>().single { (it["filename"] as String).startsWith("fzzy_config-") }
-            val archive = rootProject.file(mod["path"] as String)
-            val hash = MessageDigest.getInstance("SHA-512").digest(archive.readBytes()).joinToString("") { "%02x".format(it) }
-            check(hash == mod["sha512"]) { "Changed Fzzy provider input" }
-            afterEvaluate { dependencies.add("modCompileOnly", files(archive)) }
+        }?.let {
+            apply(from = rootProject.file("functional-tests/atm-fzzy/loom.gradle"))
         }
     }
 

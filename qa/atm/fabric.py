@@ -227,7 +227,13 @@ LEGACY_RENDERER = [
 ]
 
 
-def renderer_args(profile):
+KOTLIN_NAMED = ("1.20.1", "1.21.1", "1.21.11")
+
+
+def launch_args(profile):
+    if profile in {f"fzzy-{mc}-fabric" for mc in KOTLIN_NAMED}:
+        # Fabric Language Kotlin already supplies the exact language runtime.
+        return ["-Pkotlin.stdlib.default.dependency=false"]
     if profile in ("aether-1.20.1-fabric", "colorwheel-1.20.1-fabric"):
         return ["-I", "functional-tests/atm-reference/legacy-renderer.init.gradle"]
     return []
@@ -724,6 +730,10 @@ def stage(mc, scenario, directory):
         # this dependency once, while Loader still remaps the distributed SIU JARs.
         if mc in COOKING_ENUMS and (scenario, mod) == ("pantry", "farmersdelight"):
             artifacts[-1]["loomMod"] = mod
+        if mc in KOTLIN_NAMED and (scenario, mod) == ("fzzy", "fzzy_config"):
+            # Loader remaps bytecode only. The config walker reads Kotlin
+            # metadata too, so use Loom's Kotlin extension in this observer.
+            artifacts[-1]["loomMod"] = mod
     return {"minecraft": mc, "loader": "fabric", "runtime": runtime,
             "scenario": scenario, "artifacts": artifacts}, expected
 
@@ -749,6 +759,24 @@ def native_inputs(game, fixture):
             target.write(data)
 
 
+def verify_named_archive(mod, mc, runtime):
+    with ZipFile(runtime) as jar:
+        if mod == "fzzy_config" and mc in KOTLIN_NAMED:
+            config = jar.read("me/fzzyhmstrs/fzzy_config/config/Config.class")
+            if (b"kotlin/Metadata" not in config or b"net/minecraft/server/level/ServerPlayer" not in config
+                    or b"net/minecraft/class_3222" in config):
+                raise RuntimeError("Missing named Fzzy server player metadata")
+        elif mod == "farmersdelight" and mc in COOKING_ENUMS:
+            lines = jar.read("farmersdelight.classtweaker").decode().splitlines()
+            enums = [line.split() for line in lines if line.startswith("transitive-extend-enum")]
+            if (lines[0].split() != ["classTweaker", "v2", "named"] or
+                    sorted(row[2] for row in enums) != COOKING_ENUMS[mc] or
+                    any(row[1].startswith("net/minecraft/class_") for row in enums)):
+                raise RuntimeError("Missing named cooking book enum extensions")
+        else:
+            raise RuntimeError(f"Unexpected Loom dependency {mod} on {mc}")
+
+
 def verify(staged, game, report):
     """Check original 26.x JARs directly and the loader's remapped pre-26.x archives."""
     mods = game / "mods"
@@ -764,16 +792,10 @@ def verify(staged, game, report):
             raise RuntimeError("Fabric did not load the expected " + mod)
         if "loomRuntime" in entry:
             runtime = Path(entry["loomRuntime"])
-            if ((entry["family"], mod) != ("upstream", "farmersdelight") or report["minecraft"] not in COOKING_ENUMS
-                    or runtime.resolve() == original.resolve() or runtime.is_symlink() or metadata(runtime) != (mod, version)):
-                raise RuntimeError("Unexpected Loom cooking book runtime")
-            with ZipFile(runtime) as jar:
-                lines = jar.read("farmersdelight.classtweaker").decode().splitlines()
-                enums = [line.split() for line in lines if line.startswith("transitive-extend-enum")]
-                if (lines[0].split() != ["classTweaker", "v2", "named"] or
-                        sorted(row[2] for row in enums) != COOKING_ENUMS[report["minecraft"]] or
-                        any(row[1].startswith("net/minecraft/class_") for row in enums)):
-                    raise RuntimeError("Missing named cooking book enum extensions")
+            if (entry["family"] != "upstream" or runtime.resolve() == original.resolve()
+                    or runtime.is_symlink() or metadata(runtime) != (mod, version)):
+                raise RuntimeError("Unexpected Loom runtime for " + mod)
+            verify_named_archive(mod, report["minecraft"], runtime)
             sources[mod] = {"original": original.name, "originalSha256": entry["sha256"],
                             "remapped": runtime.name, "remappedSha256": sha256(runtime)}
     for family, mod in [("core", "salts_inventory_update"), ("compatibility", "salts_inventory_compat")]:
