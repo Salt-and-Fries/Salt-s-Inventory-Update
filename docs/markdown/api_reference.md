@@ -980,6 +980,24 @@ public record DesktopControllerTarget(String group, int row, int column, int x, 
 }
 ```
 
+## DesktopCreativeCategory
+
+`com.salts_inventory_update.api.client.desktop`. [Source](../../versions/native-shared/src/main/java/com/salts_inventory_update/api/client/desktop/DesktopCreativeCategory.java).
+
+```java
+import com.salts_inventory_update.api.integration.DesktopSubscription;
+import java.util.List;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.item.CreativeModeTab;
+import net.minecraft.world.item.ItemStack;
+public interface DesktopCreativeCategory {
+    int controlsWidth();
+    int orderState();
+    void reorder(List<ItemStack> items);
+    static DesktopSubscription register(ResourceKey<CreativeModeTab> tab, DesktopCreativeCategory category);
+}
+```
+
 ## DesktopCreativeGrid
 
 `com.salts_inventory_update.api.client.desktop`. Native 26.3; available with the version-specific types described above. [Source](../../versions/native-shared/src/main/java/com/salts_inventory_update/api/client/desktop/DesktopCreativeGrid.java).
@@ -1540,6 +1558,7 @@ public interface DesktopWindowContext<T, S> {
     }
     default @Nullable CreativeItem creativeItemAt(double x, double y);
     default @Nullable DesktopCreativeGrid creativeGrid();
+    default @Nullable DesktopWindowBounds creativeCategoryControls(DesktopCreativeCategory owner);
     default boolean scrollCreativeGrid(CreativeModeTab tab, int firstRow);
     int contentX();
     int contentY();

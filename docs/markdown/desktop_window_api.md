@@ -672,6 +672,22 @@ by every selector, in native order. This affects drawing, scrolling and hit test
 in that window only. Search results and the global tab stay intact. After changing
 the selection, use `scrollCreativeGrid(tab, 0)` to show the first result.
 
+For a category with custom ordering, register one `DesktopCreativeCategory` by
+its tab key on the client thread. The returned subscription releases that key.
+The editor uses the loader's category index when present. Otherwise it keeps
+only global name or tag matches belonging to this tab. The query stays local.
+Keep `controlsWidth()` constant and include the gap before the editor. Draw
+and handle the controls through a built-in attachment. Use the absolute bounds
+from `creativeCategoryControls(owner)` for drawing, hit testing and tooltips.
+A null result means that the controls have no active surface.
+
+Return a cheap value from `orderState()` and change it when the ordering
+changes. `reorder(items)` receives a private list of borrowed stacks. Only
+permute its entries. Never edit or retain the stacks. The grid reuses that order
+until the contents, query, registry data or order changes. Other item-type
+selectors see the resulting order. Call `scrollCreativeGrid(tab, 0)` after
+an order change if the first row should be visible.
+
 Implement `inventoryKeyPressed` and `inventoryMousePressed` to consume a bound shortcut
 on a player slot. The slot ID refers to the player's inventory menu. A key event with
 no hovered player slot uses `-1`. Return `false` to preserve the ordinary gesture.
