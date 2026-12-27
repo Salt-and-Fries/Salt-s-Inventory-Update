@@ -32900,7 +32900,26 @@ public final class InWorldGameplayHarness {
         machinePage("pipe-inspect", () -> machineClick(100, 89), "pipez:filter");
         add("pipe-prior", () -> {}, () -> PipeFixture.ITEM.equals(PipeFixture.itemField(
                 field(field(activeWindow, "apiState"), "screen")).getValue()), () -> {}, 5);
+        addTransferFocus("pipe-editor");
+        Supplier<String> sample = () -> PipeFixture.itemField(field(field(activeWindow, "apiState"), "screen")).getValue();
+        add("pipe-editor-shift", () -> {
+            var point = slotPoint(0, 11, windowKind("INVENTORY"));
+            HostedInput.shiftClick(screen(), VersionInfo.MINECRAFT_VERSION, point[0], point[1]);
+        }, () -> !DesktopContainerClient.hasPendingSlotMutations() && sample.get().equals("minecraft:emerald")
+                && carried() == 0, () -> capture("pipe-editor-shift"), 8);
+        add("pipe-editor-clear", () -> {
+            var point = projectedPoint(new DesktopWindowBounds(8, 18, 16, 16), -1);
+            HostedInput.shiftClick(screen(), VersionInfo.MINECRAFT_VERSION, point[0], point[1]);
+        }, () -> sample.get().isEmpty(), () -> {}, 6);
+        add("pipe-editor-pick", () -> accessoryPlayerClick(12, left()), () -> carried() == 5, () -> {}, 6);
+        add("pipe-editor-copy", () -> machineClick(16, 26),
+                () -> sample.get().equals("minecraft:gold_ingot") && carried() == 5,
+                () -> capture("pipe-editor-copy"), 6);
+        add("pipe-editor-return", () -> accessoryPlayerClick(12, left()), () -> carried() == 0, () -> {}, 6);
         machinePage("pipe-discard", () -> machineClick(55, 115), "pipez:extract");
+        add("pipe-cancelled", () -> server(() -> PipeFixture.originalFilter(player(), serverMenu())),
+                InWorldGameplayHarness::taskDone, () -> check("pipe-cancel-preserved", Boolean.TRUE.equals(task.join())
+                        && PipeFixture.originalFilter(mc.player, currentSession().menu()) && carried() == 0), 5);
         add("pipe-reselect", () -> machineClick(60, 18),
                 () -> PipeFixture.listState(field(field(activeWindow, "apiState"), "screen"), "getSelected", 0), () -> {}, 6);
         add("pipe-remove", () -> machineClick(148, 89),

@@ -66,6 +66,7 @@
   ],
   "client": [
     "ReliquaryBeltMixin",
+    "PipeFilterInput",
     "TrashSlotBackgroundMixin",
     "McJtyInputMixin",
     "McJtyGridMixin",

@@ -119,6 +119,7 @@
     "ClassicPipeAmountMixin",
     "ClassicPipeRecipeMixin",
     "ClassicPipePageMixin",
+    "PipeFilterInput",
     "PipeFilterSampleMixin",
     "ControlBoxEditorMixin",
     "ControlBoxPollingMixin",

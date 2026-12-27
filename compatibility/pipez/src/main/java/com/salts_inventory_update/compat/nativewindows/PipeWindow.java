@@ -1,6 +1,7 @@
 package com.salts_inventory_update.compat.nativewindows;
 
 import com.salts_inventory_update.api.client.desktop.*;
+import com.salts_inventory_update.compat.nativewindows.mixin.PipeFilterInput;
 import de.maxhenkel.pipez.gui.ExtractContainer;
 import de.maxhenkel.pipez.gui.ExtractScreen;
 import net.minecraft.client.gui.screens.Screen;
@@ -23,8 +24,9 @@ public final class PipeWindow implements DesktopNativeTemplate<AbstractContainer
     @Override public boolean supportsGhostIngredients() { return editor; }
 
     @Override public void beforeInventoryShiftClick(Screen screen, Slot slot) {
-        // ExtractScreen normally observes the detached cell before delegating its native quick move.
-        if (!editor && screen instanceof ExtractScreen pipe) pipe.addQuickFilter(slot.getItem());
+        // Both screens sample the player cell before the normal quick move.
+        if (editor && screen instanceof PipeFilterInput filter) filter.siu$insertSample(slot.getItem());
+        else if (!editor && screen instanceof ExtractScreen pipe) pipe.addQuickFilter(slot.getItem());
     }
 
     @Override public DesktopNativeLayout nativeLayout(DesktopNativeContext<AbstractContainerMenu, Void> c) {

@@ -202,6 +202,13 @@ public final class PipeFixture {
         }
     }
 
+    public static boolean originalFilter(net.minecraft.world.entity.player.Player player, AbstractContainerMenu menu) {
+        return menu.getCarried().isEmpty() && player.getInventory().getItem(11).getCount() == 4
+                && player.getInventory().getItem(11).is(Items.EMERALD)
+                && player.getInventory().getItem(12).getCount() == 5 && player.getInventory().getItem(12).is(Items.GOLD_INGOT)
+                && saved(menu, ITEM, "minecraft:diamond", "minecraft:emerald", "minecraft:gold_ingot");
+    }
+
     public static boolean finalStock(net.minecraft.world.entity.player.Player player, AbstractContainerMenu menu) {
         var inventory = player.getInventory();
         return inventory.countItem(Items.DIAMOND) == 3 && inventory.countItem(Items.EMERALD) == 4

@@ -7486,7 +7486,35 @@ final class NativeReference {
         pipePage(id, "pipe-inspect", "editFilterButton", "FilterScreen");
         steps.add(new Step("pipe-prior", () -> {}, () -> PipeFixture.ITEM.equals(
                 PipeFixture.itemField(containerScreen()).getValue()), 5, () -> {}));
+        steps.add(new Step("pipe-editor-hover", () -> {
+            var view = containerScreen();
+            var slot = playerSource(11);
+            pointer(mc, view, (int) screenField(view, "leftPos") + slot.x + 8,
+                    (int) screenField(view, "topPos") + slot.y + 8);
+        }, () -> true, 5, () -> {}));
+        steps.add(new Step("pipe-editor-shift", () -> {
+            var view = containerScreen();
+            var slot = playerSource(11);
+            HostedInput.shiftClick(view, plan.minecraft, (int) screenField(view, "leftPos") + slot.x + 8,
+                    (int) screenField(view, "topPos") + slot.y + 8);
+        }, () -> "minecraft:emerald".equals(PipeFixture.itemField(containerScreen()).getValue())
+                && mc.player.containerMenu.getCarried().isEmpty(), 8, () -> capture("pipe-editor-shift", id)));
+        steps.add(new Step("pipe-editor-clear", () -> {
+            var view = containerScreen();
+            HostedInput.shiftClick(view, plan.minecraft, (int) screenField(view, "leftPos") + 16,
+                    (int) screenField(view, "topPos") + 26);
+        }, () -> PipeFixture.itemField(containerScreen()).getValue().isEmpty(), 6, () -> {}));
+        steps.add(new Step("pipe-editor-pick", () -> Client.click(containerScreen(), playerSource(12)),
+                () -> mc.player.containerMenu.getCarried().getCount() == 5, 6, () -> {}));
+        steps.add(new Step("pipe-editor-copy", () -> Client.click(containerScreen(), 16, 26),
+                () -> "minecraft:gold_ingot".equals(PipeFixture.itemField(containerScreen()).getValue())
+                        && mc.player.containerMenu.getCarried().getCount() == 5, 6, () -> capture("pipe-editor-copy", id)));
+        steps.add(new Step("pipe-editor-return", () -> Client.click(containerScreen(), playerSource(12)),
+                () -> mc.player.containerMenu.getCarried().isEmpty(), 6, () -> {}));
         pipePage(id, "pipe-discard", "cancelButton", "ExtractScreen");
+        steps.add(new Step("pipe-cancelled", () -> server(p -> require(
+                PipeFixture.originalFilter(p, p.containerMenu), "Cancel changed filter or physical stock")),
+                () -> PipeFixture.originalFilter(mc.player, mc.player.containerMenu), 5, () -> {}));
         steps.add(new Step("pipe-reselect", () -> Client.click(containerScreen(), 60, 18),
                 () -> PipeFixture.listState(containerScreen(), "getSelected", 0), 6, () -> {}));
         steps.add(new Step("pipe-remove", () -> Client.click(containerScreen(), 148, 89),

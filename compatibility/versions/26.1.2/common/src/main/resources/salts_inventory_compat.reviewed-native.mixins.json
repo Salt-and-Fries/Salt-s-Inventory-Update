@@ -99,6 +99,7 @@
   ],
   "client": [
     "ReliquaryBeltMixin",
+    "PipeFilterInput",
     "TrashSlotBackgroundMixin",
     "AetherIIReturnMixin",
     "AmendmentsBookSigningMixin",

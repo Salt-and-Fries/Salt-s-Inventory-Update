@@ -52,6 +52,7 @@
   ],
   "client": [
     "ReliquaryBeltMixin",
+    "PipeFilterInput",
     "TrashSlotBackgroundMixin",
     "AetherIIReturnMixin",
     "ComputerLecternWheelMixin",

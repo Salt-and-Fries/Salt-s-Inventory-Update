@@ -6,7 +6,7 @@ JEI = {"1.20.1", "1.21.1"}
 JEI_FRAMES = {"pipe-jei-editor", "pipe-jei-applied", "pipe-jei-saved"}
 FRAMES = {*BLOCKS, "pipe-filter", "pipe-return", "pipe-edit", "pipe-typed", "pipe-saved", "pipe-quick",
           "pipe-tab-0", "pipe-tab-1", "pipe-sample-11", "pipe-sample-12", "pipe-wheel",
-          "pipe-inspect", "pipe-discard", "pipe-removed", "pipe-controls", "pipe-universal-reopen"}
+          "pipe-inspect", "pipe-editor-shift", "pipe-editor-copy", "pipe-discard", "pipe-removed", "pipe-controls", "pipe-universal-reopen"}
 CHECKS = {label + "-" + check for label in BLOCKS
           for check in ("menu-type", "api-definition", "captured-session", "session-closed")}
 CHECKS.update({"pipe-tab-1", "pipe-tab-0", "pipe-filter-replaced", "pipe-return-replaced",
@@ -14,7 +14,7 @@ CHECKS.update({"pipe-tab-1", "pipe-tab-0", "pipe-filter-replaced", "pipe-return-
                "pipe-direct-sent", "pipe-direct-unchanged", "pipe-other-unchanged", "pipe-preserved",
                "pipe-mode-signal-server", "pipe-mode-distribution-server", "pipe-mode-filter-server",
                "pipe-quick-replaced", "pipe-sample-11-replaced", "pipe-sample-12-replaced",
-               "pipe-inspect-replaced", "pipe-discard-replaced", "pipe-universal-restored"})
+               "pipe-inspect-replaced", "pipe-discard-replaced", "pipe-cancel-preserved", "pipe-universal-restored"})
 EXTRA = {
     "1.20.1": ("47.4.0", "1.20.1-1.2.5", 4916633, "pipez-1.20.1-1.2.5.jar", 423184,
         "0381180b27519d1be5eff9c9f16bf0bebce2b745f967f0c1c13d8de2a9e71075"
