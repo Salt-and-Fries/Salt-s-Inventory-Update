@@ -31695,15 +31695,18 @@ public final class InWorldGameplayHarness {
                     var area = TooltipsProbe.creativeArea();
                     CAPTURE_CHECKS.put(mod + "-search", path -> {
                         try {
-                            int blue = area.read(path).color(0x5555ff, 0, 9);
-                            record(mod + "-label", blue > 120 ? "PASS" : "FAIL",
-                                    sample.id() + " / " + sample.query() + " / " + blue + " blue pixels");
+                            var image = area.read(path);
+                            int blue = image.color(0x5555ff, 0, 9);
+                            int purple = image.color(0xaa00aa, 0, 9);
+                            boolean visible = blue > 120 && (!sample.query().startsWith("#") || purple > 120);
+                            record(mod + "-label", visible ? "PASS" : "FAIL",
+                                    sample.id() + " / " + sample.query() + " / " + blue + " blue, " + purple + " purple pixels");
                         } catch (java.io.IOException failure) { throw new IllegalStateException(failure); }
                     });
                 }
                 capture(mod + "-search");
             }, 10);
-            if (label.equals("catalogitems") && !mod.equals("factory-subtype"))
+            if (label.equals("catalogitems") && !sample.searchOnly())
                 ItemCatalogProbe.transfer(sample, probes.indexOf(sample));
         }
         add(label + "-close", InWorldGameplayHarness::closeWindows, () -> nativeScreen() == null, () -> {}, 6);
@@ -31716,6 +31719,9 @@ public final class InWorldGameplayHarness {
             new org.siu.fixture.CatalogSettings(VersionInfo.MINECRAFT_VERSION, InWorldGameplayHarness::nativeScreen,
                     InWorldGameplayHarness::setNativeScreen, InWorldGameplayHarness::capture)
                     .schedule(InWorldGameplayHarness::add);
+            if (loadedMods().containsKey("rangedpumps"))
+                org.siu.fixture.CatalogItems.pump(VersionInfo.MINECRAFT_VERSION, InWorldGameplayHarness::add,
+                        () -> nativeScreen() == null, InWorldGameplayHarness::capture);
         }
 
         private static int x() { return (int) call(screen(), "creativePanelX", windowKind("CREATIVE")) + 12; }

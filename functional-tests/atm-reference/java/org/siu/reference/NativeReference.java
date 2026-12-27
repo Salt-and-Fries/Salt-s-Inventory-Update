@@ -4307,7 +4307,7 @@ final class NativeReference {
                     Client.hover(mc, containerScreen(), slot.x + 8, slot.y + 8);
                 }, () -> screenField(containerScreen(), "hoveredSlot") == containerScreen().getMenu().getSlot(0),
                         10, () -> capture(mod + "-search", "")));
-                if (label.equals("catalogitems") && !mod.equals("factory-subtype")) {
+                if (label.equals("catalogitems") && !sample.searchOnly()) {
                     int slot = probes.indexOf(sample);
                     org.siu.fixture.CatalogItems.transfer(sample, slot,
                             (name, start, ready, verify, ticks) -> steps.add(new Step(name, start, ready, ticks, verify)),
@@ -4322,10 +4322,14 @@ final class NativeReference {
             steps.add(new Step(label + "-reset", () -> server(p -> p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL)),
                     () -> !mc.player.isCreative() && mc.player.inventoryMenu.getCarried().isEmpty(), 8, () -> {}));
             if (label.equals("catalogitems")) {
+                org.siu.fixture.KeyBindings.Steps schedule = (name, start, ready, verify, ticks) ->
+                        steps.add(new Step(name, start, ready, ticks, verify));
                 new org.siu.fixture.CatalogSettings(plan.minecraft, () -> Client.screen(mc),
                         screen -> Client.screen(mc, screen), name -> captureStandalone(name, ""))
-                        .schedule((name, start, ready, verify, ticks) ->
-                                steps.add(new Step(name, start, ready, ticks, verify)));
+                        .schedule(schedule);
+                if (loaded.containsKey("rangedpumps"))
+                    org.siu.fixture.CatalogItems.pump(plan.minecraft, schedule, () -> Client.screen(mc) == null,
+                            NativeReference.this::worldFrame);
             }
         }
 

@@ -20,10 +20,11 @@ SETTINGS = {
     "fusion-confirm": "net.minecraft.client.gui.screens.packs.PackSelectionScreen",
 }
 FRAMES.update(SETTINGS)
-FRAMES.update(("factory-subtype-category", "factory-subtype-search"))
 CHECKS = {mod + "-" + phase for mod in PROJECTS.values()
           for phase in ("contents", "item", "label", "pickup", "authority")}
-CHECKS.update(("factory-subtype-contents", "factory-subtype-item", "factory-subtype-label"))
+for probe in ("factory-subtype", "factory-tag"):
+    FRAMES.update((probe + "-category", probe + "-search"))
+    CHECKS.update((probe + "-contents", probe + "-item", probe + "-label"))
 CHECKS.update(("deimos-cancel", "deimos-reopen", "deimos-save", "deimos-saved", "deimos-restore",
                "fusion-cancel", "fusion-reselect", "fusion-remove", "fusion-close"))
 
@@ -85,8 +86,12 @@ def additional(mods):
         names.update((*FORGE_ITEMS.values(), "wstweaks-fragment"))
     if "repeatable_trial_vaults" in mods:
         names.update(("trial-key", "ominous-trial-key"))
-    return ({mod + "-" + phase for mod in names for phase in ("category", "search", "placed")},
-            {mod + "-" + phase for mod in names for phase in ("contents", "item", "label", "pickup", "authority")})
+    frames = {mod + "-" + phase for mod in names for phase in ("category", "search", "placed")}
+    checks = {mod + "-" + phase for mod in names for phase in ("contents", "item", "label", "pickup", "authority")}
+    if "rangedpumps" in mods:
+        frames.add("pump-status")
+        checks.update(("pump-select", "pump-place", "pump-status"))
+    return frames, checks
 
 
 def stage(mc, game):

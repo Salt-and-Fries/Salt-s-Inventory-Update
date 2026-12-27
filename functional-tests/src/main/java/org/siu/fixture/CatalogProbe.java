@@ -63,8 +63,12 @@ public final class CatalogProbe {
         // Search the tooltip independently of the common name, after all pickups.
         probes.add(new CatalogProbe("factory-subtype", "factory_blocks", "minecraft:building_blocks",
                 "factory_blocks:factory", "dotted rusty plate", false));
+        probes.add(new CatalogProbe("factory-tag", "factory_blocks", "minecraft:building_blocks",
+                "factory_blocks:factory", "#factory_blocks:factory", false));
         return probes;
     }
+
+    public boolean searchOnly() { return label.equals("factory-subtype") || label.equals("factory-tag"); }
 
     public boolean sharedTab() { return tabId != null && tabId.startsWith("minecraft:"); }
 
@@ -115,7 +119,7 @@ public final class CatalogProbe {
     }
 
     public boolean found(ItemStack stack) {
-        return matches(stack) && (query().equals(itemId) || label.equals("factory-subtype") || name(stack).contains(query()));
+        return matches(stack) && (query().equals(itemId) || searchOnly() || name(stack).contains(query()));
     }
 
     private static String name(ItemStack stack) {

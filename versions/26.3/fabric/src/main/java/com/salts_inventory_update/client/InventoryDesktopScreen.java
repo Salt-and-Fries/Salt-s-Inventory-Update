@@ -12039,7 +12039,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
             this.minecraft.level.enabledFeatures(),
             this.minecraft.player.canUseGameMasterBlocks(),
             this.minecraft.level.registryAccess()
-        )) CreativeCatalog.rebuilt();
+        )) CreativeSearch.rebuilt(this.minecraft);
     }
 
     private @Nullable CreativeModeTab selectedCreativeTab(InventoryWindow window) {
@@ -12098,7 +12098,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
         }
 
         if (this.isCreativeSearchTab(tab)) {
-            return this.creativeSearchItems(window);
+            return CreativeSearch.find(this.minecraft, window.creativeSearch);
         }
 
         if (tab.getType() == CreativeModeTab.Type.HOTBAR) {
@@ -12141,37 +12141,6 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
             }
         }
         return items;
-    }
-
-    private Collection<ItemStack> creativeSearchItems(InventoryWindow window) {
-        String query = window.creativeSearch.trim();
-        if (query.isEmpty()) {
-            CreativeModeTab searchTab = CreativeModeTabs.searchTab();
-            return searchTab.getSearchTabDisplayItems();
-        }
-
-        String lowered = query.toLowerCase(java.util.Locale.ROOT);
-        var connection = this.minecraft == null ? null : this.minecraft.getConnection();
-        if (query.startsWith("#")) {
-            return connection == null ? List.of() : connection.searchTrees().creativeTagSearch().search(lowered.substring(1));
-        }
-
-        Collection<ItemStack> results = connection == null ? List.of() : connection.searchTrees().creativeNameSearch().search(lowered);
-        Collection<ItemStack> candidates = results.isEmpty() ? CreativeModeTabs.searchTab().getSearchTabDisplayItems() : results;
-        List<ItemStack> filtered = new ArrayList<>();
-        for (ItemStack stack : candidates) {
-            if (this.creativeStackMatchesSearch(stack, lowered)) {
-                filtered.add(stack);
-            }
-        }
-        return filtered;
-    }
-
-    private boolean creativeStackMatchesSearch(ItemStack stack, String loweredQuery) {
-        String name = stack.getHoverName().getString().toLowerCase(java.util.Locale.ROOT);
-        Identifier itemId = BuiltInRegistries.ITEM.getKey(stack.getItem());
-        String id = itemId == null ? stack.getItem().toString().toLowerCase(java.util.Locale.ROOT) : itemId.toString().toLowerCase(java.util.Locale.ROOT);
-        return name.contains(loweredQuery) || id.contains(loweredQuery);
     }
 
     private CreativeGridLayout creativeGridLayout(int itemCount) {

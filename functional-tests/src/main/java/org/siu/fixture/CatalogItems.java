@@ -6,14 +6,60 @@ import java.util.function.IntFunction;
 import java.util.function.Supplier;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
 
 /** Check real catalog entries and transfer one exact variant to a free hotbar slot. */
 public final class CatalogItems {
     private CatalogItems() {}
+
+    /** Place the actual Creative pickup in survival and ask the server for its status. */
+    public static void pump(String version, KeyBindings.Steps steps, BooleanSupplier inWorld, Consumer<String> capture) {
+        var mc = Minecraft.getInstance();
+        class Pump {
+            BlockPos pos;
+            Object previous;
+            boolean matches(ItemStack stack) {
+                return "rangedpumps:pump".equals(BuiltInRegistries.ITEM.getKey(stack.getItem()).toString());
+            }
+        }
+        var pump = new Pump();
+        steps.add("pump-select", () -> {
+            pump.pos = mc.player.blockPosition().east(2);
+            HostedInput.aim(mc, Vec3.atBottomCenterOf(pump.pos));
+            for (int i = 0; i < 9; i++) {
+                if (pump.matches(mc.player.getInventory().getItem(i))) {
+                    KeyBindings.press(mc.options.keyHotbarSlots[i]);
+                    return;
+                }
+            }
+            throw new IllegalStateException("Missing pump in hotbar");
+        }, () -> inWorld.getAsBoolean() && !mc.player.isCreative()
+                && pump.matches(mc.player.getMainHandItem()),
+                () -> {}, 6);
+        steps.add("pump-place", () -> mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND,
+                new BlockHitResult(Vec3.atBottomCenterOf(pump.pos), Direction.UP, pump.pos.below(), false)),
+                () -> mc.player.getMainHandItem().isEmpty() && "rangedpumps:pump".equals(
+                        BuiltInRegistries.BLOCK.getKey(mc.level.getBlockState(pump.pos).getBlock()).toString()),
+                () -> HostedInput.aim(mc, Vec3.atCenterOf(pump.pos)), 8);
+        steps.add("pump-status", () -> {
+            pump.previous = HudEvidence.latest(HudEvidence.hud(mc, version));
+            mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND,
+                    new BlockHitResult(Vec3.atCenterOf(pump.pos).add(-0.5, 0, 0), Direction.WEST, pump.pos, false));
+        }, () -> {
+            var hud = HudEvidence.hud(mc, version);
+            return inWorld.getAsBoolean() && mc.player.containerMenu == mc.player.inventoryMenu
+                    && HudEvidence.received(hud, pump.previous, Component.translatable("block.rangedpumps.pump.state.energy").getString())
+                    && HudEvidence.received(hud, pump.previous, Component.translatable("block.rangedpumps.pump.state_empty", 0, 32000).getString());
+        }, () -> capture.accept("pump-status"), 8);
+    }
 
     public static void reveal(CatalogProbe sample, IntFunction<ItemStack> cell, Runnable scroll) {
         // Building Blocks and Redstone have many vanilla rows before these items.

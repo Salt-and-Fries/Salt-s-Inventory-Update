@@ -12008,37 +12008,14 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
     }
 
     private Collection<ItemStack> creativeSearchItems(InventoryWindow window) {
-        String query = window.creativeSearch.trim();
-        if (query.isEmpty()) {
-            CreativeModeTab searchTab = CreativeModeTabs.searchTab();
-            return searchTab.getSearchTabDisplayItems();
-        }
-
-        String lowered = query.toLowerCase(java.util.Locale.ROOT);
-        List<ItemStack> results = new ArrayList<>();
-        if (query.startsWith("#")) {
-            String tagQuery = lowered.substring(1);
-            for (ItemStack stack : CreativeModeTabs.searchTab().getSearchTabDisplayItems()) {
-                if (stack.getTags().anyMatch(tag -> tag.location().toString().toLowerCase(java.util.Locale.ROOT).contains(tagQuery))) {
-                    results.add(stack);
-                }
-            }
-            return results;
-        }
-
-        for (ItemStack stack : CreativeModeTabs.searchTab().getSearchTabDisplayItems()) {
-            if (this.creativeStackMatchesSearch(stack, lowered)) {
-                results.add(stack);
-            }
-        }
-        return results;
-    }
-
-    private boolean creativeStackMatchesSearch(ItemStack stack, String loweredQuery) {
-        String name = stack.getHoverName().getString().toLowerCase(java.util.Locale.ROOT);
-        ResourceLocation itemId = GameRegistries.ITEM.getKey(stack.getItem());
-        String id = itemId == null ? stack.getItem().toString().toLowerCase(java.util.Locale.ROOT) : itemId.toString().toLowerCase(java.util.Locale.ROOT);
-        return name.contains(loweredQuery) || id.contains(loweredQuery);
+        // In 1.20.1 the tab rebuild itself updates the client search registry.
+        if (window.creativeSearch.isBlank()) return CreativeModeTabs.searchTab().getDisplayItems();
+        if (this.minecraft == null) return List.of();
+        String query = window.creativeSearch.trim().toLowerCase(java.util.Locale.ROOT);
+        boolean tags = query.startsWith("#");
+        var index = tags ? net.minecraft.client.searchtree.SearchRegistry.CREATIVE_TAGS
+                         : net.minecraft.client.searchtree.SearchRegistry.CREATIVE_NAMES;
+        return this.minecraft.getSearchTree(index).search(tags ? query.substring(1) : query);
     }
 
     private CreativeGridLayout creativeGridLayout(int itemCount) {
