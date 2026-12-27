@@ -9624,7 +9624,7 @@ final class NativeReference {
                     }, (name, start, ready, verify, ticks) -> steps.add(new Step(name, start, ready, ticks, verify)))
                     .schedule(() -> Client.screen(mc, new InventoryScreen(mc.player)),
                             () -> Client.screen(mc) instanceof InventoryScreen, () -> Client.screen(mc).onClose(),
-                            output, loaded.containsKey("neoforge"));
+                            output, loaded.containsKey("neoforge"), () -> {});
         }
     }
 

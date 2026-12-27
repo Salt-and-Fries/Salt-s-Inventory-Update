@@ -152,7 +152,7 @@ class FabricFixtureTests(unittest.TestCase):
                                       "XaDC71GB": "lithostitched", "ccKDOlHs": "owo", "419699": "architectury",
                                       "227639": "twilightforest", "1294777": "exoconfig"})
                     if profile.startswith("compasses-"):
-                        names.update({"252848": "naturescompass", "491794": "explorerscompass"})
+                        names.update({"252848": "naturescompass", "491794": "explorerscompass", "419699": "architectury"})
                     if profile.startswith("macaw-"):
                         mod = pin["mod"]
                     write_jar(path, names.get(pin["project_id"], mod))
@@ -457,7 +457,10 @@ class FabricFixtureTests(unittest.TestCase):
                     self.assertEqual(set(expected), {"fabric-api", "fabricloader", "jade"})
                     self.assertEqual("jade-pin" in client.jade.screens(mc), mc not in ("1.20.1", "1.21.1"))
                 elif profile.startswith("compasses-"):
-                    self.assertEqual(set(expected), {"fabric-api", "fabricloader", "naturescompass", "explorerscompass"})
+                    components = {"fabric-api", "fabricloader", "naturescompass", "explorerscompass"}
+                    if mc.startswith("26."):
+                        components.add("architectury")
+                    self.assertEqual(set(expected), components)
                 elif profile.startswith("elevators-"):
                     self.assertEqual(set(expected), {"fabric-api", "fabricloader", "elevatorid", "forgeconfigapiport"})
                 elif profile.startswith("hamlets-"):

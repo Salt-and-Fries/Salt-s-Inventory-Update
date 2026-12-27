@@ -23,9 +23,9 @@ public record Compasses(String version, Supplier<Object> active, Consumer<Consum
     }
 
     public void schedule(Runnable openInventory, BooleanSupplier inventoryOpen, Runnable closeInventory,
-                         Path output, boolean neoForge) {
-        new Route(true).run(openInventory, inventoryOpen, closeInventory, output, false);
-        new Route(false).run(openInventory, inventoryOpen, closeInventory, output,
+                         Path output, boolean neoForge, Runnable desktopSteps) {
+        new Route(true).run(openInventory, inventoryOpen, closeInventory, output, desktopSteps, false);
+        new Route(false).run(openInventory, inventoryOpen, closeInventory, output, desktopSteps,
                 neoForge && (version.equals("1.21.1") || version.equals("26.1.2")));
     }
 
@@ -81,7 +81,7 @@ public record Compasses(String version, Supplier<Object> active, Consumer<Consum
         }
 
         void run(Runnable openInventory, BooleanSupplier inventoryOpen, Runnable closeInventory,
-                 Path output, boolean villageActions) {
+                 Path output, Runnable desktopSteps, boolean villageActions) {
             var registry = BuiltInRegistries.ITEM;
             var item = registry.stream().filter(i -> source.equals(registry.getKey(i).toString())).findFirst().orElseThrow();
             steps.add(label + "equip", () -> server.accept(p -> {
@@ -110,7 +110,8 @@ public record Compasses(String version, Supplier<Object> active, Consumer<Consum
                     () -> list().getSelected() == list().children().get(0) && button(submit()).active);
             frame("target", () -> press(submit()), () -> closed() && located(held()));
             verifyTarget("authority", false);
-            frame("inventory", openInventory, () -> inventoryOpen.getAsBoolean() && unchanged());
+            frame("inventory", () -> open(openInventory), () -> inventoryOpen.getAsBoolean() && unchanged());
+            if (biome && version.startsWith("26.")) desktopSteps.run();
             frame("restored", closeInventory, () -> closed() && unchanged());
             frame("reopen", this::use, () -> loaded() && unchanged() && button("searchForNextButton").visible);
             if (villageActions) villages();
@@ -168,7 +169,16 @@ public record Compasses(String version, Supplier<Object> active, Consumer<Consum
             steps.add(label + suffix, action, ready, () -> capture.accept(label + suffix, source), 8);
         }
 
-        void use() { mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND); }
+        void open(Runnable action) {
+            if (version.startsWith("26.")) ArchitecturyScreens.observe(active, action, true);
+            else action.run();
+        }
+
+        void use() {
+            Runnable action = () -> mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND);
+            if (mc.player.isCrouching()) action.run();
+            else open(action);
+        }
         ItemStack held() { return mc.player.getMainHandItem(); }
         boolean closed() { return active.get() == null && mc.player.containerMenu == mc.player.inventoryMenu; }
         boolean loaded() {

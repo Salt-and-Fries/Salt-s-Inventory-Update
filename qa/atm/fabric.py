@@ -449,7 +449,7 @@ def selection(mc, scenario):
         files = [jade.PINS[jade.FABRIC[mc]]]
     elif scenario == "compasses":
         from . import compasses
-        files = compasses.PINS[mc + "-fabric"]
+        files = compasses.pins(mc, "fabric")
     elif scenario == "elevators":
         from . import elevators
         files = elevators.fabric_pins(mc)

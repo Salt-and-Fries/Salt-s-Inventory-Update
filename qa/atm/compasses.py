@@ -3,7 +3,7 @@
 import json
 from pathlib import Path
 
-from . import fabric, landmarks
+from . import carving, fabric, landmarks
 
 PROFILES = landmarks.PROFILES
 PINS = json.loads(Path(__file__).with_suffix(".json").read_bytes())
@@ -19,9 +19,22 @@ def village_actions(version, mods):
     return version in ("1.21.1", "26.1.2") and "fabricloader" not in mods
 
 
+def pins(version, loader):
+    files = list(PINS[version + ("-fabric" if loader == "fabric" else "")])
+    if version.startswith("26."):
+        # Exercise the same standalone Architectury releases used by Reborn.
+        api = carving.PINS["reborn"][version][loader]["architectury"]
+        files.append({"project_id": str(api["project"]), "version_id": str(api["file"]),
+                      "filename": Path(api["path"]).name, "size": api["size"],
+                      "sha512": api["sha512"], "curseforge": True})
+    return files
+
+
 def stage(version, game):
-    files = PINS[version]
-    # Each archive's published mod version includes both game and loader.
+    files = pins(version, "forge" if version == "1.20.1" else "neoforge")
+    # Both compass archives' published versions include game and loader.
     expected = {pin["filename"].split("-", 1)[0].lower(): pin["filename"].split("-", 1)[1][:-4]
-                for pin in files}
+                for pin in PINS[version]}
+    if version.startswith("26."):
+        expected["architectury"] = carving.PINS["reborn"][version]["neoforge"]["architectury"]["release"]
     return PROFILES[version], expected, {"source": "curseforge", "artifacts": [fabric.artifact(pin, game) for pin in files]}

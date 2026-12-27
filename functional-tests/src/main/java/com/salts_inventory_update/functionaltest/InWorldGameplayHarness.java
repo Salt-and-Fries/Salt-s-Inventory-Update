@@ -34845,7 +34845,17 @@ public final class InWorldGameplayHarness {
                         capture(name);
                     }, InWorldGameplayHarness::add).schedule(() -> InventoryDesktopScreen.openOrToggleInventory(mc),
                             () -> nativeScreen() instanceof InventoryDesktopScreen && windowKind("INVENTORY") != null,
-                            InWorldGameplayHarness::closeWindows, output, loadedMods().containsKey("neoforge"));
+                            InWorldGameplayHarness::closeWindows, output, loadedMods().containsKey("neoforge"),
+                            CompassProbe::character);
+        }
+
+        private static void character() {
+            add("compass-character", () -> org.siu.fixture.ArchitecturyScreens.observe(InWorldGameplayHarness::nativeScreen,
+                            () -> InventoryDesktopScreen.openOrToggleCharacter(mc), false),
+                    () -> windowKind("INVENTORY") != null && windowKind("CHARACTER") != null, () -> {
+                        check("compass-character-owned", sessions().isEmpty() && mc.player.containerMenu == mc.player.inventoryMenu);
+                        capture("compass-character");
+                    }, 8);
         }
     }
 

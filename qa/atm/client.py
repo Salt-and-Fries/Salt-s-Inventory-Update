@@ -1488,6 +1488,9 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         menus = set()
         fixture = villages if scenario == "villagesprod" else PANELS[scenario]
         frames.update(fixture.FRAMES)
+        if scenario == "compasses" and mc.startswith("26."):
+            frames.add("compass-character")
+            required.add("compass-character-owned")
         if scenario == "compasses" and compasses.village_actions(mc, expected):
             for step in compasses.VILLAGE_ACTIONS:
                 frames.add("compass-structure-" + step)
