@@ -31,6 +31,7 @@ PANELS["cataclysm"] = cataclysm
 PANELS["landmarks"] = landmarks
 PANELS["discoveries"] = discoveries
 PANELS["villages"] = villages
+PANELS["villagesdata"] = villages.Data
 PANELS["hamlets"] = hamlets
 PANELS["yungs"] = yungs
 PANELS["inherited"] = inherited
@@ -367,6 +368,8 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
             or report["failures"] or any(r["status"] == "FAIL" for r in report["results"])):
         raise RuntimeError("Wrong or failing gameplay report")
     loaded = report["loadedMods"]
+    if scenario == "villagesdata":
+        villages.Data.verify(loaded)
     for mod, version in expected.items():
         if loaded.get(mod) != version:
             raise RuntimeError(f"Expected {mod} {version}, observed {loaded.get(mod)}")
@@ -1763,7 +1766,7 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         if scenario == "yungs" and loader == "fabric":
             frames.update(yungs.settings(mc))
             required.update(name + "-return" for name in yungs.settings(mc))
-        if scenario == "villages":
+        if scenario in ("villages", "villagesdata"):
             for name in villages.sites(mc, loader == "fabric"):
                 frames.add(name)
                 required.update(name + "-" + step for step in ("place", "open", "pick", "close", "server"))

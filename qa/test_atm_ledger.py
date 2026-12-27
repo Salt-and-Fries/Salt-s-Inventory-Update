@@ -22,6 +22,40 @@ def key(row):
 
 
 class AtmLedgerTest(unittest.TestCase):
+    def test_forge_village_data_control_has_all_interactions_without_formations(self):
+        from tempfile import TemporaryDirectory
+        from unittest.mock import patch
+        from zipfile import ZipFile
+
+        control = client.villages.Data
+        self.assertIn("villages-1.20.1", reference.PROFILES)
+        self.assertIn("villagesdata-1.20.1", reference.PROFILES)
+        self.assertEqual(control.FRAMES, client.villages.FRAMES)
+        self.assertEqual(control.CHECKS, client.villages.CHECKS)
+
+        def archive(pin, game):
+            path = game / "mods" / pin["filename"]
+            path.parent.mkdir(parents=True, exist_ok=True)
+            with ZipFile(path, "w") as jar:
+                jar.writestr("META-INF/mods.toml", "not a resource")
+                for name in control.RESOURCES.get(pin["version_id"], ()):
+                    jar.writestr(name, pin["version_id"])
+            return {"path": str(path), "filename": path.name, "sha512": pin["sha512"]}
+
+        with TemporaryDirectory() as folder, patch.object(client.fabric, "artifact", archive):
+            root = Path(folder)
+            _, mods, receipt = control.stage("1.20.1", root)
+            control.verify(mods)
+            for mod in ("formations", "formationsoverworld", "formationsnether"):
+                with self.assertRaises(RuntimeError):
+                    control.verify({mod: "1.0.2"})
+            self.assertFalse(any("formations" in row["filename"] for row in receipt["artifacts"]))
+            self.assertEqual(len(receipt["resources"]), 3)
+            resources = root / "village-data"
+            self.assertFalse((resources / "META-INF").exists())
+            for entry in receipt["resources"]:
+                self.assertEqual((resources / entry["path"]).read_text(), entry["file"])
+
     def test_security_devices_share_all_block_and_item_cases_with_the_boat_reproducer(self):
         for mc in ("26.2", "26.3"):
             with self.subTest(mc=mc):

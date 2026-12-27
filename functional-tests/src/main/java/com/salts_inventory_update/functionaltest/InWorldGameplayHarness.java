@@ -11979,7 +11979,7 @@ public final class InWorldGameplayHarness {
                 if (SCENARIO.equals("corelib")) ItemScenarios.addItemIntegration("chisel", "rechiseled:chisel");
                 return;
             }
-            if (SCENARIO.equals("villages")) {
+            if (SCENARIO.equals("villages") || SCENARIO.equals("villagesdata")) {
                 VillageProbe.run();
                 return;
             }

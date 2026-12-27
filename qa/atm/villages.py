@@ -1,6 +1,8 @@
 """Publisher loot, journals and editable village signs, using the pack files where present."""
+import hashlib
 import json
 from pathlib import Path
+import zipfile
 
 from . import fabric, landmarks, pack
 
@@ -47,6 +49,47 @@ def pins(version, fabric_port):
     loader = "fabric" if fabric_port else "forge" if version == "1.20.1" else "neoforge"
     library, = [pin for pin in corelib.PINS[version][loader] if pin["project_id"] == "rOUBggPv"]
     return [PINS[key] for key in (*releases, *data)] + [library]
+
+
+class Data:
+    """Forge development control. Keep all interactions without starting the Formations template editor."""
+    PROFILES = {"1.20.1": "47.4.0"}
+    FRAMES = FRAMES
+    CHECKS = CHECKS
+    RESOURCES = {
+        "6792379": ("data/formationsoverworld/structures/mushroom_hut1.nbt",),
+        "5550420": ("data/formationsnether/structures/basalt_hut1.nbt",
+                    "data/formationsnether/loot_tables/basalt_hut.json"),
+    }
+
+    @staticmethod
+    def stage(version, game):
+        # The same read-only, unmodified resources are added to either disposable
+        # observer. Never stage a partial Formations jar or patch the publisher.
+        files = [fabric.artifact(PINS[key], game) for key in PORTS[version] if key != "4862060"]
+        resources = []
+        for key, members in Data.RESOURCES.items():
+            source = fabric.artifact(PINS[key], game / "data-inputs")
+            with zipfile.ZipFile(source["path"]) as archive:
+                for name in members:
+                    data = archive.read(name)
+                    target = game / "village-data" / name
+                    target.parent.mkdir(parents=True, exist_ok=True)
+                    with target.open("xb") as output:
+                        output.write(data)
+                    resources.append({"file": key, "archiveSha512": source["sha512"], "path": name,
+                                      "sha512": hashlib.sha512(data).hexdigest()})
+        # Forge's named remap of file 4923828 loses the manifest version. The
+        # exact upstream Towns and Towers archive is checked by the normal lineage verifier.
+        expected = {"t_and_t": "0.0NONE", "villagesandpillages": "2.0.1", "cristellib": "1.1.6",
+                    "dungeoncrawl": "2.3.15", "hellish_trials": "1.0.7.1",
+                    "yungsapi": "1.20-Forge-4.0.6", "yungsextras": "1.20-Forge-4.0.3"}
+        return Data.PROFILES[version], expected, {"source": "template-only", "artifacts": files, "resources": resources}
+
+    @staticmethod
+    def verify(mods):
+        if {"formations", "formationsoverworld", "formationsnether"}.intersection(mods):
+            raise RuntimeError("Template-only control unexpectedly loaded Formations")
 
 
 def stage(version, game):

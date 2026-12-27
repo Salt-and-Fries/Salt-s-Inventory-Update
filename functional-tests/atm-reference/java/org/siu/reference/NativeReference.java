@@ -334,7 +334,7 @@ final class NativeReference {
         }
         if (plan.scenario.equals("stellarcraft")) for (var vehicle : StellarVehicle.values())
             mount(vehicle.label, p -> vehicle.spawn(p, Client.level(p), origin, plan.minecraft), vehicle::open);
-        if (plan.scenario.equals("villages")) villages();
+        if (plan.scenario.equals("villages") || plan.scenario.equals("villagesdata")) villages();
         if (plan.scenario.equals("discoveries") || plan.scenario.equals("yungs") || plan.scenario.equals("hamlets")) discoveries();
         if (plan.scenario.equals("landmarks")) {
             for (var site : Landmark.ORIGINALS) visitLandmark(site);

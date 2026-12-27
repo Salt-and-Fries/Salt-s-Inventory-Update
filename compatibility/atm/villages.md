@@ -75,6 +75,27 @@ The focused profiles use the publisher's unmodified 1.0.2 builds
 [Fabric](https://www.curseforge.com/minecraft/mc-mods/formations/files/4862075))
 with the same Overworld and Nether data and interactions.
 
+On Forge, reverting to the earlier library cleared world creation but
+[52041910115](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52041910115)
+could not open the first barrel. The original client remained in the
+inventory menu. With Core Lib present, the publisher's development
+initializer registers `ContainerOpenIntercept`. Its `RightClickBlock`
+listener cancels every client click and ordinary non-editor server click.
+The class bytes match in all six listed Forge 1.20.1 files. The production
+initializer does not run these tools. This failure says nothing about
+whether player clicks work in an installed production pack.
+
+The separate `villagesdata-1.20.1` control keeps the other seven mods and
+all interactions. The hosted runner extracts the original mushroom hut
+from file 6792379 and the basalt hut plus its loot table from file 5550420
+into the disposable observer resources. The receipt records the archive
+and member hashes. The control rejects a loaded Formations library or
+either Formations mod. It cannot verify the library, its world generators
+or loading the full Formations jars. The original `villages-1.20.1`
+reproducer is still available. In the Forge development remap, Towns and
+Towers reports `0.0NONE` because the manifest version is lost. The control
+checks file 4923828 and the remapped archive against the lineage receipt.
+
 Hellish Trials 1.0.7.1 also logs four loot-table parse failures on both
 1.20.1 loaders. Its normal, treasure and two vault tables use `value` for
 the nether bridge loot reference. The 1.20.1 reader requires `name`.
