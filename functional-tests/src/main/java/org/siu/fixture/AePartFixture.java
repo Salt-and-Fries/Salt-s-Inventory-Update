@@ -258,8 +258,10 @@ public final class AePartFixture {
                 if (put.invoke(null, level, pos, null, player, cable) == null)
                     throw new IllegalStateException("Cannot place ME cable");
             }
-            var part = put.invoke(null, level, pos, Direction.WEST, player, lookup.apply(id));
+            var essentia = AeEssentiaTransfer.route(id);
+            var part = put.invoke(null, level, pos, essentia == null ? Direction.WEST : Direction.DOWN, player, lookup.apply(id));
             if (part == null) throw new IllegalStateException("Cannot mount " + id);
+            if (essentia != null) essentia.attach(server, pos, lookup, part);
             if (AeFluxFixture.BUSES.contains(id)) AeFluxFixture.bind(part);
         } catch (ReflectiveOperationException failure) {
             throw new IllegalStateException("Cannot prepare ME part " + id, failure);
@@ -280,17 +282,27 @@ public final class AePartFixture {
 
     public static boolean ready(Minecraft mc, BlockPos pos, Item expected) {
         try {
-            return mc.player.getMainHandItem().isEmpty() && contains(mc.level, pos, Direction.WEST, expected);
+            var id = String.valueOf(net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(expected));
+            var side = AeEssentiaTransfer.route(id) == null ? Direction.WEST : Direction.DOWN;
+            return mc.player.getMainHandItem().isEmpty() && contains(mc.level, pos, side, expected);
         } catch (ReflectiveOperationException failure) {
             throw new IllegalStateException("Cannot identify mounted ME part", failure);
         }
     }
 
     public static void use(Minecraft mc, BlockPos pos) {
+        use(mc, pos, "");
+    }
+
+    public static void use(Minecraft mc, BlockPos pos, String item) {
+        // Warded jars expose storage at the top. Click the bus's accessible
+        // front edge directly above the jar instead of reaching through it.
+        boolean down = AeEssentiaTransfer.route(item) != null;
         var center = Vec3.atCenterOf(pos);
+        if (down) center = center.add(0, -7.0 / 16, 0);
         var shape = mc.level.getBlockState(pos).getShape(mc.level, pos);
-        var hit = shape.clip(center.add(-1, 0, 0), center, pos);
-        if (hit == null || hit.getDirection() != Direction.WEST)
+        var hit = shape.clip(down ? center.add(0, 0, -1) : center.add(-1, 0, 0), center, pos);
+        if (hit == null || hit.getDirection() != (down ? Direction.NORTH : Direction.WEST))
             throw new IllegalStateException("No mounted part on the near side of the cable");
         mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND, hit);
     }

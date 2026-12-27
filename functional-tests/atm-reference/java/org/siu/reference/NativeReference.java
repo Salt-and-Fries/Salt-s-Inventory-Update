@@ -6830,7 +6830,7 @@ final class NativeReference {
             steps.add(new Step("mount-" + name, () -> server(p ->
                     AePartFixture.mount(mc.getSingleplayerServer(), p, AeRequesterFixture.part(origin, id), id, Client::item)),
                     () -> AePartFixture.ready(mc, AeRequesterFixture.part(origin, id), Client.item(id)), 14, () -> {}));
-            steps.add(new Step("open-" + name, () -> AePartFixture.use(mc, AeRequesterFixture.part(origin, id)),
+            steps.add(new Step("open-" + name, () -> AePartFixture.use(mc, AeRequesterFixture.part(origin, id), id),
                     () -> Client.screen(mc) instanceof AbstractContainerScreen<?> view
                             && mc.player.containerMenu != mc.player.inventoryMenu && view.getMenu() == mc.player.containerMenu
                             && (!AePartFixture.FLOW_TERMINAL.equals(id) || AePartFixture.receivedFlowSnapshot(view)),
@@ -6852,6 +6852,12 @@ final class NativeReference {
                         "Expected four crafted planks and an empty grid")), () -> true, 4, () -> {}));
                 arcaneRail(id);
             }
+            var essentia = org.siu.fixture.AeEssentiaTransfer.route(id);
+            if (essentia != null) essentia.schedule(
+                    (label, start, ready, verify, delay) -> steps.add(new Step(label, start, ready, delay, verify)),
+                    () -> origin, () -> mc.player.containerMenu, slot -> Client.click(containerScreen(), slot),
+                    () -> mc.player.containerMenu.getCarried().isEmpty(), label -> capture(label, id),
+                    action -> server(p -> action.accept(p, p.containerMenu)), () -> pending.isDone());
             if (id.equals(AeArcaneFixture.INSCRIBER) || id.equals(AeArcaneFixture.EMITTER)) {
                 var edit = new AeArcaneFixture.Edit(id);
                 steps.add(new Step(edit.label, () -> edit.press(containerScreen(), (x, y) ->

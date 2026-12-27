@@ -40,6 +40,10 @@ ACTIONS = {"ae2-arcane-recipe": ITEMS["ae2-part-arcane_terminal"], "ae2-arcane-r
 for label, terminal in (("ae2-arcane-vis", "ae2-part-arcane_terminal"), ("ae2-wireless-vis", "ae2-wireless_arcane_terminal")):
     ACTIONS.update(dict.fromkeys((label, label + "-craft"), ITEMS[terminal]))
     CHECKS.update((label + "-price", label + "-debit", label + "-authority"))
+for bus in ("import", "export", "storage"):
+    label = f"ae2-essentia-{bus}"
+    ACTIONS.update(dict.fromkeys((label + "-bound", label + "-clear"), ITEMS[f"ae2-part-essentia_{bus}_bus"]))
+    CHECKS.update((label + "-filtered", label + "-authority"))
 
 
 def stage(version, game):

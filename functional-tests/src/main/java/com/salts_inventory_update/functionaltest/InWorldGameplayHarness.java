@@ -9627,6 +9627,12 @@ public final class InWorldGameplayHarness {
         }
 
         static void arcaneActions(String id) {
+            var bus = org.siu.fixture.AeEssentiaTransfer.route(id);
+            if (bus != null) bus.schedule(InWorldGameplayHarness::add, () -> origin, () -> currentSession().menu(),
+                    AdvancedAeProbe::aeSlotClick, () -> carried() == 0 && !DesktopContainerClient.hasPendingSlotMutations(),
+                    InWorldGameplayHarness::capture,
+                    action -> server(() -> { action.accept(player(), serverMenu()); return null; }),
+                    InWorldGameplayHarness::taskDone);
             if (id.equals(AeArcaneFixture.TERMINAL)) {
                 addTankInventory("ae2-arcane-recipe");
                 Runnable inventory = () -> {
@@ -40505,7 +40511,7 @@ public final class InWorldGameplayHarness {
             add("open-"+label,()->{
                 if (aeTool || protect) {
                     if (mining) GadgetFixture.edit(nativeScreen(), VersionInfo.MINECRAFT_VERSION);
-                    else if (mounted) AePartFixture.use(mc, AeRequesterFixture.part(origin, itemId));
+                    else if (mounted) AePartFixture.use(mc, AeRequesterFixture.part(origin, itemId), itemId);
                     else if (ForceCraftFixture.ROD.equals(itemId)) ForceCraftFixture.openTool();
                     else if (module) QuarryFixture.openFilter(mc, origin, VersionInfo.MINECRAFT_VERSION);
                     else if (hearts) HeartFixture.open(mc, itemId);

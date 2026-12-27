@@ -47,13 +47,16 @@ public final class AeFluxFixture {
 
     /** ConfigInventory stores a key filter. No energy is taken from the network. */
     static void bind(Object part) throws ReflectiveOperationException {
+        bind(part, energy());
+    }
+
+    static void bind(Object part, Object key) throws ReflectiveOperationException {
         var config = part.getClass().getMethod("getConfig").invoke(part);
         var type = Class.forName("appeng.api.stacks.GenericStack");
-        var key = energy();
         var stack = type.getConstructor(Class.forName("appeng.api.stacks.AEKey"), long.class).newInstance(key, 1L);
         config.getClass().getMethod("setStack", int.class, type).invoke(config, 0, stack);
         if (!key.equals(config.getClass().getMethod("getKey", int.class).invoke(config, 0)))
-            throw new IllegalStateException("Bus rejected FE filter: " + part.getClass().getName());
+            throw new IllegalStateException("Bus rejected " + key + " filter: " + part.getClass().getName());
     }
 
     public static Slot filter(AbstractContainerMenu menu) {
@@ -61,15 +64,19 @@ public final class AeFluxFixture {
     }
 
     public static boolean bound(AbstractContainerMenu menu) {
-        var stack = filter(menu).getItem();
-        if (stack.isEmpty()) return false;
         try {
-            var type = Class.forName("appeng.api.stacks.GenericStack");
-            var filter = type.getMethod("unwrapItemStack", ItemStack.class).invoke(null, stack);
-            return filter != null && energy().equals(type.getMethod("what").invoke(filter));
+            return energy().equals(displayedKey(menu));
         } catch (ReflectiveOperationException failure) {
             throw new IllegalStateException("Cannot read displayed FE filter", failure);
         }
+    }
+
+    static Object displayedKey(AbstractContainerMenu menu) throws ReflectiveOperationException {
+        var stack = filter(menu).getItem();
+        if (stack.isEmpty()) return null;
+        var type = Class.forName("appeng.api.stacks.GenericStack");
+        var filter = type.getMethod("unwrapItemStack", ItemStack.class).invoke(null, stack);
+        return filter == null ? null : type.getMethod("what").invoke(filter);
     }
 
     public static boolean cleared(AbstractContainerMenu menu) {
@@ -79,7 +86,7 @@ public final class AeFluxFixture {
             return config.getClass().getMethod("getKey", int.class).invoke(config, 0) == null
                     && filter(menu).getItem().isEmpty() && menu.getCarried().isEmpty();
         } catch (ReflectiveOperationException failure) {
-            throw new IllegalStateException("Cannot read FE bus configuration", failure);
+            throw new IllegalStateException("Cannot read bus configuration", failure);
         }
     }
 
