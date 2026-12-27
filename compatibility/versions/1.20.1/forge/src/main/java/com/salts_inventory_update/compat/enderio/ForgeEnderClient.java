@@ -11,11 +11,13 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import com.salts_inventory_update.compat.CompatibilityRegistrations;
 import com.salts_inventory_update.compat.enderio.mixin.CoordinateAccess;
+import com.salts_inventory_update.compat.enderio.mixin.FilterSourceAccess;
 import com.salts_inventory_update.compat.ResourceIds;
 import com.salts_inventory_update.compat.nativewindows.EnderStationLayout;
 import io.netty.buffer.Unpooled;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.item.ItemStack;
 
 public final class ForgeEnderClient {
     private ForgeEnderClient() {}
@@ -68,6 +70,9 @@ public final class ForgeEnderClient {
     }
 
     private static final class Filter extends PickerTemplate {
+        private int sourceSlot;
+        private ItemStack lastSource = ItemStack.EMPTY;
+
         Filter(String path) {
             super(view -> switch (path) {
                 case "redstone_timer_filter" -> DesktopNativeLayout.builder().canvas(162, 42)
@@ -81,6 +86,27 @@ public final class ForgeEnderClient {
                         .keep("options", new DesktopWindowBounds(110, 36, 16, 36), 99, 1)
                         .keep("back", new DesktopWindowBounds(3, 3, 16, 16), 146, 11).build();
             });
+        }
+
+        @Override public void opened(DesktopWindowContext<AbstractContainerMenu, PickerPopup> context) {
+            sourceSlot = context.minecraft().player.getInventory().selected;
+            tick(context);
+        }
+
+        @Override public void tick(DesktopWindowContext<AbstractContainerMenu, PickerPopup> context) {
+            if (!(context.model() instanceof FilterSourceAccess editor)) return;
+            var player = context.minecraft().player;
+            if (player == null) return;
+            var incoming = player.getInventory().getItem(sourceSlot);
+            if (lastSource == incoming) return;
+            lastSource = incoming;
+            // The 6.x sample slots ignore set(). Each capability reads the stack captured
+            // by its constructor, even after vanilla replaces the hotbar stack on sync.
+            var source = editor.siu$filterSource();
+            if (source != incoming && incoming.is(source.getItem())) {
+                var tag = incoming.getTag();
+                source.setTag(tag == null ? null : tag.copy());
+            }
         }
 
         @Override public Component title(DesktopWindowContext<AbstractContainerMenu, PickerPopup> context) {
