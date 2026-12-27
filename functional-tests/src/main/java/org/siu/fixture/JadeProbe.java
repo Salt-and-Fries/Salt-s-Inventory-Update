@@ -27,7 +27,7 @@ public record JadeProbe(String version, Supplier<Object> screen, Consumer<Consum
         return !version.equals("1.20.1") && !version.equals("1.21.1");
     }
 
-    public void schedule(boolean withBat, Runnable openInventory, Runnable closeInventory) {
+    public void schedule(boolean withBat, Runnable openInventory, Runnable closeInventory, java.nio.file.Path output) {
         var mc = Minecraft.getInstance();
         class Target {
             BlockPos pos;
@@ -98,8 +98,8 @@ public record JadeProbe(String version, Supplier<Object> screen, Consumer<Consum
                 }
 
                 boolean displayed(boolean visible) {
-                    return screen.get() != null && JadeOverlay.shown() == visible
-                            && (!visible || JadeOverlay.icon(modern()).is(Blocks.CHEST.asItem()));
+                    return screen.get() instanceof Screen current && JadeOverlay.visibleWith(current, modern()) == visible
+                            && (!visible || JadeOverlay.shown() && JadeOverlay.icon(modern()).is(Blocks.CHEST.asItem()));
                 }
             }
             var display = new Display();
@@ -112,7 +112,10 @@ public record JadeProbe(String version, Supplier<Object> screen, Consumer<Consum
                     }, 12);
             steps.add("jade-inventory-return", closeInventory,
                     () -> target.aimed() && JadeOverlay.shown() && JadeOverlay.icon(modern()).is(Blocks.CHEST.asItem()),
-                    () -> verify.accept("jade-inventory-return"), 12);
+                    () -> {
+                        JadeOverlay.verifyInventory(output, display.hidden);
+                        verify.accept("jade-inventory-return");
+                    }, 12);
         }
         steps.add("jade-server", () -> server.accept(target::finish), done, () -> verify.accept("jade-server"), 4);
         steps.add("jade-clear", () -> {}, () -> screen.get() == null && mc.level.getBlockState(target.pos).isAir()

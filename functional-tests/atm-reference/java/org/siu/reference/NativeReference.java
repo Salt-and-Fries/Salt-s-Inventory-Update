@@ -1102,7 +1102,7 @@ final class NativeReference {
         void schedule() {
             boolean withBat = plan.scenario.equals("tooltips");
             jade().schedule(withBat, () -> Client.screen(mc, new InventoryScreen(mc.player)),
-                    () -> Client.screen(mc).onClose());
+                    () -> Client.screen(mc).onClose(), output);
             openCreative();
             for (String mode : org.siu.fixture.TooltipFixture.modes(withBat)) {
                 if (withBat && mode.equals("search")) {

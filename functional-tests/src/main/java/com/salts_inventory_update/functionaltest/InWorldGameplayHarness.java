@@ -30754,7 +30754,7 @@ public final class InWorldGameplayHarness {
 
         static void schedule() {
             jade().schedule(WITH_BAT, () -> InventoryDesktopScreen.openOrToggleInventory(mc),
-                    InWorldGameplayHarness::closeWindows);
+                    InWorldGameplayHarness::closeWindows, output);
             openCreative();
             for (String mode : org.siu.fixture.TooltipFixture.modes(WITH_BAT)) {
                 if (WITH_BAT && mode.equals("search")) details();
