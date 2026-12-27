@@ -166,7 +166,23 @@ check `ae2-ex_interface-page-two-server` on all four ports. The
 above the separated inventory. The Forge original below establishes
 the initial interface view. The [later original](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51937468714)
 exercised the changed page before a separate Omni Cell failure.
-The publisher's world highlight is distinct from these menu checks.
+
+The [connector fixture](../../functional-tests/src/main/java/org/siu/fixture/AeConnectorFixture.java)
+pairs two powered wireless connectors through their server frequency
+methods. Every step checks the server frequency and both endpoints.
+The preview starts offline, shows the peer, zooms with the wheel,
+rotates under a drag and marks the peer's position and dimension.
+Removing the peer disables both the preview and the marker button.
+The setup uses the pairing operations directly, without a linking-tool
+gesture. The mark check reads the live highlight list in the same
+dimension and does not measure expiry.
+
+On Fabric 1.20.1 at `ba94ddbb6` the [original](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52060799882)
+and [desktop](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52060796742)
+retain the same status, power, channel count, position and marker.
+The black viewport clips the rotating model in both. The SIU run
+passed 563 checks with 75 captures. Here the highlight handler belongs
+to ExtendedAE itself. The other three publishers use Glodium's handler.
 
 | Target | File | Profile | Original | SIU |
 |---|---|---|---|---|

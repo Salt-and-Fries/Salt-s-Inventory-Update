@@ -258,11 +258,34 @@ The archive scan ([51936221307](https://github.com/Salt-and-Fries/Salt-s-Invento
 also covers the Forge releases 6880327 and 5154371 and the 26.1.2
 Occultism bridge 8759621 outside these exports. The crop loaders
 register data, commands and messages. The scripting bridge supplies
-recipe schemas, ingredient and result wrappers and, on the later
-release, ritual item types. The menu references in that release
-include the loader's ModContainer. None of those three archives
-supplies the tested recipe layout. Pack captures alone do not
-establish the behavior of all other script and crop configurations.
+recipe schemas and ritual item types on both releases. The menu
+references in the later release include the loader's ModContainer.
+The recipe layout belongs to Occultism.
+
+### Isolated generated content
+
+At `fb06ebbff`, [packdata](../../qa/atm/packdata.py) exercised the three
+other files with disposable content. The fixture checks for the real
+`DummyTooltipItem` class, generated names and translated text. Each
+desktop passed 27 checks and recorded five frames. Both clients pick
+up the two items, exchange positions, close, verify the two stacks
+and empty cursor on the server and reopen to confirm the result.
+
+| Target | Original | SIU | Items |
+|---|---|---|---|
+| Forge 1.20.1 | [52062006458](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52062006458) | [52062003599](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52062003599) | Sun Ritual and Sunstone Seeds |
+| NeoForge 26.1.2 | [52062013445](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52062013445) | [52062009704](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52062009704) | Sun Ritual and Moon Ritual |
+
+The paired frame reviews passed on Forge [52063154778](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52063154778) and NeoForge
+[52063158091](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52063158091). The Forge ritual gets its text from a language asset. The newer
+builder supplies it through `ritualTooltip`. Both paths keep the
+publisher's icon and second line. In `packdata-companion` on Forge
+the gold seed icon, red tier five and Mystical Customization attribution
+match the inventory original. The tooltip extends outside the
+detached inventory without being clipped. No second menu or special
+slot owner is needed. These checks exercise generated content and
+its display. They do not run a ritual, plant the crop, or test
+arbitrary third-party scripts.
 
 ### ATM10 quest text and debug overlays
 

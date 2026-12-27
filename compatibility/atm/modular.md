@@ -257,7 +257,9 @@ active. The trial used both arrows and removed the 13% entry. The
 server retained 7–12%, in order, with Match Any still selected.
 
 The other desktops at `52cdb886c` completed the same routes where
-available. Forge's four sword choices stay full width in `mr-tag-options`.
+available. The Forge original [52060790348](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52060790348) on `ba94ddbb6` completed 47
+captures. Its four full-width sword choices in `mr-tag-options` remain
+legible at the same width on the desktop.
 On 1.21.1 the final melee tag is wholly visible above the inventory.
 On 26.2 the last inspection condition remains inside the list, aligned
 with its Delete control. Both 26.x releases passed the sparse-slot

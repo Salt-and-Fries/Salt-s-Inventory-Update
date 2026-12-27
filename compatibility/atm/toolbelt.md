@@ -29,6 +29,35 @@ All successful desktop rows exercise two-cell storage, equipment, V while equipp
 
 With Curios absent, [Forge 1.20.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51902815119) at `0de0b8ca5` and [NeoForge 26.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51903730169) at `32fc79b46` passed 35 checks each. These reject an axe in the V slot, equip a belt, reopen and recover it. With Tool Belt absent, the separate Baubley Heart Canisters runs on [1.21.11](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51902357894), [26.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51904507296) and [26.3](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51904510974) passed 120, 120 and 130 checks respectively. The last two used the updated Curios gate at `9ff3b3bd0`.
 
+## Additional equipment and wheel comparisons
+
+The following isolated pairs use the same pins on both sides at `54a086c6b`. The
+[original wheel fixture](../../functional-tests/src/main/java/org/siu/fixture/BeltWheel.java)
+puts the belt in the V slot, holds R, points at a tool, swaps and removes the
+belt through V. It checks the server result and opens the same belt again.
+The desktop uses Curios for equipment and checks that V remains independent.
+Each desktop run logged 74 passing checks and nine frames. Both routes
+check that the player keeps the selected tool and the belt gets the displaced shovel.
+
+| Target | Original | SIU | Pixel comparison |
+| --- | --- | --- | --- |
+| Forge 1.20.1 | [52061355733](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52061355733) | [52061352639](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52061352639) | [52063147626](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52063147626) |
+| NeoForge 1.21.11 | [52061362003](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52061362003) | [52061358829](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52061358829) | [52063150820](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52063150820) |
+| NeoForge 26.2 | [52061368065](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52061368065) | [52061365173](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52061365173) | [52062721218](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52062721218) |
+
+On Forge the iron pickaxe and axe occupy the same centered cell pair before
+the swap. SIU moves the cells up 58 physical pixels and the inventory to its
+own window. Both 1.21.11 wheels highlight the pickaxe and show its attack
+statistics. On 26.2, both reopened belts contain the diamond shovel followed
+by the axe. Neither tool overlaps the title or window controls.
+The V screen preserves the empty belt glyph above the original offhand slot
+and centers it alone on the desktop. The reviewer measured zero changed
+pixels in both 72 × 36 storage crops and in the wheel's SWAP lettering on
+all three targets. The first [Forge](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52062715552) and
+[1.21.11](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52062718465)
+comparisons missed the off-white lettering. The corrected mask locates bright
+glyphs in either image and still requires an exact color match.
+
 ## Capture comparison
 
 At 1280 × 900 and scale 2, the 1.21.1 `toolbelt-storage` frames have the same pickaxe and axe in centered, adjacent 18-unit slots. The desktop window ends below the slot rims. The separate inventory is visible to the right, with the held belt still visible in the hotbar. In the 26.1.2 `toolbelt-slot` pair the outlined belt glyph above the original offhand slot is centered alone in the SIU equipment window. The surrounding mannequin and crafting slots do not appear twice. The desktop player is already wearing the other belt through Curios. On 26.3, `toolbelt-radial` highlights the iron pickaxe and shows its attack statistics. After the swap, `toolbelt-reopened` shows the previous diamond shovel in cell one and the iron axe in cell two. These selected images do not verify every scale, resource pack, upgraded capacity or non-default key binding.
