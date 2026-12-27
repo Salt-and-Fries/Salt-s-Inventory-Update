@@ -3836,10 +3836,15 @@ final class NativeReference {
             steps.add(new Step("ars-overflow-collapse", () -> Client.click(containerScreen(), 93, 148),
                     () -> mc.player.containerMenu.getSlot(0).isActive(), 9, () -> {}));
             scroll(block, false);
+            // The original tests slotIDUnderMouse immediately after focusing Search.
+            // Let it render the pointer leaving the last page before the press.
+            steps.add(new Step("ars-overflow-focus", () -> Client.hover(mc, containerScreen(), 145, 10),
+                    () -> shelf.pointed(containerScreen(), -1), 4, () -> {}));
             steps.add(new Step("ars-overflow-search", () -> {
                 Client.click(containerScreen(), 145, 10);
                 CreativeInput.type(containerScreen(), "amethyst", true);
-            }, () -> shelf.filteredHead(containerScreen(), mc.player.containerMenu), 8, () -> {}));
+            }, () -> mc.player.containerMenu.getCarried().isEmpty()
+                    && shelf.filteredHead(containerScreen(), mc.player.containerMenu), 8, () -> {}));
             steps.add(new Step("ars-overflow-result", () -> Client.hover(mc, containerScreen(), 65, 10),
                     () -> shelf.filteredHead(containerScreen(), mc.player.containerMenu), 6, () -> capture("ars-reset", block)));
             withdraw(block, "ars-reset", 21, 29, 0);

@@ -30614,7 +30614,8 @@ public final class InWorldGameplayHarness {
             scroll(false);
             add("ars-overflow-focus", () -> arsControl(145, 10), () -> true, () -> {}, 4);
             add("ars-overflow-search", () -> CreativeInput.type(screen(), "amethyst", true),
-                    () -> shelf.filteredHead(terminal(), currentSession().menu()), () -> check("ars-offset-reset", true), 8);
+                    () -> carried() == 0 && !DesktopContainerClient.hasPendingSlotMutations()
+                        && shelf.filteredHead(terminal(), currentSession().menu()), () -> check("ars-offset-reset", true), 8);
             add("ars-overflow-result", () -> arsHover(65, 10),
                     () -> shelf.filteredHead(terminal(), currentSession().menu()),
                     () -> capture("ars-reset"), 6);

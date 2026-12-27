@@ -429,7 +429,7 @@ public final class ArsFixture {
         }
 
         public boolean filteredHead(Object screen, AbstractContainerMenu menu) {
-            if (!filtered(screen, menu) || entry(menu, 0) != sorted(screen, menu).get(0)
+            if (!catalog(menu, SIZE) || !filtered(screen, menu) || entry(menu, 0) != sorted(screen, menu).get(0)
                     || !((ItemStack) field(entry(menu, 0), "stack")).is(Items.AMETHYST_SHARD)
                     || entry(menu, 1) != null) return false;
             target = Items.AMETHYST_SHARD;
