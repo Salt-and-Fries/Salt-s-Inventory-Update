@@ -55,6 +55,8 @@ class FrameReview {
                     + "|nile|hive|brewing|crafting|furnace|result|jei-(smelting|crafting|hay)-preview)");
             boolean ars = label.matches("ars-(listed|expanded|linked|overflow|seven|(deep|reset)(-tooltip)?|tail|installed"
                     + "|(binder|curio|caster|jar|carrier)-loaded|(repository|altar)(-stored)?)");
+            boolean magica = label.startsWith("magica-");
+            boolean station = label.matches("spells-(anvil|forge|inscription)(-(preview|crafted|next|end|top))?");
             boolean boat = label.matches("boats-([a-z]+-)?(sneak|riding|return|second|second-return)")
                 || label.matches("transmitter-(open|return)");
             boolean meter = label.startsWith("meter-");
@@ -72,7 +74,7 @@ class FrameReview {
                 if (catalog || scoped || attachment || water || xyTank || foundry || drawer || furnace || transferLabel || industrial || sushi || mystical || pipe || requester || frequency || label.startsWith("cloud-") || create != null || label.equals("crashed-ship")
                         || label.startsWith("energy-") || label.startsWith("collector-")
                         || label.startsWith("rf-") || refinedGrid(label) || belt || laserPage || label.startsWith("laser-node")
-                        || shelf || colony || ars || boat || meter || torch || room || pylon || pocket || starlight || coven || label.startsWith("occnet-order")
+                        || shelf || colony || ars || magica || station || boat || meter || torch || room || pylon || pocket || starlight || coven || label.startsWith("occnet-order")
                         || label.startsWith("classic-request") || scriptEditor(label)
                         || label.matches("idnet-(focus|search|rename|delete)")
                         || label.startsWith("transmog-") || label.matches("overlays-(filter|off)")
@@ -135,6 +137,8 @@ class FrameReview {
             if (shelf) observation = compareShelf(label, a, b, !files.contains("occnet-rows.png"), missing);
             if (colony) observation = compareColony(label, a, b, missing);
             if (ars) observation = compareArs(label, a, b, files.contains("ars-altar.png"), missing);
+            if (magica) observation = compareMagica(label, a, b, files.contains("magica-obelisk.png"), missing);
+            if (station) observation = compareSpellbooks(label, a, b, missing);
             if (boat) observation = compareBoat(label, a, b, missing);
             if (meter) observation = compareMeter(label, a, b, files.contains("meter-monitor.png"), missing);
             if (torch) observation = compareTorch(label, a, b, missing);
@@ -1692,6 +1696,64 @@ class FrameReview {
             default -> -1;
         };
         return rgb != -1 && source == (0xff000000 | rgb) && desktop == source + 0x020202 ? 1 : 0;
+    }
+
+    private static String compareMagica(String label, BufferedImage a, BufferedImage b, boolean legacy,
+            java.util.List<String> missing) throws IOException {
+        if (a.getWidth() != 1280 || a.getHeight() != 900)
+            throw new IOException("Ars Magica requires the hosted scale-2 capture");
+        Body area = switch (label) {
+            // Omit the transparent corners of the cover, preserving both banks.
+            case "magica-book", "magica-arcane", "magica-book-loaded", "magica-arcane-loaded" ->
+                    new Body(416, 202, 440, 288);
+            case "magica-runes", "magica-runes-loaded" -> new Body(470, 290, 340, 88);
+            case "magica-rift", "magica-rift-loaded" -> new Body(478, 352, 324, 36);
+            case "magica-obelisk", "magica-lit" -> new Body(620, 344, 36, 68);
+            default -> new Body(420, legacy ? 198 : 174, 440, 330);
+        };
+        int x = area.x, y = area.y, w = area.width, h = area.height;
+        var shift = align(b, a.getRGB(x, y, w, h, null, 0, w), x, y, w, h, -24);
+        int changed = shift.pixels;
+        // Compare right through the entered text. Only the six-unit blinking
+        // underscore at the end of the current field is frame-dependent.
+        if (label.equals("magica-name") || label.endsWith("-search") || label.endsWith("-placed")) {
+            int caret = label.equals("magica-name") ? 580 : label.contains("self") ? 548 : 542;
+            int row = y + (label.equals("magica-name") ? 204 : 136);
+            changed -= differences(a, b, caret, row, 14, 4, shift.dx, shift.dy);
+        }
+        String note = "changed pixels=" + changed + " " + area + " " + shift;
+        if (changed != 0) missing.add(label + " " + note);
+        return note;
+    }
+
+    private static String compareSpellbooks(String label, BufferedImage a, BufferedImage b,
+            java.util.List<String> missing) throws IOException {
+        if (a.getWidth() != 1280 || a.getHeight() != 900)
+            throw new IOException("Spell stations require the hosted scale-2 capture");
+        boolean anvil = label.startsWith("spells-anvil"), inscription = label.startsWith("spells-inscription");
+        var area = anvil ? new Body(470, 290, 340, 134) : inscription ? new Body(398, 312, 322, 118)
+                : new Body(434, 312, 412, 116);
+        int x = area.x, y = area.y, w = area.width, h = area.height;
+        var shift = align(b, a.getRGB(x, y, w, h, null, 0, w), x, y, w, h, -76);
+        int changed = shift.pixels, page = 0;
+        if (anvil) {
+            // The title moves to desktop chrome. Keep every crystal pixel
+            // beyond the native English label, especially the lower right tip.
+            changed -= differences(a, b, 560, 332, 126, 20, shift.dx, shift.dy);
+            int panel = a.getRGB(600, 360);
+            for (int row = 332; row < 352; row++) for (int col = 560; col < 686; col++)
+                if (b.getRGB(col + shift.dx, row + shift.dy) != panel) changed++;
+        } else if (inscription) {
+            // The top two pixels of Inventory belong to the detached window.
+            changed -= differences(a, b, 398, 428, 116, 2, shift.dx, shift.dy);
+            // The exterior page starts seven GUI units above the resized
+            // body. Include its level, statistics, right edge and lower socket.
+            page = differences(a, b, 736, 298, 160, 292, shift.dx, shift.dy - 14);
+            changed += page;
+        }
+        String note = "changed pixels=" + changed + " " + shift + (inscription ? " parchment=" + page : "");
+        if (changed != 0) missing.add(label + " " + note);
+        return note;
     }
 
     private static String compareArs(String label, BufferedImage a, BufferedImage b, boolean neo,

@@ -31,9 +31,14 @@ record SpellStationWindow(String path) implements DesktopNativeTemplate<Abstract
 
     @Override public DesktopNativeLayout nativeLayout(DesktopNativeContext<AbstractContainerMenu, Void> context) {
         return switch (path) {
-            case "arcane_anvil" -> DesktopNativeLayout.builder()
-                .keep("anvil", new DesktopWindowBounds(3, 3, 170, 67), 0, 0)
-                .hide(new DesktopWindowBounds(48, 24, 125, 10)).build();
+            case "arcane_anvil" -> {
+                var anvil = DesktopNativeLayout.builder()
+                    .keep("anvil", new DesktopWindowBounds(3, 3, 170, 67), 0, 0);
+                // The right crystal extends into the title row. Erase only the localized label.
+                int width = Math.min(125, context.minecraft().font.width(context.originalTitle()));
+                if (width > 0) anvil.hide(new DesktopWindowBounds(48, 24, width, 10));
+                yield anvil.build();
+            }
             case "scroll_forge" -> DesktopNativeLayout.builder()
                 .keep("forge", new DesktopWindowBounds(6, 14, 206, 58), 0, 0)
                 .scrollable(false).build();
