@@ -14,7 +14,7 @@ import net.minecraft.world.item.ItemStack;
 /** Compare the live publisher menu, the crafted components and the player's final balance. */
 public final class StellarStation {
     public enum Job {
-        UPGRADE("st-suit", 2, 0, "space_suit_helmet", "fuel_module"),
+        UPGRADE("st-suit", 2, 0, "space_suit_chestplate", "fuel_module"),
         PLAN("st-plan", 36, 45, "space_station_blueprint"),
         RESEARCH("st-research", 1, 0, "pathogen_storage_cell");
 
@@ -114,8 +114,10 @@ public final class StellarStation {
             var field = screen.getClass().getDeclaredField("buildButton");
             field.setAccessible(true);
             var button = (AbstractWidget) field.get(screen);
+            // Stellaris TexturedButton draws its own label, independent of the inherited narration message.
+            var label = (Component) button.getClass().getField("text").get(button);
             return menu.getClass().getField("checked").getBoolean(menu) && button.active
-                    && button.getMessage().getString().equals(Component.translatable("build").getString());
+                    && label.getString().equals(Component.translatable("build").getString());
         } catch (ReflectiveOperationException e) {
             throw new IllegalStateException("Cannot inspect station Check / Build button", e);
         }
