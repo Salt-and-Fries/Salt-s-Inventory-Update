@@ -23,7 +23,13 @@ public final class FrontMenu {
     private boolean sampledProgress;
     private long fadeEnd;
 
-    public static boolean enabled(String scenario) {
+    private static boolean titleOnly(String scenario, String version) {
+        // Cupboard on Forge 1.20.1 initializes its client config only on ScreenEvent.Opening for TitleScreen.
+        return scenario.equals("settinglibs") && version.equals("1.20.1");
+    }
+
+    public static boolean enabled(String scenario, String version) {
+        if (titleOnly(scenario, version)) return true;
         if (!scenario.equals("bindings")) return scenario.equals("frontmenu");
         // Class.getResource searches just the calling module on NeoForge.
         // Resolve across modules without initializing the renderer during bootstrap.
@@ -43,7 +49,8 @@ public final class FrontMenu {
         this.capture = capture;
     }
 
-    public void schedule(KeyBindings.Steps steps, Runnable resize, BiConsumer<Integer, Integer> pointer) {
+    /** Reach the first real title via the normal loader and accessibility screens. */
+    public void launchToTitle(KeyBindings.Steps steps, Runnable resize) {
         steps.add("front-launcher", () -> {
             var mc = Minecraft.getInstance();
             mc.options.pauseOnLostFocus = false;
@@ -52,9 +59,16 @@ public final class FrontMenu {
             resize.run();
         }, () -> !overlay.getAsBoolean() && active.get() instanceof Screen, this::continueWarnings, 5);
         steps.add("front-scale", () -> {
-            if (active.get() instanceof Screen current && current.getClass().getSimpleName().equals("AccessibilityOnboardingScreen"))
+            if (active.get() instanceof Screen current && current.getClass().getSimpleName().equals("AccessibilityOnboardingScreen")) {
+                System.out.println("Completing first-run accessibility onboarding before the title screen");
                 current.onClose();
+            }
         }, () -> title() && Minecraft.getInstance().getWindow().getGuiScale() == 2, () -> {}, 45);
+    }
+
+    public void schedule(String scenario, KeyBindings.Steps steps, Runnable resize, BiConsumer<Integer, Integer> pointer) {
+        launchToTitle(steps, resize);
+        if (titleOnly(scenario, version)) return;
         steps.add("front-title", () -> pointer.accept(10, 10), this::title, () -> {
             if (options().isHovered()) throw new IllegalStateException("Options is already hovered");
             capture.accept("front-title", screen());

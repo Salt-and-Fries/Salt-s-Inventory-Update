@@ -358,7 +358,7 @@ public final class InWorldGameplayHarness {
         });
         boolean observers = SCENARIO.equals("dynamics") && VersionInfo.MINECRAFT_VERSION.equals("26.2");
         if (observers) ObserverRestart.firstWorld();
-        if (org.siu.fixture.FrontMenu.enabled(SCENARIO)) FrontMenuProbe.schedule();
+        if (org.siu.fixture.FrontMenu.enabled(SCENARIO, VersionInfo.MINECRAFT_VERSION)) FrontMenuProbe.schedule();
         add("world-create-and-connect", InWorldGameplayHarness::createWorld,
             () -> mc.player != null && mc.level != null && mc.getSingleplayerServer() != null,
             () -> {worldConnected=true;check("integrated-server-connected", mc.player != null);}, 40);
@@ -33665,12 +33665,12 @@ public final class InWorldGameplayHarness {
 
     private static final class FrontMenuProbe {
         static void schedule() {
-            new org.siu.fixture.FrontMenu(VersionInfo.MINECRAFT_VERSION, InWorldGameplayHarness::nativeScreen,
-                    () -> overlay() != null, (label, screen) -> capture(label))
-                    .schedule(InWorldGameplayHarness::add, InWorldGameplayHarness::resizeHudGui, (x, y) -> {
-                        hudPointerAt(x, y);
-                        ((net.minecraft.client.gui.screens.Screen) nativeScreen()).mouseMoved(x, y);
-                    });
+            var menu = new org.siu.fixture.FrontMenu(VersionInfo.MINECRAFT_VERSION, InWorldGameplayHarness::nativeScreen,
+                    () -> overlay() != null, (label, screen) -> capture(label));
+            menu.schedule(SCENARIO, InWorldGameplayHarness::add, InWorldGameplayHarness::resizeHudGui, (x, y) -> {
+                hudPointerAt(x, y);
+                ((net.minecraft.client.gui.screens.Screen) nativeScreen()).mouseMoved(x, y);
+            });
         }
     }
 

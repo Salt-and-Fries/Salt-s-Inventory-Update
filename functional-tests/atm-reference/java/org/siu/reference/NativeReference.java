@@ -334,7 +334,7 @@ final class NativeReference {
     NativeReference() throws IOException {
         plan = gson.fromJson(Files.readString(output.resolve("plan.json")), Plan.class);
         Files.createDirectory(output.resolve("screenshots"));
-        if (org.siu.fixture.FrontMenu.enabled(plan.scenario)) new FrontMenuProbe().run();
+        if (org.siu.fixture.FrontMenu.enabled(plan.scenario, plan.minecraft)) new FrontMenuProbe().run();
         steps.add(new Step("world-create-and-connect", this::createWorld,
                 () -> mc.player != null && mc.level != null && mc.getSingleplayerServer() != null, 40, () -> {}));
     }
@@ -1319,13 +1319,15 @@ final class NativeReference {
 
     private final class FrontMenuProbe {
         void run() {
-            new org.siu.fixture.FrontMenu(plan.minecraft, () -> Client.screen(mc), () -> Client.overlay(mc),
+            var menu = new org.siu.fixture.FrontMenu(plan.minecraft, () -> Client.screen(mc), () -> Client.overlay(mc),
                     (label, screen) -> {
                         frames.put(label, new Frame("", screen.getClass().getName(), "", 0,
                                 mc.getWindow().getGuiScale(), System.currentTimeMillis() - started));
                         saveFrame(label);
-                    }).schedule((name, start, ready, verify, ticks) -> steps.add(new Step(name, start, ready, ticks, verify)),
-                            () -> Client.resize(mc), (x, y) -> pointer(mc, Client.screen(mc), x, y));
+                    });
+            org.siu.fixture.KeyBindings.Steps add = (name, start, ready, verify, ticks) ->
+                    steps.add(new Step(name, start, ready, ticks, verify));
+            menu.schedule(plan.scenario, add, () -> Client.resize(mc), (x, y) -> pointer(mc, Client.screen(mc), x, y));
         }
     }
 
