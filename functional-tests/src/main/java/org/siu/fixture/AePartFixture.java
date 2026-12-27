@@ -241,6 +241,10 @@ public final class AePartFixture {
         player.inventoryMenu.broadcastFullState();
         try {
             var level = server.overworld();
+            // A standalone Flow part has no earlier wireless-terminal step to
+            // build the drive and power supply behind its mounting position.
+            if (id.equals(FLOW_TERMINAL) && level.isEmptyBlock(pos.south()))
+                WirelessTerminalFixture.createGrid(server, pos, lookup);
             var put = Class.forName("appeng.api.parts.PartHelper").getMethod("setPart",
                     ServerLevel.class, BlockPos.class, Direction.class, Player.class, Class.forName("appeng.api.parts.IPartItem"));
             var cable = lookup.apply("ae2:fluix_glass_cable");
