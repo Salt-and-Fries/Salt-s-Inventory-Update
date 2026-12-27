@@ -3993,7 +3993,17 @@ final class NativeReference {
                         && FieldNetworkFixture.battery(mc.player.containerMenu).getItem().is(battery), 6, () -> {}));
         steps.add(new Step("mffs-integrate", () -> Client.click(containerScreen(), 105, 90),
                 () -> FieldNetworkFixture.integrate(mc.player.containerMenu, false), 7, () -> capture("mffs-integrate", id)));
-        steps.add(new Step("mffs-charging", () -> Client.click(containerScreen(), 15, 13),
+        steps.add(new Step("mffs-start", () -> Client.click(containerScreen(), 15, 13),
+                () -> FieldNetworkFixture.integrate(mc.player.containerMenu, true), 16, () -> {}));
+        steps.add(new Step("mffs-check-charge", () -> server(p -> require(
+                FieldNetworkFixture.powered(p.containerMenu, battery), "Server did not charge installed battery")),
+                () -> true, 3, () -> {
+            if (!FieldNetworkFixture.powered(mc.player.containerMenu, battery)) {
+                System.err.println("Charged on server, awaiting MFFS client battery state");
+                capture("mffs-awaiting-charge", id);
+            }
+        }));
+        steps.add(new Step("mffs-charging", () -> {},
                 () -> FieldNetworkFixture.powered(mc.player.containerMenu, battery), 10, () -> capture("mffs-charging", id)));
         steps.add(new Step("mffs-stop", () -> Client.click(containerScreen(), 15, 13),
                 () -> FieldNetworkFixture.integrate(mc.player.containerMenu, false), 7, () -> {}));

@@ -8030,10 +8030,14 @@ public final class InWorldGameplayHarness {
             add("mffs-mode-read", () -> server(() -> FieldNetworkFixture.integrate(serverMenu(), false)),
                     InWorldGameplayHarness::taskDone, () -> check("mffs-mode-server", Boolean.TRUE.equals(task.join())), 5);
             Runnable toggle = () -> clickProjected(new DesktopWindowBounds(14, 12, 2, 2), -1);
-            add("mffs-charging", toggle, () -> FieldNetworkFixture.powered(currentSession().menu(), battery),
-                    () -> capture("mffs-charging"), 10);
+            add("mffs-start", toggle, () -> FieldNetworkFixture.integrate(currentSession().menu(), true), () -> {}, 16);
             add("mffs-charging-read", () -> server(() -> FieldNetworkFixture.powered(serverMenu(), battery)),
-                    InWorldGameplayHarness::taskDone, () -> check("mffs-charging-server", Boolean.TRUE.equals(task.join())), 5);
+                    InWorldGameplayHarness::taskDone, () -> {
+                check("mffs-charging-server", Boolean.TRUE.equals(task.join()));
+                if (!FieldNetworkFixture.powered(currentSession().menu(), battery)) capture("mffs-awaiting-charge");
+            }, 5);
+            add("mffs-charging", () -> {}, () -> FieldNetworkFixture.powered(currentSession().menu(), battery),
+                    () -> capture("mffs-charging"), 10);
             add("mffs-stop", toggle, () -> FieldNetworkFixture.integrate(currentSession().menu(), false), () -> {}, 7);
             add("mffs-return", () -> {
                 var point = slotPoint(FieldNetworkFixture.battery(currentSession().menu()).index);
