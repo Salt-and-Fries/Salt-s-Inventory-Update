@@ -13456,6 +13456,7 @@ public final class InWorldGameplayHarness {
         if (label.startsWith("rs-classic-")) add(label + "-lock", () -> server(() ->
                 com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(player())),
                 InWorldGameplayHarness::taskDone, () -> check(label + "-locked", Boolean.TRUE.equals(task.join())), 3);
+        if (label.equals(RefinedRadio.CLASSIC_SOURCE)) UniversalRadio.classicModes();
         if (RefinedFixture.classicUpgrade(label)) {
             // The publisher ignores releases during the first 20 renders.
             add(label + "-ready", () -> {}, () -> carried() == 0, () -> {}, 25);
@@ -16331,6 +16332,25 @@ public final class InWorldGameplayHarness {
     }
 
     private static final class UniversalRadio {
+        static void classicModes() {
+            for (var mode : RefinedRadio.ClassicMode.values()) {
+                add(mode.label + "-switch", () -> {
+                    var owner = (net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?>)
+                            field(field(activeWindow, "apiState"), "screen");
+                    var button = RefinedRadio.ClassicMode.button(owner);
+                    clickProjected(new DesktopWindowBounds(button.getX() - number(owner, "leftPos"),
+                            button.getY() - number(owner, "topPos"), button.getWidth(), button.getHeight()), -1);
+                }, () -> refinedMenu("refinedstorage:grid") && sessions().get(0).menu() != activeSession.menu()
+                        && mode.active(sessions().get(0).menu(), mc.player), InWorldGameplayHarness::adoptRefinedMenu, 12);
+                add(mode.label, () -> hudPointerAt(number(activeWindow, "x") + 48, number(activeWindow, "y") + 22),
+                        () -> carried() == 0 && mode.active(activeSession.menu(), mc.player), () -> capture(mode.label), 6);
+                add(mode.label + "-authority", () -> server(() -> mode.active(serverMenu(), player())
+                        && com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(player())
+                        && player().inventoryMenu.getCarried().isEmpty()), InWorldGameplayHarness::taskDone,
+                        () -> check(mode.label + "-server", Boolean.TRUE.equals(task.join())), 4);
+            }
+        }
+
         static void addAll() {
             var radio = new RefinedRadio();
             add("rs-radio-travel", () -> server(() -> {
