@@ -34,6 +34,11 @@ public final class SaltsInventoryCompatibilityNeoForge {
                 "initialize", com.salts_inventory_update.api.integration.DesktopEnvironment::isModLoaded)));
         bus.addListener((FMLClientSetupEvent event) -> event.enqueueWork(CompatibilityBootstrap::initializeClient));
         bus.addListener((FMLClientSetupEvent event) -> event.enqueueWork(() ->
+                net.neoforged.fml.ModList.get().getModContainerById("z_core")
+                        .filter(mod -> mod.getModInfo().getVersion().toString().equals("0.1.3-26.1.2-neoforge"))
+                        .ifPresent(mod -> CompatibilityRegistrations.register("z_core",
+                                com.salts_inventory_update.compat.nativewindows.VariantModifier::installZCore))));
+        bus.addListener((FMLClientSetupEvent event) -> event.enqueueWork(() ->
                 com.salts_inventory_update.compat.nativewindows.IronFurnaceWindow.install(true)));
         com.salts_inventory_update.compat.sophisticated.SophisticatedCompatBootstrap.initialize(bus);
         com.salts_inventory_update.compat.curios.CuriosCompatBootstrap.initialize(bus);

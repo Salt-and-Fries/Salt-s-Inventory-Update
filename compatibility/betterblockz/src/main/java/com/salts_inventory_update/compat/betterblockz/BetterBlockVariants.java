@@ -75,6 +75,8 @@ public final class BetterBlockVariants implements DesktopItemVariants {
             }
             com.salts_inventory_update.api.client.desktop.DesktopMouseFocus.register((code, button, hovered) ->
                     !button && code == key() && members.contains(hovered.getItem()));
+            com.salts_inventory_update.api.client.desktop.DesktopHotbarChord.register(
+                    new com.salts_inventory_update.compat.nativewindows.VariantModifier(modifier, members::contains));
         }
 
         private static int key() {

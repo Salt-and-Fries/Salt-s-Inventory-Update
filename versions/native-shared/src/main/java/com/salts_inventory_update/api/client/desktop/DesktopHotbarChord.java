@@ -16,7 +16,7 @@ public interface DesktopHotbarChord {
     /** Return the modifier mapping for this bound keyboard trigger, or null if unrelated. */
     @Nullable KeyMapping modifierFor(InputConstants.Key trigger);
 
-    /** True only while the shortcut's world overlay is accepting input. */
+    /** True only while the shortcut's world overlay or held-item gesture is accepting input. */
     boolean active();
 
     static DesktopSubscription register(DesktopHotbarChord owner) {

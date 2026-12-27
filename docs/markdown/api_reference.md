@@ -1026,6 +1026,10 @@ public record DesktopHelpPage(String title, String iconText, List<Section> secti
 
 `com.salts_inventory_update.api.client.desktop`. Native 26.3; available with the version-specific types described above. [Source](../../versions/native-shared/src/main/java/com/salts_inventory_update/api/client/desktop/DesktopHotbarChord.java).
 
+Return `active()` only while a world overlay or held-item gesture needs its
+own modifier. If the trigger is a wheel or mouse button, return `null` from
+`modifierFor`. Leave unrelated stacks and bindings available to the hotbar.
+
 ```java
 import com.mojang.blaze3d.platform.InputConstants;
 import com.salts_inventory_update.api.integration.DesktopSubscription;

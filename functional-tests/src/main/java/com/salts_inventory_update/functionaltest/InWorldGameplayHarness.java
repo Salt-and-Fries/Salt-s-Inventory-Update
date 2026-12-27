@@ -32218,6 +32218,8 @@ public final class InWorldGameplayHarness {
             var probe = new org.siu.fixture.BlockVariants(VersionInfo.MINECRAFT_VERSION, InWorldGameplayHarness::nativeScreen);
             probe.schedule(InWorldGameplayHarness::add, action -> server(() -> { action.accept(player()); return null; }),
                     InWorldGameplayHarness::taskDone, InWorldGameplayHarness::capture, InWorldGameplayHarness::capture);
+            probe.hotbar(InWorldGameplayHarness::add, () -> nativeScreen() instanceof InventoryDesktopScreen desktop
+                    && desktop.canCloseHotbarOnly());
             if (!CreativeInput.classic(VersionInfo.MINECRAFT_VERSION)) return;
             add("variant-player", () -> InventoryDesktopScreen.openOrToggleInventory(mc),
                     () -> windowKind("INVENTORY") != null, () -> {}, 8);
@@ -32228,6 +32230,89 @@ public final class InWorldGameplayHarness {
             probe.slot(InWorldGameplayHarness::add, action -> server(() -> { action.accept(player()); return null; }),
                     InWorldGameplayHarness::taskDone, InWorldGameplayHarness::capture);
             add("variant-close", InWorldGameplayHarness::closeWindows, () -> nativeScreen() == null, () -> {}, 6);
+            new VariantTargets().schedule(probe);
+        }
+
+        /** Identical slot numbers in two live sessions must never alias each other or the player's hotbar. */
+        private static final class VariantTargets {
+            private DesktopContainerSession first, second;
+
+            void schedule(org.siu.fixture.BlockVariants probe) {
+                add("variant-blocks", () -> {
+                    probe.selectSecondSlot();
+                    server(() -> {
+                        seed(origin, "chest", "Chest");
+                        seed(origin.south(), "barrel", "Barrel");
+                        return null;
+                    });
+                }, () -> taskDone() && mc.level.getBlockEntity(origin) != null
+                        && mc.level.getBlockEntity(origin.south()) != null && mc.player.getMainHandItem().isEmpty(), () -> {}, 6);
+                add("variant-chest", () -> open(origin), () -> sessions().size() == 1,
+                        () -> first = sessions().get(0), 6);
+                add("variant-barrel", () -> open(origin.south()), () -> sessions().size() == 2, () -> {
+                    second = sessions().stream().filter(s -> s.sessionId() != first.sessionId()).findFirst().orElseThrow();
+                    moveQaWindow(windowSession(first.sessionId()), 32, 56);
+                    moveQaWindow(windowSession(second.sessionId()), 260, 56);
+                }, 7);
+                add("variant-invalid", () -> check("variant-invalid-sent", request(second.sessionId(), 0)),
+                        () -> DesktopContainerClient.canDispatchOptimisticMutationNow() && matches(0), () -> {}, 8);
+                add("variant-aim", () -> {
+                    var point = slotPoint(first.sessionId(), 0, windowSession(first.sessionId()));
+                    hudPointerAt(point[0], point[1]);
+                }, () -> matches(0), () -> {}, 5);
+                add("variant-two", probe::inventoryWheel, () -> matches(1) && carried() == 0,
+                        () -> capture("variant-two"), 9);
+                add("variant-dismiss", () -> clickWindowControl(windowSession(first.sessionId()), "CLOSE"),
+                        () -> sessions().size() == 1 && windowSession(first.sessionId()) == null, () -> {}, 6);
+                // Newer clients reject the retired session immediately. Forge also checks it on the server.
+                add("variant-retired", () -> request(first.sessionId(), 1), () -> sessions().size() == 1
+                        && matches(second.menu().getSlot(0).getItem(), 0, "Barrel"), () -> {}, 8);
+                add("variant-confirm", () -> server(() -> {
+                    var owner = player();
+                    var held = owner.getInventory().getItem(0);
+                    return matches(container(origin).getItem(0), 1, "Chest")
+                            && matches(container(origin.south()).getItem(0), 0, "Barrel")
+                            && held.getCount() == 1 && variant(held, 2)
+                            && owner.containerMenu == owner.inventoryMenu && owner.inventoryMenu.getCarried().isEmpty();
+                }), InWorldGameplayHarness::taskDone, () -> check("variant-two-server", Boolean.TRUE.equals(task.join())), 6);
+                add("variant-done", InWorldGameplayHarness::closeWindows, () -> sessions().isEmpty() && nativeScreen() == null,
+                        () -> {}, 5);
+            }
+
+            private static void seed(BlockPos pos, String block, String title) {
+                var type = (net.minecraft.world.level.block.Block) registryValue("BLOCK", "minecraft:" + block);
+                serverLevel().setBlock(pos, type.defaultBlockState(), 3);
+                var stack = new ItemStack((net.minecraft.world.item.Item) registryValue("ITEM", "betterblockz:agon_blockz_0"), 7);
+                var name = net.minecraft.network.chat.Component.literal(title);
+                if (VersionInfo.MINECRAFT_VERSION.equals("1.20.1")) call(stack, "setHoverName", name);
+                else call(stack, "set", field(ClassFor("net.minecraft.core.component.DataComponents"), "CUSTOM_NAME"), name);
+                container(pos).setItem(0, stack);
+            }
+
+            private static Container container(BlockPos pos) { return (Container) serverLevel().getBlockEntity(pos); }
+
+            private static void open(BlockPos pos) {
+                mc.gameMode.useItemOn(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND, HostedInput.hit(mc, pos));
+            }
+
+            private static boolean request(int id, int direction) {
+                return DesktopContainerClient.sendCustomPayload(id, DesktopPackets.id("item_variant"),
+                        new byte[]{0, 0, 0, 0, (byte) direction});
+            }
+
+            private boolean matches(int index) {
+                return matches(first.menu().getSlot(0).getItem(), index, "Chest")
+                        && matches(second.menu().getSlot(0).getItem(), 0, "Barrel");
+            }
+
+            private static boolean matches(ItemStack stack, int index, String title) {
+                return stack.getCount() == 7 && stack.getHoverName().getString().equals(title) && variant(stack, index);
+            }
+
+            private static boolean variant(ItemStack stack, int index) {
+                return ("betterblockz:agon_blockz_" + index).equals(
+                        net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(stack.getItem()).toString());
+            }
         }
 
         static void trophy() {

@@ -64,12 +64,35 @@ public final class BlockVariants {
     /** Run after the caller has hovered hotbar zero in the player inventory. */
     public void slot(KeyBindings.Steps steps, Consumer<Consumer<ServerPlayer>> server, BooleanSupplier done,
                      Consumer<String> capture) {
-        steps.add("variant-slot", () -> {
-            KeyBindings.hold(key("scroll_modifier"), true);
-            modified(false);
-        }, () -> active.get() != null && held(mc.player, 2),
+        steps.add("variant-slot", this::inventoryWheel, () -> active.get() != null && held(mc.player, 2),
                 () -> capture.accept("variant-slot"), 9);
         authority("variant-slot", 2, steps, server, done);
+    }
+
+    public void inventoryWheel() {
+        KeyBindings.hold(key("scroll_modifier"), true);
+        modified(false);
+    }
+
+    public void selectSecondSlot() { KeyBindings.press(mc.options.keyHotbarSlots[1]); }
+
+    /** Neither the opposite Alt nor the modifier on an unrelated held item belongs to the variant gesture. */
+    public void hotbar(KeyBindings.Steps steps, BooleanSupplier standalone) {
+        steps.add("variant-right-alt", () -> rightAlt(true), standalone, () -> {}, 6);
+        steps.add("variant-right-release", () -> rightAlt(false),
+                () -> active.get() == null && held(mc.player, 1), () -> {}, 5);
+        steps.add("variant-empty", () -> KeyBindings.press(mc.options.keyHotbarSlots[8]),
+                () -> mc.player.getMainHandItem().isEmpty(), () -> {}, 6);
+        steps.add("variant-free-alt", () -> KeyBindings.hold(key("scroll_modifier"), true), standalone, () -> {}, 6);
+        steps.add("variant-free-release", () -> KeyBindings.hold(key("scroll_modifier"), false),
+                () -> active.get() == null && mc.player.getMainHandItem().isEmpty(), () -> {}, 5);
+        steps.add("variant-restore", () -> KeyBindings.press(mc.options.keyHotbarSlots[0]),
+                () -> held(mc.player, 1), () -> {}, 5);
+    }
+
+    private static void rightAlt(boolean down) {
+        try { HostedInput.hold(com.mojang.blaze3d.platform.InputConstants.KEY_RALT, down); }
+        catch (ReflectiveOperationException failure) { throw new IllegalStateException("Cannot hold right Alt", failure); }
     }
 
     private void authority(String label, int index, KeyBindings.Steps steps,

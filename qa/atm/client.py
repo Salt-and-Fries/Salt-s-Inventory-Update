@@ -1584,6 +1584,13 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
             editor, checks = fixture.controls(mc)
             frames.update(editor)
             required.update(checks)
+            if scenario == "variants":
+                required.update({"variant-right-alt", "variant-right-release", "variant-empty",
+                                 "variant-free-alt", "variant-free-release", "variant-restore"})
+            if scenario == "variants" and mc in ("1.20.1", "1.21.1"):
+                frames.add("variant-two")
+                required.update({"variant-invalid", "variant-invalid-sent", "variant-two", "variant-dismiss",
+                                 "variant-retired", "variant-two-server", "variant-done"})
         if scenario == "bindings":
             frames.update(bindings.DESKTOP)
             required.update(bindings.DESKTOP)
