@@ -1062,6 +1062,8 @@ def verify(plan, expected, output):
         item_screens.update({item: screen for item, (_, screen) in devices.items()})
         required.update(dict.fromkeys(client.modular.ROUTER_STEPS, SCREEN_PACKAGES["modularrouters"]))
         required.update(client.modular.DIALOGS)
+        if plan["minecraft"] != "1.20.1":
+            required.update(dict.fromkeys(("mr-inspect-overflow", "mr-inspect-scroll"), client.modular.DIALOGS["mr-inspect"]))
         required.update(dict.fromkeys((*client.modular.FILTER_STEPS, *client.modular.INSTALLED, *client.modular.RETURN),
                                      devices[client.modular.PULLER][1]))
         required.update(dict.fromkeys((*client.modular.MOD_STEPS, *client.modular.NESTED),

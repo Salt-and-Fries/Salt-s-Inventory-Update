@@ -4304,6 +4304,23 @@ final class NativeReference {
                 () -> captureStandalone(label + "-reopen", dialog.item)));
         steps.add(new Step(label + "-close", close, () -> Client.screen(mc) == null
                 && dialog.saved(mc.player.getMainHandItem(), item), 5, () -> {}));
+        if (dialog == RouterFixture.Dialog.INSPECT && !plan.minecraft.equals("1.20.1")) {
+            steps.add(new Step("mr-inspect-list", open,
+                    () -> RouterFixture.Comparisons.displayed(Client.screen(mc), 1), 7, () -> {}));
+            for (int i = 2; i <= 7; i++) {
+                int size = i;
+                steps.add(new Step("mr-inspect-row-" + i, () -> RouterFixture.Comparisons.append(Client.screen(mc), plan.minecraft, size),
+                        () -> RouterFixture.Comparisons.displayed(Client.screen(mc), size), 6, () -> {}));
+            }
+            steps.add(new Step("mr-inspect-seven", () -> server(p -> require(
+                    RouterFixture.Comparisons.saved(p.getMainHandItem(), 7), "Missing seventh comparison")),
+                    () -> true, 6, () -> captureStandalone("mr-inspect-overflow", dialog.item)));
+            steps.add(new Step("mr-inspect-down", () -> RouterFixture.Comparisons.last(Client.screen(mc), plan.minecraft, false),
+                    () -> RouterFixture.Comparisons.displayed(Client.screen(mc), 7), 6,
+                    () -> captureStandalone("mr-inspect-scroll", dialog.item)));
+            steps.add(new Step("mr-inspect-end", close, () -> Client.screen(mc) == null
+                    && RouterFixture.Comparisons.saved(mc.player.getMainHandItem(), 7), 6, () -> {}));
+        }
     }
 
     private String routerReplyLabel(RouterFixture.Dialog dialog, String label) {

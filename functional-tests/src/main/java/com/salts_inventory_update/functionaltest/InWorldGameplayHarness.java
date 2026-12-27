@@ -10645,6 +10645,27 @@ public final class InWorldGameplayHarness {
                     () -> capture(label + "-reopen"), 7);
             add(label + "-close", close, () -> nativeScreen() == null && dialog.saved(mc.player.getMainHandItem(), sample),
                     () -> {}, 5);
+            if (dialog == RouterFixture.Dialog.INSPECT && !version.equals("1.20.1")) {
+                add("mr-inspect-list", open, () -> RouterFixture.Comparisons.displayed(nativeScreen(), 1), () -> {}, 7);
+                for (int i = 2; i <= 7; i++) {
+                    int size = i;
+                    add("mr-inspect-row-" + i, () -> RouterFixture.Comparisons.append(nativeScreen(), version, size),
+                            () -> RouterFixture.Comparisons.displayed(nativeScreen(), size), () -> {}, 6);
+                }
+                add("mr-inspect-seven", () -> server(() -> RouterFixture.Comparisons.saved(player().getMainHandItem(), 7)),
+                        InWorldGameplayHarness::taskDone, () -> {
+                            check("mr-inspect-seven-server", Boolean.TRUE.equals(task.join()));
+                            capture("mr-inspect-overflow");
+                        }, 6);
+                add("mr-inspect-down", () -> RouterFixture.Comparisons.last(nativeScreen(), version, false),
+                        () -> RouterFixture.Comparisons.displayed(nativeScreen(), 7), () -> capture("mr-inspect-scroll"), 6);
+                add("mr-inspect-remove", () -> RouterFixture.Comparisons.last(nativeScreen(), version, true),
+                        () -> RouterFixture.Comparisons.displayed(nativeScreen(), 6), () -> capture("mr-inspect-six"), 7);
+                add("mr-inspect-end", close, () -> nativeScreen() == null
+                        && RouterFixture.Comparisons.saved(mc.player.getMainHandItem(), 6), () -> {}, 6);
+                add("mr-inspect-confirm", () -> server(() -> RouterFixture.Comparisons.saved(player().getMainHandItem(), 6)),
+                        InWorldGameplayHarness::taskDone, () -> check("mr-inspect-six-server", Boolean.TRUE.equals(task.join())), 6);
+            }
         }
 
         private static void flingerSpeed() {

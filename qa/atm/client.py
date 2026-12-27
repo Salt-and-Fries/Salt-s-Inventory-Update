@@ -1321,6 +1321,8 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
             frames.update(("mr-tag-full", "mr-tag-delete", "mr-tag-replaced", "mr-regex-capacity", "mr-mod-capacity-blocked"))
             required.update(("mr-tag-disabled", "mr-tag-full-server", "mr-tag-last-deleted", "mr-tag-replaced-server",
                              "mr-regex-capacity-server", "mr-mod-capacity-server"))
+            frames.update(("mr-inspect-overflow", "mr-inspect-scroll", "mr-inspect-six"))
+            required.update(("mr-inspect-seven-server", "mr-inspect-six-server"))
         if mc.startswith("26."):
             required.add("mr-tag-overflow")
         frames.update(modular.DIALOGS)

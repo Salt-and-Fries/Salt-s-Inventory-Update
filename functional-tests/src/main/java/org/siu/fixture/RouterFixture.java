@@ -164,9 +164,13 @@ public final class RouterFixture {
         }
 
         public void type(Object active, String version) {
+            type(active, version, text, this == INSPECT);
+        }
+
+        private void type(Object active, String version, String value, boolean chooseComparison) {
             var screen = (Screen) active;
             var edit = input(active);
-            if (this == INSPECT) {
+            if (chooseComparison) {
                 // The first two buttons on the entry row cycle None to Durability and >.
                 int centerY = edit.getY() + edit.getHeight() / 2;
                 var selectors = screen.children().stream().filter(AbstractWidget.class::isInstance)
@@ -180,7 +184,7 @@ public final class RouterFixture {
             }
             HostedInput.click(screen, version, edit.getX() + 3, edit.getY() + 3);
             try {
-                CreativeInput.replace(screen, edit, text, CreativeInput.classic(version));
+                CreativeInput.replace(screen, edit, value, CreativeInput.classic(version));
             } catch (ReflectiveOperationException failure) {
                 throw new IllegalStateException("Cannot type in " + label, failure);
             }
@@ -235,6 +239,58 @@ public final class RouterFixture {
         public static void equip(ServerPlayer player, Item item) {
             player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(item));
             player.inventoryMenu.broadcastFullState();
+        }
+    }
+
+    /** The comparison component is a separate unbounded list. Preserve row
+     * order and the Match Any setting as the seventh entry is added and removed. */
+    public static final class Comparisons {
+        private Comparisons() {}
+
+        public static void append(Object active, String version, int size) {
+            Dialog.INSPECT.type(active, version, Integer.toString(6 + size), size == 2);
+            Dialog.INSPECT.addEntry(active, version);
+        }
+
+        public static boolean displayed(Object active, int size) {
+            if (!Dialog.INSPECT.open(active)) return false;
+            try {
+                return matches(Dialog.field(active, "comparisonList"), size);
+            } catch (ReflectiveOperationException failure) {
+                throw new IllegalStateException("Cannot read comparison rows", failure);
+            }
+        }
+
+        public static boolean saved(ItemStack stack, int size) {
+            try {
+                var method = stack.getItem().getClass().getMethod("getComparisonList", ItemStack.class);
+                return matches(method.invoke(null, stack), size);
+            } catch (ReflectiveOperationException failure) {
+                throw new IllegalStateException("Cannot inspect saved comparison rows", failure);
+            }
+        }
+
+        private static boolean matches(Object comparisons, int size) throws ReflectiveOperationException {
+            var rows = (List<?>) Dialog.field(comparisons, "items");
+            if (rows.size() != size || (boolean) Dialog.field(comparisons, "matchAll")) return false;
+            for (int i = 0; i < rows.size(); i++) {
+                var row = rows.get(i);
+                if (((Number) Dialog.field(row, "target")).longValue() != 7 + i
+                        || !((Enum<?>) Dialog.field(row, "subject")).name().equals("DURABILITY")
+                        || !((Enum<?>) Dialog.field(row, "op")).name().equals("GT")) return false;
+            }
+            return true;
+        }
+
+        public static void last(Object active, String version, boolean delete) {
+            var screen = (Screen) active;
+            var buttons = screen.children().stream().filter(AbstractWidget.class::isInstance)
+                    .map(AbstractWidget.class::cast).filter(w -> w.visible && w.active
+                            && w.getClass().getSimpleName().equals("DeleteButton")).toList();
+            if (buttons.size() != 6) throw new IllegalStateException("Expected six visible comparison controls");
+            var last = buttons.get(5);
+            if (delete) HostedInput.click(screen, version, last.getX() + 8, last.getY() + 8);
+            else HostedInput.scroll(screen, version, last.getX() + 36, last.getY() + 8, -1);
         }
     }
 
