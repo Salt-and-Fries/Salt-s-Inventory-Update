@@ -43,6 +43,8 @@ def evidence(version, loader):
     checks.update({"ftb-named-title", "ftb-named-server", "ftb-trash-directed-sent", "ftb-trash-directed-server"})
     frames.update(RANK_FRAMES)
     checks.update({"rank-setup", "rank-active", "rank-cleanup"})
+    if version == "26.1.2" and loader == "neoforge":
+        checks.update({"rank-assigned-refresh", "rank-revoked-refresh"})
     checks.update({"ftb-named-craft-sent", "ftb-named-craft-retained"})
     checks.update("ftb-named-" + phase + "-server" for phase in ("blocked", "split", "craft"))
     checks.update(owner + "-" + stage for owner in ("ftb-named", "ftb-trash") for stage in (

@@ -20629,12 +20629,15 @@ public final class InWorldGameplayHarness {
 
         void schedule() {
             String version = VersionInfo.MINECRAFT_VERSION;
-            var ranks = new FtbRanks(loadedMods().containsKey("fabricloader"));
+            var ranks = new FtbRanks();
+            boolean refresh = version.equals("26.1.2") && !loadedMods().containsKey("fabricloader");
             rankStep("rank-setup", () -> ranks.setup(mc.getSingleplayerServer(), player()));
             DiscoveryProbe.query(FtbRanks.membership(version, true));
+            if (refresh) rankStep("rank-assigned-refresh", () -> ranks.refresh(mc.getSingleplayerServer(), player(), true));
             rankStep("rank-active", () -> ranks.verify(mc.getSingleplayerServer(), player(), true));
             DiscoveryProbe.query(FtbRanks.message(version, true));
             DiscoveryProbe.query(FtbRanks.membership(version, false));
+            if (refresh) rankStep("rank-revoked-refresh", () -> ranks.refresh(mc.getSingleplayerServer(), player(), false));
             rankStep("rank-cleanup", () -> ranks.cleanup(mc.getSingleplayerServer(), player()));
             DiscoveryProbe.query(FtbRanks.message(version, false));
             add("ftb-native-open", () -> setNativeScreen(new net.minecraft.client.gui.screens.inventory.InventoryScreen(mc.player)),

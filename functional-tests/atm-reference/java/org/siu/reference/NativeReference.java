@@ -2761,14 +2761,19 @@ final class NativeReference {
     }
 
     private void ftbSidebar() {
-        var ranks = new FtbRanks(loaded.containsKey("fabricloader"));
+        var ranks = new FtbRanks();
+        boolean refresh = plan.minecraft.equals("26.1.2") && !loaded.containsKey("fabricloader");
         steps.add(new Step("rank-setup", () -> server(p -> ranks.setup(mc.getSingleplayerServer(), p)),
                 () -> pending.isDone(), 6, () -> {}));
         query(FtbRanks.membership(plan.minecraft, true));
+        if (refresh) steps.add(new Step("rank-assigned-refresh", () -> server(p -> ranks.refresh(mc.getSingleplayerServer(), p, true)),
+                () -> pending.isDone(), 6, () -> {}));
         steps.add(new Step("rank-active", () -> server(p -> ranks.verify(mc.getSingleplayerServer(), p, true)),
                 () -> pending.isDone(), 6, () -> {}));
         query(FtbRanks.message(plan.minecraft, true));
         query(FtbRanks.membership(plan.minecraft, false));
+        if (refresh) steps.add(new Step("rank-revoked-refresh", () -> server(p -> ranks.refresh(mc.getSingleplayerServer(), p, false)),
+                () -> pending.isDone(), 6, () -> {}));
         steps.add(new Step("rank-cleanup", () -> server(p -> ranks.cleanup(mc.getSingleplayerServer(), p)),
                 () -> pending.isDone(), 6, () -> {}));
         query(FtbRanks.message(plan.minecraft, false));

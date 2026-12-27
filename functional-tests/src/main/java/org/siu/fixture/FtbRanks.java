@@ -10,12 +10,7 @@ import net.minecraft.server.level.ServerPlayer;
 /** Exercise FTB's real command predicates and chat decorators in a disposable single-player world. */
 public final class FtbRanks {
     private static final String RANK = "siuwatcher";
-    private final boolean fabric;
     private String name;
-
-    public FtbRanks(boolean fabric) {
-        this.fabric = fabric;
-    }
 
     private static void command(MinecraftServer server, String arguments) {
         server.getCommands().performPrefixedCommand(server.createCommandSourceStack().withSuppressedOutput(),
@@ -57,15 +52,33 @@ public final class FtbRanks {
         return result.orElse(false);
     }
 
-    public void verify(MinecraftServer server, ServerPlayer player, boolean active) {
+    private String observe(MinecraftServer server, ServerPlayer player, boolean active) {
         var action = server.getCommands().getDispatcher().getRoot().getChild("me");
         boolean permitted = action.canUse(player.createCommandSourceStack());
         String display = player.getDisplayName().getString();
-        // Only the Forge-family entry points subscribe to PlayerEvent.NameFormat.
-        String expected = active && !fabric ? "Watcher " + name : name;
         System.out.println("SIU_FTB_RANK active=" + active + " command.me=" + permitted + " name=" + display);
-        if (permitted == active || !display.equals(expected))
-            throw new IllegalStateException("Expected /me allowed=" + !active + " and name=" + expected);
+        if (permitted == active) throw new IllegalStateException("Expected /me allowed=" + !active);
+        return display;
+    }
+
+    // FTB Ranks 26.1.2.5 caches ranks for one tick. NeoForge can retain the
+    // preceding display name after the command, even after permissions update.
+    public void refresh(MinecraftServer server, ServerPlayer player, boolean active) {
+        String observed = observe(server, player, active);
+        if (!observed.equals(name) && !observed.equals("Watcher " + name))
+            throw new IllegalStateException("Unexpected unrefreshed name " + observed);
+        System.out.println("SIU_FTB_RANK before-explicit-refresh=" + observed);
+        try {
+            player.getClass().getMethod("refreshDisplayName").invoke(player);
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot refresh NeoForge display name", failure);
+        }
+    }
+
+    public void verify(MinecraftServer server, ServerPlayer player, boolean active) {
+        String expected = active ? "Watcher " + name : name;
+        if (!observe(server, player, active).equals(expected))
+            throw new IllegalStateException("Expected display name " + expected);
     }
 
     public void cleanup(MinecraftServer server, ServerPlayer player) {
