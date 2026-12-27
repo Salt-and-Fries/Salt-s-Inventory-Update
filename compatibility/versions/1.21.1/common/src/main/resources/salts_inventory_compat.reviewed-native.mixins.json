@@ -53,6 +53,7 @@
     "ArsJarValidityMixin",
     "OccultRemoteMixin",
     "OccultCheckMixin",
+    "OccultReservationMixin",
     "OccultUpdateMixin",
     "StationResultMixin",
     "RefinedSourceMixin",

@@ -11,6 +11,7 @@ import io.netty.buffer.Unpooled;
 import java.util.List;
 import java.util.Map;
 import java.util.function.BooleanSupplier;
+import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.network.FriendlyByteBuf;
@@ -20,6 +21,7 @@ import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.entity.BlockEntity;
+import org.jspecify.annotations.Nullable;
 
 /** The three storage screens use the same controller messages. Neither the
  * publisher's input packets nor its periodic replies include a menu id. */
@@ -66,6 +68,14 @@ public final class OccultStorage {
             case BASE + "StorageControllerContainer", PROXY, REMOTE -> true;
             default -> false;
         };
+    }
+
+    /** The publisher reserves the clicked block. A wormhole and its linked
+     * controller are distinct positions, and a portable remote reserves neither. */
+    public static @Nullable BlockPos reservation(AbstractContainerMenu menu) {
+        if (!terminal(menu) || menu.getClass().getName().equals(REMOTE)) return null;
+        String target = menu.getClass().getName().equals(PROXY) ? "getStableWormhole" : "getStorageController";
+        return ForeignMenuAccess.invoke(menu, target) instanceof BlockEntity owner ? owner.getBlockPos() : null;
     }
 
     /** Every 40 ticks the original menus synchronize from stillValid, outside a packet handler. */

@@ -48,6 +48,7 @@
     "ClassicAmuletHandMixin",
     "OccultRemoteMixin",
     "OccultCheckMixin",
+    "OccultReservationMixin",
     "OccultUpdateMixin",
     "MagicaSourceMixin",
     "StationResultMixin",

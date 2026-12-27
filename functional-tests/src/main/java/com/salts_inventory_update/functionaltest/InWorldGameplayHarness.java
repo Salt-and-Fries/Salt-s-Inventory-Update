@@ -23010,7 +23010,7 @@ public final class InWorldGameplayHarness {
         }
 
         private static void guest(String label, boolean direct, boolean proxy) {
-            add(label, () -> server(() -> OccultNetwork.reservations(player(), serverLevel(player()), origin, direct, proxy)),
+            add(label + "-authority", () -> server(() -> OccultNetwork.reservations(player(), serverLevel(player()), origin, direct, proxy)),
                 InWorldGameplayHarness::taskDone, () -> check(label, Boolean.TRUE.equals(task.join())
                     && (session(OccultNetwork.CONTROLLER) != null) == direct
                     && (session(OccultNetwork.WORMHOLE) != null) == proxy), 6);
@@ -23039,6 +23039,13 @@ public final class InWorldGameplayHarness {
             guest("occnet-both-restored", true, true);
             close(direct);
             guest("occnet-proxy-reserved", false, true);
+            // A second use of the same source toggles the existing session off.
+            // Occultism still calls reserve() after openMenu returns empty.
+            add("occnet-proxy-toggle", () -> proxy.open(mc, origin),
+                () -> sessions().isEmpty(), () -> {}, 8);
+            guest("occnet-toggle-released", false, false);
+            open(proxy, "last", 1);
+            guest("occnet-before-quit", false, true);
             save.reload("occnet", 1, null);
             guest("occnet-reservations-released", false, false);
         }
