@@ -21,8 +21,10 @@ CONTROLS = dict.fromkeys(("measure-start", "measure-preview", "measure-done", "m
                           "bridge-crosshair", "bridge-off", "bridge-placed"), "")
 CONTROLS["measure-inventory"] = "net.minecraft.client.gui.screens.inventory.InventoryScreen"
 CONTROLS["bridge-options"] = "dev.isxander.yacl3.gui.YACLScreen"
+CONTROLS["cloth-options"] = CONTROLS["cloth-expand"] = "me.shedaniel.clothconfig2.gui.GlobalizedClothConfigScreen"
 CHECKS.update(CONTROLS)
-CHECKS.update({"measure-ready", "measure-clear", "bridge-ready", "bridge-on", "bridge-authority", "bridge-close"})
+CHECKS.update({"measure-ready", "measure-clear", "bridge-ready", "bridge-on", "bridge-authority", "bridge-close",
+               "cloth-collapse", "cloth-options-close"})
 
 
 def additional(mods):
@@ -63,11 +65,9 @@ def inputs(mc, loader):
     projects = {"bridging-mod": "bridgingmod", "measurements": "measurements", "yacl": "yet_another_config_lib_v3"}
     if (mc, loader) != ("1.20.1", "fabric"):
         projects["additional-lights"] = "additional_lights"
-    if loader == "fabric":
-        if mc.startswith("1."):
-            projects["cloth-config"] = "cloth-config"
-        else:
-            projects["forge-config-api-port"] = "forgeconfigapiport"
+    projects["cloth-config"] = "cloth-config" if loader == "fabric" else "cloth_config"
+    if loader == "fabric" and mc.startswith("26."):
+        projects["forge-config-api-port"] = "forgeconfigapiport"
     pins = catalogfiles.inputs(mc, loader, projects, {}, ("Native", "Shared"))
     if loader == "fabric":
         file, version, sha512 = MOD_MENU[mc]
@@ -87,6 +87,8 @@ def stage(mc, game):
             release = name.split("-", 1)[1].removesuffix(f".{loader}-release").replace("-", "+")
         elif mod == "yet_another_config_lib_v3":
             release = name.split("-", 1)[1].replace("-26.", "+26.")
+        elif mod == "cloth_config":
+            release = name.removesuffix("-" + loader).rsplit("-", 1)[1]
         else:
             release = name.rsplit("-", 1)[1]
         expected[mod] = release

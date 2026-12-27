@@ -20,6 +20,7 @@ import net.minecraft.network.chat.Component;
 /** Exercise the registered Mods-list factories, including their return screen, with the world still loaded. */
 final class BuildingSettings {
     private static final String CLOTH = "me.shedaniel.clothconfig2.gui.ClothConfigScreen";
+    private static final String CLOTH_DEMO = "me.shedaniel.clothconfig2.gui.GlobalizedClothConfigScreen";
     private static final String SECTION = "net.neoforged.neoforge.client.gui.ConfigurationScreen$ConfigurationSectionScreen";
     private static final String LIGHTS = "com.mgen256.al.client.gui.AdditionalLightsConfigScreen";
     private static final String SALT = "com.salts_inventory_update.client.SaltsInventoryConfigScreen";
@@ -46,6 +47,7 @@ final class BuildingSettings {
             show.accept(parent);
         }, () -> active.get() == parent, () -> {}, 5);
         settings(steps, capture, "bridge-options", "bridgingmod", "dev.isxander.yacl3.gui.YACLScreen");
+        settings(steps, capture, "cloth-options", fabric ? "cloth-config" : "cloth_config", CLOTH_DEMO);
         if (fabric || !version.equals("1.20.1"))
             settings(steps, capture, "measure-options", "measurements", fabric && version.startsWith("1.") ? CLOTH : SECTION);
         if (!CreativeInput.classic(version))
@@ -61,6 +63,11 @@ final class BuildingSettings {
 
     private void settings(KeyBindings.Steps steps, Consumer<String> capture, String label, String mod, String expected) {
         steps.add(label, () -> show.accept(factory(mod)), () -> is(expected), () -> capture.accept(label), 10);
+        if (expected.equals(CLOTH_DEMO)) {
+            steps.add("cloth-expand", this::toggleSidebar, () -> expanded() && sliderPosition() > 14,
+                    () -> capture.accept("cloth-expand"), 15);
+            steps.add("cloth-collapse", this::toggleSidebar, () -> !expanded() && sliderPosition() == 14, () -> {}, 10);
+        }
         if (mod.equals("measurements") && expected.equals(SECTION)) {
             steps.add("measure-fields", () -> {
                 measurements = (Screen) active.get();
@@ -89,6 +96,24 @@ final class BuildingSettings {
 
     private boolean is(String name) {
         return active.get() instanceof Screen screen && screen.getClass().getName().equals(name) && !screen.children().isEmpty();
+    }
+
+    private void toggleSidebar() {
+        var screen = (Screen) active.get();
+        HostedInput.click(screen, version, sliderPosition() - 7, screen.height / 2);
+    }
+
+    private int sliderPosition() {
+        try {
+            var method = active.get().getClass().getDeclaredMethod("getSideSliderPosition");
+            method.setAccessible(true);
+            return (int) method.invoke(active.get());
+        } catch (ReflectiveOperationException e) { throw new IllegalStateException("Missing Cloth sidebar", e); }
+    }
+
+    private boolean expanded() {
+        try { return (boolean) active.get().getClass().getMethod("isExpanded").invoke(active.get()); }
+        catch (ReflectiveOperationException e) { throw new IllegalStateException("Cannot read Cloth sidebar", e); }
     }
 
     private static List<AbstractWidget> widgets(ContainerEventHandler parent) {
