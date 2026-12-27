@@ -270,17 +270,22 @@ class AtmLedgerTest(unittest.TestCase):
     def test_passive_decisions_require_readable_releases_and_no_owned_pack_menu(self):
         targets = {key(r): r for r in rows("targets")}
         releases = {r["upstream"]: r for r in rows("inspection")}
-        # Only these individually reviewed libraries from the Inspect group have
-        # no UI entry point. Include the recursive report for jar-in-jar files.
-        libraries = {"melody", "mezzconfig", "supermartijn642s-config-lib"}
+        # Only individually reviewed Inspect projects may be passive. Compare the
+        # recursive report too, so an embedded menu cannot bypass this check.
+        world_only = "clean-swing-through-grass"
+        passive = {"melody", "mezzconfig", "supermartijn642s-config-lib", world_only}
+        self.assertEqual({r["upstream"].rsplit("/", 1)[1] for r in releases.values()
+                          if r["project"] == world_only}, {"5962530", "7421146", "7934502", "8746289", "8746293"})
         recursive = {r["upstream"]: r for r in rows("route-files") if r["scope"] == "Inspect"}
         for release in releases.values():
-            if release["project"] in libraries:
+            if release["project"] in passive:
                 archive = recursive[release["upstream"]]
                 self.assertEqual(archive["project"], release["project"])
                 self.assertEqual(archive["sha512"], release["sha512"])
                 self.assertEqual(archive["targets"], release["targets"])
                 self.assertEqual(archive["containers"], "")
+                if release["project"] == world_only:
+                    self.assertEqual((archive["classes"], archive["bundled"], archive["signals"]), ("1", "0", ""))
                 self.assertGreater(int(archive["classes"]), 0)
                 self.assertGreaterEqual(int(archive["bundled"]), int(release["nested"]))
         owners = {owner for pack in routes.ORIGINAL for menu in rows(pack + "-menus")
@@ -290,7 +295,7 @@ class AtmLedgerTest(unittest.TestCase):
                 continue
             with self.subTest(target=key(decision)):
                 target = targets[key(decision)]
-                if target["project"] in libraries:
+                if target["project"] in passive:
                     self.assertEqual(target["audit"], "Inspect")
                     self.assertEqual(decision["source"], "compatibility/atm/passive.md")
                 else:
