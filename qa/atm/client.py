@@ -1627,6 +1627,9 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         menus = set()
         fixture = villages if scenario == "villagesprod" else PANELS[scenario]
         frames.update(fixture.FRAMES)
+        if scenario == "configured" and mc == "26.2" and loader == "neoforge":
+            frames.add("configured-modlist")
+            required.update(("configured-modlist", "configured-modlist-native", "configured-modlist-close"))
         if scenario == "settinglibs":
             frames.update(settinglibs.screens(mc, loader == "fabric"))
             required.update(settinglibs.checks(mc, loader == "fabric"))

@@ -1,0 +1,9 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "com.salts_inventory_update.compat.configured.mixin",
+  "plugin": "com.salts_inventory_update.compat.configured.mixin.ConfiguredMixinPlugin",
+  "compatibilityLevel": "JAVA_25",
+  "client": ["ConfiguredKeyMixin"],
+  "injectors": { "defaultRequire": 1 }
+}

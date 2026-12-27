@@ -7,6 +7,7 @@ import java.util.List;
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
+import net.minecraft.client.KeyMapping;
 import net.minecraft.client.gui.components.AbstractSelectionList;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.Button;
@@ -101,6 +102,38 @@ public final class ConfiguredMenu {
                 () -> active.get() == parent, () -> {}, 5);
         steps.add("configured-return", () -> CreativeInput.tap(parent, InputConstants.KEY_ESCAPE, CreativeInput.classic(version)),
                 () -> active.get() == null && value() == initial, () -> {}, 5);
+    }
+
+    public void scheduleHotkey(KeyBindings.Steps steps, BiConsumer<String, String> dispatch, Consumer<String> capture) {
+        if (fabric || !version.equals("26.2")) return;
+        steps.add("configured-modlist", () -> openModList(dispatch),
+                () -> active.get() != null && active.get().getClass().getName()
+                        .equals("net.neoforged.neoforge.client.gui.modlist.ModListScreen")
+                        && !screen().children().isEmpty(),
+                () -> capture.accept("configured-modlist"), 9);
+        steps.add("configured-modlist-close", () -> CreativeInput.tap(screen(), InputConstants.KEY_ESCAPE, false),
+                () -> active.get() == null && value() == initial, () -> {}, 7);
+    }
+
+    private static void openModList(BiConsumer<String, String> dispatch) {
+        try {
+            var owner = Class.forName("com.mrcrayfish.configured.client.ClientHandler");
+            var mapping = (KeyMapping) owner.getField("KEY_OPEN_MOD_LIST").get(null);
+            var old = HostedInput.key(mapping);
+            try {
+                mapping.setKey(InputConstants.getKey("key.keyboard.f23"));
+                KeyMapping.resetMapping();
+                try { dispatch.accept("KEY_F23", "PRESS"); }
+                finally { dispatch.accept("KEY_F23", "RELEASE"); }
+            } finally {
+                mapping.setKey(old);
+                KeyMapping.resetMapping();
+            }
+            if (mapping.isDown() || !HostedInput.key(mapping).equals(old))
+                throw new IllegalStateException("Configured shortcut did not reset");
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot access the Configured mod list binding", failure);
+        }
     }
 
     private Screen screen() { return (Screen) active.get(); }

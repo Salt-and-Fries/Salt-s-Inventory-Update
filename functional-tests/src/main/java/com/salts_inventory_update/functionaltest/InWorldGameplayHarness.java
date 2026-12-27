@@ -13274,13 +13274,16 @@ public final class InWorldGameplayHarness {
                 return;
             }
             if (SCENARIO.equals("configured")) {
-                new org.siu.fixture.ConfiguredMenu(VersionInfo.MINECRAFT_VERSION,
+                var configured = new org.siu.fixture.ConfiguredMenu(VersionInfo.MINECRAFT_VERSION,
                         loadedMods().containsKey("fabricloader"), InWorldGameplayHarness::nativeScreen,
-                        InWorldGameplayHarness::setNativeScreen).schedule(InWorldGameplayHarness::add, name -> {
-                            check(name + "-native", sessions().isEmpty() && carried() == 0
-                                    && mc.player.containerMenu == mc.player.inventoryMenu);
-                            capture(name);
-                        }, InWorldGameplayHarness::hudPointerAt);
+                        InWorldGameplayHarness::setNativeScreen);
+                java.util.function.Consumer<String> shot = name -> {
+                    check(name + "-native", sessions().isEmpty() && carried() == 0
+                            && mc.player.containerMenu == mc.player.inventoryMenu);
+                    capture(name);
+                };
+                configured.schedule(InWorldGameplayHarness::add, shot, InWorldGameplayHarness::hudPointerAt);
+                configured.scheduleHotkey(InWorldGameplayHarness::add, InWorldGameplayHarness::dispatchMovementKey, shot);
                 return;
             }
             if (SCENARIO.equals("bindings")) {
