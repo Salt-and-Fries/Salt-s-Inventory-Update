@@ -107,7 +107,6 @@ public final class MysticalFixture {
     public static final String REPROCESSOR = "mystical-seed_reprocessor";
     public static final String CRAFTER = "mystical-crafter";
 
-
     public enum Stage {
         PATTERN("jei-preview"), STOCK("stock"), SPLIT("split"), RUNNING("running"), RUNNING_SPLIT("running"),
         FINISHED("finished"), COLLECTED("collected");
@@ -244,6 +243,20 @@ public final class MysticalFixture {
             if (slot.mayPlace(candidate) != (i < cells) || slot.mayPlace(wrong)) return false;
         }
         return !menu.getSlot(2 + size).mayPlace(candidate);
+    }
+
+    public static int output(String name) {
+        return target(name) - 1;
+    }
+
+    /** Immediately after probing the output, the three logs must be entirely
+     *  on the cursor or entirely in that slot, never duplicated or dropped. */
+    public static boolean outputState(String name, AbstractContainerMenu menu, Player player,
+                                      ItemStack cursor, boolean inserted) {
+        if (!player.getInventory().getItem(9).isEmpty() || !loaded(name, menu, false)) return false;
+        var output = menu.getSlot(output(name)).getItem();
+        var logs = inserted ? output : cursor;
+        return logs.is(Items.OAK_LOG) && logs.getCount() == 3 && (inserted ? cursor : output).isEmpty();
     }
 
     public static int target(String name) {

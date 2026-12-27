@@ -26,8 +26,10 @@ public final class AutomationWindows {
         }
 
         @Override public void opened(DesktopWindowContext<AbstractContainerMenu, Void> context) {
-            if (context instanceof DesktopNativeContext<?, ?> owner && context.model() instanceof AutomationRecipe target)
+            if (context instanceof DesktopNativeContext<?, ?> owner && context.model() instanceof AutomationRecipe target) {
+                AutomationInputs.bind(context.model());
                 target.siu$recipeOwner(owner);
+            }
         }
 
         @Override public void closed(DesktopWindowContext<AbstractContainerMenu, Void> context) {

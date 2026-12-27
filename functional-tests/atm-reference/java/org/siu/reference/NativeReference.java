@@ -7848,6 +7848,28 @@ final class NativeReference {
         }
     }
 
+    private final class MysticalOutput {
+        void schedule(String name, String id) {
+            String label = name + "-output";
+            // 8.0.16's SlotItemHandler checks only isItemValid, while 9.0.8's
+            // CSlot also enforces the configured output-only list.
+            boolean inserted = plan.minecraft.equals("1.21.1");
+            Runnable inventory = () -> Client.click(containerScreen(), playerSource(9));
+            Runnable result = () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(MysticalFixture.output(name)));
+            steps.add(new Step(label + "-take", inventory, () -> mc.player.containerMenu.getCarried().getCount() == 3,
+                    5, () -> {}));
+            steps.add(new Step(label, result, () -> MysticalFixture.outputState(name, mc.player.containerMenu,
+                    mc.player, mc.player.containerMenu.getCarried(), inserted), 7, () -> capture(label, id)));
+            steps.add(new Step(label + "-server", () -> server(p -> require(MysticalFixture.outputState(name,
+                    p.containerMenu, p, p.containerMenu.getCarried(), inserted), "Unexpected output state at " + label)),
+                    () -> true, 4, () -> {}));
+            if (inserted) steps.add(new Step(label + "-recover", result,
+                    () -> mc.player.containerMenu.getCarried().getCount() == 3, 5, () -> {}));
+            steps.add(new Step(label + "-return", inventory, () -> mc.player.containerMenu.getCarried().isEmpty()
+                    && mc.player.getInventory().getItem(9).getCount() == 3, 5, () -> {}));
+        }
+    }
+
     private void mysticalControls(String name, String id) {
         var selector = MysticalFixture.selector(name);
         if (selector != null) for (int value : new int[]{selector.selected(), 0}) {
@@ -7871,7 +7893,9 @@ final class NativeReference {
             steps.add(new Step(label + "-server", () -> server(p -> require(
                     MysticalFixture.authoritative(name, p, p.containerMenu, filled),
                     "Incorrect machine contents " + label)), () -> true, 4, () -> {}));
-            if (filled && name.equals(MysticalFixture.TABLE)) new MysticalTinkering().schedule(id);
+            if (name.equals(MysticalFixture.TABLE)) {
+                if (filled) new MysticalTinkering().schedule(id);
+            } else if (!filled) new MysticalOutput().schedule(name, id);
         }
     }
 

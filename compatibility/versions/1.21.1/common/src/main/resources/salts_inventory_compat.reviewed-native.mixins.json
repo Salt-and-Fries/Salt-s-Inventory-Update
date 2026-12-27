@@ -176,6 +176,7 @@
     "FoundryFluidMixin",
     "XyTankFluid",
     "MysticalRecipeMixin",
+    "CucumberGhostItemMixin",
     "OccultMenuMixin",
     "ColonyMenuMixin",
     "CitizenPortraitMixin",

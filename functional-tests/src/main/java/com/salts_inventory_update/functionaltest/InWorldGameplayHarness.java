@@ -16745,6 +16745,21 @@ public final class InWorldGameplayHarness {
                 }, 5);
     }
 
+    private static void mysticalOutput(String name, Runnable inventory) {
+        String label = name + "-output";
+        add(label + "-take", inventory, () -> carried() == 3, () -> {}, 5);
+        add(label, () -> clickSlot(MysticalFixture.output(name), left()),
+                () -> !DesktopContainerClient.hasPendingSlotMutations()
+                        && MysticalFixture.outputState(name, currentSession().menu(), mc.player,
+                                (ItemStack) field(screen(), "sharedCarried"), false),
+                () -> capture(label), 7);
+        add(label + "-verify", () -> server(() -> MysticalFixture.outputState(name, serverMenu(), player(),
+                        player().inventoryMenu.getCarried(), false)),
+                InWorldGameplayHarness::taskDone, () -> check(label + "-server", Boolean.TRUE.equals(task.join())), 4);
+        add(label + "-return", inventory, () -> carried() == 0 && mc.player.getInventory().getItem(9).getCount() == 3,
+                () -> {}, 5);
+    }
+
     private static void addMysticalTinkering() {
         for (var move : MysticalFixture.Tinker.values()) {
             String label = move.label();
@@ -16795,7 +16810,10 @@ public final class InWorldGameplayHarness {
                     InWorldGameplayHarness::taskDone, () -> check(label + "-server", Boolean.TRUE.equals(task.join())), 5);
             if (name.equals(MysticalFixture.TABLE)) {
                 if (filled) addMysticalTinkering();
-            } else mysticalInputs(label, name, Items.OAK_LOG, filled ? 1 : 0);
+            } else {
+                mysticalInputs(label, name, Items.OAK_LOG, filled ? 1 : 0);
+                if (!filled) mysticalOutput(name, transfer);
+            }
         }
     }
 
