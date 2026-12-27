@@ -8860,13 +8860,12 @@ final class NativeReference {
         }
         if (fixture.timed()) steps.add(new Step(label + "-working", () -> {},
                 () -> fixture.working(mc.player.containerMenu), 5, () -> capture(label + "-working", id)));
-        if (fixture == HostFixture.HOPPER) steps.add(new Step(label + "-grow", () -> server(p ->
+        if (fixture.hopper()) steps.add(new Step(label + "-grow", () -> server(p ->
                 fixture.grow(Client.level(p), origin, plan.minecraft.equals("1.20.1"))), () -> true, 5, () -> {}));
-        int[] count = new int[1];
+        var harvest = new HostFixture.Harvest[1];
         steps.add(new Step(label + "-product", () -> {}, () -> fixture.produced(mc.player.containerMenu, Client::item),
                 6, () -> {
-                    var menu = mc.player.containerMenu;
-                    count[0] = menu.getSlot(fixture.output(menu)).getItem().getCount();
+                    harvest[0] = fixture.harvest(mc.player.containerMenu);
                     capture(label + "-product", id);
                 }));
         if (fixture == HostFixture.INFERIUM) {
@@ -8885,9 +8884,9 @@ final class NativeReference {
             HostedInput.shiftClick(owner, plan.minecraft, (int) screenField(owner, "leftPos") + slot.x + 8,
                     (int) screenField(owner, "topPos") + slot.y + 8);
         }, () -> mc.player.containerMenu.getCarried().isEmpty()
-                && fixture.claimed(mc.player, mc.player.containerMenu, Client::item, count[0]), 8,
+                && fixture.claimed(mc.player, mc.player.containerMenu, Client::item, harvest[0]), 8,
                 () -> server(p -> require(p.containerMenu.getCarried().isEmpty()
-                        && fixture.claimed(p, p.containerMenu, Client::item, count[0]), "Lost output from " + label))));
+                        && fixture.claimed(p, p.containerMenu, Client::item, harvest[0]), "Lost output from " + label))));
     }
 
     private void extendedRecipe(ExtendedCraftingCase sample, String id) {

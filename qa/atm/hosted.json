@@ -2,6 +2,13 @@
   "1.20.1": {
     "forge": [
       {
+        "project": 411357,
+        "file": 7612410,
+        "path": "mods/BotanyTrees-Forge-1.20.1-9.0.20.jar",
+        "size": 261756,
+        "sha512": "f281d1726b82de2336d2ea7f650359c08e0b1a68952bdf58478f5311e20d4dae849259a897be40ef6279c884f234d90c76868efd1edf274180c11b4ef4b60921"
+      },
+      {
         "project": 353928,
         "file": 7612402,
         "path": "mods/BotanyPots-Forge-1.20.1-13.0.43.jar",
@@ -25,6 +32,14 @@
     ],
     "fabric": [
       {
+        "project_id": "411357",
+        "version_id": "7612411",
+        "filename": "BotanyTrees-Fabric-1.20.1-9.0.20.jar",
+        "size": 260156,
+        "sha512": "d31ad6abd193fab54d936e610b09097a717084520841e0964a363985f84cb6f9042bbc42d2fe44b256d0cec2504709bcdd6768938fee63ec02962eea395d393b",
+        "curseforge": true
+      },
+      {
         "project_id": "353928",
         "version_id": "7612403",
         "filename": "BotanyPots-Fabric-1.20.1-13.0.43.jar",
@@ -44,6 +59,14 @@
   },
   "1.21.1": {
     "fabric": [
+      {
+        "project_id": "411357",
+        "version_id": "8188484",
+        "filename": "botanytrees-fabric-1.21.1-21.1.7.jar",
+        "size": 355761,
+        "sha512": "26c7f6df50de422b447a6a87068baecaffcd5f88a5135b899b84a71ac803ea723bcaf865710332f0b9d61c768c67d613c607b992344a380f1aaa6e19c1fad7bc",
+        "curseforge": true
+      },
       {
         "project_id": "353928",
         "version_id": "8243852",

@@ -24,6 +24,11 @@ class HostedWorkstations(unittest.TestCase):
                     self.assertEqual(pins.get(398521), 8765184 if mc == "1.21.1" else None)
                     self.assertEqual("botanypots" in mods, mc in ("1.20.1", "1.21.1"))
                     self.assertEqual(pins.get(353928), {"1.20.1": 7612402, "1.21.1": 8243851}.get(mc))
+                    self.assertEqual(pins.get(411357), {"1.20.1": 7612410, "1.21.1": 8188485}.get(mc))
+                    self.assertEqual("host-oak" in blocks, "botanytrees" in mods)
+                    if "host-oak" in blocks:
+                        self.assertEqual(blocks["host-oak"], "botanypots:green_terracotta_hopper_botany_pot")
+                        self.assertEqual(hosted.product_frames("host-oak"), ("host-oak-product",))
 
     def test_each_guide_release_is_exercised_with_one_provider(self):
         releases = {"1.20.1": 8204776, "1.21.1": 9366366, "1.21.11": 7366493,

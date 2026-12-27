@@ -34,6 +34,7 @@ COMMON = {
 ATM10 = {
     "pot": ("botanypots:terracotta_botany_pot", "botanypots:basic_pot_menu", "BotanyPotScreen"),
     "hopper": ("botanypots:terracotta_hopper_botany_pot", "botanypots:hopper_pot_menu", "BotanyPotScreen"),
+    "oak": ("botanypots:green_terracotta_hopper_botany_pot", "botanypots:hopper_pot_menu", "BotanyPotScreen"),
     "cheese": ("herbsandharvest:cheese_shelf", "herbsandharvest:cheese_shelf_menu", "CheeseShelfScreen"),
     "jar": ("herbsandharvest:jar", "herbsandharvest:jar_menu", "JarScreen"),
     "spice": ("herbsandharvest:spice_jar", "herbsandharvest:spice_jar_menu", "SpiceJarScreen"),
@@ -48,7 +49,7 @@ ATM11 = {
 
 SLOTS = {
     "cold": 41, "collect": 45, "solder": 37, "infuser": 40,
-    "pot": 38, "hopper": 51, "cheese": 40, "jar": 37, "spice": 37,
+    "pot": 38, "hopper": 51, "oak": 51, "cheese": 40, "jar": 37, "spice": 37,
     "filter": 37, "multi": 63, "loader": 37, "mill": 37,
 }
 
@@ -63,20 +64,20 @@ def product_frames(label):
         return (label + "-tooltip", label + "-working", label + "-product")
     if label == "host-infuser":
         return (label + "-working", label + "-product")
-    if label in ("host-cheese", "host-pot", "host-hopper"):
+    if label in ("host-cheese", "host-pot", "host-hopper", "host-oak"):
         return (label + "-product",)
     return ()
 
 
 def slots(label, mc):
-    if mc == "1.20.1" and label == "host-hopper":
+    if mc == "1.20.1" and label in ("host-hopper", "host-oak"):
         return 50  # The older pot has no harvest tool cell.
     return SLOTS[label.removeprefix("host-")]
 
 
 def routes(mc, loader):
     if mc == "1.20.1" or loader == "fabric":
-        entries = {key: ATM10[key] for key in ("pot", "hopper")}
+        entries = {key: ATM10[key] for key in ("pot", "hopper", "oak")}
         if mc == "1.20.1":
             entries = {key: (block, "botanypots:pot_menu", screen) for key, (block, _, screen) in entries.items()}
         if loader == "forge":
@@ -102,7 +103,7 @@ def stage(mc, game):
             files.append(dict(project=387638, file=file, size=size, sha512=digest, path="mods/" + name))
             expected = {"morered": release}
             if mc == "1.20.1":
-                expected.update(botanypots="13.0.43", bookshelf="20.2.15", undergarden="0.8.14")
+                expected.update(botanypots="13.0.43", botanytrees="9.0.20", bookshelf="20.2.15", undergarden="0.8.14")
             else:
                 expected.update(auroral="1.21.11-1.0.4", guideme="21.11.1-beta")
         for pin in files:
@@ -116,8 +117,8 @@ def stage(mc, game):
                     guideme=ae2.PINS[mc][1]["guideme"], itemcollectors="1.1.13", supermartijn642corelib="1.1.29",
                     morered="6.0.0.3" if old else "26.1.2.3", undergarden="0.9.7" if old else "0.9.9")
     if old:
-        ids.update({353928, 228525, 1023259, 1130473, 398521})
-        expected.update(farmersdelight="1.3.4")
+        ids.update({353928, 411357, 228525, 1023259, 1130473, 398521})
+        expected.update(farmersdelight="1.3.4", botanytrees="21.1.7")
         expected.update(botanypots="21.1.44", bookshelf="21.1.81", prickle="21.1.11", herbsandharvest="1.21.1-30")
     files = [pin for pin in lock["files"] if pin["project"] in ids]
     if {p["project"] for p in files} != ids:

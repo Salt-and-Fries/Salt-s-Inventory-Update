@@ -114,7 +114,7 @@ class FabricFixtureTests(unittest.TestCase):
                              "472657": "ftbchunks", "410811": "ftbessentials", "438496": "ftbquests",
                              "438497": "ftbteams", "448231": "ftbultimine",
                              "5IIKsxiL": "extremesoundmuffler", "XaT8sLP6": "trinkets_updated",
-                             "353928": "botanypots", "228525": "bookshelf", "1023259": "prickle",
+                             "353928": "botanypots", "411357": "botanytrees", "228525": "bookshelf", "1023259": "prickle",
                              "Ha28R6CL": "fabric-language-kotlin", "1125946": "witchery",
                              "Xbc0uyRg": "create", "dKvj0eNn": "create", "1216624": "create_dragons_plus", "688768": "create_enchantment_industry",
                              "405388": "modern_industrialization", "552758": "moderndynamics", "KZO4S4DO": "powah", "lhGA9TYQ": "architectury",
@@ -368,12 +368,13 @@ class FabricFixtureTests(unittest.TestCase):
                     self.assertEqual(routes["host-rice"], "farmersdelight:cooking_pot")
                     self.assertEqual("host-supp-cannon" in routes, "supplementaries" in required)
                 elif profile.startswith("hosted-"):
-                    required = {"fabric-api", "fabricloader", "botanypots", "bookshelf"}
+                    required = {"fabric-api", "fabricloader", "botanypots", "botanytrees", "bookshelf"}
                     if mc == "1.21.1":
                         required.add("prickle")
                     self.assertEqual(set(expected), required)
-                    self.assertEqual(set(reference.blocks("hosted", mc, loader="fabric")), {"host-pot", "host-hopper"})
+                    self.assertEqual(set(reference.blocks("hosted", mc, loader="fabric")), {"host-pot", "host-hopper", "host-oak"})
                     self.assertEqual(client.hosted.slots("host-hopper", mc), 50 if mc == "1.20.1" else 51)
+                    self.assertEqual(client.hosted.slots("host-oak", mc), 50 if mc == "1.20.1" else 51)
                 elif profile.startswith("quarry-"):
                     required = {"quarryplus", "fabric-api", "fabricloader", "kotori_scala", "kotori316_version_checker"}
                     if mc == "1.20.1":

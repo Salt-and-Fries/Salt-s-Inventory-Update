@@ -25,6 +25,7 @@ public enum HostFixture {
     POT("pot", 1, "minecraft:carrot", new Input(0, "minecraft:dirt"), new Input(1, "minecraft:carrot")),
     INFERIUM("inferium", 1, "mysticalagriculture:inferium_seeds",
         new Input(0, "mysticalagriculture:inferium_farmland"), new Input(1, "mysticalagriculture:inferium_seeds")),
+    OAK("oak", -1, "minecraft:oak_log", new Input(0, "minecraft:dirt"), new Input(1, "minecraft:oak_sapling")),
     HOPPER("hopper", -1, "minecraft:carrot", new Input(0, "minecraft:dirt"), new Input(1, "minecraft:carrot"));
 
     public record Input(int slot, String id) {}
@@ -55,8 +56,12 @@ public enum HostFixture {
         return null;
     }
 
+    public boolean hopper() {
+        return this == HOPPER || this == OAK;
+    }
+
     public int output(AbstractContainerMenu menu) {
-        return this == HOPPER ? menu.slots.size() - 36 - 12 : output;
+        return hopper() ? menu.slots.size() - 36 - 12 : output;
     }
 
     public void seed(ServerPlayer player, Function<String, Item> items, String version, java.util.function.Consumer<String> command) {
@@ -233,11 +238,11 @@ public enum HostFixture {
         var pot = level.getBlockEntity(origin);
         try {
             if (legacy) {
-                // The 13.x carrot recipe specifies 1200 ticks.
-                pot.getClass().getMethod("addGrowth", int.class).invoke(pot, 1199);
+                // Botany Pots 13.x uses 1200 ticks for carrot and Botany Trees 9.x uses 2400 for oak.
+                pot.getClass().getMethod("addGrowth", int.class).invoke(pot, this == OAK ? 2399 : 1199);
             } else {
                 int ticks = (int) pot.getClass().getMethod("getRequiredGrowthTicks").invoke(pot);
-                if (ticks <= 0) throw new IllegalStateException("Carrot has no growth recipe");
+                if (ticks <= 0) throw new IllegalStateException(label + " has no growth recipe");
                 pot.getClass().getMethod("updateGrowthTime", float.class).invoke(pot, (float) ticks - 1);
             }
         } catch (ReflectiveOperationException failure) {
@@ -258,11 +263,21 @@ public enum HostFixture {
             original.setDamageValue(7);
             if (product.getDamageValue() != 7 || ItemStack.matches(original, product)) return false;
         }
-        return this == HOPPER || product.getCount() == 1;
+        return hopper() || product.getCount() == 1;
     }
 
-    public boolean claimed(Player player, AbstractContainerMenu menu, Function<String, Item> items, int count) {
-        if (count <= 0 || player.getInventory().countItem(items.apply(result)) != count) return false;
+    public record Harvest(int count, List<ItemStack> bonuses) {}
+
+    public Harvest harvest(AbstractContainerMenu menu) {
+        int slot = output(menu);
+        // Random oak drops stay in their original cells when only the logs are shift-clicked.
+        List<ItemStack> bonuses = this == OAK ? menu.slots.subList(slot + 1, menu.slots.size() - 36)
+                .stream().map(s -> s.getItem().copy()).toList() : List.of();
+        return new Harvest(menu.getSlot(slot).getItem().getCount(), bonuses);
+    }
+
+    public boolean claimed(Player player, AbstractContainerMenu menu, Function<String, Item> items, Harvest harvest) {
+        if (harvest.count() <= 0 || player.getInventory().countItem(items.apply(result)) != harvest.count()) return false;
         if (this == NOTICE) {
             var inventory = player.getInventory();
             boolean retained = false;
@@ -275,10 +290,12 @@ public enum HostFixture {
         if (this == BREWER && player.getInventory().countItem(items.apply(STAND)) != 1) return false;
         for (int i = 0; i < menu.slots.size() - 36; i++) {
             var stack = menu.getSlot(i).getItem();
-            if ((this == POT || this == HOPPER || this == INFERIUM) && i == 0) {
+            if ((this == POT || hopper() || this == INFERIUM) && i == 0) {
                 if (!stack.is(items.apply(inputs.get(0).id())) || stack.getCount() != 1) return false;
-            } else if (this == HOPPER && i == 1) {
-                if (!stack.is(items.apply("minecraft:carrot")) || stack.getCount() != 1) return false;
+            } else if (hopper() && i == 1) {
+                if (!stack.is(items.apply(inputs.get(1).id())) || stack.getCount() != 1) return false;
+            } else if (this == OAK && i > output(menu)) {
+                if (!ItemStack.matches(harvest.bonuses().get(i - output(menu) - 1), stack)) return false;
             } else if (!stack.isEmpty()) return false;
         }
         for (var input : inputs)

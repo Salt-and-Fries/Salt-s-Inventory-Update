@@ -32895,7 +32895,7 @@ public final class InWorldGameplayHarness {
                 if (!CreativeInput.classic(VersionInfo.MINECRAFT_VERSION)) hostRecipeBook(HostRecipeBook.SOUP);
             }
             case "host-supp-cannon" -> transferMaterial(label, 0, Items.GUNPOWDER);
-            case "host-pot", "host-hopper" -> transferMaterial(label, 0, Items.DIRT);
+            case "host-pot", "host-hopper", "host-oak" -> transferMaterial(label, 0, Items.DIRT);
             case "host-cold" -> transferMaterial(label, 0, Items.GLASS_BOTTLE);
             case "host-cheese" -> transferMaterial(label, 0, () -> (net.minecraft.world.item.Item)
                     registryValue("ITEM", "herbsandharvest:raw_cheddar"));
@@ -33030,14 +33030,13 @@ public final class InWorldGameplayHarness {
         }
         if (fixture.timed()) add(name + "-working", () -> {},
                 () -> fixture.working(currentSession().menu()), () -> capture(name + "-working"), 5);
-        if (fixture == HostFixture.HOPPER) add(name + "-grow", () -> server(() -> {
+        if (fixture.hopper()) add(name + "-grow", () -> server(() -> {
             fixture.grow(serverLevel(), origin, LEGACY);
             return null;
         }), InWorldGameplayHarness::taskDone, () -> {}, 5);
-        int[] count = new int[1];
+        var harvest = new HostFixture.Harvest[1];
         add(name + "-product", () -> {}, () -> fixture.produced(currentSession().menu(), items), () -> {
-            var menu = currentSession().menu();
-            count[0] = menu.getSlot(fixture.output(menu)).getItem().getCount();
+            harvest[0] = fixture.harvest(currentSession().menu());
             capture(name + "-product");
         }, 6);
         if (fixture == HostFixture.NOTICE) add(name + "-verify", () -> server(() -> fixture.produced(serverMenu(), items)
@@ -33056,9 +33055,9 @@ public final class InWorldGameplayHarness {
             var point = slotPoint(fixture.output(currentSession().menu()));
             HostedInput.shiftClick(screen(), VersionInfo.MINECRAFT_VERSION, point[0], point[1]);
         }, () -> carried() == 0 && !DesktopContainerClient.hasPendingSlotMutations()
-                && fixture.claimed(mc.player, currentSession().menu(), items, count[0]), () -> {}, 8);
+                && fixture.claimed(mc.player, currentSession().menu(), items, harvest[0]), () -> {}, 8);
         add(name + "-collected", () -> server(() -> player().inventoryMenu.getCarried().isEmpty()
-                && fixture.claimed(player(), serverMenu(), items, count[0])), InWorldGameplayHarness::taskDone,
+                && fixture.claimed(player(), serverMenu(), items, harvest[0])), InWorldGameplayHarness::taskDone,
                 () -> check(name + "-claimed-server", Boolean.TRUE.equals(task.join())), 5);
     }
 
