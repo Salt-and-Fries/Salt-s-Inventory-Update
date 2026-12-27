@@ -36,13 +36,16 @@ packet handlers.
 
 | Target | Original | Desktop | Desktop checks / frames |
 |---|---|---|---|
+| 1.20.1 Forge | [52056127011](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52056127011) | [52056123740](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52056123740) | 66 / 22 |
 | 1.21.1 NeoForge | [52053667725](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52053667725) | [52053664352](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52053664352) | 66 / 22 |
 | 26.1.2 NeoForge | [52054585044](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52054585044) | [52054582130](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52054582130) | 66 / 22 |
+| 26.3 Fabric | [52056108404](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52056108404) | [52056105386](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52056105386) | 40 / 12 |
 
-The 1.21.1 captures at `ae836e043` and 26.1.2 captures at `af9c47aee`
-show the same controls before and after the directional change,
+The Forge captures at `e602b3fae`, 1.21.1 NeoForge at `ae836e043` and
+26.1.2 NeoForge at `af9c47aee` show the same controls before and after
+the directional change,
 including the green east marker, disabled reset button after removing
-camouflage and persistent hidden arrow. Both amber shulker comparisons
+camouflage and persistent hidden arrow. All three amber shulker comparisons
 show the dye in the lower right after reopening.
 
 On 26.1.2, [52053673770](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52053673770) and [52053670743](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52053670743)
@@ -59,7 +62,9 @@ even though the elevator tab had registered. The desktop in
 [52054588284](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52054588284) showed all sixteen elevators. Checking the tab's
 contents alone had missed the incorrect page. The reference now uses
 Fabric's page controls. Both views check the displayed items against
-the category contents.
+the category contents. The [26.3 Fabric comparison](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52056654310) at `e602b3fae` shows
+all sixteen colors in the same two rows. The options retain the same
+footprint as the compass appears and disappears.
 
 The tests use default elevator settings. Other server costs, obstruction
 rules, multi-floor routes, cross-color travel and concurrent editors

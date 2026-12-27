@@ -50,6 +50,8 @@ can reach the editor hooks even when it loads packaged jars.
 | Fabric 26.2 templates | `4648786d1` | [52053085957](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52053085957) | [52053082855](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52053082855) | 52 / 8 |
 | Fabric 26.3 templates | `4648786d1` | [52053093444](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52053093444) | [52053090558](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52053090558) | 52 / 8 |
 | Fabric 26.1.2 production | `f365ad2af` | [52055012025](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52055012025) | [52055008898](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52055008898) | 75 / 12 |
+| Fabric 26.2 production | `e602b3fae` | [52056114558](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52056114558) | [52056111497](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52056111497) | 53 / 8 |
+| Fabric 26.3 production | `e602b3fae` | [52056120583](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52056120583) | [52056117670](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52056117670) | 53 / 8 |
 | NeoForge 1.21.11 template control | `7755a14d8` | [52046336840](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52046336840) | [52046333677](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52046333677) | 52 / 8 |
 | Fabric 1.21.11 template control | `2dd67f5ea` | [52046571202](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52046571202) | [52046568329](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52046568329) | 52 / 8 |
 | Fabric 1.21.1 | `58767490d` | [52047885449](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52047885449) | [52047881874](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52047881874) | 74 / 12 |
@@ -145,10 +147,14 @@ and report the game and observer code sources. The evidence includes
 the release mod versions and does not rely on disabling developer
 mixins manually.
 
-On 26.1.2 both clients loaded Formations 1.0.4, Nether 1.0.5+b,
-Overworld 1.0.5+c and Core Lib 1.1.29. The two barrels retained all
-three rows, the beach chest had the book and four diamonds, the sign
-editor kept all four lines and the trial journal reached page two.
+All three Fabric 26.x pairs loaded Formations 1.0.4, Nether 1.0.5+b,
+Overworld 1.0.5+c and Core Lib 1.1.29 with development mode off.
+The two barrels retained all three rows, the beach chest had the book
+and four diamonds, and the sign editor kept all four lines. On 26.2
+and 26.3 the recovered beach and mushroom diaries had the same pages
+and button positions in the [26.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52056647830)
+and [26.3](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52056651158) comparisons. The 26.1.2 profiles also reached
+page two in the trial journal.
 Each profile used real templates and generated loot in a controlled
 world. Biome generation and the publisher's development editor remain
 outside the production check.

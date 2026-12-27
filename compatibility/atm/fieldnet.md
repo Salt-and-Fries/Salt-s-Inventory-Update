@@ -131,3 +131,24 @@ both clients. The suggestion layer temporarily covers the amount
 input, so the fixture sets the amount first. The original tag and stock
 query captures still showed blank fields from the preceding frame.
 Their server checks and reopened values were correct.
+
+At `e602b3fae` the original 26.1.2 rerun [52056099007](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52056099007) captured the
+dropdown after the render catch-up. The stock query matches the SIU
+field, Clay Ball suggestion, amount overlap and check button. Reopening
+removes the suggestion and displays 37 beside the correct item. The
+1.21.1 comparison [52055418698](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52055418698) also paired both filter previews.
+
+On 1.21.11, the stock client in [52055396817](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52055396817) still drew blank text.
+SIU [52055393717](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52055393717) restored the foreground, but the first check expected
+the source RGB bytes in the framebuffer. The font rendered their
+colors over black as `#00fc00` and `#fc5454`. The checks now require
+bright glyphs in the original hue, excluding shadows and borders.
+At `e602b3fae`, [52056102205](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52056102205) passed 180 checks with 26 frames. Both
+preview editors display red unknown input, then green valid text and
+the sample. The corrected heading reads Filter Preview and the source
+remains locked. Both server-side checks confirmed the publisher's
+preview-only limitation.
+
+Hosted comparisons [52056657193](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52056657193) and [52056660189](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52056660189) at `c1a6a3e8b` pair
+both invalid and valid previews on 1.21.11 and each query and reopen
+frame on 26.1.2 with the corresponding original.

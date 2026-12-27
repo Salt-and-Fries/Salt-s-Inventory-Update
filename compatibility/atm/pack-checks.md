@@ -263,3 +263,27 @@ release, ritual item types. The menu references in that release
 include the loader's ModContainer. None of those three archives
 supplies the tested recipe layout. Pack captures alone do not
 establish the behavior of all other script and crop configurations.
+
+### ATM10 quest text and debug overlays
+
+At `7126897d3` the exported pack passed with its original client
+([52055403208](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52055403208)) and with the desktop ([52055399864](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52055399864), 773 checks and 124
+frames). See [52056929643](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52056929643) for the paired review. These are shared UI
+contributions. Wrapping them as separate windows would duplicate the
+same text or steal focus from the screen that owns it.
+
+* In `pack-quest`, the sidebar opens FTB Quests. Its actual Applied
+  Energistics 2 chapter (`07210DDF872160BA`) displays Spatial IO
+  (`01F3F0C25BA72BDA`). The title and wrapped paragraphs match the
+  English split chapter files under `config/ftbquests/quests/lang/en_us`.
+  The map and modal line up in both captures. The cycling reward icons
+  can differ. This checks the reader path of FTB Quests Lang Splitter
+  1.0.7 in the exported locale.
+* In `pack-debug`, both F3 panels display the Fabric renderer line
+  with SodiumRenderer on the left and Flywheel 1.0.6 with the indirect
+  backend on the right. The live debug lists and captures agree.
+  The renderer API in Sodium 8756580 (3.4.1+9125b6dc19) takes precedence
+  over 3.4.0 in Iris 8242804. Flywheel from Create 7963363 takes
+  precedence over the copies in 7436813 and 8558526. These bundled
+  libraries contribute to the existing HUD. The observations cover
+  the selected versions in the pack, with shaders off.
