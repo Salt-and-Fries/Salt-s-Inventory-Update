@@ -71,7 +71,7 @@ public final class ForgeMachines {
         return types;
     }
 
-    private static void bindTransfers(MenuType<?> type) {
+    private static void bindTransfers(MenuType<AbstractContainerMenu> type) {
         DesktopServerApi.registerWindow(type, new DesktopServerWindowHandler<AbstractContainerMenu, Void>() {
             @Override public boolean usesNativePlayerInventoryQuickMove(AbstractContainerMenu menu) {
                 return true;
