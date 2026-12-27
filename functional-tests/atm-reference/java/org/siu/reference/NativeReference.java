@@ -9330,8 +9330,25 @@ final class NativeReference {
                 CreativeInput.type(containerScreen(), PipeFixture.ITEM, PipeFixture.classic(plan.minecraft));
             }, () -> PipeFixture.ITEM.equals(PipeFixture.itemField(containerScreen()).getValue()), 6, () -> capture("pipe-typed", id)));
             pipePage(id, "pipe-saved", "submitButton", "ExtractScreen");
-            steps.add(new Step("pipe-server", () -> server(p -> require(PipeFixture.saved(p.containerMenu),
+            steps.add(new Step("pipe-server", () -> server(p -> require(PipeFixture.saved(p.containerMenu, PipeFixture.ITEM),
                     "Incorrect server-side filter")), () -> true, 5, () -> {}));
+            steps.add(new Step("pipe-quick-stock", () -> server(PipeFixture::quickStock),
+                    () -> mc.player.getInventory().getItem(9).getCount() == 3, 5, () -> {}));
+            steps.add(new Step("pipe-quick-hover", () -> {
+                var screen = containerScreen();
+                var slot = playerSource(9);
+                pointer(mc, screen, (int) screenField(screen, "leftPos") + slot.x + 8,
+                        (int) screenField(screen, "topPos") + slot.y + 8);
+            }, () -> true, 5, () -> {}));
+            steps.add(new Step("pipe-quick-copy", () -> {
+                var screen = containerScreen();
+                var slot = playerSource(9);
+                HostedInput.shiftClick(screen, plan.minecraft, (int) screenField(screen, "leftPos") + slot.x + 8,
+                        (int) screenField(screen, "topPos") + slot.y + 8);
+            }, () -> true, 12, () -> capture("pipe-quick", id)));
+            steps.add(new Step("pipe-quick-check", () -> server(p -> require(PipeFixture.quickSaved(p, p.containerMenu),
+                    "Wrong quick-filter stack or server state")), () -> PipeFixture.quickSaved(mc.player, mc.player.containerMenu),
+                    5, () -> {}));
         }
         if (name.equals(IndustrialFixture.CHAMBER)) chamber(name, id);
         for (var control : IndustrialFixture.controls(name)) {

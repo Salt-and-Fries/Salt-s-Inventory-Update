@@ -5675,8 +5675,21 @@ public final class InWorldGameplayHarness {
             }, () -> PipeFixture.ITEM.equals(PipeFixture.itemField(field(field(activeWindow, "apiState"), "screen")).getValue()),
                     () -> capture("pipe-typed"), 6);
             machinePage("pipe-saved", () -> machineClick(121, 115), "pipez:extract");
-            add("pipe-verify", () -> server(() -> PipeFixture.saved(serverMenu())),
+            add("pipe-verify", () -> server(() -> PipeFixture.saved(serverMenu(), PipeFixture.ITEM)),
                     InWorldGameplayHarness::taskDone, () -> check("pipe-server", Boolean.TRUE.equals(task.join())), 5);
+            addTankInventory("pipe-quick");
+            addTransferFocus("pipe-quick");
+            add("pipe-quick-stock", () -> server(() -> {
+                PipeFixture.quickStock(player());
+                return null;
+            }), () -> taskDone() && mc.player.getInventory().getItem(9).getCount() == 3, () -> {}, 5);
+            add("pipe-quick-copy", () -> {
+                var point = slotPoint(0, 9, windowKind("INVENTORY"));
+                HostedInput.shiftClick(screen(), VersionInfo.MINECRAFT_VERSION, point[0], point[1]);
+            }, () -> !DesktopContainerClient.hasPendingSlotMutations(), () -> capture("pipe-quick"), 12);
+            add("pipe-quick-check", () -> server(() -> PipeFixture.quickSaved(player(), serverMenu())),
+                    InWorldGameplayHarness::taskDone, () -> check("pipe-quick-authority", Boolean.TRUE.equals(task.join())
+                            && PipeFixture.quickSaved(mc.player, currentSession().menu()) && carried() == 0), 5);
         }
         if (label.startsWith("pylon-")) pylonActions(label);
         if (label.equals("carving-auto")) autoCarvingActions();

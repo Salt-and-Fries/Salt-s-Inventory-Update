@@ -151,17 +151,32 @@ public final class PipeFixture {
         }
     }
 
-    public static boolean saved(AbstractContainerMenu menu) {
+    public static void quickStock(net.minecraft.server.level.ServerPlayer player) {
+        player.getInventory().setItem(9, new ItemStack(Items.DIAMOND, 3));
+        player.containerMenu.broadcastFullState();
+    }
+
+    public static boolean quickSaved(net.minecraft.world.entity.player.Player player, AbstractContainerMenu menu) {
+        var stack = player.getInventory().getItem(9);
+        return stack.is(Items.DIAMOND) && stack.getCount() == 3 && player.getInventory().countItem(Items.DIAMOND) == 3
+                && menu.getCarried().isEmpty() && player.inventoryMenu.getCarried().isEmpty()
+                && saved(menu, ITEM, "minecraft:diamond");
+    }
+
+    public static boolean saved(AbstractContainerMenu menu, String... expected) {
         try {
             var pipe = menu.getClass().getMethod("getPipe").invoke(menu);
             var types = (Object[]) pipe.getClass().getMethod("getPipeTypes").invoke(pipe);
             var method = pipe.getClass().getMethod("getFilters", Direction.class, types.getClass().getComponentType());
             var filters = (List<?>) method.invoke(pipe, SIDE, types[0]);
-            if (filters.size() != 1) return false;
-            var row = filters.get(0);
-            var tag = row.getClass().getMethod("getTag").invoke(row);
-            var key = Class.forName("de.maxhenkel.pipez.corelib.tag.Tag").getMethod("getName").invoke(tag);
-            return ITEM.equals(key.toString()) && menu.getCarried().isEmpty();
+            if (filters.size() != expected.length) return false;
+            var name = Class.forName("de.maxhenkel.pipez.corelib.tag.Tag").getMethod("getName");
+            for (int i = 0; i < filters.size(); i++) {
+                var row = filters.get(i);
+                var tag = row.getClass().getMethod("getTag").invoke(row);
+                if (!expected[i].equals(name.invoke(tag).toString())) return false;
+            }
+            return menu.getCarried().isEmpty();
         } catch (ReflectiveOperationException failure) {
             throw new IllegalStateException("Cannot read the server-side item pipe filter", failure);
         }
