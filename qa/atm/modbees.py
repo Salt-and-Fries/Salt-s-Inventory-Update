@@ -14,7 +14,6 @@ SCREENS = {
     "modular_treater": "Treater",
     "modular_dragon_hive": "Dragon",
     "modular_centrifuge_overclocker": "Overclocker",
-    "modular_centrifuge_import": "Import",
     "modular_centrifuge_heater": "Heater",
     "modular_centrifuge_gearbox": "Gearbox",
     "me_beehive_export": "MEExport",
@@ -22,6 +21,7 @@ SCREENS = {
     "me_centrifuge_import": "MEImport",
     "modular_beehive_core": "ModularBeehive",
     "modular_centrifuge_core": "ModularCentrifuge",
+    "modular_centrifuge_import": "Import",
 }
 
 
@@ -43,9 +43,10 @@ def screen(block):
 
 
 def states(version, plain):
-    frames = {"mb-feed-filled": "mb-modular_centrifuge_import"}
+    frames = {"mb-feed-filled": "mb-modular_centrifuge_import", "mb-processing": "mb-modular_centrifuge_core",
+              "mb-produced": "mb-modular_centrifuge_core"}
     if not plain:
-        frames.update({"mb-sample": FILTER, "mb-quick": FILTER})
+        frames.update({"mb-sample": FILTER, "mb-quick": FILTER, "mb-jei-applied": FILTER})
         if version == "1.21.1":
             frames["mb-buffer-filled"] = "mb-me_centrifuge_import"
     return frames
@@ -54,6 +55,7 @@ def states(version, plain):
 def checks(version, plain):
     phases = ("stone", "reject", "return", "comb", "filled", "withdraw")
     names = {"mb-feed-" + phase + "-server" for phase in phases}
+    names.update("mb-" + phase + "-server" for phase in ("comb", "processing", "produced", "collected"))
     if plain:
         names.add("mb-no-ae")
     else:

@@ -15481,14 +15481,16 @@ public final class InWorldGameplayHarness {
             var transfers = ModularBeeFixture.transfers(label);
             if (transfers.isEmpty()) return;
             if (!label.equals(ModularBeeFixture.FILTER)) {
+                boolean core = ModularBeeFixture.CORE.equals(label);
                 add(label + "-inventory", () -> {
                     if (windowKind("INVENTORY") == null) InventoryDesktopScreen.openOrToggleInventory(mc);
-                }, () -> windowKind("INVENTORY") != null && mc.player.getInventory().getItem(9).getCount() == 3,
-                        () -> { if (SCENARIO.equals("modbeesplain")) check("mb-no-ae", ModularBeeFixture.noAe()); }, 5);
+                }, () -> windowKind("INVENTORY") != null && mc.player.getInventory().getItem(9).getCount() == (core ? 1 : 3),
+                        () -> { if (core && SCENARIO.equals("modbeesplain")) check("mb-no-ae", ModularBeeFixture.noAe()); }, 5);
             }
             for (var move : transfers) {
                 add(move.name(), () -> {
                     switch (move.press()) {
+                        case WAIT -> { }
                         case PLAYER -> pickPlayer(move.slot());
                         case MACHINE -> clickSlot(move.slot(), left());
                         case SHIFT_PLAYER, SHIFT_MACHINE -> {
@@ -15504,6 +15506,15 @@ public final class InWorldGameplayHarness {
                 add(move.name() + "-verify", () -> server(() -> move.matches(label, serverMenu(), player(),
                                 player().inventoryMenu.getCarried()) && serverMenu().getCarried().isEmpty()),
                         InWorldGameplayHarness::taskDone, () -> check(move.name() + "-server", Boolean.TRUE.equals(task.join())), 5);
+            }
+            if (label.equals(ModularBeeFixture.FILTER)) {
+                addCatalogSample("mb-jei", Items.CRAFTING_TABLE, "crafting table", () -> slotPoint(11),
+                        menu -> !menu.getSlot(11).hasItem(), ModularBeeFixture::catalog);
+                add("mb-jei-clear", () -> clickSlot(11, left()), () -> !currentSession().menu().getSlot(11).hasItem(),
+                        () -> {}, 6);
+                add("mb-jei-cleared", () -> server(() -> ModularBeeFixture.conserved(player(), serverMenu(),
+                                player().inventoryMenu.getCarried())),
+                        InWorldGameplayHarness::taskDone, () -> check("mb-jei-clear-server", Boolean.TRUE.equals(task.join())), 5);
             }
         }
     }

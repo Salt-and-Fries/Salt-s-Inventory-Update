@@ -9363,9 +9363,10 @@ final class NativeReference {
             var transfers = ModularBeeFixture.transfers(name);
             if (transfers.isEmpty()) return;
             if (!name.equals(ModularBeeFixture.FILTER)) {
-                steps.add(new Step(name + "-inventory", () -> {}, () -> mc.player.getInventory().getItem(9).getCount() == 3,
+                boolean core = ModularBeeFixture.CORE.equals(name);
+                steps.add(new Step(name + "-inventory", () -> {}, () -> mc.player.getInventory().getItem(9).getCount() == (core ? 1 : 3),
                         5, () -> {
-                    if (plan.scenario.equals("modbeesplain"))
+                    if (core && plan.scenario.equals("modbeesplain"))
                         require(ModularBeeFixture.noAe(), "ME hatch present in a plain Modular Bees launch");
                 }));
             }
@@ -9373,6 +9374,7 @@ final class NativeReference {
                 steps.add(new Step(move.name(), () -> {
                     var page = containerScreen();
                     switch (move.press()) {
+                        case WAIT -> { }
                         case PLAYER -> Client.click(page, playerSource(move.slot()));
                         case MACHINE -> Client.click(page, page.getMenu().getSlot(move.slot()));
                         case SHIFT_PLAYER, SHIFT_MACHINE -> {
@@ -9387,6 +9389,21 @@ final class NativeReference {
                 steps.add(new Step(move.name() + "-server", () -> server(p -> require(
                         move.matches(name, p.containerMenu, p, p.containerMenu.getCarried()), "Wrong balance at " + move.name())),
                         () -> true, 5, () -> {}));
+            }
+            if (name.equals(ModularBeeFixture.FILTER)) {
+                steps.add(new Step("mb-jei-applied", () -> {
+                    var page = containerScreen();
+                    var slot = page.getMenu().getSlot(11);
+                    NativeJei.sample(page, new ItemStack(Items.CRAFTING_TABLE),
+                            (int) screenField(page, "leftPos") + slot.x + 8,
+                            (int) screenField(page, "topPos") + slot.y + 8);
+                }, () -> ModularBeeFixture.catalog(mc.player.containerMenu), 6, () -> capture("mb-jei-applied", id)));
+                steps.add(new Step("mb-jei-server", () -> server(p -> require(ModularBeeFixture.catalog(p.containerMenu)
+                        && p.getInventory().countItem(Items.CRAFTING_TABLE) == 0, "Missing or materialized ghost")),
+                        () -> true, 5, () -> {}));
+                steps.add(new Step("mb-jei-clear", () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(11)),
+                        () -> !mc.player.containerMenu.getSlot(11).hasItem(), 6, () -> server(p -> require(
+                        ModularBeeFixture.conserved(p, p.containerMenu, p.containerMenu.getCarried()), "Ghost did not clear"))));
             }
         }
     }

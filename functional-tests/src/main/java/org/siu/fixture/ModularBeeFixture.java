@@ -30,13 +30,19 @@ public final class ModularBeeFixture {
                 || id.getNamespace().equals("modularbees") && id.getPath().startsWith("modular_me_"));
     }
 
-    public enum Press { PLAYER, MACHINE, SHIFT_PLAYER, SHIFT_MACHINE }
+    public static final String CORE = "mb-modular_centrifuge_core";
+    private static final String CENTRIFUGE = "modularbees:modular_centrifuge_core";
+
+    public enum Press { PLAYER, MACHINE, SHIFT_PLAYER, SHIFT_MACHINE, WAIT }
 
     /** Ghost filters accept a sample without consuming it. The adjacent storage cells are real. */
     public record Move(String name, Press press, int slot, int cursor, boolean sample, boolean stored) {
-        public boolean capture() { return stored || name.equals("mb-quick"); }
+        public boolean capture() {
+            return stored || name.equals("mb-quick") || name.equals("mb-processing") || name.equals("mb-produced");
+        }
 
         public boolean matches(String label, AbstractContainerMenu menu, Player player, ItemStack held) {
+            if (CORE.equals(label)) return engine(name, menu, player, held);
             boolean export = FILTER.equals(label);
             if (export && !mode(menu, true, false)) return false;
             if (held.getCount() != cursor || cursor == 1 && !held.is(Items.STONE)
@@ -65,6 +71,11 @@ public final class ModularBeeFixture {
     }
 
     public static List<Move> transfers(String label) {
+        if (CORE.equals(label)) return List.of(
+                new Move("mb-comb", Press.PLAYER, 9, 1, false, false),
+                new Move("mb-processing", Press.MACHINE, 4, 0, false, false),
+                new Move("mb-produced", Press.WAIT, -1, 0, false, false),
+                new Move("mb-collected", Press.SHIFT_MACHINE, 7, 0, false, false));
         if (FILTER.equals(label)) return List.of(
                 new Move("mb-quick", Press.SHIFT_PLAYER, 9, 0, true, false),
                 new Move("mb-quick-repeat", Press.SHIFT_PLAYER, 9, 0, true, false),
@@ -85,6 +96,53 @@ public final class ModularBeeFixture {
         return moves;
     }
 
+    private static boolean engine(String name, AbstractContainerMenu menu, Player player, ItemStack held) {
+        boolean source = name.equals("mb-comb");
+        boolean processing = name.equals("mb-processing");
+        boolean done = name.equals("mb-produced");
+        if (source ? !held.is(Items.HONEYCOMB) || held.getCount() != 1 : !held.isEmpty()) return false;
+        if (menu.slots.size() != 4 + 3 + 9 + 36) return false;
+        for (int i = 0; i < 16; i++) {
+            var stack = menu.getSlot(i).getItem();
+            if (i == 4 && processing) {
+                if (!stack.is(Items.HONEYCOMB) || stack.getCount() != 1) return false;
+            } else if (i == 7 && done) {
+                if (!wax(stack)) return false;
+            } else if (!stack.isEmpty()) return false;
+        }
+        int collected = 0;
+        for (int i = 0; i < 36; ++i) {
+            var slot = player.getInventory().getItem(i);
+            if (slot.isEmpty()) continue;
+            if (!wax(slot)) return false;
+            collected++;
+        }
+        if (collected != (name.equals("mb-collected") ? 1 : 0)) return false;
+        try {
+            var type = menu.getClass();
+            var tile = type.getMethod("getHost").invoke(menu);
+            if (processing && ((Number) tile.getClass().getMethod("getProcess").invoke(tile)).doubleValue() <= 0)
+                return false;
+            int honey = 0;
+            for (int i = 0; i < 3; i++) {
+                var fluid = type.getMethod("getTank", int.class).invoke(menu, i);
+                int amount = (int) fluid.getClass().getMethod("getAmount").invoke(fluid);
+                if (amount == 0) continue;
+                var value = (net.minecraft.world.level.material.Fluid) fluid.getClass().getMethod("getFluid").invoke(fluid);
+                if (!"productivebees:honey".equals(String.valueOf(BuiltInRegistries.FLUID.getKey(value)))) return false;
+                honey += amount;
+            }
+            return honey == (source || processing ? 0 : 100);
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot read the Modular Centrifuge process", failure);
+        }
+    }
+
+    private static boolean wax(ItemStack stack) {
+        return stack.getCount() == 1
+                && "productivebees:wax".equals(String.valueOf(BuiltInRegistries.ITEM.getKey(stack.getItem())));
+    }
+
     public static boolean mode(AbstractContainerMenu menu, boolean enabled, boolean whitelist) {
         try {
             return (boolean) menu.getClass().getMethod("isEnableFilter").invoke(menu) == enabled
@@ -100,33 +158,57 @@ public final class ModularBeeFixture {
                 && cell.getItem().getCount() == 1;
     }
 
+    public static boolean catalog(AbstractContainerMenu menu) {
+        var sample = menu.getSlot(11);
+        return mode(menu, true, false) && sample.getClass().getSimpleName().equals("DisplaySlot")
+                && sample.getItem().is(Items.CRAFTING_TABLE) && sample.getItem().getCount() == 1
+                && menu.getCarried().isEmpty();
+    }
+
     public static boolean conserved(ServerPlayer player, AbstractContainerMenu menu, ItemStack cursor) {
         var source = player.getInventory().getItem(9);
-        return mode(menu, true, false) && !menu.getSlot(0).hasItem() && cursor.isEmpty()
+        for (int i = 0; i < 12; i++) if (menu.getSlot(i).hasItem()) return false;
+        return mode(menu, true, false) && cursor.isEmpty() && menu.getCarried().isEmpty()
+                && player.getInventory().countItem(Items.CRAFTING_TABLE) == 0 && player.getInventory().countItem(Items.HONEYCOMB) == 3
                 && source.is(Items.HONEYCOMB) && source.getCount() == 3;
     }
 
     public static void structure(ServerPlayer player, ServerLevel level, BlockPos origin, String block,
                                  Function<String, Block> lookup) {
         player.getInventory().clearContent();
-        boolean input = block.equals("modularbees:modular_centrifuge_import") || block.equals("modularbees:me_centrifuge_import");
+        boolean feed = block.equals("modularbees:modular_centrifuge_import");
+        boolean input = feed || block.equals("modularbees:me_centrifuge_import");
+        if (CENTRIFUGE.equals(block)) player.getInventory().setItem(9, new ItemStack(Items.HONEYCOMB));
         if (block.equals("modularbees:me_beehive_export") || input)
             player.getInventory().setItem(9, new ItemStack(Items.HONEYCOMB, 3));
         if (input) player.getInventory().setItem(10, new ItemStack(Items.STONE));
         player.inventoryMenu.broadcastFullState();
-        if (!block.equals("modularbees:modular_beehive_core") && !block.equals("modularbees:modular_centrifuge_core")) return;
-        var part = lookup.apply(block.replace("_core", "_part"));
-        var state = level.getBlockState(origin);
+        if (!feed && !block.equals("modularbees:modular_beehive_core") && !block.equals(CENTRIFUGE)) return;
+        // A detached import rejects all inputs. Install it on the front beside
+        // the controller and use an unpowered heater to hold stock for withdrawal.
+        var controller = feed ? origin.south() : origin;
+        if (feed) level.setBlockAndUpdate(controller, lookup.apply(CENTRIFUGE).defaultBlockState());
+        var part = lookup.apply((feed ? CENTRIFUGE : block).replace("_core", "_part"));
+        var state = level.getBlockState(controller);
         try {
             state.getBlock().getClass().getMethod("setFacing", BlockState.class, Direction.class,
                     net.minecraft.world.level.Level.class, BlockPos.class)
-                    .invoke(state.getBlock(), state, Direction.WEST, level, origin);
-            var core = level.getBlockEntity(origin);
+                    .invoke(state.getBlock(), state, Direction.WEST, level, controller);
+            var core = level.getBlockEntity(controller);
             var cells = (Collection<?>) core.getClass().getMethod("getPoses").invoke(core);
             if (cells.isEmpty()) throw new IllegalStateException("No Modular Bees engine positions");
             for (Object cell : cells) {
                 var pos = (BlockPos) cell;
-                if (!origin.equals(pos)) level.setBlockAndUpdate(pos, part.defaultBlockState());
+                if (origin.equals(pos) || controller.equals(pos)) continue;
+                var section = feed && pos.equals(controller.above())
+                        ? lookup.apply("modularbees:modular_centrifuge_heater") : part;
+                level.setBlockAndUpdate(pos, section.defaultBlockState());
+            }
+            if (feed) {
+                core.getClass().getMethod("formStructure").invoke(core);
+                var hatch = level.getBlockEntity(origin);
+                if (!(boolean) hatch.getClass().getMethod("isActive").invoke(hatch))
+                    throw new IllegalStateException("Centrifuge import did not join a formed engine");
             }
         } catch (ReflectiveOperationException failure) {
             throw new IllegalStateException("Cannot assemble " + block, failure);

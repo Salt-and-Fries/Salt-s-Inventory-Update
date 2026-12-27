@@ -208,6 +208,7 @@ def prepare(profile, directory, *, reference=False):
                 or (scenario == "energized" and version in energized.CATALOG)
                 or (scenario == "agritech" and version in agritech.JEI)
                 or (scenario == "lights" and version in ("1.21.1", "26.1.2"))
+                or scenario == "modbees"
                 or (scenario == "flow" and version in flow.PROFILES)
                 or (scenario == "pipez" and version in pipez.JEI)
                 or (not reference and scenario in ("dire", "railfilters"))):
@@ -713,6 +714,9 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         menus = set(PANELS[scenario].blocks(mc))
         frames.update(modbees.states(mc, scenario == "modbeesplain"))
         required.update(modbees.checks(mc, scenario == "modbeesplain"))
+        if scenario == "modbees":
+            frames.add("mb-jei-drag")
+            required.update(("mb-jei-cancelled", "mb-jei-server", "mb-jei-click", "mb-jei-clear-server"))
         required.update(label + "-" + suffix for label in menus
                         for suffix in ("menu-type", "api-definition", "session-closed", "full-title"))
     elif scenario == "productive":
