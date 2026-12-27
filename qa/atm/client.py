@@ -1219,6 +1219,8 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
                             for suffix in ("-client-lock", "-server-lock", "-saved"))
             required.update("mffs-" + name + "-personal" for name in fieldnet.MACHINES)
             required.update(("mffs-enabled-server", "mffs-disabled-server"))
+            if mc == "1.20.1":
+                required.add("mffs-charge-exact")
             required.update({"mffs-mode-server", "mffs-charging-server", "mffs-return-server",
                              "mffs-sample-server", "mffs-clear-server", "mffs-jei-cancelled",
                              "mffs-jei-server", "mffs-jei-click"})

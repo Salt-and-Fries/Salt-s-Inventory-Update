@@ -144,7 +144,7 @@ public final class CompatibilityBootstrap {
         initialize("travelersbackpack", "com.salts_inventory_update.compat.travelersbackpack.TravelersWindows", "initializeClient");
         if (DesktopEnvironment.isModLoaded("forge")) initialize("modularrouters", "com.salts_inventory_update.compat.modular.RouterClient", "initializeClient");
         if (DesktopEnvironment.isModLoaded("forge")) {
-            initialize("mffs", "com.salts_inventory_update.compat.fieldnet.FieldWindows", "initializeClient");
+            initialize("mffs", "com.salts_inventory_update.compat.fieldnet.BatteryWindow", "initializeClient");
             initialize("integrateddynamics", "com.salts_inventory_update.compat.cyclops.DynamicsClient", "initializeClient");
             initialize("immersiveengineering", "com.salts_inventory_update.compat.engineering.EngineeringClient", "initializeClient");
             initialize("railcraft", "com.salts_inventory_update.compat.railcraft.RailWindows", "initializeClient");

@@ -21,6 +21,7 @@ public final class FieldWire {
     private FieldWire() {}
 
     static void install(MenuType<AbstractContainerMenu> type) {
+        if (BatterySync.needed()) DesktopServerApi.registerWindow(type, new BatterySync());
         route(type, MODE, ToggleModePacket::decode);
         route(type, SAMPLE, SetItemInSlotPacket::decode);
     }

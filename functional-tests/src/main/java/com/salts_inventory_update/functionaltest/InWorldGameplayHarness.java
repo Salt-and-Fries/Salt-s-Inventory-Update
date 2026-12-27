@@ -8057,6 +8057,23 @@ public final class InWorldGameplayHarness {
             add("mffs-return-read", () -> server(() -> player().inventoryMenu.getCarried().isEmpty()
                             && FieldNetworkFixture.returned(serverMenu(), player(), battery)),
                     InWorldGameplayHarness::taskDone, () -> check("mffs-return-server", Boolean.TRUE.equals(task.join())), 5);
+            if (VersionInfo.MINECRAFT_VERSION.equals("1.20.1")) {
+                ItemStack[] before = new ItemStack[1];
+                add("mffs-refresh", () -> {
+                    before[0] = FieldNetworkFixture.returnedCell(mc.player, battery);
+                    server(() -> {
+                        var cell = FieldNetworkFixture.returnedCell(player(), battery);
+                        var charge = FieldNetworkFixture.chargeLevel(cell);
+                        player().inventoryMenu.broadcastFullState();
+                        return charge;
+                    });
+                }, InWorldGameplayHarness::taskDone, () -> {}, 6);
+                add("mffs-refresh-display", () -> {}, () -> {
+                    var cell = FieldNetworkFixture.returnedCell(mc.player, battery);
+                    return cell != before[0] && cell.is(battery)
+                            && FieldNetworkFixture.chargeLevel(cell) == (Float) task.join();
+                }, () -> check("mffs-charge-exact", (Float) task.join() > 0), 6);
+            }
         }
 
         private static void matrixFilter() {

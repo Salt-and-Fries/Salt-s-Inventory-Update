@@ -53,11 +53,14 @@ public final class FieldNetworkFixture {
 
     /** Query the publisher's own item bar calculation across the FE capability change. */
     private static boolean charged(ItemStack stack, Item battery) {
-        if (!stack.is(battery) || stack.getCount() != 1) return false;
+        return stack.is(battery) && stack.getCount() == 1 && chargeLevel(stack) > 0;
+    }
+
+    public static float chargeLevel(ItemStack stack) {
         try {
-            var method = battery.getClass().getDeclaredMethod("getChargeLevel", ItemStack.class);
+            var method = stack.getItem().getClass().getDeclaredMethod("getChargeLevel", ItemStack.class);
             method.setAccessible(true);
-            return (Float) method.invoke(null, stack) > 0;
+            return (Float) method.invoke(null, stack);
         } catch (ReflectiveOperationException failure) {
             throw new IllegalStateException("Cannot read MFFS battery charge", failure);
         }
@@ -69,9 +72,13 @@ public final class FieldNetworkFixture {
 
     public static boolean returned(AbstractContainerMenu menu, Player player, Item battery) {
         if (!integrate(menu, false) || battery(menu).hasItem() || player.getInventory().countItem(battery) != 1) return false;
+        return charged(returnedCell(player, battery), battery);
+    }
+
+    public static ItemStack returnedCell(Player player, Item battery) {
         for (int i = 0; i < 36; i++)
-            if (charged(player.getInventory().getItem(i), battery)) return true;
-        return false;
+            if (player.getInventory().getItem(i).is(battery)) return player.getInventory().getItem(i);
+        return ItemStack.EMPTY;
     }
 
     private static String query(String label) {
