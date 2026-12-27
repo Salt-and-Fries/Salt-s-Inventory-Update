@@ -234,6 +234,7 @@ import org.siu.fixture.RfTool;
 import org.siu.fixture.RfStorage;
 import org.siu.fixture.QuarryFixture;
 import org.siu.fixture.FramingCut;
+import org.siu.fixture.FramingPattern;
 import org.siu.fixture.FarmingFixture;
 import org.siu.fixture.KitchenFixture;
 import org.siu.fixture.CookbookPreferences;
@@ -11063,6 +11064,36 @@ final class NativeReference {
 
     private final class SawProbe {
         private FramingCut saw;
+        private FramingPattern pattern;
+
+        void encoder(String id) {
+            steps.add(new Step("fb-encode-stock", () -> {
+                pattern = new FramingPattern(plan.minecraft, Client::item);
+                server(pattern::stock);
+            }, () -> pattern.ready(mc.player), 6, () -> {}));
+            for (var stage : FramingPattern.Stage.values()) {
+                steps.add(new Step(stage.label(), () -> {
+                    var page = containerScreen();
+                    var menu = page.getMenu();
+                    int left = (int) screenField(page, "leftPos");
+                    int top = (int) screenField(page, "topPos");
+                    switch (stage) {
+                        case PICK, RESTORE -> Client.click(page, playerSource(10));
+                        case BLANK -> Client.click(page, playerSource(9));
+                        case LOAD -> Client.click(page, menu.getSlot(41));
+                        case TAKE -> {
+                            var slot = menu.getSlot(42);
+                            HostedInput.shiftClick(page, plan.minecraft, left + slot.x + 8, top + slot.y + 8);
+                        }
+                        default -> stage.point(page, plan.minecraft, left + stage.x(), top + stage.y());
+                    }
+                }, () -> pattern.matches(stage, mc.player.containerMenu, mc.player, mc.player.containerMenu.getCarried())
+                        && pattern.visible(stage, containerScreen()), 7, () -> { if (stage.frame()) capture(stage.label(), id); }));
+                steps.add(new Step(stage.label() + "-authority", () -> server(p -> require(pattern.matches(
+                        stage, p.containerMenu, p, p.containerMenu.getCarried()), "Unconfirmed " + stage)),
+                        () -> pending.isDone(), 4, () -> {}));
+            }
+        }
 
         void append(String name, String id) {
             steps.add(new Step(name + "-materials", () -> {
@@ -13151,6 +13182,7 @@ final class NativeReference {
                 steps.add(new Step(control.name() + "-authority", () -> server(p -> require(
                         control.applied(p.containerMenu) && p.containerMenu.getCarried().isEmpty(),
                         "Unconfirmed " + control.name())), () -> true, 5, () -> {}));
+                if (control.name().equals("fb-pattern")) new SawProbe().encoder(id);
             }
             if (!FramingCut.stages(name).isEmpty()) new SawProbe().append(name, id);
             if (name.equals("tf-uncraft")) uncraft(id);

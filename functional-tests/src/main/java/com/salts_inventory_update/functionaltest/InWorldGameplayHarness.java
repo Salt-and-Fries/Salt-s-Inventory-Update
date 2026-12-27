@@ -224,6 +224,7 @@ import org.siu.fixture.RfTool;
 import org.siu.fixture.RfStorage;
 import org.siu.fixture.QuarryFixture;
 import org.siu.fixture.FramingCut;
+import org.siu.fixture.FramingPattern;
 import org.siu.fixture.FarmingFixture;
 import org.siu.fixture.KitchenFixture;
 import org.siu.fixture.CookbookPreferences;
@@ -5934,6 +5935,7 @@ public final class InWorldGameplayHarness {
                 add(control.name() + "-server", () -> server(() -> control.applied(serverMenu())),
                         InWorldGameplayHarness::taskDone, () -> check(control.name() + "-authority",
                                 Boolean.TRUE.equals(task.join()) && carried() == 0), 5);
+                if (control.name().equals("fb-pattern")) new SawProbe().encoder();
             }
             if (!FramingCut.stages(label).isEmpty()) new SawProbe().append(label, position);
             if (expectedMenu != null && expectedMenu.equals("neovitae:routing_node")) VitaeProbe.controls(label);
@@ -15454,6 +15456,39 @@ public final class InWorldGameplayHarness {
 
     private static final class SawProbe {
         private FramingCut saw;
+        private FramingPattern pattern;
+
+        void encoder() {
+            String version = VersionInfo.MINECRAFT_VERSION;
+            addTankInventory("fb-encoder");
+            add("fb-encode-stock", () -> {
+                pattern = new FramingPattern(version, id -> (net.minecraft.world.item.Item) registryValue("ITEM", id));
+                server(() -> { pattern.stock(player()); return true; });
+            }, () -> taskDone() && pattern.ready(mc.player), () -> {}, 6);
+            for (var stage : FramingPattern.Stage.values()) {
+                add(stage.label(), () -> {
+                    switch (stage) {
+                        case PICK, RESTORE -> pickPlayer(10);
+                        case BLANK -> pickPlayer(9);
+                        case LOAD -> clickSlot(41, left());
+                        case TAKE -> {
+                            var point = slotPoint(42);
+                            HostedInput.shiftClick(screen(), version, point[0], point[1]);
+                        }
+                        default -> {
+                            var point = projectedPoint(new DesktopWindowBounds(stage.x() - 1, stage.y() - 1, 2, 2), -1);
+                            stage.point(screen(), version, point[0], point[1]);
+                        }
+                    }
+                }, () -> !DesktopContainerClient.hasPendingSlotMutations() && pattern.matches(stage,
+                        currentSession().menu(), mc.player, (ItemStack) field(screen(), "sharedCarried"))
+                        && pattern.visible(stage, field(field(activeWindow, "apiState"), "screen")),
+                        () -> { if (stage.frame()) capture(stage.label()); }, 7);
+                add(stage.label() + "-server", () -> server(() -> pattern.matches(stage, serverMenu(), player(),
+                                player().inventoryMenu.getCarried())), InWorldGameplayHarness::taskDone,
+                        () -> check(stage.label() + "-authority", Boolean.TRUE.equals(task.join())), 4);
+            }
+        }
 
         void append(String name, java.util.function.Supplier<BlockPos> pos) {
             addTankInventory(name);
