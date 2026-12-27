@@ -3,6 +3,7 @@ package com.salts_inventory_update.server;
 import com.salts_inventory_update.api.desktop.DesktopMenuBindings;
 import com.salts_inventory_update.integration.DesktopRegistrationScope;
 import com.salts_inventory_update.internal.desktop.DesktopSortSlots;
+import com.salts_inventory_update.internal.desktop.PhysicalPlayerInventory;
 import com.salts_inventory_update.network.DesktopPackets;
 import net.minecraft.SharedConstants;
 import net.minecraft.core.BlockPos;
@@ -80,6 +81,17 @@ class NativeStorageRolesTest {
         assertTrue(DesktopSortSlots.isStorage(direct));
         assertTrue(DesktopSortSlots.storageSlot(direct, direct.getSlot(0)));
     }
+    @Test void directedMoveMatchesActualPlayerStorageAcrossMenuLayouts() {
+        var player = new Inventory(null);
+        var source = ChestMenu.threeRows(1, player);
+        var target = ChestMenu.sixRows(2, player);
+        var unrelated = ChestMenu.sixRows(3, new Inventory(null));
+        assertEquals(54, PhysicalPlayerInventory.physicalSlotIndexInMenu(source, source.getSlot(27), target));
+        assertEquals(89, PhysicalPlayerInventory.physicalSlotIndexInMenu(source, source.getSlot(62), target));
+        assertEquals(-1, PhysicalPlayerInventory.physicalSlotIndexInMenu(source, source.getSlot(27), unrelated));
+        assertEquals(-1, PhysicalPlayerInventory.physicalSlotIndexInMenu(source, source.getSlot(0), target));
+    }
+
     @Test void onlyDefaultMovesUseOptedInMenusAndOrdinaryMovesRemainGeneric() {
         var menu = new Menu();
         assertFalse(DesktopContainerSessions.usesNativeQuickMove(DesktopPackets.QUICK_TARGET_DEFAULT, menu, 0));

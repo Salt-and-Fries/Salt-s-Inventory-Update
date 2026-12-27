@@ -1,5 +1,6 @@
 package com.salts_inventory_update.server;
 
+import static com.salts_inventory_update.internal.desktop.PhysicalPlayerInventory.physicalSlotIndexInMenu;
 import static com.salts_inventory_update.server.SlotMutationPlan.matchesPhysicalSlot;
 import static com.salts_inventory_update.server.SlotMutationPlan.rememberPhysicalSlot;
 
@@ -1743,6 +1744,7 @@ public final class DesktopContainerSessions {
         if (payload.targetKind() != DesktopPackets.QUICK_TARGET_DEFAULT
             && !allowsQuickMoveRouting(source.menu, source.slot, payload.targetKind())) return;
 
+        Session targetSession = null;
         if (payload.targetKind() == DesktopPackets.QUICK_TARGET_SESSION) {
             if (payload.targetSessionId() == source.sessionId) {
                 DesktopDebug.trace(
@@ -1753,7 +1755,7 @@ public final class DesktopContainerSessions {
                 );
                 return;
             }
-            Session targetSession = sessions.sessions.get(payload.targetSessionId());
+            targetSession = sessions.sessions.get(payload.targetSessionId());
             if (targetSession == null || !targetSession.visibleToClient) {
                 DesktopDebug.trace(
                     "server quick move dropped player={} sourceSession={} targetSession={} reason=invalid-target-session",
@@ -1787,10 +1789,10 @@ public final class DesktopContainerSessions {
             );
         }
 
+        if (DesktopItemSourceLocks.isSlotLocked(player, source.slot)
+                || !com.salts_inventory_update.api.desktop.DesktopPlayerMenuApi.serverSlotActive(source.slot)
+                || !source.slot.hasItem() || !source.slot.mayPickup(player)) return;
         if (usesNativeQuickMove(payload.targetKind(), source.menu, payload.sourceSlotIndex())) {
-            if (DesktopItemSourceLocks.isSlotLocked(player, source.slot)
-                    || !com.salts_inventory_update.api.desktop.DesktopPlayerMenuApi.serverSlotActive(source.slot)
-                    || !source.slot.hasItem() || !source.slot.mayPickup(player)) return;
             DesktopDebug.trace(
                 "server quick move native player={} sourceSession={} sourceSlot={} menu={}",
                 player.getName().getString(),
@@ -1798,24 +1800,18 @@ public final class DesktopContainerSessions {
                 payload.sourceSlotIndex(),
                 source.menu.getClass().getSimpleName()
             );
-            boolean restoreCarried = !carriedBeforeQuickMove.isEmpty();
-            if (restoreCarried) {
-                setSharedCarried(player, sessions, ItemStack.EMPTY);
-            }
-            try {
-                clickMenu(0, player, sessions, source.menu, payload.sourceSlotIndex(), 0, ClickType.QUICK_MOVE, ItemStack.EMPTY);
-            } finally {
-                if (restoreCarried) {
-                    setSharedCarried(player, sessions, carriedBeforeQuickMove);
-                }
-            }
-            sessions.broadcastAll(player);
+            clickQuickMoveMenu(player, sessions, source.menu, payload.sourceSlotIndex(), carriedBeforeQuickMove);
             return;
         }
 
-        if (payload.targetKind() == DesktopPackets.QUICK_TARGET_SESSION && payload.targetSessionId() != source.sessionId) {
-            Session targetSession = sessions.sessions.get(payload.targetSessionId());
-            if (quickMoveIntoNativeInventory(player, sessions, source, targetSession, carriedBeforeQuickMove)) {
+        if (targetSession != null) {
+            if (quickMoveIntoNativeInventory(player, sessions, source, targetSession, carriedBeforeQuickMove)) return;
+            // Match newer versions. An opted-in target owns the full click only
+            // when it exposes the same physical player slot as the source.
+            int index = isPlayerInventorySlot(player, source.slot) && DesktopMenuBindings.useNativeQuickMove(targetSession.menu)
+                    ? physicalSlotIndexInMenu(source.menu, source.slot, targetSession.menu) : -1;
+            if (index >= 0) {
+                clickQuickMoveMenu(player, sessions, targetSession.menu, index, carriedBeforeQuickMove);
                 return;
             }
         }
@@ -1826,8 +1822,7 @@ public final class DesktopContainerSessions {
             return;
         }
 
-        AbstractContainerMenu targetMenu = payload.targetKind() == DesktopPackets.QUICK_TARGET_SESSION
-            ? sessions.sessions.get(payload.targetSessionId()).menu : player.inventoryMenu;
+        AbstractContainerMenu targetMenu = targetSession != null ? targetSession.menu : player.inventoryMenu;
         boolean moved = moveSlotStack(player, sessions, source, targetMenu, targets,
             new QuickMoveWorkBudget(MAX_QUICK_MOVE_TRANSACTION_WORK), false, false);
         DesktopDebug.trace(
@@ -1891,6 +1886,17 @@ public final class DesktopContainerSessions {
         } else {
             sessions.playerMenuToken = 0L;
         }
+    }
+
+    private static void clickQuickMoveMenu(ServerPlayer player, PlayerSessions sessions, AbstractContainerMenu menu,
+                                           int slot, ItemStack carried) {
+        if (!carried.isEmpty()) setSharedCarried(player, sessions, ItemStack.EMPTY);
+        try {
+            clickMenu(0, player, sessions, menu, slot, 0, ClickType.QUICK_MOVE, ItemStack.EMPTY);
+        } finally {
+            if (!carried.isEmpty()) setSharedCarried(player, sessions, carried);
+        }
+        sessions.broadcastAll(player);
     }
 
     private static boolean quickMoveIntoNativeInventory(ServerPlayer player, PlayerSessions sessions, SlotSource source,

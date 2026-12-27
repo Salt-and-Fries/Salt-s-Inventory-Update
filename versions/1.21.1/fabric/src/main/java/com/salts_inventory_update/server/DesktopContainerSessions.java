@@ -2,6 +2,7 @@ package com.salts_inventory_update.server;
 
 import com.salts_inventory_update.api.desktop.DesktopPayloadCodecs;
 
+import static com.salts_inventory_update.internal.desktop.PhysicalPlayerInventory.physicalSlotIndexInMenu;
 import static com.salts_inventory_update.server.SlotMutationPlan.matchesPhysicalSlot;
 import static com.salts_inventory_update.server.SlotMutationPlan.rememberPhysicalSlot;
 
@@ -3974,22 +3975,6 @@ public final class DesktopContainerSessions {
     }
 
     /** Finds the target menu's logical slot that wraps the exact same physical source slot. */
-    private static int physicalSlotIndexInMenu(
-        AbstractContainerMenu sourceMenu,
-        Slot sourceSlot,
-        AbstractContainerMenu targetMenu
-    ) {
-        int size = DesktopMenuBindings.size(targetMenu);
-        for (int slotIndex = 0; slotIndex < size; slotIndex++) {
-            Slot candidate = DesktopMenuBindings.slot(targetMenu, slotIndex);
-            if (candidate != null
-                && DesktopMenuBindings.isSamePhysicalSlot(sourceMenu, sourceSlot, targetMenu, candidate)) {
-                return slotIndex;
-            }
-        }
-        return -1;
-    }
-
     private static List<net.minecraft.world.inventory.Slot> defaultPlayerTargets(ServerPlayer player, net.minecraft.world.inventory.Slot sourceSlot) {
         boolean sourceIsPlayerInventory = isPlayerInventorySlot(player, sourceSlot);
         boolean sourceIsMainInventory = InventoryExpansion.isMainInventorySlot(player, sourceSlot);

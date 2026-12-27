@@ -5,6 +5,7 @@ import com.salts_inventory_update.api.server.desktop.DesktopServerApi;
 import com.salts_inventory_update.mixin.accessor.PlayerInventoryAccessor;
 import java.util.function.IntConsumer;
 import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 
@@ -15,6 +16,18 @@ public final class PhysicalPlayerInventory {
     public static Inventory get(Player player) {
         return player instanceof PlayerInventoryAccessor access
             ? access.salts_inventory_update$getPhysicalInventory() : player.getInventory();
+    }
+
+    /** Resolve an inventory slot in another menu, including loader-backed slot aliases. */
+    public static int physicalSlotIndexInMenu(AbstractContainerMenu sourceMenu, Slot sourceSlot,
+                                              AbstractContainerMenu targetMenu) {
+        int size = DesktopMenuBindings.size(targetMenu);
+        for (int slotIndex = 0; slotIndex < size; slotIndex++) {
+            Slot candidate = DesktopMenuBindings.slot(targetMenu, slotIndex);
+            if (candidate != null && DesktopMenuBindings.isSamePhysicalSlot(sourceMenu, sourceSlot, targetMenu, candidate))
+                return slotIndex;
+        }
+        return -1;
     }
 
     /**
