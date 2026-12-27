@@ -69,7 +69,7 @@ def editor_frames(mc):
         if name == "routing_table_book":
             for page in ("help", "title"):
                 views["-" + page] = screen + page.title() if mc == "26.1.2" else screen
-            views["-named"] = views["-title"]
+            views["-named"] = views["-retitle"] = views["-title"]
             views["-revision"] = views["-revised"] = screen
         for suffix, view in views.items():
             frames["edit-" + name + suffix] = (MOD + ":" + name, "mods.railcraft.client.gui.screen." + view + "Screen")

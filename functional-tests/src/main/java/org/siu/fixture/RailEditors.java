@@ -159,7 +159,16 @@ public record RailEditors(String version, Supplier<BlockPos> origin, Supplier<Ob
                 if (!expected.equals(field(active.get(), "pages"))) throw new IllegalStateException("Wrong revised page");
                 capture.accept(name + "-revised", editor.id);
             }, 6);
+            steps.add(name + "-retitle", () -> click(field(active.get(), "titleButton")), naming, () -> {
+                if (separate) text(active.get(), "titleBox", BOOK_NAME);
+                else if (!BOOK_NAME.equals(field(active.get(), "title")))
+                    throw new IllegalStateException("Missing name in title editor");
+                capture.accept(name + "-retitle", editor.id);
+            }, 5);
+            steps.add(name + "-back", () -> click(field(active.get(), separate ? "backButton" : "titleButton")),
+                    () -> opened() && (separate || !(boolean) field(active.get(), "editingTitle")), () -> {}, 5);
             steps.add(name + "-exit", RailEditors.this::escape, this::closed, () -> {}, 5);
+            steps.add(name + "-final", () -> server.accept(this::verifyNamed), done, () -> {}, 4);
         }
 
         private void verifyNamed(Player player, Level level) {

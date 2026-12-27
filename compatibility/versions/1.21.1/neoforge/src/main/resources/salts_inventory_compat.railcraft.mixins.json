@@ -3,6 +3,6 @@
   "minVersion": "0.8",
   "package": "com.salts_inventory_update.compat.railcraft.mixin",
   "compatibilityLevel": "JAVA_21",
-  "client": ["RailWidgetMixin"],
+  "client": ["RailWidgetMixin", "RoutingBookMixin"],
   "injectors": { "defaultRequire": 1 }
 }

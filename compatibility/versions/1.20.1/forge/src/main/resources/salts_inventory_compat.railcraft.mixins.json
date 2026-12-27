@@ -4,6 +4,6 @@
   "refmap": "salts_inventory_compat.refmap.json",
   "package": "com.salts_inventory_update.compat.railcraft.mixin",
   "compatibilityLevel": "JAVA_17",
-  "client": ["RailWidgetMixin", "RailFilterOwnerMixin", "RailFilterTargetMixin"],
+  "client": ["RailWidgetMixin", "RoutingBookMixin", "RailFilterOwnerMixin", "RailFilterTargetMixin"],
   "injectors": { "defaultRequire": 1 }
 }
