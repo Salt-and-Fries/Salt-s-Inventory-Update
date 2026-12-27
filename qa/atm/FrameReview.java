@@ -38,9 +38,10 @@ class FrameReview {
             boolean water = label.matches("pipe-md-fluid-(sample|refilled)");
             boolean pipe = label.matches("pipe-(item|controls|route)");
             boolean requester = label.matches("ae2-request-(tail-disabled|tail-restored|return)");
+            boolean frequency = label.matches("ender-(item|fluid)(-(personal-|team-)?(edit|reopen)|-handoff)?");
             if (!Files.isRegularFile(left) || !Files.isRegularFile(right)) {
                 notes.append(label).append(Files.isRegularFile(left) ? ",original only\n" : ",desktop only\n");
-                if (attachment || water || pipe || requester || label.startsWith("cloud-") || create != null || label.equals("crashed-ship")
+                if (attachment || water || pipe || requester || frequency || label.startsWith("cloud-") || create != null || label.equals("crashed-ship")
                         || label.startsWith("energy-") || label.startsWith("collector-")
                         || label.startsWith("rf-") || refinedGrid(label) || label.startsWith("laser-node")
                         || label.startsWith("classic-request") || scriptEditor(label)
@@ -72,6 +73,7 @@ class FrameReview {
             if (label.equals("cloud-red") || label.equals("cloud-red-gear"))
                 observation = compareCloudGlass(label, a, b, missing);
             if (refinedGrid(label)) observation = compareRefinedGrid(label, a, b, missing);
+            if (frequency) observation = compareFrequency(label, a, b, missing);
             if (label.equals("rf-modular_storage") || label.startsWith("rf-modular-")
                     || label.matches("rf-modular_storage-jei-(preview|cleared)"))
                 observation = compareModularStorage(label, a, b, missing);
@@ -612,6 +614,38 @@ class FrameReview {
             sum += ((rgb >> 16) & 255) - (rgb & 255);
         }
         return sum / (32 * 32);
+    }
+
+    static String compareFrequency(String label, BufferedImage a, BufferedImage b,
+                                   java.util.List<String> missing) throws IOException {
+        if (a.getWidth() != 1280 || a.getHeight() != 900)
+            throw new IOException("EnderDrives requires the hosted scale-2 capture");
+        // The middle panel is an animated star field. Compare the actual
+        // swatches and all six gold arrows over it, then the fixed controls.
+        int panel = differences(a, b, 484, 354, 280, 20, 0, 0)
+                + differences(a, b, 668, 514, 136, 28, 0, 0);
+        // The frequency may have a blinking insertion caret after typing.
+        // Cover the entire field on reopen, with the caret out of focus.
+        if (label.endsWith("-reopen") || label.endsWith("-handoff"))
+            panel += differences(a, b, 478, 516, 130, 24, 0, 0);
+        int arrows = 0;
+        for (int x : new int[]{540, 640, 740}) {
+            panel += differences(a, b, x - 14, 416, 28, 56, 0, 0);
+            for (int y : new int[]{386, 480}) {
+                int ink = 0;
+                for (int row = y; row < y + 22; row++) for (int col = x - 10; col < x + 10; col++) {
+                    int source = a.getRGB(col, row), desktop = b.getRGB(col, row);
+                    boolean gold = (source >> 16 & 255) > 224, other = (desktop >> 16 & 255) > 224;
+                    if (gold) ink++;
+                    if ((gold || other) && source != desktop) panel++;
+                }
+                if (ink < 32) missing.add(label + " missing selector arrow at " + x + " " + y);
+                arrows += ink;
+            }
+        }
+        String summary = "selector differences=" + panel + " arrow ink=" + arrows;
+        if (panel != 0) missing.add(label + " changed frequency selector " + summary);
+        return summary;
     }
 
     static boolean gridPreview(String label) {
