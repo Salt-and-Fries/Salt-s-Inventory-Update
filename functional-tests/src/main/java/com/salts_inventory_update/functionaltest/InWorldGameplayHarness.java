@@ -14451,6 +14451,7 @@ public final class InWorldGameplayHarness {
                             .is((net.minecraft.world.item.Item) registryValue("ITEM", DrawerFixture.COPPER))
                             && player().getInventory().getItem(9).isEmpty() && player().inventoryMenu.getCarried().isEmpty()),
                     InWorldGameplayHarness::taskDone, () -> check(label + "-upgrade-server", Boolean.TRUE.equals(task.join())), 4);
+            DrawerProbe.copper(label);
         }
         if (!id.equals(DrawerFixture.ARMORY)) return;
         add(label + "-filter", () -> {
@@ -14468,6 +14469,88 @@ public final class InWorldGameplayHarness {
                 InWorldGameplayHarness::taskDone, () -> check(label + "-pickup-server", Boolean.TRUE.equals(task.join())), 4);
         add(label + "-return", () -> clickProjected(first, 0),
                 () -> carried() == 0 && DrawerFixture.filtered(activeSession.menu(), 1), () -> {}, 7);
+        DrawerProbe.armory(label);
+    }
+
+    private static final class DrawerProbe {
+        private static boolean upgraded(AbstractContainerMenu menu) {
+            return DrawerFixture.upgrade(menu).getItem().is((net.minecraft.world.item.Item) registryValue("ITEM", DrawerFixture.COPPER));
+        }
+
+        private static void reopen(String name, boolean armory) {
+            int[] previous = new int[1];
+            add(name + "-save", () -> {
+                previous[0] = currentSession().sessionId();
+                closeWindows();
+            }, () -> sessions().isEmpty() && nativeScreen() == null, () -> {}, 7);
+            add(name + "-reopen", () -> mc.gameMode.useItemOn(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND,
+                    HostedInput.hit(mc, origin)), () -> {
+                if (sessions().size() != 1 || screen() == null) return false;
+                activeSession = sessions().get(0);
+                activeWindow = windowSession(activeSession.sessionId());
+                return activeWindow != null && (armory ? DrawerFixture.unfiltered(currentSession().menu(), true)
+                        : upgraded(currentSession().menu()));
+            }, () -> {
+                check(name + "-fresh", currentSession().sessionId() != previous[0] && carried() == 0);
+                capture(name + "-reopened");
+            }, 8);
+            add(name + "-persist", () -> server(() -> armory
+                    ? DrawerFixture.unfiltered(serverMenu(), true)
+                            && DrawerFixture.conserved(serverLevel(), origin, serverMenu(), player(), true)
+                    : upgraded(serverMenu()) && (VersionInfo.MINECRAFT_VERSION.equals("1.20.1")
+                            || DrawerFixture.priority(serverLevel(), origin))),
+                    InWorldGameplayHarness::taskDone, () -> check(name + "-persisted-server", Boolean.TRUE.equals(task.join())), 4);
+        }
+
+        private static void copper(String name) {
+            reopen(name, false);
+            addTankInventory(name);
+            add(name + "-withdraw", () -> clickSlot(DrawerFixture.upgrade(currentSession().menu()).index, left()),
+                    () -> carried() == 1 && !DrawerFixture.upgrade(currentSession().menu()).hasItem(), () -> {}, 5);
+            add(name + "-returned", () -> pickPlayer(9), () -> carried() == 0
+                    && mc.player.getInventory().getItem(9).is((net.minecraft.world.item.Item) registryValue("ITEM", DrawerFixture.COPPER)),
+                    () -> {}, 5);
+            add(name + "-refund", () -> server(() -> !DrawerFixture.upgrade(serverMenu()).hasItem()
+                    && player().getInventory().countItem((net.minecraft.world.item.Item) registryValue("ITEM", DrawerFixture.COPPER)) == 1
+                    && player().inventoryMenu.getCarried().isEmpty()), InWorldGameplayHarness::taskDone,
+                    () -> check(name + "-refund-server", Boolean.TRUE.equals(task.join())), 4);
+        }
+
+        private static void armory(String name) {
+            String version = VersionInfo.MINECRAFT_VERSION;
+            addTankInventory(name);
+            for (int i = 0; i < 4; i++) {
+                int row = i / 2;
+                add(name + "-wheel-" + i, () -> {
+                    var point = slotPoint(0);
+                    hudPointerAt(point[0], point[1]);
+                    scroll(point[0], point[1], row == 0 ? 1 : -1);
+                }, () -> DrawerFixture.filtered(currentSession().menu(), row), () -> {}, 6);
+            }
+            add(name + "-withdraw", () -> {
+                var point = slotPoint(0);
+                HostedInput.shiftClick(screen(), version, point[0], point[1]);
+            }, () -> !DesktopContainerClient.hasPendingSlotMutations() && DrawerFixture.sword(mc.player) >= 0
+                    && carried() == 0, () -> {}, 8);
+            add(name + "-take-authority", () -> server(() ->
+                    DrawerFixture.conserved(serverLevel(), origin, serverMenu(), player(), false)
+                            && player().inventoryMenu.getCarried().isEmpty()), InWorldGameplayHarness::taskDone,
+                    () -> check(name + "-withdrawn-server", Boolean.TRUE.equals(task.join())), 4);
+            add(name + "-clear", () -> {
+                clickProjected(new DesktopWindowBounds(96, 4, 72, 12), -1);
+                DrawerFixture.clear(screen(), version);
+            }, () -> DrawerFixture.unfiltered(currentSession().menu(), false),
+                    () -> capture(name + "-cleared"), 10);
+            add(name + "-clear-authority", () -> server(() -> DrawerFixture.unfiltered(serverMenu(), false)),
+                    InWorldGameplayHarness::taskDone, () -> check(name + "-clear-server", Boolean.TRUE.equals(task.join())), 4);
+            add(name + "-deposit", () -> {
+                int index = DrawerFixture.sword(mc.player);
+                var point = index < 9 ? hudPoint(index) : slotPoint(0, index, windowKind("INVENTORY"));
+                HostedInput.shiftClick(screen(), version, point[0], point[1]);
+            }, () -> !DesktopContainerClient.hasPendingSlotMutations() && DrawerFixture.sword(mc.player) < 0
+                    && carried() == 0 && DrawerFixture.unfiltered(currentSession().menu(), true), () -> {}, 9);
+            reopen(name, true);
+        }
     }
 
     private static void addDank(String label, String id) {

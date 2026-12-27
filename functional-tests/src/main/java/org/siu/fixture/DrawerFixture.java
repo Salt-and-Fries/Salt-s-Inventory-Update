@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.Item;
@@ -68,6 +69,49 @@ public final class DrawerFixture {
     public static boolean filtered(AbstractContainerMenu menu, int row) {
         return integer(menu, "getFilteredSlotCount") == 40 && integer(menu, "getScrollRow") == row
                 && menu.getSlot(0).getItem().is(row == 0 ? Items.IRON_SWORD : Items.DIAMOND_SWORD);
+    }
+
+    public static boolean unfiltered(AbstractContainerMenu menu, boolean stored) {
+        return integer(menu, "getScrollRow") == 0
+                && integer(menu, "getFilteredSlotCount") == integer(menu, "getTotalArmorySlots")
+                && menu.getSlot(0).getItem().is(Items.IRON_AXE)
+                && (stored ? menu.getSlot(9).getItem().is(Items.DIAMOND_SWORD) : !menu.getSlot(9).hasItem());
+    }
+
+    public static void clear(net.minecraft.client.gui.screens.Screen screen, String version) {
+        boolean classic = CreativeInput.classic(version);
+        CreativeInput.tap(screen, 269, classic); // End
+        for (int i = 0; i < "sword".length(); i++) CreativeInput.tap(screen, 259, classic); // Backspace
+    }
+
+    public static int sword(Player player) {
+        for (int i = 0; i < 36; i++)
+            if (player.getInventory().getItem(i).is(Items.DIAMOND_SWORD)) return i;
+        return -1;
+    }
+
+    /** Read every backing cell, including the rows outside the 32-slot viewport. */
+    public static boolean conserved(Level level, BlockPos pos, AbstractContainerMenu menu, Player player, boolean stored) {
+        try {
+            var tile = level.getBlockEntity(pos);
+            var field = tile.getClass().getField("handler");
+            var storage = field.get(tile);
+            var getter = field.getType().getMethod("getStackInSlot", int.class);
+            int count = integer(menu, "getTotalArmorySlots");
+            for (int slot = 0; slot < count; slot++) {
+                var stack = (ItemStack) getter.invoke(storage, slot);
+                if (slot > 40 || slot == 9 && !stored) {
+                    if (!stack.isEmpty()) return false;
+                } else {
+                    var expected = slot == 0 ? Items.IRON_AXE : slot == 9 ? Items.DIAMOND_SWORD : Items.IRON_SWORD;
+                    if (!stack.is(expected) || stack.getCount() != 1) return false;
+                }
+            }
+            return count >= 41 && player.getInventory().countItem(Items.DIAMOND_SWORD) == (stored ? 0 : 1)
+                    && player.getInventory().countItem(Items.IRON_SWORD) == 0 && menu.getCarried().isEmpty();
+        } catch (ReflectiveOperationException error) {
+            throw new IllegalStateException("Cannot inspect Armory Cabinet", error);
+        }
     }
 
     private static int integer(Object owner, String getter) {

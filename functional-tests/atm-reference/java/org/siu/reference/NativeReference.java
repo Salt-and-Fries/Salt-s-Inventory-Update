@@ -9511,6 +9511,7 @@ final class NativeReference {
                     DrawerFixture.upgrade(p.containerMenu).getItem().is(Client.item(DrawerFixture.COPPER))
                             && p.getInventory().getItem(9).isEmpty() && p.containerMenu.getCarried().isEmpty(),
                     "Drawer upgrade mismatch")), () -> true, 4, () -> {}));
+            new DrawerProbe().copper(name, id);
         }
         if (!id.equals(DrawerFixture.ARMORY)) return;
         steps.add(new Step(name + "-filter", () -> {
@@ -9528,6 +9529,73 @@ final class NativeReference {
         steps.add(new Step(name + "-return", () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(0)),
                 () -> mc.player.containerMenu.getCarried().isEmpty() && DrawerFixture.filtered(mc.player.containerMenu, 1),
                 7, () -> {}));
+        new DrawerProbe().armory(name, id);
+    }
+
+    private final class DrawerProbe {
+        private boolean upgraded(AbstractContainerMenu menu) {
+            return DrawerFixture.upgrade(menu).getItem().is(Client.item(DrawerFixture.COPPER));
+        }
+
+        private void reopen(String name, String id, boolean armory) {
+            close(name + "-save", false);
+            steps.add(new Step(name + "-reopen",
+                    () -> mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND, HostedInput.hit(mc, origin)),
+                    () -> Client.screen(mc) instanceof AbstractContainerScreen<?> && mc.player.containerMenu != mc.player.inventoryMenu
+                            && (armory ? DrawerFixture.unfiltered(mc.player.containerMenu, true) : upgraded(mc.player.containerMenu)),
+                    8, () -> {
+                capture(name + "-reopened", id);
+                server(p -> require(armory ? DrawerFixture.unfiltered(p.containerMenu, true)
+                                && DrawerFixture.conserved(Client.level(p), origin, p.containerMenu, p, true)
+                                : upgraded(p.containerMenu) && (plan.minecraft.equals("1.20.1")
+                                || DrawerFixture.priority(Client.level(p), origin)), "Lost drawer state on reopen"));
+            }));
+        }
+
+        private void copper(String name, String id) {
+            reopen(name, id, false);
+            steps.add(new Step(name + "-withdraw", () -> Client.click(containerScreen(), DrawerFixture.upgrade(mc.player.containerMenu)),
+                    () -> mc.player.containerMenu.getCarried().is(Client.item(DrawerFixture.COPPER))
+                            && !DrawerFixture.upgrade(mc.player.containerMenu).hasItem(), 5, () -> {}));
+            steps.add(new Step(name + "-returned", () -> Client.click(containerScreen(), playerSource(9)),
+                    () -> mc.player.containerMenu.getCarried().isEmpty()
+                            && mc.player.getInventory().getItem(9).is(Client.item(DrawerFixture.COPPER)), 5,
+                    () -> server(p -> require(!DrawerFixture.upgrade(p.containerMenu).hasItem()
+                            && p.getInventory().countItem(Client.item(DrawerFixture.COPPER)) == 1
+                            && p.containerMenu.getCarried().isEmpty(), "Missing copper upgrade"))));
+        }
+
+        private void shift(Slot slot) {
+            var page = containerScreen();
+            HostedInput.shiftClick(page, plan.minecraft, (int) screenField(page, "leftPos") + slot.x + 8,
+                    (int) screenField(page, "topPos") + slot.y + 8);
+        }
+
+        private void armory(String name, String id) {
+            for (int i = 0; i < 4; i++) {
+                int row = i / 2;
+                steps.add(new Step(name + "-wheel-" + i, () -> {
+                    var page = containerScreen();
+                    HostedInput.scroll(page, plan.minecraft, (int) screenField(page, "leftPos") + 16,
+                            (int) screenField(page, "topPos") + 27, row == 0 ? 1 : -1);
+                }, () -> DrawerFixture.filtered(mc.player.containerMenu, row), 6, () -> {}));
+            }
+            steps.add(new Step(name + "-withdraw", () -> shift(mc.player.containerMenu.getSlot(0)),
+                    () -> DrawerFixture.sword(mc.player) >= 0 && mc.player.containerMenu.getCarried().isEmpty(), 8, () ->
+                    server(p -> require(DrawerFixture.conserved(Client.level(p), origin, p.containerMenu, p, false),
+                            "Incorrect Armory shift transfer"))));
+            steps.add(new Step(name + "-clear", () -> {
+                Client.click(containerScreen(), 132, 10);
+                DrawerFixture.clear(containerScreen(), plan.minecraft);
+            }, () -> DrawerFixture.unfiltered(mc.player.containerMenu, false), 10, () -> {
+                capture(name + "-cleared", id);
+                server(p -> require(DrawerFixture.unfiltered(p.containerMenu, false), "Stale server Armory query"));
+            }));
+            steps.add(new Step(name + "-deposit", () -> shift(playerSource(DrawerFixture.sword(mc.player))),
+                    () -> DrawerFixture.sword(mc.player) < 0 && mc.player.containerMenu.getCarried().isEmpty()
+                            && DrawerFixture.unfiltered(mc.player.containerMenu, true), 9, () -> {}));
+            reopen(name, id, true);
+        }
     }
 
     private void rfTools() {

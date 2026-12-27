@@ -12,11 +12,13 @@ FORGE_TITANIUM = {"project": 287342, "file": 9441193, "path": "mods/titanium-1.2
 
 
 def frames(version):
-    actions = {"drawer-oak_1-upgraded": "drawer-oak_1"}
+    actions = {"drawer-oak_1-" + stage: "drawer-oak_1" for stage in ("upgraded", "reopened")}
     if version != "1.20.1":
         actions.update({"drawer-oak_1-priority": "drawer-oak_1",
                         "drawer-armory_cabinet-filter": "drawer-armory_cabinet",
-                        "drawer-armory_cabinet-scrolled": "drawer-armory_cabinet"})
+                        "drawer-armory_cabinet-scrolled": "drawer-armory_cabinet",
+                        "drawer-armory_cabinet-cleared": "drawer-armory_cabinet",
+                        "drawer-armory_cabinet-reopened": "drawer-armory_cabinet"})
     return actions
 
 
