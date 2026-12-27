@@ -233,7 +233,10 @@ public final class ReviewedNativeWindows {
             DesktopClientApi.onClientStarted(client -> DesktopEnvironment.registerIntegration(
                 ArtificeSelections.MOD, ArtificeSelections::install));
         if (DesktopEnvironment.isModLoaded(OccultStorage.MOD))
-            DesktopClientApi.onClientStarted(client -> LegacySpiritFilters.register());
+            DesktopClientApi.onClientStarted(client -> {
+                LegacySpiritFilters.register();
+                OccultCapacity.install(client);
+            });
         OccultStorageWindow.install(() -> new OccultStorageWindow() {
             @Override public void customPayload(DesktopWindowContext<AbstractContainerMenu, com.salts_inventory_update.compat.SessionFragments> c,
                                                 ResourceLocation key, byte[] data) {

@@ -175,6 +175,7 @@
     "CitizenPortraitMixin",
     "CitizenNameMixin",
     "OccultScreenMixin",
+    "OccultCapacityMixin",
     "OccultFilterEditMixin",
     "OccultReplyMixin",
     "SolderingButtonMixin",

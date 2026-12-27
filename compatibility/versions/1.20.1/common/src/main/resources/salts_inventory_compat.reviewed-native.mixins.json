@@ -155,6 +155,7 @@
     "ColonyTransferMixin",
     "EnergizedCrafterMixin",
     "OccultScreenMixin",
+    "OccultCapacityMixin",
     "OccultFilterEditMixin",
     "OccultReplyMixin",
     "SolderingButtonMixin",
