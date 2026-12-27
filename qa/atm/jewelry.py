@@ -7,10 +7,12 @@ BLOCKS = {"jewelry-station": "irons_jewelry:jewelcrafting_station"}
 STATION = "io.redspace.ironsjewelry.block.jewelcrafting_station.JewelcraftingStationScreen"
 GUIDE = "io.redspace.ironsjewelry.item.book.GuideBookScreen"
 WORK = {"jewelry-station", "jewelry-gemset", "jewelry-band", "jewelry-preview", "jewelry-crafted"}
+WORK.update({"jewelry-learned", "jewelry-last", "jewelry-change", "jewelry-amulet", "jewelry-completed"})
 READ = {"jewelry-guide", "jewelry-page"}
 FRAMES = READ | WORK
 CHECKS = {"jewelry-station-" + phase for phase in ("menu-type", "api-definition", "captured-session", "session-closed")}
 CHECKS.update(("jewelry-native", "jewelry-return", "jewelry-switched", "jewelry-balance"))
+CHECKS.update(("jewelry-wheel", "jewelry-top", "jewelry-bottom", "jewelry-ingredients-returned", "jewelry-amulet-server"))
 
 
 def stage(version, game):

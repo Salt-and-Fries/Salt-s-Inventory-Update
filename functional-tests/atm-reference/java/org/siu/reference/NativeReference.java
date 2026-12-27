@@ -3751,7 +3751,7 @@ final class NativeReference {
             steps.add(new Step("magica-recipe", () -> server(p -> require(MagicaFixture.saved(Client.level(p), origin, plan.minecraft),
                     "Missing Self and Rift inscription")), () -> true, 6, () -> {}));
             steps.add(new Step("magica-reopen", () -> mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND,
-                        HostedInput.hit(mc, origin)),
+                        HostedInput.outlineHit(mc, origin)),
                     () -> Client.screen(mc) instanceof AbstractContainerScreen<?> table
                         && MagicaFixture.arranged(table, plan.minecraft, true), 9, () -> capture("magica-reopened", MagicaFixture.TABLE)));
             close("magica-reopened", false);
@@ -4046,6 +4046,59 @@ final class NativeReference {
                         && (cards == null || cards.matches(p.getInventory().getItem(9))), "Unbalanced " + label));
                 capture(label + "-crafted", block);
             }));
+    }
+
+    private final class JewelryRail {
+        private int leftEdge() { return (int) screenField(containerScreen(), "leftPos"); }
+        private int topEdge() { return (int) screenField(containerScreen(), "topPos"); }
+
+        void reopen(String block) {
+            steps.add(new Step("jewelry-learn", () -> server(JewelryFixture::learn), () -> true, 8, () -> {}));
+            steps.add(new Step("jewelry-reopen", () -> mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND,
+                            HostedInput.outlineHit(mc, origin)), () -> Client.screen(mc) instanceof AbstractContainerScreen<?> station
+                            && JewelryFixture.scrolled(station, 0), 10, () -> capture("jewelry-learned", block)));
+            steps.add(new Step("jewelry-wheel", () -> HostedInput.scroll(containerScreen(), plan.minecraft,
+                    leftEdge() + 14, topEdge() + 23, -1), () -> JewelryFixture.scrolled(containerScreen(), 1), 6, () -> {}));
+            for (boolean down : new boolean[]{false, true}) {
+                steps.add(new Step(down ? "jewelry-bottom" : "jewelry-top",
+                        () -> JewelryFixture.drag(containerScreen(), plan.minecraft, leftEdge(), topEdge(), down),
+                        () -> JewelryFixture.scrolled(containerScreen(), down ? 1 : 0), 6, () -> {}));
+            }
+            steps.add(new Step("jewelry-last", () -> Client.click(containerScreen(), 14,
+                            JewelryFixture.patternY(containerScreen(), JewelryFixture.LAST)),
+                    () -> JewelryFixture.layout(mc.player.containerMenu, 2) && JewelryFixture.scrolled(containerScreen(), 1),
+                    8, () -> capture("jewelry-last", block)));
+            steps.add(new Step("jewelry-stock", () -> server(p -> JewelryFixture.seed(p, p.containerMenu)),
+                    () -> mc.player.getInventory().getItem(14).getCount() == 5, 7, () -> {}));
+            put(14, 0, 5);
+            steps.add(new Step("jewelry-change", () -> Client.click(containerScreen(), 14,
+                            JewelryFixture.patternY(containerScreen(), JewelryFixture.AMULET)),
+                    () -> JewelryFixture.returned(mc.player, mc.player.containerMenu), 8, () -> {
+                server(p -> require(JewelryFixture.active(p.containerMenu, JewelryFixture.AMULET, 4)
+                        && JewelryFixture.returned(p, p.containerMenu), "Wrong ingredients or amulet pattern"));
+                capture("jewelry-change", block);
+            }));
+            for (int slot = 0; slot < 4; slot++) put(slot + 10, slot, slot == 0 ? 6 : 1);
+            steps.add(new Step("jewelry-amulet", () -> {},
+                    () -> JewelryFixture.necklace(mc.player.containerMenu.getSlot(10).getItem()),
+                    9, () -> capture("jewelry-amulet", block)));
+            steps.add(new Step("jewelry-extract", () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(10)),
+                    () -> JewelryFixture.necklace(mc.player.containerMenu.getCarried()), 7, () -> {}));
+            steps.add(new Step("jewelry-completed", () -> Client.click(containerScreen(), playerSource(10)),
+                    () -> JewelryFixture.finished(mc.player, mc.player.containerMenu), 7, () -> {
+                server(p -> require(JewelryFixture.finished(p, p.containerMenu), "Unbalanced Rhinestone Amulet"));
+                capture("jewelry-completed", block);
+            }));
+            close("jewelry-learned", false);
+        }
+
+        private void put(int source, int slot, int count) {
+            steps.add(new Step("jewelry-source-" + source, () -> Client.click(containerScreen(), playerSource(source)),
+                    () -> mc.player.containerMenu.getCarried().getCount() == count, 6, () -> {}));
+            steps.add(new Step("jewelry-deposit-" + source, () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(slot)),
+                    () -> mc.player.containerMenu.getCarried().isEmpty()
+                            && mc.player.containerMenu.getSlot(slot).getItem().getCount() == count, 7, () -> {}));
+        }
     }
 
     private void jewelcrafting(String block) {
@@ -13993,6 +14046,7 @@ final class NativeReference {
                     () -> server(p -> require(MagicaFixture.named(Client.level(p), origin, plan.minecraft),
                             "Inscription name not retained")), () -> true, 5, () -> {}));
             if (name.equals("magica-table")) new MagicaProbe().reopen();
+            if (name.equals("jewelry-station")) new JewelryRail().reopen(id);
             if (name.equals("aura-crate")) auraRemote();
             if (name.equals("ars-lectern")) arsRemote(id);
             if (name.equals("ars-nexus")) {

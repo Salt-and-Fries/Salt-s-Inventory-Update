@@ -6530,6 +6530,7 @@ public final class InWorldGameplayHarness {
                     MagicaFixture.named(serverLevel(), position.get(), VersionInfo.MINECRAFT_VERSION)),
                     InWorldGameplayHarness::taskDone, () -> check("magica-name-server", Boolean.TRUE.equals(task.join())), 5);
             if (label.equals("magica-table")) MagicaProbe.reopen(position);
+            if (label.equals("jewelry-station")) JewelryRail.reopen(position);
             if (label.equals("ars-nexus")) {
                 add("ars-reopen", () -> mc.gameMode.useItemOn(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND,
                             HostedInput.hit(mc, position.get())),
@@ -30507,7 +30508,7 @@ public final class InWorldGameplayHarness {
             add("magica-recipe", () -> server(() -> MagicaFixture.saved(serverLevel(), position.get(), VERSION)),
                     InWorldGameplayHarness::taskDone, () -> check("magica-recipe-server", Boolean.TRUE.equals(task.join())), 6);
             add("magica-reopen", () -> mc.gameMode.useItemOn(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND,
-                        HostedInput.hit(mc, position.get())),
+                        HostedInput.outlineHit(mc, position.get())),
                     () -> singleNativeWindow() && MagicaFixture.arranged(table(), VERSION, true),
                     () -> capture("magica-reopened"), 9);
             add("magica-dismiss", InWorldGameplayHarness::closeWindows, () -> sessions().isEmpty(), () -> {}, 6);
@@ -30974,6 +30975,63 @@ public final class InWorldGameplayHarness {
                 && (cards == null || cards.matches(player().getInventory().getItem(9)))
                 && (!book || SpellbookFixture.equipped(player(), true))),
             InWorldGameplayHarness::taskDone, () -> check(label + "-balance", Boolean.TRUE.equals(task.join())), 5);
+    }
+
+    private static final class JewelryRail {
+        private static Object panel() { return field(field(activeWindow, "apiState"), "screen"); }
+        private static int leftEdge() { return number(activeWindow, "x") - 35; }
+        private static int topEdge() { return number(activeWindow, "y") + 7 - 12; }
+        private static boolean settled() { return carried() == 0 && !DesktopContainerClient.hasPendingSlotMutations(); }
+
+        static void reopen(java.util.function.Supplier<BlockPos> position) {
+            add("jewelry-learn", () -> server(() -> {
+                JewelryFixture.learn(player());
+                return null;
+            }), InWorldGameplayHarness::taskDone, () -> {}, 8);
+            add("jewelry-reopen", () -> mc.gameMode.useItemOn(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND,
+                            HostedInput.outlineHit(mc, position.get())),
+                    () -> singleNativeWindow() && JewelryFixture.scrolled(panel(), 0), () -> capture("jewelry-learned"), 10);
+            add("jewelry-wheel", () -> HostedInput.scroll(screen(), VersionInfo.MINECRAFT_VERSION,
+                    leftEdge() + 14, topEdge() + 23, -1), () -> JewelryFixture.scrolled(panel(), 1), () -> {}, 6);
+            for (boolean down : new boolean[]{false, true}) {
+                add(down ? "jewelry-bottom" : "jewelry-top", () -> JewelryFixture.drag(screen(),
+                                VersionInfo.MINECRAFT_VERSION, leftEdge(), topEdge(), down),
+                        () -> JewelryFixture.scrolled(panel(), down ? 1 : 0), () -> {}, 6);
+            }
+            add("jewelry-last", () -> jewelryPattern(JewelryFixture.LAST),
+                    () -> JewelryFixture.layout(currentSession().menu(), 2) && JewelryFixture.scrolled(panel(), 1),
+                    () -> capture("jewelry-last"), 8);
+            add("jewelry-stock", () -> server(() -> {
+                JewelryFixture.seed(player(), serverMenu());
+                return null;
+            }), () -> taskDone() && mc.player.getInventory().getItem(14).getCount() == 5, () -> {}, 7);
+            addTankInventory("jewelry-stock");
+            put(14, 0, 5);
+            add("jewelry-change", () -> jewelryPattern(JewelryFixture.AMULET),
+                    () -> settled() && JewelryFixture.returned(mc.player, currentSession().menu()),
+                    () -> capture("jewelry-change"), 8);
+            add("jewelry-returned", () -> server(() -> JewelryFixture.active(serverMenu(), JewelryFixture.AMULET, 4)
+                            && JewelryFixture.returned(player(), serverMenu())), InWorldGameplayHarness::taskDone,
+                    () -> check("jewelry-ingredients-returned", Boolean.TRUE.equals(task.join())), 5);
+            for (int slot = 0; slot < 4; slot++) put(slot + 10, slot, slot == 0 ? 6 : 1);
+            add("jewelry-amulet", () -> {}, () -> JewelryFixture.necklace(currentSession().menu().getSlot(10).getItem()),
+                    () -> capture("jewelry-amulet"), 9);
+            add("jewelry-extract", () -> clickSlot(10, left()),
+                    () -> JewelryFixture.necklace((ItemStack) field(screen(), "sharedCarried"))
+                            && !DesktopContainerClient.hasPendingSlotMutations(), () -> {}, 7);
+            add("jewelry-completed", () -> pickPlayer(10), () -> settled() && JewelryFixture.finished(mc.player, currentSession().menu()),
+                    () -> capture("jewelry-completed"), 7);
+            add("jewelry-result", () -> server(() -> JewelryFixture.finished(player(), serverMenu())),
+                    InWorldGameplayHarness::taskDone, () -> check("jewelry-amulet-server", Boolean.TRUE.equals(task.join())), 5);
+            add("jewelry-dismiss", InWorldGameplayHarness::closeWindows, () -> sessions().isEmpty(), () -> {}, 7);
+        }
+
+        private static void put(int source, int slot, int count) {
+            add("jewelry-source-" + source, () -> pickPlayer(source),
+                    () -> carried() == count && !DesktopContainerClient.hasPendingSlotMutations(), () -> {}, 6);
+            add("jewelry-deposit-" + source, () -> clickSlot(slot, left()),
+                    () -> settled() && currentSession().menu().getSlot(slot).getItem().getCount() == count, () -> {}, 7);
+        }
     }
 
     private static void jewelcrafting() {
