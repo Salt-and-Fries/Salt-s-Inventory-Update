@@ -8486,14 +8486,8 @@ final class NativeReference {
             // Fabric cancels vanilla selection when a tab is on another page.
             var screen = containerScreen();
             try {
-                if (plan.minecraft.equals("1.21.1")) {
-                    // This build predates setSelectedItemGroup. Only the elevator tab is added.
-                    screen.getClass().getMethod("fabric_nextPage").invoke(screen);
-                    selectCreativeCategory(tab);
-                } else {
-                    var method = plan.minecraft.equals("1.21.11") ? "setSelectedItemGroup" : "setSelectedTab";
-                    screen.getClass().getMethod(method, net.minecraft.world.item.CreativeModeTab.class).invoke(screen, tab);
-                }
+                var method = plan.minecraft.startsWith("1.21.") ? "setSelectedItemGroup" : "setSelectedTab";
+                screen.getClass().getMethod(method, net.minecraft.world.item.CreativeModeTab.class).invoke(screen, tab);
             } catch (ReflectiveOperationException failure) {
                 throw new IllegalStateException("Cannot select the elevator tab on Fabric", failure);
             }
