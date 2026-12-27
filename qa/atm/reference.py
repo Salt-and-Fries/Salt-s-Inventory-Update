@@ -15,7 +15,7 @@ PROFILES = tuple(profile for profile in client.PROFILES if profile.startswith(("
 PROFILES += tuple(profile for profile in client.PROFILES if profile.startswith(("advancements-", "attributes-", "inherited-", "vessels-", "wearables-", "cloudcurios-")))
 PROFILES += tuple(profile for profile in client.PROFILES if profile.startswith("bumblezone-"))
 PROFILES += tuple(profile for profile in client.PROFILES if profile.startswith(
-    ("thaumaturge-", "thaumgear-", "thaumcodex-", "thaumconstruct-")))
+    ("thaumaturge-", "thaumgear-", "thaumcodex-", "thaumconstruct-", "thaumbell-")))
 PROFILES += tuple(profile for profile in client.PROFILES if profile.startswith("cosmetic-"))
 # On these two releases an upstream sea boat cast crashes the original server on open.
 # Keep the full security scenario as a reproducer and independently compare every other device.
@@ -417,7 +417,7 @@ def blocks(scenario, minecraft, cable_boundary=False, loader=None):
         return client.pylons.blocks(minecraft)
     if scenario == "thaumaturge":
         return client.thaumaturge.BLOCKS
-    if scenario in ("thaumgear", "thaumcodex", "thaumconstruct"):
+    if scenario in ("thaumgear", "thaumcodex", "thaumconstruct", "thaumbell"):
         return {}
     if scenario in ("tabfocus", "tabmanual", "macaw", "building", "catalogitems", "itemtabs", "variants"):
         return {}
@@ -773,6 +773,16 @@ def verify(plan, expected, output):
                 raise RuntimeError(f"Incorrect jewelcrafting original {label}: {frame}")
             required[label] = client.jewelry.STATION
         required.update(dict.fromkeys(client.jewelry.READ, client.jewelry.GUIDE))
+    if plan["scenario"] == "thaumbell":
+        fixture = client.thaumaturge.Bell
+        for label in fixture.FRAMES:
+            screen, menu, cells = (("SealScreen", "seal", 45) if label in fixture.SEAL else
+                                   ("GolemLogisticsScreen", "golem_logistics", 81))
+            frame = report["frames"][label]
+            owner = client.thaumaturge.PREFIX + "golem." + screen
+            if (frame["screen"], frame["menu"], frame["slots"]) != (owner, "thaumaturge:" + menu, cells):
+                raise RuntimeError(f"Wrong owner for {label}: {frame}")
+            required[label] = owner
     if plan["scenario"] == "thaumconstruct":
         fixture = client.thaumaturge
         for label in fixture.Constructs.FRAMES:

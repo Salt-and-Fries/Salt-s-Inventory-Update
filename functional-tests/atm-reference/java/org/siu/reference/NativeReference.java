@@ -498,6 +498,7 @@ final class NativeReference {
         if (plan.scenario.equals("thaumgear")) new ThaumRoute().gear();
         if (plan.scenario.equals("thaumcodex")) new ThaumRoute().codex();
         if (plan.scenario.equals("thaumconstruct")) new ThaumRoute().constructs();
+        if (plan.scenario.equals("thaumbell")) new ThaumRoute().bell();
         if (plan.scenario.equals("tooltips") || plan.scenario.equals("jade")) new TooltipsProbe().schedule();
         if (plan.scenario.equals("derivatives") || plan.scenario.equals("packdata")) generatedItems(GeneratedItem.pair(plan.scenario, plan.minecraft));
         if (plan.scenario.equals("modonomicon")) modonomicon();
@@ -929,6 +930,22 @@ final class NativeReference {
     }
 
     private final class ThaumRoute {
+        void bell() {
+            new org.siu.fixture.ThaumBell(plan.minecraft,
+                    (label, start, ready, verify, delay) -> steps.add(new Step(label, start, ready, delay, verify)),
+                    () -> origin, action -> server(p -> action.accept(p)), () -> pending.isDone(), Client::level,
+                    player -> player.containerMenu,
+                    Client::item, () -> Client.screen(mc) instanceof AbstractContainerScreen<?>,
+                    () -> mc.player.containerMenu, () -> Client.screen(mc), () -> Client.screen(mc),
+                    (x, y) -> Client.click(containerScreen(), x, y),
+                    (index, button) -> {
+                        var slot = mc.player.containerMenu.getSlot(index);
+                        Client.click(containerScreen(), slot.x + 8, slot.y + 8, button);
+                    }, () -> Client.click(containerScreen(), playerSource(9)),
+                    () -> mc.player.containerMenu.getCarried().getCount(), label -> close(label, false),
+                    label -> capture(label, "")).schedule(() -> {});
+        }
+
         void constructs() {
             org.siu.fixture.HostedSteps add = (label, start, ready, verify, delay) ->
                     steps.add(new Step(label, start, ready, delay, verify));

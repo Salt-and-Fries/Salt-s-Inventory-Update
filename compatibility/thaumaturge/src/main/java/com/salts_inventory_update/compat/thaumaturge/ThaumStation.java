@@ -4,6 +4,8 @@ import com.leclowndu93150.thaumaturge.content.device.mirror.MenuHandMirror;
 import com.leclowndu93150.thaumaturge.content.device.bore.MenuArcaneBore;
 import com.leclowndu93150.thaumaturge.content.entity.construct.EntityOwnedConstruct;
 import com.leclowndu93150.thaumaturge.content.entity.construct.MenuTurretBasic;
+import com.leclowndu93150.thaumaturge.content.golem.logistics.MenuGolemLogistics;
+import com.leclowndu93150.thaumaturge.content.golem.seals.MenuSealBase;
 import com.leclowndu93150.thaumaturge.content.menu.AbstractHeldItemMenu;
 import com.leclowndu93150.thaumaturge.registry.TTItems;
 import com.leclowndu93150.thaumaturge.registry.TTMenus;
@@ -14,7 +16,9 @@ import com.salts_inventory_update.compat.nativewindows.NativeMenuSupport;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Container;
 import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.MenuType;
+import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.neoforged.neoforge.registries.DeferredHolder;
 
@@ -36,7 +40,9 @@ enum ThaumStation {
     TURRET(TTMenus.TURRET_BASIC, 66, 16, 43, 51),
     ADVANCED(TTMenus.TURRET_ADVANCED, 28, 10, 147, 57),
     BORE(TTMenus.ARCANE_BORE, 66, 16, 43, 51),
-    PECH(TTMenus.PECH, 28, 12, 120, 50);
+    PECH(TTMenus.PECH, 28, 12, 120, 50),
+    SEAL(TTMenus.SEAL, -10, -10, 196, 164),
+    LOGISTICS(TTMenus.GOLEM_LOGISTICS, 0, 0, 215, 215);
 
     final DeferredHolder<MenuType<?>, ? extends MenuType<?>> type;
     final int x, y, width, height;
@@ -53,7 +59,15 @@ enum ThaumStation {
         for (var station : values()) {
             var menu = station.type.get();
             // Retain native opening data, including the Bore's entity/block discriminator.
-            NativeMenuSupport.bindNative(menu, station != GRINDSTONE && station != MIRROR);
+            if (station == SEAL || station == LOGISTICS) {
+                NativeMenuSupport.bindNative(menu, station == SEAL, new DesktopMenuBindings.SlotAccess() {
+                    @Override public int size(AbstractContainerMenu owner) { return owner.slots.size(); }
+                    @Override public boolean isVirtualSlot(AbstractContainerMenu owner, Slot slot) {
+                        return owner instanceof MenuGolemLogistics || owner instanceof MenuSealBase seal
+                                && slot.index >= 0 && slot.index < seal.filterSlotCount();
+                    }
+                }, null);
+            } else NativeMenuSupport.bindNative(menu, station != GRINDSTONE && station != MIRROR);
             DesktopMenuBindings.registerStorage(menu, (owner, slot) -> false);
             if (station == TURRET || station == ADVANCED || station == BORE)
                 DesktopExternalItemSources.register(menu, (player, owner) -> {

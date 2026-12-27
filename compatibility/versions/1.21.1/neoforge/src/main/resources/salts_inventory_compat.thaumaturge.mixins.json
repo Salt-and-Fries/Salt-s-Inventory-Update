@@ -5,6 +5,7 @@
   "package": "com.salts_inventory_update.compat.thaumaturge.mixin",
   "plugin": "com.salts_inventory_update.compat.nativewindows.mixin.NativeWindowsMixinPlugin",
   "client": ["ThaumBlendMixin", "ThaumResearchInkMixin", "ThaumGolemFrameMixin",
-             "ThaumGolemButtonMixin", "ThaumGolemQueryMixin", "ThaumatoriumBarsMixin", "ThaumatoriumRecipesMixin"],
+             "ThaumGolemButtonMixin", "ThaumGolemQueryMixin", "ThaumatoriumBarsMixin", "ThaumatoriumRecipesMixin",
+             "ThaumLogisticsMixin", "ThaumSealMixin"],
   "injectors": { "defaultRequire": 1 }
 }

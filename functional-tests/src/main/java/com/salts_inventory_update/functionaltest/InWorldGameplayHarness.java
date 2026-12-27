@@ -13181,6 +13181,10 @@ public final class InWorldGameplayHarness {
                 for (var route : ThaumConstruct.values()) ThaumDevices.visit(route);
                 return;
             }
+            if (SCENARIO.equals("thaumbell")) {
+                ThaumRoute.bell();
+                return;
+            }
             if (SCENARIO.equals("relics")) {
                 new RelicsProbe().schedule();
                 return;
@@ -33048,6 +33052,33 @@ public final class InWorldGameplayHarness {
     }
 
     private static final class ThaumRoute {
+        static void bell() {
+            new org.siu.fixture.ThaumBell(VersionInfo.MINECRAFT_VERSION, InWorldGameplayHarness::add,
+                    () -> origin, action -> server(() -> { action.accept(player()); return null; }),
+                    InWorldGameplayHarness::taskDone, InWorldGameplayHarness::serverLevel,
+                    player -> serverMenu(), ThaumDevices::item, () -> sessions().size() == 1,
+                    () -> currentSession().menu(), InWorldGameplayHarness::screen,
+                    () -> (net.minecraft.client.gui.screens.Screen) field(field(activeWindow, "apiState"), "screen"),
+                    (x, y) -> clickProjected(new DesktopWindowBounds(x - 1, y - 1, 2, 2), -1),
+                    InWorldGameplayHarness::clickSlot, () -> pickPlayer(9),
+                    () -> DesktopContainerClient.hasPendingSlotMutations() ? -1 : carried(),
+                    label -> add(label + "-close", InWorldGameplayHarness::closeWindows,
+                            () -> sessions().isEmpty() && nativeScreen() == null, () -> {}, 9),
+                    name -> {
+                        boolean stock = name.equals("bell-stock");
+                        if (stock || name.equals("bell-seal")) {
+                            activeSession = sessions().get(0);
+                            activeWindow = windowSession(activeSession.sessionId());
+                            layout(name, stock ? "thaumaturge:golem_logistics" : "thaumaturge:seal");
+                            var menu = currentSession().menu();
+                            check(name + "-virtual", menu.slots.size() == (stock ? 81 : 45)
+                                    && menu.slots.stream().allMatch(slot -> com.salts_inventory_update.api.desktop.
+                                        DesktopMenuBindings.isVirtualSlot(menu, slot) == (stock || slot.index < 9)));
+                        }
+                        capture(name);
+                    }).schedule(() -> addTankInventory("bell-filter"));
+        }
+
         static void codex() {
             new org.siu.fixture.ThaumCodex(VersionInfo.MINECRAFT_VERSION, InWorldGameplayHarness::add,
                 () -> (net.minecraft.client.gui.screens.Screen) nativeScreen(),
@@ -33121,7 +33152,7 @@ public final class InWorldGameplayHarness {
             var view = field(activeWindow, "apiDefinition");
             check(name + "-api-definition", view != null && "".equals(field(view, "layoutError"))
                     && Boolean.FALSE.equals(field(view, "failed")));
-            int cells = menu.slots.size() - 36;
+            int cells = menu.slots.size() - (type.equals("thaumaturge:golem_logistics") ? 0 : 36);
             for (int i = 0; i < cells; i++) {
                 var slot = menu.getSlot(i);
                 if (slot.isActive()) projectedPoint(new DesktopWindowBounds(slot.x, slot.y, 16, 16), i);

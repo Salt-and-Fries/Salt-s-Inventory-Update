@@ -79,6 +79,17 @@ class Constructs:
     CHECKS.update(name + "-server" for name in TARGETS)
 
 
+class Bell:
+    PROFILES = scans.PROFILES
+    stage = staticmethod(scans.stage)
+    SEAL = {"bell-seal", "bell-priority", "bell-up", "bell-filter", "bell-ghost", "bell-clear"}
+    STOCK = {"bell-stock", "bell-find", "bell-select"}
+    FRAMES = SEAL | STOCK
+    CHECKS = FRAMES | {"bell-copy", "bell-clear-server", "bell-ghost-server", "bell-queued", "bell-select"}
+    CHECKS.update(name + "-" + suffix for name in ("bell-seal", "bell-stock")
+                  for suffix in ("menu-type", "api-definition", "virtual", "tray", "close"))
+
+
 class Codex:
     PROFILES = scans.PROFILES
     BROWSER = PREFIX + "research.ThaumonomiconBrowserScreen"
