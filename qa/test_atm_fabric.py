@@ -132,7 +132,7 @@ class FabricFixtureTests(unittest.TestCase):
                         mod = pin.get("mod", mod)
                     if profile.startswith("hamlets-"):
                         mod = pin.get("mod", mod)
-                    if profile.startswith(("villages-", "villagesdata-")):
+                    if profile.startswith(("villages-", "villagesdata-", "villagesprod-")):
                         names["rOUBggPv"] = "supermartijn642corelib"
                         names.update({"626761": "t_and_t", "856996": "cristellib", "915115": "formations",
                                       "915324": "formationsoverworld", "918840": "formationsnether",
@@ -454,7 +454,9 @@ class FabricFixtureTests(unittest.TestCase):
                     self.assertEqual(len(data["resources"]), 3)
                     for entry in data["resources"]:
                         self.assertEqual((root / "game/village-data" / entry["path"]).read_text(), entry["file"])
-                elif profile.startswith("villages-"):
+                elif profile.startswith(("villages-", "villagesprod-")):
+                    if profile.startswith("villagesprod-"):
+                        self.assertEqual(fabric.selection(mc, "villagesprod"), fabric.selection(mc, "villages"))
                     mods = {"fabric-api", "fabricloader", "t_and_t", "cristellib", "formations",
                             "formationsoverworld", "formationsnether", "villagesandpillages", "supermartijn642corelib"}
                     if mc in ("1.20.1", "1.21.1", "26.1.2"):

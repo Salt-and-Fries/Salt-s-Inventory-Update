@@ -1440,9 +1440,9 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
                 frames.add(name + "-configured")
                 required.update((name + "-sized", name + "-cleared"))
             required.update(label + suffix for label in miaddons.HATCHES for suffix in ("-priority", "-server"))
-    elif scenario in PANELS:
+    elif scenario in PANELS or scenario == "villagesprod":
         menus = set()
-        fixture = PANELS[scenario]
+        fixture = villages if scenario == "villagesprod" else PANELS[scenario]
         frames.update(fixture.FRAMES)
         if scenario == "uncraft":
             frames.update(uncraft.states(mc))
@@ -1850,7 +1850,9 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         if scenario == "yungs" and loader == "fabric":
             frames.update(yungs.settings(mc))
             required.update(name + "-return" for name in yungs.settings(mc))
-        if scenario in ("villages", "villagesdata"):
+        if scenario == "villagesprod":
+            required.add("village-production")
+        if scenario in ("villages", "villagesdata", "villagesprod"):
             for name in villages.sites(mc, loader == "fabric"):
                 frames.add(name)
                 required.update(name + "-" + step for step in ("place", "open", "pick", "close", "server"))

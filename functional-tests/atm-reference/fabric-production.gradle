@@ -1,0 +1,35 @@
+import groovy.json.JsonSlurper
+
+// Use the same client JAR, runtime libraries and asset index as Loom's
+// ClientProductionRunTask. The two JavaExec observers retain their own
+// environment, isolated worlds, jar checks, timeouts and evidence tasks.
+def fixture = new JsonSlurper().parse(rootProject.file(providers.gradleProperty('compatibilityQaManifest').get()))
+if (System.getenv('RUNNER_ENVIRONMENT') != 'github-hosted' || fixture.loader != 'fabric' ||
+        !(fixture.minecraft in ['26.1.2', '26.2', '26.3']) || fixture.scenario != 'villagesprod')
+    throw new GradleException('Fabric production observation requires a hosted, unobfuscated village fixture')
+
+def platform = extensions.getByName('loom')
+def minecraft = platform.minecraftProvider
+def assets = new File(platform.files.userCache, 'assets')
+def loader = configurations.detachedConfiguration(
+        dependencies.create("net.fabricmc:fabric-loader:${fixture.runtime.fabric_loader}"))
+def api = configurations.detachedConfiguration(
+        dependencies.create("net.fabricmc.fabric-api:fabric-api:${fixture.runtime.fabric_api}"))
+// The published Fabric API jar supplies its own nested modules.
+api.transitive = false
+def runtime = files(minecraft.minecraftClientJar, loader, configurations.named('minecraftTestClientRuntimeLibraries'))
+
+ext.configureQaFabricProduction = { JavaExec launch, observer ->
+    launch.dependsOn(observer, 'downloadAssets')
+    launch.mainClass.set('net.fabricmc.loader.impl.launch.knot.KnotClient')
+    launch.classpath = runtime
+    launch.args('--assetIndex', minecraft.versionInfo.assetIndex().fabricId(fixture.minecraft),
+            '--assetsDir', assets.absolutePath, '--gameDir', launch.workingDir.absolutePath,
+            '--version', fixture.minecraft, '--accessToken', '0')
+    launch.doFirst {
+        def jar = observer.get().archiveFile.get().asFile
+        if (!jar.isFile()) throw new GradleException("Missing packaged observer ${jar.name}")
+        launch.systemProperty('fabric.addMods', [jar, api.singleFile]*.absolutePath.join(File.pathSeparator))
+        println "SIU_FABRIC_PRODUCTION ${minecraft.minecraftClientJar.name} ${api.singleFile.name} ${jar.name}"
+    }
+}

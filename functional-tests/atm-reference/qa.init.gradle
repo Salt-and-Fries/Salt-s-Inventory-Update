@@ -11,13 +11,15 @@ gradle.projectsEvaluated {
     def neo = loader == 'neoforge' && mc in ['1.21.1', '1.21.11', '26.1.2', '26.2', '26.3']
     if (System.getenv('RUNNER_ENVIRONMENT') != 'github-hosted' ||
             !(forge || fabric || neo) ||
-            !(scenario in ['atm10', 'atm11', 'tweaks', 'mekanism', 'mekdevices', 'refined', 'rsclassic', 'rsroutes', 'rsaddons', 'pocket', 'villagers', 'mystical', 'gadgets', 'laserio', 'dire', 'classicpipes', 'labels', 'logistics', 'pnc', 'pnctools', 'pncwork', 'silent', 'productive', 'modbees', 'mgu', 'theurgy', 'forcecraft', 'security', 'securitydevices', 'keypads', 'sushi', 'agritech', 'equipment', 'quarry', 'farming', 'essentials', 'esm', 'trashslot', 'cookbook', 'kitchen', 'neural', 'rsgear', 'rstypes', 'rstiers', 'powah', 'tanks', 'mobile', 'mobileslot', 'mounted', 'mountedpack', 'backpack', 'stash', 'decoration', 'aeaddons','aerequests','aeemc','aeworn','aenet','steps','dank','drawers','industrial','dyson','infinity','aeflux','aekeys', 'aearcane', 'aefabric', 'cc', 'ccnext', 'evil', 'fieldnet', 'fieldchem', 'colony', 'engineering', 'iefactory', 'iejobs', 'railcraft', 'railvoid', 'railedit', 'railfleet', 'railworks', 'steves', 'oritech', 'oriparts', 'circuitry', 'automation', 'factory', 'idnet', 'dynamics', 'modular', 'aether', 'bumblezone', 'aetherii', 'enderio', 'endfilter', 'energized', 'sticks', 'advancements', 'attributes', 'overlays', 'tooltips', 'transmog', 'relics', 'scans', 'lights', 'witchery', 'lootr', 'fastbench', 'darkmode', 'stations', 'patchouli', 'modonomicon', 'derivatives', 'sections','categories','starlight','mahou','appliances','workshop','refurbished','occultism','satchels','occnet','toolbelt','spirits','boats','apotheosis','bhearts','jewelry','artifice','spells','ars','magica','vest','astral','aura','reliq','fa','fapreview','draconic','actual','enviro','reactors','fluxgrid','stellaris','stellarcraft','myths','tamed','galore','furnaces','biblio','biblionext','biblioforms','bibliowood','decor','disposal','hosted','pantry','workbenches','cataclysm','landmarks','discoveries','villages','villagesdata','hamlets','living','elevators','colorwheel','cloudglass','yungs','disenchant','amendments','ftb','fts','magnets','coils','chisel','corelib','collectors','trainingdummy','dummysolo','pylons','meter','pipez','framing','framingae','uncraft','extcraft','shell','epitaphs','enderlinks','compactrooms','witchtrades','witchmagic','waystones','crashui','arsenal','arsenalnext','vitae','fishing','tempad','tombstone','inherited','cosmetic','wearables','cloudcurios','miaddons','coven','fly','flyjei','flycolor','create','flow','adastra','rftools','rfstorage','xycraft','lantern','tabfocus','reborn','teamchisel']))
+            !(scenario in ['atm10', 'atm11', 'tweaks', 'mekanism', 'mekdevices', 'refined', 'rsclassic', 'rsroutes', 'rsaddons', 'pocket', 'villagers', 'mystical', 'gadgets', 'laserio', 'dire', 'classicpipes', 'labels', 'logistics', 'pnc', 'pnctools', 'pncwork', 'silent', 'productive', 'modbees', 'mgu', 'theurgy', 'forcecraft', 'security', 'securitydevices', 'keypads', 'sushi', 'agritech', 'equipment', 'quarry', 'farming', 'essentials', 'esm', 'trashslot', 'cookbook', 'kitchen', 'neural', 'rsgear', 'rstypes', 'rstiers', 'powah', 'tanks', 'mobile', 'mobileslot', 'mounted', 'mountedpack', 'backpack', 'stash', 'decoration', 'aeaddons','aerequests','aeemc','aeworn','aenet','steps','dank','drawers','industrial','dyson','infinity','aeflux','aekeys', 'aearcane', 'aefabric', 'cc', 'ccnext', 'evil', 'fieldnet', 'fieldchem', 'colony', 'engineering', 'iefactory', 'iejobs', 'railcraft', 'railvoid', 'railedit', 'railfleet', 'railworks', 'steves', 'oritech', 'oriparts', 'circuitry', 'automation', 'factory', 'idnet', 'dynamics', 'modular', 'aether', 'bumblezone', 'aetherii', 'enderio', 'endfilter', 'energized', 'sticks', 'advancements', 'attributes', 'overlays', 'tooltips', 'transmog', 'relics', 'scans', 'lights', 'witchery', 'lootr', 'fastbench', 'darkmode', 'stations', 'patchouli', 'modonomicon', 'derivatives', 'sections','categories','starlight','mahou','appliances','workshop','refurbished','occultism','satchels','occnet','toolbelt','spirits','boats','apotheosis','bhearts','jewelry','artifice','spells','ars','magica','vest','astral','aura','reliq','fa','fapreview','draconic','actual','enviro','reactors','fluxgrid','stellaris','stellarcraft','myths','tamed','galore','furnaces','biblio','biblionext','biblioforms','bibliowood','decor','disposal','hosted','pantry','workbenches','cataclysm','landmarks','discoveries','villages','villagesdata','villagesprod','hamlets','living','elevators','colorwheel','cloudglass','yungs','disenchant','amendments','ftb','fts','magnets','coils','chisel','corelib','collectors','trainingdummy','dummysolo','pylons','meter','pipez','framing','framingae','uncraft','extcraft','shell','epitaphs','enderlinks','compactrooms','witchtrades','witchmagic','waystones','crashui','arsenal','arsenalnext','vitae','fishing','tempad','tombstone','inherited','cosmetic','wearables','cloudcurios','miaddons','coven','fly','flyjei','flycolor','create','flow','adastra','rftools','rfstorage','xycraft','lantern','tabfocus','reborn','teamchisel']))
         throw new GradleException('Native comparison captures require a hosted ATM fixture')
     def directory = new File(System.getenv('RUNNER_TEMP'), scenario).canonicalFile
     def game = new File(directory, 'game')
     def output = new File(directory, 'reference')
     def mods = new File(game, 'mods')
     def target = root.project(":${mc}:${loader}")
+    def productionFabric = scenario == 'villagesprod'
+    if (productionFabric) target.apply(from: root.file('functional-tests/atm-reference/fabric-production.gradle'))
     def observer = target.sourceSets.create('atmReference')
     def sources = root.file('functional-tests/atm-reference')
     def flyPonder = scenario in ['create', 'fly', 'flyjei', 'flycolor']
@@ -83,16 +85,20 @@ gradle.projectsEvaluated {
                 path.contains(File.separator + '.gradle' + File.separator) ||
                 path.contains(File.separator + 'moddev' + File.separator)
     }
-    target.tasks.register('runAtmReference', JavaExec) {
+    target.tasks.register('runAtmReference', JavaExec) { launch ->
         group = 'verification'
         dependsOn(artifact)
-        dependsOn(run.taskDependencies.getDependencies(run).findAll { !(it.name in ['runClient', 'classes']) })
         javaLauncher.set(run.javaLauncher)
-        mainClass.set(run.mainClass)
         timeout.set(java.time.Duration.ofMinutes(20))
         minHeapSize = '512m'
         maxHeapSize = scenario.startsWith('atm') ? '9g' : '4g'
         workingDir = game
+        if (productionFabric) {
+            target.ext.configureQaFabricProduction(launch, artifact)
+        } else {
+            dependsOn(run.taskDependencies.getDependencies(run).findAll { !(it.name in ['runClient', 'classes']) })
+            mainClass.set(run.mainClass)
+        }
         environment('MOD_CLASSES', '')
         environment('ATM_REFERENCE_OUTPUT', output.absolutePath)
         environment('ATM_REFERENCE_SCENARIO', scenario)
@@ -103,6 +109,7 @@ gradle.projectsEvaluated {
             def jar = artifact.get().archiveFile.get().asFile
             if (mods.listFiles().any { it.name.startsWith('salts_inventory') || it.name == jar.name })
                 throw new GradleException('Native fixture already contains a project artifact')
+            if (productionFabric) return
             if (forge) {
                 def inputs = new File(game, 'original-mods').listFiles()
                 if (!inputs || mods.listFiles().length || inputs.any { !it.name.endsWith('.jar') || it.name.startsWith('salts_inventory') })

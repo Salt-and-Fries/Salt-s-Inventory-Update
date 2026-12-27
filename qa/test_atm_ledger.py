@@ -167,6 +167,7 @@ class AtmLedgerTest(unittest.TestCase):
             (("pantry", "landmarks", "discoveries", "villages", "hamlets", "living"), all_versions),
             (("elevators",), all_versions[1:]),
             (("villagesdata",), ("1.21.11", "26.1.2", "26.2", "26.3")),
+            (("villagesprod",), ("26.1.2", "26.2", "26.3")),
             (("yungs",), ("1.20.1", "1.21.1", "26.1.2")),
             (("uncraft",), fabric.uncraft.FABRIC),
             (("classicpipes",), fabric.classicpipes.FABRIC),

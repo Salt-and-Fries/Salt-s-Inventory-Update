@@ -27,6 +27,25 @@ import net.minecraft.world.phys.Vec3;
 public final class VillageSites {
     private VillageSites() {}
 
+    /** The Formations editor activates in a development environment. Require actual
+     * Knot production loading with the observer packaged separately from the client. */
+    public static void requireProduction() {
+        try {
+            var type = Class.forName("net.fabricmc.loader.api.FabricLoader");
+            var loader = type.getMethod("getInstance").invoke(null);
+            boolean development = (boolean) type.getMethod("isDevelopmentEnvironment").invoke(loader);
+            var game = Minecraft.class.getProtectionDomain().getCodeSource().getLocation();
+            var observer = VillageSites.class.getProtectionDomain().getCodeSource().getLocation();
+            System.out.println("SIU_VILLAGES production development=" + development
+                    + " game=" + game + " observer=" + observer);
+            if (development || !game.getPath().endsWith(".jar") || !observer.getPath().endsWith(".jar")
+                    || game.equals(observer))
+                throw new IllegalStateException("Expected a production Fabric client and a packaged observer");
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot identify Fabric launch environment", failure);
+        }
+    }
+
     static final int WITCH_HEIGHT = 74;
 
     private static boolean early(String version) {

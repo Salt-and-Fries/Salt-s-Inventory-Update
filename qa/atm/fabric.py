@@ -455,7 +455,7 @@ def selection(mc, scenario):
         if mc == "26.3":
             # Mo' Structures bundles Omega Config 1.5.4, which requires Fabric API >= 0.169.4.
             target["qa_runtime"].update(fabric_loader="0.20.1", fabric_api="0.170.0+26.3")
-    elif scenario in ("villages", "villagesdata", "yungs"):
+    elif scenario in ("villages", "villagesdata", "villagesprod", "yungs"):
         from . import villages, yungs
         if scenario == "yungs":
             files = yungs.pins(mc, "fabric")

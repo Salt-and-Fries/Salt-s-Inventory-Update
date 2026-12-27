@@ -12361,7 +12361,7 @@ public final class InWorldGameplayHarness {
                 DiscoveryProbe.query(new PackChat(VersionInfo.MINECRAFT_VERSION, false));
                 return;
             }
-            if (SCENARIO.equals("villages") || SCENARIO.equals("villagesdata")) {
+            if (SCENARIO.equals("villages") || SCENARIO.equals("villagesdata") || SCENARIO.equals("villagesprod")) {
                 VillageProbe.run();
                 return;
             }
@@ -33166,6 +33166,8 @@ public final class InWorldGameplayHarness {
 
         static void run() {
             boolean fabric = "fabric".equals(System.getenv("SIU_FUNCTIONAL_TEST_LOADER"));
+            if (SCENARIO.equals("villagesprod"))
+                add("village-production", VillageSites::requireProduction, () -> true, () -> {}, 1);
             for (var site : VillageSites.sites(VERSION, fabric)) visitLandmark(site);
             for (var journal : VillageSites.Journal.journals(VERSION)) read(journal);
             nativeSign(VillageSites.sign(VERSION), () ->

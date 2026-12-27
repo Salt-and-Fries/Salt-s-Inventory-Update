@@ -18,7 +18,7 @@ gradle.projectsEvaluated {
     def upstreamOnly = root.providers.gradleProperty('qaUpstreamOnly').map { it.toBoolean() }.getOrElse(false)
     if (upstreamOnly && !dedicatedServer) throw new GradleException('Upstream baseline requires a dedicated server')
     def fullScenario = root.providers.gradleProperty('qaScenario').getOrElse('core')
-    def stagedClient = fullGameplay && fullScenario in ['atm10','atm11','tweaks','mekanism','mekdevices','refined','rsclassic','rsroutes','rsaddons','pocket','villagers','mystical','gadgets','laserio','dire','classicpipes','labels','logistics','pnc','pnctools','pncwork','silent','productive','modbees','mgu','theurgy','forcecraft','security','keypads','sushi','agritech','equipment','quarry','farming','cookbook','kitchen','neural','rsgear','rstypes','rstiers','powah','waystones','tanks','mounted','mountedpack','mobile','backpack','wornpack','stash','decoration','ftb','esm','aeaddons','aerequests','aeemc','aeworn','aenet','steps','dank','drawers','industrial','dyson','infinity','aeflux','aekeys','aearcane','aefabric','cc','ccnext','cosmetic','evil','fieldnet','fieldchem','colony','engineering','iefactory','iejobs','railcraft','railvoid','railedit','railfleet','railworks','railfilters','steves','oritech','oriparts','circuitry','automation','factory','idnet','dynamics','modular','aether','bumblezone','aetherii','enderio','endfilter','energized','advancements','attributes','darkmode','refoxed','fuel','transmog','tooltips','patchouli','modonomicon','derivatives','relics','scans','lights','witchery','lootr','fastbench','stations','essentials','overlays','sections','categories','starlight','mahou','appliances','workshop','refurbished','occultism','satchels','occnet','spirits','boats','apotheosis','bhearts','jewelry','artifice','spells','ars','magica','vest','astral','aura','reliq','fa','fapreview','draconic','actual','enviro','reactors','fluxgrid','stellaris','stellarcraft','myths','tamed','galore','furnaces','biblio','biblionext','biblioforms','bibliowood','decor','disposal','hosted','pantry','workbenches','cataclysm','landmarks','discoveries','villages','villagesdata','hamlets','living','elevators','colorwheel','cloudglass','yungs','disenchant','amendments','fts','magnets','coils','chisel','corelib','collectors','trainingdummy','dummysolo','pylons','meter','pipez','framing','framingae','uncraft','extcraft','shell','epitaphs','enderlinks','compactrooms','witchtrades','witchmagic','crashui','arsenal','arsenalnext','vitae','fishing','tempad','tombstone','inherited','wearables','cloudcurios','miaddons','coven','fly','flyjei','flycolor','create','flow','adastra','rftools','rfstorage','xycraft','lantern','tabfocus','reborn','teamchisel','toolbelt','beltslot','sticks','trashslot']
+    def stagedClient = fullGameplay && fullScenario in ['atm10','atm11','tweaks','mekanism','mekdevices','refined','rsclassic','rsroutes','rsaddons','pocket','villagers','mystical','gadgets','laserio','dire','classicpipes','labels','logistics','pnc','pnctools','pncwork','silent','productive','modbees','mgu','theurgy','forcecraft','security','keypads','sushi','agritech','equipment','quarry','farming','cookbook','kitchen','neural','rsgear','rstypes','rstiers','powah','waystones','tanks','mounted','mountedpack','mobile','backpack','wornpack','stash','decoration','ftb','esm','aeaddons','aerequests','aeemc','aeworn','aenet','steps','dank','drawers','industrial','dyson','infinity','aeflux','aekeys','aearcane','aefabric','cc','ccnext','cosmetic','evil','fieldnet','fieldchem','colony','engineering','iefactory','iejobs','railcraft','railvoid','railedit','railfleet','railworks','railfilters','steves','oritech','oriparts','circuitry','automation','factory','idnet','dynamics','modular','aether','bumblezone','aetherii','enderio','endfilter','energized','advancements','attributes','darkmode','refoxed','fuel','transmog','tooltips','patchouli','modonomicon','derivatives','relics','scans','lights','witchery','lootr','fastbench','stations','essentials','overlays','sections','categories','starlight','mahou','appliances','workshop','refurbished','occultism','satchels','occnet','spirits','boats','apotheosis','bhearts','jewelry','artifice','spells','ars','magica','vest','astral','aura','reliq','fa','fapreview','draconic','actual','enviro','reactors','fluxgrid','stellaris','stellarcraft','myths','tamed','galore','furnaces','biblio','biblionext','biblioforms','bibliowood','decor','disposal','hosted','pantry','workbenches','cataclysm','landmarks','discoveries','villages','villagesdata','villagesprod','hamlets','living','elevators','colorwheel','cloudglass','yungs','disenchant','amendments','fts','magnets','coils','chisel','corelib','collectors','trainingdummy','dummysolo','pylons','meter','pipez','framing','framingae','uncraft','extcraft','shell','epitaphs','enderlinks','compactrooms','witchtrades','witchmagic','crashui','arsenal','arsenalnext','vitae','fishing','tempad','tombstone','inherited','wearables','cloudcurios','miaddons','coven','fly','flyjei','flycolor','create','flow','adastra','rftools','rfstorage','xycraft','lantern','tabfocus','reborn','teamchisel','toolbelt','beltslot','sticks','trashslot']
     if (fullGameplay && !stagedClient && !(fullScenario in ['core','extension-empty','toms','sophisticated','ae2','ae2-atlas','browser-jei','browser-rei','browser-emi']))
         throw new GradleException('Unsupported full gameplay scenario')
     def tomsPickup = root.providers.gradleProperty('qaTomsPickupOnly').map { it.toBoolean() }.getOrElse(false)
@@ -47,6 +47,8 @@ gradle.projectsEvaluated {
     def runId = root.providers.gradleProperty('qaRunId').getOrElse('window-cleanup')
     if (!(runId ==~ /[a-z0-9-]+/)) throw new GradleException('Invalid chest QA run ID')
     def target = root.project(":${mc}:${loader}")
+    def productionFabric = stagedClient && fullScenario == 'villagesprod'
+    if (productionFabric) target.apply(from: root.file('functional-tests/atm-reference/fabric-production.gradle'))
     def production = target.tasks.named(target.tasks.findByName('remapJar') != null ? 'remapJar' :
             target.tasks.findByName('reobfJar') != null ? 'reobfJar' : 'jar', AbstractArchiveTask)
     def extension = integrationFixture ? root.project(":compatibility:${mc}:${loader}") : null
@@ -180,7 +182,7 @@ public final class ChestCloseQaMod { public ChestCloseQaMod() {} }
             path.contains(File.separator + '.gradle' + File.separator) ||
             path.contains(File.separator + 'moddev' + File.separator)
     }
-    target.tasks.register(fullGameplay ? 'runFullGameplayQa' : browserSearch ? 'runBrowserSearchQa' : mouseTweaks ? 'runMouseTweaksQa' : windowControls ? 'runWindowControlsQa' : tomsPickup ? 'runTomsPickupQa' : 'runChestCloseQa', JavaExec) {
+    target.tasks.register(fullGameplay ? 'runFullGameplayQa' : browserSearch ? 'runBrowserSearchQa' : mouseTweaks ? 'runMouseTweaksQa' : windowControls ? 'runWindowControlsQa' : tomsPickup ? 'runTomsPickupQa' : 'runChestCloseQa', JavaExec) { qaLaunch ->
         group = 'verification'
         description = browserSearch ? 'Tests Ancient Remnants search and tooltips in a real recipe-browser window.' : tomsPickup ? 'Tests pickup and return through two native Tom terminals.' :
             'Tests physical container viewers, persistent hide/restore and removed window features.'
@@ -188,16 +190,20 @@ public final class ChestCloseQaMod { public ChestCloseQaMod() {} }
         dependsOn(production, target.tasks.named(qa.classesTaskName))
         if (integrationFixture) dependsOn(extensionProduction)
         if (loader != 'fabric') dependsOn(qaJar)
-        dependsOn(run.taskDependencies.getDependencies(run).findAll { it.name != 'runClient' })
         javaLauncher.set(run.javaLauncher)
         if (dedicatedServer) standardInput = System.in
-        mainClass.set(run.mainClass)
         minHeapSize = '512m'; maxHeapSize = '3g'
         workingDir = target.layout.buildDirectory.dir(browserSearch ? "runtime-smoke/browser-search-${runId}" : windowControls ? "runtime-smoke/window-controls-${runId}" : tomsPickup ? "runtime-smoke/toms-pickup-${runId}" : "runtime-smoke/chest-close-${runId}").get().asFile
         if (stagedClient) {
             workingDir = stagedDir
             maxHeapSize = fullScenario in ['atm10','atm11'] ? '9g' : '4g'
             environment('SIU_QA_WORLD_TIMEOUT_MS', '300000')
+        }
+        if (productionFabric) {
+            target.ext.configureQaFabricProduction(qaLaunch, qaJar)
+        } else {
+            dependsOn(run.taskDependencies.getDependencies(run).findAll { it.name != 'runClient' })
+            mainClass.set(run.mainClass)
         }
         environment('SIU_FUNCTIONAL_TESTS', 'true')
         environment('SIU_GAMEPLAY_TESTS', 'true')
@@ -224,33 +230,35 @@ public final class ChestCloseQaMod { public ChestCloseQaMod() {} }
                 throw new GradleException('Production chest QA requires includeFunctionalTests=false')
             output.mkdirs(); workingDir.mkdirs()
             if (new File(output, 'results.json').exists()) throw new GradleException('Preserve old evidence and choose a fresh qaRunId')
-            def runtime = run.hasProperty('classpathProvider') ? run.classpathProvider : run.classpath
-            classpath = runtime.filter(retainedRuntimeFile)
-            if (loader == 'fabric' && !dedicatedServer) classpath += qa.output
-            args = run.args + run.argumentProviders.collectMany { it.asArguments().toList() }
-            if (dedicatedServer) {
-                if (!args.contains('nogui')) args += ['nogui']
-                new File(workingDir,'eula.txt').text='eula=true\n'
-                def flatSettings=JsonOutput.toJson([layers:[[height:1,block:'minecraft:bedrock'],[height:2,block:'minecraft:dirt'],[height:1,block:'minecraft:grass_block']],biome:'minecraft:plains'])
-                new File(workingDir,'server.properties').text='server-ip=127.0.0.1\nserver-port=0\nonline-mode=false\nview-distance=2\nsimulation-distance=3\nlevel-type=minecraft:flat\ngenerator-settings='+flatSettings+'\ngenerate-structures=false\nenable-rcon=true\nrcon.port=25589\nrcon.password=release-local-qa-only\nbroadcast-rcon-to-ops=false\n'
+            if (!productionFabric) {
+                def runtime = run.hasProperty('classpathProvider') ? run.classpathProvider : run.classpath
+                classpath = runtime.filter(retainedRuntimeFile)
+                if (loader == 'fabric' && !dedicatedServer) classpath += qa.output
+                args = run.args + run.argumentProviders.collectMany { it.asArguments().toList() }
+                if (dedicatedServer) {
+                    if (!args.contains('nogui')) args += ['nogui']
+                    new File(workingDir,'eula.txt').text='eula=true\n'
+                    def flatSettings=JsonOutput.toJson([layers:[[height:1,block:'minecraft:bedrock'],[height:2,block:'minecraft:dirt'],[height:1,block:'minecraft:grass_block']],biome:'minecraft:plains'])
+                    new File(workingDir,'server.properties').text='server-ip=127.0.0.1\nserver-port=0\nonline-mode=false\nview-distance=2\nsimulation-distance=3\nlevel-type=minecraft:flat\ngenerator-settings='+flatSettings+'\ngenerate-structures=false\nenable-rcon=true\nrcon.port=25589\nrcon.password=release-local-qa-only\nbroadcast-rcon-to-ops=false\n'
+                }
+                jvmArgs = (run.jvmArgs + run.jvmArgumentProviders.collectMany { it.asArguments().toList() })
+                    .findAll { !it.startsWith('-Dfabric.classPathGroups=') && !it.startsWith('-Dfml.modFolders=') }
+                if (loader == 'fabric') {
+                    // Loom writes this development classpath only in the original task's action.
+                    def loomClasspath = target.layout.buildDirectory.file('loom-cache/argFiles/' + run.name).get().asFile.canonicalFile
+                    jvmArgs = jvmArgs.findAll { arg -> !arg.startsWith('@') || new File(arg.substring(1)).canonicalFile != loomClasspath }
+                }
+                systemProperties(run.systemProperties.findAll { name, value -> !(name in ['fabric.classPathGroups', 'fml.modFolders']) })
+                // Match the original Fabric AE2 fixture and Loader 0.19.5's release
+                // order. ExtendedAE 1.0.2 needs WTLib's universal terminal first.
+                if (loader == 'fabric' && fullScenario == 'aefabric') systemProperty('fabric.debug.disableModShuffle', 'true')
+                // Reproduce a JEI-first startup without changing any mod entrypoint.
+                if (loader == 'fabric' && fullScenario == 'flycolor' && mc == '1.21.11')
+                    systemProperty('fabric.debug.loadLate', 'create,create_dragons_plus')
+                if (loader == 'fabric' && !dedicatedServer) systemProperty('fabric.classPathGroups', qa.output.files.collect { it.absolutePath }.join(File.pathSeparator))
             }
-            jvmArgs = (run.jvmArgs + run.jvmArgumentProviders.collectMany { it.asArguments().toList() })
-                .findAll { !it.startsWith('-Dfabric.classPathGroups=') && !it.startsWith('-Dfml.modFolders=') }
-            if (loader == 'fabric') {
-                // Loom writes this development classpath only in the original task's action.
-                def loomClasspath = target.layout.buildDirectory.file('loom-cache/argFiles/' + run.name).get().asFile.canonicalFile
-                jvmArgs = jvmArgs.findAll { arg -> !arg.startsWith('@') || new File(arg.substring(1)).canonicalFile != loomClasspath }
-            }
-            systemProperties(run.systemProperties.findAll { name, value -> !(name in ['fabric.classPathGroups', 'fml.modFolders']) })
             systemProperty('max.bg.threads', '2')
-            // Match the original Fabric AE2 fixture and Loader 0.19.5's release
-            // order. ExtendedAE 1.0.2 needs WTLib's universal terminal first.
-            if (loader == 'fabric' && fullScenario == 'aefabric') systemProperty('fabric.debug.disableModShuffle', 'true')
-            // Reproduce a JEI-first startup without changing any mod entrypoint.
-            if (loader == 'fabric' && fullScenario == 'flycolor' && mc == '1.21.11')
-                systemProperty('fabric.debug.loadLate', 'create,create_dragons_plus')
             if (root.providers.gradleProperty('qaTrace').getOrElse('false') == 'true') systemProperty('salts_inventory_update.desktopTrace','true')
-            if (loader == 'fabric' && !dedicatedServer) systemProperty('fabric.classPathGroups', qa.output.files.collect { it.absolutePath }.join(File.pathSeparator))
             if (loader != 'fabric') {
                 def launch = new File(workingDir, 'qa-launch'); launch.mkdirs()
                 jvmArgs = jvmArgs.collect { arg ->

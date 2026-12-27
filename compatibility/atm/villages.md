@@ -46,6 +46,9 @@ can reach the editor hooks even when it loads packaged jars.
 | Fabric 1.20.1 | `f97c3368a` original, `6fd3ba5ad` desktop | [52041917056](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52041917056) | [52043488943](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52043488943) | 74 / 12 |
 | Forge 1.20.1 template control | `509a84543` | [52044193128](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52044193128) | [52044189917](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52044189917) | 81 / 13 |
 | NeoForge 26.2 | `98b3cb1c8` | [52044894078](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52044894078) | [52044891055](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52044891055) | 59 / 9 |
+| Fabric 26.1.2 templates | `4648786d1` | [52053079860](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52053079860) | [52053076865](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52053076865) | 74 / 12 |
+| Fabric 26.2 templates | `4648786d1` | [52053085957](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52053085957) | [52053082855](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52053082855) | 52 / 8 |
+| Fabric 26.3 templates | `4648786d1` | [52053093444](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52053093444) | [52053090558](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52053090558) | 52 / 8 |
 | NeoForge 1.21.11 template control | `7755a14d8` | [52046336840](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52046336840) | [52046333677](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52046333677) | 52 / 8 |
 | Fabric 1.21.11 template control | `2dd67f5ea` | [52046571202](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52046571202) | [52046568329](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52046568329) | 52 / 8 |
 | Fabric 1.21.1 | `58767490d` | [52047885449](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52047885449) | [52047881874](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52047881874) | 74 / 12 |
@@ -104,6 +107,12 @@ development mixins need Core Lib for the editor. The separate 26.x
 Fabric template controls exercise the two huts without any of the
 three Formations libraries. The original `villages` profiles keep
 the three jars and Core Lib. Installed production play remains unverified.
+
+In the three Fabric controls, the huts show the same three-row layout
+with different randomized loot. The beach chest retains its four diamonds
+around the book. The native sign editors and journal controls match. The
+26.1.2 pair also shows the trial dispenser's first slot, both trial
+journal pages and the oasis chest.
 
 The first pack-target attempts failed before a world opened on `482a4123c`
 ([52038885105](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52038885105), [52038888216](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52038888216),

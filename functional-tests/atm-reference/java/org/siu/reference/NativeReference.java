@@ -347,7 +347,8 @@ final class NativeReference {
         }
         if (plan.scenario.equals("stellarcraft")) for (var vehicle : StellarVehicle.values())
             mount(vehicle.label, p -> vehicle.spawn(p, Client.level(p), origin, plan.minecraft), vehicle::open);
-        if (plan.scenario.equals("villages") || plan.scenario.equals("villagesdata")) villages();
+        if (plan.scenario.equals("villages") || plan.scenario.equals("villagesdata")
+                || plan.scenario.equals("villagesprod")) villages();
         if (plan.scenario.equals("living")) living();
         if (plan.scenario.equals("elevators")) new ElevatorProbe().run();
         if (plan.scenario.equals("discoveries") || plan.scenario.equals("yungs") || plan.scenario.equals("hamlets")) discoveries();
@@ -8637,6 +8638,7 @@ final class NativeReference {
     }
 
     private void villages() {
+        if (plan.scenario.equals("villagesprod")) VillageSites.requireProduction();
         for (var site : VillageSites.sites(plan.minecraft, ReferenceLoader.FABRIC)) visitLandmark(site);
         journals(VillageSites.Journal.journals(plan.minecraft));
         nativeSign(VillageSites.sign(plan.minecraft), p ->
