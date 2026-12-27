@@ -1614,7 +1614,7 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
             frames.update(stellaris.production(mc))
             required.update(label + "-server" for label in stellaris.production(mc) if label.endswith("-output"))
             if mc == "26.1.2":
-                required.update(("st-wiki-owner", "st-planets-owner", "st-reader-owner", "st-reader-server",
+                required.update(("st-wiki-owner", "st-planets-owner", "st-stats-owner", "st-reader-owner", "st-reader-server",
                                  "st-return-server", "st-research-blocked"))
             else:
                 required.update(label + "-owner" for label in stellaris.tablet(mc))

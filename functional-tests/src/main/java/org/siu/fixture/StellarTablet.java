@@ -47,6 +47,17 @@ public final class StellarTablet {
         }
     }
 
+    public static void openStats(Screen page) {
+        var button = icon(page, "stats");
+        HostedInput.click(page, "26.1.2", button.getX() + 8, button.getY() + 8);
+    }
+
+    public static boolean statsShown(Screen page) {
+        if (page == null || !page.getClass().getSimpleName().equals("StatsApplicationScreen")) return false;
+        return field(page, "scrollableContainer") instanceof net.minecraft.client.gui.components.events.ContainerEventHandler list
+                && list.children().stream().filter(row -> row.getClass().getSimpleName().equals("StatWidget")).count() == 4;
+    }
+
     public static void selectPlanet(Screen page) {
         var list = (AbstractWidget) field(page, "container");
         HostedInput.click(page, "26.1.2", list.getX() + 32, list.getY() + 15);

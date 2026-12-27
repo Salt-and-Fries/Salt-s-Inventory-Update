@@ -86,6 +86,7 @@ def tablet(version):
     reader = (MOD + ":sd_card_reader", PREFIX[version] + "tablet.application.sd.SDCardReaderApplicationScreen", 37)
     return {
         "st-wiki": (MOD + ":wiki", PREFIX[version] + "tablet.application.wiki.WikiApplicationScreen", 0),
+        "st-stats": (MOD + ":tablet", PREFIX[version] + "tablet.application.stats.StatsApplicationScreen", 0),
         "st-planets": planets, "st-planet-info": planets, "st-planets-return": home,
         "st-wiki-return": home, "st-reader": reader, "st-loaded": reader, "st-reader-return": home,
     }

@@ -5701,7 +5701,10 @@ final class NativeReference {
                 }));
             }
         }
-        if (name.equals("st-tablet")) new StellarControls().tablet();
+        if (name.equals("st-tablet")) {
+            new StellarControls().tablet();
+            return;
+        }
         if (ForceCraftFixture.CARD.equals(id)) forceCard(name, id);
         if (plan.scenario.equals("theurgy")) editTheurgy(name, id);
         if (name.equals(SilentFixture.BOOK)) {
@@ -9011,12 +9014,15 @@ final class NativeReference {
                 stellarApp("st-wiki", "wiki", "stellaris:wiki");
                 stellarApp("st-planets", "planet_selection", StellarTablet.PLANETS);
                 stellarApp("st-reader", "sd_card_reader", StellarTablet.READER);
+                steps.add(new Step("st-stats", () -> StellarTablet.openStats(containerScreen()),
+                        () -> StellarTablet.statsShown(Client.screen(mc)), 8, () -> captureMenuDialog("st-stats", "stellaris:tablet")));
             } else {
                 for (var step : StellarTablet.Article.values()) {
                     steps.add(new Step(step.label, () -> step.press(Client.screen(mc)), () -> step.shown(Client.screen(mc)),
                             8, () -> captureMenuDialog(step.label, "stellaris:tablet")));
                 }
             }
+            close("st-tablet", false, () -> StellarTablet.back(Client.screen(mc)));
         }
 
         void transferCargo(String label) {

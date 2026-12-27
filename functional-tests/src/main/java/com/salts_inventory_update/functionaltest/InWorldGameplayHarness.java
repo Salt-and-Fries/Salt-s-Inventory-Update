@@ -26276,6 +26276,13 @@ public final class InWorldGameplayHarness {
                 app("st-wiki", "wiki", "stellaris:wiki");
                 app("st-planets", "planet_selection", StellarTablet.PLANETS);
                 app("st-reader", "sd_card_reader", StellarTablet.READER);
+                add("st-stats", () -> StellarTablet.openStats((net.minecraft.client.gui.screens.Screen) nativeScreen()),
+                        () -> StellarTablet.statsShown((net.minecraft.client.gui.screens.Screen) nativeScreen()), () -> {
+                            check("st-stats-owner", sessions().isEmpty() && mc.player.containerMenu != mc.player.inventoryMenu
+                                    && mc.player.containerMenu.getType() == registryValue("MENU", menu)
+                                    && mc.player.containerMenu.getCarried().isEmpty());
+                            capture("st-stats");
+                        }, 8);
             } else if (tablet) {
                 for (var step : StellarTablet.Article.values()) {
                     add(step.label, () -> step.press((net.minecraft.client.gui.screens.Screen) nativeScreen()),
@@ -26287,8 +26294,10 @@ public final class InWorldGameplayHarness {
                             }, 8);
                 }
             }
-            add(label + "-close", () -> call(nativeScreen(), "onClose"),
-                    () -> mc.player.containerMenu == mc.player.inventoryMenu && nativeScreen() == null,
+            add(label + "-close", () -> {
+                if (tablet) StellarTablet.back((net.minecraft.client.gui.screens.Screen) nativeScreen());
+                else call(nativeScreen(), "onClose");
+            }, () -> mc.player.containerMenu == mc.player.inventoryMenu && nativeScreen() == null,
                     () -> check(label + "-return", sessions().isEmpty() && mc.player.inventoryMenu.getCarried().isEmpty()
                             && (!tablet || mc.player.getMainHandItem().getItem() == registryValue("ITEM", source))), 7);
         }
