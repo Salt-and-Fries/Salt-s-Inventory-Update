@@ -35,6 +35,7 @@ import com.salts_inventory_update.api.server.desktop.DesktopServerWindowHandler;
 import com.salts_inventory_update.integration.DesktopRegistrationScope;
 import com.salts_inventory_update.network.DesktopPackets.DesktopHelloPayload;
 import com.salts_inventory_update.network.DesktopPackets.DesktopModePayload;
+import com.salts_inventory_update.network.DesktopPackets.DesktopOpenSessionPayload;
 import com.salts_inventory_update.protocol.DesktopProtocol;
 import com.salts_inventory_update.server.DesktopContainerSessions;
 import io.netty.buffer.ByteBuf;
@@ -548,6 +549,26 @@ final class DesktopApiContractTest {
             decoder.setAccessible(true);
             var failure = assertThrows(InvocationTargetException.class, () -> decoder.newInstance(buffer));
             assertInstanceOf(IllegalArgumentException.class, failure.getCause());
+        } finally { buffer.release(); }
+    }
+
+    @Test void openingDecoderRejectsUnknownFlagsBeforeReadingTheSnapshot() throws Exception {
+        FriendlyByteBuf buffer = buffer();
+        try {
+            buffer.writeVarInt(1);
+            if (!isLegacy()) buffer.writeLong(7L);
+            buffer.writeVarInt(BuiltInRegistries.MENU.getId(MenuType.GENERIC_9x4));
+            buffer.writeVarInt(0);
+            buffer.writeVarInt(-1);
+            buffer.writeVarInt(0);
+            buffer.writeVarInt(2);
+            buffer.writeByte(0x83);
+            buffer.writeBoolean(false);
+            var reader = DesktopOpenSessionPayload.class.getDeclaredConstructor(buffer.getClass());
+            reader.setAccessible(true);
+            var error = assertThrows(InvocationTargetException.class, () -> reader.newInstance(buffer));
+            assertInstanceOf(IllegalArgumentException.class, error.getCause());
+            assertEquals(1, buffer.readableBytes());
         } finally { buffer.release(); }
     }
 

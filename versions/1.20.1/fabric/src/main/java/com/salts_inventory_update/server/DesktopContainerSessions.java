@@ -851,6 +851,7 @@ public final class DesktopContainerSessions {
             if (owner == null || owner.menu != displaced) player.closeContainer();
         }
 
+        DesktopSortSlots.bindServerChest(menu, provider);
         Session session = new Session(
             menu.containerId,
             menu,
@@ -4988,7 +4989,7 @@ public final class DesktopContainerSessions {
                 this.session.entityId,
                 this.session.columns,
                 this.session.publishedStateId,
-                this.session.visibleToClient,
+                DesktopProtocol.Display.of(this.session.visibleToClient, DesktopSortSlots.manualOnly(menu)),
                 this.session.transferSupported(),
                 this.session.sourceKey,
                 this.session.title,

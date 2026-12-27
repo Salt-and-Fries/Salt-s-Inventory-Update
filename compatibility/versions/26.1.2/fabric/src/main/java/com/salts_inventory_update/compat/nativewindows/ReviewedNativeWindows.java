@@ -32,6 +32,7 @@ public final class ReviewedNativeWindows {
 
     public static void initializeCommon() {
         EnderMenus.initialize();
+        FtbTrash.initialize();
         FishingMenus.initialize();
         MythMenus.initialize(false);
         BiblioMenus.initialize(true);

@@ -83,8 +83,6 @@ public final class DesktopContainerSession {
         this.contentHeight = contentHeight(this.containerSlots, this.minSlotY);
         this.sourceLock = DesktopItemSourceLocks.acquire(player, menu);
         com.salts_inventory_update.internal.desktop.AutomaticContainerSources.bindClient(player, menu, sourceKey);
-        com.salts_inventory_update.internal.desktop.DesktopSortSlots.bindClientChest(
-                menu, player.level(), sourceKey, player.level().dimension().location().toString());
     }
 
     public static DesktopContainerSession create(Minecraft minecraft, DesktopOpenSessionPayload payload) {
@@ -103,6 +101,8 @@ public final class DesktopContainerSession {
         }
 
         AbstractContainerMenu menu = createMenu(minecraft, payload, player, openingData, replacesSessionId);
+        if (payload.display().manualStorage())
+            com.salts_inventory_update.internal.desktop.DesktopSortSlots.markManualChest(menu);
         List<ItemStack> items = payload.items();
         DesktopMenuBindings.prepareSnapshot(menu, items);
         int logicalSlots = DesktopMenuBindings.size(menu);

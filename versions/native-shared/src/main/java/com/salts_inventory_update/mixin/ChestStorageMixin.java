@@ -5,13 +5,13 @@ import net.minecraft.world.inventory.ChestMenu;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 
-/** Per-menu display policy for vanilla chest windows backed by shared menu types. */
+/** Per-menu storage policy for vanilla chest windows backed by shared menu types. */
 @Mixin(ChestMenu.class)
-public abstract class ChestStorageMixin implements DesktopSortSlots.ClientChest {
+public abstract class ChestStorageMixin implements DesktopSortSlots.ChestPolicy {
     @Unique private boolean salts_inventory_update$manualChest;
 
-    @Override public void salts_inventory_update$setManualChest(boolean manual) {
-        salts_inventory_update$manualChest = manual;
+    @Override public void salts_inventory_update$markManualChest() {
+        salts_inventory_update$manualChest = true;
     }
 
     @Override public boolean salts_inventory_update$manualChest() {

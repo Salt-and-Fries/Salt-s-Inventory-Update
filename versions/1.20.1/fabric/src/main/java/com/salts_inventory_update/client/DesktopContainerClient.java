@@ -232,7 +232,7 @@ public final class DesktopContainerClient {
                 return;
             }
             if (openingData != null) session.setCompanionOwners(openingData.companionOwnerIds());
-            InventoryDesktopScreen.openOrAddSession(client, session, payload.visible());
+            InventoryDesktopScreen.openOrAddSession(client, session, payload.display().visible());
             if (InventoryDesktopScreen.sessionForNetworking(client, payload.sessionId()) == session)
                 SESSION_SNAPSHOTS.put(payload.sessionId(), SessionSnapshotIdentity.capture(session.menu(), payload,
                     authorizedToken, openingData == null ? new byte[0] : openingData.data()));
@@ -1330,21 +1330,21 @@ public final class DesktopContainerClient {
     /** An immutable native opening identity; stack values and revision IDs may change. */
     private record SessionSnapshotIdentity(AbstractContainerMenu menu, int sessionId, long sessionToken,
         int menuTypeId, int specialKind, int entityId, int columns, String sourceKey, Component title,
-        boolean visible, boolean transferSupported, int dataCount, byte[] openingData, List<SnapshotSlot> slots) {
+        DesktopProtocol.Display display, boolean transferSupported, int dataCount, byte[] openingData, List<SnapshotSlot> slots) {
         static SessionSnapshotIdentity capture(AbstractContainerMenu menu, DesktopOpenSessionPayload payload,
                                               long sessionToken, byte[] openingData) {
             List<SnapshotSlot> slots = new ArrayList<>();
             for (int i = 0; i < DesktopMenuBindings.size(menu); i++) slots.add(SnapshotSlot.capture(menu, DesktopMenuBindings.slot(menu, i)));
             return new SessionSnapshotIdentity(menu, payload.sessionId(), sessionToken, payload.menuTypeId(),
                 payload.specialKind(), payload.entityId(), payload.columns(), payload.sourceKey(), payload.title().copy(),
-                payload.visible(), payload.transferSupported(), payload.data().length, openingData.clone(), List.copyOf(slots));
+                payload.display(), payload.transferSupported(), payload.data().length, openingData.clone(), List.copyOf(slots));
         }
         boolean matches(AbstractContainerMenu currentMenu, DesktopOpenSessionPayload payload, long authorizedToken,
                         byte[] currentOpeningData, int replacesSessionId) {
             if (sessionToken == 0 || menu != currentMenu || sessionId != payload.sessionId() || sessionToken != authorizedToken
                 || menuTypeId != payload.menuTypeId() || specialKind != payload.specialKind() || entityId != payload.entityId()
                 || columns != payload.columns() || !sourceKey.equals(payload.sourceKey()) || !title.equals(payload.title())
-                || visible != payload.visible() || transferSupported != payload.transferSupported() || dataCount != payload.data().length
+                || display != payload.display() || transferSupported != payload.transferSupported() || dataCount != payload.data().length
                 || replacesSessionId > DesktopPackets.PLAYER_MENU_SESSION || !java.util.Arrays.equals(openingData, currentOpeningData)
                 || slots.size() != payload.items().size() || slots.size() != DesktopMenuBindings.size(menu)) return false;
             for (int i = 0; i < slots.size(); i++) if (!slots.get(i).matches(menu, DesktopMenuBindings.slot(menu, i))) return false;

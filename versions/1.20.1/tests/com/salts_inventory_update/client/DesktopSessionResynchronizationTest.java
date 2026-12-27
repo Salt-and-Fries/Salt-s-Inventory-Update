@@ -7,6 +7,7 @@ import com.salts_inventory_update.api.client.desktop.DesktopWindowHandle;
 import com.salts_inventory_update.internal.desktop.DesktopItemSourceLocks;
 import com.salts_inventory_update.network.DesktopPackets.DesktopOpenSessionPayload;
 import com.salts_inventory_update.network.DesktopPackets.DesktopSlotPayload;
+import com.salts_inventory_update.protocol.DesktopProtocol.Display;
 import io.netty.buffer.Unpooled;
 import java.lang.reflect.*;
 import java.util.*;
@@ -177,16 +178,41 @@ final class DesktopSessionResynchronizationTest {
         assertEquals(List.of(true), callbacks);
         fixture.session.close();
     }
+    @Test void openingDisplayConsumesExactlyOneByteAndRejectsUnknownBits() {
+        for (Display display : Display.values()) {
+            var source = new DesktopOpenSessionPayload(1,0,0,0,0,2,display,true,"source",
+                    Component.literal("Session"),List.of(ItemStack.EMPTY),ItemStack.EMPTY,new int[]{19});
+            var buffer = new FriendlyByteBuf(Unpooled.buffer());
+            try {
+                source.write(buffer);
+                // Six one-byte VarInts precede this flag in the legacy envelope.
+                assertEquals(display.flags(), buffer.getUnsignedByte(6));
+                var decoded = new DesktopOpenSessionPayload(buffer);
+                assertEquals(display, decoded.display());
+                assertTrue(decoded.transferSupported());
+                assertEquals("source", decoded.sourceKey());
+                assertArrayEquals(new int[]{19}, decoded.data());
+                assertFalse(buffer.isReadable());
+                buffer.setByte(6, 4);
+                buffer.readerIndex(0);
+                assertThrows(IllegalArgumentException.class, () -> new DesktopOpenSessionPayload(buffer));
+            } finally {
+                buffer.release();
+            }
+        }
+    }
+
     @Test void changedNativeMetadataAndZeroTokenNeverBecomeSameLifetimeSnapshots() throws Exception {
         Fixture fixture=fixture();var original=payload(2,new ItemStack(Items.STICK,2),1);
         assertFalse(resynchronize(fixture,original,0L,new byte[0],-1));
         for(DesktopOpenSessionPayload changed:List.of(
-            new DesktopOpenSessionPayload(1,1,0,0,0,2,true,true,"source",Component.literal("Session"),original.items(),ItemStack.EMPTY,original.data()),
-            new DesktopOpenSessionPayload(1,0,0,0,0,2,false,true,"source",Component.literal("Session"),original.items(),ItemStack.EMPTY,original.data()),
-            new DesktopOpenSessionPayload(1,0,0,0,0,2,true,false,"source",Component.literal("Session"),original.items(),ItemStack.EMPTY,original.data()),
-            new DesktopOpenSessionPayload(1,0,0,0,0,2,true,true,"different",Component.literal("Session"),original.items(),ItemStack.EMPTY,original.data()),
-            new DesktopOpenSessionPayload(1,0,0,0,0,2,true,true,"source",Component.literal("Changed"),original.items(),ItemStack.EMPTY,original.data()),
-            new DesktopOpenSessionPayload(1,0,0,0,0,2,true,true,"source",Component.literal("Session"),original.items(),ItemStack.EMPTY,new int[2])
+            new DesktopOpenSessionPayload(1,1,0,0,0,2,Display.VISIBLE,true,"source",Component.literal("Session"),original.items(),ItemStack.EMPTY,original.data()),
+            new DesktopOpenSessionPayload(1,0,0,0,0,2,Display.VISIBLE_MANUAL,true,"source",Component.literal("Session"),original.items(),ItemStack.EMPTY,original.data()),
+            new DesktopOpenSessionPayload(1,0,0,0,0,2,Display.HIDDEN,true,"source",Component.literal("Session"),original.items(),ItemStack.EMPTY,original.data()),
+            new DesktopOpenSessionPayload(1,0,0,0,0,2,Display.VISIBLE,false,"source",Component.literal("Session"),original.items(),ItemStack.EMPTY,original.data()),
+            new DesktopOpenSessionPayload(1,0,0,0,0,2,Display.VISIBLE,true,"different",Component.literal("Session"),original.items(),ItemStack.EMPTY,original.data()),
+            new DesktopOpenSessionPayload(1,0,0,0,0,2,Display.VISIBLE,true,"source",Component.literal("Changed"),original.items(),ItemStack.EMPTY,original.data()),
+            new DesktopOpenSessionPayload(1,0,0,0,0,2,Display.VISIBLE,true,"source",Component.literal("Session"),original.items(),ItemStack.EMPTY,new int[2])
         ))assertFalse(resynchronize(fixture,changed,771L,new byte[0],-1));
         assertTrue(fixture.handle.isOpen());assertTrue(fixture.menu.getSlot(0).getItem().is(Items.COBBLESTONE));
     }
@@ -222,7 +248,7 @@ final class DesktopSessionResynchronizationTest {
         Method method=DesktopContainerClient.class.getDeclaredMethod("resynchronizeSession",Minecraft.class,DesktopOpenSessionPayload.class,long.class,openingType);method.setAccessible(true);
         return (Boolean)method.invoke(null,fixture.minecraft,payload,token,opening);
     }
-    private static DesktopOpenSessionPayload payload(int state,ItemStack item,int data){return new DesktopOpenSessionPayload(1,0,0,0,0,state,true,true,"source",Component.literal("Session"),List.of(item),ItemStack.EMPTY,new int[]{data});}
+    private static DesktopOpenSessionPayload payload(int state,ItemStack item,int data){return new DesktopOpenSessionPayload(1,0,0,0,0,state,Display.VISIBLE,true,"source",Component.literal("Session"),List.of(item),ItemStack.EMPTY,new int[]{data});}
     @SuppressWarnings("unchecked") private static Map<Integer,Object> cache() throws Exception{return (Map<Integer,Object>)field(DesktopContainerClient.class,"SESSION_SNAPSHOTS");}
     private static Object field(Object target,String name) throws Exception {Field field=find(target,name);return field.get(target instanceof Class<?>?null:target);}
     private static void set(Object target,String name,Object value) throws Exception {find(target,name).set(target instanceof Class<?>?null:target,value);}

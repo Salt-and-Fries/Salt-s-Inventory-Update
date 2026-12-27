@@ -526,7 +526,7 @@ A mod-owned surface supplies its own row selection and `DesktopSurfaceControl` b
 
 ### Versioning, threading and verification
 
-The public integration descriptor uses `apiVersion=7`. Wire protocol 6 adds individual close intent to authenticated session cleanup. During `DesktopServerWindowHandler.closed`, `context.individualClose()` reports a direct close request for that window. Close-all, linked cleanup, invalidation, disconnect and replacement leave it false. This flag expresses client intent only. Revalidate owner, live source, range and permission before reopening a parent, and defer that open until cleanup has finished. Recompile consumers against the matching game/loader API 7 artifact and update the descriptor explicitly. No mixed-protocol compatibility layer is supplied. Salt remains compile-only and optional; common providers must not resolve client classes on a dedicated server, and ordinary loader entrypoints must not reference either Salt provider. The standalone jar has no required Salt dependency and includes no Salt classes.
+The public integration descriptor uses `apiVersion=7`. Wire protocol 7 carries the server-selected storage policy independently of visibility. Both peers need the same protocol version. Protocol 6 introduced individual close intent for authenticated session cleanup. During `DesktopServerWindowHandler.closed`, `context.individualClose()` reports a direct close request for that window. Close-all, linked cleanup, invalidation, disconnect and replacement leave it false. This flag expresses client intent only. Revalidate owner, live source, range and permission before reopening a parent, and defer that open until cleanup has finished. Recompile consumers against the matching game/loader API 7 artifact and update the descriptor explicitly. No mixed-protocol compatibility layer is supplied. Salt remains compile-only and optional; common providers must not resolve client classes on a dedicated server, and ordinary loader entrypoints must not reference either Salt provider. The standalone jar has no required Salt dependency and includes no Salt classes.
 
 Client layout, rendering, input, handles and widget mutation use the client main thread. Server acquisition, release, guards, menu creation and server callbacks use the server main thread. `DesktopWindowHandle.schedule` remains the thread-safe way to enqueue a lifetime-checked client update. Do asynchronous backend work using immutable inputs and marshal validated results onto the appropriate main thread before inventory mutation.
 
@@ -695,11 +695,17 @@ Use `DesktopMenuBindings.registerStorage(menuType, predicate)` on both sides to 
 the storage cells of a dedicated menu. A disposal inventory with its own menu type can
 return false for every slot. If the block instead opens a vanilla `ChestMenu` backed
 directly by its own block entity, call `DesktopMenuBindings.excludeChestStorage(block)`
-on both sides. This leaves other users of the same generic chest menu type alone.
-The client resolves the placed block once when opening the session. A client missing
-that block can still show the controls. The server always checks the real backing block
-before allowing sorting or an automatic deposit. Picks, clicks and transfers to an
-explicitly chosen destination still follow the original menu's rules.
+on the server. For a temporary chest such as a disposal command, use
+`DesktopMenuBindings.excludeChestStorage(menuType, providerPredicate)` on the server.
+The server matches the real provider once at creation and keeps only the role on
+that menu. Use a provider-specific predicate so ordinary chests with the same shape
+and title retain their controls.
+
+The opening packet carries visibility and the manual-only role independently. The
+client uses this role even without the source block loaded. The server excludes
+matching menus from sorting and automatic deposit, including requests from stale
+clients. Picks, clicks and transfers to an explicitly chosen destination still
+follow the original menu's rules.
 
 Register `DesktopServerApi.registerStorageAction(channel, resolver)` on both logical sides
 using a channel distinct from per-menu payload handlers. The server passes the authorized

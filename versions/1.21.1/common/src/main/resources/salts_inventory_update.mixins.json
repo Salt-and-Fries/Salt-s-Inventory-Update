@@ -9,6 +9,7 @@
     "accessor.MerchantMenuAccessMixin",
     "InventoryExpansionInventoryMixin",
     "InventoryMenuMixin",
+    "ChestStorageMixin",
     "PlayerInventoryExpansionMixin",
     "ServerPlaceRecipeInventoryExpansionMixin",
     "server.ChestOpenersCounterMixin",
@@ -22,7 +23,6 @@
     "server.FurnaceCookingCounterMixin"
   ],
   "client": [
-    "ChestStorageMixin",
     "client.compat.CharmInventoryTidyingMixin",
     "client.ClientPacketListenerInventoryExpansionMixin",
     "client.GameRendererMixin",

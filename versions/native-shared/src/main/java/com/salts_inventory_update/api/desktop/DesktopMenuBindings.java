@@ -59,11 +59,20 @@ public final class DesktopMenuBindings {
     /**
      * Exclude a placed block that supplies its own block entity as the backing container of a
      * vanilla ChestMenu from storage sorting and automatic deposits. Manual clicks and directed
-     * transfers keep the publisher's rules. Register on both sides. For a dedicated MenuType use
+     * transfers keep the publisher's rules. Register on the server. For a dedicated MenuType use
      * {@link #registerStorage} instead.
      */
     public static void excludeChestStorage(Block block) {
         com.salts_inventory_update.internal.desktop.DesktopSortSlots.excludeChestStorage(block);
+    }
+
+    /**
+     * Exclude a transient chest opened by a matching provider, such as a disposal command.
+     * The server evaluates the predicate once at creation and sends only the resulting role.
+     * Rules are additive. A provider need not expose its class to the client.
+     */
+    public static void excludeChestStorage(MenuType<?> type, java.util.function.Predicate<net.minecraft.world.MenuProvider> owner) {
+        com.salts_inventory_update.internal.desktop.DesktopSortSlots.excludeChestStorage(type, owner);
     }
 
     private DesktopMenuBindings() {

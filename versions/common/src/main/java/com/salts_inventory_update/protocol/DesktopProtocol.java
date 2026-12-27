@@ -2,8 +2,32 @@ package com.salts_inventory_update.protocol;
 
 /** Mapping-independent desktop protocol contract shared by every game version. */
 public final class DesktopProtocol {
-    // Version 6 distinguishes an individual close from workspace and lifecycle cleanup.
-    public static final int VERSION = 6;
+    // Version 7 carries the server's storage restriction independently of visibility.
+    // A v6 reader would interpret the hidden, manual-only value 2 as visible.
+    public static final int VERSION = 7;
+
+    /** The display byte in the opening snapshot. Keep the original visibility bit. */
+    public enum Display {
+        HIDDEN(0), VISIBLE(1), HIDDEN_MANUAL(2), VISIBLE_MANUAL(3);
+
+        private final int flags;
+        Display(int flags) { this.flags = flags; }
+        public int flags() { return flags; }
+        public boolean visible() { return (flags & 1) != 0; }
+        public boolean manualStorage() { return (flags & 2) != 0; }
+        public static Display of(boolean visible, boolean manual) {
+            return decode((visible ? 1 : 0) | (manual ? 2 : 0));
+        }
+        public static Display decode(int flags) {
+            return switch (flags) {
+                case 0 -> HIDDEN;
+                case 1 -> VISIBLE;
+                case 2 -> HIDDEN_MANUAL;
+                case 3 -> VISIBLE_MANUAL;
+                default -> throw new IllegalArgumentException("Invalid desktop display flags " + flags);
+            };
+        }
+    }
     public static final int HELLO_TIMEOUT_TICKS = 100;
 
     public static final long CAP_INVENTORY_TOPOLOGY = 1L;

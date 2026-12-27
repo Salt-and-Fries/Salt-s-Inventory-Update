@@ -2,6 +2,10 @@ package org.siu.fixture;
 
 import java.lang.reflect.Modifier;
 import net.minecraft.core.BlockPos;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.ContainerOpenersCounter;
 import net.minecraft.world.level.block.entity.LidBlockEntity;
@@ -10,6 +14,13 @@ import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 /** Read the publisher's current count without forcing a recount or touching its open menu. */
 public final class StorageOpeners {
     private StorageOpeners() {}
+
+    public static boolean sortBalance(Player owner, AbstractContainerMenu menu, boolean manual, Item item) {
+        int stored = menu.slots.subList(0, menu.slots.size() - 36).stream().map(slot -> slot.getItem())
+                .filter(stack -> stack.is(item)).mapToInt(ItemStack::getCount).sum();
+        return stored == (manual ? 0 : 5) && owner.getInventory().countItem(item) == (manual ? 5 : 0)
+                && owner.inventoryMenu.getCarried().isEmpty() && menu.getCarried().isEmpty();
+    }
 
     public static boolean lid(Level level, BlockPos pos, boolean open) {
         return level.getBlockEntity(pos) instanceof LidBlockEntity lid && lid.getOpenNess(1) == (open ? 1 : 0);

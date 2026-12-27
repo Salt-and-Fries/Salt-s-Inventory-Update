@@ -7,9 +7,10 @@ import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.BiPredicate;
-import net.minecraft.core.BlockPos;
+import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.function.Predicate;
+import net.minecraft.world.MenuProvider;
 import net.minecraft.world.inventory.*;
-import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 
@@ -25,27 +26,41 @@ public final class DesktopSortSlots {
         }
     }
 
-    public interface ClientChest {
-        void salts_inventory_update$setManualChest(boolean manual);
+    private record ManualRule(MenuType<?> type, Predicate<MenuProvider> owner) {}
+    private static final CopyOnWriteArrayList<ManualRule> MANUAL_PROVIDERS = new CopyOnWriteArrayList<>();
+
+    public static void excludeChestStorage(MenuType<?> type, Predicate<MenuProvider> owner) {
+        var rule = new ManualRule(java.util.Objects.requireNonNull(type), java.util.Objects.requireNonNull(owner));
+        if (MANUAL_PROVIDERS.addIfAbsent(rule))
+            com.salts_inventory_update.integration.DesktopRegistrationScope.onRollback(() -> MANUAL_PROVIDERS.remove(rule));
+    }
+
+    public interface ChestPolicy {
+        void salts_inventory_update$markManualChest();
         boolean salts_inventory_update$manualChest();
     }
 
-    // The remote menu owns a SimpleContainer. Resolve its block once for presentation and
-    // retain only the flag. A missing client block can never authorize a server transfer.
-    public static void bindClientChest(AbstractContainerMenu menu, Level level, String source, String dimension) {
-        if (MANUAL_CHESTS.isEmpty() || !(menu instanceof ClientChest chest)) return;
-        var owner = WorkspacePreviewSource.blockPosition(source, dimension);
-        if (owner == null) return;
-        var pos = new BlockPos(owner.x(), owner.y(), owner.z());
-        chest.salts_inventory_update$setManualChest(level.isLoaded(pos)
-                && MANUAL_CHESTS.contains(level.getBlockState(pos).getBlock()));
+    public static void markManualChest(AbstractContainerMenu menu) {
+        if (!(menu instanceof ChestMenu) || !(menu instanceof ChestPolicy policy))
+            throw new IllegalArgumentException("Manual chest policy requires a chest menu");
+        policy.salts_inventory_update$markManualChest();
     }
 
-    private static boolean manualOnly(AbstractContainerMenu menu) {
-        if (!(menu instanceof ChestMenu chest) || MANUAL_CHESTS.isEmpty()) return false;
-        if (chest.getContainer() instanceof BlockEntity owner)
-            return MANUAL_CHESTS.contains(owner.getBlockState().getBlock());
-        return menu instanceof ClientChest view && view.salts_inventory_update$manualChest();
+    public static void bindServerChest(AbstractContainerMenu menu, MenuProvider provider) {
+        if (!(menu instanceof ChestMenu)) return;
+        for (var rule : MANUAL_PROVIDERS) {
+            if (rule.type == menu.getType() && rule.owner.test(provider)) {
+                markManualChest(menu);
+                return;
+            }
+        }
+    }
+
+    public static boolean manualOnly(AbstractContainerMenu menu) {
+        if (!(menu instanceof ChestMenu chest)) return false;
+        if (menu instanceof ChestPolicy policy && policy.salts_inventory_update$manualChest()) return true;
+        return !MANUAL_CHESTS.isEmpty() && chest.getContainer() instanceof BlockEntity owner
+                && MANUAL_CHESTS.contains(owner.getBlockState().getBlock());
     }
 
     public static synchronized void registerStorage(MenuType<?> type, BiPredicate<AbstractContainerMenu, Slot> slots) {

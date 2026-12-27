@@ -27,6 +27,38 @@ class NativeStorageRolesTest {
     }
     private static final class Rollback extends RuntimeException { }
 
+    private static final class PolicyChest extends ChestMenu implements DesktopSortSlots.ChestPolicy {
+        private boolean manual;
+        PolicyChest() { super(MenuType.GENERIC_9x4, 1, new Inventory(null), new SimpleContainer(36), 4); }
+        @Override public void salts_inventory_update$markManualChest() { manual = true; }
+        @Override public boolean salts_inventory_update$manualChest() { return manual; }
+    }
+
+    @Test void transientRestrictionIsBoundToAnIndividualMenuAndRegistrationRollsBack() {
+        var name = net.minecraft.network.chat.Component.literal("Trash Can");
+        var provider = new net.minecraft.world.SimpleMenuProvider((id, inventory, p) -> new PolicyChest(), name);
+        var other = new net.minecraft.world.SimpleMenuProvider((id, inventory, p) -> new PolicyChest(), name);
+        var disposable = new PolicyChest();
+        assertThrows(Rollback.class, () -> DesktopRegistrationScope.run("test-manual-provider", () -> {
+            DesktopMenuBindings.excludeChestStorage(MenuType.GENERIC_9x4, p -> p == provider);
+            DesktopSortSlots.bindServerChest(disposable, provider);
+            assertFalse(DesktopSortSlots.isStorage(disposable));
+            assertFalse(DesktopSortSlots.sourceSlot(disposable, disposable.getSlot(0)));
+            var named = new PolicyChest();
+            DesktopSortSlots.bindServerChest(named, other);
+            assertTrue(DesktopSortSlots.isStorage(named));
+            var threeRows = ChestMenu.threeRows(2, new Inventory(null), new SimpleContainer(27));
+            DesktopSortSlots.bindServerChest(threeRows, provider);
+            assertTrue(DesktopSortSlots.isStorage(threeRows));
+            throw new Rollback();
+        }));
+        var later = new PolicyChest();
+        DesktopSortSlots.bindServerChest(later, provider);
+        assertTrue(DesktopSortSlots.isStorage(later));
+        assertFalse(DesktopSortSlots.isStorage(disposable));
+        assertThrows(IllegalArgumentException.class, () -> DesktopSortSlots.markManualChest(new Menu()));
+    }
+
     @Test void manualBlockBeatsGenericStoragePolicyWithoutChangingOtherChestWindows() {
         var inventory = new Inventory(null);
         var barrel = new BarrelBlockEntity(BlockPos.ZERO, Blocks.BARREL.defaultBlockState()) {

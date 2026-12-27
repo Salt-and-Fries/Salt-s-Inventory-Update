@@ -210,7 +210,7 @@ public final class DesktopContainerClient {
                     payload.specialKind(),
                     payload.entityId(),
                     payload.columns(),
-                    payload.visible(),
+                    payload.display().visible(),
                     payload.title().getString(),
                     payload.sourceKey(),
                     payload.items().size(),
@@ -249,7 +249,7 @@ public final class DesktopContainerClient {
                     );
                 }
                 if (menuOpenData != null) session.setCompanionOwners(menuOpenData.companionOwnerIds);
-                InventoryDesktopScreen.openOrAddSession(context.client(), session, payload.visible());
+                InventoryDesktopScreen.openOrAddSession(context.client(), session, payload.display().visible());
                 sessionHandedOff = true;
                 if (InventoryDesktopScreen.sessionForNetworking(context.client(), payload.sessionId()) == session) {
                     SESSION_SNAPSHOTS.put(payload.sessionId(), SessionSnapshotIdentity.capture(
@@ -1618,7 +1618,7 @@ public final class DesktopContainerClient {
     /** Immutable opening identity; item values and state IDs are deliberately allowed to change. */
     private record SessionSnapshotIdentity(AbstractContainerMenu menu, int sessionId, long sessionToken,
         int menuTypeId, int specialKind, int entityId, int columns, String sourceKey, Component title,
-        boolean visible, boolean recipeTransferSupported, int dataCount, byte[] openingData, List<SnapshotSlot> slots) {
+        DesktopProtocol.Display display, boolean recipeTransferSupported, int dataCount, byte[] openingData, List<SnapshotSlot> slots) {
         static SessionSnapshotIdentity capture(AbstractContainerMenu menu, DesktopOpenSessionPayload payload, byte[] openingData) {
             List<SnapshotSlot> slots = new ArrayList<>();
             for (int i = 0; i < DesktopMenuBindings.size(menu); i++) {
@@ -1626,7 +1626,7 @@ public final class DesktopContainerClient {
             }
             return new SessionSnapshotIdentity(menu, payload.sessionId(), payload.sessionToken(), payload.menuTypeId(),
                 payload.specialKind(), payload.entityId(), payload.columns(), payload.sourceKey(), payload.title().copy(),
-                payload.visible(), payload.recipeTransferSupported(), payload.data().length, openingData.clone(), List.copyOf(slots));
+                payload.display(), payload.recipeTransferSupported(), payload.data().length, openingData.clone(), List.copyOf(slots));
         }
 
         boolean matches(AbstractContainerMenu currentMenu, DesktopOpenSessionPayload payload, byte[] currentOpeningData,
@@ -1634,7 +1634,7 @@ public final class DesktopContainerClient {
             if (menu != currentMenu || sessionId != payload.sessionId() || sessionToken != payload.sessionToken()
                 || menuTypeId != payload.menuTypeId() || specialKind != payload.specialKind() || entityId != payload.entityId()
                 || columns != payload.columns() || !sourceKey.equals(payload.sourceKey()) || !title.equals(payload.title())
-                || visible != payload.visible() || recipeTransferSupported != payload.recipeTransferSupported()
+                || display != payload.display() || recipeTransferSupported != payload.recipeTransferSupported()
                 || dataCount != payload.data().length
                 || replacesSessionId > DesktopPackets.PLAYER_MENU_SESSION
                 || !java.util.Arrays.equals(openingData, currentOpeningData)

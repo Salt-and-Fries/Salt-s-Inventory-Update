@@ -31,14 +31,6 @@ public final class RailFixture {
 
     public static final String VOID = "railcraft:void_chest";
 
-    /** Keep a normal barrel as a positive control for each inventory transfer. */
-    public static boolean sortBalance(Player owner, AbstractContainerMenu menu, boolean disposal, Item item) {
-        int stored = menu.slots.subList(0, 27).stream().map(slot -> slot.getItem()).filter(stack -> stack.is(item))
-                .mapToInt(ItemStack::getCount).sum();
-        return stored == (disposal ? 0 : 5) && owner.getInventory().countItem(item) == (disposal ? 5 : 0)
-                && owner.inventoryMenu.getCarried().isEmpty() && menu.getCarried().isEmpty();
-    }
-
     public static boolean manualBalance(Player owner, AbstractContainerMenu menu, boolean disposal) {
         var stack = menu.getSlot(26).getItem();
         return (disposal ? stack.isEmpty() : stack.is(Items.COBBLESTONE) && stack.getCount() == 3)
@@ -50,7 +42,8 @@ public final class RailFixture {
         int moved = menu.slots.subList(0, 27).stream().map(slot -> slot.getItem())
                 .filter(stack -> stack.is(Items.APPLE)).mapToInt(ItemStack::getCount).sum();
         return moved == (disposal ? 0 : 4) && owner.getInventory().countItem(Items.APPLE) == 0
-                && sortBalance(owner, menu, disposal, Items.EMERALD) && sortBalance(owner, menu, disposal, Items.DIAMOND);
+                && StorageOpeners.sortBalance(owner, menu, disposal, Items.EMERALD)
+                && StorageOpeners.sortBalance(owner, menu, disposal, Items.DIAMOND);
     }
 
     /** Verify the control survived closing, then prevent its drops entering the disposal case. */

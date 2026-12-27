@@ -31,6 +31,7 @@ public final class ReviewedNativeWindows {
 
     public static void initializeCommon() {
         EnderMenus.initialize();
+        FtbTrash.initialize();
         EquipmentMenus.initialize();
         SolderingActions.initialize(ReviewedNativeWindows::solderingKey);
         SilentGearMenus.initialize(SilentGearMenus.WorkChannel.ALLOY_UPDATE);

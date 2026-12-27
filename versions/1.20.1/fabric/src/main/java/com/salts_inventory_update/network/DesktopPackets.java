@@ -844,7 +844,7 @@ public final class DesktopPackets {
         int entityId,
         int columns,
         int stateId,
-        boolean visible,
+        DesktopProtocol.Display display,
         boolean transferSupported,
         String sourceKey,
         Component title,
@@ -862,7 +862,7 @@ public final class DesktopPackets {
                 buf.readVarInt(),
                 buf.readVarInt(),
                 buf.readVarInt(),
-                buf.readBoolean(),
+                DesktopProtocol.Display.decode(buf.readUnsignedByte()),
                 buf.readBoolean(),
                 buf.readUtf(MENU_SOURCE_KEY_MAX_LENGTH),
                 buf.readComponent(),
@@ -873,6 +873,7 @@ public final class DesktopPackets {
         }
 
         public DesktopOpenSessionPayload {
+            java.util.Objects.requireNonNull(display, "display");
             if (sessionId <= 0 || columns < 0 || columns > HORSE_MENU_MAX_COLUMNS) {
                 throw new IllegalArgumentException("Desktop session header is invalid: session=" + sessionId + ", columns=" + columns);
             }
@@ -904,7 +905,7 @@ public final class DesktopPackets {
             buf.writeVarInt(this.entityId);
             buf.writeVarInt(this.columns);
             buf.writeVarInt(this.stateId);
-            buf.writeBoolean(this.visible);
+            buf.writeByte(this.display.flags());
             buf.writeBoolean(this.transferSupported);
             buf.writeUtf(this.sourceKey, MENU_SOURCE_KEY_MAX_LENGTH);
             buf.writeComponent(this.title);

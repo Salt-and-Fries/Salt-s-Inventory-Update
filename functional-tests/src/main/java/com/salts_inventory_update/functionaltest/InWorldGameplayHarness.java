@@ -13713,8 +13713,7 @@ public final class InWorldGameplayHarness {
                 InWorldGameplayHarness::taskDone, () -> check(stage + "-server", Boolean.TRUE.equals(task.join())), 4);
     }
 
-    private static void voidStorage(String label, String blockId) {
-        boolean disposal = blockId.equals(RailFixture.VOID);
+    private static void automaticDeposit(String label, boolean disposal, int rows, boolean placed) {
         addTankInventory(label);
         addTransferFocus(label);
         for (boolean request : List.of(false, true)) {
@@ -13733,8 +13732,8 @@ public final class InWorldGameplayHarness {
                             List.of(id), id, true));
                 } else {
                     var menu = currentSession().menu();
-                    check(label + "-menu-type", menu.getType() == registryValue("MENU", "minecraft:generic_9x3")
-                            && menu.slots.size() == 63);
+                    check(label + "-menu-type", menu.getType() == registryValue("MENU", "minecraft:generic_9x" + rows)
+                            && menu.slots.size() == rows * 9 + 36);
                     check(label + "-sort-role", Boolean.TRUE.equals(call(screen(), "canSortWindow", activeWindow)) != disposal
                             && Boolean.TRUE.equals(call(screen(), "canSortInventoryWindow", activeWindow)) != disposal);
                     var layout = call(screen(), "titleBarLayout", windowKind("INVENTORY"));
@@ -13744,13 +13743,18 @@ public final class InWorldGameplayHarness {
                             number(sort, "x") + 4, number(sort, "y") + 4);
                 }
             }, () -> !DesktopContainerClient.hasPendingSlotMutations(), () -> {}, 18);
-            add(step + "-verify", () -> server(() -> RailFixture.sortBalance(player(), serverMenu(), disposal, item)
-                    && StorageOpeners.count(serverLevel(), origin) == 1),
+            add(step + "-verify", () -> server(() -> StorageOpeners.sortBalance(player(), serverMenu(), disposal, item)
+                    && (!placed || StorageOpeners.count(serverLevel(), origin) == 1)),
                     InWorldGameplayHarness::taskDone, () -> {
-                        check(step + "-client", RailFixture.sortBalance(mc.player, currentSession().menu(), disposal, item));
+                        check(step + "-client", StorageOpeners.sortBalance(mc.player, currentSession().menu(), disposal, item));
                         check(step + "-server", Boolean.TRUE.equals(task.join()));
                     }, 4);
         }
+    }
+
+    private static void voidStorage(String label, String blockId) {
+        boolean disposal = blockId.equals(RailFixture.VOID);
+        automaticDeposit(label, disposal, 3, true);
         add(label + "-manual-seed", () -> server(() -> {
             player().getInventory().setItem(11, new ItemStack(Items.COBBLESTONE, 3));
             player().getInventory().setItem(12, new ItemStack(Items.APPLE, 4));
@@ -19307,11 +19311,35 @@ public final class InWorldGameplayHarness {
             toggle("survival", "gamemode", () -> !player().isCreative());
         }
 
+        private void namedChest() {
+            // Same shape and literal title as legacy Essentials. It must remain normal storage.
+            var storage = new net.minecraft.world.SimpleContainer(36);
+            add("ftb-named-open", () -> server(() -> {
+                var provider = new net.minecraft.world.SimpleMenuProvider((id, inventory, user) ->
+                        new net.minecraft.world.inventory.ChestMenu(net.minecraft.world.inventory.MenuType.GENERIC_9x4,
+                                id, inventory, storage, 4),
+                        net.minecraft.network.chat.Component.literal("Trash Can"));
+                player().openMenu(provider);
+                return null;
+            }), () -> taskDone() && sessions().size() == 1, () -> {
+                activeSession = sessions().get(0);
+                activeWindow = windowSession(activeSession.sessionId());
+                check("ftb-named-title", currentSession().title().getString().equals("Trash Can"));
+            }, 12);
+            automaticDeposit("ftb-named", false, 4, false);
+            closeTrash("ftb-named");
+            add("ftb-named-retained", () -> server(() -> storage.countItem(Items.EMERALD) == 5
+                            && storage.countItem(Items.DIAMOND) == 5 && player().containerMenu == player().inventoryMenu),
+                    InWorldGameplayHarness::taskDone, () -> check("ftb-named-server", Boolean.TRUE.equals(task.join())), 4);
+        }
+
         private void trash() {
+            namedChest();
             add("ftb-trash-seed", () -> server(() -> {
-                if (!player().getInventory().getItem(9).isEmpty() || player().getInventory().countItem(Items.POPPY) != 0)
+                if (!player().getInventory().getItem(11).isEmpty() || player().getInventory().countItem(Items.POPPY) != 0)
                     throw new IllegalStateException("Expected an unused fixture slot for the trash can");
-                player().getInventory().setItem(9, new ItemStack(Items.POPPY, 3));
+                player().getInventory().setItem(11, new ItemStack(Items.POPPY, 3));
+                player().getInventory().setItem(12, new ItemStack(Items.APPLE, 4));
                 player().inventoryMenu.broadcastFullState();
                 return null;
             }), () -> taskDone() && mc.player.getInventory().countItem(Items.POPPY) == 3, () -> {}, 6);
@@ -19327,9 +19355,9 @@ public final class InWorldGameplayHarness {
             add("ftb-trash-authority", () -> server(() -> serverMenu().getType() == registryValue("MENU", "minecraft:generic_9x4")
                     && serverMenu().slots.size() == 72 && player().inventoryMenu.getCarried().isEmpty()),
                 InWorldGameplayHarness::taskDone, () -> check("ftb-trash-server", Boolean.TRUE.equals(task.join())), 4);
-            addTankInventory("ftb-trash");
+            automaticDeposit("ftb-trash", true, 4, false);
             add("ftb-trash-move", () -> moveQaWindow(activeWindow, 36, 100), () -> true, () -> {}, 5);
-            add("ftb-trash-pick", () -> pickPlayer(9), () -> carried() == 3, () -> {}, 6);
+            add("ftb-trash-pick", () -> pickPlayer(11), () -> carried() == 3, () -> {}, 6);
             add("ftb-trash-deposit", () -> clickSlot(0, left()), () -> carried() == 0
                     && currentSession().menu().getSlot(0).getItem().getCount() == 3
                     && !DesktopContainerClient.hasPendingSlotMutations(), () -> capture("ftb-trash-filled"), 7);
@@ -19338,6 +19366,16 @@ public final class InWorldGameplayHarness {
                 return stack.is(Items.POPPY) && stack.getCount() == 3
                     && player().getInventory().countItem(Items.POPPY) == 0 && player().inventoryMenu.getCarried().isEmpty();
             }), InWorldGameplayHarness::taskDone, () -> check("ftb-trash-stored", Boolean.TRUE.equals(task.join())), 5);
+            add("ftb-trash-directed", () -> check("ftb-trash-directed-sent", DesktopContainerClient.quickMoveSlot(
+                    DesktopPackets.PLAYER_MENU_SESSION, 12, DesktopPackets.QUICK_TARGET_SESSION, activeSession.sessionId())),
+                    () -> !DesktopContainerClient.hasPendingSlotMutations() && mc.player.getInventory().getItem(12).isEmpty()
+                            && currentSession().menu().getSlot(1).getItem().getCount() == 4, () -> {}, 8);
+            add("ftb-trash-directed-verify", () -> server(() -> serverMenu().getSlot(1).getItem().is(Items.APPLE)
+                            && serverMenu().getSlot(1).getItem().getCount() == 4
+                            && player().getInventory().countItem(Items.APPLE) == 0
+                            && StorageOpeners.sortBalance(player(), serverMenu(), true, Items.EMERALD)
+                            && StorageOpeners.sortBalance(player(), serverMenu(), true, Items.DIAMOND)),
+                    InWorldGameplayHarness::taskDone, () -> check("ftb-trash-directed-server", Boolean.TRUE.equals(task.join())), 4);
             closeTrash("ftb-trash");
             // Essentials creates a fresh transient chest for every /trashcan.
             hover("ftb-trash-again", TRASH);
@@ -19345,7 +19383,9 @@ public final class InWorldGameplayHarness {
                 activeSession = sessions().get(0);
                 activeWindow = windowSession(activeSession.sessionId());
                 check("ftb-trash-fresh", activeWindow != null && currentSession().title().getString().equals("Trash Can")
-                    && currentSession().menu().getSlot(0).getItem().isEmpty()
+                      && currentSession().menu().getSlot(0).getItem().isEmpty()
+                      && currentSession().menu().getSlot(1).getItem().isEmpty()
+                      && !Boolean.TRUE.equals(call(screen(), "canSortInventoryWindow", activeWindow))
                     && mc.player.getInventory().countItem(Items.POPPY) == 0 && carried() == 0);
                 capture("ftb-trash-empty");
             }, 12);
@@ -19353,9 +19393,14 @@ public final class InWorldGameplayHarness {
                 var drops = (List<?>) call(serverLevel(), "getEntitiesOfClass", net.minecraft.world.entity.item.ItemEntity.class,
                         player().getBoundingBox().inflate(16.0D));
                 return serverMenu().getType() == registryValue("MENU", "minecraft:generic_9x4")
-                    && serverMenu().slots.stream().noneMatch(slot -> slot.getItem().is(Items.POPPY))
+                      && serverMenu().slots.stream().noneMatch(slot -> slot.getItem().is(Items.POPPY) || slot.getItem().is(Items.APPLE))
+                      && StorageOpeners.sortBalance(player(), serverMenu(), true, Items.EMERALD)
+                      && StorageOpeners.sortBalance(player(), serverMenu(), true, Items.DIAMOND)
                     && player().getInventory().countItem(Items.POPPY) == 0 && player().inventoryMenu.getCarried().isEmpty()
-                    && drops.stream().noneMatch(item -> ((net.minecraft.world.entity.item.ItemEntity) item).getItem().is(Items.POPPY));
+                      && drops.stream().noneMatch(item -> {
+                          var stack = ((net.minecraft.world.entity.item.ItemEntity) item).getItem();
+                          return stack.is(Items.POPPY) || stack.is(Items.APPLE);
+                      });
             }), InWorldGameplayHarness::taskDone, () -> check("ftb-trash-deleted", Boolean.TRUE.equals(task.join())), 5);
             closeTrash("ftb-trash-again");
         }

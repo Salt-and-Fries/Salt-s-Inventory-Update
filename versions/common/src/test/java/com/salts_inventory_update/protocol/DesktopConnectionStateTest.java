@@ -9,6 +9,26 @@ import org.junit.jupiter.api.Test;
 
 class DesktopConnectionStateTest {
     @Test
+    void openingFlagsPreserveHiddenAndVisibleManualWindows() {
+        for (int bits = 0; bits < 4; bits++) {
+            var display = DesktopProtocol.Display.decode(bits);
+            assertEquals((bits & 1) != 0, display.visible());
+            assertEquals((bits & 2) != 0, display.manualStorage());
+            assertEquals(bits, DesktopProtocol.Display.of(display.visible(), display.manualStorage()).flags());
+        }
+        for (int invalid : new int[]{-1, 4, 7, 255})
+            assertThrows(IllegalArgumentException.class, () -> DesktopProtocol.Display.decode(invalid));
+    }
+
+    @Test
+    void legacyBooleanPeerCannotInterpretManualHiddenAsVisible() {
+        DesktopConnectionState state = new DesktopConnectionState();
+        state.begin(41L, 1_000L);
+        assertFalse(state.acknowledge(6, 41L, 99L, DesktopProtocol.KNOWN_CAPABILITIES, true));
+        assertEquals(DesktopConnectionState.Phase.INCOMPATIBLE, state.phase());
+    }
+
+    @Test
     void negotiatesAndSequencesUiMode() {
         DesktopConnectionState state = new DesktopConnectionState();
         state.begin(41L, 1_000L);

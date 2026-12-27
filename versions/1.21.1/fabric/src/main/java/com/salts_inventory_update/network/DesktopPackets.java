@@ -1221,7 +1221,7 @@ public final class DesktopPackets {
         int entityId,
         int columns,
         int stateId,
-        boolean visible,
+        DesktopProtocol.Display display,
         boolean recipeTransferSupported,
         String sourceKey,
         Component title,
@@ -1244,7 +1244,7 @@ public final class DesktopPackets {
                 buf.readVarInt(),
                 buf.readVarInt(),
                 buf.readVarInt(),
-                buf.readBoolean(),
+                DesktopProtocol.Display.decode(buf.readUnsignedByte()),
                 buf.readBoolean(),
                 buf.readUtf(LINKED_SOURCE_MAX_KEY_LENGTH),
                 ComponentSerialization.STREAM_CODEC.decode(buf),
@@ -1255,6 +1255,7 @@ public final class DesktopPackets {
         }
 
         public DesktopOpenSessionPayload {
+            java.util.Objects.requireNonNull(display, "display");
             boolean generic = specialKind == SPECIAL_GENERIC || specialKind == SPECIAL_AUTOMATIC_NATIVE;
             if (sessionId <= PLAYER_MENU_SESSION
                 || sessionToken == 0L
@@ -1294,7 +1295,7 @@ public final class DesktopPackets {
             buf.writeVarInt(this.entityId);
             buf.writeVarInt(this.columns);
             buf.writeVarInt(this.stateId);
-            buf.writeBoolean(this.visible);
+            buf.writeByte(this.display.flags());
             buf.writeBoolean(this.recipeTransferSupported);
             buf.writeUtf(this.sourceKey, LINKED_SOURCE_MAX_KEY_LENGTH);
             ComponentSerialization.STREAM_CODEC.encode(buf, this.title);

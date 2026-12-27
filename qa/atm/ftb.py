@@ -37,6 +37,9 @@ def evidence(version, loader):
               "ftb-machine-only", "ftb-machine-session-closed", "ftb-trash-menu", "ftb-trash-server",
               "ftb-trash-stored", "ftb-trash-fresh", "ftb-trash-deleted", "ftb-trash-reopen",
               "ftb-trash-again-hover", "ftb-trash-again-return", "ftb-trash-again-restored"}
+    checks.update({"ftb-named-title", "ftb-named-server", "ftb-trash-directed-sent", "ftb-trash-directed-server"})
+    checks.update(owner + "-" + stage for owner in ("ftb-named", "ftb-trash") for stage in (
+        "menu-type", "sort-role", "sort-client", "sort-server", "request-sent", "request-client", "request-server"))
     routes = ROUTES
     if version != "1.20.1":
         routes = routes | {"library", "ultimine"}
