@@ -48,8 +48,14 @@ public final class HostedMerchant {
     private ItemStack result;
 
     public void spawn(ServerPlayer player, ServerLevel level, BlockPos pos) {
-        level.setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState());
         var server = level.getServer();
+        if (dialogue()) {
+            // The Gatekeeper is a Monster. Peaceful discards it even with NoAI and PersistenceRequired.
+            server.getCommands().performPrefixedCommand(server.createCommandSourceStack().withSuppressedOutput(),
+                    "difficulty easy");
+            pos = pos.east(); // Leave the previous furnace's contents in the furnace.
+        }
+        level.setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState());
         boolean template = type.equals("minecraft:villager");
         var command = template
                 ? "place template structory:entities/villager/vagabond " + pos.getX() + " " + pos.getY() + " " + pos.getZ()
@@ -125,5 +131,7 @@ public final class HostedMerchant {
                 || player.containerMenu != player.inventoryMenu || owner.getOffers().get(ROW).getUses() != uses + 1)
             throw new IllegalStateException("Merchant payment, uses or ownership changed on close");
         entity.discard();
+        if (dialogue()) level.getServer().getCommands().performPrefixedCommand(
+                level.getServer().createCommandSourceStack().withSuppressedOutput(), "difficulty peaceful");
     }
 }
