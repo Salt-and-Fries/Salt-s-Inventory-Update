@@ -28,15 +28,15 @@ final class RefinedUniversal {
 
     // The monitor's opening data contains tasks only. The publisher normally asks
     // from screen.init before the detached screen owns a session. Request the
-    // server's slot once on open, using the same codec as the ordinary screen.
-    static void requestMonitorSource(DesktopInputContext<?, ?> input) {
-        if (input.model() instanceof MixinDisabledSlot host && host.universalgrid$getDisabledSlot() == null)
-            input.sendPayload(UpdateDisabledSlotPacket.PACKET_TYPE.id(), new UpdateDisabledSlotPacket(),
-                    UpdateDisabledSlotPacket.STREAM_CODEC);
+    // server's slot once the session is live, using the same codec as the ordinary screen.
+    static boolean requestMonitorSource(DesktopInputContext<?, ?> input) {
+        return !(input.model() instanceof MixinDisabledSlot host) || host.universalgrid$getDisabledSlot() != null
+                || input.sendPayload(UpdateDisabledSlotPacket.PACKET_TYPE.id(), new UpdateDisabledSlotPacket(),
+                        UpdateDisabledSlotPacket.STREAM_CODEC);
     }
 
     static void bind(MenuType<AbstractContainerMenu> type, boolean monitor) {
-        if (monitor) RefinedWindows.bind(type, UpdateDisabledSlotPacket.PACKET_TYPE,
+        if (monitor) RefinedWindows.bindOrdered(type, UpdateDisabledSlotPacket.PACKET_TYPE,
                 UpdateDisabledSlotPacket.STREAM_CODEC, UpdateDisabledSlotPacket::handle);
         RefinedWindows.bindOrdered(type, SetCursorPosStackPacket.PACKET_TYPE, SetCursorPosStackPacket.STREAM_CODEC,
                 (packet, ctx) -> {

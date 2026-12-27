@@ -68,6 +68,23 @@ public final class RefinedRadio {
             y = index * 26 + 13;
         }
 
+        public boolean owns(net.minecraft.world.inventory.AbstractContainerMenu menu,
+                            net.minecraft.world.entity.player.Player player) {
+            try {
+                var getter = menu.getClass().getMethod("universalgrid$getDisabledSlot");
+                var slot = getter.invoke(menu);
+                if (slot == null) return false;
+                var reference = getter.getReturnType();
+                var resolve = reference.getMethod(reference.getSimpleName().equals("SlotReference") ? "resolve" : "get",
+                        net.minecraft.world.entity.player.Player.class);
+                var source = resolve.invoke(slot, player);
+                if (source instanceof java.util.Optional<?> value) source = value.orElse(null);
+                return source == player.getMainHandItem() && !player.getMainHandItem().isEmpty();
+            } catch (ReflectiveOperationException failure) {
+                throw new IllegalStateException("Cannot resolve the active Universal Grid slot", failure);
+            }
+        }
+
         public int[] original(net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?> screen) {
             try {
                 var areas = (java.util.List<?>) screen.getClass()

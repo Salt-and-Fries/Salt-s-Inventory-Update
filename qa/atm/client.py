@@ -923,6 +923,7 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
             frames.update(refined.TAG_FRAMES)
             frames.update(refined.RADIO_FRAMES)
             required.update(label + "-server" for label in refined.RADIO_FRAMES)
+            required.update(label + "-source" for label in refined.RADIO_FRAMES if label.startswith("rs-universal-"))
             required.add("rs-radio-home")
             frames.update({"rs-transmitter-high", "rs-transmitter-low"})
             required.update({"rs-transmitter-high-server", "rs-transmitter-low-server"})

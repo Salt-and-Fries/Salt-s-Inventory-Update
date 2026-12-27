@@ -16597,10 +16597,12 @@ public final class InWorldGameplayHarness {
                 }, () -> call(screen(), "windowAt", (double) point[0], (double) point[1]) == activeWindow, () -> {}, 6);
                 add(tab.label + "-open", () -> clickAt(point[0], point[1]), () -> refinedMenu(tab.menu),
                         InWorldGameplayHarness::adoptRefinedMenu, 12);
+                add(tab.label + "-source", () -> {}, () -> tab.owns(activeSession.menu(), mc.player), () -> {}, 3);
                 add(tab.label, () -> hudPointerAt(number(activeWindow, "x") + 48, number(activeWindow, "y") + 22),
                         () -> carried() == 0 && machineLayout().regions().stream().anyMatch(r -> r.id().equals("universal")),
                         () -> capture(tab.label), 5);
                 add(tab.label + "-authority", () -> server(() -> serverMenu().getType() == registryValue("MENU", tab.menu)
+                        && tab.owns(serverMenu(), player())
                         && com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(player())
                         && RefinedFixture.bound(player().getMainHandItem()) && player().getInventory().getItem(9).getCount() == 32
                         && player().inventoryMenu.getCarried().isEmpty()), InWorldGameplayHarness::taskDone,

@@ -55,6 +55,8 @@ public final class RefinedClient {
     }
 
     abstract static class Template implements DesktopNativeTemplate<AbstractContainerMenu, Void>, DesktopNativeDialog.Replies {
+        private boolean awaitingMonitorSource;
+
         @Override public boolean isCarriedActionHint(net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipComponent component) {
             return component instanceof com.refinedmods.refinedstorage.common.support.tooltip.MouseClientTooltipComponent;
         }
@@ -67,9 +69,8 @@ public final class RefinedClient {
             if (context.model() instanceof com.refinedmods.refinedstorage.common.grid.AbstractGridContainerMenu
                     && context instanceof DesktopInputContext<?, ?> input && DesktopEnvironment.isModLoaded("stepcrafter"))
                 RefinedStepSlots.requestOutputs(input);
-            if (context.model() instanceof com.refinedmods.refinedstorage.common.autocrafting.monitor.WirelessAutocraftingMonitorContainerMenu
-                    && context instanceof DesktopInputContext<?, ?> input && DesktopEnvironment.isModLoaded("universalgrid"))
-                RefinedUniversal.requestMonitorSource(input);
+            awaitingMonitorSource = context.model() instanceof com.refinedmods.refinedstorage.common.autocrafting.monitor.WirelessAutocraftingMonitorContainerMenu
+                    && DesktopEnvironment.isModLoaded("universalgrid");
         }
 
         @Override public void closed(DesktopWindowContext<AbstractContainerMenu, Void> context) {
@@ -97,6 +98,11 @@ public final class RefinedClient {
 
         @Override public void tick(DesktopWindowContext<AbstractContainerMenu, Void> context) {
             if (!(context instanceof DesktopInputContext<?, ?> input)) return;
+            // The new tab may open before the preceding mutation is acknowledged.
+            // Dispatch in its native frame so the host can find the ordered handler.
+            // Stop as soon as the request enters the queue, even for a plain monitor.
+            if (awaitingMonitorSource && context instanceof DesktopNativeContext<?, ?> owner)
+                owner.runNativeAction(screen -> awaitingMonitorSource = !RefinedUniversal.requestMonitorSource(input));
             if (context.model() instanceof RefinedFlowSession flow) flow.siu$flushFlow(input);
             // RS pauses sorting during a wheel transfer, including removal of empty
             // rows. Its keyReleased can go to Inventory or another focused control.
