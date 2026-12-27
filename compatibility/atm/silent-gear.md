@@ -91,12 +91,27 @@ originals **failed** after capture. The validator treated the unformed
 state as a separate block. Both launchers now share one map from every
 additional screenshot to its owning block or item.
 
+The corrected reference jobs at `94b9437d7` passed on
+[Forge 1.20.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52037161875),
+[NeoForge 1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52037165451)
+and [NeoForge 26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52037169011).
+
 The level-one views show the upper flint, lower catalyst, white progress
 segment and right-hand blue charge gauge. On completion the inputs clear
 and the purple flint appears in the large output well. Forge calls the
 machine Material Charger and does not draw a level caption. On the two
 pack versions SIU shows the change from level zero to level one below
 the inputs, including on 26.1.2 where the original text is invisible.
+
+The comparison sheets at `482cdfe4f` paired
+[26 frames on Forge 1.20.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52038066430)
+and 29 on each of
+[1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52038069607)
+and [26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52038072659).
+The idle, unformed, charging and finished states all appear on sheets
+six and seven. The separated player grid leaves the full charge bar,
+output well and moving arrow visible. The only unpaired view is the
+desktop's final return to the world.
 
 ## Scope and follow-up
 
