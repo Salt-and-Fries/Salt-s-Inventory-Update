@@ -7226,8 +7226,27 @@ final class NativeReference {
     private void requesterToggle(String label, String id, RequestState before, RequestState after) {
         steps.add(new Step(label + "-row", () -> {}, () -> before.shown(containerScreen()), 6, () -> {}));
         steps.add(new Step(label, () -> AeRequesterFixture.toggle(containerScreen(), (x, y) ->
-                Client.clickAbsolute(containerScreen(), x, y)), () -> after.shown(containerScreen()), 8, () -> capture(label, id)));
+                Client.clickAbsolute(containerScreen(), x, y), false), () -> after.shown(containerScreen()), 8, () -> capture(label, id)));
         requesterAuthority(label, after);
+    }
+
+    private void requesterScroll(String id) {
+        steps.add(new Step("ae2-request-bottom", () -> AeRequesterFixture.scroll(containerScreen(), containerScreen(),
+                plan.minecraft, true), () -> RequestState.EMPTY.shown(containerScreen(), true), 6, () -> {}));
+        for (boolean disable : new boolean[]{true, false}) {
+            var label = disable ? "ae2-request-tail-disabled" : "ae2-request-tail-restored";
+            var after = disable ? RequestState.DISABLED : RequestState.EMPTY;
+            steps.add(new Step(label, () -> AeRequesterFixture.toggle(containerScreen(), (x, y) ->
+                    Client.clickAbsolute(containerScreen(), x, y), true), () -> after.shown(containerScreen(), true),
+                    8, () -> capture(label, id)));
+            steps.add(new Step(label + "-authority", () -> server(p -> require(RequestState.ACTIVE.stored(
+                    mc.getSingleplayerServer(), p, origin, plan.minecraft, disable),
+                    "Wrong requester changed at " + label)), () -> true, 4, () -> {}));
+        }
+        steps.add(new Step("ae2-request-return", () -> AeRequesterFixture.scroll(containerScreen(), containerScreen(),
+                plan.minecraft, false), () -> RequestState.ACTIVE.shown(containerScreen()), 6,
+                () -> capture("ae2-request-return", id)));
+        requesterAuthority("ae2-request-return", RequestState.ACTIVE);
     }
 
     private void requesterNumbers(String label, String id, RequestState before, RequestState after) {
@@ -7259,6 +7278,7 @@ final class NativeReference {
         if (id.equals(AeRequesterFixture.TERMINAL)) {
             requesterNumbers("ae2-request-enter", id, RequestState.SUBMITTED, RequestState.EDITED);
             requesterToggle("ae2-request-terminal-active", id, RequestState.EDITED, RequestState.ACTIVE);
+            requesterScroll(id);
         }
         if (id.equals(AeRequesterFixture.WIRELESS))
             requesterToggle("ae2-request-wireless-disabled", id, RequestState.ACTIVE, RequestState.EDITED);

@@ -8597,6 +8597,7 @@ public final class InWorldGameplayHarness {
             if (item.equals(AeRequesterFixture.TERMINAL)) {
                 requesterNumbers("ae2-request-enter", true, RequestState.SUBMITTED, RequestState.EDITED);
                 requesterToggle("ae2-request-terminal-active", RequestState.EDITED, RequestState.ACTIVE);
+                requesterScroll();
             }
             if (item.equals(AeRequesterFixture.WIRELESS))
                 requesterToggle("ae2-request-wireless-disabled", RequestState.ACTIVE, RequestState.EDITED);
@@ -8979,9 +8980,27 @@ public final class InWorldGameplayHarness {
 
         static void requesterToggle(String label, RequestState before, RequestState after) {
             add(label + "-row", () -> {}, () -> before.shown(content()), () -> {}, 6);
-            add(label, () -> AeRequesterFixture.toggle(content(), InWorldGameplayHarness::clickAt),
+            add(label, () -> AeRequesterFixture.toggle(content(), InWorldGameplayHarness::clickAt, false),
                     () -> after.shown(content()), () -> capture(label), 8);
             requesterAuthority(label, after);
+        }
+
+        static void requesterScroll() {
+            String version = VersionInfo.MINECRAFT_VERSION;
+            add("ae2-request-bottom", () -> AeRequesterFixture.scroll(content(), screen(), version, true),
+                    () -> RequestState.EMPTY.shown(content(), true), () -> {}, 6);
+            for (boolean disable : new boolean[]{true, false}) {
+                var label = disable ? "ae2-request-tail-disabled" : "ae2-request-tail-restored";
+                var after = disable ? RequestState.DISABLED : RequestState.EMPTY;
+                add(label, () -> AeRequesterFixture.toggle(content(), InWorldGameplayHarness::clickAt, true),
+                        () -> after.shown(content(), true), () -> capture(label), 8);
+                add(label + "-server", () -> server(() -> RequestState.ACTIVE.stored(
+                        mc.getSingleplayerServer(), player(), origin, version, disable)), InWorldGameplayHarness::taskDone,
+                        () -> check(label + "-authority", Boolean.TRUE.equals(task.join())), 4);
+            }
+            add("ae2-request-return", () -> AeRequesterFixture.scroll(content(), screen(), version, false),
+                    () -> RequestState.ACTIVE.shown(content()), () -> capture("ae2-request-return"), 6);
+            requesterAuthority("ae2-request-return", RequestState.ACTIVE);
         }
 
         static void requesterNumbers(String label, boolean terminal, RequestState before, RequestState after) {

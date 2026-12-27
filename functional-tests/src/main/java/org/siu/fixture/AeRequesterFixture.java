@@ -14,7 +14,7 @@ import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
-/** Three views edit one actual requester. Read the backing block after each menu interaction. */
+/** Check the backing requesters, including hidden rows, after each terminal edit. */
 public final class AeRequesterFixture {
     public static final String BLOCK = "merequester:requester";
     public static final String TERMINAL = "merequester:requester_terminal";
@@ -34,6 +34,21 @@ public final class AeRequesterFixture {
         player.inventoryMenu.broadcastFullState();
         place(server, pos.south(), "ae2:creative_energy_cell");
         place(server, pos, BLOCK);
+        // Distinct terminal headers give both renderers the same order, regardless of grid node ids.
+        int number = 0;
+        for (BlockPos extra : neighbors(pos)) {
+            place(server, extra, BLOCK);
+            var block = server.overworld().getBlockEntity(extra);
+            try {
+                block.getClass().getMethod("setName", String.class).invoke(block, "Warehouse " + ++number);
+            } catch (ReflectiveOperationException failure) {
+                throw new IllegalStateException("Cannot name neighboring requester", failure);
+            }
+        }
+    }
+
+    private static List<BlockPos> neighbors(BlockPos pos) {
+        return List.of(pos.east(), pos.south().east(), pos.south().west());
     }
 
     public static BlockPos part(BlockPos origin, String item) {
@@ -47,6 +62,7 @@ public final class AeRequesterFixture {
     }
 
     public static void remove(MinecraftServer server, BlockPos origin) {
+        for (var pos : neighbors(origin)) server.overworld().removeBlock(pos, false);
         for (var pos : List.of(origin.west(), origin, origin.south())) server.overworld().removeBlock(pos, false);
     }
 
@@ -72,21 +88,44 @@ public final class AeRequesterFixture {
         }
     }
 
-    private static Row firstRequest(Object screen) throws ReflectiveOperationException {
+    private static Row visibleRequest(Object screen, boolean last) throws ReflectiveOperationException {
+        var lines = (List<?>) member(screen, "lines");
+        if (lines.isEmpty()) return null;
         var row = screen.getClass().getMethod("getTargetRequest", int.class);
         for (Object widget : (List<?>) member(screen, "requestWidgets")) {
             var request = row.invoke(screen, member(widget, "index"));
             var state = (AbstractWidget) member(widget, "stateBox");
-            if (request == null || !state.visible || (int) request.getClass().getMethod("getIndex").invoke(request) != 0)
-                continue;
-            return new Row(request, widget);
+            if (request == null || !state.visible) continue;
+            if (last ? request == lines.get(lines.size() - 1)
+                    : (int) request.getClass().getMethod("getIndex").invoke(request) == 0)
+                return new Row(request, widget);
         }
         return null;
     }
 
-    public static void toggle(Object screen, BiConsumer<Integer, Integer> click) {
+    public static void scroll(Object content, Screen screen, String version, boolean down) {
         try {
-            var row = firstRequest(screen);
+            var lines = (List<?>) member(content, "lines");
+            int range = lines.size() - (int) member(content, "rowAmount");
+            var bar = member(content, "scrollbar");
+            var position = bar.getClass().getMethod("getCurrentScroll");
+            if (range <= 0 || (int) position.invoke(bar) != (down ? 0 : range))
+                throw new IllegalStateException("Unexpected initial requester scroll position or range " + range);
+            // Wheel over the request list, through the outer screen, until AE2 reaches its own limit.
+            int x = (int) content.getClass().getMethod("getGuiLeft").invoke(content) + 88;
+            int y = (int) content.getClass().getMethod("getGuiTop").invoke(content) + 46;
+            for (int i = 0; i < range && (int) position.invoke(bar) != (down ? range : 0); i++)
+                HostedInput.scroll(screen, version, x, y, down ? -1 : 1);
+            if ((int) position.invoke(bar) != (down ? range : 0))
+                throw new IllegalStateException("ME Requester wheel stopped at " + position.invoke(bar) + " of " + range);
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot scroll ME Requester", failure);
+        }
+    }
+
+    public static void toggle(Object screen, BiConsumer<Integer, Integer> click, boolean last) {
+        try {
+            var row = visibleRequest(screen, last);
             if (row == null) throw new IllegalStateException("No visible ME Requester state box");
             row.press("stateBox", click);
         } catch (ReflectiveOperationException failure) {
@@ -98,7 +137,7 @@ public final class AeRequesterFixture {
     /** Focus real fields through their live hit targets. Only the outer screen receives keyboard input. */
     public static void edit(Object content, Screen screen, BiConsumer<Integer, Integer> click, String version, boolean terminal) {
         try {
-            var row = firstRequest(content);
+            var row = visibleRequest(content, false);
             if (row == null) throw new IllegalStateException("No visible requester controls");
             boolean classic = version.startsWith("1.");
             var amount = (EditBox) row.press("amountField", click);
@@ -151,23 +190,42 @@ public final class AeRequesterFixture {
         }
 
         public boolean shown(Object screen) {
+            return shown(screen, false);
+        }
+
+        public boolean shown(Object screen, boolean last) {
             try {
-                var first = firstRequest(screen);
-                return first != null && matches(first.request());
+                var row = visibleRequest(screen, last);
+                return row != null && matches(row.request());
             } catch (ReflectiveOperationException failure) {
-                throw new IllegalStateException("Cannot inspect the first displayed request", failure);
+                throw new IllegalStateException("Cannot inspect the displayed request", failure);
             }
         }
 
         public boolean stored(MinecraftServer server, ServerPlayer player, BlockPos pos, String version) {
+            return stored(server, player, pos, version, false);
+        }
+
+        public boolean stored(MinecraftServer server, ServerPlayer player, BlockPos pos, String version, boolean lastDisabled) {
             var stack = player.getInventory().getItem(SOURCE);
             if (!stack.is(Items.OAK_LOG) || stack.getCount() != 3 || !player.inventoryMenu.getCarried().isEmpty()
                     || !player.containerMenu.getCarried().isEmpty()) return false;
             try {
-                var block = server.overworld().getBlockEntity(pos);
                 var getter = version.equals("1.20.1") ? "getRequests" : "getRequestManager";
-                var requests = block.getClass().getMethod(getter).invoke(block);
-                return matches(requests.getClass().getMethod("get", int.class).invoke(requests, 0));
+                var positions = neighbors(pos);
+                for (int i = -1; i < positions.size(); i++) {
+                    var block = server.overworld().getBlockEntity(i < 0 ? pos : positions.get(i));
+                    var requests = block.getClass().getMethod(getter).invoke(block);
+                    int count = (int) requests.getClass().getMethod("size").invoke(requests);
+                    if (count == 0) return false;
+                    var get = requests.getClass().getMethod("get", int.class);
+                    for (int slot = 0; slot < count; slot++) {
+                        RequestState expected = i < 0 && slot == 0 ? this : EMPTY;
+                        if (lastDisabled && i == positions.size() - 1 && slot == count - 1) expected = DISABLED;
+                        if (!expected.matches(get.invoke(requests, slot))) return false;
+                    }
+                }
+                return true;
             } catch (ReflectiveOperationException failure) {
                 throw new IllegalStateException("Cannot inspect requester state in the world", failure);
             }
