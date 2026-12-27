@@ -16,9 +16,9 @@ def extra(version, fabric_port):
     frames = set()
     checks = set()
     if version in ("1.20.1", "1.21.1") or (version == "26.1.2" and not fabric_port):
-        frames.update(("pub-book", "pub-book-next", "pub-book-back", "tree-greenwood"))
+        frames.update(("pub-book", "pub-book-next", "pub-book-back", "tree-dungeons_arise"))
         checks.update(label + suffix for label in ("pub-book-next", "pub-book-back") for suffix in ("", "-server"))
-        checks.update(("pub-book-open", "pub-book-take", "pub-book-server", "tree-greenwood-selected"))
+        checks.update(("pub-book-open", "pub-book-take", "pub-book-server", "tree-dungeons_arise-selected"))
     if version in ("1.21.1", "26.3") or (version == "1.20.1" and fabric_port):
         frames.update(("castle-log", "castle-log-next"))
         checks.update(("castle-log-recover", "castle-log-collect", "castle-log-next", "castle-log-saved"))

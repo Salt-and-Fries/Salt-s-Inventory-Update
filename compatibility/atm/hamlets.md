@@ -1,0 +1,82 @@
+# Village wagons, shipwrecks, journals and structure lookup
+
+The [hamlets profiles](../../qa/atm/hamlets.py) group five projects by
+their actual player interactions. They use pack files on the two matching
+NeoForge releases and [pinned publisher files](../../qa/atm/hamlets.json)
+elsewhere. The ATM11 profile adds ChoiceTheorem's 26.1.2 release. These
+are isolated comparisons, independent of full pack acceptance.
+
+## What each release supplies
+
+| Project | Targets | Source and interaction |
+| --- | ---: | --- |
+| ChoiceTheorem's Overhauled Village | 12 | The mesa decoration pool uses `ctov:village/mesa/deco/wagon`. Its east-facing double chest occupies 1,1,2 and 1,1,3. Each side rolls `ctov:chests/village/village_badlands_house`. |
+| Lithostitched | 12 | With seed parity breaking enabled by default, the active resource for `minecraft:shipwreck/rightsideup_backhalf` should be the publisher replacement. Its treasure chest at 6,4,12 sits below the `treasure_chest` marker. |
+| When Dungeons Arise | 5 | Both loaders on 1.20.1 and 1.21.1 plus NeoForge 26.1.2 contain the Greenwood Pub stairs template `greenwood_pub/greenwood_pub_stairs_2`. Its lectern at 4,1,2 holds a ten-page writable journal. The discovery is `dungeons_arise:find_greenwood_pub` under `dungeons_arise:wda_root`. |
+| Mo' Structures | 5 | Fabric 1.20.1 and both loaders on 1.21.1 and 26.3 contain `castle/dungeon/b/b1`. The east-facing frame at 1,2,3 holds Don's six-page Prison Log. The 1.20.1 Fabric build also supplies `mostructures:root`. |
+| What Is This Structure? | 12 | The server registers `/wits`. It searches the player's current structure starts and sends the result to Minecraft chat. |
+
+All releases in each of these four template groups have matching archived
+template bytes within the group. For the shipwreck, the SHA-256 of the
+publisher file is `54d7c3c496c48f613e9e09d2aea559512e2146cbf635c84cd31f90bf261261fc`.
+The corresponding vanilla resources differ on all six Minecraft versions.
+
+## How the captures are produced
+
+- [HamletSites](../../functional-tests/src/main/java/org/siu/fixture/HamletSites.java)
+  checks the shipwreck bytes selected by the game. Minecraft's template
+  command leaves the marker unprocessed, so the fixture invokes the real
+  shipwreck piece's marker handler before opening the chest.
+- [Landmark](../../functional-tests/src/main/java/org/siu/fixture/Landmark.java)
+  copies the double chest as a pair and checks for generated loot in both
+  halves. It expects 54 storage slots plus 36 player slots. The desktop
+  picks and returns a stack in the lower half and compares it with the
+  server's joined inventory. The wreck uses the three-row chest path.
+- The lectern reader receives the actual book. Next and Back must change
+  the reader, menu and server's page together before Take Book clears the
+  stand. The framed journal uses a different route. Attack the frame,
+  collect the item, open the book, turn to the second page, close the
+  editor and verify that the held stack still matches the original.
+- Both discovery tabs use real advancement criteria. On versions with
+  Lithostitched debug options, filter the native screen for `region`
+  and, on 26.3, `structure`. Select another mode and restore the original
+  via the visible controls. ChoiceTheorem's newer Fabric builds contain
+  a `ModMenuIntegration` class but do not list a Mod Menu entry point
+  or call it from their other classes. That class alone establishes no
+  player settings route.
+- [PackChat](../../functional-tests/src/main/java/org/siu/fixture/PackChat.java)
+  opens chat through the configured key, enters `/wits` and submits it.
+  The test requires a new reply from the command before reopening chat
+  for the feedback image. The isolated flat world has no structure start
+  there. Placing a template does not register a structure start.
+
+## When Dungeons Arise advancement limits
+
+The original and desktop runs on `449f8fa53` stopped at the Greenwood
+advancement on both NeoForge releases. The journal, chests and WITS query
+had already run. See 1.21.1 [52043893271](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52043893271) and [52043889623](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52043889623), and
+26.1.2 [52043900323](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52043900323) and [52043896750](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52043896750).
+
+The original 26.1.2 log reports an invalid icon for
+`find_greenwood_pub`, `find_illager_corsair_or_illager_galley`,
+`find_infested_temple_map`, `find_keep_kayra` and `find_thornborn_towers`.
+These files use the 1.20.1 icon property `item` where newer Minecraft
+expects `id`. Both 1.21.1 distributions contain the same five outdated
+icons. The 1.21.1 runs also report missing nodes for Thornborn Towers and
+the Fishing Hut. Those nodes reference a separate missing parent,
+`find_small_prairie_house`.
+
+The subsequent comparison requires the Lighthouse node under the same
+published tab. It reads the installed server advancement registry and
+reports whether Greenwood exists. When available, it grants and checks
+that node under the same tab too. Greenwood is required on 1.20.1. No
+advancement assets are supplied by the fixture.
+
+## Limits
+
+The controlled placements do not cover biome selection, generated village
+paths, positive structure lookup results or all journal pages. For a
+production-world check, run `/wits` inside a naturally generated structure
+and again outside its boundary. Compare the reported structure with the
+actual site. Reopen the wagon after rejoining, read the remaining journal
+pages, and verify that debug settings still match their previous values.

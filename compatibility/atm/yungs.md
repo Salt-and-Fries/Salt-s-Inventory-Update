@@ -82,7 +82,7 @@ and desktop [52041025985](https://github.com/Salt-and-Fries/Salt-s-Inventory-Upd
 | NeoForge 26.1.2 | [52043302055](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52043302055) `d2914beb1` | Pending | — |
 | Fabric 1.20.1 | [52043298617](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52043298617) `d2914beb1` | Pending | — |
 | Fabric 1.21.1 | [52043305519](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52043305519) `d2914beb1` | Pending | — |
-| Fabric 26.1.2 | [52042565170](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52042565170) `a491a971a` | Pending | — |
+| Fabric 26.1.2 | [52042565170](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52042565170) `a491a971a` | [52043486009](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52043486009) `6fd3ba5ad` | 96 / 25 |
 
 All six original captures show the 15-page puzzle opening on the authored
 grid, a blank second page and the original grid again on return. The
@@ -95,3 +95,7 @@ versions add a centered Done button and the current tab's title. The Fabric
 switches. The later Fabric releases show a translucent background and six
 End Island switches. All nine pages have the search field, Cancel and
 Save and Quit controls. A gray Save and Quit is expected without edits.
+The 26.1.2 Fabric desktop repeats the page transitions and shows all
+nine settings pages with the same groups, values and actions as the
+matching original. The mineshaft cart retains its title above 27 cells
+without the player's inventory attached.

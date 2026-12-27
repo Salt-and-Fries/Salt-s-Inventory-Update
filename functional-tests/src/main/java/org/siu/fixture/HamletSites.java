@@ -21,7 +21,18 @@ import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplateManager;
 
 /** Routes supplied by ChoiceTheorem, Lithostitched, Mo' Structures and When Dungeons Arise. */
-public record HamletSites(String version, boolean fabric) {
+public final class HamletSites {
+    private final String version;
+    private final boolean fabric;
+    private volatile boolean greenwood;
+
+    public HamletSites(String version, boolean fabric) {
+        this.version = version;
+        this.fabric = fabric;
+    }
+
+    public String version() { return version; }
+
     public boolean pub() {
         return CreativeInput.classic(version) || version.equals("26.1.2") && !fabric;
     }
@@ -31,8 +42,32 @@ public record HamletSites(String version, boolean fabric) {
     }
 
     public List<String> trees() {
-        if (version.equals("1.20.1") && fabric) return List.of("greenwood", "mostructures");
-        return pub() ? List.of("greenwood") : List.of();
+        if (version.equals("1.20.1") && fabric) return List.of("dungeons_arise", "mostructures");
+        return pub() ? List.of("dungeons_arise") : List.of();
+    }
+
+    /** Some releases use the old "item" field for the Greenwood icon. Keep
+     * the real tab and lighthouse discovery mandatory on every version and
+     * exercise the Greenwood discovery whenever the server can load it. */
+    public void grantGreenwood(ServerLevel level, java.util.function.Consumer<String> command) {
+        if (!pub()) return;
+        try {
+            var id = BuiltInRegistries.BLOCK.getKey(Blocks.CHEST).getClass();
+            var lookup = id.getMethod("tryParse", String.class).invoke(null, DiscoveryTabs.id("greenwood"));
+            var registry = level.getServer().getAdvancements();
+            var legacy = version.equals("1.20.1");
+            var get = registry.getClass().getMethod(legacy ? "getAdvancement" : "get", id);
+            greenwood = get.invoke(registry, lookup) != null;
+            System.out.println("SIU_HAMLETS find_greenwood_pub registered=" + greenwood);
+            if (greenwood) DiscoveryTabs.grant(List.of("greenwood"), command);
+            else if (legacy) throw new IllegalStateException("Missing 1.20.1 Greenwood advancement");
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot inspect Greenwood advancement", failure);
+        }
+    }
+
+    public boolean selected(Object screen, String mod) {
+        return !greenwood || !mod.equals("dungeons_arise") || DiscoveryTabs.selected(screen, "greenwood");
     }
 
     public List<DebugEntry> options() {

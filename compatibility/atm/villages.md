@@ -43,6 +43,7 @@ can reach the editor hooks even when it loads packaged jars.
 | NeoForge 1.21.1 | `67eb25862` | [52039711291](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52039711291) | [52039707552](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52039707552) | 81 / 13 |
 | NeoForge 26.1.2 | `67eb25862` | [52039717355](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52039717355) | [52039714256](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52039714256) | 81 / 13 |
 | NeoForge 26.3 | `153b89eea` | [52040441661](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52040441661) | [52040438660](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52040438660) | 52 / 8 |
+| Fabric 1.20.1 | `f97c3368a` original, `6fd3ba5ad` desktop | [52041917056](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52041917056) | [52043488943](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52043488943) | 74 / 12 |
 
 The pack-version comparisons are [1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52040476584)
 and [26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52040479878).
@@ -50,6 +51,11 @@ The ATM10 pin uses Villages and Pillages 2.0.0 file 9028199. The reviewed
 2.0.1 file 10467137 has the same house template and barrel table. The
 runtime evidence applies to the pack pin. YUNG's Extras and the Formations
 files on 26.1.2 supplement the ATM11 lock with published releases.
+The 1.20.1 Fabric comparison shows the same diary text and navigation,
+all nine dispenser wells, the same journal in the center of the beach
+chest and the saved word on the house sign. The narrow desktop dispenser
+shortens its heading to leave room for the controls. This comparison uses
+the earlier development-compatible Formations release described below.
 
 ## Development and publisher limits
 

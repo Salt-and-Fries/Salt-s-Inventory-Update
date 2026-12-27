@@ -32046,6 +32046,7 @@ public final class InWorldGameplayHarness {
             if (mods.isEmpty()) return;
             add("tree-grants", () -> server(() -> {
                 DiscoveryTabs.grant(mods, InWorldGameplayHarness::command);
+                if (hamlets != null) hamlets.grantGreenwood(serverLevel(), InWorldGameplayHarness::command);
                 return null;
             }), InWorldGameplayHarness::taskDone, () -> {}, 12);
             add("tree-open", () -> setNativeScreen(DiscoveryTabs.open(mc)),
@@ -32053,7 +32054,8 @@ public final class InWorldGameplayHarness {
             for (String mod : mods) {
                 String name = "tree-" + mod;
                 add(name + "-selected", () -> DiscoveryTabs.select(nativeScreen(), mod, version),
-                        () -> DiscoveryTabs.selected(nativeScreen(), mod), () -> capture(name), 10);
+                        () -> DiscoveryTabs.selected(nativeScreen(), mod)
+                                && (hamlets == null || hamlets.selected(nativeScreen(), mod)), () -> capture(name), 10);
             }
             if (hamlets == null) for (var editor : DiscoveryTabs.editors(yungs, fabric, version.equals("1.21.1") && !fabric, version)) {
                 var parent = new net.minecraft.client.gui.screens.Screen[1];

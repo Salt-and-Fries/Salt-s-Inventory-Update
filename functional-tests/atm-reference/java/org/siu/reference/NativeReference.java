@@ -8158,14 +8158,18 @@ final class NativeReference {
         if (hamlets != null) hamlets(hamlets);
         else for (var site : yungs ? YungSites.ROOMS : Landmark.discoveries(plan.minecraft)) visitLandmark(site);
         if (mods.isEmpty()) return;
-        steps.add(new Step("tree-grants", () -> server(p -> DiscoveryTabs.grant(mods, this::placeStructure)),
+        steps.add(new Step("tree-grants", () -> server(p -> {
+                    DiscoveryTabs.grant(mods, this::placeStructure);
+                    if (hamlets != null) hamlets.grantGreenwood(Client.level(p), this::placeStructure);
+                }),
                 () -> pending.isDone(), 12, () -> {}));
         steps.add(new Step("tree-open", () -> Client.screen(mc, DiscoveryTabs.open(mc)),
                 () -> DiscoveryTabs.ready(Client.screen(mc), mods), 10, () -> {}));
         for (String mod : mods) {
             String name = "tree-" + mod;
             steps.add(new Step(name, () -> DiscoveryTabs.select(Client.screen(mc), mod, plan.minecraft),
-                    () -> DiscoveryTabs.selected(Client.screen(mc), mod), 10,
+                    () -> DiscoveryTabs.selected(Client.screen(mc), mod)
+                            && (hamlets == null || hamlets.selected(Client.screen(mc), mod)), 10,
                     () -> captureStandalone(name, DiscoveryTabs.id(mod))));
         }
         if (hamlets == null) for (var editor : DiscoveryTabs.editors(yungs, ReferenceLoader.FABRIC, loaded.containsKey("cloth_config"), plan.minecraft)) {
