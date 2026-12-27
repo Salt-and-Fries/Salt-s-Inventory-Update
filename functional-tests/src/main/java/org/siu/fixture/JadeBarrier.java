@@ -43,6 +43,10 @@ public final class JadeBarrier {
 
     public void update(ServerPlayer player) {
         skin(player, Blocks.EMERALD_BLOCK);
+        // setSkin dirties the tile. The publisher's BlockConfigResponseMessage
+        // separately sends the changed block entity to observers of this chunk.
+        var state = player.level().getBlockState(target);
+        player.level().sendBlockUpdated(target, state, state, 3);
     }
 
     private void skin(ServerPlayer player, Block skin) {

@@ -105,6 +105,9 @@ class FabricFixtureTests(unittest.TestCase):
                                "570354": "nullscape", "1337167": "moogs_structures"}[pin["project_id"]]
                     if profile.startswith("elevators-") and pin["project_id"] == "547434":
                         mod = "forgeconfigapiport"
+                    if pin["project_id"] == "324717":
+                        # Every Jade-*.jar declares the lowercase ID in fabric.mod.json.
+                        mod = "jade"
                     if profile.startswith("landmarks-"):
                         mod = {"698309": "explorify", "636540": "structory", "aKCwCJlY": "structory",
                                "783522": "structory_towers", "j3FONRYr": "structory_towers",
