@@ -8768,6 +8768,7 @@ public final class InWorldGameplayHarness {
                                 InWorldGameplayHarness::taskDone,
                                 () -> check(edit.label + "-authority", Boolean.TRUE.equals(task.join())), 3);
                     }
+                    if (!legacy && action == AeCardFixture.Step.EXPORT) cardCapacity();
                 }
                 return;
             }
@@ -8832,6 +8833,31 @@ public final class InWorldGameplayHarness {
                 craftingTree();
             } else if (item.equals(WirelessTerminalFixture.ENCODING) && VersionInfo.MINECRAFT_VERSION.equals("1.21.1")) {
                 jeiTransfer("ae2-jei-pattern", Items.IRON_BLOCK, false, 9);
+            }
+        }
+
+        static void cardCapacity() {
+            for (var change : AeCardFixture.Capacity.values()) {
+                add(change.label, () -> {
+                    if (change == AeCardFixture.Capacity.SELECT) {
+                        clickAt((int) call(content(), "getGuiLeft") + 49,
+                                (int) call(content(), "getGuiTop") + 145 + 18 * change.count);
+                        return;
+                    }
+                    var point = change.playerSlot >= 0
+                            ? slotPoint(DesktopPackets.PLAYER_MENU_SESSION, change.playerSlot, windowKind("INVENTORY"))
+                            : slotPoint(AeCardFixture.Capacity.installedSlot(currentSession().menu(), item(AeCardFixture.CAPACITY)));
+                    HostedInput.shiftClick(screen(), VersionInfo.MINECRAFT_VERSION, point[0], point[1]);
+                }, () -> change.visible(content(), currentSession().menu()), () -> {
+                    check(change.label + "-single-session", sessions().size() == 1 && carried() == 0);
+                    Object bounds = call(content(), "desktopContentBounds");
+                    check(change.label + "-height", (int) call(bounds, "getHeight") == 163 + 18 * change.count);
+                    capture(change.label);
+                }, 10);
+                add(change.label + "-server", () -> server(() ->
+                                change.stored(serverMenu(), player(), item(AeCardFixture.CAPACITY))),
+                        InWorldGameplayHarness::taskDone,
+                        () -> check(change.label + "-authority", Boolean.TRUE.equals(task.join())), 3);
             }
         }
 
@@ -8914,11 +8940,16 @@ public final class InWorldGameplayHarness {
                     check(label + "-browser-hit", call(screen(), "windowAt", x, y) == window);
                     var tooltip = plan.nativeAction().tooltip().get();
                     var feedback = plan.nativeAction().feedback();
-                    boolean warning = ingots < 9;
-                    check(label + "-tooltip", !tooltip.isEmpty() && (!warning || !tooltip.get(0).getString()
-                            .equals(net.minecraft.network.chat.Component.translatable("jei.tooltip.transfer").getString())));
-                    check(label + "-preview", warning ? feedback != null && feedback.buttonColor() >>> 24 != 0
-                            : feedback == null);
+                    String message = switch (ingots) {
+                        case 0 -> "ae2.rei_jei_integration.no_items";
+                        case 4 -> "ae2.rei_jei_integration.missing_items";
+                        default -> crafting ? "jei.tooltip.transfer" : "ae2.rei_jei_integration.encode_pattern";
+                    };
+                    String expected = net.minecraft.network.chat.Component.translatable(message).getString();
+                    check(label + "-tooltip", tooltip.stream().anyMatch(line -> line.getString().equals(expected)));
+                    // AE2's encoder paints craftable slots without tinting the button.
+                    check(label + "-preview", ingots < 9 ? feedback != null && feedback.buttonColor() == 0x80FFA500
+                            : crafting ? feedback == null : feedback != null && feedback.buttonColor() == 0);
                     point[0] = x;
                     point[1] = y;
                     hudPointerAt(x, y);

@@ -95,7 +95,13 @@ public final class WirelessTerminalFixture {
             } else {
                 if (UniversalTerminalFixture.ITEM.equals(item))
                     UniversalTerminalFixture.install(terminal, integrated && version.equals("26.1.2"));
-                if (AeCardFixture.ITEM.equals(item)) AeCardFixture.install(terminal, label, version, lookup);
+                if (AeCardFixture.ITEM.equals(item)) {
+                    AeCardFixture.install(terminal, label, version, lookup);
+                    if (!label.equals(AeCardFixture.PICKER) && !version.equals("1.20.1")) {
+                        for (int i = 9; i < 12; i++)
+                            player.getInventory().setItem(i, new ItemStack(lookup.apply(AeCardFixture.CAPACITY)));
+                    }
+                }
                 link(server, access, terminal);
             }
             charge(terminal);

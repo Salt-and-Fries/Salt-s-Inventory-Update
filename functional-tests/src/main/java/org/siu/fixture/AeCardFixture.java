@@ -13,6 +13,7 @@ import net.minecraft.world.item.ItemStack;
  * on a separately linked terminal without altering the crafting terminal. */
 public final class AeCardFixture {
     public static final String ITEM = "ae2:wireless_terminal";
+    public static final String CAPACITY = "ae2:capacity_card";
     public static final String PICKER = "ae2-block-picker-terminal";
     private AeCardFixture() {}
 
@@ -70,6 +71,61 @@ public final class AeCardFixture {
     public static List<Step> steps(String label) {
         return label.equals(PICKER) ? List.of(Step.PICK_AMOUNT, Step.PICKER_BACK)
                 : List.of(Step.IMPORT, Step.IMPORT_BACK, Step.EXPORT, Step.EXPORT_BACK);
+    }
+
+    /** Grow by three nine-slot rows, select the previously cleared second
+     * hotbar position at its new location, then shrink the editor again. */
+    public enum Capacity {
+        FIRST("one", 1, 9), SECOND("two", 2, 10), THIRD("three", 3, 11),
+        SELECT("select", 3, -1), REMOVE("shrink", 2, -1);
+
+        public final String label;
+        public final int count, playerSlot;
+
+        Capacity(String suffix, int count, int playerSlot) {
+            this.label = "ae2-card-export-" + suffix;
+            this.count = count;
+            this.playerSlot = playerSlot;
+        }
+
+        public static int installedSlot(AbstractContainerMenu menu, Item card) {
+            return menu.slots.stream().filter(slot -> slot.getItem().is(card)
+                    && !(slot.container instanceof net.minecraft.world.entity.player.Inventory))
+                    .mapToInt(slot -> slot.index).max().orElseThrow();
+        }
+
+        public boolean visible(Screen view, AbstractContainerMenu menu) {
+            try {
+                return (int) Edit.get(view, "displayedCapacityCardCount") == count
+                        && selected((int[]) Edit.get(view, "selectedInventorySlots"))
+                        && rows(menu);
+            } catch (ReflectiveOperationException failure) {
+                throw new IllegalStateException("Cannot read the displayed filter capacity", failure);
+            }
+        }
+
+        public boolean stored(AbstractContainerMenu menu, net.minecraft.world.entity.player.Player player, Item card) {
+            try {
+                var host = menu.getClass().getMethod("getUpgradeHost").invoke(menu);
+                return rows(menu) && (int) host.getClass().getMethod("getActiveFilterSlotCount").invoke(host) == 18 + 9 * count
+                        && selected((int[]) host.getClass().getMethod("getSelectedInventorySlots").invoke(host))
+                        && player.getInventory().countItem(card) == 3 - count
+                        && player.inventoryMenu.getCarried().isEmpty() && menu.getCarried().isEmpty();
+            } catch (ReflectiveOperationException failure) {
+                throw new IllegalStateException("Cannot read the installed capacity cards", failure);
+            }
+        }
+
+        private boolean rows(AbstractContainerMenu menu) throws ReflectiveOperationException {
+            var enabled = menu.getClass().getMethod("isSlotEnabled", int.class);
+            for (int row = 0; row < 3; row++)
+                if ((boolean) enabled.invoke(menu, row) != (row < count)) return false;
+            return true;
+        }
+
+        private boolean selected(int[] values) {
+            return (this == SELECT || this == REMOVE ? Edit.HOTBAR : Edit.RESET).expected(values);
+        }
     }
 
     /** Original screen coordinates. Compare the projected map to the same native

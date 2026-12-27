@@ -186,6 +186,9 @@ def card_edits(version):
     }
 
 
+CAPACITY_EDITS = tuple(f"ae2-card-export-{step}" for step in ("one", "two", "three", "select", "shrink"))
+
+
 def card_actions(version):
     legacy = version == "1.20.1"
     owner = "ae2insertexportcard" if legacy else "ae2importexportcard"
@@ -200,6 +203,8 @@ def card_actions(version):
         result["ae2-card-" + action] = (BASIC, menu, package + view)
         for edit in card_edits(version)[action]:
             result[f"ae2-card-{action}-{edit}"] = (BASIC, menu, package + view)
+        if action == "export" and not legacy:
+            result.update(dict.fromkeys(CAPACITY_EDITS, (BASIC, menu, package + view)))
         result["ae2-card-" + action + "-back"] = (BASIC, BASIC_MENU, WIRELESS[BASIC])
     return result
 
@@ -288,6 +293,7 @@ def checks(version):
     if version == "1.20.1":
         return FORGE_CHECKS | card_checks
     card_checks.add("ae2-card-picker-footer")
+    card_checks.update(f"{name}-{check}" for name in CAPACITY_EDITS for check in ("authority", "height"))
     if version == "1.21.1":
         return CHECKS | card_checks | {name + "-hit" for name in WUT_PANELS} | {
                          "ae2-expanded-double-authority", "ae2-expanded-halve-authority", "ae2-tree-authority",

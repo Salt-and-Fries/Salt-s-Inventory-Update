@@ -7658,6 +7658,26 @@ final class NativeReference {
                     steps.add(new Step(edit.label + "-server", () -> server(p -> require(
                             edit.stored(p.containerMenu), "Server did not retain " + edit.label)), () -> true, 3, () -> {}));
                 }
+                if (!legacy && action == AeCardFixture.Step.EXPORT) {
+                    for (var change : AeCardFixture.Capacity.values()) {
+                        steps.add(new Step(change.label, () -> {
+                            var view = containerScreen();
+                            if (change == AeCardFixture.Capacity.SELECT) {
+                                Client.click(view, 49, 145 + 18 * change.count);
+                                return;
+                            }
+                            var slot = change.playerSlot >= 0 ? playerSource(change.playerSlot)
+                                    : view.getMenu().getSlot(AeCardFixture.Capacity.installedSlot(
+                                            view.getMenu(), Client.item(AeCardFixture.CAPACITY)));
+                            HostedInput.shiftClick(view, plan.minecraft, (int) screenField(view, "leftPos") + slot.x + 8,
+                                    (int) screenField(view, "topPos") + slot.y + 8);
+                        }, () -> change.visible(containerScreen(), mc.player.containerMenu),
+                                10, () -> capture(change.label, id)));
+                        steps.add(new Step(change.label + "-server", () -> server(p -> require(
+                                change.stored(p.containerMenu, p, Client.item(AeCardFixture.CAPACITY)),
+                                "Card count or filter mismatch at " + change.label)), () -> true, 3, () -> {}));
+                    }
+                }
             }
             return;
         }
