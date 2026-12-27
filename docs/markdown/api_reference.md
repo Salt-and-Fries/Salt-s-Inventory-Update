@@ -837,6 +837,12 @@ public final class DesktopWidgets {
 
 `com.salts_inventory_update.api.client.recipebrowser`. Native 26.3; available with the version-specific types described above. [Source](../../versions/26.3/fabric/src/main/java/com/salts_inventory_update/api/client/recipebrowser/RecipeBrowserAccess.java).
 
+`beginIngredientCatalog` runs once before a nonempty ingredient grid is drawn.
+Providers that need a temporary render state return its cleanup callback.
+The desktop invokes it in `finally` before drawing the scrollbar or any
+other panel. Tab icons, recipes, carried ingredients and inventory slots
+stay outside this scope. The default returns null.
+
 ```java
 import java.util.List;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -854,6 +860,7 @@ public interface RecipeBrowserAccess {
     void setFilterText(String text);
     List<RecipeBrowserTab> tabs();
     List<RecipeBrowserEntry> filteredEntries(RecipeBrowserTab tab);
+    default @Nullable Runnable beginIngredientCatalog();
     void renderTabIcon(GuiGraphicsExtractor graphics, RecipeBrowserTab tab, int x, int y);
     void render(GuiGraphicsExtractor graphics, RecipeBrowserEntry entry, int x, int y);
     List<Component> tooltip(RecipeBrowserEntry entry);

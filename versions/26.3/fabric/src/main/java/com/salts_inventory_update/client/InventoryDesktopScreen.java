@@ -13009,14 +13009,19 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
         }
 
         int firstIndex = window.jeiScrollRow * JEI_GRID_COLUMNS;
-        for (int row = 0; row < JEI_GRID_ROWS; row++) {
-            for (int column = 0; column < JEI_GRID_COLUMNS; column++) {
-                int index = firstIndex + row * JEI_GRID_COLUMNS + column;
-                int x = gridX + column * SLOT_SIZE;
-                int y = gridY + row * SLOT_SIZE;
-                RecipeBrowserEntry entry = index >= 0 && index < entries.size() ? entries.get(index) : null;
-                this.renderJeiEntrySlot(graphics, access, entry, x, y, mouseX, mouseY);
+        Runnable cleanup = access.beginIngredientCatalog();
+        try {
+            for (int row = 0; row < JEI_GRID_ROWS; row++) {
+                for (int column = 0; column < JEI_GRID_COLUMNS; column++) {
+                    int index = firstIndex + row * JEI_GRID_COLUMNS + column;
+                    int x = gridX + column * SLOT_SIZE;
+                    int y = gridY + row * SLOT_SIZE;
+                    RecipeBrowserEntry entry = index >= 0 && index < entries.size() ? entries.get(index) : null;
+                    this.renderJeiEntrySlot(graphics, access, entry, x, y, mouseX, mouseY);
+                }
             }
+        } finally {
+            if (cleanup != null) cleanup.run();
         }
 
         this.renderJeiScrollbar(graphics, window, layout);

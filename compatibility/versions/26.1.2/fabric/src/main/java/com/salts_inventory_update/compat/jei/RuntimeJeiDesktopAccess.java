@@ -73,6 +73,10 @@ import net.minecraft.world.item.TooltipFlag;
 import org.jspecify.annotations.Nullable;
 
 final class RuntimeRecipeBrowserAccess implements RecipeBrowserNativeTransfer, RecipeBrowserGhostTargets {
+    @Override public @Nullable Runnable beginIngredientCatalog() {
+        return com.salts_inventory_update.compat.nativewindows.MalisisCatalogue.beginJeiCatalog();
+    }
+
     private record HitGeometry(com.salts_inventory_update.api.client.desktop.DesktopWindowBounds artwork,
                                com.salts_inventory_update.api.client.desktop.DesktopWindowBounds hit) { }
     private final java.util.Map<IRecipeSlotDrawable,HitGeometry> controllerHitBounds=new java.util.WeakHashMap<>();

@@ -28,6 +28,10 @@ public interface RecipeBrowserAccess {
 
     List<RecipeBrowserEntry> filteredEntries(RecipeBrowserTab tab);
 
+    /** Enter the nonempty ingredient grid only. Return cleanup for the corresponding
+     * finally block, or null when no provider-specific rendering state is required. */
+    default @Nullable Runnable beginIngredientCatalog() { return null; }
+
     void renderTabIcon(GuiGraphicsExtractor graphics, RecipeBrowserTab tab, int x, int y);
 
     void render(GuiGraphicsExtractor graphics, RecipeBrowserEntry entry, int x, int y);
