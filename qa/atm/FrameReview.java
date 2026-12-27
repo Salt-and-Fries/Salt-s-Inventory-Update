@@ -38,13 +38,14 @@ class FrameReview {
             boolean water = label.matches("pipe-md-fluid-(sample|refilled)");
             boolean pipe = label.matches("pipe-(item|controls|route)");
             boolean laserPage = label.matches("laser-filter_(tag|nbt)-(selected|next|removed|reopen)");
+            boolean belt = label.matches("toolbelt-(storage|reopened|radial)");
             boolean requester = label.matches("ae2-request-(tail-disabled|tail-restored|return)");
             boolean frequency = label.matches("ender-(item|fluid)(-(personal-|team-)?(edit|reopen)|-handoff)?");
             if (!Files.isRegularFile(left) || !Files.isRegularFile(right)) {
                 notes.append(label).append(Files.isRegularFile(left) ? ",original only\n" : ",desktop only\n");
                 if (attachment || water || pipe || requester || frequency || label.startsWith("cloud-") || create != null || label.equals("crashed-ship")
                         || label.startsWith("energy-") || label.startsWith("collector-")
-                        || label.startsWith("rf-") || refinedGrid(label) || laserPage || label.startsWith("laser-node")
+                        || label.startsWith("rf-") || refinedGrid(label) || belt || laserPage || label.startsWith("laser-node")
                         || label.startsWith("classic-request") || scriptEditor(label)
                         || label.matches("idnet-(focus|search|rename|delete)")
                         || label.startsWith("transmog-") || label.matches("overlays-(filter|off)")
@@ -86,6 +87,7 @@ class FrameReview {
             if (label.equals("laser-node") || label.matches("laser-node-(east|north|installed|return|copy|paste)"))
                 observation = compareNode(a, b);
             if (laserPage) observation = compareLaserPage(label, a, b);
+            if (belt) observation = compareBelt(label, a, b);
             if (label.matches("laser-node-(holder|removed|restored)")) observation = compareLaserHolder(label, a, b);
             if (label.matches("overlays-(filter|off)")) observation = compareOverlay(a, b);
             if (label.startsWith("collector-")) observation = compareCollector(label, a, b);
@@ -1037,6 +1039,32 @@ class FrameReview {
                 + ") rows=" + rows + " changed glyph pixels=" + changed + "/" + glyphs;
         if (page.pixels != 0 || changed != 0) throw new IOException(label + " " + result);
         return result;
+    }
+
+    private static String compareBelt(String label, BufferedImage a, BufferedImage b) throws IOException {
+        if (a.getWidth() != 1280 || a.getHeight() != 900)
+            throw new IOException("Tool Belt requires the hosted scale-2 capture");
+        if (label.equals("toolbelt-radial")) {
+            // Only SWAP is opaque. The translucent selector inherits the world and sky.
+            int ink = 0, diff = 0;
+            for (int y = 434; y < 464; y++) for (int x = 600; x < 680; x++) {
+                boolean glyph = (a.getRGB(x, y) & 0xffffff) == 0xffffff;
+                if (glyph) ink++;
+                if (glyph != ((b.getRGB(x, y) & 0xffffff) == 0xffffff)) diff++;
+            }
+            if (ink < 100 || diff != 0) throw new IOException(label + " SWAP ink=" + ink + " differences=" + diff);
+            return "SWAP ink=" + ink + " differences=" + diff;
+        }
+        // The two centered tools retain their 18-unit slots including the full bevel.
+        int diff = differences(a, b, 604, 354, 72, 36, 0, -58);
+        for (int left : new int[]{606, 642}) {
+            int tool = 0;
+            int background = a.getRGB(left, 356);
+            for (int y = 356; y < 388; y++) for (int x = left; x < left + 32; x++)
+                if (a.getRGB(x, y) != background) tool++;
+            if (diff != 0 || tool < 100) throw new IOException(label + " tool pixels=" + tool + " differences=" + diff);
+        }
+        return "two occupied cells shift (0 -58) differences=" + diff;
     }
 
     private static String compareLaserHolder(String label, BufferedImage a, BufferedImage b) throws IOException {
