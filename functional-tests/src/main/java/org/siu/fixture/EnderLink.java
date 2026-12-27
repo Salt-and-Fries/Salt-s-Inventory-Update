@@ -15,6 +15,9 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.Vec3;
 
 /** Two storage networks. The player deposits in one endpoint and reads from its peer. */
 public enum EnderLink {
@@ -110,7 +113,7 @@ public enum EnderLink {
         };
     }
     public boolean boundLock() { return this == BOUND || this == OTHER; }
-    private boolean block() { return this == VAULT || this == CHEST || this == RETUNED || boundLock(); }
+    private boolean block() { return this == VAULT || frequencyChest() || boundLock(); }
 
     public boolean installed(ServerPlayer player, ServerLevel level, BlockPos pos) {
         var chest = level.getBlockEntity(pos);
@@ -195,8 +198,40 @@ public enum EnderLink {
                 : held.is(items.apply(source));
     }
 
+    public boolean frequencyChest() {
+        return this == CHEST || this == RETUNED;
+    }
+
+    public static void aim(Minecraft mc, BlockPos pos) {
+        // Aim at the body, below the small coloured pads on the lid.
+        HostedInput.aim(mc, Vec3.atCenterOf(pos).add(0, -0.2, 0));
+    }
+
+    public static boolean targeted(Minecraft mc, BlockPos pos) {
+        return mc.hitResult instanceof BlockHitResult hit && hit.getType() == HitResult.Type.BLOCK
+                && hit.getBlockPos().equals(pos) && !mc.player.isCrouching();
+    }
+
+    /** Ender Storage retraces on the server regardless of the hit sent by the client. */
+    public static void confirmAim(ServerPlayer player, BlockPos pos) {
+        try {
+            var tracer = Class.forName("codechicken.lib.raytracer.RayTracer");
+            var hit = (BlockHitResult) tracer.getMethod("retrace", Player.class).invoke(null, player);
+            if (!Class.forName("codechicken.lib.raytracer.SubHitBlockHitResult").isInstance(hit)
+                    || !hit.getBlockPos().equals(pos) || player.isCrouching()) {
+                throw new IllegalStateException("Expected an Ender Chest sub-hit at " + pos + ", got " + hit
+                        + " from " + player.getEyePosition() + " looking " + player.getViewVector(1.0f));
+            }
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot inspect the Ender Storage hit", failure);
+        }
+    }
+
     public void use(Minecraft mc, BlockPos pos) {
-        if (block()) mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND, HostedInput.hit(mc, pos));
+        if (frequencyChest()) {
+            if (!targeted(mc, pos)) throw new IllegalStateException("Lost the Ender Chest under the crosshair");
+            mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND, (BlockHitResult) mc.hitResult);
+        } else if (block()) mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND, HostedInput.hit(mc, pos));
         else mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND);
     }
 

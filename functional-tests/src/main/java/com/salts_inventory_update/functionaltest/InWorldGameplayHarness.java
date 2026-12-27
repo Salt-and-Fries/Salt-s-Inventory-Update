@@ -23956,8 +23956,13 @@ public final class InWorldGameplayHarness {
                             () -> taskDone() && !mc.player.isCrouching(),
                             () -> check(name + "-uuid", Boolean.TRUE.equals(task.join())), 6);
                 }
-                if (route == EnderLink.CHEST || route == EnderLink.RETUNED) add(name + "-aim",
-                        () -> HostedInput.aim(mc, net.minecraft.world.phys.Vec3.atCenterOf(origin)), () -> true, () -> {}, 6);
+                if (route.frequencyChest()) {
+                    add(name + "-aim", () -> EnderLink.aim(mc, origin), () -> EnderLink.targeted(mc, origin), () -> {}, 6);
+                    add(name + "-retrace", () -> server(() -> {
+                        EnderLink.confirmAim(player(), origin);
+                        return true;
+                    }), InWorldGameplayHarness::taskDone, () -> {}, 2);
+                }
                 add(name + "-open", () -> route.use(mc, origin), InWorldGameplayHarness::singleNativeWindow,
                         () -> {
                             checkNativeCells(name, route.menu, "native-slots");

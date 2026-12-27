@@ -1658,9 +1658,12 @@ final class NativeReference {
                 steps.add(new Step(label + "-stand", () -> server(p -> require(route.installed(p, Client.level(p), origin),
                         label + " bound owner")), () -> pending.isDone() && !mc.player.isCrouching(), 6, () -> {}));
             }
-            // CodeChickenLib retraces the server player's view for sub-hits on the lid.
-            if (route == EnderLink.CHEST || route == EnderLink.RETUNED) steps.add(new Step(label + "-aim",
-                    () -> HostedInput.aim(mc, Vec3.atCenterOf(origin)), () -> true, 6, () -> {}));
+            if (route.frequencyChest()) {
+                steps.add(new Step(label + "-aim", () -> EnderLink.aim(mc, origin),
+                        () -> EnderLink.targeted(mc, origin), 6, () -> {}));
+                steps.add(new Step(label + "-retrace", () -> server(p -> EnderLink.confirmAim(p, origin)),
+                        () -> pending.isDone(), 2, () -> {}));
+            }
             steps.add(new Step(label + "-open", () -> route.use(mc, origin),
                     () -> Client.screen(mc) instanceof AbstractContainerScreen<?>, 9, () -> {}));
             if (route.deposits()) {
