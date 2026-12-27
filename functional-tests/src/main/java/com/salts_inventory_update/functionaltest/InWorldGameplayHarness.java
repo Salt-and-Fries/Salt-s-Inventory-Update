@@ -8002,7 +8002,8 @@ public final class InWorldGameplayHarness {
         static void filter(String label) {
             add(label + "-focus", () -> clickProjected(new DesktopWindowBounds(47, 35, 2, 2), -1),
                     () -> true, () -> {}, 6);
-            add(label + "-type", () -> FieldNetworkFixture.type(screen(), field(field(activeWindow, "apiState"), "screen"), label),
+            add(label + "-type", () -> FieldNetworkFixture.type(screen(), field(field(activeWindow, "apiState"), "screen"),
+                            label, VersionInfo.MINECRAFT_VERSION),
                     () -> FieldNetworkFixture.saved(mc.player.getMainHandItem(), label),
                     () -> capture(label + "-preview"), 12);
             add(label + "-read", () -> server(() -> FieldNetworkFixture.saved(player().getMainHandItem(), label)),

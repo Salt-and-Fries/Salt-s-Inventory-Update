@@ -85,12 +85,12 @@ public final class FieldNetworkFixture {
         return label.equals("bbl-mod") ? "minecraft" : "minecraft:logs";
     }
 
-    public static void type(net.minecraft.client.gui.screens.Screen target, Object editor, String label) {
+    public static void type(net.minecraft.client.gui.screens.Screen target, Object editor, String label, String version) {
         try {
             var member = editor.getClass().getDeclaredField("searchBox");
             member.setAccessible(true);
             var field = (net.minecraft.client.gui.components.EditBox) member.get(editor);
-            CreativeInput.replace(target, field, query(label), true);
+            CreativeInput.replace(target, field, query(label), CreativeInput.classic(version));
         } catch (ReflectiveOperationException failure) {
             throw new IllegalStateException("Missing router filter", failure);
         }

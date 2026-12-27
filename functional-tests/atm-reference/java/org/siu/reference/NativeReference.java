@@ -5238,7 +5238,7 @@ final class NativeReference {
         if (name.equals("logic-sequencer")) logicMode(id);
         if (name.equals("bbl-mod") || name.equals("bbl-tag")) {
             steps.add(new Step(name + "-focus", () -> Client.click(containerScreen(), 48, 36), () -> true, 6, () -> {}));
-            steps.add(new Step(name + "-type", () -> FieldNetworkFixture.type(containerScreen(), containerScreen(), name),
+            steps.add(new Step(name + "-type", () -> FieldNetworkFixture.type(containerScreen(), containerScreen(), name, plan.minecraft),
                     () -> FieldNetworkFixture.saved(mc.player.getMainHandItem(), name), 12, () -> capture(name + "-preview", id)));
             steps.add(new Step(name + "-read", () -> server(p ->
                     require(FieldNetworkFixture.saved(p.getMainHandItem(), name), "Router did not save " + name)),
