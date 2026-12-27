@@ -71,7 +71,8 @@ def production(version):
     stations = routes(version) | tabs(version)
     if version == "1.21.1":
         return {"st-suit-output": stations["st-upgrade_station"]}
-    return {"st-plan-checked": stations["st-station_plan"], "st-plan-output": stations["st-station_plan"],
+    return {"st-plan-funded": stations["st-station_plan"], "st-plan-checked": stations["st-station_plan"],
+            "st-plan-output": stations["st-station_plan"],
             "st-research-progress": stations["st-research_return"], "st-research-output": stations["st-research_return"],
             "st-research-occupied": stations["st-research_return"], "st-research-retry": stations["st-research_return"]}
 

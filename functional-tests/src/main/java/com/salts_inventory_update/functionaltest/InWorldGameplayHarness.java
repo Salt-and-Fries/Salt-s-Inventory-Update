@@ -26375,9 +26375,15 @@ public final class InWorldGameplayHarness {
             }
             if (job == StellarStation.Job.PLAN) {
                 Runnable press = () -> clickProjected(new DesktopWindowBounds(130, 93, 2, 2), -1);
-                add("st-plan-checked", press, () -> StellarStation.checked(currentSession().menu(), page()),
-                        () -> capture("st-plan-checked"), 7);
-                add("st-plan-build", press, () -> true, () -> {}, 5);
+                add("st-plan-funded", () -> {}, () -> true, () -> capture("st-plan-funded"), 5);
+                add("st-plan-checked", () -> {
+                    trial.requirePlan(currentSession().menu(), page(), false);
+                    press.run();
+                }, () -> true, () -> capture("st-plan-checked"), 7);
+                add("st-plan-build", () -> {
+                    trial.requirePlan(currentSession().menu(), page(), true);
+                    press.run();
+                }, () -> true, () -> {}, 5);
             } else if (job == StellarStation.Job.RESEARCH) {
                 add("st-research-progress", () -> clickProjected(new DesktopWindowBounds(89, 76, 2, 2), -1),
                         () -> StellarStation.running(currentSession().menu()), () -> capture("st-research-progress"), 20);
@@ -26397,7 +26403,10 @@ public final class InWorldGameplayHarness {
                             capture("st-research-retry");
                         }, 12);
             }
-            add(name + "-collect", () -> clickSlot(job.output, left()), () -> carried() == 1, () -> {}, 6);
+            add(name + "-collect", () -> {
+                if (job == StellarStation.Job.PLAN) trial.requirePlan(currentSession().menu(), page(), false);
+                clickSlot(job.output, left());
+            }, () -> carried() == 1, () -> {}, 6);
             add(name + "-store", () -> pickPlayer(StellarStation.PLAYER),
                     () -> carried() == 0 && !DesktopContainerClient.hasPendingSlotMutations()
                             && trial.collected(currentSession().menu(), mc.player), () -> {}, 8);

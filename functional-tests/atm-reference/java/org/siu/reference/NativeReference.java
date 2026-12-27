@@ -9058,10 +9058,15 @@ final class NativeReference {
             }
             if (job == StellarStation.Job.PLAN) {
                 Runnable press = () -> Client.click(containerScreen(), 131, 94);
-                steps.add(new Step("st-plan-checked", press,
-                        () -> StellarStation.checked(mc.player.containerMenu, containerScreen()),
-                        7, () -> capture("st-plan-checked", source)));
-                steps.add(new Step("st-plan-build", press, () -> true, 5, () -> {}));
+                steps.add(new Step("st-plan-funded", () -> {}, () -> true, 5, () -> capture("st-plan-funded", source)));
+                steps.add(new Step("st-plan-checked", () -> {
+                    trial.requirePlan(mc.player.containerMenu, containerScreen(), false);
+                    press.run();
+                }, () -> true, 7, () -> capture("st-plan-checked", source)));
+                steps.add(new Step("st-plan-build", () -> {
+                    trial.requirePlan(mc.player.containerMenu, containerScreen(), true);
+                    press.run();
+                }, () -> true, 5, () -> {}));
             } else if (job == StellarStation.Job.RESEARCH) {
                 steps.add(new Step("st-research-progress", () -> Client.click(containerScreen(), 90, 77),
                         () -> StellarStation.running(mc.player.containerMenu), 20,
@@ -9081,8 +9086,10 @@ final class NativeReference {
                         () -> true, 5, () -> require(trial.occupied(mc.player.containerMenu, mc.player),
                                 "Stellaris changed a full cell or an uncollected research result")));
             }
-            steps.add(new Step(name + "-collect",
-                    () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(job.output)),
+            steps.add(new Step(name + "-collect", () -> {
+                if (job == StellarStation.Job.PLAN) trial.requirePlan(mc.player.containerMenu, containerScreen(), false);
+                Client.click(containerScreen(), mc.player.containerMenu.getSlot(job.output));
+            },
                     () -> mc.player.containerMenu.getCarried().getCount() == 1, 6, () -> {}));
             steps.add(new Step(name + "-store", () -> Client.click(containerScreen(), playerSource(StellarStation.PLAYER)),
                     () -> trial.collected(mc.player.containerMenu, mc.player), 8, () -> {}));

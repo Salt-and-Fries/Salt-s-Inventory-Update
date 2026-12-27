@@ -109,15 +109,24 @@ public final class StellarStation {
         return stack.is(input(i)) && stack.getCount() == 1;
     }
 
-    public static boolean checked(AbstractContainerMenu menu, Screen screen) {
+    public void requirePlan(AbstractContainerMenu menu, Screen screen, boolean build) {
         try {
             var field = screen.getClass().getDeclaredField("buildButton");
             field.setAccessible(true);
             var button = (AbstractWidget) field.get(screen);
             // Stellaris TexturedButton draws its own label, independent of the inherited narration message.
             var label = (Component) button.getClass().getField("text").get(button);
-            return menu.getClass().getField("checked").getBoolean(menu) && button.active
-                    && label.getString().equals(Component.translatable("build").getString());
+            boolean checked = menu.getClass().getField("checked").getBoolean(menu);
+            var expected = Component.translatable(build ? "build" : "check").getString();
+            var slots = (List<?>) menu.getClass().getField("materialSlot").get(menu);
+            var recipe = StellarTablet.plan(screen);
+            boolean matches = recipe != null && structure(recipe).equals(station)
+                    && recipe.getClass().getMethod("hasMaterials", List.class).invoke(recipe, slots).equals(true);
+            if (checked != build || !button.active || !label.getString().equals(expected) || matches == menu.getSlot(job.output).hasItem())
+                throw new IllegalStateException("Expected " + expected + " for " + station + ", got " + label.getString()
+                        + " checked=" + checked + " active=" + button.active + " x=" + button.getX() + " y=" + button.getY()
+                        + " matching costs=" + matches + " ingredients="
+                        + slots.stream().map(slot -> ((net.minecraft.world.inventory.Slot) slot).getItem().toString()).toList());
         } catch (ReflectiveOperationException e) {
             throw new IllegalStateException("Cannot inspect station Check / Build button", e);
         }
