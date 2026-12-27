@@ -10460,16 +10460,20 @@ public final class InWorldGameplayHarness {
             nested();
             for (var dialog : RouterFixture.Dialog.EDITS) installedDialog(dialog);
             machinePage("mr-back", () -> {
-                var caption = (net.minecraft.network.chat.Component) call(screen(), "titleBarTitle", activeWindow);
-                check("mr-installed-caption", caption.getString().endsWith(
-                        net.minecraft.network.chat.Component.translatable("modularrouters.guiText.label.installed").getString()));
-                clickProjected(new DesktopWindowBounds(8, 7, 2, 2), -1);
+                installedCaption("mr-installed-caption");
+                clickProjected(editorButton(8), -1);
             }, RouterFixture.ROUTER, "router");
             add("mr-restored", () -> server(() -> RouterFixture.installed(serverMenu(), module())
                             && RouterFixture.eco(serverMenu()) != initial[0] && player().inventoryMenu.getCarried().isEmpty()
                             && player().getInventory().getItem(9).isEmpty() && player().getInventory().countItem(filter()) == 1),
                     InWorldGameplayHarness::taskDone,
                     () -> check("mr-installed-server", Boolean.TRUE.equals(task.join())), 5);
+        }
+
+        private static void installedCaption(String label) {
+            var caption = (net.minecraft.network.chat.Component) call(screen(), "titleBarTitle", activeWindow);
+            check(label, caption.getString().endsWith(
+                    net.minecraft.network.chat.Component.translatable("modularrouters.guiText.label.installed").getString()));
         }
 
         private static void installedDialog(RouterFixture.Dialog dialog) {
@@ -10585,6 +10589,7 @@ public final class InWorldGameplayHarness {
                 machinePage(open, () -> clickSlot(0, 2), RouterFixture.MOD_FILTER, "editor");
                 add(open + "-contents", () -> {}, () -> displayed(!adding), () -> {
                     if (adding) check("mr-inventory-clear", inventoryClearOfActiveWindow());
+                    installedCaption(open + "-caption");
                 }, 3);
                 if (adding) {
                     add("mr-nested-sample", () -> pickPlayer(13), () -> carried() == 5, () -> {}, 5);
@@ -10595,7 +10600,7 @@ public final class InWorldGameplayHarness {
                 }
                 add(label, () -> editMod(adding), () -> displayed(adding), () -> capture(label), 8);
                 machinePage(adding ? "mr-parent" : "mr-parent-cleared",
-                        () -> clickProjected(new DesktopWindowBounds(-5, 7, 2, 2), -1), RouterFixture.BASIC, "editor");
+                        () -> clickProjected(editorButton(-5), -1), RouterFixture.BASIC, "editor");
                 add(label + "-verify", () -> server(() -> RouterFixture.nestedSaved(serverMenu(), player(), filter(), adding)
                                 && player().inventoryMenu.getCarried().isEmpty()), InWorldGameplayHarness::taskDone,
                         () -> check(adding ? "mr-nested-server" : "mr-nested-cleared-server", Boolean.TRUE.equals(task.join())
@@ -10603,10 +10608,16 @@ public final class InWorldGameplayHarness {
             }
         }
 
+        private static DesktopWindowBounds editorButton(int x) {
+            return machineLayout().regions().stream().filter(DesktopNativeRegion::interactive)
+                    .map(DesktopNativeRegion::source).filter(b -> b.width() == 16 && b.height() == 16
+                            && b.y() + b.height() <= 0 && b.x() <= x && b.x() + b.width() > x)
+                    .findFirst().orElseThrow(() -> new IllegalStateException("Missing full router control at " + x));
+        }
+
         private static void held() {
-            var help = new DesktopWindowBounds(182, 7, 2, 2);
             java.util.function.BooleanSupplier active = () -> RouterFixture.help(field(field(activeWindow, "apiState"), "screen"));
-            add("mr-help-on", () -> clickProjected(help, -1), active::getAsBoolean, () -> {}, 6);
+            add("mr-help-on", () -> clickProjected(editorButton(182), -1), active::getAsBoolean, () -> {}, 6);
             add("mr-help", () -> {
                 var point = projectedPoint(new DesktopWindowBounds(15, 25, 2, 2), 0);
                 hudPointerAt(point[0], point[1]);
@@ -10624,7 +10635,7 @@ public final class InWorldGameplayHarness {
                     }
                 });
             }, active::getAsBoolean, () -> capture("mr-help"), 7);
-            add("mr-help-off", () -> clickProjected(help, -1), () -> !active.getAsBoolean(), () -> {}, 6);
+            add("mr-help-off", () -> clickProjected(editorButton(182), -1), () -> !active.getAsBoolean(), () -> {}, 6);
             ItemStack[] before = new ItemStack[1];
             add("mr-toggle", () -> {
                 before[0] = mc.player.getMainHandItem().copy();
@@ -34919,8 +34930,11 @@ public final class InWorldGameplayHarness {
                     if (label.equals(IndustrialFixture.BAG)) IndustrialFixture.seedSample(p);
                     if (label.equals("ie-item-dual")) p.setItemInHand(net.minecraft.world.InteractionHand.OFF_HAND,
                             new ItemStack((net.minecraft.world.item.Item) registryValue("ITEM", "immersiveengineering:revolver")));
-                    if (itemId.equals(RouterFixture.PULLER) || itemId.equals(RouterFixture.MOD_FILTER))
+                    if (itemId.equals(RouterFixture.PULLER) || itemId.equals(RouterFixture.MOD_FILTER)) {
+                        // The installed-filter trial has already verified its separate five-diamond sample.
+                        if (SCENARIO.equals("modular")) p.getInventory().clearContent();
                         p.getInventory().setItem(9, new ItemStack(Items.DIAMOND, 5));
+                    }
                     if (itemId.equals(MekanismDevices.DASHBOARD)) MekanismDevices.craftingIngredients(p);
                     if (chisel || carving) {
                         var block = label.equals("pack-create")

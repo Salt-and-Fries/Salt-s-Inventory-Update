@@ -47,15 +47,36 @@ public final class RouterClient {
         return true;
     }
 
-    private static final class ModuleWindow extends CompactNativeTemplate<Void> {
-        ModuleWindow() {
-            super(view -> editor(view, true));
+    /** Publisher controls overlap the old title bevel. Isolate their whole
+     * source rectangles before native layout, including the focus outline.
+     * Native scopes are client-thread only and may be nested during resize. */
+    abstract static class EditorWindow extends CompactNativeTemplate<Void> {
+        private static int depth;
+        private static final NativeScope EXIT = () -> depth--;
+
+        EditorWindow(boolean module) {
+            super(view -> editor(view, module));
+        }
+
+        @Override public NativeScope enterNativeScope(AbstractContainerMenu menu) {
+            depth++;
+            return EXIT;
         }
 
         @Override public Component title(DesktopWindowContext<AbstractContainerMenu, Void> context) {
             var title = context.originalTitle();
             if (RouterMenus.position(context.model()) == null) return title;
             return title.copy().append(" ").append(Component.translatable("modularrouters.guiText.label.installed"));
+        }
+    }
+
+    public static boolean capturingEditor() {
+        return EditorWindow.depth != 0;
+    }
+
+    private static final class ModuleWindow extends EditorWindow {
+        ModuleWindow() {
+            super(true);
         }
 
         @Override public boolean appendTooltip(DesktopRenderContext<AbstractContainerMenu, Void> context, int x, int y) {
@@ -74,7 +95,7 @@ public final class RouterClient {
         return layout.build();
     }
 
-    static DesktopNativeLayout editor(DesktopNativeView view, boolean module) {
+    private static DesktopNativeLayout editor(DesktopNativeView view, boolean module) {
         int width = view.imageBounds().width();
         int bottom = view.slots().stream().filter(DesktopNativeView.Slot::player)
                 .mapToInt(slot -> slot.bounds().y()).min().orElse(view.imageBounds().height() - 83);
@@ -87,9 +108,8 @@ public final class RouterClient {
             if (!widget.visible() || widget.bounds().y() >= 16) continue;
             if (!widget.type().endsWith("BackButton") && !(module && widget.type().contains("MouseOverHelp"))) continue;
             var b = widget.bounds();
-            var icon = new DesktopWindowBounds(b.x(), b.y(), b.width(), Math.min(b.height(), 16 - b.y()));
-            layout.keep(widget.id(), icon, width - 5, y);
-            y += icon.height() + 2;
+            layout.keep(widget.id(), b, width - 5, y);
+            y += b.height() + 2;
         }
         return layout.build();
     }

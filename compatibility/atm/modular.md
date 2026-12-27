@@ -118,6 +118,9 @@ its copy.
   checks permission, reach, socket and item, applies the list to the
   current sample and writes the module back through the live locator.
   The packet cannot replace the underlying module or its other samples.
+  At `7bbe35614`, [52050733904](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52050733904) (26.1.2, 318 checks and 43 frames) and
+  [52050736962](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52050736962) (26.2, 322 checks and 44 frames) passed all three installed
+  dialog edits and both held filters, including close and reopen.
 
 ## Limits
 

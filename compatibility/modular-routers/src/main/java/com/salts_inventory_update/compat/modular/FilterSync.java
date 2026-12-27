@@ -2,7 +2,6 @@ package com.salts_inventory_update.compat.modular;
 
 import com.salts_inventory_update.api.client.desktop.DesktopNativeContext;
 import com.salts_inventory_update.api.client.desktop.DesktopWindowContext;
-import com.salts_inventory_update.compat.nativewindows.CompactNativeTemplate;
 import me.desht.modularrouters.client.gui.filter.ModFilterScreen;
 import me.desht.modularrouters.client.gui.filter.TagFilterScreen;
 import me.desht.modularrouters.item.smartfilter.ModFilter;
@@ -13,11 +12,11 @@ import net.minecraft.world.item.ItemStack;
 /** Filter replies are complete lists. A hidden editor only needs its latest reply.
  * The template belongs to one session and cannot address another open editor.
  */
-abstract class FilterSync extends CompactNativeTemplate<Void> {
+abstract class FilterSync extends RouterClient.EditorWindow {
     private ItemStack pending = ItemStack.EMPTY;
 
     FilterSync() {
-        super(view -> RouterClient.editor(view, false));
+        super(false);
     }
 
     final void receive(DesktopWindowContext<AbstractContainerMenu, Void> context, byte[] data) {

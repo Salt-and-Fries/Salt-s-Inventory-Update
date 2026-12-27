@@ -1303,6 +1303,7 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         required.add("mr-sync-server")
         required.update(label + "-server" for label in modular.HELD_FILTERS)
         required.add("mr-inventory-clear")
+        required.update(("mr-nested-caption", "mr-nested-reopen-caption"))
         if mc == "26.2":
             frames.add("mr-speed")
             required.update(("mr-speed-rejected", "mr-speed-server"))
