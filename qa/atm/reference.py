@@ -1981,6 +1981,14 @@ def verify(plan, expected, output):
     elif plan["scenario"] == "colorwheel":
         required.update(dict.fromkeys(client.colorwheel.FRAMES, "net.minecraft.client.gui.screens.ChatScreen"))
     elif plan["scenario"] == "living":
+        required["blaze-gear"] = "net.minecraft.client.gui.screens.inventory.InventoryScreen"
+        for label in ("blaze-hud", "blaze-clear", "living-lexicon"):
+            if label == "living-lexicon" and "patchouli" in expected:
+                required[label] = "vazkii.patchouli.client.book.gui.GuiBookLanding"
+                continue
+            required[label] = ""
+            if report["frames"][label]["screen"]:
+                raise RuntimeError("Expected unobstructed Living Things feedback for " + label)
         for label in client.living.CARGO:
             required[label] = "net.minecraft.client.gui.screens.inventory.ContainerScreen"
             frame = report["frames"][label]

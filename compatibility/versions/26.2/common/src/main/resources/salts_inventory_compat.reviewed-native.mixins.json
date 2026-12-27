@@ -36,6 +36,7 @@
     "ChargerTickMixin",
     "StorageOpenersMixin",
     "EnderKeyViewerMixin",
+    "ElephantCargoMixin",
     "EnderKeyMenuMixin",
     "CreateHolderMixin",
     "CreateOpenersMixin",

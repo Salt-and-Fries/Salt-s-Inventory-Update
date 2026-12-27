@@ -47,10 +47,14 @@ public final class PatchouliFixture {
     }
 
     public static boolean opened(Object page, boolean lookup) {
+        return opened(page, LASER, lookup);
+    }
+
+    static boolean opened(Object page, String id, boolean lookup) {
         if (page == null || !page.getClass().getName().equals(lookup ? ENTRY : LANDING)) return false;
         try {
             var book = page.getClass().getField("book").get(page);
-            if (!LASER.equals(book.getClass().getField("id").get(book).toString())) return false;
+            if (!id.equals(book.getClass().getField("id").get(book).toString())) return false;
             if (!lookup) return true;
             var field = page.getClass().getDeclaredField("entry");
             field.setAccessible(true);

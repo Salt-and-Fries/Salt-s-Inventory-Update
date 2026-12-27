@@ -32357,6 +32357,20 @@ public final class InWorldGameplayHarness {
         static void run() {
             var animal = new LivingThings();
             String version = VersionInfo.MINECRAFT_VERSION;
+            boolean guide = version.equals("1.21.1") && !"fabric".equals(System.getenv("SIU_FUNCTIONAL_TEST_LOADER"));
+            add("blaze-hud", () -> server(() -> {
+                animal.encounter(player(), serverLevel(), InWorldGameplayHarness::command);
+                return null;
+            }), () -> taskDone() && nativeScreen() == null && animal.visible(mc, version), () -> capture("blaze-hud"), 14);
+            add("blaze-gear", () -> InventoryDesktopScreen.openOrToggleCharacter(mc),
+                    () -> windowKind("CHARACTER") != null && animal.visible(mc, version), () -> capture("blaze-gear"), 9);
+            add("blaze-clear", () -> {
+                closeWindows();
+                server(() -> {
+                    animal.end(serverLevel(), InWorldGameplayHarness::command);
+                    return null;
+                });
+            }, () -> taskDone() && nativeScreen() == null && animal.gone(mc, version), () -> capture("blaze-clear"), 10);
             add("elephant-spawn", () -> server(() -> {
                 animal.spawn(player(), serverLevel());
                 return null;
@@ -32382,7 +32396,7 @@ public final class InWorldGameplayHarness {
             add("elephant-verify", () -> server(() -> animal.distance(player(), serverLevel(), serverMenu())),
                     InWorldGameplayHarness::taskDone, () -> check("elephant-distance", Boolean.TRUE.equals(task.join())), 6);
             add("elephant-close", InWorldGameplayHarness::closeWindows,
-                    () -> sessions().isEmpty() && screen() == null && !mc.player.isCrouching(), () -> {}, 7);
+                    () -> sessions().isEmpty() && nativeScreen() == null && !mc.player.isCrouching(), () -> {}, 7);
             add("elephant-mount", () -> animal.interact(mc, version), () -> animal.riding(mc.player), () -> {}, 8);
             add("elephant-key", () -> animal.openMounted(mc), () -> ready(animal, true),
                     () -> capture("elephant-mounted"), 10);
@@ -32391,6 +32405,15 @@ public final class InWorldGameplayHarness {
                     () -> check("elephant-dead", Boolean.TRUE.equals(task.join())), 7);
             add("elephant-invalidate", () -> {}, () -> sessions().isEmpty() && !animal.riding(mc.player),
                     InWorldGameplayHarness::closeWindows, 9);
+            add("living-book-equip", () -> server(() -> {
+                animal.equipBook(player());
+                return null;
+            }), () -> taskDone() && nativeScreen() == null && animal.holdingBook(mc.player), () -> {}, 7);
+            add("living-lexicon", () -> animal.useBook(mc, version),
+                    () -> animal.read(mc, version, nativeScreen(), guide), () -> capture("living-lexicon"), 12);
+            add("living-book-return", () -> {
+                if (guide) ((net.minecraft.client.gui.screens.Screen) nativeScreen()).onClose();
+            }, () -> nativeScreen() == null && animal.holdingBook(mc.player), () -> {}, 7);
         }
     }
 

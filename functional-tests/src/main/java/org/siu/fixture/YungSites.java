@@ -7,7 +7,6 @@ import java.util.UUID;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.components.BossHealthOverlay;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -71,15 +70,7 @@ public final class YungSites {
         }
 
         private static Map<?, ?> events(Minecraft mc) {
-            try {
-                Object hud = mc.gui;
-                var overlay = hud.getClass().getMethod("getBossOverlay").invoke(hud);
-                var field = BossHealthOverlay.class.getDeclaredField("events");
-                field.setAccessible(true);
-                return (Map<?, ?>) field.get(overlay);
-            } catch (ReflectiveOperationException failure) {
-                throw new IllegalStateException("Cannot inspect the active boss overlay", failure);
-            }
+            return HudEvidence.events(mc.gui);
         }
 
         private static boolean inEnd(Minecraft mc) {

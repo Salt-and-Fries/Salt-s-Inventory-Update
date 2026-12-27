@@ -8269,6 +8269,14 @@ final class NativeReference {
 
     private void living() {
         var animal = new LivingThings();
+        boolean guide = loaded.containsKey("patchouli");
+        steps.add(new Step("blaze-hud", () -> server(p -> animal.encounter(p, Client.level(p), this::placeStructure)),
+                () -> pending.isDone() && Client.screen(mc) == null && animal.visible(mc, plan.minecraft),
+                14, () -> worldFrame("blaze-hud")));
+        inventory("blaze-gear", 9);
+        steps.add(new Step("blaze-clear", () -> server(p -> animal.end(Client.level(p), this::placeStructure)),
+                () -> pending.isDone() && Client.screen(mc) == null && animal.gone(mc, plan.minecraft),
+                10, () -> worldFrame("blaze-clear")));
         steps.add(new Step("elephant-spawn", () -> server(p -> animal.spawn(p, Client.level(p))),
                 () -> pending.isDone() && animal.ready(mc), 8, () -> {}));
         steps.add(new Step("elephant-saddle", () -> animal.interact(mc, plan.minecraft),
@@ -8304,6 +8312,16 @@ final class NativeReference {
         close("elephant-mounted", false, () -> {
             if (Client.screen(mc) instanceof AbstractContainerScreen<?> screen) screen.onClose();
         });
+        steps.add(new Step("living-book-equip", () -> server(animal::equipBook),
+                () -> pending.isDone() && animal.holdingBook(mc.player), 7, () -> {}));
+        steps.add(new Step("living-lexicon", () -> animal.useBook(mc, plan.minecraft),
+                () -> animal.read(mc, plan.minecraft, Client.screen(mc), guide), 12, () -> {
+                    if (guide) captureStandalone("living-lexicon", LivingThings.LEXICON);
+                    else worldFrame("living-lexicon");
+                }));
+        steps.add(new Step("living-book-return", () -> {
+            if (guide) Client.screen(mc).onClose();
+        }, () -> Client.screen(mc) == null && animal.holdingBook(mc.player), 7, () -> {}));
     }
 
     private void hamlets(HamletSites sites) {

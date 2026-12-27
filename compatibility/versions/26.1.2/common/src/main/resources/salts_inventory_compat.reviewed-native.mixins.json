@@ -71,6 +71,7 @@
     "StorageOpenersMixin",
     "SolderingResultMixin",
     "EnderKeyViewerMixin",
+    "ElephantCargoMixin",
     "EnderKeyMenuMixin",
     "CreateHolderMixin",
     "CreateOpenersMixin",
