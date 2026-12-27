@@ -352,6 +352,7 @@ final class NativeReference {
             if (!plan.scenario.equals("atm11")) creativeSearch();
         }
         if (plan.scenario.equals("macaw")) new CreativeSearch().catalog("macaw", CatalogProbe.macaw());
+        if (plan.scenario.equals("catalogitems")) new CreativeSearch().catalog("catalogitems", CatalogProbe.catalogItems());
         if (plan.scenario.equals("tabfocus") || plan.scenario.equals("tabmanual")) creativeSearch();
         if (plan.scenario.equals("sticks")) {
             if (loaded.containsKey("curios")) equippedStation();
@@ -4240,8 +4241,9 @@ final class NativeReference {
             new TooltipsProbe().openCreative();
             for (var sample : probes) {
                 var mod = sample.mod;
-                steps.add(new Step(mod + "-category", () -> selectPagedCategory(sample.category()),
-                        () -> sample.belongs(containerScreen().getMenu().getSlot(0).getItem()), 9, () -> {
+                steps.add(new Step(mod + (sample.sharedTab() ? "-tab-start" : "-category"),
+                        () -> selectPagedCategory(sample.category()),
+                        () -> sample.first(containerScreen().getMenu().getSlot(0).getItem()), 9, () -> {
                     var slots = containerScreen().getMenu().slots;
                     int i = 0;
                     for (var item : sample.category().getDisplayItems()) {
@@ -4250,8 +4252,16 @@ final class NativeReference {
                     }
                     if (label.equals("vessels")) require((search() != null) == sample.searchableCategory,
                             "Unexpected category search availability for " + sample.id());
-                    capture(mod + "-category", "");
+                    if (!sample.sharedTab()) capture(mod + "-category", "");
                 }));
+                if (sample.sharedTab()) steps.add(new Step(mod + "-category", () -> {
+                    var view = containerScreen();
+                    var slot = view.getMenu().getSlot(0);
+                    int x = (int) screenField(view, "leftPos") + slot.x + 8;
+                    int y = (int) screenField(view, "topPos") + slot.y + 8;
+                    org.siu.fixture.CatalogItems.reveal(sample, i -> view.getMenu().getSlot(i).getItem(),
+                            () -> HostedInput.scroll(view, plan.minecraft, x, y, -1));
+                }, () -> true, 8, () -> capture(mod + "-category", "")));
                 if (sample.searchableCategory) categoryFilter(sample);
                 steps.add(new Step(mod + "-tab", () -> Client.click(containerScreen(), 178, -14),
                         () -> search() != null, 5, () -> {}));
@@ -4265,6 +4275,16 @@ final class NativeReference {
                     Client.hover(mc, containerScreen(), slot.x + 8, slot.y + 8);
                 }, () -> screenField(containerScreen(), "hoveredSlot") == containerScreen().getMenu().getSlot(0),
                         10, () -> capture(mod + "-search", "")));
+                if (label.equals("catalogitems")) {
+                    int slot = 6 + probes.indexOf(sample);
+                    org.siu.fixture.CatalogItems.transfer(sample, slot,
+                            (name, start, ready, verify, ticks) -> steps.add(new Step(name, start, ready, ticks, verify)),
+                            () -> containerScreen().getMenu().getSlot(0).getItem(),
+                            () -> Client.click(containerScreen(), containerScreen().getMenu().getSlot(0)),
+                            () -> Client.click(containerScreen(), containerScreen().getMenu().getSlot(45 + slot)),
+                            () -> containerScreen().getMenu().getCarried(), NativeReference.this::server,
+                            () -> pending.isDone(), name -> capture(name, ""));
+                }
             }
             close(label, false);
             steps.add(new Step(label + "-reset", () -> server(p -> p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL)),

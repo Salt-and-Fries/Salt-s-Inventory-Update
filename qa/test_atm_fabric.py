@@ -153,7 +153,7 @@ class FabricFixtureTests(unittest.TestCase):
                                       "227639": "twilightforest", "1294777": "exoconfig"})
                     if profile.startswith(("compasses-", "compasssaved-")):
                         names.update({"252848": "naturescompass", "491794": "explorerscompass", "419699": "architectury"})
-                    if profile.startswith("macaw-"):
+                    if profile.startswith(("macaw-", "catalogitems-")):
                         mod = pin["mod"]
                     if profile.startswith("bindings-"):
                         names.update({"250398": "controlling", "858542": "searchables",
@@ -585,6 +585,13 @@ class FabricFixtureTests(unittest.TestCase):
                     self.assertEqual(data["artifacts"][0]["coordinate"], "maven.modrinth:jtmvUHXj:" + release)
                     self.assertEqual(reference.blocks("wearables", mc, loader="fabric"), {})
                     self.assertNotIn("wearables-curios", client.wearables.native(mc, expected))
+                elif profile.startswith("catalogitems-"):
+                    modules = {"fabric-api", "fabricloader", "supermartijn642corelib", "deimos", "fusion",
+                               "connectedglass", "factory_blocks", "laserbridges"}
+                    if mc in ("1.20.1", "1.21.1"):
+                        modules.add("architectury")
+                    self.assertEqual(set(expected), modules)
+                    self.assertEqual(reference.blocks("catalogitems", mc, loader="fabric"), {})
                 elif profile.startswith("macaw-"):
                     self.assertEqual(set(expected), {"fabric-api", "fabricloader", *client.macaw.PROJECTS.values()})
                     self.assertEqual(len(data["artifacts"]), 10)

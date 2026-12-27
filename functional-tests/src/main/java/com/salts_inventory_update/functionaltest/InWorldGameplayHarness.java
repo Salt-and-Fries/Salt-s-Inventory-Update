@@ -12957,6 +12957,10 @@ public final class InWorldGameplayHarness {
                 addCatalog("macaw", CatalogProbe.macaw());
                 return;
             }
+            if (SCENARIO.equals("catalogitems")) {
+                addCatalog("catalogitems", CatalogProbe.catalogItems());
+                return;
+            }
             if (SCENARIO.equals("tabfocus") || SCENARIO.equals("tabmanual")) {
                 addPackCreativeSearch();
                 return;
@@ -31512,17 +31516,18 @@ public final class InWorldGameplayHarness {
                 () -> windowKind("CREATIVE") != null, () -> {}, 10);
         for (var sample : probes) {
             var mod = sample.mod;
-            add(mod + "-category", () -> selectCreativeCategory(sample.id()),
+            add(mod + (sample.sharedTab() ? "-tab-start" : "-category"), () -> selectCreativeCategory(sample.id()),
                     () -> call(screen(), "selectedCreativeTab", windowKind("CREATIVE")) == sample.category(), () -> {
                 var actual = ((Collection<?>) call(screen(), "creativeVisibleItems", windowKind("CREATIVE")))
                         .stream().map(ItemStack.class::cast).map(ItemStack::getItem).toList();
                 var expected = sample.category().getDisplayItems().stream().map(ItemStack::getItem).toList();
-                check(mod + "-contents", actual.equals(expected) && sample.belongs(TooltipsProbe.hoverFirst()));
+                check(mod + "-contents", actual.equals(expected) && sample.first(TooltipsProbe.hoverFirst()));
                 if (label.equals("vessels"))
                     check(mod + "-editor", (call(screen(), "creativeSearchRect", windowKind("CREATIVE")) != null)
                             == sample.searchableCategory);
-                capture(mod + "-category");
+                if (!sample.sharedTab()) capture(mod + "-category");
             }, 9);
+            if (sample.sharedTab()) ItemCatalogProbe.scroll(sample);
             if (sample.searchableCategory) BoatRoutes.categoryFilter(sample);
             add(mod + "-filter", () -> {
                 selectCreativeCategory("minecraft:search");
@@ -31541,7 +31546,7 @@ public final class InWorldGameplayHarness {
             }, () -> sample.query().equals(field(windowKind("CREATIVE"), "creativeSearch")), () -> {}, 8);
             add(mod + "-search", () -> check(mod + "-item", sample.found(TooltipsProbe.hoverFirst())),
                     () -> true, () -> {
-                if (label.equals("macaw")) {
+                if (label.equals("macaw") || label.equals("catalogitems")) {
                     var area = TooltipsProbe.creativeArea();
                     CAPTURE_CHECKS.put(mod + "-search", path -> {
                         try {
@@ -31553,10 +31558,35 @@ public final class InWorldGameplayHarness {
                 }
                 capture(mod + "-search");
             }, 10);
+            if (label.equals("catalogitems")) ItemCatalogProbe.transfer(sample, 6 + probes.indexOf(sample));
         }
         add(label + "-close", InWorldGameplayHarness::closeWindows, () -> nativeScreen() == null, () -> {}, 6);
         add(label + "-reset", () -> server(() -> { command("gamemode survival @a"); return null; }),
                 () -> taskDone() && !infiniteItems() && mc.player.inventoryMenu.getCarried().isEmpty(), () -> {}, 8);
+    }
+
+    private static final class ItemCatalogProbe {
+        private static int x() { return (int) call(screen(), "creativePanelX", windowKind("CREATIVE")) + 12; }
+        private static int y() { return (int) call(screen(), "creativePanelY", windowKind("CREATIVE")) + 12; }
+
+        static void scroll(CatalogProbe sample) {
+            add(sample.mod + "-category", () -> {
+                var context = TooltipsProbe.context();
+                int x = x(), y = y();
+                org.siu.fixture.CatalogItems.reveal(sample, cell -> {
+                    var hit = context.creativeItemAt(x + 18 * (cell % 9), y + 18 * (cell / 9));
+                    return hit == null ? ItemStack.EMPTY : hit.stack();
+                }, () -> HostedInput.scroll(screen(), VersionInfo.MINECRAFT_VERSION, x, y, -1));
+                hudPointerAt(4, 4);
+            }, () -> true, () -> capture(sample.mod + "-category"), 8);
+        }
+
+        static void transfer(CatalogProbe sample, int slot) {
+            org.siu.fixture.CatalogItems.transfer(sample, slot, InWorldGameplayHarness::add, TooltipsProbe::hoverFirst,
+                    () -> clickAt(x(), y()), () -> clickHud(slot), () -> (ItemStack) field(screen(), "sharedCarried"),
+                    action -> server(() -> { action.accept(player()); return null; }), InWorldGameplayHarness::taskDone,
+                    InWorldGameplayHarness::capture);
+        }
     }
 
     private static final class LightsProbe {

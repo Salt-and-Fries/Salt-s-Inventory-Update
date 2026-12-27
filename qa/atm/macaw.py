@@ -1,9 +1,5 @@
 """Original Macaw creative tabs. Use the exact archives from the shared UI audit."""
-import csv
-import json
-from pathlib import Path
-
-from . import fabric
+from . import catalogfiles, fabric
 
 PROFILES = ("1.20.1", "1.21.1", "1.21.11", "26.1.2", "26.2", "26.3")
 PROJECTS = {
@@ -44,40 +40,13 @@ MODRINTH = {
 
 
 def inputs(mc, loader):
-    audit = fabric.LOCK.parent / "atm"
-    with Path(__file__).with_name("routes.csv").open(encoding="utf8") as routes:
-        curse = {row["file"]: row for row in csv.DictReader(routes) if row["project"] in PROJECTS}
-    files = {}
-    with (audit / "route-files.csv").open(encoding="utf8") as records:
-        for row in csv.DictReader(records):
-            if row["project"] not in PROJECTS or row["scope"] != "Shared":
-                continue
-            if f"{mc}:{loader}" not in row["targets"].split():
-                continue
-            mod = PROJECTS[row["project"]]
-            if mod in files:
-                raise ValueError(f"Multiple releases selected for {mod}")
-            _, project, _, release = row["upstream"].rsplit("/", 3)
-            pin = dict(version_id=release, sha512=row["sha512"], mod=mod)
-            if release in curse:
-                file = curse[release]
-                pin.update(project_id=file["curseforge"], filename=file["name"], size=int(file["bytes"]), curseforge=True)
-            else:
-                pin.update(project_id=project, filename=MODRINTH[release])
-            files[mod] = pin
-    if files.keys() != set(PROJECTS.values()):
-        raise ValueError(f"Incomplete Macaw pins for {mc}:{loader}")
-    return list(files.values())
+    return catalogfiles.inputs(mc, loader, PROJECTS, MODRINTH)
 
 
 def stage(mc, game):
     loader = "forge" if mc == "1.20.1" else "neoforge"
     files = inputs(mc, loader)
-    runtime = "47.4.0"
-    if loader == "neoforge":
-        target, = (t for t in json.loads(fabric.LOCK.read_bytes())["targets"]
-                   if t["minecraft"] == mc and t["loader"] == loader)
-        runtime = target["qa_runtime"][loader]
+    runtime = catalogfiles.runtime(mc, loader)
     # These two 2.3.3 Roofs archives declare 2.3.2 to NeoForge. Keep the exact
     # release IDs and SHA-512 pins independent of the reported mod version.
     expected = {pin["mod"]: "2.3.2" if pin["version_id"] in {"8286564", "9007606"}

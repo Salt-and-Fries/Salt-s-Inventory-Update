@@ -30,6 +30,18 @@ public final class CatalogProbe {
         return MACAW_MODS.stream().map(mod -> new CatalogProbe(mod, null, null, false)).toList();
     }
 
+    public static List<CatalogProbe> catalogItems() {
+        return List.of(new CatalogProbe("connectedglass", null, null, false),
+                new CatalogProbe("factory_blocks", null, null, false),
+                new CatalogProbe("laserbridges", "minecraft:redstone_blocks", null, false));
+    }
+
+    public boolean sharedTab() { return tabId != null && tabId.startsWith("minecraft:"); }
+
+    public boolean first(ItemStack stack) {
+        return sharedTab() ? stack.is(category().getDisplayItems().iterator().next().getItem()) : belongs(stack);
+    }
+
     public static List<CatalogProbe> vessels(String version, boolean fabric) {
         boolean classic = CreativeInput.classic(version);
         var baobab = new CatalogProbe("regions_unexplored",

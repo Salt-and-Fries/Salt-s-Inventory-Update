@@ -171,7 +171,7 @@ class AtmLedgerTest(unittest.TestCase):
             (("esm", "trashslot", "tweaks", "advancements", "lootr", "overlays", "transmog"), all_versions),
             (("amendments", "workbenches"), fabric.amendments.PROFILES),
             (("pantry", "landmarks", "discoveries", "villages", "hamlets", "living", "nutrition", "compasses"), all_versions),
-            (("bindings", "enchants", "jade"), all_versions),
+            (("bindings", "catalogitems", "enchants", "jade"), all_versions),
             (("compasssaved",), ("1.21.11",)),
             (("elevators",), all_versions[1:]),
             (("villagesdata",), ("1.21.11", "26.1.2", "26.2", "26.3")),
