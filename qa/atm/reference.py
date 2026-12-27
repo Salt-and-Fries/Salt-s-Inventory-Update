@@ -19,6 +19,8 @@ PROFILES += tuple(profile for profile in client.PROFILES if profile.startswith("
 # On these two releases an upstream sea boat cast crashes the original server on open.
 # Keep the full security scenario as a reproducer and independently compare every other device.
 PROFILES += ("securitydevices-26.2", "securitydevices-26.3")
+# MI 2.5.14 keeps the same mutable reactor tiles between broadcasts. Reproduce stale live coolant separately.
+PROFILES += ("milive-1.21.1",)
 PROFILES += tuple(profile for profile in client.PROFILES if profile.startswith("mobile-"))
 # Explicit reproduction of the upstream 26.x saddle-slot crash, separate from the in-world equip route.
 PROFILES += ("mobileslot-26.1.2", "mobileslot-26.2", "mobileslot-26.3")
@@ -397,6 +399,8 @@ def blocks(scenario, minecraft, cable_boundary=False, loader=None):
         return createfly.sources(createfly.BLOCKS)
     if scenario == "coven":
         return {key: route[0] for key, route in client.witchery.machines(loader).items()}
+    if scenario == "milive":
+        return {"mi-reactor": client.miaddons.BLOCKS["mi-reactor"]}
     if scenario == "mijei":
         return client.miaddons.JEI_BLOCKS
     if scenario == "miaddons":
@@ -1457,6 +1461,14 @@ def verify(plan, expected, output):
             if (frame["block"], frame["menu"], frame["screen"], frame["slots"]) != (
                     block, menu, required[label], client.witchery.SLOTS[owner]):
                 raise RuntimeError(f"Unexpected {platform} Witchery route for {label}: {frame}")
+    if plan["scenario"] == "milive":
+        base = "mi-reactor"
+        for label in (base, *client.miaddons.REACTOR, "mi-reactor-filled"):
+            required[label] = client.miaddons.screen(base, plan["minecraft"])
+            frame = report["frames"][label]
+            if (frame["menu"], frame["block"], frame["slots"]) != (client.miaddons.menu(base),
+                    client.miaddons.BLOCKS[base], report["frames"][base]["slots"]):
+                raise RuntimeError("Wrong MI live reactor " + label)
     if plan["scenario"] == "mijei":
         for label, base in (("mi-ghost", "mi-ghost"), ("mi-lock-applied", "mi-ghost"),
                             ("mi-wiremill", "mi-wiremill"), ("mi-wire", "mi-wiremill"), ("mi-wire-locked", "mi-wiremill")):
@@ -3535,7 +3547,7 @@ def launch(profile, cable_boundary=False, *, timing_only=False):
                "status": "started"}
     client.write(client.EVIDENCE / "run.json", receipt)
     # Use identical in-pack add-ons in SIU and native captures.
-    staged_profile = profile.replace("mobileslot-", "mobile-").replace("securitydevices-", "security-")
+    staged_profile = profile.replace("mobileslot-", "mobile-").replace("securitydevices-", "security-").replace("milive-", "miaddons-")
     mc, fixture, expected = client.prepare(staged_profile, directory, reference=True)
     loader = "fabric" if profile in fabric.PROFILES else client.loader_for(mc)
     if loader == "forge":

@@ -47,7 +47,7 @@ public final class IndustrialStructure {
     }
 
     public static void visit(IndustrialRoute route, String label, Supplier<BlockPos> origin, Function<String, Block> blocks,
-                             Function<String, Item> items, String version) {
+                             Function<String, Item> items, String version, boolean liveCoolant) {
         if (label.equals("mi-bronze")) {
             IndustrialWater.hatch(route, version.equals("1.20.1"));
             return;
@@ -68,9 +68,12 @@ public final class IndustrialStructure {
             }), () -> route.done() && !structure.valid(route.active()), () -> route.capture(label + "-broken"));
             route.step(label + "-repair", () -> route.server(p -> {
                 structure.assertShape(false);
+                // The 2.5.14 reference needs a new grid to receive the amount. The separate
+                // milive reproduction and every desktop run fill an already published grid.
+                if (structure.reactor && !liveCoolant) ReactorControls.fill(p, structure.coolant, structure.legacy);
                 p.level().setBlockAndUpdate(structure.casing, structure.replacement);
             }), () -> route.done() && structure.valid(route.active()), () -> route.capture(label + "-repaired"));
-            if (structure.reactor) ReactorControls.visit(route, () -> structure.coolant, structure.legacy);
+            if (structure.reactor) ReactorControls.visit(route, () -> structure.coolant, structure.legacy, liveCoolant);
             else if (structure.beacon) structure.light(route, items);
             else structure.process(route, label, items);
         }

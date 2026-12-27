@@ -6,20 +6,26 @@ import java.util.List;
 import java.util.Optional;
 import java.util.function.Supplier;
 import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerPlayer;
 
 /** MI's two local display controls only become usable when the server publishes a grid. */
 final class ReactorControls {
     private ReactorControls() {}
 
-    static void visit(IndustrialRoute route, Supplier<BlockPos> coolant, boolean legacy) {
+    static void fill(ServerPlayer player, BlockPos coolant, boolean legacy) {
+        var hatch = player.level().getBlockEntity(coolant);
+        var inventory = IndustrialStructure.read(hatch, "getInventory");
         long bucket = legacy ? 81_000 : 1000;
-        route.step("mi-reactor-fill", () -> route.server(player -> {
-            var hatch = player.level().getBlockEntity(coolant.get());
-            var inventory = IndustrialStructure.read(hatch, "getInventory");
-            IndustrialWater.insert(field(inventory, "fluidStorage"), bucket, legacy);
-            if ((long) IndustrialStructure.read(hatch, "getVariantAmount") != bucket)
-                throw new IllegalStateException("MI reactor coolant didn't reach the hatch");
-        }), () -> route.done() && tile(route, legacy, bucket) >= 0, () -> route.capture("mi-reactor-filled"));
+        IndustrialWater.insert(field(inventory, "fluidStorage"), bucket, legacy);
+        if ((long) IndustrialStructure.read(hatch, "getVariantAmount") != bucket)
+            throw new IllegalStateException("MI reactor coolant didn't reach the hatch");
+    }
+
+    static void visit(IndustrialRoute route, Supplier<BlockPos> coolant, boolean legacy, boolean live) {
+        route.step(live ? "mi-reactor-fill" : "mi-reactor-prefilled", () -> {
+            if (live) route.server(player -> fill(player, coolant.get(), legacy));
+        }, () -> (!live || route.done()) && tile(route, legacy, legacy ? 81_000 : 1000) >= 0,
+                () -> route.capture("mi-reactor-filled"));
         switchMode(route, "temperature", false, "TEMPERATURE");
         switchMode(route, "absorption", false, "NEUTRON_ABSORPTION");
         route.step("mi-reactor-spectrum", () -> route.click(162, 160, false),

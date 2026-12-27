@@ -5590,7 +5590,7 @@ public final class InWorldGameplayHarness {
             if (IndustrialStructure.supports(label))
                 IndustrialStructure.visit(new IndustrialVisit(), label, () -> origin,
                         id -> (net.minecraft.world.level.block.Block) registryValue("BLOCK", id),
-                        id -> (net.minecraft.world.item.Item) registryValue("ITEM", id), VersionInfo.MINECRAFT_VERSION);
+                        id -> (net.minecraft.world.item.Item) registryValue("ITEM", id), VersionInfo.MINECRAFT_VERSION, true);
             if (SCENARIO.equals("miaddons") && (label.endsWith("-input") || label.endsWith("-output"))) {
                 HatchProbe.controls(label);
                 if (HatchEditors.supports(label)) HatchEditors.visit(new IndustrialVisit(), label,

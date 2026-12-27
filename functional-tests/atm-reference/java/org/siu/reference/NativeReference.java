@@ -14354,7 +14354,8 @@ final class NativeReference {
             if (name.equals("mi-hammer") || name.equals("mi-furnace"))
                 new IndustrialVisit().craft(name, () -> origin, Client::item, plan.minecraft);
             if (IndustrialStructure.supports(name))
-                IndustrialStructure.visit(new IndustrialVisit(), name, () -> origin, Client::block, Client::item, plan.minecraft);
+                IndustrialStructure.visit(new IndustrialVisit(), name, () -> origin, Client::block, Client::item,
+                        plan.minecraft, !plan.minecraft.equals("1.21.1") || plan.scenario.equals("milive"));
             if (HatchEditors.supports(name)) HatchEditors.visit(new IndustrialVisit(), name,
                     NativeReference.this::containerScreen, NativeReference.this::containerScreen, slot -> new double[]{
                         (int) screenField(containerScreen(), "leftPos") + slot.x + 8,
@@ -16909,7 +16910,7 @@ final class NativeReference {
             return;
         }
         if (plan.scenario.equals("create") || plan.scenario.equals("fly")) org.siu.fixture.FlyMenu.keeper(level, origin, player, id, Client::block);
-        if (plan.scenario.equals("miaddons") || plan.scenario.equals("mijei")
+        if (plan.scenario.equals("miaddons") || plan.scenario.equals("mijei") || plan.scenario.equals("milive")
                 || plan.scenario.equals("create") || plan.scenario.equals("fly")) return;
         if (id.equals("tempad:metronome")) {
             TempadFixture.power(player, level.getBlockEntity(origin));
