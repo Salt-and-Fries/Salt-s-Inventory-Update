@@ -61,7 +61,9 @@ public enum ThaumGear {
             var aspect = Class.forName(TT + "api.aspect.Aspects")
                     .getMethod("resolve", Level.class, ResourceKey.class).invoke(null, level, key);
             var list = Class.forName(TT + "api.aspect.AspectList");
-            var fuel = list.getMethod("add", Holder.class, int.class).invoke(list.getMethod("of").invoke(null), aspect, 37);
+            var amount = Class.forName(TT + "api.aspect.AspectInstance").getConstructor(Holder.class, int.class)
+                    .newInstance(aspect, 37);
+            var fuel = list.getMethod("ofEntries", List.class).invoke(null, List.of(amount));
             var adapter = Class.forName(TT + "content.essentia.item.ComponentEssentia");
             var contents = adapter.getMethod("jar", ItemStack.class).invoke(null, jar);
             adapter.getMethod("setAspects", list).invoke(contents, fuel);

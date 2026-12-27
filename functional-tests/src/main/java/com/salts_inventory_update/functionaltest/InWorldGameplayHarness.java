@@ -32827,10 +32827,12 @@ public final class InWorldGameplayHarness {
                 InWorldGameplayHarness::taskDone, () -> check(label + "-source",
                     Boolean.TRUE.equals(task.join()) && locks(mc.player, !off, off)), 5);
             addTankInventory(label);
-            if (!off) add(label + "-blocked", () -> pickPlayer(mc.player.inventoryMenu.slots.stream()
-                    .filter(slot -> slot.container == mc.player.getInventory() && slot.getItem() == mc.player.getMainHandItem())
-                    .findFirst().orElseThrow().index),
-                    () -> carried() == 0 && mc.player.getMainHandItem().is(item(gear.id)), () -> {}, 5);
+            if (!off) add(label + "-blocked", () -> {
+                int selected = hudSelected(mc.player.getInventory());
+                if (screen().usesInventoryWindowHotbar()) pickPlayer(36 + selected);
+                else clickHud(selected);
+            }, () -> !DesktopContainerClient.hasPendingSlotMutations() && carried() == 0
+                    && mc.player.getMainHandItem().is(item(gear.id)), () -> {}, 5);
             add(label + "-pick", () -> {
                 if (off) clickSlot(gear.cell, left()); else pickPlayer(9);
             }, () -> carried() == 1 && !DesktopContainerClient.hasPendingSlotMutations(), () -> {}, 7);
