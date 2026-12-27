@@ -8768,6 +8768,7 @@ public final class InWorldGameplayHarness {
                                 () -> check(action.label + "-authority", Boolean.TRUE.equals(task.join())), 3);
                     }
                     for (var edit : AeCardFixture.edits(action, legacy)) {
+                        if (edit == AeCardFixture.Edit.CLOSE) accessoryPages();
                         if (edit == AeCardFixture.Edit.LIMIT) cycle(AeCardFixture.Cycle.BASE, legacy);
                         add(edit.label, () -> {
                             double x = (int) call(content(), "getGuiLeft") + edit.x(legacy);
@@ -8851,6 +8852,44 @@ public final class InWorldGameplayHarness {
             } else if (item.equals(WirelessTerminalFixture.ENCODING) && VersionInfo.MINECRAFT_VERSION.equals("1.21.1")) {
                 jeiTransfer("ae2-jei-pattern", Items.IRON_BLOCK, false, 9);
             }
+        }
+
+        private static void accessoryPages() {
+            var pages = new AeCardFixture.Accessories();
+            add("ae2-card-export-grow-accessories", () -> {
+                pages.identify(content());
+                server(() -> {
+                    pages.resize(player(), VersionInfo.MINECRAFT_VERSION, true);
+                    return null;
+                });
+            }, () -> taskDone() && pages.sized(content(), true), () -> {
+                check("ae2-card-export-pages-single-session", sessions().size() == 1 && carried() == 0);
+                capture("ae2-card-export-pages");
+            }, 10);
+            for (var action : AeCardFixture.Accessories.Action.values()) {
+                add(action.label, () -> {
+                    var p = pages.point(content(), action);
+                    check(action.label + "-hit", call(screen(), "windowAt", (double) p.x(), (double) p.y()) == activeWindow);
+                    hudPointerAt(p.x(), p.y());
+                    call(screen(), "mouseMoved", (double) p.x(), (double) p.y());
+                    mouse("mouseClicked", p.x(), p.y(), p.button(), 0, 0);
+                    mouse("mouseReleased", p.x(), p.y(), p.button(), 0, 0);
+                }, () -> pages.visible(content(), action), () -> {
+                    check(action.label + "-single-session", sessions().size() == 1 && carried() == 0);
+                    capture(action.label);
+                }, 8);
+                add(action.label + "-server", () -> server(() -> pages.stored(serverMenu(), action)
+                                && player().inventoryMenu.getCarried().isEmpty()),
+                        InWorldGameplayHarness::taskDone,
+                        () -> check(action.label + "-authority", Boolean.TRUE.equals(task.join())), 3);
+            }
+            add("ae2-card-export-shrink-accessories", () -> server(() -> {
+                pages.resize(player(), VersionInfo.MINECRAFT_VERSION, false);
+                return null;
+            }), () -> taskDone() && pages.sized(content(), false), () -> {
+                capture("ae2-card-export-clamped");
+                check("ae2-card-export-clamped-single-session", sessions().size() == 1 && carried() == 0);
+            }, 10);
         }
 
         private static void cycle(AeCardFixture.Cycle cycle, boolean legacy) {

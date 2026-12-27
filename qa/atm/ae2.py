@@ -182,7 +182,8 @@ def card_edits(version):
     actions = {"import": ("slot", "bulk", "clear"), "export": ("hotbar", "second", "reset", "limit", "wrap")}
     if version != "1.20.1":
         actions["import"] += ("helmet",)
-        actions["export"] += ("curios", "accessory", "remove", "close")
+        actions["export"] += ("curios", "accessory", "remove", "page-next", "page-select",
+                              "page-clear", "page-back", "page-return", "close")
         actions["picker"] = ("add", "subtract")
     return actions
 
@@ -205,7 +206,8 @@ def card_actions(version):
         for edit in edits:
             result[f"ae2-card-{action}-{edit}"] = (BASIC, menu, package + view)
         if action == "export" and not legacy:
-            result.update(dict.fromkeys(CAPACITY_EDITS, (BASIC, menu, package + view)))
+            result.update(dict.fromkeys((*CAPACITY_EDITS, "ae2-card-export-pages", "ae2-card-export-clamped"),
+                                        (BASIC, menu, package + view)))
         result["ae2-card-" + action + "-back"] = (BASIC, BASIC_MENU, WIRELESS[BASIC])
     if not legacy:
         result["ae2-card-export-reopen"] = result["ae2-card-export"]

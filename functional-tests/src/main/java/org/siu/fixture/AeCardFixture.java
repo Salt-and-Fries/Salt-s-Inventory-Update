@@ -100,6 +100,98 @@ public final class AeCardFixture {
         }
     }
 
+    /** Add 48 real Curios positions beside AdvancedAE's ordinary one. This leaves
+     * a one-column last page whose back arrow extends past the item wells. */
+    public static final class Accessories {
+        public enum Action {
+            NEXT("next"), SELECT("select"), CLEAR("clear"), BACK("back"), RETURN("return");
+            public final String label;
+            Action(String key) { label = "ae2-card-export-page-" + key; }
+        }
+
+        private CurioGear gear;
+        private String last;
+
+        public void identify(Screen view) {
+            try {
+                Object slot = slots(panel(view)).get(0);
+                gear = new CurioGear((String) slot.getClass().getMethod("identifier").invoke(slot), 0);
+            } catch (ReflectiveOperationException error) {
+                throw new IllegalStateException("Cannot identify the visible accessory group", error);
+            }
+        }
+
+        public void resize(net.minecraft.server.level.ServerPlayer player, String version, boolean expanded) {
+            gear.extraSlots(player, version, expanded ? 48 : 0);
+        }
+
+        private static Object panel(Screen view) throws ReflectiveOperationException {
+            return Edit.get(view, "curiosPanel");
+        }
+
+        private static List<?> slots(Object panel) throws ReflectiveOperationException {
+            return (List<?>) Edit.get(panel, "slots");
+        }
+
+        public boolean sized(Screen view, boolean expanded) {
+            try {
+                Object panel = panel(view);
+                return (boolean) Edit.get(panel, "open") && (int) Edit.get(panel, "page") == 0
+                        && slots(panel).size() == (expanded ? 49 : 1)
+                        && (int) Edit.get(panel, "visibleSlots") == (expanded ? 48 : 1)
+                        && (int) Edit.get(panel, "slotTop") == (expanded ? 14 : 0);
+            } catch (ReflectiveOperationException error) {
+                throw new IllegalStateException("Cannot inspect Curios paging", error);
+            }
+        }
+
+        public record Click(int x, int y, int button) {}
+
+        public Click point(Screen view, Action action) {
+            try {
+                Object panel = panel(view);
+                int x = (int) Edit.get(panel, "x"), y = (int) Edit.get(panel, "y");
+                int right = x + (int) Edit.get(panel, "panelWidth");
+                return switch (action) {
+                    case NEXT, RETURN -> new Click(right - 6, y + 7, 0);
+                    case BACK -> new Click(right - 22, y + 7, 0);
+                    case SELECT, CLEAR -> {
+                        Object slot = slots(panel).get(48);
+                        last = (String) slot.getClass().getMethod("key").invoke(slot);
+                        yield new Click(x + 10, y + 24, action == Action.SELECT ? 0 : 1);
+                    }
+                };
+            } catch (ReflectiveOperationException error) {
+                throw new IllegalStateException("Cannot position the Curios click", error);
+            }
+        }
+
+        public boolean visible(Screen view, Action action) {
+            if (action == Action.BACK) return sized(view, true);
+            try {
+                Object panel = panel(view);
+                return (int) Edit.get(panel, "page") == 1 && (int) Edit.get(panel, "visibleSlots") == 1
+                        && selected((java.util.Map<?, ?>) Edit.get(panel, "selected"), action);
+            } catch (ReflectiveOperationException error) {
+                throw new IllegalStateException("Cannot inspect the last accessory page", error);
+            }
+        }
+
+        public boolean stored(AbstractContainerMenu menu, Action action) {
+            try {
+                var host = menu.getClass().getMethod("getUpgradeHost").invoke(menu);
+                return menu.getCarried().isEmpty() && selected((java.util.Map<?, ?>)
+                        host.getClass().getMethod("getSelectedCurioSlots").invoke(host), action);
+            } catch (ReflectiveOperationException error) {
+                throw new IllegalStateException("Cannot inspect the installed accessory selection", error);
+            }
+        }
+
+        private boolean selected(java.util.Map<?, ?> choices, Action action) {
+            return action == Action.SELECT ? choices.equals(java.util.Map.of(last, 1)) : choices.isEmpty();
+        }
+    }
+
     /** Grow three rows, keep the second hotbar slot on filter one and
      * choose filter 45 on the third. Shrinking clears only the third. */
     public enum Capacity {

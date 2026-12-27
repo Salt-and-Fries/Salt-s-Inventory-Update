@@ -8099,6 +8099,26 @@ final class NativeReference {
                 () -> true, 5, () -> {}));
     }
 
+    private void accessoryPages(String id) {
+        var pages = new AeCardFixture.Accessories();
+        steps.add(new Step("ae2-card-export-grow-accessories", () -> {
+            pages.identify(containerScreen());
+            server(p -> pages.resize(p, plan.minecraft, true));
+        }, () -> pages.sized(containerScreen(), true), 10, () -> capture("ae2-card-export-pages", id)));
+        for (var action : AeCardFixture.Accessories.Action.values()) {
+            steps.add(new Step(action.label, () -> {
+                var view = containerScreen();
+                var point = pages.point(view, action);
+                Client.click(view, point.x() - (int) screenField(view, "leftPos"),
+                        point.y() - (int) screenField(view, "topPos"), point.button());
+            }, () -> pages.visible(containerScreen(), action), 8, () -> capture(action.label, id)));
+            steps.add(new Step(action.label + "-server", () -> server(p -> require(pages.stored(p.containerMenu, action),
+                    "Incorrect last-page selection at " + action.label)), () -> true, 3, () -> {}));
+        }
+        steps.add(new Step("ae2-card-export-shrink-accessories", () -> server(p -> pages.resize(p, plan.minecraft, false)),
+                () -> pages.sized(containerScreen(), false), 10, () -> capture("ae2-card-export-clamped", id)));
+    }
+
     private void cycleCard(AeCardFixture.Cycle cycle, boolean legacy) {
         for (int i = cycle.initial + 1; i < cycle.limit; i++) {
             int value = i;
@@ -8143,6 +8163,7 @@ final class NativeReference {
                     }), () -> true, 3, () -> {}));
                 }
                 for (var edit : AeCardFixture.edits(action, legacy)) {
+                    if (edit == AeCardFixture.Edit.CLOSE) accessoryPages(id);
                     if (edit == AeCardFixture.Edit.LIMIT) cycleCard(AeCardFixture.Cycle.BASE, legacy);
                     steps.add(new Step(edit.label, () -> Client.click(containerScreen(), edit.x(legacy), edit.y(legacy), edit.button),
                             () -> edit.visible(containerScreen()), 6, () -> capture(edit.label, id)));

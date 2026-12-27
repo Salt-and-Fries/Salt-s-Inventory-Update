@@ -11,15 +11,41 @@ import net.minecraft.world.item.ItemStack;
 public record CurioGear(String group, int index) {
     private static final String API = "top.theillusivec4.curios.api.";
 
-    private Object slots(Player player) throws ReflectiveOperationException {
+    private Object handler(Player player) throws ReflectiveOperationException {
         Object access = Class.forName(API + "CuriosApi")
                 .getMethod("getCuriosInventory", LivingEntity.class).invoke(null, player);
         var inventory = access instanceof Optional<?> direct ? direct
                 : (Optional<?>) access.getClass().getMethod("resolve").invoke(access);
         var handler = (Optional<?>) Class.forName(API + "type.capability.ICuriosItemHandler")
                 .getMethod("getStacksHandler", String.class).invoke(inventory.orElseThrow(), group);
+        return handler.orElseThrow();
+    }
+
+    private Object slots(Player player) throws ReflectiveOperationException {
         return Class.forName(API + "type.inventory.ICurioStacksHandler")
-                .getMethod("getStacks").invoke(handler.orElseThrow());
+                .getMethod("getStacks").invoke(handler(player));
+    }
+
+    /** Modern Curios syncs modifier changes from the server to both open and closed panels. */
+    void extraSlots(ServerPlayer player, String version, int count) {
+        try {
+            var type = Class.forName(API + "type.inventory.ICurioStacksHandler");
+            var id = Class.forName("net.minecraft.resources." + (version.equals("1.21.1") ? "ResourceLocation" : "Identifier"));
+            var key = id.getMethod("fromNamespaceAndPath", String.class, String.class)
+                    .invoke(null, "siu_qa", "card_accessories");
+            var handler = handler(player);
+            if (count == 0) {
+                type.getMethod("removeModifier", id).invoke(handler, key);
+                return;
+            }
+            var modifier = net.minecraft.world.entity.ai.attributes.AttributeModifier.class;
+            var op = net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.class;
+            var growth = modifier.getConstructor(id, double.class, op).newInstance(key, (double) count,
+                    Enum.valueOf(op, "ADD_VALUE"));
+            type.getMethod("addPermanentModifier", modifier).invoke(handler, growth);
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot resize " + group, failure);
+        }
     }
 
     private static Class<?> stackType() throws ReflectiveOperationException {

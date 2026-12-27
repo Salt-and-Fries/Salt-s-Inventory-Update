@@ -203,8 +203,14 @@ final class CardSelection {
         var origin = screen.desktopFrame();
         int y = Math.max(2, Math.min(screen.getGuiTop() + 112,
                 Minecraft.getInstance().getWindow().getGuiScaledHeight() - height - 2));
-        regions.add(DesktopWindowRegion.visualAndInteractive(screen.getGuiLeft() - 1 - width - origin.getX(),
-                y - origin.getY(), width, height));
+        int left = screen.getGuiLeft() - 1 - width - origin.getX();
+        int top = y - origin.getY();
+        regions.add(DesktopWindowRegion.visualAndInteractive(left, top, width, height));
+        // The two 11px page arrows overhang a one-column (20px) last page.
+        // Only the header extends left. Leave the area below it to the world.
+        int header = (int) field(curios, "slotTop");
+        if (header > 0 && width < 22)
+            regions.add(DesktopWindowRegion.visualAndInteractive(left + width - 22, top, 22 - width, header));
     }
 
     private void drawFilter(DesktopRenderContext<AEBaseMenu, ?> context, int index, int x, int y) {
