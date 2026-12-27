@@ -14,6 +14,7 @@ public final class FrontMenu {
     // Stable identifiers shared by both exported layouts.
     private static final String LANGUAGE = "ae9a08b4-a547-4b6b-b656-6477f2fe907e-1756766160263";
     private static final String PROGRESS = "45d1fd1c-7a8b-4df9-872f-6152c40228d9-1756867858982";
+    private static final String LAYERS = "de.keksuccino.fancymenu.customization.layer.ScreenCustomizationLayerHandler";
     private final String version;
     private final Supplier<Object> active;
     private final BooleanSupplier overlay;
@@ -23,10 +24,15 @@ public final class FrontMenu {
     private long fadeEnd;
 
     public static boolean enabled(String scenario) {
-        // The reference schedules before the loader has finished initialization.
-        // Detect the staged title mod without loading its classes during bootstrap.
-        return scenario.equals("frontmenu") || scenario.equals("bindings")
-                && FrontMenu.class.getResource("/de/keksuccino/fancymenu/customization/layer/ScreenCustomizationLayerHandler.class") != null;
+        if (!scenario.equals("bindings")) return scenario.equals("frontmenu");
+        // Class.getResource searches just the calling module on NeoForge.
+        // Resolve across modules without initializing the renderer during bootstrap.
+        try {
+            Class.forName(LAYERS, false, FrontMenu.class.getClassLoader());
+            return true;
+        } catch (ClassNotFoundException absent) {
+            return false;
+        }
     }
 
     public FrontMenu(String version, Supplier<Object> active, BooleanSupplier overlay,
@@ -111,7 +117,7 @@ public final class FrontMenu {
     private record Target(int x, int y) {}
 
     private static Object element(Screen screen, String id) throws ReflectiveOperationException {
-        var layers = Class.forName("de.keksuccino.fancymenu.customization.layer.ScreenCustomizationLayerHandler");
+        var layers = Class.forName(LAYERS);
         var layer = layers.getMethod("getLayerOfScreen", Screen.class).invoke(null, screen);
         return layer == null ? null : layer.getClass().getMethod("getElementByInstanceIdentifier", String.class)
                 .invoke(layer, id);
