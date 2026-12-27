@@ -76,7 +76,7 @@ final class BuildingSettings {
                 var edit = widgets(measurements).stream().filter(Button.class::isInstance)
                         .filter(w -> w.visible && w.active && w.getY() < measurements.height / 2).findFirst().orElseThrow();
                 HostedInput.click(measurements, version, edit.getX() + 4, edit.getY() + 4);
-            }, () -> is(SECTION) && active.get() != measurements, () -> {
+            }, () -> is(SECTION) && active.get() != measurements && measurementRowsPositioned((Screen) active.get()), () -> {
                 verifyMeasureFields((Screen) active.get());
                 capture.accept("measure-fields");
             }, 8);
@@ -125,6 +125,14 @@ final class BuildingSettings {
             if (child instanceof ContainerEventHandler nested) widgets.addAll(widgets(nested));
         }
         return widgets;
+    }
+
+    private static boolean measurementRowsPositioned(Screen screen) {
+        // OptionsList.Entry positions its children during rendering. A slow hosted frame can
+        // span several ticks after the new screen has already become the active screen.
+        String name = Component.translatable("measurements.configuration.lineColor").getString();
+        return widgets(screen).stream().anyMatch(w -> w instanceof StringWidget && w.visible && w.getY() > 0
+                && w.getMessage().getString().equals(name));
     }
 
     private static void verifyMeasureFields(Screen screen) {
