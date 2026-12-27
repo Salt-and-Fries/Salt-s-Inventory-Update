@@ -66,7 +66,7 @@ public final class IndustrialStructure {
         try {
             var matcher = read(controller, "createShapeMatcher");
             var positions = ((Set<?>) read(matcher, "getPositions")).stream().map(BlockPos.class::cast)
-                    .sorted(Comparator.comparingInt(BlockPos::getY).reversed().thenComparingInt(BlockPos::getX)
+                    .sorted(Comparator.<BlockPos>comparingInt(BlockPos::getY).reversed().thenComparingInt(BlockPos::getX)
                             .thenComparingInt(BlockPos::getZ)).toList();
             Map<BlockPos, Set<?>> flags = new LinkedHashMap<>();
             for (var at : positions) {
