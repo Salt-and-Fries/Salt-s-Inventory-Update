@@ -23769,25 +23769,25 @@ public final class InWorldGameplayHarness {
             lid(name + "-resumed", true);
         }
 
-        static void obstructRetainedChest() {
+        static void obstructRetainedChest(String label) {
             var previous = new java.util.concurrent.atomic.AtomicBoolean();
-            add("link-obstruct-hide", () -> {
+            add(label + "-hide", () -> {
                 previous.set(SaltsInventoryConfig.get().persistentWindows);
                 SaltsInventoryConfig.update(c -> c.persistentWindows = true);
                 screen().onClose();
             }, () -> nativeScreen() == null && sessions().size() == 1, () -> {}, 8);
-            add("link-obstruct-place", () -> server(() -> {
+            add(label + "-place", () -> server(() -> {
                 serverLevel().setBlockAndUpdate(origin.above(), block("minecraft:stone").defaultBlockState());
                 return true;
             }), () -> taskDone() && mc.level.getBlockState(origin.above()).is(block("minecraft:stone")), () -> {}, 8);
-            add("link-obstruct-resume", () -> InventoryDesktopScreen.openOrToggleInventory(mc),
+            add(label + "-resume", () -> InventoryDesktopScreen.openOrToggleInventory(mc),
                     () -> sessions().isEmpty() && nativeScreen() instanceof InventoryDesktopScreen,
                     () -> {
                         SaltsInventoryConfig.update(c -> c.persistentWindows = previous.get());
-                        check("link-obstruct-denied", mc.player.containerMenu == mc.player.inventoryMenu && carried() == 0);
+                        check(label + "-denied", mc.player.containerMenu == mc.player.inventoryMenu && carried() == 0);
                     }, 8);
-            lid("link-obstruct", false);
-            add("link-obstruct-clear", () -> server(() -> {
+            lid(label, false);
+            add(label + "-clear", () -> server(() -> {
                 serverLevel().setBlockAndUpdate(origin.above(), block("minecraft:air").defaultBlockState());
                 return true;
             }), () -> taskDone() && mc.level.getBlockState(origin.above()).isAir(), () -> {}, 6);
@@ -23809,7 +23809,7 @@ public final class InWorldGameplayHarness {
                             && !sessions().get(0).menu().getSlot(0).hasItem()), 8);
             lid("link-vanilla", true);
             suspend("link-vanilla");
-            obstructRetainedChest();
+            obstructRetainedChest("link-obstruct");
             add("link-vanilla-close", InWorldGameplayHarness::closeWindows,
                     () -> nativeScreen() == null && sessions().isEmpty(), () -> {}, 8);
             lid("link-vanilla", false);
@@ -23918,7 +23918,10 @@ public final class InWorldGameplayHarness {
                             capture(name);
                         }, 8);
                 if (route == EnderLink.VAULT || route.boundLock()) lid(name, true);
-                if (route == EnderLink.VAULT) suspend(name);
+                if (route == EnderLink.VAULT) {
+                    suspend(name);
+                    obstructRetainedChest(name + "-obstruct");
+                }
                 if (route == EnderLink.PRIVATE) add(name + "-revoke", () -> server(() -> {
                     EnderLink.equip(player(), item(pack)); // Same key and slot, different access scope.
                     return true;

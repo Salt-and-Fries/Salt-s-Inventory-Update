@@ -14,7 +14,9 @@ CHECKS = {"link-editor", "link-palette", "link-save", "link-label-22", "link-lab
           "link-key-take", "link-key-return", "link-key-close", "link-lock-install",
           "link-private-locks", "link-private-held", "link-private-revoke", "link-private-released",
           "link-bound-install", "link-bound-uuid", "link-other-install", "link-other-uuid"}
-CHECKS.update({"link-vanilla-storage", "link-obstruct-denied", "link-obstruct-shut-viewer", "link-obstruct-shut-lid"})
+CHECKS.add("link-vanilla-storage")
+CHECKS.update(f"{route}-obstruct-{probe}" for route in ("link", "link-vault")
+              for probe in ("denied", "shut-viewer", "shut-lid"))
 CHECKS.update(f"link-{route}-{state}-{probe}" for route in ("vanilla", "key", "vault", "bound", "other")
               for state in ("active", "shut") for probe in ("viewer", "lid"))
 CHECKS.update(f"link-{route}-{probe}" for route in ("vanilla", "key", "vault")
