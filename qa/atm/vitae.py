@@ -18,7 +18,7 @@ CHECKS.update("nv-" + kind + "_routing_node-authority" for kind in ("input", "ou
 CHECKS.update("nv-sigil_holding-" + suffix for suffix in ("cells", "layout", "menu-type", "captured-session", "client-lock",
                                                          "server-lock", "released", "session-closed"))
 CHECKS.update({"nv-picker-layout", "nv-return-layout", "nv-any-authority", "nv-filter-copied", "nv-filter-cleared",
-               "nv-template-copied", "nv-template-cleared", "nv-fluid-authority", "nv-fluid-cleared"})
+               "nv-template-copied", "nv-template-cleared", "nv-fluid-tab", "nv-fluid-authority", "nv-fluid-cleared"})
 BROWSER = {"nv-filter-jei", "nv-template-jei", "nv-fluid-jei"}
 FRAMES.update(label + suffix for label in BROWSER for suffix in ("-drag", "-applied"))
 FRAMES.update({"nv-transfer", "nv-transfer-filled"})

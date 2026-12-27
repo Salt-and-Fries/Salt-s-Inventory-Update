@@ -26300,7 +26300,8 @@ public final class InWorldGameplayHarness {
                 return;
             }
             add("nv-fluid-tab", () -> clickProjected(new DesktopWindowBounds(32, 43, 1, 1), -1),
-                    () -> true, () -> {}, 6);
+                    () -> Boolean.TRUE.equals(call(field(field(activeWindow, "apiState"), "screen"), "isFluidsTab")),
+                    () -> {}, 6);
             inventoryClick(10, 1, "nv-bucket");
             add("nv-fluid-sample", () -> point(0, left()), () -> fluid(currentSession().menu()) && carried() == 1,
                     () -> capture("nv-fluid-sample"), 8);

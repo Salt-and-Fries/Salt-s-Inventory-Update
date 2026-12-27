@@ -91,6 +91,9 @@ abstract class VitaeRoutingMixin extends AbstractContainerScreen<AbstractContain
                 hoveredSlot = previous;
             }
         }
+        // The node reads the last rendered hover before dispatching buttons.
+        // A pointer can leave the sampled cell and click a tab in one frame.
+        hoveredSlot = null;
         return false;
     }
 }
