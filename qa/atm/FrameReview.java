@@ -61,6 +61,8 @@ class FrameReview {
             boolean relicHint = label.matches("relics-(hint|hold|remap)");
             boolean apoth = label.matches("apoth-((ender_)?(library|gem_case)(-.+)?|(vanilla|table|raven)-fuel)");
             boolean thaum = label.startsWith("thaum-");
+            boolean device = label.matches("gear-(pouch|harness|mirror)(-left)?(-used)?"
+                    + "|construct-((turret|advanced|rail|block|pech)(-loaded)?|target-[0-3])");
             boolean jewelry = label.startsWith("jewelry-") && !label.matches("jewelry-(guide|page)");
             boolean astral = label.startsWith("astral-") && !label.matches("astral-(tome|paper)");
             boolean vest = label.startsWith("vest-");
@@ -91,7 +93,7 @@ class FrameReview {
                         || label.startsWith("energy-") || label.startsWith("collector-")
                         || label.startsWith("rf-") || refinedGrid(label) || belt || laserPage || label.startsWith("laser-node")
                         || shelf || colony || ars || magica || relicHint || jewelry || astral || vest || aura || station || boat || meter || torch || room || pylon || pocket || starlight || coven || label.startsWith("occnet-order")
-                        || apoth || thaum || label.startsWith("classic-request") || scriptEditor(label)
+                        || apoth || thaum || device || label.startsWith("classic-request") || scriptEditor(label)
                         || label.matches("idnet-(focus|search|rename|delete)")
                         || label.startsWith("transmog-") || label.matches("overlays-(filter|off)")
                         || label.startsWith("ada-") || (label.startsWith("gis-") && !label.matches("gis-(face|reset)"))
@@ -161,6 +163,7 @@ class FrameReview {
             if (relicHint) observation = compareResearchHint(label, a, b, files.contains("relics-open.png"), missing);
             if (apoth) observation = compareApoth(label, a, b, missing);
             if (thaum) observation = compareThaum(label, a, b, missing);
+            if (device) observation = compareThaumDevice(label, a, b, missing);
             if (jewelry) observation = compareJewelry(label, a, b, missing);
             if (astral) observation = compareAstral(label, a, b, missing);
             if (vest || aura) observation = comparePortableStorage(label, a, b, missing);
@@ -1820,6 +1823,65 @@ class FrameReview {
             default -> -1;
         };
         return rgb != -1 && source == (0xff000000 | rgb) && desktop == source + 0x020202 ? 1 : 0;
+    }
+
+    // Native backgrounds leave the corners and the spaces around each health
+    // pip transparent. Use the publisher's alpha channel, never a screenshot diff,
+    // to identify every opaque texel, including the slots and their live content.
+    private static String compareThaumDevice(String label, BufferedImage a, BufferedImage b,
+            java.util.List<String> missing) throws IOException {
+        if (a.getWidth() != 1280 || a.getHeight() != 900)
+            throw new IOException("Expected the scale-2 capture for " + label);
+        String texture = switch (label.split("-")[1]) {
+            case "pouch" -> "focuspouch";
+            case "harness" -> "thaumostatic_harness";
+            case "mirror" -> "handmirror";
+            case "rail", "block" -> "arcanebore";
+            case "turret" -> "turret_basic";
+            case "advanced", "target" -> "turret_advanced";
+            case "pech" -> "pech";
+            default -> throw new IOException("Unexpected device " + label);
+        };
+        int top = label.startsWith("gear-") && !texture.equals("focuspouch") ? 284 : 218;
+        var anchor = switch (texture) {
+            case "focuspouch" -> new Body(31, 42, 119, 68);
+            case "thaumostatic_harness" -> new Body(66, 14, 44, 52);
+            case "handmirror" -> new Body(71, 16, 32, 34);
+            case "turret_advanced" -> new Body(32, 19, 36, 36);
+            case "pech" -> new Body(101, 16, 44, 42);
+            default -> new Body(70, 19, 36, 36);
+        };
+        int x0 = 464 + anchor.x * 2, y0 = top + anchor.y * 2;
+        var shift = align(b, a.getRGB(x0, y0, 48, 48, null, 0, 48), x0, y0, 48, 48, -96, 512, 2, 528);
+        var art = ImageIO.read(ROOT.resolve(texture + ".png").toFile());
+        int changed = 0, area = 0;
+        int bottom = texture.equals("focuspouch") ? 111 : 76;
+        for (int y = 0; y < bottom; ++y) for (int x = 0; x < 175; ++x) {
+            if ((art.getRGB(x, y) >>> 24) != 255) continue;
+            int px = 464 + x * 2, py = top + y * 2;
+            changed += differences(a, b, px, py, 2, 2, shift.dx, shift.dy);
+            area += 4;
+        }
+        String note = "opaque=" + changed + "/" + area + " shift (" + shift.dx + " " + shift.dy + ")";
+        if (area < 4500 || changed != 0) missing.add(label + " " + note);
+        if (texture.equals("turret_advanced")) {
+            // Each checkbox and its full white localized label share the one
+            // translated ammo-slot anchor. Only the backdrop intentionally differs.
+            for (int i = 0; i < 4; i++) {
+                int y = top + 26 + 28 * i;
+                int box = differences(a, b, 644, y, 16, 16, shift.dx, shift.dy);
+                if (box != 0) missing.add(label + " row=" + i + " shifted checkbox pixels=" + box);
+                int ink = 0, delta = 0;
+                for (int py = y; py < y + 16; ++py) for (int px = 668; px < 850; ++px) {
+                    boolean white = luminance(a.getRGB(px, py)) > .85;
+                    if (white) ink++;
+                    if (white != (luminance(b.getRGB(px + shift.dx, py + shift.dy)) > .85)) delta++;
+                }
+                if (ink < 80 || delta != 0) missing.add(label + " row=" + i + " white label pixels=" + delta + "/" + ink);
+                note += " target" + i + "=" + delta + "/" + ink;
+            }
+        }
+        return note;
     }
 
     private static String compareThaum(String label, BufferedImage a, BufferedImage b,

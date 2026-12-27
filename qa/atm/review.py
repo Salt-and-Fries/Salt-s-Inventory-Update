@@ -64,25 +64,31 @@ def thaum_textures(profile, report):
     from zipfile import ZipFile
     from . import scans, pack
 
-    _, version = profile.split("-")
+    scene, version = profile.split("-")
     if version == "1.21.1":
         pin = scans.PORT
     else:
         lock = pack.read_lock(scans.PROFILES[version])
         pin, = (mod for mod in lock["files"] if mod["project"] == 1628024)
     for side in ("native", "desktop"):
-        receipt = json.loads((ROOT / side / "thaumaturge-fixtures.json").read_bytes())
+        receipt = json.loads((ROOT / side / f"{scene}-fixtures.json").read_bytes())
         selected, = (mod for mod in receipt["files"] if mod["project"] == 1628024)
         if selected != pin:
             raise ValueError("Thaumaturge receipt differs from the selected archive")
     pack.download(pin, ROOT)
+    (report / "thaumaturge-file.txt").write_text(str(pin["file"]) + "\n", encoding="ascii")
     with ZipFile(ROOT / pin["path"]) as jar:
+        if scene != "thaumaturge":
+            devices = (("focuspouch", "handmirror", "thaumostatic_harness") if scene == "thaumgear" else
+                       ("turret_basic", "turret_advanced", "arcanebore", "pech"))
+            for device in devices:
+                (ROOT / f"{device}.png").write_bytes(jar.read(f"assets/thaumaturge/textures/gui/gui_{device}.png"))
+            return
         (ROOT / "mind_clockwork.png").write_bytes(jar.read("assets/thaumaturge/textures/item/mind_clockwork.png"))
         for aspect in ("aer", "ignis", "aversio", "fabrico", "instrumentum", "motus"):
             metadata = json.loads(jar.read(f"data/thaumaturge/thaumaturge/aspect/{aspect}.json"))
             (ROOT / f"{aspect}.rgb").write_text(str(metadata["color"]), encoding="ascii")
             (ROOT / f"{aspect}.png").write_bytes(jar.read(f"assets/thaumaturge/textures/aspects/{aspect}.png"))
-    (report / "thaumaturge-file.txt").write_text(str(pin["file"]) + "\n", encoding="ascii")
 
 
 def gem_animations(profile, report):
@@ -160,7 +166,7 @@ def main(profile):
         inscription_skills(report)
     if re.fullmatch(r"apoth(eosis|latest)-(1\.21\.1|26\.1\.2)", original["profile"]):
         gem_animations(original["profile"], report)
-    if original["profile"].startswith("thaumaturge-"):
+    if original["profile"].startswith(("thaumaturge-", "thaumgear-", "thaumconstruct-")):
         thaum_textures(original["profile"], report)
     if original["profile"].startswith("pipez-"):
         def pipe_pin(side):
