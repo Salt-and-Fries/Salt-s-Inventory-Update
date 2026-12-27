@@ -1508,8 +1508,8 @@ interaction coverage, dedicated-server behavior or performance parity.
   engineering table was disabled by the world feature set. On NeoForge
   the same restriction applied to Proto and Charger. The driver records
   blocked interactions separately and checks both logical sides. These
-  observations do not establish experimental-world support. The unrelated
-  26.1.2 release is tested outside ATM11.
+  observations apply to default worlds. See the [opt-in probes](xycraft.md)
+  for experimental features. The separate 26.1.2 release runs outside ATM11.
 
 
 ### Machine sources, cursor conservation and native controls
@@ -1533,7 +1533,8 @@ interaction coverage, dedicated-server behavior or performance parity.
   preserve the native hex panels. The redstone controls are outside the
   frame, the recipe preview shows nine nuggets, and four ingots are back
   in inventory. Both newer releases retain the five Buffer columns.
-  Assembly tank, Ore Tap and world features still require separate checks.
+  [XyCraft Machines](xycraft.md) covers tank assembly, the Ore Tap and
+  opt-in worlds separately.
 * **Mystical Agriculture**. [Forge](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51272892872), [ATM10](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51272881564)
   and [ATM11](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51272887204) passed on `1a4a0992` after preserving the
   upstream opening factory and binding the server window to its original
