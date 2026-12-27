@@ -15376,23 +15376,30 @@ public final class InWorldGameplayHarness {
                 return null;
             }), () -> taskDone() && view.same(currentSession().menu(), 128, 8),
                     () -> capture("pocket-live"), 8);
-            if (drop) {
-                addTransferFocus("pocket-drop");
-                add("pocket-drop-hover", () -> {
-                    var point = projectedPoint(new DesktopWindowBounds(60, 36, 2, 2), -1);
-                    hudPointerAt(point[0], point[1]);
-                }, () -> true, () -> {}, 6);
-                add("pocket-drop", () -> CreativeInput.tap(screen(), com.mojang.blaze3d.platform.InputConstants.KEY_Q, true),
-                        () -> view.same(currentSession().menu(), 127, 8) && carried() == 0, () -> {}, 7);
-            }
+            if (drop) dropCopper("pocket-drop", 127);
             add("pocket-inspect-close", InWorldGameplayHarness::closeWindows, () -> sessions().isEmpty(), () -> {}, 6);
             open(true);
-            add("pocket-audit", () -> server(() -> view.balance(serverLevel(), player(), serverMenu(), drop) && locked(player())),
+            add("pocket-audit", () -> server(() -> view.balance(serverLevel(), player(), serverMenu(), drop ? 1 : 0) && locked(player())),
                     InWorldGameplayHarness::taskDone, () -> check("pocket-balance", Boolean.TRUE.equals(task.join())), 6);
+            if (drop) {
+                dropCopper("pocket-fresh-drop", 126);
+                add("pocket-fresh-audit", () -> server(() -> view.balance(serverLevel(), player(), serverMenu(), 2) && locked(player())),
+                        InWorldGameplayHarness::taskDone, () -> check("pocket-fresh-balance", Boolean.TRUE.equals(task.join())), 6);
+            }
             add("pocket-final-close", InWorldGameplayHarness::closeWindows, () -> sessions().isEmpty(), () -> {}, 6);
             add("pocket-final-release", () -> server(() -> view.equipped(player()) && !locked(player())),
                     InWorldGameplayHarness::taskDone, () -> check("pocket-free", Boolean.TRUE.equals(task.join())
                             && !locked(mc.player) && view.equipped(mc.player) && carried() == 0), 5);
+        }
+
+        private void dropCopper(String name, int expected) {
+            addTransferFocus(name);
+            add(name + "-hover", () -> {
+                var point = projectedPoint(new DesktopWindowBounds(60, 36, 2, 2), -1);
+                hudPointerAt(point[0], point[1]);
+            }, () -> true, () -> {}, 6);
+            add(name, () -> CreativeInput.tap(screen(), com.mojang.blaze3d.platform.InputConstants.KEY_Q, true),
+                    () -> view.same(currentSession().menu(), expected, 8) && carried() == 0, () -> {}, 7);
         }
 
         private void open(boolean saved) {

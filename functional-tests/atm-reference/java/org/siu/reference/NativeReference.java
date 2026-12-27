@@ -6404,32 +6404,50 @@ final class NativeReference {
             steps.add(new Step("pocket-peer-close", () -> server(p -> view.leave(p, p.containerMenu)),
                     () -> true, 6, () -> {}));
             if (drop) {
-                steps.add(new Step("pocket-drop-hover", () -> Client.hover(mc, containerScreen(), 61, 37),
-                        () -> true, 6, () -> {}));
-                steps.add(new Step("pocket-drop", () -> {
-                    var editor = containerScreen();
-                    var hovered = editor.children().stream().filter(c -> c instanceof net.minecraft.client.gui.components.Button b
-                            && b.isHovered()).findFirst().orElseThrow(() -> new IllegalStateException("Missing Pocket Storage hover"));
-                    System.out.println("POCKET_DROP hovered=" + hovered.getClass().getName()
-                            + " focused=" + (hovered == editor.getFocused()));
-                    CreativeInput.tap(editor, com.mojang.blaze3d.platform.InputConstants.KEY_Q, true);
-                }, () -> true, 7, () -> {
-                    var menu = mc.player.containerMenu;
-                    int count = PocketFixture.stack(menu, 1).getCount();
-                    boolean empty = menu.getCarried().isEmpty();
-                    server(p -> {
-                        int actual = PocketFixture.stack(p.containerMenu, 1).getCount();
-                        System.out.println("POCKET_DROP copper client=" + count + " server=" + actual);
-                        require(count == 127 && actual == 127 && empty && p.containerMenu.getCarried().isEmpty(),
-                                "Expected exactly one dropped copper from 128, client=" + count + ", server=" + actual);
-                    });
-                }));
+                // A newly opened screen lets the hover handler work without a second dispatch to a focused child.
+                close("pocket-before-drop", false);
+                steps.add(new Step("pocket-reinspect", () -> server(p -> view.inspectById(Client.level(p), p)),
+                        () -> Client.screen(mc) instanceof AbstractContainerScreen<?> && view.same(mc.player.containerMenu, 128, 8),
+                        10, () -> {}));
+                dropCopper(false, 127);
             }
             close("pocket-inspect", false);
             open(id, true);
-            steps.add(new Step("pocket-audit", () -> server(p -> require(view.balance(Client.level(p), p, p.containerMenu, drop),
+            steps.add(new Step("pocket-audit", () -> server(p -> require(view.balance(Client.level(p), p, p.containerMenu, drop ? 1 : 0),
                     "Wrong Pocket Storage item balance")), () -> true, 5, () -> {}));
+            if (drop) {
+                steps.add(new Step("pocket-focus-take", () -> Client.click(containerScreen(), 61, 37),
+                        () -> mc.player.containerMenu.getCarried().getCount() == 64 && view.same(mc.player.containerMenu, 63, 8), 7, () -> {}));
+                steps.add(new Step("pocket-focus-return", () -> Client.click(containerScreen(), 61, 37),
+                        () -> mc.player.containerMenu.getCarried().isEmpty() && view.same(mc.player.containerMenu, 127, 8), 7, () -> {}));
+                // Native 1.2.5 routes Q to the same slot twice, once for hover and again for focus.
+                dropCopper(true, 125);
+                steps.add(new Step("pocket-focus-audit", () -> server(p -> require(view.balance(Client.level(p), p, p.containerMenu, 3),
+                        "Focused native drop lost copper")), () -> true, 5, () -> {}));
+            }
             close("pocket-saved", false);
+        }
+
+        private void dropCopper(boolean focused, int expected) {
+            String name = focused ? "pocket-focused-drop" : "pocket-drop";
+            steps.add(new Step(name + "-hover", () -> Client.hover(mc, containerScreen(), 61, 37), () -> true, 6, () -> {}));
+            steps.add(new Step(name, () -> {
+                var editor = containerScreen();
+                var hovered = editor.children().stream().filter(c -> c instanceof net.minecraft.client.gui.components.Button b
+                        && b.isHovered()).findFirst().orElseThrow(() -> new IllegalStateException("Missing Pocket Storage hover"));
+                require(focused == (hovered == editor.getFocused()), "Unexpected Pocket Storage focus");
+                CreativeInput.tap(editor, com.mojang.blaze3d.platform.InputConstants.KEY_Q, true);
+            }, () -> true, 7, () -> {
+                var menu = mc.player.containerMenu;
+                int count = PocketFixture.stack(menu, 1).getCount();
+                boolean empty = menu.getCarried().isEmpty();
+                server(p -> {
+                    int actual = PocketFixture.stack(p.containerMenu, 1).getCount();
+                    System.out.println("POCKET_DROP focused=" + focused + " copper client=" + count + " server=" + actual);
+                    require(count == expected && actual == expected && empty && p.containerMenu.getCarried().isEmpty(),
+                            "Expected " + expected + " copper, client=" + count + ", server=" + actual);
+                });
+            }));
         }
 
         private void open(String id, boolean saved) {

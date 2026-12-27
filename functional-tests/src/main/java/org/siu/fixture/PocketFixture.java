@@ -126,8 +126,13 @@ public final class PocketFixture {
         }
 
         public void inspect(ServerLevel level, ServerPlayer player) {
-            if (!player.getOffhandItem().isEmpty() || !player.getMainHandItem().isEmpty()
-                    || !same(second, 192, 0)) throw new IllegalStateException("Unexpected inspection source");
+            if (!same(second, 192, 0)) throw new IllegalStateException("Unexpected guest storage");
+            inspectById(level, player);
+        }
+
+        public void inspectById(ServerLevel level, ServerPlayer player) {
+            if (id == null || !player.getOffhandItem().isEmpty() || !player.getMainHandItem().isEmpty())
+                throw new IllegalStateException("Unexpected inspection source");
             var server = level.getServer();
             server.getCommands().performPrefixedCommand(server.createCommandSourceStack()
                     .withLevel(level).withEntity(player).withSuppressedOutput(), "pocketstorage open " + id);
@@ -159,14 +164,14 @@ public final class PocketFixture {
             player.inventoryMenu.broadcastFullState();
         }
 
-        public boolean balance(ServerLevel level, ServerPlayer player, AbstractContainerMenu menu, boolean dropped) {
+        public boolean balance(ServerLevel level, ServerPlayer player, AbstractContainerMenu menu, int dropped) {
             int loose = level.getEntitiesOfClass(ItemEntity.class, player.getBoundingBox().inflate(12)).stream()
                     .map(ItemEntity::getItem).filter(s -> s.is(Items.COPPER_INGOT)).mapToInt(ItemStack::getCount).sum();
             var inventory = player.getInventory();
-            return same(menu, dropped ? 127 : 128, 8) && equipped(player) && menu.getCarried().isEmpty()
+            return same(menu, 128 - dropped, 8) && equipped(player) && menu.getCarried().isEmpty()
                     && player.inventoryMenu.getCarried().isEmpty() && inventory.countItem(Items.IRON_INGOT) == 5
                     && inventory.countItem(Items.GOLD_INGOT) == 0
-                    && inventory.countItem(Items.COPPER_INGOT) + loose == (dropped ? 65 : 64);
+                    && inventory.countItem(Items.COPPER_INGOT) + loose == 64 + dropped;
         }
     }
 
