@@ -1,17 +1,23 @@
 package com.salts_inventory_update.platform;
 
+import java.util.List;
+
 import com.salts_inventory_update.SaltsInventoryRuntime;
+import com.salts_inventory_update.client.CreativeCatalog;
 import com.salts_inventory_update.client.InventoryDesktopScreen;
 import com.salts_inventory_update.client.WindowedInventoryClient;
 import com.salts_inventory_update.debug.DesktopDebug;
 
 import net.minecraftforge.client.event.RegisterKeyMappingsEvent;
+import net.minecraftforge.client.CreativeModeTabSearchRegistry;
 import net.minecraftforge.client.event.RenderGuiOverlayEvent;
 import net.minecraftforge.client.gui.overlay.VanillaGuiOverlay;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Options;
 import net.minecraft.client.player.Input;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.world.item.CreativeModeTab;
+import net.minecraft.world.item.ItemStack;
 import com.salts_inventory_update.platform.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
 import com.salts_inventory_update.platform.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
 import com.salts_inventory_update.platform.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
@@ -90,7 +96,20 @@ public final class ForgeClientPlatform {
 
     private static void onClientSetup(FMLClientSetupEvent event) {
         DesktopDebug.log("Forge client setup enqueue WindowedInventoryClient.initialize");
-        event.enqueueWork(WindowedInventoryClient::initialize);
+        event.enqueueWork(() -> {
+            CreativeCatalog.installCategorySearch(new CategorySearch());
+            WindowedInventoryClient.initialize();
+        });
+    }
+
+    private static final class CategorySearch implements CreativeCatalog.CategorySearch {
+        @Override public boolean supports(CreativeModeTab tab) { return tab.hasSearchBar(); }
+
+        @Override public List<ItemStack> find(CreativeModeTab tab, String query, boolean tags) {
+            var key = tags ? CreativeModeTabSearchRegistry.getTagSearchKey(tab)
+                           : CreativeModeTabSearchRegistry.getNameSearchKey(tab);
+            return Minecraft.getInstance().getSearchTree(key).search(query);
+        }
     }
 
     private static void onMovementInputUpdate(MovementInputUpdateEvent event) {

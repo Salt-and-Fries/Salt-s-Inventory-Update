@@ -7,6 +7,7 @@ import java.util.Collection;
 import java.util.HashSet;
 import java.util.Iterator;
 import java.util.List;
+import java.util.Locale;
 import java.util.Set;
 
 import net.minecraft.world.item.CreativeModeTab;
@@ -17,6 +18,60 @@ import org.jspecify.annotations.Nullable;
 /** Copy only the stacks leaving the native catalog. No tab or search results survive a refresh. */
 public final class CreativeCatalog {
     private CreativeCatalog() {}
+
+    /** Forge and NeoForge let a regular category expose its own name and tag indexes. */
+    public interface CategorySearch {
+        boolean supports(CreativeModeTab tab);
+        List<ItemStack> find(CreativeModeTab tab, String query, boolean tags);
+        default void rebuild() {}
+    }
+
+    private static @Nullable CategorySearch categorySearch;
+
+    public static void installCategorySearch(@Nullable CategorySearch search) { categorySearch = search; }
+
+    static void rebuilt() {
+        if (categorySearch != null) categorySearch.rebuild();
+    }
+
+    private static boolean scoped(@Nullable CreativeModeTab tab) {
+        return tab != null && tab.getType() == CreativeModeTab.Type.CATEGORY
+                && categorySearch != null && categorySearch.supports(tab);
+    }
+
+    static boolean hasSearchBox(CreativeModeTab tab) {
+        return tab.getType() == CreativeModeTab.Type.SEARCH || scoped(tab);
+    }
+
+    static Collection<ItemStack> categoryItems(CreativeModeTab tab, String text) {
+        if (!scoped(tab) || text.isBlank()) return tab.getDisplayItems();
+        String query = text.trim().toLowerCase(Locale.ROOT);
+        boolean tags = query.startsWith("#");
+        return categorySearch.find(tab, tags ? query.substring(1) : query, tags);
+    }
+
+    /** SIU remembers global Search through tab changes. Category text belongs to that tab alone. */
+    static final class Queries {
+        private String global = "";
+        private String local = "";
+        private @Nullable CreativeModeTab category;
+
+        String forTab(@Nullable CreativeModeTab tab) {
+            if (!scoped(tab)) return global;
+            return category == tab ? local : "";
+        }
+
+        void remember(@Nullable CreativeModeTab tab, String value) {
+            if (scoped(tab)) {
+                category = tab;
+                local = value;
+            } else {
+                global = value;
+                category = null;
+                local = "";
+            }
+        }
+    }
 
     // Keep the stack-aware GUI call intact. Vanilla and both mod loaders call
     // Screen.getTooltipFromItem synchronously before scheduling the draw.

@@ -952,7 +952,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
     private @Nullable CreativeModeTab rememberedCreativeTab;
     private @Nullable CreativeTabLayout<CreativeModeTab> cachedCreativeTabs;
     private int rememberedCreativeScrollRow;
-    private String rememberedCreativeSearch = "";
+    private final CreativeCatalog.Queries creativeQueries = new CreativeCatalog.Queries();
     private int moveOffsetX;
     private int moveOffsetY;
     private @Nullable InventoryWindow resizingWindow;
@@ -5842,7 +5842,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
         }
 
         CreativeModeTab selectedTab = this.selectedCreativeTab(window);
-        if (selectedTab != null && this.isCreativeSearchTab(selectedTab) && this.editingCreativeSearchWindow == window) {
+        if (selectedTab != null && CreativeCatalog.hasSearchBox(selectedTab) && this.editingCreativeSearchWindow == window) {
             return false;
         }
 
@@ -9002,7 +9002,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
         this.cameraControl = false;
         this.rememberedCreativeTab = null;
         this.rememberedCreativeScrollRow = 0;
-        this.rememberedCreativeSearch = "";
+        this.creativeQueries.remember(null, "");
         this.hoveredBundleSlotKey = null;
         this.lastClickedSlotKey = null;
         this.clearLastQuickMoved();
@@ -9507,7 +9507,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
                 if (selectedCreativeTab != null) {
                     this.renderCreativeTabPageButtons(graphics, window, titleLayout, mouseX, mouseY);
                 }
-                if (selectedCreativeTab != null && this.isCreativeSearchTab(selectedCreativeTab)) {
+                if (selectedCreativeTab != null && CreativeCatalog.hasSearchBox(selectedCreativeTab)) {
                     this.renderCreativeSearchBox(graphics, window, titleLayout);
                 }
                 {
@@ -11534,7 +11534,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
             window.creativeSelectedTab = this.rememberedCreativeTab;
         }
         window.creativeTabPage = layout.pageFor(window.creativeSelectedTab, 0);
-        window.creativeSearch = this.rememberedCreativeSearch;
+        window.creativeSearch = this.creativeQueries.forTab(window.creativeSelectedTab);
         this.clampCreativeScroll(window, this.rememberedCreativeScrollRow);
         DesktopDebug.trace(
             "client creative restore desktop={} window={} tab={} search='{}' scroll={}",
@@ -11555,14 +11555,14 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
         if (selectedTab != null) {
             this.rememberedCreativeTab = selectedTab;
         }
-        this.rememberedCreativeSearch = window.creativeSearch;
+        this.creativeQueries.remember(selectedTab, window.creativeSearch);
         this.rememberedCreativeScrollRow = window.creativeScrollRow;
         DesktopDebug.trace(
             "client creative remember desktop={} window={} tab={} search='{}' scroll={}",
             this.desktopId,
             window.debugName(),
             selectedTab == null ? "none" : selectedTab.getDisplayName().getString(),
-            this.rememberedCreativeSearch,
+            window.creativeSearch,
             this.rememberedCreativeScrollRow
         );
     }
@@ -11725,7 +11725,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
         }
 
         CreativeModeTab selectedTab = this.selectedCreativeTab(window);
-        if (selectedTab == null || !this.isCreativeSearchTab(selectedTab)) {
+        if (selectedTab == null || !CreativeCatalog.hasSearchBox(selectedTab)) {
             return null;
         }
 
@@ -11929,11 +11929,11 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
             return;
         }
 
-        CreativeModeTabs.tryRebuildTabContents(
+        if (CreativeModeTabs.tryRebuildTabContents(
             this.minecraft.level.enabledFeatures(),
             this.minecraft.player.canUseGameMasterBlocks(),
             this.minecraft.level.registryAccess()
-        );
+        )) CreativeCatalog.rebuilt();
     }
 
     private @Nullable CreativeModeTab selectedCreativeTab(InventoryWindow window) {
@@ -11961,6 +11961,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
             if (!synchronizeState) return selected;
             this.clearCreativeSearchFocus(window);
             window.creativeSelectedTab = selected;
+            window.creativeSearch = this.creativeQueries.forTab(selected);
             window.creativeTabPage = 0;
             window.creativeScrollRow = 0;
         }
@@ -12002,7 +12003,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
     }
 
     private Collection<ItemStack> creativeCategoryItems(InventoryWindow window, CreativeModeTab tab) {
-        var items = tab.getDisplayItems();
+        var items = CreativeCatalog.categoryItems(tab, window.creativeSearch);
         if (window.builtinAttachments.isEmpty() || tab.getType() != CreativeModeTab.Type.CATEGORY) return items;
         if (window.creativeSelection == null) window.creativeSelection = new CreativeCatalog.Selection();
         return window.creativeSelection.select(window.builtinAttachments, tab, items);
@@ -12114,7 +12115,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
             return true;
         }
 
-        if (this.isCreativeSearchTab(selectedTab)) {
+        if (CreativeCatalog.hasSearchBox(selectedTab)) {
             boolean clear = event.button() == GLFW.GLFW_MOUSE_BUTTON_RIGHT && window.builtinAttachments.stream()
                 .anyMatch(DesktopBuiltinAttachment::clearCreativeSearchOnRightClick);
             if (this.creativeSearchBoxContains(window, event.x(), event.y()) && (clear || event.button() == GLFW.GLFW_MOUSE_BUTTON_LEFT)) {
@@ -12196,10 +12197,11 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
     }
 
     private void selectCreativeTab(InventoryWindow window, CreativeModeTab tab, boolean focusSearch) {
+        window.creativeSearch = this.creativeQueries.forTab(tab);
         window.creativeSelectedTab = tab;
         window.creativeScrollRow = 0;
         window.creativeTabPage = this.creativeTabLayout().pageFor(tab, window.creativeTabPage);
-        if (focusSearch && this.isCreativeSearchTab(tab)) {
+        if (focusSearch && CreativeCatalog.hasSearchBox(tab)) {
             if (this.editingCreativeSearchWindow != null && this.editingCreativeSearchWindow != window) {
                 this.clearCreativeSearchFocus(this.editingCreativeSearchWindow);
             }
@@ -12444,7 +12446,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
         }
 
         CreativeModeTab selectedTab = this.selectedCreativeTab(window);
-        if (selectedTab == null || !this.isCreativeSearchTab(selectedTab)) {
+        if (selectedTab == null || !CreativeCatalog.hasSearchBox(selectedTab)) {
             this.editingCreativeSearchWindow = null;
             return null;
         }

@@ -3,8 +3,10 @@ package com.salts_inventory_update.platform;
 import java.lang.reflect.Constructor;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
+import java.util.List;
 
 import com.salts_inventory_update.SaltsInventoryRuntime;
+import com.salts_inventory_update.client.CreativeCatalog;
 import com.salts_inventory_update.client.InventoryDesktopScreen;
 import com.salts_inventory_update.client.WindowedInventoryClient;
 import com.salts_inventory_update.debug.DesktopDebug;
@@ -12,10 +14,14 @@ import com.salts_inventory_update.debug.DesktopDebug;
 import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.RenderGuiLayerEvent;
+import net.neoforged.neoforge.client.CreativeModeTabSearchRegistry;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Options;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.world.phys.Vec2;
+import net.minecraft.world.item.CreativeModeTab;
+import net.minecraft.world.item.CreativeModeTabs;
+import net.minecraft.world.item.ItemStack;
 import com.salts_inventory_update.platform.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
 import com.salts_inventory_update.platform.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
 import com.salts_inventory_update.platform.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
@@ -135,9 +141,37 @@ public final class NeoForgeClientPlatform {
 
     private static void onClientSetup(FMLClientSetupEvent event) {
         event.enqueueWork(() -> {
+            CreativeCatalog.installCategorySearch(new CategorySearch());
             WindowedInventoryClient.initialize();
             clientStartedPending = true;
         });
+    }
+
+    private static final class CategorySearch implements CreativeCatalog.CategorySearch {
+        @Override public boolean supports(CreativeModeTab tab) { return tab.hasSearchBar(); }
+
+        @Override public List<ItemStack> find(CreativeModeTab tab, String query, boolean tags) {
+            var connection = Minecraft.getInstance().getConnection();
+            if (connection == null) return List.of();
+            var trees = connection.searchTrees();
+            return tags ? trees.creativeTagSearch(CreativeModeTabSearchRegistry.getTagSearchKey(tab)).search(query)
+                        : trees.creativeNameSearch(CreativeModeTabSearchRegistry.getNameSearchKey(tab)).search(query);
+        }
+
+        @Override public void rebuild() {
+            // Native CreativeModeInventoryScreen would update the search trees here.
+            // The desktop can be the first screen to rebuild the published tabs.
+            var client = Minecraft.getInstance();
+            var connection = client.getConnection();
+            if (client.level == null || connection == null) return;
+            var trees = connection.searchTrees();
+            for (var tab : CreativeModeTabs.allTabs()) {
+                if (tab.getType() != CreativeModeTab.Type.CATEGORY || !supports(tab)) continue;
+                var items = List.copyOf(tab.getDisplayItems());
+                trees.updateCreativeTooltips(client.level.registryAccess(), items, CreativeModeTabSearchRegistry.getNameSearchKey(tab));
+                trees.updateCreativeTags(items, CreativeModeTabSearchRegistry.getTagSearchKey(tab));
+            }
+        }
     }
 
     private static void onClientStartedTick(ClientTickEvent.Post ignored) {
