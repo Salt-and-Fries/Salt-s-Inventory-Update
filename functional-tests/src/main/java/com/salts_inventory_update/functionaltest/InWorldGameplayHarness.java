@@ -25563,6 +25563,7 @@ public final class InWorldGameplayHarness {
                     () -> {}, 7);
             add(label + "-replace-crystal", () -> pickPlayer(10),
                     () -> carried() == 0 && focus.empty(mc.player, currentSession().menu()), () -> {}, 6);
+            focusTransferTarget(label + "-crystal");
             add(label + "-focus", () -> {
                 var at = slotPoint(DesktopPackets.PLAYER_MENU_SESSION, 11, windowKind("INVENTORY"));
                 HostedInput.shiftClick(screen(), VersionInfo.MINECRAFT_VERSION, at[0], at[1]);

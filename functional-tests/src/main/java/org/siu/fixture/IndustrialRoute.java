@@ -212,12 +212,13 @@ public abstract class IndustrialRoute {
                 String label = reopen ? name + "-reopen" : name;
                 step(label, () -> game.gameMode.useItemOn(game.player, InteractionHand.MAIN_HAND, connector(position.get())),
                         () -> active() != null && (MI + type).equals(BuiltInRegistries.MENU.getKey(active().getType()).toString()),
-                        () -> {
-                            verify(active(), fluid, reopen, reopen);
-                            capture(label);
-                        });
+                        () -> verify(active(), fluid, reopen, reopen));
+                playerInventory(label);
+                step(label + "-visible", () -> {}, () -> active() != null, () -> {
+                    verify(active(), fluid, reopen, reopen);
+                    capture(label);
+                });
                 if (!reopen) {
-                    playerInventory(name);
                     step(name + "-bidirectional", () -> click(158, 32, false),
                             () -> state(active(), fluid).connection == 1, () -> {});
                     step(name + "-priority", () -> click(fluid ? 119 : 121, fluid ? 48 : 78, false),
