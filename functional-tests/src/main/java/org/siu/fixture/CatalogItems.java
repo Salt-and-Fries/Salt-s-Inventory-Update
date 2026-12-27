@@ -42,44 +42,61 @@ public final class CatalogItems {
         }
     }
 
-    /** Place the actual Creative pickup in survival and ask the server for its status. */
+    /** Select an actual Creative pickup, then place and use it in survival. */
+    static final class Placement {
+        private final Minecraft mc = Minecraft.getInstance();
+        private final String label;
+        private final String id;
+        BlockPos pos;
+
+        Placement(String label, String id) {
+            this.label = label;
+            this.id = id;
+        }
+
+        private boolean matches(ItemStack stack) {
+            return id.equals(BuiltInRegistries.ITEM.getKey(stack.getItem()).toString());
+        }
+
+        void place(KeyBindings.Steps steps, BooleanSupplier inWorld) {
+            steps.add(label + "-select", () -> {
+                pos = mc.player.blockPosition().east(2);
+                HostedInput.aim(mc, Vec3.atBottomCenterOf(pos));
+                for (int i = 0; i < 9; i++) {
+                    if (matches(mc.player.getInventory().getItem(i))) {
+                        KeyBindings.press(mc.options.keyHotbarSlots[i]);
+                        return;
+                    }
+                }
+                throw new IllegalStateException("Missing " + id + " in hotbar");
+            }, () -> inWorld.getAsBoolean() && !mc.player.isCreative() && matches(mc.player.getMainHandItem()),
+                    () -> {}, 6);
+            steps.add(label + "-place", () -> mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND,
+                    new BlockHitResult(Vec3.atBottomCenterOf(pos), Direction.UP, pos.below(), false)),
+                    () -> mc.player.getMainHandItem().isEmpty() && id.equals(
+                            BuiltInRegistries.BLOCK.getKey(mc.level.getBlockState(pos).getBlock()).toString()),
+                    () -> HostedInput.aim(mc, Vec3.atCenterOf(pos)), 8);
+        }
+
+        void use() {
+            mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND,
+                    new BlockHitResult(Vec3.atCenterOf(pos).add(-0.5, 0, 0), Direction.WEST, pos, false));
+        }
+    }
+
     public static void pump(String version, KeyBindings.Steps steps, BooleanSupplier inWorld, Consumer<String> capture) {
         var mc = Minecraft.getInstance();
-        class Pump {
-            BlockPos pos;
-            Object previous;
-            boolean matches(ItemStack stack) {
-                return "rangedpumps:pump".equals(BuiltInRegistries.ITEM.getKey(stack.getItem()).toString());
-            }
-        }
-        var pump = new Pump();
-        steps.add("pump-select", () -> {
-            pump.pos = mc.player.blockPosition().east(2);
-            HostedInput.aim(mc, Vec3.atBottomCenterOf(pump.pos));
-            for (int i = 0; i < 9; i++) {
-                if (pump.matches(mc.player.getInventory().getItem(i))) {
-                    KeyBindings.press(mc.options.keyHotbarSlots[i]);
-                    return;
-                }
-            }
-            throw new IllegalStateException("Missing pump in hotbar");
-        }, () -> inWorld.getAsBoolean() && !mc.player.isCreative()
-                && pump.matches(mc.player.getMainHandItem()),
-                () -> {}, 6);
-        steps.add("pump-place", () -> mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND,
-                new BlockHitResult(Vec3.atBottomCenterOf(pump.pos), Direction.UP, pump.pos.below(), false)),
-                () -> mc.player.getMainHandItem().isEmpty() && "rangedpumps:pump".equals(
-                        BuiltInRegistries.BLOCK.getKey(mc.level.getBlockState(pump.pos).getBlock()).toString()),
-                () -> HostedInput.aim(mc, Vec3.atCenterOf(pump.pos)), 8);
+        var pump = new Placement("pump", "rangedpumps:pump");
+        var previous = new Object[1];
+        pump.place(steps, inWorld);
         steps.add("pump-status", () -> {
-            pump.previous = HudEvidence.latest(HudEvidence.hud(mc, version));
-            mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND,
-                    new BlockHitResult(Vec3.atCenterOf(pump.pos).add(-0.5, 0, 0), Direction.WEST, pump.pos, false));
+            previous[0] = HudEvidence.latest(HudEvidence.hud(mc, version));
+            pump.use();
         }, () -> {
             var hud = HudEvidence.hud(mc, version);
             return inWorld.getAsBoolean() && mc.player.containerMenu == mc.player.inventoryMenu
-                    && HudEvidence.received(hud, pump.previous, Component.translatable("block.rangedpumps.pump.state.energy").getString())
-                    && HudEvidence.received(hud, pump.previous, Component.translatable("block.rangedpumps.pump.state_empty", 0, 32000).getString());
+                    && HudEvidence.received(hud, previous[0], Component.translatable("block.rangedpumps.pump.state.energy").getString())
+                    && HudEvidence.received(hud, previous[0], Component.translatable("block.rangedpumps.pump.state_empty", 0, 32000).getString());
         }, () -> capture.accept("pump-status"), 8);
     }
 

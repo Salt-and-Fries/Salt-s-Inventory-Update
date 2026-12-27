@@ -4360,6 +4360,12 @@ final class NativeReference {
             if (operators != null) steps.add(new Step("operator-restore", operators::restore, operators::restored, 3, () -> {}));
             steps.add(new Step(label + "-reset", () -> server(p -> p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL)),
                     () -> !mc.player.isCreative() && mc.player.inventoryMenu.getCarried().isEmpty(), 8, () -> {}));
+            if (label.equals("itemtabs") && loaded.containsKey("trophymanager")) {
+                new org.siu.fixture.TrophyEditor(plan.minecraft, () -> Client.screen(mc)).schedule(
+                        (name, start, ready, verify, ticks) -> steps.add(new Step(name, start, ready, ticks, verify)),
+                        NativeReference.this::server, () -> pending.isDone(),
+                        name -> captureStandalone(name, "trophymanager:trophy"), NativeReference.this::worldFrame, false);
+            }
             if (label.equals("catalogitems")) {
                 org.siu.fixture.KeyBindings.Steps schedule = (name, start, ready, verify, ticks) ->
                         steps.add(new Step(name, start, ready, ticks, verify));

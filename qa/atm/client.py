@@ -1577,6 +1577,9 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
             extra_frames, extra_checks = itemtabs.additional(mc)
             frames.update(extra_frames)
             required.update(extra_checks)
+            editor, checks = itemtabs.trophy(mc)
+            frames.update(editor)
+            required.update(checks)
         if scenario == "bindings":
             frames.update(bindings.DESKTOP)
             required.update(bindings.DESKTOP)

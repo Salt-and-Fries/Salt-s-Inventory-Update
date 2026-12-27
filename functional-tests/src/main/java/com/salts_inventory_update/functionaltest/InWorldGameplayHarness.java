@@ -13063,6 +13063,7 @@ public final class InWorldGameplayHarness {
             }
             if (SCENARIO.equals("itemtabs")) {
                 addCatalog("itemtabs", CatalogProbe.itemTabs(loadedMods()));
+                if (loadedMods().containsKey("trophymanager")) ItemCatalogProbe.trophy();
                 return;
             }
             if (SCENARIO.equals("tabfocus") || SCENARIO.equals("tabmanual")) {
@@ -31946,6 +31947,13 @@ public final class InWorldGameplayHarness {
     }
 
     private static final class ItemCatalogProbe {
+        static void trophy() {
+            new org.siu.fixture.TrophyEditor(VersionInfo.MINECRAFT_VERSION, InWorldGameplayHarness::nativeScreen)
+                    .schedule(InWorldGameplayHarness::add, action -> server(() -> { action.accept(player()); return null; }),
+                            InWorldGameplayHarness::taskDone, InWorldGameplayHarness::capture,
+                            InWorldGameplayHarness::capture, true);
+        }
+
         static void settings() {
             new org.siu.fixture.CatalogSettings(VersionInfo.MINECRAFT_VERSION, InWorldGameplayHarness::nativeScreen,
                     InWorldGameplayHarness::setNativeScreen, InWorldGameplayHarness::capture)

@@ -26,6 +26,20 @@ def additional(mc):
     return catalogitems.transfers(projects(mc).values())
 
 
+def trophy(mc):
+    if mc == "26.2":
+        return {}, set()
+    labels = {"trophy-open", "trophy-edit", "trophy-reopen", "trophy-check"}
+    current = mc == "26.1.2"
+    labels.add("trophy-reset" if current else "trophy-preview")
+    screens = dict.fromkeys(labels, "cy.jdkdigital.trophymanager.client.gui.TrophyScreen")
+    screens["trophy-apply"] = ""
+    if not current:
+        screens["trophy-cancel"] = ""
+    checks = {"trophy-select", "trophy-place", "trophy-server", "trophy-authority", "trophy-finish"}
+    return screens, checks | screens.keys()
+
+
 def stage(mc, game):
     loader = "forge" if mc == "1.20.1" else "neoforge"
     files = catalogfiles.inputs(mc, loader, projects(mc), MODRINTH, ("Shared", "Native"))

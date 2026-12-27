@@ -44,7 +44,7 @@ public final class CatalogProbe {
         if (mods.containsKey("pamhc2crops")) {
             probes.add(item("pamhc2crops", "amaranthseeditem", "amaranth seed"));
             probes.add(item("pamhc2trees", "roastedacornitem", "roasted acorn"));
-            probes.add(item("pamhc2foodcore", "applejellytoastitem", "apple jelly toast"));
+            probes.add(item("pamhc2foodcore", "caramelappleitem", "caramel apple"));
             probes.add(item("pamhc2foodextended", "applefritteritem", "apple fritter"));
         }
         if (mods.containsKey("xtonesreworked")) probes.add(item("xtonesreworked", "xtone_tile", "xtone tile"));

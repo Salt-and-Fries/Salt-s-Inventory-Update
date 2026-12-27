@@ -11942,7 +11942,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
 
         if (CreativeModeTabs.tryRebuildTabContents(
             this.minecraft.level.enabledFeatures(),
-            this.minecraft.player.canUseGameMasterBlocks(),
+            this.minecraft.player.canUseGameMasterBlocks() && this.minecraft.options.operatorItemsTab().get(),
             this.minecraft.level.registryAccess()
         )) CreativeSearch.rebuilt(this.minecraft);
     }

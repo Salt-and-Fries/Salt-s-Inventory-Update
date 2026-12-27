@@ -2382,6 +2382,8 @@ def verify(plan, expected, output):
         if plan["scenario"] == "itemtabs":
             frames, _ = client.itemtabs.additional(plan["minecraft"])
             required.update(dict.fromkeys(frames, "net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen"))
+            editor, _ = client.itemtabs.trophy(plan["minecraft"])
+            required.update(editor)
     elif plan["scenario"] == "fuel":
         for name, block in client.fuel.blocks(plan["minecraft"]).items():
             if name == "fuel-iron":
