@@ -1822,6 +1822,7 @@ def verify(plan, expected, output):
                          for action, label in client.forcecraft.interactions(plan["minecraft"]).items()})
         required.update({label: screen for label, (_, screen) in client.forcecraft.editors(plan["minecraft"]).items()})
     if plan["scenario"] == "mgu":
+        required.update({name: client.mgu.screen(plan["blocks"][owner]) for name, owner in client.mgu.STATES.items()})
         required.update({label + suffix: client.mgu.screen(block) for label, block in plan["blocks"].items()
                          for suffix in ("", "-active")})
     if plan["scenario"] in ("modbees", "modbeesplain"):
@@ -2950,7 +2951,7 @@ def verify(plan, expected, output):
                     source, expected_item_menu, client.forcecraft.screen(source, plan["minecraft"])):
                 raise RuntimeError(f"Wrong ForceCraft route {label}: {frame}")
         if label.startswith("mgu-"):
-            block = plan["blocks"][label.removesuffix("-active")]
+            block = plan["blocks"][client.mgu.STATES.get(label, label.removesuffix("-active"))]
             if (frame["block"], frame["menu"], frame["screen"]) != (
                     block, client.mgu.menu(block), client.mgu.screen(block)):
                 raise RuntimeError(f"Wrong Mob Grinding Utils machine {label}: {frame}")

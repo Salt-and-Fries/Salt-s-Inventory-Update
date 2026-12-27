@@ -13166,8 +13166,10 @@ final class NativeReference {
                     () -> mc.player.getInventory().getItem(9).is(Client.item(LaserFixture.CARD_ID)), 6, () -> {}));
             if (name.equals("meter-monitor")) steps.add(new Step(name + "-formed",
                     () -> MeterFixture.form(mc, origin), () -> MeterFixture.formed(mc, origin), 8, () -> {}));
-            if (id.equals(EquipmentFixture.TANK)) {
-                steps.add(new Step(name + "-bucket", () -> {}, () -> mc.player.getMainHandItem().is(Items.WATER_BUCKET), 6, () -> {}));
+            if (id.equals(EquipmentFixture.TANK) || name.equals(GrindingFixture.SOLIDIFIER)) {
+                steps.add(new Step(name + "-bucket", () -> {}, () -> mc.player.getMainHandItem().is(
+                        name.equals(GrindingFixture.SOLIDIFIER) ? Client.item(GrindingFixture.XP_BUCKET) : Items.WATER_BUCKET),
+                        6, () -> {}));
                 steps.add(new Step(name + "-pour", () -> mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND,
                         HostedInput.hit(mc, origin)), () -> mc.player.getMainHandItem().is(Items.BUCKET)
                         && Client.screen(mc) == null, 8, () -> {}));
@@ -13630,6 +13632,18 @@ final class NativeReference {
                             require(control.changed(p.containerMenu), "Unsynced machine setting " + control.property()))));
                 }
                 steps.add(new Step(name + "-active", () -> {}, () -> true, 5, () -> capture(name + "-active", id)));
+                if (name.equals(GrindingFixture.SOLIDIFIER)) {
+                    GrindingFixture.solidify((key, start, ready, verify, ticks) ->
+                                    steps.add(new Step(key, start, ready, ticks, verify)),
+                            () -> mc.player.containerMenu, () -> mc.player.containerMenu.getCarried().getCount(),
+                            () -> Client.hover(mc, containerScreen(), 14, 55),
+                            () -> Client.click(containerScreen(), playerSource(9)),
+                            slot -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(slot)),
+                            key -> capture(key, id));
+                    steps.add(new Step("mgu-jelly-count", () -> server(p -> require(
+                            GrindingFixture.converted(p.containerMenu, p) && p.containerMenu.getCarried().isEmpty(),
+                            "Incorrect XP, mould, bucket or result count")), () -> pending.isDone(), 5, () -> {}));
+                }
             }
             if (name.equals(ModularBeeFixture.FILTER)) {
                 steps.add(new Step("mb-enable", () -> Client.click(containerScreen(), 137, 29),

@@ -5213,8 +5213,10 @@ public final class InWorldGameplayHarness {
                         () -> ForbiddenFixture.activated(mc, origin) && nativeScreen() == null && sessions().isEmpty(), () -> {}, 8);
             if (label.equals("meter-monitor")) add(label + "-formed",
                     () -> MeterFixture.form(mc, position.get()), () -> MeterFixture.formed(mc, position.get()), () -> {}, 8);
-            if (blockId.equals(EquipmentFixture.TANK)) {
-                add(label + "-bucket", () -> {}, () -> mc.player.getMainHandItem().is(Items.WATER_BUCKET), () -> {}, 6);
+            if (blockId.equals(EquipmentFixture.TANK) || label.equals(GrindingFixture.SOLIDIFIER)) {
+                add(label + "-bucket", () -> {}, () -> mc.player.getMainHandItem().is(label.equals(GrindingFixture.SOLIDIFIER)
+                        ? (net.minecraft.world.item.Item) registryValue("ITEM", GrindingFixture.XP_BUCKET)
+                        : Items.WATER_BUCKET), () -> {}, 6);
                 add(label + "-pour", () -> mc.gameMode.useItemOn(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND,
                         HostedInput.hit(mc, position.get())), () -> mc.player.getMainHandItem().is(Items.BUCKET)
                         && sessions().isEmpty() && nativeScreen() == null, () -> {}, 8);
@@ -16347,6 +16349,17 @@ public final class InWorldGameplayHarness {
                     InWorldGameplayHarness::taskDone, () -> check(label + "-server", Boolean.TRUE.equals(task.join())), 5);
         }
         add(label + "-active", () -> {}, () -> true, () -> capture(label + "-active"), 5);
+        if (label.equals(GrindingFixture.SOLIDIFIER)) {
+            addTankInventory(label);
+            GrindingFixture.solidify(InWorldGameplayHarness::add, () -> currentSession().menu(),
+                    InWorldGameplayHarness::carried, () -> {
+                        var pt = projectedPoint(new DesktopWindowBounds(13, 54, 2, 2), -1);
+                        hudPointerAt(pt[0], pt[1]);
+                    }, () -> pickPlayer(9), slot -> clickSlot(slot, left()), InWorldGameplayHarness::capture);
+            add("mgu-jelly-count", () -> server(() -> GrindingFixture.converted(serverMenu(), player())
+                            && player().inventoryMenu.getCarried().isEmpty() && serverMenu().getCarried().isEmpty()),
+                    InWorldGameplayHarness::taskDone, () -> check("mgu-jelly-server", Boolean.TRUE.equals(task.join())), 5);
+        }
     }
 
     private static final class ModularProbe {

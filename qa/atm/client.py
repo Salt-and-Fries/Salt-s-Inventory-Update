@@ -779,6 +779,8 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
                                        "server-edit", "restored", "server-restored"))
     elif scenario == "mgu":
         menus = set(mgu.blocks(mc))
+        frames.update(mgu.STATES)
+        required.update(("mgu-xpsolidifier-pour", "mgu-output-reject", "mgu-jelly-server"))
         frames.update(label + "-active" for label in menus)
         required.update(label + "-" + suffix for label in menus
                         for suffix in ("menu-type", "api-definition", "session-closed", "server"))
