@@ -1831,6 +1831,15 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
                                 ("pause", "resume", "analog", "log", "invert", "normal", "linear", "threshold",
                                  "control", "off", "smoothed", "instant", "limit", "unlimited"))
                 frames.update(meter.TABS | {"meter-guide"})
+        if scenario == "lantern":
+            frames.update(lantern.world(mc))
+            required.update(lantern.world(mc))
+            if mc == "1.21.1":
+                frames.update(lantern.LANTERN | lantern.SETTINGS.keys())
+                required.update(lantern.CONTROLS | lantern.SETTINGS.keys())
+                required.update(f"torch-{name}-done" for name in lantern.LIGHTS)
+            else:
+                required.update(f"torch-{name}-stand" for name in lantern.LIGHTS)
         if scenario == "pylons":
             frames.update(pylons.states(mc))
             for name in pylons.blocks(mc):

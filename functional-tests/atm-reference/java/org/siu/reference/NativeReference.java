@@ -248,6 +248,7 @@ import org.siu.fixture.HostedInput;
 import org.siu.fixture.MeterFixture;
 import org.siu.fixture.PylonFixture;
 import org.siu.fixture.LanternFixture;
+import org.siu.fixture.TorchVolume;
 import org.siu.fixture.PipeFixture;
 import org.siu.fixture.XyFixture;
 import org.siu.fixture.XyTank;
@@ -669,6 +670,7 @@ final class NativeReference {
         }
         if (plan.scenario.equals("atm10")) amendments();
         if (plan.scenario.equals("atm10") || plan.scenario.equals("atm11")) laserGuide();
+        if (plan.scenario.equals("lantern")) for (var light : TorchVolume.values()) new TorchRoute().controls(light);
         if (plan.scenario.equals("cloudglass")) for (var phase : CloudGlass.values()) {
             steps.add(new Step(phase.label, () -> server(p -> phase.place(p, this::placeStructure)),
                     () -> pending.isDone() && Client.screen(mc) == null && phase.present(mc.player), 10,
@@ -11167,6 +11169,32 @@ final class NativeReference {
 
     private void container(String name, String id) {
         new ContainerReference().open(name, id);
+    }
+
+    private final class TorchRoute {
+        void controls(TorchVolume light) {
+            steps.add(new Step(light.prefix + "place", () -> server(p -> light.place(Client.level(p), p, origin, Client::block)),
+                    () -> light.placed(mc, origin, Client.block(light.block)), 7, () -> {}));
+            for (var action : TorchVolume.Action.steps(plan.minecraft.equals("1.20.1"))) {
+                String label = action.label(light);
+                if (action == TorchVolume.Action.TINT || action == TorchVolume.Action.SNEAK) {
+                    boolean dye = action == TorchVolume.Action.TINT;
+                    steps.add(new Step(label + "-hand", () -> server(p -> {
+                        if (dye) TorchVolume.dye(p, Client.item("minecraft:red_dye"));
+                        else TorchVolume.clear(p, Client.item("minecraft:red_dye"));
+                    }), () -> dye ? mc.player.getMainHandItem().is(Client.item("minecraft:red_dye"))
+                            : mc.player.getMainHandItem().isEmpty(), 6, () -> {}));
+                }
+                steps.add(new Step(label, () -> action.start(mc, Client.screen(mc), origin, plan.minecraft),
+                        () -> action.ready(mc, Client.screen(mc), origin), 9, () -> {
+                            if (action.world()) worldFrame(label);
+                            else if (action.frame()) captureStandalone(label, light.block);
+                        }));
+            }
+            steps.add(new Step(light.prefix + "released", () -> server(p -> require(p.containerMenu == p.inventoryMenu
+                    && p.getMainHandItem().isEmpty() && Client.level(p).getBlockState(origin).is(Client.block(light.block)),
+                    "Torchmaster retained a server menu or changed the light")), () -> true, 5, () -> {}));
+        }
     }
 
     private final class PylonRoute {

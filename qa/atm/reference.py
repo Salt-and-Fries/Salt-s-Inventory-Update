@@ -362,7 +362,7 @@ def blocks(scenario, minecraft, cable_boundary=False, loader=None):
     if scenario in ("xytank", "xynegative"):
         return client.xytank.BLOCKS
     if scenario == "lantern":
-        return client.lantern.BLOCKS
+        return {} if minecraft == "1.20.1" else client.lantern.BLOCKS
     if scenario == "framing":
         return client.framing.blocks(minecraft)
     if scenario == "framingae":
@@ -676,7 +676,10 @@ def verify(plan, expected, output):
         for label in gated:
             required.pop(label)
     if plan["scenario"] == "lantern":
-        required.update(dict.fromkeys(client.lantern.FRAMES, SCREEN_PACKAGES["torchmaster"]))
+        required.update(dict.fromkeys(client.lantern.world(plan["minecraft"]), ""))
+        if plan["minecraft"] == "1.21.1":
+            required.update(dict.fromkeys(client.lantern.LANTERN, SCREEN_PACKAGES["torchmaster"]))
+            required.update(dict.fromkeys(client.lantern.SETTINGS, client.lantern.EDITOR))
     if plan["scenario"] == "pylons":
         required.update({frame: required[name] for frame, name in client.pylons.states(plan["minecraft"]).items()})
     if plan["scenario"] == "meter":
@@ -3225,7 +3228,13 @@ def verify(plan, expected, output):
             screen = owner[3:].title().replace("_", "") + "UI"
             if frame["block"] != block or frame["menu"] != block + "_menu" or not frame["screen"].endswith("." + screen):
                 raise RuntimeError("Wrong XyCraft machine " + label)
-        if plan["scenario"] == "lantern" and label in client.lantern.FRAMES:
+        if plan["scenario"] == "lantern" and label in client.lantern.SETTINGS:
+            if frame["block"] != client.lantern.SETTINGS[label] or frame["menu"] or frame["slots"]:
+                raise RuntimeError("Expected client-side Torchmaster editor for " + label)
+        if plan["scenario"] == "lantern" and label in client.lantern.world(plan["minecraft"]):
+            if frame["screen"] or frame["menu"] != "minecraft:inventory":
+                raise RuntimeError("Expected world view for " + label)
+        if plan["scenario"] == "lantern" and label in client.lantern.LANTERN:
             if frame["block"] != frame["menu"] or frame["menu"] != client.lantern.BLOCKS["torch-lantern"]:
                 raise RuntimeError("Wrong Feral Flare Lantern owner " + label)
         if plan["scenario"] in ("framing", "framingae", "uncraft") and label.startswith(("fb-", "tf-")):

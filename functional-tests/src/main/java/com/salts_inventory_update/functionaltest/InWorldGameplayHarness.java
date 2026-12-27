@@ -238,6 +238,7 @@ import org.siu.fixture.HostedInput;
 import org.siu.fixture.MeterFixture;
 import org.siu.fixture.PylonFixture;
 import org.siu.fixture.LanternFixture;
+import org.siu.fixture.TorchVolume;
 import org.siu.fixture.PipeFixture;
 import org.siu.fixture.XyFixture;
 import org.siu.fixture.XyTank;
@@ -12644,7 +12645,9 @@ public final class InWorldGameplayHarness {
                 return;
             }
             if (SCENARIO.equals("lantern")) {
-                BlockScenarios.addContainer("torch-lantern", "torchmaster:feral_flare_lantern", 0, "torchmaster:feral_flare_lantern");
+                if (!VersionInfo.MINECRAFT_VERSION.equals("1.20.1"))
+                    BlockScenarios.addContainer("torch-lantern", "torchmaster:feral_flare_lantern", 0, "torchmaster:feral_flare_lantern");
+                for (var light : TorchVolume.values()) TorchRoute.controls(light);
                 return;
             }
             if (SCENARIO.equals("witchmagic")) {
@@ -37406,6 +37409,50 @@ public final class InWorldGameplayHarness {
             add(name + "-open", () -> machineClick(x, -9),
                     () -> MeterFixture.tab(field(field(activeWindow, "apiState"), "screen"), tab),
                     () -> capture(name), 6);
+        }
+    }
+
+    private static final class TorchRoute {
+        private static net.minecraft.world.level.block.Block block(String key) {
+            return (net.minecraft.world.level.block.Block) registryValue("BLOCK", key);
+        }
+
+        private static net.minecraft.world.item.Item red() {
+            return (net.minecraft.world.item.Item) registryValue("ITEM", "minecraft:red_dye");
+        }
+
+        static void controls(TorchVolume light) {
+            add(light.prefix + "place", () -> server(() -> {
+                light.place(serverLevel(), player(), origin, TorchRoute::block);
+                return null;
+            }), () -> taskDone() && light.placed(mc, origin, block(light.block)), () -> {}, 7);
+            String version = VersionInfo.MINECRAFT_VERSION;
+            for (var action : TorchVolume.Action.steps(version.equals("1.20.1"))) {
+                String label = action.label(light);
+                if (action == TorchVolume.Action.TINT || action == TorchVolume.Action.SNEAK) {
+                    boolean dye = action == TorchVolume.Action.TINT;
+                    add(label + "-hand", () -> server(() -> {
+                        if (dye) TorchVolume.dye(player(), red());
+                        else TorchVolume.clear(player(), red());
+                        return null;
+                    }), () -> taskDone() && (dye ? mc.player.getMainHandItem().is(red()) : mc.player.getMainHandItem().isEmpty()),
+                            () -> {}, 6);
+                }
+                add(label, () -> action.start(mc, (net.minecraft.client.gui.screens.Screen) nativeScreen(), origin, version),
+                        () -> action.ready(mc, (net.minecraft.client.gui.screens.Screen) nativeScreen(), origin)
+                                && sessions().isEmpty(), () -> { if (action.frame()) capture(label); }, 9);
+                if (action == TorchVolume.Action.VOLUME || action == TorchVolume.Action.SHOW) {
+                    add(light.prefix + "inventory", () -> InventoryDesktopScreen.openOrToggleInventory(mc),
+                            () -> windowKind("INVENTORY") != null && action.showingOverInventory(mc, origin),
+                            () -> capture(light.prefix + "inventory"), 7);
+                    add(light.prefix + "back", InWorldGameplayHarness::closeWindows,
+                            () -> nativeScreen() == null && action.ready(mc, null, origin), () -> {}, 6);
+                }
+            }
+            add(light.prefix + "released", () -> server(() -> player().containerMenu == player().inventoryMenu
+                    && player().getMainHandItem().isEmpty() && serverLevel().getBlockState(origin).is(block(light.block))
+                    && !com.salts_inventory_update.api.server.desktop.DesktopSessions.hasOpenSessionMatching(player(), menu -> true)),
+                    InWorldGameplayHarness::taskDone, () -> check(light.prefix + "no-session", Boolean.TRUE.equals(task.join())), 5);
         }
     }
 
