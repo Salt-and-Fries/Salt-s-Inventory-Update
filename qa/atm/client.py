@@ -1576,7 +1576,7 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
             required.update(key + "-paid" for key in ("mi-array", "mi-multi"))
             frames.update(miaddons.EDITOR_FRAMES)
             required.update(key + "-owner" for key in miaddons.EDITOR_FRAMES)
-            required.update(key + "-server" for key in miaddons.EDITORS)
+            required.update(key + suffix for key in miaddons.EDITORS for suffix in ("-initialized", "-server"))
             frames.update(label + "-adjusted" for label in miaddons.HATCHES)
             for name in ("mi-item-input", "mi-fluid-input"):
                 frames.add(name + "-configured")

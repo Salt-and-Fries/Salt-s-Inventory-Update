@@ -59,7 +59,7 @@ public final class HatchEditors {
                 HostedInput.moveWindow(game, VERSION, xy[0], xy[1]);
             }, () -> true, () -> {});
         }
-        route.step(key, () -> {
+        route.step(key + "-open", () -> {
             previous[0] = route.active();
             if (priority) {
                 route.priority();
@@ -74,9 +74,22 @@ public final class HatchEditors {
             }
         }, () -> {
             var menu = route.active();
-            return menu != null && menu.getClass().getSimpleName().equals(type) && editor.get() != null
-                    && number(editor.get(), priority) == initial && menu.getCarried().isEmpty();
-        }, () -> capture.accept(key));
+            return menu != null && menu.getClass().getSimpleName().equals(type) && editor.get() != null;
+        }, () -> {});
+        route.step(key + "-initialized", () -> route.server(player -> {
+            var menu = route.authoritative(player);
+            if (!menu.getClass().getSimpleName().equals(type) || !menu.getCarried().isEmpty())
+                throw new IllegalStateException("Expected empty cursor on " + type + ", got " + menu);
+            if (!priority) {
+                long actual = (long) field(menu, "initialAmount");
+                if (actual != initial || (long) field(menu, "maxAmount") < edited
+                        || (int) field(menu, "channel") != 0 || (boolean) field(menu, "fluid") != fluid
+                        || field(menu, "configured") == null || !((Slot) field(menu, "shownResource")).hasItem())
+                    throw new IllegalStateException("Incomplete ME channel 0, expected " + initial + ", got " + actual);
+            }
+        }), route::done, () -> {});
+        route.step(key, () -> {}, () -> number(editor.get(), priority) == initial
+                && route.active().getCarried().isEmpty(), () -> capture.accept(key));
         route.step(key + "-increment", () -> {
             var buttons = (List<?>) field(entry(editor.get(), priority), "buttons");
             press(game, (AbstractWidget) buttons.get(0));

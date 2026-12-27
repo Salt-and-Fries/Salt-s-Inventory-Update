@@ -671,6 +671,9 @@ public final class DesktopContainerSessions {
             DesktopDebug.log("native menu kept its own synchronization; using original screen type={}",menu.getType());
             return null;
         }
+        // Native openers can initialize the successor via containerMenu after openMenu returns.
+        // Expose only a live replacement until withSessionTransition restores the previous menu.
+        if (transition != null && sessions.owns(session)) player.containerMenu = menu;
         DesktopDebug.log(
             "server capture menu player={} session={} container={} type={} title={} source={} visible={}",
             player.getName().getString(),
