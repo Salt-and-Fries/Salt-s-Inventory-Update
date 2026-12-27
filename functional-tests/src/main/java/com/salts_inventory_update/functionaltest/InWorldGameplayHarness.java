@@ -5586,7 +5586,7 @@ public final class InWorldGameplayHarness {
         if (label.equals(ProductiveFixture.FOUNDRY)) productiveTanks();
         if (SilentFixture.MACHINES.contains(label)) silentControls(label);
         if (label.startsWith("silent-")) {
-            for (var work : SilentWork.values()) if (work.label.equals(label)) silentWork(work);
+            for (var work : SilentWork.values()) if (work.label.equals(label)) silentWork(work, position);
         }
         if (label.equals(PneumaticFixture.STATION)) pneumaticControls(label);
         if (label.equals(PneumaticFixture.CHEST)) pneumaticChest(label);
@@ -14406,7 +14406,7 @@ public final class InWorldGameplayHarness {
         add("gems-close", InWorldGameplayHarness::closeWindows, () -> nativeScreen() == null, () -> {}, 6);
     }
 
-    private static void silentWork(SilentWork work) {
+    private static void silentWork(SilentWork work, java.util.function.Supplier<BlockPos> position) {
         String label = work.label;
         addTankInventory(label);
         addTransferFocus(label);
@@ -14422,6 +14422,17 @@ public final class InWorldGameplayHarness {
             }, () -> !DesktopContainerClient.hasPendingSlotMutations() && work.inserted(currentSession().menu(), slot),
                     () -> {}, 4);
         }
+        if (work == SilentWork.CHARGE) {
+            add(label + "-unformed", () -> server(() -> SilentWork.unformed(serverMenu())),
+                    () -> taskDone() && SilentWork.unformed(currentSession().menu()), () -> {
+                        check(label + "-no-charge", Boolean.TRUE.equals(task.join()));
+                        capture(label + "-unformed");
+                    }, 10);
+            add(label + "-build", () -> server(() -> {
+                SilentWork.pillars(serverLevel(), position.get(), (net.minecraft.world.level.block.Block) registryValue("BLOCK", SilentWork.CAP));
+                return true;
+            }), InWorldGameplayHarness::taskDone, () -> {}, 4);
+        }
         add(label + "-work", () -> {}, () -> work.working(currentSession().menu()),
                 () -> capture(label + "-work"), 3);
         add(label + "-done", () -> {}, () -> work.complete(mc.player, currentSession().menu(), false),
@@ -14436,6 +14447,10 @@ public final class InWorldGameplayHarness {
                     () -> {}, 6);
         }
         silentBalance(work, true);
+        if (work == SilentWork.CHARGE) add(label + "-cleanup", () -> server(() -> {
+            SilentWork.pillars(serverLevel(), position.get(), net.minecraft.world.level.block.Blocks.AIR);
+            return true;
+        }), InWorldGameplayHarness::taskDone, () -> {}, 4);
     }
 
     private static void silentBalance(SilentWork work, boolean collected) {

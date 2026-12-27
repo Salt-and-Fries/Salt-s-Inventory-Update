@@ -8400,6 +8400,14 @@ final class NativeReference {
                 Client.click(containerScreen(), mc.player.containerMenu.getSlot(slot));
             }, () -> work.inserted(mc.player.containerMenu, slot), 4, () -> {}));
         }
+        if (work == SilentWork.CHARGE) {
+            steps.add(new Step(name + "-unformed", () -> server(p -> require(SilentWork.unformed(p.containerMenu),
+                    "Unexpected daytime charge")), () -> pending.isDone() && SilentWork.unformed(mc.player.containerMenu),
+                    10, () -> capture(name + "-unformed", id)));
+            steps.add(new Step(name + "-build", () -> server(p ->
+                    SilentWork.pillars(Client.level(p), origin, Client.block(SilentWork.CAP))),
+                    () -> pending.isDone(), 4, () -> {}));
+        }
         steps.add(new Step(name + "-work", () -> {}, () -> work.working(mc.player.containerMenu),
                 3, () -> capture(name + "-work", id)));
         steps.add(new Step(name + "-done", () -> {}, () -> work.complete(mc.player, mc.player.containerMenu, false),
@@ -8418,6 +8426,8 @@ final class NativeReference {
         }
         steps.add(new Step(name + "-collected", () -> {}, () -> work.complete(mc.player, mc.player.containerMenu, true),
                 6, () -> server(p -> require(work.complete(p, p.containerMenu, true), "Failed to collect " + name))));
+        if (work == SilentWork.CHARGE) steps.add(new Step(name + "-cleanup", () -> server(p ->
+                SilentWork.pillars(Client.level(p), origin, Blocks.AIR)), () -> pending.isDone(), 4, () -> {}));
     }
 
     private void container(String name, String id) {

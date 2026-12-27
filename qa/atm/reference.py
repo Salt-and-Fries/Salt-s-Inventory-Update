@@ -1558,6 +1558,7 @@ def verify(plan, expected, output):
         item_screens.update({item: client.silent.screen(item, plan["minecraft"]) for item in plan["items"].values()})
         required.update({label + "-off": required[label] for label in client.silent.controls(plan["minecraft"])})
         required.update({label + suffix: required[label] for label in client.silent.WORK for suffix in ("-work", "-done")})
+        required["silent-starlight_charger-unformed"] = required["silent-starlight_charger"]
         required[client.silent.BOOK + "-selected"] = item_screens[plan["items"][client.silent.BOOK]]
         if plan["minecraft"] == "1.20.1":
             required.update({label + "-loaded": item_screens[item] for label, item in plan["items"].items()

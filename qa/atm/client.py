@@ -677,6 +677,8 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         menus = set(silent.blocks(mc)) | set(silent.items(mc))
         frames.update(label + "-off" for label in silent.controls(mc))
         frames.update(label + suffix for label in silent.WORK for suffix in ("-work", "-done"))
+        frames.add("silent-starlight_charger-unformed")
+        required.add("silent-starlight_charger-no-charge")
         required.update(label + suffix for label in silent.WORK for suffix in ("-produced", "-collected"))
         frames.add(silent.BOOK + "-selected")
         required.add(silent.BOOK + "-selected-server")
