@@ -92,8 +92,16 @@ public final class HostedInput {
         }
     }
 
-    /** Use Minecraft's window callbacks so a HUD listener sees both pointer position and button events. */
     static void rightClickHud(Minecraft mc, String version, double x, double y) {
+        windowButton(mc, version, x, y, InputConstants.MOUSE_BUTTON_RIGHT);
+    }
+
+    /** Route the click through the loader's input hooks as well as the current screen. */
+    public static void clickWindow(Minecraft mc, String version, double x, double y) {
+        windowButton(mc, version, x, y, InputConstants.MOUSE_BUTTON_LEFT);
+    }
+
+    private static void windowButton(Minecraft mc, String version, double x, double y, int button) {
         try {
             var mouse = mc.mouseHandler;
             var window = mc.getWindow();
@@ -103,21 +111,20 @@ public final class HostedInput {
             move.setAccessible(true);
             move.invoke(mouse, handle, x * window.getScreenWidth() / window.getGuiScaledWidth(),
                     y * window.getScreenHeight() / window.getGuiScaledHeight());
-            int right = InputConstants.MOUSE_BUTTON_RIGHT;
             if (classic) {
                 var press = mouse.getClass().getDeclaredMethod("onPress", long.class, int.class, int.class, int.class);
                 press.setAccessible(true);
-                press.invoke(mouse, handle, right, 1, 0);
-                press.invoke(mouse, handle, right, 0, 0);
+                press.invoke(mouse, handle, button, 1, 0);
+                press.invoke(mouse, handle, button, 0, 0);
             } else {
                 var info = Class.forName("net.minecraft.client.input.MouseButtonInfo");
-                var event = info.getConstructor(int.class, int.class).newInstance(right, 0);
+                var event = info.getConstructor(int.class, int.class).newInstance(button, 0);
                 var press = mouse.getClass().getDeclaredMethod("onButton", long.class, info, int.class);
                 press.setAccessible(true);
                 press.invoke(mouse, handle, event, 1);
                 press.invoke(mouse, handle, event, 0);
             }
-        } catch (ReflectiveOperationException e) { throw new IllegalStateException("Cannot click HUD", e); }
+        } catch (ReflectiveOperationException e) { throw new IllegalStateException("Cannot deliver window click", e); }
     }
 
     public static void shiftClick(Screen screen, String version, double x, double y) {

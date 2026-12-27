@@ -4791,7 +4791,7 @@ final class NativeReference {
             saveFrame("ae2-crystal-jei");
         }));
         steps.add(new Step("ae2-crystal-encoded", () ->
-                Client.clickAbsolute(Client.screen(mc), point[0], point[1]),
+                HostedInput.clickWindow(mc, plan.minecraft, point[0], point[1]),
                 () -> Client.screen(mc) instanceof AbstractContainerScreen<?> view
                         && view.getMenu() == mc.player.containerMenu && AePatternFixture.encoded(view.getMenu()),
                 12, () -> capture("ae2-crystal-encoded", id)));
