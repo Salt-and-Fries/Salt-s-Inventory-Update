@@ -1,9 +1,15 @@
 package com.salts_inventory_update.compat.ae2.nativeview;
 
+import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
 
 /** Align only unchanged AE2 15 defaults in an independent desktop style document. */
 public final class LegacyDesktopStyle {
+    private static final JsonElement SKY_CHEST_TITLE = JsonParser.parseString("""
+            {"translate":"gui.ae2.SkyChest","color":"#d6dfcf"}
+            """);
+
     private LegacyDesktopStyle() { }
 
     /** ExpandedAE 1.4 replaces these two native styles in loadStyleDoc. Its
@@ -25,10 +31,12 @@ public final class LegacyDesktopStyle {
         var desktop = document.getAsJsonObject("desktop");
         // AE2 merges whole named text entries. Moving the label in JSON would
         // replace both the publisher's component and the loader-specific key.
-        if (desktop.has("titlePosition") && document.has("text")) {
-            var text = document.getAsJsonObject("text");
-            if (text.has("dialog_title")) {
-                text.getAsJsonObject("dialog_title").add("position", desktop.remove("titlePosition"));
+        if (document.has("text")) {
+            var title = document.getAsJsonObject("text").getAsJsonObject("dialog_title");
+            if (title != null) {
+                if (desktop.has("titlePosition")) title.add("position", desktop.remove("titlePosition"));
+                // AE2 15 uses a light grey Sky Chest. Only newer releases have the dark green panel.
+                if (SKY_CHEST_TITLE.equals(title.get("text"))) title.getAsJsonObject("text").remove("color");
             }
         }
         if (!document.has("widgets")) return;

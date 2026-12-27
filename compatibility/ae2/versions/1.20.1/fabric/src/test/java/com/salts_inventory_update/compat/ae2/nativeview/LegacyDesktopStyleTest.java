@@ -47,6 +47,25 @@ class LegacyDesktopStyleTest {
                 + title + "\"}}},\"widgets\":{" + widget + "}}").getAsJsonObject();
     }
 
+    @Test void skyChestUsesTheNativePaletteOnItsLightPanelAndKeepsCustomColors() {
+        var document = style("gui.ae2.SkyChest", "");
+        var title = document.getAsJsonObject("text").getAsJsonObject("dialog_title").getAsJsonObject("text");
+        var nativeStyle = document.deepCopy();
+        title.addProperty("color", "#d6dfcf");
+        LegacyDesktopStyle.prepare(document);
+        LegacyDesktopStyle.prepare(document);
+        assertEquals(nativeStyle, document);
+        title.addProperty("color", "#5b1100");
+        var custom = document.deepCopy();
+        LegacyDesktopStyle.prepare(document);
+        assertEquals(custom, document);
+        title.addProperty("color", "#d6dfcf");
+        title.addProperty("translate", "gui.ae2.Other");
+        var other = document.deepCopy();
+        LegacyDesktopStyle.prepare(document);
+        assertEquals(other, document);
+    }
+
     @Test void preservesTheVersionSpecificKnifeAndCondenserDefaults() {
         var knife = style("gui.ae2.QuartzCuttingKnife", "\"name\":{\"left\":21,\"top\":30,\"width\":90,\"height\":12}");
         var condenser = style("gui.ae2.Condenser", "\"mode\":{\"left\":128,\"top\":52}");

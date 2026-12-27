@@ -1,4 +1,5 @@
 """Review the published AE2 visual bounds at the recorded scale, including toolbars."""
+from collections import Counter
 import csv
 import json
 from pathlib import Path
@@ -42,6 +43,14 @@ def read_view(row):
     with Image.open(path, formats=["PNG"]) as image:
         if image.size != (width * 2, height * 2):
             raise ValueError(f"Unexpected GUI scale for {label}")
+        if label == "sky-stone-chest":
+            # At scale two the same 80 x 9 title area is shared by AE2 15's
+            # light panel and the dark panel introduced in later versions.
+            left, top = (int(row["bodyX"]) + 8) * 2, (int(row["bodyY"]) + 6) * 2
+            title = image.crop((left, top, left + 160, top + 18)).convert("L")
+            colors = Counter(title.getdata()).most_common(2)
+            if len(colors) != 2 or colors[1][1] < 200 or abs(colors[0][0] - colors[1][0]) < 96:
+                raise ValueError(f"Missing or low-contrast Sky Stone Chest title in {file}: {colors}")
         # Sample one pixel per logical pixel. Keep the original PNG in the capture job.
         view = image.crop((x * 2, y * 2, (x + w) * 2, (y + h) * 2))
         return view.resize((w, h), Image.Resampling.NEAREST), controls
