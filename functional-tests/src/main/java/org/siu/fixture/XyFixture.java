@@ -28,6 +28,8 @@ public final class XyFixture {
         public final String label;
         public final int output;
         private final Item sample, invalid;
+        private final boolean durable;
+        private volatile ItemStack full;
 
         public Device(String label, String version, Function<String, Item> items) {
             this.label = label;
@@ -36,7 +38,9 @@ public final class XyFixture {
             // In 0.9.2 the basic GauntletItemNewNew lacks the module-container
             // capability. The Improved and Perfected variants still provide it.
             boolean improved = !charger && version.equals("26.1.2");
-            sample = items.apply("xycraft_machines:" + (charger ? "creative_cell" : improved ? "gauntlet_improved" : "gauntlet"));
+            durable = charger && version.equals("26.1.2");
+            String cell = durable ? "durable_cell" : "creative_cell";
+            sample = items.apply("xycraft_machines:" + (charger ? cell : improved ? "gauntlet_improved" : "gauntlet"));
             invalid = improved ? items.apply("xycraft_machines:gauntlet") : Items.DIRT;
         }
 
@@ -44,14 +48,43 @@ public final class XyFixture {
             if (sample == null || invalid == null || sample == Items.AIR || invalid == Items.AIR
                     || !sample.isEnabled(player.level().enabledFeatures()) || !invalid.isEnabled(player.level().enabledFeatures()))
                 throw new IllegalStateException("No available sample for " + label);
-            player.getInventory().setItem(9, new ItemStack(sample));
+            var stack = new ItemStack(sample);
+            if (durable) {
+                // Follow DurableCellItem.addToCreativeTabs. The Creative Cell itself
+                // has both the ordinary battery and infinite capability providers.
+                fill(stack);
+                if (!menu.getSlot(36).mayPlace(stack) || !menu.getSlot(45).mayPlace(stack))
+                    throw new IllegalStateException("Charger did not recognize its own full Durable Cell");
+                full = stack.copy();
+            }
+            player.getInventory().setItem(9, stack);
             player.getInventory().setItem(10, new ItemStack(invalid));
             menu.broadcastChanges();
             player.inventoryMenu.broadcastChanges();
         }
 
+        private static void fill(ItemStack stack) {
+            try {
+                var lookup = Class.forName("tv.soaryn.xycraft.core.utils.handlers.HandlerUtil")
+                        .getMethod("getEnergyHandlerFromStack", ItemStack.class);
+                var handler = lookup.invoke(null, stack);
+                if (handler == null) throw new IllegalStateException("Durable Cell has no energy handler");
+                int capacity = (int) lookup.getReturnType().getMethod("getCapacityAsInt").invoke(handler);
+                if (capacity <= 0) throw new IllegalStateException("Durable Cell has no energy capacity");
+                var energy = Class.forName("tv.soaryn.xycraft.core.content.registries.CoreItemDataComponents")
+                        .getField("EnergyStored").get(null);
+                ItemStack.class.getMethod("set", java.util.function.Supplier.class, Object.class)
+                        .invoke(stack, energy, capacity);
+                int stored = (int) lookup.getReturnType().getMethod("getAmountAsInt").invoke(lookup.invoke(null, stack));
+                if (stored != capacity) throw new IllegalStateException("Unexpected charge " + stored + "/" + capacity);
+            } catch (ReflectiveOperationException error) {
+                throw new IllegalStateException("Cannot create XyCraft's charged Durable Cell", error);
+            }
+        }
+
         public boolean stocked(Player player) {
-            return player.getInventory().getItem(9).is(sample) && player.getInventory().getItem(10).is(invalid);
+            var stack = player.getInventory().getItem(9);
+            return stack.is(sample) && (!durable || ItemStack.matches(full, stack)) && player.getInventory().getItem(10).is(invalid);
         }
 
         public enum Action {
@@ -77,10 +110,15 @@ public final class XyFixture {
             if (carried != (rejecting || action == Action.TAKE ? 1 : 0)
                     || inventory.countItem(sample) != (missing ? 0 : 1)
                     || inventory.countItem(invalid) != (rejecting ? 0 : 1)) return false;
+            if (durable && action == Action.SHIFT) {
+                boolean found = false;
+                for (int i = 0; i < 36 && !found; ++i) found = ItemStack.matches(full, inventory.getItem(i));
+                if (!found) return false;
+            }
             for (int index = 36; index < menu.slots.size(); index++) {
                 var stack = menu.getSlot(index).getItem();
                 if (index == output && action == Action.LOADED) {
-                    if (!stack.is(sample) || stack.getCount() != 1) return false;
+                    if (!stack.is(sample) || stack.getCount() != 1 || (durable && !ItemStack.matches(full, stack))) return false;
                 } else if (!stack.isEmpty()) return false;
             }
             return true;
