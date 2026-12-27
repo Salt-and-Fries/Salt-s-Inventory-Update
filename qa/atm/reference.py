@@ -1455,6 +1455,12 @@ def verify(plan, expected, output):
             if frame["menu"] != client.miaddons.menu(base) or frame["slots"] != report["frames"][base]["slots"]:
                 raise RuntimeError("Wrong Modern Industrialization processing capture " + label)
         if plan["minecraft"] == "1.21.1":
+            for label, base in client.miaddons.SHAPE_FRAMES.items():
+                required[label] = client.miaddons.screen(base, plan["minecraft"])
+                frame = report["frames"][label]
+                if (frame["menu"], frame["block"], frame["slots"]) != (client.miaddons.menu(base),
+                        client.miaddons.BLOCKS[base], report["frames"][base]["slots"]):
+                    raise RuntimeError("Wrong MI structure " + label)
             for label in client.miaddons.EDITOR_FRAMES:
                 if label.endswith("-restored"):
                     menu, screen = client.miaddons.MI + "machine", client.miaddons.ROOT + "machines.gui.MachineScreen"

@@ -261,6 +261,7 @@ import org.siu.fixture.IndustrialFixture;
 import org.siu.fixture.IndustrialCycle;
 import org.siu.fixture.IndustrialRoute;
 import org.siu.fixture.HatchEditors;
+import org.siu.fixture.IndustrialStructure;
 import org.siu.fixture.TransportFixture;
 import org.siu.fixture.EnergizedFixture;
 import org.siu.fixture.EnderIoFixture;
@@ -2023,8 +2024,16 @@ final class NativeReference {
         }
         @Override protected void close() { containerScreen().onClose(); }
         @Override protected void capture(String key) {
-            NativeReference.this.capture(key, "modern_industrialization:" + (key.startsWith("mi-hammer-") ? "forge_hammer"
-                    : key.startsWith("mi-furnace-") ? "electric_furnace" : "pipe"));
+            String primary = key.substring(0, key.lastIndexOf('-'));
+            String block = switch (primary) {
+                case "mi-array" -> "extended_industrialization:processing_array";
+                case "mi-beacon" -> "extended_industrialization:electric_beacon";
+                case "mi-multi" -> "industrialization_overdrive:multi_processing_array";
+                case "mi-hammer" -> "modern_industrialization:forge_hammer";
+                case "mi-furnace" -> "modern_industrialization:electric_furnace";
+                default -> "modern_industrialization:pipe";
+            };
+            NativeReference.this.capture(key, block);
         }
     }
 
@@ -14173,6 +14182,8 @@ final class NativeReference {
                                      EngineeringStructure factory, MekanismStructures structure) {
             if (name.equals("mi-hammer") || name.equals("mi-furnace"))
                 new IndustrialVisit().craft(name, () -> origin, Client::item, plan.minecraft);
+            if (IndustrialStructure.supports(name))
+                IndustrialStructure.visit(new IndustrialVisit(), name, () -> origin, Client::block);
             if (HatchEditors.supports(name)) HatchEditors.visit(new IndustrialVisit(), name,
                     NativeReference.this::containerScreen, slot -> new double[]{
                         (int) screenField(containerScreen(), "leftPos") + slot.x + 8,

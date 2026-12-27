@@ -38,6 +38,10 @@ PIPE_CHECKS.update(f"mi-{machine}-{action}" for machine in ("hammer", "furnace")
                    for action in ("insert", "output", "withdraw", "paid"))
 
 HATCHES = {name for name in BLOCKS if name.endswith(("-input", "-output"))}
+STRUCTURES = ("mi-array", "mi-beacon", "mi-multi")
+SHAPE_FRAMES = {key + suffix: key for key in STRUCTURES for suffix in ("-formed", "-broken", "-repaired")}
+SHAPE_FRAMES.update({key + suffix: key for key in ("mi-array", "mi-multi")
+                     for suffix in ("-installed", "-running", "-complete")})
 EDITORS = ("mi-item-input-amount-editor", "mi-fluid-input-amount-editor", "mi-item-output-priority-editor")
 EDITOR_FRAMES = {key + suffix for key in EDITORS for suffix in ("", "-incremented", "-restored")}
 

@@ -251,6 +251,7 @@ import org.siu.fixture.IndustrialFixture;
 import org.siu.fixture.IndustrialCycle;
 import org.siu.fixture.IndustrialRoute;
 import org.siu.fixture.HatchEditors;
+import org.siu.fixture.IndustrialStructure;
 import org.siu.fixture.TransportFixture;
 import org.siu.fixture.EnergizedFixture;
 import org.siu.fixture.EnderIoFixture;
@@ -5581,6 +5582,9 @@ public final class InWorldGameplayHarness {
             if (label.equals("mi-hammer") || label.equals("mi-furnace"))
                 new IndustrialVisit().craft(label, () -> origin, id -> (net.minecraft.world.item.Item) registryValue("ITEM", id),
                         VersionInfo.MINECRAFT_VERSION);
+            if (IndustrialStructure.supports(label))
+                IndustrialStructure.visit(new IndustrialVisit(), label, () -> origin,
+                        id -> (net.minecraft.world.level.block.Block) registryValue("BLOCK", id));
             if (SCENARIO.equals("miaddons") && (label.endsWith("-input") || label.endsWith("-output"))) {
                 HatchProbe.controls(label);
                 if (HatchEditors.supports(label)) HatchEditors.visit(new IndustrialVisit(), label,

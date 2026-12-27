@@ -93,7 +93,7 @@ public abstract class IndustrialRoute {
         }), this::done, () -> {});
     }
 
-    private void press(Slot slot, boolean shift) { click(slot.x + 8, slot.y + 8, shift); }
+    void press(Slot slot, boolean shift) { click(slot.x + 8, slot.y + 8, shift); }
 
     private static Slot cell(AbstractContainerMenu menu, boolean hammer, boolean output) {
         if (hammer) return menu.getSlot(output ? 38 : 36);
@@ -127,18 +127,24 @@ public abstract class IndustrialRoute {
     }
 
     private static void charge(Level level, BlockPos pos, boolean start) {
+        charge(level, pos, pos, start);
+    }
+
+    static void charge(Level level, BlockPos pos, BlockPos processor, boolean start) {
         try {
             var machine = level.getBlockEntity(pos);
             var energy = machine.getClass().getMethod("getEnergyComponent").invoke(machine);
             long eu = (long) energy.getClass().getMethod("getEu").invoke(energy);
-            if (eu != 0) throw new IllegalStateException("Expected depleted furnace, got " + eu + " EU");
+            if ((start || pos.equals(processor)) && eu != 0)
+                throw new IllegalStateException("Expected depleted furnace, got " + eu + " EU");
             if (!start) {
-                var crafter = machine.getClass().getMethod("getCrafterComponent").invoke(machine);
+                var controller = level.getBlockEntity(processor);
+                var crafter = controller.getClass().getMethod("getCrafterComponent").invoke(controller);
                 var progress = (float) crafter.getClass().getMethod("getProgress").invoke(crafter);
                 if (!(progress > 0 && progress < 1)) throw new IllegalStateException("Unexpected progress " + progress);
             }
             var action = Class.forName("aztech.modern_industrialization.util.Simulation");
-            long supply = start ? 128L : (long) energy.getClass().getMethod("getCapacity").invoke(energy);
+            long supply = start ? 128L : (long) energy.getClass().getMethod("getCapacity").invoke(energy) - eu;
             long inserted = (long) energy.getClass().getMethod("insertEu", long.class, action)
                     .invoke(energy, supply, action.getField("ACT").get(null));
             if (inserted != supply) throw new IllegalStateException("Wrong furnace delivery " + inserted);
@@ -158,7 +164,7 @@ public abstract class IndustrialRoute {
         return (long) field(version.equals("1.20.1") ? gauge : field(gauge, "data"), "eu") > 0;
     }
 
-    private static Object component(AbstractContainerMenu menu, String type) {
+    static Object component(AbstractContainerMenu menu, String type) {
         for (var part : (Iterable<?>) field(menu, "components"))
             if (part.getClass().getSimpleName().equals(type)) return part;
         throw new IllegalStateException("Missing " + type);
