@@ -194,6 +194,12 @@ kitchen-26.1.2-fabric
 kitchen-26.2-fabric
 kitchen-26.3-fabric
 lantern-1.21.1-fabric
+macaw-1.20.1-fabric
+macaw-1.21.1-fabric
+macaw-1.21.11-fabric
+macaw-26.1.2-fabric
+macaw-26.2-fabric
+macaw-26.3-fabric
 miaddons-1.20.1-fabric
 modonomicon-1.20.1-fabric
 modonomicon-1.21.1-fabric

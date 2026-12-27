@@ -117,6 +117,7 @@ import org.siu.fixture.SatchelFixture;
 import org.siu.fixture.TransmogFixture;
 import org.siu.fixture.RelicsFixture;
 import org.siu.fixture.CreativeInput;
+import org.siu.fixture.MacawCatalog;
 import org.siu.fixture.LightsFixture;
 import org.siu.fixture.LightingDevices;
 import org.siu.fixture.WitcheryFixture;
@@ -342,6 +343,7 @@ final class NativeReference {
             if (plan.scenario.equals("atm10")) packOverlays();
             if (!plan.scenario.equals("atm11")) creativeSearch();
         }
+        if (plan.scenario.equals("macaw")) new CreativeSearch().macaw();
         if (plan.scenario.equals("tabfocus") || plan.scenario.equals("tabmanual")) creativeSearch();
         if (plan.scenario.equals("sticks")) {
             if (loaded.containsKey("curios")) equippedStation();
@@ -4040,6 +4042,38 @@ final class NativeReference {
     }
 
     private final class CreativeSearch {
+        private void macaw() {
+            new TooltipsProbe().openCreative();
+            for (String mod : MacawCatalog.MODS) {
+                var sample = new MacawCatalog(mod);
+                steps.add(new Step(mod + "-category", () -> selectPagedCategory(sample.category()),
+                        () -> sample.belongs(containerScreen().getMenu().getSlot(0).getItem()), 9, () -> {
+                    var slots = containerScreen().getMenu().slots;
+                    int i = 0;
+                    for (var item : sample.category().getDisplayItems()) {
+                        require(slots.get(i).getItem().is(item.getItem()), mod + " mismatched category at " + i);
+                        if (++i == 45) break;
+                    }
+                    capture(mod + "-category", "");
+                }));
+                steps.add(new Step(mod + "-tab", () -> Client.click(containerScreen(), 178, -14),
+                        () -> search() != null, 5, () -> {}));
+                steps.add(new Step(mod + "-filter", () -> {
+                    if (!search().isFocused()) CreativeInput.clickSearch(containerScreen(), plan.minecraft, search(), false);
+                    CreativeInput.type(containerScreen(), sample.query(), CreativeInput.classic(plan.minecraft));
+                }, () -> sample.query().equals(search().getValue())
+                        && sample.found(containerScreen().getMenu().getSlot(0).getItem()), 8, () -> {}));
+                steps.add(new Step(mod + "-search", () -> {
+                    var slot = containerScreen().getMenu().getSlot(0);
+                    Client.hover(mc, containerScreen(), slot.x + 8, slot.y + 8);
+                }, () -> screenField(containerScreen(), "hoveredSlot") == containerScreen().getMenu().getSlot(0),
+                        10, () -> capture(mod + "-search", "")));
+            }
+            close("macaw", false);
+            steps.add(new Step("macaw-reset", () -> server(p -> p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL)),
+                    () -> !mc.player.isCreative() && mc.player.inventoryMenu.getCarried().isEmpty(), 8, () -> {}));
+        }
+
         private net.minecraft.client.gui.components.EditBox search() {
             for (var child : containerScreen().children())
                 if (child instanceof net.minecraft.client.gui.components.EditBox box && box.visible) return box;
@@ -9499,22 +9533,22 @@ final class NativeReference {
                 () -> Client.screen(mc) == null, 6, () -> {}));
     }
 
-    private final class ElevatorProbe {
-        private void selectTab() {
-            var tab = CreativeCategoriesFixture.tab(Elevators.TAB);
-            if (!ReferenceLoader.FABRIC) {
-                selectCreativeCategory(tab);
-                return;
-            }
-            // Fabric cancels vanilla selection when a tab is on another page.
-            var screen = containerScreen();
-            try {
-                var method = plan.minecraft.startsWith("1.21.") ? "setSelectedItemGroup" : "setSelectedTab";
-                screen.getClass().getMethod(method, net.minecraft.world.item.CreativeModeTab.class).invoke(screen, tab);
-            } catch (ReflectiveOperationException failure) {
-                throw new IllegalStateException("Cannot select the elevator tab on Fabric", failure);
-            }
+    private void selectPagedCategory(net.minecraft.world.item.CreativeModeTab tab) {
+        if (!ReferenceLoader.FABRIC) {
+            selectCreativeCategory(tab);
+            return;
         }
+        // Fabric cancels vanilla selection when a tab is on another page.
+        var screen = containerScreen();
+        try {
+            var method = plan.minecraft.startsWith("1.") ? "setSelectedItemGroup" : "setSelectedTab";
+            screen.getClass().getMethod(method, net.minecraft.world.item.CreativeModeTab.class).invoke(screen, tab);
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot select " + tab.getDisplayName().getString() + " on Fabric", failure);
+        }
+    }
+
+    private final class ElevatorProbe {
 
         void run() {
             boolean amber = loaded.containsKey("dyenamicsandfriends");
@@ -9523,7 +9557,7 @@ final class NativeReference {
             steps.add(new Step("lift-catalog", () -> Client.screen(mc, new CreativeModeInventoryScreen(
                     mc.player, mc.player.connection.enabledFeatures(), mc.options.operatorItemsTab().get())),
                     () -> Client.screen(mc) instanceof CreativeModeInventoryScreen, 10, () -> {}));
-            steps.add(new Step("lift-tab", this::selectTab,
+            steps.add(new Step("lift-tab", () -> selectPagedCategory(CreativeCategoriesFixture.tab(Elevators.TAB)),
                     () -> Elevators.catalog(amber, containerScreen().getMenu().slots.stream().limit(45)
                             .map(slot -> slot.getItem()).filter(stack -> !stack.isEmpty()).toList()),
                     9, () -> capture("lift-tab", "")));

@@ -517,6 +517,9 @@ def selection(mc, scenario):
     elif scenario == "wearables":
         from . import wearables
         files = wearables.fabric_inputs(mc)
+    elif scenario == "macaw":
+        from . import macaw
+        files = macaw.inputs(mc, "fabric")
     elif scenario == "inherited":
         from . import inherited
         files = inherited.PINS[mc]["fabric"]

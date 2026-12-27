@@ -14,7 +14,7 @@ from . import adastra, biblio, cataclysm, catalog, coils, collectors, create, cr
 from . import advancements, ae2, aearcane, aeflux, dank, drawers, industrial, aekeys, aeemc, aenet, aeworn, evil, fieldnet, fieldchem, colony, engineering, railcraft, steves, oritech, circuitry, automation, idnet, dynamics, modular, aether, aetherii, attributes, beltslot, cc, cosmetic, craftingtweaks, darkmode, enderio, energized, esm, forge, ftb, fuel, essentials, overlays, pack, patchouli, modonomicon, derivatives, packdata, tooltips, jade, transmog, relics, scans, lights, witchery, lootr, fastbench, stations, refoxed, mekanism, villagers, mystical, gadgets, laserio, dire, classicpipes, labels, logistics, pnc, pnctools, pncwork, silent, productive, modbees, mgu, theurgy, forcecraft, security, sushi, agritech, equipment, quarry, farming, kitchen, pocket, neural, refined, sections, categories, starlight, mahou, magnets, chisel, corelib, carving, pylons, meter, pipez, framing, framingae, uncraft, extcraft, shell, epitaphs, enderlinks, compactrooms, witchtrades, witchmagic, crashui, arsenal, arsenalnext, vitae, fishing, tempad, tombstone, miaddons, flow, rftools, xycraft, xyexperimental, xytank, xynegative, xyore, lantern, tabfocus, appliances, workshop, refurbished, occultism, satchels, occnet, spirits, boats, apotheosis, bhearts, jewelry, artifice, spells, ars, magica, vest, astral, aura, reliq, fa, fapreview, draconic, actual, enviro, reactors, fluxgrid, stellaris, stellarcraft, myths, tamed, galore, furnaces, disposal, disenchant, amendments, fts, stick_links, sticks, tanks, toolbelt, trashslot
 
 
-from . import bumblezone, cloudglass, colorwheel, discoveries, elevators, hamlets, inherited, landmarks, living, vessels, villages, wearables, yungs
+from . import bumblezone, cloudglass, colorwheel, discoveries, elevators, hamlets, inherited, landmarks, living, macaw, vessels, villages, wearables, yungs
 
 ROOT = Path(__file__).resolve().parents[2]
 EVIDENCE = ROOT / "build/ci-reports"
@@ -35,6 +35,7 @@ PANELS["villages"] = villages
 PANELS["villagesdata"] = villages.Data
 PANELS["hamlets"] = hamlets
 PANELS["living"] = living
+PANELS["macaw"] = macaw
 PANELS["elevators"] = elevators
 PANELS["jade"] = jade
 PANELS["colorwheel"] = colorwheel

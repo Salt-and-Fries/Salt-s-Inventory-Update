@@ -186,6 +186,24 @@ class ClientPreparation(unittest.TestCase):
             self.assertEqual(client.wearables.native("1.20.1", expected)["wearables-curios"],
                              "top.theillusivec4.curios.client.gui.CuriosScreen")
 
+    def test_macaw_shared_archive_selection(self):
+        catalog = client.macaw
+        for mc in catalog.PROFILES:
+            for loader in ("fabric", client.loader_for(mc)):
+                with self.subTest(mc=mc, loader=loader):
+                    files = catalog.inputs(mc, loader)
+                    self.assertCountEqual([pin["mod"] for pin in files], catalog.PROJECTS.values())
+                    self.assertEqual(len({pin["sha512"] for pin in files}), 10)
+                    for pin in files:
+                        self.assertTrue(pin["filename"].endswith(loader + ".jar"))
+                        self.assertRegex(pin["sha512"], "^[0-9a-f]{128}$")
+            with patch.object(catalog.fabric, "artifact", side_effect=lambda pin, game: pin):
+                _, expected, receipt = catalog.stage(mc, None)
+            self.assertEqual(set(expected), set(catalog.PROJECTS.values()))
+            self.assertEqual(len(receipt["artifacts"]), 10)
+            for release in expected.values():
+                self.assertRegex(release, r"^\d+\.\d+\.\d+$")
+
     def test_chest_vessels_match_available_wood_sets(self):
         for mc, count in (("1.20.1", 5), ("1.21.1", 8), ("26.1.2", 7), ("26.2", 2), ("26.3", 3)):
             with (self.subTest(mc=mc), tempfile.TemporaryDirectory() as root,

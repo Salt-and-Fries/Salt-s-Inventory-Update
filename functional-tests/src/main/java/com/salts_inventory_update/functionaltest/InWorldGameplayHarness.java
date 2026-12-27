@@ -107,6 +107,7 @@ import org.siu.fixture.TransmogFixture;
 import org.siu.fixture.RelicsFixture;
 import org.siu.fixture.CreateLogistics;
 import org.siu.fixture.CreativeInput;
+import org.siu.fixture.MacawCatalog;
 import org.siu.fixture.LightsFixture;
 import org.siu.fixture.LightingDevices;
 import org.siu.fixture.WitcheryFixture;
@@ -12691,6 +12692,10 @@ public final class InWorldGameplayHarness {
                     String id = "pylons:" + kind + "_pylon";
                     BlockScenarios.addContainer("pylon-" + kind, id, 0, id);
                 }
+                return;
+            }
+            if (SCENARIO.equals("macaw")) {
+                addMacawCatalog();
                 return;
             }
             if (SCENARIO.equals("tabfocus") || SCENARIO.equals("tabmanual")) {
@@ -30321,6 +30326,45 @@ public final class InWorldGameplayHarness {
             }, () -> taskDone() && !infiniteItems() && nativeScreen() == null, () ->
                 check("witchery-clean", WitcheryFixture.moved(mc.player)), 8);
         }
+    }
+
+    private static void addMacawCatalog() {
+        add("macaw-mode", () -> server(() -> { command("gamemode creative @a"); return null; }),
+                () -> taskDone() && infiniteItems(), () -> {}, 8);
+        add("macaw-open", () -> InventoryDesktopScreen.openOrToggleCreative(mc),
+                () -> windowKind("CREATIVE") != null, () -> {}, 10);
+        for (String mod : MacawCatalog.MODS) {
+            var sample = new MacawCatalog(mod);
+            add(mod + "-category", () -> selectCreativeCategory(sample.id()),
+                    () -> call(screen(), "selectedCreativeTab", windowKind("CREATIVE")) == sample.category(), () -> {
+                var actual = ((Collection<?>) call(screen(), "creativeVisibleItems", windowKind("CREATIVE")))
+                        .stream().map(ItemStack.class::cast).map(ItemStack::getItem).toList();
+                var expected = sample.category().getDisplayItems().stream().map(ItemStack::getItem).toList();
+                check(mod + "-contents", actual.equals(expected) && sample.belongs(TooltipsProbe.hoverFirst()));
+                capture(mod + "-category");
+            }, 9);
+            add(mod + "-filter", () -> {
+                selectCreativeCategory("minecraft:search");
+                Object rect = call(screen(), "creativeSearchRect", windowKind("CREATIVE"));
+                clickAt(number(rect, "x") + 5, number(rect, "y") + 4);
+                CreativeInput.type(screen(), sample.query(), CreativeInput.classic(VersionInfo.MINECRAFT_VERSION));
+            }, () -> sample.query().equals(field(windowKind("CREATIVE"), "creativeSearch")), () -> {}, 8);
+            add(mod + "-search", () -> check(mod + "-item", sample.found(TooltipsProbe.hoverFirst())),
+                    () -> true, () -> {
+                var area = TooltipsProbe.creativeArea();
+                CAPTURE_CHECKS.put(mod + "-search", path -> {
+                    try {
+                        int blue = area.read(path).color(0x5555ff, 0, 9);
+                        record(mod + "-label", blue > 120 ? "PASS" : "FAIL",
+                                sample.id() + " / " + sample.query() + " / " + blue + " blue pixels");
+                    } catch (java.io.IOException failure) { throw new IllegalStateException(failure); }
+                });
+                capture(mod + "-search");
+            }, 10);
+        }
+        add("macaw-close", InWorldGameplayHarness::closeWindows, () -> nativeScreen() == null, () -> {}, 6);
+        add("macaw-reset", () -> server(() -> { command("gamemode survival @a"); return null; }),
+                () -> taskDone() && !infiniteItems() && mc.player.inventoryMenu.getCarried().isEmpty(), () -> {}, 8);
     }
 
     private static final class LightsProbe {

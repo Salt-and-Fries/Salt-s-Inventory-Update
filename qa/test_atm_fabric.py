@@ -151,6 +151,8 @@ class FabricFixtureTests(unittest.TestCase):
                         names.update({"kkmrDlKT": "terrablender", "Tkikq67H": "regions_unexplored",
                                       "XaDC71GB": "lithostitched", "ccKDOlHs": "owo", "419699": "architectury",
                                       "227639": "twilightforest", "1294777": "exoconfig"})
+                    if profile.startswith("macaw-"):
+                        mod = pin["mod"]
                     write_jar(path, names.get(pin["project_id"], mod))
                     if profile.startswith("villagesdata-") and pin["version_id"] in client.villages.Data.RESOURCES:
                         with ZipFile(path, "a") as jar:
@@ -536,6 +538,10 @@ class FabricFixtureTests(unittest.TestCase):
                     self.assertEqual(data["artifacts"][0]["coordinate"], "maven.modrinth:jtmvUHXj:" + release)
                     self.assertEqual(reference.blocks("wearables", mc, loader="fabric"), {})
                     self.assertNotIn("wearables-curios", client.wearables.native(mc, expected))
+                elif profile.startswith("macaw-"):
+                    self.assertEqual(set(expected), {"fabric-api", "fabricloader", *client.macaw.PROJECTS.values()})
+                    self.assertEqual(len(data["artifacts"]), 10)
+                    self.assertEqual(reference.blocks("macaw", mc, loader="fabric"), {})
                 elif profile.startswith("vessels-"):
                     dependencies = {
                         "1.20.1": {"deeperdarker", "regions_unexplored", "terrablender", "owo", "forgeconfigapiport"},
