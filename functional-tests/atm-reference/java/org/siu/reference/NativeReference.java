@@ -1098,6 +1098,24 @@ final class NativeReference {
             jade().schedule();
             openCreative();
             for (String mode : org.siu.fixture.TooltipFixture.modes(withBat)) {
+                if (withBat && mode.equals("search")) {
+                    for (var detail : org.siu.fixture.TooltipFixture.Detail.values()) {
+                        if (detail == org.siu.fixture.TooltipFixture.Detail.CAMERA) continue;
+                        steps.add(new Step(detail.label, () -> {
+                            org.siu.fixture.TooltipFixture.mode(mc, "advanced", true);
+                            var slot = containerScreen().getMenu().getSlot(0);
+                            Client.hover(mc, containerScreen(), slot.x + 8, slot.y + 8);
+                            detail.hold();
+                        }, () -> true, 12, () -> {
+                            try {
+                                var slot = containerScreen().getMenu().getSlot(0);
+                                require(screenField(containerScreen(), "hoveredSlot") == slot, "Lost " + detail.label);
+                                detail.verify(mc, slot.getItem(), plan.minecraft);
+                                capture(detail.label, "");
+                            } finally { detail.release(); }
+                        }));
+                    }
+                }
                 String frame = "tooltips-" + mode;
                 steps.add(new Step(frame, () -> {
                     org.siu.fixture.TooltipFixture.mode(mc, mode, withBat);

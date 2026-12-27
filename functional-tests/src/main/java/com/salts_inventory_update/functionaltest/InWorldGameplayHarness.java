@@ -30564,6 +30564,7 @@ public final class InWorldGameplayHarness {
             jade().schedule();
             openCreative();
             for (String mode : org.siu.fixture.TooltipFixture.modes(WITH_BAT)) {
+                if (WITH_BAT && mode.equals("search")) details();
                 if (mode.equals("search")) addCreativeTabCheck("Search");
                 String name = "tooltips-" + mode;
                 add(name, () -> hover(mode), () -> true, () -> {
@@ -30612,6 +30613,28 @@ public final class InWorldGameplayHarness {
                 }, 12);
             }
             reset();
+        }
+
+        private static void details() {
+            for (var detail : org.siu.fixture.TooltipFixture.Detail.values()) {
+                boolean camera = detail == org.siu.fixture.TooltipFixture.Detail.CAMERA;
+                add(detail.label, () -> {
+                    hover("advanced");
+                    detail.hold();
+                }, () -> true, () -> {
+                    try {
+                        if (camera) {
+                            check("tooltips-alt-camera", screen().isCameraControlActive());
+                        } else {
+                            check(detail.label + "-visible", !screen().isCameraControlActive());
+                            var stack = (ItemStack) call(screen(), "mouseFocusItem");
+                            detail.verify(mc, stack, VersionInfo.MINECRAFT_VERSION);
+                            capture(detail.label);
+                        }
+                    } finally { detail.release(); }
+                }, 12);
+                add(detail.label + "-release", () -> {}, () -> !screen().isCameraControlActive(), () -> {}, 4);
+            }
         }
 
         private static void reset() {

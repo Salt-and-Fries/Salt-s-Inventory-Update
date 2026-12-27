@@ -245,6 +245,14 @@ public final class HostedInput {
 
     static void hold(int key, boolean down) throws ReflectiveOperationException {
         requireHostedDisplay();
+        if (CreativeInput.sdlKeys() && (key == InputConstants.KEY_LSHIFT || key == InputConstants.KEY_LALT)) {
+            int symbol = key == InputConstants.KEY_LSHIFT ? 0xffe1 : 0xffe9;
+            try (var control = Modifier.open(null, symbol)) {
+                control.set(down);
+                Class.forName("org.lwjgl.sdl.SDLEvents").getMethod("SDL_PumpEvents").invoke(null);
+            }
+            return;
+        }
         var glfw = Class.forName("org.lwjgl.glfw.GLFW");
         try (var control = Modifier.open(glfw, key)) {
             control.set(down);
