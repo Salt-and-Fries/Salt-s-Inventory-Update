@@ -49,7 +49,7 @@ class FrameReview {
             boolean catalog = label.startsWith("mcw") && label.endsWith("-search")
                     || label.equals("regions_unexplored-search") || label.equals("deeperdarker-search");
             boolean scoped = label.equals("baobab-filter");
-            boolean pipe = label.matches("pipe-(item|controls|route)|mi-solar|mi-pipe-(item|fluid)(-configured|-reopen|-cleared)?");
+            boolean pipe = label.matches("pipe-(item|controls|route)|mi-(solar|bronze-fill|bronze-drain|reactor-filled|tank-filled)|mi-pipe-(item|fluid)(-configured|-reopen|-cleared)?");
             boolean laserPage = label.matches("laser-filter_(tag|nbt)(-(selected|next|removed|reopen))?");
             boolean shelf = label.matches("occnet-(listed|rows|tail)");
             boolean colony = label.matches("colony-((rack|grave|building|citizen)(-stored)?|variant|gate|piston|range"
@@ -961,6 +961,14 @@ class FrameReview {
                                                  java.util.List<String> missing) throws IOException {
         if (a.getWidth() != 1280 || a.getHeight() != 900 || b.getWidth() != 1280 || b.getHeight() != 900)
             throw new IOException("MI fluid controls require the hosted scale-2 capture");
+        // Check the full frame and every dry cell separately from animated water.
+        // Reactor coolant sits one slot above the empty fuel position.
+        if (label.equals("mi-reactor-filled"))
+            return compareMachineWell(label, a, b, missing, 658, 352, 36, 72, 660, 354, 32, 32);
+        if (label.equals("mi-tank-filled"))
+            return compareMachineWell(label, a, b, missing, 604, 308, 92, 124, 620, 370, 60, 46);
+        if (label.startsWith("mi-bronze-"))
+            return compareMachineWell(label, a, b, missing, 622, 362, 36, 36, 624, 364, 32, 32);
         // Locate the pipe using the unchanged priority buttons, or the solar
         // panel using the second well and power indicator beside the water.
         boolean solar = label.equals("mi-solar");
@@ -974,6 +982,20 @@ class FrameReview {
         String result = "MI controls=" + body.pixels + (wet ? " water mean change=" : " dry well=") + delta;
         if (body.pixels != 0 || delta > (wet ? 12 : 0))
             missing.add(label + " " + result + describeChange(a, b, left, top, 32, 32, body.dx, body.dy));
+        return result;
+    }
+
+    private static String compareMachineWell(String label, BufferedImage a, BufferedImage b,
+            java.util.List<String> missing, int x, int y, int w, int h, int left, int top, int width, int height) {
+        // The standalone well can move with the window. Use the complete outline
+        // to locate it, then require the bezel, empty space and fill line to match.
+        var body = align(b, a.getRGB(x, y, w, h, null, 0, w), x, y, w, h, -440, 400, 2, 430);
+        boolean dry = label.endsWith("-drain");
+        int frame = body.pixels - (dry ? 0 : differences(a, b, left, top, width, height, body.dx, body.dy));
+        int delta = dry ? 0 : waterDifference(a, b, body, left, top, width, height);
+        String result = "MI well frame=" + frame + " water mean change=" + delta;
+        if (frame != 0 || delta > 12)
+            missing.add(label + " " + result + describeChange(a, b, x, y, w, h, body.dx, body.dy));
         return result;
     }
 
@@ -1006,7 +1028,7 @@ class FrameReview {
     private static String comparePipe(String label, BufferedImage a, BufferedImage b,
                                       java.util.List<String> missing) throws IOException {
         if (label.startsWith("mi-pipe-item")) return compareItemPipe(label, a, b, missing);
-        if (label.equals("mi-solar") || label.startsWith("mi-pipe-fluid"))
+        if (label.startsWith("mi-"))
             return compareIndustrialWater(label, a, b, missing);
         if (a.getWidth() != 1280 || a.getHeight() != 900)
             throw new IOException("Pipez requires the hosted scale-2 capture");
