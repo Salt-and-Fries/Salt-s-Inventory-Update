@@ -11004,7 +11004,7 @@ final class NativeReference {
                     RefinedFixture.blockHit("rs-crafting_grid", origin)), () -> Client.screen(mc) instanceof AbstractContainerScreen<?>
                     && mode.reopened(containerScreen()), 8, () -> capture(name, id)));
         }
-        steps.add(new Step("rs-close-reset", RefinedShortcuts.Close.KEEP::configure, () -> true, 2, () -> {}));
+        steps.add(new Step("rs-close-reset", RefinedShortcuts.Close::restore, () -> true, 2, () -> {}));
     }
 
     private void autocrafterName(String label, String id) {

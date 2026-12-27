@@ -17068,7 +17068,12 @@ public final class InWorldGameplayHarness {
                     }
                     if (mode.escape()) pressEscape();
                     else clickControl("CLOSE");
-                    if (urgent) check(name + "-deferred", sessions().size() == 1);
+                    if (urgent) {
+                        var request = field(activeWindow, "pendingNativeClose");
+                        clickControl("CLOSE");
+                        check(name + "-deferred", sessions().size() == 1 && request != null
+                                && request == field(activeWindow, "pendingNativeClose"));
+                    }
                 }, () -> sessions().isEmpty() && !DesktopContainerClient.hasPendingSlotMutations(), () -> {}, 6);
                 add(name + "-authority", () -> server(() -> mode.retained(player(), serverLevel(player()), origin)),
                         InWorldGameplayHarness::taskDone, () -> check(name + "-server", Boolean.TRUE.equals(task.join())), 5);
@@ -17080,7 +17085,7 @@ public final class InWorldGameplayHarness {
                 }, 8);
                 add(name, () -> {}, () -> mode.reopened(owner()), () -> capture(name), 6);
             }
-            add("rs-close-reset", RefinedShortcuts.Close.KEEP::configure, () -> true, () -> {}, 2);
+            add("rs-close-reset", RefinedShortcuts.Close::restore, () -> true, () -> {}, 2);
         }
 
         static void autocrafter(String label) {

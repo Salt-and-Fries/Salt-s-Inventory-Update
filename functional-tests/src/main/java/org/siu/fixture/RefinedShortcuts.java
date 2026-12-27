@@ -105,8 +105,8 @@ public enum RefinedShortcuts {
                 var block = level.getBlockEntity(origin);
                 var matrix = (net.minecraft.world.Container) block.getClass().getMethod("getCraftingMatrix").invoke(block);
                 for (int i = 0; i < matrix.getContainerSize(); i++) {
-                    var stack = matrix.getItem(i);
-                    if (this == KEEP && i == 0 ? !stack(stack) : !stack.isEmpty()) return false;
+                    var sample = matrix.getItem(i);
+                    if (this == KEEP && i == 0 ? !stack(sample) : !sample.isEmpty()) return false;
                 }
                 return player.inventoryMenu.getCarried().isEmpty()
                         && player.getInventory().countItem(Items.STONE) == (destination == INVENTORY ? 4 : 0)
@@ -123,6 +123,14 @@ public enum RefinedShortcuts {
         }
 
         public void configure() {
+            configure(this != KEEP);
+        }
+
+        public static void restore() {
+            KEEP.configure(true);
+        }
+
+        private void configure(boolean write) {
             try {
                 var platform = Class.forName("com.refinedmods.refinedstorage.common.Platform");
                 var config = platform.getMethod("getConfig").invoke(platform.getField("INSTANCE").get(null));
@@ -133,8 +141,10 @@ public enum RefinedShortcuts {
                 var getter = type.getMethod("getCraftingGrid").getReturnType().getMethod("getCraftingMatrixCloseBehavior");
                 String name = this == KEEP ? "NONE" : "CLEAR_TO_" + destination.name();
                 var value = getter.getReturnType().getField(name).get(null);
-                if (property.getType().isEnum()) property.set(entry, value);
-                else property.getType().getMethod("set", Object.class).invoke(property.get(entry), value);
+                if (write) {
+                    if (property.getType().isEnum()) property.set(entry, value);
+                    else property.getType().getMethod("set", Object.class).invoke(property.get(entry), value);
+                }
                 if (getter.invoke(entry) != value) throw new IllegalStateException("RS rejected " + name);
             } catch (ReflectiveOperationException failure) {
                 throw new IllegalStateException("Cannot apply RS crafting close behavior", failure);
