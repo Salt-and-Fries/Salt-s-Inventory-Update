@@ -225,6 +225,8 @@ public final class WindowedInventoryClient {
     }
 
     public static void handleMovementKeyAction(Minecraft minecraft, int action, net.minecraft.client.input.KeyEvent event) {
+        DesktopToggleInput.observe(action, characterWindowKey != null && characterWindowKey.matches(event),
+                jeiWindowKey != null && jeiWindowKey.matches(event));
         if (action == GLFW.GLFW_PRESS && DesktopClientEvents.hasHotbarChords()
                 && minecraft.screen instanceof InventoryDesktopScreen desktop
                 && desktop.canCloseHotbarOnly() && minecraft.isWindowActive() && isMouseFocusKeyDown(minecraft)
@@ -296,16 +298,7 @@ public final class WindowedInventoryClient {
 
         Screen screen = minecraft.screen;
         boolean desktopTextInput = screen instanceof InventoryDesktopScreen inventoryScreen && inventoryScreen.isTextInputActive();
-        while (characterWindowKey.consumeClick()) {
-            if (!desktopTextInput) {
-                InventoryDesktopScreen.openOrToggleCharacter(minecraft);
-            }
-        }
-        while (jeiWindowKey.consumeClick()) {
-            if (!desktopTextInput) {
-                InventoryDesktopScreen.openOrToggleJei(minecraft);
-            }
-        }
+        DesktopToggleInput.drain(minecraft, desktopTextInput, characterWindowKey, jeiWindowKey);
 
         if (screen instanceof InventoryDesktopScreen inventoryScreen) {
             boolean mouseFocusDown = isMouseFocusKeyDown(minecraft);

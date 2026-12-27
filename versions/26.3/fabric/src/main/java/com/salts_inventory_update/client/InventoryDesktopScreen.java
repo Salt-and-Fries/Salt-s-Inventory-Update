@@ -5490,11 +5490,11 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
                 return InventoryKeyHoldController.handleInventoryKeyAction(this.minecraft, InputConstants.PRESS, event);
             }
             if (WindowedInventoryClient.characterWindowKey().matches(event)) {
-                openOrToggleCharacter(this.minecraft);
+                DesktopToggleInput.character(this.minecraft);
                 return true;
             }
             if (WindowedInventoryClient.jeiWindowKey().matches(event)) {
-                openOrToggleJei(this.minecraft);
+                DesktopToggleInput.browser(this.minecraft);
                 return true;
             }
             return true;
@@ -5538,12 +5538,12 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
         }
 
         if (WindowedInventoryClient.characterWindowKey().matches(event)) {
-            if (!this.hotbarShortcut.defer(this.minecraft)) openOrToggleCharacter(this.minecraft);
+            DesktopToggleInput.character(this.minecraft, this.hotbarShortcut);
             return true;
         }
 
         if (WindowedInventoryClient.jeiWindowKey().matches(event)) {
-            openOrToggleJei(this.minecraft);
+            DesktopToggleInput.browser(this.minecraft);
             return true;
         }
 

@@ -3037,10 +3037,7 @@ public final class InWorldGameplayHarness {
         }
 
         public void enable(boolean enabled) {
-            SaltsInventoryConfig.update(config -> {
-                config.enableMod = enabled;
-                config.enableDetailedConsoleLogs = enabled;
-            });
+            SaltsInventoryConfig.update(config -> config.enableMod = enabled);
             check(enabled ? "bind-enabled" : "bind-disabled",
                     com.salts_inventory_update.SaltsInventoryRuntime.isConfiguredEnabled() == enabled);
         }
