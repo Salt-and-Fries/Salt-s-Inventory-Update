@@ -70,8 +70,40 @@ MIFA files 5849860 and 6288756 extend Titanium's augment system. The two
 `f5a6e6c7` clients installed a recipe-equivalent tier-three Processing augment
 alongside Speed. The tooltip reads `Processing: x4.0` in the second socket.
 Check both player and machine inventories after the click. This exercises
-the native item, component or NBT and tooltip path. Actual recipe throughput
-and additional MIFA tiers remain unmeasured.
+the native item, component or NBT and tooltip path. The powered probes below
+use the same Processing item. The other tiers share that socket and have no
+separate screen. Their multipliers were not measured.
+
+## Powered production and soul collection
+
+[IndustrialCycle](../../functional-tests/src/main/java/org/siu/fixture/IndustrialCycle.java)
+supplies energy and a live target. The machines advance on normal server ticks.
+The isolated clients place the blocks and operate their actual menus.
+
+| Target | Original | Desktop | Visual comparison |
+| --- | --- | --- | --- |
+| NeoForge 1.21.1 | [52085889191](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52085889191) at `223fe48bb` | [52087217002](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52087217002) at `b16190b2a`, 598 checks and 83 frames | [52088169137](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52088169137) |
+| NeoForge 26.1.2 | [52086150812](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52086150812) at `3c9bebce5` | [52086146680](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52086146680) at `3c9bebce5`, 589 checks and 80 frames | [52087518862](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52087518862) |
+
+* Five bucket clicks deliver 3,000 mB of latex and 2,000 mB of water. All five
+  empties return to the player. With 2,000 FE, the Latex Processing Unit runs
+  one 100-tick cycle. The tier-three MIFA augment produces four Dry Rubber
+  and empties both tanks. The 26.1.2 port without MIFA produces one and retains
+  2,250 mB of latex and 1,500 mB of water. The player takes the full output.
+  The 26.1.2 original rejects each gauge click and needs that same bucket used
+  on the block. The [Titanium bucket fix](sushi-go-crafting.md#2612-beta-behavior)
+  enables the publisher's cursor exchange from the SIU window.
+* A blue lens, a Warden and four correctly oriented drills exercise the live
+  Soul Laser Base. Each drill spends 5,000 FE and points at the same base.
+  One cycle takes four health and stores two souls. The player recovers the
+  only lens while both souls remain. The fixture removes the target and drills
+  and restores the original difficulty.
+* The paired views retain the bar, lens, processor arrow, all nine outputs and
+  colored controls. The detached player inventory clears the bucket and upgrade
+  rails. The measured static regions match exactly on both targets. Preserving
+  the opaque well under the 1.21.1 fluid sprite removes the extra sky tint seen
+  in [52085885625](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52085885625). The maximum mean channel difference in the animated water
+  sample is 0 on 1.21.1 and 1 on 26.1.2.
 
 ## Infinity equipment
 
@@ -156,6 +188,6 @@ The same revision passed 542 machine checks in 26.1.2 [51274123967](https://gith
 ## Acceptance still open
 
 Keep the production Forge namespace, full-pack integration, long translations,
-small windows, loaded and powered machines, inventory movement under contention,
+small windows, sustained operation, inventory movement under contention,
 world transitions and dedicated-server sessions visible. These isolated runs
 provide no frame-time or memory comparison.
