@@ -14688,6 +14688,24 @@ final class NativeReference {
                     8, () -> server(p -> require(p.containerMenu.getCarried().isEmpty()
                             && ReactorFixture.fuel(Client.level(p), origin, false) == 0
                             && ReactorFixture.retrieved(p.getInventory(), p.containerMenu, fuel), "Wrong fuel balance"))));
+            var waste = Client.item("bigreactors:cyanite_ingot");
+            steps.add(new Step("er-waste-pick", () -> reactorPick(fuel),
+                    () -> mc.player.containerMenu.getCarried().is(fuel), 5, () -> {}));
+            steps.add(new Step("er-waste-place", () -> reactorSlot(mc.player.containerMenu.getSlot(36), false),
+                    () -> mc.player.containerMenu.getCarried().isEmpty(), 8, () -> {}));
+            steps.add(new Step("er-waste-convert", () -> server(p -> require(
+                    ReactorFixture.prepareWaste(Client.level(p), origin, p.containerMenu, loaded.get()),
+                    "Failed to convert the one reloaded ingot")), () -> pending.isDone(), 5, () -> {}));
+            steps.add(new Step("er-waste-eject", () -> Client.click(containerScreen(), 60, 66),
+                    () -> ReactorFixture.inSlot(mc.player.containerMenu, 37, waste),
+                    8, () -> capture("er-waste-return", id)));
+            steps.add(new Step("er-waste-out", () -> reactorSlot(mc.player.containerMenu.getSlot(37), true),
+                    () -> mc.player.containerMenu.getCarried().isEmpty()
+                            && ReactorFixture.retrieved(mc.player.getInventory(), mc.player.containerMenu, waste),
+                    8, () -> server(p -> require(p.containerMenu.getCarried().isEmpty()
+                            && ReactorFixture.fuel(Client.level(p), origin, false) == 0
+                            && ReactorFixture.waste(Client.level(p), origin) == 0 && p.getInventory().countItem(fuel) == 0
+                            && ReactorFixture.retrieved(p.getInventory(), p.containerMenu, waste), "Wrong waste balance"))));
         }
 
         private void reactorPick(net.minecraft.world.item.Item item) {
@@ -14717,6 +14735,13 @@ final class NativeReference {
                     () -> pending.isDone() && Boolean.TRUE.equals(indicator.get())
                             && ReactorFixture.energy(mc.player.containerMenu.getSlot(36).getItem()) > 0,
                     8, () -> capture("er-charging", id)));
+            var initial = new java.util.concurrent.atomic.AtomicReference<ReactorFixture.Production>();
+            steps.add(new Step("er-baseline", () -> server(p -> initial.set(
+                    ReactorFixture.Production.sample(Client.level(p), origin, p.containerMenu, battery))),
+                    () -> pending.isDone() && initial.get().ready(mc.level), 8, () -> {}));
+            steps.add(new Step("er-sample", () -> server(p -> require(initial.get().advanced(
+                    ReactorFixture.Production.sample(Client.level(p), origin, p.containerMenu, battery)),
+                    "Generation did not continue across twenty ticks")), () -> pending.isDone(), 5, () -> {}));
             steps.add(new Step("er-battery-stop", () -> server(p -> require(ReactorFixture.stop(
                     Client.level(p), origin, p.containerMenu, battery), "Battery was not charged")),
                     () -> pending.isDone(), 5, () -> {}));

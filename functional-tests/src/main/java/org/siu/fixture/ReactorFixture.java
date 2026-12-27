@@ -199,6 +199,62 @@ public final class ReactorFixture {
         }
     }
 
+    /** Convert one known ingot in the isolated idle fixture. Leave the actual ejection to the port button. */
+    public static boolean prepareWaste(ServerLevel level, BlockPos port, AbstractContainerMenu menu, int amount) {
+        if (amount <= 0 || fuel(level, port, true) != amount || menu.getSlot(36).hasItem() || menu.getSlot(37).hasItem())
+            return false;
+        try {
+            var reactor = controller(level, port);
+            var type = reactor.getClass();
+            var mode = type.getMethod("getWasteEjectionMode").getReturnType();
+            type.getMethod("setWasteEjectionMode", mode).invoke(reactor, mode.getField("Manual").get(null));
+            var contents = type.getMethod("getFuelContainer").invoke(reactor);
+            contents.getClass().getMethod("onIrradiation", float.class).invoke(contents, (float) amount);
+            return fuel(level, port, false) == 0 && waste(level, port) == amount
+                    && !menu.getSlot(36).hasItem() && !menu.getSlot(37).hasItem();
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot prepare the manual waste test", failure);
+        }
+    }
+
+    public static int waste(ServerLevel level, BlockPos port) {
+        try {
+            var reactor = controller(level, port);
+            return (int) reactor.getClass().getMethod("getWasteAmount").invoke(reactor);
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot read reactor waste", failure);
+        }
+    }
+
+    /** Server observations of unaccelerated production with the battery still in the port. */
+    public record Production(long tick, long charge) {
+        public static Production sample(ServerLevel level, BlockPos port, AbstractContainerMenu menu, Item battery) {
+            try {
+                var reactor = controller(level, port);
+                var stats = reactor.getClass().getMethod("getUiStats").invoke(reactor);
+                var consumed = (float) stats.getClass().getMethod("getFuelConsumedLastTick").invoke(stats);
+                var generated = (double) stats.getClass().getMethod("getAmountGeneratedLastTick").invoke(stats);
+                var charge = energy(menu.getSlot(36).getItem());
+                var tick = level.getGameTime();
+                System.out.println("ATM_ER_PRODUCTION tick=" + tick + " fuel=" + consumed
+                        + " generation=" + generated + " charge=" + charge);
+                if (!(boolean) reactor.getClass().getMethod("isMachineActive").invoke(reactor)
+                        || !(consumed > 0 && generated > 0) || !Double.isFinite(generated) || !Float.isFinite(consumed)
+                        || !inSlot(menu, 36, battery) || charge <= 0)
+                    throw new IllegalStateException("Expected an active generator charging the installed battery");
+                return new Production(tick, charge);
+            } catch (ReflectiveOperationException failure) {
+                throw new IllegalStateException("Cannot observe natural reactor generation", failure);
+            }
+        }
+
+        public boolean ready(Level client) { return client.getGameTime() - tick >= 25; }
+
+        public boolean advanced(Production latest) {
+            return latest.tick - tick >= 20 && latest.charge > charge;
+        }
+    }
+
     private static Object controller(ServerLevel level, BlockPos pos) throws ReflectiveOperationException {
         var part = level.getBlockEntity(pos);
         return ((Optional<?>) part.getClass().getMethod("getMultiblockController").invoke(part)).orElseThrow();

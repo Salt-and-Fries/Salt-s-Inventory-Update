@@ -1631,8 +1631,8 @@ def verify(plan, expected, output):
             if any(frame[key] != opened[key] for key in ("block", "menu", "slots")):
                 raise RuntimeError(f"Unexpected Void Miner dialog owner for {label}: {frame}")
     if plan["scenario"] == "reactors":
-        for label in ("er-charging", "er-ejected", "er-fuel-return"):
-            owner = "er-reactor-accessport" if label == "er-fuel-return" else "er-reactor-chargingport"
+        for label in ("er-charging", "er-ejected", "er-fuel-return", "er-waste-return"):
+            owner = "er-reactor-accessport" if label in ("er-fuel-return", "er-waste-return") else "er-reactor-chargingport"
             required[label] = required[owner]
             frame, opened = report["frames"][label], report["frames"][owner]
             if any(frame[key] != opened[key] for key in ("block", "screen", "menu", "slots")):

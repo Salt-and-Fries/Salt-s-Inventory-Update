@@ -29105,6 +29105,26 @@ public final class InWorldGameplayHarness {
                             && player().inventoryMenu.getCarried().isEmpty()
                             && ReactorFixture.retrieved(player().getInventory(), serverMenu(), fuel)),
                     InWorldGameplayHarness::taskDone, () -> check("er-fuel-conserved", Boolean.TRUE.equals(task.join())), 5);
+            add("er-waste-pick", () -> pickPlayer(java.util.stream.IntStream.range(0, 36)
+                            .filter(i -> mc.player.getInventory().getItem(i).is(fuel)).findFirst().orElseThrow()),
+                    () -> carried() == 1, () -> {}, 5);
+            add("er-waste-place", () -> clickSlot(36, left()),
+                    () -> !DesktopContainerClient.hasPendingSlotMutations() && carried() == 0, () -> {}, 8);
+            add("er-waste-convert", () -> server(() ->
+                            ReactorFixture.prepareWaste(serverLevel(), origin, serverMenu(), loaded.get())),
+                    InWorldGameplayHarness::taskDone, () -> check("er-waste-inside", Boolean.TRUE.equals(task.join())), 5);
+            add("er-waste-eject", () -> clickProjected(new DesktopWindowBounds(59, 65, 2, 2), -1),
+                    () -> ReactorFixture.inSlot(currentSession().menu(), 37, waste()),
+                    () -> capture("er-waste-return"), 8);
+            add("er-waste-retrieve", ReactorProbe::shiftOutput,
+                    () -> !DesktopContainerClient.hasPendingSlotMutations() && carried() == 0
+                            && ReactorFixture.retrieved(mc.player.getInventory(), currentSession().menu(), waste()),
+                    () -> {}, 8);
+            add("er-waste-count", () -> server(() -> ReactorFixture.fuel(serverLevel(), origin, false) == 0
+                            && ReactorFixture.waste(serverLevel(), origin) == 0 && player().getInventory().countItem(fuel) == 0
+                            && player().inventoryMenu.getCarried().isEmpty() && serverMenu().getCarried().isEmpty()
+                            && ReactorFixture.retrieved(player().getInventory(), serverMenu(), waste())),
+                    InWorldGameplayHarness::taskDone, () -> check("er-waste-conserved", Boolean.TRUE.equals(task.join())), 5);
         }
 
         private static void shiftOutput() {
@@ -29133,6 +29153,14 @@ public final class InWorldGameplayHarness {
             add("er-lamp-on", () -> {}, () -> Boolean.TRUE.equals(indicator.get()), () -> {}, 4);
             add("er-charging", () -> {}, () -> ReactorFixture.energy(currentSession().menu().getSlot(36).getItem()) > 0,
                     () -> capture("er-charging"), 8);
+            var initial = new java.util.concurrent.atomic.AtomicReference<ReactorFixture.Production>();
+            add("er-baseline", () -> server(() -> {
+                initial.set(ReactorFixture.Production.sample(serverLevel(), origin, serverMenu(), battery));
+                return null;
+            }), () -> taskDone() && initial.get().ready(mc.level), () -> {}, 8);
+            add("er-sample", () -> server(() -> initial.get().advanced(
+                            ReactorFixture.Production.sample(serverLevel(), origin, serverMenu(), battery))),
+                    InWorldGameplayHarness::taskDone, () -> check("er-sustained", Boolean.TRUE.equals(task.join())), 5);
             add("er-battery-stop", () -> server(() -> ReactorFixture.stop(serverLevel(), origin, serverMenu(), battery)),
                     InWorldGameplayHarness::taskDone, () -> check("er-generated", Boolean.TRUE.equals(task.join())), 5);
             add("er-lamp-off", () -> {}, () -> Boolean.FALSE.equals(indicator.get()), () -> {}, 4);
