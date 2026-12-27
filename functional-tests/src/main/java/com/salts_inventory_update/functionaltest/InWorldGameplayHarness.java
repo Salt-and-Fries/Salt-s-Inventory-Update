@@ -6253,6 +6253,9 @@ public final class InWorldGameplayHarness {
             if (label.startsWith("mffs-")) FieldProbe.opened(label);
             if (label.startsWith("bbl-")) FieldProbe.router(label);
             if (label.equals("colony-cutter")) ColonyProbe.cutter();
+            if (label.equals("colony-rack") || label.equals("colony-grave"))
+                ColonyProbe.stock(label, () -> mc.gameMode.useItemOn(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND,
+                        HostedInput.hit(mc, origin)), true);
             if (SCENARIO.equals("railfilters") && label.equals("rail-item_loader"))
                 addCatalogSample("rail-sample", Items.CRAFTING_TABLE, "crafting table", 0);
             if (SCENARIO.equals("railvoid")) voidStorage(label, blockId);
@@ -7835,6 +7838,31 @@ public final class InWorldGameplayHarness {
             return (net.minecraft.client.gui.screens.Screen) nativeScreen();
         }
 
+        static void stock(String name, Runnable reopen, boolean block) {
+            if (block)
+                add(name + "-stock", () -> server(() -> {
+                    ColonyFixture.seedStock(player(), serverMenu());
+                    return null;
+                }), () -> taskDone() && ColonyFixture.stock(mc.player, currentSession().menu(), false), () -> {}, 7);
+            addTankInventory(name);
+            add(name + "-grab", () -> pickPlayer(9), () -> carried() == 7, () -> {}, 6);
+            add(name + "-deposit", () -> clickSlot(0, left()), () -> carried() == 0
+                    && ColonyFixture.stock(mc.player, currentSession().menu(), true)
+                    && !DesktopContainerClient.hasPendingSlotMutations(), () -> {}, 9);
+            add(name + "-park", InWorldGameplayHarness::closeWindows, () -> sessions().isEmpty(), () -> {}, 7);
+            add(name + "-reopen", reopen, () -> singleNativeWindow() && ColonyFixture.stock(mc.player, currentSession().menu(), true),
+                    () -> capture(name + "-stored"), 12);
+            add(name + "-saved", () -> server(() -> ColonyFixture.stock(player(), serverMenu(), true)),
+                    InWorldGameplayHarness::taskDone, () -> check(name + "-stored-server", Boolean.TRUE.equals(task.join())), 5);
+            addTankInventory(name + "-return");
+            add(name + "-retrieve", () -> clickSlot(0, left()), () -> carried() == 7, () -> {}, 7);
+            add(name + "-return", () -> pickPlayer(9), () -> carried() == 0
+                    && ColonyFixture.stock(mc.player, currentSession().menu(), false)
+                    && !DesktopContainerClient.hasPendingSlotMutations(), () -> {}, 9);
+            add(name + "-balance", () -> server(() -> ColonyFixture.stock(player(), serverMenu(), false)),
+                    InWorldGameplayHarness::taskDone, () -> check(name + "-returned-server", Boolean.TRUE.equals(task.join())), 5);
+        }
+
         static void cutter() {
             add("colony-family", () -> machineClick(ColonyFixture.FIRST_ICON, ColonyFixture.FAMILY_Y),
                     () -> ColonyFixture.selected(currentSession().menu(), false), () -> {}, 6);
@@ -7842,6 +7870,29 @@ public final class InWorldGameplayHarness {
                     () -> ColonyFixture.selected(currentSession().menu(), true), () -> capture("colony-variant"), 8);
             add("colony-read", () -> server(() -> ColonyFixture.selected(serverMenu(), true)),
                     InWorldGameplayHarness::taskDone, () -> check("colony-selected", Boolean.TRUE.equals(task.join())), 5);
+            var cutter = new ColonyFixture.Cutter();
+            var material = (net.minecraft.world.item.Item) registryValue("ITEM", ColonyFixture.Cutter.MATERIAL);
+            addTankInventory("colony-material");
+            add("colony-bricks", () -> server(() -> {
+                cutter.seed(player(), serverMenu(), material);
+                return null;
+            }), () -> taskDone() && mc.player.getInventory().countItem(material) == 2, () -> {}, 7);
+            add("colony-pick", () -> pickPlayer(9), () -> carried() == 2, () -> {}, 7);
+            add("colony-gate", () -> clickSlot(0, left()), () -> carried() == 0 && cutter.preview(currentSession().menu())
+                    && !DesktopContainerClient.hasPendingSlotMutations(), () -> capture("colony-gate"), 9);
+            add("colony-preview", () -> server(() -> cutter.remember(serverMenu(), material)),
+                    InWorldGameplayHarness::taskDone, () -> check("colony-preview-server", Boolean.TRUE.equals(task.join())), 5);
+            add("colony-cut", () -> clickSlot(2, left()), () -> cutter.oneTaken(currentSession().menu(),
+                    (ItemStack) field(screen(), "sharedCarried")) && !DesktopContainerClient.hasPendingSlotMutations(), () -> {}, 9);
+            add("colony-keep", () -> pickPlayer(9), () -> carried() == 0
+                    && !DesktopContainerClient.hasPendingSlotMutations(), () -> {}, 6);
+            add("colony-shift-cut", () -> {
+                var at = slotPoint(2);
+                HostedInput.shiftClick(screen(), VersionInfo.MINECRAFT_VERSION, at[0], at[1]);
+            }, () -> carried() == 0 && cutter.finished(mc.player, currentSession().menu())
+                    && !DesktopContainerClient.hasPendingSlotMutations(), () -> {}, 9);
+            add("colony-count", () -> server(() -> cutter.finished(player(), serverMenu())),
+                    InWorldGameplayHarness::taskDone, () -> check("colony-count-server", Boolean.TRUE.equals(task.join())), 5);
         }
 
         static void settlement() {
@@ -7871,6 +7922,8 @@ public final class InWorldGameplayHarness {
                         check("colony-tooltip", ColonistFixture.tooltipOwner(field(field(activeWindow, "apiState"), "screen")));
                     capture(name);
                 }, 14);
+                if (route == ColonistFixture.Route.BUILDING || route == ColonistFixture.Route.CITIZEN)
+                    stock(name, () -> colony.open(mc, origin, route), false);
                 if (route == ColonistFixture.Route.CRAFTING) {
                     samples();
                     transfer("crafting", Items.EMERALD_BLOCK);

@@ -999,9 +999,11 @@ def verify(plan, expected, output):
                 raise RuntimeError(f"Unexpected Immersive Engineering station for {label}: {frame}")
     if plan["scenario"] == "colony":
         colony = client.colony
-        required["colony-variant"] = colony.SCREENS["domum_ornamentum"]
-        for label in (*colony.BLOCKS, "colony-variant"):
-            owner = "colony-cutter" if label == "colony-variant" else label
+        required["colony-variant"] = required["colony-gate"] = colony.SCREENS["domum_ornamentum"]
+        for label in (*colony.BLOCKS, "colony-variant", "colony-gate", "colony-rack-stored", "colony-grave-stored"):
+            owner = "colony-cutter" if label in ("colony-variant", "colony-gate") else label.removesuffix("-stored")
+            if label.endswith("-stored"):
+                required[label] = colony.SCREENS["minecolonies"]
             frame = report["frames"][label]
             if (frame["block"], frame["menu"]) != (colony.BLOCKS[owner], colony.MENUS[owner]) or frame["slots"] <= 36:
                 raise RuntimeError(f"Unexpected colony inventory for {label}: {frame}")
@@ -1018,7 +1020,9 @@ def verify(plan, expected, output):
                 frame = report["frames"][label]
                 if (frame["block"], frame["menu"]) != (menu, menu) or frame["slots"] <= 36:
                     raise RuntimeError(f"Unexpected colony lesson owner for {label}: {frame}")
-        for label, menu in (colony.SETTLEMENT | {"colony-result": colony.SETTLEMENT["colony-crafting"]}).items():
+        extra = {owner + "-stored": colony.SETTLEMENT[owner] for owner in ("colony-building", "colony-citizen")}
+        extra["colony-result"] = colony.SETTLEMENT["colony-crafting"]
+        for label, menu in (colony.SETTLEMENT | extra).items():
             required[label] = colony.SCREENS["minecolonies"]
             frame = report["frames"][label]
             if frame["menu"] != menu or frame["slots"] <= 0:

@@ -9968,6 +9968,8 @@ final class NativeReference {
                             && screen.getMenu() == mc.player.containerMenu && screen.getMenu() != mc.player.inventoryMenu
                             && route.menu.equals(String.valueOf(BuiltInRegistries.MENU.getKey(screen.getMenu().getType()))),
                     12, () -> capture(route.label, route.menu)));
+            if (route == ColonistFixture.Route.BUILDING || route == ColonistFixture.Route.CITIZEN)
+                new ColonyStock().schedule(route.label, route.menu, () -> settlement.open(mc, origin, route), false);
             if (route == ColonistFixture.Route.CRAFTING) {
                 steps.add(new Step("colony-grab", () -> Client.click(containerScreen(), playerSource(9)),
                         () -> mc.player.containerMenu.getCarried().getCount() == 7, 6, () -> {}));
@@ -9989,6 +9991,64 @@ final class NativeReference {
                 colonyTransfer("smelting", route.menu, Items.GLASS);
             }
             close(route.label, false);
+        }
+    }
+
+    private final class ColonyStock {
+        void block(String name, String id) {
+            schedule(name, id, () -> mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND,
+                    HostedInput.hit(mc, origin)), true);
+        }
+
+        void schedule(String name, String id, Runnable reopen, boolean block) {
+            if (block)
+                steps.add(new Step(name + "-stock", () -> server(p -> ColonyFixture.seedStock(p, p.containerMenu)),
+                        () -> ColonyFixture.stock(mc.player, mc.player.containerMenu, false), 7, () -> {}));
+            steps.add(new Step(name + "-grab", () -> Client.click(containerScreen(), playerSource(9)),
+                    () -> mc.player.containerMenu.getCarried().getCount() == 7, 6, () -> {}));
+            steps.add(new Step(name + "-deposit", () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(0)),
+                    () -> ColonyFixture.stock(mc.player, mc.player.containerMenu, true), 9, () -> {}));
+            close(name + "-park", false);
+            steps.add(new Step(name + "-reopen", reopen,
+                    () -> Client.screen(mc) instanceof AbstractContainerScreen<?> view
+                            && view.getMenu() == mc.player.containerMenu && ColonyFixture.stock(mc.player, view.getMenu(), true),
+                    12, () -> capture(name + "-stored", id)));
+            steps.add(new Step(name + "-saved", () -> server(p -> require(ColonyFixture.stock(p, p.containerMenu, true),
+                    "Lost " + name + " wheat")), () -> true, 5, () -> {}));
+            steps.add(new Step(name + "-retrieve", () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(0)),
+                    () -> mc.player.containerMenu.getCarried().getCount() == 7, 7, () -> {}));
+            steps.add(new Step(name + "-return", () -> Client.click(containerScreen(), playerSource(9)),
+                    () -> ColonyFixture.stock(mc.player, mc.player.containerMenu, false), 9, () -> {}));
+            steps.add(new Step(name + "-balance", () -> server(p -> require(ColonyFixture.stock(p, p.containerMenu, false),
+                    "Incorrect " + name + " wheat total")), () -> true, 5, () -> {}));
+        }
+    }
+
+    private final class GateCutter {
+        void craft(String block) {
+            var cutter = new ColonyFixture.Cutter();
+            var material = Client.item(ColonyFixture.Cutter.MATERIAL);
+            steps.add(new Step("colony-bricks", () -> server(p -> cutter.seed(p, p.containerMenu, material)),
+                    () -> mc.player.getInventory().countItem(material) == 2, 7, () -> {}));
+            steps.add(new Step("colony-pick", () -> Client.click(containerScreen(), playerSource(9)),
+                    () -> mc.player.containerMenu.getCarried().getCount() == 2, 7, () -> {}));
+            steps.add(new Step("colony-gate", () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(0)),
+                    () -> mc.player.containerMenu.getCarried().isEmpty() && cutter.preview(mc.player.containerMenu),
+                    9, () -> capture("colony-gate", block)));
+            steps.add(new Step("colony-preview", () -> server(p -> require(cutter.remember(p.containerMenu, material),
+                    "Missing decorated output")), () -> true, 5, () -> {}));
+            steps.add(new Step("colony-cut", () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(2)),
+                    () -> cutter.oneTaken(mc.player.containerMenu, mc.player.containerMenu.getCarried()), 9, () -> {}));
+            steps.add(new Step("colony-keep", () -> Client.click(containerScreen(), playerSource(9)),
+                    () -> mc.player.containerMenu.getCarried().isEmpty(), 6, () -> {}));
+            steps.add(new Step("colony-shift-cut", () -> {
+                var page = containerScreen();
+                var slot = mc.player.containerMenu.getSlot(2);
+                HostedInput.shiftClick(page, plan.minecraft, (int) screenField(page, "leftPos") + slot.x + 8,
+                        (int) screenField(page, "topPos") + slot.y + 8);
+            }, () -> cutter.finished(mc.player, mc.player.containerMenu), 9, () -> {}));
+            steps.add(new Step("colony-count", () -> server(p -> require(cutter.finished(p, p.containerMenu),
+                    "Incorrect component or count after cutting")), () -> true, 5, () -> {}));
         }
     }
 
@@ -13523,6 +13583,7 @@ final class NativeReference {
             if (name.equals(EngineeringFixture.CIRCUIT)) steps.add(new Step("ie-charge", () -> server(p ->
                     require(EngineeringFixture.charge(p, p.containerMenu, false), "Missing native IE listener")),
                     () -> EngineeringFixture.charged(mc.player.containerMenu), 7, () -> capture("ie-charge", id)));
+            if (name.equals("colony-rack") || name.equals("colony-grave")) new ColonyStock().block(name, id);
             if (name.equals("colony-cutter")) {
                 steps.add(new Step("colony-family", () -> Client.click(containerScreen(),
                         ColonyFixture.FIRST_ICON, ColonyFixture.FAMILY_Y),
@@ -13532,6 +13593,7 @@ final class NativeReference {
                         () -> ColonyFixture.selected(mc.player.containerMenu, true), 8, () -> capture("colony-variant", id)));
                 steps.add(new Step("colony-selected", () -> server(p -> require(
                         ColonyFixture.selected(p.containerMenu, true), "Missing cutter selection")), () -> true, 5, () -> {}));
+                new GateCutter().craft(id);
             }
             if (name.equals("pen-box")) controlBox(id);
             if (name.equals("logic-table")) logicGate(name, id, true);

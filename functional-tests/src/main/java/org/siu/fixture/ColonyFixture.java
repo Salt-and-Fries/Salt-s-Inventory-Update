@@ -3,9 +3,13 @@ package org.siu.fixture;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 
 /** Exercise publisher controls without loading BlockUI classes in other profiles. */
@@ -17,6 +21,72 @@ public final class ColonyFixture {
     public static final int FIRST_ICON = 66, SECOND_ICON = 82, FAMILY_Y = 25, VARIANT_Y = 48;
 
     private ColonyFixture() {}
+
+    public static void seedStock(ServerPlayer player, AbstractContainerMenu menu) {
+        player.getInventory().clearContent();
+        player.getInventory().setItem(9, new ItemStack(Items.WHEAT, 7));
+        player.inventoryMenu.broadcastFullState();
+        menu.broadcastChanges();
+    }
+
+    public static boolean stock(Player player, AbstractContainerMenu menu, boolean stored) {
+        if (menu == player.inventoryMenu || !menu.getCarried().isEmpty() || !player.inventoryMenu.getCarried().isEmpty())
+            return false;
+        int inside = 0;
+        for (int i = 0; i < menu.slots.size() - 36; i++) {
+            var stack = menu.getSlot(i).getItem();
+            if (stack.is(Items.WHEAT)) inside += stack.getCount();
+        }
+        var first = menu.getSlot(0).getItem();
+        return inside == (stored ? 7 : 0) && (stored ? first.is(Items.WHEAT) && first.getCount() == 7 : first.isEmpty())
+                && player.getInventory().countItem(Items.WHEAT) == 7 - inside;
+    }
+
+    /** The second icon in the first group is a one-material fence gate. Use
+     * bricks rather than its default wood so lost texture data is visible. */
+    public static final class Cutter {
+        public static final String MATERIAL = "minecraft:bricks";
+        private ItemStack output = ItemStack.EMPTY;
+
+        public void seed(ServerPlayer player, AbstractContainerMenu menu, Item material) {
+            player.getInventory().clearContent();
+            player.getInventory().setItem(9, new ItemStack(material, 2));
+            player.inventoryMenu.broadcastFullState();
+            menu.broadcastChanges();
+        }
+
+        public boolean preview(AbstractContainerMenu menu) {
+            return selected(menu, true) && menu.getSlot(0).getItem().getCount() == 2
+                    && !menu.getSlot(1).hasItem() && menu.getSlot(2).getItem().getCount() == 1
+                    && menu.getSlot(2).getItem().is(((ItemStack) read(menu, "getCurrentVariant")).getItem());
+        }
+
+        public boolean remember(AbstractContainerMenu menu, Item material) {
+            if (!preview(menu) || !menu.getSlot(0).getItem().is(material)) return false;
+            output = menu.getSlot(2).getItem().copy();
+            return true;
+        }
+
+        public boolean oneTaken(AbstractContainerMenu menu, ItemStack cursor) {
+            return !output.isEmpty() && ItemStack.matches(output, cursor)
+                    && menu.getSlot(0).getItem().getCount() == 1 && ItemStack.matches(menu.getSlot(2).getItem(), output);
+        }
+
+        public boolean finished(Player player, AbstractContainerMenu menu) {
+            if (output.isEmpty() || !menu.getCarried().isEmpty() || !player.inventoryMenu.getCarried().isEmpty()
+                    || menu.getSlot(0).hasItem() || menu.getSlot(1).hasItem() || menu.getSlot(2).hasItem()) return false;
+            int count = 0;
+            for (int slot = 0; slot < player.getInventory().getContainerSize(); slot++) {
+                var stack = player.getInventory().getItem(slot);
+                if (stack.isEmpty()) continue;
+                var one = stack.copy();
+                one.setCount(1);
+                if (!ItemStack.matches(one, output)) return false;
+                count += stack.getCount();
+            }
+            return count == 2;
+        }
+    }
 
     public static boolean selected(AbstractContainerMenu cutter, boolean variant) {
         try {

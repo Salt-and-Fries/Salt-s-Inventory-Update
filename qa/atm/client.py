@@ -1315,7 +1315,11 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
     elif scenario == "colony":
         menus = set(colony.MENUS) | set(colony.SETTLEMENT)
         frames.update(colony.BLOCK_UI)
-        frames.update(("colony-variant", "colony-result"))
+        frames.update(("colony-variant", "colony-gate", "colony-result"))
+        for owner in ("colony-rack", "colony-grave", "colony-building", "colony-citizen"):
+            frames.add(owner + "-stored")
+            required.update((owner + "-stored-server", owner + "-returned-server"))
+        required.update(("colony-preview-server", "colony-cut", "colony-shift-cut", "colony-count-server"))
         required.update(name + suffix for name in menus for suffix in ("-menu-type", "-api-definition", "-layout"))
         required.update(("colony-selected", "colony-piston-saved", "colony-return", "colony-shape-server"))
         required.update(("colony-voices", "colony-picker-return", "colony-cancel", "colony-picker-server"))
