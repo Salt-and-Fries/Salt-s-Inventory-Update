@@ -17,17 +17,25 @@ class ProductiveWindowTest {
         return new DesktopNativeView.Slot(id, new DesktopWindowBounds(x, y, 18, 18), player, true);
     }
 
+    @Test void stackedSlabPreservesTheLongTitleAndCentersTheSixCells() {
+        var last = slot(5, 97, 43, false);
+        var frame = new ProductiveWindow("feeder").layout(view(slot(0, 61, 25, false), last), 110);
+        assertEquals(146, frame.width());
+        assertEquals(new DesktopWindowBounds(82, 18, 18, 18), frame.placements(last.bounds()).get(0).bounds());
+        assertEquals(105, frame.sourceAt(90, 26).orElseThrow().x());
+    }
+
     @Test void expansionAddsOnlyTheUpgradeStripAndKeepsItsHitMapping() {
         var bottle = slot(0, 85, 16, false);
         var player = slot(11, 7, 83, true);
-        var base = ProductiveWindow.layout("advanced_beehive", view(bottle, player));
+        var base = new ProductiveWindow("advanced_beehive").layout(view(bottle, player), 0);
         assertEquals(1, base.regions().size());
         assertTrue(base.placements(player.bounds()).isEmpty());
         assertEquals(1, base.placements(bottle.bounds()).size());
 
         var first = slot(11, 177, 7, false);
         var last = slot(14, 177, 61, false);
-        var expanded = ProductiveWindow.layout("advanced_beehive", view(bottle, first, last, player));
+        var expanded = new ProductiveWindow("advanced_beehive").layout(view(bottle, first, last, player), 0);
         assertEquals(2, expanded.regions().size());
         assertEquals(new DesktopWindowBounds(170, 54, 18, 18), expanded.placements(last.bounds()).get(0).bounds());
         assertTrue(expanded.placements(first.bounds()).get(0).interactive());
@@ -36,7 +44,7 @@ class ProductiveWindowTest {
 
     @Test void centeredForgeArtworkKeepsTheNegativeGaugeOffsetAndAllUpgrades() {
         var last = slot(14, 164, 61, false);
-        var machine = ProductiveWindow.layout("centrifuge", view(slot(11, 164, 7, false), last));
+        var machine = new ProductiveWindow("centrifuge").layout(view(slot(11, 164, 7, false), last), 0);
         assertEquals(new DesktopWindowBounds(-6, 16, 162, 55), machine.regions().get(0).source());
         assertEquals(new DesktopWindowBounds(170, 54, 18, 18), machine.placements(last.bounds()).get(0).bounds());
     }
@@ -46,7 +54,7 @@ class ProductiveWindowTest {
         var first = slot(0, 7, 18, false);
         var rail = slot(27, 177, 7, false);
         var player = slot(31, 7, 83, true);
-        var plan = ProductiveWindow.layout("farm_controller", view(first, last, rail, player));
+        var plan = new ProductiveWindow("farm_controller").layout(view(first, last, rail, player), 0);
         assertEquals(new DesktopWindowBounds(0, 9, 18, 18), plan.placements(first.bounds()).get(0).bounds());
         assertEquals(new DesktopWindowBounds(144, 45, 18, 18), plan.placements(last.bounds()).get(0).bounds());
         assertEquals(1, plan.placements(rail.bounds()).size());
@@ -54,13 +62,13 @@ class ProductiveWindowTest {
     }
 
     @Test void gaugesRemainAvailableWithoutIngredients() {
-        var plan = ProductiveWindow.layout("foundry_controller", view(slot(0, 177, 7, false)));
+        var plan = new ProductiveWindow("foundry_controller").layout(view(slot(0, 177, 7, false)), 0);
         assertEquals(1, plan.placements(new DesktopWindowBounds(7, 16, 44, 54)).size());
         assertEquals(1, plan.placements(new DesktopWindowBounds(155, 16, 14, 54)).size());
     }
 
     @Test void cryoCatalogueKeepsSearchAndOmitsInventoryBesideIt() {
-        var plan = ProductiveWindow.layout("cryo_stasis", view());
+        var plan = new ProductiveWindow("cryo_stasis").layout(view(), 0);
         var search = plan.placements(new DesktopWindowBounds(10, 147, 85, 16));
         assertEquals(1, search.size());
         assertTrue(search.get(0).interactive());
@@ -73,13 +81,13 @@ class ProductiveWindowTest {
     }
 
     @Test void feederLeavesRoomForItsTitleWithoutSquashingTheSlotGrid() {
-        var feeder = ProductiveWindow.layout("feeder", view(slot(0, 61, 34, false), slot(2, 97, 34, false)));
+        var feeder = new ProductiveWindow("feeder").layout(view(slot(0, 61, 34, false), slot(2, 97, 34, false)), 0);
         assertEquals(104, feeder.minimumWidth());
         assertEquals(25, feeder.regions().get(0).x());
         assertEquals(54, feeder.regions().get(0).source().width());
         var last = slot(5, 97, 43, false);
         var player = slot(6, 7, 83, true);
-        var stacked = ProductiveWindow.layout("feeder", view(slot(0, 61, 25, false), last, player));
+        var stacked = new ProductiveWindow("feeder").layout(view(slot(0, 61, 25, false), last, player), 0);
         assertEquals(new DesktopWindowBounds(61, 25, 54, 36), stacked.regions().get(0).source());
         assertEquals(new DesktopWindowBounds(61, 18, 18, 18), stacked.placements(last.bounds()).get(0).bounds());
         assertTrue(stacked.placements(player.bounds()).isEmpty());
@@ -88,7 +96,7 @@ class ProductiveWindowTest {
     @Test void indexerIncludesItsThirteenthColumnAndEighthRow() {
         var first = slot(0, 11, 15, false);
         var last = slot(103, 227, 141, false);
-        var menu = ProductiveWindow.layout("gene_indexer", view(first, last, slot(104, 47, 173, true)));
+        var menu = new ProductiveWindow("gene_indexer").layout(view(first, last, slot(104, 47, 173, true)), 0);
         assertEquals(new DesktopWindowBounds(11, 15, 234, 144), menu.regions().get(0).source());
         assertTrue(menu.placements(last.bounds()).get(0).interactive());
     }

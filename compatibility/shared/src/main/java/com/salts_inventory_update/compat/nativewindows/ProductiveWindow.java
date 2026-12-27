@@ -1,23 +1,28 @@
 package com.salts_inventory_update.compat.nativewindows;
 
+import com.salts_inventory_update.api.client.desktop.DesktopNativeContext;
 import com.salts_inventory_update.api.client.desktop.DesktopNativeLayout;
+import com.salts_inventory_update.api.client.desktop.DesktopNativeTemplate;
 import com.salts_inventory_update.api.client.desktop.DesktopNativeView;
 import com.salts_inventory_update.api.client.desktop.DesktopWindowBounds;
+import net.minecraft.world.inventory.AbstractContainerMenu;
 
 /** Keep the publisher's machine face, including its active upgrades, without the attached inventory. */
-final class ProductiveWindow {
-    private ProductiveWindow() {}
+record ProductiveWindow(String name) implements DesktopNativeTemplate<AbstractContainerMenu, Void> {
+    @Override public DesktopNativeLayout nativeLayout(DesktopNativeContext<AbstractContainerMenu, Void> context) {
+        return layout(context.nativeView(), context.fontWidth(context.originalTitle()));
+    }
 
     static void install() {
         ProductiveMenus.bind();
         ProductiveMenus.MENUS.forEach((mod, machines) -> {
             for (String name : machines)
-                NativeWindowPolish.install(mod, mod + ":" + name, view -> layout(name, view));
+                NativeWindowPolish.installTemplate(mod, mod + ":" + name, () -> new ProductiveWindow(name));
         });
     }
 
-    static DesktopNativeLayout layout(String name, DesktopNativeView view) {
-        return switch (name) {
+    DesktopNativeLayout layout(DesktopNativeView view, int titleWidth) {
+        var face = switch (name) {
             case "gene_indexer" -> NativeWindowPolish.slots(view);
             case "feeding_trough", "feeder" -> {
                 var grid = NativeWindowPolish.slots(view).regions().get(0).source();
@@ -32,6 +37,9 @@ final class ProductiveWindow {
                     .keep("cages", new DesktopWindowBounds(107, 17, 18, 54), 103, 0).build();
             default -> machine(view, name.equals("farm_controller"));
         };
+        // The same slab menu uses a longer title when stacked. Measure the
+        // localized name and center all regions together, preserving slot pitch.
+        return NativeBatchLayouts.center(face, titleWidth + 36);
     }
 
     private static DesktopNativeLayout machine(DesktopNativeView view, boolean farm) {
