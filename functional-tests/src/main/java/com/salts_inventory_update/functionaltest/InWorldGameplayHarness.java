@@ -13212,7 +13212,7 @@ public final class InWorldGameplayHarness {
 
         UUID owner() { return save.owner(); }
 
-        void reload(String prefix, int openSessions) {
+        void reload(String prefix, int openSessions, java.util.function.Consumer<org.siu.fixture.WorldRestart> inspect) {
             add(prefix + "-disconnect", () -> {
                 if (mc.player == null || mc.getSingleplayerServer() == null || sessions().size() != openSessions)
                     throw new IllegalStateException(prefix + " world disconnected early");
@@ -13222,6 +13222,7 @@ public final class InWorldGameplayHarness {
                 save.disconnect(mc, VersionInfo.MINECRAFT_VERSION, prefix + " restart");
             }, () -> mc.level == null && mc.player == null && mc.getSingleplayerServer() == null,
                     () -> check(prefix + "-disconnected", !DesktopContainerClient.canUseServerSessions()), 20);
+            if (inspect != null) add(prefix + "-disk", () -> inspect.accept(save), () -> true, () -> {}, 0);
             add(prefix + "-load-save", () -> save.reopen(mc, VersionInfo.MINECRAFT_VERSION),
                     () -> mc.player != null && mc.level != null && mc.getSingleplayerServer() != null,
                     () -> worldConnected = true, 40);
@@ -13252,7 +13253,7 @@ public final class InWorldGameplayHarness {
                     && com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(player());
         }),
                 InWorldGameplayHarness::taskDone, () -> check("dank-live-lock", Boolean.TRUE.equals(task.join())), 5);
-        save.reload("dank", 1);
+        save.reload("dank", 1, null);
         add("dank-rejoin-verify", () -> server(() -> {
             if (saved[0] != null) saved[0].verify(mc.getSingleplayerServer());
             var player = player();
@@ -16283,7 +16284,7 @@ public final class InWorldGameplayHarness {
                 && StepCrafterFixture.planks(mc.player.getInventory().getItem(9)), save::remember, 5);
         add("rs-step-persist", () -> server(() -> StepCrafterFixture.restartState(player(), serverLevel(player()), origin, "before")),
                 InWorldGameplayHarness::taskDone, () -> check("rs-step-persist-server", Boolean.TRUE.equals(task.join())), 5);
-        save.reload("rs-step", 0);
+        save.reload("rs-step", 0, world -> StepCrafterFixture.inspectSaved(world, origin));
         add("rs-step-loaded", () -> {}, () -> mc.level.getBlockEntity(origin.south().west()) != null
                 && StepCrafterFixture.planks(mc.player.getInventory().getItem(9)), () -> {}, 12);
         add("rs-step-restored", () -> server(() -> {

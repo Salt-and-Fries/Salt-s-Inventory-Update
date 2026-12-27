@@ -6,12 +6,17 @@ import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.core.BlockPos;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.IntTag;
+import net.minecraft.nbt.ListTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 
 /** Both devices share an untyped local editor. Crafter patterns are real items,
@@ -155,8 +160,8 @@ public final class StepCrafterFixture {
         int encoded;
         try {
             var save = machine.getClass().getMethod("saveWithoutMetadata", net.minecraft.core.HolderLookup.Provider.class);
-            var data = (net.minecraft.nbt.CompoundTag) save.invoke(machine, level.registryAccess());
-            encoded = data.get("tasks") instanceof net.minecraft.nbt.ListTag tasks ? tasks.size() : -1;
+            var data = (CompoundTag) save.invoke(machine, level.registryAccess());
+            encoded = taskCount(data);
         } catch (ReflectiveOperationException failure) {
             throw new IllegalStateException("Cannot inspect saved Step tasks", failure);
         }
@@ -165,9 +170,51 @@ public final class StepCrafterFixture {
         int planks = inventory.countItem(Items.OAK_PLANKS);
         int logs = inventory.countItem(Items.OAK_LOG);
         System.out.println("RS_STEP_RESTART phase=" + phase + " encoded=" + encoded + " pending37=" + pending
-                + " storageEmpty=" + empty + " planks=" + planks + " logs=" + logs);
+                + " storageEmpty=" + empty + " planks=" + planks + " logs=" + logs
+                + " unsaved=" + level.getChunkAt(machine.getBlockPos()).isUnsaved());
         return encoded == 1 && pending && empty && planks == BATCH && logs == 0 && planks(inventory.getItem(9))
                 && player.containerMenu == player.inventoryMenu && player.inventoryMenu.getCarried().isEmpty();
+    }
+
+    private static int taskCount(CompoundTag machine) {
+        return machine.get("tasks") instanceof ListTag tasks ? tasks.size() : -1;
+    }
+
+    /** Read the completed save after server shutdown, before any block ticks or reconstruction. */
+    public static void inspectSaved(WorldRestart save, BlockPos origin) {
+        var pos = origin.south().west();
+        var region = net.minecraft.world.level.dimension.DimensionType.getStorageFolder(Level.OVERWORLD, save.root())
+                .resolve("region");
+        var file = region.resolve("r." + (pos.getX() >> 9) + "." + (pos.getZ() >> 9) + ".mca");
+        if (!java.nio.file.Files.isRegularFile(file)) throw new IllegalStateException("Step world region missing");
+        // RegionStorageInfo was added after 1.20.1. Keep this shared fixture compilable on Forge.
+        try {
+            var info = Class.forName("net.minecraft.world.level.chunk.storage.RegionStorageInfo");
+            var storage = Class.forName("net.minecraft.world.level.chunk.storage.RegionFileStorage");
+            var constructor = storage.getDeclaredConstructor(info, java.nio.file.Path.class, boolean.class);
+            constructor.setAccessible(true);
+            var metadata = info.getConstructor(String.class, net.minecraft.resources.ResourceKey.class, String.class)
+                    .newInstance("steps", Level.OVERWORLD, "chunk");
+            try (var regions = (AutoCloseable) constructor.newInstance(metadata, region, false)) {
+                var chunk = new ChunkPos(pos.getX() >> 4, pos.getZ() >> 4);
+                var data = (CompoundTag) storage.getMethod("read", ChunkPos.class).invoke(regions, chunk);
+                if (data != null && data.get("block_entities") instanceof ListTag entities) {
+                    for (var entry : entities) {
+                        if (entry instanceof CompoundTag machine && IntTag.valueOf(pos.getX()).equals(machine.get("x"))
+                                && IntTag.valueOf(pos.getY()).equals(machine.get("y"))
+                                && IntTag.valueOf(pos.getZ()).equals(machine.get("z"))) {
+                            var amount = machine.get("tasks") instanceof ListTag tasks && tasks.size() == 1
+                                    && tasks.get(0) instanceof CompoundTag task ? task.get("amount") : null;
+                            System.out.println("RS_STEP_RESTART phase=disk encoded=" + taskCount(machine) + " amount=" + amount);
+                            return;
+                        }
+                    }
+                }
+                throw new IllegalStateException("Step machine missing from saved chunk");
+            }
+        } catch (Exception failure) {
+            throw new IllegalStateException("Cannot inspect saved Step machine", failure);
+        }
     }
 
     public static boolean queued(ServerLevel level, BlockPos pos, int pending) {

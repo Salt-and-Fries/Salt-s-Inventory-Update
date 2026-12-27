@@ -10529,6 +10529,7 @@ final class NativeReference {
         }, () -> StepCrafterFixture.planks(mc.player.getInventory().getItem(9)), 5, () -> {}));
         steps.add(new Step("rs-step-disconnect", () -> save.get().disconnect(mc, plan.minecraft, "Step restart"),
                 () -> mc.player == null && mc.level == null && mc.getSingleplayerServer() == null, 20, () -> {}));
+        steps.add(new Step("rs-step-disk", () -> StepCrafterFixture.inspectSaved(save.get(), origin), () -> true, 0, () -> {}));
         steps.add(new Step("rs-step-load-save", () -> save.get().reopen(mc, plan.minecraft),
                 () -> mc.player != null && mc.level != null && mc.getSingleplayerServer() != null, 40, () -> {}));
         steps.add(new Step("rs-step-rejoin", () -> Client.screen(mc, null),
