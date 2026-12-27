@@ -347,6 +347,7 @@ public final class InWorldGameplayHarness {
         });
         boolean observers = SCENARIO.equals("dynamics") && VersionInfo.MINECRAFT_VERSION.equals("26.2");
         if (observers) ObserverRestart.firstWorld();
+        if (SCENARIO.equals("frontmenu")) FrontMenuProbe.schedule();
         add("world-create-and-connect", InWorldGameplayHarness::createWorld,
             () -> mc.player != null && mc.level != null && mc.getSingleplayerServer() != null,
             () -> {worldConnected=true;check("integrated-server-connected", mc.player != null);}, 40);
@@ -12988,6 +12989,12 @@ public final class InWorldGameplayHarness {
             }
             if (SCENARIO.equals("living")) {
                 LivingProbe.run();
+                return;
+            }
+            if (SCENARIO.equals("frontmenu")) {
+                add("front-joined", () -> InventoryDesktopScreen.openOrToggleInventory(mc),
+                        () -> windowKind("INVENTORY") != null && overlay() == null,
+                        InWorldGameplayHarness::closeWindows, 10);
                 return;
             }
             if (SCENARIO.equals("bindings")) {
@@ -31849,6 +31856,17 @@ public final class InWorldGameplayHarness {
                 InWorldGameplayHarness::taskDone, () -> check("transmog-shift-server", Boolean.TRUE.equals(task.join())), 5);
             add("transmog-finish", InWorldGameplayHarness::closeWindows,
                 () -> nativeScreen() == null && carried() == 0 && sessions().isEmpty(), () -> {}, 6);
+        }
+    }
+
+    private static final class FrontMenuProbe {
+        static void schedule() {
+            new org.siu.fixture.FrontMenu(VersionInfo.MINECRAFT_VERSION, InWorldGameplayHarness::nativeScreen,
+                    () -> overlay() != null, (label, screen) -> capture(label))
+                    .schedule(InWorldGameplayHarness::add, InWorldGameplayHarness::resizeHudGui, (x, y) -> {
+                        hudPointerAt(x, y);
+                        ((net.minecraft.client.gui.screens.Screen) nativeScreen()).mouseMoved(x, y);
+                    });
         }
     }
 

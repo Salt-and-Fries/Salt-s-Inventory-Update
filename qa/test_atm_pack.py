@@ -40,6 +40,17 @@ class ClientPreparation(unittest.TestCase):
         self.assertTrue({label + "-no-sidebar" for label in client.miaddons.BLOCKS}
                         <= client.miaddons.checks("1.21.1"))
 
+    def test_frontmenu_versions_come_from_the_two_actual_exports(self):
+        for version, name in (("1.21.1", "atm10"), ("26.1.2", "atm11")):
+            with self.subTest(version=version), patch.object(pack, "download"), patch.object(client.frontmenu, "configure"):
+                runtime, expected, receipt = client.frontmenu.stage(version, Path("game"))
+                lock = pack.read_lock(name)
+                self.assertEqual((runtime, receipt["export"]), (lock["neoforge"], lock["export"]))
+                self.assertEqual(set(expected), {"melody", "konkrete", "fancymenu", "drippyloadingscreen"})
+                self.assertEqual((expected["fancymenu"], expected["drippyloadingscreen"]), ("3.11.2", "3.2.1"))
+                self.assertEqual(len({item["file"] for item in receipt["artifacts"]}), 4)
+                self.assertEqual(reference.blocks("frontmenu", version), {})
+
     def test_ftb_combines_both_atm10_player_configs_from_one_download(self):
         configs = {"darkmodeeverywhere-client.toml": b"offset=4", "invtweaks-client.toml": b"button=true"}
         data = BytesIO()
@@ -605,6 +616,16 @@ class Staging(unittest.TestCase):
             factory.return_value.open.side_effect = self.response
             status = pack.main()
         return status, json.loads(self.report.read_bytes())
+
+    def test_frontmenu_installs_only_config_and_assets_from_authenticated_export(self):
+        names = ["config/fancymenu/customization/title_screen_layout.txt", "config/fancymenu/assets/logo.png"]
+        self.lock["overrides"] += len(names)
+        self.export(["overrides/" + name for name in names])
+        with patch.object(pack, "build_opener") as factory:
+            factory.return_value.open.side_effect = self.response
+            client.frontmenu.configure(self.lock, self.game)
+        self.assertEqual({file.relative_to(self.game).as_posix(): file.read_bytes()
+                          for file in self.game.rglob("*") if file.is_file()}, dict.fromkeys(names, b"extra"))
 
     def test_publish_complete_override_tree_preserving_two_versions(self):
         status, report = self.invoke()

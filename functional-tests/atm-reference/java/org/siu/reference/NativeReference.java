@@ -323,6 +323,7 @@ final class NativeReference {
     NativeReference() throws IOException {
         plan = gson.fromJson(Files.readString(output.resolve("plan.json")), Plan.class);
         Files.createDirectory(output.resolve("screenshots"));
+        if (plan.scenario.equals("frontmenu")) new FrontMenuProbe().run();
         steps.add(new Step("world-create-and-connect", this::createWorld,
                 () -> mc.player != null && mc.level != null && mc.getSingleplayerServer() != null, 40, () -> {}));
     }
@@ -1081,6 +1082,18 @@ final class NativeReference {
             require(TransmogFixture.removal(p.containerMenu, p, true), "Invalid payment or duplicate helmet")),
             () -> pending.isDone(), 4, () -> {}));
         close("transmog-reopen", false);
+    }
+
+    private final class FrontMenuProbe {
+        void run() {
+            new org.siu.fixture.FrontMenu(plan.minecraft, () -> Client.screen(mc), () -> Client.overlay(mc),
+                    (label, screen) -> {
+                        frames.put(label, new Frame("", screen.getClass().getName(), "", 0,
+                                mc.getWindow().getGuiScale(), System.currentTimeMillis() - started));
+                        saveFrame(label);
+                    }).schedule((name, start, ready, verify, ticks) -> steps.add(new Step(name, start, ready, ticks, verify)),
+                            () -> Client.resize(mc), (x, y) -> pointer(mc, Client.screen(mc), x, y));
+        }
     }
 
     private final class BindingsProbe {
