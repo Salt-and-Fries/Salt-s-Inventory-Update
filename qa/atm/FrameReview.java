@@ -76,8 +76,11 @@ class FrameReview {
             boolean coven = label.matches("cov-(wheel|distillery)-(processing|finished)");
             boolean belt = label.matches("toolbelt-(storage|reopened|radial)");
             boolean requester = label.matches("ae2-request-(tail-disabled|tail-restored|return)");
-            boolean enderRows = files.contains("eio-big_item_filter.png")
-                    && label.matches("eio-(basic|advanced|big|big_advanced|limited)_(item|fluid|chemical|soul)_filter(-loaded)?");
+            boolean forgeFilters = files.contains("eio-entity_filter.png");
+            boolean enderRows = forgeFilters
+                    ? label.matches("eio-((advanced|basic)_item|basic_fluid|entity)_filter(-loaded)?")
+                    : files.contains("eio-big_item_filter.png")
+                        && label.matches("eio-(basic|advanced|big|big_advanced|limited)_(item|fluid|chemical|soul)_filter(-loaded)?");
             boolean frequency = label.matches("ender-(item|fluid)(-(personal-|team-)?(edit|reopen)|-handoff)?");
             if (!Files.isRegularFile(left) || !Files.isRegularFile(right)) {
                 notes.append(label).append(Files.isRegularFile(left) ? ",original only\n" : ",desktop only\n");
@@ -100,7 +103,7 @@ class FrameReview {
             var observation = "paired";
             if (attachment) observation = compareAttachment(label, a, b, files.contains("pipe-md-fluid-upgrades.png"), missing);
             if (water) observation = compareWater(label, a, b, missing);
-            if (enderRows) observation = compareEnderRows(label, a, b, missing);
+            if (enderRows) observation = compareEnderRows(label, a, b, forgeFilters, missing);
             if (catalog || scoped) {
                 var original = catalogLabel(a);
                 var desktop = catalogLabel(b);
@@ -3001,16 +3004,18 @@ class FrameReview {
         return diff;
     }
 
-    private static String compareEnderRows(String label, BufferedImage a, BufferedImage b,
+    private static String compareEnderRows(String label, BufferedImage a, BufferedImage b, boolean forge,
                                            java.util.List<String> missing) throws IOException {
         if (a.getWidth() != 1280 || a.getHeight() != 900)
             throw new IOException("Ender IO requires the hosted scale-2 capture");
         int rows = label.startsWith("eio-big") ? 4 : label.startsWith("eio-basic") ? 1 : 2;
-        int top = 374 - 18 * rows;
-        int height = 36 * rows;
+        // Forge 6.x uses five columns, fixed placement and two GUI units between rows.
+        int top = forge ? 316 : 374 - 18 * rows;
+        int height = forge ? (label.startsWith("eio-advanced") ? 76 : 36) : 36 * rows;
+        int width = forge ? 144 : 288;
         // Locate the empty columns, then use that same displacement for the live sample.
-        var grid = align(b, a.getRGB(518, top, 288, height, null, 0, 288),
-                518, top, 288, height, -4, -4, 2, 550);
+        var grid = align(b, a.getRGB(518, top, width, height, null, 0, width),
+                518, top, width, height, -4, -4, 2, 550);
         int dx = grid.dx, dy = grid.dy;
         int pixels = grid.pixels + differences(a, b, 482, top, 36, height, dx, dy);
         int water = 0;
@@ -3019,10 +3024,15 @@ class FrameReview {
             pixels -= differences(a, b, 484, top + 2, 32, 32, dx, dy);
             water = waterDifference(a, b, grid, 484, top + 2, 32, 32);
         }
-        int options = differences(a, b, 698, top + height, 108, 36, dx, dy + 2);
-        int back = differences(a, b, 462, top - 46, 32, 32, dx + 20, dy + height + 50);
+        int x = forge ? 676 : 698, y = forge ? 320 : top + height;
+        int w = forge ? 32 : 108, h = forge ? 72 : 36;
+        int ox = forge ? dx + 4 : dx, oy = forge ? dy - 2 : dy + 2;
+        int options = differences(a, b, x, y, w, h, ox, oy);
+        int back = forge ? differences(a, b, 462, 254, 32, 32, dx + 312, dy + 84)
+                : differences(a, b, 462, top - 46, 32, 32, dx + 20, dy + height + 50);
         String result = "grid=" + pixels + " options=" + options + " back=" + back + " water mean change=" + water;
-        if (options != 0) result += describeChange(a, b, 698, top + height, 108, 36, dx, dy + 2);
+        if (pixels != 0) result += describeChange(a, b, 482, top, width + 36, height, dx, dy);
+        if (options != 0) result += describeChange(a, b, x, y, w, h, ox, oy);
         if (pixels + options + back != 0 || water > 12) missing.add(label + " " + result);
         return result;
     }
