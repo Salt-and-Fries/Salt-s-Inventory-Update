@@ -117,6 +117,7 @@ import org.siu.fixture.CreativeInput;
 import org.siu.fixture.LightsFixture;
 import org.siu.fixture.LightingDevices;
 import org.siu.fixture.WitcheryFixture;
+import org.siu.fixture.WitcheryProcess;
 import org.siu.fixture.FastBenchFixture;
 import org.siu.fixture.StationFixture;
 import org.siu.fixture.LootrFixture;
@@ -6384,6 +6385,47 @@ final class NativeReference {
                 () -> server(p -> require(trip.settled(p, origin, transfer), "Remote withdrawal did not reach the chest"))));
     }
 
+    private final class WitcheryCycle {
+        void schedule(String label, String block) {
+            var recipe = WitcheryProcess.forBlock(block);
+            if (recipe == null) return;
+            if (recipe == WitcheryProcess.WHEEL) {
+                steps.add(new Step(label + "-remove", () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(0)),
+                    () -> mc.player.containerMenu.getCarried().is(Client.item("witchery:dream_weaver")), 6, () -> {}));
+                steps.add(new Step(label + "-return", () -> Client.click(containerScreen(), playerSource(9)),
+                    () -> mc.player.containerMenu.getCarried().isEmpty()
+                        && mc.player.getInventory().getItem(9).is(Client.item("witchery:dream_weaver")), 6, () -> {}));
+            }
+            steps.add(new Step(label + "-altar", () -> server(p ->
+                require(WitcheryProcess.charge(Client.level(p), origin), "Witchery altar did not charge")),
+                () -> true, 5, () -> {}));
+            for (int input : new int[]{0, 1}) {
+                steps.add(new Step(label + "-pick-" + input, () -> Client.click(containerScreen(), playerSource(10 + input)),
+                    () -> mc.player.containerMenu.getCarried().getCount() == 1, 6, () -> {}));
+                steps.add(new Step(label + "-load-" + input, () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(input)),
+                    () -> mc.player.containerMenu.getCarried().isEmpty()
+                        && recipe.loaded(mc.player.containerMenu, input), 6, () -> {}));
+            }
+            steps.add(new Step(label + "-progress", () -> {}, () -> WitcheryProcess.processing(mc.player.containerMenu),
+                6, () -> capture(label + "-processing", block)));
+            steps.add(new Step(label + "-craft", () -> {}, () -> recipe.ready(mc.player.containerMenu),
+                6, () -> capture(label + "-finished", block)));
+            for (String output : recipe.outputs) {
+                steps.add(new Step(label + "-take-" + output.substring(output.indexOf(':') + 1), () -> {
+                    var owner = containerScreen();
+                    var slot = recipe.result(mc.player.containerMenu, output);
+                    HostedInput.shiftClick(owner, plan.minecraft, (int) screenField(owner, "leftPos") + slot.x + 8,
+                        (int) screenField(owner, "topPos") + slot.y + 8);
+                }, () -> mc.player.containerMenu.getCarried().isEmpty()
+                    && mc.player.getInventory().countItem(Client.item(output)) == 1, 7, () -> {}));
+            }
+            steps.add(new Step(label + "-balance", () -> {},
+                () -> recipe.collected(mc.player.containerMenu, mc.player, Client::item), 6,
+                () -> server(p -> require(recipe.collected(p.containerMenu, p, Client::item),
+                    "Witchery recipe did not balance " + label))));
+        }
+    }
+
     private void witcheryOven(String id) {
         for (int index : new int[]{3, 1}) {
             boolean jar = index == 3;
@@ -10961,6 +11003,7 @@ final class NativeReference {
             if (plan.scenario.equals("agritech")) agritechCycle(name, id);
             if (name.equals(OwnedDeviceFixture.STORAGE)) scannerCrossing(name, id);
             if (name.equals("cov-oven")) witcheryOven(id);
+            if (plan.scenario.equals("coven")) new WitcheryCycle().schedule(name, id);
             if (plan.scenario.equals("equipment")) equipmentControls(name, id);
             if (plan.scenario.equals("bumblezone")) bumbleMachine(name, id);
             var cycle = AetherFixture.Cycle.find(plan.scenario, id);

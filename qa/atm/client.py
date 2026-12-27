@@ -1463,6 +1463,7 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         frames.update(witchery.MACHINES)
         frames.update(witchery.ACTIVE)
         required.update(("cov-altar-native", "cov-altar-closed", "cov-ash-server"))
+        required.update(name + "-" + state for name in witchery.POWERED for state in ("power", "collected"))
         required.update(name + "-" + suffix for name in witchery.MACHINES if name != "cov-altar"
                         for suffix in ("menu-type", "api-definition", "layout", "inventory", "session-closed", "client", "server"))
     elif scenario == "miaddons":

@@ -20,6 +20,8 @@ MACHINES = {
 SLOTS = {"cov-altar": 0, "cov-oven": 41, "cov-wheel": 41, "cov-distillery": 43}
 ACTIVE = {name + "-active": name for name in MACHINES if name != "cov-altar"}
 ACTIVE.update({"cov-oven-burning": "cov-oven", "cov-oven-finished": "cov-oven"})
+POWERED = ("cov-wheel", "cov-distillery")
+ACTIVE.update({name + "-" + state: name for name in POWERED for state in ("processing", "finished")})
 
 
 def machines(loader):

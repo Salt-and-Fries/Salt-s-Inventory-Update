@@ -107,6 +107,8 @@ public record MachineTransfer(int slot, Supplier<Item> source, int count, Effect
             player.getInventory().setItem(10, new ItemStack(items.apply("witchery:jar")));
             player.getInventory().setItem(11, new ItemStack(Items.COAL));
         }
+        var process = WitcheryProcess.forBlock(id);
+        if (process != null) process.prepare(player, level, pos, items);
         if (id.equals(EquipmentFixture.TACKLE)) {
             var hook = items.apply(EquipmentFixture.HOOK);
             player.getInventory().setItem(10, new ItemStack(hook));

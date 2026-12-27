@@ -107,6 +107,7 @@ import org.siu.fixture.CreativeInput;
 import org.siu.fixture.LightsFixture;
 import org.siu.fixture.LightingDevices;
 import org.siu.fixture.WitcheryFixture;
+import org.siu.fixture.WitcheryProcess;
 import org.siu.fixture.FastBenchFixture;
 import org.siu.fixture.StationFixture;
 import org.siu.fixture.LootrFixture;
@@ -5634,6 +5635,7 @@ public final class InWorldGameplayHarness {
                 MachineProbe.controls(label, blockId);
             if (SCENARIO.equals("agritech")) EquipmentProbe.agritechCycle(label, position);
             if (label.equals("cov-oven")) witcheryOven();
+            if (SCENARIO.equals("coven")) WitcheryCycle.schedule(label, blockId, position);
             if (SCENARIO.equals("equipment")) EquipmentProbe.equipmentControls(label, blockId, position);
             if (SCENARIO.equals("forcecraft")) forceMachine(label, blockId);
             if (label.equals("fc-infuser") && VersionInfo.MINECRAFT_VERSION.startsWith("26.")) forceGuide();
@@ -19565,6 +19567,43 @@ public final class InWorldGameplayHarness {
                 && WitcheryFixture.collected(currentSession().menu(), mc.player, ash), () -> {}, 6);
         add("cov-confirm", () -> server(() -> WitcheryFixture.collected(serverMenu(), player(), ash)),
                 InWorldGameplayHarness::taskDone, () -> check("cov-ash-server", Boolean.TRUE.equals(task.join())), 6);
+    }
+
+    private static final class WitcheryCycle {
+        private static net.minecraft.world.item.Item item(String id) {
+            return (net.minecraft.world.item.Item) registryValue("ITEM", id);
+        }
+
+        static void schedule(String label, String block, java.util.function.Supplier<BlockPos> position) {
+            var recipe = WitcheryProcess.forBlock(block);
+            if (recipe == null) return;
+            if (recipe == WitcheryProcess.WHEEL) {
+                add(label + "-remove", () -> clickSlot(0, left()), () -> carried() == 1, () -> {}, 6);
+                add(label + "-return", () -> pickPlayer(9), () -> carried() == 0
+                    && mc.player.getInventory().getItem(9).is(item("witchery:dream_weaver")), () -> {}, 6);
+            }
+            add(label + "-altar", () -> server(() -> WitcheryProcess.charge(serverLevel(), position.get())),
+                InWorldGameplayHarness::taskDone, () -> check(label + "-power", Boolean.TRUE.equals(task.join())), 6);
+            for (int input : new int[]{0, 1}) {
+                add(label + "-pick-" + input, () -> pickPlayer(10 + input), () -> carried() == 1, () -> {}, 6);
+                add(label + "-load-" + input, () -> clickSlot(input, left()),
+                    () -> carried() == 0 && recipe.loaded(currentSession().menu(), input), () -> {}, 6);
+            }
+            add(label + "-progress", () -> {}, () -> WitcheryProcess.processing(currentSession().menu()),
+                () -> capture(label + "-processing"), 6);
+            add(label + "-craft", () -> {}, () -> recipe.ready(currentSession().menu()),
+                () -> capture(label + "-finished"), 6);
+            for (String output : recipe.outputs) {
+                add(label + "-take-" + output.substring(output.indexOf(':') + 1), () -> {
+                    var point = slotPoint(recipe.result(currentSession().menu(), output).index);
+                    HostedInput.shiftClick(screen(), VersionInfo.MINECRAFT_VERSION, point[0], point[1]);
+                }, () -> carried() == 0 && !DesktopContainerClient.hasPendingSlotMutations()
+                    && mc.player.getInventory().countItem(item(output)) == 1, () -> {}, 7);
+            }
+            add(label + "-balance", () -> server(() -> recipe.collected(serverMenu(), player(), WitcheryCycle::item)),
+                InWorldGameplayHarness::taskDone, () -> check(label + "-collected", Boolean.TRUE.equals(task.join())
+                    && recipe.collected(currentSession().menu(), mc.player, WitcheryCycle::item)), 6);
+        }
     }
 
     private static final class MachineProbe {
