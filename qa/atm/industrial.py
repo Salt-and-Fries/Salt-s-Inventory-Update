@@ -67,6 +67,16 @@ MYCELIAL = ("crimed", "culinary", "death", "ender", "explosive", "frosty", "hali
             "meatallurgic", "netherstar", "pink", "potion", "rocket", "slimey")
 
 
+def production(version):
+    latex = "industrial-latex_processing_unit"
+    soul = "industrial-soul_laser_base"
+    controls = {latex + "-" + state: latex for state in ("filled", "running", "processed", "collected")}
+    if version != "26.1.2":
+        controls[latex + "-processing"] = latex
+    controls.update({soul + "-" + state: soul for state in ("installed", "drilling", "stored", "returned")})
+    return controls
+
+
 def frames(version):
     controls = {CHAMBER + suffix: CHAMBER for suffix in ("-redstone", "-sides", "-top", "-upgraded")}
     if version != "26.1.2":
@@ -76,7 +86,7 @@ def frames(version):
             controls[label + "-help"] = label
     else:
         controls.update(DISPLAY_CONTROLS)
-    return controls
+    return controls | production(version)
 
 
 def blocks(version):

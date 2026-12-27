@@ -128,10 +128,14 @@ public final class IndustrialFixture {
         }
     }
 
+    public static Slot augment(AbstractContainerMenu menu, int target) {
+        return menu.slots.stream().filter(slot -> slot.x >= 176 && slot.y < 82)
+                .sorted(java.util.Comparator.comparingInt(slot -> slot.y)).skip(target).findFirst().orElseThrow();
+    }
+
     public record Upgrade(String id, int source, int target, String suffix) {
         public Slot slot(AbstractContainerMenu menu) {
-            return menu.slots.stream().filter(slot -> slot.x >= 176 && slot.y < 82)
-                    .sorted(java.util.Comparator.comparingInt(slot -> slot.y)).skip(target).findFirst().orElseThrow();
+            return augment(menu, target);
         }
 
         public boolean installed(ServerPlayer player, AbstractContainerMenu menu, Item item) {
@@ -153,11 +157,15 @@ public final class IndustrialFixture {
             var stack = new ItemStack(items.apply(upgrade.id));
             // Match the dissolution chamber recipes. A bare Forge speed
             // add-on lacks its tag. MIFA sets Processing on both releases.
-            if (upgrade.target == 1) crafted(stack, "com.buuz135.industrial.item.addon.ProcessingAddonItem", "PROCESSING", 4.0f);
+            if (upgrade.target == 1) processing(stack);
             else if (version.equals("1.20.1")) crafted(stack, "com.hrznstudio.titanium.api.augment.AugmentTypes", "SPEED", 2.0f);
             player.getInventory().setItem(upgrade.source, stack);
         }
         player.inventoryMenu.broadcastFullState();
+    }
+
+    static void processing(ItemStack stack) {
+        crafted(stack, "com.buuz135.industrial.item.addon.ProcessingAddonItem", "PROCESSING", 4.0f);
     }
 
     private static void crafted(ItemStack stack, String owner, String field, float amount) {
@@ -198,7 +206,7 @@ public final class IndustrialFixture {
         }
     }
 
-    private static Object read(Object object, String method) {
+    static Object read(Object object, String method) {
         try {
             return object.getClass().getMethod(method).invoke(object);
         } catch (ReflectiveOperationException error) {

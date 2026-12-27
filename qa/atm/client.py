@@ -511,6 +511,7 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         required.add("industrial-mycelial_furnace-tint")
         required.update(name + suffix for name in menus for suffix in ("-menu-type", "-api-definition"))
         frames.update(industrial.frames(mc))
+        required.update(name + "-server" for name in industrial.production(mc))
         if mc == "1.20.1":
             required.update(name + "-server" for name in industrial.DISPLAY_CONTROLS)
         if mc != "26.1.2":

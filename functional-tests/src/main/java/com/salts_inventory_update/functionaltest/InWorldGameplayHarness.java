@@ -204,6 +204,7 @@ import org.siu.fixture.OwnedDeviceFixture;
 import org.siu.fixture.SecurityVisit;
 import org.siu.fixture.KeypadFixture;
 import org.siu.fixture.RollerFixture;
+import org.siu.fixture.TitaniumAction;
 import org.siu.fixture.ForceEditor;
 import org.siu.fixture.VitaeFixture;
 import org.siu.fixture.SellingFixture;
@@ -242,6 +243,7 @@ import org.siu.fixture.XyTank;
 import org.siu.fixture.XyOreTap;
 import org.siu.fixture.DrawerFixture;
 import org.siu.fixture.IndustrialFixture;
+import org.siu.fixture.IndustrialCycle;
 import org.siu.fixture.TransportFixture;
 import org.siu.fixture.EnergizedFixture;
 import org.siu.fixture.EnderIoFixture;
@@ -4639,6 +4641,8 @@ public final class InWorldGameplayHarness {
                         if (blockId.equals(ArsFixture.JAR)) ArsFixture.jar(label).contain(p, level, pos);
                         if (label.equals("ars-nexus")) ArsFixture.seedNexus(p, level,
                                 (net.minecraft.world.item.Item) registryValue("ITEM", ArsFixture.SCROLL));
+                        if (IndustrialCycle.matches(label)) IndustrialCycle.seed(label, p,
+                                key -> (net.minecraft.world.item.Item) registryValue("ITEM", key), VersionInfo.MINECRAFT_VERSION);
                         if (label.equals(IndustrialFixture.CHAMBER)) IndustrialFixture.seed(p,
                                 key -> (net.minecraft.world.item.Item) registryValue("ITEM", key), VersionInfo.MINECRAFT_VERSION);
                         return null;
@@ -5652,7 +5656,7 @@ public final class InWorldGameplayHarness {
                             InWorldGameplayHarness::taskDone, () -> check(frame + "-server", Boolean.TRUE.equals(task.join())), 5);
                 }
             }
-            if (label.startsWith("sushi-")) SushiProbe.schedule(label, position);
+            if (label.startsWith("sushi-")) TitaniumProbe.schedule(label, position, RollerFixture.actions(label));
             if (SCENARIO.equals("security") || SCENARIO.equals("agritech")
                     || SCENARIO.equals("equipment") || SCENARIO.equals("coven"))
                 MachineProbe.controls(label, blockId);
@@ -6291,6 +6295,8 @@ public final class InWorldGameplayHarness {
             if (blockId.equals(ArsFixture.JAR)) arsJar(label, position);
             if (label.startsWith("apoth-")) apothControls(label);
             if (label.startsWith("drawer-")) addDrawerActions(label, blockId);
+            if (IndustrialCycle.matches(label))
+                TitaniumProbe.schedule(label, position, IndustrialCycle.actions(label, VersionInfo.MINECRAFT_VERSION));
             if (label.equals(IndustrialFixture.CHAMBER)) chamberActions(label);
             for (var control : IndustrialFixture.controls(label)) {
                 var action = label + "-" + control.setting();
@@ -15768,20 +15774,25 @@ public final class InWorldGameplayHarness {
         }, () -> call(screen(), "focusedWindow") == activeWindow, () -> {}, 5);
     }
 
-    private static final class SushiProbe {
-        static void schedule(String label, Supplier<BlockPos> position) {
+    private static final class TitaniumProbe {
+        static void schedule(String label, Supplier<BlockPos> position, List<TitaniumAction> actions) {
             add(label + "-stock", () -> {
                 if (windowKind("INVENTORY") == null) InventoryDesktopScreen.openOrToggleInventory(mc);
             }, () -> windowKind("INVENTORY") != null && !mc.player.getInventory().getItem(9).isEmpty(), () -> {}, 5);
-            for (var action : RollerFixture.actions(label)) {
+            for (var action : actions) {
                 String name = label + "-" + action.name();
-                if (action.target() == RollerFixture.Target.REOPEN)
+                if (action.target() == TitaniumAction.Target.REOPEN)
                     add(name + "-dismiss", InWorldGameplayHarness::closeWindows,
                             () -> sessions().isEmpty() && nativeScreen() == null, () -> {}, 7);
                 add(name, () -> {
                     switch (action.target()) {
                         case PLAYER -> pickPlayer(action.x());
                         case SLOT -> clickSlot(action.x(), left());
+                        case AUGMENT -> clickSlot(IndustrialFixture.augment(currentSession().menu(), action.x()).index, left());
+                        case SERVER -> server(() -> {
+                            action.setup().accept(player(), serverMenu());
+                            return null;
+                        });
                         case BUTTON -> {
                             var point = projectedPoint(new DesktopWindowBounds(action.x(), action.y(), 1, 1), -1);
                             int button = action.right() ? right() : left();
@@ -15793,7 +15804,8 @@ public final class InWorldGameplayHarness {
                                 HostedInput.hit(mc, position.get()));
                     }
                 }, () -> {
-                    if (action.target() == RollerFixture.Target.REOPEN) {
+                    if (action.target() == TitaniumAction.Target.SERVER && !taskDone()) return false;
+                    if (action.target() == TitaniumAction.Target.REOPEN) {
                         if (sessions().size() != 1 || screen() == null) return false;
                         activeSession = sessions().get(0);
                         activeWindow = windowSession(activeSession.sessionId());

@@ -214,6 +214,7 @@ import org.siu.fixture.OwnedDeviceFixture;
 import org.siu.fixture.SecurityVisit;
 import org.siu.fixture.KeypadFixture;
 import org.siu.fixture.RollerFixture;
+import org.siu.fixture.TitaniumAction;
 import org.siu.fixture.ForceEditor;
 import org.siu.fixture.VitaeFixture;
 import org.siu.fixture.SellingFixture;
@@ -252,6 +253,7 @@ import org.siu.fixture.XyTank;
 import org.siu.fixture.XyOreTap;
 import org.siu.fixture.DrawerFixture;
 import org.siu.fixture.IndustrialFixture;
+import org.siu.fixture.IndustrialCycle;
 import org.siu.fixture.TransportFixture;
 import org.siu.fixture.EnergizedFixture;
 import org.siu.fixture.EnderIoFixture;
@@ -9684,20 +9686,23 @@ final class NativeReference {
         }
     }
 
-    private final class SushiProbe {
-        void schedule(String label, String id) {
-            for (var action : RollerFixture.actions(label)) {
+    private final class TitaniumProbe {
+        void schedule(String label, String id, List<TitaniumAction> actions) {
+            for (var action : actions) {
                 String name = label + "-" + action.name();
-                if (action.target() == RollerFixture.Target.REOPEN) close(label + "-weighted", false);
+                if (action.target() == TitaniumAction.Target.REOPEN) close(label + "-before-reopen", false);
                 steps.add(new Step(name, () -> {
                     switch (action.target()) {
                         case PLAYER -> Client.click(containerScreen(), playerSource(action.x()));
                         case SLOT -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(action.x()));
+                        case AUGMENT -> Client.click(containerScreen(), IndustrialFixture.augment(mc.player.containerMenu, action.x()));
+                        case SERVER -> server(p -> action.setup().accept(p, p.containerMenu));
                         case BUTTON -> Client.click(containerScreen(), action.x(), action.y(), action.right() ? 1 : 0);
                         case WAIT -> {}
                         case REOPEN -> mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND, HostedInput.hit(mc, origin));
                     }
                 }, () -> Client.screen(mc) instanceof AbstractContainerScreen<?> && mc.player.containerMenu != mc.player.inventoryMenu
+                        && (action.target() != TitaniumAction.Target.SERVER || pending.isDone())
                         && action.matches(mc.player.containerMenu, mc.player, mc.player.containerMenu.getCarried()),
                         5, () -> { if (action.capture()) capture(name, id); }));
                 if (action.capture()) steps.add(new Step(name + "-server", () -> server(p -> require(
@@ -11457,6 +11462,7 @@ final class NativeReference {
                                 "Expected XyCraft machine " + id + " with a block entity at " + origin + ", got " + state);
                     }
                     if (name.startsWith("drawer-")) DrawerFixture.seed(level, origin, p, id, Client.item(DrawerFixture.COPPER));
+                    if (IndustrialCycle.matches(name)) IndustrialCycle.seed(name, p, Client::item, plan.minecraft);
                     if (name.equals(IndustrialFixture.CHAMBER))
                         IndustrialFixture.seed(p, Client::item, plan.minecraft);
                     return;
@@ -12056,7 +12062,7 @@ final class NativeReference {
             if (plan.scenario.equals("security") || plan.scenario.equals("securitydevices") || plan.scenario.equals("agritech")
                     || plan.scenario.equals("equipment") || plan.scenario.equals("coven"))
                 machineControls(name, id);
-            if (name.startsWith("sushi-")) new SushiProbe().schedule(name, id);
+            if (name.startsWith("sushi-")) new TitaniumProbe().schedule(name, id, RollerFixture.actions(name));
             if (plan.scenario.equals("agritech")) agritechCycle(name, id);
             if (name.equals(OwnedDeviceFixture.STORAGE)) scannerCrossing(name, id);
             if (name.equals("cov-oven")) witcheryOven(id);
@@ -12293,6 +12299,8 @@ final class NativeReference {
                         5, () -> {}));
                 pipeControls(id);
             }
+            if (IndustrialCycle.matches(name))
+                new TitaniumProbe().schedule(name, id, IndustrialCycle.actions(name, plan.minecraft));
             if (name.equals(IndustrialFixture.CHAMBER)) chamber(name, id);
             for (var control : IndustrialFixture.controls(name)) {
                 var action = name + "-" + control.setting();

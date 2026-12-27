@@ -1,8 +1,13 @@
 package org.siu.fixture;
 
+import static org.siu.fixture.TitaniumAction.fluid;
+import static org.siu.fixture.TitaniumAction.inventory;
+import static org.siu.fixture.TitaniumAction.is;
+import static org.siu.fixture.TitaniumAction.provider;
+import static org.siu.fixture.TitaniumAction.take;
+
 import java.util.List;
 import java.util.function.Function;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
@@ -10,6 +15,7 @@ import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.AABB;
+import org.siu.fixture.TitaniumAction.Target;
 
 /** Shared Sushi Go Crafting stock, gestures and original machine state checks. */
 public final class RollerFixture {
@@ -50,57 +56,35 @@ public final class RollerFixture {
         player.inventoryMenu.broadcastFullState();
     }
 
-    public enum Target { PLAYER, SLOT, BUTTON, WAIT, REOPEN }
-    @FunctionalInterface
-    public interface Check {
-        boolean matches(AbstractContainerMenu menu, Player player, ItemStack cursor) throws ReflectiveOperationException;
-    }
-
-    /** The two clients deliver the same gesture in their own coordinate systems. */
-    public record Action(String name, Target target, int x, int y, boolean right, boolean capture, Check check) {
-        public boolean matches(AbstractContainerMenu menu, Player player, ItemStack cursor) {
-            try {
-                return check.matches(menu, player, cursor);
-            } catch (ReflectiveOperationException e) {
-                throw new IllegalStateException("Cannot read Sushi Go Crafting at " + name, e);
-            }
-        }
-    }
-
-    private static Action take(String name, int playerSlot, String item, int count) {
-        return new Action(name, Target.PLAYER, playerSlot, 0, false, false,
-                (m,p,c) -> p.getInventory().getItem(playerSlot).isEmpty() && is(c, item, count));
-    }
-
-    private static Action put(String name, int slot, String item, int count) {
-        return new Action(name, Target.SLOT, slot, 0, false, false,
+    private static TitaniumAction put(String name, int slot, String item, int count) {
+        return new TitaniumAction(name, Target.SLOT, slot, 0, false, false,
                 (m,p,c) -> c.isEmpty() && is(m.getSlot(slot).getItem(), item, count));
     }
 
-    private static Action retrieve(String name, int slot, String item) {
-        return new Action(name, Target.SLOT, slot, 0, false, false,
+    private static TitaniumAction retrieve(String name, int slot, String item) {
+        return new TitaniumAction(name, Target.SLOT, slot, 0, false, false,
                 (m,p,c) -> !m.getSlot(slot).hasItem() && is(c, item, 1));
     }
 
-    private static Action store(String name, int playerSlot, String item, int amount) {
-        return new Action(name, Target.PLAYER, playerSlot, 0, false, true,
+    private static TitaniumAction store(String name, int playerSlot, String item, int amount) {
+        return new TitaniumAction(name, Target.PLAYER, playerSlot, 0, false, true,
                 (m,p,c) -> c.isEmpty() && portion(p.getInventory().getItem(playerSlot), item, amount)
                         && empty(m, m.slots.size() - 36) && inventory(p, item) == 1);
     }
 
-    private static Action fill(String name, boolean rice) {
-        return new Action(name, Target.BUTTON, rice ? 77 : 68, rice ? 36 : 55, false, true,
+    private static TitaniumAction fill(String name, boolean rice) {
+        return new TitaniumAction(name, Target.BUTTON, rice ? 77 : 68, rice ? 36 : 55, false, true,
                 (m,p,c) -> is(c, "minecraft:bucket", 1) && p.getInventory().getItem(9).isEmpty()
-                        && water(m, rice) == 1000);
+                        && fluid(m, rice ? "water" : "fluid") == 1000);
     }
 
-    private static Action stowBucket(String name) {
-        return new Action(name, Target.PLAYER, 9, 0, false, false,
+    private static TitaniumAction stowBucket(String name) {
+        return new TitaniumAction(name, Target.PLAYER, 9, 0, false, false,
                 (m,p,c) -> c.isEmpty() && is(p.getInventory().getItem(9), "minecraft:bucket", 1));
     }
 
-    private static Action weight(String name, boolean right, int expected) {
-        return new Action(name, Target.BUTTON, 112, 57, right, true, (m,p,c) ->
+    private static TitaniumAction weight(String name, boolean right, int expected) {
+        return new TitaniumAction(name, Target.BUTTON, 112, 57, right, true, (m,p,c) ->
                 c.isEmpty() && loaded(m, expected));
     }
 
@@ -113,67 +97,55 @@ public final class RollerFixture {
                 && portion(m.getSlot(6).getItem(), SOY, 20);
     }
 
-    public static List<Action> actions(String label) {
+    public static List<TitaniumAction> actions(String label) {
         return switch (label) {
             case "sushi-cooler_box" -> List.of(
                     take("stone", 11, "minecraft:stone", 1),
-                    new Action("reject", Target.SLOT, 19, 0, false, true,
+                    new TitaniumAction("reject", Target.SLOT, 19, 0, false, true,
                             (m,p,c) -> is(c, "minecraft:stone", 1) && empty(m, 20) && inventory(p, "minecraft:stone") == 0),
-                    new Action("return", Target.PLAYER, 11, 0, false, false,
+                    new TitaniumAction("return", Target.PLAYER, 11, 0, false, false,
                             (m,p,c) -> c.isEmpty() && inventory(p, "minecraft:stone") == 1),
                     take("first", 9, RICE, 1), put("start", 0, RICE, 1), take("second", 10, RICE, 1),
-                    new Action("combined", Target.SLOT, 19, 0, false, true,
+                    new TitaniumAction("combined", Target.SLOT, 19, 0, false, true,
                             (m,p,c) -> c.isEmpty() && portion(m.getSlot(0).getItem(), RICE, 50)
                                     && !m.getSlot(19).hasItem() && inventory(p, RICE) == 0),
                     retrieve("collect", 0, RICE), store("stored", 9, RICE, 50));
             case "sushi-fermentation_barrel" -> List.of(
                     take("water", 9, "minecraft:water_bucket", 1), fill("filled", false), stowBucket("bucket"),
                     take("beans", 10, BASE + "soy_bean", 1),
-                    new Action("brewing", Target.SLOT, 0, 0, false, true, (m,p,c) -> c.isEmpty()
+                    new TitaniumAction("brewing", Target.SLOT, 0, 0, false, true, (m,p,c) -> c.isEmpty()
                             && is(m.getSlot(0).getItem(), BASE + "soy_bean", 1) && running(m)),
-                    new Action("fermented", Target.WAIT, 0, 0, false, true,
+                    new TitaniumAction("fermented", Target.WAIT, 0, 0, false, true,
                             (m,p,c) -> c.isEmpty() && !m.getSlot(0).hasItem() && portion(m.getSlot(1).getItem(), SOY, -1)
-                                    && water(m, false) == 750),
+                                    && fluid(m, "fluid") == 750),
                     retrieve("collect", 1, SOY), store("stored", 10, SOY, -1));
             case "sushi-rice_cooker" -> List.of(
                     take("water", 9, "minecraft:water_bucket", 1), fill("filled", true), stowBucket("bucket"),
                     take("rice", 10, BASE + "rice", 1), put("first", 0, BASE + "rice", 1),
                     take("more", 11, BASE + "rice", 1), put("last", 3, BASE + "rice", 1),
                     take("fuel", 12, "minecraft:charcoal", 1),
-                    new Action("cooking", Target.SLOT, 5, 0, false, true,
+                    new TitaniumAction("cooking", Target.SLOT, 5, 0, false, true,
                             (m,p,c) -> c.isEmpty() && m.getSlot(0).hasItem() && m.getSlot(3).hasItem() && running(m)),
-                    new Action("cooked", Target.WAIT, 0, 0, false, true,
+                    new TitaniumAction("cooked", Target.WAIT, 0, 0, false, true,
                             (m,p,c) -> c.isEmpty() && empty(m, 4) && portion(m.getSlot(4).getItem(), RICE, 100)
-                                    && !m.getSlot(5).hasItem() && water(m, true) == 0),
+                                    && !m.getSlot(5).hasItem() && fluid(m, "water") == 0),
                     retrieve("collect", 4, RICE), store("stored", 10, RICE, 100));
             case "sushi-roller" -> List.of(
                     take("fish", 9, SALMON, 1), put("maki", 2, SALMON, 1),
-                    new Action("onigiri", Target.BUTTON, -11, 99, false, true, (m,p,c) -> c.isEmpty()
+                    new TitaniumAction("onigiri", Target.BUTTON, -11, 99, false, true, (m,p,c) -> c.isEmpty()
                             && selected(m, 4) && !m.getSlot(2).hasItem() && inventory(p, SALMON) == 1),
                     take("seaweed", 10, NORI, 3), put("nori", 0, NORI, 3),
                     take("rice", 11, RICE, 1), put("grain", 1, RICE, 1),
                     take("spice", 12, SOY, 1), put("soy", 6, SOY, 1),
                     weight("increase", false, 1), weight("decrease", true, 0), weight("weighted", false, 1),
-                    new Action("reopened", Target.REOPEN, 0, 0, false, true, (m,p,c) -> c.isEmpty()
+                    new TitaniumAction("reopened", Target.REOPEN, 0, 0, false, true, (m,p,c) -> c.isEmpty()
                             && loaded(m, 1) && !m.getSlot(2).hasItem() && inventory(p, SALMON) == 1),
-                    new Action("crafted", Target.BUTTON, 157, 29, false, true, (m,p,c) -> c.isEmpty()
+                    new TitaniumAction("crafted", Target.BUTTON, 157, 29, false, true, (m,p,c) -> c.isEmpty()
                             && is(m.getSlot(0).getItem(), NORI, 1) && portion(m.getSlot(1).getItem(), RICE, 44)
                             && portion(m.getSlot(6).getItem(), SOY, 19) && inventory(p, SALMON) == 1
                             && (!(p instanceof ServerPlayer server) || products(server) == 1)));
             default -> throw new IllegalArgumentException(label);
         };
-    }
-
-    private static Object provider(AbstractContainerMenu menu) throws ReflectiveOperationException {
-        return menu.getClass().getMethod("getProvider").invoke(menu);
-    }
-
-    private static int water(AbstractContainerMenu menu, boolean rice) throws ReflectiveOperationException {
-        var tile = provider(menu);
-        var field = tile.getClass().getDeclaredField(rice ? "water" : "fluid");
-        field.setAccessible(true);
-        var tank = field.get(tile);
-        return (int) tank.getClass().getMethod("getFluidAmount").invoke(tank);
     }
 
     private static boolean running(AbstractContainerMenu menu) throws ReflectiveOperationException {
@@ -200,19 +172,6 @@ public final class RollerFixture {
     private static boolean empty(AbstractContainerMenu menu, int slots) {
         for (int i = 0; i < slots; i++) if (menu.getSlot(i).hasItem()) return false;
         return true;
-    }
-
-    private static boolean is(ItemStack stack, String id, int count) {
-        return stack.getCount() == count && id.equals(String.valueOf(BuiltInRegistries.ITEM.getKey(stack.getItem())));
-    }
-
-    private static int inventory(Player player, String id) {
-        int result = 0;
-        for (int i = 0; i < 36; i++) {
-            ItemStack stack = player.getInventory().getItem(i);
-            if (!stack.isEmpty() && is(stack, id, stack.getCount())) result += stack.getCount();
-        }
-        return result;
     }
 
     private static int products(ServerPlayer player) throws ReflectiveOperationException {
