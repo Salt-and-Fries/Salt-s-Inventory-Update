@@ -2430,6 +2430,12 @@ def verify(plan, expected, output):
                 plan["scenario"] in ("vessels", "aether", "uncraft") and label.endswith(("-sign", "-hanging"))):
             if (frame["menu"], frame["slots"]) != ("", 0):
                 raise RuntimeError(f"Expected a standalone screen for {label}")
+            if plan["scenario"] == "vessels" and label.startswith(("echo-", "bloom-")):
+                wood, style = label.split("-")
+                control = plan["minecraft"] == "1.21.1" and "fabricloader" in expected
+                board = "minecraft:oak" if control else "deeperdarker:" + wood
+                if frame["block"] != board + ("_sign" if style == "sign" else "_hanging_sign"):
+                    raise RuntimeError("Wrong native sign control for " + label)
         if label.startswith("inherited-"):
             name = label.removesuffix("-ready")
             if (frame["block"] != plan["blocks"][name]

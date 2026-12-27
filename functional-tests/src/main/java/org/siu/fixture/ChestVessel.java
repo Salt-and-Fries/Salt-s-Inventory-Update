@@ -47,6 +47,8 @@ public enum ChestVessel {
     public List<InheritedMenus.Sign> signs(String version) {
         // Forbidden & Arcanus ships sign artwork without corresponding blocks.
         if (this == AURUM) return List.of();
+        if (this == ECHO) return java.util.stream.Stream.of("echo", "bloom")
+                .flatMap(name -> InheritedMenus.Sign.wood(mod, name, false).stream()).toList();
         return InheritedMenus.Sign.wood(mod, wood, version.equals("26.3"));
     }
 

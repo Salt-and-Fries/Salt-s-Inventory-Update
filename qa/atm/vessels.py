@@ -32,6 +32,8 @@ def signs(woods):
     hanging = "net.minecraft.client.gui.screens.inventory.HangingSignEditScreen"
     # These custom hanging entities inherit the regular sign editor.
     regular = {"alder", "lunar", "otherplanks"}
+    if "echo" in woods:
+        woods = (*woods, "bloom")
     return {f"{wood}-{suffix}": screen for wood in woods if wood != "aurum"
             for suffix, screen in (("sign", normal), ("hanging", normal if wood in regular else hanging))}
 

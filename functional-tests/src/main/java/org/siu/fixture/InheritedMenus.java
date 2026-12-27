@@ -153,7 +153,10 @@ public enum InheritedMenus {
         }
 
         public boolean saved(Level level, BlockPos pos) {
-            if (!(level.getBlockEntity(pos) instanceof SignBlockEntity sign)) return false;
+            return level.getBlockEntity(pos) instanceof SignBlockEntity sign && saved(sign);
+        }
+
+        public boolean saved(SignBlockEntity sign) {
             try {
                 String first = line(sign, true);
                 String second = line(sign, false);

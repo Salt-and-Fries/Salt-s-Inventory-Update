@@ -87,6 +87,7 @@ import org.siu.fixture.OccultShelf;
 import org.siu.fixture.OccultOrder;
 import org.siu.fixture.ChestVessel;
 import org.siu.fixture.SculkTransmitter;
+import org.siu.fixture.SculkSigns;
 import org.siu.fixture.FireproofBoat;
 import org.siu.fixture.FishingBoat;
 import org.siu.fixture.FishingTournament;
@@ -22925,12 +22926,16 @@ public final class InWorldGameplayHarness {
         add(sign.label() + "-open", () -> mc.gameMode.useItemOn(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND,
                 HostedInput.hit(mc, origin)), () -> nativeScreen() != null && nativeScreen().getClass().getName().equals(sign.screen()),
                 () -> check(sign.label() + "-native", sessions().isEmpty() && mc.player.containerMenu == mc.player.inventoryMenu), 7);
+        nativeSignEdit(sign, false);
+    }
+
+    private static void nativeSignEdit(InheritedMenus.Sign sign, boolean reload) {
         add(sign.label() + "-edit", () -> CreativeInput.type((net.minecraft.client.gui.screens.Screen) nativeScreen(),
                 sign.text(), CreativeInput.classic(VersionInfo.MINECRAFT_VERSION)), () -> true, () -> capture(sign.label()), 6);
         add(sign.label() + "-finish", () -> ((net.minecraft.client.gui.screens.Screen) nativeScreen()).onClose(),
                 () -> nativeScreen() == null && sign.saved(mc.level, origin), () -> {}, 7);
         add(sign.label() + "-persist", () -> server(() -> {
-            boolean saved = sign.saved(serverLevel(), origin);
+            boolean saved = sign.saved(serverLevel(), origin) && (!reload || SculkSigns.restored(serverLevel(), origin, sign));
             serverLevel().removeBlock(origin, false);
             serverLevel().removeBlock(origin.above(), false);
             return saved;
@@ -23106,7 +23111,28 @@ public final class InWorldGameplayHarness {
             }), () -> taskDone() && sessions().isEmpty() && mc.player.getVehicle() == null && mc.level.getEntity(id.get()) == null,
                 () -> check(prefix + "removed", carried() == 0 && mc.player.containerMenu == mc.player.inventoryMenu), 9);
             add(prefix + "finish", InWorldGameplayHarness::closeWindows, () -> nativeScreen() == null, () -> {}, 6);
-            if (vessel != null) for (var sign : vessel.signs(version)) nativeSign(sign);
+            if (vessel == ChestVessel.ECHO && version.equals("1.21.1") && loadedMods().containsKey("fabricloader")) {
+                add("vessels-sign-factories", () -> server(() -> {
+                    SculkSigns.factories(origin, key -> (net.minecraft.world.level.block.Block) registryValue("BLOCK", key), false);
+                    return null;
+                }), InWorldGameplayHarness::taskDone, () -> {}, 6);
+                for (var sign : vessel.signs(version)) sculkSign(sign);
+            } else if (vessel != null) for (var sign : vessel.signs(version)) nativeSign(sign);
+        }
+
+        private static void sculkSign(InheritedMenus.Sign sign) {
+            add(sign.label() + "-prepare", () -> server(() -> {
+                SculkSigns.prepare(player(), serverLevel(), origin,
+                        (net.minecraft.world.level.block.Block) registryValue("BLOCK", sign.block()), sign.hanging());
+                return null;
+            }), () -> taskDone() && mc.player.getMainHandItem().getItem() == registryValue("ITEM", sign.block())
+                && mc.level.getBlockState(origin).isAir(), () -> {}, 7);
+            add(sign.label() + "-open", () -> SculkSigns.place(mc, origin, sign.hanging()),
+                () -> nativeScreen() != null && nativeScreen().getClass().getName().equals(sign.screen())
+                    && mc.level.getBlockState(origin).getBlock() == registryValue("BLOCK", sign.block()),
+                () -> check(sign.label() + "-native", sessions().isEmpty()
+                    && mc.player.containerMenu == mc.player.inventoryMenu && mc.player.getMainHandItem().isEmpty()), 7);
+            nativeSignEdit(sign, true);
         }
 
         private static void separateOwner(java.util.concurrent.atomic.AtomicInteger first, String version) {

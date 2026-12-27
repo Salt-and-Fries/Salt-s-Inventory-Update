@@ -98,6 +98,7 @@ import org.siu.fixture.OccultShelf;
 import org.siu.fixture.OccultOrder;
 import org.siu.fixture.ChestVessel;
 import org.siu.fixture.SculkTransmitter;
+import org.siu.fixture.SculkSigns;
 import org.siu.fixture.FireproofBoat;
 import org.siu.fixture.FishingBoat;
 import org.siu.fixture.FishingTournament;
@@ -2340,7 +2341,11 @@ final class NativeReference {
         private void finish(ChestVessel vessel, java.util.concurrent.atomic.AtomicInteger id, String prefix) {
             steps.add(new Step(prefix + "remove", () -> server(player -> Client.level(player).getEntity(id.get()).discard()),
                 () -> mc.player.getVehicle() == null && mc.level.getEntity(id.get()) == null, 8, () -> {}));
-            if (vessel != null) for (var sign : vessel.signs(plan.minecraft)) nativeSign(sign);
+            if (vessel == ChestVessel.ECHO && plan.minecraft.equals("1.21.1") && ReferenceLoader.FABRIC) {
+                steps.add(new Step("vessels-sign-factories", () -> server(player -> SculkSigns.factories(
+                    origin, Client::block, true)), () -> pending.isDone(), 6, () -> {}));
+                for (var sign : vessel.signs(plan.minecraft)) nativeSign(SculkSigns.control(sign));
+            } else if (vessel != null) for (var sign : vessel.signs(plan.minecraft)) nativeSign(sign);
         }
 
         private void separateOwner(java.util.concurrent.atomic.AtomicInteger first) {
