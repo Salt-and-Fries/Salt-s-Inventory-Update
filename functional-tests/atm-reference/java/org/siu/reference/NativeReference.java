@@ -398,6 +398,7 @@ final class NativeReference {
         if (plan.scenario.equals("living")) living();
         if (plan.scenario.equals("bindings")) new BindingsProbe().run();
         if (plan.scenario.equals("configured")) new ConfiguredProbe().run();
+        if (plan.scenario.equals("settinglibs")) new ConfiguredProbe().libraries();
         if (plan.scenario.equals("enchants")) new TooltipsProbe().enchants();
         if (plan.scenario.equals("nutrition")) new TooltipsProbe().nutrition();
         if (plan.scenario.equals("compasses")) new CompassProbe().run();
@@ -1240,6 +1241,13 @@ final class NativeReference {
     }
 
     private final class ConfiguredProbe {
+        void libraries() {
+            new org.siu.fixture.SettingsLibraries(plan.minecraft, ReferenceLoader.FABRIC,
+                    () -> Client.screen(mc), view -> Client.screen(mc, view)).schedule(
+                    (name, start, ready, verify, ticks) -> steps.add(new Step(name, start, ready, ticks, verify)),
+                    name -> captureStandalone(name, "settinglibs"));
+        }
+
         void run() {
             new org.siu.fixture.ConfiguredMenu(plan.minecraft, ReferenceLoader.FABRIC,
                     () -> Client.screen(mc), view -> Client.screen(mc, view)).schedule(

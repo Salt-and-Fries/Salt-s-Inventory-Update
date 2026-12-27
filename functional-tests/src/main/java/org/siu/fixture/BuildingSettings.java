@@ -118,7 +118,7 @@ final class BuildingSettings {
         catch (ReflectiveOperationException e) { throw new IllegalStateException("Cannot read Cloth sidebar", e); }
     }
 
-    private static List<AbstractWidget> widgets(ContainerEventHandler parent) {
+    static List<AbstractWidget> widgets(ContainerEventHandler parent) {
         var widgets = new ArrayList<AbstractWidget>();
         for (var child : parent.children()) {
             if (child instanceof AbstractWidget widget) widgets.add(widget);
@@ -201,14 +201,26 @@ final class BuildingSettings {
         }
     }
 
-    @SuppressWarnings("unchecked")
-    private static Optional<Screen> lookup(String version, boolean fabric, String mod, Screen parent) {
+    static Optional<Screen> lookup(String version, boolean fabric, String mod, Screen parent) {
         try {
             if (fabric) {
                 var api = Class.forName("com.terraformersmc.modmenu.ModMenu");
                 return Optional.ofNullable((Screen) api.getMethod("getConfigScreen", String.class, Screen.class)
                         .invoke(null, mod, parent));
             }
+            var registration = registration(version, mod);
+            return registration.isPresent() ? Optional.of(registration.get().create(parent)) : Optional.empty();
+        } catch (ReflectiveOperationException failure) { throw new IllegalStateException("Cannot open " + mod, failure); }
+    }
+
+    interface SettingsFactory {
+        Screen create(Screen parent) throws ReflectiveOperationException;
+    }
+
+    // Some factories launch an external editor when invoked. Those entries may only be inspected.
+    @SuppressWarnings("unchecked")
+    static Optional<SettingsFactory> registration(String version, String mod) {
+        try {
             boolean forge = version.equals("1.20.1");
             String fml = forge ? "net.minecraftforge.fml." : "net.neoforged.fml.";
             var list = Class.forName(fml + "ModList");
@@ -223,9 +235,10 @@ final class BuildingSettings {
                     && m.getParameterTypes()[0].isInstance(info)).findFirst().orElseThrow();
             var factory = (Optional<?>) method.invoke(null, info);
             if (factory.isEmpty()) return Optional.empty();
-            if (forge) return Optional.of(((BiFunction<Minecraft, Screen, Screen>) factory.get()).apply(Minecraft.getInstance(), parent));
-            return Optional.of((Screen) handler.getMethod("createScreen", containerType, Screen.class)
+            if (forge) return Optional.of(parent -> ((BiFunction<Minecraft, Screen, Screen>) factory.get())
+                    .apply(Minecraft.getInstance(), parent));
+            return Optional.of(parent -> (Screen) handler.getMethod("createScreen", containerType, Screen.class)
                     .invoke(factory.get(), container, parent));
-        } catch (ReflectiveOperationException failure) { throw new IllegalStateException("Cannot open " + mod, failure); }
+        } catch (ReflectiveOperationException failure) { throw new IllegalStateException("Cannot inspect " + mod, failure); }
     }
 }

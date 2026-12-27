@@ -453,6 +453,9 @@ def selection(mc, scenario):
     elif scenario == "configured":
         from . import configured
         files = configured.inputs(mc, "fabric")
+    elif scenario == "settinglibs":
+        from . import settinglibs
+        files = settinglibs.inputs(mc, "fabric")
     elif scenario == "bindings":
         from . import bindings
         files = bindings.fabric_pins(mc)

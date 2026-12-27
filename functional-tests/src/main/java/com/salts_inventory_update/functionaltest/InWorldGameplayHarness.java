@@ -13258,6 +13258,16 @@ public final class InWorldGameplayHarness {
                         InWorldGameplayHarness::closeWindows, 10);
                 return;
             }
+            if (SCENARIO.equals("settinglibs")) {
+                new org.siu.fixture.SettingsLibraries(VersionInfo.MINECRAFT_VERSION,
+                        loadedMods().containsKey("fabricloader"), InWorldGameplayHarness::nativeScreen,
+                        InWorldGameplayHarness::setNativeScreen).schedule(InWorldGameplayHarness::add, name -> {
+                            check(name + "-native", sessions().isEmpty() && carried() == 0
+                                    && mc.player.containerMenu == mc.player.inventoryMenu);
+                            capture(name);
+                        });
+                return;
+            }
             if (SCENARIO.equals("configured")) {
                 new org.siu.fixture.ConfiguredMenu(VersionInfo.MINECRAFT_VERSION,
                         loadedMods().containsKey("fabricloader"), InWorldGameplayHarness::nativeScreen,

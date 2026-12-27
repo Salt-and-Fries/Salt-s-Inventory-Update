@@ -153,7 +153,7 @@ class FabricFixtureTests(unittest.TestCase):
                                       "227639": "twilightforest", "1294777": "exoconfig"})
                     if profile.startswith(("compasses-", "compasssaved-")):
                         names.update({"252848": "naturescompass", "491794": "explorerscompass", "419699": "architectury"})
-                    if profile.startswith(("macaw-", "building-", "catalogitems-", "configured-")):
+                    if profile.startswith(("macaw-", "building-", "catalogitems-", "configured-", "settinglibs-")):
                         mod = pin["mod"]
                     if profile.startswith("bindings-"):
                         names.update({"250398": "controlling", "858542": "searchables",
@@ -470,6 +470,9 @@ class FabricFixtureTests(unittest.TestCase):
                 elif profile.startswith("jade-"):
                     self.assertEqual(set(expected), {"fabric-api", "fabricloader", "jade"})
                     self.assertEqual("jade-pin" in client.jade.screens(mc), mc not in ("1.20.1", "1.21.1"))
+                elif profile.startswith("settinglibs-"):
+                    self.assertEqual(set(expected), {"fabric-api", "fabricloader", "resourcefullib", "resourcefulconfig",
+                                                     "cupboard", "modmenu", "tempad" if mc == "1.20.1" else "exoconfig"})
                 elif profile.startswith("configured-"):
                     self.assertEqual(set(expected), {"fabric-api", "fabricloader", "configured", "framework",
                                                      "refurbished_furniture", "modmenu"})
