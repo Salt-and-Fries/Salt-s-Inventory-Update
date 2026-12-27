@@ -8929,6 +8929,18 @@ final class NativeReference {
             }
             steps.add(new Step(name + "-output", () -> {}, () -> trial.produced(mc.player.containerMenu),
                     7, () -> capture(name + "-output", source)));
+            if (job == StellarStation.Job.RESEARCH) {
+                steps.add(new Step("st-research-occupied", () -> server(p -> trial.restock(p.containerMenu, p)),
+                        () -> trial.occupied(mc.player.containerMenu, mc.player),
+                        8, () -> capture("st-research-occupied", source)));
+                steps.add(new Step("st-research-retry", () -> Client.click(containerScreen(), 90, 77),
+                        () -> !StellarStation.running(mc.player.containerMenu),
+                        16, () -> capture("st-research-retry", source)));
+                steps.add(new Step("st-research-preserved", () -> server(p -> require(
+                        trial.occupied(p.containerMenu, p), "Stellaris replaced the first uncollected SD card")),
+                        () -> true, 5, () -> require(trial.occupied(mc.player.containerMenu, mc.player),
+                                "Stellaris changed a full cell or an uncollected research result")));
+            }
             steps.add(new Step(name + "-collect",
                     () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(job.output)),
                     () -> mc.player.containerMenu.getCarried().getCount() == 1, 6, () -> {}));

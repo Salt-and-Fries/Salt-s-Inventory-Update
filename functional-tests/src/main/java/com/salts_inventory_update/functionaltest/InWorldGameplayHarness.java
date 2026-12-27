@@ -26319,6 +26319,19 @@ public final class InWorldGameplayHarness {
             }
             add(name + "-output", () -> {}, () -> trial.produced(currentSession().menu()),
                     () -> capture(name + "-output"), 7);
+            if (job == StellarStation.Job.RESEARCH) {
+                add("st-research-occupied", () -> server(() -> {
+                    trial.restock(serverMenu(), player());
+                    return null;
+                }), () -> taskDone() && trial.occupied(currentSession().menu(), mc.player),
+                        () -> capture("st-research-occupied"), 8);
+                add("st-research-retry", () -> clickProjected(new DesktopWindowBounds(89, 76, 2, 2), -1),
+                        () -> true, () -> {
+                            check("st-research-blocked", !StellarStation.running(currentSession().menu())
+                                    && trial.occupied(currentSession().menu(), mc.player));
+                            capture("st-research-retry");
+                        }, 12);
+            }
             add(name + "-collect", () -> clickSlot(job.output, left()), () -> carried() == 1, () -> {}, 6);
             add(name + "-store", () -> pickPlayer(StellarStation.PLAYER),
                     () -> carried() == 0 && !DesktopContainerClient.hasPendingSlotMutations()

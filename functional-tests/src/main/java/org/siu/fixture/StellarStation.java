@@ -77,10 +77,7 @@ public final class StellarStation {
                 var stack = new ItemStack(input(i));
                 if (job == Job.RESEARCH) {
                     stage = progress(player) + 1;
-                    var type = Class.forName(MODERN + "components.PathogenStorageComponent");
-                    var full = type.getConstructor(int.class, int.class).newInstance(500, 500);
-                    ItemStack.class.getMethod("set", componentType(), Object.class)
-                            .invoke(stack, component("PATHOGEN_STORED"), full);
+                    fill(stack);
                 }
                 inventory.setItem(PLAYER + i, stack);
             }
@@ -144,6 +141,45 @@ public final class StellarStation {
         }
     }
 
+    private static void fill(ItemStack stack) throws ReflectiveOperationException {
+        var type = Class.forName(MODERN + "components.PathogenStorageComponent");
+        var full = type.getConstructor(int.class, int.class).newInstance(500, 500);
+        ItemStack.class.getMethod("set", componentType(), Object.class)
+                .invoke(stack, component("PATHOGEN_STORED"), full);
+    }
+
+    private int stored(ItemStack cell) throws ReflectiveOperationException {
+        if (!cell.is(input(0)) || cell.getCount() != 1) return -1;
+        var charge = read(cell, "PATHOGEN_STORED");
+        return charge == null ? -1 : (int) charge.getClass().getMethod("stored").invoke(charge);
+    }
+
+    /** Keep the real earned card in place. Return the spent cell and supply a second full cell. */
+    public void restock(AbstractContainerMenu menu, Player player) {
+        try {
+            var cell = menu.getSlot(0);
+            if (!result(menu.getSlot(1).getItem()) || stored(cell.getItem()) != 0 || progress(player) != stage)
+                throw new IllegalStateException("First research payment or output was incorrect");
+            player.getInventory().setItem(PLAYER + 1, cell.remove(1));
+            var replacement = new ItemStack(input(0));
+            fill(replacement);
+            cell.set(replacement);
+            menu.broadcastChanges();
+            player.inventoryMenu.broadcastChanges();
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException("Cannot refill the laboratory", e);
+        }
+    }
+
+    public boolean occupied(AbstractContainerMenu menu, Player player) {
+        try {
+            return stored(menu.getSlot(0).getItem()) == 500 && result(menu.getSlot(1).getItem())
+                    && stored(player.getInventory().getItem(PLAYER + 1)) == 0;
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException("Cannot verify the occupied laboratory", e);
+        }
+    }
+
     public boolean collected(AbstractContainerMenu menu, Player player) {
         var inventory = player.getInventory();
         if (menu.getSlot(job.output).hasItem() || !menu.getCarried().isEmpty()) return false;
@@ -154,9 +190,8 @@ public final class StellarStation {
                 case UPGRADE -> !menu.getSlot(0).hasItem() && !menu.getSlot(1).hasItem()
                         && inventory.countItem(input(1)) == 0;
                 case PLAN -> menu.slots.subList(37, 46).stream().noneMatch(slot -> slot.hasItem());
-                case RESEARCH -> funded(menu, 0) && inventory.countItem(input(0)) == 0
-                        && read(menu.getSlot(0).getItem(), "PATHOGEN_STORED").equals(
-                                Class.forName(MODERN + "components.PathogenStorageComponent").getField("DEFAULT").get(null))
+                case RESEARCH -> stored(menu.getSlot(0).getItem()) == 500 && inventory.countItem(input(0)) == 1
+                        && stored(inventory.getItem(PLAYER + 1)) == 0
                         && (!(player instanceof net.minecraft.server.level.ServerPlayer) || progress(player) == stage);
             };
         } catch (ReflectiveOperationException e) {

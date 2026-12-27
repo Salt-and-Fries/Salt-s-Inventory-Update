@@ -36,8 +36,8 @@ def routes(version):
         page("electrolyzer", "Electrolyzer", 40)
         page("cargo_unloader", "CargoUnloader", 66)
         page("blender", "Blender", 46)
-        page("laboratory", "laboratory.Research", 38, "laboratory_research")
         page("engineering_station", "engineering_station.RocketStation", 51, "rocket_station")
+        page("laboratory", "laboratory.Research", 38, "laboratory_research")
         page("gravity_manipulator", "GravityManipulator", 0)
         page("electric_light", "ElectricLight", 0)
         page("tablet", "tablet.MainTablet", 0)
@@ -72,7 +72,8 @@ def production(version):
     if version == "1.21.1":
         return {"st-suit-output": stations["st-upgrade_station"]}
     return {"st-plan-checked": stations["st-station_plan"], "st-plan-output": stations["st-station_plan"],
-            "st-research-progress": stations["st-research_return"], "st-research-output": stations["st-research_return"]}
+            "st-research-progress": stations["st-research_return"], "st-research-output": stations["st-research_return"],
+            "st-research-occupied": stations["st-research_return"], "st-research-retry": stations["st-research_return"]}
 
 
 def tablet(version):
