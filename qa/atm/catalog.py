@@ -15,7 +15,7 @@ def stage(version, game, expected, receipt):
         receipt["artifacts"].append(fabric.artifact(forge.JEI, game))
         expected["jei"] = "15.20.0.127"
         return
-    if version == "26.3":
+    if version in ("26.2", "26.3"):
         fixture = json.loads(Path(__file__).with_name("occultism.json").read_bytes())[version]
         expected.update({name: fixture["mods"][name] for name in ("jei", "mezz_config")})
     else:
@@ -24,6 +24,7 @@ def stage(version, game, expected, receipt):
         fixture = pack.read_lock(source)
         expected.update(jei=jei, mezz_config=config)
     pins = {pin["project"]: pin for pin in fixture["files"]}
-    for project in (238222, 1689768):
+    # JEI 30.42.0.236 embeds mezz_config 0.6.6. Other fixtures install it separately.
+    for project in ((238222,) if version == "26.2" else (238222, 1689768)):
         pack.download(pins[project], game)
         receipt.setdefault("files", []).append(pins[project])

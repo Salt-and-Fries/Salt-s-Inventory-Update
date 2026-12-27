@@ -589,8 +589,8 @@ def verify(plan, expected, output):
         required.update({label: required[owner] for label, owner in client.extcraft.ACTIONS.items()})
     if plan["scenario"] == "flow":
         required.update({state: required[owner] for state, owner in client.flow.STATES.items()})
-        if plan["minecraft"] in client.flow.IN_PACK:
-            required["pipe-md-jei-applied"] = required[client.flow.EXTRACTOR]
+        sample = "pipe-md-jei-applied" if plan["minecraft"] in client.flow.PROFILES else "pipe-md-refilled"
+        required[sample] = required[client.flow.EXTRACTOR]
     if plan["scenario"] == "adastra":
         for label, (entity, slots) in client.adastra.VEHICLES.items():
             kind = label[4:]
@@ -2865,8 +2865,8 @@ def verify(plan, expected, output):
             if (frame["menu"] != block or frame["block"] != block
                     or frame["screen"] != client.extcraft.screen(block) or frame["slots"] != client.extcraft.SLOTS[owner]):
                 raise RuntimeError(f"Unexpected Extended Crafting machine {frame}")
-        if plan["scenario"] == "flow" and label in client.flow.FRAMES | {"pipe-md-jei-applied"}:
-            owner = client.flow.EXTRACTOR if label == "pipe-md-jei-applied" else client.flow.STATES.get(label, label)
+        if plan["scenario"] == "flow" and label in client.flow.FRAMES | {"pipe-md-jei-applied", "pipe-md-refilled"}:
+            owner = client.flow.STATES.get(label, label if label in client.flow.BLOCKS else client.flow.EXTRACTOR)
             kind = owner.split("-")[2]
             if (frame["block"] != client.flow.BLOCKS[owner] or frame["menu"] != f"moderndynamics:{kind}_io"
                     or frame["screen"] != SCREEN_PACKAGES["moderndynamics"] + kind.title() + "AttachedIoScreen"

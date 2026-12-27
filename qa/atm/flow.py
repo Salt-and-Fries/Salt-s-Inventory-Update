@@ -17,10 +17,13 @@ EXTRACTOR = "pipe-md-item-extractor"
 EXTRACTORS = {"pipe-md": EXTRACTOR, "pipe-md-fluid": "pipe-md-fluid-extractor"}
 STATES = {f"{name}-{state}": owner for name, owner in EXTRACTORS.items()
           for state in ("sample", "signal", "folded")}
+STATES.update({name + "-reopen": name for name in EXTRACTORS.values()})
+STATES["pipe-md-fluid-refilled"] = EXTRACTORS["pipe-md-fluid"]
 FRAMES = set(BLOCKS) | set(STATES)
 CHECKS = {label + "-" + check for label in BLOCKS
           for check in ("menu-type", "api-definition", "captured-session", "session-closed", "inventory")}
 CHECKS.update(f"{name}-{check}" for name in EXTRACTORS for check in ("upgrade", "authority", "cleared"))
+CHECKS.update(name + "-restored" for name in EXTRACTORS.values())
 
 
 def stage(version, game):

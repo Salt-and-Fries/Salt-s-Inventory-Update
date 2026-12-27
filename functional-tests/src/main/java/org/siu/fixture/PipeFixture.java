@@ -73,6 +73,35 @@ public final class PipeFixture {
     public static final String EXTRACTOR = "pipe-md-item-extractor";
     public static final String FLUID = "pipe-md-fluid-extractor";
 
+    public static boolean extractor(String name) {
+        return EXTRACTOR.equals(name) || FLUID.equals(name) || "pipe-universal".equals(name);
+    }
+
+    public static List<Enum<?>> modes(String name, AbstractContainerMenu menu) {
+        return name.equals("pipe-universal") ? List.of(Control.SIGNAL.value(menu),
+                Control.DISTRIBUTION.value(menu), Control.FILTER.value(menu)) : List.of();
+    }
+
+    public static boolean restored(String name, String version, net.minecraft.world.entity.player.Player player,
+                                   AbstractContainerMenu menu, List<Enum<?>> expected) {
+        if (name.equals("pipe-universal")) {
+            return expected.equals(modes(name, menu)) && (classic(version) ? catalogSaved(menu) : finalStock(player, menu));
+        }
+        if (FLUID.equals(name) || version.equals("1.20.1")) return extracted(player, menu, FLUID.equals(name), true);
+        return sampledCatalog(menu) && high(menu) && upgraded(menu) && menu.getCarried().isEmpty()
+                && player.getInventory().countItem(Items.DIAMOND) == 13
+                && player.getInventory().countItem(Items.CRAFTING_TABLE) == 0;
+    }
+
+    private static boolean sampledCatalog(AbstractContainerMenu menu) {
+        var sample = menu.getSlot(40).getItem();
+        return sample.is(Items.CRAFTING_TABLE) && sample.getCount() == 1;
+    }
+
+    public static void use(net.minecraft.client.Minecraft client, BlockPos pos) {
+        client.gameMode.useItemOn(client.player, net.minecraft.world.InteractionHand.MAIN_HAND, hit(pos));
+    }
+
     public static boolean upgraded(AbstractContainerMenu menu) {
         return menu.getSlot(36).getItem().is(Items.HOPPER)
                 && menu.getSlot(44).isActive() && !menu.getSlot(45).isActive();

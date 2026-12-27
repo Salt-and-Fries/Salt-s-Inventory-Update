@@ -9687,7 +9687,7 @@ final class NativeReference {
             steps.add(new Step(io + "-restore", () -> server(p -> require(
                     PipeFixture.extracted(p, p.containerMenu, fluid, false), "Did not clear sample or preserve stock")),
                     () -> true, 5, () -> {}));
-            if (!fluid && (plan.minecraft.equals("1.21.1") || plan.minecraft.equals("26.1.2"))) {
+            if (!fluid && !plan.minecraft.equals("1.20.1")) {
                 steps.add(new Step("pipe-md-jei-applied", () -> nativePipeSample(52, 28),
                         () -> mc.player.containerMenu.getSlot(40).getItem().is(Items.CRAFTING_TABLE), 6,
                         () -> capture("pipe-md-jei-applied", id)));
@@ -9696,6 +9696,14 @@ final class NativeReference {
                                 && p.getInventory().countItem(Items.CRAFTING_TABLE) == 0
                                 && p.getInventory().countItem(Items.DIAMOND) == 13,
                         "Wrong JEI sample or physical stack")), () -> true, 5, () -> {}));
+            } else {
+                steps.add(new Step(io + "-refill", () -> {
+                    var owner = containerScreen();
+                    var slot = playerSource(10);
+                    HostedInput.shiftClick(owner, plan.minecraft, (int) screenField(owner, "leftPos") + slot.x + 8,
+                            (int) screenField(owner, "topPos") + slot.y + 8);
+                }, () -> PipeFixture.extracted(mc.player, mc.player.containerMenu, fluid, true),
+                        8, () -> capture(io + "-refilled", id)));
             }
         }
         if (RfTool.hasCardEditor(name)) {
@@ -10121,6 +10129,23 @@ final class NativeReference {
             steps.add(new Step("cc-printer-begin", () -> server(p -> ComputerMedia.beginPage(Client.level(p), origin)),
                 () -> ComputerMedia.startedPage(mc.player.containerMenu, sheets - 1), 8,
                 () -> capture("cc-printer-printing", id)));
+        }
+        if (PipeFixture.extractor(name)) {
+            var before = new java.util.concurrent.atomic.AtomicReference<List<Enum<?>>>();
+            close(name + "-dismiss", false, () -> {
+                before.set(PipeFixture.modes(name, mc.player.containerMenu));
+                containerScreen().onClose();
+            });
+            steps.add(new Step(name + "-retarget", () -> HostedInput.aim(mc, PipeFixture.hit(origin).getLocation()),
+                    () -> mc.player.getMainHandItem().isEmpty(), 7, () -> {}));
+            steps.add(new Step(name + "-reopen", () -> PipeFixture.use(mc, origin),
+                    () -> Client.screen(mc) instanceof AbstractContainerScreen<?> view
+                            && view.getMenu() == mc.player.containerMenu && PipeFixture.restored(name, plan.minecraft,
+                                    mc.player, mc.player.containerMenu, before.get()),
+                    10, () -> capture(name + "-reopen", id)));
+            steps.add(new Step(name + "-persistence", () -> server(p -> require(PipeFixture.restored(name,
+                    plan.minecraft, p, p.containerMenu, before.get()), "Lost configuration after opening the pipe again")),
+                    () -> true, 5, () -> {}));
         }
         if (name.equals("if-netherite")) ironFactory(id);
         else if (HostFixture.gift(name)) packGift(name, id);

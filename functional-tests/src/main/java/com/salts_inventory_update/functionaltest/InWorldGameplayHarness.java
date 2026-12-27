@@ -5841,6 +5841,14 @@ public final class InWorldGameplayHarness {
                 addCatalogSample("pipe-md-jei", Items.CRAFTING_TABLE, "crafting table",
                         () -> projectedPoint(new DesktopWindowBounds(44, 20, 16, 16), 40),
                         menu -> !menu.getSlot(40).hasItem(), menu -> catalogSample(menu, 40, Items.CRAFTING_TABLE));
+            else {
+                addTransferFocus(io + "-refill");
+                add(io + "-refill", () -> {
+                    var point = slotPoint(0, 10, windowKind("INVENTORY"));
+                    HostedInput.shiftClick(screen(), VersionInfo.MINECRAFT_VERSION, point[0], point[1]);
+                }, () -> PipeFixture.extracted(mc.player, currentSession().menu(), fluid, true),
+                        () -> capture(io + "-refilled"), 8);
+            }
         }
         if (RfTool.hasCardEditor(label)) {
             var card = (net.minecraft.world.item.Item) registryValue("ITEM", RfTool.SHAPE.item);
@@ -6233,6 +6241,7 @@ public final class InWorldGameplayHarness {
             if (gestures != null) gestures.drag();
             add("ae2-store-in-player",InWorldGameplayHarness::storeInPlayer,()->carried()==0,()->{},8);
         }
+        if (PipeFixture.extractor(label)) reopenPipe(label, position);
         if (!label.equals("chest") && !label.startsWith("loot-") &&
                 !(label.startsWith("native-") && "true".equalsIgnoreCase(System.getenv("SIU_QA_NATIVE_VIEW"))))
             add("close-"+label, InWorldGameplayHarness::closeWindows,
@@ -32678,6 +32687,38 @@ public final class InWorldGameplayHarness {
         add("mek-panel-closed", () -> server(() -> call(serverMenu(), "getSelectedWindow", player().getUUID()) == null
                         && !((java.util.Map<?, ?>) field(serverMenu(), "specificTrackedData")).containsKey(2)),
                 InWorldGameplayHarness::taskDone, () -> check("mek-upgrade-untracked", Boolean.TRUE.equals(task.join())), 4);
+    }
+
+    private static void reopenPipe(String label, Supplier<BlockPos> pos) {
+        var before = new java.util.concurrent.atomic.AtomicReference<List<Enum<?>>>();
+        add(label + "-dismiss", () -> {
+            before.set(PipeFixture.modes(label, currentSession().menu()));
+            closeWindows();
+        }, () -> sessions().isEmpty() && nativeScreen() == null, () -> {}, 7);
+        add(label + "-retarget", () -> {
+            HostedInput.aim(mc, PipeFixture.hit(pos.get()).getLocation());
+            server(() -> {
+                var hand = player().getMainHandItem();
+                // The detached-inventory negative case may have put its apples in the selected hotbar cell.
+                if (hand.is(Items.APPLE) && player().getInventory().getItem(10).isEmpty()) {
+                    player().setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+                    player().getInventory().setItem(10, hand);
+                    player().inventoryMenu.broadcastFullState();
+                }
+                return null;
+            });
+        }, () -> taskDone() && mc.player.getMainHandItem().isEmpty(), () -> {}, 7);
+        add(label + "-reopen", () -> PipeFixture.use(mc, pos.get()),
+                () -> sessions().size() == 1 && PipeFixture.restored(label, VersionInfo.MINECRAFT_VERSION,
+                        mc.player, sessions().get(0).menu(), before.get()), () -> {
+                    activeSession = sessions().get(0);
+                    activeWindow = windowSession(activeSession.sessionId());
+                    capture(label + "-reopen");
+                }, 10);
+        add(label + "-persistence", () -> server(() -> PipeFixture.restored(label, VersionInfo.MINECRAFT_VERSION,
+                        player(), serverMenu(), before.get()) && player().containerMenu == player().inventoryMenu),
+                InWorldGameplayHarness::taskDone, () -> check(label + "-restored", Boolean.TRUE.equals(task.join())
+                        && activeWindow != null && carried() == 0), 5);
     }
 
     private static void pipeControls() {

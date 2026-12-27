@@ -182,7 +182,7 @@ def prepare(profile, directory, *, reference=False):
         if (scenario in ("colony", "iejobs", "oriparts", "laserio") or disposal_catalog or desktop_catalog or theurgy_catalog
                 or (scenario == "agritech" and version in agritech.JEI)
                 or (scenario == "lights" and version in ("1.21.1", "26.1.2"))
-                or (scenario == "flow" and version in flow.IN_PACK)
+                or (scenario == "flow" and version in flow.PROFILES)
                 or (scenario == "pipez" and version in pipez.JEI)
                 or (not reference and scenario in ("dire", "railfilters"))):
             catalog.stage(version, destination, expected, receipt)
@@ -1517,9 +1517,11 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
                 frames.add(label)
                 required.update(label + "-" + phase for phase in (
                     "menu-type", "api-definition", "captured-session", "session-closed"))
-        if scenario == "flow" and mc in flow.IN_PACK:
+        if scenario == "flow" and mc in flow.PROFILES:
             frames.update({"pipe-md-jei-drag", "pipe-md-jei-applied"})
             required.update({"pipe-md-jei-cancelled", "pipe-md-jei-server", "pipe-md-jei-click"})
+        elif scenario == "flow":
+            frames.add("pipe-md-refilled")
         if scenario == "pipez" and mc in pipez.JEI:
             frames.update(pipez.JEI_FRAMES | {"pipe-jei-drag"})
             required.update({"pipe-jei-editor-replaced", "pipe-jei-cancelled", "pipe-jei-server",
