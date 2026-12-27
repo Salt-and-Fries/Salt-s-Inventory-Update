@@ -105,11 +105,8 @@ public final class StellarTablet {
     }
 
     public static void back(Screen page) {
-        try {
-            CreativeInput.key(page, 256, false);
-        } catch (ReflectiveOperationException error) {
-            throw new IllegalStateException("Cannot send Escape on the tablet", error);
-        }
+        // The two publisher namespaces correspond to the legacy integer and newer KeyEvent handlers.
+        CreativeInput.tap(page, 256, page.getClass().getName().startsWith("com.st0x0ef.stellaris."));
     }
 
     public static boolean selected(Screen screen) {

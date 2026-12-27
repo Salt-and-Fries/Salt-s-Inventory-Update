@@ -117,7 +117,7 @@ public final class StellarStation {
             // Stellaris TexturedButton draws its own label, independent of the inherited narration message.
             var label = (Component) button.getClass().getField("text").get(button);
             boolean checked = menu.getClass().getField("checked").getBoolean(menu);
-            var expected = Component.translatable(build ? "build" : "check").getString();
+            var expected = Component.translatable("stellaris.screen.space_station_planner." + (build ? "build" : "check")).getString();
             var slots = (List<?>) menu.getClass().getField("materialSlot").get(menu);
             var recipe = StellarTablet.plan(screen);
             boolean matches = recipe != null && structure(recipe).equals(station)
