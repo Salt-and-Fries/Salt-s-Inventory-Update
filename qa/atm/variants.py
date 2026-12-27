@@ -5,7 +5,7 @@ PROFILES = ("1.20.1", "1.21.1", "26.1.2")
 MODRINTH = {"jU3M3Rc4": "betterblockz-0.2.10-1.20.1-forge.jar",
             "7E52UnH3": "betterblockz-0.2.10-1.21.1-neoforge.jar"}
 FRAMES, CHECKS = catalogitems.transfers({"betterblockz"})
-CHECKS.update({"variant-ready", "variant-cancel", "variant-reopen"})
+CHECKS.update({"variant-ready", "variant-cancel", "variant-wheel-modifier", "variant-reset-modifier", "variant-reopen"})
 
 
 def additional(mc):

@@ -37,12 +37,21 @@ public final class BlockVariants {
         steps.add("variant-open", this::open, this::picker, () -> capture.accept("variant-open"), 10);
         steps.add("variant-cancel", () -> CreativeInput.tap((Screen) active.get(), 256, legacy),
                 () -> active.get() == null && held(mc.player, 0), () -> {}, 6);
+        // The publisher's world handlers poll KeyMapping, unlike the physical
+        // key check in older inventory screens. Give the key its own input tick.
+        modifier("variant-wheel", steps);
         changed("variant-wheel", 1, () -> modified(false), steps, server, done, world);
+        modifier("variant-reset", steps);
         changed("variant-reset", 0, () -> modified(true), steps, server, done, world);
         steps.add("variant-reopen", this::open, this::picker, () -> {}, 8);
         steps.add("variant-hover", this::hover, () -> picker() && (int) read("selectedIndex") == 1,
                 () -> capture.accept("variant-hover"), 10);
         changed("variant-chosen", 1, () -> HostedInput.clickWindow(mc, version, x, y), steps, server, done, world);
+    }
+
+    private void modifier(String label, KeyBindings.Steps steps) {
+        steps.add(label + "-modifier", () -> KeyBindings.hold(key("scroll_modifier"), true),
+                () -> key("scroll_modifier").isDown(), () -> {}, 3);
     }
 
     private void changed(String label, int index, Runnable action, KeyBindings.Steps steps,
@@ -55,7 +64,10 @@ public final class BlockVariants {
     /** Run after the caller has hovered hotbar zero in the player inventory. */
     public void slot(KeyBindings.Steps steps, Consumer<Consumer<ServerPlayer>> server, BooleanSupplier done,
                      Consumer<String> capture) {
-        steps.add("variant-slot", () -> modified(false), () -> active.get() != null && held(mc.player, 2),
+        steps.add("variant-slot", () -> {
+            KeyBindings.hold(key("scroll_modifier"), true);
+            modified(false);
+        }, () -> active.get() != null && held(mc.player, 2),
                 () -> capture.accept("variant-slot"), 9);
         authority("variant-slot", 2, steps, server, done);
     }
@@ -82,7 +94,6 @@ public final class BlockVariants {
 
     private void modified(boolean reset) {
         var modifier = key("scroll_modifier");
-        KeyBindings.hold(modifier, true);
         try {
             if (reset) HostedInput.middleClick(mc, version);
             else HostedInput.wheel(mc, version);
