@@ -5,7 +5,8 @@ PROFILES = building.PROFILES
 FRAMES = {"terrain-tectonic", "terrain-presets"}
 CHECKS = {"terrain-parent", "terrain-preset-cancel", "terrain-tectonic-close", "terrain-return"}
 CLASSIC = ("1.20.1", "1.21.11")
-SECTION = "net.neoforged.neoforge.client.gui.ConfigurationScreen$ConfigurationSectionScreen"
+CONFIG = "net.neoforged.neoforge.client.gui.ConfigurationScreen"
+SECTION = CONFIG + "$ConfigurationSectionScreen"
 MODRINTH = {
     "4xxRkKvw": "Terralith_26.1_v2.6.2_Neoforge.jar",
     "FCzSjHeG": "Terralith_26.1_v2.6.2_Fabric.jar",
@@ -47,7 +48,7 @@ def screens(mc, fabric_loader):
     elif mc not in ("1.20.1", "1.21.1"):
         views["terrain-underground"] = SECTION
     if not fabric_loader and mc in ("1.21.11", "26.1.2", "26.3"):
-        views["terrain-underwater"] = SECTION
+        views["terrain-underwater"] = CONFIG
     return views
 
 
@@ -58,6 +59,10 @@ def checks(mc, fabric_loader):
     for key in ("terrain-terralith", "terrain-underground", "terrain-underwater"):
         if key not in views and (key != "terrain-underwater" or underwater(mc, fabric_loader)):
             result.add(key + "-absent")
+    if mc not in CLASSIC:
+        result.add("terrain-reopen")
+    if mc in ("26.2", "26.3"):
+        result.add("terrain-terralith-resume")
     return result
 
 

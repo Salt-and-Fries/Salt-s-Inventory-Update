@@ -16,7 +16,8 @@ public final class TerrainSettings {
     private static final String LEGACY = "dev.worldgen.tectonic.client.gui.ConfigScreen";
     private static final String APOLLIB = "dev.worldgen.apollib.client.gui.ApollibConfigScreen";
     private static final String PRESETS = "dev.worldgen.tectonic.client.gui.PresetSelectorScreen";
-    private static final String SECTION = "net.neoforged.neoforge.client.gui.ConfigurationScreen$ConfigurationSectionScreen";
+    private static final String CONFIG = "net.neoforged.neoforge.client.gui.ConfigurationScreen";
+    private static final String SECTION = CONFIG + "$ConfigurationSectionScreen";
     private static final String CLOTH = "me.shedaniel.clothconfig2.gui.ClothConfigScreen";
     private final String version;
     private final boolean fabric;
@@ -60,7 +61,7 @@ public final class TerrainSettings {
         settings(steps, capture, "terrain-underground", "underground_villages",
                 fabric && version.startsWith("1.") ? CLOTH : early ? null : SECTION);
         if (fabric ? version.equals("26.1.2") || version.equals("26.3") : !version.equals("26.2"))
-            settings(steps, capture, "terrain-underwater", "underwater_village", early || fabric ? null : SECTION);
+            settings(steps, capture, "terrain-underwater", "underwater_village", early || fabric ? null : CONFIG);
         steps.add("terrain-return", this::escape, () -> active.get() == null
                 && Minecraft.getInstance().player.inventoryMenu.getCarried().isEmpty(), this::unchanged, 6);
     }
@@ -74,7 +75,13 @@ public final class TerrainSettings {
             return;
         }
         steps.add(label, () -> open(id), () -> is(type), () -> capture.accept(label), 10);
-        steps.add(label + "-close", this::escape, this::atParent, () -> {}, 6);
+        // Terralith 2.6.4 and 2.6.5 explicitly close their caller on Escape.
+        if (id.equals("terralith") && (version.equals("26.2") || version.equals("26.3"))) {
+            steps.add(label + "-close", this::escape, () -> active.get() == null, () -> {}, 6);
+            steps.add(label + "-resume", () -> show.accept(parent), this::atParent, () -> {}, 5);
+        } else {
+            steps.add(label + "-close", this::escape, this::atParent, () -> {}, 6);
+        }
     }
 
     private boolean atParent() { return active.get() == parent; }

@@ -110,23 +110,33 @@ def annotation_selectors(value):
         yield value
 
 
-def bumblezone_selectors(source):
-    # Both publisher mixin configs use embedded SRG names without a refmap.
-    # Pin the full reviewed annotation manifest from file 9914082 independently
-    # of InstallerTools. Arbitrary strings and ordinary member refs are excluded.
+TECTONIC_SHA512 = ("96840393db8e50645d80ee1a04fdecf11b8e9ce5aa807fc1be626429d874fd5b"
+                   "7cb57a6ed8d7d7e2448a3e3f43ef3826f33abeafd430c6d852cb1b1af6c793b2")
+# These providers put SRG selectors directly into annotations without a refmap.
+# Pin the full reviewed annotation manifests independently of InstallerTools.
+ANNOTATION_MANIFESTS = {
+    BUMBLEZONE_SHA512: ("com/telepathicgrunt/the_bumblezone/mixin/",
+                       "398a2988ad5853cace87ce78ff292f60ac94f223a49bff345feeb618d4479352"),
+    TECTONIC_SHA512: ("dev/worldgen/tectonic/mixin/",
+                     "6919adb554f6fa047f9963fd5773923b2121dc55d1df326786c6af9faab782a1"),
+}
+
+
+def embedded_selectors(source, prefix, expected):
+    # Arbitrary strings and ordinary member references must not be rewritten.
     from controlify_classfile import read_class
     classes = {}
     with zipfile.ZipFile(source) as archive:
         for path in archive.namelist():
-            if path.startswith("com/telepathicgrunt/the_bumblezone/mixin/") and path.endswith(".class"):
+            if path.startswith(prefix) and path.endswith(".class"):
                 annotations = []
                 read_class(archive.read(path), annotation_sink=annotations)
                 if selectors := sorted(set(annotation_selectors(annotations))):
                     classes[path] = selectors
     manifest = hashlib.sha256(json.dumps(classes, sort_keys=True).encode()).hexdigest()
-    if manifest != "398a2988ad5853cace87ce78ff292f60ac94f223a49bff345feeb618d4479352":
-        raise ValueError(f"Unexpected Bumblezone manifest: {manifest}, {len(classes)} classes, "
-                         f"{sum(map(len, classes.values()))} selectors (expected 107 and 190)")
+    if manifest != expected:
+        raise ValueError(f"Unexpected {prefix} annotation manifest {manifest}, {len(classes)} classes, "
+                         f"{sum(map(len, classes.values()))} selectors")
     return classes
 
 
@@ -239,7 +249,8 @@ def remap(java, tool, mappings, sources, output, evidence):
         assert digest(source) == before, f"Original artifact changed: {source}"
         sha512 = digest(source, "sha512")
         supplemental = {}
-        selectors = bumblezone_selectors(source) if sha512 == BUMBLEZONE_SHA512 else PINNED_SELECTORS.get(sha512)
+        selectors = (embedded_selectors(source, *ANNOTATION_MANIFESTS[sha512])
+                     if sha512 in ANNOTATION_MANIFESTS else PINNED_SELECTORS.get(sha512))
         if selectors:
             supplemental["installer_output_sha256"] = digest(mapped)
             supplemental["named_mixin_selectors"] = remap_selectors(mapped, mappings, selectors)

@@ -126,6 +126,23 @@ class ForgeFixtureTests(unittest.TestCase):
                     self.assertEqual(mapped, original.replace(method, names[method]))
         self.assertNotIn(pins["geckolib"], mapper.PINNED_SELECTORS)
 
+    def test_terrain_selects_audited_dependencies_and_only_the_reviewed_tectonic_selectors(self):
+        spec = importlib.util.spec_from_file_location(
+            "forge_remap", Path(__file__).resolve().parents[1] / "tools/remap-controlify-forge-qa.py")
+        mapper = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mapper)
+        files = {pin["mod"]: pin for pin in client.terrain.inputs("1.20.1", "forge")}
+        self.assertEqual(files["lithostitched"]["version_id"], "9486341")
+        self.assertEqual(files["tectonic"]["version_id"], "7197834")
+        self.assertEqual(files["tectonic"]["sha512"], mapper.TECTONIC_SHA512)
+        self.assertEqual(set(mapper.ANNOTATION_MANIFESTS).intersection(pin["sha512"] for pin in files.values()),
+                         {mapper.TECTONIC_SHA512})
+        pack = {pin["mod"]: pin for pin in client.terrain.inputs("26.1.2", "neoforge", pack=True)}
+        self.assertNotIn("apollib", pack)
+        self.assertEqual(pack["terralith"]["version_id"], "7841479")
+        self.assertEqual(pack["terralith"]["sha512"], next(pin["sha512"] for pin in client.pack.read_lock("atm11")["files"]
+                                                          if pin["file"] == 7841479))
+
     def test_bumblezone_named_runtime_maps_shared_injections_and_field_accessors(self):
         spec = importlib.util.spec_from_file_location(
             "forge_remap", Path(__file__).resolve().parents[1] / "tools/remap-controlify-forge-qa.py")
