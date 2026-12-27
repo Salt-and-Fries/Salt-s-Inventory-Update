@@ -9647,6 +9647,26 @@ final class NativeReference {
         }
     }
 
+    private final class SushiProbe {
+        void schedule(String label, String id) {
+            for (var action : RollerFixture.actions(label)) {
+                String name = label + "-" + action.name();
+                steps.add(new Step(name, () -> {
+                    switch (action.target()) {
+                        case PLAYER -> Client.click(containerScreen(), playerSource(action.x()));
+                        case SLOT -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(action.x()));
+                        case BUTTON -> Client.click(containerScreen(), action.x(), action.y(), action.right() ? 1 : 0);
+                        case WAIT -> {}
+                    }
+                }, () -> action.matches(mc.player.containerMenu, mc.player, mc.player.containerMenu.getCarried()),
+                        5, () -> { if (action.capture()) capture(name, id); }));
+                if (action.capture()) steps.add(new Step(name + "-server", () -> server(p -> require(
+                        action.matches(p.containerMenu, p, p.containerMenu.getCarried()), "Wrong state at " + name)),
+                        () -> true, 4, () -> {}));
+            }
+        }
+    }
+
     private final class ProductiveProbe {
         void recover(boolean axe) {
             var label = axe ? "pt-recover-axe" : "pb-recover-simulator";
@@ -11375,7 +11395,7 @@ final class NativeReference {
                     return;
                 }
                 if (name.equals("jewelry-station") || name.startsWith("apoth-") || name.startsWith("occult-") || name.startsWith("drawer-") || name.startsWith("dyson-") || name.startsWith("industrial-")
-                        || name.startsWith("rf-") || name.startsWith("xy-") || name.equals("torch-lantern") || name.startsWith("meter-") || name.startsWith("pylon-")) {
+                        || name.startsWith("sushi-") || name.startsWith("rf-") || name.startsWith("xy-") || name.equals("torch-lantern") || name.startsWith("meter-") || name.startsWith("pylon-")) {
                     p.getInventory().clearContent();
                     if (name.equals("xy-fabricator")) p.getInventory().setItem(9, new ItemStack(Items.IRON_INGOT, 4));
                     p.inventoryMenu.broadcastFullState();
@@ -11387,6 +11407,7 @@ final class NativeReference {
                         level.setBlock(station, block.defaultBlockState(), 3);
                         block.setPlacedBy(level, station, level.getBlockState(station), p, new ItemStack(block.asItem()));
                     }
+                    if (name.startsWith("sushi-")) RollerFixture.seed(name, p, Client::item);
                     if (XyTank.LABEL.equals(name)) XyTank.shell(level, origin, p);
                     if (name.startsWith("xy-")) {
                         var state = level.getBlockState(origin);
@@ -11993,6 +12014,7 @@ final class NativeReference {
             if (plan.scenario.equals("security") || plan.scenario.equals("securitydevices") || plan.scenario.equals("agritech")
                     || plan.scenario.equals("equipment") || plan.scenario.equals("coven"))
                 machineControls(name, id);
+            if (name.startsWith("sushi-")) new SushiProbe().schedule(name, id);
             if (plan.scenario.equals("agritech")) agritechCycle(name, id);
             if (name.equals(OwnedDeviceFixture.STORAGE)) scannerCrossing(name, id);
             if (name.equals("cov-oven")) witcheryOven(id);

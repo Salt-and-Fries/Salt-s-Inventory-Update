@@ -592,8 +592,8 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
                         ("captured-session", "window-size-positive", "merchant", "session-closed"))
     elif scenario == "sushi":
         menus = set(sushi.BLOCKS)
-        frames.update(sushi.FOOD_FRAMES)
-        required.update(frame + "-server" for frame in sushi.FOOD_FRAMES)
+        frames.update(sushi.FRAMES)
+        required.update(frame + "-server" for frame in sushi.FRAMES)
         required.update(label + "-" + suffix for label in sushi.BLOCKS
                         for suffix in ("menu-type", "api-definition", "session-closed"))
     elif scenario == "equipment":

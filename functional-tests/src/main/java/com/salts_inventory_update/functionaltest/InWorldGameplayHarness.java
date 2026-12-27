@@ -4630,6 +4630,8 @@ public final class InWorldGameplayHarness {
                             level.setBlock(pos, tile.defaultBlockState(), 3);
                             tile.setPlacedBy(level, pos, level.getBlockState(pos), p, new ItemStack(tile.asItem()));
                         }
+                        if (label.startsWith("sushi-"))
+                            RollerFixture.seed(label, p, key -> (net.minecraft.world.item.Item) registryValue("ITEM", key));
                         if (XyTank.LABEL.equals(label)) XyTank.shell(level, pos, p);
                         if (label.startsWith("drawer-")) DrawerFixture.seed(level, pos, p, blockId,
                                 (net.minecraft.world.item.Item) registryValue("ITEM", DrawerFixture.COPPER));
@@ -5650,6 +5652,7 @@ public final class InWorldGameplayHarness {
                             InWorldGameplayHarness::taskDone, () -> check(frame + "-server", Boolean.TRUE.equals(task.join())), 5);
                 }
             }
+            if (label.startsWith("sushi-")) SushiProbe.schedule(label);
             if (SCENARIO.equals("security") || SCENARIO.equals("agritech")
                     || SCENARIO.equals("equipment") || SCENARIO.equals("coven"))
                 MachineProbe.controls(label, blockId);
@@ -15720,6 +15723,35 @@ public final class InWorldGameplayHarness {
         add("mb-focus-export", () -> {
             if (call(screen(), "focusedWindow") != activeWindow) clickControl("FOCUS");
         }, () -> call(screen(), "focusedWindow") == activeWindow, () -> {}, 5);
+    }
+
+    private static final class SushiProbe {
+        static void schedule(String label) {
+            add(label + "-stock", () -> {
+                if (windowKind("INVENTORY") == null) InventoryDesktopScreen.openOrToggleInventory(mc);
+            }, () -> windowKind("INVENTORY") != null && !mc.player.getInventory().getItem(9).isEmpty(), () -> {}, 5);
+            for (var action : RollerFixture.actions(label)) {
+                String name = label + "-" + action.name();
+                add(name, () -> {
+                    switch (action.target()) {
+                        case PLAYER -> pickPlayer(action.x());
+                        case SLOT -> clickSlot(action.x(), left());
+                        case BUTTON -> {
+                            var point = projectedPoint(new DesktopWindowBounds(action.x(), action.y(), 1, 1), -1);
+                            int button = action.right() ? right() : left();
+                            mouse("mouseClicked", point[0], point[1], button, 0, 0);
+                            mouse("mouseReleased", point[0], point[1], button, 0, 0);
+                        }
+                        case WAIT -> {}
+                    }
+                }, () -> !DesktopContainerClient.hasPendingSlotMutations()
+                        && action.matches(currentSession().menu(), mc.player, (ItemStack) field(screen(), "sharedCarried")),
+                        () -> { if (action.capture()) capture(name); }, 5);
+                if (action.capture()) add(name + "-verify", () -> server(() ->
+                        action.matches(serverMenu(), player(), player().inventoryMenu.getCarried())),
+                        InWorldGameplayHarness::taskDone, () -> check(name + "-server", Boolean.TRUE.equals(task.join())), 4);
+            }
+        }
     }
 
     private static final class ProductiveProbe {
