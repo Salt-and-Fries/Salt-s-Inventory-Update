@@ -10,6 +10,8 @@ import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.MenuType;
 
 final class FlowSamples {
+    static final ResourceLocation CLEAR = channel("clear_sample");
+
     private FlowSamples() {}
 
     static ResourceLocation channel(String path) {
@@ -17,6 +19,15 @@ final class FlowSamples {
     }
 
     static void send(DesktopServerSessionContext<AbstractContainerMenu, Object[]> context, int index) {
+        // Both publisher codecs wrap nonempty stack codecs. An empty value
+        // is a removal at an existing index, not an encodable stack.
+        boolean cleared = context.menu() instanceof ItemAttachedIoMenu item
+                ? item.attachment.getFilter(index).isBlank()
+                : ((FluidAttachedIoMenu) context.menu()).attachment.getFilter(index).isBlank();
+        if (cleared) {
+            context.sendToClient(CLEAR, new byte[]{(byte) index});
+            return;
+        }
         if (context.menu() instanceof ItemAttachedIoMenu menu) {
             context.sendToClient(SetItemVariant.TYPE.id(),
                     new SetItemVariant(menu.containerId, index, menu.attachment.getFilter(index)),
