@@ -1578,7 +1578,10 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         required.update(key + suffix for key in set(shapes.values())
                         for suffix in ("-form", "-interrupt", "-repair", "-restore"))
         required.update(miaddons.REACTOR.keys() - {"mi-reactor-formed", "mi-reactor-broken", "mi-reactor-repaired"})
-        required.add("mi-reactor-reset")
+        frames.update(miaddons.WATER)
+        required.update(key + suffix for key in miaddons.WATER for suffix in ("-layout", "-inventory"))
+        required.update(("mi-reactor-reset", "mi-reactor-fill", "mi-tank-form", "mi-tank-fill", "mi-tank-restore",
+                         "mi-bronze-fill-server", "mi-bronze-drain-server"))
         if mc == "1.21.1":
             required.update(("mi-array-paid", "mi-beacon-charge", "mi-beacon-paid", "mi-multi-rejected", "mi-multi-paid"))
             frames.update(miaddons.EDITOR_FRAMES)

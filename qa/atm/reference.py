@@ -1468,7 +1468,9 @@ def verify(plan, expected, output):
             frame = report["frames"][label]
             if frame["menu"] != client.miaddons.menu(base) or frame["slots"] != report["frames"][base]["slots"]:
                 raise RuntimeError("Wrong Modern Industrialization processing capture " + label)
-        shapes = client.miaddons.REACTOR | (client.miaddons.SHAPE_FRAMES if plan["minecraft"] == "1.21.1" else {})
+        shapes = client.miaddons.REACTOR | client.miaddons.WATER
+        if plan["minecraft"] == "1.21.1":
+            shapes.update(client.miaddons.SHAPE_FRAMES)
         for label, base in shapes.items():
             required[label] = client.miaddons.screen(base, plan["minecraft"])
             frame = report["frames"][label]

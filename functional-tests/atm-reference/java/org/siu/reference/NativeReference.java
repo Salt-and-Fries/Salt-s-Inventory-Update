@@ -2066,6 +2066,8 @@ final class NativeReference {
             String primary = key.substring(0, key.lastIndexOf('-'));
             String block = switch (primary) {
                 case "mi-reactor" -> "modern_industrialization:nuclear_reactor";
+                case "mi-tank" -> "modern_industrialization:large_tank";
+                case "mi-bronze" -> "modern_industrialization:bronze_fluid_input_hatch";
                 case "mi-array" -> "extended_industrialization:processing_array";
                 case "mi-beacon" -> "extended_industrialization:electric_beacon";
                 case "mi-multi" -> "industrialization_overdrive:multi_processing_array";

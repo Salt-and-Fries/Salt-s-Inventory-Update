@@ -234,8 +234,6 @@ public abstract class IndustrialRoute {
                 if (!reopen) {
                     step(name + "-bidirectional", () -> click(158, 32, false),
                             () -> state(active(), fluid).connection == 1, () -> {});
-                    step(name + "-priority", () -> click(fluid ? 119 : 121, fluid ? 48 : 78, false),
-                            () -> state(active(), fluid).priority == 10, () -> {});
                     if (!fluid) step(name + "-deny", () -> click(158, 54, false),
                             () -> !state(active(), false).whitelist, () -> {});
                     step(name + "-take", this::sample, () -> active().getCarried().is(token)
@@ -245,6 +243,13 @@ public abstract class IndustrialRoute {
                                     && active().getCarried().getCount() == count, () -> {});
                     step(name + "-return", this::sample,
                             () -> active().getCarried().isEmpty() && game.player.getInventory().getItem(9).getCount() == count,
+                            () -> {});
+                    // The fluid sample paints its white highlight on hover OR focus.
+                    // Finish on another real control, then park over the neutral panel.
+                    step(name + "-priority", () -> click(fluid ? 119 : 121, fluid ? 48 : 78, false),
+                            () -> state(active(), fluid).priority == 10, () -> {});
+                    step(name + "-settled", () -> hover(144, 23),
+                            () -> state(active(), fluid).configured && active().getCarried().isEmpty(),
                             () -> capture(name + "-configured"));
                 } else {
                     step(name + "-clear", () -> click(fluid ? 80 : 24, fluid ? 28 : 26, true),

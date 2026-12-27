@@ -29,27 +29,43 @@ import net.minecraft.world.phys.Vec3;
 public final class IndustrialStructure {
     private final Map<BlockPos, BlockState> previous = new LinkedHashMap<>();
     private static final String TYPES = "aztech.modern_industrialization.machines.multiblocks.";
-    private final boolean beacon, reactor, legacy;
-    private BlockPos origin, casing, energy, hopper;
+    private final boolean beacon, reactor, legacy, tank;
+    private BlockPos origin, casing, energy, hopper, coolant;
     private BlockState replacement;
     private Object controller;
 
     private IndustrialStructure(String label, String version) {
+        tank = label.equals("mi-tank");
         beacon = label.equals("mi-beacon");
         reactor = label.equals("mi-reactor");
         legacy = version.equals("1.20.1");
     }
 
     public static boolean supports(String label) {
-        return label.equals("mi-reactor") || label.equals("mi-beacon") || label.equals("mi-array") || label.equals("mi-multi");
+        return label.equals("mi-reactor") || label.equals("mi-beacon") || label.equals("mi-array")
+                || label.equals("mi-multi") || label.equals("mi-tank") || label.equals("mi-bronze");
     }
 
     public static void visit(IndustrialRoute route, String label, Supplier<BlockPos> origin, Function<String, Block> blocks,
                              Function<String, Item> items, String version) {
+        if (label.equals("mi-bronze")) {
+            IndustrialWater.hatch(route, version.equals("1.20.1"));
+            return;
+        }
         var structure = new IndustrialStructure(label, version);
         route.playerInventory(label);
         route.step(label + "-form", () -> route.server(p -> structure.build(p, origin.get(), blocks)),
                 () -> route.done() && structure.valid(route.active()), () -> route.capture(label + "-formed"));
+        // Large Tank retains its capacity even when the structure is interrupted.
+        // It has no client-side shape-valid property to assert on the broken frame.
+        if (structure.tank) {
+            structure.fillTank(route);
+            route.step(label + "-restore", () -> route.server(p -> {
+                structure.assertShape(true);
+                structure.previous.forEach(p.level()::setBlockAndUpdate);
+            }), route::done, () -> {});
+            return;
+        }
         route.step(label + "-interrupt", () -> route.server(p -> {
             structure.assertShape(true);
             p.level().setBlockAndUpdate(structure.casing, Blocks.AIR.defaultBlockState());
@@ -58,7 +74,7 @@ public final class IndustrialStructure {
             structure.assertShape(false);
             p.level().setBlockAndUpdate(structure.casing, structure.replacement);
         }), () -> route.done() && structure.valid(route.active()), () -> route.capture(label + "-repaired"));
-        if (structure.reactor) ReactorControls.visit(route);
+        if (structure.reactor) ReactorControls.visit(route, structure.coolant, structure.legacy);
         else if (structure.beacon) structure.light(route, items);
         else structure.process(route, label, items);
         route.step(label + "-restore", () -> route.server(p -> {
@@ -95,6 +111,10 @@ public final class IndustrialStructure {
             } else matcher.getClass().getMethod("buildMultiblock", Level.class).invoke(matcher, level);
             if (reactor) {
                 hatch(level, flags, blocks, "NUCLEAR_ITEM", "nuclear_item_hatch");
+                coolant = hatch(level, flags, blocks, "NUCLEAR_FLUID", "nuclear_fluid_hatch");
+            } else if (tank) {
+                hatch(level, flags, blocks, "LARGE_TANK", "large_tank_hatch");
+                return;
             } else {
                 var input = hatch(level, flags, blocks, "ITEM_INPUT", "steel_item_input_hatch");
                 hopper = input.above();
@@ -203,6 +223,19 @@ public final class IndustrialStructure {
             throw new IllegalStateException("Unexpected MI output " + stacks);
     }
 
+    private void fillTank(IndustrialRoute route) {
+        route.step("mi-tank-fill", () -> route.server(player -> {
+            assertShape(true);
+            var fluid = read(controller, "getFluidStorageComponent");
+            long capacity = (long) read(fluid, "getCapacity");
+            IndustrialWater.insert(read(fluid, "getFluidStorage"), capacity / 2, legacy);
+            if ((long) read(fluid, "getAmount") != capacity / 2) throw new IllegalStateException("Unexpected tank level");
+        }), () -> route.done() && IndustrialWater.tank(route.active(), legacy, "amount") > 0
+                && IndustrialWater.tank(route.active(), legacy, "amount") * 2
+                        == IndustrialWater.tank(route.active(), legacy, "capacity"),
+                () -> route.capture("mi-tank-filled"));
+    }
+
     private void light(IndustrialRoute route, Function<String, Item> items) {
         route.step("mi-beacon-charge", () -> route.server(player -> {
             assertShape(true);
@@ -244,6 +277,7 @@ public final class IndustrialStructure {
     }
 
     private boolean valid(AbstractContainerMenu menu) {
+        if (tank) return IndustrialWater.tank(menu, legacy, "capacity") > 0;
         var data = data(menu);
         if (reactor) return (boolean) field(data, "valid");
         if (beacon) return (boolean) field(data, "shapeValid") && (boolean) field(data, "beamActive");
@@ -282,7 +316,7 @@ public final class IndustrialStructure {
             throw new IllegalStateException("Unexpected shape state at " + origin);
     }
 
-    private static Object read(Object target, String method) {
+    static Object read(Object target, String method) {
         try {
             return target.getClass().getMethod(method).invoke(target);
         } catch (ReflectiveOperationException e) {

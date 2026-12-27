@@ -7,7 +7,8 @@ MI = "modern_industrialization:"
 EI = "extended_industrialization:"
 IO = "industrialization_overdrive:"
 BLOCKS = {"mi-hammer": MI + "forge_hammer", "mi-furnace": MI + "electric_furnace",
-          "mi-reactor": MI + "nuclear_reactor",
+          "mi-reactor": MI + "nuclear_reactor", "mi-tank": MI + "large_tank",
+          "mi-bronze": MI + "bronze_fluid_input_hatch",
           "mi-transformer": EI + "universal_transformer", "mi-array": EI + "processing_array",
           "mi-beacon": EI + "electric_beacon", "mi-solar": EI + "lv_solar_panel",
           "mi-tesla": EI + "tesla_coil", "mi-multi": IO + "multi_processing_array"}
@@ -17,8 +18,7 @@ BLOCKS.update({"mi-" + kind + "-" + flow: IO + "me_" + kind + "_" + flow + "_hat
 
 def blocks(mc):
     if mc == "1.20.1":
-        return {**{k: v for k, v in BLOCKS.items() if v.startswith(MI)},
-                "mi-bronze": MI + "bronze_fluid_input_hatch"}
+        return {k: v for k, v in BLOCKS.items() if v.startswith(MI)}
     return BLOCKS
 
 
@@ -41,6 +41,8 @@ PIPE_CHECKS.update(f"mi-{machine}-{action}" for machine in ("hammer", "furnace")
 HATCHES = {name for name in BLOCKS if name.endswith(("-input", "-output"))}
 REACTOR = {"mi-reactor-" + key: "mi-reactor" for key in (
     "formed", "broken", "repaired", "temperature", "absorption", "spectrum", "reverse", "tile")}
+WATER = {"mi-tank-formed": "mi-tank", "mi-tank-filled": "mi-tank", "mi-reactor-filled": "mi-reactor",
+         "mi-bronze-fill": "mi-bronze", "mi-bronze-drain": "mi-bronze"}
 STRUCTURES = ("mi-array", "mi-beacon", "mi-multi")
 SHAPE_FRAMES = {key + suffix: key for key in STRUCTURES for suffix in ("-formed", "-broken", "-repaired")}
 SHAPE_FRAMES["mi-beacon-powered"] = "mi-beacon"

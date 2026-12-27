@@ -228,7 +228,7 @@ class FabricFixtureTests(unittest.TestCase):
                     self.assertEqual(set(expected), {"fabric-api", "fabricloader", "modern_industrialization", "cloth-config",
                                                      *client.ftb.PROFILES[mc][1]})
                     self.assertEqual(set(reference.blocks("miaddons", mc, loader="fabric")),
-                                     {"mi-hammer", "mi-furnace", "mi-bronze", "mi-reactor"})
+                                     {"mi-hammer", "mi-furnace", "mi-bronze", "mi-reactor", "mi-tank"})
                 elif profile.startswith("energized-"):
                     self.assertEqual(set(expected), {"fabric-api", "fabricloader", "energizedpower"})
                     blocks = reference.blocks("energized", mc, loader="fabric")
