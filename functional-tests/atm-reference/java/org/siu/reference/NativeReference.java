@@ -243,6 +243,7 @@ import org.siu.fixture.TransportFixture;
 import org.siu.fixture.EnergizedFixture;
 import org.siu.fixture.EnderIoFixture;
 import org.siu.fixture.BiblioFixture;
+import org.siu.fixture.BeltWheel;
 import org.siu.fixture.ComputerMedia;
 import org.siu.fixture.CosmeticFixture;
 import org.siu.fixture.FurnitureFixture;
@@ -423,7 +424,7 @@ final class NativeReference {
             if (CreativeInput.classic(plan.minecraft)) spirits(SpiritFixture.TIMED_TRANSPORTER);
             for (var book : OccultGuide.values()) if (book.present(plan.minecraft)) occultGuide(book);
         }
-        if (plan.scenario.equals("toolbelt")) toolBelt();
+        if (plan.scenario.equals("toolbelt")) new ToolBelt().schedule();
         if (plan.scenario.equals("occnet")) for (var fixture : OccultNetwork.values()) occultStorage(fixture);
         if (plan.scenario.equals("satchels")) for (var fixture : SatchelFixture.values())
             if (fixture.present(plan.minecraft)) satchels(fixture);
@@ -2330,41 +2331,116 @@ final class NativeReference {
         close(label, false);
     }
 
-    private void toolBelt() {
-        var belt = Client.item("toolbelt:belt");
-        var tools = List.of(Items.IRON_PICKAXE, Items.IRON_AXE);
-        steps.add(new Step("toolbelt-seed", () -> server(p -> {
-            p.getInventory().clearContent();
-            p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(belt));
-            for (int i = 0; i < tools.size(); i++) p.getInventory().setItem(9 + i, new ItemStack(tools.get(i)));
-            p.inventoryMenu.broadcastFullState();
-        }), () -> mc.player.getMainHandItem().is(belt) && mc.player.getInventory().getItem(10).is(Items.IRON_AXE),
-            8, () -> {}));
-        steps.add(new Step("toolbelt-open", () -> mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND),
-            () -> Client.screen(mc) instanceof AbstractContainerScreen<?> view && view.getMenu() == mc.player.containerMenu
-                && view.getMenu().slots.size() == 38, 10, () -> {}));
-        for (int i = 0; i < tools.size(); i++) {
-            int cell = i;
-            steps.add(new Step("toolbelt-pick-" + i, () -> Client.click(containerScreen(), playerSource(9 + cell)),
-                () -> mc.player.containerMenu.getCarried().is(tools.get(cell)), 6, () -> {}));
-            steps.add(new Step("toolbelt-place-" + i, () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(cell)),
-                () -> mc.player.containerMenu.getCarried().isEmpty()
-                    && mc.player.containerMenu.getSlot(cell).getItem().is(tools.get(cell)), 6, () -> {}));
+    private final class ToolBelt {
+        private final net.minecraft.world.item.Item belt = Client.item("toolbelt:belt");
+        private int x, y;
+
+        void schedule() {
+            var tools = List.of(Items.IRON_PICKAXE, Items.IRON_AXE);
+            steps.add(new Step("toolbelt-seed", () -> server(p -> {
+                p.getInventory().clearContent();
+                p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(belt));
+                for (int i = 0; i < tools.size(); i++) p.getInventory().setItem(9 + i, new ItemStack(tools.get(i)));
+                p.inventoryMenu.broadcastFullState();
+            }), () -> mc.player.getMainHandItem().is(belt) && mc.player.getInventory().getItem(10).is(Items.IRON_AXE),
+                8, () -> {}));
+            steps.add(new Step("toolbelt-open", () -> mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND),
+                () -> Client.screen(mc) instanceof AbstractContainerScreen<?> view && view.getMenu() == mc.player.containerMenu
+                    && view.getMenu().slots.size() == 38, 10, () -> {}));
+            for (int i = 0; i < tools.size(); i++) {
+                int cell = i;
+                steps.add(new Step("toolbelt-pick-" + i, () -> Client.click(containerScreen(), playerSource(9 + cell)),
+                    () -> mc.player.containerMenu.getCarried().is(tools.get(cell)), 6, () -> {}));
+                steps.add(new Step("toolbelt-place-" + i, () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(cell)),
+                    () -> mc.player.containerMenu.getCarried().isEmpty()
+                        && mc.player.containerMenu.getSlot(cell).getItem().is(tools.get(cell)), 6, () -> {}));
+            }
+            steps.add(new Step("toolbelt-owner", () -> server(p -> {
+                for (int i = 0; i < tools.size(); i++) require(p.containerMenu.getSlot(i).getItem().is(tools.get(i))
+                    && p.getInventory().getItem(9 + i).isEmpty(), "Missing native tool " + i);
+            }), () -> true, 5, () -> capture("toolbelt-storage", "")));
+            close("toolbelt-storage", false);
+            slot("toolbelt-v", false);
+            steps.add(new Step("toolbelt-take-belt", () -> Client.click(containerScreen(),
+                    mc.player.containerMenu.slots.stream().filter(s -> s.getItem().is(belt)).findFirst().orElseThrow()),
+                    () -> mc.player.containerMenu.getCarried().is(belt), 6, () -> {}));
+            steps.add(new Step("toolbelt-wear", () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(46)),
+                    () -> mc.player.containerMenu.getCarried().isEmpty() && mc.player.containerMenu.getSlot(46).getItem().is(belt),
+                    7, () -> capture("toolbelt-slot-worn", "")));
+            close("toolbelt-slot", false);
+            radial();
+            slot("toolbelt-v-again", true);
+            steps.add(new Step("toolbelt-unwear", () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(46)),
+                    () -> mc.player.containerMenu.getCarried().is(belt), 6, () -> {}));
+            steps.add(new Step("toolbelt-return", () -> Client.click(containerScreen(), playerSource(9)),
+                    () -> mc.player.containerMenu.getCarried().isEmpty() && mc.player.getInventory().getItem(9).is(belt),
+                    7, () -> {}));
+            close("toolbelt-refit", false);
+            steps.add(new Step("toolbelt-inspect", () -> server(p -> {
+                var held = p.getMainHandItem();
+                var stored = p.getInventory().getItem(9);
+                require(stored.is(belt) && tools.contains(held.getItem()), "Tool Belt swap was not saved");
+                p.setItemInHand(InteractionHand.MAIN_HAND, stored);
+                p.getInventory().setItem(9, held);
+                p.inventoryMenu.broadcastFullState();
+            }), () -> mc.player.getMainHandItem().is(belt), 6, () -> {}));
+            steps.add(new Step("toolbelt-reopen", () -> mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND),
+                    () -> Client.screen(mc) instanceof AbstractContainerScreen<?> view && view.getMenu() == mc.player.containerMenu
+                            && view.getMenu().slots.size() == 38 && conserved(mc.player),
+                    10, () -> {
+                        server(p -> require(conserved(p), "Tool loss after reopening native storage"));
+                        capture("toolbelt-reopened", "");
+                    }));
+            close("toolbelt-reopened", false);
         }
-        steps.add(new Step("toolbelt-owner", () -> server(p -> {
-            for (int i = 0; i < tools.size(); i++) require(p.containerMenu.getSlot(i).getItem().is(tools.get(i))
-                && p.getInventory().getItem(9 + i).isEmpty(), "Missing native tool " + i);
-        }), () -> true, 5, () -> capture("toolbelt-storage", "")));
-        close("toolbelt-storage", false);
-        steps.add(new Step("toolbelt-v", () -> net.minecraft.client.KeyMapping.click(
-                com.mojang.blaze3d.platform.InputConstants.getKey("key.keyboard.v")),
-            () -> Client.screen(mc) instanceof AbstractContainerScreen<?> view && view.getMenu() == mc.player.containerMenu
-                && view.getMenu().slots.size() == 47, 10, () -> {
-                require(mc.player.getMainHandItem().is(belt) && !mc.player.containerMenu.getSlot(46).hasItem(),
-                    "The independent V slot should be empty");
-                capture("toolbelt-slot", "");
-            }));
-        close("toolbelt-slot", false);
+
+        private boolean conserved(net.minecraft.world.entity.player.Player player) {
+            var menu = player.containerMenu;
+            return menu.getCarried().isEmpty() && List.of(menu.getSlot(0).getItem().getItem(),
+                    menu.getSlot(1).getItem().getItem(), player.getInventory().getItem(9).getItem())
+                    .containsAll(List.of(Items.IRON_PICKAXE, Items.IRON_AXE, Items.DIAMOND_SHOVEL));
+        }
+
+        private void slot(String label, boolean equipped) {
+            steps.add(new Step(label, () -> net.minecraft.client.KeyMapping.click(
+                    com.mojang.blaze3d.platform.InputConstants.getKey("key.keyboard.v")),
+                    () -> Client.screen(mc) instanceof AbstractContainerScreen<?> view && view.getMenu() == mc.player.containerMenu
+                            && view.getMenu().slots.size() == 47, 10, () -> {
+                        var beltSlot = mc.player.containerMenu.getSlot(46);
+                        if (equipped) require(beltSlot.getItem().is(belt), "Missing equipped Tool Belt");
+                        else {
+                            require(mc.player.getMainHandItem().is(belt) && !beltSlot.hasItem(),
+                                    "The independent V slot should be empty");
+                            capture("toolbelt-slot", "");
+                        }
+                    }));
+        }
+
+        private void radial() {
+            steps.add(new Step("toolbelt-shovel", () -> server(p -> {
+                require(p.getMainHandItem().isEmpty(), "Expected empty hand after equipping belt");
+                p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.DIAMOND_SHOVEL));
+                p.inventoryMenu.broadcastFullState();
+            }), () -> mc.player.getMainHandItem().is(Items.DIAMOND_SHOVEL), 8, () -> {}));
+            steps.add(new Step("toolbelt-hold", () -> BeltWheel.hold(true),
+                    () -> Client.screen(mc) != null && Client.screen(mc).getClass().getName()
+                            .equals("dev.gigaherz.toolbelt.client.RadialMenuScreen"), 12, () -> {}));
+            steps.add(new Step("toolbelt-point", () -> {
+                var screen = Client.screen(mc);
+                int offset = BeltWheel.offset(screen);
+                x = screen.width / 2 + offset;
+                y = screen.height / 2 - offset;
+                pointer(mc, screen, x, y);
+            }, () -> BeltWheel.selected(Client.screen(mc)), 8, () -> captureStandalone("toolbelt-radial", "")));
+            steps.add(new Step("toolbelt-swap", () -> {
+                try {
+                    HostedInput.click(Client.screen(mc), plan.minecraft, x, y);
+                } finally {
+                    BeltWheel.hold(false);
+                }
+            }, () -> Client.screen(mc) == null && (mc.player.getMainHandItem().is(Items.IRON_PICKAXE)
+                    || mc.player.getMainHandItem().is(Items.IRON_AXE)), 10, () -> {}));
+        }
     }
 
     private void satchels(SatchelFixture fixture) {

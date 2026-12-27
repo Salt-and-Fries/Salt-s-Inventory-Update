@@ -2217,6 +2217,9 @@ def verify(plan, expected, output):
         root = "dev.gigaherz.toolbelt."
         required["toolbelt-storage"] = root + "common.BeltScreen"
         required["toolbelt-slot"] = root + ("common." if plan["minecraft"] == "1.20.1" else "slot.") + "BeltSlotScreen"
+        required["toolbelt-slot-worn"] = required["toolbelt-slot"]
+        required["toolbelt-reopened"] = required["toolbelt-storage"]
+        required["toolbelt-radial"] = root + "client.RadialMenuScreen"
     elif plan["scenario"] == "occnet":
         fixture = client.PANELS["occnet"]
         required.update({label: fixture.ROOT + data[0] for label, data in fixture.ROUTES.items()})
@@ -2383,10 +2386,12 @@ def verify(plan, expected, output):
             raise RuntimeError("Unexpected container for standalone Occultism screen " + label)
         if label.startswith("spirits-") and (frame["menu"], frame["slots"]) != client.PANELS["spirits"].menu(label, plan["minecraft"]):
             raise RuntimeError("Unexpected Occultism spirit menu " + label)
-        if label == "toolbelt-storage" and (frame["menu"], frame["slots"]) != ("toolbelt:belt_container", 38):
+        if label in ("toolbelt-storage", "toolbelt-reopened") and (frame["menu"], frame["slots"]) != ("toolbelt:belt_container", 38):
             raise RuntimeError("Unexpected Tool Belt storage " + label)
-        if label == "toolbelt-slot" and (frame["menu"], frame["slots"]) != ("toolbelt:belt_slot_container", 47):
+        if label in ("toolbelt-slot", "toolbelt-slot-worn") and (frame["menu"], frame["slots"]) != ("toolbelt:belt_slot_container", 47):
             raise RuntimeError("Unexpected Tool Belt equipment " + label)
+        if label == "toolbelt-radial" and (frame["menu"], frame["slots"]) != ("", 0):
+            raise RuntimeError("Tool Belt radial unexpectedly opened a container")
         if label.startswith("derivative-") and (frame["menu"], frame["slots"]) != ("minecraft:inventory", 46):
             raise RuntimeError("Theurgy KubeJS materials require the player inventory")
         if label == "sulfur-tooltip" and (frame["menu"], frame["slots"]) != ("minecraft:inventory", 46):
