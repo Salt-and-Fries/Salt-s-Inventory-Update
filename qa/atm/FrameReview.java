@@ -591,8 +591,8 @@ class FrameReview {
     }
 
     static boolean refinedGrid(String label) {
-        // Keep the older classic grid and the worn wireless grid out of this measurement.
         return label.matches("rs-grid-(search|clear|stow|wheel-send|wheel-take)")
+                || label.matches("rs-classic-(crafting|pattern)_grid-(loaded|cleared)")
                 || label.matches("rs-close-(none|(network|inventory)-(x|escape))")
                 || label.matches("rs-radio-(deposit|offline|reconnect)")
                 || label.matches("rs-flow-(stored|back|escape|details|forward)")
@@ -604,6 +604,24 @@ class FrameReview {
                                      java.util.List<String> missing) throws IOException {
         if (a.getWidth() != 1280 || a.getHeight() != 900)
             throw new IOException("Refined Storage requires the hosted scale-2 capture");
+        if (label.startsWith("rs-classic-")) {
+            boolean pattern = label.startsWith("rs-classic-pattern");
+            // The original Pattern Grid holds the pointer above storage cell one
+            // after withdrawal. Use the other eight and the rail as a common anchor.
+            int x = pattern ? 462 : 426, y = pattern ? 100 : 94, width = 786 - x;
+            int top = pattern ? 504 : 534;
+            var row = align(b, a.getRGB(x, y, width, 36, null, 0, width), x, y, width, 36, -24, 24, 2, 150);
+            int matrix = differences(a, b, 462, top, 260, 108, row.dx, row.dy);
+            int controls = pattern ? differences(a, b, 754, top, 36, 108, row.dx, row.dy)
+                    + differences(a, b, 426, 616, 256, 26, row.dx, row.dy) : 0;
+            int sample = differences(a, a, 464, top + 2, 32, 32, 36, 0);
+            String summary = "storage=" + row.pixels + "/" + (width * 36) + " matrix and output=" + matrix
+                    + "/28080 controls=" + controls + " sample pixels=" + sample
+                    + " shift (" + row.dx + " " + row.dy + ")";
+            if (row.pixels + matrix + controls != 0 || (label.endsWith("-loaded") ? sample < 400 : sample != 0))
+                missing.add(label + " changed classic grid " + summary);
+            return summary;
+        }
         if (label.startsWith("rs-close-")) {
             // The first storage row and scrollbar establish the projection.
             // Keep the complete matrix, clear buttons, arrow and output in registration.

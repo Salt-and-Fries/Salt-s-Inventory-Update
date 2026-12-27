@@ -242,6 +242,25 @@ timer therefore permanently closed the window. The updated probe
 sends a physical key press and release on the hosted display and
 checks window identity through hide and restore.
 
+The physical key test exposed a separate restore failure at `7755a14d8`.
+The server still held the four stone in the hidden matrix, then
+discarded the session on resume in both NeoForge runs
+[52046340168](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52046340168) and [52046343820](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52046343820) and Fabric runs
+[52046346697](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52046346697) and [52046349599](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52046349599). RS opens the block entity
+in `AbstractBaseBlock`. Its block state supplies no reusable menu provider.
+The server previously required that provider even when the exact
+original block, menu and player were still available.
+
+RS now opts those placed menus into the retained block check. Core
+still requires the original block entity, live menu, reach and access.
+Grid, Crafting Grid and Pattern Grid also match the menu's grid object.
+The network nodes repeat their current `canOpen` checks. The placed
+Portable Grid and Autocrafter use their own block validity checks.
+Item, card and wireless openings do not gain block access through this
+route. The drive probe compares access for a second, non-operator actor
+before and after connecting a Security Manager, then replaces the drive
+with one of the same type to check that the old session cannot return.
+
 ### Wireless ownership and add-ons
 
 The publisher uses a disabled player-slot index on one menu and a direct
@@ -688,6 +707,16 @@ Grid's first cell. The clear shortcut then clears a sample and must
 leave all four stone in player inventory. Both outcomes use the
 publisher's server menu.
 
+The matching SIU failure [52046307432](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52046307432) also reached the duplicate
+Pattern Grid seed after both Crafting Grid focus and clear checks.
+With one shared stack, [52047455389](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52047455389) passed 493 checks with 54
+frames and the original [52047458534](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52047458534) captured 52 at
+`d4aaceb411dbd18c103b3a92b7094f7579275dd5`. Both loaded Pattern
+Grid frames show one stone sample, the button result, Processing and
+Exact options and four real stone in Inventory. The SIU inventory
+is separate, leaving the publisher's side controls and upgrade strip
+attached to the grid. Clearing the sample preserved all four stone.
+
 ### Cable Tiers, Extra Storage, Extra Disks and Universal Grid
 
 `rstiers` covers seven machine families at each of four Cable Tiers
@@ -774,6 +803,12 @@ passed 359 checks with 48 frames. Cancel preserved the former name,
 save changed it on the server and the final tier retained its disk
 output and all three wireless transfer checks.
 
+The remaining paired reviews at `2dd67f5ea` cover 26.1.2
+NeoForge [52046580326](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52046580326), 26.1.2 Fabric [52046583497](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52046583497) and
+1.21.1 Fabric [52046586262](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52046586262). They include the name edits,
+disk output and both states of each of the three Universal Grid views.
+Each tab icon matched its original in all 1,024 compared pixels.
+
 ### Forge tier and upgrade add-ons
 
 The Forge 1.20.1 path binds 21 Cable Tiers, 14 Extra Storage, 13 Extra
@@ -847,6 +882,14 @@ show the full two rows of filter sockets and four upgrade sockets.
 Paired Forge review [52043935092](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52043935092) includes disk output, both
 advanced filter states, the three Universal Grid layouts, both
 long-range transfers and the selected slots of the two upgrades.
+
+On Forge 1.20.1 the 1.1 transmitter add-on checks power and range
+when `NetworkItemManager.open` runs. Its mixin does not continuously
+revoke an open session. Universal Grid 1.1 inherits the publisher's
+`WirelessGrid`, whose network lookup still requires a loaded dimension,
+chunk and node. SIU keeps that distinction. The Nether run exercised
+disabled opening and recovery. The open-session behavior follows from
+the publisher code and was not measured by cutting power mid-transfer.
 
 The initial Forge JUnit discovery [52031487990](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52031487990) used the patched
 Minecraft archive. The legacy compatibility test task now uses the full
