@@ -60,7 +60,7 @@ def foundry_sprite(profile, report):
     (report / "metalworks-file.txt").write_text(str(pin["file"]) + "\n", encoding="ascii")
 
 
-def thaum_clockwork(profile, report):
+def thaum_textures(profile, report):
     from zipfile import ZipFile
     from . import scans, pack
 
@@ -78,6 +78,10 @@ def thaum_clockwork(profile, report):
     pack.download(pin, ROOT)
     with ZipFile(ROOT / pin["path"]) as jar:
         (ROOT / "mind_clockwork.png").write_bytes(jar.read("assets/thaumaturge/textures/item/mind_clockwork.png"))
+        for aspect in ("aer", "ignis", "aversio", "fabrico", "instrumentum", "motus"):
+            metadata = json.loads(jar.read(f"data/thaumaturge/thaumaturge/aspect/{aspect}.json"))
+            (ROOT / f"{aspect}.rgb").write_text(str(metadata["color"]), encoding="ascii")
+            (ROOT / f"{aspect}.png").write_bytes(jar.read(f"assets/thaumaturge/textures/aspects/{aspect}.png"))
     (report / "thaumaturge-file.txt").write_text(str(pin["file"]) + "\n", encoding="ascii")
 
 
@@ -157,7 +161,7 @@ def main(profile):
     if re.fullmatch(r"apoth(eosis|latest)-(1\.21\.1|26\.1\.2)", original["profile"]):
         gem_animations(original["profile"], report)
     if original["profile"].startswith("thaumaturge-"):
-        thaum_clockwork(original["profile"], report)
+        thaum_textures(original["profile"], report)
     if original["profile"].startswith("pipez-"):
         def pipe_pin(side):
             receipt = json.loads((ROOT / side / "pipez-fixtures.json").read_bytes())

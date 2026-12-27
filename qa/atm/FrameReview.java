@@ -1832,11 +1832,12 @@ class FrameReview {
                 anchor.x, anchor.y, 48, 44, -48, 460, 2, 518);
         boolean press = label.equals("thaum-golem_builder") || label.startsWith("thaum-material-");
         boolean workbench = label.startsWith("thaum-arcane_workbench");
-        int delta = 0, area = 0, transparent = 0, animated = 0;
+        int delta = 0, area = 0, transparent = 0, animated = 0, sampled = 0;
+        boolean legacy = Files.readString(REPORT.resolve("thaumaturge-file.txt")).strip().equals("9815157");
+        boolean research = label.equals("thaum-research_table") || label.endsWith("-search") || label.equals("thaum-combine");
         String frames = "";
         if (press) {
             var sheet = ImageIO.read(ROOT.resolve("mind_clockwork.png").toFile());
-            boolean legacy = Files.readString(REPORT.resolve("thaumaturge-file.txt")).strip().equals("9815157");
             frames = " clockwork=" + clockworkFrame(sheet, a, 0, 0, legacy) + "/"
                     + clockworkFrame(sheet, b, shift.dx, shift.dy, legacy);
             animated = differences(a, b, 732, 364, 8, 8, shift.dx, shift.dy);
@@ -1846,14 +1847,17 @@ class FrameReview {
                 throw new IOException("Clipped " + label + " at " + shift);
             int changed = differences(a, b, part.x, part.y, part.width, part.height, shift.dx, shift.dy);
             int gaps = workbench && part != anchor ? workbenchGaps(part, a, b, shift) : 0;
+            int ties = research ? AspectArt.tray(label, a, b, shift, part, legacy) : 0;
             transparent += gaps;
-            if (changed != gaps + animated) missing.add(label + " " + part + " differs by " + changed + " at " + shift
+            sampled += ties;
+            if (changed != gaps + animated + ties) missing.add(label + " " + part + " differs by " + changed + " at " + shift
                     + differenceExtent(a, b, part.x, part.y, part.width, part.height, shift));
             area += part.width * part.height;
             delta += changed;
         }
         String note = "work area=" + delta + "/" + area + " shift (" + shift.dx + " " + shift.dy + ")";
         if (press) note += frames + " animated=" + animated;
+        if (research) note += " aspect ties=" + sampled;
         if (workbench) {
             note += " transparent=" + transparent;
             // Vis is world-dependent. The complete localized suffix must retain its
@@ -1870,6 +1874,88 @@ class FrameReview {
             if (ink < 60 || changed != 0 || after < 4.0 || after <= before) missing.add(label + " " + note);
         }
         return note;
+    }
+
+    // The table scales the 32px glyphs to 30px in the legacy palette,
+    // and to 36px or 48px in the combine tray. At exactly half a texel
+    // both rasters may round differently. All non-tied samples stay exact.
+    private record AspectArt(BufferedImage sprite, int tint) {
+        static AspectArt load(String id) throws IOException {
+            var art = ImageIO.read(ROOT.resolve(id + ".png").toFile());
+            if (art == null || art.getWidth() != 32 || art.getHeight() != 32)
+                throw new IOException("Unexpected aspect " + id);
+            return new AspectArt(art, Integer.parseInt(Files.readString(ROOT.resolve(id + ".rgb"))));
+        }
+
+        static int tray(String label, BufferedImage a, BufferedImage b, Shift shift, Body body, boolean legacy)
+                throws IOException {
+            if (body.y == 276 && legacy) {
+                var palette = ImageIO.read(ROOT.resolve("native/thaum-aer-search.png").toFile());
+                var ids = label.equals("thaum-research_table")
+                        ? new String[]{"aer", "aversio", "fabrico", "instrumentum", "motus"}
+                        : new String[]{label.equals("thaum-aer-search") ? "aer" : "ignis"};
+                int count = 0;
+                for (int i = 0; i < ids.length; i++)
+                    count += load(ids[i]).ties(a, b, shift, body, palette, 420 + 32 * i, 290, 30);
+                return count;
+            }
+            if (body.y != 310 || label.equals("thaum-aer-search")) return 0;
+            var empty = ImageIO.read(ROOT.resolve("native/thaum-research_table.png").toFile());
+            int size = legacy ? 36 : 48;
+            int ties = load("aer").ties(a, b, shift, body, empty, 426, 488, size);
+            if (label.equals("thaum-combine")) ties += load("ignis").ties(a, b, shift, body, empty, 542, 488, size);
+            return ties;
+        }
+
+        int ties(BufferedImage a, BufferedImage b, Shift shift, Body body, BufferedImage empty,
+                 int cx, int cy, int size) throws IOException {
+            int count = 0;
+            boolean rejectsBlank = false, rejectsShift = false, rejectsDamage = false;
+            for (int j = 0; j < size; j++) for (int i = 0; i < size; i++) {
+                int x = cx + i - size / 2, y = cy + j - size / 2;
+                if (x < body.x || x >= body.x + body.width || y < body.y || y >= body.y + body.height) continue;
+                int original = a.getRGB(x, y), desktop = b.getRGB(x + shift.dx, y + shift.dy);
+                int u = (2 * i + 1) * 16, v = (2 * j + 1) * 16;
+                if (u % size != 0 && v % size != 0) continue;
+                // Aer occupies the first palette cell in the control image.
+                // Its empty wood and bevel continue below and beside the glyph.
+                int backing = empty.getRGB(x, y);
+                if (cy == 290 && x < 436) backing = y < 278 && x >= 406
+                        ? empty.getRGB(440, y) : empty.getRGB(x, 314);
+                if (!matches(original, backing, u, v, size) || !matches(desktop, backing, u, v, size))
+                    throw new IOException("Aspect mismatch at " + x + "," + y + " source=" + u + "/" + v
+                            + " RGB=" + Integer.toHexString(original) + "/" + Integer.toHexString(desktop)
+                            + " backing=" + Integer.toHexString(backing));
+                if (original != desktop) count++;
+                rejectsBlank |= !matches(backing, backing, u, v, size);
+                rejectsShift |= !matches(a.getRGB(x - 1, y), backing, u, v, size);
+                rejectsDamage |= !matches(0xff00ff00, backing, u, v, size);
+            }
+            if (!rejectsBlank || !rejectsShift || !rejectsDamage)
+                throw new IOException("Insufficient aspect sampling controls at " + cx + "," + cy);
+            return count;
+        }
+
+        boolean matches(int color, int backing, int u, int v, int size) {
+            for (int y = (v - 1) / size; y <= v / size; y++)
+                for (int x = (u - 1) / size; x <= u / size; x++) {
+                    int texel = sprite.getRGB(x, y);
+                    if (composite(color, backing, texel)) return true;
+                }
+            return false;
+        }
+
+        boolean composite(int color, int backing, int texel) {
+            int alpha = texel >>> 24;
+            if (alpha == 0) return color == backing;
+            for (int bit = 0; bit < 24; bit += 8) {
+                double ink = (texel >> bit & 255) * (tint >> bit & 255) / 255.;
+                double expected = (ink * alpha + (backing >> bit & 255) * (255 - alpha)) / 255.;
+                // Shader tint and the two 8-bit blend products round separately.
+                if (Math.abs((color >> bit & 255) - expected) > 1.5) return false;
+            }
+            return true;
+        }
     }
 
     // Only the four narrow interruptions between the publisher's corner strips
