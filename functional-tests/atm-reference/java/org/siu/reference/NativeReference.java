@@ -9308,6 +9308,39 @@ final class NativeReference {
         saveFrame(name);
     }
 
+    private final class ModularProbe {
+        void schedule(String name, String id) {
+            var transfers = ModularBeeFixture.transfers(name);
+            if (transfers.isEmpty()) return;
+            if (!name.equals(ModularBeeFixture.FILTER)) {
+                steps.add(new Step(name + "-inventory", () -> {}, () -> mc.player.getInventory().getItem(9).getCount() == 3,
+                        5, () -> {
+                    if (plan.scenario.equals("modbeesplain"))
+                        require(ModularBeeFixture.noAe(), "ME hatch present in a plain Modular Bees launch");
+                }));
+            }
+            for (var move : transfers) {
+                steps.add(new Step(move.name(), () -> {
+                    var page = containerScreen();
+                    switch (move.press()) {
+                        case PLAYER -> Client.click(page, playerSource(move.slot()));
+                        case MACHINE -> Client.click(page, page.getMenu().getSlot(move.slot()));
+                        case SHIFT_PLAYER, SHIFT_MACHINE -> {
+                            var slot = move.press() == ModularBeeFixture.Press.SHIFT_PLAYER
+                                    ? playerSource(move.slot()) : page.getMenu().getSlot(move.slot());
+                            HostedInput.shiftClick(page, plan.minecraft, (int) screenField(page, "leftPos") + slot.x + 8,
+                                    (int) screenField(page, "topPos") + slot.y + 8);
+                        }
+                    }
+                }, () -> move.matches(name, mc.player.containerMenu, mc.player, mc.player.containerMenu.getCarried()),
+                        6, () -> { if (move.capture()) capture(move.name(), id); }));
+                steps.add(new Step(move.name() + "-server", () -> server(p -> require(
+                        move.matches(name, p.containerMenu, p, p.containerMenu.getCarried()), "Wrong balance at " + move.name())),
+                        () -> true, 5, () -> {}));
+            }
+        }
+    }
+
     private final class ProductiveProbe {
         void schedule(String label, String id) {
             var work = ProductiveFixture.Work.at(label);
@@ -11525,6 +11558,7 @@ final class NativeReference {
                         () -> server(p -> require(ModularBeeFixture.conserved(p, p.containerMenu,
                                 p.containerMenu.getCarried()), "ME sample or mode changed after clearing"))));
             }
+            if (name.startsWith("mb-")) new ModularProbe().schedule(name, id);
             if (plan.scenario.equals("productive")) new ProductiveProbe().schedule(name, id);
             if (name.equals(ProductiveFixture.EXPANSION)) {
                 String simulator = ProductiveFixture.simulator(plan.minecraft);
@@ -14932,7 +14966,7 @@ final class NativeReference {
             GrindingFixture.prepare(player, id, Client::item);
             return;
         }
-        if (plan.scenario.equals("modbees")) {
+        if (plan.scenario.startsWith("modbees")) {
             ModularBeeFixture.structure(player, level, origin, id, Client::block);
             return;
         }

@@ -4809,7 +4809,7 @@ public final class InWorldGameplayHarness {
                         GrindingFixture.prepare(p, blockId, id -> (net.minecraft.world.item.Item) registryValue("ITEM", id));
                         return null;
                     }
-                    if (SCENARIO.equals("modbees")) {
+                    if (SCENARIO.startsWith("modbees")) {
                         ModularBeeFixture.structure(p, level, pos, blockId,
                                 id -> (net.minecraft.world.level.block.Block) registryValue("BLOCK", id));
                         return null;
@@ -5298,7 +5298,7 @@ public final class InWorldGameplayHarness {
                         || label.startsWith("dire-") || label.startsWith("classic-") || label.startsWith("tl-")
                         || label.startsWith("ln-") || label.startsWith("pnc-") || label.startsWith("silent-")
                         || SCENARIO.equals("forcecraft") || SCENARIO.equals("security") || SCENARIO.equals("sushi") || SCENARIO.equals("agritech") || SCENARIO.equals("equipment")
-                    || SCENARIO.equals("productive") || SCENARIO.equals("modbees") || SCENARIO.equals("mgu")) {
+                    || SCENARIO.equals("productive") || SCENARIO.startsWith("modbees") || SCENARIO.equals("mgu")) {
                     check(label + "-menu-type", currentSession().menu().getType() == registryValue("MENU", expectedMenu));
                     check(label + "-api-definition", field(activeWindow, "apiDefinition") != null);
                 }
@@ -5654,6 +5654,7 @@ public final class InWorldGameplayHarness {
             if (label.equals("fc-infuser") && VersionInfo.MINECRAFT_VERSION.startsWith("26.")) forceGuide();
             if (label.startsWith("mgu-")) grindingControls(label);
             if (label.equals(ModularBeeFixture.FILTER)) modularBeeFilter();
+            if (label.startsWith("mb-")) ModularProbe.schedule(label);
             if (SCENARIO.equals("productive")) ProductiveProbe.schedule(label);
             if (label.equals(ProductiveFixture.EXPANSION)) productiveExpansion();
             if (label.equals(ProductiveFixture.FOUNDRY)) productiveTanks();
@@ -13266,7 +13267,7 @@ public final class InWorldGameplayHarness {
             }
             if (SCENARIO.equals("pnc") || SCENARIO.equals("pnctools") || SCENARIO.equals("silent")
                     || SCENARIO.equals("theurgy") || SCENARIO.equals("forcecraft") || SCENARIO.equals("security") || SCENARIO.equals("sushi") || SCENARIO.equals("agritech") || SCENARIO.equals("equipment")
-                    || SCENARIO.equals("productive") || SCENARIO.equals("modbees") || SCENARIO.equals("mgu")
+                    || SCENARIO.equals("productive") || SCENARIO.startsWith("modbees") || SCENARIO.equals("mgu")
                     || SCENARIO.equals("hosted") || SCENARIO.equals("pantry") || SCENARIO.equals("workbenches")) {
                 for (var route : Objects.requireNonNull(System.getenv("SIU_QA_STATIONS")).split(",")) {
                     var entry = route.split("=", 3);
@@ -15466,6 +15467,38 @@ public final class InWorldGameplayHarness {
                     InWorldGameplayHarness::taskDone, () -> check(label + "-server", Boolean.TRUE.equals(task.join())), 5);
         }
         add(label + "-active", () -> {}, () -> true, () -> capture(label + "-active"), 5);
+    }
+
+    private static final class ModularProbe {
+        static void schedule(String label) {
+            var transfers = ModularBeeFixture.transfers(label);
+            if (transfers.isEmpty()) return;
+            if (!label.equals(ModularBeeFixture.FILTER)) {
+                add(label + "-inventory", () -> {
+                    if (windowKind("INVENTORY") == null) InventoryDesktopScreen.openOrToggleInventory(mc);
+                }, () -> windowKind("INVENTORY") != null && mc.player.getInventory().getItem(9).getCount() == 3,
+                        () -> { if (SCENARIO.equals("modbeesplain")) check("mb-no-ae", ModularBeeFixture.noAe()); }, 5);
+            }
+            for (var move : transfers) {
+                add(move.name(), () -> {
+                    switch (move.press()) {
+                        case PLAYER -> pickPlayer(move.slot());
+                        case MACHINE -> clickSlot(move.slot(), left());
+                        case SHIFT_PLAYER, SHIFT_MACHINE -> {
+                            var point = move.press() == ModularBeeFixture.Press.SHIFT_PLAYER
+                                    ? slotPoint(DesktopPackets.PLAYER_MENU_SESSION, move.slot(), windowKind("INVENTORY"))
+                                    : slotPoint(move.slot());
+                            HostedInput.shiftClick(screen(), VersionInfo.MINECRAFT_VERSION, point[0], point[1]);
+                        }
+                    }
+                }, () -> !DesktopContainerClient.hasPendingSlotMutations()
+                        && move.matches(label, currentSession().menu(), mc.player, (ItemStack) field(screen(), "sharedCarried")),
+                        () -> { if (move.capture()) capture(move.name()); }, 6);
+                add(move.name() + "-verify", () -> server(() -> move.matches(label, serverMenu(), player(),
+                                player().inventoryMenu.getCarried()) && serverMenu().getCarried().isEmpty()),
+                        InWorldGameplayHarness::taskDone, () -> check(move.name() + "-server", Boolean.TRUE.equals(task.join())), 5);
+            }
+        }
     }
 
     private static void modularBeeFilter() {

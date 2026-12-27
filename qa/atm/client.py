@@ -19,6 +19,7 @@ from . import bumblezone, cloudglass, colorwheel, compasses, discoveries, elevat
 ROOT = Path(__file__).resolve().parents[2]
 EVIDENCE = ROOT / "build/ci-reports"
 PANELS = {"adastra": adastra, "trainingdummy": trainingdummy, "dummysolo": dummysolo, "hosted": hosted, "pantry": pantry, "workbenches": workbenches, "energized": energized, "biblio": biblio.DEFAULT, "biblionext": biblio.LATEST, "biblioforms": biblio.EDITORS, "bibliowood": biblio.VARIANTS, "decor": decor, "aether": aether, "evil": evil, "fieldnet": fieldnet, "fieldchem": fieldchem, "colony": colony, "engineering": engineering, "iefactory": engineering, "iejobs": engineering, "railcraft": railcraft, "railfleet": railcraft, "railworks": railcraft, "railfilters": railcraft, "steves": steves, "oritech": oritech, "oriparts": oritech, "circuitry": circuitry, "automation": automation, "idnet": idnet, "dynamics": dynamics, "modular": modular, "pocket": pocket, "villagers": villagers, "mystical": mystical, "gadgets": gadgets, "laserio": laserio, "dire": dire, "classicpipes": classicpipes, "labels": labels, "logistics": logistics, "pnc": pnc, "pnctools": pnctools, "pncwork": pncwork, "silent": silent, "productive": productive, "modbees": modbees, "mgu": mgu, "theurgy": theurgy, "forcecraft": forcecraft, "security": security, "keypads": security, "sushi": sushi, "agritech": agritech, "equipment": equipment, "quarry": quarry, "farming": farming, "cookbook": kitchen, "kitchen": kitchen, "neural": neural, "tweaks": craftingtweaks, "advancements": advancements, "attributes": attributes, "darkmode": darkmode, "refoxed": refoxed, "fuel": fuel, "overlays": overlays, "transmog": transmog, "relics": relics, "scans": scans, "lights": lights, "witchery": witchery, "coven": witchery, "lootr": lootr, "fastbench": fastbench, "stations": stations, "tooltips": tooltips, "patchouli": patchouli, "modonomicon": modonomicon, "derivatives": derivatives, "packdata": packdata, "essentials": essentials, "sections": sections, "categories": categories, "starlight": starlight, "mahou": mahou, "appliances": appliances, "workshop": workshop, "refurbished": refurbished, "occultism": occultism, "satchels": satchels, "occnet": occnet, "spirits": spirits, "boats": boats, "apotheosis": apotheosis, "bhearts": bhearts, "jewelry": jewelry, "artifice": artifice, "spells": spells, "ars": ars, "magica": magica, "vest": vest, "astral": astral, "aura": aura, "reliq": reliq, "fa": fa, "fapreview": fapreview, "draconic": draconic, "actual": actual, "enviro": enviro, "reactors": reactors, "fluxgrid": fluxgrid, "stellaris": stellaris, "stellarcraft": stellarcraft, "myths": myths, "tamed": tamed, "galore": galore, "furnaces": furnaces, "disposal": disposal, "disenchant": disenchant, "amendments": amendments, "fts": fts, "magnets": magnets, "coils": coils, "chisel": chisel, "corelib": corelib, "collectors": collectors, "pylons": pylons, "meter": meter, "pipez": pipez, "framing": framing, "framingae": framingae, "uncraft": uncraft, "extcraft": extcraft, "shell": shell, "epitaphs": epitaphs, "enderlinks": enderlinks, "compactrooms": compactrooms, "witchtrades": witchtrades, "witchmagic": witchmagic, "crashui": crashui, "arsenal": arsenal, "arsenalnext": arsenalnext, "vitae": vitae, "fishing": fishing, "tempad": tempad, "tombstone": tombstone, "miaddons": miaddons, "flow": flow, "rftools": rftools, "xycraft": xycraft, "xyexperimental": xyexperimental, "xytank": xytank, "xynegative": xynegative, "xyore": xyore, "lantern": lantern, "tabfocus": tabfocus, "tabmanual": tabfocus.Manual, "reborn": carving.REBORN, "teamchisel": carving.TEAM, "toolbelt": toolbelt, "beltslot": beltslot, "esm": esm, "trashslot": trashslot, "sticks": sticks}
+PANELS["modbeesplain"] = modbees.Plain
 PANELS["factory"] = automation.Factory
 PANELS["railvoid"] = railcraft.VoidChest
 PANELS["railedit"] = railcraft
@@ -707,10 +708,10 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         frames.update(label + "-active" for label in menus)
         required.update(label + "-" + suffix for label in menus
                         for suffix in ("menu-type", "api-definition", "session-closed", "server"))
-    elif scenario == "modbees":
-        menus = set(modbees.blocks(mc))
-        frames.add("mb-sample")
-        required.update({"mb-sample-server", "mb-clear-server"})
+    elif scenario in ("modbees", "modbeesplain"):
+        menus = set(PANELS[scenario].blocks(mc))
+        frames.update(modbees.states(mc, scenario == "modbeesplain"))
+        required.update(modbees.checks(mc, scenario == "modbeesplain"))
         required.update(label + "-" + suffix for label in menus
                         for suffix in ("menu-type", "api-definition", "session-closed", "full-title"))
     elif scenario == "productive":
@@ -2641,7 +2642,7 @@ def launch(profile):
         os.environ["SIU_QA_STATIONS"] = ",".join(
             f"{label}={subject}={forcecraft.menu(subject)}"
             for label, subject in (forcecraft.blocks(mc) | forcecraft.items(mc)).items())
-    if scenario in ("modbees", "mgu"):
+    if scenario in ("modbees", "modbeesplain", "mgu"):
         fixture = PANELS[scenario]
         os.environ["SIU_QA_STATIONS"] = ",".join(
             f"{label}={block}={fixture.menu(block)}" for label, block in fixture.blocks(mc).items())

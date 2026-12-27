@@ -42,18 +42,59 @@ def screen(block):
     return ROOT + ("xmod.ae.gui." + kind + "GUI" if kind.startswith("ME") else "client.gui.MB" + kind + "Gui")
 
 
-def stage(version, game):
+def states(version, plain):
+    frames = {"mb-feed-filled": "mb-modular_centrifuge_import"}
+    if not plain:
+        frames.update({"mb-sample": FILTER, "mb-quick": FILTER})
+        if version == "1.21.1":
+            frames["mb-buffer-filled"] = "mb-me_centrifuge_import"
+    return frames
+
+
+def checks(version, plain):
+    phases = ("stone", "reject", "return", "comb", "filled", "withdraw")
+    names = {"mb-feed-" + phase + "-server" for phase in phases}
+    if plain:
+        names.add("mb-no-ae")
+    else:
+        names.update("mb-" + phase + "-server" for phase in ("sample", "clear", "quick", "quick-repeat", "quick-clear"))
+        if version == "1.21.1":
+            names.update("mb-buffer-" + phase + "-server" for phase in (*phases, "filter", "clear"))
+    return names
+
+
+class Plain:
+    """Glodium and Productive Bees only. Open an ordinary module and both engines."""
+
+    PROFILES = PROFILES
+    menu = staticmethod(menu)
+
+    @staticmethod
+    def blocks(version):
+        return {key: block for key, block in blocks(version).items()
+                if key in ("mb-modular_centrifuge_import", "mb-modular_beehive_core", "mb-modular_centrifuge_core")}
+
+    @staticmethod
+    def stage(version, game):
+        return stage(version, game, plain=True)
+
+
+def stage(version, game, *, plain=False):
     source, pins = ae2.PINS[version]
     lock = pack.read_lock(source)
     entries = {pin["project"]: pin for pin in lock["files"]}
     bees = entries[productive.PROJECTS[productive.BEES]]
-    files = [bees, *(entries[project] for project in (223794, 1173950, 957920))]
+    files = [bees, entries[957920]]
+    if not plain:
+        files.extend((entries[223794], entries[1173950]))
     extra = {"project": 1350380, "file": 8380989, "path": "mods/ModularBees-26.1.2-1.0-neoforge.jar",
              "size": 569257,
              "sha512": "b844c044cc77eaebe18bad604ae3adb31439a649138a6031fd87ee06f654ab75"
                        "ff59ca4298d726219d19f9f8392a6a1ef2d2f808c66c7b9b6f5ece2909c687de"}
     files.append(entries[1350380] if version == "1.21.1" else extra)
-    expected = {key: pins[key] for key in ("ae2", "guideme", "glodium")}
+    expected = {"glodium": pins["glodium"]}
+    if not plain:
+        expected.update({key: pins[key] for key in ("ae2", "guideme")})
     expected[MOD] = files[-1]["path"].removeprefix("mods/ModularBees-").removesuffix(".jar")
     expected[productive.BEES] = bees["path"].removeprefix("mods/productivebees-").removesuffix(".jar")
     for pin in files:
