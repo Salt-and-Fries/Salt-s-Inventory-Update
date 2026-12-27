@@ -487,38 +487,76 @@ class FrameReview {
             changed = fields.pixels + well + modes + actions;
         } else {
             var panel = align(b, a.getRGB(478, 268, 324, 184, null, 0, 324), 478, 268, 324, 184, 0, 28, 2, 450);
-            int tabs = 0;
+            int tabs = 0, ties = 0;
             if (label.equals("pipe-controls")) {
-                // The selected item tab extends two GUI units beyond the two inactive tabs.
-                for (int i = 0; i < 3; ++i)
-                    tabs += differences(a, b, i == 0 ? 426 : 430, 272 + 50 * i, 32, 32, panel.dx - 2, panel.dy);
-            }
-            result = "filter list and controls=" + panel.pixels + " type icons=" + tabs;
-            if (tabs != 0) {
-                var nativeFluid = ImageIO.read(ROOT.resolve("native/pipe-tab-1.png").toFile());
-                var desktopFluid = ImageIO.read(ROOT.resolve("desktop/pipe-tab-1.png").toFile());
+                verifyPipeSampling();
+                int file = Integer.parseInt(Files.readString(REPORT.resolve("pipez-file.txt")).strip());
                 for (int i = 0; i < 3; ++i) {
+                    // Selection moves the item icon two GUI units to the left.
                     int x = i == 0 ? 426 : 430, y = 272 + 50 * i, dx = panel.dx - 2;
-                    int move = i == 0 ? 4 : i == 1 ? -4 : 0;
-                    result += " tab=" + i + describeChange(a, b, x, y, 32, 32, dx, panel.dy)
-                            + " native moved" + describeChange(a, nativeFluid, x, y, 32, 32, move, 0)
-                            + " desktop moved" + describeChange(b, desktopFluid, x + dx, y + panel.dy, 32, 32, move, 0);
-                    int seen = 0;
-                    for (int ty = y; ty < y + 32; ++ty) for (int tx = x; tx < x + 32; ++tx) {
-                        int left = a.getRGB(tx, ty), right = b.getRGB(tx + dx, ty + panel.dy);
-                        if (left == right || ++seen > 6) continue;
-                        result += " (" + (tx-x) + " " + (ty-y) + ") native=" + Integer.toHexString(left) + "/"
-                                + Integer.toHexString(nativeFluid.getRGB(tx + move, ty))
-                                + " desktop=" + Integer.toHexString(right) + "/"
-                                + Integer.toHexString(desktopFluid.getRGB(tx + move + dx, ty + panel.dy));
-                    }
+                    int raw = differences(a, b, x, y, 32, 32, dx, panel.dy);
+                    if (raw == 0) continue;
+                    int sampled = pipeSamplingTies(file, i, a, b, x, y, dx, panel.dy);
+                    if (raw != sampled)
+                        missing.add(label + " tab " + i + describeChange(a, b, x, y, 32, 32, dx, panel.dy));
+                    tabs += raw;
+                    ties += sampled;
                 }
             }
+            result = "filter list and controls=" + panel.pixels + " type icons=" + tabs + " adjacent texel ties=" + ties;
             if (panel.pixels != 0) result += describeChange(a, b, 478, 268, 324, 184, panel.dx, panel.dy);
-            changed = panel.pixels + tabs;
+            changed = panel.pixels + tabs - ties;
         }
         if (changed != 0) missing.add(label + " pipe artwork differs " + result);
         return result;
+    }
+
+    // The rotated 6x6 pipe_core texture has a top-face texel boundary of
+    // slope 1/2 at scale two. Only its two dark corners can select alternate
+    // texels. Require the exact colours from opposite sides in BOTH renders.
+    private static int pipeSamplingTies(int file, int tab, BufferedImage a, BufferedImage b,
+                                        int x, int y, int dx, int dy) {
+        if (file != 8351631 || (tab != 0 && tab != 1)) return 0;
+        int ties = 0;
+        for (int row : new int[]{4, 5, 8, 9}) {
+            int px = x + 2 * row + 7, py = y + row;
+            int left = a.getRGB(px, py), right = b.getRGB(px + dx, py + dy);
+            if (left == right || (left >>> 24) != 255 || (right >>> 24) != 255) continue;
+            // The candidate must be the only changed pixel in both axes.
+            if (differences(a, b, px - 1, py, 3, 1, dx, dy) != 1
+                    || differences(a, b, px, py - 1, 1, 3, dx, dy) != 1) continue;
+            int north = a.getRGB(px, py - 1), east = a.getRGB(px + 1, py);
+            int south = a.getRGB(px, py + 1), west = a.getRGB(px - 1, py);
+            if ((north == left || east == left) && (south == right || west == right)
+                    || (north == right || east == right) && (south == left || west == left)) ++ties;
+        }
+        return ties;
+    }
+
+    private static void verifyPipeSampling() throws IOException {
+        var a = new BufferedImage(32, 32, BufferedImage.TYPE_INT_ARGB);
+        var b = new BufferedImage(32, 32, BufferedImage.TYPE_INT_ARGB);
+        int dark = 0xff22222c, light = 0xff606046;
+        for (int y = 0; y < 32; ++y) for (int x = 0; x < 32; ++x) {
+            int color = 2 * y - x < -7 ? dark : light;
+            a.setRGB(x, y, color);
+            b.setRGB(x, y, color);
+        }
+        b.setRGB(17, 5, dark);
+        if (pipeSamplingTies(8351631, 0, a, b, 0, 0, 0, 0) != 1
+                || pipeSamplingTies(8351631, 1, b, a, 0, 0, 0, 0) != 1
+                || pipeSamplingTies(8351631, 2, a, b, 0, 0, 0, 0) != 0
+                || pipeSamplingTies(4916633, 0, a, b, 0, 0, 0, 0) != 0)
+            throw new IOException("Incorrect boundary sampling or release scope");
+        for (int invalid : new int[]{0xff123456, 0}) {
+            b.setRGB(17, 5, invalid);
+            if (pipeSamplingTies(8351631, 0, a, b, 0, 0, 0, 0) != 0)
+                throw new IOException("Invented or missing texel accepted");
+        }
+        for (int y = 0; y < 32; ++y) for (int x = 0; x < 32; ++x)
+            b.setRGB(x, y, 2 * (y - 1) - x < -7 ? dark : light);
+        if (pipeSamplingTies(8351631, 0, a, b, 0, 0, 0, 0) != 0)
+            throw new IOException("Shifted texture boundary accepted");
     }
 
     private static String compareBrewer(BufferedImage a, BufferedImage b, java.util.List<String> missing)

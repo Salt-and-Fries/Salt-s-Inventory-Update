@@ -43,6 +43,16 @@ def main(profile):
         raise ValueError("Game profile or mod pins differ")
     report = ROOT / "report"
     report.mkdir()
+    if original["profile"].startswith("pipez-"):
+        def pipe_pin(side):
+            receipt = json.loads((ROOT / side / "pipez-fixtures.json").read_bytes())
+            pin, = (mod for mod in receipt["files"] if mod["project"] == 443900)
+            return pin
+
+        pin = pipe_pin("native")
+        if pin != pipe_pin("desktop"):
+            raise ValueError("Different Pipez archives in the two clients")
+        (report / "pipez-file.txt").write_text(str(int(pin["file"])) + "\n", encoding="ascii")
     metadata = {"comparison": os.environ["GITHUB_SHA"], "original": original, "desktop": desktop}
     (report / "sources.json").write_text(json.dumps(metadata, indent=2) + "\n", encoding="utf-8")
     with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as out:

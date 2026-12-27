@@ -85,3 +85,41 @@ and 26.3 ([52042596715](https://github.com/Salt-and-Fries/Salt-s-Inventory-Updat
 controls, three tab icons, editor fields, destination well, modes or actions.
 On 1.21.1 ([52042782488](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52042782488)) the same comparisons matched except for four pixels
 in the three tab icons. The largest absolute channel change was 13.
+
+### How the 1.21.1 tab pixels were checked
+
+The [fixture](../../qa/atm/pack10.json) uses CurseForge project 443900,
+file 8351631. In that archive, `ExtractScreen` calls the ordinary item
+renderer on `PipeType.getIcon()`. The item and fluid models inherit
+`assets/pipez/models/block/pipe_core.json`. This is a single unshaded cube
+from (5,5,5) to (11,11,11), scaled by 1.4 and rotated 30° and −135°.
+Each face samples UV (10,0) to (16,6) from the matching 16×16 texture.
+
+The diagnostic review [52043309522](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52043309522) looked at each render with the item tab
+selected and then with the fluid tab selected. Selection moves the icon by
+four physical pixels. These coordinates are local to a 32×32 icon. Values
+are RGB, shown first with the item tab active and then with the fluid tab
+active.
+
+| Icon | Pixel | Original | SIU |
+| --- | --- | --- | --- |
+| Item | 23,8 | `37372f / 37372f` | `424239 / 424239` |
+| Item | 25,9 | `2a2a24 / 2a2a24` | `37372f / 2a2a24` |
+| Fluid | 15,4 | `242a2a / 242a2a` | `2e3536 / 2e3536` |
+| Fluid | 17,5 | `2e3536 / 2e3536` | `394142 / 2e3536` |
+
+All four lie on `2y − x = −7`, the projected diagonal through the two
+dark corners on the top face. The colours correspond to adjacent texels.
+The second pixel of each pair changes even within the same SIU run when
+the renderer moves the cube. Geometry, lighting and the visible outline
+remain unchanged.
+
+The [comparison](../../qa/atm/FrameReview.java) still records raw differences.
+It requires identical archive pins on both clients. Only these models on
+file 8351631 can use the texel rule. On the diagonal's dark corners, each
+changed pixel must have four unchanged direct neighbours. The actual two
+colours must appear on opposite sides of the diagonal in **both** images.
+Other changes, including any change to the tab position, silhouette, button
+or text field, still fail. Every `pipe-controls` review runs synthetic
+cases for a valid tie in each direction, other files and tabs, an invented
+colour, a missing texel and a shifted texture edge.
