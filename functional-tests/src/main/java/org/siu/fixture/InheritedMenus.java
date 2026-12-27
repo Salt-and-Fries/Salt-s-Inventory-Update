@@ -121,9 +121,15 @@ public enum InheritedMenus {
             // Hanging signs allow only 60 pixels per line.
             String text = name.length() > 8 ? "Cargo" : Character.toUpperCase(name.charAt(0)) + name.substring(1);
             String id = mod + ":" + name;
+            // These suspended boards extend SignBlockEntity directly, so
+            // Minecraft chooses its regular editor for both variants.
+            String editor = switch (mod) {
+                case "witchery", "stellaris", "occultism" -> "SignEditScreen";
+                default -> "HangingSignEditScreen";
+            };
             return List.of(
                     new Sign(name + "-sign", id + "_sign", VANILLA + "SignEditScreen", text, false, slots),
-                    new Sign(name + "-hanging", id + "_hanging_sign", VANILLA + "HangingSignEditScreen", text, true, slots));
+                    new Sign(name + "-hanging", id + "_hanging_sign", VANILLA + editor, text, true, slots));
         }
 
         public static List<Sign> canvas(String version) {

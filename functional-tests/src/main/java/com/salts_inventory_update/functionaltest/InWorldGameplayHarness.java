@@ -12663,6 +12663,8 @@ public final class InWorldGameplayHarness {
                 BlockScenarios.addContainer("tf-casket", "twilightforest:keepsake_casket", 0, "minecraft:generic_9x5");
                 if (!VersionInfo.MINECRAFT_VERSION.equals("1.20.1"))
                     BlockScenarios.addContainer("tf-skull", "twilightforest:skull_chest", 0, "minecraft:generic_9x5");
+                if (VersionInfo.MINECRAFT_VERSION.equals("1.21.1") && loadedMods().containsKey("fabricloader"))
+                    BoatRoutes.schedule(ChestVessel.CANOPY);
                 return;
             }
             if (SCENARIO.equals("flow")) {
@@ -13735,6 +13737,7 @@ public final class InWorldGameplayHarness {
         addCreativeTabCheck("Search");
         boolean star = ordinarySearch && VersionInfo.MINECRAFT_VERSION.equals("1.20.1");
         String query = star ? "atm star" : "crafting table";
+        if (manual) TooltipsProbe.catalogLabels();
         add("pack-creative-type", () -> {
             if (ordinarySearch) {
                 check("creative-auto-focus", field(screen(), "editingCreativeSearchWindow") == windowKind("CREATIVE"));
@@ -30932,13 +30935,30 @@ public final class InWorldGameplayHarness {
         }
 
         private static ItemStack hover(String mode) {
-            var owner = windowKind("CREATIVE");
             org.siu.fixture.TooltipFixture.mode(mc, mode, WITH_BAT);
             return hoverFirst(mode.equals("search"));
         }
 
         static ItemStack hoverFirst() {
             return hoverFirst(false);
+        }
+
+        static void catalogLabels() {
+            add("pack-creative-labels", () -> check("pack-creative-oak", hoverFirst().is(Items.OAK_LOG)),
+                    () -> true, () -> {
+                var area = creativeArea();
+                CAPTURE_CHECKS.put("pack-creative-labels", path -> {
+                    try {
+                        var pixels = area.read(path);
+                        int building = pixels.color(0x5555ff, 0, 9);
+                        int natural = pixels.color(0x5555ff, 10, 9);
+                        int extra = pixels.color(0x5555ff, 20, 20);
+                        record("pack-creative-tab-labels", building > 220 && natural > 220 && extra == 0 ? "PASS" : "FAIL",
+                                "Building Blocks, Natural Blocks and extra blue pixels " + building + "/" + natural + "/" + extra);
+                    } catch (java.io.IOException failure) { throw new IllegalStateException(failure); }
+                });
+                capture("pack-creative-labels");
+            }, 10);
         }
 
         private static ItemStack hoverFirst(boolean checkSnapshot) {

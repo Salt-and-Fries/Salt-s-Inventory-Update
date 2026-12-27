@@ -1501,6 +1501,9 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         if scenario == "uncraft":
             frames.update(uncraft.states(mc))
             required.update(uncraft.GRID_CHECKS if mc == "1.20.1" else uncraft.BOOK_CHECKS)
+            if mc == "1.21.1" and loader == "fabric":
+                frames.update(vessels.native(mc, ("canopy",)))
+                required.update(vessels.checks(mc, ("canopy",)))
         if scenario == "trashslot" and mc not in ("1.20.1", "1.21.1"):
             frames.add("trashslot-hosted")
             required.add("trashslot-host-hint")

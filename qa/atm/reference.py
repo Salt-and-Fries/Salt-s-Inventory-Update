@@ -599,6 +599,8 @@ def verify(plan, expected, output):
         required.update(dict.fromkeys(client.uncraft.states(plan["minecraft"]), SCREEN_PACKAGES["twilightforest"]))
         required.update(dict.fromkeys(client.uncraft.storage(plan["minecraft"]),
                                       "net.minecraft.client.gui.screens.inventory.ContainerScreen"))
+        if plan["minecraft"] == "1.21.1" and "fabricloader" in expected:
+            required.update(client.vessels.native(plan["minecraft"], ("canopy",)))
     if plan["scenario"] == "extcraft":
         required.update({label: required[owner] for label, owner in client.extcraft.ACTIONS.items()})
     if plan["scenario"] == "flow":
@@ -2425,7 +2427,7 @@ def verify(plan, expected, output):
                 frame["block"], frame["menu"]) != ("transmog:transmogrification_table", "transmog:transmog"):
             raise RuntimeError("Unexpected Transmog table menu")
         if label in client.inherited.SIGNS or label == "copper-jei" or (
-                plan["scenario"] in ("vessels", "aether") and label.endswith(("-sign", "-hanging"))):
+                plan["scenario"] in ("vessels", "aether", "uncraft") and label.endswith(("-sign", "-hanging"))):
             if (frame["menu"], frame["slots"]) != ("", 0):
                 raise RuntimeError(f"Expected a standalone screen for {label}")
         if label.startswith("inherited-"):

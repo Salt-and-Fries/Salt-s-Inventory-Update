@@ -3,7 +3,7 @@
 import json
 from pathlib import Path
 
-from . import boats, fa, fabric, forge, hosted, inherited, occultism, pack, starlight, stellaris, uncraft, witchery
+from . import boats, fa, fabric, forge, hosted, inherited, occultism, pack, stellaris, uncraft, witchery
 
 PROFILES = ("1.20.1", "1.21.1", "26.1.2", "26.2", "26.3")
 PINS = json.loads(Path(__file__).with_suffix(".json").read_bytes())
@@ -13,7 +13,7 @@ FRAMES = CHECKS = ()
 WOODS = {
     ("1.20.1", "fabric"): ("echo", "baobab"),
     ("1.20.1", "forge"): ("echo", "baobab", "canopy", "grongle", "aurum"),
-    ("1.21.1", "fabric"): ("echo", "baobab", "canopy", "alder", "banyin", "jinglestem"),
+    ("1.21.1", "fabric"): ("echo", "baobab", "alder", "banyin", "jinglestem"),
     ("1.21.1", "neoforge"): ("echo", "baobab", "canopy", "grongle", "aurum", "alder", "banyin", "jinglestem"),
     ("26.1.2", "fabric"): ("baobab", "canopy", "lunar"),
     ("26.1.2", "neoforge"): ("baobab", "canopy", "grongle", "alder", "otherplanks", "lunar", "witchwood"),
@@ -28,9 +28,12 @@ def labels(woods, shared):
 
 
 def signs(woods):
-    return {f"{wood}-{suffix}": screen for wood in woods if wood != "aurum" for suffix, screen in (
-        ("sign", "net.minecraft.client.gui.screens.inventory.SignEditScreen"),
-        ("hanging", "net.minecraft.client.gui.screens.inventory.HangingSignEditScreen"))}
+    normal = "net.minecraft.client.gui.screens.inventory.SignEditScreen"
+    hanging = "net.minecraft.client.gui.screens.inventory.HangingSignEditScreen"
+    # These custom hanging entities inherit the regular sign editor.
+    regular = {"alder", "lunar", "otherplanks"}
+    return {f"{wood}-{suffix}": screen for wood in woods if wood != "aurum"
+            for suffix, screen in (("sign", normal), ("hanging", normal if wood in regular else hanging))}
 
 
 def storage(mc, woods):
@@ -61,11 +64,14 @@ def fabric_inputs(mc):
         version, filename, digest = fabric.CONFIG_PORT[mc]
         files.extend([terra("fabric"), dict(project_id="ohNO6lps", version_id=version,
                                             filename=filename, sha512=digest)])
+    elif mc == "1.21.1":
+        # Twilight's Porting Lib and Deeper and Darker's owo collide on
+        # ItemStack.applyComponents. Canopy runs with the uncraft profile.
+        runtime, starlight = fabric.selection(mc, "starlight")
+        return runtime, [*files, fabric.OWO, *starlight, *fabric.selection(mc, "coven")[1]]
     else:
         runtime, twilight = fabric.selection(mc, "uncraft")
         files.extend(twilight)
-        if mc == "1.21.1":
-            files.extend([fabric.OWO, starlight.FABRIC, *fabric.selection(mc, "coven")[1]])
         if mc == "26.1.2":
             files.extend(stellaris.PINS[mc]["fabric"])
         return runtime, files

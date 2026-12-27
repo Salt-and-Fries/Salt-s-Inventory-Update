@@ -657,6 +657,8 @@ final class NativeReference {
             if (phase != CloudGlass.CLEAR) inventory(phase.label + "-gear", 9);
         }
         if (plan.scenario.equals("aether")) new BoatRoutes().schedule(ChestVessel.SKYROOT);
+        if (plan.scenario.equals("uncraft") && plan.minecraft.equals("1.21.1") && loaded.containsKey("fabricloader"))
+            new BoatRoutes().schedule(ChestVessel.CANOPY);
         if (plan.scenario.equals("atm10") || plan.scenario.equals("colorwheel")) query(new PackChat(plan.minecraft, false));
         steps.add(new Step("resource-pack-reload", () -> pending = mc.reloadResourcePacks(),
                 () -> !Client.overlay(mc), 15, () -> {}));
@@ -4027,6 +4029,12 @@ final class NativeReference {
                 boolean classic = CreativeInput.classic(plan.minecraft);
                 boolean star = plan.minecraft.equals("1.20.1");
                 String query = star ? "atm star" : "crafting table";
+                if (manual) steps.add(new Step("pack-creative-labels", () -> {
+                    var slot = containerScreen().getMenu().getSlot(0);
+                    require(slot.getItem().is(Items.OAK_LOG), "Expected oak log in the first Creative result");
+                    Client.hover(mc, containerScreen(), slot.x + 8, slot.y + 8);
+                }, () -> screenField(containerScreen(), "hoveredSlot") == containerScreen().getMenu().getSlot(0),
+                        10, () -> capture("pack-creative-labels", "")));
                 if (manual) steps.add(new Step("pack-creative-no-input", () -> {
                     CreativeInput.type(containerScreen(), "zz", classic);
                     require(search().getValue().isEmpty(), "Unfocused search accepted typed text");
