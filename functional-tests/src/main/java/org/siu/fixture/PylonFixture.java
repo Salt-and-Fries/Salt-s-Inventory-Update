@@ -11,6 +11,8 @@ import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 
@@ -61,12 +63,35 @@ public record PylonFixture(String owner, String work, String range) {
         try {
             var guest = ServerPeer.at(level, user, new UUID(0, 518211), "PylonGuest");
             var tile = level.getBlockEntity(pos);
-            if (tile == null || !user.getUUID().equals(get(tile, "getOwner"))) return false;
+            if (tile == null || !user.getUUID().equals(get(tile, "getOwner")))
+                throw new IllegalStateException("Pylon did not retain the placing player");
             var access = tile.getClass().getMethod("canAccess", Player.class);
-            if (!(boolean) access.invoke(tile, user) || (boolean) access.invoke(tile, guest)) return false;
+            boolean ownerAccess = (boolean) access.invoke(tile, user);
+            boolean visitorAccess = (boolean) access.invoke(tile, guest);
+            if (!ownerAccess || visitorAccess)
+                throw new IllegalStateException("Pylon permissions owner=" + ownerAccess + " visitor=" + visitorAccess);
             var hit = new BlockHitResult(Vec3.atCenterOf(pos), Direction.NORTH, pos, false);
-            return guest.gameMode.useItemOn(guest, level, guest.getMainHandItem(), InteractionHand.MAIN_HAND, hit)
-                    == InteractionResult.FAIL && guest.containerMenu == guest.inventoryMenu;
+            Object range = get(tile, "getSelectedRange");
+            Object work = get(tile, "shouldWork");
+            var routed = guest.gameMode.useItemOn(guest, level, guest.getMainHandItem(), InteractionHand.MAIN_HAND, hit);
+            if (routed.consumesAction() || guest.containerMenu != guest.inventoryMenu)
+                throw new IllegalStateException("Guest entered Pylon through game mode, result=" + routed);
+            // The game mode can replace an empty-hand rejection with PASS. Require
+            // the block's own FAIL and an unchanged player menu instead.
+            BlockState state = level.getBlockState(pos);
+            Object result;
+            try {
+                result = BlockState.class.getMethod("useWithoutItem", Level.class, Player.class, BlockHitResult.class)
+                        .invoke(state, level, guest, hit);
+            } catch (NoSuchMethodException forge) {
+                result = BlockState.class.getMethod("use", Level.class, Player.class, InteractionHand.class, BlockHitResult.class)
+                        .invoke(state, level, guest, InteractionHand.MAIN_HAND, hit);
+            }
+            System.out.println("PYLON_ACCESS block=" + state.getBlock() + " owner=" + ownerAccess
+                    + " guest=" + visitorAccess + " routed=" + routed + " blockUse=" + result);
+            return result == InteractionResult.FAIL && guest.containerMenu == guest.inventoryMenu
+                    && tile == level.getBlockEntity(pos) && user.getUUID().equals(get(tile, "getOwner"))
+                    && range.equals(get(tile, "getSelectedRange")) && work.equals(get(tile, "shouldWork"));
         } catch (ReflectiveOperationException error) {
             throw new IllegalStateException("Cannot verify the second Pylons identity", error);
         }
