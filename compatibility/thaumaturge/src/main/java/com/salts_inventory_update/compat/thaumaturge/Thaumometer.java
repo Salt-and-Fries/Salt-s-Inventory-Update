@@ -20,6 +20,7 @@ public final class Thaumometer {
     private Thaumometer() {}
 
     public static void initialize() {
+        ThaumStation.bind();
         DesktopItemInspector.register(TTItems.THAUMOMETER.get(), (player, tool, target) -> {
             // Share the actual native timestamp, including its five-tick network allowance.
             long now = player.level().getGameTime();

@@ -21,10 +21,12 @@ ROUTES = {
 }
 BLOCKS = {"thaum-" + name: "thaumaturge:" + name for name in ROUTES}
 EXTRA = {"thaum-spa-mix": "thaum-spa", "thaum-spa-return": "thaum-spa",
+         "thaum-draft": "thaum-focal_manipulator", "thaum-draft-return": "thaum-focal_manipulator",
          "thaum-arcane_workbench-preview": "thaum-arcane_workbench"}
 FRAMES = set(BLOCKS) | set(EXTRA)
-CHECKS = {label + "-" + action for label in BLOCKS
+CHECKS = {label + "-" + action for label in BLOCKS if label != "thaum-focal_manipulator"
           for action in ("menu-type", "api-definition", "slot-count", "captured-session", "session-closed", "tray")}
+CHECKS.update(("thaum-draft-owner", "thaum-draft-server", "thaum-draft-return", "thaum-draft-close"))
 CHECKS.update(("thaum-denied", "thaum-spa-mix-server", "thaum-spa-return-server", "thaum-arcane_workbench-server"))
 
 

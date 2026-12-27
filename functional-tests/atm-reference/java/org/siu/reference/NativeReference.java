@@ -924,6 +924,16 @@ final class NativeReference {
         }
 
         void exercise(String name, String id) {
+            if (name.equals(ThaumFixture.FOCAL)) {
+                steps.add(new Step("thaum-draft", () -> ThaumFixture.edit(containerScreen(), plan.minecraft),
+                    () -> ThaumFixture.focal(Client.screen(mc), true), 10, () -> capture("thaum-draft", id)));
+                steps.add(new Step("thaum-draft-dismiss", () -> ThaumFixture.escape(containerScreen(), plan.minecraft),
+                    () -> Client.screen(mc) == null && mc.player.containerMenu == mc.player.inventoryMenu, 8, () -> {}));
+                steps.add(new Step("thaum-draft-server", () -> server(p -> ThaumFixture.requireDraft(p, Client.level(p), origin)),
+                    () -> pending.isDone(), 5, () -> {}));
+                steps.add(new Step("thaum-draft-return", () -> ThaumFixture.use(mc, origin),
+                    () -> ThaumFixture.focal(Client.screen(mc), true), 8, () -> capture("thaum-draft-return", id)));
+            }
             if (name.equals("thaum-spa")) for (var suffix : List.of("-mix", "-return")) {
                 String action = name + suffix;
                 boolean[] before = new boolean[1];

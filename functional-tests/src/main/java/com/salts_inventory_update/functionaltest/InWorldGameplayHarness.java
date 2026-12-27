@@ -32728,8 +32728,40 @@ public final class InWorldGameplayHarness {
                 InWorldGameplayHarness::taskDone, () -> {}, 12);
             for (String entry : Objects.requireNonNull(System.getenv("SIU_QA_STATIONS")).split(",")) {
                 var route = entry.split("=", 4);
-                BlockScenarios.addContainer(route[0], route[1], 0, route[2], Integer.parseInt(route[3]));
+                if (route[0].equals(ThaumFixture.FOCAL)) focal(route[1]);
+                else BlockScenarios.addContainer(route[0], route[1], 0, route[2], Integer.parseInt(route[3]));
             }
+        }
+
+        private static void focal(String block) {
+            String version = VersionInfo.MINECRAFT_VERSION;
+            add("thaum-draft-place", () -> server(() -> {
+                ThaumFixture.prepare(player(), serverLevel(), origin,
+                        (net.minecraft.world.level.block.Block) registryValue("BLOCK", block));
+                return null;
+            }), () -> taskDone() && mc.level.getBlockState(origin).getBlock() == registryValue("BLOCK", block),
+                    () -> {}, 8);
+            add(ThaumFixture.FOCAL, () -> ThaumFixture.use(mc, origin), () -> ThaumFixture.focal(nativeScreen(), false),
+                () -> {
+                    var menu = mc.player.containerMenu;
+                    check("thaum-draft-owner", sessions().isEmpty() && menu.getType() == registryValue("MENU", block)
+                            && menu.slots.size() == 37 && menu.getSlot(0).x == 91 && menu.getSlot(0).y == 19);
+                    capture(ThaumFixture.FOCAL);
+                }, 9);
+            add("thaum-draft", () -> ThaumFixture.edit(nativeScreen(), version),
+                    () -> ThaumFixture.focal(nativeScreen(), true), () -> capture("thaum-draft"), 10);
+            add("thaum-draft-dismiss", () -> ThaumFixture.escape(nativeScreen(), version),
+                    () -> nativeScreen() == null && mc.player.containerMenu == mc.player.inventoryMenu, () -> {}, 8);
+            add("thaum-draft-server", () -> server(() -> {
+                ThaumFixture.requireDraft(player(), serverLevel(), origin);
+                return null;
+            }), InWorldGameplayHarness::taskDone, () -> {}, 5);
+            add("thaum-draft-return", () -> ThaumFixture.use(mc, origin),
+                    () -> ThaumFixture.focal(nativeScreen(), true) && sessions().isEmpty(),
+                    () -> capture("thaum-draft-return"), 8);
+            add("thaum-draft-close", () -> ThaumFixture.escape(nativeScreen(), version),
+                    () -> nativeScreen() == null && sessions().isEmpty() && mc.player.containerMenu == mc.player.inventoryMenu,
+                    () -> {}, 7);
         }
 
         static void layout(String name, String type) {

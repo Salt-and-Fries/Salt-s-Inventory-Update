@@ -17,6 +17,9 @@ final class NativeOnlyMenus {
         // SFM's IDE layers logs, examples and editors over its one live ManagerContainerMenu.
         // The server resolves program analysis, inspections and log subscriptions through it.
         "sfm:manager",
+        // This spell editor uses the viewport as a canvas and its own three-column
+        // player cabinet. Inscription requires the active Focal Manipulator menu.
+        "thaumaturge:focal_manipulator",
         // The passcode editor samples clicks on 36 locked player slots.
         // Its Set action requires this exact publisher menu on the server.
         "enderthing:passcode",

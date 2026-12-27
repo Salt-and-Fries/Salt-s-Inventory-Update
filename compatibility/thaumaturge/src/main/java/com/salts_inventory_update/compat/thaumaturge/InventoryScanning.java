@@ -35,6 +35,7 @@ public final class InventoryScanning {
     private InventoryScanning() {}
 
     public static void initialize() {
+        ThaumWindow.install();
         var scans = new InventoryScanning();
         NeoForge.EVENT_BUS.addListener(scans::tick);
         NeoForge.EVENT_BUS.addListener(scans::render);

@@ -1,6 +1,9 @@
 package org.siu.fixture;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -14,14 +17,16 @@ import net.minecraft.world.level.block.Block;
 public final class ThaumFixture {
     public static final String SPRAYER = "thaumaturge:potion_sprayer";
     public static final String BENCH = "thaum-arcane_workbench";
+    public static final String FOCAL = "thaum-focal_manipulator";
+    private static final String DRAFT = "Ember";
 
     private ThaumFixture() {}
 
-    public static void prepare(ServerPlayer player, ServerLevel level, BlockPos at, Block sprayer) {
+    public static void prepare(ServerPlayer player, ServerLevel level, BlockPos at, Block block) {
         player.getInventory().clearContent();
         player.inventoryMenu.broadcastFullState();
-        level.setBlock(at, sprayer.defaultBlockState(), 3);
-        sprayer.setPlacedBy(level, at, level.getBlockState(at), player, new ItemStack(sprayer.asItem()));
+        level.setBlock(at, block.defaultBlockState(), 3);
+        block.setPlacedBy(level, at, level.getBlockState(at), player, new ItemStack(block.asItem()));
     }
 
     public static void use(Minecraft mc, BlockPos at) {
@@ -41,6 +46,41 @@ public final class ThaumFixture {
             var spa = menu.getClass().getMethod("blockEntity").invoke(menu);
             return (boolean) spa.getClass().getMethod("getMix").invoke(spa);
         } catch (ReflectiveOperationException error) { throw new IllegalStateException("Missing Spa control", error); }
+    }
+
+    private static EditBox name(Object editor) {
+        try {
+            var field = editor.getClass().getDeclaredField("nameBox");
+            field.setAccessible(true);
+            return (EditBox) field.get(editor);
+        } catch (ReflectiveOperationException error) { throw new IllegalStateException("Missing spell name", error); }
+    }
+
+    public static boolean focal(Object editor, boolean restored) {
+        return editor != null && editor.getClass().getName().equals(
+                "com.leclowndu93150.thaumaturge.client.screen.casters.focal.FocalManipulatorScreen")
+                && name(editor).getValue().equals(restored ? DRAFT : "");
+    }
+
+    public static void edit(Object editor, String version) {
+        var box = name(editor);
+        var screen = (Screen) editor;
+        CreativeInput.clickSearch(screen, version, box, false);
+        if (!box.isFocused()) throw new IllegalStateException("Spell name did not receive focus");
+        CreativeInput.type(screen, DRAFT, CreativeInput.classic(version));
+    }
+
+    public static void escape(Object editor, String version) {
+        CreativeInput.tap((Screen) editor, InputConstants.KEY_ESCAPE, CreativeInput.classic(version));
+    }
+
+    public static void requireDraft(ServerPlayer player, ServerLevel level, BlockPos at) {
+        try {
+            var table = level.getBlockEntity(at);
+            if (table == null || !DRAFT.equals(table.getClass().getMethod("name").invoke(table))
+                    || player.containerMenu != player.inventoryMenu || !player.inventoryMenu.getCarried().isEmpty())
+                throw new IllegalStateException("Server did not keep the named spell draft after closing");
+        } catch (ReflectiveOperationException error) { throw new IllegalStateException("Missing server draft", error); }
     }
 
     public static void wood(ServerPlayer player, AbstractContainerMenu menu) {
