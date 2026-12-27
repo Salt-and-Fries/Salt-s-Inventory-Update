@@ -6,6 +6,13 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
 final class LaserWindowsTest {
+    @Test void tagPathsAllowNestedFoldersButCannotCreateUnrenderableIdentifiers() {
+        for (String tag : new String[]{"minecraft:wool", "common.tools:ore_types/copper", "ores/gold", ":logs"})
+            assertTrue(LaserWindows.validTag(tag), tag);
+        for (String tag : new String[]{"", "forge:", "forge:ores:copper", "forge/ores:copper", "::wool"})
+            assertFalse(LaserWindows.validTag(tag), tag);
+    }
+
     private static void mapped(DesktopNativeLayout layout, boolean exterior, int x, int y, int width, int height) {
         var positions = layout.placements(new DesktopWindowBounds(x, y, width, height));
         assertEquals(1, positions.size());

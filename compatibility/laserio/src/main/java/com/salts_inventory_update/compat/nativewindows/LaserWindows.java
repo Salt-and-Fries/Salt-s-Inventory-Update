@@ -28,6 +28,15 @@ public final class LaserWindows {
         void siu$pointAtTag(double x, double y);
     }
 
+    /** LaserIO has already limited characters to [a-z0-9/:._-]. A slash is
+     * valid only in the path, and an omitted namespace defaults to minecraft. */
+    public static boolean validTag(String normalized) {
+        int colon = normalized.indexOf(':');
+        int slash = normalized.indexOf('/');
+        return colon < normalized.length() - 1 && colon == normalized.lastIndexOf(':')
+                && (slash == -1 || slash > colon);
+    }
+
     public static void initializeClient() {
         DesktopClientApi.onClientStarted(client -> LaserMenus.install());
         for (String editor : LaserMenus.EDITORS)

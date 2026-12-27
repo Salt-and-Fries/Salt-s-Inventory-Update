@@ -80,6 +80,10 @@ public final class LaserPages {
         CreativeInput.tap(screen, 257, classic);
     }
 
+    public boolean draft(Object screen, String expected) {
+        return first.equals(value(screen, "tags")) && expected.equals(((EditBox) value(screen, "tagField")).getValue());
+    }
+
     private static Object value(Object screen, String field) {
         try {
             var f = screen.getClass().getDeclaredField(field);

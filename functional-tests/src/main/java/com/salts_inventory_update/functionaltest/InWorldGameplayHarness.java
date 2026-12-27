@@ -15796,11 +15796,30 @@ public final class InWorldGameplayHarness {
     private static final class LaserPageProbe {
         private static Object content() { return field(field(activeWindow, "apiState"), "screen"); }
 
+        private static void invalidTag(LaserPages pages) {
+            // Stock accepts this string but throws while rendering its preview.
+            String bad = "forge:ores:copper";
+            add("laser-filter_tag-invalid-enter", () -> {
+                boolean classic = CreativeInput.classic(VersionInfo.MINECRAFT_VERSION);
+                CreativeInput.type(screen(), bad, classic);
+                CreativeInput.tap(screen(), 257, classic);
+            }, () -> pages.draft(content(), bad), () -> capture("laser-filter_tag-invalid"), 5);
+            add("laser-filter_tag-invalid-add", () -> clickProjected(new DesktopWindowBounds(163, 13, 1, 1), -1),
+                    () -> pages.draft(content(), bad), () -> {}, 5);
+            add("laser-filter_tag-correct", () -> {
+                var p = projectedPoint(new DesktopWindowBounds(30, 31, 1, 1), -1);
+                mouse("mouseClicked", p[0], p[1], right(), 0, 0);
+                mouse("mouseReleased", p[0], p[1], right(), 0, 0);
+                clickAt(p[0], p[1]);
+            }, () -> pages.draft(content(), "") && pages.ready(LaserPages.Action.FOCUS, content(), true), () -> {}, 5);
+        }
+
         static void run(String label, LaserPages pages) {
             for (var action : LaserPages.Action.values()) {
                 // Exercise a direct click from the selected row to Remove
                 // without relying on an intervening render to refresh hover.
                 if (action == LaserPages.Action.TO_REMOVE) continue;
+                if (action == LaserPages.Action.ENTER && label.equals("laser-filter_tag")) invalidTag(pages);
                 add(label + "-" + action.name().toLowerCase(java.util.Locale.ROOT), () -> {
                     var point = projectedPoint(new DesktopWindowBounds(action.x, action.y, 1, 1), -1);
                     if (action == LaserPages.Action.ENTER) pages.type(screen(), VersionInfo.MINECRAFT_VERSION);

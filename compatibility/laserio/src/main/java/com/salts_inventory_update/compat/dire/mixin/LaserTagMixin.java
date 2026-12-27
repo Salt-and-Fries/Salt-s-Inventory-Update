@@ -18,10 +18,10 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
         "com.direwolf20.laserio.client.screens.FilterNBTScreen"
 }, remap = false)
 abstract class LaserTagMixin implements LaserWindows.TagList {
-    @Shadow private int selectedSlot;
-    @Shadow private int overSlot;
-    @Shadow private int page;
-    @Shadow List<String> displayTags;
+    @Shadow(remap = false) private int selectedSlot;
+    @Shadow(remap = false) private int overSlot;
+    @Shadow(remap = false) private int page;
+    @Shadow(remap = false) List<String> displayTags;
     @Unique private int siu$drawnPage;
     @Unique private String siu$selectedTag;
 

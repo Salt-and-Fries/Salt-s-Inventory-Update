@@ -37,13 +37,14 @@ class FrameReview {
             boolean attachment = label.matches("pipe-md-(item|fluid)-(extractor|attractor|filter)");
             boolean water = label.matches("pipe-md-fluid-(sample|refilled)");
             boolean pipe = label.matches("pipe-(item|controls|route)");
+            boolean laserPage = label.matches("laser-filter_(tag|nbt)-(selected|next|removed|reopen)");
             boolean requester = label.matches("ae2-request-(tail-disabled|tail-restored|return)");
             boolean frequency = label.matches("ender-(item|fluid)(-(personal-|team-)?(edit|reopen)|-handoff)?");
             if (!Files.isRegularFile(left) || !Files.isRegularFile(right)) {
                 notes.append(label).append(Files.isRegularFile(left) ? ",original only\n" : ",desktop only\n");
                 if (attachment || water || pipe || requester || frequency || label.startsWith("cloud-") || create != null || label.equals("crashed-ship")
                         || label.startsWith("energy-") || label.startsWith("collector-")
-                        || label.startsWith("rf-") || refinedGrid(label) || label.startsWith("laser-node")
+                        || label.startsWith("rf-") || refinedGrid(label) || laserPage || label.startsWith("laser-node")
                         || label.startsWith("classic-request") || scriptEditor(label)
                         || label.matches("idnet-(focus|search|rename|delete)")
                         || label.startsWith("transmog-") || label.matches("overlays-(filter|off)")
@@ -84,6 +85,8 @@ class FrameReview {
                 observation = compareController(a, b);
             if (label.equals("laser-node") || label.matches("laser-node-(east|north|installed|return|copy|paste)"))
                 observation = compareNode(a, b);
+            if (laserPage) observation = compareLaserPage(label, a, b);
+            if (label.matches("laser-node-(holder|removed|restored)")) observation = compareLaserHolder(label, a, b);
             if (label.matches("overlays-(filter|off)")) observation = compareOverlay(a, b);
             if (label.startsWith("collector-")) observation = compareCollector(label, a, b);
             if (label.startsWith("magnet-")) observation = compareMagnet(label, a, b,
@@ -1002,6 +1005,53 @@ class FrameReview {
         var editor = align(b, a.getRGB(564, 222, 324, 296, null, 0, 324), 626, 222, 324, 296, -24);
         return "strip=" + list.pixels + "/" + 326 * 454 + " shift (" + (62 + list.dx) + " " + list.dy + ")"
                 + " editor=" + editor.pixels + "/" + 324 * 296 + " shift (" + (62 + editor.dx) + " " + editor.dy + ")";
+    }
+
+    private static String compareLaserPage(String label, BufferedImage a, BufferedImage b) throws IOException {
+        if (a.getWidth() != 1280 || a.getHeight() != 900)
+            throw new IOException("LaserIO requires the hosted scale-2 capture");
+        // Only the page digits and slash stay constant under a moved pointer.
+        // Use one translation for all 11 rows, excluding the cycling tag icons.
+        var page = align(b, a.getRGB(584, 516, 54, 14, null, 0, 54), 584, 516, 54, 14, -410, 468, 2, 866);
+        int x = label.contains("_tag-") ? 474 : 454;
+        int rows = label.endsWith("-next") ? 1 : 11;
+        int glyphs = 0, changed = 0;
+        for (int row = 0; row < 11; ++row) {
+            int top = 288 + 20 * row;
+            // A translucent white hover covers both glyphs and background.
+            // Compare the glyph mask relative to the empty tail of each row.
+            int nativeGray = a.getRGB(756, top + 6) & 255;
+            int desktopGray = b.getRGB(756 + page.dx, top + 6 + page.dy) & 255;
+            int ink = 0;
+            for (int j = top; j < top + 16; ++j) for (int i = x; i < 752; ++i) {
+                boolean expected = (a.getRGB(i, j) & 255) < nativeGray - 20;
+                boolean actual = (b.getRGB(i + page.dx, j + page.dy) & 255) < desktopGray - 20;
+                if (expected) ++ink;
+                if (expected != actual) ++changed;
+            }
+            if (row < rows ? ink < 30 : ink != 0)
+                throw new IOException(label + " unexpected original row " + row + " ink=" + ink);
+            glyphs += ink;
+        }
+        String result = "page=" + page.pixels + " shift (" + page.dx + " " + page.dy
+                + ") rows=" + rows + " changed glyph pixels=" + changed + "/" + glyphs;
+        if (page.pixels != 0 || changed != 0) throw new IOException(label + " " + result);
+        return result;
+    }
+
+    private static String compareLaserHolder(String label, BufferedImage a, BufferedImage b) throws IOException {
+        if (a.getWidth() != 1280 || a.getHeight() != 900)
+            throw new IOException("LaserIO requires the hosted scale-2 capture");
+        // The fixture drags the node left. Anchor to the four columns beyond
+        // the cursor, then measure the complete first column and stack numeral.
+        var rail = align(b, a.getRGB(314, 330, 144, 108, null, 0, 144), 314, 330, 144, 108, -278, 24, 2, 420);
+        int first = differences(a, b, 278, 330, 36, 108, rail.dx, rail.dy);
+        int count = differences(a, b, 296, 348, 18, 18, rail.dx, rail.dy);
+        String result = "attachment=" + rail.pixels + " shift (" + rail.dx + " " + rail.dy
+                + ") first column=" + first + " stack count=" + count;
+        if (rail.pixels != 0 || label.endsWith("-holder") && first != 0)
+            throw new IOException(label + " " + result);
+        return result;
     }
 
     static String compareNode(BufferedImage a, BufferedImage b) throws IOException {
