@@ -564,7 +564,12 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
     elif scenario == "pocket":
         menus = set(pocket.ITEMS)
         frames.update(pocket.FRAMES)
-        required.update({"pocket-1-delivery", "pocket-4-delivery", "pocket-1-quick-server"})
+        frames.add("pocket-live")
+        required.update({"pocket-1-delivery", "pocket-4-delivery", "pocket-1-quick-server",
+                         "pocket-offhand-lock", "pocket-peer-visible", "pocket-revoked",
+                         "pocket-no-source", "pocket-saved-lock", "pocket-balance", "pocket-free"})
+        if mc == "1.21.1":
+            required.add("pocket-drop")
         required.update(name + "-" + suffix for name in menus for suffix in
                         ("client-lock", "server-lock", "released", "menu-type", "api-definition"))
     elif scenario == "villagers":

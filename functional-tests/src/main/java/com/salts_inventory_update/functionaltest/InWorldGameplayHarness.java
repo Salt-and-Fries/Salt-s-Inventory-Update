@@ -13347,6 +13347,7 @@ public final class InWorldGameplayHarness {
             }
             if (SCENARIO.equals("pocket")) {
                 for (int tier = 1; tier <= 4; tier++) ItemScenarios.addItemIntegration("pocket-" + tier, "pocketstorage:psu_" + tier);
+                new PocketInspection().schedule();
                 return;
             }
             if (SCENARIO.equals("villagers")) {
@@ -15295,6 +15296,82 @@ public final class InWorldGameplayHarness {
                 .filter(handle -> handle.state().instanceId().equals(field(activeWindow, "apiInstanceId")))
                 .findFirst().orElseThrow().request(DesktopWindowAction.FOCUS),
                 () -> call(screen(), "focusedWindow") == activeWindow, () -> {}, 4);
+    }
+
+    private static final class PocketInspection {
+        private final PocketFixture.Inspection view = new PocketFixture.Inspection();
+        private final boolean drop = VersionInfo.MINECRAFT_VERSION.equals("1.21.1");
+
+        private static boolean locked(net.minecraft.world.entity.player.Player player) {
+            return com.salts_inventory_update.api.desktop.DesktopItemSources.isOffhandSlotLocked(player);
+        }
+
+        void schedule() {
+            open(false);
+            add("pocket-peer", () -> server(() -> {
+                var user = player();
+                view.join(serverLevel(), user, serverMenu());
+                return locked(user) && !com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(user);
+            }), () -> taskDone() && view.same(currentSession().menu(), 192, 0),
+                    () -> check("pocket-peer-visible", Boolean.TRUE.equals(task.join())), 8);
+            add("pocket-revoke", () -> server(() -> {
+                view.remove(player());
+                return null;
+            }), () -> taskDone() && sessions().isEmpty() && mc.player.getOffhandItem().isEmpty(),
+                    () -> check("pocket-revoked", !locked(mc.player) && carried() == 0), 7);
+            add("pocket-inspect", () -> server(() -> {
+                view.inspect(serverLevel(), player());
+                return !locked(player());
+            }), () -> taskDone() && singleNativeWindow() && view.same(currentSession().menu(), 192, 0), () -> {
+                check("pocket-no-source", Boolean.TRUE.equals(task.join()) && !locked(mc.player));
+                capture("pocket-inspect");
+            }, 9);
+            add("pocket-inspect-bag", () -> {
+                if (windowKind("INVENTORY") == null) InventoryDesktopScreen.openOrToggleInventory(mc);
+            }, () -> windowKind("INVENTORY") != null, () -> {}, 6);
+            add("pocket-inspect-take", () -> clickProjected(new DesktopWindowBounds(60, 36, 2, 2), -1),
+                    () -> carried() == 64 && view.same(currentSession().menu(), 128, 0), () -> {}, 7);
+            add("pocket-inspect-return", () -> accessoryPlayerClick(10, left()),
+                    () -> carried() == 0 && view.taken(mc.player, currentSession().menu()), () -> {}, 7);
+            add("pocket-peer-close", () -> server(() -> {
+                view.leave(player(), serverMenu());
+                return null;
+            }), () -> taskDone() && view.same(currentSession().menu(), 128, 8),
+                    () -> capture("pocket-live"), 8);
+            if (drop) {
+                addTransferFocus("pocket-drop");
+                add("pocket-drop-hover", () -> {
+                    var point = projectedPoint(new DesktopWindowBounds(60, 36, 2, 2), -1);
+                    hudPointerAt(point[0], point[1]);
+                }, () -> true, () -> {}, 6);
+                add("pocket-drop", () -> CreativeInput.tap(screen(), com.mojang.blaze3d.platform.InputConstants.KEY_Q, true),
+                        () -> view.same(currentSession().menu(), 127, 8) && carried() == 0, () -> {}, 7);
+            }
+            add("pocket-inspect-close", InWorldGameplayHarness::closeWindows, () -> sessions().isEmpty(), () -> {}, 6);
+            open(true);
+            add("pocket-audit", () -> server(() -> view.balance(serverLevel(), player(), serverMenu(), drop) && locked(player())),
+                    InWorldGameplayHarness::taskDone, () -> check("pocket-balance", Boolean.TRUE.equals(task.join())), 6);
+            add("pocket-final-close", InWorldGameplayHarness::closeWindows, () -> sessions().isEmpty(), () -> {}, 6);
+            add("pocket-final-release", () -> server(() -> view.equipped(player()) && !locked(player())),
+                    InWorldGameplayHarness::taskDone, () -> check("pocket-free", Boolean.TRUE.equals(task.join())
+                            && !locked(mc.player) && view.equipped(mc.player) && carried() == 0), 5);
+        }
+
+        private void open(boolean saved) {
+            String name = saved ? "pocket-saved" : "pocket-offhand";
+            add(name + "-equip", () -> server(() -> {
+                if (saved) view.restore(player());
+                else view.toOffhand(player());
+                return null;
+            }), () -> taskDone() && view.equipped(mc.player), () -> {}, 6);
+            add(name, () -> mc.gameMode.useItem(mc.player, net.minecraft.world.InteractionHand.OFF_HAND),
+                    () -> singleNativeWindow() && view.same(currentSession().menu(), saved ? drop ? 127 : 128 : 0, saved ? 8 : 0),
+                    () -> {
+                        check(name + "-lock", locked(mc.player)
+                                && !com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(mc.player));
+                        capture(name);
+                    }, 10);
+        }
     }
 
     private static void addPocketControls(String label) {

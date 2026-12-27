@@ -6350,6 +6350,7 @@ final class NativeReference {
         if (id.equals(DankFixture.ITEM)) dankControls(id);
         if (name.equals("rf-item-tablet_scanner")) rfTransfer(name, id);
         close(name, false);
+        if (name.equals("pocket-4")) new PocketInspection().schedule(id);
         if (HeartFixture.amulet(id)) heartWear(name, id);
         if (weapon != null) heartCombat(name, weapon, true);
         if (id.equals(AutomationFixture.GLASSES)) peripheralKeyboard();
@@ -6368,6 +6369,55 @@ final class NativeReference {
         if (id.equals(DankFixture.ITEM)) dankDock();
         if (name.equals(IndustrialFixture.BAG) && !plan.minecraft.equals("1.20.1")) placedBackpack();
         if (id.equals(AeRequesterFixture.WIRELESS)) removeRequester();
+    }
+
+    private final class PocketInspection {
+        private final PocketFixture.Inspection view = new PocketFixture.Inspection();
+        private final boolean drop = plan.minecraft.equals("1.21.1");
+
+        void schedule(String id) {
+            open(id, false);
+            steps.add(new Step("pocket-peer", () -> server(p -> view.join(Client.level(p), p, p.containerMenu)),
+                    () -> true, 6, () -> {}));
+            // The original only sends an opening snapshot. Check the peer's changes on reopen.
+            close("pocket-offhand", false);
+            steps.add(new Step("pocket-remove", () -> server(view::remove),
+                    () -> mc.player.getOffhandItem().isEmpty(), 5, () -> {}));
+            steps.add(new Step("pocket-inspect", () -> server(p -> view.inspect(Client.level(p), p)),
+                    () -> Client.screen(mc) instanceof AbstractContainerScreen<?> && view.same(mc.player.containerMenu, 192, 0),
+                    10, () -> capture("pocket-inspect", id)));
+            steps.add(new Step("pocket-inspect-take", () -> Client.click(containerScreen(), 61, 37),
+                    () -> mc.player.containerMenu.getCarried().getCount() == 64
+                            && view.same(mc.player.containerMenu, 128, 0), 7, () -> {}));
+            steps.add(new Step("pocket-inspect-return", () -> Client.click(containerScreen(), playerSource(10)),
+                    () -> view.taken(mc.player, mc.player.containerMenu), 7, () -> {}));
+            steps.add(new Step("pocket-peer-close", () -> server(p -> view.leave(p, p.containerMenu)),
+                    () -> true, 6, () -> {}));
+            if (drop) {
+                steps.add(new Step("pocket-drop-hover", () -> Client.hover(mc, containerScreen(), 61, 37),
+                        () -> true, 6, () -> {}));
+                steps.add(new Step("pocket-drop", () -> CreativeInput.tap(containerScreen(), com.mojang.blaze3d.platform.InputConstants.KEY_Q, true),
+                        () -> PocketFixture.stack(mc.player.containerMenu, 1).getCount() == 127
+                                && mc.player.containerMenu.getCarried().isEmpty(), 7, () -> {}));
+            }
+            close("pocket-inspect", false);
+            open(id, true);
+            steps.add(new Step("pocket-audit", () -> server(p -> require(view.balance(Client.level(p), p, p.containerMenu, drop),
+                    "Wrong Pocket Storage item balance")), () -> true, 5, () -> {}));
+            close("pocket-saved", false);
+        }
+
+        private void open(String id, boolean saved) {
+            String name = saved ? "pocket-saved" : "pocket-offhand";
+            steps.add(new Step(name + "-equip", () -> server(p -> {
+                if (saved) view.restore(p);
+                else view.toOffhand(p);
+            }), () -> view.equipped(mc.player), 6, () -> {}));
+            steps.add(new Step(name, () -> mc.gameMode.useItem(mc.player, InteractionHand.OFF_HAND),
+                    () -> Client.screen(mc) instanceof AbstractContainerScreen<?>
+                            && view.same(mc.player.containerMenu, saved ? drop ? 127 : 128 : 0, saved ? 8 : 0),
+                    10, () -> capture(name, id)));
+        }
     }
 
     private void pocketControls(String label, String id) {

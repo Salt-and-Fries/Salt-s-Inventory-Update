@@ -10,6 +10,7 @@ ITEMS = {f"pocket-{i}": f"pocketstorage:psu_{i}" for i in range(1, 5)}
 MENU = "pocketstorage:psu_container"
 FRAMES = {name + "-" + action: owner for name, owner in ITEMS.items() if name in ("pocket-1", "pocket-4")
           for action in (("down", "load", "return", "up") if name == "pocket-4" else ("load", "return"))}
+FRAMES.update(dict.fromkeys(("pocket-offhand", "pocket-inspect", "pocket-saved"), ITEMS["pocket-4"]))
 
 
 def screen(version):
