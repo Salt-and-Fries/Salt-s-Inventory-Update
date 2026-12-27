@@ -6,6 +6,6 @@
   "plugin": "com.salts_inventory_update.compat.nativewindows.mixin.NativeWindowsMixinPlugin",
   "client": ["ThaumBlendMixin", "ThaumResearchInkMixin", "ThaumGolemFrameMixin",
              "ThaumGolemButtonMixin", "ThaumGolemQueryMixin", "ThaumatoriumBarsMixin", "ThaumatoriumRecipesMixin",
-             "ThaumLogisticsMixin", "ThaumSealMixin"],
+             "ThaumLogisticsMixin", "ThaumSealMixin", "ThaumSealWellsMixin"],
   "injectors": { "defaultRequire": 1 }
 }
