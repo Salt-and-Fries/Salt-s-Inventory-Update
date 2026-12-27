@@ -1,6 +1,7 @@
 package com.salts_inventory_update.mixin.server;
 
-import com.salts_inventory_update.internal.desktop.DesktopEnderChestMenu;
+import com.salts_inventory_update.api.server.desktop.DesktopEnderChestMenu;
+import com.salts_inventory_update.internal.desktop.DesktopContainerOpener;
 import com.salts_inventory_update.mixin.accessor.PlayerEnderChestContainerAccessor;
 import com.salts_inventory_update.server.DesktopContainerSessions;
 import net.minecraft.server.level.ServerPlayer;
@@ -21,7 +22,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /** Bind native open/close/validity to the actual ender chest, not the last chest opened. */
 @Mixin(ChestMenu.class)
-public abstract class ChestMenuEnderChestMixin implements DesktopEnderChestMenu {
+public abstract class ChestMenuEnderChestMixin implements DesktopEnderChestMenu, DesktopContainerOpener {
     @Unique private EnderChestBlockEntity salts_inventory_update$enderChest;
     @Unique private boolean salts_inventory_update$enderClosed;
     @Unique private Container salts_inventory_update$container;
@@ -78,7 +79,7 @@ public abstract class ChestMenuEnderChestMixin implements DesktopEnderChestMenu 
     }
 
     @Override
-    public boolean salts_inventory_update$ownsEnderChest(EnderChestBlockEntity chest) {
+    public boolean ownsEnderChest(EnderChestBlockEntity chest) {
         return this.salts_inventory_update$openerActive && !this.salts_inventory_update$enderClosed && this.salts_inventory_update$enderChest == chest;
     }
 }

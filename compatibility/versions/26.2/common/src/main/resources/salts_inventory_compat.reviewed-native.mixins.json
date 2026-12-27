@@ -35,6 +35,8 @@
     "OccultUpdateMixin",
     "ChargerTickMixin",
     "StorageOpenersMixin",
+    "EnderKeyViewerMixin",
+    "EnderKeyMenuMixin",
     "CreateHolderMixin",
     "CreateOpenersMixin",
     "CreateToolboxMixin",

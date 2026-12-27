@@ -4,6 +4,7 @@ import com.salts_inventory_update.api.desktop.DesktopItemSources;
 import com.salts_inventory_update.api.desktop.DesktopMenuBindings;
 import com.salts_inventory_update.api.integration.DesktopEnvironment;
 import com.salts_inventory_update.api.server.desktop.DesktopServerApi;
+import com.salts_inventory_update.api.server.desktop.DesktopServerSessionContext;
 import com.salts_inventory_update.api.server.desktop.DesktopServerWindowHandler;
 import com.salts_inventory_update.compat.CompatibilityRegistrations;
 import com.salts_inventory_update.compat.RegistrationSet;
@@ -44,7 +45,9 @@ enum EnderMenus implements DesktopServerWindowHandler<AbstractContainerMenu, Voi
                     if (slot.container != player.getInventory()
                             || !slot.getClass().getName().equals("dev.gigaherz.enderthing.gui.LockedSlot")) continue;
                     int index = slot.getContainerSlot();
-                    return new DesktopItemSources.Source(index, id + "/" + index, slot.getItem());
+                    var source = new DesktopItemSources.Source(index, id + "/" + index, slot.getItem());
+                    ((EnderKeyBinding) menu).salts$bindEnderItem(source);
+                    return source;
                 }
                 return null; // A placed key chest sends -1 for the source index.
             });
@@ -54,4 +57,11 @@ enum EnderMenus implements DesktopServerWindowHandler<AbstractContainerMenu, Voi
 
     @Override public boolean usesNativeOpening() { return true; }
     @Override public boolean usesNativePlayerInventoryQuickMove(AbstractContainerMenu menu) { return true; }
+    @Override public void opened(DesktopServerSessionContext<AbstractContainerMenu, Void> context) {
+        if (!context.visible()) visibilityChanged(context, false);
+    }
+
+    @Override public void visibilityChanged(DesktopServerSessionContext<AbstractContainerMenu, Void> context, boolean visible) {
+        if (this == KEY) ((EnderKeyBinding) context.menu()).salts$setEnderViewer(context.player(), visible);
+    }
 }

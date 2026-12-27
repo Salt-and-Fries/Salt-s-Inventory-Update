@@ -5,7 +5,7 @@ import java.lang.reflect.Modifier;
 
 import net.minecraft.world.Container;
 import net.minecraft.world.level.block.entity.EnderChestBlockEntity;
-import com.salts_inventory_update.internal.desktop.DesktopEnderChestMenu;
+import com.salts_inventory_update.api.server.desktop.DesktopEnderChestMenu;
 import net.minecraft.world.entity.player.Player;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
@@ -32,7 +32,7 @@ public abstract class ChestOpenersCounterMixin {
             cir.setReturnValue(true);
         } else if (owner instanceof EnderChestBlockEntity chest
             && DesktopContainerSessions.hasOpenSessionMatching(player,
-                menu -> menu instanceof DesktopEnderChestMenu bound && bound.salts_inventory_update$ownsEnderChest(chest))) {
+                menu -> menu instanceof DesktopEnderChestMenu bound && bound.ownsEnderChest(chest))) {
             cir.setReturnValue(true);
         }
     }

@@ -36,6 +36,8 @@
     "StationResultMixin",
     "ChargerTickMixin",
     "StorageOpenersMixin",
+    "EnderKeyViewerMixin",
+    "EnderKeyMenuMixin",
     "CreateHolderMixin",
     "CreateOpenersMixin",
     "CreateToolboxMixin",
