@@ -9560,1807 +9560,1824 @@ final class NativeReference {
     }
 
     private void container(String name, String id) {
-        if (name.equals("collector-advanced")) {
-            collector(true);
-            return;
-        }
-        if (org.siu.fixture.FlyMenu.mounted(name)) {
-            steps.add(new Step(name + "-equip", () -> server(p ->
-                    org.siu.fixture.FlyMenu.prepare(Client.level(p), origin, p, Client.item(id), name)),
-                    () -> mc.player.getMainHandItem().is(Client.item(id))
-                            && org.siu.fixture.FlyMenu.aimed(mc, origin, name), 6, () -> {}));
-            steps.add(new Step(name + "-place", () -> org.siu.fixture.FlyMenu.place(mc, origin, name),
-                    () -> org.siu.fixture.FlyMenu.placed(mc, origin, name)
-                            && mc.player.getMainHandItem().isEmpty(), 6, () -> {}));
-            steps.add(new Step(name + "-edit", () -> org.siu.fixture.FlyMenu.edit(mc, origin, name, plan.minecraft),
-                    () -> Client.screen(mc) instanceof AbstractContainerScreen<?>, 12, () -> capture(name, id)));
-            close(name, true);
-            return;
-        }
-        if (name.startsWith("ht-")) steps.add(new Step(name + "-style",
-                () -> ArsenalFixture.chooseStyle(ArsenalFixture.MODERN.equals(name)), () -> true, 8, () -> {}));
-        var structure = MekanismStructures.matches(name) ? new MekanismStructures() : null;
-        var extreme = name.startsWith("er-") ? new ReactorFixture(name) : null;
-        var factory = name.startsWith("ie-formed-") ? new EngineeringStructure() : null;
-        boolean placeConnector = plan.minecraft.equals("26.1.2") && name.startsWith("transporter-");
-        boolean powah = plan.scenario.equals("powah") && !name.equals(BOUNDARY);
-        boolean reactor = name.equals(PowahFixture.REACTOR);
-        if (name.startsWith("mek-") && plan.minecraft.equals("1.20.1")) steps.add(new Step(name + "-clear",
-                () -> server(p -> MekanismStructures.clear(Client.level(p), origin)),
-                () -> mc.level.isEmptyBlock(origin) && mc.level.getBlockEntity(origin) == null, 2, () -> {}));
-        if (name.startsWith("dyson-")) steps.add(new Step(name + "-clear",
-                () -> server(p -> Client.level(p).removeBlock(origin, false)),
-                () -> mc.level.isEmptyBlock(origin) && mc.level.getBlockEntity(origin) == null, 5, () -> {}));
-        if (TransportFixture.matches(name)) steps.add(new Step(name + "-clear",
-                () -> server(p -> TransportFixture.clear(Client.level(p), origin)),
-                () -> mc.level.isEmptyBlock(origin) && mc.level.getBlockEntity(origin) == null, 4, () -> {}));
-        steps.add(new Step("fixture-" + name, () -> server(p -> {
-            if (name.startsWith("de-")) {
-                DraconicFixture.place(p, Client.level(p), origin, id, Client::block);
+        new ContainerReference().open(name, id);
+    }
+
+    // Keep the block scenarios' lambda constants out of the main driver's
+    // class file. Early-return routes schedule their own closing steps.
+    private final class ContainerReference {
+        private void open(String name, String id) {
+            if (name.equals("collector-advanced")) {
+                collector(true);
                 return;
             }
-            if (name.startsWith("fa-")) {
-                ForbiddenFixture.place(p, Client.level(p), origin, id, plan.minecraft, Client::block);
-                if (id.equals(ForbiddenFixture.WAND)) ForbiddenFixture.wand(Client.level(p), origin, p, Client::item);
-                if (id.equals(ForbiddenFixture.SMELTER) && !plan.minecraft.equals("1.20.1"))
-                    ForbiddenFixture.insert(Client.level(p), origin, plan.minecraft, 2);
+            if (org.siu.fixture.FlyMenu.mounted(name)) {
+                steps.add(new Step(name + "-equip", () -> server(p ->
+                        org.siu.fixture.FlyMenu.prepare(Client.level(p), origin, p, Client.item(id), name)),
+                        () -> mc.player.getMainHandItem().is(Client.item(id))
+                                && org.siu.fixture.FlyMenu.aimed(mc, origin, name), 6, () -> {}));
+                steps.add(new Step(name + "-place", () -> org.siu.fixture.FlyMenu.place(mc, origin, name),
+                        () -> org.siu.fixture.FlyMenu.placed(mc, origin, name)
+                                && mc.player.getMainHandItem().isEmpty(), 6, () -> {}));
+                steps.add(new Step(name + "-edit", () -> org.siu.fixture.FlyMenu.edit(mc, origin, name, plan.minecraft),
+                        () -> Client.screen(mc) instanceof AbstractContainerScreen<?>, 12, () -> capture(name, id)));
+                close(name, true);
                 return;
             }
-            if (name.equals("tf-uncraft")) UncraftingFixture.seed(p);
-            if (name.equals("logic-table")) p.getInventory().setItem(9, new ItemStack(Client.item(LogicFixture.GATE)));
-            if (plan.scenario.equals("fieldnet") || plan.scenario.equals("fieldchem")) {
-                FieldNetworkFixture.place(p, Client.level(p), origin, name, plan.scenario.equals("fieldchem"),
-                        Client.block(id), Client::block, Client::item);
-                return;
-            }
-            if (name.equals("sfm-manager") || name.equals("sfm-tunnel") || name.equals("ap-inventory")) {
-                AutomationFixture.place(p, Client.level(p), origin, name, Client.block(id), Client::item);
-                return;
-            }
-            if (name.startsWith("evil-")) {
-                EvilFixture.place(p, Client.level(p), origin, id, Client::block);
-                return;
-            }
-            if (name.startsWith("idnet-")) {
-                DynamicsFixture.place(p, Client.level(p), origin, name, Client.block(id), Client::item);
-                return;
-            }
-            if (extreme != null) {
-                extreme.build(p, Client.level(p), origin, id, Client::block);
-                return;
-            }
-            if (id.startsWith("oritech:")) {
-                OritechFixture.place(p, Client.level(p), origin, name, id, plan.minecraft, Client::block);
-                return;
-            }
-            if (id.startsWith("stevescarts:")) {
-                SteveCartFixture.place(p, Client.level(p), origin, Client.block(id));
-                return;
-            }
-            if (name.startsWith("rail-formed-")) {
-                RailFixture.form(p, Client.level(p), origin, id, Client::block);
-                return;
-            }
-            if (name.startsWith("rail-")) {
-                RailFixture.place(p, Client.level(p), origin, Client.block(id), id, Client.item(RailFixture.CROWBAR));
-                return;
-            }
-            if (factory != null) {
-                factory.form(p, Client.level(p), origin, id, Client.block(id));
-                if (name.equals(EngineeringStructure.SHELF)) EngineeringStructure.giveCrate(p, Client.item(EngineeringStructure.CRATE));
-                return;
-            }
-            if (structure != null) {
-                structure.build(Client.level(p), origin, name, Client::block);
-                return;
-            }
-            if (name.equals("ae2-radio")) {
-                AeNetworkFixture.prepare(mc.getSingleplayerServer(), p, origin, Client::item, plan.minecraft);
-                return;
-            }
-            if (id.equals(AeRequesterFixture.BLOCK)) {
-                AeRequesterFixture.prepare(mc.getSingleplayerServer(), p, origin);
-                return;
-            }
-            if (PneumaticTools.charging(name)) {
-                PneumaticTools.prepare(p, Client.level(p), origin, name, plan.minecraft, Client::block, Client::item);
-                return;
-            }
-            if (name.startsWith("pnc-")) {
-                PneumaticFixture.place(p, Client.level(p), origin, id, Client::block);
-                if (plan.scenario.equals("pncwork"))
-                    PneumaticWork.prepare(p, Client.level(p), origin, name, plan.minecraft, Client::item);
-                return;
-            }
-            if (name.equals(LogisticsFixture.NODE)) {
-                LogisticsFixture.placeNode(p, Client.level(p), origin, Client.item(LogisticsFixture.WRENCH));
-                return;
-            }
+            if (name.startsWith("ht-")) steps.add(new Step(name + "-style",
+                    () -> ArsenalFixture.chooseStyle(ArsenalFixture.MODERN.equals(name)), () -> true, 8, () -> {}));
+            var structure = MekanismStructures.matches(name) ? new MekanismStructures() : null;
+            var extreme = name.startsWith("er-") ? new ReactorFixture(name) : null;
+            var factory = name.startsWith("ie-formed-") ? new EngineeringStructure() : null;
+            boolean placeConnector = plan.minecraft.equals("26.1.2") && name.startsWith("transporter-");
+            boolean powah = plan.scenario.equals("powah") && !name.equals(BOUNDARY);
+            boolean reactor = name.equals(PowahFixture.REACTOR);
+            if (name.startsWith("mek-") && plan.minecraft.equals("1.20.1")) steps.add(new Step(name + "-clear",
+                    () -> server(p -> MekanismStructures.clear(Client.level(p), origin)),
+                    () -> mc.level.isEmptyBlock(origin) && mc.level.getBlockEntity(origin) == null, 2, () -> {}));
+            if (name.startsWith("dyson-")) steps.add(new Step(name + "-clear",
+                    () -> server(p -> Client.level(p).removeBlock(origin, false)),
+                    () -> mc.level.isEmptyBlock(origin) && mc.level.getBlockEntity(origin) == null, 5, () -> {}));
+            if (TransportFixture.matches(name)) steps.add(new Step(name + "-clear",
+                    () -> server(p -> TransportFixture.clear(Client.level(p), origin)),
+                    () -> mc.level.isEmptyBlock(origin) && mc.level.getBlockEntity(origin) == null, 4, () -> {}));
+            steps.add(new Step("fixture-" + name, () -> server(p -> {
+                if (name.startsWith("de-")) {
+                    DraconicFixture.place(p, Client.level(p), origin, id, Client::block);
+                    return;
+                }
+                if (name.startsWith("fa-")) {
+                    ForbiddenFixture.place(p, Client.level(p), origin, id, plan.minecraft, Client::block);
+                    if (id.equals(ForbiddenFixture.WAND)) ForbiddenFixture.wand(Client.level(p), origin, p, Client::item);
+                    if (id.equals(ForbiddenFixture.SMELTER) && !plan.minecraft.equals("1.20.1"))
+                        ForbiddenFixture.insert(Client.level(p), origin, plan.minecraft, 2);
+                    return;
+                }
+                if (name.equals("tf-uncraft")) UncraftingFixture.seed(p);
+                if (name.equals("logic-table")) p.getInventory().setItem(9, new ItemStack(Client.item(LogicFixture.GATE)));
+                if (plan.scenario.equals("fieldnet") || plan.scenario.equals("fieldchem")) {
+                    FieldNetworkFixture.place(p, Client.level(p), origin, name, plan.scenario.equals("fieldchem"),
+                            Client.block(id), Client::block, Client::item);
+                    return;
+                }
+                if (name.equals("sfm-manager") || name.equals("sfm-tunnel") || name.equals("ap-inventory")) {
+                    AutomationFixture.place(p, Client.level(p), origin, name, Client.block(id), Client::item);
+                    return;
+                }
+                if (name.startsWith("evil-")) {
+                    EvilFixture.place(p, Client.level(p), origin, id, Client::block);
+                    return;
+                }
+                if (name.startsWith("idnet-")) {
+                    DynamicsFixture.place(p, Client.level(p), origin, name, Client.block(id), Client::item);
+                    return;
+                }
+                if (extreme != null) {
+                    extreme.build(p, Client.level(p), origin, id, Client::block);
+                    return;
+                }
+                if (id.startsWith("oritech:")) {
+                    OritechFixture.place(p, Client.level(p), origin, name, id, plan.minecraft, Client::block);
+                    return;
+                }
+                if (id.startsWith("stevescarts:")) {
+                    SteveCartFixture.place(p, Client.level(p), origin, Client.block(id));
+                    return;
+                }
+                if (name.startsWith("rail-formed-")) {
+                    RailFixture.form(p, Client.level(p), origin, id, Client::block);
+                    return;
+                }
+                if (name.startsWith("rail-")) {
+                    RailFixture.place(p, Client.level(p), origin, Client.block(id), id, Client.item(RailFixture.CROWBAR));
+                    return;
+                }
+                if (factory != null) {
+                    factory.form(p, Client.level(p), origin, id, Client.block(id));
+                    if (name.equals(EngineeringStructure.SHELF)) EngineeringStructure.giveCrate(p, Client.item(EngineeringStructure.CRATE));
+                    return;
+                }
+                if (structure != null) {
+                    structure.build(Client.level(p), origin, name, Client::block);
+                    return;
+                }
+                if (name.equals("ae2-radio")) {
+                    AeNetworkFixture.prepare(mc.getSingleplayerServer(), p, origin, Client::item, plan.minecraft);
+                    return;
+                }
+                if (id.equals(AeRequesterFixture.BLOCK)) {
+                    AeRequesterFixture.prepare(mc.getSingleplayerServer(), p, origin);
+                    return;
+                }
+                if (PneumaticTools.charging(name)) {
+                    PneumaticTools.prepare(p, Client.level(p), origin, name, plan.minecraft, Client::block, Client::item);
+                    return;
+                }
+                if (name.startsWith("pnc-")) {
+                    PneumaticFixture.place(p, Client.level(p), origin, id, Client::block);
+                    if (plan.scenario.equals("pncwork"))
+                        PneumaticWork.prepare(p, Client.level(p), origin, name, plan.minecraft, Client::item);
+                    return;
+                }
+                if (name.equals(LogisticsFixture.NODE)) {
+                    LogisticsFixture.placeNode(p, Client.level(p), origin, Client.item(LogisticsFixture.WRENCH));
+                    return;
+                }
+                if (name.startsWith("tl-")) {
+                    TransferLabelFixture.place(p, Client.level(p), origin, name, Client.item(TransferLabelFixture.item(name)));
+                    return;
+                }
+                if (name.startsWith("rs-")) {
+                    RefinedFixture.prepare(p, Client.level(p), origin, id, Client::block);
+                    if (name.equals("rs-preview-grid")) RefinedFixture.attachCrafter(p, Client.level(p), origin, Client::block);
+                    if (plan.scenario.equals("refined") && name.equals("rs-crafting_grid")
+                            || name.equals("rs-classic-crafting_grid"))
+                        RefinedShortcuts.seed(p);
+                    if (plan.scenario.equals("steps") && name.equals("rs-crafting_grid"))
+                        StepCrafterFixture.attach(p, Client.level(p), origin, Client.block("stepcrafter:step_crafter"));
+                    return;
+                }
+                if (name.equals("fb-double")) {
+                    org.siu.fixture.FramingFixture.doubleChest(Client.level(p), origin, Client.block(id));
+                    return;
+                }
+                if (name.startsWith("pipe-md-")) {
+                    PipeFixture.prepareIo(p, Client.level(p), origin, Client.block(id), Client.item(PipeFixture.attachment(name)), name);
+                    return;
+                }
+                if (name.startsWith("pipe-")) {
+                    p.getInventory().clearContent();
+                    p.inventoryMenu.broadcastFullState();
+                    PipeFixture.place(Client.level(p), origin, Client.block(id), Client.item("pipez:ultimate_upgrade"));
+                    return;
+                }
+                if (placeConnector) {
+                    TransportFixture.prepareConnector(p, Client.level(p), origin, name, Client.block("industrialforegoing:dissolution_chamber"),
+                            Client.item(TransportFixture.connector(name)));
+                    return;
+                }
+                if (TransportFixture.matches(name)) {
+                    TransportFixture.place(p, Client.level(p), origin, name, Client.block(id),
+                            Client.block("industrialforegoing:dissolution_chamber"));
+                    return;
+                }
+                if (name.equals("jewelry-station") || name.startsWith("apoth-") || name.startsWith("occult-") || name.startsWith("drawer-") || name.startsWith("dyson-") || name.startsWith("industrial-")
+                        || name.startsWith("rf-") || name.startsWith("xy-") || name.equals("torch-lantern") || name.startsWith("meter-") || name.startsWith("pylon-")) {
+                    p.getInventory().clearContent();
+                    if (name.equals("xy-fabricator")) p.getInventory().setItem(9, new ItemStack(Items.IRON_INGOT, 4));
+                    p.inventoryMenu.broadcastFullState();
+                    var block = Client.block(id);
+                    var level = Client.level(p);
+                    var station = McJtyFixture.position(origin, name);
+                    if (name.startsWith("rf-")) McJtyFixture.place(p, level, station, block, name);
+                    else {
+                        level.setBlock(station, block.defaultBlockState(), 3);
+                        block.setPlacedBy(level, station, level.getBlockState(station), p, new ItemStack(block.asItem()));
+                    }
+                    if (name.startsWith("xy-")) {
+                        var state = level.getBlockState(origin);
+                        require(!state.isAir() && state.getBlock() == block && level.getBlockEntity(origin) != null,
+                                "Expected XyCraft machine " + id + " with a block entity at " + origin + ", got " + state);
+                    }
+                    if (name.startsWith("drawer-")) DrawerFixture.seed(level, origin, p, id, Client.item(DrawerFixture.COPPER));
+                    if (name.equals(IndustrialFixture.CHAMBER))
+                        IndustrialFixture.seed(p, Client::item, plan.minecraft);
+                    return;
+                }
+                if (name.startsWith("furniture-") && id.startsWith(WorkshopFixture.MOD)) {
+                    WorkshopFixture.storage(p, Client.level(p), origin, id, Client::block);
+                    return;
+                }
+                if (name.startsWith("workshop-")) {
+                    WorkshopFixture.place(p, Client.level(p), origin, id, Client::block);
+                    return;
+                }
+                if (name.startsWith("appliance-")) {
+                    ApplianceFixture.find(id).place(p, Client.level(p), origin, Client.block(id),
+                        plan.minecraft.equals("1.20.1") && !ReferenceLoader.FABRIC);
+                    return;
+                }
+                if (name.equals(KitchenFixture.BOARD)) KitchenFixture.boardStock(p);
+                if (name.startsWith("cookbook-")) KitchenFixture.ingredients(p);
+                if (ConnectedKitchen.applies(name, plan.minecraft)) ConnectedKitchen.place(Client.level(p), origin, p, Client::block);
+                if (name.startsWith("villager-")) {
+                    var inhabitant = name.equals(EasyVillagerFixture.BARTERER)
+                            ? EasyVillagerFixture.PIGLIN : EasyVillagerFixture.VILLAGER;
+                    EasyVillagerFixture.place(Client.level(p), origin, p, Client.block(id), Client.item(inhabitant), name);
+                    return;
+                }
+                if (name.startsWith("gadget-")) {
+                    GadgetFixture.place(Client.level(p), origin, p, Client.block(id), name, Client::item);
+                    return;
+                }
+                if (name.startsWith("quarry-")) {
+                    QuarryFixture.place(Client.level(p), origin, p, Client.block(id), name, Client.item(QuarryFixture.SETTER));
+                    if (name.equals(QuarryFixture.MOVER)) QuarryFixture.prepareMover(p, Client.item(QuarryFixture.BASE), plan.minecraft);
+                    return;
+                }
+                if (name.startsWith("mystical-")) {
+                    MysticalFixture.place(Client.level(p), origin, p, Client.block(id), name, Client.item(MysticalFixture.PICK));
+                    return;
+                }
+                if (name.startsWith("farm-")) {
+                    FarmingFixture.place(Client.level(p), origin, p, Client.block(id), name);
+                    return;
+                }
+                if (name.startsWith("kitchen-")) {
+                    KitchenFixture.find(name).place(Client.level(p), origin, p, Client.block(id), Client::item);
+                    return;
+                }
+                if (name.startsWith("inherited-")) {
+                    InheritedMenus.forLabel(name).place(Client.level(p), origin, p, Client.block(id));
+                    return;
+                }
+                if (name.startsWith("station-")) {
+                    StationFixture.place(Client.level(p), origin, Client.block(id), name.equals("station-slab"));
+                    return;
+                }
+                if (name.startsWith("magica-")) {
+                    MagicaFixture.place(p, Client.level(p), origin, Client.block(id), id, plan.minecraft);
+                    return;
+                }
+                if (name.startsWith("loot-")) {
+                    LootrFixture.place(Client.level(p), origin, Client.block(id));
+                    return;
+                }
+                if (powah && PowahFixture.prepare(name, Client.level(p), origin, p, Client.block(id),
+                        Client::item, Client::block, plan.minecraft)) return;
+                if (name.startsWith("ht-")) Client.level(p).setBlockAndUpdate(origin, Blocks.AIR.defaultBlockState());
+                if (MythMachine.INLET.equals(id)) {
+                    MythMachine.assemble(Client.level(p), origin, Client::block);
+                    return;
+                }
+                place(p, id);
+                if (OwnedDeviceFixture.storage(name))
+                    OwnedDeviceFixture.fitStorage(name, p, Client.level(p), origin, plan.minecraft, Client::item);
+                if (ArsenalFixture.STORAGE.equals(name)) {
+                    p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Client.item(ArsenalFixture.KEY)));
+                    p.inventoryMenu.broadcastFullState();
+                }
+                if (name.equals("mr-router")) RouterFixture.prepare(p, Client::item);
+                if (name.startsWith("mek-")) require(Client.level(p).getBlockState(origin).getBlock() == Client.block(id),
+                        "Server failed to place " + id + ", got " + Client.level(p).getBlockState(origin));
+                if (name.startsWith("spells-")) SpellbookFixture.seed(p, name, Client::item);
+                if (name.startsWith("astral-")) AstralFixture.materials(p);
+                if (name.equals("aura-crate")) AuraFixture.name(p, Client.level(p), origin);
+                if (name.equals("ars-lectern")) ArsFixture.connect(p, Client.level(p), origin);
+                if (id.equals(ArsFixture.JAR)) ArsFixture.jar(name).contain(p, Client.level(p), origin);
+                if (name.equals("ars-nexus")) ArsFixture.seedNexus(p, Client.level(p), Client.item(ArsFixture.SCROLL));
+                if (id.equals(AeFluxFixture.PROVIDER)) AeFluxFixture.prepare(p, Client::item);
+                if (id.equals(AeFluxFixture.ACCESSOR)) {
+                    p.getInventory().setItem(12, ItemStack.EMPTY);
+                    p.inventoryMenu.broadcastFullState();
+                }
+                if (id.equals("sophisticatedstorage:decoration_table")) DecorationFixture.seed(p, decorationBarrel());
+                if (name.equals(CABLE)) {
+                    var level = Client.level(p);
+                    var pos = origin.south();
+                    var cell = Client.block("powah:energy_cell_basic");
+                    level.setBlock(pos, cell.defaultBlockState(), 3);
+                    cell.setPlacedBy(level, pos, level.getBlockState(pos), p, new ItemStack(cell.asItem()));
+                }
+            }),
+                    () -> MythMachine.INLET.equals(id) ? MythMachine.assembled(mc.level, origin, Client::block)
+                            : id.equals(WorkshopFixture.TABLE) ? WorkshopFixture.powered(mc.level, origin, Client.block(id))
+                            : id.equals(FurnitureFixture.MAILBOX.block) ? mc.level.getBlockState(WorkshopFixture.mailbox(origin)).is(Client.block(id))
+                            : placeConnector ? mc.player.getMainHandItem().is(Client.item(TransportFixture.connector(name)))
+                                    && mc.level.isEmptyBlock(origin) && !mc.level.isEmptyBlock(origin.east())
+                            : reactor ? mc.player.getMainHandItem().getCount() == 36 && mc.level.isEmptyBlock(origin)
+                            : name.startsWith("tl-") ? mc.player.getMainHandItem().getCount() == 2
+                                    && mc.level.getBlockState(TransferLabelFixture.position(origin, name)).getBlock() == Client.block(id)
+                            : name.startsWith("rf-") ? McJtyFixture.ready(mc.level, McJtyFixture.position(origin, name), Client.block(id))
+                            : mc.level.getBlockState(origin).getBlock() == Client.block(id), 8, () -> {}));
             if (name.startsWith("tl-")) {
-                TransferLabelFixture.place(p, Client.level(p), origin, name, Client.item(TransferLabelFixture.item(name)));
-                return;
+                // Deliver the rotation before the interaction, otherwise the server can reopen the previous label.
+                steps.add(new Step(name + "-aim", () -> HostedInput.aim(mc, TransferLabelFixture.hit(origin, name).getLocation()),
+                        () -> true, 6, () -> {}));
+                steps.add(new Step(name + "-mounted", () -> TransferLabelFixture.attach(mc, origin, name),
+                        () -> mc.player.getMainHandItem().getCount() == 1 && Client.screen(mc) == null, 9, () -> {}));
             }
-            if (name.startsWith("rs-")) {
-                RefinedFixture.prepare(p, Client.level(p), origin, id, Client::block);
-                if (name.equals("rs-preview-grid")) RefinedFixture.attachCrafter(p, Client.level(p), origin, Client::block);
-                if (plan.scenario.equals("refined") && name.equals("rs-crafting_grid")
-                        || name.equals("rs-classic-crafting_grid"))
-                    RefinedShortcuts.seed(p);
-                if (plan.scenario.equals("steps") && name.equals("rs-crafting_grid"))
-                    StepCrafterFixture.attach(p, Client.level(p), origin, Client.block("stepcrafter:step_crafter"));
-                return;
+            if (extreme != null) steps.add(new Step(name + "-formed", () -> HostedInput.aim(mc, Vec3.atCenterOf(origin)),
+                    () -> mc.level.getBlockState(origin).getBlock() == Client.block(id) && ReactorFixture.formed(mc.level, origin),
+                    12, () -> server(p -> require(ReactorFixture.formed(Client.level(p), origin), "Unformed " + name))));
+            if (name.startsWith("rail-formed-"))
+                steps.add(new Step(name + "-formed", () -> HostedInput.aim(mc, Vec3.atCenterOf(origin)),
+                        () -> mc.level.getBlockState(origin).is(Client.block(id)) && RailFixture.formed(mc.level, origin),
+                        10, () -> server(p -> require(RailFixture.formed(Client.level(p), origin), "Unformed " + name))));
+            if (name.startsWith("rail-")) steps.add(new Step(name + "-ready", () -> {},
+                    () -> RailFixture.ready(mc, origin, id, Client.block(id), Client.item(RailFixture.CROWBAR)), 8, () -> {}));
+            if (factory != null) steps.add(new Step(name + "-formed", () -> HostedInput.aim(mc, Vec3.atCenterOf(origin)),
+                    () -> EngineeringStructure.formed(mc.level, origin, Client.block(id)), 9, () -> {}));
+            if (name.equals(EngineeringStructure.SHELF)) {
+                steps.add(new Step("ie-shelf-ready", () -> {},
+                        () -> mc.player.getMainHandItem().is(Client.item(EngineeringStructure.CRATE)), 5, () -> {}));
+                steps.add(new Step("ie-shelf-install", () -> EngineeringStructure.insertCrate(mc, origin),
+                        () -> mc.player.getMainHandItem().isEmpty() && Client.screen(mc) == null, 8, () -> {}));
             }
-            if (name.equals("fb-double")) {
-                org.siu.fixture.FramingFixture.doubleChest(Client.level(p), origin, Client.block(id));
-                return;
+            if (structure != null) steps.add(new Step(name + "-formed", () -> {},
+                    () -> MekanismStructures.formed(mc.level, origin), 15, () -> server(p ->
+                            require(MekanismStructures.formed(Client.level(p), origin), "Unformed " + name))));
+            if (name.startsWith("kitchen-")) {
+                var fixture = KitchenFixture.find(name);
+                if (fixture.upgrade() != null) {
+                    steps.add(new Step(name + "-equip", () -> {}, () -> mc.player.getMainHandItem().is(Client.item(fixture.upgrade())), 5, () -> {}));
+                    steps.add(new Step(name + "-upgrade", () -> fixture.install(mc, origin),
+                            () -> mc.player.getMainHandItem().isEmpty() && Client.screen(mc) == null, 10, () -> {}));
+                }
             }
-            if (name.startsWith("pipe-md-")) {
-                PipeFixture.prepareIo(p, Client.level(p), origin, Client.block(id), Client.item(PipeFixture.attachment(name)), name);
-                return;
-            }
-            if (name.startsWith("pipe-")) {
-                p.getInventory().clearContent();
+            if (name.equals("fly-stock")) steps.add(new Step(name + "-keeper", () -> {},
+                    () -> org.siu.fixture.FlyMenu.ready(mc.level, origin), 10, () -> {}));
+            if (DireFixture.needsStack(name)) steps.add(new Step(name + "-seed",
+                    () -> server(DireFixture::seed), () -> DireFixture.stairs(mc.player.getInventory().getItem(9), 3), 6, () -> {}));
+            if (RfTool.hasCardEditor(name)) steps.add(new Step(name + "-seed", () -> server(p -> {
+                p.getInventory().setItem(9, new ItemStack(Client.item(RfTool.SHAPE.item)));
                 p.inventoryMenu.broadcastFullState();
-                PipeFixture.place(Client.level(p), origin, Client.block(id), Client.item("pipez:ultimate_upgrade"));
-                return;
+            }), () -> mc.player.getInventory().getItem(9).is(Client.item(RfTool.SHAPE.item)), 6, () -> {}));
+            if (name.equals("rf-modular_storage")) steps.add(new Step("rf-modular-seed",
+                    () -> server(p -> RfStorage.seed(p, Client.item(RfStorage.MODULE))),
+                    () -> RfStorage.seeded(mc.player, Client.item(RfStorage.MODULE)), 6, () -> {}));
+            if (name.equals("rf-machine_infuser")) steps.add(new Step("rf-infuser-seed",
+                    () -> server(p -> McJtyFixture.seedInfuser(p, Client.item(McJtyFixture.SHARD))),
+                    () -> mc.player.getInventory().getItem(9).getCount() == 9, 6, () -> {}));
+            if (name.equals(LaserFixture.NODE)) steps.add(new Step(name + "-seed",
+                    () -> server(p -> LaserFixture.seed(p, Client.item(LaserFixture.CARD_ID), Client.item(LaserFixture.CLONER_ID))),
+                    () -> mc.player.getInventory().getItem(9).is(Client.item(LaserFixture.CARD_ID)), 6, () -> {}));
+            if (name.equals("meter-monitor")) steps.add(new Step(name + "-formed",
+                    () -> MeterFixture.form(mc, origin), () -> MeterFixture.formed(mc, origin), 8, () -> {}));
+            if (id.equals(EquipmentFixture.TANK)) {
+                steps.add(new Step(name + "-bucket", () -> {}, () -> mc.player.getMainHandItem().is(Items.WATER_BUCKET), 6, () -> {}));
+                steps.add(new Step(name + "-pour", () -> mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND,
+                        HostedInput.hit(mc, origin)), () -> mc.player.getMainHandItem().is(Items.BUCKET)
+                        && Client.screen(mc) == null, 8, () -> {}));
+                steps.add(new Step(name + "-stow", () -> server(EquipmentFixture::stowBucket),
+                        () -> pending.isDone() && mc.player.getMainHandItem().isEmpty()
+                                && mc.player.getInventory().getItem(10).is(Items.BUCKET), 6, () -> {}));
             }
+            if (name.startsWith("rs-")) steps.add(new Step(name + "-network", () -> {}, () -> true, 24, () -> {}));
+            if (name.startsWith("rs-type-")) steps.add(new Step(name + "-seed", () -> server(p -> require(
+                    RefinedStorageGauge.seed(Client.level(p), origin, name), "Could not fill " + name)),
+                    () -> pending.isDone(), 5, () -> {}));
+            if (name.startsWith("rs-chemical-")) steps.add(new Step(name + "-seed", () -> server(p -> require(
+                    RefinedChemical.seed(p, Client.level(p), origin, Client.item(RefinedChemical.TANK)),
+                    "Could not fill chemical storage for " + name)),
+                    () -> pending.isDone() && mc.player.getInventory().getItem(9).getCount() == 1, 5, () -> {}));
             if (placeConnector) {
-                TransportFixture.prepareConnector(p, Client.level(p), origin, name, Client.block("industrialforegoing:dissolution_chamber"),
-                        Client.item(TransportFixture.connector(name)));
-                return;
+                steps.add(new Step(name + "-crouch", () -> mc.options.keyShift.setDown(true),
+                        () -> mc.player.isShiftKeyDown(), 6, () -> {}));
+                steps.add(new Step(name + "-attach", () -> TransportFixture.attach(mc, origin),
+                        () -> mc.player.getMainHandItem().isEmpty() && mc.level.getBlockState(origin).getBlock() == Client.block(id),
+                        9, () -> mc.options.keyShift.setDown(false)));
+                steps.add(new Step(name + "-stand", () -> {}, () -> !mc.player.isShiftKeyDown(), 6,
+                        () -> server(p -> require(TransportFixture.ready(Client.level(p), origin, name)
+                                && p.getMainHandItem().isEmpty(), "Unconfirmed connector " + name))));
             }
             if (TransportFixture.matches(name)) {
-                TransportFixture.place(p, Client.level(p), origin, name, Client.block(id),
-                        Client.block("industrialforegoing:dissolution_chamber"));
-                return;
+                steps.add(new Step(name + "-installed", () -> {}, () -> TransportFixture.ready(mc.level, origin, name), 5, () -> {}));
+                steps.add(new Step(name + "-aim", () -> HostedInput.aim(mc, TransportFixture.hit(mc, origin, name).getLocation()),
+                        () -> true, 7, () -> {}));
             }
-            if (name.equals("jewelry-station") || name.startsWith("apoth-") || name.startsWith("occult-") || name.startsWith("drawer-") || name.startsWith("dyson-") || name.startsWith("industrial-")
-                    || name.startsWith("rf-") || name.startsWith("xy-") || name.equals("torch-lantern") || name.startsWith("meter-") || name.startsWith("pylon-")) {
-                p.getInventory().clearContent();
-                if (name.equals("xy-fabricator")) p.getInventory().setItem(9, new ItemStack(Items.IRON_INGOT, 4));
-                p.inventoryMenu.broadcastFullState();
-                var block = Client.block(id);
-                var level = Client.level(p);
-                var station = McJtyFixture.position(origin, name);
-                if (name.startsWith("rf-")) McJtyFixture.place(p, level, station, block, name);
-                else {
-                    level.setBlock(station, block.defaultBlockState(), 3);
-                    block.setPlacedBy(level, station, level.getBlockState(station), p, new ItemStack(block.asItem()));
-                }
-                if (name.startsWith("xy-")) {
-                    var state = level.getBlockState(origin);
-                    require(!state.isAir() && state.getBlock() == block && level.getBlockEntity(origin) != null,
-                            "Expected XyCraft machine " + id + " with a block entity at " + origin + ", got " + state);
-                }
-                if (name.startsWith("drawer-")) DrawerFixture.seed(level, origin, p, id, Client.item(DrawerFixture.COPPER));
-                if (name.equals(IndustrialFixture.CHAMBER))
-                    IndustrialFixture.seed(p, Client::item, plan.minecraft);
-                return;
+            if (name.startsWith("pipe-md-")) {
+                steps.add(new Step(name + "-equip", () -> {},
+                        () -> mc.player.getMainHandItem().is(Client.item(PipeFixture.attachment(name))), 6, () -> {}));
+                steps.add(new Step(name + "-attach", () -> PipeFixture.mount(mc, origin),
+                        () -> mc.player.getMainHandItem().isEmpty() && Client.screen(mc) == null, 9, () -> {}));
             }
-            if (name.startsWith("furniture-") && id.startsWith(WorkshopFixture.MOD)) {
-                WorkshopFixture.storage(p, Client.level(p), origin, id, Client::block);
-                return;
-            }
-            if (name.startsWith("workshop-")) {
-                WorkshopFixture.place(p, Client.level(p), origin, id, Client::block);
-                return;
-            }
-            if (name.startsWith("appliance-")) {
-                ApplianceFixture.find(id).place(p, Client.level(p), origin, Client.block(id),
-                    plan.minecraft.equals("1.20.1") && !ReferenceLoader.FABRIC);
-                return;
-            }
-            if (name.equals(KitchenFixture.BOARD)) KitchenFixture.boardStock(p);
-            if (name.startsWith("cookbook-")) KitchenFixture.ingredients(p);
-            if (ConnectedKitchen.applies(name, plan.minecraft)) ConnectedKitchen.place(Client.level(p), origin, p, Client::block);
-            if (name.startsWith("villager-")) {
-                var inhabitant = name.equals(EasyVillagerFixture.BARTERER)
-                        ? EasyVillagerFixture.PIGLIN : EasyVillagerFixture.VILLAGER;
-                EasyVillagerFixture.place(Client.level(p), origin, p, Client.block(id), Client.item(inhabitant), name);
-                return;
-            }
-            if (name.startsWith("gadget-")) {
-                GadgetFixture.place(Client.level(p), origin, p, Client.block(id), name, Client::item);
-                return;
-            }
-            if (name.startsWith("quarry-")) {
-                QuarryFixture.place(Client.level(p), origin, p, Client.block(id), name, Client.item(QuarryFixture.SETTER));
-                if (name.equals(QuarryFixture.MOVER)) QuarryFixture.prepareMover(p, Client.item(QuarryFixture.BASE), plan.minecraft);
-                return;
-            }
-            if (name.startsWith("mystical-")) {
-                MysticalFixture.place(Client.level(p), origin, p, Client.block(id), name, Client.item(MysticalFixture.PICK));
-                return;
-            }
-            if (name.startsWith("farm-")) {
-                FarmingFixture.place(Client.level(p), origin, p, Client.block(id), name);
-                return;
-            }
-            if (name.startsWith("kitchen-")) {
-                KitchenFixture.find(name).place(Client.level(p), origin, p, Client.block(id), Client::item);
-                return;
-            }
-            if (name.startsWith("inherited-")) {
-                InheritedMenus.forLabel(name).place(Client.level(p), origin, p, Client.block(id));
-                return;
-            }
-            if (name.startsWith("station-")) {
-                StationFixture.place(Client.level(p), origin, Client.block(id), name.equals("station-slab"));
-                return;
-            }
-            if (name.startsWith("magica-")) {
-                MagicaFixture.place(p, Client.level(p), origin, Client.block(id), id, plan.minecraft);
-                return;
-            }
-            if (name.startsWith("loot-")) {
-                LootrFixture.place(Client.level(p), origin, Client.block(id));
-                return;
-            }
-            if (powah && PowahFixture.prepare(name, Client.level(p), origin, p, Client.block(id),
-                    Client::item, Client::block, plan.minecraft)) return;
-            if (name.startsWith("ht-")) Client.level(p).setBlockAndUpdate(origin, Blocks.AIR.defaultBlockState());
-            if (MythMachine.INLET.equals(id)) {
-                MythMachine.assemble(Client.level(p), origin, Client::block);
-                return;
-            }
-            place(p, id);
-            if (OwnedDeviceFixture.storage(name))
-                OwnedDeviceFixture.fitStorage(name, p, Client.level(p), origin, plan.minecraft, Client::item);
+            if (name.startsWith("bbl-") || name.startsWith("drawer-") || name.startsWith("idnet-") || name.startsWith("xy-") || name.startsWith("pipe-")) steps.add(new Step(name + "-aim",
+                    () -> HostedInput.aim(mc, name.startsWith("pipe-") ? PipeFixture.hit(origin).getLocation()
+                            : Vec3.atCenterOf(origin)), () -> true, 7, () -> {}));
             if (ArsenalFixture.STORAGE.equals(name)) {
-                p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Client.item(ArsenalFixture.KEY)));
-                p.inventoryMenu.broadcastFullState();
+                steps.add(new Step("ht-key", () -> {}, () -> mc.player.getMainHandItem().is(Client.item(ArsenalFixture.KEY)),
+                        6, () -> {}));
+                steps.add(new Step("ht-unlock", () -> ArsenalFixture.unlock(mc, origin), () -> ArsenalFixture.unlocked(mc, origin),
+                        6, () -> server(p -> {
+                            ArsenalFixture.supply(p, Client::item);
+                            p.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+                            p.inventoryMenu.broadcastFullState();
+                        })));
+                steps.add(new Step("ht-stow-key", () -> {}, () -> mc.player.getMainHandItem().isEmpty(), 6, () -> {}));
             }
-            if (name.equals("mr-router")) RouterFixture.prepare(p, Client::item);
-            if (name.startsWith("mek-")) require(Client.level(p).getBlockState(origin).getBlock() == Client.block(id),
-                    "Server failed to place " + id + ", got " + Client.level(p).getBlockState(origin));
-            if (name.startsWith("spells-")) SpellbookFixture.seed(p, name, Client::item);
-            if (name.startsWith("astral-")) AstralFixture.materials(p);
-            if (name.equals("aura-crate")) AuraFixture.name(p, Client.level(p), origin);
-            if (name.equals("ars-lectern")) ArsFixture.connect(p, Client.level(p), origin);
-            if (id.equals(ArsFixture.JAR)) ArsFixture.jar(name).contain(p, Client.level(p), origin);
-            if (name.equals("ars-nexus")) ArsFixture.seedNexus(p, Client.level(p), Client.item(ArsFixture.SCROLL));
-            if (id.equals(AeFluxFixture.PROVIDER)) AeFluxFixture.prepare(p, Client::item);
-            if (id.equals(AeFluxFixture.ACCESSOR)) {
-                p.getInventory().setItem(12, ItemStack.EMPTY);
-                p.inventoryMenu.broadcastFullState();
+            boolean crouch = id.equals(BiblioFixture.LABEL) || name.equals("shell-forge") || id.equals(ArsFixture.JAR) || name.equals("ars-nexus") || McJtyFixture.screen(name) || name.equals("rs-storage_monitor") || name.equals("rs-classic-storage_monitor")
+                    || DrawerFixture.controller(name) || name.equals(IndustrialFixture.UNIT);
+            if (crouch) steps.add(new Step(name + "-sneak",
+                    () -> mc.options.keyShift.setDown(true), () -> mc.player.isCrouching(), 6, () -> {}));
+            if (reactor) steps.add(new Step("powah-reactor-assembled", () -> PowahFixture.placeReactor(mc, origin),
+                    () -> PowahFixture.built(mc.level, origin, mc.player), 8, () -> server(p ->
+                            require(PowahFixture.built(Client.level(p), origin, p), "Incomplete server reactor"))));
+            if (powah && name.equals("powah-player_transmitter")) {
+                steps.add(new Step("powah-card-use", () -> PowahFixture.bind(mc), () -> true, 8, () -> {}));
+                steps.add(new Step("powah-card-bound", () -> server(p -> PowahFixture.stowCard(p, Client.level(p))),
+                        () -> pending.isDone() && mc.player.getMainHandItem().isEmpty()
+                                && !mc.player.getInventory().getItem(9).isEmpty(), 6, () -> {}));
             }
-            if (id.equals("sophisticatedstorage:decoration_table")) DecorationFixture.seed(p, decorationBarrel());
-            if (name.equals(CABLE)) {
-                var level = Client.level(p);
-                var pos = origin.south();
-                var cell = Client.block("powah:energy_cell_basic");
-                level.setBlock(pos, cell.defaultBlockState(), 3);
-                cell.setPlacedBy(level, pos, level.getBlockState(pos), p, new ItemStack(cell.asItem()));
-            }
-        }),
-                () -> MythMachine.INLET.equals(id) ? MythMachine.assembled(mc.level, origin, Client::block)
-                        : id.equals(WorkshopFixture.TABLE) ? WorkshopFixture.powered(mc.level, origin, Client.block(id))
-                        : id.equals(FurnitureFixture.MAILBOX.block) ? mc.level.getBlockState(WorkshopFixture.mailbox(origin)).is(Client.block(id))
-                        : placeConnector ? mc.player.getMainHandItem().is(Client.item(TransportFixture.connector(name)))
-                                && mc.level.isEmptyBlock(origin) && !mc.level.isEmptyBlock(origin.east())
-                        : reactor ? mc.player.getMainHandItem().getCount() == 36 && mc.level.isEmptyBlock(origin)
-                        : name.startsWith("tl-") ? mc.player.getMainHandItem().getCount() == 2
-                                && mc.level.getBlockState(TransferLabelFixture.position(origin, name)).getBlock() == Client.block(id)
-                        : name.startsWith("rf-") ? McJtyFixture.ready(mc.level, McJtyFixture.position(origin, name), Client.block(id))
-                        : mc.level.getBlockState(origin).getBlock() == Client.block(id), 8, () -> {}));
-        if (name.startsWith("tl-")) {
-            // Deliver the rotation before the interaction, otherwise the server can reopen the previous label.
-            steps.add(new Step(name + "-aim", () -> HostedInput.aim(mc, TransferLabelFixture.hit(origin, name).getLocation()),
-                    () -> true, 6, () -> {}));
-            steps.add(new Step(name + "-mounted", () -> TransferLabelFixture.attach(mc, origin, name),
-                    () -> mc.player.getMainHandItem().getCount() == 1 && Client.screen(mc) == null, 9, () -> {}));
-        }
-        if (extreme != null) steps.add(new Step(name + "-formed", () -> HostedInput.aim(mc, Vec3.atCenterOf(origin)),
-                () -> mc.level.getBlockState(origin).getBlock() == Client.block(id) && ReactorFixture.formed(mc.level, origin),
-                12, () -> server(p -> require(ReactorFixture.formed(Client.level(p), origin), "Unformed " + name))));
-        if (name.startsWith("rail-formed-"))
-            steps.add(new Step(name + "-formed", () -> HostedInput.aim(mc, Vec3.atCenterOf(origin)),
-                    () -> mc.level.getBlockState(origin).is(Client.block(id)) && RailFixture.formed(mc.level, origin),
-                    10, () -> server(p -> require(RailFixture.formed(Client.level(p), origin), "Unformed " + name))));
-        if (name.startsWith("rail-")) steps.add(new Step(name + "-ready", () -> {},
-                () -> RailFixture.ready(mc, origin, id, Client.block(id), Client.item(RailFixture.CROWBAR)), 8, () -> {}));
-        if (factory != null) steps.add(new Step(name + "-formed", () -> HostedInput.aim(mc, Vec3.atCenterOf(origin)),
-                () -> EngineeringStructure.formed(mc.level, origin, Client.block(id)), 9, () -> {}));
-        if (name.equals(EngineeringStructure.SHELF)) {
-            steps.add(new Step("ie-shelf-ready", () -> {},
-                    () -> mc.player.getMainHandItem().is(Client.item(EngineeringStructure.CRATE)), 5, () -> {}));
-            steps.add(new Step("ie-shelf-install", () -> EngineeringStructure.insertCrate(mc, origin),
-                    () -> mc.player.getMainHandItem().isEmpty() && Client.screen(mc) == null, 8, () -> {}));
-        }
-        if (structure != null) steps.add(new Step(name + "-formed", () -> {},
-                () -> MekanismStructures.formed(mc.level, origin), 15, () -> server(p ->
-                        require(MekanismStructures.formed(Client.level(p), origin), "Unformed " + name))));
-        if (name.startsWith("kitchen-")) {
-            var fixture = KitchenFixture.find(name);
-            if (fixture.upgrade() != null) {
-                steps.add(new Step(name + "-equip", () -> {}, () -> mc.player.getMainHandItem().is(Client.item(fixture.upgrade())), 5, () -> {}));
-                steps.add(new Step(name + "-upgrade", () -> fixture.install(mc, origin),
-                        () -> mc.player.getMainHandItem().isEmpty() && Client.screen(mc) == null, 10, () -> {}));
-            }
-        }
-        if (name.equals("fly-stock")) steps.add(new Step(name + "-keeper", () -> {},
-                () -> org.siu.fixture.FlyMenu.ready(mc.level, origin), 10, () -> {}));
-        if (DireFixture.needsStack(name)) steps.add(new Step(name + "-seed",
-                () -> server(DireFixture::seed), () -> DireFixture.stairs(mc.player.getInventory().getItem(9), 3), 6, () -> {}));
-        if (RfTool.hasCardEditor(name)) steps.add(new Step(name + "-seed", () -> server(p -> {
-            p.getInventory().setItem(9, new ItemStack(Client.item(RfTool.SHAPE.item)));
-            p.inventoryMenu.broadcastFullState();
-        }), () -> mc.player.getInventory().getItem(9).is(Client.item(RfTool.SHAPE.item)), 6, () -> {}));
-        if (name.equals("rf-modular_storage")) steps.add(new Step("rf-modular-seed",
-                () -> server(p -> RfStorage.seed(p, Client.item(RfStorage.MODULE))),
-                () -> RfStorage.seeded(mc.player, Client.item(RfStorage.MODULE)), 6, () -> {}));
-        if (name.equals("rf-machine_infuser")) steps.add(new Step("rf-infuser-seed",
-                () -> server(p -> McJtyFixture.seedInfuser(p, Client.item(McJtyFixture.SHARD))),
-                () -> mc.player.getInventory().getItem(9).getCount() == 9, 6, () -> {}));
-        if (name.equals(LaserFixture.NODE)) steps.add(new Step(name + "-seed",
-                () -> server(p -> LaserFixture.seed(p, Client.item(LaserFixture.CARD_ID), Client.item(LaserFixture.CLONER_ID))),
-                () -> mc.player.getInventory().getItem(9).is(Client.item(LaserFixture.CARD_ID)), 6, () -> {}));
-        if (name.equals("meter-monitor")) steps.add(new Step(name + "-formed",
-                () -> MeterFixture.form(mc, origin), () -> MeterFixture.formed(mc, origin), 8, () -> {}));
-        if (id.equals(EquipmentFixture.TANK)) {
-            steps.add(new Step(name + "-bucket", () -> {}, () -> mc.player.getMainHandItem().is(Items.WATER_BUCKET), 6, () -> {}));
-            steps.add(new Step(name + "-pour", () -> mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND,
-                    HostedInput.hit(mc, origin)), () -> mc.player.getMainHandItem().is(Items.BUCKET)
-                    && Client.screen(mc) == null, 8, () -> {}));
-            steps.add(new Step(name + "-stow", () -> server(EquipmentFixture::stowBucket),
-                    () -> pending.isDone() && mc.player.getMainHandItem().isEmpty()
-                            && mc.player.getInventory().getItem(10).is(Items.BUCKET), 6, () -> {}));
-        }
-        if (name.startsWith("rs-")) steps.add(new Step(name + "-network", () -> {}, () -> true, 24, () -> {}));
-        if (name.startsWith("rs-type-")) steps.add(new Step(name + "-seed", () -> server(p -> require(
-                RefinedStorageGauge.seed(Client.level(p), origin, name), "Could not fill " + name)),
-                () -> pending.isDone(), 5, () -> {}));
-        if (name.startsWith("rs-chemical-")) steps.add(new Step(name + "-seed", () -> server(p -> require(
-                RefinedChemical.seed(p, Client.level(p), origin, Client.item(RefinedChemical.TANK)),
-                "Could not fill chemical storage for " + name)),
-                () -> pending.isDone() && mc.player.getInventory().getItem(9).getCount() == 1, 5, () -> {}));
-        if (placeConnector) {
-            steps.add(new Step(name + "-crouch", () -> mc.options.keyShift.setDown(true),
-                    () -> mc.player.isShiftKeyDown(), 6, () -> {}));
-            steps.add(new Step(name + "-attach", () -> TransportFixture.attach(mc, origin),
-                    () -> mc.player.getMainHandItem().isEmpty() && mc.level.getBlockState(origin).getBlock() == Client.block(id),
-                    9, () -> mc.options.keyShift.setDown(false)));
-            steps.add(new Step(name + "-stand", () -> {}, () -> !mc.player.isShiftKeyDown(), 6,
-                    () -> server(p -> require(TransportFixture.ready(Client.level(p), origin, name)
-                            && p.getMainHandItem().isEmpty(), "Unconfirmed connector " + name))));
-        }
-        if (TransportFixture.matches(name)) {
-            steps.add(new Step(name + "-installed", () -> {}, () -> TransportFixture.ready(mc.level, origin, name), 5, () -> {}));
-            steps.add(new Step(name + "-aim", () -> HostedInput.aim(mc, TransportFixture.hit(mc, origin, name).getLocation()),
-                    () -> true, 7, () -> {}));
-        }
-        if (name.startsWith("pipe-md-")) {
-            steps.add(new Step(name + "-equip", () -> {},
-                    () -> mc.player.getMainHandItem().is(Client.item(PipeFixture.attachment(name))), 6, () -> {}));
-            steps.add(new Step(name + "-attach", () -> PipeFixture.mount(mc, origin),
-                    () -> mc.player.getMainHandItem().isEmpty() && Client.screen(mc) == null, 9, () -> {}));
-        }
-        if (name.startsWith("bbl-") || name.startsWith("drawer-") || name.startsWith("idnet-") || name.startsWith("xy-") || name.startsWith("pipe-")) steps.add(new Step(name + "-aim",
-                () -> HostedInput.aim(mc, name.startsWith("pipe-") ? PipeFixture.hit(origin).getLocation()
-                        : Vec3.atCenterOf(origin)), () -> true, 7, () -> {}));
-        if (ArsenalFixture.STORAGE.equals(name)) {
-            steps.add(new Step("ht-key", () -> {}, () -> mc.player.getMainHandItem().is(Client.item(ArsenalFixture.KEY)),
-                    6, () -> {}));
-            steps.add(new Step("ht-unlock", () -> ArsenalFixture.unlock(mc, origin), () -> ArsenalFixture.unlocked(mc, origin),
-                    6, () -> server(p -> {
-                        ArsenalFixture.supply(p, Client::item);
-                        p.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
-                        p.inventoryMenu.broadcastFullState();
-                    })));
-            steps.add(new Step("ht-stow-key", () -> {}, () -> mc.player.getMainHandItem().isEmpty(), 6, () -> {}));
-        }
-        boolean crouch = id.equals(BiblioFixture.LABEL) || name.equals("shell-forge") || id.equals(ArsFixture.JAR) || name.equals("ars-nexus") || McJtyFixture.screen(name) || name.equals("rs-storage_monitor") || name.equals("rs-classic-storage_monitor")
-                || DrawerFixture.controller(name) || name.equals(IndustrialFixture.UNIT);
-        if (crouch) steps.add(new Step(name + "-sneak",
-                () -> mc.options.keyShift.setDown(true), () -> mc.player.isCrouching(), 6, () -> {}));
-        if (reactor) steps.add(new Step("powah-reactor-assembled", () -> PowahFixture.placeReactor(mc, origin),
-                () -> PowahFixture.built(mc.level, origin, mc.player), 8, () -> server(p ->
-                        require(PowahFixture.built(Client.level(p), origin, p), "Incomplete server reactor"))));
-        if (powah && name.equals("powah-player_transmitter")) {
-            steps.add(new Step("powah-card-use", () -> PowahFixture.bind(mc), () -> true, 8, () -> {}));
-            steps.add(new Step("powah-card-bound", () -> server(p -> PowahFixture.stowCard(p, Client.level(p))),
-                    () -> pending.isDone() && mc.player.getMainHandItem().isEmpty()
-                            && !mc.player.getInventory().getItem(9).isEmpty(), 6, () -> {}));
-        }
-        if (EasyVillagerFixture.trader(name)) {
-            for (boolean job : new boolean[]{false, true}) {
-                String action = name + (job ? "-composter" : "-villager");
-                var item = Client.item(job ? "minecraft:composter" : EasyVillagerFixture.VILLAGER);
-                steps.add(new Step(action + "-hold", () -> server(p -> EasyVillagerFixture.equip(p, item)),
-                    () -> mc.player.getMainHandItem().is(item), 6, () -> {}));
-                steps.add(new Step(action + "-use", () -> EasyVillagerFixture.install(mc, origin),
-                    () -> mc.player.getMainHandItem().isEmpty() && EasyVillagerFixture.installed(mc.level, origin, job), 8,
-                    () -> server(p -> require(p.containerMenu == p.inventoryMenu && p.getMainHandItem().isEmpty()
-                        && EasyVillagerFixture.installed(Client.level(p), origin, job), action))));
-            }
-        }
-        if (name.equals("fa-forge") && plan.minecraft.equals("1.21.1")) {
-            // This release activates a newly built pattern on first use and
-            // checks the previous state before opening the menu.
-            steps.add(new Step(name + "-activate", () -> ForbiddenFixture.click(mc, origin),
-                    () -> ForbiddenFixture.activated(mc, origin) && Client.screen(mc) == null, 8, () -> {}));
-        }
-        if (ForbiddenFixture.gated(name, plan.scenario.equals("fapreview"))) {
-            boolean preview = plan.scenario.equals("fapreview");
-            steps.add(new Step(name + "-unavailable", () -> ForbiddenFixture.click(mc, origin),
-                    () -> Client.screen(mc) == null && mc.player.containerMenu == mc.player.inventoryMenu
-                            && Client.block(id).isEnabled(mc.player.connection.enabledFeatures()) == preview, 12,
-                    () -> {
-                        server(p -> require(ForbiddenFixture.denied(p, Client.level(p), origin, Client.block(id), preview),
-                                "Unexpectedly active desk " + id));
-                        gated.add(name);
-                    }));
-            return;
-        }
-        if (ProductiveFixture.inactive(name, plan.minecraft)) {
-            steps.add(new Step("inactive-" + name,
-                    () -> mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND, ProductiveFixture.hit(origin)),
-                    () -> Client.screen(mc) == null && mc.player.containerMenu == mc.player.inventoryMenu, 12,
-                    () -> {
-                        server(p -> require(ProductiveFixture.noMenu(p, Client.level(p), origin, name),
-                                "Unexpected publisher route " + id));
-                        gated.add(name);
-                    }));
-            return;
-        }
-        if (XyFixture.experimental(name)) {
-            steps.add(new Step("feature-gate-" + name, () -> XyFixture.use(mc, HostedInput.hit(mc, origin), true),
-                    () -> Client.screen(mc) == null && mc.player.containerMenu == mc.player.inventoryMenu, 12,
-                    () -> {
-                        server(p -> require(p.containerMenu == p.inventoryMenu, "Gated block opened " + id));
-                        gated.add(name);
-                    }));
-            return;
-        }
-        if (name.equals("ori-modifier")) {
-            steps.add(new Step(name + "-synced", () -> {}, () -> mc.level.getBlockState(origin).getBlock() == Client.block(id)
-                    && mc.level.getBlockEntity(origin) != null, 5, () -> {}));
-            steps.add(new Step(name + "-enter", () -> server(p -> OritechFixture.enter(p, origin)),
-                    () -> mc.player.blockPosition().equals(origin), 7, () -> {}));
-        }
-        steps.add(new Step("open-" + name, () -> {
-            if (OritechFixture.controlOnly(name)) {
-                OritechFixture.openControl(mc, name, origin);
-                return;
-            }
-            if (reactor) {
-                mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND, PowahFixture.reactorHit(origin));
-                return;
-            }
-            var station = name.equals("bc-fancy_armor_stand") ? origin.above()
-                    : id.equals(FurnitureFixture.MAILBOX.block) ? WorkshopFixture.mailbox(origin)
-                    : name.startsWith("tl-") ? TransferLabelFixture.position(origin, name) : McJtyFixture.position(origin, name);
-            var hit = extreme != null ? extreme.hit(origin)
-                    : name.equals(CABLE) ? mc.level.clip(new ClipContext(mc.player.getEyePosition(),
-                    Vec3.atCenterOf(origin).add(0, 0, 0.25), ClipContext.Block.OUTLINE, ClipContext.Fluid.NONE, mc.player))
-                    : MythMachine.INLET.equals(id) ? HostedInput.hit(mc, origin)
-                    : name.startsWith("tl-") ? TransferLabelFixture.hit(origin, name)
-                    : name.equals("bc-fancy_armor_stand") ? BiblioFixture.stand(mc, station)
-                    : name.startsWith("pipe-") ? PipeFixture.hit(origin)
-                    : name.startsWith("bbl-") || name.startsWith("drawer-") || name.startsWith("idnet-")
-                            || name.startsWith("xy-") || name.startsWith("station-")
-                            || name.startsWith("inherited-") ? HostedInput.hit(mc, origin)
-                    : name.startsWith("rail-") ? RailFixture.hit(mc, origin, id)
-                    : TransportFixture.matches(name) ? TransportFixture.hit(mc, origin, name)
-                    : name.equals(DecorationFixture.LIMITED) ? DecorationFixture.top(origin)
-                    : name.equals(KitchenFixture.FRUIT_BASKET.label) ? KitchenFixture.basketHit(mc, origin)
-                    : name.startsWith("rs-") ? RefinedFixture.blockHit(name, origin)
-                    : new BlockHitResult(new Vec3(station.getX() + 0.5, station.getY() + 0.5, station.getZ()),
-                            Direction.NORTH, station, false);
-            require(hit.getType() == HitResult.Type.BLOCK && hit.getBlockPos().equals(station), "Missed " + name);
-            if (name.startsWith("xy-")) XyFixture.use(mc, hit, false);
-            else mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND, hit);
-        }, () -> Client.screen(mc) instanceof AbstractContainerScreen<?> view
-                && mc.player.containerMenu != mc.player.inventoryMenu && view.getMenu() == mc.player.containerMenu,
-                name.equals("fly-stock") ? 18 : 12, () -> {
-                    if (crouch) mc.options.keyShift.setDown(false);
-                    if (name.startsWith("fastbench-")) FastBenchFixture.assertNativeButton(containerScreen(), false);
-                    if (TransportFixture.matches(name)) require(TransportFixture.selected(mc.level, origin,
-                            mc.player.containerMenu, name), "Wrong transport upgrade " + name);
-                    if (name.startsWith("tl-")) require(TransferLabelFixture.opened(mc.player.containerMenu,
-                            Client.item(TransferLabelFixture.item(name))), "Wrong label on west face " + name);
-                    if (name.equals(ClassicPipeFixture.REQUEST)) require(ClassicPipeFixture.listed(mc.player.containerMenu, 24),
-                            "Request pipe did not discover all 24 ingots");
-                    if (!name.startsWith("rs-type-")) capture(name, id);
-                }));
-        // The centered opening pointer lands on the gauge in the original
-        // screen. Record the entire rim first, then its explicit hover state.
-        if (name.startsWith("rs-type-")) steps.add(new Step(name + "-unhovered",
-                () -> Client.hover(mc, containerScreen(), 10, 42), () -> true, 5, () -> capture(name, id)));
-        if (plan.scenario.equals("extcraft")) {
-            if (name.equals("ec-basic_table")) cucumberHints(id);
-            var sample = ExtendedCraftingCase.find(name);
-            if (sample != null) extendedRecipe(sample, id);
-        }
-        if (name.startsWith("fa-")) new ForbiddenControls().run(name, id);
-        if (MythMachine.INLET.equals(id)) dragonsteel();
-        if (plan.scenario.equals("adastra")) {
-            for (var machine : AstraMachine.values()) {
-                if (!machine.owner.equals(name)) continue;
-                steps.add(new Step(name + "-take", () -> Client.click(containerScreen(), playerSource(9)),
-                    () -> mc.player.containerMenu.getCarried().getCount() == 1, 7, () -> {}));
-                steps.add(new Step(machine.state, () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(machine.input)),
-                    () -> machine.ready(mc.player.containerMenu), 12, () -> capture(machine.state, id)));
-                steps.add(new Step(machine.state + "-sync", () -> server(p ->
-                    require(machine.supplied(p.containerMenu, p, plan.minecraft), "Missing supply " + machine.state)),
-                    () -> pending.isDone(), 5, () -> {}));
-                if (machine == AstraMachine.NASA) {
-                    steps.add(new Step("ada-crafted", () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(14)),
-                        () -> AstraMachine.consumed(mc.player.containerMenu), 10, () -> capture("ada-crafted", id)));
-                    steps.add(new Step("ada-crafted-sync", () -> server(p ->
-                        require(AstraMachine.crafted(p.containerMenu, p), "Missing crafted rocket")),
-                        () -> pending.isDone(), 5, () -> {}));
+            if (EasyVillagerFixture.trader(name)) {
+                for (boolean job : new boolean[]{false, true}) {
+                    String action = name + (job ? "-composter" : "-villager");
+                    var item = Client.item(job ? "minecraft:composter" : EasyVillagerFixture.VILLAGER);
+                    steps.add(new Step(action + "-hold", () -> server(p -> EasyVillagerFixture.equip(p, item)),
+                        () -> mc.player.getMainHandItem().is(item), 6, () -> {}));
+                    steps.add(new Step(action + "-use", () -> EasyVillagerFixture.install(mc, origin),
+                        () -> mc.player.getMainHandItem().isEmpty() && EasyVillagerFixture.installed(mc.level, origin, job), 8,
+                        () -> server(p -> require(p.containerMenu == p.inventoryMenu && p.getMainHandItem().isEmpty()
+                            && EasyVillagerFixture.installed(Client.level(p), origin, job), action))));
                 }
             }
-            for (var action : org.siu.fixture.AstraAction.values()) {
-                if (!action.owner.equals(name)) continue;
-                steps.add(new Step(action.name, () -> Client.click(containerScreen(), action.x, action.y),
-                    () -> true, 10, () -> capture(action.name, id)));
-                steps.add(new Step(action.name + "-verify", () -> server(p ->
-                    require(action.changed(p.containerMenu), "Missing machine change " + action.name)),
-                    () -> pending.isDone(), 4, () -> {}));
+            if (name.equals("fa-forge") && plan.minecraft.equals("1.21.1")) {
+                // This release activates a newly built pattern on first use and
+                // checks the previous state before opening the menu.
+                steps.add(new Step(name + "-activate", () -> ForbiddenFixture.click(mc, origin),
+                        () -> ForbiddenFixture.activated(mc, origin) && Client.screen(mc) == null, 8, () -> {}));
             }
-            for (var drawer : AstraDrawer.values()) {
-                if (!drawer.owner.equals(name)) continue;
-                steps.add(new Step(drawer.gear, () -> Client.click(containerScreen(), drawer.gearX, -17),
-                    () -> AstraDrawer.selected(containerScreen(), 0), 9, () -> capture(drawer.gear, id)));
-                // Upstream positions the inventory-free sensor controls on top of one
-                // another. Desktop-only tests exercise its expanded seven-button drawer.
-                if (drawer == AstraDrawer.COAL) {
-                    steps.add(new Step("ada-select-energy", () -> Client.click(containerScreen(), 152, 55),
-                        () -> AstraDrawer.selected(containerScreen(), 1), 7, () -> {}));
-                    for (boolean edit : List.of(true, false)) {
-                        String state = edit ? drawer.face : drawer.reset;
-                        steps.add(new Step(state, () -> Client.click(containerScreen(), edit ? 88 : 16, drawer.top + (edit ? 19 : 9)),
-                            () -> drawer.energy(mc.player.containerMenu, edit), 10, () -> capture(state, id)));
-                        steps.add(new Step(state + "-confirm", () -> server(p ->
-                            require(drawer.energy(p.containerMenu, edit), "Wrong side configuration " + state)),
+            if (ForbiddenFixture.gated(name, plan.scenario.equals("fapreview"))) {
+                boolean preview = plan.scenario.equals("fapreview");
+                steps.add(new Step(name + "-unavailable", () -> ForbiddenFixture.click(mc, origin),
+                        () -> Client.screen(mc) == null && mc.player.containerMenu == mc.player.inventoryMenu
+                                && Client.block(id).isEnabled(mc.player.connection.enabledFeatures()) == preview, 12,
+                        () -> {
+                            server(p -> require(ForbiddenFixture.denied(p, Client.level(p), origin, Client.block(id), preview),
+                                    "Unexpectedly active desk " + id));
+                            gated.add(name);
+                        }));
+                return;
+            }
+            if (ProductiveFixture.inactive(name, plan.minecraft)) {
+                steps.add(new Step("inactive-" + name,
+                        () -> mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND, ProductiveFixture.hit(origin)),
+                        () -> Client.screen(mc) == null && mc.player.containerMenu == mc.player.inventoryMenu, 12,
+                        () -> {
+                            server(p -> require(ProductiveFixture.noMenu(p, Client.level(p), origin, name),
+                                    "Unexpected publisher route " + id));
+                            gated.add(name);
+                        }));
+                return;
+            }
+            if (XyFixture.experimental(name)) {
+                steps.add(new Step("feature-gate-" + name, () -> XyFixture.use(mc, HostedInput.hit(mc, origin), true),
+                        () -> Client.screen(mc) == null && mc.player.containerMenu == mc.player.inventoryMenu, 12,
+                        () -> {
+                            server(p -> require(p.containerMenu == p.inventoryMenu, "Gated block opened " + id));
+                            gated.add(name);
+                        }));
+                return;
+            }
+            if (name.equals("ori-modifier")) {
+                steps.add(new Step(name + "-synced", () -> {}, () -> mc.level.getBlockState(origin).getBlock() == Client.block(id)
+                        && mc.level.getBlockEntity(origin) != null, 5, () -> {}));
+                steps.add(new Step(name + "-enter", () -> server(p -> OritechFixture.enter(p, origin)),
+                        () -> mc.player.blockPosition().equals(origin), 7, () -> {}));
+            }
+            steps.add(new Step("open-" + name, () -> {
+                if (OritechFixture.controlOnly(name)) {
+                    OritechFixture.openControl(mc, name, origin);
+                    return;
+                }
+                if (reactor) {
+                    mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND, PowahFixture.reactorHit(origin));
+                    return;
+                }
+                var station = name.equals("bc-fancy_armor_stand") ? origin.above()
+                        : id.equals(FurnitureFixture.MAILBOX.block) ? WorkshopFixture.mailbox(origin)
+                        : name.startsWith("tl-") ? TransferLabelFixture.position(origin, name) : McJtyFixture.position(origin, name);
+                var hit = extreme != null ? extreme.hit(origin)
+                        : name.equals(CABLE) ? mc.level.clip(new ClipContext(mc.player.getEyePosition(),
+                        Vec3.atCenterOf(origin).add(0, 0, 0.25), ClipContext.Block.OUTLINE, ClipContext.Fluid.NONE, mc.player))
+                        : MythMachine.INLET.equals(id) ? HostedInput.hit(mc, origin)
+                        : name.startsWith("tl-") ? TransferLabelFixture.hit(origin, name)
+                        : name.equals("bc-fancy_armor_stand") ? BiblioFixture.stand(mc, station)
+                        : name.startsWith("pipe-") ? PipeFixture.hit(origin)
+                        : name.startsWith("bbl-") || name.startsWith("drawer-") || name.startsWith("idnet-")
+                                || name.startsWith("xy-") || name.startsWith("station-")
+                                || name.startsWith("inherited-") ? HostedInput.hit(mc, origin)
+                        : name.startsWith("rail-") ? RailFixture.hit(mc, origin, id)
+                        : TransportFixture.matches(name) ? TransportFixture.hit(mc, origin, name)
+                        : name.equals(DecorationFixture.LIMITED) ? DecorationFixture.top(origin)
+                        : name.equals(KitchenFixture.FRUIT_BASKET.label) ? KitchenFixture.basketHit(mc, origin)
+                        : name.startsWith("rs-") ? RefinedFixture.blockHit(name, origin)
+                        : new BlockHitResult(new Vec3(station.getX() + 0.5, station.getY() + 0.5, station.getZ()),
+                                Direction.NORTH, station, false);
+                require(hit.getType() == HitResult.Type.BLOCK && hit.getBlockPos().equals(station), "Missed " + name);
+                if (name.startsWith("xy-")) XyFixture.use(mc, hit, false);
+                else mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND, hit);
+            }, () -> Client.screen(mc) instanceof AbstractContainerScreen<?> view
+                    && mc.player.containerMenu != mc.player.inventoryMenu && view.getMenu() == mc.player.containerMenu,
+                    name.equals("fly-stock") ? 18 : 12, () -> {
+                        if (crouch) mc.options.keyShift.setDown(false);
+                        if (name.startsWith("fastbench-")) FastBenchFixture.assertNativeButton(containerScreen(), false);
+                        if (TransportFixture.matches(name)) require(TransportFixture.selected(mc.level, origin,
+                                mc.player.containerMenu, name), "Wrong transport upgrade " + name);
+                        if (name.startsWith("tl-")) require(TransferLabelFixture.opened(mc.player.containerMenu,
+                                Client.item(TransferLabelFixture.item(name))), "Wrong label on west face " + name);
+                        if (name.equals(ClassicPipeFixture.REQUEST)) require(ClassicPipeFixture.listed(mc.player.containerMenu, 24),
+                                "Request pipe did not discover all 24 ingots");
+                        if (!name.startsWith("rs-type-")) capture(name, id);
+                    }));
+            DungeonStorage dungeon = DungeonStorage.of(id);
+            exercise(name, id, powah, dungeon);
+            finishContainer(name, id, dungeon, extreme, factory, structure);
+        }
+
+        private void exercise(String name, String id, boolean powah, DungeonStorage dungeon) {
+            // The centered opening pointer lands on the gauge in the original
+            // screen. Record the entire rim first, then its explicit hover state.
+            if (name.startsWith("rs-type-")) steps.add(new Step(name + "-unhovered",
+                    () -> Client.hover(mc, containerScreen(), 10, 42), () -> true, 5, () -> capture(name, id)));
+            if (plan.scenario.equals("extcraft")) {
+                if (name.equals("ec-basic_table")) cucumberHints(id);
+                var sample = ExtendedCraftingCase.find(name);
+                if (sample != null) extendedRecipe(sample, id);
+            }
+            if (name.startsWith("fa-")) new ForbiddenControls().run(name, id);
+            if (MythMachine.INLET.equals(id)) dragonsteel();
+            if (plan.scenario.equals("adastra")) {
+                for (var machine : AstraMachine.values()) {
+                    if (!machine.owner.equals(name)) continue;
+                    steps.add(new Step(name + "-take", () -> Client.click(containerScreen(), playerSource(9)),
+                        () -> mc.player.containerMenu.getCarried().getCount() == 1, 7, () -> {}));
+                    steps.add(new Step(machine.state, () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(machine.input)),
+                        () -> machine.ready(mc.player.containerMenu), 12, () -> capture(machine.state, id)));
+                    steps.add(new Step(machine.state + "-sync", () -> server(p ->
+                        require(machine.supplied(p.containerMenu, p, plan.minecraft), "Missing supply " + machine.state)),
+                        () -> pending.isDone(), 5, () -> {}));
+                    if (machine == AstraMachine.NASA) {
+                        steps.add(new Step("ada-crafted", () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(14)),
+                            () -> AstraMachine.consumed(mc.player.containerMenu), 10, () -> capture("ada-crafted", id)));
+                        steps.add(new Step("ada-crafted-sync", () -> server(p ->
+                            require(AstraMachine.crafted(p.containerMenu, p), "Missing crafted rocket")),
                             () -> pending.isDone(), 5, () -> {}));
                     }
                 }
-                // The publisher's first close dismisses the active drawer, keeping the menu open.
-                steps.add(new Step(drawer.gear + "-close", () -> containerScreen().onClose(),
-                    () -> !AstraDrawer.active(containerScreen()) && mc.player.containerMenu != mc.player.inventoryMenu,
-                    6, () -> {}));
-            }
-        }
-        if (name.equals(CataclysmFixture.ANVIL)) {
-            for (var move : CataclysmFixture.Move.values()) {
-                steps.add(new Step(move.label(), () -> Client.click(containerScreen(),
-                        move.playerCell ? playerSource(move.index) : mc.player.containerMenu.getSlot(move.index)),
-                        () -> move.done(mc.player, mc.player.containerMenu, mc.player.containerMenu.getCarried()),
-                        7, () -> { if (move.capture()) capture(move.label(), id); }));
-            }
-            steps.add(new Step("fusion-balance", () -> server(p ->
-                    require(CataclysmFixture.paid(p, p.containerMenu), "Wrong fusion payment or output")),
-                    () -> pending.isDone(), 5, () -> {}));
-        }
-        if (name.equals(Workbenches.SAW)) sawmill(id);
-        if (name.equals(Workbenches.MASON)) {
-            steps.add(new Step("mason-select", () -> Client.click(containerScreen(), playerSource(Workbenches.SOURCE)),
-                    () -> mc.player.containerMenu.getCarried().isEmpty() && Workbenches.variants(mc.player.containerMenu).size() > 54,
-                    9, () -> capture("mason-variants", id)));
-        }
-        if (name.startsWith("host-")) {
-            var fixture = HostFixture.route(name);
-            if (fixture == HostFixture.INFUSER) hostRecipeBook(HostRecipeBook.INFUSER, id);
-            if (name.equals("host-supp-cannon")) steps.add(new Step("cannon-power",
-                    () -> Client.click(containerScreen(), 23, 37), () -> true, 7, () -> capture("cannon-power", id)));
-            if (name.equals(HostFixture.CABINET)) cabinet(id);
-            if (fixture == HostFixture.RICE) {
-                hostRecipeBook(HostRecipeBook.POT, id);
-                if (!CreativeInput.classic(plan.minecraft)) hostRecipeBook(HostRecipeBook.SOUP, id);
-            }
-            if (name.equals("host-solder")) solderingRecipe(id);
-            if (fixture != null) workstationProduct(fixture, id);
-        }
-        if (name.equals("st-engineering_station")) {
-            stellarTab("st-engine_upgrade", id, 1, "engine_upgrade");
-            stellarTab("st-station_plan", id, 2, "space_station_planner");
-            steps.add(new Step("st-selected", () -> Client.click(containerScreen(), -36, 15),
-                    () -> StellarTablet.selected(containerScreen()), 9, () -> capture("st-selected", id)));
-            stellarTab("st-rocket_return", id, 0, "rocket_station");
-        }
-        if (name.equals("st-laboratory")) {
-            stellarTab("st-vaccine", id, 1, "laboratory_vaccine");
-            stellarTab("st-research_return", id, 0, "laboratory_research");
-        }
-        if (name.equals("de-generator")) {
-            steps.add(new Step("de-generator-charge",
-                    () -> server(p -> require(DraconicFixture.halfCharge(Client.level(p), origin), "Generator rejected energy")),
-                    () -> DraconicFixture.halfCharge(mc.level, origin), 10, () -> capture("de-generator-charged", id)));
-        }
-        if (name.startsWith("loot-")) {
-            steps.add(new Step(name + "-settle", () -> {}, () -> true, 25, () -> {
-                new LootrFixture().remember(mc.player.containerMenu);
-                require(LootrFixture.marked(mc.level, origin, mc.player.getUUID()), "Missing client open marker " + name);
-                server(p -> {
-                    var level = Client.level(p);
-                    require(LootrFixture.ownedBy(p, p.containerMenu, plan.minecraft)
-                                    && LootrFixture.openers(level, origin) == 1,
-                            "Wrong active Lootr inventory or physical opener count " + name);
-                    if (name.equals(LootrFixture.TRAPPED))
-                        require(LootrFixture.powered(level, origin, true), "Missing Lootr trapped chest signal");
-                });
-            }));
-        }
-        if (name.startsWith("cookbook-")) cookbookControls(name, id);
-        if (name.startsWith("villager-")) villagerControls(name, id);
-        if (name.startsWith("gadget-")) gadgetControls(name, id);
-        if (name.equals(LaserFixture.NODE)) laserNode(id);
-        if (name.equals(ClassicPipeFixture.PROVIDER)) classicProvider(id);
-        if (name.startsWith("tl-") && TransferLabelFixture.edits(name)) transferLabelControls(name, id);
-        if (plan.scenario.equals("pncwork")) pneumaticPages(name, id);
-        if (name.equals(ArsenalFixture.STORAGE)) {
-            for (int i = 0; i <= ArsenalFixture.PARTS.length; i++) {
-                int index = i;
-                int first = index == ArsenalFixture.PARTS.length ? 1 : 0;
-                int count = first == 1 ? 8 : index + 1;
-                steps.add(new Step("ht-store-" + index, () -> {
-                    var owner = containerScreen();
-                    var slot = first == 1 ? mc.player.containerMenu.getSlot(0) : playerSource(9 + index);
-                    HostedInput.shiftClick(owner, plan.minecraft, (int) screenField(owner, "leftPos") + slot.x + 8,
-                            (int) screenField(owner, "topPos") + slot.y + 8);
-                }, () -> ArsenalFixture.stored(mc.player.containerMenu, count, first), 8, () -> {}));
-                if (index >= 8) {
-                    String state = first == 1 ? "ht-compact" : "ht-expanded";
-                    steps.add(new Step(state, () -> server(p -> require(ArsenalFixture.stored(p.containerMenu, count, first)
-                            && p.getInventory().countItem(Client.item("hephaestus_tools:pick_head")) == first,
-                            "Wrong native part count")), () -> true, 9, () -> capture(state, id)));
+                for (var action : org.siu.fixture.AstraAction.values()) {
+                    if (!action.owner.equals(name)) continue;
+                    steps.add(new Step(action.name, () -> Client.click(containerScreen(), action.x, action.y),
+                        () -> true, 10, () -> capture(action.name, id)));
+                    steps.add(new Step(action.name + "-verify", () -> server(p ->
+                        require(action.changed(p.containerMenu), "Missing machine change " + action.name)),
+                        () -> pending.isDone(), 4, () -> {}));
+                }
+                for (var drawer : AstraDrawer.values()) {
+                    if (!drawer.owner.equals(name)) continue;
+                    steps.add(new Step(drawer.gear, () -> Client.click(containerScreen(), drawer.gearX, -17),
+                        () -> AstraDrawer.selected(containerScreen(), 0), 9, () -> capture(drawer.gear, id)));
+                    // Upstream positions the inventory-free sensor controls on top of one
+                    // another. Desktop-only tests exercise its expanded seven-button drawer.
+                    if (drawer == AstraDrawer.COAL) {
+                        steps.add(new Step("ada-select-energy", () -> Client.click(containerScreen(), 152, 55),
+                            () -> AstraDrawer.selected(containerScreen(), 1), 7, () -> {}));
+                        for (boolean edit : List.of(true, false)) {
+                            String state = edit ? drawer.face : drawer.reset;
+                            steps.add(new Step(state, () -> Client.click(containerScreen(), edit ? 88 : 16, drawer.top + (edit ? 19 : 9)),
+                                () -> drawer.energy(mc.player.containerMenu, edit), 10, () -> capture(state, id)));
+                            steps.add(new Step(state + "-confirm", () -> server(p ->
+                                require(drawer.energy(p.containerMenu, edit), "Wrong side configuration " + state)),
+                                () -> pending.isDone(), 5, () -> {}));
+                        }
+                    }
+                    // The publisher's first close dismisses the active drawer, keeping the menu open.
+                    steps.add(new Step(drawer.gear + "-close", () -> containerScreen().onClose(),
+                        () -> !AstraDrawer.active(containerScreen()) && mc.player.containerMenu != mc.player.inventoryMenu,
+                        6, () -> {}));
                 }
             }
-        }
-        if (name.equals("fish-stand")) {
-            var journal = new FishingTournament();
-            for (var action : FishingTournament.Action.values()) {
-                steps.add(new Step(action.frame, () -> journal.click(Client.screen(mc), plan.minecraft, action),
-                        () -> journal.displayed(Client.screen(mc), mc.player, action), 9, () -> {
-                    capture(action.frame, id);
-                    server(player -> require(journal.confirmed(player, action), "Tournament action failed " + action));
-                }));
-            }
-        }
-        if (name.equals("fish-box")) {
-            steps.add(new Step("fish-equipped", () -> {
-                var owner = containerScreen();
-                var slot = playerSource(9);
-                HostedInput.shiftClick(owner, plan.minecraft, (int) screenField(owner, "leftPos") + slot.x + 8,
-                        (int) screenField(owner, "topPos") + slot.y + 8);
-            }, () -> mc.player.containerMenu.getSlot(0).getItem().is(Client.item("starcatcher:starcatcher_rod")),
-                    8, () -> capture("fish-equipped", id)));
-        }
-        if (name.equals("fish-bin")) {
-            var sound = new java.util.concurrent.atomic.AtomicBoolean();
-            steps.add(new Step("fish-sound", () -> {
-                sound.set(SellingFixture.sound(mc.player.containerMenu));
-                Client.click(containerScreen(), 146, 41);
-            }, () -> SellingFixture.sound(mc.player.containerMenu) != sound.get(),
-                    10, () -> capture("fish-sound", id)));
-            steps.add(new Step("fish-take", () -> Client.click(containerScreen(), playerSource(9)),
-                    () -> mc.player.containerMenu.getCarried().getCount() == 2, 8, () -> {}));
-            steps.add(new Step("fish-stock", () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(0)),
-                    () -> mc.player.containerMenu.getSlot(0).getItem().getCount() == 2
-                            && mc.player.containerMenu.getCarried().isEmpty(), 8, () -> capture("fish-stock", id)));
-            steps.add(new Step("fish-credit", () -> Client.click(containerScreen(), 100, 12),
-                    () -> SellingFixture.halfPaid(mc.player.containerMenu), 10, () -> capture("fish-credit", id)));
-            steps.add(new Step("fish-sale", () -> Client.click(containerScreen(), 100, 12),
-                    () -> SellingFixture.sold(mc.player.containerMenu), 10, () -> capture("fish-sale", id)));
-            var pearl = Client.item(SellingFixture.PEARL);
-            steps.add(new Step("fish-denomination", () -> Client.click(containerScreen(), 131, 41),
-                    () -> SellingFixture.emerald(mc.player.containerMenu), 8, () -> {}));
-            steps.add(new Step("fish-block-credit", () -> Client.click(containerScreen(), 131, 41),
-                    () -> SellingFixture.credit(mc.player.containerMenu, false), 8, () -> capture("fish-block-credit", id)));
-            steps.add(new Step("fish-restock", () -> server(p -> {
-                require(SellingFixture.credit(p.containerMenu, false), "Block credit changed");
-                SellingFixture.restock(p, pearl);
-            }), () -> pending.isDone() && mc.player.getInventory().countItem(pearl) == 16, 6, () -> {}));
-            steps.add(new Step("fish-instant", () -> Client.click(containerScreen(), 63, 12),
-                    () -> SellingFixture.credit(mc.player.containerMenu, true), 6, () -> {}));
-            steps.add(new Step("fish-take-stack", () -> Client.click(containerScreen(), playerSource(9)),
-                    () -> mc.player.containerMenu.getCarried().getCount() == 16, 6, () -> {}));
-            steps.add(new Step("fish-block-sale", () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(0)),
-                    () -> SellingFixture.blockPaid(mc.player.containerMenu, true, false), 10, () -> capture("fish-block-sale", id)));
-            steps.add(new Step("fish-manual", () -> Client.click(containerScreen(), 63, 12),
-                    () -> SellingFixture.blockPaid(mc.player.containerMenu, false, false), 6, () -> {}));
-            steps.add(new Step("fish-best", () -> Client.click(containerScreen(), 131, 41),
-                    () -> SellingFixture.blockPaid(mc.player.containerMenu, false, true), 6, () -> {}));
-            steps.add(new Step("fish-lift", () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(1)),
-                    () -> mc.player.containerMenu.getCarried().is(Items.EMERALD_BLOCK), 6, () -> {}));
-            steps.add(new Step("fish-collect", () -> Client.click(containerScreen(), playerSource(9)),
-                    () -> SellingFixture.collected(mc.player, mc.player.containerMenu, pearl), 8, () -> {}));
-            steps.add(new Step("fish-collected", () -> server(p ->
-                    require(SellingFixture.collected(p, p.containerMenu, pearl), "Wrong Selling Bin payout")),
-                    () -> pending.isDone(), 6, () -> {}));
-        }
-        if (name.equals("ht-classic")) {
-            for (var choice : ArsenalFixture.CHOICES) {
-                steps.add(new Step(choice.name(), () -> Client.click(containerScreen(), choice.x(), choice.y()),
-                        () -> choice.selected(mc.player.containerMenu), 8, () -> capture(choice.name(), id)));
-                steps.add(new Step(choice.name() + "-server", () -> server(p ->
-                        require(choice.selected(p.containerMenu), "Wrong server selection " + choice.name())),
+            if (name.equals(CataclysmFixture.ANVIL)) {
+                for (var move : CataclysmFixture.Move.values()) {
+                    steps.add(new Step(move.label(), () -> Client.click(containerScreen(),
+                            move.playerCell ? playerSource(move.index) : mc.player.containerMenu.getSlot(move.index)),
+                            () -> move.done(mc.player, mc.player.containerMenu, mc.player.containerMenu.getCarried()),
+                            7, () -> { if (move.capture()) capture(move.label(), id); }));
+                }
+                steps.add(new Step("fusion-balance", () -> server(p ->
+                        require(CataclysmFixture.paid(p, p.containerMenu), "Wrong fusion payment or output")),
                         () -> pending.isDone(), 5, () -> {}));
             }
-        }
-        if (name.startsWith("shell-")) {
-            boolean forge = name.equals("shell-forge");
-            steps.add(new Step(name + "-sample", () -> Client.click(containerScreen(),
-                    mc.player.containerMenu.getSlot(forge ? 1 : 2)),
-                    () -> !mc.player.containerMenu.getCarried().isEmpty(), 5, () -> {}));
-            steps.add(new Step(name + "-insert", () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(0)),
-                    () -> mc.player.containerMenu.getCarried().isEmpty() && mc.player.containerMenu.getSlot(0).hasItem(),
-                    8, () -> capture(name + "-loaded", id)));
-            if (forge) {
-                steps.add(new Step(name + "-create", () -> Client.click(containerScreen(), 88, 63),
-                        () -> !mc.player.containerMenu.getSlot(0).hasItem(), 10, () -> capture(name + "-result", id)));
-            } else {
-                steps.add(new Step(name + "-process", () -> {}, () -> mc.player.containerMenu.getSlot(1).getItem()
-                        .is(Client.item(ShellFixture.sample(true))), 7, () -> capture(name + "-result", id)));
+            if (name.equals(Workbenches.SAW)) sawmill(id);
+            if (name.equals(Workbenches.MASON)) {
+                steps.add(new Step("mason-select", () -> Client.click(containerScreen(), playerSource(Workbenches.SOURCE)),
+                        () -> mc.player.containerMenu.getCarried().isEmpty() && Workbenches.variants(mc.player.containerMenu).size() > 54,
+                        9, () -> capture("mason-variants", id)));
             }
-            steps.add(new Step(name + "-verify", () -> {
-                int shown = forge ? 0 : mc.player.containerMenu.getSlot(1).getItem().getCount();
-                server(p -> require(ShellFixture.conserved(p.containerMenu, p, forge, shown),
-                        "Shell sample was not conserved, displayed yield " + shown));
-            }, () -> true, 5, () -> {}));
-        }
-        if (name.equals("sushi-roller")) {
-            for (int choice = 1; choice <= 6; choice++) {
-                int index = choice % 6;
-                String frame = name + "-food-" + index;
-                steps.add(new Step(frame, () -> Client.click(containerScreen(), -11, 19 + 20 * index),
-                        () -> RollerFixture.selected(mc.player.containerMenu, index), 7, () -> capture(frame, id)));
-                steps.add(new Step(frame + "-server", () -> server(p -> require(
-                        RollerFixture.selected(p.containerMenu, index), "Roller did not select " + index)),
+            if (name.startsWith("host-")) {
+                var fixture = HostFixture.route(name);
+                if (fixture == HostFixture.INFUSER) hostRecipeBook(HostRecipeBook.INFUSER, id);
+                if (name.equals("host-supp-cannon")) steps.add(new Step("cannon-power",
+                        () -> Client.click(containerScreen(), 23, 37), () -> true, 7, () -> capture("cannon-power", id)));
+                if (name.equals(HostFixture.CABINET)) cabinet(id);
+                if (fixture == HostFixture.RICE) {
+                    hostRecipeBook(HostRecipeBook.POT, id);
+                    if (!CreativeInput.classic(plan.minecraft)) hostRecipeBook(HostRecipeBook.SOUP, id);
+                }
+                if (name.equals("host-solder")) solderingRecipe(id);
+                if (fixture != null) workstationProduct(fixture, id);
+            }
+            if (name.equals("st-engineering_station")) {
+                stellarTab("st-engine_upgrade", id, 1, "engine_upgrade");
+                stellarTab("st-station_plan", id, 2, "space_station_planner");
+                steps.add(new Step("st-selected", () -> Client.click(containerScreen(), -36, 15),
+                        () -> StellarTablet.selected(containerScreen()), 9, () -> capture("st-selected", id)));
+                stellarTab("st-rocket_return", id, 0, "rocket_station");
+            }
+            if (name.equals("st-laboratory")) {
+                stellarTab("st-vaccine", id, 1, "laboratory_vaccine");
+                stellarTab("st-research_return", id, 0, "laboratory_research");
+            }
+            if (name.equals("de-generator")) {
+                steps.add(new Step("de-generator-charge",
+                        () -> server(p -> require(DraconicFixture.halfCharge(Client.level(p), origin), "Generator rejected energy")),
+                        () -> DraconicFixture.halfCharge(mc.level, origin), 10, () -> capture("de-generator-charged", id)));
+            }
+            if (name.startsWith("loot-")) {
+                steps.add(new Step(name + "-settle", () -> {}, () -> true, 25, () -> {
+                    new LootrFixture().remember(mc.player.containerMenu);
+                    require(LootrFixture.marked(mc.level, origin, mc.player.getUUID()), "Missing client open marker " + name);
+                    server(p -> {
+                        var level = Client.level(p);
+                        require(LootrFixture.ownedBy(p, p.containerMenu, plan.minecraft)
+                                        && LootrFixture.openers(level, origin) == 1,
+                                "Wrong active Lootr inventory or physical opener count " + name);
+                        if (name.equals(LootrFixture.TRAPPED))
+                            require(LootrFixture.powered(level, origin, true), "Missing Lootr trapped chest signal");
+                    });
+                }));
+            }
+            if (name.startsWith("cookbook-")) cookbookControls(name, id);
+            if (name.startsWith("villager-")) villagerControls(name, id);
+            if (name.startsWith("gadget-")) gadgetControls(name, id);
+            if (name.equals(LaserFixture.NODE)) laserNode(id);
+            if (name.equals(ClassicPipeFixture.PROVIDER)) classicProvider(id);
+            if (name.startsWith("tl-") && TransferLabelFixture.edits(name)) transferLabelControls(name, id);
+            if (plan.scenario.equals("pncwork")) pneumaticPages(name, id);
+            if (name.equals(ArsenalFixture.STORAGE)) {
+                for (int i = 0; i <= ArsenalFixture.PARTS.length; i++) {
+                    int index = i;
+                    int first = index == ArsenalFixture.PARTS.length ? 1 : 0;
+                    int count = first == 1 ? 8 : index + 1;
+                    steps.add(new Step("ht-store-" + index, () -> {
+                        var owner = containerScreen();
+                        var slot = first == 1 ? mc.player.containerMenu.getSlot(0) : playerSource(9 + index);
+                        HostedInput.shiftClick(owner, plan.minecraft, (int) screenField(owner, "leftPos") + slot.x + 8,
+                                (int) screenField(owner, "topPos") + slot.y + 8);
+                    }, () -> ArsenalFixture.stored(mc.player.containerMenu, count, first), 8, () -> {}));
+                    if (index >= 8) {
+                        String state = first == 1 ? "ht-compact" : "ht-expanded";
+                        steps.add(new Step(state, () -> server(p -> require(ArsenalFixture.stored(p.containerMenu, count, first)
+                                && p.getInventory().countItem(Client.item("hephaestus_tools:pick_head")) == first,
+                                "Wrong native part count")), () -> true, 9, () -> capture(state, id)));
+                    }
+                }
+            }
+            if (name.equals("fish-stand")) {
+                var journal = new FishingTournament();
+                for (var action : FishingTournament.Action.values()) {
+                    steps.add(new Step(action.frame, () -> journal.click(Client.screen(mc), plan.minecraft, action),
+                            () -> journal.displayed(Client.screen(mc), mc.player, action), 9, () -> {
+                        capture(action.frame, id);
+                        server(player -> require(journal.confirmed(player, action), "Tournament action failed " + action));
+                    }));
+                }
+            }
+            if (name.equals("fish-box")) {
+                steps.add(new Step("fish-equipped", () -> {
+                    var owner = containerScreen();
+                    var slot = playerSource(9);
+                    HostedInput.shiftClick(owner, plan.minecraft, (int) screenField(owner, "leftPos") + slot.x + 8,
+                            (int) screenField(owner, "topPos") + slot.y + 8);
+                }, () -> mc.player.containerMenu.getSlot(0).getItem().is(Client.item("starcatcher:starcatcher_rod")),
+                        8, () -> capture("fish-equipped", id)));
+            }
+            if (name.equals("fish-bin")) {
+                var sound = new java.util.concurrent.atomic.AtomicBoolean();
+                steps.add(new Step("fish-sound", () -> {
+                    sound.set(SellingFixture.sound(mc.player.containerMenu));
+                    Client.click(containerScreen(), 146, 41);
+                }, () -> SellingFixture.sound(mc.player.containerMenu) != sound.get(),
+                        10, () -> capture("fish-sound", id)));
+                steps.add(new Step("fish-take", () -> Client.click(containerScreen(), playerSource(9)),
+                        () -> mc.player.containerMenu.getCarried().getCount() == 2, 8, () -> {}));
+                steps.add(new Step("fish-stock", () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(0)),
+                        () -> mc.player.containerMenu.getSlot(0).getItem().getCount() == 2
+                                && mc.player.containerMenu.getCarried().isEmpty(), 8, () -> capture("fish-stock", id)));
+                steps.add(new Step("fish-credit", () -> Client.click(containerScreen(), 100, 12),
+                        () -> SellingFixture.halfPaid(mc.player.containerMenu), 10, () -> capture("fish-credit", id)));
+                steps.add(new Step("fish-sale", () -> Client.click(containerScreen(), 100, 12),
+                        () -> SellingFixture.sold(mc.player.containerMenu), 10, () -> capture("fish-sale", id)));
+                var pearl = Client.item(SellingFixture.PEARL);
+                steps.add(new Step("fish-denomination", () -> Client.click(containerScreen(), 131, 41),
+                        () -> SellingFixture.emerald(mc.player.containerMenu), 8, () -> {}));
+                steps.add(new Step("fish-block-credit", () -> Client.click(containerScreen(), 131, 41),
+                        () -> SellingFixture.credit(mc.player.containerMenu, false), 8, () -> capture("fish-block-credit", id)));
+                steps.add(new Step("fish-restock", () -> server(p -> {
+                    require(SellingFixture.credit(p.containerMenu, false), "Block credit changed");
+                    SellingFixture.restock(p, pearl);
+                }), () -> pending.isDone() && mc.player.getInventory().countItem(pearl) == 16, 6, () -> {}));
+                steps.add(new Step("fish-instant", () -> Client.click(containerScreen(), 63, 12),
+                        () -> SellingFixture.credit(mc.player.containerMenu, true), 6, () -> {}));
+                steps.add(new Step("fish-take-stack", () -> Client.click(containerScreen(), playerSource(9)),
+                        () -> mc.player.containerMenu.getCarried().getCount() == 16, 6, () -> {}));
+                steps.add(new Step("fish-block-sale", () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(0)),
+                        () -> SellingFixture.blockPaid(mc.player.containerMenu, true, false), 10, () -> capture("fish-block-sale", id)));
+                steps.add(new Step("fish-manual", () -> Client.click(containerScreen(), 63, 12),
+                        () -> SellingFixture.blockPaid(mc.player.containerMenu, false, false), 6, () -> {}));
+                steps.add(new Step("fish-best", () -> Client.click(containerScreen(), 131, 41),
+                        () -> SellingFixture.blockPaid(mc.player.containerMenu, false, true), 6, () -> {}));
+                steps.add(new Step("fish-lift", () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(1)),
+                        () -> mc.player.containerMenu.getCarried().is(Items.EMERALD_BLOCK), 6, () -> {}));
+                steps.add(new Step("fish-collect", () -> Client.click(containerScreen(), playerSource(9)),
+                        () -> SellingFixture.collected(mc.player, mc.player.containerMenu, pearl), 8, () -> {}));
+                steps.add(new Step("fish-collected", () -> server(p ->
+                        require(SellingFixture.collected(p, p.containerMenu, pearl), "Wrong Selling Bin payout")),
+                        () -> pending.isDone(), 6, () -> {}));
+            }
+            if (name.equals("ht-classic")) {
+                for (var choice : ArsenalFixture.CHOICES) {
+                    steps.add(new Step(choice.name(), () -> Client.click(containerScreen(), choice.x(), choice.y()),
+                            () -> choice.selected(mc.player.containerMenu), 8, () -> capture(choice.name(), id)));
+                    steps.add(new Step(choice.name() + "-server", () -> server(p ->
+                            require(choice.selected(p.containerMenu), "Wrong server selection " + choice.name())),
+                            () -> pending.isDone(), 5, () -> {}));
+                }
+            }
+            if (name.startsWith("shell-")) {
+                boolean forge = name.equals("shell-forge");
+                steps.add(new Step(name + "-sample", () -> Client.click(containerScreen(),
+                        mc.player.containerMenu.getSlot(forge ? 1 : 2)),
+                        () -> !mc.player.containerMenu.getCarried().isEmpty(), 5, () -> {}));
+                steps.add(new Step(name + "-insert", () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(0)),
+                        () -> mc.player.containerMenu.getCarried().isEmpty() && mc.player.containerMenu.getSlot(0).hasItem(),
+                        8, () -> capture(name + "-loaded", id)));
+                if (forge) {
+                    steps.add(new Step(name + "-create", () -> Client.click(containerScreen(), 88, 63),
+                            () -> !mc.player.containerMenu.getSlot(0).hasItem(), 10, () -> capture(name + "-result", id)));
+                } else {
+                    steps.add(new Step(name + "-process", () -> {}, () -> mc.player.containerMenu.getSlot(1).getItem()
+                            .is(Client.item(ShellFixture.sample(true))), 7, () -> capture(name + "-result", id)));
+                }
+                steps.add(new Step(name + "-verify", () -> {
+                    int shown = forge ? 0 : mc.player.containerMenu.getSlot(1).getItem().getCount();
+                    server(p -> require(ShellFixture.conserved(p.containerMenu, p, forge, shown),
+                            "Shell sample was not conserved, displayed yield " + shown));
+                }, () -> true, 5, () -> {}));
+            }
+            if (name.equals("sushi-roller")) {
+                for (int choice = 1; choice <= 6; choice++) {
+                    int index = choice % 6;
+                    String frame = name + "-food-" + index;
+                    steps.add(new Step(frame, () -> Client.click(containerScreen(), -11, 19 + 20 * index),
+                            () -> RollerFixture.selected(mc.player.containerMenu, index), 7, () -> capture(frame, id)));
+                    steps.add(new Step(frame + "-server", () -> server(p -> require(
+                            RollerFixture.selected(p.containerMenu, index), "Roller did not select " + index)),
+                            () -> true, 5, () -> {}));
+                }
+            }
+            if (plan.scenario.equals("security") || plan.scenario.equals("securitydevices") || plan.scenario.equals("agritech")
+                    || plan.scenario.equals("equipment") || plan.scenario.equals("coven"))
+                machineControls(name, id);
+            if (plan.scenario.equals("agritech")) agritechCycle(name, id);
+            if (name.equals(OwnedDeviceFixture.STORAGE)) scannerCrossing(name, id);
+            if (name.equals("cov-oven")) witcheryOven(id);
+            if (plan.scenario.equals("equipment")) equipmentControls(name, id);
+            if (plan.scenario.equals("bumblezone")) bumbleMachine(name, id);
+            var cycle = AetherFixture.Cycle.find(plan.scenario, id);
+            if (cycle != null) aetherCycle(name, id, cycle);
+            if (name.equals("aetherii-arkenium_forge")) arkeniumForge(id);
+            if (StorageOpeners.personal(name)) personalOpeners(name, true);
+            if (plan.scenario.equals("forcecraft")) forceMachine(name, id);
+            if (name.equals("fc-infuser") && plan.minecraft.startsWith("26.")) forceGuide(id);
+            if (name.startsWith("mgu-")) {
+                if (name.equals(GrindingFixture.SAW)) {
+                    steps.add(new Step("mgu-upgrade-pick", () -> Client.click(containerScreen(), playerSource(9)),
+                            () -> mc.player.containerMenu.getCarried().is(Client.item(GrindingFixture.BLADE)), 5, () -> {}));
+                    steps.add(new Step("mgu-upgrade", () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(0)),
+                            () -> mc.player.containerMenu.getCarried().isEmpty()
+                                    && GrindingFixture.upgraded(mc.player.containerMenu, Client.item(GrindingFixture.BLADE)),
+                            6, () -> server(p -> require(GrindingFixture.upgraded(p.containerMenu, Client.item(GrindingFixture.BLADE))
+                                    && p.containerMenu.getCarried().isEmpty() && p.getInventory().getItem(9).isEmpty(),
+                                    "Mob Masher upgrade did not transfer"))));
+                }
+                for (var control : GrindingFixture.controls(name)) {
+                    steps.add(new Step(name + "-" + control.name(), () -> Client.click(containerScreen(), control.x(), control.y()),
+                            () -> control.changed(mc.player.containerMenu), 6, () -> server(p ->
+                            require(control.changed(p.containerMenu), "Unsynced machine setting " + control.property()))));
+                }
+                steps.add(new Step(name + "-active", () -> {}, () -> true, 5, () -> capture(name + "-active", id)));
+            }
+            if (name.equals(ModularBeeFixture.FILTER)) {
+                steps.add(new Step("mb-enable", () -> Client.click(containerScreen(), 137, 29),
+                        () -> ModularBeeFixture.mode(mc.player.containerMenu, true, true), 6, () -> {}));
+                steps.add(new Step("mb-mode", () -> Client.click(containerScreen(), 137, 57),
+                        () -> ModularBeeFixture.mode(mc.player.containerMenu, true, false), 6, () -> {}));
+                steps.add(new Step("mb-pick", () -> Client.click(containerScreen(), playerSource(9)),
+                        () -> mc.player.containerMenu.getCarried().getCount() == 3, 5, () -> {}));
+                steps.add(new Step("mb-sample", () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(0)),
+                        () -> ModularBeeFixture.sampled(mc.player.containerMenu)
+                                && mc.player.containerMenu.getCarried().getCount() == 3, 6, () -> server(p ->
+                                require(ModularBeeFixture.sampled(p.containerMenu)
+                                        && p.containerMenu.getCarried().getCount() == 3, "ME filter consumed its sample"))));
+                steps.add(new Step("mb-return", () -> Client.click(containerScreen(), playerSource(9)),
+                        () -> mc.player.containerMenu.getCarried().isEmpty(), 6, () -> capture("mb-sample", id)));
+                steps.add(new Step("mb-clear", () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(0)),
+                        () -> !mc.player.containerMenu.getSlot(0).hasItem(), 6,
+                        () -> server(p -> require(ModularBeeFixture.conserved(p, p.containerMenu,
+                                p.containerMenu.getCarried()), "ME sample or mode changed after clearing"))));
+            }
+            if (name.equals(ProductiveFixture.EXPANSION)) {
+                String simulator = ProductiveFixture.simulator(plan.minecraft);
+                steps.add(new Step("pb-pick", () -> Client.click(containerScreen(), playerSource(9)),
+                        () -> mc.player.containerMenu.getCarried().is(Client.item(simulator)), 5, () -> {}));
+                steps.add(new Step("pb-install", () -> Client.click(containerScreen(),
+                                ProductiveFixture.upgrade(mc.player.containerMenu)),
+                        () -> ProductiveFixture.installed(mc.player.containerMenu, Client.item(simulator))
+                                && mc.player.containerMenu.getCarried().isEmpty(), 8, () -> capture("pb-simulated", id)));
+                steps.add(new Step("pb-check", () -> server(p -> require(
+                        ProductiveFixture.installed(p.containerMenu, Client.item(simulator)) && p.getInventory().getItem(9).isEmpty()
+                                && p.containerMenu.getCarried().isEmpty(), "Simulator upgrade diverged")), () -> true, 5, () -> {}));
+            }
+            if (name.equals(ProductiveFixture.FOUNDRY)) {
+                steps.add(new Step("pm-fill", () -> server(p -> ProductiveFixture.fill(Client.level(p), origin, plan.minecraft)),
+                        () -> ProductiveFixture.fluids(mc.level, origin, false), 8, () -> capture("pm-tanks", id)));
+                steps.add(new Step("pm-priority", () -> Client.click(containerScreen(), 29, 30),
+                        () -> ProductiveFixture.fluids(mc.level, origin, true), 8, () -> capture("pm-priority", id)));
+                steps.add(new Step("pm-check", () -> server(p -> require(
+                        ProductiveFixture.fluids(Client.level(p), origin, true), "Foundry fluids diverged")), () -> true, 5, () -> {}));
+            }
+            if (name.startsWith("silent-")) {
+                for (var work : SilentWork.values()) if (work.label.equals(name)) silentWork(work, id);
+            }
+            if (SilentFixture.MACHINES.contains(name)) {
+                for (boolean enabled : new boolean[]{false, true}) {
+                    String action = name + (enabled ? "-restore" : "-off");
+                    steps.add(new Step(action, () -> Client.click(containerScreen(), SilentFixture.buttonX(name), 71),
+                            () -> SilentFixture.working(mc.player.containerMenu) == enabled, 7, () -> {
+                                if (!enabled) capture(action, id);
+                            }));
+                    steps.add(new Step(action + "-server", () -> server(p -> require(
+                            SilentFixture.working(p.containerMenu) == enabled, "Silent Gear work mode diverged")),
+                            () -> true, 6, () -> {}));
+                }
+            }
+            if (name.equals(PneumaticFixture.STATION)) pneumaticControls(name, id);
+            if (name.equals(PneumaticFixture.CHEST)) {
+                steps.add(new Step(name + "-seed", () -> server(p -> PneumaticFixture.loadChest(p.containerMenu)),
+                        () -> PneumaticFixture.loadedChest(mc.player.containerMenu), 6, () -> {}));
+                steps.add(new Step(name + "-item", () -> Client.hover(mc, containerScreen(), 16, 26),
+                        () -> true, 8, () -> capture(name + "-item", id)));
+                steps.add(new Step(name + "-leave", () -> Client.hover(mc, containerScreen(), 34, 26),
+                        () -> true, 8, () -> capture(name + "-leave", id)));
+            }
+            if (PneumaticTools.charging(name)) {
+                steps.add(new Step(name + "-editor", () -> Client.click(containerScreen(), 99, 31),
+                        () -> Client.screen(mc) instanceof AbstractContainerScreen<?> editor
+                                && editor.getMenu() == mc.player.containerMenu && editor.getMenu().slots.size() == 45,
+                        12, () -> capture(name + "-editor", id)));
+                steps.add(new Step(name + "-back", () -> Client.click(containerScreen(), 16, 13),
+                        () -> Client.screen(mc) instanceof AbstractContainerScreen<?> station
+                                && station.getMenu() == mc.player.containerMenu && station.getMenu().slots.size() == 46,
+                        12, () -> {
+                    capture(name + "-back", id);
+                    server(p -> require(p.containerMenu.getSlot(0).getItem().is(Client.item(PneumaticTools.item(name))),
+                            "Charging station lost its installed stack " + name));
+                }));
+            }
+            if (name.equals(LogisticsFixture.NODE)) logisticsNode(name, id);
+            if (name.equals(ClassicPipeFixture.REQUEST)) classicRequest(id);
+            if (name.startsWith("dire-")) direControls(name, id);
+            if (name.startsWith("quarry-")) quarryControls(name, id);
+            if (name.startsWith("mystical-")) mysticalControls(name, id);
+            if (name.startsWith("farm-")) farmControls(name, id);
+            if (name.equals(KitchenFixture.BOARD)) cuttingBoardControls(name, id);
+            if (name.startsWith("kitchen-")) kitchenControls(name, id);
+            if (name.startsWith("neural-")) neuralControls(name, id);
+            if (name.startsWith("inherited-")) inheritedActions(InheritedMenus.forLabel(name));
+            if (name.startsWith("station-")) stationControls(name, id);
+            if (name.startsWith("appliance-")) appliance(ApplianceFixture.find(id));
+            if (name.startsWith("occult-")) occultism(OccultismFixture.find(id));
+            if (name.equals("jewelry-station")) jewelcrafting(id);
+            if (name.startsWith("spells-")) spellcraft(name, id);
+            if (name.equals("magica-table")) {
+                steps.add(new Step("magica-focus", () -> Client.click(containerScreen(), 90, 99),
+                        () -> true, 5, () -> {}));
+                steps.add(new Step("magica-type", () -> CreativeInput.type(containerScreen(), "Arcana",
+                        plan.minecraft.equals("1.20.1")), () -> true, 8, () -> capture("magica-name", id)));
+            }
+            if (name.startsWith("astral-")) astralAltar(name, id);
+            if (name.equals("aura-crate")) auraStock(id);
+            if (name.equals("ars-lectern")) arsTerminal(id);
+            if (id.equals(ArsFixture.JAR)) {
+                var fixture = ArsFixture.jar(name);
+                steps.add(new Step(name + "-take", () -> Client.click(containerScreen(), playerSource(9)),
+                        () -> mc.player.containerMenu.getCarried().getCount() == 3, 5, () -> {}));
+                steps.add(new Step(name + "-insert", () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(36)),
+                        () -> fixture.stocked(mc.player.containerMenu), 8, () -> capture(name + "-loaded", id)));
+                steps.add(new Step(name + "-owner", () -> server(p -> require(fixture.stocked(p.containerMenu)
+                        && p.getInventory().getItem(9).isEmpty(), "Missing contained spirit inventory")),
+                        () -> true, 5, () -> {}));
+            }
+            if (name.equals("ars-nexus")) {
+                steps.add(new Step("ars-bound", () -> Client.click(containerScreen(), playerSource(9)),
+                        () -> mc.player.containerMenu.getCarried().is(Client.item(ArsFixture.SCROLL)), 5, () -> {}));
+                steps.add(new Step("ars-install", () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(0)),
+                        () -> mc.player.containerMenu.getCarried().isEmpty() && mc.player.containerMenu.getSlot(0).hasItem(),
+                        8, () -> capture("ars-installed", id)));
+                steps.add(new Step("ars-owner", () -> server(p -> require(ArsFixture.nexusLoaded(p, p.containerMenu,
+                        Client.item(ArsFixture.SCROLL)), "Missing bound Warp Nexus scroll")), () -> true, 5, () -> {}));
+            }
+            if (name.startsWith("apoth-")) apotheosis(name, id);
+            if (name.startsWith("drawer-")) drawerActions(name, id);
+            if (name.equals("xy-fabricator")) {
+                for (int mode : new int[]{1, 2, 0}) {
+                    String shot = "xy-mode-" + mode;
+                    steps.add(new Step(shot, () -> Client.click(containerScreen(), XyFixture.modeX(plan.minecraft),
+                            XyFixture.modeY(plan.minecraft, mode)), () -> XyFixture.mode(mc.player.containerMenu) == mode,
+                            6, () -> capture(shot, id)));
+                    steps.add(new Step(shot + "-server", () -> server(p -> require(XyFixture.mode(p.containerMenu) == mode,
+                            "Fabricator server mode did not change")), () -> true, 4, () -> {}));
+                }
+                steps.add(new Step("xy-take", () -> Client.click(containerScreen(), playerSource(9)),
+                        () -> mc.player.containerMenu.getCarried().getCount() == 4, 4, () -> {}));
+                // XyCraft resolves the pressed ghost from the most recent render's hovered slot.
+                steps.add(new Step("xy-hover", () -> {
+                    var slot = XyFixture.recipe(mc.player.containerMenu);
+                    Client.hover(mc, containerScreen(), slot.x + 8, slot.y + 8);
+                }, () -> true, 5, () -> {}));
+                steps.add(new Step("xy-template", () -> Client.click(containerScreen(), XyFixture.recipe(mc.player.containerMenu)),
+                        () -> XyFixture.copied(mc.player.containerMenu) && mc.player.containerMenu.getCarried().getCount() == 4,
+                        6, () -> {}));
+                steps.add(new Step("xy-return", () -> Client.click(containerScreen(), playerSource(9)),
+                        () -> mc.player.containerMenu.getCarried().isEmpty() && playerSource(9).getItem().getCount() == 4,
+                        6, () -> capture("xy-pattern", id)));
+                steps.add(new Step("xy-server", () -> server(p -> require(XyFixture.copied(p.containerMenu)
+                        && p.getInventory().getItem(9).getCount() == 4 && p.containerMenu.getCarried().isEmpty(),
+                        "Fabricator pattern consumed items")), () -> true, 4, () -> {}));
+            }
+            if (name.equals("torch-lantern")) {
+                boolean[] previous = new boolean[1];
+                for (String step : List.of("torch-changed", "torch-restored")) {
+                    steps.add(new Step(step, () -> {
+                        previous[0] = LanternFixture.lineOfSight(mc.player.containerMenu);
+                        Client.click(containerScreen(), 88, 65);
+                    }, () -> previous[0] != LanternFixture.lineOfSight(mc.player.containerMenu), 6, () -> capture(step, id)));
+                    steps.add(new Step(step + "-server", () -> server(p -> require(
+                            previous[0] != LanternFixture.lineOfSight(p.containerMenu), "Server lantern unchanged")),
+                            () -> true, 4, () -> {}));
+                }
+            }
+            if (name.equals("pipe-universal")) {
+                for (int tab : new int[]{1, 0}) {
+                    steps.add(new Step("pipe-tab-" + tab, () -> Client.click(containerScreen(), -10, 16 + tab * 25),
+                            () -> PipeFixture.tab(containerScreen()) == tab,
+                            5, () -> capture("pipe-tab-" + tab, id)));
+                }
+                pipePage(id, "pipe-filter", "addFilterButton", "FilterScreen");
+                pipePage(id, "pipe-return", "cancelButton", "ExtractScreen");
+                pipePage(id, "pipe-edit", "addFilterButton", "FilterScreen");
+                steps.add(new Step("pipe-type", () -> {
+                    var item = PipeFixture.itemField(containerScreen());
+                    Client.clickAbsolute(containerScreen(), item.getX() + 6, item.getY() + 6);
+                    CreativeInput.type(containerScreen(), PipeFixture.ITEM, PipeFixture.classic(plan.minecraft));
+                }, () -> PipeFixture.ITEM.equals(PipeFixture.itemField(containerScreen()).getValue()), 6, () -> capture("pipe-typed", id)));
+                pipePage(id, "pipe-saved", "submitButton", "ExtractScreen");
+                steps.add(new Step("pipe-server", () -> server(p -> require(PipeFixture.saved(p.containerMenu, PipeFixture.ITEM),
+                        "Incorrect server-side filter")), () -> true, 5, () -> {}));
+                steps.add(new Step("pipe-quick-stock", () -> server(p ->
+                        PipeFixture.quickStock(p, p.containerMenu, Client.item(PipeFixture.TOOL))),
+                        () -> mc.player.getInventory().getItem(9).getCount() == 3, 5, () -> {}));
+                steps.add(new Step("pipe-quick-hover", () -> {
+                    var screen = containerScreen();
+                    var slot = playerSource(9);
+                    pointer(mc, screen, (int) screenField(screen, "leftPos") + slot.x + 8,
+                            (int) screenField(screen, "topPos") + slot.y + 8);
+                }, () -> true, 5, () -> {}));
+                steps.add(new Step("pipe-quick-copy", () -> {
+                    var screen = containerScreen();
+                    var slot = playerSource(9);
+                    HostedInput.shiftClick(screen, plan.minecraft, (int) screenField(screen, "leftPos") + slot.x + 8,
+                            (int) screenField(screen, "topPos") + slot.y + 8);
+                }, () -> true, 12, () -> capture("pipe-quick", id)));
+                steps.add(new Step("pipe-quick-check", () -> server(p -> require(PipeFixture.quickSaved(p, p.containerMenu),
+                        "Wrong quick-filter stack or server state")), () -> PipeFixture.quickSaved(mc.player, mc.player.containerMenu),
+                        5, () -> {}));
+                pipeControls(id);
+            }
+            if (name.equals(IndustrialFixture.CHAMBER)) chamber(name, id);
+            for (var control : IndustrialFixture.controls(name)) {
+                var action = name + "-" + control.setting();
+                steps.add(new Step(action, () -> Client.click(containerScreen(), control.x(), control.y()),
+                        () -> true, 9, () -> capture(action, id)));
+                steps.add(new Step(action + "-server", () -> server(p -> require(
+                        control.applied(Client.level(p), origin, p.containerMenu, name, plan.minecraft),
+                        "Wrong setting after " + action)), () -> true, 3, () -> {}));
+            }
+            if (TransportFixture.filter(name)) transportFilter(name, id);
+            if (IndustrialFixture.help(name, plan.minecraft))
+                steps.add(new Step(name + "-help", () -> Client.hover(mc, containerScreen(), 165, 11),
+                        () -> true, 8, () -> capture(name + "-help", id)));
+            if (name.equals("workshop-workbench")) workshopTable();
+            if (name.equals("workshop-post_box")) workshopPost();
+            if (name.startsWith("starlight-")) {
+                var fixture = StarlightFixture.find(id);
+                for (boolean held : new boolean[]{true, false}) {
+                    String action = name + (held ? "-pickup" : "-return");
+                    steps.add(new Step(action, () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(fixture.cell)),
+                        () -> mc.player.containerMenu.getCarried().getCount() == (held ? 7 : 0), 7, () -> {}));
+                    steps.add(new Step(action + "-server", () -> server(p -> {
+                        fixture.check(p.containerMenu, p.containerMenu.getCarried(), held);
+                        if (fixture == StarlightFixture.CRATE)
+                            require(StorageOpeners.count(Client.level(p), origin) == 1, "Crate closed while in use");
+                    }), () -> true, 4, () -> {}));
+                }
+            }
+            if (id.equals("transmog:transmogrification_table")) transmogTable(id);
+            if (id.equals("ae2:sky_stone_chest")) {
+                skyOpeners(true);
+                chestInteraction(id);
+            }
+            if (name.startsWith("furniture-")) {
+                var fixture = FurnitureFixture.forLabel(name);
+                for (boolean held : new boolean[]{true, false}) {
+                    String action = name + (held ? "-pickup" : "-return");
+                    steps.add(new Step(action, () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(0)),
+                            () -> mc.player.containerMenu.getCarried().getCount() == (held ? fixture.count() : 0), 7, () -> {}));
+                    steps.add(new Step(action + "-server", () -> server(p -> {
+                        fixture.assertServer(p.containerMenu, p.containerMenu.getCarried(), held);
+                        if (fixture.refurbished()) require(ApplianceFixture.openers(Client.level(p),
+                                fixture == FurnitureFixture.MAILBOX ? WorkshopFixture.mailbox(origin) : origin) == 1, action);
+                    }), () -> true, 4, () -> {}));
+                }
+                if (fixture == FurnitureFixture.MAILBOX) {
+                    steps.add(new Step("workshop-pick-parcel", () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(0)),
+                        () -> fixture.matches(mc.player.containerMenu.getCarried()), 7, () -> {}));
+                    steps.add(new Step("workshop-hold-parcel", () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(36)),
+                        () -> fixture.matches(mc.player.getMainHandItem()) && mc.player.containerMenu.getCarried().isEmpty(), 7, () -> {}));
+                }
+                if (id.startsWith("storagedelight:")) storageDelight(name, true);
+            }
+            if (name.equals("stash-chest")) new MobileReference().stashChest(id);
+            if (id.equals("extendedae:vacuum_interface")) vacuumArea(id);
+            if (id.equals("advanced_ae:reaction_chamber")) reactionChamber(id);
+            if (id.equals("expandedae:giga_pattern_provider")) {
+                for (var turn : GigaProviderFixture.TURNS) {
+                    steps.add(new Step(turn.label(), () -> turn.press(containerScreen(),
+                            (x, y) -> Client.clickAbsolute(containerScreen(), x, y)),
+                            () -> turn.ready(containerScreen(), mc.player.containerMenu), 10, () -> capture(turn.label(), id)));
+                    steps.add(new Step(turn.label() + "-server", () -> server(p -> require(
+                            turn.page(p.containerMenu), "Wrong Giga Pattern Provider page after " + turn.label())),
+                            () -> true, 3, () -> {}));
+                }
+            }
+            if (id.equals("sophisticatedstorage:tank")) tankInteraction("tank", id);
+            if (name.equals("table-workbench")) {
+                steps.add(new Step("table-seed", () -> server(p -> CraftingTweakFixture.seed(p.containerMenu)),
+                        () -> mc.player.containerMenu.getSlot(1).getItem().getCount() == 7, 8, () -> capture("table-seed", id)));
+                for (var action : CraftingTweakFixture.values()) {
+                    steps.add(new Step(action.label, () -> {
+                        var first = mc.player.containerMenu.getSlot(1);
+                        Client.click(containerScreen(), first.x - 11, first.y + action.row * 18 + 8);
+                    }, () -> action.matches(mc.player.containerMenu, mc.player), 8, () -> capture(action.label, id)));
+                    steps.add(new Step(action.label + "-server", () -> server(p -> require(
+                            action.matches(p.containerMenu, p), "Wrong server grid after " + action.label)), () -> true, 3, () -> {}));
+                }
+            }
+            if (id.equals("sophisticatedstorage:decoration_table")) decorationTable(id);
+            if (name.equals(DecorationFixture.PLACED) || name.equals(DecorationFixture.LIMITED))
+                new MobileReference().placedBarrel(name, id, name.equals(DecorationFixture.LIMITED));
+            if (id.equals("sophisticatedstorage:netherite_tank")) new MobileReference().pump(id);
+            if (name.equals(EnderIoFixture.SMELTER)) {
+                boolean forge = plan.minecraft.equals("1.20.1");
+                if (!forge) for (var setting : EnderIoFixture.settings()) {
+                    steps.add(new Step(setting.name, () -> {
+                        var view = containerScreen();
+                        if (plan.minecraft.equals("26.1.2")) {
+                            setting.start(view.getMenu());
+                            Client.click(view, EnderIoFixture.BUTTON_X, setting.y);
+                            closeEnderPicker(view);
+                        } else setting.wheel(view);
+                    },
+                            () -> setting.changed(mc.player.containerMenu), 10, () -> capture(setting.name, id)));
+                    steps.add(new Step(setting.name + "-authority", () -> server(p ->
+                            require(setting.stored(p.containerMenu), "Server mismatch for " + setting.name)),
+                            () -> true, 3, () -> {}));
+                }
+                if (!forge) {
+                    var mode = EnderIoFixture.settings().get(0);
+                    var parent = new AbstractContainerScreen<?>[1];
+                    steps.add(new Step("eio-picker", () -> {
+                        parent[0] = containerScreen();
+                        Client.click(parent[0], EnderIoFixture.BUTTON_X, mode.y);
+                    }, () -> Client.screen(mc) != null && Client.screen(mc).getClass().getSimpleName().equals("SelectionScreen"),
+                            6, () -> {
+                        var menu = parent[0].getMenu();
+                        frames.put("eio-picker", new Frame(id, Client.screen(mc).getClass().getName(),
+                                BuiltInRegistries.MENU.getKey(menu.getType()).toString(), menu.slots.size(),
+                                mc.getWindow().getGuiScale(), System.currentTimeMillis() - started));
+                        saveFrame("eio-picker");
+                    }));
+                    steps.add(new Step("eio-pick", () -> mode.pick(parent[0],
+                            (x, y) -> Client.clickAbsolute(Client.screen(mc), x, y)),
+                            () -> mode.changed(parent[0].getMenu()), 8, () -> Client.clickAbsolute(Client.screen(mc), 2, 2)));
+                    steps.add(new Step("eio-picked-server", () -> server(p ->
+                            require(mode.stored(p.containerMenu), "Chooser did not set the server smelter")),
+                            () -> Client.screen(mc) == parent[0], 4, () -> {}));
+                }
+                for (var label : List.of(EnderIoFixture.PANEL, EnderIoFixture.PANEL + "-closed")) {
+                    steps.add(new Step(label, () -> Client.click(containerScreen(), EnderIoFixture.BUTTON_X, forge ? 32 : EnderIoFixture.IO_Y),
+                            () -> true, 10, () -> capture(label, id)));
+                }
+            }
+            if (name.equals("energy-powered_furnace")) energyFurnace(id);
+            if (name.startsWith("energy-")) {
+                for (var target : EnergizedFixture.Reservoir.values())
+                    if (target.active(name, plan.minecraft)) energyTank(id, target);
+            }
+            if (name.startsWith("energy-") && name.endsWith("auto_crafter")) energyPattern(name, id);
+            if (name.startsWith("energy-")) for (var control : EnergizedFixture.controls(name, plan.minecraft)) {
+                steps.add(new Step(control.label, () -> {
+                    control.start(mc.player.containerMenu);
+                    Client.click(containerScreen(), control.x, control.y);
+                }, () -> control.changed(mc.player.containerMenu), 10, () -> capture(control.label, id)));
+                steps.add(new Step(control.label + "-authority", () -> server(p ->
+                        require(control.matches(p.containerMenu), "Server mismatch for " + control.label)),
+                        () -> true, 3, () -> {}));
+            }
+            if (Boolean.TRUE.equals(plan.energizedJei) && name.endsWith("auto_crafter")) energyTransfer(name, id);
+            if (name.equals("ae2-radio")) radio(id);
+            if (plan.scenario.equals("aeaddons") || plan.scenario.equals("aefabric") || plan.scenario.equals("aeemc")) {
+                if (AeConnectorFixture.OWNER.equals(name)) connector(id);
+                var panel = AePanelFixture.forMenu(name);
+                if (panel != null) poweredPanel(panel, id);
+            }
+            if (id.equals(AeRequesterFixture.BLOCK)) requester();
+            if (name.equals("ae2-arcane_assembler")) {
+                for (boolean available : List.of(false, true)) {
+                    String label = available ? "ae2-arcane-available" : "ae2-arcane-primal";
+                    steps.add(new Step(label, () -> Client.hover(mc, containerScreen(), available ? 134 : 12,
+                            available ? 41 : 31), () -> true, 8, () -> capture(label, id)));
+                }
+            }
+            if (id.equals(AeFluxFixture.PROVIDER)) fluxUpgrade(id);
+            if (id.equals(AeFluxFixture.ACCESSOR)) fluxSettings(id);
+            for (var control : org.siu.fixture.FramingFixture.actions(name)) {
+                steps.add(new Step(control.name(), () -> Client.click(containerScreen(), control.x(), control.y()),
+                        () -> name.equals("tf-uncraft") || control.applied(mc.player.containerMenu), 8, () -> {
+                            if (!name.equals("tf-uncraft")) capture(control.name(), id);
+                        }));
+                steps.add(new Step(control.name() + "-authority", () -> server(p -> require(
+                        control.applied(p.containerMenu) && p.containerMenu.getCarried().isEmpty(),
+                        "Unconfirmed " + control.name())), () -> true, 5, () -> {}));
+            }
+            if (name.equals("tf-uncraft")) uncraft(id);
+            if (plan.scenario.equals("railvoid")) voidStorage(name, id);
+            if (dungeon != null) {
+                steps.add(new Step(name + "-pickup", () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(dungeon.size - 1)),
+                        () -> mc.player.containerMenu.getCarried().getCount() == 5
+                                && !mc.player.containerMenu.getSlot(dungeon.size - 1).hasItem(), 6, () -> {}));
+                steps.add(new Step(name + "-move", () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(0)),
+                        () -> mc.player.containerMenu.getCarried().isEmpty()
+                                && mc.player.containerMenu.getSlot(0).getItem().is(Items.DIAMOND)
+                                && mc.player.containerMenu.getSlot(0).getItem().getCount() == 5, 18, () -> {}));
+                dungeonOpeners(name, dungeon, true);
+            }
+            if (PipeFixture.EXTRACTOR.equals(name) || PipeFixture.FLUID.equals(name)) {
+                boolean fluid = PipeFixture.FLUID.equals(name);
+                String io = fluid ? "pipe-md-fluid" : "pipe-md";
+                int amount = fluid ? 1 : 13;
+                steps.add(new Step(io + "-upgrade", () -> {
+                    var owner = containerScreen();
+                    var slot = playerSource(9);
+                    HostedInput.shiftClick(owner, plan.minecraft, (int) screenField(owner, "leftPos") + slot.x + 8,
+                            (int) screenField(owner, "topPos") + slot.y + 8);
+                }, () -> PipeFixture.upgraded(mc.player.containerMenu), 8, () -> {}));
+                if (!fluid) {
+                    var route = PipeFixture.FlowButton.ROUTE;
+                    Object[] before = new Object[1];
+                    steps.add(new Step(io + "-locked", () -> {
+                        require(!PipeFixture.advanced(mc.player.containerMenu), "Routing already enabled");
+                        before[0] = route.value(mc.player.containerMenu);
+                        Client.click(containerScreen(), route.x, route.y);
+                    }, () -> true, 6, () -> {}));
+                    steps.add(new Step(io + "-advanced", () -> {
+                        var owner = containerScreen();
+                        var slot = playerSource(11);
+                        HostedInput.shiftClick(owner, plan.minecraft, (int) screenField(owner, "leftPos") + slot.x + 8,
+                                (int) screenField(owner, "topPos") + slot.y + 8);
+                    }, () -> PipeFixture.advanced(mc.player.containerMenu), 7, () ->
+                            require(route.value(mc.player.containerMenu).equals(before[0]), "Locked routing changed")));
+                    steps.add(new Step(io + "-unlocked", () -> server(p -> require(
+                            PipeFixture.advanced(p.containerMenu) && route.value(p.containerMenu).equals(before[0]),
+                            "Server accepted a disabled control")), () -> true, 5, () -> {}));
+                }
+                for (var button : PipeFixture.FlowButton.values()) {
+                    if ((button == PipeFixture.FlowButton.FLUID_MATCH) != fluid) continue;
+                    Object[] before = new Object[1];
+                    steps.add(new Step(button.label(), () -> {
+                        before[0] = button.value(mc.player.containerMenu);
+                        Client.click(containerScreen(), button.x, button.y);
+                    }, () -> button.changed(mc.player.containerMenu, before[0]), 6, () -> {}));
+                    steps.add(new Step(button.label() + "-server", () -> {
+                        var current = button.value(mc.player.containerMenu);
+                        server(p -> require(current.equals(button.value(p.containerMenu)),
+                                "Wrong server attachment setting " + button));
+                    }, () -> true, 4, () -> {}));
+                }
+                steps.add(new Step(io + "-carry", () -> Client.click(containerScreen(), playerSource(10)),
+                        () -> mc.player.containerMenu.getCarried().getCount() == amount, 5, () -> {}));
+                Runnable sample = () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(40));
+                steps.add(new Step(io + "-copy", sample,
+                        () -> mc.player.containerMenu.getCarried().getCount() == amount
+                                && PipeFixture.sampled(mc.player.containerMenu, fluid, true), 6, () -> {}));
+                steps.add(new Step(io + "-sample", () -> Client.click(containerScreen(), playerSource(10)),
+                        () -> mc.player.containerMenu.getCarried().isEmpty(), 6, () -> capture(io + "-sample", id)));
+                flowTab(io, id, true);
+                steps.add(new Step(io + "-signal", () -> Client.click(containerScreen(), 252, 34),
+                        () -> PipeFixture.high(mc.player.containerMenu), 8, () -> capture(flowFrame(io, io + "-signal"), id)));
+                flowTab(io, id, false);
+                if (fluid && plan.minecraft.startsWith("26.")) {
+                    var owner = new AbstractContainerScreen<?>[1];
+                    steps.add(new Step(io + "-upgrades", () -> {
+                        owner[0] = containerScreen();
+                        Client.click(owner[0], -10, 90);
+                    }, () -> JeiLookup.selected(Client.screen(mc), PipeFixture.UPGRADES), 9,
+                            () -> captureNativeMenu(flowFrame(io, io + "-upgrades"), id)));
+                    steps.add(new Step(io + "-return", () -> Client.screen(mc).onClose(),
+                            () -> Client.screen(mc) == owner[0] && mc.player.containerMenu == owner[0].getMenu(),
+                            8, () -> {}));
+                }
+                steps.add(new Step(io + "-authority", () -> server(p -> require(
+                        PipeFixture.extracted(p, p.containerMenu, fluid, true), "Lost IO state or sample")),
+                        () -> PipeFixture.extracted(mc.player, mc.player.containerMenu, fluid, true), 5, () -> {}));
+                steps.add(new Step(io + "-clear", sample,
+                        () -> PipeFixture.extracted(mc.player, mc.player.containerMenu, fluid, false), 6, () -> {}));
+                steps.add(new Step(io + "-restore", () -> server(p -> require(
+                        PipeFixture.extracted(p, p.containerMenu, fluid, false), "Did not clear sample or preserve stock")),
+                        () -> true, 5, () -> {}));
+                if (!fluid && !plan.minecraft.equals("1.20.1")) {
+                    steps.add(new Step("pipe-md-jei-applied", () -> nativePipeSample(52, 28),
+                            () -> mc.player.containerMenu.getSlot(40).getItem().is(Items.CRAFTING_TABLE), 6,
+                            () -> capture(flowFrame(io, "pipe-md-jei-applied"), id)));
+                    steps.add(new Step("pipe-md-jei-server", () -> server(p -> require(
+                            p.containerMenu.getSlot(40).getItem().is(Items.CRAFTING_TABLE)
+                                    && p.getInventory().countItem(Items.CRAFTING_TABLE) == 0
+                                    && p.getInventory().countItem(Items.DIAMOND) == 13,
+                            "Wrong JEI sample or physical stack")), () -> true, 5, () -> {}));
+                } else {
+                    // Modern Dynamics 0.9.6 checks the cursor instead of the Shift-clicked slot.
+                    boolean legacyBucket = fluid && plan.minecraft.equals("1.21.1");
+                    steps.add(new Step(io + (legacyBucket ? "-hotbar" : "-refill"), () -> {
+                        var owner = containerScreen();
+                        var slot = playerSource(10);
+                        HostedInput.shiftClick(owner, plan.minecraft, (int) screenField(owner, "leftPos") + slot.x + 8,
+                                (int) screenField(owner, "topPos") + slot.y + 8);
+                    }, () -> legacyBucket ? originalBucket(mc.player)
+                            : PipeFixture.extracted(mc.player, mc.player.containerMenu, fluid, true),
+                            8, () -> capture(flowFrame(io, io + (legacyBucket ? "-hotbar" : "-refilled")), id)));
+                    if (legacyBucket) {
+                        steps.add(new Step(io + "-hotbar-server", () -> server(p -> require(originalBucket(p),
+                                "Expected the intact bucket in hotbar 0 and an empty native well")), () -> true, 5, () -> {}));
+                        steps.add(new Step(io + "-recover-bucket", () -> Client.click(containerScreen(), playerSource(0)),
+                                () -> mc.player.containerMenu.getCarried().is(Items.WATER_BUCKET), 6, () -> {}));
+                        steps.add(new Step(io + "-recover-click", sample, () -> PipeFixture.sampled(mc.player.containerMenu, true, true)
+                                && mc.player.containerMenu.getCarried().is(Items.WATER_BUCKET), 6, () -> {}));
+                        steps.add(new Step(io + "-recover-return", () -> Client.click(containerScreen(), playerSource(10)),
+                                () -> PipeFixture.extracted(mc.player, mc.player.containerMenu, true, true),
+                                8, () -> capture(io + "-refilled", id)));
+                    }
+                }
+            }
+            if (RfTool.hasCardEditor(name)) {
+                var edit = new RfTool.ShapeEdit();
+                steps.add(new Step(name + "-pickup", () -> Client.click(containerScreen(), name.equals("rf-builder") ? 18 : 173, name.equals("rf-builder") ? 78 : 150),
+                        () -> mc.player.containerMenu.getCarried().is(Client.item(RfTool.SHAPE.item)), 6, () -> {}));
+                steps.add(new Step(name + "-loaded", () -> Client.click(containerScreen(), RfTool.cardSlot(mc.player.containerMenu, name)),
+                        () -> RfTool.cardSlot(mc.player.containerMenu, name).getItem().is(Client.item(RfTool.SHAPE.item)) && mc.player.containerMenu.getCarried().isEmpty(),
+                        10, () -> capture(name + "-loaded", id)));
+                steps.add(new Step(name + "-installed", () -> server(p -> require(
+                        RfTool.cardSlot(p.containerMenu, name).getItem().is(Client.item(RfTool.SHAPE.item)) && p.getInventory().countItem(Client.item(RfTool.SHAPE.item)) == 0
+                                && p.containerMenu.getCarried().isEmpty(), "Shape Card installation")), () -> true, 5, () -> {}));
+                // The publisher closes only the server menu and opens a standalone
+                // dialog. The client can still hold its previous container reference.
+                java.util.function.Consumer<String> dialog = frame -> {
+                    frames.put(frame, new Frame(id, Client.screen(mc).getClass().getName(), "", 0,
+                            mc.getWindow().getGuiScale(), System.currentTimeMillis() - started));
+                    saveFrame(frame);
+                };
+                steps.add(new Step(name + "-edit", () -> Client.click(containerScreen(), 89, name.equals("rf-builder") ? 18 : 14),
+                        () -> RfTool.SHAPE.shown(Client.screen(mc)), 9, () -> dialog.accept(name + "-edit")));
+                steps.add(new Step(name + "-toggle", () -> edit.toggle(Client.screen(mc),
+                        (x, y) -> Client.clickAbsolute(Client.screen(mc), x, y)), () -> edit.changed(Client.screen(mc)),
+                        8, () -> dialog.accept(name + "-toggle")));
+                steps.add(new Step(name + "-return", () -> Client.screen(mc).onClose(),
+                        () -> Client.screen(mc) instanceof AbstractContainerScreen<?> && mc.player.containerMenu != mc.player.inventoryMenu
+                                && edit.saved(RfTool.cardSlot(mc.player.containerMenu, name).getItem(), Client.item(RfTool.SHAPE.item)),
+                        9, () -> capture(name + "-return", id)));
+                steps.add(new Step(name + "-saved", () -> server(p -> require(p.containerMenu != p.inventoryMenu
+                        && edit.saved(RfTool.cardSlot(p.containerMenu, name).getItem(), Client.item(RfTool.SHAPE.item)) && p.getInventory().countItem(Client.item(RfTool.SHAPE.item)) == 0
+                        && p.containerMenu.getCarried().isEmpty(), "Shape Card persistence")), () -> true, 5, () -> {}));
+            }
+            if (name.equals("rf-machine_infuser")) {
+                java.util.function.Supplier<net.minecraft.world.item.Item> shard = () -> Client.item(McJtyFixture.SHARD);
+                steps.add(new Step("rf-infuser-pickup", () -> Client.click(containerScreen(), 18, 78),
+                        () -> mc.player.containerMenu.getCarried().getCount() == 9, 6, () -> {}));
+                steps.add(new Step("rf-infuser-split", () -> Client.click(containerScreen(), 72, 32,
+                        com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_RIGHT),
+                        () -> mc.player.containerMenu.getCarried().getCount() == 8
+                                && mc.player.containerMenu.getSlot(0).getItem().getCount() == 1, 6, () -> {}));
+                steps.add(new Step("rf-infuser-split-server", () -> server(p -> require(
+                        p.containerMenu.getSlot(0).getItem().is(shard.get()) && p.containerMenu.getSlot(0).getItem().getCount() == 1
+                                && p.containerMenu.getCarried().getCount() == 8 && p.getInventory().countItem(shard.get()) == 0,
+                        McJtyFixture.infuserState(p, p.containerMenu, shard.get()))), () -> true, 5, () -> {}));
+                steps.add(new Step("rf-infuser-loaded", () -> Client.click(containerScreen(), 72, 32),
+                        () -> McJtyFixture.shards(mc.player, mc.player.containerMenu, shard.get(), true),
+                        8, () -> capture("rf-infuser-loaded", id)));
+                steps.add(new Step("rf-infuser-check", () -> server(p -> require(
+                        McJtyFixture.shards(p, p.containerMenu, shard.get(), true), "Failed to load shards")), () -> true, 5, () -> {}));
+                close("rf-infuser-loaded", false);
+                steps.add(new Step("rf-infuser-reopened", () -> mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND,
+                        HostedInput.hit(mc, origin)), () -> Client.screen(mc) instanceof AbstractContainerScreen<?>
+                        && McJtyFixture.shards(mc.player, mc.player.containerMenu, shard.get(), true),
+                        8, () -> capture("rf-infuser-reopened", id)));
+                steps.add(new Step("rf-infuser-saved", () -> server(p -> require(
+                        McJtyFixture.shards(p, p.containerMenu, shard.get(), true), "Missing reopened shards")), () -> true, 5, () -> {}));
+                steps.add(new Step("rf-infuser-move", () -> {
+                    var owner = containerScreen();
+                    HostedInput.shiftClick(owner, plan.minecraft, (int) screenField(owner, "leftPos") + 72,
+                            (int) screenField(owner, "topPos") + 32);
+                }, () -> McJtyFixture.shards(mc.player, mc.player.containerMenu, shard.get(), false),
+                        8, () -> capture("rf-infuser-returned", id)));
+                steps.add(new Step("rf-infuser-conserved", () -> server(p -> require(
+                        McJtyFixture.shards(p, p.containerMenu, shard.get(), false), "Shards lost in transfer")), () -> true, 5, () -> {}));
+            }
+            if (name.equals("rf-modular_storage")) {
+                for (var step : RfStorage.steps(loaded.containsKey("jei"))) {
+                    steps.add(new Step(step.label, () -> {
+                        if (step.playerSlot >= 0) Client.click(containerScreen(), step.source(mc.player.containerMenu));
+                        else if (step == RfStorage.STAMP || step == RfStorage.CLEAR) {
+                            var cell = step.ghost(mc.player.containerMenu);
+                            Client.click(containerScreen(), cell.x + 8, cell.y + 8, step == RfStorage.CLEAR ? 1 : 0);
+                        } else {
+                            var point = step.target(mc.player.containerMenu);
+                            Client.click(containerScreen(), point.x, point.y);
+                            if (step == RfStorage.FILTER) McJtyFixture.typeReference(containerScreen(), RfStorage.QUERY);
+                        }
+                    }, () -> step.matches(mc.player, mc.player.containerMenu, mc.level, origin, Client.item(RfStorage.MODULE),
+                            mc.player.containerMenu.getCarried().getCount()), 10, () -> { if (step.capture) capture(step.label, id); }));
+                    if (step.verifyServer()) steps.add(new Step(step.label + "-authority", () -> server(p -> require(
+                            step.matches(p, p.containerMenu, Client.level(p), origin, Client.item(RfStorage.MODULE),
+                                    p.containerMenu.getCarried().getCount()), step.label)), () -> true, 5, () -> {}));
+                }
+            }
+            if (name.equals("rf-modular_storage") || name.equals("rf-storage_scanner")) rfTransfer(name, id);
+            if (name.equals("rf-controller")) {
+                for (var step : org.siu.fixture.XNetChannel.values()) {
+                    steps.add(new Step(step.frame, () -> {
+                        var point = step.target(containerScreen());
+                        Client.click(containerScreen(), point.x, point.y);
+                        step.typeReference(containerScreen());
+                    }, () -> step.displayed(containerScreen()), 10, () -> capture(step.frame, id)));
+                    steps.add(new Step(step.frame + "-authority", () -> server(p -> require(
+                            step.saved(Client.level(p), origin), step.frame)), () -> true, 5, () -> {}));
+                }
+            }
+            if (name.equals("rf-timer")) {
+                for (boolean pause : new boolean[]{true, false}) {
+                    String state = pause ? "rf-timer-paused" : "rf-timer-running";
+                    steps.add(new Step(state, () -> Client.click(containerScreen(), 11, 38),
+                            () -> McJtyFixture.pauses(mc.level, origin, plan.minecraft) == pause, 8, () -> capture(state, id)));
+                    steps.add(new Step(state + "-authority", () -> server(p -> require(
+                            McJtyFixture.pauses(Client.level(p), origin, plan.minecraft) == pause, state)),
+                            () -> true, 4, () -> {}));
+                }
+            }
+            if (name.equals(EvilFixture.INFUSER)) evilInfusion(id);
+            if (name.startsWith("idnet-")) {
+                for (var page : DynamicsFixture.pages(name)) machinePage(page.label(), id, page.x(), page.y(), page.target());
+                if (name.equals("idnet-jobs")) {
+                    steps.add(new Step("idnet-queue", () -> server(p -> require(DynamicsFixture.queue(p, p.containerMenu),
+                            "Job was not scheduled")), () -> true, 6, () -> {}));
+                    steps.add(new Step("idnet-listed", () -> {}, () -> DynamicsFixture.jobs(mc.player.containerMenu) == 1,
+                            8, () -> capture("idnet-listed", id)));
+                    machinePage("idnet-detail", id, 14, 25, DynamicsFixture.JOB_DETAIL);
+                    steps.add(new Step("idnet-cancellable", () -> {},
+                            () -> DynamicsFixture.cancel(containerScreen()) != null, 6, () -> {}));
+                    steps.add(new Step("idnet-cancel", () -> {
+                        var owner = containerScreen();
+                        var button = DynamicsFixture.cancel(owner);
+                        Client.clickAbsolute(owner, button.getX() + button.getWidth() / 2,
+                                button.getY() + button.getHeight() / 2);
+                    }, () -> mc.player.containerMenu != mc.player.inventoryMenu && DynamicsFixture.JOBS.equals(
+                            String.valueOf(BuiltInRegistries.MENU.getKey(mc.player.containerMenu.getType())))
+                            && DynamicsFixture.jobs(mc.player.containerMenu) == 0,
+                            8, () -> capture("idnet-cancel", id)));
+                    steps.add(new Step("idnet-cancelled-server", () -> server(p -> require(
+                            DynamicsFixture.cancelled(p.containerMenu, Client.level(p), origin), "Job or ingredient mismatch")),
+                            () -> true, 4, () -> {}));
+                }
+                if (name.equals("idnet-request")) {
+                    steps.add(new Step("idnet-options", () -> Client.click(containerScreen(), 33, 11),
+                            () -> DynamicsFixture.chestOption(mc.player.containerMenu) >= 0,
+                            9, () -> capture("idnet-options", id)));
+                    steps.add(new Step("idnet-amount", () -> Client.click(containerScreen(),
+                            39 + 18 * DynamicsFixture.chestOption(mc.player.containerMenu), 48),
+                            () -> DynamicsFixture.AMOUNT.equals(String.valueOf(BuiltInRegistries.MENU.getKey(
+                                    mc.player.containerMenu.getType()))), 8, () -> capture("idnet-amount", id)));
+                    machinePage("idnet-plan", id, 106, 43, DynamicsFixture.PLAN);
+                    steps.add(new Step("idnet-valid", () -> {},
+                            () -> DynamicsFixture.confirm(containerScreen()).active, 5, () -> {}));
+                    steps.add(new Step("idnet-start", () -> {
+                        var owner = containerScreen();
+                        var button = DynamicsFixture.confirm(owner);
+                        Client.clickAbsolute(owner, button.getX() + button.getWidth() / 2,
+                                button.getY() + button.getHeight() / 2);
+                    }, () -> mc.player.containerMenu != mc.player.inventoryMenu && DynamicsFixture.TERMINAL.equals(
+                            String.valueOf(BuiltInRegistries.MENU.getKey(mc.player.containerMenu.getType()))),
+                            8, () -> capture("idnet-start", id)));
+                    steps.add(new Step("idnet-delivered", () -> {}, () -> DynamicsFixture.selected(mc.player.containerMenu, 1),
+                            9, () -> capture("idnet-delivered", id)));
+                    steps.add(new Step("idnet-delivered-server", () -> server(p -> require(
+                            DynamicsFixture.delivered(p, Client.level(p), origin), "Missing network craft or unconsumed planks")),
+                            () -> true, 4, () -> {}));
+                }
+                if (name.equals("idnet-stocked")) {
+                    steps.add(new Step("idnet-selected", () -> Client.click(containerScreen(), 33, 11),
+                            () -> DynamicsFixture.selected(mc.player.containerMenu, 13), 9, () -> capture("idnet-selected", id)));
+                    steps.add(new Step("idnet-extracted", () -> {
+                        var owner = containerScreen();
+                        HostedInput.shiftClick(owner, plan.minecraft, (int) screenField(owner, "leftPos") + 37,
+                                (int) screenField(owner, "topPos") + 48);
+                    }, () -> mc.player.getInventory().countItem(Items.DIAMOND) == 13
+                            && DynamicsFixture.selected(mc.player.containerMenu, 0), 9, () -> capture("idnet-extracted", id)));
+                    steps.add(new Step("idnet-extracted-server", () -> server(p ->
+                            require(DynamicsFixture.extracted(p, Client.level(p), origin), "Missing server extraction")),
+                            () -> true, 3, () -> {}));
+                    steps.add(new Step("idnet-crafting", () -> Client.click(containerScreen(), 57, 11),
+                            () -> DynamicsFixture.crafting(mc.player.containerMenu), 9, () -> capture("idnet-crafting", id)));
+                    steps.add(new Step("idnet-crafting-server", () -> server(p ->
+                            require(DynamicsFixture.crafting(p.containerMenu), "Server did not select crafting tab")),
+                            () -> true, 4, () -> {}));
+                    for (var scale : DynamicsFixture.SCALES) {
+                        steps.add(new Step(scale.label(), () -> Client.click(containerScreen(), 9, 119),
+                                () -> scale.matches(containerScreen()), 8, () -> capture(scale.label(), id)));
+                    }
+                    cyclopsRecipe(id, CyclopsRecipe.TERMINAL);
+                    steps.add(new Step("idnet-result-server", () -> server(p ->
+                            require(DynamicsFixture.crafted(p, p.containerMenu), "Storage terminal crafting mismatch")),
+                            () -> true, 4, () -> {}));
+                }
+                if (name.equals("idnet-disk")) {
+                    steps.add(new Step("idnet-created", () -> Client.click(containerScreen(), 40, 226),
+                            () -> DynamicsFixture.created(mc.player.containerMenu), 9, () -> capture("idnet-created", id)));
+                    steps.add(new Step("idnet-created-server", () -> server(p ->
+                            require(DynamicsFixture.created(p.containerMenu), "Missing server file")), () -> true, 3, () -> {}));
+                    boolean classic = CreativeInput.classic(plan.minecraft);
+                    steps.add(new Step("idnet-select-file", () -> Client.click(containerScreen(), 40, 22),
+                            () -> DynamicsFixture.selectedFile(mc.player.containerMenu, ""), 6, () -> {}));
+                    boolean extended = DynamicsFixture.hasFocusMode(plan.minecraft);
+                    Runnable typeScript = () -> {
+                        Client.click(containerScreen(), 110, 42);
+                        CreativeInput.type(containerScreen(), DynamicsFixture.NOTE, classic);
+                    };
+                    if (!extended) steps.add(new Step("idnet-typed-miss", typeScript,
+                            () -> DynamicsFixture.missedEdit(containerScreen(), mc.player.containerMenu), 6, () -> {}));
+                    steps.add(new Step("idnet-edited", () -> {
+                        if (extended) typeScript.run();
+                        else DynamicsFixture.pasteScript(containerScreen(), plan.minecraft, DynamicsFixture.NOTE);
+                    }, () -> DynamicsFixture.selectedFile(mc.player.containerMenu, DynamicsFixture.NOTE),
+                            6, () -> capture("idnet-edited", id)));
+                    close("idnet-edited", false, () -> {
+                        if (extended) CreativeInput.type(containerScreen(), "!", classic);
+                        else DynamicsFixture.pasteScript(containerScreen(), plan.minecraft, "!");
+                        require(DynamicsFixture.selectedFile(mc.player.containerMenu, DynamicsFixture.SAVED), "Last edit missing");
+                        containerScreen().onClose();
+                    });
+                    steps.add(new Step("idnet-open-disk", () -> mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND,
+                            HostedInput.hit(mc, origin)), () -> Client.screen(mc) instanceof AbstractContainerScreen<?>
+                            && DynamicsFixture.created(mc.player.containerMenu), 9, () -> {}));
+                    steps.add(new Step("idnet-saved-server", () -> server(p ->
+                            require(DynamicsFixture.disk(p.containerMenu, DynamicsFixture.SAVED), "Edit not saved on disk")),
+                            () -> true, 3, () -> {}));
+                    steps.add(new Step("idnet-reopened", () -> Client.click(containerScreen(), 40, 22),
+                            () -> DynamicsFixture.selectedFile(mc.player.containerMenu, DynamicsFixture.SAVED),
+                            6, () -> capture("idnet-reopened", id)));
+                    java.util.function.Consumer<net.minecraft.client.gui.components.AbstractWidget> press = target ->
+                            Client.clickAbsolute(containerScreen(), target.getX() + target.getWidth() / 2, target.getY() + 5);
+                    if (extended) {
+                        Runnable toggle = () -> press.accept(DynamicsFixture.editorWidget(containerScreen(), true));
+                        steps.add(new Step("idnet-expand", toggle,
+                                () -> DynamicsFixture.inFocusMode(containerScreen()), 7, () -> {}));
+                        steps.add(new Step("idnet-focus", () -> {
+                            press.accept(DynamicsFixture.editorWidget(containerScreen(), false));
+                            CreativeInput.type(containerScreen(), "x", classic);
+                        }, () -> DynamicsFixture.selectedFile(mc.player.containerMenu, DynamicsFixture.SAVED + "x"),
+                                7, () -> capture("idnet-focus", id)));
+                        steps.add(new Step("idnet-find", () -> press.accept(DynamicsFixture.findButton(containerScreen())),
+                                () -> DynamicsFixture.scriptSearch(containerScreen(), ""), 7, () -> {}));
+                        steps.add(new Step("idnet-search", () -> CreativeInput.type(containerScreen(), "salt", classic),
+                                () -> DynamicsFixture.scriptSearch(containerScreen(), "salt"),
+                                7, () -> capture("idnet-search", id)));
+                        steps.add(new Step("idnet-search-close", () -> press.accept(DynamicsFixture.closeFind(containerScreen())),
+                                () -> DynamicsFixture.scriptSearch(containerScreen(), null), 7, () -> {}));
+                        steps.add(new Step("idnet-restored", toggle,
+                                () -> !DynamicsFixture.inFocusMode(containerScreen())
+                                        && DynamicsFixture.selectedFile(mc.player.containerMenu, DynamicsFixture.SAVED + "x"),
+                                7, () -> capture("idnet-restored", id)));
+                        steps.add(new Step("idnet-rename", () -> Client.click(containerScreen(), 40, 22,
+                                com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_RIGHT),
+                                () -> DynamicsFixture.scriptDialog(containerScreen()) != null, 7, () -> capture("idnet-rename", id)));
+                        steps.add(new Step("idnet-renamed", () -> {
+                            DynamicsFixture.typeFilename(containerScreen(), containerScreen(), classic);
+                            press.accept(DynamicsFixture.dialogButton(containerScreen(), true));
+                        }, () -> DynamicsFixture.scriptDialog(containerScreen()) == null
+                                && DynamicsFixture.retainedScript(mc.player.containerMenu, true),
+                                9, () -> capture("idnet-renamed", id)));
+                    }
+                    steps.add(new Step("idnet-delete", () -> Client.click(containerScreen(), 72, 22),
+                            () -> DynamicsFixture.scriptDialog(containerScreen()) != null, 7, () -> capture("idnet-delete", id)));
+                    steps.add(new Step("idnet-keep", () -> press.accept(DynamicsFixture.dialogButton(containerScreen(), false)),
+                            () -> DynamicsFixture.scriptDialog(containerScreen()) == null
+                                    && DynamicsFixture.retainedScript(mc.player.containerMenu, extended), 7, () ->
+                            server(p -> require(DynamicsFixture.retainedScript(p.containerMenu, extended), "Script lost on disk"))));
+                }
+            }
+            if (name.startsWith("bbl-")) fieldPages(name, id);
+            if (name.equals(FieldNetworkFixture.DERIVER)) chargeDeriver(id);
+            if (name.equals(FieldNetworkFixture.MATRIX)) matrixFilter(id);
+            if (name.equals("rail-fluid_loader"))
+                steps.add(new Step("rail-water", () -> server(p -> require(RailFixture.fill(p.containerMenu), "Empty server tank")),
+                        () -> RailFixture.filled(mc.player.containerMenu), 8, () -> capture("rail-water", id)));
+            if (name.equals("ori-pulverizer") || name.equals("ori-pulverizer_block")) {
+                steps.add(new Step("ori-addons", () -> Client.click(containerScreen(), 210, 87),
+                        () -> OritechFixture.addons(containerScreen()), 10, () -> capture("ori-addons", id)));
+                steps.add(new Step("ori-dismiss", () -> Client.click(containerScreen(), -22, 4),
+                        () -> !OritechFixture.addons(containerScreen()), 6, () -> {}));
+            }
+            if (name.equals("ori-portable_tank") || name.equals("ori-small_tank_block")) oritechBucket(id);
+            if (name.equals("ori-equipment_charger") || name.equals("ori-charger_block")) oritechEquipment(id);
+            if (name.equals("ori-energy_transmission_pole")) {
+                steps.add(new Step("ori-history", () -> Client.click(containerScreen(), 141, 12),
+                        () -> OritechFixture.history(containerScreen()), 10, () -> capture("ori-history", id)));
+                steps.add(new Step("ori-history-return", () -> Client.escape(containerScreen()),
+                        () -> !OritechFixture.history(containerScreen()), 6, () -> {}));
+            }
+            if (name.equals("ori-filter")) oritechFilter(id);
+            if (name.equals("sc-cargo")) {
+                steps.add(new Step("sc-grouped", () -> Client.click(containerScreen(), 153, 71),
+                        () -> SteveCartFixture.grouped(mc.player.containerMenu), 8, () -> capture("sc-grouped", id)));
+                steps.add(new Step("sc-grouped-server", () -> server(p -> require(
+                        SteveCartFixture.grouped(p.containerMenu), "Unchanged cargo grouping")), () -> true, 5, () -> {}));
+            }
+            if (name.equals("rail-item_detector")) {
+                steps.add(new Step("rail-filter", () -> Client.click(containerScreen(), 156, 26),
+                        () -> RailFixture.filtered(mc.player.containerMenu), 8, () -> capture("rail-filter", id)));
+                steps.add(new Step("rail-filter-server", () -> server(p -> require(
+                        RailFixture.filtered(p.containerMenu), "Unchanged item detector")), () -> true, 5, () -> {}));
+            }
+            if (name.equals(EngineeringFixture.BATCHER)) itemBatcher(id);
+            var ieToggle = EngineeringStructure.toggle(name);
+            if (name.equals(EngineeringStructure.SHELF))
+                steps.add(new Step("ie-shelf-front", () -> {}, () -> EngineeringStructure.activeCells(mc.player.containerMenu) == 27,
+                        8, () -> server(p -> require(EngineeringStructure.activeCells(p.containerMenu) == 27, "Missing crate"))));
+            if (ieToggle != null) {
+                var before = new java.util.concurrent.atomic.AtomicBoolean();
+                steps.add(new Step(ieToggle.frame(), () -> {
+                    before.set(ieToggle.read(mc.player.containerMenu));
+                    Client.click(containerScreen(), ieToggle.x() + ieToggle.width() / 2, ieToggle.y() + 8);
+                }, () -> ieToggle.read(mc.player.containerMenu) != before.get()
+                        && (!name.equals(EngineeringStructure.SHELF) || EngineeringStructure.activeCells(mc.player.containerMenu) == 0),
+                        9, () -> capture(ieToggle.frame(), id)));
+                steps.add(new Step(ieToggle.frame() + "-server", () -> server(p ->
+                        require(ieToggle.read(p.containerMenu) != before.get(), "Unchanged " + ieToggle.field())),
+                        () -> true, 5, () -> {}));
+            }
+            if (plan.scenario.equals("iejobs") && name.equals("ie-formed-assembler")) {
+                steps.add(new Step("ie-jei-open", () -> NativeJei.show(new ItemStack(Items.IRON_BLOCK)),
+                        () -> NativeJei.open(Client.screen(mc)), 12, () -> {}));
+                steps.add(new Step("ie-jei", () -> NativeJei.hover(mc), () -> NativeJei.open(Client.screen(mc)), 8,
+                        () -> captureMenuDialog("ie-jei", id)));
+                steps.add(new Step("ie-jei-preview", () -> NativeJei.click(mc),
+                        () -> Client.screen(mc) instanceof AbstractContainerScreen<?> view && view.getMenu() == mc.player.containerMenu
+                                && EngineeringStructure.pattern(view.getMenu()), 12, () -> capture("ie-jei-preview", id)));
+                steps.add(new Step("ie-jei-server", () -> server(p -> require(EngineeringStructure.pattern(p.containerMenu)
+                        && p.getInventory().countItem(Items.IRON_INGOT) == 0, "Invalid assembler recipe")),
+                        () -> true, 5, () -> {}));
+            }
+            if (name.equals("ie-crate") && plan.minecraft.equals("1.21.1")) {
+                steps.add(new Step("ie-editor", () -> Client.click(containerScreen(), 24, 10),
+                        () -> true, 4, () -> {}));
+                steps.add(new Step("ie-rename", () -> EngineeringFixture.rename(containerScreen()),
+                        () -> true, 10, () -> capture("ie-rename", id)));
+                steps.add(new Step("ie-renamed", () -> server(p -> require(EngineeringFixture.renamed(p.containerMenu),
+                        "Crate did not retain the new name")), () -> true, 4, () -> {}));
+            }
+            if (name.equals(EngineeringFixture.CIRCUIT)) steps.add(new Step("ie-charge", () -> server(p ->
+                    require(EngineeringFixture.charge(p, p.containerMenu, false), "Missing native IE listener")),
+                    () -> EngineeringFixture.charged(mc.player.containerMenu), 7, () -> capture("ie-charge", id)));
+            if (name.equals("colony-cutter")) {
+                steps.add(new Step("colony-family", () -> Client.click(containerScreen(),
+                        ColonyFixture.FIRST_ICON, ColonyFixture.FAMILY_Y),
+                        () -> ColonyFixture.selected(mc.player.containerMenu, false), 6, () -> {}));
+                steps.add(new Step("colony-variant", () -> Client.click(containerScreen(),
+                        ColonyFixture.SECOND_ICON, ColonyFixture.VARIANT_Y),
+                        () -> ColonyFixture.selected(mc.player.containerMenu, true), 8, () -> capture("colony-variant", id)));
+                steps.add(new Step("colony-selected", () -> server(p -> require(
+                        ColonyFixture.selected(p.containerMenu, true), "Missing cutter selection")), () -> true, 5, () -> {}));
+            }
+            if (name.equals("pen-box")) controlBox(id);
+            if (name.equals("logic-table")) logicGate(name, id, true);
+            if (name.equals("sfm-manager")) managerPages(id);
+            if (name.equals("ap-inventory")) cardReader(id);
+            if (name.startsWith("id-")) dynamicsActions(name, id);
+            if (name.equals("mr-router")) routerSettings(id);
+            if (name.startsWith("mek-mm-wireless_")) moreMachine(name, id);
+            if (name.startsWith("mek-formed-logic-")) {
+                boolean fusion = name.endsWith("fusion");
+                steps.add(new Step(name + "-select", () -> {
+                    Client.click(containerScreen(), 60, 65);
+                    if (fusion) Client.click(containerScreen(), MekanismStructures.coolingX(plan.minecraft), 24);
+                }, () -> MekanismStructures.logicSelected(mc.level, origin, fusion), 8, () -> {
+                    capture(name + "-selected", id);
+                    server(p -> require(MekanismStructures.logicSelected(Client.level(p), origin, fusion), name));
+                }));
+            }
+            if (name.startsWith("magnet-")) magnet(name, id, false);
+            for (var page : MekanismStructures.pages(name)) {
+                machinePage(page.label(), id, page.x(), page.y(), page.menu());
+            }
+            if (name.equals("mek-energized_smelter")) {
+                steps.add(new Step("mek-smelter-panel", () -> Client.click(containerScreen(), 189, 19),
+                        () -> {
+                            var screen = containerScreen();
+                            try {
+                                var panels = (java.util.Collection<?>) screen.getClass().getMethod("getWindows").invoke(screen);
+                                return panels.size() == 1 && panels.iterator().next().getClass().getSimpleName().equals("GuiUpgradeWindow");
+                            } catch (ReflectiveOperationException e) {
+                                throw new IllegalStateException("Cannot read Mekanism panels", e);
+                            }
+                        }, 8, () -> capture("mek-smelter-panel", id)));
+            }
+            if (name.equals("rs-grid") || name.equals("rs-classic-grid")) refinedGrid(id, null);
+            if (name.equals("rs-preview-grid")) refinedPreview(id);
+            if (name.equals("rs-pattern_grid")) refinedPatterns(id);
+            if (name.equals("rs-flow_grid")) flowSnapshots(id);
+            if (RefinedCrafterName.applies(name)) autocrafterName(name, id);
+            if (plan.scenario.equals("refined") && (name.equals("rs-crafting_grid") || name.equals("rs-autocrafter_manager")))
+                refinedShortcuts(name, id);
+            if (plan.scenario.equals("refined") && name.equals("rs-crafting_grid")) refinedCloses(id);
+            if (name.equals("rs-classic-crafting_grid") || name.equals("rs-classic-pattern_grid")
+                    || name.equals("rs-classic-crafter_manager")) classicKeys(name, id);
+            if (name.equals("rs-network_energizer")) networkEnergizer(id);
+            if (name.startsWith("rs-chemical-") || name.startsWith("rs-type-")) steps.add(new Step(name + "-gauge",
+                    () -> Client.hover(mc, containerScreen(), 88, 89), () -> true, 8, () -> {
+                        require(name.startsWith("rs-type-") ? RefinedStorageGauge.forType(name).matches(mc.player.containerMenu)
+                                : RefinedChemical.gauge(mc.player.containerMenu, name), "Wrong storage gauge " + name);
+                        capture(name + "-gauge", id);
+                    }));
+            if (name.equals("rs-detector") || name.startsWith("rs-chemical-") || RefinedFixture.advancedFilter(name))
+                refinedFilter(name, id);
+            if (name.equals("rs-step_crafter")) {
+                stepName(id);
+                stepEditor(id, StepCrafterFixture.Device.CRAFTER);
+            }
+            if (name.equals("rs-step_crafter_manager") || name.equals("rs-step_requester_manager")) {
+                steps.add(new Step(name + "-group", () -> {}, () -> StepCrafterFixture.group(mc.player.containerMenu, true),
+                        6, () -> capture(name + "-group", id)));
+                steps.add(new Step(name + "-search", () -> {
+                    var box = StepCrafterFixture.searchField(containerScreen());
+                    Client.clickAbsolute(containerScreen(), box.getX() + 4, box.getY() + 4);
+                    StepCrafterFixture.search(containerScreen(), containerScreen(), plan.minecraft, false);
+                }, () -> StepCrafterFixture.group(mc.player.containerMenu, false), 6, () -> capture(name + "-search", id)));
+                steps.add(new Step(name + "-clear", () -> StepCrafterFixture.search(containerScreen(), containerScreen(), plan.minecraft, true),
+                        () -> StepCrafterFixture.group(mc.player.containerMenu, true), 6, () -> {}));
+            }
+            if (name.equals("rs-step_requester")) stepEditor(id, StepCrafterFixture.Device.REQUESTER);
+            if (plan.scenario.equals("steps") && name.equals("rs-crafting_grid")) stepPreview(id);
+            if (name.equals("rs-step_crafting_monitor")) stepCancel(id);
+            if (name.equals("rs-cable-elite_importer")) refinedTag(id);
+            if (RefinedDisks.applies(name)) refinedDisks(id);
+            if (name.equals("rs-classic-cable-elite_interface")) refinedAmount(id);
+            String priorityProbe = RefinedFixture.priorityProbe(name);
+            if (priorityProbe != null) refinedPriority(id, priorityProbe, name.startsWith("rs-classic-"));
+            if (powah) for (var action : PowahFixture.actions(name)) powahInteraction(action, id);
+            if (name.equals("cc-advanced")) {
+                var alert = new ComputerMedia.UploadAlert();
+                steps.add(new Step("cc-powered", () -> {}, () -> alert.powered(mc.player.containerMenu), 6, () -> {}));
+                steps.add(new Step("cc-reject-file", () -> alert.drop(containerScreen(), mc.player.containerMenu),
+                        () -> alert.shown(Client.screen(mc), mc.player.containerMenu), 7, () -> {
+                    var menu = mc.player.containerMenu;
+                    frames.put("cc-upload-warning", new Frame(id, Client.screen(mc).getClass().getName(),
+                            BuiltInRegistries.MENU.getKey(menu.getType()).toString(), menu.slots.size(),
+                            mc.getWindow().getGuiScale(), System.currentTimeMillis() - started));
+                    saveFrame("cc-upload-warning");
+                }));
+                steps.add(new Step("cc-dismiss-warning", () -> CreativeInput.tap(Client.screen(mc),
+                        com.mojang.blaze3d.platform.InputConstants.KEY_ESCAPE, CreativeInput.classic(plan.minecraft)),
+                        () -> alert.resumed(Client.screen(mc), mc.player.containerMenu), 6, () -> {}));
+            }
+            if (name.equals("cc-printer")) {
+                boolean refoxed = !ReferenceLoader.FABRIC && (plan.scenario.equals("ccnext")
+                    || plan.scenario.equals("cc") && (plan.minecraft.equals("1.20.1") || plan.minecraft.equals("26.1.2")));
+                int sheets = refoxed ? printerPaper(id) : 1;
+                steps.add(new Step("cc-printer-begin", () -> server(p -> ComputerMedia.beginPage(Client.level(p), origin)),
+                    () -> ComputerMedia.startedPage(mc.player.containerMenu, sheets - 1), 8,
+                    () -> capture("cc-printer-printing", id)));
+            }
+            if (PipeFixture.extractor(name)) {
+                var before = new java.util.concurrent.atomic.AtomicReference<PipeFixture.Modes>();
+                close(name + "-dismiss", false, () -> {
+                    before.set(PipeFixture.modes(name, mc.player.containerMenu));
+                    containerScreen().onClose();
+                });
+                steps.add(new Step(name + "-retarget", () -> HostedInput.aim(mc, PipeFixture.hit(origin).getLocation()),
+                        () -> mc.player.getMainHandItem().isEmpty(), 7, () -> {}));
+                steps.add(new Step(name + "-reopen", () -> PipeFixture.use(mc, origin),
+                        () -> Client.screen(mc) instanceof AbstractContainerScreen<?> view
+                                && view.getMenu() == mc.player.containerMenu && PipeFixture.restored(name, plan.minecraft,
+                                        mc.player, mc.player.containerMenu, before.get()),
+                        10, () -> capture(name.equals("pipe-universal") ? name + "-reopen" :
+                                flowFrame(name.equals(PipeFixture.FLUID) ? "pipe-md-fluid" : "pipe-md", name + "-reopen"), id)));
+                steps.add(new Step(name + "-persistence", () -> server(p -> require(PipeFixture.restored(name,
+                        plan.minecraft, p, p.containerMenu, before.get()), "Lost configuration after opening the pipe again")),
                         () -> true, 5, () -> {}));
             }
         }
-        if (plan.scenario.equals("security") || plan.scenario.equals("securitydevices") || plan.scenario.equals("agritech")
-                || plan.scenario.equals("equipment") || plan.scenario.equals("coven"))
-            machineControls(name, id);
-        if (plan.scenario.equals("agritech")) agritechCycle(name, id);
-        if (name.equals(OwnedDeviceFixture.STORAGE)) scannerCrossing(name, id);
-        if (name.equals("cov-oven")) witcheryOven(id);
-        if (plan.scenario.equals("equipment")) equipmentControls(name, id);
-        if (plan.scenario.equals("bumblezone")) bumbleMachine(name, id);
-        var cycle = AetherFixture.Cycle.find(plan.scenario, id);
-        if (cycle != null) aetherCycle(name, id, cycle);
-        if (name.equals("aetherii-arkenium_forge")) arkeniumForge(id);
-        if (StorageOpeners.personal(name)) personalOpeners(name, true);
-        if (plan.scenario.equals("forcecraft")) forceMachine(name, id);
-        if (name.equals("fc-infuser") && plan.minecraft.startsWith("26.")) forceGuide(id);
-        if (name.startsWith("mgu-")) {
-            if (name.equals(GrindingFixture.SAW)) {
-                steps.add(new Step("mgu-upgrade-pick", () -> Client.click(containerScreen(), playerSource(9)),
-                        () -> mc.player.containerMenu.getCarried().is(Client.item(GrindingFixture.BLADE)), 5, () -> {}));
-                steps.add(new Step("mgu-upgrade", () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(0)),
-                        () -> mc.player.containerMenu.getCarried().isEmpty()
-                                && GrindingFixture.upgraded(mc.player.containerMenu, Client.item(GrindingFixture.BLADE)),
-                        6, () -> server(p -> require(GrindingFixture.upgraded(p.containerMenu, Client.item(GrindingFixture.BLADE))
-                                && p.containerMenu.getCarried().isEmpty() && p.getInventory().getItem(9).isEmpty(),
-                                "Mob Masher upgrade did not transfer"))));
+
+        private void finishContainer(String name, String id, DungeonStorage dungeon, ReactorFixture extreme,
+                                     EngineeringStructure factory, MekanismStructures structure) {
+            if (name.equals("if-netherite")) ironFactory(id);
+            else if (HostFixture.gift(name)) packGift(name, id);
+            else close(name, true);
+            if (name.equals(LaserFixture.NODE)) steps.add(new Step("laser-holder-cleanup", () -> server(p -> {
+                p.getInventory().setItem(12, ItemStack.EMPTY);
+                p.inventoryMenu.broadcastFullState();
+            }), () -> mc.player.getInventory().getItem(12).isEmpty(), 6, () -> {}));
+            if (plan.scenario.equals("steps") && name.equals("rs-crafting_grid")) stepRestart();
+            if (name.equals("ae2-sky_stone_chest")) skyOpeners(false);
+            if (name.equals("sfm-tunnel")) factoryLabel();
+            if (name.equals("void-control")) steps.add(new Step("void-control-release",
+                    () -> server(p -> RailFixture.releaseControl(Client.level(p), origin, false)),
+                    () -> pending.isDone(), 4, () -> {}));
+            if (id.equals(RailFixture.VOID)) steps.add(new Step("void-chest-closed", () -> server(p -> require(
+                    StorageOpeners.count(Client.level(p), origin) == 0, "Void Chest remained open")),
+                    () -> pending.isDone() && StorageOpeners.lid(mc.level, origin, false), 5, () -> {}));
+            if (dungeon != null) dungeonOpeners(name, dungeon, false);
+            if (StorageOpeners.personal(name)) personalOpeners(name, false);
+            if (id.startsWith("storagedelight:")) storageDelight(name, false);
+            if (ConnectedKitchen.applies(name, plan.minecraft)) collectConnectedOven();
+            if (name.equals(LootrFixture.TRAPPED)) steps.add(new Step(name + "-power-off", () -> server(p -> {
+                var level = Client.level(p);
+                require(LootrFixture.openers(level, origin) == 0 && LootrFixture.powered(level, origin, false),
+                        "Lootr trapped chest remained open or powered");
+            }), () -> pending.isDone(), 5, () -> {}));
+            if (name.equals(HostFixture.CABINET)) steps.add(new Step("cabinet-verify", () -> server(p ->
+                    require(HostFixture.cabinet(Client.level(p), origin, false), "Cabinet did not close")),
+                    () -> pending.isDone(), 5, () -> {}));
+            if (name.equals("host-supp-cannon")) steps.add(new Step("cannon-verify", () -> server(p ->
+                    require(HostFixture.cannonPower(Client.level(p), origin) == 3, "Cannon did not persist power level 3")),
+                    () -> pending.isDone(), 6, () -> {}));
+            if (name.equals("table-workbench") && loaded.containsKey("ae2")) craftingTerminals();
+            if (name.startsWith("appliance-")) steps.add(new Step(name + "-released",
+                () -> server(p -> require(ApplianceFixture.release(Client.level(p), origin), "Still open " + id)),
+                () -> true, 4, () -> {}));
+            if (id.equals(FurnitureFixture.MAILBOX.block)) {
+                steps.add(new Step("workshop-unpack", () -> mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND),
+                        () -> !FurnitureFixture.MAILBOX.matches(mc.player.getMainHandItem()), 8, () -> server(p ->
+                        require(WorkshopFixture.unpacked(p, Client.level(p), origin), "Expected one parcel with seven emeralds"))));
             }
-            for (var control : GrindingFixture.controls(name)) {
-                steps.add(new Step(name + "-" + control.name(), () -> Client.click(containerScreen(), control.x(), control.y()),
-                        () -> control.changed(mc.player.containerMenu), 6, () -> server(p ->
-                        require(control.changed(p.containerMenu), "Unsynced machine setting " + control.property()))));
-            }
-            steps.add(new Step(name + "-active", () -> {}, () -> true, 5, () -> capture(name + "-active", id)));
-        }
-        if (name.equals(ModularBeeFixture.FILTER)) {
-            steps.add(new Step("mb-enable", () -> Client.click(containerScreen(), 137, 29),
-                    () -> ModularBeeFixture.mode(mc.player.containerMenu, true, true), 6, () -> {}));
-            steps.add(new Step("mb-mode", () -> Client.click(containerScreen(), 137, 57),
-                    () -> ModularBeeFixture.mode(mc.player.containerMenu, true, false), 6, () -> {}));
-            steps.add(new Step("mb-pick", () -> Client.click(containerScreen(), playerSource(9)),
-                    () -> mc.player.containerMenu.getCarried().getCount() == 3, 5, () -> {}));
-            steps.add(new Step("mb-sample", () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(0)),
-                    () -> ModularBeeFixture.sampled(mc.player.containerMenu)
-                            && mc.player.containerMenu.getCarried().getCount() == 3, 6, () -> server(p ->
-                            require(ModularBeeFixture.sampled(p.containerMenu)
-                                    && p.containerMenu.getCarried().getCount() == 3, "ME filter consumed its sample"))));
-            steps.add(new Step("mb-return", () -> Client.click(containerScreen(), playerSource(9)),
-                    () -> mc.player.containerMenu.getCarried().isEmpty(), 6, () -> capture("mb-sample", id)));
-            steps.add(new Step("mb-clear", () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(0)),
-                    () -> !mc.player.containerMenu.getSlot(0).hasItem(), 6,
-                    () -> server(p -> require(ModularBeeFixture.conserved(p, p.containerMenu,
-                            p.containerMenu.getCarried()), "ME sample or mode changed after clearing"))));
-        }
-        if (name.equals(ProductiveFixture.EXPANSION)) {
-            String simulator = ProductiveFixture.simulator(plan.minecraft);
-            steps.add(new Step("pb-pick", () -> Client.click(containerScreen(), playerSource(9)),
-                    () -> mc.player.containerMenu.getCarried().is(Client.item(simulator)), 5, () -> {}));
-            steps.add(new Step("pb-install", () -> Client.click(containerScreen(),
-                            ProductiveFixture.upgrade(mc.player.containerMenu)),
-                    () -> ProductiveFixture.installed(mc.player.containerMenu, Client.item(simulator))
-                            && mc.player.containerMenu.getCarried().isEmpty(), 8, () -> capture("pb-simulated", id)));
-            steps.add(new Step("pb-check", () -> server(p -> require(
-                    ProductiveFixture.installed(p.containerMenu, Client.item(simulator)) && p.getInventory().getItem(9).isEmpty()
-                            && p.containerMenu.getCarried().isEmpty(), "Simulator upgrade diverged")), () -> true, 5, () -> {}));
-        }
-        if (name.equals(ProductiveFixture.FOUNDRY)) {
-            steps.add(new Step("pm-fill", () -> server(p -> ProductiveFixture.fill(Client.level(p), origin, plan.minecraft)),
-                    () -> ProductiveFixture.fluids(mc.level, origin, false), 8, () -> capture("pm-tanks", id)));
-            steps.add(new Step("pm-priority", () -> Client.click(containerScreen(), 29, 30),
-                    () -> ProductiveFixture.fluids(mc.level, origin, true), 8, () -> capture("pm-priority", id)));
-            steps.add(new Step("pm-check", () -> server(p -> require(
-                    ProductiveFixture.fluids(Client.level(p), origin, true), "Foundry fluids diverged")), () -> true, 5, () -> {}));
-        }
-        if (name.startsWith("silent-")) {
-            for (var work : SilentWork.values()) if (work.label.equals(name)) silentWork(work, id);
-        }
-        if (SilentFixture.MACHINES.contains(name)) {
-            for (boolean enabled : new boolean[]{false, true}) {
-                String action = name + (enabled ? "-restore" : "-off");
-                steps.add(new Step(action, () -> Client.click(containerScreen(), SilentFixture.buttonX(name), 71),
-                        () -> SilentFixture.working(mc.player.containerMenu) == enabled, 7, () -> {
-                            if (!enabled) capture(action, id);
+            if (id.equals(EquipmentFixture.CHEST)) dimensionalTablet();
+            if (name.equals("magica-table")) steps.add(new Step("magica-saved",
+                    () -> server(p -> require(MagicaFixture.named(Client.level(p), origin, plan.minecraft),
+                            "Inscription name not retained")), () -> true, 5, () -> {}));
+            if (name.equals("aura-crate")) auraRemote();
+            if (name.equals("ars-lectern")) arsRemote(id);
+            if (name.equals("ars-nexus")) {
+                steps.add(new Step("ars-reopen", () -> mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND,
+                                HostedInput.hit(mc, origin)),
+                        () -> OccultGuide.displayed(mc, Client.screen(mc), ArsFixture.DESTINATIONS), 8, () -> {
+                            frames.put("ars-destination", new Frame(id, Client.screen(mc).getClass().getName(), "", 0,
+                                    mc.getWindow().getGuiScale(), System.currentTimeMillis() - started));
+                            saveFrame("ars-destination");
                         }));
-                steps.add(new Step(action + "-server", () -> server(p -> require(
-                        SilentFixture.working(p.containerMenu) == enabled, "Silent Gear work mode diverged")),
-                        () -> true, 6, () -> {}));
+                steps.add(new Step("ars-return", () -> Client.screen(mc).onClose(),
+                        () -> Client.screen(mc) == null && mc.player.containerMenu == mc.player.inventoryMenu
+                                && mc.player.inventoryMenu.getCarried().isEmpty(), 6, () -> {}));
             }
-        }
-        if (name.equals(PneumaticFixture.STATION)) pneumaticControls(name, id);
-        if (name.equals(PneumaticFixture.CHEST)) {
-            steps.add(new Step(name + "-seed", () -> server(p -> PneumaticFixture.loadChest(p.containerMenu)),
-                    () -> PneumaticFixture.loadedChest(mc.player.containerMenu), 6, () -> {}));
-            steps.add(new Step(name + "-item", () -> Client.hover(mc, containerScreen(), 16, 26),
-                    () -> true, 8, () -> capture(name + "-item", id)));
-            steps.add(new Step(name + "-leave", () -> Client.hover(mc, containerScreen(), 34, 26),
-                    () -> true, 8, () -> capture(name + "-leave", id)));
-        }
-        if (PneumaticTools.charging(name)) {
-            steps.add(new Step(name + "-editor", () -> Client.click(containerScreen(), 99, 31),
-                    () -> Client.screen(mc) instanceof AbstractContainerScreen<?> editor
-                            && editor.getMenu() == mc.player.containerMenu && editor.getMenu().slots.size() == 45,
-                    12, () -> capture(name + "-editor", id)));
-            steps.add(new Step(name + "-back", () -> Client.click(containerScreen(), 16, 13),
-                    () -> Client.screen(mc) instanceof AbstractContainerScreen<?> station
-                            && station.getMenu() == mc.player.containerMenu && station.getMenu().slots.size() == 46,
-                    12, () -> {
-                capture(name + "-back", id);
-                server(p -> require(p.containerMenu.getSlot(0).getItem().is(Client.item(PneumaticTools.item(name))),
-                        "Charging station lost its installed stack " + name));
-            }));
-        }
-        if (name.equals(LogisticsFixture.NODE)) logisticsNode(name, id);
-        if (name.equals(ClassicPipeFixture.REQUEST)) classicRequest(id);
-        if (name.startsWith("dire-")) direControls(name, id);
-        if (name.startsWith("quarry-")) quarryControls(name, id);
-        if (name.startsWith("mystical-")) mysticalControls(name, id);
-        if (name.startsWith("farm-")) farmControls(name, id);
-        if (name.equals(KitchenFixture.BOARD)) cuttingBoardControls(name, id);
-        if (name.startsWith("kitchen-")) kitchenControls(name, id);
-        if (name.startsWith("neural-")) neuralControls(name, id);
-        if (name.startsWith("inherited-")) inheritedActions(InheritedMenus.forLabel(name));
-        if (name.startsWith("station-")) stationControls(name, id);
-        if (name.startsWith("appliance-")) appliance(ApplianceFixture.find(id));
-        if (name.startsWith("occult-")) occultism(OccultismFixture.find(id));
-        if (name.equals("jewelry-station")) jewelcrafting(id);
-        if (name.startsWith("spells-")) spellcraft(name, id);
-        if (name.equals("magica-table")) {
-            steps.add(new Step("magica-focus", () -> Client.click(containerScreen(), 90, 99),
-                    () -> true, 5, () -> {}));
-            steps.add(new Step("magica-type", () -> CreativeInput.type(containerScreen(), "Arcana",
-                    plan.minecraft.equals("1.20.1")), () -> true, 8, () -> capture("magica-name", id)));
-        }
-        if (name.startsWith("astral-")) astralAltar(name, id);
-        if (name.equals("aura-crate")) auraStock(id);
-        if (name.equals("ars-lectern")) arsTerminal(id);
-        if (id.equals(ArsFixture.JAR)) {
-            var fixture = ArsFixture.jar(name);
-            steps.add(new Step(name + "-take", () -> Client.click(containerScreen(), playerSource(9)),
-                    () -> mc.player.containerMenu.getCarried().getCount() == 3, 5, () -> {}));
-            steps.add(new Step(name + "-insert", () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(36)),
-                    () -> fixture.stocked(mc.player.containerMenu), 8, () -> capture(name + "-loaded", id)));
-            steps.add(new Step(name + "-owner", () -> server(p -> require(fixture.stocked(p.containerMenu)
-                    && p.getInventory().getItem(9).isEmpty(), "Missing contained spirit inventory")),
-                    () -> true, 5, () -> {}));
-        }
-        if (name.equals("ars-nexus")) {
-            steps.add(new Step("ars-bound", () -> Client.click(containerScreen(), playerSource(9)),
-                    () -> mc.player.containerMenu.getCarried().is(Client.item(ArsFixture.SCROLL)), 5, () -> {}));
-            steps.add(new Step("ars-install", () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(0)),
-                    () -> mc.player.containerMenu.getCarried().isEmpty() && mc.player.containerMenu.getSlot(0).hasItem(),
-                    8, () -> capture("ars-installed", id)));
-            steps.add(new Step("ars-owner", () -> server(p -> require(ArsFixture.nexusLoaded(p, p.containerMenu,
-                    Client.item(ArsFixture.SCROLL)), "Missing bound Warp Nexus scroll")), () -> true, 5, () -> {}));
-        }
-        if (name.startsWith("apoth-")) apotheosis(name, id);
-        if (name.startsWith("drawer-")) drawerActions(name, id);
-        if (name.equals("xy-fabricator")) {
-            for (int mode : new int[]{1, 2, 0}) {
-                String shot = "xy-mode-" + mode;
-                steps.add(new Step(shot, () -> Client.click(containerScreen(), XyFixture.modeX(plan.minecraft),
-                        XyFixture.modeY(plan.minecraft, mode)), () -> XyFixture.mode(mc.player.containerMenu) == mode,
-                        6, () -> capture(shot, id)));
-                steps.add(new Step(shot + "-server", () -> server(p -> require(XyFixture.mode(p.containerMenu) == mode,
-                        "Fabricator server mode did not change")), () -> true, 4, () -> {}));
+            if (id.equals(NeuralFixture.LOOT) && !plan.minecraft.equals("1.20.1")) fabricationDirective();
+            if (name.equals("ae2-radio") && StickFixture.available(plan.minecraft)) {
+                steps.add(new Step("ae2-stick-equip", () -> server(p -> StickFixture.equip(p, plan.minecraft.equals("1.21.1"))),
+                        () -> StickFixture.APPLIED.linked(mc.player.getMainHandItem(), origin), 6, () -> {}));
+                stickOptions(StickFixture.APPLIED);
             }
-            steps.add(new Step("xy-take", () -> Client.click(containerScreen(), playerSource(9)),
-                    () -> mc.player.containerMenu.getCarried().getCount() == 4, 4, () -> {}));
-            // XyCraft resolves the pressed ghost from the most recent render's hovered slot.
-            steps.add(new Step("xy-hover", () -> {
-                var slot = XyFixture.recipe(mc.player.containerMenu);
-                Client.hover(mc, containerScreen(), slot.x + 8, slot.y + 8);
-            }, () -> true, 5, () -> {}));
-            steps.add(new Step("xy-template", () -> Client.click(containerScreen(), XyFixture.recipe(mc.player.containerMenu)),
-                    () -> XyFixture.copied(mc.player.containerMenu) && mc.player.containerMenu.getCarried().getCount() == 4,
-                    6, () -> {}));
-            steps.add(new Step("xy-return", () -> Client.click(containerScreen(), playerSource(9)),
-                    () -> mc.player.containerMenu.getCarried().isEmpty() && playerSource(9).getItem().getCount() == 4,
-                    6, () -> capture("xy-pattern", id)));
-            steps.add(new Step("xy-server", () -> server(p -> require(XyFixture.copied(p.containerMenu)
-                    && p.getInventory().getItem(9).getCount() == 4 && p.containerMenu.getCarried().isEmpty(),
-                    "Fabricator pattern consumed items")), () -> true, 4, () -> {}));
-        }
-        if (name.equals("torch-lantern")) {
-            boolean[] previous = new boolean[1];
-            for (String step : List.of("torch-changed", "torch-restored")) {
-                steps.add(new Step(step, () -> {
-                    previous[0] = LanternFixture.lineOfSight(mc.player.containerMenu);
-                    Client.click(containerScreen(), 88, 65);
-                }, () -> previous[0] != LanternFixture.lineOfSight(mc.player.containerMenu), 6, () -> capture(step, id)));
-                steps.add(new Step(step + "-server", () -> server(p -> require(
-                        previous[0] != LanternFixture.lineOfSight(p.containerMenu), "Server lantern unchanged")),
-                        () -> true, 4, () -> {}));
+            if (extreme != null) steps.add(new Step(name + "-dismantle",
+                    () -> server(p -> extreme.restore(Client.level(p))), () -> mc.level.isEmptyBlock(origin), 6, () -> {}));
+            if (factory != null) steps.add(new Step(name + "-dismantle",
+                    () -> server(p -> factory.restore(Client.level(p), origin)), () -> mc.level.isEmptyBlock(origin), 5, () -> {}));
+            if (structure != null) steps.add(new Step(name + "-dismantle",
+                    () -> server(p -> structure.restore(Client.level(p))), () -> true, 5, () -> {}));
+            if (name.equals("rs-storage_monitor")) {
+                String label = RefinedFixture.PREVIEW;
+                steps.add(new Step(label + "-pattern", () -> server(p ->
+                        RefinedFixture.preparePreview(p, Client.level(p), origin, Client::block)), () -> true, 24, () -> {}));
+                steps.add(new Step(label + "-request", () -> server(p ->
+                        RefinedFixture.requestPreview(p, Client.level(p), origin)),
+                        () -> Client.screen(mc) instanceof AbstractContainerScreen<?> view
+                                && view.getMenu() == mc.player.containerMenu && RefinedFixture.previewReady(view.getMenu()),
+                        12, () -> capture(label, id)));
+                close(label, false);
             }
-        }
-        if (name.equals("pipe-universal")) {
-            for (int tab : new int[]{1, 0}) {
-                steps.add(new Step("pipe-tab-" + tab, () -> Client.click(containerScreen(), -10, 16 + tab * 25),
-                        () -> PipeFixture.tab(containerScreen()) == tab,
-                        5, () -> capture("pipe-tab-" + tab, id)));
-            }
-            pipePage(id, "pipe-filter", "addFilterButton", "FilterScreen");
-            pipePage(id, "pipe-return", "cancelButton", "ExtractScreen");
-            pipePage(id, "pipe-edit", "addFilterButton", "FilterScreen");
-            steps.add(new Step("pipe-type", () -> {
-                var item = PipeFixture.itemField(containerScreen());
-                Client.clickAbsolute(containerScreen(), item.getX() + 6, item.getY() + 6);
-                CreativeInput.type(containerScreen(), PipeFixture.ITEM, PipeFixture.classic(plan.minecraft));
-            }, () -> PipeFixture.ITEM.equals(PipeFixture.itemField(containerScreen()).getValue()), 6, () -> capture("pipe-typed", id)));
-            pipePage(id, "pipe-saved", "submitButton", "ExtractScreen");
-            steps.add(new Step("pipe-server", () -> server(p -> require(PipeFixture.saved(p.containerMenu, PipeFixture.ITEM),
-                    "Incorrect server-side filter")), () -> true, 5, () -> {}));
-            steps.add(new Step("pipe-quick-stock", () -> server(p ->
-                    PipeFixture.quickStock(p, p.containerMenu, Client.item(PipeFixture.TOOL))),
-                    () -> mc.player.getInventory().getItem(9).getCount() == 3, 5, () -> {}));
-            steps.add(new Step("pipe-quick-hover", () -> {
-                var screen = containerScreen();
-                var slot = playerSource(9);
-                pointer(mc, screen, (int) screenField(screen, "leftPos") + slot.x + 8,
-                        (int) screenField(screen, "topPos") + slot.y + 8);
-            }, () -> true, 5, () -> {}));
-            steps.add(new Step("pipe-quick-copy", () -> {
-                var screen = containerScreen();
-                var slot = playerSource(9);
-                HostedInput.shiftClick(screen, plan.minecraft, (int) screenField(screen, "leftPos") + slot.x + 8,
-                        (int) screenField(screen, "topPos") + slot.y + 8);
-            }, () -> true, 12, () -> capture("pipe-quick", id)));
-            steps.add(new Step("pipe-quick-check", () -> server(p -> require(PipeFixture.quickSaved(p, p.containerMenu),
-                    "Wrong quick-filter stack or server state")), () -> PipeFixture.quickSaved(mc.player, mc.player.containerMenu),
-                    5, () -> {}));
-            pipeControls(id);
-        }
-        if (name.equals(IndustrialFixture.CHAMBER)) chamber(name, id);
-        for (var control : IndustrialFixture.controls(name)) {
-            var action = name + "-" + control.setting();
-            steps.add(new Step(action, () -> Client.click(containerScreen(), control.x(), control.y()),
-                    () -> true, 9, () -> capture(action, id)));
-            steps.add(new Step(action + "-server", () -> server(p -> require(
-                    control.applied(Client.level(p), origin, p.containerMenu, name, plan.minecraft),
-                    "Wrong setting after " + action)), () -> true, 3, () -> {}));
-        }
-        if (TransportFixture.filter(name)) transportFilter(name, id);
-        if (IndustrialFixture.help(name, plan.minecraft))
-            steps.add(new Step(name + "-help", () -> Client.hover(mc, containerScreen(), 165, 11),
-                    () -> true, 8, () -> capture(name + "-help", id)));
-        if (name.equals("workshop-workbench")) workshopTable();
-        if (name.equals("workshop-post_box")) workshopPost();
-        if (name.startsWith("starlight-")) {
-            var fixture = StarlightFixture.find(id);
-            for (boolean held : new boolean[]{true, false}) {
-                String action = name + (held ? "-pickup" : "-return");
-                steps.add(new Step(action, () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(fixture.cell)),
-                    () -> mc.player.containerMenu.getCarried().getCount() == (held ? 7 : 0), 7, () -> {}));
-                steps.add(new Step(action + "-server", () -> server(p -> {
-                    fixture.check(p.containerMenu, p.containerMenu.getCarried(), held);
-                    if (fixture == StarlightFixture.CRATE)
-                        require(StorageOpeners.count(Client.level(p), origin) == 1, "Crate closed while in use");
-                }), () -> true, 4, () -> {}));
-            }
-        }
-        if (id.equals("transmog:transmogrification_table")) transmogTable(id);
-        if (id.equals("ae2:sky_stone_chest")) {
-            skyOpeners(true);
-            chestInteraction(id);
-        }
-        if (name.startsWith("furniture-")) {
-            var fixture = FurnitureFixture.forLabel(name);
-            for (boolean held : new boolean[]{true, false}) {
-                String action = name + (held ? "-pickup" : "-return");
-                steps.add(new Step(action, () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(0)),
-                        () -> mc.player.containerMenu.getCarried().getCount() == (held ? fixture.count() : 0), 7, () -> {}));
-                steps.add(new Step(action + "-server", () -> server(p -> {
-                    fixture.assertServer(p.containerMenu, p.containerMenu.getCarried(), held);
-                    if (fixture.refurbished()) require(ApplianceFixture.openers(Client.level(p),
-                            fixture == FurnitureFixture.MAILBOX ? WorkshopFixture.mailbox(origin) : origin) == 1, action);
-                }), () -> true, 4, () -> {}));
-            }
-            if (fixture == FurnitureFixture.MAILBOX) {
-                steps.add(new Step("workshop-pick-parcel", () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(0)),
-                    () -> fixture.matches(mc.player.containerMenu.getCarried()), 7, () -> {}));
-                steps.add(new Step("workshop-hold-parcel", () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(36)),
-                    () -> fixture.matches(mc.player.getMainHandItem()) && mc.player.containerMenu.getCarried().isEmpty(), 7, () -> {}));
-            }
-            if (id.startsWith("storagedelight:")) storageDelight(name, true);
-        }
-        if (name.equals("stash-chest")) new MobileReference().stashChest(id);
-        if (id.equals("extendedae:vacuum_interface")) vacuumArea(id);
-        if (id.equals("advanced_ae:reaction_chamber")) reactionChamber(id);
-        if (id.equals("expandedae:giga_pattern_provider")) {
-            for (var turn : GigaProviderFixture.TURNS) {
-                steps.add(new Step(turn.label(), () -> turn.press(containerScreen(),
-                        (x, y) -> Client.clickAbsolute(containerScreen(), x, y)),
-                        () -> turn.ready(containerScreen(), mc.player.containerMenu), 10, () -> capture(turn.label(), id)));
-                steps.add(new Step(turn.label() + "-server", () -> server(p -> require(
-                        turn.page(p.containerMenu), "Wrong Giga Pattern Provider page after " + turn.label())),
-                        () -> true, 3, () -> {}));
-            }
-        }
-        if (id.equals("sophisticatedstorage:tank")) tankInteraction("tank", id);
-        if (name.equals("table-workbench")) {
-            steps.add(new Step("table-seed", () -> server(p -> CraftingTweakFixture.seed(p.containerMenu)),
-                    () -> mc.player.containerMenu.getSlot(1).getItem().getCount() == 7, 8, () -> capture("table-seed", id)));
-            for (var action : CraftingTweakFixture.values()) {
-                steps.add(new Step(action.label, () -> {
-                    var first = mc.player.containerMenu.getSlot(1);
-                    Client.click(containerScreen(), first.x - 11, first.y + action.row * 18 + 8);
-                }, () -> action.matches(mc.player.containerMenu, mc.player), 8, () -> capture(action.label, id)));
-                steps.add(new Step(action.label + "-server", () -> server(p -> require(
-                        action.matches(p.containerMenu, p), "Wrong server grid after " + action.label)), () -> true, 3, () -> {}));
-            }
-        }
-        if (id.equals("sophisticatedstorage:decoration_table")) decorationTable(id);
-        if (name.equals(DecorationFixture.PLACED) || name.equals(DecorationFixture.LIMITED))
-            new MobileReference().placedBarrel(name, id, name.equals(DecorationFixture.LIMITED));
-        if (id.equals("sophisticatedstorage:netherite_tank")) new MobileReference().pump(id);
-        if (name.equals(EnderIoFixture.SMELTER)) {
-            boolean forge = plan.minecraft.equals("1.20.1");
-            if (!forge) for (var setting : EnderIoFixture.settings()) {
-                steps.add(new Step(setting.name, () -> {
-                    var view = containerScreen();
-                    if (plan.minecraft.equals("26.1.2")) {
-                        setting.start(view.getMenu());
-                        Client.click(view, EnderIoFixture.BUTTON_X, setting.y);
-                        closeEnderPicker(view);
-                    } else setting.wheel(view);
-                },
-                        () -> setting.changed(mc.player.containerMenu), 10, () -> capture(setting.name, id)));
-                steps.add(new Step(setting.name + "-authority", () -> server(p ->
-                        require(setting.stored(p.containerMenu), "Server mismatch for " + setting.name)),
-                        () -> true, 3, () -> {}));
-            }
-            if (!forge) {
-                var mode = EnderIoFixture.settings().get(0);
-                var parent = new AbstractContainerScreen<?>[1];
-                steps.add(new Step("eio-picker", () -> {
-                    parent[0] = containerScreen();
-                    Client.click(parent[0], EnderIoFixture.BUTTON_X, mode.y);
-                }, () -> Client.screen(mc) != null && Client.screen(mc).getClass().getSimpleName().equals("SelectionScreen"),
-                        6, () -> {
-                    var menu = parent[0].getMenu();
-                    frames.put("eio-picker", new Frame(id, Client.screen(mc).getClass().getName(),
-                            BuiltInRegistries.MENU.getKey(menu.getType()).toString(), menu.slots.size(),
-                            mc.getWindow().getGuiScale(), System.currentTimeMillis() - started));
-                    saveFrame("eio-picker");
-                }));
-                steps.add(new Step("eio-pick", () -> mode.pick(parent[0],
-                        (x, y) -> Client.clickAbsolute(Client.screen(mc), x, y)),
-                        () -> mode.changed(parent[0].getMenu()), 8, () -> Client.clickAbsolute(Client.screen(mc), 2, 2)));
-                steps.add(new Step("eio-picked-server", () -> server(p ->
-                        require(mode.stored(p.containerMenu), "Chooser did not set the server smelter")),
-                        () -> Client.screen(mc) == parent[0], 4, () -> {}));
-            }
-            for (var label : List.of(EnderIoFixture.PANEL, EnderIoFixture.PANEL + "-closed")) {
-                steps.add(new Step(label, () -> Client.click(containerScreen(), EnderIoFixture.BUTTON_X, forge ? 32 : EnderIoFixture.IO_Y),
-                        () -> true, 10, () -> capture(label, id)));
-            }
-        }
-        if (name.equals("energy-powered_furnace")) energyFurnace(id);
-        if (name.startsWith("energy-")) {
-            for (var target : EnergizedFixture.Reservoir.values())
-                if (target.active(name, plan.minecraft)) energyTank(id, target);
-        }
-        if (name.startsWith("energy-") && name.endsWith("auto_crafter")) energyPattern(name, id);
-        if (name.startsWith("energy-")) for (var control : EnergizedFixture.controls(name, plan.minecraft)) {
-            steps.add(new Step(control.label, () -> {
-                control.start(mc.player.containerMenu);
-                Client.click(containerScreen(), control.x, control.y);
-            }, () -> control.changed(mc.player.containerMenu), 10, () -> capture(control.label, id)));
-            steps.add(new Step(control.label + "-authority", () -> server(p ->
-                    require(control.matches(p.containerMenu), "Server mismatch for " + control.label)),
-                    () -> true, 3, () -> {}));
-        }
-        if (Boolean.TRUE.equals(plan.energizedJei) && name.endsWith("auto_crafter")) energyTransfer(name, id);
-        if (name.equals("ae2-radio")) radio(id);
-        if (plan.scenario.equals("aeaddons") || plan.scenario.equals("aefabric") || plan.scenario.equals("aeemc")) {
-            if (AeConnectorFixture.OWNER.equals(name)) connector(id);
-            var panel = AePanelFixture.forMenu(name);
-            if (panel != null) poweredPanel(panel, id);
-        }
-        if (id.equals(AeRequesterFixture.BLOCK)) requester();
-        if (name.equals("ae2-arcane_assembler")) {
-            for (boolean available : List.of(false, true)) {
-                String label = available ? "ae2-arcane-available" : "ae2-arcane-primal";
-                steps.add(new Step(label, () -> Client.hover(mc, containerScreen(), available ? 134 : 12,
-                        available ? 41 : 31), () -> true, 8, () -> capture(label, id)));
-            }
-        }
-        if (id.equals(AeFluxFixture.PROVIDER)) fluxUpgrade(id);
-        if (id.equals(AeFluxFixture.ACCESSOR)) fluxSettings(id);
-        for (var control : org.siu.fixture.FramingFixture.actions(name)) {
-            steps.add(new Step(control.name(), () -> Client.click(containerScreen(), control.x(), control.y()),
-                    () -> name.equals("tf-uncraft") || control.applied(mc.player.containerMenu), 8, () -> {
-                        if (!name.equals("tf-uncraft")) capture(control.name(), id);
-                    }));
-            steps.add(new Step(control.name() + "-authority", () -> server(p -> require(
-                    control.applied(p.containerMenu) && p.containerMenu.getCarried().isEmpty(),
-                    "Unconfirmed " + control.name())), () -> true, 5, () -> {}));
-        }
-        if (name.equals("tf-uncraft")) uncraft(id);
-        if (plan.scenario.equals("railvoid")) voidStorage(name, id);
-        DungeonStorage dungeon = DungeonStorage.of(id);
-        if (dungeon != null) {
-            steps.add(new Step(name + "-pickup", () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(dungeon.size - 1)),
-                    () -> mc.player.containerMenu.getCarried().getCount() == 5
-                            && !mc.player.containerMenu.getSlot(dungeon.size - 1).hasItem(), 6, () -> {}));
-            steps.add(new Step(name + "-move", () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(0)),
-                    () -> mc.player.containerMenu.getCarried().isEmpty()
-                            && mc.player.containerMenu.getSlot(0).getItem().is(Items.DIAMOND)
-                            && mc.player.containerMenu.getSlot(0).getItem().getCount() == 5, 18, () -> {}));
-            dungeonOpeners(name, dungeon, true);
-        }
-        if (PipeFixture.EXTRACTOR.equals(name) || PipeFixture.FLUID.equals(name)) {
-            boolean fluid = PipeFixture.FLUID.equals(name);
-            String io = fluid ? "pipe-md-fluid" : "pipe-md";
-            int amount = fluid ? 1 : 13;
-            steps.add(new Step(io + "-upgrade", () -> {
-                var owner = containerScreen();
-                var slot = playerSource(9);
-                HostedInput.shiftClick(owner, plan.minecraft, (int) screenField(owner, "leftPos") + slot.x + 8,
-                        (int) screenField(owner, "topPos") + slot.y + 8);
-            }, () -> PipeFixture.upgraded(mc.player.containerMenu), 8, () -> {}));
-            if (!fluid) {
-                var route = PipeFixture.FlowButton.ROUTE;
-                Object[] before = new Object[1];
-                steps.add(new Step(io + "-locked", () -> {
-                    require(!PipeFixture.advanced(mc.player.containerMenu), "Routing already enabled");
-                    before[0] = route.value(mc.player.containerMenu);
-                    Client.click(containerScreen(), route.x, route.y);
-                }, () -> true, 6, () -> {}));
-                steps.add(new Step(io + "-advanced", () -> {
-                    var owner = containerScreen();
-                    var slot = playerSource(11);
-                    HostedInput.shiftClick(owner, plan.minecraft, (int) screenField(owner, "leftPos") + slot.x + 8,
-                            (int) screenField(owner, "topPos") + slot.y + 8);
-                }, () -> PipeFixture.advanced(mc.player.containerMenu), 7, () ->
-                        require(route.value(mc.player.containerMenu).equals(before[0]), "Locked routing changed")));
-                steps.add(new Step(io + "-unlocked", () -> server(p -> require(
-                        PipeFixture.advanced(p.containerMenu) && route.value(p.containerMenu).equals(before[0]),
-                        "Server accepted a disabled control")), () -> true, 5, () -> {}));
-            }
-            for (var button : PipeFixture.FlowButton.values()) {
-                if ((button == PipeFixture.FlowButton.FLUID_MATCH) != fluid) continue;
-                Object[] before = new Object[1];
-                steps.add(new Step(button.label(), () -> {
-                    before[0] = button.value(mc.player.containerMenu);
-                    Client.click(containerScreen(), button.x, button.y);
-                }, () -> button.changed(mc.player.containerMenu, before[0]), 6, () -> {}));
-                steps.add(new Step(button.label() + "-server", () -> {
-                    var current = button.value(mc.player.containerMenu);
-                    server(p -> require(current.equals(button.value(p.containerMenu)),
-                            "Wrong server attachment setting " + button));
-                }, () -> true, 4, () -> {}));
-            }
-            steps.add(new Step(io + "-carry", () -> Client.click(containerScreen(), playerSource(10)),
-                    () -> mc.player.containerMenu.getCarried().getCount() == amount, 5, () -> {}));
-            Runnable sample = () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(40));
-            steps.add(new Step(io + "-copy", sample,
-                    () -> mc.player.containerMenu.getCarried().getCount() == amount
-                            && PipeFixture.sampled(mc.player.containerMenu, fluid, true), 6, () -> {}));
-            steps.add(new Step(io + "-sample", () -> Client.click(containerScreen(), playerSource(10)),
-                    () -> mc.player.containerMenu.getCarried().isEmpty(), 6, () -> capture(io + "-sample", id)));
-            flowTab(io, id, true);
-            steps.add(new Step(io + "-signal", () -> Client.click(containerScreen(), 252, 34),
-                    () -> PipeFixture.high(mc.player.containerMenu), 8, () -> capture(flowFrame(io, io + "-signal"), id)));
-            flowTab(io, id, false);
-            if (fluid && plan.minecraft.startsWith("26.")) {
-                var owner = new AbstractContainerScreen<?>[1];
-                steps.add(new Step(io + "-upgrades", () -> {
-                    owner[0] = containerScreen();
-                    Client.click(owner[0], -10, 90);
-                }, () -> JeiLookup.selected(Client.screen(mc), PipeFixture.UPGRADES), 9,
-                        () -> captureNativeMenu(flowFrame(io, io + "-upgrades"), id)));
-                steps.add(new Step(io + "-return", () -> Client.screen(mc).onClose(),
-                        () -> Client.screen(mc) == owner[0] && mc.player.containerMenu == owner[0].getMenu(),
-                        8, () -> {}));
-            }
-            steps.add(new Step(io + "-authority", () -> server(p -> require(
-                    PipeFixture.extracted(p, p.containerMenu, fluid, true), "Lost IO state or sample")),
-                    () -> PipeFixture.extracted(mc.player, mc.player.containerMenu, fluid, true), 5, () -> {}));
-            steps.add(new Step(io + "-clear", sample,
-                    () -> PipeFixture.extracted(mc.player, mc.player.containerMenu, fluid, false), 6, () -> {}));
-            steps.add(new Step(io + "-restore", () -> server(p -> require(
-                    PipeFixture.extracted(p, p.containerMenu, fluid, false), "Did not clear sample or preserve stock")),
-                    () -> true, 5, () -> {}));
-            if (!fluid && !plan.minecraft.equals("1.20.1")) {
-                steps.add(new Step("pipe-md-jei-applied", () -> nativePipeSample(52, 28),
-                        () -> mc.player.containerMenu.getSlot(40).getItem().is(Items.CRAFTING_TABLE), 6,
-                        () -> capture(flowFrame(io, "pipe-md-jei-applied"), id)));
-                steps.add(new Step("pipe-md-jei-server", () -> server(p -> require(
-                        p.containerMenu.getSlot(40).getItem().is(Items.CRAFTING_TABLE)
-                                && p.getInventory().countItem(Items.CRAFTING_TABLE) == 0
-                                && p.getInventory().countItem(Items.DIAMOND) == 13,
-                        "Wrong JEI sample or physical stack")), () -> true, 5, () -> {}));
-            } else {
-                // Modern Dynamics 0.9.6 checks the cursor instead of the Shift-clicked slot.
-                boolean legacyBucket = fluid && plan.minecraft.equals("1.21.1");
-                steps.add(new Step(io + (legacyBucket ? "-hotbar" : "-refill"), () -> {
-                    var owner = containerScreen();
-                    var slot = playerSource(10);
-                    HostedInput.shiftClick(owner, plan.minecraft, (int) screenField(owner, "leftPos") + slot.x + 8,
-                            (int) screenField(owner, "topPos") + slot.y + 8);
-                }, () -> legacyBucket ? originalBucket(mc.player)
-                        : PipeFixture.extracted(mc.player, mc.player.containerMenu, fluid, true),
-                        8, () -> capture(flowFrame(io, io + (legacyBucket ? "-hotbar" : "-refilled")), id)));
-                if (legacyBucket) {
-                    steps.add(new Step(io + "-hotbar-server", () -> server(p -> require(originalBucket(p),
-                            "Expected the intact bucket in hotbar 0 and an empty native well")), () -> true, 5, () -> {}));
-                    steps.add(new Step(io + "-recover-bucket", () -> Client.click(containerScreen(), playerSource(0)),
-                            () -> mc.player.containerMenu.getCarried().is(Items.WATER_BUCKET), 6, () -> {}));
-                    steps.add(new Step(io + "-recover-click", sample, () -> PipeFixture.sampled(mc.player.containerMenu, true, true)
-                            && mc.player.containerMenu.getCarried().is(Items.WATER_BUCKET), 6, () -> {}));
-                    steps.add(new Step(io + "-recover-return", () -> Client.click(containerScreen(), playerSource(10)),
-                            () -> PipeFixture.extracted(mc.player, mc.player.containerMenu, true, true),
-                            8, () -> capture(io + "-refilled", id)));
-                }
-            }
-        }
-        if (RfTool.hasCardEditor(name)) {
-            var edit = new RfTool.ShapeEdit();
-            steps.add(new Step(name + "-pickup", () -> Client.click(containerScreen(), name.equals("rf-builder") ? 18 : 173, name.equals("rf-builder") ? 78 : 150),
-                    () -> mc.player.containerMenu.getCarried().is(Client.item(RfTool.SHAPE.item)), 6, () -> {}));
-            steps.add(new Step(name + "-loaded", () -> Client.click(containerScreen(), RfTool.cardSlot(mc.player.containerMenu, name)),
-                    () -> RfTool.cardSlot(mc.player.containerMenu, name).getItem().is(Client.item(RfTool.SHAPE.item)) && mc.player.containerMenu.getCarried().isEmpty(),
-                    10, () -> capture(name + "-loaded", id)));
-            steps.add(new Step(name + "-installed", () -> server(p -> require(
-                    RfTool.cardSlot(p.containerMenu, name).getItem().is(Client.item(RfTool.SHAPE.item)) && p.getInventory().countItem(Client.item(RfTool.SHAPE.item)) == 0
-                            && p.containerMenu.getCarried().isEmpty(), "Shape Card installation")), () -> true, 5, () -> {}));
-            // The publisher closes only the server menu and opens a standalone
-            // dialog. The client can still hold its previous container reference.
-            java.util.function.Consumer<String> dialog = frame -> {
-                frames.put(frame, new Frame(id, Client.screen(mc).getClass().getName(), "", 0,
-                        mc.getWindow().getGuiScale(), System.currentTimeMillis() - started));
-                saveFrame(frame);
-            };
-            steps.add(new Step(name + "-edit", () -> Client.click(containerScreen(), 89, name.equals("rf-builder") ? 18 : 14),
-                    () -> RfTool.SHAPE.shown(Client.screen(mc)), 9, () -> dialog.accept(name + "-edit")));
-            steps.add(new Step(name + "-toggle", () -> edit.toggle(Client.screen(mc),
-                    (x, y) -> Client.clickAbsolute(Client.screen(mc), x, y)), () -> edit.changed(Client.screen(mc)),
-                    8, () -> dialog.accept(name + "-toggle")));
-            steps.add(new Step(name + "-return", () -> Client.screen(mc).onClose(),
-                    () -> Client.screen(mc) instanceof AbstractContainerScreen<?> && mc.player.containerMenu != mc.player.inventoryMenu
-                            && edit.saved(RfTool.cardSlot(mc.player.containerMenu, name).getItem(), Client.item(RfTool.SHAPE.item)),
-                    9, () -> capture(name + "-return", id)));
-            steps.add(new Step(name + "-saved", () -> server(p -> require(p.containerMenu != p.inventoryMenu
-                    && edit.saved(RfTool.cardSlot(p.containerMenu, name).getItem(), Client.item(RfTool.SHAPE.item)) && p.getInventory().countItem(Client.item(RfTool.SHAPE.item)) == 0
-                    && p.containerMenu.getCarried().isEmpty(), "Shape Card persistence")), () -> true, 5, () -> {}));
-        }
-        if (name.equals("rf-machine_infuser")) {
-            java.util.function.Supplier<net.minecraft.world.item.Item> shard = () -> Client.item(McJtyFixture.SHARD);
-            steps.add(new Step("rf-infuser-pickup", () -> Client.click(containerScreen(), 18, 78),
-                    () -> mc.player.containerMenu.getCarried().getCount() == 9, 6, () -> {}));
-            steps.add(new Step("rf-infuser-split", () -> Client.click(containerScreen(), 72, 32,
-                    com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_RIGHT),
-                    () -> mc.player.containerMenu.getCarried().getCount() == 8
-                            && mc.player.containerMenu.getSlot(0).getItem().getCount() == 1, 6, () -> {}));
-            steps.add(new Step("rf-infuser-split-server", () -> server(p -> require(
-                    p.containerMenu.getSlot(0).getItem().is(shard.get()) && p.containerMenu.getSlot(0).getItem().getCount() == 1
-                            && p.containerMenu.getCarried().getCount() == 8 && p.getInventory().countItem(shard.get()) == 0,
-                    McJtyFixture.infuserState(p, p.containerMenu, shard.get()))), () -> true, 5, () -> {}));
-            steps.add(new Step("rf-infuser-loaded", () -> Client.click(containerScreen(), 72, 32),
-                    () -> McJtyFixture.shards(mc.player, mc.player.containerMenu, shard.get(), true),
-                    8, () -> capture("rf-infuser-loaded", id)));
-            steps.add(new Step("rf-infuser-check", () -> server(p -> require(
-                    McJtyFixture.shards(p, p.containerMenu, shard.get(), true), "Failed to load shards")), () -> true, 5, () -> {}));
-            close("rf-infuser-loaded", false);
-            steps.add(new Step("rf-infuser-reopened", () -> mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND,
-                    HostedInput.hit(mc, origin)), () -> Client.screen(mc) instanceof AbstractContainerScreen<?>
-                    && McJtyFixture.shards(mc.player, mc.player.containerMenu, shard.get(), true),
-                    8, () -> capture("rf-infuser-reopened", id)));
-            steps.add(new Step("rf-infuser-saved", () -> server(p -> require(
-                    McJtyFixture.shards(p, p.containerMenu, shard.get(), true), "Missing reopened shards")), () -> true, 5, () -> {}));
-            steps.add(new Step("rf-infuser-move", () -> {
-                var owner = containerScreen();
-                HostedInput.shiftClick(owner, plan.minecraft, (int) screenField(owner, "leftPos") + 72,
-                        (int) screenField(owner, "topPos") + 32);
-            }, () -> McJtyFixture.shards(mc.player, mc.player.containerMenu, shard.get(), false),
-                    8, () -> capture("rf-infuser-returned", id)));
-            steps.add(new Step("rf-infuser-conserved", () -> server(p -> require(
-                    McJtyFixture.shards(p, p.containerMenu, shard.get(), false), "Shards lost in transfer")), () -> true, 5, () -> {}));
-        }
-        if (name.equals("rf-modular_storage")) {
-            for (var step : RfStorage.steps(loaded.containsKey("jei"))) {
-                steps.add(new Step(step.label, () -> {
-                    if (step.playerSlot >= 0) Client.click(containerScreen(), step.source(mc.player.containerMenu));
-                    else if (step == RfStorage.STAMP || step == RfStorage.CLEAR) {
-                        var cell = step.ghost(mc.player.containerMenu);
-                        Client.click(containerScreen(), cell.x + 8, cell.y + 8, step == RfStorage.CLEAR ? 1 : 0);
-                    } else {
-                        var point = step.target(mc.player.containerMenu);
-                        Client.click(containerScreen(), point.x, point.y);
-                        if (step == RfStorage.FILTER) McJtyFixture.typeReference(containerScreen(), RfStorage.QUERY);
-                    }
-                }, () -> step.matches(mc.player, mc.player.containerMenu, mc.level, origin, Client.item(RfStorage.MODULE),
-                        mc.player.containerMenu.getCarried().getCount()), 10, () -> { if (step.capture) capture(step.label, id); }));
-                if (step.verifyServer()) steps.add(new Step(step.label + "-authority", () -> server(p -> require(
-                        step.matches(p, p.containerMenu, Client.level(p), origin, Client.item(RfStorage.MODULE),
-                                p.containerMenu.getCarried().getCount()), step.label)), () -> true, 5, () -> {}));
-            }
-        }
-        if (name.equals("rf-modular_storage") || name.equals("rf-storage_scanner")) rfTransfer(name, id);
-        if (name.equals("rf-controller")) {
-            for (var step : org.siu.fixture.XNetChannel.values()) {
-                steps.add(new Step(step.frame, () -> {
-                    var point = step.target(containerScreen());
-                    Client.click(containerScreen(), point.x, point.y);
-                    step.typeReference(containerScreen());
-                }, () -> step.displayed(containerScreen()), 10, () -> capture(step.frame, id)));
-                steps.add(new Step(step.frame + "-authority", () -> server(p -> require(
-                        step.saved(Client.level(p), origin), step.frame)), () -> true, 5, () -> {}));
-            }
-        }
-        if (name.equals("rf-timer")) {
-            for (boolean pause : new boolean[]{true, false}) {
-                String state = pause ? "rf-timer-paused" : "rf-timer-running";
-                steps.add(new Step(state, () -> Client.click(containerScreen(), 11, 38),
-                        () -> McJtyFixture.pauses(mc.level, origin, plan.minecraft) == pause, 8, () -> capture(state, id)));
-                steps.add(new Step(state + "-authority", () -> server(p -> require(
-                        McJtyFixture.pauses(Client.level(p), origin, plan.minecraft) == pause, state)),
-                        () -> true, 4, () -> {}));
-            }
-        }
-        if (name.equals(EvilFixture.INFUSER)) evilInfusion(id);
-        if (name.startsWith("idnet-")) {
-            for (var page : DynamicsFixture.pages(name)) machinePage(page.label(), id, page.x(), page.y(), page.target());
-            if (name.equals("idnet-jobs")) {
-                steps.add(new Step("idnet-queue", () -> server(p -> require(DynamicsFixture.queue(p, p.containerMenu),
-                        "Job was not scheduled")), () -> true, 6, () -> {}));
-                steps.add(new Step("idnet-listed", () -> {}, () -> DynamicsFixture.jobs(mc.player.containerMenu) == 1,
-                        8, () -> capture("idnet-listed", id)));
-                machinePage("idnet-detail", id, 14, 25, DynamicsFixture.JOB_DETAIL);
-                steps.add(new Step("idnet-cancellable", () -> {},
-                        () -> DynamicsFixture.cancel(containerScreen()) != null, 6, () -> {}));
-                steps.add(new Step("idnet-cancel", () -> {
-                    var owner = containerScreen();
-                    var button = DynamicsFixture.cancel(owner);
-                    Client.clickAbsolute(owner, button.getX() + button.getWidth() / 2,
-                            button.getY() + button.getHeight() / 2);
-                }, () -> mc.player.containerMenu != mc.player.inventoryMenu && DynamicsFixture.JOBS.equals(
-                        String.valueOf(BuiltInRegistries.MENU.getKey(mc.player.containerMenu.getType())))
-                        && DynamicsFixture.jobs(mc.player.containerMenu) == 0,
-                        8, () -> capture("idnet-cancel", id)));
-                steps.add(new Step("idnet-cancelled-server", () -> server(p -> require(
-                        DynamicsFixture.cancelled(p.containerMenu, Client.level(p), origin), "Job or ingredient mismatch")),
-                        () -> true, 4, () -> {}));
-            }
-            if (name.equals("idnet-request")) {
-                steps.add(new Step("idnet-options", () -> Client.click(containerScreen(), 33, 11),
-                        () -> DynamicsFixture.chestOption(mc.player.containerMenu) >= 0,
-                        9, () -> capture("idnet-options", id)));
-                steps.add(new Step("idnet-amount", () -> Client.click(containerScreen(),
-                        39 + 18 * DynamicsFixture.chestOption(mc.player.containerMenu), 48),
-                        () -> DynamicsFixture.AMOUNT.equals(String.valueOf(BuiltInRegistries.MENU.getKey(
-                                mc.player.containerMenu.getType()))), 8, () -> capture("idnet-amount", id)));
-                machinePage("idnet-plan", id, 106, 43, DynamicsFixture.PLAN);
-                steps.add(new Step("idnet-valid", () -> {},
-                        () -> DynamicsFixture.confirm(containerScreen()).active, 5, () -> {}));
-                steps.add(new Step("idnet-start", () -> {
-                    var owner = containerScreen();
-                    var button = DynamicsFixture.confirm(owner);
-                    Client.clickAbsolute(owner, button.getX() + button.getWidth() / 2,
-                            button.getY() + button.getHeight() / 2);
-                }, () -> mc.player.containerMenu != mc.player.inventoryMenu && DynamicsFixture.TERMINAL.equals(
-                        String.valueOf(BuiltInRegistries.MENU.getKey(mc.player.containerMenu.getType()))),
-                        8, () -> capture("idnet-start", id)));
-                steps.add(new Step("idnet-delivered", () -> {}, () -> DynamicsFixture.selected(mc.player.containerMenu, 1),
-                        9, () -> capture("idnet-delivered", id)));
-                steps.add(new Step("idnet-delivered-server", () -> server(p -> require(
-                        DynamicsFixture.delivered(p, Client.level(p), origin), "Missing network craft or unconsumed planks")),
-                        () -> true, 4, () -> {}));
-            }
-            if (name.equals("idnet-stocked")) {
-                steps.add(new Step("idnet-selected", () -> Client.click(containerScreen(), 33, 11),
-                        () -> DynamicsFixture.selected(mc.player.containerMenu, 13), 9, () -> capture("idnet-selected", id)));
-                steps.add(new Step("idnet-extracted", () -> {
-                    var owner = containerScreen();
-                    HostedInput.shiftClick(owner, plan.minecraft, (int) screenField(owner, "leftPos") + 37,
-                            (int) screenField(owner, "topPos") + 48);
-                }, () -> mc.player.getInventory().countItem(Items.DIAMOND) == 13
-                        && DynamicsFixture.selected(mc.player.containerMenu, 0), 9, () -> capture("idnet-extracted", id)));
-                steps.add(new Step("idnet-extracted-server", () -> server(p ->
-                        require(DynamicsFixture.extracted(p, Client.level(p), origin), "Missing server extraction")),
-                        () -> true, 3, () -> {}));
-                steps.add(new Step("idnet-crafting", () -> Client.click(containerScreen(), 57, 11),
-                        () -> DynamicsFixture.crafting(mc.player.containerMenu), 9, () -> capture("idnet-crafting", id)));
-                steps.add(new Step("idnet-crafting-server", () -> server(p ->
-                        require(DynamicsFixture.crafting(p.containerMenu), "Server did not select crafting tab")),
-                        () -> true, 4, () -> {}));
-                for (var scale : DynamicsFixture.SCALES) {
-                    steps.add(new Step(scale.label(), () -> Client.click(containerScreen(), 9, 119),
-                            () -> scale.matches(containerScreen()), 8, () -> capture(scale.label(), id)));
-                }
-                cyclopsRecipe(id, CyclopsRecipe.TERMINAL);
-                steps.add(new Step("idnet-result-server", () -> server(p ->
-                        require(DynamicsFixture.crafted(p, p.containerMenu), "Storage terminal crafting mismatch")),
-                        () -> true, 4, () -> {}));
-            }
-            if (name.equals("idnet-disk")) {
-                steps.add(new Step("idnet-created", () -> Client.click(containerScreen(), 40, 226),
-                        () -> DynamicsFixture.created(mc.player.containerMenu), 9, () -> capture("idnet-created", id)));
-                steps.add(new Step("idnet-created-server", () -> server(p ->
-                        require(DynamicsFixture.created(p.containerMenu), "Missing server file")), () -> true, 3, () -> {}));
-                boolean classic = CreativeInput.classic(plan.minecraft);
-                steps.add(new Step("idnet-select-file", () -> Client.click(containerScreen(), 40, 22),
-                        () -> DynamicsFixture.selectedFile(mc.player.containerMenu, ""), 6, () -> {}));
-                boolean extended = DynamicsFixture.hasFocusMode(plan.minecraft);
-                Runnable typeScript = () -> {
-                    Client.click(containerScreen(), 110, 42);
-                    CreativeInput.type(containerScreen(), DynamicsFixture.NOTE, classic);
-                };
-                if (!extended) steps.add(new Step("idnet-typed-miss", typeScript,
-                        () -> DynamicsFixture.missedEdit(containerScreen(), mc.player.containerMenu), 6, () -> {}));
-                steps.add(new Step("idnet-edited", () -> {
-                    if (extended) typeScript.run();
-                    else DynamicsFixture.pasteScript(containerScreen(), plan.minecraft, DynamicsFixture.NOTE);
-                }, () -> DynamicsFixture.selectedFile(mc.player.containerMenu, DynamicsFixture.NOTE),
-                        6, () -> capture("idnet-edited", id)));
-                close("idnet-edited", false, () -> {
-                    if (extended) CreativeInput.type(containerScreen(), "!", classic);
-                    else DynamicsFixture.pasteScript(containerScreen(), plan.minecraft, "!");
-                    require(DynamicsFixture.selectedFile(mc.player.containerMenu, DynamicsFixture.SAVED), "Last edit missing");
-                    containerScreen().onClose();
-                });
-                steps.add(new Step("idnet-open-disk", () -> mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND,
-                        HostedInput.hit(mc, origin)), () -> Client.screen(mc) instanceof AbstractContainerScreen<?>
-                        && DynamicsFixture.created(mc.player.containerMenu), 9, () -> {}));
-                steps.add(new Step("idnet-saved-server", () -> server(p ->
-                        require(DynamicsFixture.disk(p.containerMenu, DynamicsFixture.SAVED), "Edit not saved on disk")),
-                        () -> true, 3, () -> {}));
-                steps.add(new Step("idnet-reopened", () -> Client.click(containerScreen(), 40, 22),
-                        () -> DynamicsFixture.selectedFile(mc.player.containerMenu, DynamicsFixture.SAVED),
-                        6, () -> capture("idnet-reopened", id)));
-                java.util.function.Consumer<net.minecraft.client.gui.components.AbstractWidget> press = target ->
-                        Client.clickAbsolute(containerScreen(), target.getX() + target.getWidth() / 2, target.getY() + 5);
-                if (extended) {
-                    Runnable toggle = () -> press.accept(DynamicsFixture.editorWidget(containerScreen(), true));
-                    steps.add(new Step("idnet-expand", toggle,
-                            () -> DynamicsFixture.inFocusMode(containerScreen()), 7, () -> {}));
-                    steps.add(new Step("idnet-focus", () -> {
-                        press.accept(DynamicsFixture.editorWidget(containerScreen(), false));
-                        CreativeInput.type(containerScreen(), "x", classic);
-                    }, () -> DynamicsFixture.selectedFile(mc.player.containerMenu, DynamicsFixture.SAVED + "x"),
-                            7, () -> capture("idnet-focus", id)));
-                    steps.add(new Step("idnet-find", () -> press.accept(DynamicsFixture.findButton(containerScreen())),
-                            () -> DynamicsFixture.scriptSearch(containerScreen(), ""), 7, () -> {}));
-                    steps.add(new Step("idnet-search", () -> CreativeInput.type(containerScreen(), "salt", classic),
-                            () -> DynamicsFixture.scriptSearch(containerScreen(), "salt"),
-                            7, () -> capture("idnet-search", id)));
-                    steps.add(new Step("idnet-search-close", () -> press.accept(DynamicsFixture.closeFind(containerScreen())),
-                            () -> DynamicsFixture.scriptSearch(containerScreen(), null), 7, () -> {}));
-                    steps.add(new Step("idnet-restored", toggle,
-                            () -> !DynamicsFixture.inFocusMode(containerScreen())
-                                    && DynamicsFixture.selectedFile(mc.player.containerMenu, DynamicsFixture.SAVED + "x"),
-                            7, () -> capture("idnet-restored", id)));
-                    steps.add(new Step("idnet-rename", () -> Client.click(containerScreen(), 40, 22,
-                            com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_RIGHT),
-                            () -> DynamicsFixture.scriptDialog(containerScreen()) != null, 7, () -> capture("idnet-rename", id)));
-                    steps.add(new Step("idnet-renamed", () -> {
-                        DynamicsFixture.typeFilename(containerScreen(), containerScreen(), classic);
-                        press.accept(DynamicsFixture.dialogButton(containerScreen(), true));
-                    }, () -> DynamicsFixture.scriptDialog(containerScreen()) == null
-                            && DynamicsFixture.retainedScript(mc.player.containerMenu, true),
-                            9, () -> capture("idnet-renamed", id)));
-                }
-                steps.add(new Step("idnet-delete", () -> Client.click(containerScreen(), 72, 22),
-                        () -> DynamicsFixture.scriptDialog(containerScreen()) != null, 7, () -> capture("idnet-delete", id)));
-                steps.add(new Step("idnet-keep", () -> press.accept(DynamicsFixture.dialogButton(containerScreen(), false)),
-                        () -> DynamicsFixture.scriptDialog(containerScreen()) == null
-                                && DynamicsFixture.retainedScript(mc.player.containerMenu, extended), 7, () ->
-                        server(p -> require(DynamicsFixture.retainedScript(p.containerMenu, extended), "Script lost on disk"))));
-            }
-        }
-        if (name.startsWith("bbl-")) fieldPages(name, id);
-        if (name.equals(FieldNetworkFixture.DERIVER)) chargeDeriver(id);
-        if (name.equals(FieldNetworkFixture.MATRIX)) matrixFilter(id);
-        if (name.equals("rail-fluid_loader"))
-            steps.add(new Step("rail-water", () -> server(p -> require(RailFixture.fill(p.containerMenu), "Empty server tank")),
-                    () -> RailFixture.filled(mc.player.containerMenu), 8, () -> capture("rail-water", id)));
-        if (name.equals("ori-pulverizer") || name.equals("ori-pulverizer_block")) {
-            steps.add(new Step("ori-addons", () -> Client.click(containerScreen(), 210, 87),
-                    () -> OritechFixture.addons(containerScreen()), 10, () -> capture("ori-addons", id)));
-            steps.add(new Step("ori-dismiss", () -> Client.click(containerScreen(), -22, 4),
-                    () -> !OritechFixture.addons(containerScreen()), 6, () -> {}));
-        }
-        if (name.equals("ori-portable_tank") || name.equals("ori-small_tank_block")) oritechBucket(id);
-        if (name.equals("ori-equipment_charger") || name.equals("ori-charger_block")) oritechEquipment(id);
-        if (name.equals("ori-energy_transmission_pole")) {
-            steps.add(new Step("ori-history", () -> Client.click(containerScreen(), 141, 12),
-                    () -> OritechFixture.history(containerScreen()), 10, () -> capture("ori-history", id)));
-            steps.add(new Step("ori-history-return", () -> Client.escape(containerScreen()),
-                    () -> !OritechFixture.history(containerScreen()), 6, () -> {}));
-        }
-        if (name.equals("ori-filter")) oritechFilter(id);
-        if (name.equals("sc-cargo")) {
-            steps.add(new Step("sc-grouped", () -> Client.click(containerScreen(), 153, 71),
-                    () -> SteveCartFixture.grouped(mc.player.containerMenu), 8, () -> capture("sc-grouped", id)));
-            steps.add(new Step("sc-grouped-server", () -> server(p -> require(
-                    SteveCartFixture.grouped(p.containerMenu), "Unchanged cargo grouping")), () -> true, 5, () -> {}));
-        }
-        if (name.equals("rail-item_detector")) {
-            steps.add(new Step("rail-filter", () -> Client.click(containerScreen(), 156, 26),
-                    () -> RailFixture.filtered(mc.player.containerMenu), 8, () -> capture("rail-filter", id)));
-            steps.add(new Step("rail-filter-server", () -> server(p -> require(
-                    RailFixture.filtered(p.containerMenu), "Unchanged item detector")), () -> true, 5, () -> {}));
-        }
-        if (name.equals(EngineeringFixture.BATCHER)) itemBatcher(id);
-        var ieToggle = EngineeringStructure.toggle(name);
-        if (name.equals(EngineeringStructure.SHELF))
-            steps.add(new Step("ie-shelf-front", () -> {}, () -> EngineeringStructure.activeCells(mc.player.containerMenu) == 27,
-                    8, () -> server(p -> require(EngineeringStructure.activeCells(p.containerMenu) == 27, "Missing crate"))));
-        if (ieToggle != null) {
-            var before = new java.util.concurrent.atomic.AtomicBoolean();
-            steps.add(new Step(ieToggle.frame(), () -> {
-                before.set(ieToggle.read(mc.player.containerMenu));
-                Client.click(containerScreen(), ieToggle.x() + ieToggle.width() / 2, ieToggle.y() + 8);
-            }, () -> ieToggle.read(mc.player.containerMenu) != before.get()
-                    && (!name.equals(EngineeringStructure.SHELF) || EngineeringStructure.activeCells(mc.player.containerMenu) == 0),
-                    9, () -> capture(ieToggle.frame(), id)));
-            steps.add(new Step(ieToggle.frame() + "-server", () -> server(p ->
-                    require(ieToggle.read(p.containerMenu) != before.get(), "Unchanged " + ieToggle.field())),
-                    () -> true, 5, () -> {}));
-        }
-        if (plan.scenario.equals("iejobs") && name.equals("ie-formed-assembler")) {
-            steps.add(new Step("ie-jei-open", () -> NativeJei.show(new ItemStack(Items.IRON_BLOCK)),
-                    () -> NativeJei.open(Client.screen(mc)), 12, () -> {}));
-            steps.add(new Step("ie-jei", () -> NativeJei.hover(mc), () -> NativeJei.open(Client.screen(mc)), 8,
-                    () -> captureMenuDialog("ie-jei", id)));
-            steps.add(new Step("ie-jei-preview", () -> NativeJei.click(mc),
-                    () -> Client.screen(mc) instanceof AbstractContainerScreen<?> view && view.getMenu() == mc.player.containerMenu
-                            && EngineeringStructure.pattern(view.getMenu()), 12, () -> capture("ie-jei-preview", id)));
-            steps.add(new Step("ie-jei-server", () -> server(p -> require(EngineeringStructure.pattern(p.containerMenu)
-                    && p.getInventory().countItem(Items.IRON_INGOT) == 0, "Invalid assembler recipe")),
-                    () -> true, 5, () -> {}));
-        }
-        if (name.equals("ie-crate") && plan.minecraft.equals("1.21.1")) {
-            steps.add(new Step("ie-editor", () -> Client.click(containerScreen(), 24, 10),
-                    () -> true, 4, () -> {}));
-            steps.add(new Step("ie-rename", () -> EngineeringFixture.rename(containerScreen()),
-                    () -> true, 10, () -> capture("ie-rename", id)));
-            steps.add(new Step("ie-renamed", () -> server(p -> require(EngineeringFixture.renamed(p.containerMenu),
-                    "Crate did not retain the new name")), () -> true, 4, () -> {}));
-        }
-        if (name.equals(EngineeringFixture.CIRCUIT)) steps.add(new Step("ie-charge", () -> server(p ->
-                require(EngineeringFixture.charge(p, p.containerMenu, false), "Missing native IE listener")),
-                () -> EngineeringFixture.charged(mc.player.containerMenu), 7, () -> capture("ie-charge", id)));
-        if (name.equals("colony-cutter")) {
-            steps.add(new Step("colony-family", () -> Client.click(containerScreen(),
-                    ColonyFixture.FIRST_ICON, ColonyFixture.FAMILY_Y),
-                    () -> ColonyFixture.selected(mc.player.containerMenu, false), 6, () -> {}));
-            steps.add(new Step("colony-variant", () -> Client.click(containerScreen(),
-                    ColonyFixture.SECOND_ICON, ColonyFixture.VARIANT_Y),
-                    () -> ColonyFixture.selected(mc.player.containerMenu, true), 8, () -> capture("colony-variant", id)));
-            steps.add(new Step("colony-selected", () -> server(p -> require(
-                    ColonyFixture.selected(p.containerMenu, true), "Missing cutter selection")), () -> true, 5, () -> {}));
-        }
-        if (name.equals("pen-box")) controlBox(id);
-        if (name.equals("logic-table")) logicGate(name, id, true);
-        if (name.equals("sfm-manager")) managerPages(id);
-        if (name.equals("ap-inventory")) cardReader(id);
-        if (name.startsWith("id-")) dynamicsActions(name, id);
-        if (name.equals("mr-router")) routerSettings(id);
-        if (name.startsWith("mek-mm-wireless_")) moreMachine(name, id);
-        if (name.startsWith("mek-formed-logic-")) {
-            boolean fusion = name.endsWith("fusion");
-            steps.add(new Step(name + "-select", () -> {
-                Client.click(containerScreen(), 60, 65);
-                if (fusion) Client.click(containerScreen(), MekanismStructures.coolingX(plan.minecraft), 24);
-            }, () -> MekanismStructures.logicSelected(mc.level, origin, fusion), 8, () -> {
-                capture(name + "-selected", id);
-                server(p -> require(MekanismStructures.logicSelected(Client.level(p), origin, fusion), name));
-            }));
-        }
-        if (name.startsWith("magnet-")) magnet(name, id, false);
-        for (var page : MekanismStructures.pages(name)) {
-            machinePage(page.label(), id, page.x(), page.y(), page.menu());
-        }
-        if (name.equals("mek-energized_smelter")) {
-            steps.add(new Step("mek-smelter-panel", () -> Client.click(containerScreen(), 189, 19),
-                    () -> {
-                        var screen = containerScreen();
-                        try {
-                            var panels = (java.util.Collection<?>) screen.getClass().getMethod("getWindows").invoke(screen);
-                            return panels.size() == 1 && panels.iterator().next().getClass().getSimpleName().equals("GuiUpgradeWindow");
-                        } catch (ReflectiveOperationException e) {
-                            throw new IllegalStateException("Cannot read Mekanism panels", e);
-                        }
-                    }, 8, () -> capture("mek-smelter-panel", id)));
-        }
-        if (name.equals("rs-grid") || name.equals("rs-classic-grid")) refinedGrid(id, null);
-        if (name.equals("rs-preview-grid")) refinedPreview(id);
-        if (name.equals("rs-pattern_grid")) refinedPatterns(id);
-        if (name.equals("rs-flow_grid")) flowSnapshots(id);
-        if (RefinedCrafterName.applies(name)) autocrafterName(name, id);
-        if (plan.scenario.equals("refined") && (name.equals("rs-crafting_grid") || name.equals("rs-autocrafter_manager")))
-            refinedShortcuts(name, id);
-        if (plan.scenario.equals("refined") && name.equals("rs-crafting_grid")) refinedCloses(id);
-        if (name.equals("rs-classic-crafting_grid") || name.equals("rs-classic-pattern_grid")
-                || name.equals("rs-classic-crafter_manager")) classicKeys(name, id);
-        if (name.equals("rs-network_energizer")) networkEnergizer(id);
-        if (name.startsWith("rs-chemical-") || name.startsWith("rs-type-")) steps.add(new Step(name + "-gauge",
-                () -> Client.hover(mc, containerScreen(), 88, 89), () -> true, 8, () -> {
-                    require(name.startsWith("rs-type-") ? RefinedStorageGauge.forType(name).matches(mc.player.containerMenu)
-                            : RefinedChemical.gauge(mc.player.containerMenu, name), "Wrong storage gauge " + name);
-                    capture(name + "-gauge", id);
-                }));
-        if (name.equals("rs-detector") || name.startsWith("rs-chemical-") || RefinedFixture.advancedFilter(name))
-            refinedFilter(name, id);
-        if (name.equals("rs-step_crafter")) {
-            stepName(id);
-            stepEditor(id, StepCrafterFixture.Device.CRAFTER);
-        }
-        if (name.equals("rs-step_crafter_manager") || name.equals("rs-step_requester_manager")) {
-            steps.add(new Step(name + "-group", () -> {}, () -> StepCrafterFixture.group(mc.player.containerMenu, true),
-                    6, () -> capture(name + "-group", id)));
-            steps.add(new Step(name + "-search", () -> {
-                var box = StepCrafterFixture.searchField(containerScreen());
-                Client.clickAbsolute(containerScreen(), box.getX() + 4, box.getY() + 4);
-                StepCrafterFixture.search(containerScreen(), containerScreen(), plan.minecraft, false);
-            }, () -> StepCrafterFixture.group(mc.player.containerMenu, false), 6, () -> capture(name + "-search", id)));
-            steps.add(new Step(name + "-clear", () -> StepCrafterFixture.search(containerScreen(), containerScreen(), plan.minecraft, true),
-                    () -> StepCrafterFixture.group(mc.player.containerMenu, true), 6, () -> {}));
-        }
-        if (name.equals("rs-step_requester")) stepEditor(id, StepCrafterFixture.Device.REQUESTER);
-        if (plan.scenario.equals("steps") && name.equals("rs-crafting_grid")) stepPreview(id);
-        if (name.equals("rs-step_crafting_monitor")) stepCancel(id);
-        if (name.equals("rs-cable-elite_importer")) refinedTag(id);
-        if (RefinedDisks.applies(name)) refinedDisks(id);
-        if (name.equals("rs-classic-cable-elite_interface")) refinedAmount(id);
-        String priorityProbe = RefinedFixture.priorityProbe(name);
-        if (priorityProbe != null) refinedPriority(id, priorityProbe, name.startsWith("rs-classic-"));
-        if (powah) for (var action : PowahFixture.actions(name)) powahInteraction(action, id);
-        if (name.equals("cc-advanced")) {
-            var alert = new ComputerMedia.UploadAlert();
-            steps.add(new Step("cc-powered", () -> {}, () -> alert.powered(mc.player.containerMenu), 6, () -> {}));
-            steps.add(new Step("cc-reject-file", () -> alert.drop(containerScreen(), mc.player.containerMenu),
-                    () -> alert.shown(Client.screen(mc), mc.player.containerMenu), 7, () -> {
-                var menu = mc.player.containerMenu;
-                frames.put("cc-upload-warning", new Frame(id, Client.screen(mc).getClass().getName(),
-                        BuiltInRegistries.MENU.getKey(menu.getType()).toString(), menu.slots.size(),
-                        mc.getWindow().getGuiScale(), System.currentTimeMillis() - started));
-                saveFrame("cc-upload-warning");
-            }));
-            steps.add(new Step("cc-dismiss-warning", () -> CreativeInput.tap(Client.screen(mc),
-                    com.mojang.blaze3d.platform.InputConstants.KEY_ESCAPE, CreativeInput.classic(plan.minecraft)),
-                    () -> alert.resumed(Client.screen(mc), mc.player.containerMenu), 6, () -> {}));
-        }
-        if (name.equals("cc-printer")) {
-            boolean refoxed = !ReferenceLoader.FABRIC && (plan.scenario.equals("ccnext")
-                || plan.scenario.equals("cc") && (plan.minecraft.equals("1.20.1") || plan.minecraft.equals("26.1.2")));
-            int sheets = refoxed ? printerPaper(id) : 1;
-            steps.add(new Step("cc-printer-begin", () -> server(p -> ComputerMedia.beginPage(Client.level(p), origin)),
-                () -> ComputerMedia.startedPage(mc.player.containerMenu, sheets - 1), 8,
-                () -> capture("cc-printer-printing", id)));
-        }
-        if (PipeFixture.extractor(name)) {
-            var before = new java.util.concurrent.atomic.AtomicReference<PipeFixture.Modes>();
-            close(name + "-dismiss", false, () -> {
-                before.set(PipeFixture.modes(name, mc.player.containerMenu));
-                containerScreen().onClose();
-            });
-            steps.add(new Step(name + "-retarget", () -> HostedInput.aim(mc, PipeFixture.hit(origin).getLocation()),
-                    () -> mc.player.getMainHandItem().isEmpty(), 7, () -> {}));
-            steps.add(new Step(name + "-reopen", () -> PipeFixture.use(mc, origin),
-                    () -> Client.screen(mc) instanceof AbstractContainerScreen<?> view
-                            && view.getMenu() == mc.player.containerMenu && PipeFixture.restored(name, plan.minecraft,
-                                    mc.player, mc.player.containerMenu, before.get()),
-                    10, () -> capture(name.equals("pipe-universal") ? name + "-reopen" :
-                            flowFrame(name.equals(PipeFixture.FLUID) ? "pipe-md-fluid" : "pipe-md", name + "-reopen"), id)));
-            steps.add(new Step(name + "-persistence", () -> server(p -> require(PipeFixture.restored(name,
-                    plan.minecraft, p, p.containerMenu, before.get()), "Lost configuration after opening the pipe again")),
-                    () -> true, 5, () -> {}));
-        }
-        if (name.equals("if-netherite")) ironFactory(id);
-        else if (HostFixture.gift(name)) packGift(name, id);
-        else close(name, true);
-        if (name.equals(LaserFixture.NODE)) steps.add(new Step("laser-holder-cleanup", () -> server(p -> {
-            p.getInventory().setItem(12, ItemStack.EMPTY);
-            p.inventoryMenu.broadcastFullState();
-        }), () -> mc.player.getInventory().getItem(12).isEmpty(), 6, () -> {}));
-        if (plan.scenario.equals("steps") && name.equals("rs-crafting_grid")) stepRestart();
-        if (name.equals("ae2-sky_stone_chest")) skyOpeners(false);
-        if (name.equals("sfm-tunnel")) factoryLabel();
-        if (name.equals("void-control")) steps.add(new Step("void-control-release",
-                () -> server(p -> RailFixture.releaseControl(Client.level(p), origin, false)),
-                () -> pending.isDone(), 4, () -> {}));
-        if (id.equals(RailFixture.VOID)) steps.add(new Step("void-chest-closed", () -> server(p -> require(
-                StorageOpeners.count(Client.level(p), origin) == 0, "Void Chest remained open")),
-                () -> pending.isDone() && StorageOpeners.lid(mc.level, origin, false), 5, () -> {}));
-        if (dungeon != null) dungeonOpeners(name, dungeon, false);
-        if (StorageOpeners.personal(name)) personalOpeners(name, false);
-        if (id.startsWith("storagedelight:")) storageDelight(name, false);
-        if (ConnectedKitchen.applies(name, plan.minecraft)) collectConnectedOven();
-        if (name.equals(LootrFixture.TRAPPED)) steps.add(new Step(name + "-power-off", () -> server(p -> {
-            var level = Client.level(p);
-            require(LootrFixture.openers(level, origin) == 0 && LootrFixture.powered(level, origin, false),
-                    "Lootr trapped chest remained open or powered");
-        }), () -> pending.isDone(), 5, () -> {}));
-        if (name.equals(HostFixture.CABINET)) steps.add(new Step("cabinet-verify", () -> server(p ->
-                require(HostFixture.cabinet(Client.level(p), origin, false), "Cabinet did not close")),
-                () -> pending.isDone(), 5, () -> {}));
-        if (name.equals("host-supp-cannon")) steps.add(new Step("cannon-verify", () -> server(p ->
-                require(HostFixture.cannonPower(Client.level(p), origin) == 3, "Cannon did not persist power level 3")),
-                () -> pending.isDone(), 6, () -> {}));
-        if (name.equals("table-workbench") && loaded.containsKey("ae2")) craftingTerminals();
-        if (name.startsWith("appliance-")) steps.add(new Step(name + "-released",
-            () -> server(p -> require(ApplianceFixture.release(Client.level(p), origin), "Still open " + id)),
-            () -> true, 4, () -> {}));
-        if (id.equals(FurnitureFixture.MAILBOX.block)) {
-            steps.add(new Step("workshop-unpack", () -> mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND),
-                    () -> !FurnitureFixture.MAILBOX.matches(mc.player.getMainHandItem()), 8, () -> server(p ->
-                    require(WorkshopFixture.unpacked(p, Client.level(p), origin), "Expected one parcel with seven emeralds"))));
-        }
-        if (id.equals(EquipmentFixture.CHEST)) dimensionalTablet();
-        if (name.equals("magica-table")) steps.add(new Step("magica-saved",
-                () -> server(p -> require(MagicaFixture.named(Client.level(p), origin, plan.minecraft),
-                        "Inscription name not retained")), () -> true, 5, () -> {}));
-        if (name.equals("aura-crate")) auraRemote();
-        if (name.equals("ars-lectern")) arsRemote(id);
-        if (name.equals("ars-nexus")) {
-            steps.add(new Step("ars-reopen", () -> mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND,
-                            HostedInput.hit(mc, origin)),
-                    () -> OccultGuide.displayed(mc, Client.screen(mc), ArsFixture.DESTINATIONS), 8, () -> {
-                        frames.put("ars-destination", new Frame(id, Client.screen(mc).getClass().getName(), "", 0,
-                                mc.getWindow().getGuiScale(), System.currentTimeMillis() - started));
-                        saveFrame("ars-destination");
-                    }));
-            steps.add(new Step("ars-return", () -> Client.screen(mc).onClose(),
-                    () -> Client.screen(mc) == null && mc.player.containerMenu == mc.player.inventoryMenu
-                            && mc.player.inventoryMenu.getCarried().isEmpty(), 6, () -> {}));
-        }
-        if (id.equals(NeuralFixture.LOOT) && !plan.minecraft.equals("1.20.1")) fabricationDirective();
-        if (name.equals("ae2-radio") && StickFixture.available(plan.minecraft)) {
-            steps.add(new Step("ae2-stick-equip", () -> server(p -> StickFixture.equip(p, plan.minecraft.equals("1.21.1"))),
-                    () -> StickFixture.APPLIED.linked(mc.player.getMainHandItem(), origin), 6, () -> {}));
-            stickOptions(StickFixture.APPLIED);
-        }
-        if (extreme != null) steps.add(new Step(name + "-dismantle",
-                () -> server(p -> extreme.restore(Client.level(p))), () -> mc.level.isEmptyBlock(origin), 6, () -> {}));
-        if (factory != null) steps.add(new Step(name + "-dismantle",
-                () -> server(p -> factory.restore(Client.level(p), origin)), () -> mc.level.isEmptyBlock(origin), 5, () -> {}));
-        if (structure != null) steps.add(new Step(name + "-dismantle",
-                () -> server(p -> structure.restore(Client.level(p))), () -> true, 5, () -> {}));
-        if (name.equals("rs-storage_monitor")) {
-            String label = RefinedFixture.PREVIEW;
-            steps.add(new Step(label + "-pattern", () -> server(p ->
-                    RefinedFixture.preparePreview(p, Client.level(p), origin, Client::block)), () -> true, 24, () -> {}));
-            steps.add(new Step(label + "-request", () -> server(p ->
-                    RefinedFixture.requestPreview(p, Client.level(p), origin)),
-                    () -> Client.screen(mc) instanceof AbstractContainerScreen<?> view
-                            && view.getMenu() == mc.player.containerMenu && RefinedFixture.previewReady(view.getMenu()),
-                    12, () -> capture(label, id)));
-            close(label, false);
         }
     }
 
