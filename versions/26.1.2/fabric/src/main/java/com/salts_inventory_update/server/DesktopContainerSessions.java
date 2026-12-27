@@ -4197,8 +4197,12 @@ public final class DesktopContainerSessions {
         if (!ItemStack.matches(expectedCarried, player.inventoryMenu.getCarried())) {
             throw new IllegalStateException("Quick-move callback changed the canonical cursor");
         }
-        if (!ItemStack.matches(expectedSource, source.slot.getItem())) {
-            throw new IllegalStateException("Quick-move source changed after its verified commit");
+        ItemStack actualSource = source.slot.getItem();
+        if (!ItemStack.matches(expectedSource, actualSource)) {
+            throw new IllegalStateException("Quick-move source changed after its verified commit in "
+                + source.slot.getClass().getName() + " slot " + source.slot.index
+                + " expected " + expectedSource.getCount() + " found " + actualSource.getCount()
+                + " at " + new Throwable().getStackTrace()[1]);
         }
         for (SlotMutationPlan plan : plans) {
             if (!plan.claim(physicalSlots)
