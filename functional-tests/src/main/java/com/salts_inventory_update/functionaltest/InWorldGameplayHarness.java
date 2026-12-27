@@ -32756,6 +32756,7 @@ public final class InWorldGameplayHarness {
 
     private static final class RelicsProbe {
         private net.minecraft.world.item.Item satchel;
+        private int alternative;
         private com.salts_inventory_update.api.client.desktop.DesktopWindowHandle handle;
         private Object bridge;
         private double[] origin;
@@ -32889,6 +32890,23 @@ public final class InWorldGameplayHarness {
             add("relics-return", () -> call(nativeScreen(), "onClose"),
                 () -> nativeScreen() == screen() && windowKind("INVENTORY") != null, () ->
                     check("relics-research-returned", noCursor() && handle.isOpen() && mc.player.getInventory().getItem(10).is(necklace())), 9);
+            add("relics-old-binding", () -> {
+                alternative = RelicsFixture.rebind(VersionInfo.MINECRAFT_VERSION, true);
+                point(slot(10));
+                setNativeViewShift(true);
+            }, () -> true, () -> {
+                setNativeViewShift(false);
+                check("relics-shift-released", RelicsFixture.progress() == 0 && nativeScreen() == screen());
+            }, 9);
+            add("relics-remap", () -> point(slot(10)), () -> true, () -> capture("relics-remap"), 7);
+            add("relics-alternate", () -> simulatedHeldKey = alternative,
+                () -> RelicsFixture.description(nativeScreen()), () -> {
+                simulatedHeldKey = -1;
+                RelicsFixture.rebind(VersionInfo.MINECRAFT_VERSION, false);
+                call(nativeScreen(), "onClose");
+            }, 8);
+            add("relics-restored", () -> {}, () -> nativeScreen() == screen() && windowKind("INVENTORY") != null,
+                () -> check("relics-research-remapped", noCursor() && mc.player.getInventory().getItem(10).is(necklace())), 6);
             add("relics-research-cleanup", InWorldGameplayHarness::closeWindows, () -> nativeScreen() == null, () -> {}, 6);
             add("relics-necklace-sync", () -> server(() -> player().getInventory().getItem(10).is(necklace())
                 && player().containerMenu == player().inventoryMenu && player().inventoryMenu.getCarried().isEmpty()),
@@ -32972,6 +32990,44 @@ public final class InWorldGameplayHarness {
             verify("final", 7);
             astralDrops();
             distribution();
+            pair();
+        }
+
+        private void pair() {
+            add("relics-pair", () -> server(() -> { RelicsFixture.secondBag(player()); return null; }),
+                () -> taskDone() && RelicsFixture.pair(mc.player, 0, 0), () -> {}, 8);
+            add("relics-pair-inventory", () -> InventoryDesktopScreen.openOrToggleInventory(mc),
+                () -> windowKind("INVENTORY") != null, () -> {}, 8);
+            select("primary", RelicsFixture.BAG);
+            select("second", RelicsFixture.SECOND);
+            deposit("diamonds", RelicsFixture.DIAMONDS, 0, 3);
+            select("first", RelicsFixture.BAG);
+            deposit("stone", RelicsFixture.SOURCE, 36, 3);
+            add("relics-pair-close", InWorldGameplayHarness::closeWindows,
+                () -> nativeScreen() == null && RelicsFixture.clear(), () -> {}, 7);
+            add("relics-pair-sync", () -> server(() -> RelicsFixture.pair(player(), 36, 3)),
+                InWorldGameplayHarness::taskDone, () -> check("relics-pair-server", Boolean.TRUE.equals(task.join())
+                    && field(bridge, "mirror") == null && noCursor()), 5);
+        }
+
+        private void select(String name, int id) {
+            add("relics-" + name + "-selected", () -> click(slot(id), 1),
+                () -> RelicsFixture.managing(mc.player, id), () -> point(RelicsFixture.center()), 14);
+            add("relics-" + name + "-position", () -> RelicsFixture.drag(mc, screen(),
+                RelicsFixture.center(), new double[] {mc.getWindow().getGuiScaledWidth() - 132, 100}),
+                () -> RelicsFixture.managing(mc.player, id), () -> {}, 9);
+        }
+
+        private void deposit(String name, int source, int first, int second) {
+            add("relics-" + name + "-pick", () -> click(slot(source), 0),
+                () -> carried() == (first == 0 ? second : first), () -> {}, 6);
+            add("relics-" + name, () -> click(RelicsFixture.center(), 0),
+                () -> RelicsFixture.ready() && noCursor() && RelicsFixture.pair(mc.player, first, second), () -> {
+                    point(slot(source));
+                    capture("relics-" + name);
+                }, 12);
+            add("relics-" + name + "-sync", () -> server(() -> RelicsFixture.pair(player(), first, second)),
+                InWorldGameplayHarness::taskDone, () -> check("relics-" + name + "-server", Boolean.TRUE.equals(task.join())), 5);
         }
     }
 

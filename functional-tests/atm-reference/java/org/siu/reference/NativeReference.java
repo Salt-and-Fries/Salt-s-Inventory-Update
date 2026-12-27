@@ -939,17 +939,18 @@ final class NativeReference {
             var slot = playerSource(10);
             Client.hover(mc, containerScreen(), slot.x + 8, slot.y + 8);
         }, () -> true, 8, () -> capture("relics-hint", "")));
-        steps.add(new Step("relics-hold", () -> RelicsFixture.researchHeld = true,
+        steps.add(new Step("relics-hold", () -> RelicsFixture.researchKey = RelicsFixture.leftShift(),
             () -> RelicsFixture.progress() > 0, 5, () -> capture("relics-hold", "")));
         steps.add(new Step("relics-research", () -> {}, () -> RelicsFixture.description(Client.screen(mc)),
             14, () -> {
-                RelicsFixture.researchHeld = false;
+                RelicsFixture.researchKey = -1;
                 frames.put("relics-research", new Frame("", Client.screen(mc).getClass().getName(), "", 0,
                     mc.getWindow().getGuiScale(), System.currentTimeMillis() - started));
                 saveFrame("relics-research");
             }));
         steps.add(new Step("relics-return", () -> Client.screen(mc).onClose(),
             () -> Client.screen(mc) instanceof InventoryScreen, 8, () -> {}));
+        new RelicSwitches().remap();
         close("relics-research", false);
     }
 
@@ -1029,6 +1030,75 @@ final class NativeReference {
         close("relics-distribution", false);
         steps.add(new Step("relics-distribution-server", () -> server(p ->
             require(RelicsFixture.distributed(p), "Distributed items changed on the server")), RelicsFixture::clear, 5, () -> {}));
+        new RelicSwitches().pair();
+    }
+
+    private final class RelicSwitches {
+        private int key;
+
+        private void hover(int id) {
+            var slot = playerSource(id);
+            Client.hover(mc, containerScreen(), slot.x + 8, slot.y + 8);
+        }
+
+        void remap() {
+            steps.add(new Step("relics-old-binding", () -> {
+                key = RelicsFixture.rebind(plan.minecraft, true);
+                hover(10);
+                RelicsFixture.researchKey = RelicsFixture.leftShift();
+            }, () -> true, 9, () -> {
+                RelicsFixture.researchKey = -1;
+                require(RelicsFixture.progress() == 0 && Client.screen(mc) instanceof InventoryScreen,
+                    "Relics still progressed with the previous key");
+            }));
+            steps.add(new Step("relics-remap", () -> hover(10), () -> true, 7, () -> capture("relics-remap", "")));
+            steps.add(new Step("relics-alternate", () -> RelicsFixture.researchKey = key,
+                () -> RelicsFixture.description(Client.screen(mc)), 8, () -> {
+                    RelicsFixture.researchKey = -1;
+                    RelicsFixture.rebind(plan.minecraft, false);
+                    Client.screen(mc).onClose();
+                }));
+            steps.add(new Step("relics-restored", () -> {}, () -> Client.screen(mc) instanceof InventoryScreen, 6, () -> {}));
+        }
+
+        void pair() {
+            steps.add(new Step("relics-pair", () -> server(RelicsFixture::secondBag),
+                () -> RelicsFixture.pair(mc.player, 0, 0), 8, () -> {}));
+            steps.add(new Step("relics-pair-inventory", () -> Client.screen(mc, new InventoryScreen(mc.player)),
+                () -> Client.screen(mc) instanceof InventoryScreen, 8, () -> {}));
+            select("primary", RelicsFixture.BAG);
+            select("second", RelicsFixture.SECOND);
+            deposit("diamonds", RelicsFixture.DIAMONDS, 0, 3);
+            select("first", RelicsFixture.BAG);
+            deposit("stone", RelicsFixture.SOURCE, 36, 3);
+            close("relics-pair", false);
+            steps.add(new Step("relics-pair-server", () -> server(p ->
+                require(RelicsFixture.pair(p, 36, 3), "Satchel inventories crossed")), RelicsFixture::clear, 6, () -> {}));
+        }
+
+        private void select(String name, int id) {
+            steps.add(new Step("relics-" + name + "-point", () -> hover(id), () -> true, 5, () -> {}));
+            steps.add(new Step("relics-" + name + "-selected", () -> RelicsFixture.click(mc, 1),
+                () -> RelicsFixture.managing(mc.player, id), 14, () -> {
+                    var center = RelicsFixture.center();
+                    pointer(mc, containerScreen(), (int) center[0], (int) center[1]);
+                }));
+            steps.add(new Step("relics-" + name + "-position", () -> RelicsFixture.drag(mc, containerScreen(),
+                RelicsFixture.center(), new double[] {mc.getWindow().getGuiScaledWidth() - 132, 100}),
+                () -> RelicsFixture.managing(mc.player, id), 9, () -> {}));
+        }
+
+        private void deposit(String name, int source, int first, int second) {
+            steps.add(new Step("relics-" + name + "-pick", () -> Client.click(containerScreen(), playerSource(source)),
+                () -> mc.player.inventoryMenu.getCarried().getCount() == (first == 0 ? second : first), 6, () -> {}));
+            steps.add(new Step("relics-" + name, () -> {
+                var center = RelicsFixture.center();
+                pointer(mc, containerScreen(), (int) center[0], (int) center[1]);
+                RelicsFixture.click(mc, 0);
+                pointer(mc, containerScreen(), 5, 5);
+            }, () -> RelicsFixture.ready() && RelicsFixture.pair(mc.player, first, second), 12,
+                () -> capture("relics-" + name, "")));
+        }
     }
 
     private void transmogTable(String id) {

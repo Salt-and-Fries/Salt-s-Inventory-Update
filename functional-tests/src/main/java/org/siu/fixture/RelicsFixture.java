@@ -1,6 +1,8 @@
 package org.siu.fixture;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import java.util.List;
+import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.world.entity.LivingEntity;
@@ -13,10 +15,24 @@ import net.minecraft.world.item.Items;
 /** Shared ATM10 setup and observations. All interactions go through Minecraft or NeoForge input. */
 public final class RelicsFixture {
     private static final String OVERLAY = "it.hurts.sskirillss.relics.client.astral.AstralStorageOverlay";
-    public static final int BAG = 9, SOURCE = 27;
+    public static final int BAG = 9, SOURCE = 27, SECOND = 17, DIAMONDS = 30;
     public static final String NECKLACE = "relics:jellyfish_necklace";
-    public static boolean researchHeld;
+    public static int researchKey = -1;
     private RelicsFixture() {}
+
+    public static int leftShift() { return InputConstants.getKey("key.keyboard.left.shift").getValue(); }
+
+    public static int rebind(String minecraft, boolean remap) {
+        try {
+            var owner = minecraft.equals("1.20.1") ? "HotkeyRegistry" : "RelicsHotkeys";
+            var mapping = (KeyMapping) Class.forName("it.hurts.sskirillss.relics.init." + owner)
+                .getField("RESEARCH_RELIC").get(null);
+            var key = remap ? InputConstants.getKey("key.keyboard.k") : mapping.getDefaultKey();
+            mapping.setKey(key);
+            KeyMapping.resetMapping();
+            return key.getValue();
+        } catch (ReflectiveOperationException failure) { throw new IllegalStateException(failure); }
+    }
 
     public static boolean description(Object screen) {
         return screen != null && screen.getClass().getSimpleName().equals("RelicDescriptionScreen")
@@ -38,9 +54,14 @@ public final class RelicsFixture {
     }
 
     public static void seed(Player player, Item item, boolean unlock) {
-        var bag = new ItemStack(item);
-        player.getInventory().setItem(BAG, bag);
+        equip(player, item, BAG, unlock);
         player.getInventory().setItem(SOURCE, new ItemStack(Items.STONE, 7));
+        player.inventoryMenu.broadcastFullState();
+    }
+
+    private static void equip(Player player, Item item, int id, boolean unlock) {
+        var bag = new ItemStack(item);
+        player.getInventory().setItem(id, bag);
         if (unlock) {
             try {
                 var ability = item.getClass().getMethod("getAbility", LivingEntity.class, ItemStack.class).invoke(item, player, bag);
@@ -56,15 +77,44 @@ public final class RelicsFixture {
                 management.getClass().getMethod("setEnabled", boolean.class).invoke(management, true);
             } catch (ReflectiveOperationException failure) { throw new IllegalStateException("Cannot prepare researched satchel", failure); }
         }
-        if (eligible(player, item) != unlock) throw new IllegalStateException("Relics rejected the requested rank");
-        player.inventoryMenu.broadcastFullState();
+        if (eligible(player, item, id) != unlock) throw new IllegalStateException("Relics rejected the requested rank");
     }
 
     public static boolean eligible(Player player, Item item) {
+        return eligible(player, item, BAG);
+    }
+
+    private static boolean eligible(Player player, Item item, int id) {
         try {
             return (boolean) item.getClass().getMethod("canManage", Player.class, Slot.class)
-                .invoke(null, player, player.inventoryMenu.getSlot(BAG));
+                .invoke(null, player, player.inventoryMenu.getSlot(id));
         } catch (ReflectiveOperationException failure) { throw new IllegalStateException(failure); }
+    }
+
+    public static void secondBag(Player player) {
+        var menu = player.inventoryMenu;
+        if (!distributed(player) || menu.getSlot(SECOND).hasItem() || menu.getSlot(DIAMONDS).hasItem())
+            throw new IllegalStateException("Expected the two released stacks and empty setup slots");
+        equip(player, menu.getSlot(BAG).getItem().getItem(), SECOND, true);
+        menu.getSlot(DIAMONDS).set(new ItemStack(Items.DIAMOND, 3));
+        menu.broadcastFullState();
+    }
+
+    public static boolean pair(Player player, int first, int second) {
+        var menu = player.inventoryMenu;
+        var item = menu.getSlot(BAG).getItem().getItem();
+        return player.containerMenu == menu && menu.getCarried().isEmpty() && menu.getSlot(SECOND).getItem().is(item)
+            && eligible(player, item) && eligible(player, item, SECOND)
+            && stored(player, first) && stored(player, SECOND, Items.DIAMOND, second)
+            && player.getInventory().countItem(Items.STONE) == 72 - first
+            && player.getInventory().countItem(Items.DIAMOND) == 3 - second
+            && menu.getSlot(SOURCE).getItem().getCount() == 36 - first
+            && menu.getSlot(SOURCE + 1).getItem().getCount() == 36
+            && menu.getSlot(DIAMONDS).getItem().getCount() == 3 - second;
+    }
+
+    public static boolean managing(Player player, int id) {
+        return ready() && field(field(null, "active"), "slot") == player.inventoryMenu.getSlot(id);
     }
 
     /** The held-icon distribution path only activates for an entry larger than a vanilla stack. */
@@ -135,14 +185,18 @@ public final class RelicsFixture {
     }
 
     public static boolean stored(Player player, int expected) {
+        return stored(player, BAG, Items.STONE, expected);
+    }
+
+    private static boolean stored(Player player, int id, Item item, int expected) {
         try {
-            var bag = player.inventoryMenu.getSlot(BAG).getItem();
+            var bag = player.inventoryMenu.getSlot(id).getItem();
             if (bag.isEmpty()) return false;
             var entries = (List<?>) bag.getItem().getClass().getMethod("getEntries", ItemStack.class).invoke(null, bag);
             if (expected == 0) return entries.isEmpty();
             if (entries.size() != 1) return false;
             var entry = entries.get(0);
-            return ((ItemStack) read(entry, "stack")).is(Items.STONE) && (int) read(entry, "amount") == expected;
+            return ((ItemStack) read(entry, "stack")).is(item) && (int) read(entry, "amount") == expected;
         } catch (ReflectiveOperationException failure) { throw new IllegalStateException(failure); }
     }
 
