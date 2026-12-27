@@ -60,7 +60,7 @@ def foundry_sprite(profile, report):
     (report / "metalworks-file.txt").write_text(str(pin["file"]) + "\n", encoding="ascii")
 
 
-def gem_flames(profile, report):
+def gem_animations(profile, report):
     from zipfile import ZipFile
     from . import apothlatest, attributes, pack
 
@@ -77,7 +77,7 @@ def gem_flames(profile, report):
             raise ValueError("Apotheosis receipt differs from the selected lock")
     pack.download(pin, ROOT)
     with ZipFile(ROOT / pin["path"]) as jar:
-        for name in ("inferno", "molten_breach"):
+        for name in ("blood_lord", "inferno", "molten_breach"):
             (ROOT / f"{name}.png").write_bytes(jar.read(f"assets/apotheosis/textures/items/gems/{name}.png"))
     (report / "apotheosis-file.txt").write_text(str(pin["file"]) + "\n", encoding="ascii")
 
@@ -134,7 +134,7 @@ def main(profile):
     if original["profile"] == "magica-1.20.1":
         inscription_skills(report)
     if re.fullmatch(r"apoth(eosis|latest)-(1\.21\.1|26\.1\.2)", original["profile"]):
-        gem_flames(original["profile"], report)
+        gem_animations(original["profile"], report)
     if original["profile"].startswith("pipez-"):
         def pipe_pin(side):
             receipt = json.loads((ROOT / side / "pipez-fixtures.json").read_bytes())

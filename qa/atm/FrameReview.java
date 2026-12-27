@@ -1777,7 +1777,7 @@ class FrameReview {
         // Locate the panel on its engraved corner, then keep the same translation for every control.
         boolean gem = label.contains("gem_case");
         // The empty case and the configured case show different gem lists.
-        boolean flames = gem && (label.endsWith("-loaded") || label.endsWith("-selected"));
+        boolean configured = gem && (label.endsWith("-loaded") || label.endsWith("-selected"));
         var panel = align(b, a.getRGB(464, 220, 48, 40, null, 0, 48), 464, 220, 48, 40,
                 gem ? -320 : -464, 464, 2, 614);
         int changed = 0, checked = 0, attachment = 0, animation = 0;
@@ -1799,17 +1799,18 @@ class FrameReview {
                 // their complete silhouettes, including every cutout in the artwork.
                 boolean animated = gem && x >= 506 && x < 718 && (x - 506) % 36 < 32
                     && (y >= 358 && y < 390 || x >= 650 && y >= 320 && y < 352);
-                if (animated && (flames && x >= 650 && y >= 358 || gemInk(original) && gemInk(desktop))) animation++;
+                if (animated && (configured && x >= 614 && y >= 358 || gemInk(original) && gemInk(desktop))) animation++;
                 else changed++;
             }
             checked++;
         }
         if (gem) {
-            // These two animated fire effects also change shape. Require each
+            // The falling droplet and both fire effects also change shape. Require each
             // complete 16x16 silhouette to occur on the release's sprite sheet.
-            if (flames) {
-                requireFlame("inferno", 650, label, a, b, panel);
-                requireFlame("molten_breach", 686, label, a, b, panel);
+            if (configured) {
+                requireGemSprite("blood_lord", 614, label, a, b, panel);
+                requireGemSprite("inferno", 650, label, a, b, panel);
+                requireGemSprite("molten_breach", 686, label, a, b, panel);
             }
             // Six upgrade wells attach outside the 7 GUI-pixel frame.
             for (int y = 252; y < 438; y++) for (int x = 334; x < 464; x++) {
@@ -1826,7 +1827,7 @@ class FrameReview {
         return pixel != 0xff261812 && pixel != 0xff291a13;
     }
 
-    private static void requireFlame(String name, int x, String label, BufferedImage a, BufferedImage b, Shift panel)
+    private static void requireGemSprite(String name, int x, String label, BufferedImage a, BufferedImage b, Shift panel)
             throws IOException {
         var sheet = ImageIO.read(ROOT.resolve(name + ".png").toFile());
         if (sheet == null || sheet.getWidth() != 16 || sheet.getHeight() % 16 != 0)
