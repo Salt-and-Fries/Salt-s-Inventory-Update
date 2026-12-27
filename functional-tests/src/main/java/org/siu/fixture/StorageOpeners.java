@@ -5,6 +5,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.ContainerOpenersCounter;
 import net.minecraft.world.level.block.entity.LidBlockEntity;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 
 /** Read the publisher's current count without forcing a recount or touching its open menu. */
 public final class StorageOpeners {
@@ -12,6 +13,15 @@ public final class StorageOpeners {
 
     public static boolean lid(Level level, BlockPos pos, boolean open) {
         return level.getBlockEntity(pos) instanceof LidBlockEntity lid && lid.getOpenNess(1) == (open ? 1 : 0);
+    }
+
+    public static boolean personal(String name) {
+        return name.equals("mek-personal_chest") || name.equals("mek-personal_barrel");
+    }
+
+    public static boolean personalLid(String name, Level level, BlockPos pos, boolean open) {
+        return name.equals("mek-personal_chest") ? lid(level, pos, open)
+                : level.getBlockState(pos).getValue(BlockStateProperties.OPEN) == open;
     }
 
     public static int count(Level level, BlockPos pos) {

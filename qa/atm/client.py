@@ -21,6 +21,10 @@ EVIDENCE = ROOT / "build/ci-reports"
 PANELS = {"adastra": adastra, "trainingdummy": trainingdummy, "dummysolo": dummysolo, "hosted": hosted, "pantry": pantry, "workbenches": workbenches, "energized": energized, "biblio": biblio.DEFAULT, "biblionext": biblio.LATEST, "biblioforms": biblio.EDITORS, "bibliowood": biblio.VARIANTS, "decor": decor, "aether": aether, "evil": evil, "fieldnet": fieldnet, "fieldchem": fieldchem, "colony": colony, "engineering": engineering, "iefactory": engineering, "iejobs": engineering, "railcraft": railcraft, "railfleet": railcraft, "railworks": railcraft, "railfilters": railcraft, "steves": steves, "oritech": oritech, "oriparts": oritech, "circuitry": circuitry, "automation": automation, "idnet": idnet, "dynamics": dynamics, "modular": modular, "pocket": pocket, "villagers": villagers, "mystical": mystical, "gadgets": gadgets, "laserio": laserio, "dire": dire, "classicpipes": classicpipes, "labels": labels, "logistics": logistics, "pnc": pnc, "pnctools": pnctools, "pncwork": pncwork, "silent": silent, "productive": productive, "modbees": modbees, "mgu": mgu, "theurgy": theurgy, "forcecraft": forcecraft, "security": security, "keypads": security, "sushi": sushi, "agritech": agritech, "equipment": equipment, "quarry": quarry, "farming": farming, "cookbook": kitchen, "kitchen": kitchen, "neural": neural, "tweaks": craftingtweaks, "advancements": advancements, "attributes": attributes, "darkmode": darkmode, "refoxed": refoxed, "fuel": fuel, "overlays": overlays, "transmog": transmog, "relics": relics, "scans": scans, "lights": lights, "witchery": witchery, "coven": witchery, "lootr": lootr, "fastbench": fastbench, "stations": stations, "tooltips": tooltips, "patchouli": patchouli, "modonomicon": modonomicon, "derivatives": derivatives, "essentials": essentials, "sections": sections, "categories": categories, "starlight": starlight, "mahou": mahou, "appliances": appliances, "workshop": workshop, "refurbished": refurbished, "occultism": occultism, "satchels": satchels, "occnet": occnet, "spirits": spirits, "boats": boats, "apotheosis": apotheosis, "bhearts": bhearts, "jewelry": jewelry, "artifice": artifice, "spells": spells, "ars": ars, "magica": magica, "vest": vest, "astral": astral, "aura": aura, "reliq": reliq, "fa": fa, "fapreview": fapreview, "draconic": draconic, "actual": actual, "enviro": enviro, "reactors": reactors, "fluxgrid": fluxgrid, "stellaris": stellaris, "stellarcraft": stellarcraft, "myths": myths, "tamed": tamed, "galore": galore, "furnaces": furnaces, "disposal": disposal, "disenchant": disenchant, "amendments": amendments, "fts": fts, "magnets": magnets, "coils": coils, "chisel": chisel, "corelib": corelib, "collectors": collectors, "pylons": pylons, "meter": meter, "pipez": pipez, "framing": framing, "framingae": framingae, "uncraft": uncraft, "extcraft": extcraft, "shell": shell, "epitaphs": epitaphs, "enderlinks": enderlinks, "compactrooms": compactrooms, "witchtrades": witchtrades, "witchmagic": witchmagic, "crashui": crashui, "arsenal": arsenal, "arsenalnext": arsenalnext, "vitae": vitae, "fishing": fishing, "tempad": tempad, "tombstone": tombstone, "miaddons": miaddons, "flow": flow, "rftools": rftools, "xycraft": xycraft, "lantern": lantern, "tabfocus": tabfocus, "reborn": carving.REBORN, "teamchisel": carving.TEAM, "toolbelt": toolbelt, "beltslot": beltslot, "esm": esm, "trashslot": trashslot, "sticks": sticks}
 PANELS["factory"] = automation.Factory
 PANELS["railvoid"] = railcraft.VoidChest
+DUNGEON_STORAGE = {
+    "aether": {"treasure-chest": "aether:treasure_chest"},
+    "aetherii": {"sentry-crate": "aether_ii:sentry_crate"},
+}
 PANELS["create"] = create
 PANELS["rfstorage"] = rftools.Storage
 PANELS["cataclysm"] = cataclysm
@@ -395,6 +399,8 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         required.update(name + suffix for name in mekanism.ROBIT for suffix in ("-replaced", "-authority"))
     elif scenario == "mekanism":
         menus = set(mekanism.blocks(mc))
+        required.update(name + suffix for name in ("mek-personal_barrel", "mek-personal_chest")
+                        for suffix in ("-open-lid", "-open-server", "-closed-lid", "-closed-server"))
         frames.update(mekanism.pages(mc))
         frames.update(mekanism.wireless_frames(mc))
         required.update(name + "-authority" for name in mekanism.wireless_edits(mc))
@@ -1309,10 +1315,6 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         frames.update(fixture.FRAMES)
         if scenario == "uncraft":
             frames.update(uncraft.states(mc))
-            frames.update(uncraft.storage(mc))
-            required.update(name + "-" + check for name in uncraft.storage(mc) for check in (
-                "menu-type", "captured-session", "pickup", "move", "open-lid", "open-server",
-                "session-closed", "closed-lid", "closed-server"))
             required.update(uncraft.GRID_CHECKS if mc == "1.20.1" else uncraft.BOOK_CHECKS)
         if scenario == "trashslot" and mc not in ("1.20.1", "1.21.1"):
             frames.add("trashslot-hosted")
@@ -2029,6 +2031,12 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         required.update({"pack-jei-provider", "pack-jei-default-tab", "pack-jei-filter", "pack-jei-restore",
                          "tabs-type-g", "tabs-type-h", "tabs-input-isolated",
                          "tabs-button-close", "tabs-independent", "tabs-hide-only", "tabs-show-only"})
+    if scenario in DUNGEON_STORAGE or scenario == "uncraft":
+        chests = uncraft.storage(mc) if scenario == "uncraft" else DUNGEON_STORAGE[scenario]
+        frames.update(chests)
+        required.update(name + "-" + check for name in chests for check in (
+            "menu-type", "captured-session", "pickup", "move", "open-lid", "open-server",
+            "session-closed", "closed-lid", "closed-server"))
     if hosted.guide_book(scenario, mc, expected):
         frames.update(hosted.GUIDEME)
         required.update(label + "-reader" for label in hosted.GUIDEME)

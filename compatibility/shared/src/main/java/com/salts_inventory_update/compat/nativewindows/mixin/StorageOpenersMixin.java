@@ -20,6 +20,7 @@ import org.spongepowered.asm.mixin.Pseudo;
     "appeng.blockentity.storage.SkyStoneChestBlockEntity$1",
     "dev.gigaherz.enderthing.blocks.EnderKeyChestBlockEntity$1",
     "com.aetherteam.aether.blockentity.TreasureChestBlockEntity$1",
+    "com.aetherteam.aetherii.blockentity.SentryCrateBlockEntity$1",
     "mekanism.common.tile.TileEntityPersonalStorage$1",
     "mods.railcraft.world.level.block.entity.VoidChestBlockEntity$1",
     "com.axperty.storagedelight.block.entity.BookshelfDoorBlockEntity$1",

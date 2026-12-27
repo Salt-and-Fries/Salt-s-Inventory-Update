@@ -50,6 +50,7 @@ import org.siu.fixture.CataclysmFixture;
 import org.siu.fixture.Landmark;
 import org.siu.fixture.DiscoveryTabs;
 import org.siu.fixture.HostRecipeBook;
+import org.siu.fixture.DungeonStorage;
 import org.siu.fixture.UncraftingFixture;
 import org.siu.fixture.HostEffects;
 import org.siu.fixture.SupplementaryEditor;
@@ -7825,11 +7826,19 @@ final class NativeReference {
         }), () -> pending.isDone() && effects.matches(mc.player, false), 8, () -> {}));
     }
 
-    private void twilightOpeners(String name, boolean open) {
+    private void personalOpeners(String name, boolean open) {
         String stage = name + (open ? "-open" : "-closed");
-        steps.add(new Step(stage + "-lid", () -> {}, () -> StorageOpeners.lid(mc.level, origin, open), 5, () -> {}));
+        steps.add(new Step(stage + "-lid", () -> {}, () -> StorageOpeners.personalLid(name, mc.level, origin, open), 12, () -> {}));
         steps.add(new Step(stage + "-count", () -> server(p -> require(
-                UncraftingFixture.stored(Client.level(p), origin, p, open, plan.minecraft),
+                StorageOpeners.count(Client.level(p), origin) == (open ? 1 : 0), "Wrong opener count for " + stage)),
+                () -> pending.isDone() && StorageOpeners.personalLid(name, mc.level, origin, open), 4, () -> {}));
+    }
+
+    private void dungeonOpeners(String name, DungeonStorage chest, boolean open) {
+        String stage = name + (open ? "-open" : "-closed");
+        steps.add(new Step(stage + "-lid", () -> {}, () -> chest.lid(mc.level, origin, open), 5, () -> {}));
+        steps.add(new Step(stage + "-count", () -> server(p -> require(
+                chest.stored(Client.level(p), origin, p, open, plan.minecraft),
                 "Wrong contents or opener count for " + stage)), () -> pending.isDone(), 4, () -> {}));
     }
 
@@ -8953,6 +8962,7 @@ final class NativeReference {
         var cycle = AetherFixture.Cycle.find(plan.scenario, id);
         if (cycle != null) aetherCycle(name, id, cycle);
         if (name.equals("aetherii-arkenium_forge")) arkeniumForge(id);
+        if (StorageOpeners.personal(name)) personalOpeners(name, true);
         if (plan.scenario.equals("forcecraft")) forceMachine(name, id);
         if (name.equals("fc-infuser") && plan.minecraft.startsWith("26.")) forceGuide(id);
         if (name.startsWith("mgu-")) {
@@ -9310,15 +9320,16 @@ final class NativeReference {
         }
         if (name.equals("tf-uncraft")) uncraft(id);
         if (plan.scenario.equals("railvoid")) voidStorage(name, id);
-        if (UncraftingFixture.storage(name)) {
-            steps.add(new Step(name + "-pickup", () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(44)),
+        DungeonStorage dungeon = DungeonStorage.of(id);
+        if (dungeon != null) {
+            steps.add(new Step(name + "-pickup", () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(dungeon.size - 1)),
                     () -> mc.player.containerMenu.getCarried().getCount() == 5
-                            && !mc.player.containerMenu.getSlot(44).hasItem(), 6, () -> {}));
+                            && !mc.player.containerMenu.getSlot(dungeon.size - 1).hasItem(), 6, () -> {}));
             steps.add(new Step(name + "-move", () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(0)),
                     () -> mc.player.containerMenu.getCarried().isEmpty()
                             && mc.player.containerMenu.getSlot(0).getItem().is(Items.DIAMOND)
                             && mc.player.containerMenu.getSlot(0).getItem().getCount() == 5, 18, () -> {}));
-            twilightOpeners(name, true);
+            dungeonOpeners(name, dungeon, true);
         }
         if (PipeFixture.EXTRACTOR.equals(name)) {
             steps.add(new Step("pipe-md-upgrade", () -> {
@@ -9779,7 +9790,8 @@ final class NativeReference {
         if (id.equals(RailFixture.VOID)) steps.add(new Step("void-chest-closed", () -> server(p -> require(
                 StorageOpeners.count(Client.level(p), origin) == 0, "Void Chest remained open")),
                 () -> pending.isDone() && StorageOpeners.lid(mc.level, origin, false), 5, () -> {}));
-        if (UncraftingFixture.storage(name)) twilightOpeners(name, false);
+        if (dungeon != null) dungeonOpeners(name, dungeon, false);
+        if (StorageOpeners.personal(name)) personalOpeners(name, false);
         if (id.startsWith("storagedelight:")) storageDelight(name, false);
         if (ConnectedKitchen.applies(name, plan.minecraft)) collectConnectedOven();
         if (name.equals(LootrFixture.TRAPPED)) steps.add(new Step(name + "-power-off", () -> server(p -> {
@@ -11924,8 +11936,8 @@ final class NativeReference {
             return;
         }
         var entity = level.getBlockEntity(origin);
-        if (id.equals("twilightforest:skull_chest") || id.equals("twilightforest:keepsake_casket")) {
-            UncraftingFixture.stock(level, origin);
+        if (DungeonStorage.of(id) != null) {
+            DungeonStorage.of(id).stock(level, origin);
             return;
         }
         if (id.startsWith("playershells:")) {

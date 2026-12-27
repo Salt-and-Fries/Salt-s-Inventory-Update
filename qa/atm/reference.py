@@ -217,7 +217,7 @@ def blocks(scenario, minecraft, cable_boundary=False, loader=None):
     if scenario == "energized":
         return energized.blocks(minecraft)
     if scenario == "aether":
-        return client.aether.BLOCKS
+        return client.aether.BLOCKS | client.DUNGEON_STORAGE[scenario]
     if scenario == "bumblezone":
         return client.bumblezone.BLOCKS
     if scenario == "circuitry":
@@ -260,7 +260,7 @@ def blocks(scenario, minecraft, cable_boundary=False, loader=None):
     if scenario == "modular":
         return client.modular.BLOCKS
     if scenario == "aetherii":
-        return aetherii.BLOCKS
+        return aetherii.BLOCKS | client.DUNGEON_STORAGE[scenario]
     if scenario in ("cc", "ccnext"):
         return cc.BLOCKS
     if scenario == "aeaddons":
@@ -1048,6 +1048,9 @@ def verify(plan, expected, output):
             required[label] = ""
             if report["frames"][label]["screen"] or report["frames"][label]["menu"] != "minecraft:inventory":
                 raise RuntimeError(f"Unexpected Bumblezone overlay context for {label}")
+    if plan["scenario"] in client.DUNGEON_STORAGE:
+        required.update(dict.fromkeys(client.DUNGEON_STORAGE[plan["scenario"]],
+                                      "net.minecraft.client.gui.screens.inventory.ContainerScreen"))
     if plan["scenario"] == "aether":
         item_screens[client.aether.BOOK] = SCREEN_PACKAGES["aether"] + "LoreBookScreen"
         required.update(dict.fromkeys(client.aether.PAGES, item_screens[client.aether.BOOK]))
@@ -2287,6 +2290,10 @@ def verify(plan, expected, output):
             source = aetherii.CYCLES.get(label, aetherii.BLOCKS["aetherii-arkenium_forge"])
             if (frame["block"], frame["menu"]) != (source, source):
                 raise RuntimeError("Incorrect Aether II processing owner " + label)
+        if label in client.DUNGEON_STORAGE.get(plan["scenario"], {}):
+            if (frame["menu"], frame["slots"], frame["block"]) != (
+                    "minecraft:generic_9x3", 63, client.DUNGEON_STORAGE[plan["scenario"]][label]):
+                raise RuntimeError("Unexpected dungeon chest " + label)
         if plan["scenario"] == "aether" and label.startswith("aether-"):
             source = client.aether.BLOCKS.get(label, client.aether.CYCLES.get(label, client.aether.BOOK))
             if (frame["menu"], frame["block"]) != (source, source):

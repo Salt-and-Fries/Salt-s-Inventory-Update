@@ -39,6 +39,7 @@ import org.siu.fixture.CataclysmFixture;
 import org.siu.fixture.Landmark;
 import org.siu.fixture.DiscoveryTabs;
 import org.siu.fixture.HostRecipeBook;
+import org.siu.fixture.DungeonStorage;
 import org.siu.fixture.UncraftingFixture;
 import org.siu.fixture.HostEffects;
 import org.siu.fixture.SupplementaryEditor;
@@ -4774,8 +4775,8 @@ public final class InWorldGameplayHarness {
                             forge, VersionInfo.MINECRAFT_VERSION);
                 }
                 if (label.equals("tf-uncraft")) UncraftingFixture.seed(p);
-                if (UncraftingFixture.storage(label)) {
-                    UncraftingFixture.stock(level, pos);
+                if (DungeonStorage.of(blockId) != null) {
+                    DungeonStorage.of(blockId).stock(level, pos);
                     return null;
                 }
                 if (label.equals("ec-basic_table") || label.equals("ec-basic_auto_table")) {
@@ -5694,6 +5695,7 @@ public final class InWorldGameplayHarness {
             magnetActions(label, false, "simplemagnets:filtered_demagnetization_coil_container".equals(expectedMenu));
         if (SCENARIO.equals("adastra")) astraControls(label);
         if (label.equals("mek-energized_smelter")) mekanismSmelter();
+        if (StorageOpeners.personal(label)) personalOpeners(label, position, true);
         if (label.equals("mek-electrolytic_separator")) mekanismSeparator();
         if (label.equals("mek-qio_dashboard")) mekanismSort();
         if (label.startsWith("mek-mm-wireless_")) moreMachine(label, position);
@@ -5743,16 +5745,17 @@ public final class InWorldGameplayHarness {
         }
         if (label.startsWith("shell-")) shellProduction(label);
         if (label.equals("tf-uncraft")) uncrafting();
-        if (UncraftingFixture.storage(label)) {
+        DungeonStorage dungeon = DungeonStorage.of(blockId);
+        if (dungeon != null) {
             add(label + "-pickup", () -> {
                 var menu = currentSession().menu();
-                check(label + "-menu-type", menu.getType() == registryValue("MENU", expectedMenu) && menu.slots.size() == 81);
-                clickSlot(44, left());
-            }, () -> carried() == 5 && !currentSession().menu().getSlot(44).hasItem(), () -> {}, 6);
+                check(label + "-menu-type", menu.getType() == registryValue("MENU", expectedMenu) && menu.slots.size() == dungeon.size + 36);
+                clickSlot(dungeon.size - 1, left());
+            }, () -> carried() == 5 && !currentSession().menu().getSlot(dungeon.size - 1).hasItem(), () -> {}, 6);
             add(label + "-move", () -> clickSlot(0, left()), () -> carried() == 0
                     && currentSession().menu().getSlot(0).getItem().is(Items.DIAMOND)
                     && currentSession().menu().getSlot(0).getItem().getCount() == 5, () -> {}, 18);
-            twilightOpeners(label, true);
+            dungeonOpeners(label, dungeon, true);
         }
         if (PipeFixture.EXTRACTOR.equals(label)) {
             addTransferFocus("pipe-md");
@@ -6181,7 +6184,8 @@ public final class InWorldGameplayHarness {
         if (label.equals(HostFixture.CABINET)) add("cabinet-verify",
                 () -> server(() -> HostFixture.cabinet(serverLevel(), position.get(), false)),
                 InWorldGameplayHarness::taskDone, () -> check("cabinet-closed", Boolean.TRUE.equals(task.join())), 6);
-        if (UncraftingFixture.storage(label)) twilightOpeners(label, false);
+        if (dungeon != null) dungeonOpeners(label, dungeon, false);
+        if (StorageOpeners.personal(label)) personalOpeners(label, position, false);
         if (blockId.startsWith("storagedelight:")) FurnitureProbe.cabinet(label, position, false);
         if (label.equals("host-supp-cannon")) add("cannon-verify",
                 () -> server(() -> HostFixture.cannonPower(serverLevel(), position.get())),
@@ -10531,6 +10535,7 @@ public final class InWorldGameplayHarness {
             new AetherProbe().cloud();
             for (String key : List.of("altar", "freezer", "incubator"))
                 addContainer("aether-" + key, "aether:" + key, 0, "aether:" + key);
+            addContainer("treasure-chest", "aether:treasure_chest", 0, "minecraft:generic_9x3");
             add("aether-lore-prepare", () -> server(() -> {
                 var p = player();
                 p.getInventory().clearContent();
@@ -10898,6 +10903,7 @@ public final class InWorldGameplayHarness {
             for (String block : List.of("skyroot_crafting_table", "holystone_furnace", "holystone_smoker",
                     "amber_hourglass", "altar", "artisans_bench", "arkenium_forge", "alkahest_purifier"))
                 addContainer("aetherii-" + block, "aether_ii:" + block, 0);
+            addContainer("sentry-crate", "aether_ii:sentry_crate", 0, "minecraft:generic_9x3");
         }
     }
 
@@ -13675,11 +13681,11 @@ public final class InWorldGameplayHarness {
         addTransferFocus(label);
     }
 
-    private static void twilightOpeners(String label, boolean open) {
+    private static void dungeonOpeners(String label, DungeonStorage chest, boolean open) {
         String stage = label + (open ? "-open" : "-closed");
-        add(stage + "-lid", () -> {}, () -> StorageOpeners.lid(mc.level, origin, open), () -> {}, 5);
+        add(stage + "-lid", () -> {}, () -> chest.lid(mc.level, origin, open), () -> {}, 5);
         add(stage + "-count", () -> server(() -> player().containerMenu == player().inventoryMenu
-                        && UncraftingFixture.stored(serverLevel(), origin, player(), open, VersionInfo.MINECRAFT_VERSION)),
+                        && chest.stored(serverLevel(), origin, player(), open, VersionInfo.MINECRAFT_VERSION)),
                 InWorldGameplayHarness::taskDone, () -> check(stage + "-server", Boolean.TRUE.equals(task.join())), 4);
     }
 
@@ -31745,6 +31751,15 @@ public final class InWorldGameplayHarness {
         add(name + "-server", () -> server(() -> serverMenu().getType() == registryValue("MENU", target)
                         && player().containerMenu == player().inventoryMenu),
                 InWorldGameplayHarness::taskDone, () -> check(name + "-authority", Boolean.TRUE.equals(task.join())), 4);
+    }
+
+    private static void personalOpeners(String label, java.util.function.Supplier<BlockPos> position, boolean open) {
+        String stage = label + (open ? "-open" : "-closed");
+        add(stage + "-lid", () -> {}, () -> StorageOpeners.personalLid(label, mc.level, position.get(), open), () -> {}, 12);
+        add(stage + "-count", () -> server(() -> player().containerMenu == player().inventoryMenu
+                        && StorageOpeners.count(serverLevel(), position.get()) == (open ? 1 : 0)),
+                () -> taskDone() && StorageOpeners.personalLid(label, mc.level, position.get(), open),
+                () -> check(stage + "-server", Boolean.TRUE.equals(task.join())), 4);
     }
 
     private static void mekanismSeparator() {
