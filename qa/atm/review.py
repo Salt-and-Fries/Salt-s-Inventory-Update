@@ -1,4 +1,4 @@
-"""Pair two successful packaged capture jobs. Never run downloaded game or mod code."""
+"""Retrieve successful packaged captures. Never run downloaded game or mod code."""
 import json
 import os
 from pathlib import Path
@@ -11,7 +11,7 @@ from . import performance
 ROOT = Path("build/atm-review")
 
 
-def load(run, reference):
+def download(run, reference):
     repo = os.environ["GITHUB_REPOSITORY"]
     meta = json.loads(subprocess.check_output(["gh", "api", f"repos/{repo}/actions/runs/{run}"]))
     if (meta["event"] != "workflow_dispatch" or meta["conclusion"] != "success"
@@ -25,15 +25,34 @@ def load(run, reference):
     artifact = f"captures-{match[1]}-{sha}-{meta['run_attempt']}"
     directory = ROOT / ("native" if reference else "desktop")
     subprocess.run(["gh", "run", "download", run, "-R", repo, "-n", artifact, "-D", directory], check=True)
+    return directory, match[1], sha
+
+
+def load(run, reference):
+    directory, profile, sha = download(run, reference)
     receipt = json.loads((directory / "run.json").read_bytes())
     if (receipt["sha"] != sha or receipt["status"] != "passed"
-            or receipt["profile"] != match[1].removeprefix("reference-")
+            or receipt["profile"] != profile.removeprefix("reference-")
             or (receipt.get("mode") == "native-reference") != reference):
         raise ValueError(f"Receipt does not match the requested job {run}")
     return {"run": run, "sha": sha, "profile": receipt["profile"], "expected": receipt["expected"]}
 
 
 def main(profile):
+    if atlas := re.fullmatch(r"review-atlas-([0-9]+)", profile):
+        from .atlas import profiles
+        directory, name, sha = download(atlas[1], False)
+        key = profiles()[name]
+        receipt, = directory.glob("focused-qa/*/results.json")
+        case, = json.loads(receipt.read_bytes())["cases"]
+        if (case["key"], case["status"], case["mode"]) != (key, "PASS", "packaged"):
+            raise ValueError(f"Unexpected atlas receipt for {key}")
+        report = ROOT / "report"
+        report.mkdir()
+        sources = dict(profile=name, capture=atlas[1], sha=sha, review=os.environ["GITHUB_SHA"])
+        (report / "sources.json").write_text(json.dumps(sources, indent=2) + "\n", encoding="utf8")
+        print(f"Reviewing {key} on {sha}")
+        return
     match = re.fullmatch(r"review-([0-9]+)-([0-9]+)", profile)
     if not match:
         raise ValueError("Use review-<original run ID>-<SIU run ID>")
