@@ -867,7 +867,9 @@ def verify(plan, expected, output):
     if plan["scenario"] == "endfilter":
         required["eio-coordinate"] = required["eio-printout"] = "com.enderio."
         required.update(dict.fromkeys(enderio.SIGNALS, "com.enderio."))
-        required.update({name + "-loaded": item_screens[enderio.FILTERS[name]] for name in enderio.EDITED_FILTERS})
+        filters = enderio.filters(plan["minecraft"])
+        required.update({name + "-loaded": item_screens[filters[name]]
+                         for name in enderio.edited_filters(plan["minecraft"])})
     if plan["scenario"] == "aeemc":
         required.update(aeemc.SCREENS)
         item_screens.update(dict.fromkeys(plan["items"].values(), aeemc.BUS))

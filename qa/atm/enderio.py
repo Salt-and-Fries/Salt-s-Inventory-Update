@@ -36,6 +36,10 @@ SIGNALS = {
 EDITED_FILTERS = {"eio-advanced_item_filter", "eio-basic_fluid_filter"}
 
 
+def edited_filters(version):
+    return EDITED_FILTERS | {"eio-entity_filter"} if version == "1.20.1" else EDITED_FILTERS
+
+
 def filter_menu(item, version):
     if version == "1.20.1":
         if item in ("enderio:basic_item_filter", "enderio:advanced_item_filter"):

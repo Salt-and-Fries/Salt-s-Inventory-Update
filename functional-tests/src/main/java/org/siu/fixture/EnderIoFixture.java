@@ -3,6 +3,8 @@ package org.siu.fixture;
 import java.util.List;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.Items;
 
 /** Shared Ender IO interactions for the unmodified and desktop clients. */
 public final class EnderIoFixture {
@@ -156,25 +158,30 @@ public final class EnderIoFixture {
     public static Edit edit(String id, String version) {
         boolean legacy = version.equals("1.20.1");
         return switch (id) {
-            case "enderio:advanced_item_filter" -> new Edit(false, 2, legacy);
-            case "enderio:basic_fluid_filter" -> new Edit(true, 1, legacy);
+            case "enderio:advanced_item_filter" -> new Edit(Items.DIAMOND, 2, legacy);
+            case "enderio:basic_fluid_filter" -> new Edit(Items.WATER_BUCKET, 1, legacy);
+            case "enderio:entity_filter" -> new Edit(Items.PIG_SPAWN_EGG, 1, true);
             default -> null;
         };
     }
 
-    public record Edit(boolean fluid, int rows, boolean legacy) {
+    public record Edit(Item item, int rows, boolean legacy) {
         public int sampleSlot() { return legacy ? rows * 5 + 9 : rows * 9; }
-        public int toggleX() { return legacy ? 118 : fluid ? 148 : 130; }
+        public int toggleX() { return legacy ? 118 : item == Items.WATER_BUCKET ? 148 : 130; }
         public int toggleY() { return legacy ? 64 : 35 + 18 * rows; }
 
         public net.minecraft.world.item.ItemStack sample() {
-            return new net.minecraft.world.item.ItemStack(fluid
-                    ? net.minecraft.world.item.Items.WATER_BUCKET : net.minecraft.world.item.Items.DIAMOND, fluid ? 1 : 7);
+            return new net.minecraft.world.item.ItemStack(item, item == Items.DIAMOND ? 7 : 1);
         }
 
         public boolean matches(AbstractContainerMenu menu) {
             var slot = menu.getSlot(0);
-            if (fluid) {
+            if (item == Items.PIG_SPAWN_EGG) {
+                var entry = ((List<?>) read(read(menu, "getFilter"), "getEntries")).get(0);
+                return ((java.util.Optional<?>) read(entry, "getEntityType"))
+                        .map(Object::toString).filter("minecraft:pig"::equals).isPresent();
+            }
+            if (item == Items.WATER_BUCKET) {
                 Object resource = legacy ? ((List<?>) read(read(menu, "getFilter"), "getEntries")).get(0)
                         : read(slot, "getResource");
                 return read(resource, "getFluid") == net.minecraft.world.level.material.Fluids.WATER;

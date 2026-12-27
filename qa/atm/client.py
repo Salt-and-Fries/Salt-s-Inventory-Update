@@ -1213,8 +1213,8 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
             required.add("eio-location-server")
         frames.update(enderio.SIGNALS)
         required.update(name + "-server" for name in enderio.SIGNALS)
-        frames.update(name + "-loaded" for name in enderio.EDITED_FILTERS)
-        required.update(name + suffix for name in enderio.EDITED_FILTERS for suffix in (
+        frames.update(name + "-loaded" for name in enderio.edited_filters(mc))
+        required.update(name + suffix for name in enderio.edited_filters(mc) for suffix in (
             "-cursor-intact", "-server-restored", "-back-closed"))
         required.update(name + suffix for name in menus for suffix in (
             "-menu-type", "-client-lock", "-server-lock", "-released"))
