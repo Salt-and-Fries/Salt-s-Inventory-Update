@@ -38,6 +38,7 @@ class FrameReview {
             boolean water = label.matches("pipe-md-fluid-(sample|refilled)");
             boolean xyTank = label.matches("xy-(tank|filled|drained)");
             boolean foundry = label.matches("pm-(foundry|large|large-ready|tanks|priority)");
+            boolean sushi = label.matches("sushi-(cooler_box-combined|fermentation_barrel-filled|rice_cooker|roller-(weighted|reopened))");
             boolean mystical = label.matches("mystical-(infuser|crafter-(loaded|jei-preview)"
                     + "|(infusion_altarnator|awakening_altarnator|enchanternator)-loaded)");
             boolean catalog = label.startsWith("mcw") && label.endsWith("-search")
@@ -57,7 +58,7 @@ class FrameReview {
             boolean frequency = label.matches("ender-(item|fluid)(-(personal-|team-)?(edit|reopen)|-handoff)?");
             if (!Files.isRegularFile(left) || !Files.isRegularFile(right)) {
                 notes.append(label).append(Files.isRegularFile(left) ? ",original only\n" : ",desktop only\n");
-                if (catalog || scoped || attachment || water || xyTank || foundry || mystical || pipe || requester || frequency || label.startsWith("cloud-") || create != null || label.equals("crashed-ship")
+                if (catalog || scoped || attachment || water || xyTank || foundry || sushi || mystical || pipe || requester || frequency || label.startsWith("cloud-") || create != null || label.equals("crashed-ship")
                         || label.startsWith("energy-") || label.startsWith("collector-")
                         || label.startsWith("rf-") || refinedGrid(label) || belt || laserPage || label.startsWith("laser-node")
                         || shelf || boat || meter || pocket || starlight || coven || label.startsWith("occnet-order")
@@ -88,6 +89,7 @@ class FrameReview {
             }
             if (xyTank) observation = compareXyTank(label, a, b, missing);
             if (foundry) observation = compareFoundry(label, a, b, missing);
+            if (sushi) observation = compareSushi(label, a, b, missing);
             if (mystical) observation = compareMystical(label, a, b, missing);
             if (pipe) observation = comparePipe(label, a, b, missing);
             if (create != null) observation = compareCreate(label, create, a, b);
@@ -542,6 +544,41 @@ class FrameReview {
             }
         }
         return glyphs;
+    }
+
+    private static String compareSushi(String label, BufferedImage a, BufferedImage b,
+                                       java.util.List<String> missing) throws IOException {
+        if (a.getWidth() != 1280 || a.getHeight() != 900)
+            throw new IOException("Sushi Go Crafting requires the hosted scale-2 capture");
+        // The mat includes the changing slots, portions, spices and Craft. Its
+        // food tabs get a separate origin when brought into the desktop shell.
+        var body = switch (label) {
+            case "sushi-cooler_box-combined" -> new Body(550, 304, 180, 144);
+            case "sushi-rice_cooker" -> new Body(500, 320, 268, 116);
+            case "sushi-fermentation_barrel-filled" -> new Body(520, 358, 40, 40);
+            default -> new Body(478, 298, 324, 162);
+        };
+        int x = body.x, y = body.y, w = body.width, h = body.height;
+        var anchor = align(b, a.getRGB(x, y, w, h, null, 0, w), x, y, w, h, -40, 40, 2, 450);
+        String result = "body=" + anchor.pixels;
+        if (anchor.pixels != 0)
+            missing.add(label + " " + result + describeChange(a, b, x, y, w, h, anchor.dx, anchor.dy));
+        if (label.startsWith("sushi-roller-")) {
+            // Ignore the transparent corners against the original world.
+            var rail = align(b, a.getRGB(428, 290, 24, 24, null, 0, 24), 428, 290, 24, 24, -40, 40, 2, 450);
+            int tabs = rail.pixels;
+            for (int i = 1; i < 6; i++)
+                tabs += differences(a, b, 428, 290 + i * 40, 24, 24, rail.dx, rail.dy);
+            result += " food tabs=" + tabs;
+            if (tabs != 0) missing.add(label + " " + result);
+        } else if (label.equals("sushi-fermentation_barrel-filled")) {
+            int output = differences(a, b, 620, 358, 140, 40, anchor.dx, anchor.dy);
+            int water = waterDifference(a, b, anchor, 588, 378, 22, 12);
+            result += " progress and output=" + output + " animated water mean delta=" + water;
+            if (output != 0 || water > 12)
+                missing.add(label + " " + result + describeChange(a, b, 588, 378, 22, 12, anchor.dx, anchor.dy));
+        }
+        return result;
     }
 
     private static String compareMystical(String label, BufferedImage a, BufferedImage b,
