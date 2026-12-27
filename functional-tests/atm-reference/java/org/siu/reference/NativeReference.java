@@ -4615,7 +4615,12 @@ final class NativeReference {
                     steps.add(new Step(name, start, ready, ticks, verify));
             probe.schedule(schedule, NativeReference.this::server, () -> pending.isDone(),
                     name -> captureStandalone(name, "betterblockz"), NativeReference.this::worldFrame);
-            if (!CreativeInput.classic(plan.minecraft)) return;
+            if (!CreativeInput.classic(plan.minecraft)) {
+                probe.equipment(schedule, () -> Client.screen(mc) instanceof AbstractContainerScreen<?> view
+                                && view.getMenu() == mc.player.containerMenu && view.getClass().getSimpleName().equals("CuriosScreen"),
+                        () -> capture("variant-curios", ""), () -> containerScreen().onClose());
+                return;
+            }
             steps.add(new Step("variant-player", () -> Client.screen(mc, new InventoryScreen(mc.player)),
                     () -> Client.screen(mc) instanceof InventoryScreen, 8, () -> {}));
             steps.add(new Step("variant-inventory", () -> {

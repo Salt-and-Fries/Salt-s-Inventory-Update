@@ -32285,7 +32285,12 @@ public final class InWorldGameplayHarness {
                     InWorldGameplayHarness::taskDone, InWorldGameplayHarness::capture, InWorldGameplayHarness::capture);
             probe.hotbar(InWorldGameplayHarness::add, () -> nativeScreen() instanceof InventoryDesktopScreen desktop
                     && desktop.canCloseHotbarOnly());
-            if (!CreativeInput.classic(VersionInfo.MINECRAFT_VERSION)) return;
+            if (!CreativeInput.classic(VersionInfo.MINECRAFT_VERSION)) {
+                probe.equipment(InWorldGameplayHarness::add, () -> sessions().size() == 1
+                                && equipmentMenu(sessions().get(0), "CuriosDesktopMenu") && windowKind("CHARACTER") != null,
+                        () -> capture("variant-curios"), InWorldGameplayHarness::closeWindows);
+                return;
+            }
             add("variant-player", () -> InventoryDesktopScreen.openOrToggleInventory(mc),
                     () -> windowKind("INVENTORY") != null, () -> {}, 8);
             add("variant-inventory", () -> {

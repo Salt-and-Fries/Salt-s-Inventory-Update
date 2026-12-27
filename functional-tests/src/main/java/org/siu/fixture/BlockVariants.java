@@ -125,7 +125,32 @@ public final class BlockVariants {
         }
     }
 
-    private void open() { KeyBindings.press(key(legacy ? "switch" : "selection_screen")); }
+    private void open() {
+        if (legacy) KeyBindings.press(key("switch"));
+        else sharedShortcut();
+    }
+
+    public void equipment(KeyBindings.Steps steps, BooleanSupplier opened, Runnable capture, Runnable close) {
+        steps.add("variant-no-block", () -> KeyBindings.press(mc.options.keyHotbarSlots[8]),
+                () -> mc.player.getMainHandItem().isEmpty(), () -> {}, 5);
+        steps.add("variant-curios", this::sharedShortcut, opened, capture, 9);
+        steps.add("variant-curios-close", close, () -> active.get() == null, () -> {}, 7);
+    }
+
+    private void sharedShortcut() {
+        var selector = key("selection_screen");
+        var equipment = Arrays.stream(mc.options.keyMappings)
+                .filter(k -> "key.curios.open.desc".equals(k.getName())).findFirst().orElseThrow();
+        if (!"key.keyboard.g".equals(selector.saveString()) || !selector.saveString().equals(equipment.saveString()))
+            throw new IllegalStateException("Expected the ATM11 G conflict");
+        // Both handlers run at the end of the tick with different priority.
+        // Queue the physical press between ticks so neither handler misses it.
+        try {
+            Minecraft.class.getMethod("schedule", Runnable.class).invoke(mc, (Runnable) () -> KeyBindings.press(selector));
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot enqueue 26.1.2 shortcut", failure);
+        }
+    }
 
     private boolean picker() {
         String owner = legacy ? "betterblockz" : "z_core";
