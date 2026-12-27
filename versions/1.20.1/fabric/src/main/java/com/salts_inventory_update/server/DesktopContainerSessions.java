@@ -4699,11 +4699,6 @@ public final class DesktopContainerSessions {
                 // must remain possible after an in-flight preview advanced the menu state.
                 boolean closingOwner=payload instanceof DesktopCloseSessionPayload || payload instanceof DesktopFinishWorkspacePayload;
                 if ((!primaryCurrent || !secondaryCurrent) && !hoverCleanup && !closingOwner) {
-                    if (primary == DesktopPackets.PLAYER_MENU_SESSION && payload instanceof DesktopClickPayload click
-                            && Boolean.parseBoolean(System.getenv("SIU_FUNCTIONAL_TESTS")))
-                        DesktopDebug.warn("QA rejected HUD click id={} slot={} clientRevision={} serverRevision={} clientCount={} serverCount={}",
-                                click.debugId(), click.slotIndex(), envelope.primaryStateId(), player.inventoryMenu.getStateId(),
-                                click.clientCarried().getCount(), player.inventoryMenu.getCarried().getCount());
                     DesktopDebug.trace("server mutation rejected player={} type={} reason=stale-state", player.getName().getString(), envelope.innerType());
                     if (sessions.resyncRate.tryConsume(System.nanoTime())) {
                         if (!primaryCurrent && hasPrimary) {

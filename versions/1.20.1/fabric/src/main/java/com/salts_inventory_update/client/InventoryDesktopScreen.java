@@ -4232,6 +4232,8 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
 
         DesktopDebug.trace("client carried outside click desktop={} button={} carried={}", this.desktopId, button, this.sharedCarried);
         if (this.minecraft != null && this.minecraft.gameMode != null && isCreativePlayer(this.minecraft)) {
+            // Dropping also sends a vanilla packet. It cannot precede an outstanding cursor placement.
+            if (DesktopContainerClient.hasPendingSlotMutations()) return;
             ItemStack dropped = button == GLFW.GLFW_MOUSE_BUTTON_LEFT ? this.sharedCarried.copy() : this.sharedCarried.copyWithCount(1);
             ItemStack remaining = this.sharedCarried.copy();
             remaining.shrink(dropped.getCount());
@@ -12375,6 +12377,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
         if (this.minecraft == null || this.minecraft.gameMode == null || this.minecraft.player == null || !this.minecraft.player.getAbilities().instabuild) {
             return;
         }
+        if (DesktopContainerClient.hasPendingSlotMutations()) return;
 
         AbstractContainerMenu menu = this.playerMenu();
         int cleared = 0;
@@ -12449,6 +12452,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
         if (hoveredSlot != null && hoveredSlot.slot().hasItem()) {
             return false;
         }
+        if (DesktopContainerClient.hasPendingSlotMutations()) return true;
 
         ItemStack dropped = this.isControlHeld() ? this.sharedCarried.copy() : this.sharedCarried.copyWithCount(1);
         ItemStack remaining = this.sharedCarried.copy();

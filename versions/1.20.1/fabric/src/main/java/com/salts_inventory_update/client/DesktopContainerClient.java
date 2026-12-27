@@ -270,6 +270,16 @@ public final class DesktopContainerClient {
             } else if (client.player != null) {
                 client.player.inventoryMenu.setCarried(payload.carried().copy());
             }
+            // The server publishes the accepted menu revision before its cursor.
+            // A fast placement must use that revision, never the optimistic one.
+            if (creativeCursor != null) {
+                var reply = creativeCursor;
+                creativeCursor = null;
+                if (client.screen instanceof InventoryDesktopScreen && client.player != null && client.player.isCreative()
+                        && reply.accepts(client.player.inventoryMenu, payload.carried(), System.nanoTime()))
+                    dispatchClickSequence();
+                else discardQueuedClicks();
+            }
         });
         register(DesktopSessionClosedPayload.TYPE, DesktopSessionClosedPayload::new, payload -> {
             if (recipeHoverSession == payload.sessionId()) clearRecipeHover();
@@ -661,6 +671,7 @@ public final class DesktopContainerClient {
     private record SequenceClick(int sessionId,int slotIndex,int button,boolean quickMove,int targetKind,int targetSessionId) { }
     private static final java.util.ArrayDeque<List<SequenceClick>> CLICK_SEQUENCES = new java.util.ArrayDeque<>();
     private static @Nullable List<SequenceClick> collectedClicks;
+    private static @Nullable CreativeCursorReply creativeCursor;
     private static long nextClickSequence = 1, inFlightClickSequence, clickSequenceSentAt, slotMutationDiscardEpoch;
     private static boolean clickSequencesBlocked;
 
@@ -673,7 +684,7 @@ public final class DesktopContainerClient {
     }
 
     public static boolean hasPendingSlotMutations() {
-        return !clickSequencesBlocked && (inFlightClickSequence != 0 || !CLICK_SEQUENCES.isEmpty());
+        return !clickSequencesBlocked && (creativeCursor != null || inFlightClickSequence != 0 || !CLICK_SEQUENCES.isEmpty());
     }
     public static long slotMutationDiscardEpoch() { return slotMutationDiscardEpoch; }
     public static void beginClickSequence() { collectedClicks = new ArrayList<>(); }
@@ -691,12 +702,16 @@ public final class DesktopContainerClient {
             || click.targetKind() >= 0 && click.targetSessionId() == DesktopPackets.PLAYER_MENU_SESSION);
     }
     public static void discardQueuedPlayerMenuMutations() {
+        boolean waiting = creativeCursor != null;
+        creativeCursor = null;
         // Drop complete gestures. Keep the in-flight acknowledgement and sequence numbering intact.
         boolean discarded = CLICK_SEQUENCES.removeIf(DesktopContainerClient::touchesPlayerMenu);
         if (collectedClicks != null && touchesPlayerMenu(collectedClicks)) { collectedClicks = null; discarded = true; }
         if (discarded) slotMutationDiscardEpoch++;
+        if (waiting) dispatchClickSequence();
     }
     private static void discardQueuedClicks() {
+        creativeCursor = null;
         CLICK_SEQUENCES.clear();
         collectedClicks = null;
         slotMutationDiscardEpoch++;
@@ -708,13 +723,15 @@ public final class DesktopContainerClient {
         clickSequencesBlocked = false;
     }
     private static void tickClickSequences() {
+        if (creativeCursor != null && (creativeCursor.expired(System.nanoTime())
+                || !(Minecraft.getInstance().screen instanceof InventoryDesktopScreen))) discardQueuedClicks();
         if (inFlightClickSequence != 0 && System.nanoTime() - clickSequenceSentAt > 10_000_000_000L && !clickSequencesBlocked) {
             CLICK_SEQUENCES.clear(); clickSequencesBlocked = true; slotMutationDiscardEpoch++;
             DesktopDebug.warn("client click sequence paused reason=ack-timeout");
         }
     }
     private static void dispatchClickSequence() {
-        if (inFlightClickSequence != 0 || CLICK_SEQUENCES.isEmpty() || !supportsClickSequences()) return;
+        if (creativeCursor != null || inFlightClickSequence != 0 || CLICK_SEQUENCES.isEmpty() || !supportsClickSequences()) return;
         List<SequenceClick> clicks = CLICK_SEQUENCES.removeFirst();
         List<DesktopPackets.DesktopClickAction> actions = new ArrayList<>();
         try {
@@ -864,6 +881,12 @@ public final class DesktopContainerClient {
 
     public static boolean clickSlot(int debugId, int sessionId, int slotIndex, int button, ClickType input, ItemStack clientCarried) {
         if (collectedClicks != null) {collectedClicks.add(new SequenceClick(sessionId,slotIndex,button,input==ClickType.QUICK_MOVE,-1,0));return true;}
+        if (creativeCursor != null && sessionId == DesktopPackets.PLAYER_MENU_SESSION && input == ClickType.PICKUP
+                && (button == 0 || button == 1) && creativeCursor.remember(slotIndex, clientCarried)) {
+            if (CLICK_SEQUENCES.size() >= 128) slotMutationDiscardEpoch++;
+            else CLICK_SEQUENCES.addLast(List.of(new SequenceClick(sessionId, slotIndex, button, false, -1, 0)));
+            return true;
+        }
         DesktopDebug.trace("client send click id={} session={} slot={} button={} input={} clientCarried={}", debugId, sessionId, slotIndex, button, input, clientCarried);
         return send(new DesktopClickPayload(debugId, sessionId, slotIndex, button, input.name(), clientCarried.copy()), "click");
     }
@@ -1047,7 +1070,13 @@ public final class DesktopContainerClient {
 
     public static boolean syncCarried(ItemStack carried) {
         DesktopDebug.trace("client send carried stack={}", carried);
-        return send(new DesktopCarriedPayload(carried.copy()), "carried");
+        if (hasPendingSlotMutations()) return false;
+        var copy = carried.copy();
+        if (!send(new DesktopCarriedPayload(copy), "carried")) return false;
+        var player = Minecraft.getInstance().player;
+        if (!copy.isEmpty() && player != null && player.isCreative() && supportsClickSequences())
+            creativeCursor = new CreativeCursorReply(player.inventoryMenu, copy, System.nanoTime());
+        return true;
     }
 
     public static void closeSession(int sessionId) {

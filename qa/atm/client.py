@@ -1580,6 +1580,8 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
             extra_frames, extra_checks = catalogitems.additional(expected)
             frames.update(extra_frames)
             required.update(extra_checks)
+            if mc == "1.20.1":
+                required.update({"catalog-immediate", "catalog-immediate-pickup", "catalog-immediate-server"})
         if scenario in ("itemtabs", "variants"):
             extra_frames, extra_checks = fixture.additional(mc)
             frames.update(extra_frames)

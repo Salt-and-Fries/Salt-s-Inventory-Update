@@ -32419,22 +32419,28 @@ public final class InWorldGameplayHarness {
 
         static void transfer(CatalogProbe sample, int slot) {
             org.siu.fixture.CatalogItems.transfer(sample, slot, InWorldGameplayHarness::add, TooltipsProbe::hoverFirst,
-                    () -> clickAt(x(), y()), () -> place(sample, slot), () -> (ItemStack) field(screen(), "sharedCarried"),
+                    () -> clickAt(x(), y()), () -> clickHud(slot), () -> (ItemStack) field(screen(), "sharedCarried"),
                     action -> server(() -> { action.accept(player()); return null; }), InWorldGameplayHarness::taskDone,
                     InWorldGameplayHarness::capture);
+            if (VersionInfo.MINECRAFT_VERSION.equals("1.20.1") && sample.label.equals("connectedglass"))
+                immediatePlacement(slot);
         }
 
-        private static void place(CatalogProbe sample, int slot) {
-            var point = hudPoint(slot);
-            int revision = mc.player.inventoryMenu.getStateId();
-            clickAt(point[0], point[1]);
-            if (VersionInfo.MINECRAFT_VERSION.equals("1.20.1")) {
-                var hit = call(screen(), "slotAt", point[0], point[1]);
-                record(sample.label + "-hud", "INFO", "target=" + slot + " revision=" + revision
-                        + " hit=" + (hit == null ? "none" : call(hit, "slotId"))
-                        + " clicks=" + (number(screen(), "nextDebugClickId") - 1)
-                        + " pending=" + (field(screen(), "pendingSlotClick") != null) + " carried=" + carried());
-            }
+        private static void immediatePlacement(int slot) {
+            var expected = new ItemStack[1];
+            add("catalog-immediate", () -> {
+                expected[0] = mc.player.getInventory().getItem(slot).copy();
+                clickAt(x(), y());
+                check("catalog-immediate-pickup", expected[0].getCount() == 1
+                        && ItemStack.matches(expected[0], (ItemStack) field(screen(), "sharedCarried")));
+                // Deliberately send the next gesture before the cursor reply can reach the client thread.
+                clickHud(slot);
+                expected[0].setCount(2);
+            }, () -> carried() == 0 && ItemStack.matches(expected[0], mc.player.getInventory().getItem(slot))
+                    && DesktopContainerClient.canDispatchOptimisticMutationNow(), () -> {}, 7);
+            add("catalog-published", () -> server(() -> player().inventoryMenu.getCarried().isEmpty()
+                            && ItemStack.matches(expected[0], player().getInventory().getItem(slot))),
+                    InWorldGameplayHarness::taskDone, () -> check("catalog-immediate-server", Boolean.TRUE.equals(task.join())), 5);
         }
     }
 
