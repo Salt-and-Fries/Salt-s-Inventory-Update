@@ -85,6 +85,16 @@ def controls(version):
             ("metal_alloyer", "alloy_forge", "paint_mixer", *ALLOYS)}
 
 
+def states(version):
+    """Additional screenshots and the block or item route that owns each one."""
+    frames = {label + "-off": label for label in controls(version)}
+    frames.update({label + suffix: label for label in WORK for suffix in ("-work", "-done")})
+    frames["silent-starlight_charger-unformed"] = "silent-starlight_charger"
+    frames[BOOK + "-selected"] = BOOK
+    frames.update({label + "-loaded": label for label in items(version).keys() - {BOOK}})
+    return frames
+
+
 def menu(source):
     return PREFIX + "metal_alloyer" if source == PREFIX + "alloy_forge" else source
 

@@ -676,19 +676,15 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
                         for suffix in ("menu-type", "api-definition", "session-closed"))
     elif scenario == "silent":
         menus = set(silent.blocks(mc)) | set(silent.items(mc))
-        frames.update(label + "-off" for label in silent.controls(mc))
-        frames.update(label + suffix for label in silent.WORK for suffix in ("-work", "-done"))
-        frames.add("silent-starlight_charger-unformed")
+        frames.update(silent.states(mc))
         required.add("silent-starlight_charger-no-charge")
         required.update(label + suffix for label in silent.WORK for suffix in ("-produced", "-collected"))
-        frames.add(silent.BOOK + "-selected")
         required.add(silent.BOOK + "-selected-server")
         if mc != "1.20.1":
             required.update(("silent-starlight_charger-structure", "gems-description"))
             frames.add("gems-flavor")
         else:
             for label in silent.items(mc).keys() - {silent.BOOK}:
-                frames.add(label + "-loaded")
                 required.update((label + "-restored", label + "-server-restored"))
             required.update(("silent-material_grader-title", "silent-salvager-title"))
         required.update(label + "-" + action + "-authority" for label in silent.controls(mc)

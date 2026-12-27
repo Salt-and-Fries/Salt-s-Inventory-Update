@@ -1556,14 +1556,11 @@ def verify(plan, expected, output):
         required.update({label: client.silent.screen(block, plan["minecraft"])
                          for label, block in plan["blocks"].items()})
         item_screens.update({item: client.silent.screen(item, plan["minecraft"]) for item in plan["items"].values()})
-        required.update({label + "-off": required[label] for label in client.silent.controls(plan["minecraft"])})
-        required.update({label + suffix: required[label] for label in client.silent.WORK for suffix in ("-work", "-done")})
-        required["silent-starlight_charger-unformed"] = required["silent-starlight_charger"]
-        required[client.silent.BOOK + "-selected"] = item_screens[plan["items"][client.silent.BOOK]]
-        if plan["minecraft"] == "1.20.1":
-            required.update({label + "-loaded": item_screens[item] for label, item in plan["items"].items()
-                             if item.startswith("silentgems:")})
-        else:
+        silent_routes = plan["blocks"] | plan["items"]
+        silent_states = client.silent.states(plan["minecraft"])
+        required.update({label: client.silent.screen(silent_routes[owner], plan["minecraft"])
+                         for label, owner in silent_states.items()})
+        if plan["minecraft"] != "1.20.1":
             required["gems-flavor"] = "net.minecraft.client.gui.screens.inventory.InventoryScreen"
     if plan["scenario"] == "pncwork":
         fixture = client.pncwork
@@ -2409,8 +2406,7 @@ def verify(plan, expected, output):
                     block, client.productive.menu(block), client.productive.screen(block)):
                 raise RuntimeError(f"Wrong Productive machine {label}: {frame}")
         if label.startswith("silent-"):
-            owner = label.removesuffix("-off").removesuffix("-selected").removesuffix("-loaded")
-            subject = (plan["blocks"] | plan["items"])[owner.removesuffix("-work").removesuffix("-done")]
+            subject = silent_routes[silent_states.get(label, label)]
             if subject.startswith("silentgems:") and frame["slots"] != 63:
                 raise RuntimeError(f"Expected 27 bag and 36 player slots for {label}")
             # Stock SgMenuTypes uses getSuperMixer() in the crude factory, despite selecting CrudeMixerScreen.
