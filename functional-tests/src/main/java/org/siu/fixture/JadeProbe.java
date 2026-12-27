@@ -1,0 +1,125 @@
+package org.siu.fixture;
+
+import com.mojang.blaze3d.platform.InputConstants;
+import java.util.function.BooleanSupplier;
+import java.util.function.Consumer;
+import java.util.function.Supplier;
+import net.minecraft.client.KeyMapping;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.Container;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
+
+/** Same real HUD, controls, command and screen transitions on the stock and SIU clients. */
+public record JadeProbe(String version, Supplier<Object> screen, Consumer<Consumer<ServerPlayer>> server,
+                        BooleanSupplier done, Consumer<String> capture, Consumer<String> verify, Steps steps) {
+    public interface Steps {
+        void add(String label, Runnable start, BooleanSupplier ready, Runnable check, int ticks);
+    }
+
+    private boolean modern() {
+        return !version.equals("1.20.1") && !version.equals("1.21.1");
+    }
+
+    public void schedule() {
+        var mc = Minecraft.getInstance();
+        class Target {
+            BlockPos pos;
+
+            void place(ServerPlayer player) {
+                pos = player.blockPosition().above().south(2);
+                var level = player.level();
+                if (!level.getBlockState(pos).isAir()) throw new IllegalStateException("Occupied Jade target");
+                level.setBlockAndUpdate(pos, Blocks.CHEST.defaultBlockState());
+                var chest = (Container) level.getBlockEntity(pos);
+                chest.setItem(0, new ItemStack(Items.DIAMOND, 17));
+                chest.setItem(1, new ItemStack(Items.GOLD_INGOT, 3));
+                chest.setChanged();
+            }
+
+            boolean ready() {
+                return mc.level.getBlockState(pos).is(Blocks.CHEST);
+            }
+
+            boolean aimed() {
+                return screen.get() == null && mc.hitResult instanceof BlockHitResult hit && hit.getBlockPos().equals(pos);
+            }
+
+            void finish(ServerPlayer player) {
+                var level = player.level();
+                var chest = (Container) level.getBlockEntity(pos);
+                if (player.containerMenu != player.inventoryMenu || !player.inventoryMenu.getCarried().isEmpty()
+                        || !chest.getItem(0).is(Items.DIAMOND) || chest.getItem(0).getCount() != 17
+                        || !chest.getItem(1).is(Items.GOLD_INGOT) || chest.getItem(1).getCount() != 3)
+                    throw new IllegalStateException("Inspecting the chest changed its contents or the player menu");
+                chest.clearContent();
+                level.setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState());
+            }
+        }
+        var target = new Target();
+        steps.add("jade-place", () -> server.accept(target::place), () -> done.getAsBoolean() && target.ready(), () -> {}, 4);
+        steps.add("jade-chest", () -> HostedInput.aim(mc, Vec3.atCenterOf(target.pos)),
+                () -> target.aimed() && JadeOverlay.shown(), () -> capture.accept("jade-chest"), 22);
+        steps.add("jade-off", () -> press("showOverlay"),
+                () -> target.aimed() && !JadeOverlay.shown(), () -> capture.accept("jade-off"), 8);
+        steps.add("jade-on", () -> press("showOverlay"),
+                () -> target.aimed() && JadeOverlay.shown(), () -> capture.accept("jade-on"), 15);
+        steps.add("jade-expanded", () -> mc.options.keyShift.setDown(true),
+                () -> target.aimed() && mc.player.isShiftKeyDown() && JadeOverlay.shown(),
+                () -> capture.accept("jade-expanded"), 22);
+        steps.add("jade-release", () -> mc.options.keyShift.setDown(false),
+                () -> !mc.player.isShiftKeyDown() && target.aimed() && JadeOverlay.shown(), () -> {}, 8);
+        if (modern()) {
+            var pin = new PackChat(version, "jade-pin", "jade", "/jadec pin", (net.minecraft.network.chat.Component) null);
+            steps.add("jade-chat", () -> PackChat.open(mc), () -> pin.ready(screen.get(), false), () -> {}, 5);
+            steps.add("jade-command", () -> pin.type(screen.get()), () -> pin.ready(screen.get(), true), () -> {}, 5);
+            steps.add("jade-pin", () -> pin.submit(mc, screen.get()), () -> showing("PinScreen") && pinned()
+                    && JadeOverlay.shown(), () -> capture.accept("jade-pin"), 12);
+            steps.add("jade-unpin", this::escape, () -> target.aimed() && !pinned() && JadeOverlay.shown(),
+                    () -> verify.accept("jade-unpin"), 8);
+        }
+        steps.add("jade-config", () -> press("openConfig"), () -> showing("HomeConfigScreen"),
+                () -> capture.accept("jade-config"), 15);
+        steps.add("jade-back", this::escape, () -> target.aimed() && JadeOverlay.shown(),
+                () -> verify.accept("jade-back"), 12);
+        steps.add("jade-server", () -> server.accept(target::finish), done, () -> verify.accept("jade-server"), 4);
+        steps.add("jade-clear", () -> {}, () -> screen.get() == null && mc.level.getBlockState(target.pos).isAir()
+                && !JadeOverlay.shown(), () -> capture.accept("jade-clear"), 6);
+    }
+
+    private void press(String binding) {
+        try {
+            var client = Class.forName("snownee.jade.JadeClient");
+            var mapping = (KeyMapping) (modern()
+                    ? Class.forName("snownee.jade.api.JadeKeys").getMethod(binding).invoke(null)
+                    : client.getField(binding).get(null));
+            HostedInput.click(mapping, () -> client.getMethod("onKeyPressed", int.class)
+                    .invoke(null, HostedInput.key(mapping).getValue()));
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot press Jade " + binding, failure);
+        }
+    }
+
+    private boolean showing(String name) {
+        var active = screen.get();
+        return active != null && active.getClass().getName().equals("snownee.jade.gui." + name);
+    }
+
+    private static boolean pinned() {
+        try {
+            return (boolean) Class.forName("snownee.jade.api.ui.JadeUI").getMethod("isPinned").invoke(null);
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot inspect Jade tooltip pin", failure);
+        }
+    }
+
+    private void escape() {
+        CreativeInput.tap((Screen) screen.get(), InputConstants.KEY_ESCAPE, CreativeInput.classic(version));
+    }
+}

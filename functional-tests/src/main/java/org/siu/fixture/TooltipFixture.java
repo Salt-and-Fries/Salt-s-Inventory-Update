@@ -3,24 +3,29 @@ package org.siu.fixture;
 import java.util.function.BooleanSupplier;
 import net.minecraft.client.Minecraft;
 
-/** Change only the isolated client's live NeoForge config, then restore it before reload. */
+/** Change only the isolated client's live config, then restore it before reload. */
 public final class TooltipFixture {
     private TooltipFixture() {}
 
-    public static final java.util.List<String> MODES = java.util.List.of(
-        "category", "jade", "search", "hidden", "advanced", "jade-advanced");
+    public static java.util.List<String> modes(boolean withBat) {
+        return withBat ? java.util.List.of("category", "jade", "search", "hidden", "advanced", "jade-advanced")
+                : java.util.List.of("category", "jade", "search", "advanced", "jade-advanced");
+    }
     private static Boolean originalModName;
+    private static boolean originalAdvanced;
 
-    public static void mode(Minecraft mc, String mode) {
-        boolean hideTabs = mode.equals("hidden");
-        boolean advanced = mode.endsWith("advanced");
+    public static void mode(Minecraft mc, String mode, boolean withBat) {
         try {
-            var config = Class.forName("dev.latvian.mods.betteradvancedtooltips.BATConfig");
-            var value = config.getField("removeCreativeTabTooltip").get(config.getField("CONFIG").get(null));
-            value.getClass().getMethod("set", Object.class).invoke(value, hideTabs);
-            if (((BooleanSupplier) value).getAsBoolean() != hideTabs)
-                throw new IllegalStateException("Creative tab option did not change");
-            mc.options.advancedItemTooltips = advanced;
+            if (withBat) {
+                boolean hideTabs = mode.equals("hidden");
+                var config = Class.forName("dev.latvian.mods.betteradvancedtooltips.BATConfig");
+                var value = config.getField("removeCreativeTabTooltip").get(config.getField("CONFIG").get(null));
+                value.getClass().getMethod("set", Object.class).invoke(value, hideTabs);
+                if (((BooleanSupplier) value).getAsBoolean() != hideTabs)
+                    throw new IllegalStateException("Creative tab option did not change");
+            }
+            if (originalModName == null) originalAdvanced = mc.options.advancedItemTooltips;
+            mc.options.advancedItemTooltips = mode.equals("reset") ? originalAdvanced : mode.endsWith("advanced");
 
             var api = Class.forName("snownee.jade.api.config.IWailaConfig");
             var jade = api.getMethod("get").invoke(null);

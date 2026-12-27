@@ -441,7 +441,7 @@ final class NativeReference {
         if (plan.scenario.equals("witchery")) witchery();
         if (plan.scenario.equals("lights")) lights();
         if (plan.scenario.equals("scans")) scans();
-        if (plan.scenario.equals("tooltips")) tooltips();
+        if (plan.scenario.equals("tooltips") || plan.scenario.equals("jade")) new TooltipsProbe().schedule();
         if (plan.scenario.equals("derivatives") || plan.scenario.equals("packdata")) generatedItems(GeneratedItem.pair(plan.scenario, plan.minecraft));
         if (plan.scenario.equals("modonomicon")) modonomicon();
         if (plan.scenario.equals("patchouli")) patchouli();
@@ -1046,27 +1046,37 @@ final class NativeReference {
         close("transmog-reopen", false);
     }
 
-    private void tooltips() {
-        steps.add(new Step("tooltips-mode", () -> server(p -> p.setGameMode(net.minecraft.world.level.GameType.CREATIVE)),
-            () -> mc.player.isCreative(), 8, () -> {}));
-        steps.add(new Step("tooltips-open", () -> Client.screen(mc, new CreativeModeInventoryScreen(
-            mc.player, mc.player.connection.enabledFeatures(), mc.options.operatorItemsTab().get())),
-            () -> Client.screen(mc) instanceof CreativeModeInventoryScreen, 12, () -> {}));
-        for (String mode : org.siu.fixture.TooltipFixture.MODES) {
-            String frame = "tooltips-" + mode;
-            steps.add(new Step(frame, () -> {
-                org.siu.fixture.TooltipFixture.mode(mc, mode);
-                if (mode.equals("search")) Client.click(containerScreen(), 178, -14);
-                var slot = containerScreen().getMenu().getSlot(0);
-                if (!slot.hasItem()) throw new IllegalStateException("Empty creative first slot");
-                Client.hover(mc, containerScreen(), slot.x + 8, slot.y + 8);
-            }, () -> true, 11, () -> capture(frame, "")));
+    private final class TooltipsProbe {
+        void schedule() {
+            boolean withBat = plan.scenario.equals("tooltips");
+            new org.siu.fixture.JadeProbe(plan.minecraft, () -> Client.screen(mc), NativeReference.this::server,
+                    () -> pending.isDone(), name -> {
+                        if (Client.screen(mc) == null) worldFrame(name);
+                        else captureStandalone(name, "");
+                    }, name -> require(Client.screen(mc) == null && mc.player.containerMenu == mc.player.inventoryMenu
+                            && mc.player.inventoryMenu.getCarried().isEmpty(), "Unexpected menu after " + name),
+                    (name, start, ready, verify, ticks) -> steps.add(new Step(name, start, ready, ticks, verify))).schedule();
+            steps.add(new Step("tooltips-mode", () -> server(p -> p.setGameMode(net.minecraft.world.level.GameType.CREATIVE)),
+                () -> mc.player.isCreative(), 8, () -> {}));
+            steps.add(new Step("tooltips-open", () -> Client.screen(mc, new CreativeModeInventoryScreen(
+                mc.player, mc.player.connection.enabledFeatures(), mc.options.operatorItemsTab().get())),
+                () -> Client.screen(mc) instanceof CreativeModeInventoryScreen, 12, () -> {}));
+            for (String mode : org.siu.fixture.TooltipFixture.modes(withBat)) {
+                String frame = "tooltips-" + mode;
+                steps.add(new Step(frame, () -> {
+                    org.siu.fixture.TooltipFixture.mode(mc, mode, withBat);
+                    if (mode.equals("search")) Client.click(containerScreen(), 178, -14);
+                    var slot = containerScreen().getMenu().getSlot(0);
+                    if (!slot.hasItem()) throw new IllegalStateException("Empty creative first slot");
+                    Client.hover(mc, containerScreen(), slot.x + 8, slot.y + 8);
+                }, () -> true, 11, () -> capture(frame, "")));
+            }
+            close("tooltips-creative", false);
+            steps.add(new Step("tooltips-reset", () -> {
+                org.siu.fixture.TooltipFixture.mode(mc, "reset", withBat);
+                server(p -> p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL));
+            }, () -> !mc.player.isCreative(), 8, () -> {}));
         }
-        close("tooltips-creative", false);
-        steps.add(new Step("tooltips-reset", () -> {
-            org.siu.fixture.TooltipFixture.mode(mc, "reset");
-            server(p -> p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL));
-        }, () -> !mc.player.isCreative(), 8, () -> {}));
     }
 
     private void laserGuide() {

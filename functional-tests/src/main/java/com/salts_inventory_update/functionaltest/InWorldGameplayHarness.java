@@ -12601,7 +12601,7 @@ public final class InWorldGameplayHarness {
                 TransmogProbe.schedule();
                 return;
             }
-            if (SCENARIO.equals("tooltips")) {
+            if (SCENARIO.equals("tooltips") || SCENARIO.equals("jade")) {
                 TooltipsProbe.schedule();
                 return;
             }
@@ -30113,6 +30113,13 @@ public final class InWorldGameplayHarness {
     }
 
     private static final class TooltipsProbe {
+        private static final boolean WITH_BAT = SCENARIO.equals("tooltips");
+
+        private static void hudCheck(String name) {
+            check(name, sessions().isEmpty() && mc.player.containerMenu == mc.player.inventoryMenu
+                    && mc.player.inventoryMenu.getCarried().isEmpty());
+        }
+
         private static DesktopWindowContext<?, ?> context() {
             return (DesktopWindowContext<?, ?>) call(screen(), "apiContext", windowKind("CREATIVE"), null, 0, 0);
         }
@@ -30154,7 +30161,7 @@ public final class InWorldGameplayHarness {
 
         private static void hover(String mode) {
             var owner = windowKind("CREATIVE");
-            org.siu.fixture.TooltipFixture.mode(mc, mode);
+            org.siu.fixture.TooltipFixture.mode(mc, mode, WITH_BAT);
             int x = (int) call(screen(), "creativePanelX", owner) + 12;
             int y = (int) call(screen(), "creativePanelY", owner) + 12;
             var api = context();
@@ -30171,13 +30178,16 @@ public final class InWorldGameplayHarness {
         }
 
         static void schedule() {
+            new org.siu.fixture.JadeProbe(VersionInfo.MINECRAFT_VERSION, InWorldGameplayHarness::nativeScreen,
+                    action -> server(() -> { action.accept(player()); return null; }), InWorldGameplayHarness::taskDone,
+                    name -> { hudCheck(name); capture(name); }, TooltipsProbe::hudCheck, InWorldGameplayHarness::add).schedule();
             add("tooltips-creative", () -> server(() -> { command("gamemode creative @a"); return null; }),
                 () -> taskDone() && infiniteItems(), () -> {}, 8);
             add("tooltips-open", () -> InventoryDesktopScreen.openOrToggleCreative(mc),
                 () -> windowKind("CREATIVE") != null, () ->
                     check("tooltips-bound", ((List<?>) field(windowKind("CREATIVE"), "builtinAttachments")).stream()
-                        .filter(a -> a.getClass().getSimpleName().equals("AdvancedTooltips")).count() == 1), 10);
-            for (String mode : org.siu.fixture.TooltipFixture.MODES) {
+                        .filter(a -> a.getClass().getSimpleName().equals("AdvancedTooltips")).count() == (WITH_BAT ? 1 : 0)), 10);
+            for (String mode : org.siu.fixture.TooltipFixture.modes(WITH_BAT)) {
                 if (mode.equals("search")) addCreativeTabCheck("Search");
                 String name = "tooltips-" + mode;
                 add(name, () -> hover(mode), () -> true, () -> {
@@ -30190,7 +30200,7 @@ public final class InWorldGameplayHarness {
                                 "Jade glyph pixels off " + before + " on " + after);
                         } catch (java.io.IOException failure) { throw new IllegalStateException(failure); }
                     });
-                    if (mode.equals("jade-advanced")) CAPTURE_CHECKS.put(name, path -> {
+                    if (WITH_BAT && mode.equals("jade-advanced")) CAPTURE_CHECKS.put(name, path -> {
                         try {
                             boolean modern = !VersionInfo.MINECRAFT_VERSION.equals("1.21.1");
                             var pixels = area.read(path);
@@ -30212,8 +30222,10 @@ public final class InWorldGameplayHarness {
                     });
                     if (mode.equals("advanced")) CAPTURE_CHECKS.put(name, path -> {
                         try {
-                            int before = area.read(path.resolveSibling("tooltips-search.png")).color(0x555555, 20, 9);
-                            int advanced = area.read(path).color(0x555555, 20, 9);
+                            // BAT inserts a category before the ID. The standalone catalog has no BAT line.
+                            int row = WITH_BAT ? 20 : 10;
+                            int before = area.read(path.resolveSibling("tooltips-search.png")).color(0x555555, row, 9);
+                            int advanced = area.read(path).color(0x555555, row, 9);
                             record("tooltips-advanced-visible", advanced > before + 300 ? "PASS" : "FAIL",
                                 "Dark gray identifier glyph pixels normal " + before + " advanced " + advanced);
                         } catch (java.io.IOException failure) { throw new IllegalStateException(failure); }
@@ -30222,7 +30234,7 @@ public final class InWorldGameplayHarness {
                 }, 12);
             }
             add("tooltips-reset", () -> {
-                org.siu.fixture.TooltipFixture.mode(mc, "reset");
+                org.siu.fixture.TooltipFixture.mode(mc, "reset", WITH_BAT);
                 closeWindows();
                 server(() -> { command("gamemode survival @a"); return null; });
             }, () -> taskDone() && !infiniteItems() && nativeScreen() == null, () ->

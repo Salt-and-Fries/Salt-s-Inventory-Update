@@ -1,0 +1,82 @@
+{
+  "7886760": {
+    "project_id": "324717",
+    "version_id": "7886760",
+    "filename": "Jade-1.21.11-Fabric-21.1.6.jar",
+    "size": 950484,
+    "curseforge": true,
+    "sha512": "6dee10effa6d68c822c59b7704f5506fe674c50d6195da25171641decfa684dc4f14d919656f768fe8fc39003c6193126cb05bb59eed8a1a2bd354dc53875e6d"
+  },
+  "7938498": {
+    "project_id": "324717",
+    "version_id": "7938498",
+    "filename": "Jade-1.21.11-NeoForge-21.1.7.jar",
+    "size": 948614,
+    "curseforge": true,
+    "sha512": "0ced9be214e2bfd3d5afe9cff1cd3e243de7f8ca3d4b9fe773f5019bfd9f831a31a5f185865cd94688294a8375ed142c52be2ccb565bfc38c4623d18c2c265c4"
+  },
+  "8478743": {
+    "project_id": "324717",
+    "version_id": "8478743",
+    "filename": "Jade-1.20-Fabric-11.13.3.jar",
+    "size": 553868,
+    "curseforge": true,
+    "sha512": "50d3917fa89fa382ab972ea4029eb4a5a0a9d74dde1d1e38ab5aa898b953dd0b7ee62565fbffb9b990829f95b298a6ac5ff34ecc8eecb35082cca1f7e15ffbeb"
+  },
+  "8591319": {
+    "project_id": "324717",
+    "version_id": "8591319",
+    "filename": "Jade-1.21.1-NeoForge-15.10.6.jar",
+    "size": 726853,
+    "curseforge": true,
+    "sha512": "dad9755dce8d85d914fc4df2baa0211f13e5839a71c1925fdd01f69081a95e30a2934e6273f8b01f0169adebe7a9dae57a8d904de0c4cb36dc17369bb474f0f2"
+  },
+  "8591528": {
+    "project_id": "324717",
+    "version_id": "8591528",
+    "filename": "Jade-1.21.1-Fabric-15.10.6.jar",
+    "size": 740746,
+    "curseforge": true,
+    "sha512": "fbae1c796368a09c579dd780a1d510fa5ab73f0eca370ddbfe0a9e6ca162e1b806261577306a259773f309dc4938a839b2065c5eef98b2810855c241addf17f5"
+  },
+  "8650785": {
+    "project_id": "324717",
+    "version_id": "8650785",
+    "filename": "Jade-mc26.2-Fabric-26.2.11.jar",
+    "size": 1043764,
+    "curseforge": true,
+    "sha512": "730e07dd5cbbf850ba0e7fd4852b528867d3e2fc2de63b156c89eee9ee6dd92d882b744f97fe724f2aa0afc5b468577486d9558f80d3e46cc5fa133ba241b9c9"
+  },
+  "8755115": {
+    "project_id": "324717",
+    "version_id": "8755115",
+    "filename": "Jade-mc26.2-NeoForge-26.2.10.jar",
+    "size": 1016197,
+    "curseforge": true,
+    "sha512": "9805d4044ab18856bf94a7435973bdc8231d0941b7f4fb3b8e251fd5fccd60a201e639a8c763b0ac7722cf6cf186e126c6aec53becf576060ad48e93f0f0c5a4"
+  },
+  "8856979": {
+    "project_id": "324717",
+    "version_id": "8856979",
+    "filename": "Jade-mc26.1-Fabric-26.1.11.jar",
+    "size": 1051604,
+    "curseforge": true,
+    "sha512": "a1d9e3477989d04917824e904648f6ef5e7a3e730266eeb8e5a3bca96b851e0f8a4546bc226b6a73dcac29a4d30b9c0c14747a2f7e360c94d37e9e8fd17a4fc8"
+  },
+  "9042194": {
+    "project_id": "324717",
+    "version_id": "9042194",
+    "filename": "Jade-mc26.3-Fabric-26.3.5.jar",
+    "size": 1092685,
+    "curseforge": true,
+    "sha512": "2e7331e62eb6658268ae92dc42de8b469f50dd6c6a9d2546a6f649bae97c2cdfd8d4c1560948cf46269175d2c79c6c47a36a02685e39d476768d18fbb2a28703"
+  },
+  "10373603": {
+    "project_id": "324717",
+    "version_id": "10373603",
+    "filename": "Jade-1.20.1-Forge-11.13.4.jar",
+    "size": 553523,
+    "curseforge": true,
+    "sha512": "61411362ec1d9881bcc5ce23f69752c7531a41a34c5897e4859e6e1314057c93016d10c965c43a125980ac9c777234cbe2ffe8c1d437531dbc1b485983a98567"
+  }
+}

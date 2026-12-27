@@ -435,6 +435,9 @@ class FabricFixtureTests(unittest.TestCase):
                                      "betterwitchhuts"})
                 elif profile.startswith("living-"):
                     self.assertEqual(set(expected), {"fabric-api", "fabricloader", "livingthings"})
+                elif profile.startswith("jade-"):
+                    self.assertEqual(set(expected), {"fabric-api", "fabricloader", "jade"})
+                    self.assertEqual("jade-pin" in client.jade.screens(mc), mc not in ("1.20.1", "1.21.1"))
                 elif profile.startswith("elevators-"):
                     self.assertEqual(set(expected), {"fabric-api", "fabricloader", "elevatorid", "forgeconfigapiport"})
                 elif profile.startswith("hamlets-"):

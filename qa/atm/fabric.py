@@ -444,6 +444,9 @@ def selection(mc, scenario):
     elif scenario == "living":
         from . import living
         files = [living.PINS[mc]["fabric"]]
+    elif scenario == "jade":
+        from . import jade
+        files = [jade.PINS[jade.FABRIC[mc]]]
     elif scenario == "elevators":
         from . import elevators
         files = elevators.fabric_pins(mc)
