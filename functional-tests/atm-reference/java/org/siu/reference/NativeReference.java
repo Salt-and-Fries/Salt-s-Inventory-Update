@@ -1120,11 +1120,15 @@ final class NativeReference {
                                     "Expected cursor over food");
                             capture(name, "minecraft:baked_potato");
                         } else captureStandalone(name, "solcarrot:food_book");
-                    }, (name, start, ready, verify, ticks) -> steps.add(new Step(name, start, ready, ticks, verify)))
+                    }, output, (name, start, ready, verify, ticks) -> steps.add(new Step(name, start, ready, ticks, verify)))
                     .schedule(loaded.containsKey("solcarrot"), loaded.containsKey("overloadedarmorbar"),
                             () -> Client.screen(mc, new InventoryScreen(mc.player)), () -> Client.screen(mc) instanceof InventoryScreen,
-                            () -> point(9), () -> Client.screen(mc).onClose());
-            if (!loaded.containsKey("jade")) return;
+                            () -> point(9), () -> Client.screen(mc).onClose(),
+                            (x, y) -> pointer(mc, Client.screen(mc), x, y),
+                            loaded.containsKey("jade") ? this::foodSearch : null);
+        }
+
+        private void foodSearch() {
             search("food", "baked potato", "minecraft:baked_potato");
             steps.add(new Step("food-creative", () -> {
                 point(0);

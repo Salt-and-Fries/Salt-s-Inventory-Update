@@ -9,7 +9,7 @@ PINS = json.loads(Path(__file__).with_suffix(".json").read_bytes())
 PROFILES = landmarks.PROFILES
 WORLD = {"food-idle", "food-preview", "food-eaten", "food-restored"}
 INVENTORY = {"food-before", "food-after"}
-BOOK = {"food-book", "food-tasted", "food-back"}
+BOOK = {"food-book", "food-settings", "food-tasted", "food-tasted-hover", "food-back"}
 FRAMES = WORLD | INVENTORY
 CHECKS = {label + "-owned" for label in FRAMES}
 

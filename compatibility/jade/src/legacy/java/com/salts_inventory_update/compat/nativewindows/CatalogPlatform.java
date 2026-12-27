@@ -40,6 +40,6 @@ final class CatalogPlatform {
     }
 
     static void draw(DesktopRenderContext<?, ?> c, ItemStack stack, Labels labels, int x, int y) {
-        c.nativeGraphics().renderTooltip(c.minecraft().font, labels.lines(), stack.getTooltipImage(), x, y);
+        LegacyCatalogTooltip.draw(c.nativeGraphics(), c.minecraft().font, labels.lines(), stack, x, y);
     }
 }

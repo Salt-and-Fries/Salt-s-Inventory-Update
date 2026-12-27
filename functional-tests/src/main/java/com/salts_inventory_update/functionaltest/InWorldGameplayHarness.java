@@ -31365,14 +31365,17 @@ public final class InWorldGameplayHarness {
                         check(name + "-owned", sessions().isEmpty() && mc.player.containerMenu == mc.player.inventoryMenu
                                 && mc.player.inventoryMenu.getCarried().isEmpty());
                         capture(name);
-                    }, InWorldGameplayHarness::add)
+                    }, output, InWorldGameplayHarness::add)
                     .schedule(mods.containsKey("solcarrot"), mods.containsKey("overloadedarmorbar"),
                             () -> InventoryDesktopScreen.openOrToggleInventory(mc), () -> windowKind("INVENTORY") != null,
                             () -> {
                                 var slot = slotPoint(0, 9, windowKind("INVENTORY"));
                                 hudPointerAt(slot[0], slot[1]);
-                            }, InWorldGameplayHarness::closeWindows);
-            if (!mods.containsKey("jade")) return;
+                            }, InWorldGameplayHarness::closeWindows, InWorldGameplayHarness::hudPointerAt,
+                            mods.containsKey("jade") ? TooltipsProbe::foodSearch : null);
+        }
+
+        private static void foodSearch() {
             search("food", "baked potato");
             add("food-creative", () -> {
                 check("food-search-result", hoverFirst(false).is(Items.BAKED_POTATO));
