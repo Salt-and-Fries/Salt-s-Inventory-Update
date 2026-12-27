@@ -108,6 +108,30 @@ class NativeStorageRolesTest {
         assertFalse(DesktopContainerSessions.usesNativeQuickMove(DesktopPackets.QUICK_TARGET_DEFAULT, menu, 0));
     }
 
+    @Test void nonPickupFiltersRequireTheMenusOwnDefaultAction() {
+        var menu = new Menu();
+        var filter = menu.getSlot(0);
+        var physical = new Slot(new SimpleContainer(1), 0, 8, 36);
+        for (boolean nativeAction : new boolean[]{false, true}) {
+            assertThrows(Rollback.class, () -> DesktopRegistrationScope.run("test-virtual-filter", () -> {
+                DesktopMenuBindings.register(MenuType.GENERIC_3x3, new DesktopMenuBindings.SlotAccess() {
+                    @Override public int size(AbstractContainerMenu m) { return m.slots.size(); }
+                    @Override public boolean isVirtualSlot(AbstractContainerMenu m, Slot slot) { return slot == filter; }
+                }, false, null, null, new DesktopMenuBindings.GesturePolicy() {
+                    @Override public boolean useNativeQuickMove(AbstractContainerMenu m) { return nativeAction; }
+                });
+                assertEquals(nativeAction, DesktopContainerSessions.permitsVirtualAction(
+                        DesktopPackets.QUICK_TARGET_DEFAULT, menu, filter));
+                assertFalse(DesktopContainerSessions.permitsVirtualAction(DesktopPackets.QUICK_TARGET_DEFAULT, menu, physical));
+                assertFalse(DesktopContainerSessions.permitsVirtualAction(DesktopPackets.QUICK_TARGET_SESSION, menu, filter));
+                assertFalse(DesktopContainerSessions.permitsVirtualAction(DesktopPackets.QUICK_TARGET_PLAYER_STORAGE, menu, filter));
+                assertFalse(DesktopContainerSessions.permitsVirtualAction(DesktopPackets.QUICK_TARGET_PLAYER_EQUIPMENT, menu, filter));
+                throw new Rollback();
+            }));
+        }
+        assertFalse(DesktopContainerSessions.permitsVirtualAction(DesktopPackets.QUICK_TARGET_DEFAULT, menu, filter));
+    }
+
     @Test void explicitNoStorageSuppressesSortEvenWhenAnAdapterExists() {
         assertThrows(Rollback.class,()->DesktopRegistrationScope.run("test-native-roles",()->{
             DesktopSortSlots.registerStorage(MenuType.GENERIC_3x3,(m,s)->false);

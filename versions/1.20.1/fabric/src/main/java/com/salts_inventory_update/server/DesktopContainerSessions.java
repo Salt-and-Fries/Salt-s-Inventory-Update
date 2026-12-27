@@ -1793,8 +1793,13 @@ public final class DesktopContainerSessions {
 
         if (DesktopItemSourceLocks.isSlotLocked(player, source.slot)
                 || !com.salts_inventory_update.api.desktop.DesktopPlayerMenuApi.serverSlotActive(source.slot)
-                || !source.slot.hasItem() || !source.slot.mayPickup(player)) return;
-        if (usesNativeQuickMove(payload.targetKind(), source.menu, payload.sourceSlotIndex())) {
+                || !source.slot.hasItem()) return;
+        boolean mayPickup = source.slot.mayPickup(player);
+        boolean nativeMove = mayPickup
+                ? usesNativeQuickMove(payload.targetKind(), source.menu, payload.sourceSlotIndex())
+                : permitsVirtualAction(payload.targetKind(), source.menu, source.slot);
+        if (!mayPickup && !nativeMove) return;
+        if (nativeMove) {
             DesktopDebug.trace(
                 "server quick move native player={} sourceSession={} sourceSlot={} menu={}",
                 player.getName().getString(),
@@ -1934,6 +1939,13 @@ public final class DesktopContainerSessions {
         if (menu instanceof SmithingMenu) return slotIndex == SMITHING_RESULT_SLOT;
         if (menu instanceof StonecutterMenu) return slotIndex == STONECUTTER_RESULT_SLOT;
         return false;
+    }
+
+    // A filter can implement Shift-click as an editor action while forbidding
+    // physical pickup. It must never supply a generic or directed transfer.
+    static boolean permitsVirtualAction(int targetKind, AbstractContainerMenu menu, Slot slot) {
+        return targetKind == DesktopPackets.QUICK_TARGET_DEFAULT
+                && DesktopMenuBindings.isVirtualSlot(menu, slot) && DesktopMenuBindings.useNativeQuickMove(menu);
     }
 
     // A native default move can consume ingredients or update another inventory
