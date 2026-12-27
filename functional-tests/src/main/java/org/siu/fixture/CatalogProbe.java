@@ -49,7 +49,8 @@ public final class CatalogProbe {
         }
         if (mods.containsKey("xtonesreworked")) probes.add(item("xtonesreworked", "xtone_tile", "xtone tile"));
         if (mods.containsKey("chromacarvings"))
-            probes.add(item("chromacarvings", "black_carved_pumpkin", "black carved pumpkin"));
+            probes.add(new CatalogProbe("chromacarvings", "chromacarvings", "minecraft:colored_blocks",
+                    "chromacarvings:black_carved_pumpkin", "black carved pumpkin", false));
         if (mods.containsKey("shiny"))
             probes.add(new CatalogProbe("shiny", "minecraft:tools_and_utilities", null, false));
         if (mods.containsKey("trophymanager"))

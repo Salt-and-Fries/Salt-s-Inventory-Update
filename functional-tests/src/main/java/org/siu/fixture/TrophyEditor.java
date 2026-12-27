@@ -23,6 +23,7 @@ public final class TrophyEditor {
     private Settings original;
     private Settings saved;
     private Settings after;
+    private Settings remote;
 
     private record Settings(float scale, double offset, float x, float y, float z) {}
 
@@ -42,12 +43,7 @@ public final class TrophyEditor {
         }, 10);
         steps.add("trophy-edit", () -> {
             change("+");
-            if (!legacy) {
-                var sliders = controls(null).stream().filter(w -> w.getClass().getName().endsWith("$RotationSlider")).toList();
-                if (sliders.size() != 3) throw new IllegalStateException("Expected three rotation sliders");
-                for (var slider : sliders) HostedInput.click((Screen) active.get(), version,
-                        slider.getX() + slider.getWidth() * 0.75, slider.getY() + slider.getHeight() / 2.);
-            }
+            if (!legacy) rotate(0.75);
             saved = read(mc.level);
         }, () -> saved.scale() > original.scale() && saved.offset() > original.offset()
                 && (legacy || saved.x() != original.x() && saved.y() != original.y() && saved.z() != original.z()),
@@ -61,7 +57,12 @@ public final class TrophyEditor {
                     () -> capture.accept("trophy-reset"), 7);
             steps.add("trophy-close", this::apply, () -> active.get() == null, () -> {}, 7);
         } else {
-            steps.add("trophy-preview", () -> change("-"), () -> !read(mc.level).equals(saved),
+            steps.add("trophy-preview", () -> {
+                change("-");
+                if (!legacy) rotate(0.25);
+            }, () -> read(mc.level).scale() < saved.scale() && read(mc.level).offset() < saved.offset()
+                            && (legacy || read(mc.level).x() != saved.x() && read(mc.level).y() != saved.y()
+                                    && read(mc.level).z() != saved.z()),
                     () -> capture.accept("trophy-preview"), 7);
             steps.add("trophy-cancel", () -> button("gui.cancel"), () -> active.get() == null,
                     () -> world.accept("trophy-cancel"), 8);
@@ -80,6 +81,39 @@ public final class TrophyEditor {
             if (reset && !original.equals(after) || !reset && requireRollback && !saved.equals(after))
                 throw new IllegalStateException("Preview survived dismissal, reopened " + after);
         }, 8);
+        if (reset) return;
+        steps.add("trophy-reedit", trophy::use, this::shown, () -> change("+"), 7);
+        steps.add("trophy-refresh", () -> server.accept(player -> {
+            // A second edit arrives from the authoritative world during a local preview.
+            Level level = player.level();
+            var entity = level.getBlockEntity(trophy.pos);
+            try {
+                entity.getClass().getField("scale").setFloat(entity, 0.4f);
+            } catch (ReflectiveOperationException failure) {
+                throw new IllegalStateException("Cannot update trophy on server", failure);
+            }
+            entity.setChanged();
+            remote = read(level);
+            var state = level.getBlockState(trophy.pos);
+            level.sendBlockUpdated(trophy.pos, state, state, 3);
+        }), () -> done.getAsBoolean() && shown() && read(mc.level).equals(remote),
+                () -> capture.accept("trophy-refresh"), 8);
+        steps.add("trophy-interrupt", () -> {
+            change("+");
+            if (read(mc.level).equals(remote)) throw new IllegalStateException("Expected a fresh trophy preview");
+            CreativeInput.tap((Screen) active.get(), 256, true);
+        }, () -> active.get() == null, () -> {
+            if (requireRollback && !read(mc.level).equals(remote))
+                throw new IllegalStateException("Closing trophy replaced a newer server update");
+        }, 8);
+        steps.add("trophy-remote", () -> server.accept(player -> requireSaved(player, remote)), done, () -> {}, 5);
+    }
+
+    private void rotate(double fraction) {
+        var sliders = controls(null).stream().filter(w -> w.getClass().getName().endsWith("$RotationSlider")).toList();
+        if (sliders.size() != 3) throw new IllegalStateException("Expected three rotation sliders");
+        for (var slider : sliders) HostedInput.click((Screen) active.get(), version,
+                slider.getX() + slider.getWidth() * fraction, slider.getY() + slider.getHeight() / 2.);
     }
 
     private void requireSaved(ServerPlayer player, Settings expected) {

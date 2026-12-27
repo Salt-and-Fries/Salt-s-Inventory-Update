@@ -118,6 +118,9 @@
   ],
   "client": [
     "ReliquaryBeltMixin",
+    "TrophyEditorMixin",
+    "TrophySubjectMixin",
+    "TrophyRotationMixin",
     "McJtyInputMixin",
     "McJtyGridMixin",
     "McJtyRowsMixin",

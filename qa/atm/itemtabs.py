@@ -1,4 +1,6 @@
 """Published categories alongside vanilla Tools, operator contributions and Jonn's trophy editor."""
+from zipfile import ZipFile
+
 from . import catalogfiles, catalogitems, fabric
 
 PROFILES = ("1.20.1", "1.21.1", "26.1.2", "26.2")
@@ -37,19 +39,29 @@ def controls(mc):
     if not current:
         screens["trophy-cancel"] = ""
     checks = {"trophy-select", "trophy-place", "trophy-server", "trophy-authority", "trophy-finish"}
+    if not current:
+        screens["trophy-refresh"] = screens["trophy-open"]
+        checks.update(("trophy-reedit", "trophy-interrupt", "trophy-remote"))
     return screens, checks | screens.keys()
 
 
 def stage(mc, game):
     loader = "forge" if mc == "1.20.1" else "neoforge"
     files = catalogfiles.inputs(mc, loader, projects(mc), MODRINTH, ("Shared", "Native"))
+    artifacts = [fabric.artifact(pin, game) for pin in files]
     expected = {}
     for pin in files:
         name = pin["filename"][:-4]
-        if pin["mod"] == "xtonesreworked" and mc == "1.20.1":
+        if mc == "1.20.1" and pin["version_id"] == "5147171":
+            # Forge's named remap omits the manifest version behind ${file.jarVersion}.
+            with ZipFile(game / "mods" / pin["filename"]) as jar:
+                if b"Implementation-Version: 1.0.1" not in jar.read("META-INF/MANIFEST.MF").splitlines():
+                    raise RuntimeError("Unexpected Food Extended version in file 5147171")
+            expected[pin["mod"]] = "0.0NONE"
+        elif pin["mod"] == "xtonesreworked" and mc == "1.20.1":
             expected[pin["mod"]] = name.split("-", 1)[1].split("_", 1)[0]
         elif pin["mod"] in PAM.values():
             expected[pin["mod"]] = name.rsplit("-", 1)[1]
         else:
             expected[pin["mod"]] = name.split("-", 1)[1]
-    return catalogfiles.runtime(mc, loader), expected, {"artifacts": [fabric.artifact(pin, game) for pin in files]}
+    return catalogfiles.runtime(mc, loader), expected, {"artifacts": artifacts}
