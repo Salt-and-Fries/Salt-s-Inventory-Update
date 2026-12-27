@@ -206,9 +206,16 @@ public final class HostedInput {
         requireHostedDisplay();
         var key = key(mapping);
         if (CreativeInput.sdlKeys()) {
-            // Only printable ASCII keycodes (including the chat key) are also X11 keysyms.
-            var symbol = CreativeInput.sdlCode(key.getValue());
-            if (symbol < 32 || symbol > 126) throw new IllegalArgumentException("No X11 keysym for " + key);
+            int scan = key.getValue();
+            int symbol;
+            if (scan >= 89 && scan <= 98) {
+                // SDL_SCANCODE_KP_1 .. KP_0 are sequential. X11 starts with XK_KP_0.
+                symbol = 0xffb0 + (scan - 88) % 10;
+            } else {
+                // Printable ASCII keycodes (including the chat key) are also X11 keysyms.
+                symbol = CreativeInput.sdlCode(scan);
+                if (symbol < 32 || symbol > 126) throw new IllegalArgumentException("No X11 keysym for " + key);
+            }
             withKey(null, symbol, () -> {});
             return;
         }

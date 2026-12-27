@@ -139,11 +139,9 @@ public record JadeProbe(String version, Supplier<Object> screen, Consumer<Consum
             var mapping = (KeyMapping) (modern()
                     ? Class.forName("snownee.jade.api.JadeKeys").getMethod(binding).invoke(null)
                     : client.getField(binding).get(null));
-            // In 15.11.0 the JEI plugin consumes these bindings itself. Newer Jade
-            // dispatches through its recipe lookup service. 1 is the press action.
-            var handler = !modern() && (binding.equals("showRecipes") || binding.equals("showUses"))
-                    ? Class.forName("snownee.jade.compat.JEICompat") : client;
-            HostedInput.click(mapping, () -> handler.getMethod("onKeyPressed", int.class).invoke(null, 1));
+            // Keep the normal keypad bindings, including the key shown in Jade's hint.
+            // The physical event reaches the loader's own recipe dispatch or config handler.
+            HostedInput.press(mapping);
         } catch (ReflectiveOperationException failure) {
             throw new IllegalStateException("Cannot press Jade " + binding, failure);
         }
