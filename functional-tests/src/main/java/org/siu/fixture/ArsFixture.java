@@ -406,8 +406,8 @@ public final class ArsFixture {
             return true;
         }
 
-        public boolean pointed(Object screen) {
-            return (int) field(screen, "slotIDUnderMouse") == 55;
+        public boolean pointed(Object screen, int slot) {
+            return (int) field(screen, "slotIDUnderMouse") == slot;
         }
 
         public boolean held(ItemStack stack) {
@@ -429,9 +429,11 @@ public final class ArsFixture {
         }
 
         public boolean filteredHead(Object screen, AbstractContainerMenu menu) {
-            return filtered(screen, menu) && entry(menu, 0) == sorted(screen, menu).get(0)
-                    && ((ItemStack) field(entry(menu, 0), "stack")).is(Items.AMETHYST_SHARD)
-                    && entry(menu, 1) == null;
+            if (!filtered(screen, menu) || entry(menu, 0) != sorted(screen, menu).get(0)
+                    || !((ItemStack) field(entry(menu, 0), "stack")).is(Items.AMETHYST_SHARD)
+                    || entry(menu, 1) != null) return false;
+            target = Items.AMETHYST_SHARD;
+            return true;
         }
 
         public boolean fourRows(Object screen, AbstractContainerMenu menu, boolean end) {

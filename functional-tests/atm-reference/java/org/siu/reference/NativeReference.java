@@ -3799,11 +3799,24 @@ final class NativeReference {
                     8, () -> capture(label, block)));
         }
 
-        private void balance(boolean taken) {
-            String label = taken ? "ars-deep-debit" : "ars-deep-credit";
+        private void balance(String action, boolean taken) {
+            String label = action + (taken ? "-debit" : "-credit");
             steps.add(new Step(label, () -> server(p -> require(
                     shelf.balanced(Client.level(p), origin, p.containerMenu.getCarried(), taken)
                     && p.getInventory().isEmpty(), "Incorrect linked stock " + label)), () -> true, 5, () -> {}));
+        }
+
+        private void withdraw(String block, String label, int x, int y, int slot) {
+            steps.add(new Step(label + "-point", () -> Client.hover(mc, containerScreen(), x, y),
+                    () -> shelf.pointed(containerScreen(), slot), 7, () -> capture(label + "-tooltip", block)));
+            steps.add(new Step(label + "-pull", () -> Client.click(containerScreen(), x, y),
+                    () -> shelf.held(mc.player.containerMenu.getCarried())
+                        && ArsFixture.catalog(mc.player.containerMenu, ArsFixture.Shelf.SIZE - 1), 12, () -> {}));
+            balance(label, true);
+            steps.add(new Step(label + "-return", () -> Client.click(containerScreen(), x, y),
+                    () -> mc.player.containerMenu.getCarried().isEmpty()
+                        && ArsFixture.catalog(mc.player.containerMenu, ArsFixture.Shelf.SIZE), 12, () -> {}));
+            balance(label, false);
         }
 
         void schedule(String block) {
@@ -3817,16 +3830,7 @@ final class NativeReference {
                     () -> shelf.page(containerScreen(), mc.player.containerMenu, true, false),
                     9, () -> capture("ars-seven", block)));
             scroll(block, true);
-            steps.add(new Step("ars-deep-point", () -> Client.hover(mc, containerScreen(), 39, 137),
-                    () -> shelf.pointed(containerScreen()), 7, () -> capture("ars-deep-tooltip", block)));
-            steps.add(new Step("ars-deep-pull", () -> Client.click(containerScreen(), 39, 137),
-                    () -> shelf.held(mc.player.containerMenu.getCarried())
-                        && ArsFixture.catalog(mc.player.containerMenu, ArsFixture.Shelf.SIZE - 1), 12, () -> {}));
-            balance(true);
-            steps.add(new Step("ars-deep-return", () -> Client.click(containerScreen(), 39, 137),
-                    () -> mc.player.containerMenu.getCarried().isEmpty()
-                        && ArsFixture.catalog(mc.player.containerMenu, ArsFixture.Shelf.SIZE), 12, () -> {}));
-            balance(false);
+            withdraw(block, "ars-deep", 39, 137, 55);
             steps.add(new Step("ars-overflow-away", () -> Client.hover(mc, containerScreen(), 93, 148),
                     () -> true, 5, () -> {}));
             steps.add(new Step("ars-overflow-collapse", () -> Client.click(containerScreen(), 93, 148),
@@ -3835,7 +3839,10 @@ final class NativeReference {
             steps.add(new Step("ars-overflow-search", () -> {
                 Client.click(containerScreen(), 145, 10);
                 CreativeInput.type(containerScreen(), "amethyst", true);
-            }, () -> shelf.filteredHead(containerScreen(), mc.player.containerMenu), 8, () -> capture("ars-reset", block)));
+            }, () -> shelf.filteredHead(containerScreen(), mc.player.containerMenu), 8, () -> {}));
+            steps.add(new Step("ars-overflow-result", () -> Client.hover(mc, containerScreen(), 65, 10),
+                    () -> shelf.filteredHead(containerScreen(), mc.player.containerMenu), 6, () -> capture("ars-reset", block)));
+            withdraw(block, "ars-reset", 21, 29, 0);
             close("ars-overflow", false);
         }
     }
@@ -3861,7 +3868,9 @@ final class NativeReference {
         steps.add(new Step("ars-away", () -> Client.hover(mc, containerScreen(), 93, 79),
                 () -> true, 5, () -> {}));
         steps.add(new Step("ars-expand", () -> Client.click(containerScreen(), 93, 79),
-                () -> !mc.player.containerMenu.getSlot(0).isActive(), 12, () -> capture("ars-expanded", block)));
+                () -> !mc.player.containerMenu.getSlot(0).isActive(), 12, () -> {}));
+        steps.add(new Step("ars-expanded-view", () -> Client.hover(mc, containerScreen(), 65, 10),
+                () -> !mc.player.containerMenu.getSlot(0).isActive(), 6, () -> capture("ars-expanded", block)));
         arsStored("ars-full", 7, true);
         steps.add(new Step("ars-collapse", () -> Client.click(containerScreen(), 93, 148),
                 () -> mc.player.containerMenu.getSlot(0).isActive(), 12, () -> {}));

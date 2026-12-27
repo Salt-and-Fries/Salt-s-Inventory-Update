@@ -30476,11 +30476,25 @@ public final class InWorldGameplayHarness {
             }, () -> shelf.page(terminal(), currentSession().menu(), expanded, true), () -> capture(label), 8);
         }
 
-        private void balance(boolean taken) {
-            String name = taken ? "ars-deep-debit" : "ars-deep-credit";
+        private void balance(String label, boolean taken) {
+            String name = label + (taken ? "-debit" : "-credit");
             add(name, () -> server(() -> shelf.balanced(serverLevel(), origin, player().inventoryMenu.getCarried(), taken)
                     && player().getInventory().isEmpty()), InWorldGameplayHarness::taskDone,
                     () -> check(name + "-server", Boolean.TRUE.equals(task.join())), 5);
+        }
+
+        private void withdraw(String label, int x, int y, int slot) {
+            add(label + "-point", () -> arsHover(x, y), () -> shelf.pointed(terminal(), slot),
+                    () -> capture(label + "-tooltip"), 7);
+            add(label + "-pull", () -> arsControl(x, y),
+                    () -> shelf.held((ItemStack) field(screen(), "sharedCarried"))
+                        && ArsFixture.catalog(currentSession().menu(), ArsFixture.Shelf.SIZE - 1)
+                        && !DesktopContainerClient.hasPendingSlotMutations(), () -> {}, 12);
+            balance(label, true);
+            add(label + "-return", () -> arsControl(x, y), () -> carried() == 0
+                    && ArsFixture.catalog(currentSession().menu(), ArsFixture.Shelf.SIZE)
+                    && !DesktopContainerClient.hasPendingSlotMutations(), () -> {}, 12);
+            balance(label, false);
         }
 
         void schedule() {
@@ -30502,27 +30516,19 @@ public final class InWorldGameplayHarness {
                         && !DesktopContainerClient.hasPendingSlotMutations(),
                     () -> capture("ars-seven"), 9);
             scroll(true);
-            add("ars-deep-point", () -> {
-                var at = arsPoint(39, 137);
-                hudPointerAt(at[0], at[1]);
-            }, () -> shelf.pointed(terminal()), () -> capture("ars-deep-tooltip"), 7);
-            add("ars-deep-pull", () -> arsControl(39, 137),
-                    () -> shelf.held((ItemStack) field(screen(), "sharedCarried"))
-                        && ArsFixture.catalog(currentSession().menu(), ArsFixture.Shelf.SIZE - 1)
-                        && !DesktopContainerClient.hasPendingSlotMutations(), () -> {}, 12);
-            balance(true);
-            add("ars-deep-return", () -> arsControl(39, 137), () -> carried() == 0
-                    && ArsFixture.catalog(currentSession().menu(), ArsFixture.Shelf.SIZE)
-                    && !DesktopContainerClient.hasPendingSlotMutations(), () -> {}, 12);
-            balance(false);
+            withdraw("ars-deep", 39, 137, 55);
             add("ars-overflow-collapse", () -> arsControl(93, 148), () -> currentSession().menu().getSlot(0).isActive()
                     && !DesktopContainerClient.hasPendingSlotMutations(), () -> {}, 9);
             scroll(false);
             add("ars-overflow-focus", () -> arsControl(145, 10), () -> true, () -> {}, 4);
             add("ars-overflow-search", () -> CreativeInput.type(screen(), "amethyst", true),
+                    () -> shelf.filteredHead(terminal(), currentSession().menu()), () -> check("ars-offset-reset", true), 8);
+            add("ars-overflow-result", () -> arsHover(65, 10),
                     () -> shelf.filteredHead(terminal(), currentSession().menu()),
-                    () -> { check("ars-offset-reset", true); capture("ars-reset"); }, 8);
+                    () -> capture("ars-reset"), 6);
+            withdraw("ars-reset", 21, 29, 0);
             if (VersionInfo.MINECRAFT_VERSION.equals("1.20.1")) {
+                add("ars-overflow-refocus", () -> arsControl(145, 10), () -> true, () -> {}, 4);
                 add("ars-four-rows", () -> {
                     var search = (net.minecraft.client.gui.components.EditBox) field(terminal(), "searchField");
                     try { CreativeInput.replace(screen(), search, "te", true); }
@@ -30569,7 +30575,9 @@ public final class InWorldGameplayHarness {
                 () -> {}, 16);
         arsStored("ars-restored", position, 7, false);
         add("ars-expand", () -> arsControl(93, 79), () -> !currentSession().menu().getSlot(0).isActive()
-                && !DesktopContainerClient.hasPendingSlotMutations(), () -> capture("ars-expanded"), 12);
+                && !DesktopContainerClient.hasPendingSlotMutations(), () -> {}, 12);
+        add("ars-expanded-view", () -> arsHover(65, 10), () -> !currentSession().menu().getSlot(0).isActive(),
+                () -> capture("ars-expanded"), 6);
         arsStored("ars-full", position, 7, true);
         add("ars-collapse", () -> arsControl(93, 148), () -> currentSession().menu().getSlot(0).isActive()
                 && !DesktopContainerClient.hasPendingSlotMutations(), () -> {}, 12);
@@ -30598,6 +30606,11 @@ public final class InWorldGameplayHarness {
         }, () -> sessions().isEmpty() && !DesktopContainerClient.hasPendingSlotMutations(),
                 () -> check("ars-jei-closed", mc.player.getInventory().countItem(Items.AMETHYST_BLOCK) == 1
                         && mc.player.inventoryMenu.getCarried().isEmpty()), 6);
+    }
+
+    private static void arsHover(int x, int y) {
+        var at = arsPoint(x, y);
+        hudPointerAt(at[0], at[1]);
     }
 
     private static void arsControl(int x, int y) {

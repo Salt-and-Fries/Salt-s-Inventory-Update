@@ -30,8 +30,10 @@ FRAMES = {"ars-lectern", "ars-repository", "ars-nexus", *JARS}
 CHECKS = {name + "-" + phase for name in FRAMES for phase in
           ("captured-session", "menu-type", "window-size-positive", "session-closed")}
 NETWORK = {"ars-listed", "ars-filter", "ars-withdrawn", "ars-expanded", "ars-remote", "ars-worn", "ars-linked"}
-NETWORK.update({"ars-overflow", "ars-seven", "ars-deep", "ars-deep-tooltip", "ars-tail", "ars-reset"})
-CHECKS.update({"ars-deep-debit-server", "ars-deep-credit-server", "ars-offset-reset"})
+NETWORK.update({"ars-overflow", "ars-seven", "ars-deep", "ars-deep-tooltip", "ars-tail", "ars-reset", "ars-reset-tooltip"})
+CHECKS.update("ars-" + action + "-" + movement + "-server"
+              for action in ("deep", "reset") for movement in ("debit", "credit"))
+CHECKS.add("ars-offset-reset")
 FRAMES.add("ars-repository-stored")
 CHECKS.update({"ars-repository-saved-server", "ars-repository-returned-server"})
 OFFHAND = {"ars-curio-offhand", "ars-caster-offhand"}
