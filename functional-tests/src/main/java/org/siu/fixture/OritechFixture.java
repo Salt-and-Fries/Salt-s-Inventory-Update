@@ -10,6 +10,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.Vec3i;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.Item;
@@ -27,6 +28,58 @@ public final class OritechFixture {
     private static final Map<BlockPos, BlockState> CORES = new LinkedHashMap<>();
 
     private OritechFixture() {}
+
+    public static boolean furnace(String label) {
+        return label.equals("ori-powered_furnace") || label.equals("ori-powered_furnace_block");
+    }
+
+    public enum Smelt {
+        REJECTED("ori-output-protected"), STALLED("ori-unpowered"), FINISHED("ori-smelted"), COLLECTED("ori-withdrawn");
+
+        public final String label;
+        Smelt(String label) { this.label = label; }
+
+        public boolean matches(AbstractContainerMenu menu, ItemStack cursor, Inventory player,
+                               int before) {
+            if (menu.getSlot(1).mayPlace(new ItemStack(Items.RAW_IRON))) return false;
+            return (this == REJECTED ? one(cursor, Items.RAW_IRON) : cursor.isEmpty())
+                    && (this == STALLED ? one(menu.getSlot(0).getItem(), Items.RAW_IRON) : !menu.getSlot(0).hasItem())
+                    && (this == FINISHED ? one(menu.getSlot(1).getItem(), Items.IRON_INGOT) : !menu.getSlot(1).hasItem())
+                    && player.countItem(Items.RAW_IRON) == 0
+                    && player.countItem(Items.IRON_INGOT) == before + (this == COLLECTED ? 1 : 0);
+        }
+
+        private static boolean one(ItemStack stack, Item expected) {
+            return stack.is(expected) && stack.getCount() == 1;
+        }
+
+        public void verify(ServerPlayer player, AbstractContainerMenu menu, ItemStack cursor, int before, String version) {
+            if (!matches(menu, cursor, player.getInventory(), before))
+                throw new IllegalStateException(label + " server disagrees on ore, result or carried item");
+            try {
+                var machine = menu.getClass().getMethod("getBlockEntity").invoke(menu);
+                var energy = machine.getClass().getField("energyStorage").get(machine);
+                boolean modern = version.equals("26.1.2");
+                long amount = (long) energy.getClass().getMethod(modern ? "getAmountAsLong" : "getAmount").invoke(energy);
+                long capacity = (long) energy.getClass().getMethod(modern ? "getCapacityAsLong" : "getCapacity").invoke(energy);
+                if (this == FINISHED || this == COLLECTED) {
+                    if (amount <= 0 || amount >= capacity)
+                        throw new IllegalStateException(label + " expected energy consumption, got " + amount + "/" + capacity);
+                } else {
+                    var progress = machine.getClass().getField("progress").get(machine);
+                    int ticks = modern ? (int) progress.getClass().getMethod("get").invoke(progress) : (int) progress;
+                    if (amount != 0 || ticks != 0)
+                        throw new IllegalStateException(label + " furnace already powered or progressing");
+                }
+                // Only supply power once the server proves a valid input stalled.
+                // Oritech performs the recipe lookup, energy use and output creation.
+                if (this == STALLED)
+                    energy.getClass().getMethod(modern ? "set" : "setAmount", long.class).invoke(energy, capacity);
+            } catch (ReflectiveOperationException error) {
+                throw new IllegalStateException("Cannot inspect powered furnace", error);
+            }
+        }
+    }
 
     public static Slot helmet(AbstractContainerMenu menu) {
         // Version 1.2 draws armor feet first. Version 2 reverses only
@@ -111,6 +164,7 @@ public final class OritechFixture {
         player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
         if (id.equals("oritech:portable_tank") || id.equals("oritech:small_tank_block"))
             player.getInventory().setItem(9, new ItemStack(Items.WATER_BUCKET));
+        if (furnace(label)) player.getInventory().setItem(9, new ItemStack(Items.RAW_IRON));
         if (label.equals("ori-filter")) player.getInventory().setItem(9, new ItemStack(Items.IRON_INGOT, 3));
         if (label.equals("ori-charger_block") || label.equals("ori-equipment_charger"))
             player.getInventory().setItem(10, new ItemStack(Items.IRON_HELMET));

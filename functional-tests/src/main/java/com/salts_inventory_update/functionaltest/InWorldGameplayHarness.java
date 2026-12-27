@@ -6271,6 +6271,7 @@ public final class InWorldGameplayHarness {
                 }, () -> !popup.getAsBoolean() && machineLayout().regions().stream().anyMatch(r -> r.id().equals("machine")),
                         () -> check("ori-dismissed", !popup.getAsBoolean() && sessions().size() == 1), 6);
             }
+            if (OritechFixture.furnace(label)) addOritechSmelt();
             if (label.equals("ori-portable_tank") || label.equals("ori-small_tank_block")) addOritechBucket();
             if (label.equals("ori-equipment_charger") || label.equals("ori-charger_block")) addOritechEquipment();
             if (label.equals("ori-energy_transmission_pole")) {
@@ -14628,6 +14629,7 @@ public final class InWorldGameplayHarness {
                     () -> capture(name + "-cleared"), 10);
             add(name + "-clear-authority", () -> server(() -> DrawerFixture.unfiltered(serverMenu(), false)),
                     InWorldGameplayHarness::taskDone, () -> check(name + "-clear-server", Boolean.TRUE.equals(task.join())), 4);
+            focusTransferTarget(name);
             add(name + "-deposit", () -> {
                 int index = DrawerFixture.sword(mc.player);
                 var point = index < 9 ? hudPoint(index) : slotPoint(0, index, windowKind("INVENTORY"));
@@ -21212,6 +21214,38 @@ public final class InWorldGameplayHarness {
         }
         add("ori-helmet-return", source::run, () -> !DesktopContainerClient.hasPendingSlotMutations()
                 && carried() == 0 && mc.player.inventoryMenu.getSlot(10).getItem().is(Items.IRON_HELMET), () -> {}, 6);
+    }
+
+    private static void addOritechSmelt() {
+        addTankInventory("ori-furnace");
+        int[] before = new int[1];
+        add("ori-ore", () -> {
+            before[0] = mc.player.getInventory().countItem(Items.IRON_INGOT);
+            pickPlayer(9);
+        }, () -> !DesktopContainerClient.hasPendingSlotMutations() && carried() == 1, () -> {}, 6);
+        for (var stage : OritechFixture.Smelt.values()) {
+            add(stage.label, () -> {
+                switch (stage) {
+                    case REJECTED -> clickSlot(1, 0);
+                    case STALLED -> clickSlot(0, 0);
+                    case FINISHED -> {} // Wait for the machine to finish its recipe.
+                    case COLLECTED -> {
+                        var point = slotPoint(1);
+                        HostedInput.shiftClick(screen(), VersionInfo.MINECRAFT_VERSION, point[0], point[1]);
+                    }
+                }
+            }, () -> !DesktopContainerClient.hasPendingSlotMutations()
+                    && stage.matches(currentSession().menu(), (ItemStack) field(screen(), "sharedCarried"),
+                        mc.player.getInventory(), before[0]), () -> {
+                if (stage == OritechFixture.Smelt.STALLED || stage == OritechFixture.Smelt.FINISHED)
+                    capture(stage.label);
+            }, stage == OritechFixture.Smelt.STALLED ? 24 : 8);
+            add(stage.label + "-authority", () -> server(() -> {
+                stage.verify(player(), serverMenu(), player().inventoryMenu.getCarried(), before[0],
+                        VersionInfo.MINECRAFT_VERSION);
+                return true;
+            }), InWorldGameplayHarness::taskDone, () -> check(stage.label + "-server", Boolean.TRUE.equals(task.join())), 3);
+        }
     }
 
     private static void addOritechFilter() {

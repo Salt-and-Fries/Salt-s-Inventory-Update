@@ -13330,6 +13330,7 @@ final class NativeReference {
                 steps.add(new Step("ori-dismiss", () -> Client.click(containerScreen(), -22, 4),
                         () -> !OritechFixture.addons(containerScreen()), 6, () -> {}));
             }
+            if (OritechFixture.furnace(name)) new FurnaceProbe().smelt(id);
             if (name.equals("ori-portable_tank") || name.equals("ori-small_tank_block")) oritechBucket(id);
             if (name.equals("ori-equipment_charger") || name.equals("ori-charger_block")) oritechEquipment(id);
             if (name.equals("ori-energy_transmission_pole")) {
@@ -15014,6 +15015,41 @@ final class NativeReference {
                             && p.getInventory().getItem(9).is(Items.WATER_BUCKET)
                             && p.getInventory().getItem(9).getCount() == 1, "Missing returned water bucket"));
                 }));
+    }
+
+    private final class FurnaceProbe {
+        private int before;
+
+        void smelt(String id) {
+            steps.add(new Step("ori-ore", () -> {
+                before = mc.player.getInventory().countItem(Items.IRON_INGOT);
+                var source = mc.player.containerMenu.slots.stream().filter(s -> s.getItem().is(Items.RAW_IRON))
+                        .findFirst().orElseThrow();
+                Client.click(containerScreen(), source);
+            }, () -> mc.player.containerMenu.getCarried().is(Items.RAW_IRON), 6, () -> {}));
+            for (var stage : OritechFixture.Smelt.values()) {
+                steps.add(new Step(stage.label, () -> {
+                    var menu = mc.player.containerMenu;
+                    var page = containerScreen();
+                    switch (stage) {
+                        case REJECTED -> Client.click(page, menu.getSlot(1));
+                        case STALLED -> Client.click(page, menu.getSlot(0));
+                        case FINISHED -> {} // Wait for the machine to finish its recipe.
+                        case COLLECTED -> {
+                            var slot = menu.getSlot(1);
+                            HostedInput.shiftClick(page, plan.minecraft, (int) screenField(page, "leftPos") + slot.x + 8,
+                                    (int) screenField(page, "topPos") + slot.y + 8);
+                        }
+                    }
+                }, () -> stage.matches(mc.player.containerMenu, mc.player.containerMenu.getCarried(),
+                        mc.player.getInventory(), before), stage == OritechFixture.Smelt.STALLED ? 24 : 8, () -> {
+                    if (stage == OritechFixture.Smelt.STALLED || stage == OritechFixture.Smelt.FINISHED)
+                        capture(stage.label, id);
+                }));
+                steps.add(new Step(stage.label + "-server", () -> server(p -> stage.verify(p,
+                        p.containerMenu, p.containerMenu.getCarried(), before, plan.minecraft)), () -> true, 3, () -> {}));
+            }
+        }
     }
 
     private void oritechEquipment(String id) {

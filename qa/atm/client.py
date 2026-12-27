@@ -536,7 +536,7 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
             required.update({"drawer-oak_1-priority-server", "drawer-armory_cabinet-view-server",
                              "drawer-armory_cabinet-pickup-server", "drawer-armory_cabinet-return",
                              "drawer-armory_cabinet-withdrawn-server", "drawer-armory_cabinet-clear-server",
-                             "drawer-armory_cabinet-fresh", "drawer-armory_cabinet-persisted-server"})
+                             "drawer-armory_cabinet-focus", "drawer-armory_cabinet-fresh", "drawer-armory_cabinet-persisted-server"})
     elif scenario == "dank":
         menus = set(dank.ITEMS)
         frames.update(dank.frames(mc))
@@ -1233,6 +1233,8 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
     elif scenario == "oritech":
         menus = set(oritech.routes(mc))
         required.update(name + suffix for name in menus for suffix in ("-menu-type", "-api-definition", "-layout"))
+        frames.update(("ori-unpowered", "ori-smelted"))
+        required.update(("ori-output-protected-server", "ori-unpowered-server", "ori-smelted-server", "ori-withdrawn-server"))
         frames.update(("ori-filled", "ori-drained", "ori-addons", "ori-equipped"))
         required.update(("ori-filled-server", "ori-drained-server", "ori-bucket-back", "ori-dismissed",
                          "ori-equipped-server", "ori-removed-server", "ori-helmet-return"))

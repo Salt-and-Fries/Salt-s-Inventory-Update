@@ -910,7 +910,9 @@ def verify(plan, expected, output):
         tank = targets.get("ori-portable_tank") or targets["ori-small_tank_block"]
         pulverizer = targets.get("ori-pulverizer") or targets["ori-pulverizer_block"]
         charger = targets.get("ori-equipment_charger") or targets["ori-charger_block"]
+        furnace = targets.get("ori-powered_furnace") or targets["ori-powered_furnace_block"]
         actions = {"ori-filled": tank, "ori-drained": tank, "ori-addons": pulverizer, "ori-equipped": charger}
+        actions.update(dict.fromkeys(("ori-unpowered", "ori-smelted"), furnace))
         if plan["minecraft"] == "26.1.2":
             actions["ori-history"] = targets["ori-energy_transmission_pole"]
         required.update(dict.fromkeys(actions, client.oritech.SCREEN))
