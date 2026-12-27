@@ -673,7 +673,10 @@ Each run records its own tested revision. A passed case applies to that configur
   `d96aff17` passed 40 FastWorkbench-specific checks apiece. The seven frames
   per run include the Character grid and workbench. Compare the
   [original 1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51206150547) and [original 26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51206157294) outputs.
-  Forge still needs a live comparison.
+  The [Forge original](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51900247398)
+  and [Forge desktop](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52037660303)
+  both suppress the crafting book while keeping the grid, arrow and output visible.
+  For restored controls and directed output transfers see [the later checks](ftb-sidebar.md#crafted-output-and-the-chest-with-the-same-title).
 - After fixing the checked exception declaration in the API fixture, the
   [1.20.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51209466027), [1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51209454656), [1.21.11](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51209482221),
   [26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51209459866), [26.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51209471973) and [26.3](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51209477541)

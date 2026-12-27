@@ -236,7 +236,15 @@ and SIU outlines mark exactly the two horizontal targets. Using the
 stick placed both, left the upper neighbor empty and kept one in
 storage. Undo, temporarily bound to F7 for the check, returned two
 to inventory. The controller link and restriction survived. This route
-keeps the publisher's non-container interface and HUD.
+keeps the publisher's non-container interface and HUD. Comparisons
+[52039350399](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52039350399) and [52039354126](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52039354126) at
+`c2f2305f984a9f5cd6cf9ed2fead0b47fa3eeb8d` pair all six stick states.
+
+Both publisher versions store preview positions in a static map keyed
+by the player object. Their tick handler drops entries when the stick
+is no longer in use. No logout handler was found in the archives.
+Retention on disconnect during a live preview remains a possible
+upstream issue. The placement checks do not measure retained memory.
 
 ### Flow navigation, substitution and the Network Energizer
 
@@ -412,6 +420,23 @@ and [51239072442](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/acti
 |---|---|---|---|---:|---:|
 | `282bd0f99c1c430f6c47e2efda6f517a92d5dccb` | NeoForge | [51240881131](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51240881131) | [51240886237](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51240886237) | 165 | 32 |
 | `4ddabb49ac1646efaa38d9ecc7dc557791422ded` | Fabric | [51242077885](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51242077885) | [51242082846](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51242082846) | 156 | 31 |
+
+The newer desktop route leaves the encoded wet sponge in the first
+Pattern Grid, opens a second grid and hovers the iron block transfer.
+Close the browser without clicking and check that the second matrix
+stays empty. Reopen and click. Only the second grid gets nine ghost
+ingots. The first still holds the original media and fluid inputs.
+At this screen size the browser overlaps the second grid's upper rows
+when two grids are visible. Both crafting matrices and the transfer
+button remain visible. The single-grid clearance checks still apply.
+
+At `482a4123c8a0bfad7e49474b3ab46cba3e531fd1` Fabric 1.21.1
+[52038905186](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52038905186) and 26.1.2 [52038898446](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52038898446) passed 227 checks each
+with 43 captures, including the two-grid checks and powered Quartz
+grid debits without Curios. Their originals [52038908647](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52038908647) and
+[52038901972](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52038901972) captured 30 frames each. The original client can
+only display one grid at a time. NeoForge 26.1.2 [52038912013](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52038912013)
+passed 245 checks with 46 frames on the same revision.
 
 ### Forge 1.20.1
 
@@ -647,7 +672,12 @@ passed 341 checks with 43 frames each. Their 1.21.1 and 26.1.2
 originals [52038221753](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52038221753) and [52038224759](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52038224759) at
 `8ac1e387e1546fc9c2f97183d359cc169f8a99c8` captured 40 frames each.
 
-The same tier runs also changed priority from zero to one on the four
+Fabric comparisons [52039369413](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52039369413) and [52039373249](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52039373249) at
+`c2f2305f984a9f5cd6cf9ed2fead0b47fa3eeb8d` repeated the six
+transmitter and tab checks. Each of the three 32×32 icons matched in
+all six states on both targets.
+
+The NeoForge tier runs also changed priority from zero to one on the four
 finite item and fluid blocks from Extra Storage and Extra Disks. Each
 dialog opens over its own menu, confirms and returns to the same
 session, and the server reads the chosen priority. Forge 1.20.1 at
