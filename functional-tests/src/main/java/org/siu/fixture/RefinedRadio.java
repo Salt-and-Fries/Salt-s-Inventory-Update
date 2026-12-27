@@ -77,6 +77,8 @@ public final class RefinedRadio {
         public final String label;
         Action(String name) { label = "rs-radio-" + name; }
         public int cursor() { return this == RECONNECT ? 32 : 0; }
+
+        public String frame(boolean classic) { return classic ? label.replace("rs-radio-", "rs-classic-radio-") : label; }
     }
 
     public enum Tab {
@@ -124,20 +126,52 @@ public final class RefinedRadio {
         }
     }
 
+    private final boolean classic;
     private BlockState antenna;
+
+    public RefinedRadio(boolean classic) { this.classic = classic; }
 
     public void travel(MinecraftServer server, ServerPlayer player, BlockPos origin, Function<String, Block> lookup) {
         var level = server.overworld();
         var controller = origin.south();
         RefinedFixture.place(player, level, controller.west(), lookup.apply("refinedstorage:grid"));
-        RefinedFixture.attachTransmitter(player, level, controller.east(),
-                lookup.apply(RefinedFixture.menu("rs-interdimensional")), Direction.EAST);
-        antenna = level.getBlockState(controller.east());
+        if (classic) {
+            RefinedFixture.place(player, level, controller.above(), lookup.apply(RefinedFixture.menu("rs-classic-transmitter")));
+            antenna = level.getBlockState(controller.above());
+            classicPower(server, origin, false);
+        } else {
+            RefinedFixture.attachTransmitter(player, level, controller.east(),
+                    lookup.apply(RefinedFixture.menu("rs-interdimensional")), Direction.EAST);
+            antenna = level.getBlockState(controller.east());
+        }
         player.getInventory().setItem(9, new ItemStack(Items.STONE, 32));
         player.inventoryMenu.broadcastFullState();
         // The transmitter extends range but does not keep its network loaded.
         command(server, "forceload add " + bounds(origin));
         command(server, "execute in minecraft:the_nether run tp @a 8.5 128 8.5");
+    }
+
+    // The Forge transmitter guards NetworkItemManager.open. Switch it before
+    // the next attempt, while the player is in the other dimension.
+    private static void classicPower(MinecraftServer server, BlockPos origin, boolean active) {
+        var block = server.overworld().getBlockEntity(origin.south().above());
+        try {
+            var node = block.getClass().getMethod("getNode").invoke(block);
+            var type = Class.forName("com.refinedmods.refinedstorage.blockentity.config.RedstoneMode");
+            node.getClass().getMethod("setRedstoneMode", type).invoke(node, type.getField(active ? "LOW" : "HIGH").get(null));
+            if ((boolean) node.getClass().getMethod("isActive").invoke(node) != active)
+                throw new IllegalStateException("Wrong Forge transmitter signal");
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot switch the Forge transmitter", failure);
+        }
+    }
+
+    public static boolean classicReconnect(MinecraftServer server, ServerPlayer player, BlockPos origin) {
+        if (player.containerMenu != player.inventoryMenu || !player.inventoryMenu.getCarried().isEmpty()
+                || !RefinedFixture.bound(player.getMainHandItem()) || player.getInventory().getItem(9).getCount() != 32
+                || !RefinedFixture.stored(server.overworld(), origin.south().west(), 0)) return false;
+        classicPower(server, origin, true);
+        return true;
     }
 
     public void switchAntenna(MinecraftServer server, BlockPos origin, Action action) {
@@ -150,10 +184,11 @@ public final class RefinedRadio {
         }
     }
 
-    public static boolean valid(MinecraftServer server, ServerPlayer player, BlockPos origin, Action action) {
+    public boolean valid(MinecraftServer server, ServerPlayer player, BlockPos origin, Action action) {
         var level = server.overworld();
         var cursor = player.containerMenu.getCarried();
-        return level.getBlockState(origin.south().east()).isAir() == (action == Action.OFFLINE)
+        return (classic ? level.getBlockState(origin.south().above()).is(antenna.getBlock())
+                : level.getBlockState(origin.south().east()).isAir() == (action == Action.OFFLINE))
                 && RefinedFixture.bound(player.getMainHandItem()) && player.getInventory().getItem(9).isEmpty()
                 && (action.cursor() == 0 ? cursor.isEmpty() : cursor.is(Items.STONE) && cursor.getCount() == 32)
                 && RefinedFixture.stored(level, origin.south().west(), 32 - action.cursor());

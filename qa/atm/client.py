@@ -915,8 +915,9 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
             required.add("rs-classic-wireless_universal_grid-bound")
             required.update(("rs-classic-pair", "hud-server-rs-classic-select-2", "hud-server-rs-classic-select-1",
                              "rs-classic-wireless_universal_grid-retained"))
-            frames.update(refined.CLASSIC_MODES)
-            required.update(label + "-server" for label in refined.CLASSIC_MODES)
+            frames.update(refined.CLASSIC_MODES | refined.CLASSIC_RADIO)
+            required.update(label + "-server" for label in refined.CLASSIC_MODES | refined.CLASSIC_RADIO)
+            required.update({"rs-classic-radio-refused", "rs-classic-radio-offline-server", "rs-radio-home"})
             frames.update({"rs-amount-edit", "rs-amount-confirm"})
             required.update({"rs-amount-server", "rs-amount-owned"})
             for label in refined.CLASSIC_TIER_ITEMS:

@@ -13581,7 +13581,7 @@ public final class InWorldGameplayHarness {
         }), InWorldGameplayHarness::taskDone, () -> check(label + "-retained", Boolean.TRUE.equals(task.join())), 3);
         if (pair != null) UniversalRadio.select(1);
         if (quartz) QuartzCraft.replacement(power);
-        if (label.equals(RefinedRadio.SOURCE)) UniversalRadio.addAll();
+        if (pair != null || label.equals(RefinedRadio.SOURCE)) UniversalRadio.addAll(pair != null);
         if (power != null && power.grid() && !power.empty()) {
             add("rs-rewear", () -> server(() -> {
                 RefinedGear.exchange(player());
@@ -16641,15 +16641,23 @@ public final class InWorldGameplayHarness {
             }
         }
 
-        static void addAll() {
-            var radio = new RefinedRadio();
+        static void addAll(boolean classic) {
+            var radio = new RefinedRadio(classic);
             add("rs-radio-travel", () -> server(() -> {
                 radio.travel(mc.getSingleplayerServer(), player(), origin,
                         id -> (net.minecraft.world.level.block.Block) registryValue("BLOCK", id));
                 return null;
             }), () -> ready(net.minecraft.world.level.Level.NETHER), () -> {}, 24);
+            if (classic) {
+                add("rs-classic-radio-offline", () -> mc.gameMode.useItem(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND),
+                        () -> true, () -> check("rs-classic-radio-refused", sessions().isEmpty() && nativeScreen() == null
+                                && mc.player.containerMenu == mc.player.inventoryMenu), 20);
+                add("rs-classic-radio-power", () -> server(() -> RefinedRadio.classicReconnect(
+                                mc.getSingleplayerServer(), player(), origin)), InWorldGameplayHarness::taskDone,
+                        () -> check("rs-classic-radio-offline-server", Boolean.TRUE.equals(task.join())), 18);
+            }
             add("rs-radio-open", () -> mc.gameMode.useItem(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND),
-                    () -> refinedMenu(RefinedFixture.menu(RefinedRadio.SOURCE)), () -> {
+                    () -> refinedMenu(RefinedFixture.menu(classic ? RefinedRadio.CLASSIC_SOURCE : RefinedRadio.SOURCE)), () -> {
                         activeSession = sessions().get(0);
                         activeWindow = windowSession(activeSession.sessionId());
                         if (windowKind("INVENTORY") == null) InventoryDesktopScreen.openOrToggleInventory(mc);
@@ -16662,34 +16670,36 @@ public final class InWorldGameplayHarness {
                 clickAt(slot[0], slot[1]);
             }, () -> carried() == 32 && !DesktopContainerClient.hasPendingSlotMutations(), () -> {}, 5);
             for (var action : RefinedRadio.Action.values()) {
-                if (action != RefinedRadio.Action.DEPOSIT)
-                    add(action.label + "-switch", () -> server(() -> {
+                if (classic && action == RefinedRadio.Action.OFFLINE) continue;
+                String label = action.frame(classic);
+                if (!classic && action != RefinedRadio.Action.DEPOSIT)
+                    add(label + "-switch", () -> server(() -> {
                         radio.switchAntenna(mc.getSingleplayerServer(), origin, action);
                         return null;
                     }), InWorldGameplayHarness::taskDone, () -> {}, 18);
                 var point = new double[2];
-                add(action.label + "-hover", () -> {
+                add(label + "-hover", () -> {
                     var context = call(screen(), "apiContext", activeWindow, null, 0, 0);
                     point[0] = ((Number) call(context, "contentX")).intValue() + 15;
                     point[1] = ((Number) call(context, "contentY")).intValue() + 27;
                     hudPointerAt(point[0], point[1]);
                 }, () -> call(screen(), "windowAt", point[0], point[1]) == activeWindow, () -> {}, 6);
-                add(action.label, () -> clickAt(point[0], point[1]), () ->
+                add(label, () -> clickAt(point[0], point[1]), () ->
                         carried() == action.cursor() && !DesktopContainerClient.hasPendingSlotMutations()
                                 && (action == RefinedRadio.Action.OFFLINE
                                     || refinedGridState(action == RefinedRadio.Action.DEPOSIT, true)),
-                        () -> capture(action.label), 10);
-                add(action.label + "-authority", () -> server(() ->
+                        () -> capture(label), 10);
+                add(label + "-authority", () -> server(() ->
                         com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(player())
-                                && RefinedRadio.valid(mc.getSingleplayerServer(), player(), origin, action)),
-                        InWorldGameplayHarness::taskDone, () -> check(action.label + "-server", Boolean.TRUE.equals(task.join())), 4);
+                                && radio.valid(mc.getSingleplayerServer(), player(), origin, action)),
+                        InWorldGameplayHarness::taskDone, () -> check(label + "-server", Boolean.TRUE.equals(task.join())), 4);
             }
             add("rs-radio-restore", () -> {
                 focusRefinedInventory();
                 storeInPlayer();
             }, () -> carried() == 0 && mc.player.getInventory().getItem(9).getCount() == 32
                     && !DesktopContainerClient.hasPendingSlotMutations(), () -> {}, 5);
-            for (var tab : RefinedRadio.Tab.values()) {
+            if (!classic) for (var tab : RefinedRadio.Tab.values()) {
                 var point = new int[2];
                 add(tab.label + "-hover", () -> {
                     var rail = machineLayout().regions().stream().filter(r -> r.id().equals("universal"))

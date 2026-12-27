@@ -390,11 +390,15 @@ public final class RefinedFixture {
             attachTransmitter(player, level, pos, block);
             return;
         }
-        if (block.getClass().getName().startsWith("com.refinedmods.refinedstorage.block.")) {
+        boolean classicAntenna = block.getClass().getName().equals(
+                "com.ultramega.creativewirelesstransmitter.block.CreativeWirelessTransmitterBlock");
+        if (classicAntenna || block.getClass().getName().startsWith("com.refinedmods.refinedstorage.block.")) {
             // RS 1.12.4 discovers new network nodes in Forge's EntityPlaceEvent.
             // Direct setBlock bypasses that event, leaving a disconnected manager.
             var support = pos.below();
-            level.setBlock(support, Blocks.DIRT.defaultBlockState(), 3);
+            // The remote antenna is mounted directly on its controller.
+            if (!classicAntenna || level.getBlockState(support).isAir())
+                level.setBlock(support, Blocks.DIRT.defaultBlockState(), 3);
             var hit = new BlockHitResult(new Vec3(pos.getX() + .5, pos.getY(), pos.getZ() + .5),
                     Direction.UP, support, false);
             var previous = player.getMainHandItem();

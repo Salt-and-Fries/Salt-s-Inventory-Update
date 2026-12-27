@@ -3693,7 +3693,8 @@ final class NativeReference {
                                 && (!RefinedFixture.wireless(name) || RefinedFixture.bound(p.getMainHandItem())))
                         && (!RefinedFixture.classicUpgrade(name) || RefinedFixture.classicSelected(p.getMainHandItem())),
                 "Refined Storage item was not retained after " + name)), () -> true, 3, () -> {}));
-        if (name.equals(RefinedRadio.SOURCE)) universalRadio(id);
+        if (name.equals(RefinedRadio.SOURCE) || name.equals(RefinedRadio.CLASSIC_SOURCE))
+            universalRadio(id, name.equals(RefinedRadio.CLASSIC_SOURCE));
     }
 
     private void classicUniversalModes(String id) {
@@ -3730,14 +3731,22 @@ final class NativeReference {
         steps.add(new Step("rs-quartz-debit", () -> server(power::crafted), () -> pending.isDone(), 3, () -> {}));
     }
 
-    private void universalRadio(String id) {
-        var radio = new RefinedRadio();
+    private void universalRadio(String id, boolean classic) {
+        var radio = new RefinedRadio(classic);
         steps.add(new Step("rs-radio-travel", () -> server(p ->
                 radio.travel(mc.getSingleplayerServer(), p, origin, Client::block)),
                 () -> mc.level != null && mc.level.dimension().equals(net.minecraft.world.level.Level.NETHER)
                         && mc.player != null && mc.player.getMainHandItem().is(Client.item(id))
                         && mc.player.getInventory().getItem(9).getCount() == 32
                         && Client.screen(mc) == null && !Client.overlay(mc), 24, () -> {}));
+        if (classic) {
+            steps.add(new Step("rs-classic-radio-offline", () -> mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND),
+                    () -> true, 20, () -> require(Client.screen(mc) == null && mc.player.containerMenu == mc.player.inventoryMenu,
+                    "Offline transmitter accepted a cross-dimensional request")));
+            steps.add(new Step("rs-classic-radio-power", () -> server(p -> require(
+                    RefinedRadio.classicReconnect(mc.getSingleplayerServer(), p, origin),
+                    "Wrong inventory after denied opening")), () -> pending.isDone(), 18, () -> {}));
+        }
         steps.add(new Step("rs-radio-open", () -> mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND),
                 () -> Client.screen(mc) instanceof AbstractContainerScreen<?> view
                         && view.getMenu() == mc.player.containerMenu && mc.player.containerMenu != mc.player.inventoryMenu
@@ -3745,24 +3754,26 @@ final class NativeReference {
         steps.add(new Step("rs-radio-pickup", () -> Client.click(containerScreen(), playerSource(9)),
                 () -> mc.player.containerMenu.getCarried().getCount() == 32, 5, () -> {}));
         for (var action : RefinedRadio.Action.values()) {
-            if (action != RefinedRadio.Action.DEPOSIT)
-                steps.add(new Step(action.label + "-switch", () -> server(p ->
+            if (classic && action == RefinedRadio.Action.OFFLINE) continue;
+            String label = action.frame(classic);
+            if (!classic && action != RefinedRadio.Action.DEPOSIT)
+                steps.add(new Step(label + "-switch", () -> server(p ->
                         radio.switchAntenna(mc.getSingleplayerServer(), origin, action)), () -> pending.isDone(), 18, () -> {}));
-            steps.add(new Step(action.label + "-hover", () -> Client.hover(mc, containerScreen(), 15, 27),
+            steps.add(new Step(label + "-hover", () -> Client.hover(mc, containerScreen(), 15, 27),
                     () -> true, 6, () -> {}));
-            steps.add(new Step(action.label, () -> Client.click(containerScreen(), 15, 27),
+            steps.add(new Step(label, () -> Client.click(containerScreen(), 15, 27),
                     () -> mc.player.containerMenu.getCarried().getCount() == action.cursor()
                             && (action == RefinedRadio.Action.OFFLINE
                                 || RefinedFixture.active(containerScreen(), action == RefinedRadio.Action.DEPOSIT)),
-                    10, () -> capture(action.label, id)));
-            steps.add(new Step(action.label + "-server", () -> server(p -> require(
-                    RefinedRadio.valid(mc.getSingleplayerServer(), p, origin, action),
-                    "Wireless transfer mismatch at " + action.label)), () -> pending.isDone(), 4, () -> {}));
+                    10, () -> capture(label, id)));
+            steps.add(new Step(label + "-server", () -> server(p -> require(
+                    radio.valid(mc.getSingleplayerServer(), p, origin, action),
+                    "Wireless transfer mismatch at " + label)), () -> pending.isDone(), 4, () -> {}));
         }
         steps.add(new Step("rs-radio-restore", () -> Client.click(containerScreen(), playerSource(9)),
                 () -> mc.player.containerMenu.getCarried().isEmpty() && mc.player.getInventory().getItem(9).getCount() == 32,
                 5, () -> {}));
-        for (var tab : RefinedRadio.Tab.values()) {
+        if (!classic) for (var tab : RefinedRadio.Tab.values()) {
             steps.add(new Step(tab.label + "-hover", () -> {
                 var point = tab.original(containerScreen());
                 pointer(mc, containerScreen(), point[0], point[1]);
