@@ -9214,6 +9214,30 @@ final class NativeReference {
             }
         }
 
+        void device(String name, String id) {
+            var device = new XyFixture.Device(name, Client::item);
+            steps.add(new Step(name + "-stock", () -> server(p -> device.stock(p.containerMenu, p)),
+                    () -> pending.isDone() && device.stocked(mc.player), 6, () -> {}));
+            for (var action : XyFixture.Device.Action.values()) {
+                String label = name + "-" + action.suffix;
+                steps.add(new Step(label, () -> {
+                    var view = containerScreen();
+                    if (action == XyFixture.Device.Action.SHIFT) {
+                        var slot = mc.player.containerMenu.getSlot(device.output);
+                        HostedInput.shiftClick(view, plan.minecraft, (int) screenField(view, "leftPos") + slot.x + 8,
+                                (int) screenField(view, "topPos") + slot.y + 8);
+                    } else Client.click(view, action.slot < 36 ? playerSource(action.slot)
+                            : mc.player.containerMenu.getSlot(action.slot));
+                }, () -> device.matches(action, mc.player.containerMenu, mc.player, mc.player.containerMenu.getCarried().getCount()),
+                        8, () -> {
+                            if (action == XyFixture.Device.Action.LOADED) capture(label, id);
+                        }));
+                if (action.verify()) steps.add(new Step(label + "-server", () -> server(p ->
+                        require(device.matches(action, p.containerMenu, p, p.containerMenu.getCarried().getCount()),
+                                "Unexpected server balance after " + label)), () -> pending.isDone(), 4, () -> {}));
+            }
+        }
+
         void preview(String id) {
             for (var action : XyFixture.Preview.values()) {
                 steps.add(new Step(action.label, () -> {
@@ -11361,6 +11385,7 @@ final class NativeReference {
             }
             if (name.startsWith("apoth-")) apotheosis(name, id);
             if (name.startsWith("drawer-")) drawerActions(name, id);
+            if (name.equals("xy-charger") || name.equals("xy-engineering_table")) new XyProbe().device(name, id);
             if (name.equals("xy-proto") && plan.minecraft.equals("1.21.1")) new XyProbe().preview(id);
             if (XyTank.LABEL.equals(name)) new XyProbe().tank(id);
             if (name.equals("xy-fabricator")) {

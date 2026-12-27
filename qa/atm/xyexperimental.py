@@ -12,6 +12,10 @@ def blocks(version):
     return {name: block for name, block in xycraft.blocks(version).items() if name in preview}
 
 
+def devices(version):
+    return blocks(version).keys() - {"xy-proto"}
+
+
 def stage(version, game):
     runtime, expected, receipt = xycraft.stage(version, game)
     receipt["features"] = ["xycraft_core:experimental" if version == "26.1.2" else "minecraft:bundle"]

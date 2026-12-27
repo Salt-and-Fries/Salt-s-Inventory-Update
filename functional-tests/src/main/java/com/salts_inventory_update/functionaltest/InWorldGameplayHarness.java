@@ -5688,6 +5688,7 @@ public final class InWorldGameplayHarness {
             }
             if (label.startsWith("kitchen-")) addKitchenControls(KitchenFixture.find(label));
             if (label.startsWith("neural-")) addNeuralControls(label, blockId);
+            if (label.equals("xy-charger") || label.equals("xy-engineering_table")) xyDevice(label);
             if (label.equals("xy-proto") && VersionInfo.MINECRAFT_VERSION.equals("1.21.1")) xyPreview();
             if (XyTank.LABEL.equals(label)) xyTank();
             if (label.equals("xy-search-fabricator")) XySearch.controls();
@@ -20024,6 +20025,37 @@ public final class InWorldGameplayHarness {
                     add(page.label + "-closed", InWorldGameplayHarness::closeWindows,
                             () -> sessions().isEmpty() && nativeScreen() == null, () -> {}, 8);
             }
+        }
+    }
+
+    private static void xyDevice(String name) {
+        var device = new XyFixture.Device(name, id -> (net.minecraft.world.item.Item) registryValue("ITEM", id));
+        addTankInventory(name);
+        add(name + "-stock", () -> server(() -> {
+            device.stock(serverMenu(), player());
+            return null;
+        }), () -> taskDone() && device.stocked(mc.player), () -> {
+            var id = (UUID) field(activeWindow, "apiInstanceId");
+            var slots = DesktopClientApi.currentWorkspace().orElseThrow().visibleSlots(id);
+            int count = currentSession().menu().slots.size() - 36;
+            check(name + "-machine-slots", slots.size() == count
+                    && slots.stream().map(slot -> slot.menuSlotId()).distinct().filter(i -> i >= 36 && i < 36 + count).count() == count);
+        }, 6);
+        for (var action : XyFixture.Device.Action.values()) {
+            String label = name + "-" + action.suffix;
+            add(label, () -> {
+                if (action == XyFixture.Device.Action.SHIFT) {
+                    var point = slotPoint(device.output);
+                    HostedInput.shiftClick(screen(), VersionInfo.MINECRAFT_VERSION, point[0], point[1]);
+                } else if (action.slot < 36) pickPlayer(action.slot);
+                else clickSlot(action.slot, left());
+            }, () -> !DesktopContainerClient.hasPendingSlotMutations()
+                    && device.matches(action, currentSession().menu(), mc.player, carried()), () -> {
+                if (action == XyFixture.Device.Action.LOADED) capture(label);
+            }, 8);
+            if (action.verify()) add(label + "-verify", () -> server(() -> device.matches(action, serverMenu(), player(),
+                            serverMenu().getCarried().getCount()) && player().inventoryMenu.getCarried().isEmpty()),
+                    InWorldGameplayHarness::taskDone, () -> check(label + "-server", Boolean.TRUE.equals(task.join())), 4);
         }
     }
 

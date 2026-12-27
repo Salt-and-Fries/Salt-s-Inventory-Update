@@ -3356,6 +3356,12 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
         }
 
         InventoryWindow window = this.windowAt(event.x(), event.y());
+        // Another pane can handle the press entirely inside an attached control.
+        // Release the Creative editor before dispatch without dropping its query.
+        if (window != null && this.editingCreativeSearchWindow != null && window != this.editingCreativeSearchWindow
+                && event.button() == org.lwjgl.glfw.GLFW.GLFW_MOUSE_BUTTON_LEFT) {
+            this.clearCreativeSearchFocus(this.editingCreativeSearchWindow);
+        }
         boolean builtinPoint = window != null && this.builtinOwnsPoint(window, event.x(), event.y());
         WindowControl titleControl = window == null || builtinPoint ? null : this.titleBarControlAt(window, event.x(), event.y());
         if (this.popupWindow != null
@@ -12171,8 +12177,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
                 return true;
             }
             if (this.editingCreativeSearchWindow == window && event.button() == org.lwjgl.glfw.GLFW.GLFW_MOUSE_BUTTON_LEFT) {
-                window.creativeSearchBox.focused(false);
-                this.editingCreativeSearchWindow = null;
+                this.clearCreativeSearchFocus(window);
             }
         }
 

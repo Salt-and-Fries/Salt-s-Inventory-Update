@@ -656,6 +656,9 @@ def verify(plan, expected, output):
                 required[grid + "-jei-cleared"] = report["frames"][grid]["screen"]
         else:
             required.update(dict.fromkeys(client.rftools.MANUAL_GRID, required["rf-modular_storage"]))
+    if plan["scenario"] == "xyexperimental":
+        for label in client.xyexperimental.devices(plan["minecraft"]):
+            required[label + "-loaded"] = SCREEN_PACKAGES[client.xycraft.MOD]
     if plan["scenario"] == "xyexperimental" and plan["minecraft"] == "1.21.1":
         required.update(dict.fromkeys(client.xyexperimental.PREVIEWS, SCREEN_PACKAGES[client.xycraft.MOD]))
     if plan["scenario"] == "xyore":
@@ -3132,7 +3135,7 @@ def verify(plan, expected, output):
                 raise RuntimeError(f"Unexpected XyCraft tank {label}: {frame}")
         elif label.startswith("xy-"):
             owner = ("xy-fabricator" if label in client.xycraft.FRAMES
-                     else "xy-proto" if label in client.xyexperimental.PREVIEWS else label)
+                     else "xy-proto" if label in client.xyexperimental.PREVIEWS else label.removesuffix("-loaded"))
             block = plan["blocks"][owner]
             screen = owner[3:].title().replace("_", "") + "UI"
             if frame["block"] != block or frame["menu"] != block + "_menu" or not frame["screen"].endswith("." + screen):

@@ -1,10 +1,14 @@
 package org.siu.fixture;
 
+import java.util.function.Function;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.ContainerData;
 import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.phys.BlockHitResult;
@@ -16,6 +20,66 @@ public final class XyFixture {
     public static boolean experimental(String label) {
         return label.equals("xy-engineering_table") || label.equals("xy-proto")
                 || label.equals("xy-charger");
+    }
+
+    /** Both menus use slot 36 as their first input. The Charger moves a
+     * full cell to its orange bank without any external power source. */
+    public static final class Device {
+        public final String label;
+        public final int output;
+        private final Item sample;
+
+        public Device(String label, Function<String, Item> items) {
+            this.label = label;
+            boolean charger = label.equals("xy-charger");
+            output = charger ? 45 : 36;
+            sample = items.apply("xycraft_machines:" + (charger ? "creative_cell" : "gauntlet"));
+        }
+
+        public void stock(AbstractContainerMenu menu, Player player) {
+            if (sample == null || sample == Items.AIR || !sample.isEnabled(player.level().enabledFeatures()))
+                throw new IllegalStateException("No available sample for " + label);
+            player.getInventory().setItem(9, new ItemStack(sample));
+            player.getInventory().setItem(10, new ItemStack(Items.DIRT));
+            menu.broadcastChanges();
+            player.inventoryMenu.broadcastChanges();
+        }
+
+        public boolean stocked(Player player) {
+            return player.getInventory().getItem(9).is(sample) && player.getInventory().getItem(10).is(Items.DIRT);
+        }
+
+        public enum Action {
+            DIRT("dirt", 10), REJECT("reject", 36), RETURN("return", 10), TAKE("take", 9),
+            LOADED("loaded", 36), SHIFT("shift", -1);
+
+            public final String suffix;
+            public final int slot;
+
+            Action(String suffix, int slot) {
+                this.suffix = suffix;
+                this.slot = slot;
+            }
+
+            public boolean verify() { return this == RETURN || this == LOADED || this == SHIFT; }
+        }
+
+        public boolean matches(Action action, AbstractContainerMenu menu, Player player, int carried) {
+            if (menu.slots.size() != (output == 45 ? 54 : 43)) return false;
+            var inventory = player.getInventory();
+            boolean dirt = action == Action.DIRT || action == Action.REJECT;
+            boolean missing = action == Action.TAKE || action == Action.LOADED;
+            if (carried != (dirt || action == Action.TAKE ? 1 : 0)
+                    || inventory.countItem(sample) != (missing ? 0 : 1)
+                    || inventory.countItem(Items.DIRT) != (dirt ? 0 : 1)) return false;
+            for (int index = 36; index < menu.slots.size(); index++) {
+                var stack = menu.getSlot(index).getItem();
+                if (index == output && action == Action.LOADED) {
+                    if (!stack.is(sample) || stack.getCount() != 1) return false;
+                } else if (!stack.isEmpty()) return false;
+            }
+            return true;
+        }
     }
 
     /** 0.7.53 displays a standalone list with a live hover preview. */

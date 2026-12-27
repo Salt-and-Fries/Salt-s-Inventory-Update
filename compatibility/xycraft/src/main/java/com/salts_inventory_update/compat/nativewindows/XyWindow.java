@@ -52,7 +52,9 @@ public final class XyWindow implements DesktopNativeTemplate<AbstractContainerMe
             // 78-high frames and none of the separate player panel below.
             case "charger" -> layout.keep("banks", new DesktopWindowBounds(16, 3, width - 32, 78), 0, 0);
             case "engineering_table" -> {
-                if (DesktopEnvironment.isModLoaded("forge")) layout.inherit(view.automaticBounds());
+                // Forge draws an 84-pixel machine and begins the player panel at 86.
+                if (DesktopEnvironment.isModLoaded("forge"))
+                    layout.keep("machine", new DesktopWindowBounds(0, 0, width, 84), 0, 0);
                 else layout.keep("ring", new DesktopWindowBounds(8, -6, width - 16, 100), 0, 0);
             }
             case "ore_tap_recipe_selection" -> layout.keep("recipes", view.imageBounds(), 0, 0);

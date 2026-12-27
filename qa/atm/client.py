@@ -1685,6 +1685,11 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
                     frames.add(name + "-info")
                     required.add(name + "-returned")
         if scenario in ("xycraft", "xyexperimental"):
+            if scenario == "xyexperimental":
+                for label in xyexperimental.devices(mc):
+                    frames.add(label + "-loaded")
+                    required.update(label + "-" + action for action in ("machine-slots", "reject", "return-server",
+                                                                          "loaded-server", "shift-server"))
             if scenario == "xyexperimental" and mc == "1.21.1":
                 required.update(label + "-preview" for label in xyexperimental.PREVIEWS)
                 frames.update(xyexperimental.PREVIEWS)
