@@ -13,10 +13,14 @@ import org.spongepowered.asm.mixin.injection.Coerce;
 @Mixin(targets = {
         "aztech.modern_industrialization.pipes.fluid.FluidPipeScreen$NetworkFluidButton",
         "aztech.modern_industrialization.client.pipes.fluid.FluidPipeScreen$NetworkFluidButton",
-        "aztech.modern_industrialization.client.machines.gui.MachineScreen"
+        "aztech.modern_industrialization.machines.gui.MachineScreen",
+        "aztech.modern_industrialization.client.machines.gui.MachineScreen",
+        "aztech.modern_industrialization.machines.guicomponents.NuclearReactorGuiClient$Renderer",
+        "aztech.modern_industrialization.client.machines.guicomponents.NuclearReactorGuiClient$Renderer"
 }, remap = false)
 abstract class ModernFluidWellMixin {
-    @WrapOperation(method = {"renderWidget", "method_48579", "renderSlot"}, require = 1, allow = 1, at = {
+    @WrapOperation(method = {"renderWidget", "method_48579", "renderSlot", "renderFluidSlots", "renderBackground"},
+            require = 1, allow = 1, at = {
             @At(value = "INVOKE", target = "Laztech/modern_industrialization/util/RenderHelper;drawFluidInGui"),
             @At(value = "INVOKE", target = "Laztech/modern_industrialization/client/util/RenderHelper;drawFluidInGui")
     })
