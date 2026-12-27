@@ -44,12 +44,14 @@ public final class FrontMenu {
     }
 
     public void schedule(KeyBindings.Steps steps, Runnable resize, BiConsumer<Integer, Integer> pointer) {
-        steps.add("front-scale", () -> {
+        steps.add("front-launcher", () -> {
             var mc = Minecraft.getInstance();
             mc.options.pauseOnLostFocus = false;
             mc.getWindow().setWindowed(1280, 900);
             mc.options.guiScale().set(2);
             resize.run();
+        }, () -> !overlay.getAsBoolean() && active.get() instanceof Screen, this::continueWarnings, 5);
+        steps.add("front-scale", () -> {
             if (active.get() instanceof Screen current && current.getClass().getSimpleName().equals("AccessibilityOnboardingScreen"))
                 current.onClose();
         }, () -> title() && Minecraft.getInstance().getWindow().getGuiScale() == 2, () -> {}, 45);
@@ -98,6 +100,37 @@ public final class FrontMenu {
 
     private Screen screen() { return (Screen) active.get(); }
     private boolean title() { return active.get() instanceof TitleScreen && !overlay.getAsBoolean(); }
+
+    private void continueWarnings() {
+        var current = screen();
+        var type = current.getClass();
+        if (!type.getName().equals("net.neoforged.neoforge.client.gui.LoadingErrorScreen")) return;
+        try {
+            // NeoForge 26.2 reports publishers' deprecated logoFile metadata here.
+            // Never press the crash-report button that occupies the same position on errors.
+            var errors = type.getDeclaredField("modLoadErrors");
+            var warnings = type.getDeclaredField("modLoadWarnings");
+            errors.setAccessible(true);
+            warnings.setAccessible(true);
+            var failures = (java.util.List<?>) errors.get(current);
+            var notices = (java.util.List<?>) warnings.get(current);
+            if (!failures.isEmpty() || notices.isEmpty())
+                throw new IllegalStateException("NeoForge did not finish loading: " + failures);
+            System.out.println("SIU_PACK_LAUNCHER_WARNING_COUNT " + notices.size());
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot verify NeoForge warning screen", failure);
+        }
+        var proceed = net.minecraft.network.chat.Component.translatable("fml.button.continue.launch").getString();
+        for (var child : current.children()) {
+            if (child instanceof AbstractWidget button && button.active && button.visible
+                    && button.getMessage().getString().equals(proceed)) {
+                HostedInput.click(current, version, button.getX() + button.getWidth() / 2.,
+                        button.getY() + button.getHeight() / 2.);
+                return;
+            }
+        }
+        throw new IllegalStateException("Missing NeoForge Proceed to main menu button");
+    }
 
     private AbstractWidget options() {
         // Only the vanilla Options button occupies this exact anchor in both exports.

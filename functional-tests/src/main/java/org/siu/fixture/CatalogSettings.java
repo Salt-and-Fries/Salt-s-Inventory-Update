@@ -103,7 +103,8 @@ public final class CatalogSettings {
 
     private EditBox length() {
         var list = (AbstractSelectionList<?>) field(active.get(), "list");
-        for (var row : list.children()) {
+        List<?> rows = list.children();
+        for (Object row : rows) {
             var info = field(row, "info");
             if (info == null || !(field(info, "field") instanceof java.lang.reflect.Field property)
                     || !property.getName().equals("max_length")) continue;
@@ -140,7 +141,7 @@ public final class CatalogSettings {
     }
 
     private int index(boolean selected) {
-        var entries = list(selected).children();
+        List<?> entries = list(selected).children();
         for (int i = 0; i < entries.size(); i++) {
             Object row = entries.get(i);
             if (row instanceof TransferableSelectionList.PackEntry pack && pack.getPackId().equals(PACK)) return i;
