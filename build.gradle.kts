@@ -809,37 +809,28 @@ subprojects {
     }
 
     if (minecraftVersion != null && name == "forge") {
+        // Forge reads MixinConfigs from the manifest. Keep source launches and
+        // packaged JARs on the same mod-owned list, including the client AE2 hooks.
+        val forgeMixinConfigs = when {
+            compatibilityModule -> listOf(
+                "salts_inventory_compat.sophisticated.mixins.json",
+                "salts_inventory_compat.ae2.mixins.json",
+                "salts_inventory_compat.ae2-native.mixins.json",
+                "salts_inventory_compat.ae2-navigation.mixins.json"
+            )
+            controlifyModule -> listOf("salts_inventory_controlify.mixins.json")
+            else -> listOf("salts_inventory_update.mixins.json", "salts_inventory_update.spatial.mixins.json")
+        }
         afterEvaluate {
             if (minecraftVersion == "1.20.1") {
                 dependencies.add("annotationProcessor", "org.spongepowered:mixin:0.8.5:processor")
                 val mainSourceSet = extensions.findByType(SourceSetContainer::class.java)?.named("main")?.get()
                 val mixinExtension = extensions.findByName("mixin")
                 if (mainSourceSet != null && mixinExtension != null) {
-                    mixinExtension.javaClass
-                        .getMethod("config", String::class.java)
-                        .invoke(mixinExtension, when {
-                            compatibilityModule -> "salts_inventory_compat.sophisticated.mixins.json"
-                            controlifyModule -> "salts_inventory_controlify.mixins.json"
-                            else -> "salts_inventory_update.mixins.json"
-                        })
-                    if (compatibilityModule) {
-                        mixinExtension.javaClass.getMethod("config", String::class.java)
-                            .invoke(mixinExtension, "salts_inventory_compat.ae2.mixins.json")
-                        mixinExtension.javaClass.getMethod("config", String::class.java)
-                            .invoke(mixinExtension, "salts_inventory_compat.ae2-native.mixins.json")
-                        // Source-set development mods do not have the core JAR manifest.
-                        // Forge therefore needs both independent mods' mixin configs here.
-                        mixinExtension.javaClass.getMethod("config", String::class.java)
-                            .invoke(mixinExtension, "salts_inventory_update.mixins.json")
-                    }
-                    if (controlifyModule) {
-                        mixinExtension.javaClass.getMethod("config", String::class.java)
-                            .invoke(mixinExtension, "salts_inventory_update.mixins.json")
-                    }
-                    if (coreModule) {
-                        mixinExtension.javaClass.getMethod("config", String::class.java)
-                            .invoke(mixinExtension, "salts_inventory_update.spatial.mixins.json")
-                    }
+                    val config = mixinExtension.javaClass.getMethod("config", String::class.java)
+                    forgeMixinConfigs.forEach { config.invoke(mixinExtension, it) }
+                    // The companion development source sets have no Core JAR manifest.
+                    if (!coreModule) config.invoke(mixinExtension, "salts_inventory_update.mixins.json")
                     mixinExtension.javaClass
                         .getMethod("add", SourceSet::class.java, String::class.java)
                         .invoke(mixinExtension, mainSourceSet, when {
@@ -855,11 +846,7 @@ subprojects {
         }
         plugins.withId("java") {
             tasks.named<Jar>("jar") {
-                val productionMixinConfigs = when {
-                        compatibilityModule -> "salts_inventory_compat.sophisticated.mixins.json,salts_inventory_compat.ae2.mixins.json,salts_inventory_compat.ae2-native.mixins.json"
-                        controlifyModule -> "salts_inventory_controlify.mixins.json"
-                        else -> "salts_inventory_update.mixins.json,salts_inventory_update.spatial.mixins.json"
-                }
+                val productionMixinConfigs = forgeMixinConfigs.joinToString(",")
                 manifest.attributes("MixinConfigs" to productionMixinConfigs)
                 // Prism's deferred Forge setup replaces this attribute with its first
                 // registered config. Restore the complete, mod-owned list at packaging.
