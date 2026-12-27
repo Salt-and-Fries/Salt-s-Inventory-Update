@@ -1825,7 +1825,7 @@ def verify(plan, expected, output):
         root = "com.refinedmods.refinedstorage.screen."
         required.update(dict.fromkeys(refined.CLASSIC, root))
         for label, block in refined.CLASSIC_ACTIONS.items():
-            required[label] = root + ("grid.GridScreen" if block == "grid" else "PriorityScreen")
+            required[label] = root + ("grid.GridScreen" if block in ("grid", *refined.CLASSIC_MATRICES) else "PriorityScreen")
     if plan["scenario"] == "rsroutes":
         required["rs-monitor-preview"] = SCREEN_PACKAGES["refinedstorage"] + "autocrafting.preview.AutocraftingPreviewScreen"
         if "refinedsticks" in expected:

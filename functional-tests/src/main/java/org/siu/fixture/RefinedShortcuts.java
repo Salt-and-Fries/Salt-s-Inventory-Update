@@ -66,6 +66,56 @@ public enum RefinedShortcuts {
         player.inventoryMenu.broadcastFullState();
     }
 
+    /** Forge 1.20.1 polls the configured clear binding from GridScreen.tick. */
+    public static final class Classic {
+        private Classic() {}
+
+        private static KeyMapping mapping(String field) throws ReflectiveOperationException {
+            return (KeyMapping) Class.forName("com.refinedmods.refinedstorage.RSKeyBindings").getField(field).get(null);
+        }
+
+        public static void focus() {
+            try {
+                HostedInput.press(mapping("FOCUS_SEARCH_BAR"));
+            } catch (ReflectiveOperationException failure) {
+                throw new IllegalStateException("Cannot press the classic search key", failure);
+            }
+        }
+
+        public static void clear(boolean down) {
+            try {
+                var mapping = mapping("CLEAR_GRID_CRAFTING_MATRIX");
+                if (down) HostedInput.hold(InputConstants.KEY_LCONTROL, true);
+                try {
+                    HostedInput.hold(mapping, down);
+                } finally {
+                    if (!down) HostedInput.hold(InputConstants.KEY_LCONTROL, false);
+                }
+            } catch (ReflectiveOperationException failure) {
+                throw new IllegalStateException("Cannot use the classic matrix binding", failure);
+            }
+        }
+
+        public static net.minecraft.world.inventory.Slot slot(AbstractContainerMenu menu, boolean pattern) {
+            return menu.slots.stream().filter(s -> s.getClass().getSimpleName()
+                    .equals(pattern ? "LegacyFilterSlot" : "CraftingGridSlot") && s.x == 26
+                    && s.getContainerSlot() == 0 && s.isActive()).findFirst().orElseThrow();
+        }
+
+        public static boolean matrix(AbstractContainerMenu menu, boolean pattern, boolean cleared) {
+            var sample = slot(menu, pattern).getItem();
+            return cleared ? sample.isEmpty() : pattern ? sample.is(Items.STONE) : stack(sample);
+        }
+
+        public static boolean verified(ServerPlayer player, BlockPos origin, ServerLevel level,
+                                       AbstractContainerMenu menu, boolean pattern, boolean cleared) {
+            return menu.getCarried().isEmpty() && player.inventoryMenu.getCarried().isEmpty()
+                    && matrix(menu, pattern, cleared)
+                    && player.getInventory().countItem(Items.STONE) == (pattern ? 4 : 0)
+                    && RefinedFixture.stored(level, origin, cleared && !pattern ? 4 : 0);
+        }
+    }
+
     public static boolean stack(ItemStack stack) {
         return stack.is(Items.STONE) && stack.getCount() == 4;
     }

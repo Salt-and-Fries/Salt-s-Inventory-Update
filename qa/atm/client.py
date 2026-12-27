@@ -1002,6 +1002,8 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         required.update(name + "-bound" for name in refined.CLASSIC_ITEMS if name.startswith("rs-classic-wireless_"))
         required.update(name + "-menu-type" for name in menus)
         required.update(name + "-server" for name in refined.CLASSIC_ACTIONS)
+        for block in refined.CLASSIC_MATRICES:
+            required.update(f"rs-classic-{block}-{stage}" for stage in ("focus", "unfocus", "loaded-hold", "cleared-hold"))
         required.update({"rs-priority-owned", "rs-priority-isolated", "rs-grid-plain-wheel-restored",
                          "rs-grid-focused-wheel", "rs-grid-covered-server"})
         required.update(f"rs-grid-{action}-hotbar-server" for action in ("stow", "wheel-send", "wheel-take", "repick"))

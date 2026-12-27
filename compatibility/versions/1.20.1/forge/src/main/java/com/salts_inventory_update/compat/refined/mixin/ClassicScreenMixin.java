@@ -1,8 +1,12 @@
 package com.salts_inventory_update.compat.refined.mixin;
 
+import com.refinedmods.refinedstorage.RSKeyBindings;
+import com.refinedmods.refinedstorage.container.GridContainerMenu;
 import com.refinedmods.refinedstorage.container.slot.filter.FilterSlot;
 import com.refinedmods.refinedstorage.container.slot.filter.FluidFilterSlot;
 import com.refinedmods.refinedstorage.screen.BaseScreen;
+import com.refinedmods.refinedstorage.screen.grid.GridScreen;
+import com.salts_inventory_update.api.client.desktop.DesktopClientApi;
 import com.salts_inventory_update.api.client.desktop.DesktopNativeContext;
 import com.salts_inventory_update.api.client.desktop.DesktopNativeRegion;
 import com.salts_inventory_update.api.client.desktop.DesktopNativeWidgetInput;
@@ -19,12 +23,23 @@ import org.spongepowered.asm.mixin.Pseudo;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Pseudo
 @Mixin(targets = "com.refinedmods.refinedstorage.screen.BaseScreen", remap = false)
 abstract class ClassicScreenMixin extends AbstractContainerScreen<AbstractContainerMenu> implements DesktopNativeWidgetInput {
     protected ClassicScreenMixin(AbstractContainerMenu menu, Inventory inventory, Component title) {
         super(menu, inventory, title);
+    }
+
+    // Every visible grid ticks. Only the keyboard owner may clear its matrix.
+    @Inject(method = "isKeyDown", at = @At("HEAD"), cancellable = true, remap = false)
+    private static void siu$gridClear(net.minecraft.client.KeyMapping binding, CallbackInfoReturnable<Boolean> result) {
+        if (binding == RSKeyBindings.CLEAR_GRID_CRAFTING_MATRIX
+                && DesktopClientApi.currentNativeMenu() instanceof GridContainerMenu
+                && !(net.minecraft.client.Minecraft.getInstance().screen instanceof GridScreen)) {
+            result.setReturnValue(false);
+        }
     }
 
     // Filter amounts and Ctrl alternatives start in BaseScreen.slotClicked,

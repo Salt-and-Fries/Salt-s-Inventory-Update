@@ -2,11 +2,17 @@ package com.salts_inventory_update.compat.refined;
 
 import com.salts_inventory_update.compat.SessionFragments;
 
+import com.mojang.blaze3d.platform.InputConstants;
+import com.refinedmods.refinedstorage.RSKeyBindings;
+import com.refinedmods.refinedstorage.api.network.grid.GridType;
 import com.refinedmods.refinedstorage.container.GridContainerMenu;
+import com.refinedmods.refinedstorage.network.grid.GridClearMessage;
 import com.refinedmods.refinedstorage.network.grid.GridCraftingPreviewResponseMessage;
 import com.refinedmods.refinedstorage.network.grid.GridCraftingStartResponseMessage;
 import com.refinedmods.refinedstorage.screen.grid.CraftingSettingsScreen;
+import com.refinedmods.refinedstorage.screen.grid.GridScreen;
 import com.salts_inventory_update.api.client.desktop.*;
+import com.salts_inventory_update.api.client.input.KeyEvent;
 import com.salts_inventory_update.compat.CompatibilityRegistrations;
 import com.salts_inventory_update.compat.ResourceIds;
 import io.netty.buffer.Unpooled;
@@ -59,6 +65,25 @@ public final class ClassicClient {
 
         @Override public void closed(DesktopWindowContext<AbstractContainerMenu, SessionFragments> context) {
             context.state().clear();
+        }
+
+        @Override public boolean keyPressed(DesktopInputContext<AbstractContainerMenu, SessionFragments> context, KeyEvent event) {
+            if (!(context.model() instanceof GridContainerMenu menu)
+                    || !(context.model() instanceof ClassicView view)
+                    || !(view.siu$classicScreen() instanceof GridScreen grid)
+                    || !(context instanceof DesktopNativeContext<?, ?> owner)) return false;
+            var key = InputConstants.getKey(event.key(), event.scancode());
+            var search = grid.getSearchField();
+            if (RSKeyBindings.FOCUS_SEARCH_BAR.isActiveAndMatches(key)) {
+                return owner.runNativeAction(screen -> {
+                    grid.keyPressed(event.key(), event.scancode(), event.modifiers());
+                    grid.setFocused(search.isFocused() ? search : null);
+                });
+            }
+            if (search.isFocused() || !RSKeyBindings.CLEAR_GRID_CRAFTING_MATRIX.isActiveAndMatches(key)) return false;
+            var type = menu.getGrid().getGridType();
+            return (type == GridType.CRAFTING || type == GridType.PATTERN)
+                    && owner.runNativeAction(screen -> send(new GridClearMessage()));
         }
 
         @Override public Component title(DesktopWindowContext<AbstractContainerMenu, SessionFragments> context) {

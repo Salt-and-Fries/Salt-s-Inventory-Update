@@ -4532,7 +4532,8 @@ public final class InWorldGameplayHarness {
                     if (label.startsWith("rs-")) {
                         RefinedFixture.prepare(p, level, pos, blockId, id -> (net.minecraft.world.level.block.Block)
                                 registryValue("BLOCK", id));
-                        if (SCENARIO.equals("refined") && label.equals("rs-crafting_grid"))
+                        if (SCENARIO.equals("refined") && label.equals("rs-crafting_grid")
+                                || label.equals("rs-classic-crafting_grid") || label.equals("rs-classic-pattern_grid"))
                             RefinedShortcuts.seed(p);
                         if (SCENARIO.equals("steps") && label.equals("rs-crafting_grid"))
                             StepCrafterFixture.attach(p, level, pos, (net.minecraft.world.level.block.Block)
@@ -5548,6 +5549,8 @@ public final class InWorldGameplayHarness {
             if (SCENARIO.equals("refined") && (label.equals("rs-crafting_grid") || label.equals("rs-autocrafter_manager")))
                 RefinedPanels.shortcuts(label);
             if (SCENARIO.equals("refined") && label.equals("rs-crafting_grid")) RefinedPanels.closes();
+            if (label.equals("rs-classic-crafting_grid") || label.equals("rs-classic-pattern_grid"))
+                RefinedPanels.classicKeys(label);
             if (label.equals("rs-detector") || RefinedFixture.advancedFilter(label)) addRefinedFilter(label);
             if (label.equals("rs-step_crafter")) {
                 addStepName();
@@ -17020,6 +17023,47 @@ public final class InWorldGameplayHarness {
                         && carried() == 0, () -> capture(name), 8);
                 add(name + "-authority", () -> server(() -> action.verified(player(), serverLevel(player()), origin, serverMenu())),
                         InWorldGameplayHarness::taskDone, () -> check(name + "-server", Boolean.TRUE.equals(task.join())), 4);
+            }
+        }
+
+        static void classicKeys(String label) {
+            boolean pattern = label.equals("rs-classic-pattern_grid");
+            add(label + "-stock", () -> {
+                if (windowKind("INVENTORY") == null) InventoryDesktopScreen.openOrToggleInventory(mc);
+                GridGestures.grid().focus();
+            }, () -> windowKind("INVENTORY") != null && refinedGridActive(false)
+                    && !RefinedShortcuts.focused(owner()) && RefinedShortcuts.stack(mc.player.getInventory().getItem(9)),
+                    () -> {}, 6);
+            for (boolean focus : new boolean[]{true, false}) {
+                add(label + (focus ? "-focus" : "-unfocus"), RefinedShortcuts.Classic::focus,
+                        () -> RefinedShortcuts.focused(owner()) == focus, () -> {}, 5);
+            }
+            add(label + "-pickup", () -> {
+                focusRefinedInventory();
+                var p = slotPoint(0, 9, windowKind("INVENTORY"));
+                clickAt(p[0], p[1]);
+            }, () -> carried() == 4 && !DesktopContainerClient.hasPendingSlotMutations(), () -> {}, 5);
+            add(label + "-place", () -> clickSlot(RefinedShortcuts.Classic.slot(currentSession().menu(), pattern).index, left()),
+                    () -> !DesktopContainerClient.hasPendingSlotMutations() && carried() == (pattern ? 4 : 0)
+                            && RefinedShortcuts.Classic.matrix(currentSession().menu(), pattern, false), () -> {}, 6);
+            if (pattern) add(label + "-restore", () -> {
+                focusRefinedInventory();
+                var p = slotPoint(0, 9, windowKind("INVENTORY"));
+                clickAt(p[0], p[1]);
+            }, () -> carried() == 0 && !DesktopContainerClient.hasPendingSlotMutations(), () -> {}, 5);
+            for (boolean clear : new boolean[]{false, true}) {
+                var name = label + (clear ? "-cleared" : "-loaded");
+                add(name + "-hold", () -> {
+                    if (clear) GridGestures.grid().focus();
+                    else focusRefinedInventory();
+                    RefinedShortcuts.Classic.clear(true);
+                }, () -> true, () -> RefinedShortcuts.Classic.clear(false), 7);
+                add(name, () -> {}, () -> !DesktopContainerClient.hasPendingSlotMutations() && carried() == 0
+                        && RefinedShortcuts.Classic.matrix(currentSession().menu(), pattern, clear)
+                        && refinedGridActive(clear && !pattern), () -> capture(name), 7);
+                add(name + "-authority", () -> server(() -> RefinedShortcuts.Classic.verified(player(), origin,
+                        serverLevel(player()), serverMenu(), pattern, clear)), InWorldGameplayHarness::taskDone,
+                        () -> check(name + "-server", Boolean.TRUE.equals(task.join())), 5);
             }
         }
 
