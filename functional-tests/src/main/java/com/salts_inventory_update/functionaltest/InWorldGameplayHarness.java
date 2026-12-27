@@ -10407,7 +10407,7 @@ public final class InWorldGameplayHarness {
                     () -> capture("mr-installed"), 7);
             machinePage("mr-child", () -> clickSlot(RouterFixture.MODULE, 2), RouterFixture.BASIC, "editor");
             nested();
-            for (var dialog : RouterFixture.Dialog.FILTERS) installedDialog(dialog);
+            for (var dialog : RouterFixture.Dialog.EDITS) installedDialog(dialog);
             machinePage("mr-back", () -> {
                 var caption = (net.minecraft.network.chat.Component) call(screen(), "titleBarTitle", activeWindow);
                 check("mr-installed-caption", caption.getString().endsWith(
@@ -10432,18 +10432,29 @@ public final class InWorldGameplayHarness {
                 var point = slotPoint(0, dialog.source(), windowKind("INVENTORY"));
                 clickAt(point[0], point[1]);
             };
-            add(label + "-take", playerSlot, () -> carried() == 1, () -> {}, 5);
-            add(label + "-copy", () -> clickSlot(dialog.slot, left()), () -> carried() == 1
-                    && currentSession().menu().getSlot(dialog.slot).getItem().is(sample), () -> {}, 7);
-            add(label + "-put", playerSlot, () -> carried() == 0
-                    && mc.player.getInventory().getItem(dialog.source()).is(sample), () -> {}, 5);
+            if (dialog != RouterFixture.Dialog.APPEND) {
+                add(label + "-take", playerSlot, () -> carried() == 1, () -> {}, 5);
+                add(label + "-copy", () -> clickSlot(dialog.slot, left()), () -> carried() == 1
+                        && currentSession().menu().getSlot(dialog.slot).getItem().is(sample), () -> {}, 7);
+                add(label + "-put", playerSlot, () -> carried() == 0
+                        && mc.player.getInventory().getItem(dialog.source()).is(sample), () -> {}, 5);
+            }
             add(label + "-open", () -> {
-                moveQaWindow(activeWindow, 32, 65);
-                check(label + "-dragged", Math.abs(number(activeWindow, "x") - 32) < 4
-                        && Math.abs(number(activeWindow, "y") - 65) < 4);
+                var handle = (DesktopWindowHandle) call(screen(), "apiWindowHandle", activeWindow);
+                boolean locked = handle.state().locked();
+                if (locked && !handle.request(DesktopWindowAction.UNLOCK))
+                    throw new IllegalStateException("Cannot unlock " + label);
+                int x = number(activeWindow, "x");
+                int target = x < 170 ? mc.getWindow().getGuiScaledWidth() - number(activeWindow, "width") - 32 : 32;
+                moveQaWindow(activeWindow, target, 65);
+                check(label + "-dragged", Math.abs(number(activeWindow, "x") - x) >= 100);
+                if (locked && !handle.request(DesktopWindowAction.LOCK))
+                    throw new IllegalStateException("Cannot relock " + label);
                 clickSlot(dialog.slot, 2);
-            }, () -> dialog.open(nativeScreen()), () -> {}, 8);
-            add(label + "-type", () -> dialog.type(nativeScreen(), version), () -> true, () -> {}, 4);
+            }, () -> dialog.open(nativeScreen())
+                    && (dialog != RouterFixture.Dialog.APPEND || RouterFixture.Dialog.REGEX.displayed(nativeScreen())),
+                    () -> {}, 8);
+            add(label + "-type", () -> dialog.type(nativeScreen(), version), () -> true, () -> capture(label + "-entered"), 4);
             add(label, () -> dialog.addEntry(nativeScreen(), version), () -> dialog.displayed(nativeScreen()),
                     () -> capture(label), 7);
             add(label + "-return", () -> RouterFixture.Dialog.close(nativeScreen(), version),

@@ -487,7 +487,12 @@ final class NativeReference {
         if (plan.scenario.equals("steves")) cart(SteveCartFixture.CART, SteveCartFixture.MENU,
                 p -> SteveCartFixture.vehicle(p, Client.level(p), origin));
         if (!infinity) plan.items.forEach(this::heldItem);
-        if (plan.scenario.equals("modular")) routerSync();
+        if (plan.scenario.equals("modular")) {
+            routerSync();
+            steps.add(new Step("mr-filter-sync", () -> require(staleRegex.isEmpty(),
+                    "Modular Routers did not apply its own GUI replies " + staleRegex),
+                    () -> true, 0, () -> {}));
+        }
         if (plan.scenario.equals("aeworn")) wornTerminal();
         if (plan.scenario.equals("aenet")) remoteTerminal();
         if (mcjty) rfTools();
@@ -4114,7 +4119,7 @@ final class NativeReference {
                 && RouterFixture.BASIC.equals(String.valueOf(BuiltInRegistries.MENU.getKey(mc.player.containerMenu.getType()))),
                 8, () -> capture("mr-child", id)));
         nestedFilter(id);
-        for (var dialog : RouterFixture.Dialog.FILTERS) routerDialog(id, dialog);
+        for (var dialog : RouterFixture.Dialog.EDITS) routerDialog(id, dialog);
         machinePage("mr-back", id, 9, 8, id);
         steps.add(new Step("mr-persisted", () -> server(p -> require(
                 RouterFixture.installed(p.containerMenu, Client.item(RouterFixture.PULLER))
@@ -4125,17 +4130,21 @@ final class NativeReference {
                 () -> true, 5, () -> {}));
     }
 
+    private final List<String> staleRegex = new ArrayList<>();
+
     private void routerDialog(String id, RouterFixture.Dialog dialog) {
         String label = dialog.label;
         var item = Client.item(dialog.item);
-        steps.add(new Step(label + "-take", () -> Client.click(containerScreen(), playerSource(dialog.source())),
-                () -> mc.player.containerMenu.getCarried().is(item), 5, () -> {}));
-        steps.add(new Step(label + "-copy", () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(dialog.slot)),
-                () -> mc.player.containerMenu.getSlot(dialog.slot).getItem().is(item)
-                        && mc.player.containerMenu.getCarried().is(item), 6, () -> {}));
-        steps.add(new Step(label + "-put", () -> Client.click(containerScreen(), playerSource(dialog.source())),
-                () -> mc.player.containerMenu.getCarried().isEmpty() && playerSource(dialog.source()).getItem().is(item),
-                6, () -> {}));
+        if (dialog != RouterFixture.Dialog.APPEND) {
+            steps.add(new Step(label + "-take", () -> Client.click(containerScreen(), playerSource(dialog.source())),
+                    () -> mc.player.containerMenu.getCarried().is(item), 5, () -> {}));
+            steps.add(new Step(label + "-copy", () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(dialog.slot)),
+                    () -> mc.player.containerMenu.getSlot(dialog.slot).getItem().is(item)
+                            && mc.player.containerMenu.getCarried().is(item), 6, () -> {}));
+            steps.add(new Step(label + "-put", () -> Client.click(containerScreen(), playerSource(dialog.source())),
+                    () -> mc.player.containerMenu.getCarried().isEmpty() && playerSource(dialog.source()).getItem().is(item),
+                    6, () -> {}));
+        }
         steps.add(new Step(label + "-hover", () -> {
             var slot = mc.player.containerMenu.getSlot(dialog.slot);
             Client.hover(mc, containerScreen(), slot.x + 8, slot.y + 8);
@@ -4143,14 +4152,19 @@ final class NativeReference {
         steps.add(new Step(label + "-open", () -> {
             var slot = mc.player.containerMenu.getSlot(dialog.slot);
             Client.click(containerScreen(), slot.x + 8, slot.y + 8, 2);
-        }, () -> dialog.open(Client.screen(mc)), 8, () -> {}));
+        }, () -> dialog.open(Client.screen(mc)) && (dialog != RouterFixture.Dialog.APPEND
+                || RouterFixture.Dialog.REGEX.displayed(Client.screen(mc))), 8, () -> {}));
         steps.add(new Step(label + "-type", () -> dialog.type(Client.screen(mc), plan.minecraft),
-                () -> true, 4, () -> {}));
+                () -> true, 4, () -> routerDialogFrame(label + "-entered", id)));
+        boolean immutable = dialog != RouterFixture.Dialog.INSPECT && !plan.minecraft.equals("1.20.1");
         steps.add(new Step(label, () -> dialog.addEntry(Client.screen(mc), plan.minecraft),
-                () -> dialog.displayed(Client.screen(mc)), 7, () -> {
-            frames.put(label, new Frame(id, Client.screen(mc).getClass().getName(), "", 0,
-                    mc.getWindow().getGuiScale(), System.currentTimeMillis() - started));
-            saveFrame(label);
+                () -> immutable ? dialog.open(Client.screen(mc)) : dialog.displayed(Client.screen(mc)),
+                immutable ? 25 : 7, () -> {
+            if (!dialog.displayed(Client.screen(mc))) {
+                staleRegex.add(label);
+                System.err.println("Stale Regex Filter after server reply. This reference will fail at mr-filter-sync.");
+                routerDialogFrame(label + "-stale", id);
+            } else routerDialogFrame(label, id);
         }));
         steps.add(new Step(label + "-return", () -> RouterFixture.Dialog.close(Client.screen(mc), plan.minecraft),
                 () -> Client.screen(mc) instanceof AbstractContainerScreen<?> host
@@ -4161,6 +4175,12 @@ final class NativeReference {
                 dialog.saved(p.containerMenu.getSlot(dialog.slot).getItem(), item)
                         && ItemStack.matches(p.getInventory().getItem(dialog.source()), new ItemStack(item)),
                 "Lost installed filter or changed original " + label)), () -> true, 4, () -> {}));
+    }
+
+    private void routerDialogFrame(String label, String id) {
+        frames.put(label, new Frame(id, Client.screen(mc).getClass().getName(), "", 0,
+                mc.getWindow().getGuiScale(), System.currentTimeMillis() - started));
+        saveFrame(label);
     }
 
     private void routerSync() {

@@ -13,11 +13,11 @@ CHEMICAL = {"mr-direction": "mekanisticrouters:chemical_module_mk1",
 FRAMES = ROUTER_STEPS + FILTER_STEPS + MOD_STEPS + ("mr-child", "mr-nested", "mr-parent")
 BLOCKS = {"mr-router": ROUTER}
 SCREENS = "me.desht.modularrouters.client.gui."
-DIALOGS = {"mr-regex": SCREENS + "filter.RegexFilterScreen",
-           "mr-inspect": SCREENS + "filter.InspectionFilterScreen",
-           "mr-sync": SCREENS + "upgrade.SyncUpgradeScreen",
-           "mr-sync-reopen": SCREENS + "upgrade.SyncUpgradeScreen"}
-RETURN = ("mr-regex-return", "mr-inspect-return")
+EDITS = {"mr-regex": "Regex", "mr-append": "Regex", "mr-inspect": "Inspection"}
+DIALOGS = {label + suffix: SCREENS + "filter." + kind + "FilterScreen"
+           for label, kind in EDITS.items() for suffix in ("", "-entered")}
+DIALOGS.update(dict.fromkeys(("mr-sync", "mr-sync-reopen"), SCREENS + "upgrade.SyncUpgradeScreen"))
+RETURN = tuple(label + "-return" for label in EDITS)
 
 
 def items(mc):

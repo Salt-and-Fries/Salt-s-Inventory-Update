@@ -1270,7 +1270,7 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         frames.update(modular.FRAMES)
         frames.update(modular.DIALOGS)
         frames.update(modular.RETURN)
-        required.update(label + suffix for label in ("mr-regex", "mr-inspect")
+        required.update(label + suffix for label in modular.EDITS
                         for suffix in ("-dragged", "-parent", "-server"))
         required.add("mr-sync-server")
         required.add("mr-inventory-clear")

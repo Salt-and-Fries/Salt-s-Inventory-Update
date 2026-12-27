@@ -63,10 +63,12 @@ public final class RouterFixture {
     /** These three publisher screens have no menu of their own. */
     public enum Dialog {
         REGEX("mr-regex", "regex_filter", "filter.RegexFilterScreen", "getRegexList", ".*iron.*", 1),
+        APPEND("mr-append", "regex_filter", "filter.RegexFilterScreen", "getRegexList", ".*gold.*", 1),
         INSPECT("mr-inspect", "inspection_filter", "filter.InspectionFilterScreen", "getComparisonList", "7", 2),
         SYNC("mr-sync", "sync_upgrade", "upgrade.SyncUpgradeScreen", "getTunedValue", "3", -1);
 
         public static final List<Dialog> FILTERS = List.of(REGEX, INSPECT);
+        public static final List<Dialog> EDITS = List.of(REGEX, APPEND, INSPECT);
         public final String label, item;
         public final int slot;
         private final String screenClass, getter, text;
@@ -126,7 +128,7 @@ public final class RouterFixture {
             if (!open(screen)) return false;
             if (this == SYNC) return text.equals(input(screen).getValue());
             try {
-                return matches(field(screen, this == REGEX ? "regexList" : "comparisonList"));
+                return matches(field(screen, this == INSPECT ? "comparisonList" : "regexList"));
             } catch (ReflectiveOperationException failure) {
                 throw new IllegalStateException("Cannot inspect " + label, failure);
             }
@@ -144,6 +146,7 @@ public final class RouterFixture {
         private boolean matches(Object value) throws ReflectiveOperationException {
             if (this == SYNC) return value.equals(Integer.valueOf(text));
             if (this == REGEX) return List.of(text).equals(value);
+            if (this == APPEND) return List.of(REGEX.text, text).equals(value);
             var entries = (List<?>) field(value, "items");
             return entries.size() == 1 && ((Number) field(entries.get(0), "target")).longValue() == Long.parseLong(text)
                     && ((Enum<?>) field(entries.get(0), "subject")).name().equals("DURABILITY")
