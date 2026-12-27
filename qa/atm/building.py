@@ -44,6 +44,8 @@ def settings(mc, mods, desktop):
     checks = {"building-parent", "building-return"}
     if mc != "1.20.1" or fabric:
         frames["measure-options"] = cloth if fabric and mc.startswith("1.") else section
+        if frames["measure-options"] == section:
+            frames["measure-fields"] = section
     if mc not in ("1.20.1", "1.21.1"):
         frames["lights-options"] = section
         if fabric:

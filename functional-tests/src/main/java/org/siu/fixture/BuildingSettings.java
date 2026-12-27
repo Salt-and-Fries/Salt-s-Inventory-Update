@@ -1,15 +1,21 @@
 package org.siu.fixture;
 
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.List;
 import java.util.Optional;
 import java.util.function.BiFunction;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.components.StringWidget;
+import net.minecraft.client.gui.components.events.ContainerEventHandler;
 import net.minecraft.client.gui.screens.PauseScreen;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.network.chat.Component;
 
 /** Exercise the registered Mods-list factories, including their return screen, with the world still loaded. */
 final class BuildingSettings {
@@ -23,6 +29,7 @@ final class BuildingSettings {
     private final Supplier<?> active;
     private final Consumer<Screen> show;
     private Screen parent;
+    private Screen measurements;
     private String initial;
 
     BuildingSettings(String version, boolean fabric, boolean desktop, Supplier<?> active, Consumer<Screen> show) {
@@ -54,6 +61,18 @@ final class BuildingSettings {
 
     private void settings(KeyBindings.Steps steps, Consumer<String> capture, String label, String mod, String expected) {
         steps.add(label, () -> show.accept(factory(mod)), () -> is(expected), () -> capture.accept(label), 10);
+        if (mod.equals("measurements") && expected.equals(SECTION)) {
+            steps.add("measure-fields", () -> {
+                measurements = (Screen) active.get();
+                var edit = widgets(measurements).stream().filter(Button.class::isInstance)
+                        .filter(w -> w.visible && w.active && w.getY() < measurements.height / 2).findFirst().orElseThrow();
+                HostedInput.click(measurements, version, edit.getX() + 4, edit.getY() + 4);
+            }, () -> is(SECTION) && active.get() != measurements, () -> {
+                verifyMeasureFields((Screen) active.get());
+                capture.accept("measure-fields");
+            }, 8);
+            steps.add("measure-fields-close", this::escape, () -> active.get() == measurements, () -> {}, 5);
+        }
         if (expected.equals(LIGHTS)) {
             steps.add("lights-change", () -> {
                 Button change = fire();
@@ -70,6 +89,27 @@ final class BuildingSettings {
 
     private boolean is(String name) {
         return active.get() instanceof Screen screen && screen.getClass().getName().equals(name) && !screen.children().isEmpty();
+    }
+
+    private static List<AbstractWidget> widgets(ContainerEventHandler parent) {
+        var widgets = new ArrayList<AbstractWidget>();
+        for (var child : parent.children()) {
+            if (child instanceof AbstractWidget widget) widgets.add(widget);
+            if (child instanceof ContainerEventHandler nested) widgets.addAll(widgets(nested));
+        }
+        return widgets;
+    }
+
+    private static void verifyMeasureFields(Screen screen) {
+        var rows = widgets(screen);
+        for (String key : List.of("lineColor", "textColor", "textSize", "lineWidth", "lineWidthMax")) {
+            var name = Component.translatable("measurements.configuration." + key).getString();
+            var label = rows.stream().filter(w -> w instanceof StringWidget && w.visible && w.getMessage().getString().equals(name))
+                    .findFirst().orElseThrow(() -> new IllegalStateException("Missing measurement label " + name));
+            if (rows.stream().noneMatch(w -> w.visible && w.active && w.getX() > label.getX()
+                    && Math.abs(w.getY() - label.getY()) <= 2))
+                throw new IllegalStateException("No editable measurement field " + name);
+        }
     }
 
     private Button fire() {
