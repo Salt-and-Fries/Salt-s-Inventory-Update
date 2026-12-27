@@ -27,7 +27,8 @@ record XyWire(ServerPlayer player) implements Packet.ServerBound.Context {
         throw new UnsupportedOperationException("No native network event in a desktop menu");
     }
 
-    static void register(MenuType<AbstractContainerMenu> type) {
+    static void register(String name, MenuType<AbstractContainerMenu> type) {
+        if (!name.equals("fabricator")) return;
         for (Action action : Action.values()) {
             DesktopServerApi.registerNativePayload(type, ResourceLocation.fromNamespaceAndPath("xycraft_core", action.id),
                     c -> XyMachines.receive(c, action));

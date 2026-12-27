@@ -33,11 +33,13 @@ subprojects { target ->
             url = 'https://www.cursemaven.com'
             content {
                 includeModule('curse.maven', 'xycraft-653786')
+                includeModule('curse.maven', 'xycraft-machines-653791')
                 includeModule('curse.maven', 'volumetrics-1240222')
             }
         }
         target.dependencies.add('compileOnly', "curse.maven:xycraft-653786:${xy[1]}") { transitive = false }
         if (xy[0] == 'volumetrics') {
+            target.dependencies.add('compileOnly', 'curse.maven:xycraft-machines-653791:8201475') { transitive = false }
             target.dependencies.add('compileOnly', 'curse.maven:volumetrics-1240222:8200785') { transitive = false }
         }
     }

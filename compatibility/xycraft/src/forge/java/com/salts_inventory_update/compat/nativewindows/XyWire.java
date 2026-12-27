@@ -22,7 +22,8 @@ record XyWire(ServerPlayer player) implements Packet.ServerBound.Context {
     @Override public NetworkHandler networkHandler() { return XyCore.Network; }
     @Override public void enqueueMainThread(Runnable action) { action.run(); }
 
-    static void register(MenuType<AbstractContainerMenu> type) {
+    static void register(String name, MenuType<AbstractContainerMenu> type) {
+        if (!name.equals("fabricator")) return;
         DesktopServerApi.registerNativePayload(type, ResourceIds.of("xycraft_core", "xycraft_core"),
                 c -> XyMachines.receive(c, null));
     }

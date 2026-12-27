@@ -235,6 +235,7 @@ import org.siu.fixture.LanternFixture;
 import org.siu.fixture.PipeFixture;
 import org.siu.fixture.XyFixture;
 import org.siu.fixture.XyTank;
+import org.siu.fixture.XyOreTap;
 import org.siu.fixture.DrawerFixture;
 import org.siu.fixture.IndustrialFixture;
 import org.siu.fixture.TransportFixture;
@@ -12430,12 +12431,17 @@ public final class InWorldGameplayHarness {
                 for (String kind : List.of("chest", "barrel", "trapped_chest", "shulker")) new LootrProbe(kind).schedule();
                 return;
             }
+            if (SCENARIO.equals("xyore")) {
+                new XyOreProbe().schedule();
+                return;
+            }
             if (SCENARIO.equals("xytank") || SCENARIO.equals("xynegative")) {
                 BlockScenarios.addContainer(XyTank.LABEL, XyTank.VALVE, 0, XyTank.MENU, 41);
                 return;
             }
             if (SCENARIO.equals("xycraft") || SCENARIO.equals("xyexperimental")) {
                 boolean preview = SCENARIO.equals("xyexperimental");
+                if (!preview && VersionInfo.MINECRAFT_VERSION.equals("26.1.2")) XyOreProbe.ordinary();
                 for (String name : List.of("engineering_table", "fabricator", "soaryn_box", "collector",
                         "buffer", "charger", "proto")) {
                     if (name.equals("buffer") && VersionInfo.MINECRAFT_VERSION.equals("1.20.1")) break;
@@ -19967,6 +19973,57 @@ public final class InWorldGameplayHarness {
                         && "iron ingot".equals(field(window, "creativeSearch")) && carried() == 0);
                 capture("xy-search-return");
             }, 8);
+        }
+    }
+
+    private static final class XyOreProbe {
+        private final XyOreTap tap = new XyOreTap();
+
+        private static net.minecraft.world.item.Item tool() {
+            return (net.minecraft.world.item.Item) registryValue("ITEM", XyOreTap.TOOL);
+        }
+
+        static void ordinary() {
+            add("xy-tool-gated", () -> server(() -> !XyOreTap.enabled(tool(), player())),
+                    InWorldGameplayHarness::taskDone, () -> check("xy-build-tool-disabled",
+                            Boolean.TRUE.equals(task.join()) && !XyOreTap.enabled(tool(), mc.player)), 4);
+        }
+
+        void schedule() {
+            add("xy-tool", () -> server(() -> {
+                XyOreTap.equip(player(), tool());
+                return null;
+            }), () -> taskDone() && mc.player.getMainHandItem().is(tool()), () -> {}, 7);
+            add("xy-tool-aim", () -> XyOreTap.aim(mc, origin), () -> true, () -> {}, 8);
+            add("xy-build", () -> XyOreTap.build(mc), () -> XyOreTap.built(mc, origin), () -> {}, 9);
+            add("xy-clear-tool", () -> server(() -> {
+                XyOreTap.clearTool(player());
+                return null;
+            }), () -> taskDone() && mc.player.getMainHandItem().isEmpty(), () -> {}, 6);
+            for (var page : XyOreTap.Page.values()) {
+                add(page.label, () -> {
+                    if (page.x == 0) XyOreTap.open(mc, origin);
+                    else clickProjected(new DesktopWindowBounds(page.x - 1, page.y - 1, 2, 2), -1);
+                }, () -> sessions().size() == 1 && sessions().get(0).menu().getType() == registryValue("MENU", page.menu)
+                        && windowSession(sessions().get(0).sessionId()) != null, () -> {
+                    int previous = page.x == 0 ? -1 : activeSession.sessionId();
+                    activeSession = sessions().get(0);
+                    activeWindow = windowSession(activeSession.sessionId());
+                    var id = (UUID) field(activeWindow, "apiInstanceId");
+                    check(page.label + "-route", (page.x == 0 || (activeSession.replacesSessionId() == previous
+                                    && windowSession(previous) == null))
+                            && tap.verify(page, currentSession().menu(), mc.player, false) && carried() == 0
+                            && DesktopClientApi.currentWorkspace().orElseThrow().visibleSlots(id).isEmpty()
+                            && machineLayout().regions().stream().anyMatch(r -> r.id().equals(page.selection ? "recipes" : "controls")));
+                    capture(page.label);
+                }, 12);
+                add(page.label + "-verify", () -> server(() -> tap.verify(page, serverMenu(), player(), true)
+                                && player().containerMenu == player().inventoryMenu), InWorldGameplayHarness::taskDone,
+                        () -> check(page.label + "-server", Boolean.TRUE.equals(task.join())), 5);
+                if (page == XyOreTap.Page.CHANGED || page == XyOreTap.Page.REOPEN)
+                    add(page.label + "-closed", InWorldGameplayHarness::closeWindows,
+                            () -> sessions().isEmpty() && nativeScreen() == null, () -> {}, 8);
+            }
         }
     }
 

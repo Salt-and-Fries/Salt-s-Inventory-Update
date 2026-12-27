@@ -55,6 +55,13 @@ public final class XyWindow implements DesktopNativeTemplate<AbstractContainerMe
                 if (DesktopEnvironment.isModLoaded("forge")) layout.inherit(view.automaticBounds());
                 else layout.keep("ring", new DesktopWindowBounds(8, -6, width - 16, 100), 0, 0);
             }
+            case "ore_tap_recipe_selection" -> layout.keep("recipes", view.imageBounds(), 0, 0);
+            case "ore_tap" -> {
+                // The native recipe panel ends just above a separate, player-only drawer.
+                layout.keep("machine", new DesktopWindowBounds(0, 0, width, 90), 0, 0);
+                layout.exterior("controls", new DesktopWindowBounds(-29, 16, 29, 58),
+                        -29, DesktopInsets.SALT.top() + 16);
+            }
             case "proto" -> {
                 layout.keep("recipes", new DesktopWindowBounds(0, 0, width, 192), 0, 0);
                 layout.exterior("preview", new DesktopWindowBounds(-100, 24, 100, 144),

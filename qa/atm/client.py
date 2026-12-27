@@ -1697,6 +1697,8 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
                                  "creative-tab-search-matches-hit", "xy-search-fabricator-menu-type",
                                  "xy-search-fabricator-api-definition", "xy-search-fabricator-captured-session",
                                  "xy-search-fabricator-session-closed"))
+            if scenario == "xycraft" and mc == "26.1.2":
+                required.add("xy-build-tool-disabled")
             for label in fixture.blocks(mc).keys() - gated:
                 frames.add(label)
                 required.update(label + "-" + phase for phase in (

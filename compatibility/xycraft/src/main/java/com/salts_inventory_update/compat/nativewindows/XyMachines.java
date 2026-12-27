@@ -16,7 +16,7 @@ import net.minecraft.world.inventory.MenuType;
 public final class XyMachines {
     static final String MOD = "xycraft_machines";
     static final List<String> MACHINES = List.of("engineering_table", "fabricator", "soaryn_box",
-            "collector", "buffer", "charger", "proto", "tank");
+            "collector", "buffer", "charger", "proto", "tank", "ore_tap", "ore_tap_recipe_selection");
     private static final RegistrationSet<MenuType<?>> BOUND = RegistrationSet.identity();
 
     private XyMachines() {}
@@ -31,7 +31,7 @@ public final class XyMachines {
                 var type = NativeMenuSupport.type(menu(name));
                 if (type == null || !BOUND.add(type)) continue;
                 NativeMenuSupport.bindNative(type, true);
-                if (name.equals("fabricator")) XyWire.register(type);
+                XyWire.register(name, type);
             }
         });
     }
