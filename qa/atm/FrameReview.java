@@ -2903,6 +2903,7 @@ class FrameReview {
         int options = differences(a, b, 698, top + height, 108, 36, dx, dy + 2);
         int back = differences(a, b, 462, top - 46, 32, 32, dx + 20, dy + height + 50);
         String result = "grid=" + pixels + " options=" + options + " back=" + back + " water mean change=" + water;
+        if (options != 0) result += describeChange(a, b, 698, top + height, 108, 36, dx, dy + 2);
         if (pixels + options + back != 0 || water > 12) missing.add(label + " " + result);
         return result;
     }

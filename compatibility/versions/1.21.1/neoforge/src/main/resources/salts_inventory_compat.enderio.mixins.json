@@ -12,6 +12,7 @@
   ],
   "client": [
     "CoordinateScreenMixin",
+    "FluidFilterLayerMixin",
     "PickerAccess",
     "PickerScreenMixin",
     "EnderScreenMixin"
