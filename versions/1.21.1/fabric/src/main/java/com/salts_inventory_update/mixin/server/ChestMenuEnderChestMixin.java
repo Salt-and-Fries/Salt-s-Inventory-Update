@@ -79,6 +79,6 @@ public abstract class ChestMenuEnderChestMixin implements DesktopEnderChestMenu,
 
     @Override
     public boolean ownsEnderChest(EnderChestBlockEntity chest) {
-        return this.salts_inventory_update$openerActive && !this.salts_inventory_update$enderClosed && this.salts_inventory_update$enderChest == chest;
+        return !this.salts_inventory_update$enderClosed && this.salts_inventory_update$enderChest == chest;
     }
 }

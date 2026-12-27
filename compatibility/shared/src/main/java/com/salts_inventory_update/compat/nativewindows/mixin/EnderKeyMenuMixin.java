@@ -49,7 +49,7 @@ public abstract class EnderKeyMenuMixin implements DesktopEnderChestMenu, EnderK
     }
 
     @Override public boolean ownsEnderChest(EnderChestBlockEntity chest) {
-        return !salts$hidden && salts$viewer != null && salts$chest == chest;
+        return salts$viewer != null && salts$chest == chest;
     }
 
     // Every route delegates to the five-argument constructor. Its inventory type

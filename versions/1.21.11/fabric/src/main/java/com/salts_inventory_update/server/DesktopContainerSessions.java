@@ -4774,7 +4774,8 @@ public final class DesktopContainerSessions {
                 DesktopDebug.trace("server linked open skipped player={} source={} reason=missing-source-identity", player.getName().getString(), sourceKey);
                 continue;
             }
-            MenuProvider provider = providerForRetainedSource(player, sourceKey, sourceIdentity);
+            MenuProvider provider = resolveRetainedSource(player, sourceKey, sourceIdentity,
+                (level, pos) -> level.getBlockState(pos).getMenuProvider(level, pos));
             if (provider == null) {
                 DesktopDebug.trace("server linked open skipped player={} source={} reason=unavailable", player.getName().getString(), sourceKey);
                 continue;
@@ -5900,7 +5901,8 @@ public final class DesktopContainerSessions {
         return sourceKey.startsWith("block:") || sourceKey.startsWith("chest:");
     }
 
-    private static @Nullable MenuProvider providerForRetainedSource(ServerPlayer player, String sourceKey, @Nullable SourceIdentity expectedIdentity) {
+    private static <T> @Nullable T resolveRetainedSource(ServerPlayer player, String sourceKey, @Nullable SourceIdentity expectedIdentity,
+            java.util.function.BiFunction<ServerLevel, BlockPos, T> resolve) {
         SourceKey source = SourceKey.parse(sourceKey);
         if (source == null
             || expectedIdentity == null
@@ -5922,10 +5924,8 @@ public final class DesktopContainerSessions {
                 continue;
             }
 
-            MenuProvider provider = level.getBlockState(pos).getMenuProvider(level, pos);
-            if (provider != null) {
-                return provider;
-            }
+            T match = resolve.apply(level, pos);
+            if (match != null) return match;
         }
 
         return null;
@@ -5936,7 +5936,8 @@ public final class DesktopContainerSessions {
             return false;
         }
         if (isBlockBackedSourceKey(session.sourceKey)) {
-            return providerForRetainedSource(player, session.sourceKey, session.sourceIdentity) != null;
+            return resolveRetainedSource(player, session.sourceKey, session.sourceIdentity,
+                (level, pos) -> RetainedBlockMenus.resume(level, pos, session.menu)) != null;
         }
         return true;
     }

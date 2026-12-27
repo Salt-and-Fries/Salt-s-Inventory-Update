@@ -23655,9 +23655,35 @@ public final class InWorldGameplayHarness {
                             && !(boolean) field(windowSession(session[0]), "persistentHidden"), () -> {
                         SaltsInventoryConfig.update(c -> c.persistentWindows = previous.get());
                         check(name + "-restored", sessions().size() == 1 && currentSession().sessionId() == session[0]
-                                && EnderLink.VAULT.verified(mc.player, currentSession().menu()));
+                                && (name.equals("link-vanilla") ? currentSession().menu() instanceof net.minecraft.world.inventory.ChestMenu
+                                    && !currentSession().menu().getSlot(0).hasItem()
+                                    : EnderLink.VAULT.verified(mc.player, currentSession().menu())));
                     }, 8);
             lid(name + "-resumed", true);
+        }
+
+        static void obstructRetainedChest() {
+            var previous = new java.util.concurrent.atomic.AtomicBoolean();
+            add("link-obstruct-hide", () -> {
+                previous.set(SaltsInventoryConfig.get().persistentWindows);
+                SaltsInventoryConfig.update(c -> c.persistentWindows = true);
+                screen().onClose();
+            }, () -> nativeScreen() == null && sessions().size() == 1, () -> {}, 8);
+            add("link-obstruct-place", () -> server(() -> {
+                serverLevel().setBlockAndUpdate(origin.above(), block("minecraft:stone").defaultBlockState());
+                return true;
+            }), () -> taskDone() && mc.level.getBlockState(origin.above()).is(block("minecraft:stone")), () -> {}, 8);
+            add("link-obstruct-resume", () -> InventoryDesktopScreen.openOrToggleInventory(mc),
+                    () -> sessions().isEmpty() && nativeScreen() instanceof InventoryDesktopScreen,
+                    () -> {
+                        SaltsInventoryConfig.update(c -> c.persistentWindows = previous.get());
+                        check("link-obstruct-denied", mc.player.containerMenu == mc.player.inventoryMenu && carried() == 0);
+                    }, 8);
+            lid("link-obstruct", false);
+            add("link-obstruct-clear", () -> server(() -> {
+                serverLevel().setBlockAndUpdate(origin.above(), block("minecraft:air").defaultBlockState());
+                return true;
+            }), () -> taskDone() && mc.level.getBlockState(origin.above()).isAir(), () -> {}, 6);
         }
 
         static void convertChest() {
@@ -23671,10 +23697,12 @@ public final class InWorldGameplayHarness {
                 return true;
             }), () -> taskDone() && mc.player.getMainHandItem().isEmpty()
                     && mc.level.getBlockState(origin).is(block("minecraft:ender_chest")), () -> {}, 6);
-            add("link-vanilla-open", () -> vault.use(mc, origin), () -> sessions().size() == 1,
+            add("link-vanilla-open", () -> vault.use(mc, origin), InWorldGameplayHarness::singleNativeWindow,
                     () -> check("link-vanilla-storage", sessions().get(0).menu() instanceof net.minecraft.world.inventory.ChestMenu
                             && !sessions().get(0).menu().getSlot(0).hasItem()), 8);
             lid("link-vanilla", true);
+            suspend("link-vanilla");
+            obstructRetainedChest();
             add("link-vanilla-close", InWorldGameplayHarness::closeWindows,
                     () -> nativeScreen() == null && sessions().isEmpty(), () -> {}, 8);
             lid("link-vanilla", false);

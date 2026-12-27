@@ -2508,10 +2508,12 @@ public interface DesktopServerSessionContext<T extends AbstractContainerMenu, S>
 ## DesktopEnderChestMenu
 
 The server asks this [optional menu interface](../../versions/native-shared/src/main/java/com/salts_inventory_update/api/server/desktop/DesktopEnderChestMenu.java)
-during vanilla Ender Chest viewer recounts. Return true only for the exact
-chest that opened the menu while its physical viewer is active. Handheld
-items and other chests can share the same storage without owning this lid.
-The predicate runs only for visible sessions and must have no side effects.
+during vanilla Ender Chest viewer recounts and before restoring a retained
+menu. Return true only for the exact chest that opened the menu, including
+while the window is hidden, and false after removal. Only visible sessions
+count as viewers. A retained menu also needs a valid, reachable source and
+an unobstructed lid. Handheld items and other chests can share the same
+storage without owning this lid. The predicate must have no side effects.
 The publisher remains responsible for access checks and balanced opening
 and closing, including any transitions in `DesktopServerWindowHandler.visibilityChanged`.
 

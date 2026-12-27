@@ -594,7 +594,7 @@ public final class DesktopContainerSessions {
             return false;
         }
         for (Session session : sessions.sessions.values()) {
-            if (predicate.test(session.menu)) {
+            if (session.visibleToClient && predicate.test(session.menu)) {
                 return true;
             }
         }
@@ -3871,7 +3871,8 @@ public final class DesktopContainerSessions {
                 continue;
             }
 
-            MenuProvider provider = providerForRetainedSource(player, sourceKey);
+            MenuProvider provider = resolveRetainedSource(player, sourceKey,
+                (level, pos) -> level.getBlockState(pos).getMenuProvider(level, pos));
             if (provider == null) {
                 DesktopDebug.trace("server linked open skipped player={} source={} reason=unavailable", player.getName().getString(), sourceKey);
                 continue;
@@ -4170,6 +4171,11 @@ public final class DesktopContainerSessions {
 
         private void setVisible(ServerPlayer player, Session session, boolean visible, boolean notifyClient) {
             if (!owns(session) || session.visibleToClient == visible) {
+                return;
+            }
+
+            if (visible && !canRestoreHiddenSession(player, session)) {
+                this.close(player, session.sessionId, notifyClient);
                 return;
             }
 
@@ -5054,7 +5060,8 @@ public final class DesktopContainerSessions {
         return sourceKey.startsWith("block:") || sourceKey.startsWith("chest:");
     }
 
-    private static @Nullable MenuProvider providerForRetainedSource(ServerPlayer player, String sourceKey) {
+    private static <T> @Nullable T resolveRetainedSource(ServerPlayer player, String sourceKey,
+            java.util.function.BiFunction<ServerLevel, BlockPos, T> resolve) {
         SourceKey source = SourceKey.parse(sourceKey);
         if (source == null || !source.dimension().equals(player.level().dimension().location().toString())) {
             return null;
@@ -5075,13 +5082,22 @@ public final class DesktopContainerSessions {
                 continue;
             }
 
-            MenuProvider provider = level.getBlockState(pos).getMenuProvider(level, pos);
-            if (provider != null) {
-                return provider;
-            }
+            T match = resolve.apply(level, pos);
+            if (match != null) return match;
         }
 
         return null;
+    }
+
+    private static boolean canRestoreHiddenSession(ServerPlayer player, Session session) {
+        if (!session.stillValid(player)) return false;
+        // This branch predates provider revalidation. Keep its normal menu behaviour
+        // while requiring the original block and an unobstructed lid for Ender Chests.
+        if (!session.sourceKey.startsWith("block:")
+                || !(session.menu instanceof com.salts_inventory_update.api.server.desktop.DesktopEnderChestMenu)) return true;
+        return resolveRetainedSource(player, session.sourceKey, (level, pos) ->
+            level.getBlockEntity(pos) instanceof net.minecraft.world.level.block.entity.EnderChestBlockEntity
+                ? RetainedBlockMenus.resume(level, pos, session.menu) : session.menu) != null;
     }
 
     private static boolean canReachDormantSource(ServerPlayer player, ServerLevel level, BlockPos pos) {
