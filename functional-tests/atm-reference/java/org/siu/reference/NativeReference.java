@@ -358,6 +358,8 @@ final class NativeReference {
         if (plan.scenario.equals("security") || plan.scenario.equals("securitydevices")) securityLectern();
         if (plan.scenario.equals("keypads")) for (var device : KeypadFixture.values()) keypad(device);
         if (plan.scenario.equals("boats") || plan.scenario.equals("vessels")) boats();
+        if (plan.scenario.equals("uncraft") && plan.minecraft.equals("1.21.1") && loaded.containsKey("fabricloader"))
+            new BoatRoutes().schedule(ChestVessel.CANOPY);
         if (plan.scenario.equals("fishing")) fishingBoat();
         if (plan.scenario.equals("wearables")) wearables();
         if (plan.scenario.equals("cosmetic")) cosmeticArmor();
@@ -660,8 +662,6 @@ final class NativeReference {
             if (phase != CloudGlass.CLEAR) inventory(phase.label + "-gear", 9);
         }
         if (plan.scenario.equals("aether")) new BoatRoutes().schedule(ChestVessel.SKYROOT);
-        if (plan.scenario.equals("uncraft") && plan.minecraft.equals("1.21.1") && loaded.containsKey("fabricloader"))
-            new BoatRoutes().schedule(ChestVessel.CANOPY);
         if (plan.scenario.equals("atm10") || plan.scenario.equals("colorwheel")) query(new PackChat(plan.minecraft, false));
         steps.add(new Step("resource-pack-reload", () -> pending = mc.reloadResourcePacks(),
                 () -> !Client.overlay(mc), 15, () -> {}));

@@ -12661,12 +12661,14 @@ public final class InWorldGameplayHarness {
                 return;
             }
             if (SCENARIO.equals("uncraft")) {
+                // Replacing the seeded Skull Chest drops its five diamonds.
+                // Exercise the boat's exact inventory balance before that chest exists.
+                if (VersionInfo.MINECRAFT_VERSION.equals("1.21.1") && loadedMods().containsKey("fabricloader"))
+                    BoatRoutes.schedule(ChestVessel.CANOPY);
                 BlockScenarios.addContainer("tf-uncraft", "twilightforest:uncrafting_table", 0, "twilightforest:uncrafting");
                 BlockScenarios.addContainer("tf-casket", "twilightforest:keepsake_casket", 0, "minecraft:generic_9x5");
                 if (!VersionInfo.MINECRAFT_VERSION.equals("1.20.1"))
                     BlockScenarios.addContainer("tf-skull", "twilightforest:skull_chest", 0, "minecraft:generic_9x5");
-                if (VersionInfo.MINECRAFT_VERSION.equals("1.21.1") && loadedMods().containsKey("fabricloader"))
-                    BoatRoutes.schedule(ChestVessel.CANOPY);
                 return;
             }
             if (SCENARIO.equals("flow")) {
