@@ -384,6 +384,13 @@ public final class RefinedFixture {
         }
     }
 
+    private static boolean classicBlock(Block block) {
+        // Add-ons derive their own machines from the same Forge network-node base classes.
+        for (Class<?> type = block.getClass(); type != Block.class; type = type.getSuperclass())
+            if (type.getName().startsWith("com.refinedmods.refinedstorage.block.")) return true;
+        return false;
+    }
+
     static void place(ServerPlayer player, ServerLevel level, BlockPos pos, Block block) {
         if (block == null || block == Blocks.AIR) throw new IllegalStateException("Missing Refined Storage block");
         if (level.getBlockState(pos).is(block)) return;
@@ -393,7 +400,7 @@ public final class RefinedFixture {
         }
         boolean classicAntenna = block.getClass().getName().equals(
                 "com.ultramega.creativewirelesstransmitter.block.CreativeWirelessTransmitterBlock");
-        if (classicAntenna || block.getClass().getName().startsWith("com.refinedmods.refinedstorage.block.")) {
+        if (classicAntenna || classicBlock(block)) {
             // RS 1.12.4 discovers new network nodes in Forge's EntityPlaceEvent.
             // Direct setBlock bypasses that event, leaving a disconnected manager.
             var support = pos.below();
