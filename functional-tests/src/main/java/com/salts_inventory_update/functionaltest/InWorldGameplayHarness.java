@@ -8465,13 +8465,14 @@ public final class InWorldGameplayHarness {
                         activeWindow = windowSession(activeSession.sessionId());
                         check("ae2-radio-locked", com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(mc.player));
                     }, 8);
+            addTankInventory("ae2-radio-terminal");
+            addTransferFocus("ae2-radio-terminal");
             AdvancedAeProbe.wirelessStock(false);
             var legacy = VersionInfo.MINECRAFT_VERSION.equals("1.20.1");
             add("ae2-radio-source", () -> server(() ->
                     com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(player())),
                     InWorldGameplayHarness::taskDone, () -> check("ae2-radio-source-held", Boolean.TRUE.equals(task.join())
                             && com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(mc.player)), 4);
-            addTankInventory("ae2-radio-terminal");
             add("ae2-radio-pick", () -> {
                 int slot = hudSelected(mc.player.getInventory());
                 if (screen().usesInventoryWindowHotbar()) pickPlayer(36 + slot);
@@ -9472,6 +9473,27 @@ public final class InWorldGameplayHarness {
                             : held.isEmpty()) && (portable ? WirelessTerminalFixture.portableStock(player().getMainHandItem(), expected)
                             : WirelessTerminalFixture.serverStock(mc.getSingleplayerServer(), origin, expected));
                 }), InWorldGameplayHarness::taskDone, () -> check(label + "-authority", Boolean.TRUE.equals(task.join())), 3);
+                if (withdrawn && SCENARIO.equals("aenet")) resizeWireless();
+            }
+        }
+
+        // Keep the same remote session and cursor through both resizes, before returning the stack.
+        private static void resizeWireless() {
+            for (int scale : new int[]{3, 2}) {
+                String label = "ae2-radio-scale-" + scale;
+                add(label, () -> {
+                    mc.options.guiScale().set(scale);
+                    resizeHudGui();
+                }, () -> {
+                    if (mc.getWindow().getGuiScale() != scale || sessions().size() != 1
+                            || windowKind("INVENTORY") == null) return false;
+                    activeWindow = windowSession(activeSession.sessionId());
+                    return activeWindow != null && wirelessState(true);
+                }, () -> {
+                    check(label + "-retained", com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(mc.player)
+                            && mc.player.containerMenu == mc.player.inventoryMenu);
+                    capture(label);
+                }, 10);
             }
         }
 

@@ -217,6 +217,9 @@ class AeNetworkFixtures(unittest.TestCase):
                 for state in ("ae2-wt-withdraw", "ae2-wt-deposit"):
                     self.assertEqual(aenet.actions(version)[state], ae2.WIRELESS[ae2.BASIC])
                     self.assertIn(state + "-authority", aenet.checks(version))
+                for state in ("ae2-radio-scale-3", "ae2-radio-scale-2"):
+                    self.assertEqual(aenet.actions(version)[state], ae2.WIRELESS[ae2.BASIC])
+                    self.assertIn(state + "-retained", aenet.checks(version))
                 self.assertEqual(list(reference.blocks("aenet", version)), ["ae2-sky_stone_chest", "ae2-radio"])
                 self.assertTrue({"ae2-sky-open-server", "ae2-sky-closed-server"} <= aenet.checks(version))
                 self.assertTrue({"ae2-radio-locked", "ae2-radio-source-held", "ae2-radio-protected",

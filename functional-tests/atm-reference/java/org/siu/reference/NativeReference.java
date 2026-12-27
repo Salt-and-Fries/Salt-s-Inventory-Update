@@ -13963,6 +13963,20 @@ final class NativeReference {
                         : WirelessTerminalFixture.serverStock(mc.getSingleplayerServer(), origin, expected),
                         "Wrong cell balance after " + label);
             }), () -> true, 3, () -> {}));
+            if (withdrawn && plan.scenario.equals("aenet")) resizeWireless(id);
+        }
+    }
+
+    private void resizeWireless(String id) {
+        for (int scale : new int[]{3, 2}) {
+            String label = "ae2-radio-scale-" + scale;
+            steps.add(new Step(label, () -> {
+                mc.options.guiScale().set(scale);
+                Client.resize(mc);
+            }, () -> mc.getWindow().getGuiScale() == scale && Client.screen(mc) instanceof AbstractContainerScreen<?> view
+                    && view.getMenu() == mc.player.containerMenu && WirelessTerminalFixture.transferState(
+                            WirelessTerminalFixture.firstCell(view.getMenu().slots), view.getMenu().getCarried(), true),
+                    10, () -> capture(label, id)));
         }
     }
 

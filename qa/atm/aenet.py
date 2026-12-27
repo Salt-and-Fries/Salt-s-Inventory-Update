@@ -44,6 +44,9 @@ def items(version):
     return selected
 
 
+RESIZE = {"ae2-radio-scale-3", "ae2-radio-scale-2"}
+
+
 def remote(version):
     frames = {"ae2-wt-withdraw", "ae2-wt-deposit"}
     if version != "1.20.1":
@@ -53,7 +56,7 @@ def remote(version):
 
 def actions(version):
     frames = dict.fromkeys(STATES, "appeng.client.gui.implementations.WirelessAccessPointScreen")
-    frames.update(dict.fromkeys(remote(version), ae2.WIRELESS[ae2.BASIC]))
+    frames.update(dict.fromkeys(remote(version) | RESIZE, ae2.WIRELESS[ae2.BASIC]))
     if "ae2-analyser" in items(version):
         frames["ae2-scan-world"] = ""
     if version in ANALYSER_VERSIONS:
@@ -66,7 +69,8 @@ def actions(version):
 
 
 def checks(version):
-    required = (CHEST_CHECKS | {label + "-authority" for label in STATES | remote(version)}
+    required = (CHEST_CHECKS | {label + "-retained" for label in RESIZE}
+                | {label + "-authority" for label in STATES | remote(version)}
                 | {"ae2-radio-locked", "ae2-radio-released", "ae2-radio-home",
                    "ae2-radio-source-held", "ae2-radio-protected"}
                 | {label + "-native" for label in items(version)}
