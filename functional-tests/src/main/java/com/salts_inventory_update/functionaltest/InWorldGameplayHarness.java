@@ -33080,6 +33080,7 @@ public final class InWorldGameplayHarness {
             research();
             if (VersionInfo.MINECRAFT_VERSION.equals("1.20.1")) return;
             add("relics-seed", () -> {
+                remaining = 2800;
                 satchel = (net.minecraft.world.item.Item) registryValue("ITEM", "relics:astral_satchel");
                 server(() -> {
                     RelicsFixture.seed(player(), satchel, false);
