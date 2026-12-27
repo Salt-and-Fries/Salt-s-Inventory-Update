@@ -439,7 +439,8 @@ class FrameReview {
     static boolean refinedGrid(String label) {
         // Keep the older classic grid and the worn wireless grid out of this measurement.
         return label.matches("rs-grid-(search|clear|stow|wheel-send|wheel-take)")
-                || label.matches("rs-radio-(deposit|offline|reconnect)") || label.matches("rs-flow-(details|forward)")
+                || label.matches("rs-radio-(deposit|offline|reconnect)")
+                || label.matches("rs-flow-(stored|back|escape|details|forward)")
                 || label.matches("rs-universal-(grid|crafting|monitor)")
                 || label.matches("rs-type-(energy|soul|source|essentia)(-gauge)?");
     }
@@ -484,6 +485,24 @@ class FrameReview {
             String summary = "tab changes per 1024 grid=" + tab.pixels + " crafting=" + crafting + " monitor=" + monitor
                     + " shift (" + tab.dx + " " + tab.dy + ")";
             if (tab.pixels + crafting + monitor != 0) missing.add(label + " changed Universal Grid strip " + summary);
+            return summary;
+        }
+        if (label.matches("rs-flow-(stored|back|escape)")) {
+            // A clipped row can remain clickable. Check the Stone tile and frame
+            // pixel for pixel. The live rate can change between captures.
+            var icon = align(b, a.getRGB(398, 256, 46, 50, null, 0, 46), 398, 256, 46, 50, -24, 24, 2, 146);
+            int frame = differences(a, b, 444, 256, 104, 12, icon.dx, icon.dy)
+                    + differences(a, b, 444, 296, 104, 10, icon.dx, icon.dy)
+                    + differences(a, b, 544, 268, 4, 28, icon.dx, icon.dy);
+            int before = 0, after = 0;
+            for (int y = 268; y < 296; y++) for (int x = 444; x < 544; x++) {
+                if ((a.getRGB(x, y) >> 8 & 255) > 235) before++;
+                if ((b.getRGB(x + icon.dx, y + icon.dy) >> 8 & 255) > 235) after++;
+            }
+            String summary = "Stone=" + icon.pixels + "/2300 frame=" + frame + "/2400 rate ink="
+                    + before + " original " + after + " SIU shift (" + icon.dx + " " + icon.dy + ")";
+            if (icon.pixels + frame != 0 || before == 0 || after == 0)
+                missing.add(label + " clipped Flow resource row " + summary);
             return summary;
         }
         if (label.startsWith("rs-flow-")) {

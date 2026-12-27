@@ -195,6 +195,7 @@
     "RefinedSearchMixin",
     "RefinedSecurityCardMixin",
     "RefinedFlowMenuMixin",
+    "RefinedFlowClipMixin",
     "RefinedFlowScreenMixin",
     "RefinedUpgradeMixin",
     "RefinedDialogMixin",

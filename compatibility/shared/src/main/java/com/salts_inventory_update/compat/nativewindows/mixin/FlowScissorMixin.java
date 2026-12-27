@@ -2,6 +2,7 @@ package com.salts_inventory_update.compat.nativewindows.mixin;
 
 import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import com.salts_inventory_update.api.client.desktop.DesktopNativeRenderTarget;
+import com.salts_inventory_update.compat.nativewindows.NativeScissor;
 import net.minecraft.client.renderer.Rect2i;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Pseudo;
@@ -21,10 +22,6 @@ abstract class FlowScissorMixin {
         // Preserve the native four-pixel bezel and animation, using the
         // captured panel's origin and bottom edge instead of the game window.
         var tab = redstoneTabRect;
-        int left = tab.getX() + DesktopNativeRenderTarget.scissorOffset(true) + 4;
-        int bottom = tab.getY() + DesktopNativeRenderTarget.scissorOffset(false) + tab.getHeight() - 4;
-        double scale = target.guiScale();
-        return new Rect2i((int) Math.floor(left * scale), (int) Math.floor(target.pixelHeight() - bottom * scale),
-                (int) Math.ceil((tab.getWidth() - 8) * scale), (int) Math.ceil((tab.getHeight() - 8) * scale));
+        return NativeScissor.pixels(target, tab.getX() + 4, tab.getY() + 4, tab.getWidth() - 8, tab.getHeight() - 8);
     }
 }
