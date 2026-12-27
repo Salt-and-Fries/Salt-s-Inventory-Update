@@ -30,7 +30,6 @@ import org.spongepowered.asm.mixin.Pseudo;
         "com.refinedmods.refinedstorage.common.storage.diskinterface.DiskInterfaceContainerMenu",
         "com.refinedmods.refinedstorage.common.storage.externalstorage.ExternalStorageContainerMenu",
         "com.refinedmods.refinedstorage.common.storage.storageblock.StorageBlockContainerMenu",
-        "com.refinedmods.refinedstorage.common.storagemonitor.AutocraftingStorageMonitorContainerMenu",
         "com.refinedmods.refinedstorage.common.storagemonitor.StorageMonitorContainerMenu",
         "com.ultramega.cabletiers.common.autocrafting.autocrafter.TieredAutocrafterContainerMenu",
         "com.ultramega.cabletiers.common.constructordestructor.TieredConstructorContainerMenu",

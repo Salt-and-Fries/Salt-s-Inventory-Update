@@ -26,6 +26,7 @@ public final class RefinedFixture {
     private RefinedFixture() {}
 
     public static String menu(String label) {
+        if (label.equals("rs-preview-grid")) return "refinedstorage:grid";
         if (label.equals("rs-classic-transmitter")) return "creativewirelesstransmitter:creative_wireless_transmitter";
         if (label.equals("rs-interdimensional")) return "interdimensionalwirelesstransmitter:interdimensional_wireless_transmitter";
         if (label.startsWith("rs-worn-")) return "refinedstorage:" + RefinedGear.kind(label);
@@ -128,6 +129,21 @@ public final class RefinedFixture {
     public static final String PREVIEW = "rs-monitor-preview";
     public static final String PREVIEW_MENU = "refinedstorage:autocrafting_storage_monitor";
 
+    static Object field(Object owner, String name) {
+        for (Class<?> type = owner.getClass(); type != null; type = type.getSuperclass()) {
+            for (var candidate : type.getDeclaredFields()) {
+                if (!candidate.getName().equals(name)) continue;
+                try {
+                    candidate.setAccessible(true);
+                    return candidate.get(owner);
+                } catch (IllegalAccessException failure) {
+                    throw new IllegalStateException("Cannot read " + name, failure);
+                }
+            }
+        }
+        throw new IllegalStateException("Missing " + name + " in " + owner.getClass().getName());
+    }
+
     /** Encode oak log to oak planks with a fresh pattern ID for each machine. */
     static ItemStack oakPattern() {
         try {
@@ -153,19 +169,25 @@ public final class RefinedFixture {
         }
     }
 
-    /** The actual monitor opens its amount dialog only when its filter has a
-     * craftable output and there is none in storage. Teach the attached
-     * autocrafter the real oak-log recipe and deliberately omit ingredients. */
-    public static void preparePreview(ServerPlayer player, ServerLevel level, BlockPos pos, Function<String, Block> lookup) {
+    /** Deliberately leave the ingredients missing, so Start must remain disabled. */
+    public static void attachCrafter(ServerPlayer player, ServerLevel level, BlockPos pos, Function<String, Block> lookup) {
         place(player, level, pos.south().east(), lookup.apply("refinedstorage:autocrafter"));
         try {
-            String prefix = "com.refinedmods.refinedstorage.";
             var pattern = oakPattern();
             var crafter = level.getBlockEntity(pos.south().east());
             var patterns = crafter.getClass().getDeclaredMethod("getPatternContainer");
             patterns.setAccessible(true);
             ((net.minecraft.world.Container) patterns.invoke(crafter)).setItem(0, pattern);
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Unable to install the oak recipe", failure);
+        }
+    }
 
+    /** A Storage Monitor only opens this dialog for an out-of-stock craftable filter. */
+    public static void preparePreview(ServerPlayer player, ServerLevel level, BlockPos pos, Function<String, Block> lookup) {
+        attachCrafter(player, level, pos, lookup);
+        try {
+            String prefix = "com.refinedmods.refinedstorage.";
             var monitor = level.getBlockEntity(pos);
             var filter = monitor.getClass().getDeclaredField("filter");
             filter.setAccessible(true);

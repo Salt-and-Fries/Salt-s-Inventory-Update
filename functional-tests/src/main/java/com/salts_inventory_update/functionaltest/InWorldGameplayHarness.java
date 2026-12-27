@@ -152,6 +152,7 @@ import org.siu.fixture.RefinedRadio;
 import org.siu.fixture.RefinedStickJob;
 import org.siu.fixture.RefinedDisks;
 import org.siu.fixture.RefinedGrid;
+import org.siu.fixture.RefinedGridPreview;
 import org.siu.fixture.RefinedChemical;
 import org.siu.fixture.RefinedStorageGauge;
 import org.siu.fixture.CatalogFixture;
@@ -4539,6 +4540,9 @@ public final class InWorldGameplayHarness {
                     if (label.startsWith("rs-")) {
                         RefinedFixture.prepare(p, level, pos, blockId, id -> (net.minecraft.world.level.block.Block)
                                 registryValue("BLOCK", id));
+                        if (label.equals("rs-preview-grid"))
+                            RefinedFixture.attachCrafter(p, level, pos, id -> (net.minecraft.world.level.block.Block)
+                                    registryValue("BLOCK", id));
                         if (SCENARIO.equals("refined") && label.equals("rs-crafting_grid")
                                 || label.equals("rs-classic-crafting_grid"))
                             RefinedShortcuts.seed(p);
@@ -5550,6 +5554,7 @@ public final class InWorldGameplayHarness {
             if (crouch) add(label + "-release", () -> mc.options.keyShift.setDown(false),
                     () -> !mc.player.isShiftKeyDown(), () -> {}, 5);
             if (label.equals("rs-grid") || label.equals("rs-classic-grid")) addRefinedGrid(null);
+            if (label.equals("rs-preview-grid")) RefinedPanels.preview();
             if (label.equals("rs-flow_grid")) RefinedPanels.flow(label);
             if (RefinedCrafterName.applies(label)) RefinedPanels.autocrafter(label);
             if (label.equals("rs-network_energizer")) RefinedPanels.energizer();
@@ -12889,6 +12894,7 @@ public final class InWorldGameplayHarness {
                 return;
             }
             if (SCENARIO.equals("rsroutes")) {
+                BlockScenarios.addContainer("rs-preview-grid", "refinedstorage:grid", 0);
                 for (String block : List.of("importer", "exporter", "external_storage", "constructor", "destructor",
                         "storage_monitor")) {
                     BlockScenarios.addContainer("rs-" + block, "refinedstorage:" + block, 0);
@@ -17391,6 +17397,20 @@ public final class InWorldGameplayHarness {
                 add(name, () -> {}, () -> mode.reopened(owner()), () -> capture(name), 6);
             }
             add("rs-close-reset", RefinedShortcuts.Close::restore, () -> true, () -> {}, 2);
+        }
+
+        static void preview() {
+            var cell = new DesktopWindowBounds(7, 19, 16, 16);
+            add("rs-preview-output", () -> {}, () -> refinedGridActive(true), () -> {}, 8);
+            addStepPoint(cell, "rs-preview-point");
+            new RefinedGridPreview(VersionInfo.MINECRAFT_VERSION,
+                    () -> (net.minecraft.client.gui.screens.Screen) nativeScreen(), mc)
+                    .add(InWorldGameplayHarness::add, () -> activeSession.menu(), () -> clickProjected(cell, -1),
+                            InWorldGameplayHarness::stepGridRestored, InWorldGameplayHarness::capture);
+            add("rs-preview-authority", () -> server(() -> serverMenu().getType() == registryValue("MENU", "refinedstorage:grid")
+                            && player().inventoryMenu.getCarried().isEmpty() && RefinedFixture.stored(serverLevel(player()), origin, 0)),
+                    InWorldGameplayHarness::taskDone, () -> check("rs-preview-server", Boolean.TRUE.equals(task.join())
+                            && currentSession() == activeSession && carried() == 0), 4);
         }
 
         static void resumeIfSupported(String label) {

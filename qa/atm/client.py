@@ -1029,12 +1029,14 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         required.update(f"rs-grid-{action}-hotbar-server" for action in ("stow", "wheel-send", "wheel-take", "repick"))
         frames.add("rs-priority-isolated")
     elif scenario == "rsroutes":
-        menus = set(refined.MOUNTED) | set(refined.ITEMS)
+        menus = set(refined.ROUTE_BLOCKS) | set(refined.ITEMS)
         required.update(name + "-menu-type" for name in menus)
         required.update(name + "-retained" for name in refined.ITEMS)
         required.update({"rs-wireless_grid-bound", "rs-wireless_autocrafting_monitor-bound",
                          "rs-monitor-preview-native", "rs-monitor-preview-server", "rs-monitor-preview-close"})
         frames.add("rs-monitor-preview")
+        frames.update(refined.GRID_PREVIEW)
+        required.add("rs-preview-server")
         if loader == "neoforge":
             frames.update(stick_links.REFINED | stick_links.REFINED_JOB)
             required.update({"rs-stick-place-server", "rs-stick-undo-server"})

@@ -497,7 +497,7 @@ def blocks(scenario, minecraft, cable_boundary=False, loader=None):
     if scenario == "rsclassic":
         return refined.CLASSIC
     if scenario == "rsroutes":
-        return refined.MOUNTED
+        return refined.ROUTE_BLOCKS
     if scenario == "refined":
         return refined.BLOCKS
     if scenario == "powah":
@@ -1850,6 +1850,9 @@ def verify(plan, expected, output):
             required[label] = root + ("grid.GridScreen" if block in ("grid", *refined.CLASSIC_MATRICES) else "PriorityScreen")
     if plan["scenario"] == "rsroutes":
         required["rs-monitor-preview"] = SCREEN_PACKAGES["refinedstorage"] + "autocrafting.preview.AutocraftingPreviewScreen"
+        for label in refined.GRID_PREVIEW:
+            screen = "FullscreenTreePreviewScreen" if label == "rs-preview-full" else "AutocraftingPreviewScreen"
+            required[label] = SCREEN_PACKAGES["refinedstorage"] + "autocrafting.preview." + screen
         if "refinedsticks" in expected:
             required.update(dict.fromkeys(stick_links.REFINED, stick_links.SCREEN))
             for label in stick_links.REFINED_JOB:
@@ -2947,8 +2950,10 @@ def verify(plan, expected, output):
             block = refined.CLASSIC_ACTIONS[label]
             if (frame["block"], frame["menu"]) != ("refinedstorage:" + block, refined.classic_menu(block)):
                 raise RuntimeError("Wrong Forge Refined Storage action owner for " + label)
-        if plan["scenario"] == "rsroutes" and label in refined.MOUNTED and frame["menu"] != refined.MOUNTED[label]:
-            raise RuntimeError("Wrong Refined Storage mounting route for " + label)
+        if plan["scenario"] == "rsroutes" and label in refined.ROUTE_BLOCKS and frame["menu"] != refined.ROUTE_BLOCKS[label]:
+            raise RuntimeError("Wrong Refined Storage block route for " + label)
+        if label in refined.GRID_PREVIEW and not frame["block"] == frame["menu"] == "refinedstorage:grid":
+            raise RuntimeError("Wrong Grid preview owner for " + label)
         if label in refined.CLEAR_KEYS or label in refined.CLOSE_MODES:
             if not frame["block"] == frame["menu"] == "refinedstorage:crafting_grid":
                 raise RuntimeError("Wrong Crafting Grid shortcut owner for " + label)

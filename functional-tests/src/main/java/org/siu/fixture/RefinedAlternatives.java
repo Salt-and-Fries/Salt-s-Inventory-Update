@@ -1,5 +1,7 @@
 package org.siu.fixture;
 
+import static org.siu.fixture.RefinedFixture.field;
+
 import java.util.List;
 import java.util.Set;
 import java.util.function.BiConsumer;
@@ -58,17 +60,6 @@ public enum RefinedAlternatives {
                 && view.getClass().getSimpleName().equals("AlternativesScreen") && view.getMenu().containerId == 0;
     }
 
-    private static Object field(Object owner, String name) throws ReflectiveOperationException {
-        for (Class<?> type = owner.getClass(); type != null; type = type.getSuperclass()) {
-            for (var field : type.getDeclaredFields()) {
-                if (!field.getName().equals(name)) continue;
-                field.setAccessible(true);
-                return field.get(owner);
-            }
-        }
-        throw new NoSuchFieldException(name);
-    }
-
     public void edit(Screen screen, String version, BiConsumer<Integer, Integer> click) {
         try {
             var quantity = (EditBox) field(screen, "amountField");
@@ -112,12 +103,8 @@ public enum RefinedAlternatives {
             CreativeInput.tap(screen, 256, CreativeInput.classic(version));
             return;
         }
-        try {
-            var button = (AbstractWidget) field(screen, "confirmButton");
-            click.accept(button.getX() + 4, button.getY() + 4);
-        } catch (ReflectiveOperationException failure) {
-            throw new IllegalStateException("Missing Processing Pattern confirmation", failure);
-        }
+        var button = (AbstractWidget) field(screen, "confirmButton");
+        click.accept(button.getX() + 4, button.getY() + 4);
     }
 
     public boolean amountMatches(AbstractContainerMenu menu) {

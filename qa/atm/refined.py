@@ -40,9 +40,10 @@ BLOCKS = {"rs-" + block: "refinedstorage:" + block for block in (
     "network_transmitter", "autocrafter", "autocrafter_manager", "autocrafting_monitor",
     "security_manager", "relay", "controller",
 )}
-MOUNTED = {"rs-" + block: "refinedstorage:" + block for block in (
+ROUTE_BLOCKS = {"rs-preview-grid": "refinedstorage:grid", **{"rs-" + block: "refinedstorage:" + block for block in (
     "importer", "exporter", "external_storage", "constructor", "destructor", "storage_monitor",
-)}
+)}}
+GRID_PREVIEW = {"rs-preview-" + label for label in ("list", "tree", "full", "back", "list-restored")}
 ITEMS = {"rs-" + menu: "refinedstorage:" + item for menu, item in (
     ("security_card", "security_card"), ("fallback_security_card", "fallback_security_card"),
     ("regulator_upgrade", "regulator_upgrade"), ("portable_grid_item", "creative_portable_grid"),

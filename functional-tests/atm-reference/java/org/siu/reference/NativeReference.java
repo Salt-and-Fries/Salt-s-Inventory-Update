@@ -162,6 +162,7 @@ import org.siu.fixture.RefinedRadio;
 import org.siu.fixture.RefinedStickJob;
 import org.siu.fixture.RefinedDisks;
 import org.siu.fixture.RefinedGrid;
+import org.siu.fixture.RefinedGridPreview;
 import org.siu.fixture.RefinedChemical;
 import org.siu.fixture.RefinedStorageGauge;
 import org.siu.fixture.CatalogFixture;
@@ -9214,6 +9215,7 @@ final class NativeReference {
             }
             if (name.startsWith("rs-")) {
                 RefinedFixture.prepare(p, Client.level(p), origin, id, Client::block);
+                if (name.equals("rs-preview-grid")) RefinedFixture.attachCrafter(p, Client.level(p), origin, Client::block);
                 if (plan.scenario.equals("refined") && name.equals("rs-crafting_grid")
                         || name.equals("rs-classic-crafting_grid"))
                     RefinedShortcuts.seed(p);
@@ -10725,6 +10727,7 @@ final class NativeReference {
                     }, 8, () -> capture("mek-smelter-panel", id)));
         }
         if (name.equals("rs-grid") || name.equals("rs-classic-grid")) refinedGrid(id, null);
+        if (name.equals("rs-preview-grid")) refinedPreview(id);
         if (name.equals("rs-pattern_grid")) refinedPatterns(id);
         if (name.equals("rs-flow_grid")) flowSnapshots(id);
         if (RefinedCrafterName.applies(name)) autocrafterName(name, id);
@@ -11460,6 +11463,19 @@ final class NativeReference {
         frames.put(name, new Frame(id, Client.screen(mc).getClass().getName(), BuiltInRegistries.MENU.getKey(owner.getType()).toString(),
                 owner.slots.size(), mc.getWindow().getGuiScale(), System.currentTimeMillis() - started));
         saveFrame(name);
+    }
+
+    private void refinedPreview(String id) {
+        steps.add(new Step("rs-preview-output", () -> {}, () -> RefinedFixture.active(containerScreen(), true), 8, () -> {}));
+        steps.add(new Step("rs-preview-point", () -> Client.hover(mc, containerScreen(), 15, 27), () -> true, 6, () -> {}));
+        new RefinedGridPreview(plan.minecraft, () -> Client.screen(mc), mc).add(
+                (label, start, ready, verify, ticks) -> steps.add(new Step(label, start, ready, ticks, verify)),
+                () -> mc.player.containerMenu, () -> Client.click(containerScreen(), 15, 27),
+                () -> Client.screen(mc) instanceof AbstractContainerScreen<?> view
+                        && view.getMenu() == mc.player.containerMenu && RefinedFixture.active(view, true),
+                label -> captureMenuDialog(label, id));
+        steps.add(new Step("rs-preview-authority", () -> server(p -> require(p.containerMenu.getCarried().isEmpty()
+                        && RefinedFixture.stored(Client.level(p), origin, 0), "Preview changed storage")), () -> true, 4, () -> {}));
     }
 
     private void stepPreview(String id) {
