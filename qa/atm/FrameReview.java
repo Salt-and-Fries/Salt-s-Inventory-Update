@@ -38,6 +38,8 @@ class FrameReview {
             boolean water = label.matches("pipe-md-fluid-(sample|refilled)");
             boolean xyTank = label.matches("xy-(tank|filled|drained)");
             boolean foundry = label.matches("pm-(foundry|large|large-ready|tanks|priority)");
+            boolean mystical = label.matches("mystical-(infuser|crafter-(loaded|jei-preview)"
+                    + "|(infusion_altarnator|awakening_altarnator|enchanternator)-loaded)");
             boolean catalog = label.startsWith("mcw") && label.endsWith("-search")
                     || label.equals("regions_unexplored-search") || label.equals("deeperdarker-search");
             boolean scoped = label.equals("baobab-filter");
@@ -53,7 +55,7 @@ class FrameReview {
             boolean frequency = label.matches("ender-(item|fluid)(-(personal-|team-)?(edit|reopen)|-handoff)?");
             if (!Files.isRegularFile(left) || !Files.isRegularFile(right)) {
                 notes.append(label).append(Files.isRegularFile(left) ? ",original only\n" : ",desktop only\n");
-                if (catalog || scoped || attachment || water || xyTank || foundry || pipe || requester || frequency || label.startsWith("cloud-") || create != null || label.equals("crashed-ship")
+                if (catalog || scoped || attachment || water || xyTank || foundry || mystical || pipe || requester || frequency || label.startsWith("cloud-") || create != null || label.equals("crashed-ship")
                         || label.startsWith("energy-") || label.startsWith("collector-")
                         || label.startsWith("rf-") || refinedGrid(label) || belt || laserPage || label.startsWith("laser-node")
                         || shelf || boat || starlight || coven || label.startsWith("occnet-order")
@@ -84,6 +86,7 @@ class FrameReview {
             }
             if (xyTank) observation = compareXyTank(label, a, b, missing);
             if (foundry) observation = compareFoundry(label, a, b, missing);
+            if (mystical) observation = compareMystical(label, a, b, missing);
             if (pipe) observation = comparePipe(label, a, b, missing);
             if (create != null) observation = compareCreate(label, create, a, b);
             if (label.startsWith("ada-") || label.startsWith("gis-")) observation = compareAstra(label, a, b);
@@ -535,6 +538,37 @@ class FrameReview {
             }
         }
         return glyphs;
+    }
+
+    private static String compareMystical(String label, BufferedImage a, BufferedImage b,
+                                          java.util.List<String> missing) throws IOException {
+        if (a.getWidth() != 1280 || a.getHeight() != 900)
+            throw new IOException("Mystical Automation requires the hosted scale-2 capture");
+        boolean infuser = label.equals("mystical-infuser"), enchanter = label.contains("enchanternator");
+        boolean crafter = label.startsWith("mystical-crafter"), jei = label.endsWith("-jei-preview");
+        int width = infuser ? 217 : enchanter ? 206 : crafter ? 176 : 196;
+        int left = (640 - width) / 2 * 2, top = infuser || enchanter ? 256 : 232;
+        var anchor = align(b, a.getRGB(left + 14, top + 34, 86, 156, null, 0, 86),
+                left + 14, top + 34, 86, 156, -100, 40, 2, 450);
+        int dx = anchor.dx, dy = anchor.dy;
+        // Native JEI closes with the cursor highlighting the result, whereas
+        // SIU retains the recipe window. Compare the result in the manual
+        // pattern frame and all nine physical ingredient hints after JEI.
+        int x = left + 2 * (infuser ? 62 : enchanter ? 56 : crafter ? 8 : 18);
+        int y = top + 2 * (infuser ? 33 : enchanter ? 67 : 101);
+        int w = infuser ? 292 : jei ? 320 : 32;
+        int hints = differences(a, b, x, y, w, 32, dx, dy);
+        int rx = left + 2 * (enchanter ? 178 : crafter ? 148 : 168);
+        int ry = top + 2 * (enchanter ? 47 : crafter ? 48 : 49);
+        int output = infuser || jei ? 0 : differences(a, b, rx, ry, 32, 32, dx, dy);
+        int grid = jei ? differences(a, b, left + 110, top + 58, 108, 108, dx, dy) : 0;
+        String note = "gauge and fuel=" + anchor.pixels + " ingredient hints=" + hints
+                + (jei ? " JEI pattern=" + grid : infuser ? "" : " result=" + output);
+        if (anchor.pixels + hints + output + grid != 0)
+            missing.add(label + " " + note
+                    + (hints == 0 ? "" : describeChange(a, b, x, y, w, 32, dx, dy))
+                    + (output == 0 ? "" : describeChange(a, b, rx, ry, 32, 32, dx, dy)));
+        return note;
     }
 
     private static String compareFoundry(String label, BufferedImage a, BufferedImage b,
