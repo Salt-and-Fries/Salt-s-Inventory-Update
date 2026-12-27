@@ -40,6 +40,7 @@ class FrameReview {
             boolean laserPage = label.matches("laser-filter_(tag|nbt)(-(selected|next|removed|reopen))?");
             boolean shelf = label.matches("occnet-(listed|rows|tail)");
             boolean boat = label.matches("boats-(sneak|riding|return|second|second-return)");
+            boolean coven = label.matches("cov-(wheel|distillery)-(processing|finished)");
             boolean belt = label.matches("toolbelt-(storage|reopened|radial)");
             boolean requester = label.matches("ae2-request-(tail-disabled|tail-restored|return)");
             boolean frequency = label.matches("ender-(item|fluid)(-(personal-|team-)?(edit|reopen)|-handoff)?");
@@ -48,7 +49,7 @@ class FrameReview {
                 if (attachment || water || pipe || requester || frequency || label.startsWith("cloud-") || create != null || label.equals("crashed-ship")
                         || label.startsWith("energy-") || label.startsWith("collector-")
                         || label.startsWith("rf-") || refinedGrid(label) || belt || laserPage || label.startsWith("laser-node")
-                        || shelf || boat || label.startsWith("occnet-order")
+                        || shelf || boat || coven || label.startsWith("occnet-order")
                         || label.startsWith("classic-request") || scriptEditor(label)
                         || label.matches("idnet-(focus|search|rename|delete)")
                         || label.startsWith("transmog-") || label.matches("overlays-(filter|off)")
@@ -92,6 +93,7 @@ class FrameReview {
             if (laserPage) observation = compareLaserPage(label, a, b, missing);
             if (shelf) observation = compareShelf(label, a, b, !files.contains("occnet-rows.png"), missing);
             if (boat) observation = compareBoat(label, a, b, missing);
+            if (coven) observation = compareCoven(label, a, b, missing);
             if (belt) observation = compareBelt(label, a, b);
             if (label.matches("laser-node-(holder|removed|restored)")) observation = compareLaserHolder(label, a, b);
             if (label.matches("overlays-(filter|off)")) observation = compareOverlay(a, b);
@@ -1012,6 +1014,26 @@ class FrameReview {
         var editor = align(b, a.getRGB(564, 222, 324, 296, null, 0, 324), 626, 222, 324, 296, -24);
         return "strip=" + list.pixels + "/" + 326 * 454 + " shift (" + (62 + list.dx) + " " + list.dy + ")"
                 + " editor=" + editor.pixels + "/" + 324 * 296 + " shift (" + (62 + editor.dx) + " " + editor.dy + ")";
+    }
+
+    private static String compareCoven(String label, BufferedImage a, BufferedImage b,
+                                       java.util.List<String> missing) throws IOException {
+        if (a.getWidth() != 1280 || a.getHeight() != 900)
+            throw new IOException("Witchery requires the hosted scale-2 capture");
+        boolean wheel = label.startsWith("cov-wheel");
+        int dx = wheel ? -2 : 0, dy = wheel ? -90 : -94;
+        // The native hay bale and jar tooltips cover different input wells.
+        // All output wells and the start of each progress path stay unobscured.
+        int size = wheel ? 36 : 72;
+        int outputs = differences(a, b, wheel ? 694 : 690, wheel ? 348 : 334, size, size, dx, dy);
+        int x = wheel ? 588 : 598, y = wheel ? 372 : 364;
+        int progress = differences(a, b, x, y, wheel ? 30 : 10, wheel ? 42 : 8, dx, dy);
+        int expected = label.endsWith("-processing") ? 0xffffff : 0x8b8b8b;
+        boolean active = (a.getRGB(wheel ? 612 : 600, wheel ? 400 : 366) & 0xffffff) == expected;
+        String result = "outputs=" + outputs + "/" + size * size + " changed progress pixels=" + progress
+                + " expected progress state=" + active;
+        if (outputs != 0 || progress != 0 || !active) missing.add(label + " " + result);
+        return result;
     }
 
     private static String compareBoat(String label, BufferedImage a, BufferedImage b,
