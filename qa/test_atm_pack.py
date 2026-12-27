@@ -187,7 +187,7 @@ class ClientPreparation(unittest.TestCase):
                              "top.theillusivec4.curios.client.gui.CuriosScreen")
 
     def test_chest_vessels_match_available_wood_sets(self):
-        for mc, count in (("1.20.1", 5), ("1.21.1", 8), ("26.1.2", 5), ("26.2", 2), ("26.3", 3)):
+        for mc, count in (("1.20.1", 5), ("1.21.1", 8), ("26.1.2", 7), ("26.2", 2), ("26.3", 3)):
             with (self.subTest(mc=mc), tempfile.TemporaryDirectory() as root,
                   patch.object(pack, "hosted_paths"), patch.object(pack, "download") as download,
                   patch.object(client.fabric, "download"), patch.object(client, "EVIDENCE", Path(root))):
@@ -200,9 +200,15 @@ class ClientPreparation(unittest.TestCase):
                 self.assertEqual("deeperdarker" in expected, mc in ("1.20.1", "1.21.1"))
                 self.assertEqual("witchery" in expected, mc in ("1.21.1", "26.1.2"))
                 self.assertEqual("regions_unexplored" in expected, mc in ("1.20.1", "1.21.1", "26.1.2"))
-                frames = client.vessels.labels(mc, client.loader_for(mc), client.boats.SHARED_FRAMES)
-                self.assertEqual(len(frames), count * 3)
+                woods = client.vessels.WOODS[mc, client.loader_for(mc)]
+                frames = client.vessels.native(mc, woods)
+                signless = 2 if "forbidden_arcanus" in expected else 0
+                self.assertEqual(len(frames), count * 5 - signless - (3 if mc == "1.21.1" else 0))
+                self.assertEqual("boats-alder-plain" in client.vessels.checks(mc, woods), mc == "1.21.1")
+                self.assertEqual("boats-alder-return" in frames, mc == "26.1.2")
                 self.assertEqual("boats-jinglestem-return" in frames, "eternal_starlight" in expected)
+                self.assertEqual("lunar-hanging" in frames, "stellaris" in expected)
+                self.assertEqual("witchwood-sign" in frames, "arsmagicalegacy" in expected)
 
     def test_inherited_menus_select_only_available_providers(self):
         for mc, bwg, copper in (("1.20.1", "1.8.3", "1.20.1-2.3.4"), ("1.21.1", "2.6.4", "1.21.1-2.4.5"),

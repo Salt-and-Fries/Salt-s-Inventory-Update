@@ -12277,6 +12277,7 @@ public final class InWorldGameplayHarness {
             }
             if (SCENARIO.equals("aether")) {
                 AetherProbe.schedule();
+                BoatRoutes.schedule(ChestVessel.SKYROOT);
                 return;
             }
             if (SCENARIO.equals("aetherii")) {
@@ -22882,16 +22883,29 @@ public final class InWorldGameplayHarness {
             String prefix = vessel == null ? "boats-" : vessel.prefix;
             var id = new java.util.concurrent.atomic.AtomicInteger(-1);
             String version = VersionInfo.MINECRAFT_VERSION;
+            boolean plain = vessel != null && vessel.plainOnly(version);
             add(prefix + "spawn", () -> server(() -> {
                 id.set(vessel != null
-                        ? vessel.spawn(player(), serverLevel(), origin, item -> (net.minecraft.world.item.Item) registryValue("ITEM", item))
+                        ? vessel.spawn(player(), serverLevel(), origin,
+                            item -> (net.minecraft.world.item.Item) registryValue("ITEM", item), version, false)
                         : SCENARIO.equals("inherited")
                         ? InheritedMenus.spawnBoat(player(), serverLevel(player()), origin, version)
                         : FireproofBoat.spawn(player(), serverLevel(player()), origin, version));
                 return null;
             }), () -> taskDone() && mc.level.getEntity(id.get()) != null
-                && mc.player.getInventory().getItem(9).is(Items.EMERALD), () -> {}, 10);
+                && (plain || mc.player.getInventory().getItem(9).is(Items.EMERALD)), () -> {}, 10);
             add(prefix + "crouch", () -> mc.options.keyShift.setDown(true), () -> mc.player.isCrouching(), () -> {}, 7);
+            if (plain) {
+                add(prefix + "sneak", () -> HostedInput.interact(mc, id.get(), version),
+                    () -> nativeScreen() == null && sessions().isEmpty(), () -> mc.options.keyShift.setDown(false), 10);
+                add(prefix + "stand", () -> {}, () -> !mc.player.isCrouching(), () -> {}, 6);
+                add(prefix + "mount", () -> HostedInput.interact(mc, id.get(), version),
+                    () -> mc.player.getVehicle() == mc.level.getEntity(id.get()) && mc.player.isPassenger(),
+                    () -> check(prefix + "plain", !InventoryDesktopScreen.openOrToggleRiddenInventory(mc)
+                        && sessions().isEmpty() && mc.player.containerMenu == mc.player.inventoryMenu), 10);
+                finish(vessel, id, prefix, version);
+                return;
+            }
             add(prefix + "sneak", () -> HostedInput.interact(mc, id.get(), version), () -> boatOpen(11, 0), () -> {
                 mc.options.keyShift.setDown(false);
                 check(prefix + "route", mc.player.getVehicle() == null && carried() == 0);
@@ -22927,12 +22941,17 @@ public final class InWorldGameplayHarness {
             add(prefix + "server", () -> server(() -> FireproofBoat.conserved(player(), serverMenu(),
                 serverLevel(player()).getEntity(id.get()), true)), InWorldGameplayHarness::taskDone,
                 () -> check(prefix + "balance", Boolean.TRUE.equals(task.join())), 6);
+            finish(vessel, id, prefix, version);
+        }
+
+        private static void finish(ChestVessel vessel, java.util.concurrent.atomic.AtomicInteger id, String prefix, String version) {
             add(prefix + "discard", () -> server(() -> {
                 serverLevel(player()).getEntity(id.get()).discard();
                 return null;
             }), () -> taskDone() && sessions().isEmpty() && mc.player.getVehicle() == null && mc.level.getEntity(id.get()) == null,
                 () -> check(prefix + "removed", carried() == 0 && mc.player.containerMenu == mc.player.inventoryMenu), 9);
             add(prefix + "finish", InWorldGameplayHarness::closeWindows, () -> nativeScreen() == null, () -> {}, 6);
+            if (vessel != null) for (var sign : vessel.signs(version)) nativeSign(sign);
         }
 
         private static void separateOwner(java.util.concurrent.atomic.AtomicInteger first, String version) {

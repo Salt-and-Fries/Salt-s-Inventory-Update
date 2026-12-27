@@ -474,6 +474,9 @@ gradle.projectsEvaluated {
 
     extensionTargets.each { extension ->
         extension.sourceSets.main.java.srcDir(root.file('compatibility/shared/src/main/java'))
+        if (extension.parent.name == '26.1.2') {
+            extension.sourceSets.main.java.srcDir(root.file("compatibility/regions/src/${extension.name}/java"))
+        }
         // Catalog labels are shared. Keep the stack-aware render call and tooltip
         // context in the source set for the loader that supplies those overloads.
         def catalog = extension.parent.name == '1.20.1' ? ['legacy'] :

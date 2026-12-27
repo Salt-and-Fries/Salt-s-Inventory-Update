@@ -114,10 +114,16 @@ public enum InheritedMenus {
         private static final String CANVAS = "vectorwing.farmersdelight.client.gui.";
 
         public static List<Sign> aspen() {
+            return wood("biomeswevegone", "aspen", false);
+        }
+
+        public static List<Sign> wood(String mod, String name, boolean slots) {
+            // Hanging signs allow only 60 pixels per line.
+            String text = name.length() > 8 ? "Cargo" : Character.toUpperCase(name.charAt(0)) + name.substring(1);
+            String id = mod + ":" + name;
             return List.of(
-                    new Sign("aspen-sign", "biomeswevegone:aspen_sign", VANILLA + "SignEditScreen", "Aspen", false, false),
-                    new Sign("aspen-hanging", "biomeswevegone:aspen_hanging_sign", VANILLA + "HangingSignEditScreen",
-                            "Aspen", true, false));
+                    new Sign(name + "-sign", id + "_sign", VANILLA + "SignEditScreen", text, false, slots),
+                    new Sign(name + "-hanging", id + "_hanging_sign", VANILLA + "HangingSignEditScreen", text, true, slots));
         }
 
         public static List<Sign> canvas(String version) {

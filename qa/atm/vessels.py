@@ -3,7 +3,7 @@
 import json
 from pathlib import Path
 
-from . import fa, fabric, forge, hosted, inherited, occultism, pack, starlight, uncraft, witchery
+from . import boats, fa, fabric, forge, hosted, inherited, occultism, pack, starlight, stellaris, uncraft, witchery
 
 PROFILES = ("1.20.1", "1.21.1", "26.1.2", "26.2", "26.3")
 PINS = json.loads(Path(__file__).with_suffix(".json").read_bytes())
@@ -15,16 +15,39 @@ WOODS = {
     ("1.20.1", "forge"): ("echo", "baobab", "canopy", "grongle", "aurum"),
     ("1.21.1", "fabric"): ("echo", "baobab", "canopy", "alder", "banyin", "jinglestem"),
     ("1.21.1", "neoforge"): ("echo", "baobab", "canopy", "grongle", "aurum", "alder", "banyin", "jinglestem"),
-    ("26.1.2", "fabric"): ("baobab", "canopy"),
-    ("26.1.2", "neoforge"): ("baobab", "canopy", "grongle", "alder", "otherplanks"),
+    ("26.1.2", "fabric"): ("baobab", "canopy", "lunar"),
+    ("26.1.2", "neoforge"): ("baobab", "canopy", "grongle", "alder", "otherplanks", "lunar", "witchwood"),
     ("26.2", "fabric"): ("canopy",),
     ("26.2", "neoforge"): ("canopy", "otherplanks"),
     ("26.3", "neoforge"): ("canopy", "aurum", "otherplanks"),
 }
 
 
-def labels(mc, loader, shared):
-    return {f"boats-{wood}-{label.removeprefix('boats-')}" for wood in WOODS[mc, loader] for label in shared}
+def labels(woods, shared):
+    return {f"boats-{wood}-{label.removeprefix('boats-')}" for wood in woods for label in shared}
+
+
+def signs(woods):
+    return {f"{wood}-{suffix}": screen for wood in woods if wood != "aurum" for suffix, screen in (
+        ("sign", "net.minecraft.client.gui.screens.inventory.SignEditScreen"),
+        ("hanging", "net.minecraft.client.gui.screens.inventory.HangingSignEditScreen"))}
+
+
+def storage(mc, woods):
+    # Witchery's older CustomChestBoat is an ordinary boat on both loaders.
+    return set(woods) - ({"alder"} if mc == "1.21.1" else set())
+
+
+def native(mc, woods):
+    return dict.fromkeys(labels(storage(mc, woods), boats.SHARED_FRAMES),
+                         "net.minecraft.client.gui.screens.inventory.ContainerScreen") | signs(woods)
+
+
+def checks(mc, woods):
+    cargo = storage(mc, woods)
+    plain = {f"boats-{wood}-{state}" for wood in set(woods) - cargo for state in ("plain", "removed")}
+    return plain | labels(cargo, boats.SHARED_CHECKS | {"boats-toggle-rider"}) | {
+        f"{label}-{action}" for label in signs(woods) for action in ("native", "saved")}
 
 
 def terra(loader):
@@ -43,6 +66,8 @@ def fabric_inputs(mc):
         files.extend(twilight)
         if mc == "1.21.1":
             files.extend([fabric.OWO, starlight.FABRIC, *fabric.selection(mc, "coven")[1]])
+        if mc == "26.1.2":
+            files.extend(stellaris.PINS[mc]["fabric"])
         return runtime, files
     return None, files
 
@@ -78,9 +103,13 @@ def stage(mc, game):
             expected.update(undergarden="0.9.7", regions_unexplored="0.5.9", deeperdarker="1.4.1",
                             terrablender="4.1.0.8", eternal_starlight="0.9.2-hotfix+1.21.1-neoforge")
         else:
-            extra.update((351264, 936015, 1125946))
+            _, mods, pins = stellaris.stage(mc, game)
+            expected.update(mods)
+            files.extend(pins["files"])
+            extra.update((351264, 936015, 1125946, 350734, 306770))
             expected.update(undergarden="0.9.9", regions_unexplored="0.7.0+beta4", kotlinforforge="6.6.0",
-                            lithostitched="1.8.1", witchery="0.6.5+mc26.1.2")
+                            lithostitched="1.8.1", witchery="0.6.5+mc26.1.2",
+                            arsmagicalegacy="1.7.1", patchouli="26.1-94")
         for project in sorted(extra):
             pin, = (entry for entry in lock["files"] if entry["project"] == project)
             pack.download(pin, game)

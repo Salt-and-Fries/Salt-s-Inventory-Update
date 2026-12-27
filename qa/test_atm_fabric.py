@@ -150,7 +150,7 @@ class FabricFixtureTests(unittest.TestCase):
                     if profile.startswith("vessels-"):
                         names.update({"kkmrDlKT": "terrablender", "Tkikq67H": "regions_unexplored",
                                       "XaDC71GB": "lithostitched", "ccKDOlHs": "owo", "419699": "architectury",
-                                      "227639": "twilightforest"})
+                                      "227639": "twilightforest", "1294777": "exoconfig"})
                     write_jar(path, names.get(pin["project_id"], mod))
                     if profile.startswith("villagesdata-") and pin["version_id"] in client.villages.Data.RESOURCES:
                         with ZipFile(path, "a") as jar:
@@ -542,12 +542,15 @@ class FabricFixtureTests(unittest.TestCase):
                         "1.21.1": {"deeperdarker", "regions_unexplored", "lithostitched", "owo", "twilightforest",
                                    "witchery", "eternal_starlight", "fabric-language-kotlin", "trinkets", "architectury",
                                    "modonomicon"},
-                        "26.1.2": {"regions_unexplored", "lithostitched", "twilightforest"},
+                        "26.1.2": {"regions_unexplored", "lithostitched", "twilightforest", "stellaris",
+                                   "architectury", "sky_aesthetics", "potentials", "exoconfig"},
                         "26.2": {"twilightforest"},
                     }
                     self.assertEqual(set(expected), {"fabric-api", "fabricloader"} | dependencies[mc])
-                    frames = client.vessels.labels(mc, "fabric", client.boats.SHARED_FRAMES)
-                    self.assertEqual(len(frames), {"1.20.1": 6, "1.21.1": 18, "26.1.2": 6, "26.2": 3}[mc])
+                    woods = client.vessels.WOODS[mc, "fabric"]
+                    frames = client.vessels.native(mc, woods)
+                    self.assertEqual(len(frames), {"1.20.1": 10, "1.21.1": 27, "26.1.2": 15, "26.2": 5}[mc])
+                    self.assertEqual("boats-alder-plain" in client.vessels.checks(mc, woods), mc == "1.21.1")
                     self.assertEqual(reference.blocks("vessels", mc, loader="fabric"), {})
                 elif profile.startswith("inherited-"):
                     self.assertEqual(set(expected), {"fabric-api", "fabricloader", "biomeswevegone", "corgilib",

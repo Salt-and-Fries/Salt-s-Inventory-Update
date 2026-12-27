@@ -1387,6 +1387,8 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         menus = set(aether.BLOCKS) | set(aether.ITEMS)
         frames.update(aether.PAGES)
         frames.update(aether.CYCLES)
+        frames.update(vessels.native(mc, ("skyroot",)))
+        required.update(vessels.checks(mc, ("skyroot",)))
         required.update(name + suffix for name in aether.BLOCKS for suffix in ("-recipe-server", "-cycle-server"))
         frames.update({"cloud-inventory", "cloud-open", "cloud-ring"})
         required.update({"cloud-embedded", "cloud-owned", "cloud-conserved"})
@@ -1774,8 +1776,9 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
                     required.update({"wearables-position-moved", "wearables-position-kept"})
                     required.update(label + "-single" for label in wearables.PAIRED)
         if scenario == "vessels":
-            frames.update(vessels.labels(mc, loader, boats.SHARED_FRAMES))
-            required.update(vessels.labels(mc, loader, boats.SHARED_CHECKS | {"boats-toggle-rider"}))
+            woods = vessels.WOODS[mc, loader]
+            frames.update(vessels.native(mc, woods))
+            required.update(vessels.checks(mc, woods))
         if scenario == "inherited":
             if "everythingcopper" in expected:
                 frames.add("copper-jei")

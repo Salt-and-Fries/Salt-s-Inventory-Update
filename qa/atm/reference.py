@@ -1107,6 +1107,7 @@ def verify(plan, expected, output):
         required.update(dict.fromkeys(client.DUNGEON_STORAGE[plan["scenario"]],
                                       "net.minecraft.client.gui.screens.inventory.ContainerScreen"))
     if plan["scenario"] == "aether":
+        required.update(client.vessels.native(plan["minecraft"], ("skyroot",)))
         item_screens[client.aether.BOOK] = SCREEN_PACKAGES["aether"] + "LoreBookScreen"
         required.update(dict.fromkeys(client.aether.PAGES, item_screens[client.aether.BOOK]))
         required.update(dict.fromkeys(client.aether.CYCLES, SCREEN_PACKAGES["aether"]))
@@ -2231,8 +2232,7 @@ def verify(plan, expected, output):
                 raise RuntimeError(f"Wrong cosmetic armor menu for {label}: {frame}")
     elif plan["scenario"] == "vessels":
         loader = "fabric" if "fabricloader" in expected else client.loader_for(plan["minecraft"])
-        frames = client.vessels.labels(plan["minecraft"], loader, client.boats.SHARED_FRAMES)
-        required.update(dict.fromkeys(frames, "net.minecraft.client.gui.screens.inventory.ContainerScreen"))
+        required.update(client.vessels.native(plan["minecraft"], client.vessels.WOODS[plan["minecraft"], loader]))
     elif plan["scenario"] in ("boats", "inherited"):
         if plan["scenario"] == "inherited":
             required.update(client.inherited.SIGNS)
@@ -2421,7 +2421,8 @@ def verify(plan, expected, output):
         if (label == "transmog-table" or label in client.PANELS["transmog"].TABLE_STATES) and (
                 frame["block"], frame["menu"]) != ("transmog:transmogrification_table", "transmog:transmog"):
             raise RuntimeError("Unexpected Transmog table menu")
-        if label in client.inherited.SIGNS or label == "copper-jei":
+        if label in client.inherited.SIGNS or label == "copper-jei" or (
+                plan["scenario"] in ("vessels", "aether") and label.endswith(("-sign", "-hanging"))):
             if (frame["menu"], frame["slots"]) != ("", 0):
                 raise RuntimeError(f"Expected a standalone screen for {label}")
         if label.startswith("inherited-"):

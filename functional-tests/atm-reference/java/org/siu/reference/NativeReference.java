@@ -656,6 +656,7 @@ final class NativeReference {
                     () -> worldFrame(phase.label)));
             if (phase != CloudGlass.CLEAR) inventory(phase.label + "-gear", 9);
         }
+        if (plan.scenario.equals("aether")) new BoatRoutes().schedule(ChestVessel.SKYROOT);
         if (plan.scenario.equals("atm10") || plan.scenario.equals("colorwheel")) query(new PackChat(plan.minecraft, false));
         steps.add(new Step("resource-pack-reload", () -> pending = mc.reloadResourcePacks(),
                 () -> !Client.overlay(mc), 15, () -> {}));
@@ -2240,14 +2241,28 @@ final class NativeReference {
         private void schedule(ChestVessel vessel) {
             String prefix = vessel == null ? "boats-" : vessel.prefix;
             var id = new java.util.concurrent.atomic.AtomicInteger(-1);
+            boolean plain = vessel != null && vessel.plainOnly(plan.minecraft);
             steps.add(new Step(prefix + "spawn", () -> server(player -> id.set(vessel != null
-                    ? vessel.spawn(player, Client.level(player), origin, Client::item)
+                    ? vessel.spawn(player, Client.level(player), origin, Client::item, plan.minecraft, true)
                     : plan.scenario.equals("inherited")
                     ? InheritedMenus.spawnBoat(player, Client.level(player), origin, plan.minecraft)
                     : FireproofBoat.spawn(player, Client.level(player), origin, plan.minecraft))),
-                () -> mc.level.getEntity(id.get()) != null && mc.player.getInventory().getItem(9).is(Items.EMERALD), 10, () -> {}));
+                () -> mc.level.getEntity(id.get()) != null && (plain || mc.player.getInventory().getItem(9).is(Items.EMERALD)),
+                10, () -> {}));
             steps.add(new Step(prefix + "crouch", () -> mc.options.keyShift.setDown(true),
                 () -> mc.player.isCrouching(), 7, () -> {}));
+            if (plain) {
+                steps.add(new Step(prefix + "sneak", () -> HostedInput.interact(mc, id.get(), plan.minecraft),
+                    () -> Client.screen(mc) == null, 10, () -> mc.options.keyShift.setDown(false)));
+                steps.add(new Step(prefix + "stand", () -> {}, () -> !mc.player.isCrouching(), 6, () -> {}));
+                steps.add(new Step(prefix + "mount", () -> HostedInput.interact(mc, id.get(), plan.minecraft),
+                    () -> mc.player.getVehicle() == mc.level.getEntity(id.get()) && mc.player.isPassenger(),
+                    10, () -> require(Client.screen(mc) == null && mc.player.containerMenu == mc.player.inventoryMenu
+                        && !(mc.player.getVehicle() instanceof net.minecraft.world.entity.HasCustomInventoryScreen),
+                        "Expected a rideable Witchery boat with no storage")));
+                finish(vessel, id, prefix);
+                return;
+            }
             steps.add(new Step(prefix + "sneak", () -> HostedInput.interact(mc, id.get(), plan.minecraft),
                 () -> Client.screen(mc) instanceof AbstractContainerScreen<?> && FireproofBoat.contents(mc.player.containerMenu, 11, 0),
                 10, () -> {
@@ -2281,8 +2296,13 @@ final class NativeReference {
                         "Chest boat did not persist"));
                 }));
             close(prefix + "return", false);
+            finish(vessel, id, prefix);
+        }
+
+        private void finish(ChestVessel vessel, java.util.concurrent.atomic.AtomicInteger id, String prefix) {
             steps.add(new Step(prefix + "remove", () -> server(player -> Client.level(player).getEntity(id.get()).discard()),
                 () -> mc.player.getVehicle() == null && mc.level.getEntity(id.get()) == null, 8, () -> {}));
+            if (vessel != null) for (var sign : vessel.signs(plan.minecraft)) nativeSign(sign);
         }
 
         private void separateOwner(java.util.concurrent.atomic.AtomicInteger first) {
