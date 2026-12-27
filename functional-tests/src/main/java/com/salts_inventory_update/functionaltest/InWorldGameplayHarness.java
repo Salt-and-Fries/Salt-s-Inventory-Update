@@ -31563,10 +31563,12 @@ public final class InWorldGameplayHarness {
                                 && mc.player.containerMenu == mc.player.inventoryMenu);
                         capture(name);
                     }, InWorldGameplayHarness::add);
-            bindings.schedule(loadedMods(),
+            var mods = loadedMods();
+            bindings.schedule(mods,
                     com.salts_inventory_update.client.WindowedInventoryClient.mouseFocusKey(),
                     () -> com.salts_inventory_update.client.WindowedInventoryClient.createConfigScreen(null),
                     () -> configControl("movement_control_key"));
+            if (mods.containsKey("keybindbundles")) bindings.bundle(InWorldGameplayHarness::hudPointerAt);
         }
     }
 

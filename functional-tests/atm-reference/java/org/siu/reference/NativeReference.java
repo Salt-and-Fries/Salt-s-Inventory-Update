@@ -1079,9 +1079,14 @@ final class NativeReference {
     private final class BindingsProbe {
         void run() {
             var bindings = new org.siu.fixture.KeyBindings(plan.minecraft, () -> Client.screen(mc),
-                    screen -> Client.screen(mc, screen), name -> captureStandalone(name, "controlling"),
+                    screen -> Client.screen(mc, screen), name -> {
+                        if (Client.screen(mc) == null) worldFrame(name);
+                        else captureStandalone(name, "controlling");
+                    },
                     (name, start, ready, verify, ticks) -> steps.add(new Step(name, start, ready, ticks, verify)));
             bindings.schedule(loaded, null, null, null);
+            if (loaded.containsKey("keybindbundles"))
+                bindings.bundle((x, y) -> pointer(mc, Client.screen(mc), x, y));
         }
     }
 

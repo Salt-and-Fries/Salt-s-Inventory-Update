@@ -13,17 +13,33 @@ LIST = {"bind-list", "bind-search", "bind-conflicts", "bind-unbound", "bind-rese
 FRAMES = CONTROLS | LIST
 PURGE = {"bind-purge", "bind-restore"}
 DESKTOP = {"bind-toggle", "bind-shortcut"}
+BUNDLE = {"bind-bundle", "bind-editor", "bind-reordered", "bind-radial", "bind-radial-restored"}
 CHECKS = {"bind-default", "bind-change", "bind-clear", "bind-close", "bind-shortcut", "bind-config-return"}
 
 
 def configure(game):
-    # The packs include the mod but do not ship their own keybindings.txt.
-    # Exercise its documented file on a clean profile, leaving the inventory key usable.
+    # ATM11 includes Default Options without a supplied keybindings.txt.
+    # Use a controlled default on both clients, leaving the inventory key usable.
     text = "key_key.jump:key.keyboard.j\n"
     file = game / "config/defaultoptions/keybindings.txt"
     file.parent.mkdir(parents=True, exist_ok=True)
     file.write_text(text, encoding="utf-8")
     return text
+
+
+def bundle(game, version):
+    def entry(key, title, icon):
+        item = "minecraft:" + icon
+        if version == "1.20.1":
+            item = {"id": item, "Count": 1}
+        elif version == "1.21.1":
+            item = {"id": item, "count": 1}
+        return {"key": "key." + key, "title": title, "icon": item}
+
+    seed = [{"id": "5a17ffff-0000-4000-8000-000000000001", "name": "Motion",
+             "entries": [entry("jump", "Jump", "feather"), entry("sprint", "Sprint", "rabbit_foot")]}]
+    (game / "keybind_bundles.json").write_text(json.dumps(seed), encoding="utf-8")
+    return seed
 
 
 def fabric_pins(mc):
@@ -51,4 +67,11 @@ def stage(version, game):
 def screens(mc, mods):
     folder = "controls" if mc == "1.20.1" else "options.controls"
     entries = LIST | (PURGE if "keybindspurger" in mods else set())
-    return dict.fromkeys(CONTROLS, f"net.minecraft.client.gui.screens.{folder}.ControlsScreen") | dict.fromkeys(entries, KEYS)
+    result = dict.fromkeys(CONTROLS, f"net.minecraft.client.gui.screens.{folder}.ControlsScreen")
+    result.update(dict.fromkeys(entries, KEYS))
+    if "keybindbundles" in mods:
+        result["bind-bundle"] = KEYS
+        editor = "com.matyrobbrt.keybindbundles.render.KeyBundleModificationScreen"
+        result.update(dict.fromkeys(("bind-editor", "bind-reordered"), editor))
+        result.update(dict.fromkeys(("bind-radial", "bind-radial-restored"), ""))
+    return result

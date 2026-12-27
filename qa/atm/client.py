@@ -198,6 +198,8 @@ def prepare(profile, directory, *, reference=False):
             receipt["config"] = refoxed.configure_overrides(game)
         if scenario == "bindings":
             receipt["configuredKeys"] = bindings.configure(game)
+            if "keybindbundles" in expected:
+                receipt["bundle"] = bindings.bundle(game, version)
         if scenario == "enderlinks" and version in enderlinks.CHESTS:
             receipt["config"] = enderlinks.configure(version, game)
         if scenario == "galore" and not reference:
@@ -1531,6 +1533,10 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
             if "keybindspurger" in expected:
                 frames.update(bindings.PURGE)
                 required.update(bindings.PURGE)
+            if "keybindbundles" in expected:
+                frames.update(bindings.BUNDLE)
+                required.update(bindings.BUNDLE)
+                required.update(("bind-assign", "bind-save", "bind-radial-release", "bind-radial-restored-release"))
         if scenario == "enchants" and enchants.chest(mc, expected):
             frames.add("ench-chest")
             required.update(("ench-chest-owned", "ench-move", "ench-authority"))

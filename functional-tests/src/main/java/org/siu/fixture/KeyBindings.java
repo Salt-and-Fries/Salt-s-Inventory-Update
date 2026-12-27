@@ -1,8 +1,11 @@
 package org.siu.fixture;
 
 import com.mojang.blaze3d.platform.InputConstants;
+import java.io.IOException;
+import java.nio.file.Files;
 import java.util.List;
 import java.util.Map;
+import java.util.function.BiConsumer;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
@@ -86,6 +89,93 @@ public record KeyBindings(String version, Supplier<Object> active, Consumer<Scre
 
     private static boolean configured(KeyMapping mapping) {
         return mapping.isDefault() && mapping.getDefaultKey().getValue() == InputConstants.KEY_J;
+    }
+
+    public void bundle(BiConsumer<Integer, Integer> pointer) {
+        var options = Minecraft.getInstance().options;
+        openBundleList("bind-bundle", options);
+        steps.add("bind-assign", () -> rebind(bundleKey(), InputConstants.KEY_K),
+                () -> inKeys() && bundleKey().saveString().equals("key.keyboard.k"), () -> {}, 6);
+        steps.add("bind-bundle-done", this::done, this::inControls, () -> {}, 4);
+        steps.add("bind-bundle-resume", this::done, () -> active.get() == null, () -> {}, 5);
+        radial("bind-radial", "jump", "sprint");
+        openBundleList("bind-edit-list", options);
+        frame("bind-editor", () -> {
+            var listeners = (List<?>) read(entry(bundleKey()), "getAdditionalListeners");
+            if (listeners.size() != 1) throw new IllegalStateException("Missing bundle edit action");
+            click((AbstractWidget) listeners.get(0));
+        }, () -> named("KeyBundleModificationScreen"));
+        frame("bind-reordered", () -> {
+            // The publisher reads Minecraft's pointer for its radial hit test.
+            int x = screen().width / 2, y = screen().height / 2 - 48;
+            pointer.accept(x, y);
+            HostedInput.click(screen(), version, x, y, InputConstants.MOUSE_BUTTON_RIGHT);
+        }, () -> named("KeyBundleModificationScreen") && order(bundleModel(), "sprint", "jump"));
+        steps.add("bind-save", () -> CreativeInput.tap(screen(), InputConstants.KEY_ESCAPE, CreativeInput.classic(version)),
+                () -> active.get() == null, KeyBindings::savedOrder, 5);
+        radial("bind-radial-restored", "sprint", "jump");
+    }
+
+    private void openBundleList(String label, Options options) {
+        steps.add(label + "-controls", () -> show.accept(controls(options)), this::inControls, () -> {}, 5);
+        steps.add(label + "-keys", () -> click(button(Component.translatable("controls.keybinds").getString())),
+                this::inKeys, () -> {}, 5);
+        steps.add(label, () -> search("bundle"), () -> inKeys() && entry(bundleKey()) != null,
+                () -> { if (label.equals("bind-bundle")) capture.accept(label); }, 7);
+    }
+
+    private void radial(String label, String first, String second) {
+        frame(label, () -> hold(true), () -> active.get() == null
+                && read(overlay(), "getDisplayedMapping") == bundleKey() && order(overlay(), first, second));
+        steps.add(label + "-release", () -> hold(false),
+                () -> active.get() == null && read(overlay(), "getDisplayedMapping") == null && !bundleKey().isDown(),
+                () -> {}, 5);
+    }
+
+    private static void hold(boolean down) {
+        try { HostedInput.hold(bundleKey(), down); }
+        catch (ReflectiveOperationException e) { throw new IllegalStateException("Cannot hold bundle key", e); }
+    }
+
+    private static boolean order(Object source, String first, String second) {
+        var entries = (List<?>) read(source, "getEntries");
+        return entries.size() == 2 && read(entries.get(0), "key").equals("key." + first)
+                && read(entries.get(1), "key").equals("key." + second);
+    }
+
+    private static KeyMapping bundleKey() {
+        try {
+            var type = Class.forName("com.matyrobbrt.keybindbundles.KeyBindBundleManager");
+            var keys = (List<?>) type.getMethod("getKeys").invoke(null);
+            if (keys.size() != 1) throw new IllegalStateException("Expected one bundle " + keys);
+            return (KeyMapping) keys.get(0);
+        } catch (ReflectiveOperationException e) { throw new IllegalStateException("Missing bundle keys", e); }
+    }
+
+    private static Object bundleModel() {
+        var key = bundleKey();
+        try { return key.getClass().getField("bind").get(key); }
+        catch (ReflectiveOperationException e) { throw new IllegalStateException("Missing Motion bundle", e); }
+    }
+
+    private static Object overlay() {
+        try {
+            var type = Class.forName("com.matyrobbrt.keybindbundles.render.KeybindSelectionOverlay");
+            return type.getField("INSTANCE").get(null);
+        } catch (ReflectiveOperationException e) { throw new IllegalStateException("Missing bundle overlay", e); }
+    }
+
+    private static void savedOrder() {
+        var file = Minecraft.getInstance().gameDirectory.toPath().resolve("keybind_bundles.json");
+        try {
+            var bundles = com.google.gson.JsonParser.parseString(Files.readString(file)).getAsJsonArray();
+            var entry = bundles.get(0).getAsJsonObject();
+            var keys = entry.getAsJsonArray("entries");
+            if (bundles.size() != 1 || !entry.get("name").getAsString().equals("Motion") || keys.size() != 2
+                    || !keys.get(0).getAsJsonObject().get("key").getAsString().equals("key.sprint")
+                    || !keys.get(1).getAsJsonObject().get("key").getAsString().equals("key.jump"))
+                throw new IllegalStateException("Motion bundle order lost " + bundles);
+        } catch (IOException e) { throw new IllegalStateException("Cannot read " + file, e); }
     }
 
     private void rebind(KeyMapping mapping, int key) {
@@ -182,7 +272,9 @@ public record KeyBindings(String version, Supplier<Object> active, Consumer<Scre
             if (row.getClass().getSimpleName().equals("CategoryEntry")) category = row;
             if (row == selected && category != null) {
                 try {
-                    var field = category.getClass().getDeclaredField(name);
+                    // Both 26.1.2 distributions prefix the fields they add to Controlling.
+                    var field = category.getClass().getDeclaredField(
+                            version.equals("26.1.2") ? "keybindsPurger$" + name : name);
                     field.setAccessible(true);
                     return (AbstractWidget) field.get(category);
                 } catch (ReflectiveOperationException e) { throw new IllegalStateException("Cannot access " + name, e); }
