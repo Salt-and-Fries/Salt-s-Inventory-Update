@@ -137,6 +137,7 @@ import org.siu.fixture.RefinedAnalytics;
 import org.siu.fixture.RefinedBurst;
 import org.siu.fixture.RefinedRadio;
 import org.siu.fixture.RefinedStickJob;
+import org.siu.fixture.RefinedDisks;
 import org.siu.fixture.RefinedGrid;
 import org.siu.fixture.RefinedChemical;
 import org.siu.fixture.CatalogFixture;
@@ -5550,6 +5551,7 @@ public final class InWorldGameplayHarness {
         if (SCENARIO.equals("steps") && label.equals("rs-crafting_grid")) addStepPreview();
         if (label.equals("rs-step_crafting_monitor")) addStepCancel();
         if (label.equals("rs-cable-elite_importer")) addRefinedTag();
+        if (RefinedDisks.applies(label)) TierDiskProbe.exercise();
         if (label.startsWith("villager-")) addVillagerControls(label);
         if (label.startsWith("gadget-")) gadgetControls(label, position);
         if (LaserFixture.NODE.equals(label)) laserNodeControls();
@@ -16195,6 +16197,50 @@ public final class InWorldGameplayHarness {
         // A tall grid may be in front of the inventory. Raise its existing window like the focus action.
         if (!refinedInventory().request(DesktopWindowAction.FOCUS))
             throw new IllegalStateException("Inventory focus unavailable while using Refined Storage");
+    }
+
+    private static final class TierDiskProbe {
+        static void exercise() {
+            var disks = new RefinedDisks(VersionInfo.MINECRAFT_VERSION,
+                    com.salts_inventory_update.api.integration.DesktopEnvironment.isModLoaded("extradisks"),
+                    name -> (net.minecraft.world.item.Item) registryValue("ITEM", name));
+            add("rs-disk-stock", () -> {
+                if (windowKind("INVENTORY") == null) InventoryDesktopScreen.openOrToggleInventory(mc);
+                server(() -> { disks.equip(player()); return null; });
+            }, () -> taskDone() && windowKind("INVENTORY") != null && disks.ready(mc.player) && carried() == 0, () -> {}, 16);
+            for (int index = 0; index < disks.size(); index++) {
+                int i = index;
+                add("rs-disk-pick-" + i, () -> {
+                    focusRefinedInventory();
+                    var point = slotPoint(0, 9 + i, windowKind("INVENTORY"));
+                    clickAt(point[0], point[1]);
+                }, () -> disks.holding((ItemStack) field(screen(), "sharedCarried"), i)
+                        && !DesktopContainerClient.hasPendingSlotMutations(), () -> {}, 5);
+                add("rs-disk-load-" + i, () -> clickSlot(RefinedDisks.input(currentSession().menu(),
+                        (ItemStack) field(screen(), "sharedCarried")).index, left()), () -> carried() == 0
+                        && !DesktopContainerClient.hasPendingSlotMutations()
+                        && disks.moved(mc.player, currentSession().menu(), i, false), () -> {}, 6);
+            }
+            verify(disks, false);
+            for (int index = 0; index < disks.size(); index++) {
+                int i = index;
+                add("rs-disk-shift-" + i, () -> {
+                    var point = slotPoint(disks.output(currentSession().menu(), i).index);
+                    HostedInput.shiftClick(screen(), VersionInfo.MINECRAFT_VERSION, point[0], point[1]);
+                }, () -> !DesktopContainerClient.hasPendingSlotMutations() && disks.moved(mc.player,
+                        currentSession().menu(), i, true) && carried() == 0, () -> {}, 5);
+            }
+            verify(disks, true);
+        }
+
+        private static void verify(RefinedDisks disks, boolean returned) {
+            var label = returned ? "rs-disk-return" : "rs-disk-output";
+            add(label, () -> server(() -> disks.verify(player(), serverMenu(), returned)),
+                    InWorldGameplayHarness::taskDone, () -> {
+                        check(label + "-server", Boolean.TRUE.equals(task.join()) && carried() == 0);
+                        capture(label);
+                    }, 5);
+        }
     }
 
     private static void addRefinedAmount() {

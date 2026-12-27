@@ -147,6 +147,7 @@ import org.siu.fixture.RefinedAnalytics;
 import org.siu.fixture.RefinedBurst;
 import org.siu.fixture.RefinedRadio;
 import org.siu.fixture.RefinedStickJob;
+import org.siu.fixture.RefinedDisks;
 import org.siu.fixture.RefinedGrid;
 import org.siu.fixture.RefinedChemical;
 import org.siu.fixture.CatalogFixture;
@@ -10148,6 +10149,7 @@ final class NativeReference {
         if (plan.scenario.equals("steps") && name.equals("rs-crafting_grid")) stepPreview(id);
         if (name.equals("rs-step_crafting_monitor")) stepCancel(id);
         if (name.equals("rs-cable-elite_importer")) refinedTag(id);
+        if (RefinedDisks.applies(name)) refinedDisks(id);
         if (name.equals("rs-classic-cable-elite_interface")) refinedAmount(id);
         String priorityProbe = RefinedFixture.priorityProbe(name);
         if (priorityProbe != null) refinedPriority(id, priorityProbe, name.startsWith("rs-classic-"));
@@ -10570,6 +10572,35 @@ final class NativeReference {
                 && screen.getMenu().containerId == 0 && RefinedFixture.classicAmount(mc.player.containerMenu, 32))
             return screen;
         throw new IllegalStateException("Expected a local Cable Tiers amount dialog");
+    }
+
+    private void refinedDisks(String id) {
+        var disks = new RefinedDisks(plan.minecraft, plan.blocks.values().stream().anyMatch(b -> b.startsWith("extradisks:")),
+                Client::item);
+        steps.add(new Step("rs-disk-stock", () -> server(disks::equip), () -> disks.ready(mc.player), 16, () -> {}));
+        for (int index = 0; index < disks.size(); index++) {
+            int i = index;
+            steps.add(new Step("rs-disk-pick-" + i, () -> Client.click(containerScreen(), playerSource(9 + i)),
+                    () -> disks.holding(mc.player.containerMenu.getCarried(), i), 5, () -> {}));
+            steps.add(new Step("rs-disk-load-" + i, () -> Client.click(containerScreen(),
+                    RefinedDisks.input(mc.player.containerMenu, mc.player.containerMenu.getCarried())),
+                    () -> mc.player.containerMenu.getCarried().isEmpty()
+                            && disks.moved(mc.player, mc.player.containerMenu, i, false), 6, () -> {}));
+        }
+        steps.add(new Step("rs-disk-output", () -> server(p -> require(disks.verify(p, p.containerMenu, false),
+                "Tiered disk output did not match input")), () -> true, 5, () -> capture("rs-disk-output", id)));
+        for (int index = 0; index < disks.size(); index++) {
+            int i = index;
+            steps.add(new Step("rs-disk-shift-" + i, () -> {
+                var screen = containerScreen();
+                var slot = disks.output(mc.player.containerMenu, i);
+                HostedInput.shiftClick(screen, plan.minecraft, (int) screenField(screen, "leftPos") + slot.x + 8,
+                        (int) screenField(screen, "topPos") + slot.y + 8);
+            }, () -> mc.player.containerMenu.getCarried().isEmpty()
+                    && disks.moved(mc.player, mc.player.containerMenu, i, true), 5, () -> {}));
+        }
+        steps.add(new Step("rs-disk-return", () -> server(p -> require(disks.verify(p, p.containerMenu, true),
+                "Shift did not return each original disk")), () -> true, 5, () -> capture("rs-disk-return", id)));
     }
 
     private void refinedAmount(String id) {

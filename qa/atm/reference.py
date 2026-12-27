@@ -1824,6 +1824,9 @@ def verify(plan, expected, output):
     if plan["scenario"] == "rstiers":
         priority = ("com.refinedmods.refinedstorage.screen.PriorityScreen" if plan["minecraft"] == "1.20.1"
                     else SCREEN_PACKAGES["refinedstorage"] + "support.amount.PriorityScreen")
+        disk = ("com.ultramega.cabletiers.screen.TieredDiskManipulatorScreen" if plan["minecraft"] == "1.20.1"
+                else SCREEN_PACKAGES["cabletiers"] + "storage.diskinterface.TieredDiskInterfaceScreen")
+        required.update(dict.fromkeys(refined.DISK_FRAMES, disk))
         for probe, label in refined.TIER_PRIORITIES.items():
             if label in plan["blocks"]:
                 required[probe + "-edit"] = priority
@@ -2762,6 +2765,12 @@ def verify(plan, expected, output):
             raise RuntimeError(f"Wrong Mekanism menu for {label}: {frame['menu']}")
         if label in {"rs-amount-edit", "rs-amount-confirm"} and not frame["block"] == frame["menu"] == "cabletiers:elite_interface":
             raise RuntimeError("Wrong Cable Tiers amount owner for " + label)
+        if label in refined.DISK_FRAMES:
+            legacy = plan["minecraft"] == "1.20.1"
+            source = "rs-classic-cable-elite_disk_manipulator" if legacy else "rs-cable-elite_disk_interface"
+            block = plan["blocks"][source]
+            if (frame["block"], frame["menu"], frame["slots"]) != (block, refined.native_tier_menu(source, block), 88 if legacy else 64):
+                raise RuntimeError("Wrong Cable Tiers disk owner for " + label)
         if label in refined.TAG_FRAMES and not frame["block"] == frame["menu"] == "cabletiers:elite_importer":
             raise RuntimeError("Wrong Cable Tiers editor owner for " + label)
         if plan["scenario"] == "rstiers" and label.endswith("-priority-edit"):
