@@ -1363,9 +1363,12 @@ class FrameReview {
         // Include the top and bottom bevels, all count glyphs, the hover on the
         // seventh cell and the entire scroll rail. Only the title changes color.
         int cells = differences(a, b, 478, 304, 324, 152, 0, -124);
+        // Operator inspection has no item source. Its first title control starts at desktop x=676.
+        boolean inspection = label.equals("pocket-inspect");
+        int end = inspection ? 680 : 752;
         int ink = 0, title = 0;
         for (int y = 282; y < 300; y++) {
-            for (int x = 478; x < 752; x++) {
+            for (int x = 478; x < end; x++) {
                 boolean source = (a.getRGB(x, y) & 255) < 100;
                 if (source) ink++;
                 if (source != ((b.getRGB(x - 4, y - 140) & 255) < 100)) title++;
@@ -1373,7 +1376,7 @@ class FrameReview {
         }
         String result = "changed grid pixels=" + cells + "/49248 title=" + title + "/" + ink;
         if (cells != 0) result += differenceExtent(a, b, 478, 304, 324, 152, new Shift(cells, 0, -124));
-        if (cells != 0 || ink < 160 || title != 0) missing.add(label + " " + result);
+        if (cells != 0 || (inspection ? ink != 224 : ink < 1000) || title != 0) missing.add(label + " " + result);
         return result;
     }
 
