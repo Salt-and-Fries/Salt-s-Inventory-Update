@@ -245,6 +245,7 @@ import org.siu.fixture.LanternFixture;
 import org.siu.fixture.PipeFixture;
 import org.siu.fixture.XyFixture;
 import org.siu.fixture.XyTank;
+import org.siu.fixture.XyOreTap;
 import org.siu.fixture.DrawerFixture;
 import org.siu.fixture.IndustrialFixture;
 import org.siu.fixture.TransportFixture;
@@ -363,6 +364,8 @@ final class NativeReference {
             aetherCloud();
             wearableScreen("wearables-curios", "g", "CuriosScreen");
         }
+        if (plan.scenario.equals("xyore")) new XyProbe().ore();
+        if (plan.scenario.equals("xycraft") && plan.minecraft.equals("26.1.2")) new XyProbe().ordinary();
         if (plan.scenario.equals("stellarcraft")) for (var vehicle : StellarVehicle.variants(plan.minecraft))
             mount(vehicle.label, p -> vehicle.spawn(p, Client.level(p), origin, plan.minecraft), vehicle::open);
         if (plan.scenario.equals("villages") || plan.scenario.equals("villagesdata")
@@ -9151,6 +9154,40 @@ final class NativeReference {
     }
 
     private final class XyProbe {
+        void ordinary() {
+            steps.add(new Step("xy-build-tool-disabled", () -> server(p -> require(
+                    !XyOreTap.enabled(Client.item(XyOreTap.TOOL), p), "Build Tool enabled on default server")),
+                    () -> true, 3, () -> require(!XyOreTap.enabled(Client.item(XyOreTap.TOOL), mc.player),
+                            "Build Tool enabled on default client")));
+        }
+
+        void ore() {
+            var tap = new XyOreTap();
+            steps.add(new Step("xy-tool", () -> server(p -> XyOreTap.equip(p, Client.item(XyOreTap.TOOL))),
+                    () -> mc.player.getMainHandItem().is(Client.item(XyOreTap.TOOL)), 7, () -> {}));
+            steps.add(new Step("xy-tool-aim", () -> XyOreTap.aim(mc, origin), () -> true, 8, () -> {}));
+            steps.add(new Step("xy-build", () -> XyOreTap.build(mc),
+                    () -> XyOreTap.built(mc, origin), 9, () -> {}));
+            steps.add(new Step("xy-clear-tool", () -> server(XyOreTap::clearTool),
+                    () -> mc.player.getMainHandItem().isEmpty(), 6, () -> {}));
+            for (var page : XyOreTap.Page.values()) {
+                steps.add(new Step(page.label, () -> {
+                    if (page.x == 0) XyOreTap.open(mc, origin);
+                    else Client.click(containerScreen(), page.x, page.y);
+                }, () -> Client.screen(mc) instanceof AbstractContainerScreen<?> screen
+                        && screen.getMenu() == mc.player.containerMenu
+                        && page.menu.equals(String.valueOf(BuiltInRegistries.MENU.getKey(screen.getMenu().getType()))),
+                        12, () -> {
+                            require(tap.verify(page, mc.player.containerMenu, mc.player, false), "Wrong client " + page.label);
+                            capture(page.label, XyOreTap.BLOCK);
+                        }));
+                steps.add(new Step(page.label + "-server", () -> server(p ->
+                        require(tap.verify(page, p.containerMenu, p, true), "Wrong server " + page.label)),
+                        () -> true, 6, () -> {}));
+                if (page == XyOreTap.Page.CHANGED || page == XyOreTap.Page.REOPEN) close(page.label, false);
+            }
+        }
+
         void preview(String id) {
             for (var action : XyFixture.Preview.values()) {
                 steps.add(new Step(action.label, () -> {
