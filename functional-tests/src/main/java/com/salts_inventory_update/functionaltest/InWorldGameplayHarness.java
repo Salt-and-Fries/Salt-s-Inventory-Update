@@ -16482,28 +16482,34 @@ public final class InWorldGameplayHarness {
                 }, 8);
         add(name + "-reload-verify", () -> server(() -> {
             if (!TransferLabelFixture.configured(player(), serverMenu(), name, item)) return false;
-            if (!TransferLabelFixture.fluid(name)) TransferLabelFixture.stock(serverLevel(), origin, name);
+            TransferLabelFixture.stock(serverLevel(), origin, name);
             return true;
         }), InWorldGameplayHarness::taskDone,
                 () -> check(name + "-persisted-server", Boolean.TRUE.equals(task.join())), 4);
-        if (!TransferLabelFixture.fluid(name)) {
-            add(name + "-transfer-ticks", () -> {}, () -> true, () -> {}, 65);
-            add(name + "-transfer", () -> server(() -> {
-                TransferLabelFixture.transferred(serverLevel(), origin, name);
-                return TransferLabelFixture.configured(player(), serverMenu(), name, item);
-            }), InWorldGameplayHarness::taskDone,
-                    () -> check(name + "-regulated", Boolean.TRUE.equals(task.join())), 4);
+        if (TransferLabelFixture.fluid(name)) {
+            addTankInventory(name + "-amount");
+            add(name + "-amount-take", () -> pickPlayer(11),
+                    () -> carried() == TransferLabelFixture.AMOUNT_UPGRADES, () -> {}, 4);
+            add(name + "-amount", () -> clickSlot(0, left()),
+                    () -> TransferLabelFixture.fullRate(currentSession().menu(), item), () -> {}, 8);
         }
+        add(name + "-transfer-ticks", () -> {}, () -> true, () -> {}, 65);
+        add(name + "-transfer", () -> server(() -> {
+            TransferLabelFixture.transferred(serverLevel(), origin, name, serverMenu(), item);
+            return TransferLabelFixture.configured(player(), serverMenu(), name, item);
+        }), InWorldGameplayHarness::taskDone,
+                () -> check(name + "-regulated", Boolean.TRUE.equals(task.join())), 4);
         if (name.equals("tl-fluidstack-extract")) {
             add(name + "-replace", () -> server(() -> {
                 TransferLabelFixture.replace(player(), serverLevel(), origin, name, item);
                 return true;
-            }), () -> taskDone() && sessions().isEmpty() && mc.player.getInventory().countItem(item) == 2,
+            }), () -> taskDone() && sessions().isEmpty()
+                    && mc.player.getInventory().countItem(item) == 2 + TransferLabelFixture.AMOUNT_UPGRADES,
                     () -> check(name + "-invalidated", Boolean.TRUE.equals(task.join())), 9);
             add(name + "-ownership", () -> server(() -> {
                 var state = call(ClassFor("com.salts_inventory_update.server.DesktopContainerSessions"), "sessions", player());
                 return ((Map<?, ?>) field(state, "sessions")).isEmpty() && player().inventoryMenu.getCarried().isEmpty()
-                        && player().getInventory().countItem(item) == 2;
+                        && player().getInventory().countItem(item) == 2 + TransferLabelFixture.AMOUNT_UPGRADES;
             }), InWorldGameplayHarness::taskDone, () -> check(name + "-returned", Boolean.TRUE.equals(task.join())), 4);
         }
     }

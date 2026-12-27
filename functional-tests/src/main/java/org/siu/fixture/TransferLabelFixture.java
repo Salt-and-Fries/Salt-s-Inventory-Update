@@ -13,8 +13,9 @@ import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.LayeredCauldronBlock;
+import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 
@@ -24,6 +25,9 @@ public final class TransferLabelFixture {
     public static final List<String> ROUTES = List.of("tl-itemstack-insert", "tl-itemstack-extract",
             "tl-fluidstack-insert", "tl-fluidstack-extract");
     public static final String MENU = "transfer_labels:label_addon_container";
+
+    // NeoForge cauldrons exchange only a full bucket. Each label adds 100 mB to the base 100.
+    public static final int AMOUNT_UPGRADES = 9;
 
     private TransferLabelFixture() {}
 
@@ -47,6 +51,7 @@ public final class TransferLabelFixture {
         player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(item, 2));
         player.getInventory().setItem(9, fluid(name) ? new ItemStack(Items.WATER_BUCKET) : new ItemStack(Items.COAL, 3));
         player.getInventory().setItem(10, new ItemStack(item));
+        if (fluid(name)) player.getInventory().setItem(11, new ItemStack(item, AMOUNT_UPGRADES));
         player.inventoryMenu.broadcastFullState();
     }
 
@@ -112,12 +117,23 @@ public final class TransferLabelFixture {
                 && owner.getMainHandItem().getCount() == 1 && menu.getCarried().isEmpty();
     }
 
+    public static boolean fullRate(AbstractContainerMenu menu, Item label) {
+        var stack = menu.getSlot(0).getItem();
+        return menu.getCarried().isEmpty() && stack.is(label) && stack.getCount() == AMOUNT_UPGRADES;
+    }
+
     // A real WEST-face transfer after the editor has been closed and reopened.
-    // Start with one of the requested three coal already in the destination.
+    // Start the fluid pair before upgrading, and the item pair with one coal already at its goal.
     public static void stock(ServerLevel level, BlockPos origin, String name) {
         var at = position(origin, name);
-        level.setBlock(at.west(), Blocks.BARREL.defaultBlockState(), 3);
         boolean insert = name.endsWith("-insert");
+        if (fluid(name)) {
+            level.setBlock(insert ? at : at.west(), Blocks.CAULDRON.defaultBlockState(), 3);
+            level.setBlock(insert ? at.west() : at,
+                    Blocks.WATER_CAULDRON.defaultBlockState().setValue(LayeredCauldronBlock.LEVEL, 3), 3);
+            return;
+        }
+        level.setBlock(at.west(), Blocks.BARREL.defaultBlockState(), 3);
         Container source = (Container) level.getBlockEntity(insert ? at.west() : at);
         Container destination = (Container) level.getBlockEntity(insert ? at : at.west());
         source.setItem(0, new ItemStack(Items.REDSTONE, 2));
@@ -125,9 +141,18 @@ public final class TransferLabelFixture {
         destination.setItem(0, new ItemStack(Items.COAL));
     }
 
-    public static void transferred(ServerLevel level, BlockPos origin, String name) {
+    public static void transferred(ServerLevel level, BlockPos origin, String name, AbstractContainerMenu menu, Item label) {
         var at = position(origin, name);
         boolean insert = name.endsWith("-insert");
+        if (fluid(name)) {
+            var source = level.getBlockState(insert ? at.west() : at);
+            var destination = level.getBlockState(insert ? at : at.west());
+            if (!fullRate(menu, label) || !source.is(Blocks.CAULDRON) || !destination.is(Blocks.WATER_CAULDRON)
+                    || destination.getValue(LayeredCauldronBlock.LEVEL) != 3)
+                throw new IllegalStateException(name + " expected a full bucket transfer, got " + source + " and " + destination);
+            level.removeBlock(at.west(), false);
+            return;
+        }
         Container source = (Container) level.getBlockEntity(insert ? at.west() : at);
         Container destination = (Container) level.getBlockEntity(insert ? at : at.west());
         if (source.countItem(Items.COAL) != 4 || destination.countItem(Items.COAL) != 3
@@ -148,8 +173,8 @@ public final class TransferLabelFixture {
             var at = position(origin, name);
             storage.getMethod("removeLabel", Player.class, ServerLevel.class, BlockPos.class, Direction.class)
                     .invoke(null, owner, level, at, Direction.WEST);
-            if (owner.getInventory().countItem(label) != 3 || !owner.getMainHandItem().is(label))
-                throw new IllegalStateException("Expected the label and upgrade returned exactly once");
+            if (owner.getInventory().countItem(label) != 3 + AMOUNT_UPGRADES || !owner.getMainHandItem().is(label))
+                throw new IllegalStateException("Expected the label and both upgrade stacks returned exactly once");
             var replacement = owner.getMainHandItem().split(1);
             storage.getMethod("addLabel", ServerLevel.class, BlockPos.class, Direction.class, ItemStack.class)
                     .invoke(null, level, at, Direction.WEST, replacement);

@@ -7692,12 +7692,18 @@ final class NativeReference {
                 capture(name + "-reopened", id);
                 server(p -> {
                     require(TransferLabelFixture.configured(p, p.containerMenu, name, item.get()), "Lost label settings on reopen");
-                    if (!TransferLabelFixture.fluid(name)) TransferLabelFixture.stock(Client.level(p), origin, name);
+                    TransferLabelFixture.stock(Client.level(p), origin, name);
                 });
             }));
-            if (!TransferLabelFixture.fluid(name)) steps.add(new Step(name + "-transfer", () -> {}, () -> true, 65, () ->
+            if (TransferLabelFixture.fluid(name)) {
+                steps.add(new Step(name + "-amount-take", () -> Client.click(containerScreen(), playerSource(11)),
+                        () -> mc.player.containerMenu.getCarried().getCount() == TransferLabelFixture.AMOUNT_UPGRADES, 4, () -> {}));
+                steps.add(new Step(name + "-amount", () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(0)),
+                        () -> TransferLabelFixture.fullRate(mc.player.containerMenu, item.get()), 8, () -> {}));
+            }
+            steps.add(new Step(name + "-transfer", () -> {}, () -> true, 65, () ->
                     server(p -> {
-                        TransferLabelFixture.transferred(Client.level(p), origin, name);
+                        TransferLabelFixture.transferred(Client.level(p), origin, name, p.containerMenu, item.get());
                         require(TransferLabelFixture.configured(p, p.containerMenu, name, item.get()), "Transfer changed the editor");
                     })));
         }

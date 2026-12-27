@@ -819,7 +819,8 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         menus = set(labels.BLOCKS)
         frames.update(labels.FRAMES)
         required.update(name + suffix for name in labels.BLOCKS for suffix in ("-server", "-persisted", "-persisted-server"))
-        required.update(name + "-regulated" for name in labels.BLOCKS if name.startswith("tl-itemstack-"))
+        required.update(name + "-regulated" for name in labels.BLOCKS)
+        required.update(name + "-amount" for name in labels.BLOCKS if name.startswith("tl-fluidstack-"))
         required.update(("tl-fluidstack-extract-invalidated", "tl-fluidstack-extract-returned"))
         required.update(name + "-" + check for name in menus for check in ("menu-type", "mounted", "provider"))
     elif scenario == "classicpipes":
