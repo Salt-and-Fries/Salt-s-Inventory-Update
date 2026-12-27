@@ -340,7 +340,7 @@ final class NativeReference {
             if (plan.scenario.equals("atm10")) packOverlays();
             if (!plan.scenario.equals("atm11")) creativeSearch();
         }
-        if (plan.scenario.equals("tabfocus")) creativeSearch();
+        if (plan.scenario.equals("tabfocus") || plan.scenario.equals("tabmanual")) creativeSearch();
         if (plan.scenario.equals("sticks")) {
             if (loaded.containsKey("curios")) equippedStation();
             portableAnvil(false);
@@ -3977,31 +3977,57 @@ final class NativeReference {
     }
 
     private void creativeSearch() {
-        steps.add(new Step("pack-mode-creative", () -> server(p -> p.setGameMode(net.minecraft.world.level.GameType.CREATIVE)),
-            () -> mc.player.isCreative(), 8, () -> {}));
-        // Match vanilla's creative handoff directly. With deferred screen events, an intermediate
-        // survival screen can tick after it skips recipe book initialization in creative mode.
-        steps.add(new Step("pack-creative", () -> Client.screen(mc, new CreativeModeInventoryScreen(
-            mc.player, mc.player.connection.enabledFeatures(), mc.options.operatorItemsTab().get())),
-            () -> Client.screen(mc) instanceof CreativeModeInventoryScreen, 16, () -> capture("pack-creative", "")));
-        boolean ordinarySearch = plan.scenario.equals("tabfocus");
-        steps.add(new Step("creative-tab-search", () -> Client.click(containerScreen(), 178, -14),
-            () -> containerScreen().children().stream().anyMatch(child ->
-                child instanceof net.minecraft.client.gui.components.EditBox box && box.visible && box.isFocused() == ordinarySearch),
-            10, () -> capture("creative-tab-search", "")));
-        if (ordinarySearch) {
-            boolean star = plan.minecraft.equals("1.20.1");
-            String query = star ? "atm star" : "crafting table";
-            steps.add(new Step("pack-creative-filter", () -> CreativeInput.type(containerScreen(), query, star),
-                () -> containerScreen().children().stream().anyMatch(child ->
-                    child instanceof net.minecraft.client.gui.components.EditBox box && query.equals(box.getValue()))
-                    && containerScreen().getMenu().slots.stream().anyMatch(slot ->
-                        slot.getItem().is(Client.item(star ? "allthetweaks:atm_star" : "minecraft:crafting_table"))),
-                10, () -> capture("pack-creative-filter", "")));
+        new CreativeSearch().schedule();
+    }
+
+    private final class CreativeSearch {
+        private net.minecraft.client.gui.components.EditBox search() {
+            for (var child : containerScreen().children())
+                if (child instanceof net.minecraft.client.gui.components.EditBox box && box.visible) return box;
+            return null;
         }
-        close("pack-creative", false);
-        steps.add(new Step("pack-mode-survival", () -> server(p -> p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL)),
-            () -> !mc.player.isCreative(), 8, () -> {}));
+
+        private void schedule() {
+            steps.add(new Step("pack-mode-creative", () -> server(p -> p.setGameMode(net.minecraft.world.level.GameType.CREATIVE)),
+                    () -> mc.player.isCreative(), 8, () -> {}));
+            // Match vanilla's creative handoff directly. With deferred screen events, an intermediate
+            // survival screen can tick after it skips recipe book initialization in creative mode.
+            steps.add(new Step("pack-creative", () -> Client.screen(mc, new CreativeModeInventoryScreen(
+                    mc.player, mc.player.connection.enabledFeatures(), mc.options.operatorItemsTab().get())),
+                    () -> Client.screen(mc) instanceof CreativeModeInventoryScreen, 16, () -> capture("pack-creative", "")));
+            boolean ordinary = plan.scenario.equals("tabfocus");
+            boolean manual = plan.scenario.equals("tabmanual");
+            steps.add(new Step("creative-tab-search", () -> Client.click(containerScreen(), 178, -14),
+                    () -> search() != null && search().isFocused() == ordinary,
+                    10, () -> capture("creative-tab-search", "")));
+            if (ordinary || manual) {
+                boolean classic = CreativeInput.classic(plan.minecraft);
+                boolean star = plan.minecraft.equals("1.20.1");
+                String query = star ? "atm star" : "crafting table";
+                if (manual) steps.add(new Step("pack-creative-no-input", () -> {
+                    CreativeInput.type(containerScreen(), "zz", classic);
+                    require(search().getValue().isEmpty(), "Unfocused search accepted typed text");
+                    CreativeInput.clickSearch(containerScreen(), plan.minecraft, search(), false);
+                }, () -> search().isFocused(), 5, () -> {}));
+                steps.add(new Step("pack-creative-filter", () -> {
+                    if (manual) CreativeInput.typeCraftingTable(containerScreen(), plan.minecraft);
+                    else CreativeInput.type(containerScreen(), query, classic);
+                }, () -> Client.screen(mc) instanceof CreativeModeInventoryScreen && search().isFocused()
+                        && query.equals(search().getValue()) && containerScreen().getMenu().slots.stream()
+                        .anyMatch(slot -> slot.getItem().is(Client.item(star ? "allthetweaks:atm_star" : "minecraft:crafting_table"))),
+                        10, () -> capture("pack-creative-filter", "")));
+                if (manual) {
+                    String expected = plan.minecraft.equals("1.21.1") ? "" : query;
+                    steps.add(new Step("pack-creative-secondary", () ->
+                            CreativeInput.clickSearch(containerScreen(), plan.minecraft, search(), true),
+                            () -> expected.equals(search().getValue()) && mc.player.containerMenu.getCarried().isEmpty(),
+                            8, () -> capture("pack-creative-secondary", "")));
+                }
+            }
+            close("pack-creative", false);
+            steps.add(new Step("pack-mode-survival", () -> server(p -> p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL)),
+                    () -> !mc.player.isCreative(), 8, () -> {}));
+        }
     }
 
     private void magnet(String label, String id, boolean held) {

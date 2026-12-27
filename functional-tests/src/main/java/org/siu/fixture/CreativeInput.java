@@ -14,6 +14,24 @@ public final class CreativeInput {
         return minecraft.equals("1.20.1") || minecraft.equals("1.21.1");
     }
 
+    public static void clickSearch(Screen screen, String version, EditBox field, boolean secondary) {
+        HostedInput.click(screen, version, field.getX() + 5, field.getY() + 4,
+                secondary ? InputConstants.MOUSE_BUTTON_RIGHT : InputConstants.MOUSE_BUTTON_LEFT);
+    }
+
+    /** The final E must reach the focused editor without toggling the inventory. */
+    public static void typeCraftingTable(Screen screen, String version) {
+        boolean legacy = classic(version);
+        type(screen, "crafting tabl", legacy);
+        try {
+            sendKey(screen, InputConstants.KEY_E, legacy, "keyPressed", 0);
+            type(screen, "e", legacy);
+            sendKey(screen, InputConstants.KEY_E, legacy, "keyReleased", 0);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException("Cannot send the inventory shortcut during search", e);
+        }
+    }
+
     // Resolve input on the base class. Looking up a method on a mod screen
     // can link unrelated optional parameter types such as Mekanism chemicals.
     // Invocation still dispatches to the concrete screen's override.

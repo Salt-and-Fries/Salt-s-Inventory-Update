@@ -12681,7 +12681,7 @@ public final class InWorldGameplayHarness {
                 }
                 return;
             }
-            if (SCENARIO.equals("tabfocus")) {
+            if (SCENARIO.equals("tabfocus") || SCENARIO.equals("tabmanual")) {
                 addPackCreativeSearch();
                 return;
             }
@@ -13695,7 +13695,8 @@ public final class InWorldGameplayHarness {
                 capture("pack-creative");
             }, 16);
         boolean ordinarySearch = SCENARIO.equals("tabfocus");
-        if (!ordinarySearch) add("pack-creative-bottom-tab", () -> {
+        boolean manual = SCENARIO.equals("tabmanual");
+        if (!ordinarySearch && !manual) add("pack-creative-bottom-tab", () -> {
             var window = windowKind("CREATIVE");
             var page = (List<?>) call(screen(), "creativeTabsForPage", window);
             String control = SCENARIO.equals("atm10") ? "DarkModeButton" : "AetherIIGuidebook";
@@ -13730,10 +13731,21 @@ public final class InWorldGameplayHarness {
                 check("creative-auto-focus", field(screen(), "editingCreativeSearchWindow") == windowKind("CREATIVE"));
             } else {
                 check("pack-creative-manual-focus", field(screen(), "editingCreativeSearchWindow") == null);
+                if (manual) {
+                    CreativeInput.type(screen(), "zz", CreativeInput.classic(VersionInfo.MINECRAFT_VERSION));
+                    check("pack-creative-no-input", "".equals(field(windowKind("CREATIVE"), "creativeSearch")));
+                }
                 var rect = call(screen(), "creativeSearchRect", windowKind("CREATIVE"));
                 clickAt(number(rect, "x") + 5, number(rect, "y") + 4);
             }
-            CreativeInput.type(screen(), query, VersionInfo.MINECRAFT_VERSION.startsWith("1."));
+            if (manual) {
+                var inventory = windowKind("INVENTORY");
+                var owner = windowKind("CREATIVE");
+                CreativeInput.typeCraftingTable(screen(), VersionInfo.MINECRAFT_VERSION);
+                check("pack-creative-inventory-key", windowKind("CREATIVE") == owner
+                        && field(screen(), "editingCreativeSearchWindow") == owner
+                        && windowKind("INVENTORY") == inventory && carried() == 0);
+            } else CreativeInput.type(screen(), query, CreativeInput.classic(VersionInfo.MINECRAFT_VERSION));
         }, () -> query.equals(field(windowKind("CREATIVE"), "creativeSearch")), () -> {
             Object owner = windowKind("CREATIVE");
             check("pack-creative-result", field(screen(), "editingCreativeSearchWindow") == owner
@@ -13751,9 +13763,11 @@ public final class InWorldGameplayHarness {
         }, () -> true, () -> {
             Object owner = windowKind("CREATIVE");
             // The XyCraft focus mixin ships only with the ATM10 build.
-            String expected = SCENARIO.equals("atm10") ? "" : query;
+            boolean clear = SCENARIO.equals("atm10") || manual && VersionInfo.MINECRAFT_VERSION.equals("1.21.1");
+            String expected = clear ? "" : query;
             check("pack-creative-right-click", expected.equals(field(owner, "creativeSearch"))
                 && field(screen(), "editingCreativeSearchWindow") == owner && carried() == 0);
+            if (manual) capture("pack-creative-secondary");
         }, 6);
         add("pack-mode-survival", () -> {
             closeWindows();
