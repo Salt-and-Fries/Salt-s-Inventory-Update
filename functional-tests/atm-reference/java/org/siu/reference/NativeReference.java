@@ -98,6 +98,7 @@ import org.siu.fixture.TransmogFixture;
 import org.siu.fixture.RelicsFixture;
 import org.siu.fixture.CreativeInput;
 import org.siu.fixture.LightsFixture;
+import org.siu.fixture.LightingDevices;
 import org.siu.fixture.WitcheryFixture;
 import org.siu.fixture.FastBenchFixture;
 import org.siu.fixture.StationFixture;
@@ -1353,6 +1354,37 @@ final class NativeReference {
         }));
         steps.add(new Step("lights-jei-clear", () -> NativeJei.filter(""), () -> light.outside(), 4, () -> {}));
         close("lights-jei", false);
+        steps.add(new Step("lights-linker", () -> server(p -> LightingDevices.prepare(p, Client.level(p), origin,
+                Client.block(LightingDevices.SWITCH), Client.item(LightingDevices.LINKER))),
+                () -> pending.isDone() && LightingDevices.mode(mc.player.getMainHandItem(), false), 7, () -> {}));
+        steps.add(new Step("lights-aim", () -> LightingDevices.aim(mc, origin),
+                () -> LightingDevices.aimed(mc, origin), 7, () -> {}));
+        steps.add(new Step("lights-wheel", () -> HostedInput.wheel(mc, plan.minecraft.startsWith("26.")),
+                () -> LightingDevices.mode(mc.player.getMainHandItem(), true), 7, () -> {}));
+        steps.add(new Step("lights-remote", () -> server(p -> LightingDevices.equipRemote(p, Client.item(LightingDevices.REMOTE))),
+                () -> pending.isDone() && LightingDevices.linked(mc.player.getMainHandItem(), 0), 6, () -> {}));
+        steps.add(new Step("lights-link", () -> LightingDevices.toggleLink(mc, origin),
+                () -> LightingDevices.linked(mc.player.getMainHandItem(), 1), 6, () -> mc.options.keyShift.setDown(false)));
+        steps.add(new Step("lights-release", () -> {}, () -> !mc.player.isShiftKeyDown(), 6, () -> {}));
+        steps.add(new Step("lights-use", () -> mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND),
+                () -> LightingDevices.switched(mc.level, origin), 6, () -> {}));
+        steps.add(new Step("lights-stored", () -> server(p -> {
+            LightingDevices.store(p, Client.level(p), origin);
+            require(LightingDevices.stored(p), "Missing linked remote or changed linker mode");
+        }), () -> pending.isDone() && LightingDevices.stored(mc.player), 6, () -> {}));
+        steps.add(new Step("lights-tools", () -> Client.screen(mc, new InventoryScreen(mc.player)),
+                () -> Client.screen(mc) instanceof InventoryScreen, 8, () -> {}));
+        for (var tip : LightingDevices.Tooltip.values()) {
+            steps.add(new Step(tip.label, () -> {
+                var slot = playerSource(tip.slot);
+                Client.hover(mc, containerScreen(), slot.x + 8, slot.y + 8);
+                tip.shift(mc, true);
+            }, () -> screenField(containerScreen(), "hoveredSlot") == playerSource(tip.slot)
+                    && tip.shown(mc, origin), 8, () -> capture(tip.label, "")));
+        }
+        steps.add(new Step("lights-shift-up", () -> LightingDevices.Tooltip.POSITION.shift(mc, false),
+                () -> LightingDevices.stored(mc.player), 5, () -> {}));
+        close("lights-tools", false);
     }
 
     private void trainingDummy() {
@@ -5018,7 +5050,7 @@ final class NativeReference {
                 var slot = playerSource(10);
                 Client.hover(mc, containerScreen(), slot.x + 8, slot.y + 8);
             }, () -> ArtificeFixture.selection(mc.player, playerSource(10).getItem(), -1, legacy), 7, () -> {}));
-            steps.add(new Step("artifice-wheel", () -> ArtificeFixture.wheel(mc, plan.minecraft.startsWith("26.")),
+            steps.add(new Step("artifice-wheel", () -> HostedInput.wheel(mc, plan.minecraft.startsWith("26.")),
                 () -> ArtificeFixture.selection(mc.player, playerSource(10).getItem(), 0, legacy), 12,
                 () -> capture("artifice-bullets", id)));
             steps.add(new Step("artifice-bullets-server", () -> server(p -> require(

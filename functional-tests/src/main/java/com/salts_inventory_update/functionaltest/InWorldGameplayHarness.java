@@ -88,6 +88,7 @@ import org.siu.fixture.RelicsFixture;
 import org.siu.fixture.CreateLogistics;
 import org.siu.fixture.CreativeInput;
 import org.siu.fixture.LightsFixture;
+import org.siu.fixture.LightingDevices;
 import org.siu.fixture.WitcheryFixture;
 import org.siu.fixture.FastBenchFixture;
 import org.siu.fixture.StationFixture;
@@ -27439,6 +27440,47 @@ public final class InWorldGameplayHarness {
             add("lights-jei-clear", () -> call(screen(), "setJeiSearchText", windowKind("JEI"), ""),
                     () -> com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserBridge.access().filterText().isEmpty(),
                     InWorldGameplayHarness::closeWindows, 4);
+            devices();
+        }
+
+        private void devices() {
+            add("lights-linker", () -> server(() -> {
+                LightingDevices.prepare(player(), serverLevel(), origin,
+                        (net.minecraft.world.level.block.Block) registryValue("BLOCK", LightingDevices.SWITCH),
+                        (net.minecraft.world.item.Item) registryValue("ITEM", LightingDevices.LINKER));
+                return true;
+            }), () -> taskDone() && nativeScreen() == null && LightingDevices.mode(mc.player.getMainHandItem(), false),
+                    () -> {}, 7);
+            add("lights-aim", () -> LightingDevices.aim(mc, origin), () -> LightingDevices.aimed(mc, origin), () -> {}, 7);
+            add("lights-wheel", () -> HostedInput.wheel(mc, VersionInfo.MINECRAFT_VERSION.startsWith("26.")),
+                    () -> LightingDevices.mode(mc.player.getMainHandItem(), true), () -> {}, 7);
+            add("lights-remote", () -> server(() -> {
+                LightingDevices.equipRemote(player(), (net.minecraft.world.item.Item) registryValue("ITEM", LightingDevices.REMOTE));
+                return true;
+            }), () -> taskDone() && LightingDevices.linked(mc.player.getMainHandItem(), 0), () -> {}, 6);
+            add("lights-link", () -> LightingDevices.toggleLink(mc, origin),
+                    () -> LightingDevices.linked(mc.player.getMainHandItem(), 1), () -> mc.options.keyShift.setDown(false), 6);
+            add("lights-release", () -> {}, () -> !mc.player.isShiftKeyDown(), () -> {}, 6);
+            add("lights-use", () -> mc.gameMode.useItem(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND),
+                    () -> LightingDevices.switched(mc.level, origin), () -> {}, 6);
+            add("lights-stored", () -> server(() -> {
+                LightingDevices.store(player(), serverLevel(), origin);
+                return LightingDevices.stored(player());
+            }), () -> taskDone() && LightingDevices.stored(mc.player),
+                    () -> check("lights-devices-server", Boolean.TRUE.equals(task.join())), 6);
+            add("lights-tools", () -> InventoryDesktopScreen.openOrToggleInventory(mc),
+                    () -> windowKind("INVENTORY") != null, () -> {}, 8);
+            for (var tip : LightingDevices.Tooltip.values()) {
+                add(tip.label, () -> {
+                    var point = slotPoint(0, tip.slot, windowKind("INVENTORY"));
+                    hudPointerAt(point[0], point[1]);
+                    tip.shift(mc, true);
+                }, () -> tip.shown(mc, origin), () -> capture(tip.label), 8);
+            }
+            add("lights-tools-close", () -> {
+                LightingDevices.Tooltip.POSITION.shift(mc, false);
+                closeWindows();
+            }, () -> nativeScreen() == null && LightingDevices.stored(mc.player), () -> {}, 6);
         }
     }
 

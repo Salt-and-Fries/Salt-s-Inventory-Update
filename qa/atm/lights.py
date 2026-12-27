@@ -9,6 +9,7 @@ from . import fabric, pack
 PINS = json.loads(Path(__file__).with_suffix(".json").read_bytes())
 PROFILES = (*PINS, "26.1.2")
 FRAMES = {"lights-category", "lights-search", "lights-cycle"}
+SURVIVAL = {"lights-jei", "lights-jei-cycle", "lights-mode", "lights-count", "lights-position"}
 CHECKS = {"lights-bound", "lights-tab", "lights-result", "lights-pixel-change", "lights-restored",
           "creative-tab-search-matches-hit", "lights-clean"}
 

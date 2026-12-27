@@ -1907,7 +1907,7 @@ def verify(plan, expected, output):
     elif plan["scenario"] == "lights":
         required.update(dict.fromkeys(client.PANELS["lights"].FRAMES, "net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen"))
         if plan["minecraft"] in ("1.21.1", "26.1.2"):
-            required.update(dict.fromkeys(("lights-jei", "lights-jei-cycle"), "net.minecraft.client.gui.screens.inventory.InventoryScreen"))
+            required.update(dict.fromkeys(client.PANELS["lights"].SURVIVAL, "net.minecraft.client.gui.screens.inventory.InventoryScreen"))
     elif plan["scenario"] == "scans":
         required.update(dict.fromkeys(client.PANELS["scans"].NATIVE_FRAMES, "net.minecraft.client.gui.screens.inventory.InventoryScreen"))
     elif plan["scenario"] == "relics":

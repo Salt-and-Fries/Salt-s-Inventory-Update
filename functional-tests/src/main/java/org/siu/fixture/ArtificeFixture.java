@@ -1,7 +1,6 @@
 package org.siu.fixture;
 
 import net.minecraft.client.KeyMapping;
-import net.minecraft.client.Minecraft;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
@@ -43,18 +42,6 @@ public final class ArtificeFixture {
             return actual == index;
         } catch (ReflectiveOperationException failure) {
             throw new IllegalStateException("Cannot inspect the Artifice bullet box", failure);
-        }
-    }
-
-    public static void wheel(Minecraft mc, boolean modern) {
-        try {
-            var mouse = mc.mouseHandler;
-            long window = (long) mc.getWindow().getClass().getMethod(modern ? "handle" : "getWindow").invoke(mc.getWindow());
-            var scroll = mouse.getClass().getDeclaredMethod("onScroll", long.class, double.class, double.class);
-            scroll.setAccessible(true);
-            scroll.invoke(mouse, window, 0.0, -1.0);
-        } catch (ReflectiveOperationException failure) {
-            throw new IllegalStateException("Cannot scroll the native bullet box", failure);
         }
     }
 

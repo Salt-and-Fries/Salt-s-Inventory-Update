@@ -67,6 +67,19 @@ public final class HostedInput {
         mc.player.setXRot((float) -Math.toDegrees(Math.atan2(delta.y, delta.horizontalDistance())));
     }
 
+    /** Scroll one notch in the world through the game's normal mouse callback. */
+    public static void wheel(Minecraft mc, boolean modern) {
+        try {
+            var mouse = mc.mouseHandler;
+            long window = (long) mc.getWindow().getClass().getMethod(modern ? "handle" : "getWindow").invoke(mc.getWindow());
+            var scroll = mouse.getClass().getDeclaredMethod("onScroll", long.class, double.class, double.class);
+            scroll.setAccessible(true);
+            scroll.invoke(mouse, window, 0.0, -1.0);
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot scroll the hosted mouse", failure);
+        }
+    }
+
     public static void shiftClick(Screen screen, String version, double x, double y) {
         shiftButton(screen, version, x, y, InputConstants.MOUSE_BUTTON_LEFT);
     }
