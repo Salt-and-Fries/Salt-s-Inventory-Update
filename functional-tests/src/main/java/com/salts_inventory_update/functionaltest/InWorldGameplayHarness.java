@@ -236,6 +236,7 @@ import org.siu.fixture.FurnitureHud;
 import org.siu.fixture.EnderIoFixture.Bundle;
 import org.siu.fixture.CraftingTweakFixture;
 import org.siu.fixture.ExtendedCraftingCase;
+import org.siu.fixture.CucumberHints;
 import org.siu.fixture.CraftingTerminalFixture;
 import org.siu.fixture.ExtendedAeFixture;
 import org.siu.fixture.WirelessTerminalFixture;
@@ -14748,7 +14749,28 @@ public final class InWorldGameplayHarness {
                 InWorldGameplayHarness::taskDone, () -> check(label + "-server", Boolean.TRUE.equals(task.join())), 6);
     }
 
+    private static void cucumberHints() {
+        var sample = new CucumberHints(VersionInfo.MINECRAFT_VERSION);
+        add("ec-hints-sample", () -> server(() -> {
+            sample.supply(serverMenu(), true);
+            return null;
+        }), () -> taskDone() && sample.ready(currentSession().menu()), () -> {}, 8);
+        for (var view : CucumberHints.View.values()) {
+            add(view.label, () -> {
+                var point = slotPoint(1);
+                hudPointerAt(point[0], point[1]);
+                call(screen(), "mouseMoved", point[0], point[1]);
+                sample.begin(mc, view);
+            }, () -> true, () -> sample.verify(mc, currentSession().menu(), view, () -> capture(view.label)), 8);
+        }
+        add("ec-hints-reset", () -> server(() -> {
+            sample.supply(serverMenu(), false);
+            return null;
+        }), () -> taskDone() && !currentSession().menu().getSlot(1).hasItem(), () -> {}, 8);
+    }
+
     private static void extendedCrafting(String label) {
+        if (label.equals("ec-basic_table") && SCENARIO.equals("extcraft")) cucumberHints();
         if (label.endsWith("_table") && com.salts_inventory_update.api.integration.DesktopEnvironment.isModLoaded("craftingtweaks"))
             CraftingTweakProbe.extended(label);
         var sample = ExtendedCraftingCase.find(label);

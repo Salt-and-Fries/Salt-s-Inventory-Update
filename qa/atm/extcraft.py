@@ -15,6 +15,7 @@ SLOTS = {"ec-" + tier + suffix: 36 + size * size + outputs
 SLOTS.update({"ec-" + name: 46 for name in MACHINES if name.endswith("_crafter")})
 SLOTS.update({"ec-crafting_core": 36, "ec-flux_alternator": 36, "ec-compressor": 39})
 ACTIONS = {"ec-crystaltine": "ec-elite_table", "ec-material": "ec-compressor", "ec-material-result": "ec-compressor",
+           **dict.fromkeys(("ec-hints", "ec-tags", "ec-data"), "ec-basic_table"),
            **dict.fromkeys(("ec-powered", "ec-processing", "ec-powered-result"), "ec-ultimate_auto_table")}
 FRAMES = set(BLOCKS) | set(ACTIONS)
 CHECKS = {name + "-" + suffix for name in BLOCKS

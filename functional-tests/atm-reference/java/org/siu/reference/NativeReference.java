@@ -246,6 +246,7 @@ import org.siu.fixture.FurnitureHud;
 import org.siu.fixture.EnderIoFixture.Bundle;
 import org.siu.fixture.CraftingTweakFixture;
 import org.siu.fixture.ExtendedCraftingCase;
+import org.siu.fixture.CucumberHints;
 import org.siu.fixture.CraftingTerminalFixture;
 import org.siu.fixture.ExtendedAeFixture;
 import org.siu.fixture.WirelessTerminalFixture;
@@ -9195,6 +9196,21 @@ final class NativeReference {
                         && fixture.claimed(p, p.containerMenu, Client::item, harvest[0]), "Lost output from " + label))));
     }
 
+    private void cucumberHints(String id) {
+        var sample = new CucumberHints(plan.minecraft);
+        steps.add(new Step("ec-hints-sample", () -> server(p -> sample.supply(p.containerMenu, true)),
+                () -> pending.isDone() && sample.ready(mc.player.containerMenu), 8, () -> {}));
+        for (var view : CucumberHints.View.values()) {
+            steps.add(new Step(view.label, () -> {
+                var slot = mc.player.containerMenu.getSlot(1);
+                Client.hover(mc, containerScreen(), slot.x + 8, slot.y + 8);
+                sample.begin(mc, view);
+            }, () -> true, 8, () -> sample.verify(mc, mc.player.containerMenu, view, () -> capture(view.label, id))));
+        }
+        steps.add(new Step("ec-hints-reset", () -> server(p -> sample.supply(p.containerMenu, false)),
+                () -> pending.isDone() && !mc.player.containerMenu.getSlot(1).hasItem(), 8, () -> {}));
+    }
+
     private void extendedRecipe(ExtendedCraftingCase sample, String id) {
         String version = plan.minecraft;
         String label = sample.label;
@@ -9807,6 +9823,7 @@ final class NativeReference {
         if (name.startsWith("rs-type-")) steps.add(new Step(name + "-unhovered",
                 () -> Client.hover(mc, containerScreen(), 10, 42), () -> true, 5, () -> capture(name, id)));
         if (plan.scenario.equals("extcraft")) {
+            if (name.equals("ec-basic_table")) cucumberHints(id);
             var sample = ExtendedCraftingCase.find(name);
             if (sample != null) extendedRecipe(sample, id);
         }
