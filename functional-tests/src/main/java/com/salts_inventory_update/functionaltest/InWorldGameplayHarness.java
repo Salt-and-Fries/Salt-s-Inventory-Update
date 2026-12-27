@@ -8744,6 +8744,7 @@ public final class InWorldGameplayHarness {
                                     && (action != AeCardFixture.Step.REOPEN ||
                                         AeCardFixture.Capacity.REMOVE.visible(content(), currentSession().menu())), () -> {
                         check(action.label + "-single-session", sessions().size() == 1 && carried() == 0);
+                        check(action.label + "-locked", com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(mc.player));
                         if (action == AeCardFixture.Step.PICK_AMOUNT) {
                             Object body = call(content(), "desktopContentBounds");
                             int bottom = (int) call(body, "getY") + (int) call(body, "getHeight");
@@ -8861,15 +8862,19 @@ public final class InWorldGameplayHarness {
                     var point = change.playerSlot >= 0
                             ? slotPoint(DesktopPackets.PLAYER_MENU_SESSION, change.playerSlot, windowKind("INVENTORY"))
                             : slotPoint(AeCardFixture.Capacity.installedSlot(currentSession().menu(), AeNetworkProbe.item(AeCardFixture.CAPACITY)));
+                    hudPointerAt(point[0], point[1]);
+                    call(screen(), "mouseMoved", point[0], point[1]);
                     HostedInput.shiftClick(screen(), VersionInfo.MINECRAFT_VERSION, point[0], point[1]);
-                }, () -> change.visible(content(), currentSession().menu()), () -> {
+                }, () -> !DesktopContainerClient.hasPendingSlotMutations()
+                        && change.visible(content(), currentSession().menu()), () -> {
                     check(change.label + "-single-session", sessions().size() == 1 && carried() == 0);
                     Object bounds = call(content(), "desktopContentBounds");
                     check(change.label + "-height", (int) call(bounds, "getHeight") == 163 + 18 * change.count);
                     capture(change.label);
                 }, 10);
                 add(change.label + "-server", () -> server(() ->
-                                change.stored(serverMenu(), player(), AeNetworkProbe.item(AeCardFixture.CAPACITY))),
+                                com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(player())
+                                        && change.stored(serverMenu(), player(), AeNetworkProbe.item(AeCardFixture.CAPACITY))),
                         InWorldGameplayHarness::taskDone,
                         () -> check(change.label + "-authority", Boolean.TRUE.equals(task.join())), 3);
             }

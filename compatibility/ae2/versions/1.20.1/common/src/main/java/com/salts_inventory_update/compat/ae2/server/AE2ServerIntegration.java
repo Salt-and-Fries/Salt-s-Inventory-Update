@@ -37,8 +37,13 @@ public final class AE2ServerIntegration {
     public static final net.minecraft.resources.ResourceLocation CPU_STATE_CHANNEL = com.salts_inventory_update.compat.ae2.menu.DesktopProtocol.CPU_STATE_CHANNEL;
 
     private static ItemMenuHost host(net.minecraft.world.entity.player.Player player, AbstractContainerMenu menu) {
-        return menu instanceof AEBaseMenu ae && ae.getTarget() instanceof ItemMenuHost item
-                && item.getPlayer() == player ? item : null;
+        if (!(menu instanceof AEBaseMenu ae)) return null;
+        // A card editor targets the card configuration. The terminal that
+        // owns it is still mutable and must stay locked for the whole edit.
+        Object target = ae.getTarget();
+        if (!(target instanceof ItemMenuHost) && ae instanceof appeng.menu.ISubMenu sub)
+            target = sub.getHost();
+        return target instanceof ItemMenuHost item && item.getPlayer() == player ? item : null;
     }
 
     private static final class ToolboxState {
@@ -140,7 +145,7 @@ public final class AE2ServerIntegration {
             }
             DesktopServerApi.registerPayload(type, WIRELESS_CHANNEL, request -> {
                 var host = host(request.player(), request.menu());
-                if (host != null) {
+                if (host != null && request.menu().getTarget() == host) {
                     com.salts_inventory_update.compat.ae2.menu.WirelessTerminalPackets.switchTerminal(request, host.getItemStack());
                 } else {
                     request.reject("Wireless terminal owner changed");

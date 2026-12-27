@@ -291,12 +291,15 @@ def checks(version):
     if version in PORTABLE_RUNTIME:
         return OMNI_CHECKS | WUT_CHECKS | WUT_LAYOUT | {"ae2-survival", "ae2-wt-withdraw-authority", "ae2-wt-deposit-authority"}
     card_checks = {name + "-single-session" for name in card_actions(version)}
+    for editor in card_edits(version):
+        card_checks.update((f"ae2-card-{editor}-locked", f"ae2-card-{editor}-back-locked"))
     card_checks.update(name + "-authority" for name in requester_actions(version))
     card_checks.update(f"ae2-card-{action}-{edit}-{check}" for action, edits in card_edits(version).items()
                        for edit in edits for check in ("hit", "authority"))
     if version == "1.20.1":
         return FORGE_CHECKS | card_checks
-    card_checks.update(("ae2-card-picker-footer", "ae2-card-export-reopen-authority"))
+    card_checks.update(("ae2-card-picker-footer", "ae2-card-export-reopen-authority",
+                        "ae2-card-export-reopen-locked", "ae2-card-export-return-locked"))
     card_checks.update(f"{name}-{check}" for name in CAPACITY_EDITS for check in ("authority", "height"))
     if version == "1.21.1":
         card_checks.update(f"{name}-{check}" for name in JEI_EXTRAS for check in ("recipe", "output", "server"))

@@ -34,7 +34,12 @@ final class AeItemSources {
     }
 
     private static ItemMenuHost<?> host(Player player, AbstractContainerMenu menu) {
-        return menu instanceof AEBaseMenu ae && ae.getTarget() instanceof ItemMenuHost<?> item
-                && item.getPlayer() == player ? item : null;
+        if (!(menu instanceof AEBaseMenu ae)) return null;
+        // A card editor targets the card configuration. The terminal that
+        // owns it is still mutable and must stay locked for the whole edit.
+        Object target = ae.getTarget();
+        if (!(target instanceof ItemMenuHost<?>) && ae instanceof appeng.menu.ISubMenu sub)
+            target = sub.getHost();
+        return target instanceof ItemMenuHost<?> item && item.getPlayer() == player ? item : null;
     }
 }
