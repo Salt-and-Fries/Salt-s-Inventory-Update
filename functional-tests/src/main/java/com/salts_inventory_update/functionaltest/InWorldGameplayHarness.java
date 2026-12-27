@@ -167,6 +167,7 @@ import org.siu.fixture.GadgetFixture;
 import org.siu.fixture.GadgetCharge;
 import org.siu.fixture.TemplateTransfer;
 import org.siu.fixture.LaserFixture;
+import org.siu.fixture.LaserPages;
 import org.siu.fixture.ClassicPipeFixture;
 import org.siu.fixture.TransferLabelFixture;
 import org.siu.fixture.LogisticsFixture;
@@ -15642,6 +15643,39 @@ public final class InWorldGameplayHarness {
                         && ClassicPipeFixture.carpet(activeSession.menu(), 1), () -> {}, 14);
         add("classic-request-stock-count", () -> server(() -> ClassicPipeFixture.carpetStock(serverLevel(), origin, 1)),
                 InWorldGameplayHarness::taskDone, () -> check("classic-request-quantity-server", Boolean.TRUE.equals(task.join())), 5);
+    }
+
+    private static final class LaserPageProbe {
+        private static Object content() { return field(field(activeWindow, "apiState"), "screen"); }
+
+        static void run(String label, LaserPages pages) {
+            for (var action : LaserPages.Action.values()) {
+                // Exercise a direct click from the selected row to Remove
+                // without relying on an intervening render to refresh hover.
+                if (action == LaserPages.Action.TO_REMOVE) continue;
+                add(label + "-" + action.name().toLowerCase(java.util.Locale.ROOT), () -> {
+                    var point = projectedPoint(new DesktopWindowBounds(action.x, action.y, 1, 1), -1);
+                    if (action == LaserPages.Action.ENTER) pages.type(screen(), VersionInfo.MINECRAFT_VERSION);
+                    else if (action.pointer()) hudPointerAt(point[0], point[1]);
+                    else if (action.wheel())
+                        HostedInput.scroll(screen(), VersionInfo.MINECRAFT_VERSION, point[0], point[1], action.delta());
+                    else clickAt(point[0], point[1]);
+                }, () -> pages.ready(action, content(), true), () -> {
+                    if (action.frame != null) capture(label + "-" + action.frame);
+                }, 5);
+            }
+            add(label + "-close-edited", InWorldGameplayHarness::closeWindows, () -> sessions().isEmpty(), () -> {}, 5);
+            add(label + "-authority", () -> server(() -> pages.saved(player().getMainHandItem())),
+                    InWorldGameplayHarness::taskDone, () -> check(label + "-saved", Boolean.TRUE.equals(task.join())), 5);
+            add(label + "-reopen", () -> mc.gameMode.useItem(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND),
+                    () -> sessions().size() == 1 && windowSession(sessions().get(0).sessionId()) != null, () -> {
+                        activeSession = sessions().get(0);
+                        activeWindow = windowSession(activeSession.sessionId());
+                    }, 6);
+            add(label + "-reopened", () -> {}, () -> pages.ready(LaserPages.Action.REMOVE, content(), true)
+                    && carried() == 0 && com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(mc.player),
+                    () -> capture(label + "-reopen"), 5);
+        }
     }
 
     private static void laserNodeControls() {
@@ -35433,6 +35467,7 @@ public final class InWorldGameplayHarness {
         }
 
         private static void addItemIntegration(String label, String itemId, String heldMenu) {
+            var laserPages = LaserPages.forLabel(label);
             boolean energy = SCENARIO.equals("energized");
             boolean filter = SCENARIO.equals("endfilter");
             boolean device = SCENARIO.equals("mekdevices");
@@ -35498,6 +35533,7 @@ public final class InWorldGameplayHarness {
                     if (label.startsWith("ln-")) LogisticsFixture.seed(p, label, stack);
                     if (itemId.equals(DireFixture.TOOL)) DireFixture.secondTool(p, stack);
                     if (LaserFixture.FILTER.equals(label)) p.getInventory().setItem(9, new ItemStack(Items.COAL, 3));
+                    if (laserPages != null) laserPages.seed(stack);
                     if (mining) stack = GadgetFixture.filter(p, stack,
                             id -> (net.minecraft.world.item.Item) registryValue("ITEM", id));
                     if (label.startsWith("rf-item-tablet_"))
@@ -35720,6 +35756,7 @@ public final class InWorldGameplayHarness {
                     }, 6);
             if (mining || LaserFixture.FILTER.equals(label)) addGhostFilter(label);
             if (LaserFixture.FILTER.equals(label)) addCatalogSample();
+            if (laserPages != null) LaserPageProbe.run(label, laserPages);
             if (PneumaticTools.FILTER.equals(label)) pneumaticPickers();
             if (LogisticsFixture.edits(label)) logisticsControls(label);
             if (LogisticsFixture.PATTERN.equals(label)) add(label + "-feedback",

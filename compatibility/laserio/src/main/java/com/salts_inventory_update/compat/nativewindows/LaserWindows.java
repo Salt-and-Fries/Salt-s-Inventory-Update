@@ -23,6 +23,11 @@ public final class LaserWindows {
         LaserNodeContainer siu$nodeMenu();
     }
 
+    /** Only the two paginated filters read a row cached by the last render. */
+    public interface TagList {
+        void siu$pointAtTag(double x, double y);
+    }
+
     public static void initializeClient() {
         DesktopClientApi.onClientStarted(client -> LaserMenus.install());
         for (String editor : LaserMenus.EDITORS)

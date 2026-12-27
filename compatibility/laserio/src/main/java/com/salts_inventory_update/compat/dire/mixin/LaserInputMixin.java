@@ -9,6 +9,7 @@ import com.direwolf20.laserio.common.items.filters.BaseFilter;
 import com.salts_inventory_update.api.client.desktop.DesktopNativeContext;
 import com.salts_inventory_update.api.client.desktop.DesktopNativeRegion;
 import com.salts_inventory_update.api.client.desktop.DesktopNativeWidgetInput;
+import com.salts_inventory_update.compat.nativewindows.LaserWindows;
 import com.salts_inventory_update.compat.nativewindows.NativePointer;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.network.chat.Component;
@@ -36,6 +37,7 @@ abstract class LaserInputMixin extends AbstractContainerScreen<AbstractContainer
     @Override public boolean desktopWidgetPressed(DesktopNativeContext<?, ?> context, double x, double y, int button) {
         var point = context.nativeSourceAt(x, y).orElse(null);
         if (point == null || context.model() != menu) return false;
+        if (this instanceof LaserWindows.TagList tags) tags.siu$pointAtTag(point.x(), point.y());
         for (var cell : context.nativeView().slots()) {
             if (cell.player() || !cell.active() || !DesktopNativeRegion.contains(cell.bounds(), point.x(), point.y())) continue;
             var slot = menu.getSlot(cell.menuSlotId());

@@ -793,6 +793,8 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         required.update(("laser-card_item-mode-pixels", "laser-filter_basic-mode-pixels"))
         required.update(("laser-card_item-saved", "laser-filter_basic-saved", "laser-filter_basic-sample-server",
                          "laser-filter_basic-clear-server"))
+        required.update(label + "-" + action for label in ("laser-filter_tag", "laser-filter_nbt")
+                        for action in ("stale_remove", "down", "up", "down_again", "up_again", "saved", "reopened"))
         required.update(name + "-menu-type" for name in menus)
         required.update(name + "-" + suffix for name in laserio.items(mc)
                         for suffix in ("client-lock", "server-lock", "released"))

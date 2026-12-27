@@ -177,6 +177,7 @@ import org.siu.fixture.GadgetFixture;
 import org.siu.fixture.GadgetCharge;
 import org.siu.fixture.TemplateTransfer;
 import org.siu.fixture.LaserFixture;
+import org.siu.fixture.LaserPages;
 import org.siu.fixture.ClassicPipeFixture;
 import org.siu.fixture.TransferLabelFixture;
 import org.siu.fixture.LogisticsFixture;
@@ -5066,6 +5067,7 @@ final class NativeReference {
     }
 
     private void heldItem(String name, String id) {
+        var laserPages = LaserPages.forLabel(name);
         boolean compact = name.equals(RebornFixture.COMPACT);
         if (id.startsWith("computercraft:")) {
             for (var source : ComputerMedia.values()) {
@@ -5217,6 +5219,7 @@ final class NativeReference {
             }
             if (plan.scenario.equals("theurgy")) TheurgyFixture.prepare(p);
             if (LaserFixture.FILTER.equals(name)) p.getInventory().setItem(9, new ItemStack(Items.COAL, 3));
+            if (laserPages != null) laserPages.seed(held);
             if (PneumaticWork.MARKET.equals(name)) PneumaticWork.charge(held);
             if (SilentFixture.contents(id) != null)
                 p.getInventory().setItem(9, new ItemStack(Client.item(SilentFixture.contents(id))));
@@ -5390,6 +5393,7 @@ final class NativeReference {
                 4, () -> capture(name + "-feedback", id)));
         if (id.equals(DireFixture.TOOL)) direTool(id);
         if (id.equals(GadgetFixture.LASER) || LaserFixture.FILTER.equals(name)) ghostFilter(name, id);
+        if (laserPages != null) laserFilterPages(name, id, laserPages);
         if (id.equals(AetherFixture.BOOK)) readLore();
         if (id.equals(EvilFixture.CRAFTER)) evilCrafting(id);
         if (id.equals(DynamicsFixture.BOOK) || id.equals(EvilFixture.BOOK)) {
@@ -6666,6 +6670,28 @@ final class NativeReference {
     private void laserSetting(int x, int y) {
         var screen = Client.screen(mc);
         Client.clickAbsolute(screen, (screen.width - 176) / 2 + x, (screen.height - 181) / 2 + y);
+    }
+
+    private void laserFilterPages(String name, String id, LaserPages pages) {
+        for (var action : LaserPages.Action.values()) {
+            // A stale selection on the original can index beyond the short
+            // last page. Observe it, then use the buttons and a fresh selection.
+            if (action == LaserPages.Action.STALE_REMOVE || action.wheel()) continue;
+            steps.add(new Step(name + "-" + action, () -> {
+                var view = containerScreen();
+                if (action == LaserPages.Action.ENTER) pages.type(view, plan.minecraft);
+                else if (action.pointer()) Client.hover(mc, view, action.x, action.y);
+                else Client.click(view, action.x, action.y);
+            }, () -> pages.ready(action, containerScreen(), false), 5, () -> {
+                if (action.frame != null) capture(name + "-" + action.frame, id);
+            }));
+        }
+        close(name + "-edited", false);
+        steps.add(new Step(name + "-saved", () -> server(p -> require(pages.saved(p.getMainHandItem()),
+                "LaserIO did not save the selected filter row")), () -> true, 4, () -> {}));
+        steps.add(new Step(name + "-reopen", () -> mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND),
+                () -> Client.screen(mc) instanceof AbstractContainerScreen<?> view
+                        && pages.ready(LaserPages.Action.REMOVE, view, false), 6, () -> capture(name + "-reopen", id)));
     }
 
     private void laserNode(String id) {
