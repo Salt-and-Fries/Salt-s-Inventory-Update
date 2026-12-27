@@ -64,11 +64,16 @@ public final class AePatternNameFixture {
         click.accept(button.getX() + button.getWidth() / 2, button.getY() + button.getHeight() / 2);
     }
 
-    public static boolean renamed(Object menu) {
+    public static boolean renamed(Object menu) { return namedInput(menu, 3); }
+
+    // PatternEncodingLogic.fixCraftingRecipes retains the key but normalizes its amount.
+    public static boolean craftingInput(Object menu) { return namedInput(menu, 1); }
+
+    private static boolean namedInput(Object menu, int amount) {
         try {
             var generic = Class.forName("appeng.api.stacks.GenericStack");
             var stack = generic.getMethod("fromItemStack", ItemStack.class).invoke(null, input(menu).getItem());
-            if (stack == null || (long) generic.getMethod("amount").invoke(stack) != 3) return false;
+            if (stack == null || (long) generic.getMethod("amount").invoke(stack) != amount) return false;
             var key = generic.getMethod("what").invoke(stack);
             var value = (ItemStack) key.getClass().getMethod("toStack").invoke(key);
             return value.is(Items.RAW_IRON) && NAME.equals(value.getHoverName().getString());
