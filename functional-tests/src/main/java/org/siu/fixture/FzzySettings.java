@@ -83,11 +83,14 @@ public final class FzzySettings {
             Object client = type.getField("CLIENT").get(null);
             var loaded = api.getMethod("isConfigLoaded", String.class, type);
             String scope = SCOPE + "." + path;
-            if ((boolean) loaded.invoke(null, scope, client)) throw new IllegalStateException("Scope already in use " + scope);
+            // Fzzy's String overload looks up the config owning a member. It tries
+            // only prefixes before a dot, so a bare scope tests the namespace alone.
+            String member = scope + ".name";
+            if ((boolean) loaded.invoke(null, member, client)) throw new IllegalStateException("Scope already in use " + scope);
             // First launch needs Fzzy's read-or-create step before its file watcher registers.
-            api.getMethod("registerAndLoadConfig", Supplier.class, type).invoke(null, factory, client);
-            if (!(boolean) loaded.invoke(null, scope, client)
-                    || (boolean) loaded.invoke(null, scope, type.getField("SERVER").get(null)))
+            Object created = api.getMethod("registerAndLoadConfig", Supplier.class, type).invoke(null, factory, client);
+            if (!id.equals(config.getMethod("getId").invoke(created)) || !(boolean) loaded.invoke(null, member, client)
+                    || (boolean) loaded.invoke(null, member, type.getField("SERVER").get(null)))
                 throw new IllegalStateException("Expected a client-only Fzzy config " + scope);
         } catch (ReflectiveOperationException failure) {
             throw new IllegalStateException("Cannot register the Fzzy client provider", failure);
