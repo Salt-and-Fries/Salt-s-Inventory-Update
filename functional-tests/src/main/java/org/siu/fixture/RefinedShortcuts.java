@@ -120,6 +120,19 @@ public enum RefinedShortcuts {
         return stack.is(Items.STONE) && stack.getCount() == 4;
     }
 
+    /** The keyboard handler owns Escape release when persistent windows are enabled. */
+    public static void escape() {
+        try {
+            try {
+                HostedInput.hold(InputConstants.KEY_ESCAPE, true);
+            } finally {
+                HostedInput.hold(InputConstants.KEY_ESCAPE, false);
+            }
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot tap Escape on the hosted display", failure);
+        }
+    }
+
     public boolean verified(ServerPlayer player, ServerLevel level, BlockPos origin, AbstractContainerMenu menu) {
         return menu.getCarried().isEmpty() && player.inventoryMenu.getCarried().isEmpty()
                 && !RefinedGear.matrix(menu).hasItem() && player.getInventory().countItem(Items.STONE) == (this == NETWORK ? 0 : 4)

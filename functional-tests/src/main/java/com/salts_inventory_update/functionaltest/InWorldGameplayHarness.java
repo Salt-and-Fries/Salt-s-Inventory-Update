@@ -17077,13 +17077,15 @@ public final class InWorldGameplayHarness {
                     if (windowKind("INVENTORY") == null) InventoryDesktopScreen.openOrToggleInventory(mc);
                 }, () -> windowKind("INVENTORY") != null && refinedGridActive(mode.fromNetwork()), () -> {}, 6);
                 if (mode == RefinedShortcuts.Close.STORE_X) {
-                    add(name + "-hide", InWorldGameplayHarness::pressEscape,
-                            () -> nativeScreen() == null && sessions().size() == 1, () -> {}, 6);
+                    add(name + "-hide", RefinedShortcuts::escape,
+                            () -> nativeScreen() == null && sessions().size() == 1 && sessions().get(0) == activeSession
+                                    && (boolean) field(activeWindow, "persistentHidden"), () -> {}, 6);
                     add(name + "-retain", () -> server(() -> RefinedShortcuts.Close.KEEP.retained(player(),
                             serverLevel(player()), origin)), InWorldGameplayHarness::taskDone,
                             () -> check(name + "-hidden-server", Boolean.TRUE.equals(task.join())), 5);
                     add(name + "-restore", () -> InventoryDesktopScreen.openOrToggleInventory(mc),
                             () -> nativeScreen() instanceof InventoryDesktopScreen && sessions().size() == 1
+                                    && sessions().get(0) == activeSession && !(boolean) field(activeWindow, "persistentHidden")
                                     && RefinedShortcuts.Close.KEEP.reopened(owner()), () -> {}, 6);
                 } else {
                     var point = new double[2];
@@ -17111,7 +17113,7 @@ public final class InWorldGameplayHarness {
                         clickSlot(RefinedGear.matrix(currentSession().menu()).index, left());
                         check(name + "-pending", DesktopContainerClient.hasPendingSlotMutations());
                     }
-                    if (mode.escape()) pressEscape();
+                    if (mode.escape()) RefinedShortcuts.escape();
                     else clickControl("CLOSE");
                     if (urgent) {
                         var request = field(activeWindow, "pendingNativeClose");
