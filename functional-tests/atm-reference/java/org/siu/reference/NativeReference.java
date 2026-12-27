@@ -1404,7 +1404,8 @@ final class NativeReference {
         }
 
         void fzzy() {
-            new org.siu.fixture.FzzySettings(plan.minecraft, () -> Client.screen(mc)).schedule(
+            new org.siu.fixture.FzzySettings(plan.minecraft, ReferenceLoader.FABRIC ? "atm_ui_reference" : "siu_fixture",
+                    () -> Client.screen(mc)).schedule(
                     (name, start, ready, verify, ticks) -> steps.add(new Step(name, start, ready, ticks, verify)),
                     name -> captureStandalone(name, "fzzy"), () -> !Client.overlay(mc));
         }

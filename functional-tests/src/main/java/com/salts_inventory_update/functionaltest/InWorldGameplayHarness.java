@@ -13307,7 +13307,9 @@ public final class InWorldGameplayHarness {
                 return;
             }
             if (SCENARIO.equals("fzzy")) {
-                new org.siu.fixture.FzzySettings(VersionInfo.MINECRAFT_VERSION, InWorldGameplayHarness::nativeScreen)
+                new org.siu.fixture.FzzySettings(VersionInfo.MINECRAFT_VERSION,
+                        loadedMods().containsKey("fabricloader") ? "salts_gameplay_qa" : "siu_fixture",
+                        InWorldGameplayHarness::nativeScreen)
                         .schedule(InWorldGameplayHarness::add, name -> {
                             check(name + "-native", sessions().isEmpty() && carried() == 0
                                     && mc.player.containerMenu == mc.player.inventoryMenu);

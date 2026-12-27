@@ -12,14 +12,16 @@ import net.minecraft.network.chat.Component;
 /** Fzzy's real client commands. Only the two single-setting consumer scopes belong to QA. */
 public final class FzzySettings {
     private static final String ROOT = "me.fzzyhmstrs.fzzy_config.";
-    private static final String SCOPE = "siu_fixture";
+    // Fabric resolves the root caption from the owning mod's loader metadata.
+    private final String owner;
     private final String version;
     private final Supplier<?> active;
     private final Minecraft mc = Minecraft.getInstance();
     private Language before;
 
-    public FzzySettings(String version, Supplier<?> active) {
+    public FzzySettings(String version, String owner, Supplier<?> active) {
         this.version = version;
+        this.owner = owner;
         this.active = active;
     }
 
@@ -28,10 +30,10 @@ public final class FzzySettings {
             register("inventory");
             register("overlay");
         }, () -> active.get() == null, () -> {}, 4);
-        command(steps, capture, "fzzy-configure", "/configure " + SCOPE, "fzzy-root", () -> open(SCOPE));
+        command(steps, capture, "fzzy-configure", "/configure " + owner, "fzzy-root", () -> open(owner));
         steps.add("fzzy-root-close", this::escape, () -> active.get() == null, () -> {}, 6);
-        command(steps, capture, "fzzy-subscope", "/configure " + SCOPE + " overlay", "fzzy-detail",
-                () -> open(SCOPE + ".overlay"));
+        command(steps, capture, "fzzy-subscope", "/configure " + owner + " overlay", "fzzy-detail",
+                () -> open(owner + ".overlay"));
         steps.add("fzzy-detail-close", this::escape, () -> active.get() == null, () -> {}, 6);
         command(steps, capture, "fzzy-reload", "/fzzy_config_reload_resources", "fzzy-reloaded",
                 () -> active.get() == null && Language.getInstance() != before && overlayClear.getAsBoolean());
@@ -73,8 +75,8 @@ public final class FzzySettings {
             var config = Class.forName(ROOT + "config.Config");
             var key = Class.forName("net.minecraft.resources."
                     + (CreativeInput.classic(version) ? "ResourceLocation" : "Identifier"));
-            var id = version.equals("1.20.1") ? key.getConstructor(String.class, String.class).newInstance(SCOPE, path)
-                    : key.getMethod("fromNamespaceAndPath", String.class, String.class).invoke(null, SCOPE, path);
+            var id = version.equals("1.20.1") ? key.getConstructor(String.class, String.class).newInstance(owner, path)
+                    : key.getMethod("fromNamespaceAndPath", String.class, String.class).invoke(null, owner, path);
             var scopeId = config.getConstructor(key).newInstance(id);
             var constructor = Class.forName("org.siu.fixture.FzzyPreferences").getConstructor(config);
             Supplier<Object> factory = () -> {
@@ -83,7 +85,7 @@ public final class FzzySettings {
             };
             Object client = type.getField("CLIENT").get(null);
             var loaded = api.getMethod("isConfigLoaded", String.class, type);
-            String scope = SCOPE + "." + path;
+            String scope = owner + "." + path;
             // Fzzy's String overload looks up the config owning a member. It tries
             // only prefixes before a dot, so a bare scope tests the namespace alone.
             String member = scope + ".visible";
