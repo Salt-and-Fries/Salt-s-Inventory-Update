@@ -1795,7 +1795,7 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         if scenario == "vessels":
             woods = vessels.WOODS[mc, loader]
             frames.update(vessels.native(mc, woods))
-            required.update(vessels.checks(mc, woods))
+            required.update(vessels.checks(mc, woods, loader))
             vessel_tabs, vessel_controls = vessels.catalog(mc, loader)
             frames.update(vessel_tabs)
             required.update(vessel_controls)

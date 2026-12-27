@@ -61,11 +61,13 @@ def native(mc, woods):
     return dict.fromkeys(frames, "net.minecraft.client.gui.screens.inventory.ContainerScreen") | signs(woods)
 
 
-def checks(mc, woods):
+def checks(mc, woods, loader=None):
     cargo = storage(mc, woods)
     plain = {f"boats-{wood}-{state}" for wood in set(woods) - cargo for state in ("plain", "removed")}
     transmitter = ({"transmitter-linked", "transmitter-transfer", "transmitter-owner", "transmitter-revoked"}
                    if "echo" in woods else set())
+    if transmitter and (mc, loader) == ("1.21.1", "neoforge"):
+        transmitter.update(("transmitter-close-released", "transmitter-distance", "transmitter-revoked-released"))
     return plain | transmitter | labels(cargo, boats.SHARED_CHECKS | {"boats-toggle-rider"}) | {
         f"{label}-{action}" for label in signs(woods) for action in ("native", "saved")}
 

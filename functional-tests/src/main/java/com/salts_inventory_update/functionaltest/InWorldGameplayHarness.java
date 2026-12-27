@@ -23081,18 +23081,46 @@ public final class InWorldGameplayHarness {
                 () -> check("transmitter-transfer", carried() == 0 && mc.player.getInventory().countItem(Items.DIAMOND) == 11), 7);
             add("transmitter-close", InWorldGameplayHarness::closeWindows,
                 () -> sessions().isEmpty() && nativeScreen() == null, () -> {}, 9);
+            boolean attachment = "1.4.1".equals(loadedMods().get("deeperdarker"));
+            if (attachment) released("transmitter-close-released");
             add("transmitter-return", () -> SculkTransmitter.open(mc), () -> boatOpen(0, 0),
                 () -> capture("transmitter-return"), 8);
             add("transmitter-server", () -> server(() -> SculkTransmitter.conserved(player(), serverLevel(), origin,
                     serverMenu())), InWorldGameplayHarness::taskDone,
                 () -> check("transmitter-owner", Boolean.TRUE.equals(task.join())), 6);
+            if (attachment) localReach();
             add("transmitter-remove", () -> server(() -> {
                 SculkTransmitter.remove(player());
                 return null;
             }), () -> taskDone() && sessions().isEmpty() && mc.player.getMainHandItem().isEmpty(),
                 () -> check("transmitter-revoked", mc.player.containerMenu == mc.player.inventoryMenu
                     && mc.player.getInventory().countItem(Items.DIAMOND) == 11 && carried() == 0), 9);
+            if (attachment) released("transmitter-revoked-released");
             add("transmitter-finish", InWorldGameplayHarness::closeWindows, () -> nativeScreen() == null, () -> {}, 6);
+        }
+
+        private static void released(String name) {
+            add(name + "-server", () -> server(() -> !SculkTransmitter.active(player())), InWorldGameplayHarness::taskDone,
+                () -> check(name, Boolean.TRUE.equals(task.join())), 6);
+        }
+
+        private static void localReach() {
+            add("transmitter-neighbor", () -> server(() -> {
+                SculkTransmitter.localBarrel(serverLevel(), origin.north(10));
+                return null;
+            }), () -> taskDone() && mc.level.getBlockState(origin.north(10)).is(net.minecraft.world.level.block.Blocks.BARREL),
+                () -> {}, 8);
+            add("transmitter-local", () -> mc.gameMode.useItemOn(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND,
+                HostedInput.hit(mc, origin.north(10))), () -> sessions().size() == 2 && sessions().stream().anyMatch(
+                    session -> session.sessionId() != activeSession.sessionId() && FireproofBoat.contents(session.menu(), 3, 0)),
+                () -> {}, 8);
+            add("transmitter-leave", () -> server(() -> {
+                SculkTransmitter.move(player(), serverLevel(), origin.north(23));
+                return null;
+            }), () -> taskDone() && mc.player.blockPosition().equals(origin.north(23)), () -> {}, 10);
+            add("transmitter-retained", () -> {}, () -> true, () -> check("transmitter-distance",
+                sessions().size() == 1 && sessions().get(0).sessionId() == activeSession.sessionId()
+                    && FireproofBoat.contents(currentSession().menu(), 0, 0)), 12);
         }
 
         private static void schedule(ChestVessel vessel) {

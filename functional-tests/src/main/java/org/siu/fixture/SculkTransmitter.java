@@ -69,6 +69,23 @@ public final class SculkTransmitter {
                 && player.getInventory().countItem(Items.DIAMOND) == 11;
     }
 
+    /** Only 1.4.1 on NeoForge records a player-wide flag as part of transmitting. */
+    public static boolean active(ServerPlayer player) {
+        try {
+            var key = Class.forName("com.kyanite.deeperdarker.content.DDDataAttachments").getField("PLAYER_DATA").get(null);
+            var data = player.getClass().getMethod("getData", java.util.function.Supplier.class).invoke(player, key);
+            return data.getClass().getField("usingTransmitter").getBoolean(data);
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot inspect the Deeper and Darker transmitter lifetime", failure);
+        }
+    }
+
+    public static void localBarrel(ServerLevel level, BlockPos pos) {
+        level.setBlockAndUpdate(pos, Blocks.BARREL.defaultBlockState());
+        var barrel = (Container) level.getBlockEntity(pos);
+        barrel.setItem(0, new ItemStack(Items.DIAMOND, 3));
+    }
+
     public static void remove(ServerPlayer player) {
         if (!linked(player.getMainHandItem())) throw new IllegalStateException("Lost transmitter before removal");
         player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);

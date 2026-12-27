@@ -2267,17 +2267,22 @@ final class NativeReference {
                 Client.click(containerScreen(), mc.player.containerMenu.getSlot(27));
             }, () -> FireproofBoat.contents(mc.player.containerMenu, 0, 0), 8, () -> {}));
             close("transmitter-open", false);
+            boolean attachment = "1.4.1".equals(loaded.get("deeperdarker"));
+            if (attachment) steps.add(new Step("transmitter-closed", () -> server(p -> require(
+                    !SculkTransmitter.active(p), "Transmitter remained active after close")), () -> pending.isDone(), 5, () -> {}));
             steps.add(new Step("transmitter-return", () -> SculkTransmitter.open(mc),
                 () -> Client.screen(mc) instanceof AbstractContainerScreen<?> && FireproofBoat.contents(mc.player.containerMenu, 0, 0),
                 8, () -> {
                     capture("transmitter-return", "");
-                    server(player -> require(SculkTransmitter.conserved(player, Client.level(player), origin, player.containerMenu),
-                        "Wrong remote barrel or item count"));
+                    server(player -> require(SculkTransmitter.conserved(player, Client.level(player), origin, player.containerMenu)
+                        && (!attachment || SculkTransmitter.active(player)), "Wrong remote barrel, item count or transmitter state"));
                 }));
             steps.add(new Step("transmitter-remove", () -> server(SculkTransmitter::remove),
                 () -> Client.screen(mc) == null && mc.player.containerMenu == mc.player.inventoryMenu
                     && mc.player.getMainHandItem().isEmpty(), 9,
                 () -> require(mc.player.getInventory().countItem(Items.DIAMOND) == 11, "Lost remote barrel contents")));
+            if (attachment) steps.add(new Step("transmitter-revoked", () -> server(p -> require(
+                    !SculkTransmitter.active(p), "Removed transmitter remained active")), () -> pending.isDone(), 5, () -> {}));
         }
 
         private void schedule(ChestVessel vessel) {
