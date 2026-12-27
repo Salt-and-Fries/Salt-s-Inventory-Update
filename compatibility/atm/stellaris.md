@@ -23,4 +23,30 @@ Each link identifies a hosted run by its tested revision. Trigger `stellaris-<mi
 
 The station probes use actual blocks and the held tablet. They check each visible machine cell for exactly one interactive placement, reject leaked player cells, feed a coal generator, allow one fuel unit to burn, then Shift-click the other three back and check the server. The 26.1.2 tests also use the external tab buttons, verify the original localized page name at each transition, click a planner recipe, open Wiki and SD Reader from Home, insert a card, return to Home and verify that the card returns exactly once. Cargo probes crouch-use each spawned vehicle, Shift-click eleven diamonds to the player, check the exact server balance, remove the vehicle and verify the session closes. Reviewed the native and hosted rocket, lander, laboratory, planner and tablet artwork, including the selected recipe and reader.
 
+## Filled stations and expanded vehicle cargo
+
+On NeoForge 1.21.1 the original [52066424239](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52066424239) and desktop [52066420408](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52066420408)
+passed at `f13d0d561` with 148 desktop checks and 19 frames.
+The Upgrade Station accepts the chestplate that implements `SpaceSuit`.
+Both clients pick up and insert the suit and fuel module, then collect
+the single upgraded suit. The server checks the installed module and
+empty input slots. The matching `st-suit-output` frames show the same
+two inputs, operation marks and framed result with the player panel
+detached on SIU.
+
+On 26.1.2 the rover and rocket switch from one cargo row to three when
+fitted with the Cargo module. The integration keeps the original texture
+selected by each vehicle and all 27 cells below the gauge. The extra
+fixtures equip the actual module and put eleven diamonds in the last
+cell of the last row. The native and desktop players each Shift-click
+that stack and verify the exact server balance. The desktop then checks
+that removing the vehicle retires the window. NeoForge original
+[52066431417](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52066431417) and SIU [52066427781](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52066427781) passed at `f13d0d561` with 62
+desktop checks and seven frames. The bottom-right count and gauge
+connections are visible in both expanded layouts. Fabric original
+[52067730968](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52067730968) and SIU [52067728040](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52067728040) passed the same vehicle routes
+at `4adcde36f` with 62 desktop checks and seven frames. In both pairs
+the two fuel connections remain above the cargo, every column fits
+inside the vehicle panel and the last stack clears the lower edge.
+
 Further gameplay coverage should include producing a space station from a complete recipe, a funded research roll and a crewed flight with a real dimension transition. These tests exercise the screens and transfers in isolated release fixtures. They do not establish completed travel, every machine production cycle, or full-pack multiplayer behavior.

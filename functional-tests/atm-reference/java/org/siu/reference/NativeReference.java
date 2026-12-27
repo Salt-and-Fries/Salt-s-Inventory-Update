@@ -9138,7 +9138,7 @@ final class NativeReference {
             } else {
                 for (var step : StellarTablet.Article.values()) {
                     steps.add(new Step(step.label, () -> step.press(Client.screen(mc)), () -> step.shown(Client.screen(mc)),
-                            8, () -> captureMenuDialog(step.label, "stellaris:tablet")));
+                            12, () -> captureMenuDialog(step.label, "stellaris:tablet")));
                 }
             }
             close("st-tablet", false, () -> StellarTablet.back(Client.screen(mc)));

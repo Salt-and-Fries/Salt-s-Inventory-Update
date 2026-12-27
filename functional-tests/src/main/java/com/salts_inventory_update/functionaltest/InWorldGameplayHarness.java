@@ -26433,7 +26433,7 @@ public final class InWorldGameplayHarness {
                                         && mc.player.containerMenu.getType() == registryValue("MENU", menu)
                                         && mc.player.containerMenu.getCarried().isEmpty());
                                 capture(step.label);
-                            }, 8);
+                            }, 12);
                 }
             }
             add(label + "-close", () -> {

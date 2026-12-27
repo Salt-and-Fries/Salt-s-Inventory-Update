@@ -43,7 +43,13 @@ public final class StellarTablet {
             if (this == HOME) return page.getClass().getSimpleName().equals("TabletMainScreen");
             if (!page.getClass().getSimpleName().equals("TabletEntryScreen")) return false;
             String article = (String) field(page, "currentPage");
-            return this == READ ? article.contains(":") : article.equals("main");
+            // TabletEntryScreen updates visibility *after* drawing children.
+            // Wait for that render and then let the next frame draw the new page.
+            var widget = (AbstractWidget) field(page, "widget");
+            return this == READ ? article.contains(":") && widget.visible
+                    : article.equals("main") && !widget.visible
+                    && page.children().stream().anyMatch(child -> child instanceof AbstractWidget button
+                            && button.visible && button.active && button.getClass().getSimpleName().equals("TabletButton"));
         }
     }
 
