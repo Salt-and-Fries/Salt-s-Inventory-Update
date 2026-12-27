@@ -49,13 +49,14 @@ PORTABLE_RUNTIME = {"26.2": "26.2.0.90", "26.3": "26.3.0.100"}
 ADVANCED = "net.pedroksl.advanced_ae.client.gui."
 HELMET = "advanced_ae:quantum_helmet"
 ARMOR_TOGGLES = {"ae2-armor-enabled", "ae2-armor-disabled"}
-ARMOR_STYLE = {"ae2-armor-preview", "ae2-armor-tint"}
+ARMOR_STYLE = {"ae2-armor-preview", "ae2-armor-tint", "ae2-armor-reopen", "ae2-armor-discard"}
+ARMOR_CHECKS = {"ae2-armor-tint-scope", "ae2-armor-tint-authority", "ae2-armor-retained",
+                "ae2-quantum_armor_config-armor-selectors", "ae2-quantum_armor_style_config-armor-selectors",
+                "ae2-quantum_armor_style_config-full-title", "ae2-quantum_armor_style_config-title-clearance",
+                "ae2-quantum_armor_config-full-title", "ae2-quantum_armor_config-title-clearance"}
+ARMOR_CHECKS.update(name + "-authority" for name in ARMOR_TOGGLES)
 for required in (CHECKS, FORGE_CHECKS):
-    required.update({"ae2-armor-tint-scope", "ae2-armor-tint-authority"})
-    required.update(name + "-authority" for name in ARMOR_TOGGLES)
-    required.update({"ae2-quantum_armor_config-armor-selectors", "ae2-quantum_armor_style_config-armor-selectors",
-                     "ae2-quantum_armor_style_config-full-title", "ae2-quantum_armor_style_config-title-clearance",
-                     "ae2-quantum_armor_config-full-title", "ae2-quantum_armor_config-title-clearance"})
+    required.update(ARMOR_CHECKS)
 ARMOR_SCREENS = {
     "ae2-quantum_armor_config": ADVANCED + "QuantumArmorConfigScreen",
     "ae2-quantum_armor_style_config": ADVANCED + "QuantumArmorStyleConfigScreen",

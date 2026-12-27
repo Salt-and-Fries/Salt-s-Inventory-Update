@@ -5524,6 +5524,28 @@ final class NativeReference {
                             require(AeArmorFixture.helmetColor(p) == tint[1] && AeArmorFixture.enabled(p),
                                     "Incorrect tint or upgrade state on the equipped helmet")),
                             () -> true, 3, () -> {}));
+                    close(name, false);
+                    steps.add(new Step("armor-equipped", () -> AeArmorFixture.open(AeArmorFixture.CONFIG),
+                            () -> Client.screen(mc) instanceof AbstractContainerScreen<?> view
+                                    && view.getClass().getSimpleName().equals("QuantumArmorConfigScreen")
+                                    && AeArmorFixture.selected(view) && AeArmorFixture.helmetColor(mc.player) == tint[1],
+                            12, () -> {}));
+                    steps.add(new Step("ae2-armor-reopen", () -> AeArmorFixture.palette(containerScreen(),
+                            (x, y) -> Client.clickAbsolute(containerScreen(), x, y)),
+                            () -> Client.screen(mc) instanceof AbstractContainerScreen<?> view
+                                    && view.getClass().getSimpleName().equals("QuantumArmorStyleConfigScreen")
+                                    && AeArmorFixture.pickerColor(view) == tint[1],
+                            12, () -> capture("ae2-armor-reopen", id)));
+                    steps.add(new Step("ae2-armor-discard", () -> AeArmorFixture.previewBlue(
+                            (x, y) -> Client.click(containerScreen(), x, y)),
+                            () -> AeArmorFixture.bluePreview(containerScreen(), mc.player, tint[1]),
+                            6, () -> capture("ae2-armor-discard", id)));
+                    close("ae2-armor-discard", false);
+                    steps.add(new Step("armor-retained", () -> server(p -> require(
+                            AeArmorFixture.helmetColor(p) == tint[1] && AeArmorFixture.enabled(p),
+                            "Unconfirmed preview changed the equipped helmet")),
+                            () -> AeArmorFixture.helmetColor(mc.player) == tint[1], 3, () -> {}));
+                    return;
                 }
                 close(name, false);
             }

@@ -67,6 +67,18 @@ public final class AeArmorFixture {
         clickRelative.accept(76, 41);
     }
 
+    public static void previewBlue(BiConsumer<Integer, Integer> clickRelative) {
+        clickRelative.accept(65, 28);
+        clickRelative.accept(76, 41);
+    }
+
+    public static boolean bluePreview(Screen screen, Player player, int committed) {
+        int color = pickerColor(screen);
+        int blue = color & 255;
+        return helmetColor(player) == committed && blue > 100 && blue > ((color >>> 16) & 255)
+                && blue > ((color >>> 8) & 255);
+    }
+
     public static boolean changedToGreen(Screen source, int before) {
         int color = pickerColor(source);
         int green = (color >>> 8) & 255;

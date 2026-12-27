@@ -9612,11 +9612,12 @@ public final class InWorldGameplayHarness {
                     }
                     continue;
                 }
-                if (menu.equals(AeArmorFixture.STYLE)) armorColor();
+                if (menu.equals(AeArmorFixture.STYLE)) {
+                    armorColor();
+                    continue;
+                }
                 add("close-" + label, InWorldGameplayHarness::closeWindows, () -> sessions().isEmpty(), () -> {
                     check(label + "-session-closed", sessions().isEmpty());
-                    if (menu.equals(AeArmorFixture.STYLE))
-                        check("ae2-" + AeArmorFixture.CONFIG + "-session-closed", sessions().isEmpty());
                 }, 5);
             }
         }
@@ -9651,6 +9652,28 @@ public final class InWorldGameplayHarness {
             add("ae2-armor-tint-server", () -> server(() -> AeArmorFixture.helmetColor(player()) == tint[1]
                             && AeArmorFixture.enabled(player())),
                     InWorldGameplayHarness::taskDone, () -> check("ae2-armor-tint-authority", Boolean.TRUE.equals(task.join())), 3);
+            add("close-ae2-armor-tint", InWorldGameplayHarness::closeWindows, () -> sessions().isEmpty(), () -> {
+                check("ae2-" + AeArmorFixture.STYLE + "-session-closed", sessions().isEmpty());
+                check("ae2-" + AeArmorFixture.CONFIG + "-session-closed", sessions().isEmpty());
+            }, 5);
+
+            add("ae2-armor-equipped", () -> AeArmorFixture.open(AeArmorFixture.CONFIG),
+                    () -> showingContent() && content().getClass().getSimpleName().equals("QuantumArmorConfigScreen")
+                            && AeArmorFixture.selected(content()) && AeArmorFixture.helmetColor(mc.player) == tint[1],
+                    () -> {}, 12);
+            add("ae2-armor-reopen", () -> AeArmorFixture.palette(content(), (x, y) -> clickAt(x, y)),
+                    () -> showingContent() && content().getClass().getSimpleName().equals("QuantumArmorStyleConfigScreen")
+                            && AeArmorFixture.pickerColor(content()) == tint[1],
+                    () -> capture("ae2-armor-reopen"), 12);
+            add("ae2-armor-discard", () -> AeArmorFixture.previewBlue((x, y) -> clickAt(
+                            (int) call(content(), "getGuiLeft") + x, (int) call(content(), "getGuiTop") + y)),
+                    () -> AeArmorFixture.bluePreview(content(), mc.player, tint[1]),
+                    () -> capture("ae2-armor-discard"), 6);
+            add("close-ae2-armor-discard", InWorldGameplayHarness::closeWindows, () -> sessions().isEmpty(), () -> {}, 5);
+            add("ae2-armor-retained", () -> server(() -> AeArmorFixture.helmetColor(player()) == tint[1]
+                            && AeArmorFixture.enabled(player())), InWorldGameplayHarness::taskDone,
+                    () -> check("ae2-armor-retained", Boolean.TRUE.equals(task.join())
+                            && AeArmorFixture.helmetColor(mc.player) == tint[1]), 3);
         }
 
         static boolean accepts(int index, int button) {
@@ -12302,6 +12325,11 @@ public final class InWorldGameplayHarness {
             }
             if (AE_FABRIC) {
                 AdvancedAeProbe.fabric();
+                return;
+            }
+            if (SCENARIO.equals("aearmor")) {
+                AdvancedAeProbe.survival();
+                AdvancedAeProbe.armor();
                 return;
             }
             if (SCENARIO.equals("aeaddons")) {
