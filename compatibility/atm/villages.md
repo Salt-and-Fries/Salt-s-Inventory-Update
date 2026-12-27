@@ -97,6 +97,24 @@ under Gradle's development client leaves the editor hooks active.
 Both template controls retained the journals' page lengths, four
 diamonds around the beach book, all 27 barrel slots and the edited sign.
 
+The 1.21.11 desktop and original receipts identify 8897484 for the
+mushroom hut and 8858626 for both the basalt hut and its barrel loot.
+These are the exact add-on archives used in the 26.1.2 production
+comparison below. In each archive the NeoForge metadata declares
+`lowcodefml`, all three mixin lists are empty and the Fabric
+`onInitialize` entry point calls only the resource generators when
+Core Lib is present in development. Neither add-on supplies a
+player screen. These results cover the shared journal and barrel
+interactions on both loaders. A complete installed 1.21.11 client
+with the Formations library still lacks a production launch receipt.
+
+In the library itself, files 7359600 and 7359604 gate
+`FormationsDev.initDevTools`, the template renderer and structure-void
+highlighter on development mode. The template and loot-table editors
+belong to those tools. The ordinary `StructureTemplateMixin` applies
+placement processors. It does not replace the player menu. The controls
+therefore establish no editor or world-generation coverage.
+
 On Fabric 26.1.2 the [original](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52052000643)
 and [desktop](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52051997317)
 fail in the two add-ons' `registerGenerators()` methods. The shared
@@ -182,6 +200,11 @@ resources. The barrel and chest faces preserve their three rows, the
 dispenser has its bucket in the first well and the diary pages and sign
 match the original. The live Dungeon Crawl chest comes from the installed
 Forge mod and its loot generator.
+
+For the Forge 1.20.1 add-ons, files 6792379 and 5550420 likewise
+declare `lowcodefml` and empty mixin lists. Their captured resources
+exercise the same shared barrel and journal routes. Loading the library
+and add-ons together in an installed Forge client remains unverified.
 
 Hellish Trials 1.0.7.1 also logs four loot-table parse failures on both
 1.20.1 loaders. Its normal, treasure and two vault tables use `value` for
