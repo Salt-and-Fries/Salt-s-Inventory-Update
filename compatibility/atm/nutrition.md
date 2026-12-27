@@ -55,6 +55,13 @@ Forge also includes the ordinary Fabric Java sources. This path is
 limited to the decorated Creative catalog. It introduces no direct
 dependency on any food mod.
 
+The fixed Forge Creative result in [52077870219](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52077870219)
+matches [52076983307](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52076983307). Both have 72 gold pixels under the
+single category and history labels. Both inventories keep their
+original icon counts, and the book records **1/40** with the same
+hover on the tasted page. [Jade](jade.md) also passed separately
+without AppleSkin on [52077873290](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52077873290).
+
 ## Visual review
 
 The two pack-version books show **1/41** foods tasted on 1.21.1
@@ -70,6 +77,7 @@ on each retains the **Food & Drinks** label.
 
 | Minecraft and loader | Revision | Original | SIU | Desktop checks / captures |
 |---|---|---|---|---|
+| 1.20.1 Forge | `f180bf94e` / `a6663f9b9` | [52076983307](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52076983307) | [52077870219](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52077870219) | 58 / 16 |
 | 1.20.1 Fabric | `f180bf94e` | [52076989874](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52076989874) | [52076986574](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52076986574) | 45 / 11 |
 | 1.21.1 NeoForge | `f180bf94e` | [52076996846](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52076996846) | [52076993405](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52076993405) | 58 / 16 |
 | 26.1.2 NeoForge | `f180bf94e` | [52077003639](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52077003639) | [52077000117](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52077000117) | 58 / 16 |

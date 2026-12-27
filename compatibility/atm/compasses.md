@@ -92,6 +92,7 @@ identify the exact releases.
 | 1.21.1 NeoForge | `22ed99269` | [52075238308](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52075238308) | [52075235452](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52075235452) | 80 / 27 |
 | 1.21.1 Fabric | `a840b454a` | [52075788303](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52075788303) | [52075785041](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52075785041) | 68 / 22 |
 | 1.21.11 NeoForge | `70d53ad13` | [52076160168](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52076160168) | [52076157033](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52076157033) | 68 / 22 |
+| 1.21.11 Fabric (saved) | `5bfb2b1e4` | [52078067015](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52078067015) | [52078063989](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52078063989) | 69 / 22 |
 | 26.1.2 NeoForge | `22ed99269` | [52075244263](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52075244263) | [52075241438](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52075241438) | 82 / 28 |
 | 26.1.2 Fabric | `07a899bb0` | [52074766298](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52074766298) | [52074763051](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52074763051) | 70 / 23 |
 | 26.2 NeoForge | `a840b454a` | [52075800597](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52075800597) | [52075797491](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52075797491) | 70 / 23 |
@@ -148,3 +149,12 @@ an existing configuration, a three-search limit and explicit charges
 of two levels for Desert and three for `minecraft:*caves`. Check the
 server response for both overrides plus unchanged Plains and verify
 the publisher saved the supplied values.
+
+The fresh [52078060843](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52078060843) desktop at `5bfb2b1e4` passed
+69 checks and recorded 22 captures. It shows the same populated
+Badlands-first list and the same independently searchable structure
+selector as the saved controls. Both configured clients report
+`minecraft:desert = 2` and `minecraft:*caves = 3` in `savedBiomeCosts`.
+The probes checked the publisher's effective map after loading and
+the client-bound costs of 2, 3, 0 for Desert, Lush Caves and Plains,
+respectively. On first launch all three cost zero.
