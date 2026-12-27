@@ -27508,6 +27508,7 @@ public final class InWorldGameplayHarness {
                 return true;
             }), () -> taskDone() && nativeScreen() == null && LightingDevices.mode(mc.player.getMainHandItem(), false),
                     () -> {}, 7);
+            add("lights-crouch", () -> mc.options.keyShift.setDown(true), () -> LightingDevices.crouching(mc), () -> {}, 6);
             add("lights-aim", () -> LightingDevices.aim(mc, origin), () -> LightingDevices.aimed(mc, origin), () -> {}, 7);
             add("lights-wheel", () -> HostedInput.wheel(mc, VersionInfo.MINECRAFT_VERSION.startsWith("26.")),
                     () -> LightingDevices.mode(mc.player.getMainHandItem(), true), () -> {}, 7);

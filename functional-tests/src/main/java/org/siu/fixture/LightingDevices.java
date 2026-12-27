@@ -37,12 +37,17 @@ public final class LightingDevices {
     }
 
     public static void aim(Minecraft client, BlockPos pos) {
-        HostedInput.aim(client, Vec3.atCenterOf(pos).add(0.4, 0, 0));
-        client.options.keyShift.setDown(true);
+        // The crouch moves the eye by more than the switch's half-height.
+        var bounds = client.level.getBlockState(pos).getShape(client.level, pos).bounds();
+        HostedInput.aim(client, Vec3.atLowerCornerOf(pos).add(bounds.getCenter()));
+    }
+
+    public static boolean crouching(Minecraft client) {
+        return client.player.isShiftKeyDown() && client.player.getPose() == net.minecraft.world.entity.Pose.CROUCHING;
     }
 
     public static boolean aimed(Minecraft client, BlockPos pos) {
-        return client.player.isShiftKeyDown() && client.hitResult instanceof BlockHitResult hit
+        return crouching(client) && client.hitResult instanceof BlockHitResult hit
                 && hit.getType() == HitResult.Type.BLOCK && pos.equals(hit.getBlockPos());
     }
 

@@ -1357,6 +1357,8 @@ final class NativeReference {
         steps.add(new Step("lights-linker", () -> server(p -> LightingDevices.prepare(p, Client.level(p), origin,
                 Client.block(LightingDevices.SWITCH), Client.item(LightingDevices.LINKER))),
                 () -> pending.isDone() && LightingDevices.mode(mc.player.getMainHandItem(), false), 7, () -> {}));
+        steps.add(new Step("lights-crouch", () -> mc.options.keyShift.setDown(true),
+                () -> LightingDevices.crouching(mc), 6, () -> {}));
         steps.add(new Step("lights-aim", () -> LightingDevices.aim(mc, origin),
                 () -> LightingDevices.aimed(mc, origin), 7, () -> {}));
         steps.add(new Step("lights-wheel", () -> HostedInput.wheel(mc, plan.minecraft.startsWith("26.")),
