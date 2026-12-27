@@ -42,7 +42,9 @@ public final class PocketWindow implements DesktopNativeTemplate<AbstractContain
     }
 
     @Override public DesktopNativeLayout nativeLayout(DesktopNativeContext<AbstractContainerMenu, Void> context) {
-        return DesktopNativeLayout.builder().keep("pocket", new DesktopWindowBounds(7, 18, 162, 76), 0, 0).build();
+        // The top bevel starts one pixel above the arrow button. Keep both
+        // bevels and leave the button and cell hit boxes in publisher coordinates.
+        return DesktopNativeLayout.builder().keep("pocket", new DesktopWindowBounds(7, 17, 162, 76), 0, 0).build();
     }
 
     private static int cell(DesktopWindowContext<?, ?> context, double x, double y) {

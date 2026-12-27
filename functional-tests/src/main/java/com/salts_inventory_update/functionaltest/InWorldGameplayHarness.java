@@ -5447,7 +5447,7 @@ public final class InWorldGameplayHarness {
                     check(label + "-title", translatedTitle("block.silentgear." + label.substring("silent-".length())));
                 if (label.equals("silent-starlight_charger") && !VersionInfo.MINECRAFT_VERSION.equals("1.20.1"))
                     silentStructureCheck(label);
-                if (!label.equals("rs-flow_grid")) capture(label);
+                if (!label.equals("rs-flow_grid") && !label.equals("meter-meter")) capture(label);
             }, switch (label) {
                 case "toms-inventory_cable_connector" -> 100;
                 case "fly-stock" -> 18; // No Packagers Linked fades in over empty ticks 10–15.
@@ -15332,6 +15332,14 @@ public final class InWorldGameplayHarness {
         private final PocketFixture.Inspection view = new PocketFixture.Inspection();
         private final boolean drop = VersionInfo.MINECRAFT_VERSION.equals("1.21.1");
 
+        private static void frame(String name) {
+            add(name + "-hover", () -> {
+                // The original opens at the center of its screen, over the empty seventh cell.
+                var point = projectedPoint(new DesktopWindowBounds(87, 89, 2, 2), -1);
+                hudPointerAt(point[0], point[1]);
+            }, () -> true, () -> capture(name), 5);
+        }
+
         private static boolean locked(net.minecraft.world.entity.player.Player player) {
             return com.salts_inventory_update.api.desktop.DesktopItemSources.isOffhandSlotLocked(player);
         }
@@ -15354,8 +15362,8 @@ public final class InWorldGameplayHarness {
                 return !locked(player());
             }), () -> taskDone() && singleNativeWindow() && view.same(currentSession().menu(), 192, 0), () -> {
                 check("pocket-no-source", Boolean.TRUE.equals(task.join()) && !locked(mc.player));
-                capture("pocket-inspect");
             }, 9);
+            frame("pocket-inspect");
             add("pocket-inspect-bag", () -> {
                 if (windowKind("INVENTORY") == null) InventoryDesktopScreen.openOrToggleInventory(mc);
             }, () -> windowKind("INVENTORY") != null, () -> {}, 6);
@@ -15399,12 +15407,13 @@ public final class InWorldGameplayHarness {
                     () -> {
                         check(name + "-lock", locked(mc.player)
                                 && !com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(mc.player));
-                        capture(name);
                     }, 10);
+            frame(name);
         }
     }
 
     private static void addPocketControls(String label) {
+        PocketInspection.frame(label);
         var actions = PocketFixture.actions(label);
         if (actions.isEmpty()) return;
         add(label + "-inventory", () -> {
@@ -37164,7 +37173,15 @@ public final class InWorldGameplayHarness {
         private final boolean legacy = version.equals("1.20.1");
         private AbstractContainerMenu owner;
 
+        private void pointer() {
+            if (legacy) return;
+            // Match the original's centered cursor, over the second pane's radio column.
+            var point = projectedPoint(new DesktopWindowBounds(126, 107, 2, 2), -1);
+            hudPointerAt(point[0], point[1]);
+        }
+
         void actions() {
+            add("meter-initial", this::pointer, () -> true, () -> capture("meter-meter"), 5);
             MeterFixture.configure(legacy).forEach(this::control);
             if (legacy) add("meter-connect", () -> server(() -> {
                 MeterFixture.connect(serverMenu());
@@ -37191,7 +37208,8 @@ public final class InWorldGameplayHarness {
                 }, () -> GuideMeBook.visible(nativeScreen(), MeterFixture.GUIDE), () -> capture("meter-guide"), 10);
                 add("meter-return", () -> guide.close((net.minecraft.client.gui.screens.Screen) nativeScreen()),
                         () -> singleNativeWindow() && currentSession().menu() == owner
-                                && MeterFixture.reading(owner, false, false, false), () -> capture("meter-return"), 8);
+                                && MeterFixture.reading(owner, false, false, false), () -> {}, 8);
+                add("meter-return-focus", this::pointer, () -> true, () -> capture("meter-return"), 5);
                 add("meter-reset-total", () -> machineClick(45, 181),
                         () -> MeterFixture.reading(owner, false, false, true), () -> {}, 7);
                 add("meter-reset", () -> server(() -> MeterFixture.reading(serverMenu(), false, true, true)),
@@ -38250,7 +38268,7 @@ public final class InWorldGameplayHarness {
                     check("tag-filter-panels-inside-frame",((Number)call(context,"contentX")).doubleValue()+164<=number(activeWindow,"x")+number(activeWindow,"width")-4
                         && ((Number)call(context,"contentY")).doubleValue()+60<=number(activeWindow,"y")+number(activeWindow,"height")-4);
                 }
-                capture(label);
+                if (!pocket) capture(label);
             },15);
             if (protect) add("source-" + label, () -> server(() ->
                     com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(player())),

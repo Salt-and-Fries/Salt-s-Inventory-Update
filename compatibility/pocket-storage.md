@@ -8,7 +8,7 @@ the 1.20.1 Forge build 28, CurseForge file 4689362, and 1.21.1 NeoForge
 ## Design and interactions
 
 * Use the native tier title, the original two rows of four numbered cells
-  and the full-height paging arrows. The hosted region begins at (7, 18)
+  and the full-height paging arrows. The hosted region begins at (7, 17)
   and measures 162 by 76. Its player slots belong in SIU's inventory and
   hotbar. The two-pixel gutters between storage buttons are inert.
 * The publisher's menu contains only the 36 player slots. The storage grid

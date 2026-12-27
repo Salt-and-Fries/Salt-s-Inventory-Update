@@ -138,7 +138,8 @@ public final class MeterFixture {
                     case ANALOG, THRESHOLD, CONTROL, OFF -> name().equals(((Enum<?>) get(signal, "getFunction")).name());
                     case LOG, LINEAR -> (this == LOG ? "LOGARITHMIC" : "LINEAR")
                             .equals(((Enum<?>) get(signal, "getScale")).name());
-                    case INVERT, NORMAL -> (boolean) get(signal, "isInverted") == (this == INVERT);
+                    case INVERT, NORMAL -> (boolean) get(signal, "isInverted") == (this == INVERT)
+                            && (int) get(signal, "getOutputSignal") == (this == INVERT ? 15 : 0);
                     case SMOOTHED, INSTANT -> name().equals(((Enum<?>) get(view, "getMeasureMode")).name());
                     case LIMIT, UNLIMITED -> (long) get(view, "getTransferLimit") == (this == LIMIT ? 250 : 0);
                 };

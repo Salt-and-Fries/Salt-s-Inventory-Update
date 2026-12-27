@@ -49,6 +49,7 @@ class FrameReview {
             boolean boat = label.matches("boats-([a-z]+-)?(sneak|riding|return|second|second-return)")
                 || label.matches("transmitter-(open|return)");
             boolean meter = label.startsWith("meter-");
+            boolean pocket = label.matches("pocket-([1-4](-(up|down|load|return))?|offhand|inspect|saved)");
             boolean starlight = label.matches("starlight-(crate|catalyst(-running)?|alloy(-(coolant|running|result))?|waxed|oxidized)");
             boolean coven = label.matches("cov-(wheel|distillery)-(processing|finished)");
             boolean belt = label.matches("toolbelt-(storage|reopened|radial)");
@@ -59,7 +60,7 @@ class FrameReview {
                 if (catalog || scoped || attachment || water || xyTank || foundry || mystical || pipe || requester || frequency || label.startsWith("cloud-") || create != null || label.equals("crashed-ship")
                         || label.startsWith("energy-") || label.startsWith("collector-")
                         || label.startsWith("rf-") || refinedGrid(label) || belt || laserPage || label.startsWith("laser-node")
-                        || shelf || boat || meter || starlight || coven || label.startsWith("occnet-order")
+                        || shelf || boat || meter || pocket || starlight || coven || label.startsWith("occnet-order")
                         || label.startsWith("classic-request") || scriptEditor(label)
                         || label.matches("idnet-(focus|search|rename|delete)")
                         || label.startsWith("transmog-") || label.matches("overlays-(filter|off)")
@@ -117,6 +118,7 @@ class FrameReview {
             if (shelf) observation = compareShelf(label, a, b, !files.contains("occnet-rows.png"), missing);
             if (boat) observation = compareBoat(label, a, b, missing);
             if (meter) observation = compareMeter(label, a, b, files.contains("meter-monitor.png"), missing);
+            if (pocket) observation = comparePocket(label, a, b, missing);
             if (starlight) observation = compareStarlight(label, a, b, missing);
             if (coven) observation = compareCoven(label, a, b, missing);
             if (belt) observation = compareBelt(label, a, b);
@@ -1317,6 +1319,27 @@ class FrameReview {
         return note;
     }
 
+    private static String comparePocket(String label, BufferedImage a, BufferedImage b,
+                                        java.util.List<String> missing) throws IOException {
+        if (a.getWidth() != 1280 || a.getHeight() != 900)
+            throw new IOException("Pocket Storage requires the hosted scale-2 capture");
+        // Include the top and bottom bevels, all count glyphs, the hover on the
+        // seventh cell and the entire scroll rail. Only the title changes color.
+        int cells = differences(a, b, 478, 304, 324, 152, 0, -124);
+        int ink = 0, title = 0;
+        for (int y = 282; y < 300; y++) {
+            for (int x = 478; x < 752; x++) {
+                boolean source = (a.getRGB(x, y) & 255) < 100;
+                if (source) ink++;
+                if (source != ((b.getRGB(x - 4, y - 140) & 255) < 100)) title++;
+            }
+        }
+        String result = "changed grid pixels=" + cells + "/49248 title=" + title + "/" + ink;
+        if (cells != 0) result += differenceExtent(a, b, 478, 304, 324, 152, new Shift(cells, 0, -124));
+        if (cells != 0 || ink < 160 || title != 0) missing.add(label + " " + result);
+        return result;
+    }
+
     private static String compareMeter(String label, BufferedImage a, BufferedImage b, boolean modern,
                                        java.util.List<String> missing) throws IOException {
         if (a.getWidth() != 1280 || a.getHeight() != 900)
@@ -1351,8 +1374,11 @@ class FrameReview {
             for (int y : new int[]{454, 498, 542})
                 changed += differences(a, b, 720, y, 110, 30, 2, -246);
         }
-        if (changed != 0) missing.add(label + " changed " + changed + " static meter pixels");
-        return "changed meter pixels=" + changed;
+        String result = "changed meter pixels=" + changed;
+        if (changed != 0 && modern && differences(a, b, 574, 234, 320, 430, 0, -134) > 0)
+            result += differenceExtent(a, b, 574, 234, 320, 430, new Shift(changed, 0, -134));
+        if (changed != 0) missing.add(label + " " + result);
+        return result;
     }
 
     private static String compareBoat(String label, BufferedImage a, BufferedImage b,
