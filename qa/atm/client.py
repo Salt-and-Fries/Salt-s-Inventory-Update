@@ -2155,6 +2155,10 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         frames.update({"pack-entro-seeds", "pack-entro-essence"})
         required.update({"pack-entro-seeds", "pack-entro-essence"})
         if scenario == "atm10":
+            pack.check_overlay_mods(loaded)
+            frames.update({"pack-debug", "pack-quest"})
+            required.update({"pack-debug", "pack-debug-close", "pack-quest-hover", "pack-quest",
+                             "pack-quest-restored", "pack-quest-clear"})
             if "occultism_kubejs" not in loaded:
                 raise RuntimeError("Missing Occultism KubeJS in ATM10")
             for metal in ("draconium", "awakened_draconium"):

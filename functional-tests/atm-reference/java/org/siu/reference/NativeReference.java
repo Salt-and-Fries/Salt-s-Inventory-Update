@@ -66,6 +66,7 @@ import org.siu.fixture.SupplementaryEditor;
 import org.siu.fixture.ApplianceFixture;
 import org.siu.fixture.WorkshopFixture;
 import org.siu.fixture.FtbFixture;
+import org.siu.fixture.PackOverlays;
 import org.siu.fixture.FtbRanks;
 import org.siu.fixture.FlyPonder;
 import org.siu.fixture.FlyGoggles;
@@ -320,6 +321,7 @@ final class NativeReference {
                     0, () -> packFrames.finish(output, "inventory", mc)));
             close("pack-inventory", false);
             if (Boolean.TRUE.equals(plan.timingOnly())) return;
+            if (plan.scenario.equals("atm10")) packOverlays();
             if (!plan.scenario.equals("atm11")) creativeSearch();
         }
         if (plan.scenario.equals("tabfocus")) creativeSearch();
@@ -2764,6 +2766,31 @@ final class NativeReference {
                 .filter(child -> child.getClass().getName().equals(FtbFixture.GROUP)).toList();
         require(groups.size() == 1, "Expected one FTB sidebar");
         return groups.get(0);
+    }
+
+    private void packOverlays() {
+        steps.add(new Step("pack-debug", () -> PackOverlays.debug(mc, true), () -> Client.screen(mc) == null,
+                15, () -> { PackOverlays.contributors(mc); worldFrame("pack-debug"); }));
+        steps.add(new Step("pack-debug-close", () -> PackOverlays.debug(mc, false),
+                () -> Client.screen(mc) == null, 4, () -> {}));
+        steps.add(new Step("pack-quest-inventory", () -> Client.screen(mc, new InventoryScreen(mc.player)),
+                () -> Client.screen(mc) instanceof InventoryScreen, 12, () -> {}));
+        steps.add(new Step("pack-quest-hover", () -> {
+            var pos = FtbFixture.layout(ftbGroup(), false).get(PackOverlays.QUESTS);
+            pointer(mc, containerScreen(), pos.get(0) + 8, pos.get(1) + 8);
+        }, () -> FtbFixture.hovered(ftbGroup(), false, PackOverlays.QUESTS), 6, () -> {}));
+        steps.add(new Step("pack-quest-open", () -> {
+            var pos = FtbFixture.layout(ftbGroup(), false).get(PackOverlays.QUESTS);
+            HostedInput.click(containerScreen(), plan.minecraft, pos.get(0) + 8, pos.get(1) + 8);
+        }, () -> PackOverlays.questScreen(Client.screen(mc)), 20, () -> {}));
+        steps.add(new Step("pack-quest", () -> PackOverlays.openQuest(Client.screen(mc)),
+                () -> PackOverlays.questScreen(Client.screen(mc)), 20,
+                () -> captureStandalone("pack-quest", PackOverlays.QUESTS)));
+        steps.add(new Step("pack-quest-close", () -> PackOverlays.close(Client.screen(mc)),
+                () -> Client.screen(mc) == null || Client.screen(mc) instanceof InventoryScreen, 8, () -> {}));
+        steps.add(new Step("pack-quest-exit", () -> {
+            if (Client.screen(mc) instanceof InventoryScreen inventory) inventory.onClose();
+        }, () -> Client.screen(mc) == null && mc.player.inventoryMenu.getCarried().isEmpty(), 8, () -> {}));
     }
 
     private void ftbSidebar() {

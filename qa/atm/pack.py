@@ -282,5 +282,13 @@ def main():
     return int(result["status"] != "staged")
 
 
+def check_overlay_mods(loaded):
+    # NeoForge chooses one of each bundled renderer from several carrier JARs.
+    for mod, version in (("fabric_renderer_api_v1", "3.4.1+9125b6dc19"),
+                         ("flywheel", "1.0.6"), ("ftbquestslangsplitter", "1.0.7")):
+        if loaded.get(mod) != version:
+            raise RuntimeError(f"Expected ATM10 {mod} {version}, observed {loaded.get(mod)}")
+
+
 if __name__ == "__main__":
     raise SystemExit(main())

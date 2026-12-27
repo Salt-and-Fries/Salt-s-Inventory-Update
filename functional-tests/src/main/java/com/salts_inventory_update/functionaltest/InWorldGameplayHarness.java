@@ -55,6 +55,7 @@ import org.siu.fixture.SupplementaryEditor;
 import org.siu.fixture.ApplianceFixture;
 import org.siu.fixture.WorkshopFixture;
 import org.siu.fixture.FtbFixture;
+import org.siu.fixture.PackOverlays;
 import org.siu.fixture.FtbRanks;
 import org.siu.fixture.FlyPonder;
 import org.siu.fixture.FlyGoggles;
@@ -13072,6 +13073,7 @@ public final class InWorldGameplayHarness {
                     () -> windowKind("INVENTORY") != null && packFrames.done(),
                     () -> packFrames.finish(output, "inventory", mc), 0);
             equipmentBrowser(SCENARIO.equals("atm10"));
+            if (SCENARIO.equals("atm10")) new FtbProbe().packOverlays();
             addPackCreativeSearch();
             addPackMachines();
             if (SCENARIO.equals("atm10")) AmendmentsProbe.run();
@@ -20553,6 +20555,24 @@ public final class InWorldGameplayHarness {
                     capture("ftb-return");
                 }
             }, 12);
+        }
+
+        private void packOverlays() {
+            add("pack-debug", () -> PackOverlays.debug(mc, true), () -> nativeScreen() == null,
+                    () -> { PackOverlays.contributors(mc); capture("pack-debug"); }, 15);
+            add("pack-debug-close", () -> PackOverlays.debug(mc, false), () -> nativeScreen() == null, () -> {}, 4);
+            add("pack-quest-inventory", () -> InventoryDesktopScreen.openOrToggleInventory(mc),
+                    () -> windowKind("INVENTORY") != null && attached().size() == 1,
+                    () -> original = layout(group()), 12);
+            hover("pack-quest", QUESTS);
+            add("pack-quest-open", () -> click(QUESTS), () -> PackOverlays.questScreen(nativeScreen()), () -> {}, 20);
+            add("pack-quest", () -> PackOverlays.openQuest(nativeScreen()), () -> PackOverlays.questScreen(nativeScreen()),
+                    () -> capture("pack-quest"), 20);
+            add("pack-quest-close", () -> PackOverlays.close(nativeScreen()),
+                    () -> nativeScreen() == null || nativeScreen() == screen(), () -> {}, 8);
+            restore("pack-quest");
+            add("pack-quest-exit", InWorldGameplayHarness::closeWindows, () -> nativeScreen() == null,
+                    () -> check("pack-quest-clear", sessions().isEmpty() && carried() == 0), 8);
         }
 
         private void route(String label, String button, String expected) {

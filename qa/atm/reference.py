@@ -2226,6 +2226,9 @@ def verify(plan, expected, output):
         for suffix in ("", "-ready", "-moved"):
             required["quarry-mover" + suffix] = quarry.PACKAGE + quarry.SCREENS["mover"]
         if plan["scenario"] == "atm10":
+            client.pack.check_overlay_mods(mods)
+            required["pack-debug"] = ""
+            required["pack-quest"] = "dev.ftb.mods.ftblibrary.ui.ScreenWrapper"
             for label in client.colorwheel.FRAMES:
                 required[label] = "net.minecraft.client.gui.screens.ChatScreen"
             if mods.get("botanypotsmystical") != "21.1.12":
