@@ -1154,6 +1154,7 @@ def verify(plan, expected, output):
         required.update(dict.fromkeys(client.ftb.JEI_PAGES, "mezz.jei.gui.recipes.RecipesGui"))
         if "jade" in mods:
             required.update(dict.fromkeys(client.ftb.BARRIER_FRAMES, ""))
+            required.update(dict.fromkeys(client.ftb.JADE_LOOKUPS, "mezz.jei.gui.recipes.RecipesGui"))
         required["ftb-reward-detail"] = ("dev.ftb.mods.ftblibrary.ui.ScreenWrapper"
                                          if plan["minecraft"] in ("1.20.1", "1.21.1")
                                          else "dev.ftb.mods.ftblibrary.client.gui.widget.ScreenWrapper")

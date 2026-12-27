@@ -17,6 +17,31 @@ public final class JeiLookup {
         return field.get(screen);
     }
 
+    /** Read the focused ingredient and its direction without asking JEI to change tabs. */
+    public static boolean focused(Object screen, net.minecraft.world.item.Item item, boolean uses) {
+        if (screen == null || !VIEWER.equals(screen.getClass().getName())) return false;
+        try {
+            var owner = logic(screen);
+            var field = owner.getClass().getDeclaredField("state");
+            field.setAccessible(true);
+            Object group = Class.forName("mezz.jei.gui.recipes.lookups.ILookupState")
+                    .getMethod("getFocuses").invoke(field.get(owner));
+            var entries = (List<?>) Class.forName("mezz.jei.api.recipe.IFocusGroup").getMethod("getAllFocuses").invoke(group);
+            var focus = Class.forName("mezz.jei.api.recipe.IFocus");
+            var stack = Class.forName("mezz.jei.api.ingredients.ITypedIngredient").getMethod("getItemStack");
+            for (var entry : entries) {
+                var role = (Enum<?>) focus.getMethod("getRole").invoke(entry);
+                if (!role.name().equals(uses ? "INPUT" : "OUTPUT")) continue;
+                var ingredient = focus.getMethod("getTypedValue").invoke(entry);
+                var value = (java.util.Optional<?>) stack.invoke(ingredient);
+                if (value.orElse(null) instanceof net.minecraft.world.item.ItemStack sample && sample.is(item)) return true;
+            }
+            return false;
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot inspect JEI's focused item", failure);
+        }
+    }
+
     /** Read the selected tab without driving a selection or altering the current focus. */
     public static boolean selected(Object screen, String categoryClass) {
         if (screen == null || !VIEWER.equals(screen.getClass().getName())) return false;

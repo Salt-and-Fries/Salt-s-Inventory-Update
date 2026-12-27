@@ -93,14 +93,57 @@ public record JadeProbe(String version, Supplier<Object> screen, Consumer<Consum
                 && !JadeOverlay.shown(), () -> capture.accept("jade-clear"), 6);
     }
 
+    /** Gold is both a crafted output and an ingredient for unpacking. Use an ordinary
+     * block so this test cannot silently query a cached quest barrier instead. */
+    public void recipes() {
+        var mc = Minecraft.getInstance();
+        class Target {
+            BlockPos pos;
+
+            void place(ServerPlayer player) {
+                pos = player.blockPosition().above().south(2);
+                if (!player.level().getBlockState(pos).isAir()) throw new IllegalStateException("Occupied recipe target");
+                player.level().setBlockAndUpdate(pos, Blocks.GOLD_BLOCK.defaultBlockState());
+            }
+
+            boolean aimed() {
+                return screen.get() == null && mc.level.getBlockState(pos).is(Blocks.GOLD_BLOCK)
+                        && mc.hitResult instanceof BlockHitResult hit && hit.getBlockPos().equals(pos)
+                        && JadeOverlay.shown() && JadeOverlay.icon(modern()).is(Blocks.GOLD_BLOCK.asItem());
+            }
+
+            void clear(ServerPlayer player) {
+                if (!player.level().getBlockState(pos).is(Blocks.GOLD_BLOCK) || player.containerMenu != player.inventoryMenu
+                        || !player.inventoryMenu.getCarried().isEmpty()) throw new IllegalStateException("Jade lookup changed world state");
+                player.level().setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState());
+            }
+        }
+        var target = new Target();
+        steps.add("jade-lookup-block", () -> server.accept(target::place), done, () -> {}, 4);
+        steps.add("jade-lookup-aim", () -> HostedInput.aim(mc, Vec3.atCenterOf(target.pos)), target::aimed, () -> {}, 12);
+        for (boolean uses : new boolean[] {false, true}) {
+            String label = uses ? "jade-uses" : "jade-recipes";
+            steps.add(label, () -> press(uses ? "showUses" : "showRecipes"),
+                    () -> JeiLookup.focused(screen.get(), Blocks.GOLD_BLOCK.asItem(), uses),
+                    () -> capture.accept(label), 12);
+            steps.add(label + "-return", this::escape, target::aimed, () -> verify.accept(label + "-return"), 8);
+        }
+        steps.add("jade-lookup-server", () -> server.accept(target::clear),
+                () -> done.getAsBoolean() && mc.level.getBlockState(target.pos).isAir() && !JadeOverlay.shown(),
+                () -> verify.accept("jade-lookup-server"), 6);
+    }
+
     private void press(String binding) {
         try {
             var client = Class.forName("snownee.jade.JadeClient");
             var mapping = (KeyMapping) (modern()
                     ? Class.forName("snownee.jade.api.JadeKeys").getMethod(binding).invoke(null)
                     : client.getField(binding).get(null));
-            HostedInput.click(mapping, () -> client.getMethod("onKeyPressed", int.class)
-                    .invoke(null, HostedInput.key(mapping).getValue()));
+            // In 15.11.0 the JEI plugin consumes these bindings itself. Newer Jade
+            // dispatches through its recipe lookup service. 1 is the press action.
+            var handler = !modern() && (binding.equals("showRecipes") || binding.equals("showUses"))
+                    ? Class.forName("snownee.jade.compat.JEICompat") : client;
+            HostedInput.click(mapping, () -> handler.getMethod("onKeyPressed", int.class).invoke(null, 1));
         } catch (ReflectiveOperationException failure) {
             throw new IllegalStateException("Cannot press Jade " + binding, failure);
         }

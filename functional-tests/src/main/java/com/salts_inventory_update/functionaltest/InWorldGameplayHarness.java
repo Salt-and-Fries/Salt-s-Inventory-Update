@@ -21390,6 +21390,7 @@ public final class InWorldGameplayHarness {
                     check("ftb-barrier-clear", nativeScreen() == null && sessions().isEmpty());
                     capture("ftb-barrier-release");
                 }, 6);
+                TooltipsProbe.jade().recipes();
             }
             var ranks = new FtbRanks();
             boolean refresh = version.equals("26.1.2") && !loadedMods().containsKey("fabricloader");
@@ -30269,10 +30270,14 @@ public final class InWorldGameplayHarness {
             hudPointerAt(x, y);
         }
 
-        static void schedule() {
-            new org.siu.fixture.JadeProbe(VersionInfo.MINECRAFT_VERSION, InWorldGameplayHarness::nativeScreen,
+        private static org.siu.fixture.JadeProbe jade() {
+            return new org.siu.fixture.JadeProbe(VersionInfo.MINECRAFT_VERSION, InWorldGameplayHarness::nativeScreen,
                     action -> server(() -> { action.accept(player()); return null; }), InWorldGameplayHarness::taskDone,
-                    name -> { hudCheck(name); capture(name); }, TooltipsProbe::hudCheck, InWorldGameplayHarness::add).schedule();
+                    name -> { hudCheck(name); capture(name); }, TooltipsProbe::hudCheck, InWorldGameplayHarness::add);
+        }
+
+        static void schedule() {
+            jade().schedule();
             add("tooltips-creative", () -> server(() -> { command("gamemode creative @a"); return null; }),
                 () -> taskDone() && infiniteItems(), () -> {}, 8);
             add("tooltips-open", () -> InventoryDesktopScreen.openOrToggleCreative(mc),

@@ -1051,15 +1051,19 @@ final class NativeReference {
     }
 
     private final class TooltipsProbe {
-        void schedule() {
-            boolean withBat = plan.scenario.equals("tooltips");
-            new org.siu.fixture.JadeProbe(plan.minecraft, () -> Client.screen(mc), NativeReference.this::server,
+        private org.siu.fixture.JadeProbe jade() {
+            return new org.siu.fixture.JadeProbe(plan.minecraft, () -> Client.screen(mc), NativeReference.this::server,
                     () -> pending.isDone(), name -> {
                         if (Client.screen(mc) == null) worldFrame(name);
                         else captureStandalone(name, "");
                     }, name -> require(Client.screen(mc) == null && mc.player.containerMenu == mc.player.inventoryMenu
                             && mc.player.inventoryMenu.getCarried().isEmpty(), "Unexpected menu after " + name),
-                    (name, start, ready, verify, ticks) -> steps.add(new Step(name, start, ready, ticks, verify))).schedule();
+                    (name, start, ready, verify, ticks) -> steps.add(new Step(name, start, ready, ticks, verify)));
+        }
+
+        void schedule() {
+            boolean withBat = plan.scenario.equals("tooltips");
+            jade().schedule();
             steps.add(new Step("tooltips-mode", () -> server(p -> p.setGameMode(net.minecraft.world.level.GameType.CREATIVE)),
                 () -> mc.player.isCreative(), 8, () -> {}));
             steps.add(new Step("tooltips-open", () -> Client.screen(mc, new CreativeModeInventoryScreen(
@@ -2975,6 +2979,7 @@ final class NativeReference {
                         () -> Client.screen(mc) == null && barrier.visible(mc, true), 12, () -> worldFrame("ftb-barrier-emerald")));
                 steps.add(new Step("ftb-barrier-release", () -> server(barrier::remove),
                         () -> pending.isDone() && Client.screen(mc) == null && barrier.gone(mc), 6, () -> worldFrame("ftb-barrier-release")));
+                new TooltipsProbe().jade().recipes();
             }
             var ranks = new FtbRanks();
             boolean refresh = plan.minecraft.equals("26.1.2") && !loaded.containsKey("fabricloader");

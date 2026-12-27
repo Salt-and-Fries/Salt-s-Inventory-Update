@@ -33,6 +33,7 @@ ULTIMINE_FRAMES = {"ultimine-hold", "ultimine-wheel", "ultimine-release"}
 XMOD = {"1.20.1": "2.1.3", "1.21.1": "21.1.15", "1.21.11": "21.11.0", "26.1.2": "26.1.2.6"}
 JEI_PAGES = ("ftb-crate", "ftb-reward")
 BARRIER_FRAMES = {"ftb-barrier-gold", "ftb-barrier-emerald", "ftb-barrier-release"}
+JADE_LOOKUPS = {"jade-recipes", "jade-uses"}
 
 
 def configure(version, game):
@@ -91,6 +92,10 @@ def evidence(version, loader):
     checks.update({"rank-setup", "rank-active", "rank-cleanup"})
     if version in tooltips.PACK_JADE and loader == "neoforge":
         frames.update(BARRIER_FRAMES)
+        frames.update(JADE_LOOKUPS)
+        checks.update(JADE_LOOKUPS)
+        checks.update(name + "-return" for name in JADE_LOOKUPS)
+        checks.add("jade-lookup-server")
         checks.update("ftb-barrier-" + part for part in ("place", "first", "update", "changed", "remove", "clear"))
     if version == "26.1.2" and loader == "neoforge":
         checks.update({"rank-assigned-refresh", "rank-revoked-refresh"})
