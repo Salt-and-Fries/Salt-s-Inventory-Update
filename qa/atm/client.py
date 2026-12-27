@@ -979,7 +979,8 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         for action in ("rs-jei-peer-cancel", "rs-jei-peer-fill"):
             required.update((action + "-target", action + "-server"))
             frames.add(action)
-        for action in ("rs-jei-pattern", "rs-jei-crafting", "rs-jei-processing", "rs-jei-stonecutter", "rs-jei-smithing"):
+        for action in ("rs-jei-pattern", "rs-jei-crafting", "rs-jei-processing", "rs-jei-stonecutter", "rs-jei-smithing",
+                       "rs-jei-fluid"):
             required.update((action + "-target", action + "-server", action + "-clearance"))
             frames.update((action + "-hover", action))
     elif scenario == "rsclassic":

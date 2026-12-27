@@ -504,14 +504,17 @@ public final class RefinedFixture {
     public static final List<String> PATTERNS = List.of("processing", "stonecutter", "smithing", "crafting");
     public static final String FLUID_PATTERN = "refinedfluidsubstitution:fluid_substitution_pattern";
 
-    /** The isolated fixture supplies one bucket recipe on both loaders. Seed only
-     * blank media and the two ghost inputs. The native button must encode it. */
-    public static void prepareFluidPattern(AbstractContainerMenu menu, Item blank) {
+    public static void insertFluidMedia(AbstractContainerMenu menu, Item blank) {
         var input = menu.getSlot(40);
         var pattern = new ItemStack(blank);
         if (!input.mayPlace(pattern) || input.hasItem() || menu.getSlot(41).hasItem())
             throw new IllegalStateException("Pattern Grid rejected empty fluid media");
         input.set(pattern);
+    }
+
+    /** The native reference seeds the ghost recipe. On SIU the JEI button must replace all nine iron inputs. */
+    public static void prepareFluidPattern(AbstractContainerMenu menu, Item blank) {
+        insertFluidMedia(menu, blank);
         for (int i = 42; i < 51; ++i) menu.getSlot(i).set(ItemStack.EMPTY);
         menu.getSlot(42).set(new ItemStack(Items.WATER_BUCKET));
         menu.getSlot(43).set(new ItemStack(Items.SPONGE));
@@ -525,6 +528,11 @@ public final class RefinedFixture {
         } catch (ReflectiveOperationException failure) {
             throw new IllegalStateException("Missing Pattern Grid encoder", failure);
         }
+    }
+
+    public static boolean fluidInputs(AbstractContainerMenu menu) {
+        return menu.getSlot(42).getItem().is(Items.WATER_BUCKET) && menu.getSlot(43).getItem().is(Items.SPONGE)
+                && menu.slots.subList(44, 51).stream().noneMatch(slot -> slot.hasItem());
     }
 
     public static boolean fluidPatternReady(AbstractContainerScreen<?> owner) {
@@ -541,9 +549,7 @@ public final class RefinedFixture {
             var substitutions = (List<?>) resolved.getClass().getMethod("substitutions").invoke(resolved);
             if (substitutions.size() != 1) return false;
             var entry = substitutions.get(0);
-            return (int) entry.getClass().getMethod("slot").invoke(entry) == 0
-                    && menu.getSlot(42).getItem().is(Items.WATER_BUCKET)
-                    && menu.getSlot(43).getItem().is(Items.SPONGE);
+            return (int) entry.getClass().getMethod("slot").invoke(entry) == 0 && fluidInputs(menu);
         } catch (ReflectiveOperationException failure) {
             throw new IllegalStateException("Missing substitution metadata on encoded pattern", failure);
         }

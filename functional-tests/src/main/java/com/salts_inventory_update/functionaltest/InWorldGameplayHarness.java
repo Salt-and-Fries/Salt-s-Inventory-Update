@@ -16050,10 +16050,13 @@ public final class InWorldGameplayHarness {
                         field(field(activeWindow, "apiState"), "screen");
         java.util.function.Supplier<net.minecraft.world.item.Item> blank =
                 () -> (net.minecraft.world.item.Item) registryValue("ITEM", RefinedFixture.FLUID_PATTERN);
-        add("rs-fluid-pattern-ready", () -> server(() -> {
-            RefinedFixture.prepareFluidPattern(serverMenu(), blank.get());
+        add("rs-fluid-media", () -> server(() -> {
+            RefinedFixture.insertFluidMedia(serverMenu(), blank.get());
             return true;
-        }), () -> taskDone() && Boolean.TRUE.equals(task.join()) && RefinedFixture.fluidPatternReady(owner.get()), () -> {}, 8);
+        }), () -> taskDone() && Boolean.TRUE.equals(task.join())
+                && currentSession().menu().getSlot(40).getItem().is(blank.get()), () -> {}, 6);
+        addRefinedRecipe("fluid", Items.WET_SPONGE, "crafting");
+        add("rs-fluid-pattern-ready", () -> {}, () -> RefinedFixture.fluidPatternReady(owner.get()), () -> {}, 8);
         add("rs-fluid-pattern-create", () -> {
             var button = RefinedFixture.encodePatternButton(owner.get());
             var context = call(screen(), "apiContext", activeWindow, null, 0, 0);
@@ -16071,6 +16074,8 @@ public final class InWorldGameplayHarness {
     }
 
     private static boolean refinedIngredients(AbstractContainerMenu menu, String mode, boolean filled) {
+        if (mode.equals("fluid"))
+            return filled ? RefinedFixture.fluidInputs(menu) : refinedIngredients(menu, "pattern", true);
         if (mode.equals("processing")) {
             var input = menu.getSlot(52);
             var output = menu.slots.stream().skip(52)
