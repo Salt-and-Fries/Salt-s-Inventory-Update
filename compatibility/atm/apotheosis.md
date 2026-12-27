@@ -74,12 +74,55 @@ screen over the desktop. Closing it restored the same sword and offer data.
   fixture also encountered signed Forge player classes after mapping. The
   pure route and layout contracts are now separate from the live server handler.
 
+## Paid offers and library exchanges
+
+The second set of isolated runs uses nine Forge routes and twelve NeoForge
+routes per client. The `apothlatest` profiles run the same actions against the
+other two audited files. The 9.2.0 profile uses Placebo 10.0.3, while the ATM11
+profile keeps the pack's 10.0.2.
+
+| Release | Tested revision | Original | Desktop | Frame review |
+| --- | --- | --- | --- | --- |
+| 1.20.1 Forge 7.4.8 | `11098c7fd` | [52104842450](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52104842450) | [52104838985](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52104838985) | [52106879187](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52106879187) |
+| 1.21.1 NeoForge 8.9.0 | `17442a4aa` | [52105157988](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52105157988) | [52105154601](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52105154601) | [52108241495](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52108241495) |
+| 26.1.2 NeoForge 9.1.0 | `17442a4aa` | [52105164504](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52105164504) | [52105161390](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52105161390) | [52108245192](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52108245192) |
+| 1.21.1 NeoForge 8.9.1 | `a0e46a211` | [52106228697](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52106228697) | [52106224996](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52106224996) | [52108248567](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52108248567) |
+| 26.1.2 NeoForge 9.2.0 | `a0e46a211` | [52106236441](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52106236441) | [52106232470](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52106232470) | [52108252734](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52108252734) |
+
+Both libraries received a Sharpness II book through the player inventory.
+The filter returned no entries for an unmatched query and one for Sharpness.
+Two presses spent the two points, first producing Sharpness I and then
+upgrading the same output. The server verified an exact copy of the initial
+book back in the player slot, a zero balance, no extra book and an empty cursor.
+The enchanting tables offered a real choice in survival. An attempt without
+lapis left the sword and experience untouched. Supplying three lapis and
+repeating the click produced one enchanted sword, deducted the expected
+number of lapis and reduced the player's experience.
+
+The Forge comparison uses `662e4171c`. The four NeoForge comparisons use
+`57e6eab3c`. At GUI scale two, each library comparison checked 100,632
+pixels, or 99,608 with the animated book present. Only its foil cell and
+the blinking insertion mark with its shadow were outside the check. The
+96 × 112 table sample includes both sockets, the lapis count and stat labels.
+Both Gem Cases kept the 352 × 178 selector and 130 × 186 material attachment
+in alignment. No static pixels differed in these regions. The case below the
+selector can be obscured by the original hammer tooltip.
+
+Animation clocks differ between launches. The reports enumerate changed
+animated pixels separately. For example, the selected 9.2.0 case changed
+1,004 such pixels. Blood Lord's falling droplet, Inferno and Molten Breach
+also change shape. The review checked all three configured silhouettes
+against complete frames of the corresponding release's verified sprite
+sheets on both clients. The other paired captures remain available for
+visual inspection without a whole-screen pixel equality claim.
+
 ## Coverage limits
 
 The isolated runs do not establish dedicated-server, full-pack or every
-configuration result. Check concurrent table owners, full gem storage and
-library operations, affix rerolls and recipe transfer in a populated world.
+configuration result. Check concurrent table owners, full gem storage,
+affix rerolls and recipe transfer in a populated world.
 Check non-default scales, translated titles, small viewports and reloading
-with the extra panels open. The two later Apotheosis listings in the audit
-are distinct from the modern pack pins. Treat the hosted evidence above as
-specific to the listed versions.
+with the extra panels open. The isolated Forge profile lacks Patchouli,
+and the 26.1.2 profiles log a publisher loot-category reference to
+`apotheosis:charm`. These recipe and data loading messages are outside the
+tested exchanges.
