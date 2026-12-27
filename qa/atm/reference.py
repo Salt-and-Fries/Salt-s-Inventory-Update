@@ -2024,6 +2024,8 @@ def verify(plan, expected, output):
         required.update(dict.fromkeys(client.colorwheel.FRAMES, "net.minecraft.client.gui.screens.ChatScreen"))
     elif plan["scenario"] == "elevators":
         screen = "xyz.vsngamer.elevatorid" if plan["minecraft"] == "1.20.1" else "com.vsngarcia"
+        if plan["minecraft"] == "1.21.1" and "fabricloader" in expected:
+            screen = "com.vsngarcia.fabric"
         panels = {"lift": client.elevators.WHITE}
         if "dyenamics" in expected:
             panels["amber"] = client.elevators.COLORED
