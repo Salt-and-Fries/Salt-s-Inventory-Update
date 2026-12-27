@@ -37,6 +37,12 @@ public final class AeFluxFixture {
         return AePartFixture.firstSlot(menu, "UPGRADE");
     }
 
+    public static boolean returned(net.minecraft.world.entity.player.Player player, AbstractContainerMenu menu, Item card) {
+        var source = player.getInventory().getItem(9);
+        return source.is(card) && source.getCount() == 1 && !upgrade(menu).hasItem()
+                && menu.getCarried().isEmpty() && player.inventoryMenu.getCarried().isEmpty();
+    }
+
     public static final List<String> BUSES = List.of("ae2:import_bus", "ae2:export_bus", "ae2:storage_bus");
 
     /** ConfigInventory stores a key filter. No energy is taken from the network. */

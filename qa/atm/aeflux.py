@@ -79,7 +79,7 @@ def actions(version):
 
 def checks(version):
     checks = {"ae2-fe-cell-item-menu", "ae2-fe-cell-key", "ae2-fe-cell-authority",
-              "ae2-flux-toolbox", "ae2-flux-upgrade-authority",
+              "ae2-flux-toolbox", "ae2-flux-upgrade-authority", "ae2-flux-return-authority",
               "ae2-flux-toolbox-closed", *disk_checks()}
     checks.update(label + suffix for label in BUSES for suffix in ("-item-menu", "-full-title", "-authority"))
     if version != "1.20.1":

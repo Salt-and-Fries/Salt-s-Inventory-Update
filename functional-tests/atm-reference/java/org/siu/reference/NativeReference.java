@@ -12875,6 +12875,13 @@ final class NativeReference {
         steps.add(new Step("ae2-flux-upgrade-server", () -> server(p -> require(
                 AeFluxFixture.upgrade(p.containerMenu).getItem().is(Client.item(AeFluxFixture.CARD))
                         && p.getInventory().getItem(9).isEmpty(), "Missing server induction card")), () -> true, 3, () -> {}));
+        steps.add(new Step("ae2-flux-remove", () -> Client.click(containerScreen(), AeFluxFixture.upgrade(mc.player.containerMenu)),
+                () -> mc.player.containerMenu.getCarried().is(Client.item(AeFluxFixture.CARD)), 5, () -> {}));
+        steps.add(new Step("ae2-flux-return", () -> Client.click(containerScreen(), playerSource(9)),
+                () -> AeFluxFixture.returned(mc.player, mc.player.containerMenu, Client.item(AeFluxFixture.CARD)), 5, () -> {}));
+        steps.add(new Step("ae2-flux-return-server", () -> server(p -> require(
+                AeFluxFixture.returned(p, p.containerMenu, Client.item(AeFluxFixture.CARD)),
+                "Induction card did not return to its source")), () -> true, 3, () -> {}));
     }
 
     private void fluxSettings(String id) {

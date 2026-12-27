@@ -285,6 +285,7 @@ class AeNetworkFixtures(unittest.TestCase):
                         self.assertEqual(aeflux.actions(version)[label + phase], aeflux.SCREENS[item])
                 self.assertIn("ae2-fe-cell-authority", aeflux.checks(version))
                 self.assertEqual("ae2-flux-accessor" in reference.blocks("aeflux", version), version != "1.20.1")
+                self.assertIn("ae2-flux-return-authority", aeflux.checks(version))
                 self.assertEqual("ae2-flux-output-authority" in aeflux.checks(version), version != "1.20.1")
                 for drive_type in ("item", "fluid"):
                     self.assertIn(f"ender-{drive_type}-authority", aeflux.checks(version))

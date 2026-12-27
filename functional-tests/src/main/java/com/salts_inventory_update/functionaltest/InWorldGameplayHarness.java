@@ -8642,6 +8642,18 @@ public final class InWorldGameplayHarness {
             add("ae2-flux-upgrade-server", () -> server(() -> AeFluxFixture.upgrade(serverMenu()).getItem()
                     .is(AeNetworkProbe.item(AeFluxFixture.CARD)) && player().getInventory().getItem(9).isEmpty()),
                     InWorldGameplayHarness::taskDone, () -> check("ae2-flux-upgrade-authority", Boolean.TRUE.equals(task.join())), 3);
+            // Recover the upgrade before replacing the provider. A loose card can land in the selected slot.
+            add("ae2-flux-remove", () -> clickSlot(AeFluxFixture.upgrade(currentSession().menu()).index, left()),
+                    () -> carried() == 1 && !DesktopContainerClient.hasPendingSlotMutations(), () -> {}, 5);
+            add("ae2-flux-return", () -> {
+                var point = slotPoint(0, 9, windowKind("INVENTORY"));
+                clickAt(point[0], point[1]);
+            }, () -> carried() == 0 && !DesktopContainerClient.hasPendingSlotMutations()
+                    && AeFluxFixture.returned(mc.player, currentSession().menu(), AeNetworkProbe.item(AeFluxFixture.CARD)),
+                    () -> {}, 5);
+            add("ae2-flux-return-server", () -> server(() ->
+                            AeFluxFixture.returned(player(), serverMenu(), AeNetworkProbe.item(AeFluxFixture.CARD))),
+                    InWorldGameplayHarness::taskDone, () -> check("ae2-flux-return-authority", Boolean.TRUE.equals(task.join())), 3);
         }
 
         private static void settings() {
