@@ -270,6 +270,10 @@ tweaks-26.3-fabric
 uncraft-1.21.1-fabric
 uncraft-26.1.2-fabric
 uncraft-26.2-fabric
+vessels-1.20.1-fabric
+vessels-1.21.1-fabric
+vessels-26.1.2-fabric
+vessels-26.2-fabric
 villages-1.20.1-fabric
 villages-1.21.1-fabric
 villages-1.21.11-fabric

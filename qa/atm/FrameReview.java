@@ -39,7 +39,7 @@ class FrameReview {
             boolean pipe = label.matches("pipe-(item|controls|route)");
             boolean laserPage = label.matches("laser-filter_(tag|nbt)(-(selected|next|removed|reopen))?");
             boolean shelf = label.matches("occnet-(listed|rows|tail)");
-            boolean boat = label.matches("boats-(sneak|riding|return|second|second-return)");
+            boolean boat = label.matches("boats-([a-z]+-)?(sneak|riding|return|second|second-return)");
             boolean coven = label.matches("cov-(wheel|distillery)-(processing|finished)");
             boolean belt = label.matches("toolbelt-(storage|reopened|radial)");
             boolean requester = label.matches("ae2-request-(tail-disabled|tail-restored|return)");

@@ -12,7 +12,7 @@ from . import ae2, aearcane, aeflux, dank, drawers, industrial, aekeys, aeemc, a
 
 
 PROFILES = tuple(profile for profile in client.PROFILES if profile.startswith(("atm", "decor-", "biblio-", "biblionext-", "biblioforms-", "bibliowood-", "tweaks-", "mekanism-", "mekjei-", "mekdevices-", "refined-", "rsclassic-", "rsroutes-", "rsaddons-", "pocket-", "villagers-", "mystical-", "gadgets-", "laserio-", "dire-", "classicpipes-", "labels-", "logistics-", "pnc-", "pnctools-", "pncwork-", "silent-", "productive-", "modbees-", "mgu-", "theurgy-", "forcecraft-", "security-", "keypads-", "sushi-", "agritech-", "equipment-", "quarry-", "farming-", "cookbook-", "kitchen-", "neural-", "rsgear-", "rstypes-", "rstiers-", "powah-", "tanks-", "aeaddons-", "aearmor-", "aetree-", "aerequests-", "aeemc-", "aeworn-", "aenet-", "steps-", "dank-", "drawers-", "industrial-", "dyson-", "infinity-", "aeflux-", "enderdrives-", "aekeys-", "aearcane-", "cc-", "ccnext-", "evil-", "fieldnet-", "fieldchem-", "colony-", "engineering-", "iefactory-", "iejobs-", "railcraft-", "railvoid-", "railedit-", "railfleet-", "railworks-", "steves-", "oritech-", "oriparts-", "circuitry-", "automation-", "factory-", "idnet-", "dynamics-", "modular-", "aether-", "aetherii-", "enderio-", "endfilter-", "energized-", "overlays-", "transmog-", "relics-", "scans-", "lights-", "witchery-", "lootr-", "fastbench-", "darkmode-", "stations-", "jade-", "tooltips-", "patchouli-", "modonomicon-", "derivatives-", "packdata-", "sections-", "categories-", "starlight-", "mahou-", "appliances-", "workshop-", "refurbished-", "occultism-", "satchels-", "occnet-", "toolbelt-", "spirits-", "boats-", "apotheosis-", "bhearts-", "jewelry-", "artifice-", "spells-", "ars-", "magica-", "vest-", "astral-", "aura-", "reliq-", "fa-", "fapreview-", "draconic-", "actual-", "enviro-", "reactors-", "fluxgrid-", "stellaris-", "stellarcraft-", "myths-", "tamed-", "galore-", "furnaces-", "disposal-", "hosted-", "pantry-", "workbenches-", "cataclysm-", "landmarks-", "discoveries-", "villages-", "villagesdata-", "villagesprod-", "hamlets-", "living-", "elevators-", "colorwheel-", "cloudglass-", "yungs-", "disenchant-", "amendments-", "fts-", "magnets-", "coils-", "chisel-", "corelib-", "collectors-", "trainingdummy-", "dummysolo-", "pylons-", "meter-", "pipez-", "framing-", "framingae-", "uncraft-", "extcraft-", "shell-", "epitaphs-", "enderlinks-", "compactrooms-", "witchtrades-", "witchmagic-", "waystones-", "crashui-", "arsenal-", "arsenalnext-", "vitae-", "fishing-", "tempad-", "tombstone-", "miaddons-", "coven-", "fly-", "flyjei-", "flycolor-", "create-", "flow-", "adastra-", "rftools-", "rfstorage-", "xycraft-", "xyexperimental-", "xytank-", "lantern-", "tabfocus-", "fuel-", "reborn-", "teamchisel-", "sticks-")))
-PROFILES += tuple(profile for profile in client.PROFILES if profile.startswith(("advancements-", "attributes-", "inherited-", "wearables-", "cloudcurios-")))
+PROFILES += tuple(profile for profile in client.PROFILES if profile.startswith(("advancements-", "attributes-", "inherited-", "vessels-", "wearables-", "cloudcurios-")))
 PROFILES += tuple(profile for profile in client.PROFILES if profile.startswith("bumblezone-"))
 PROFILES += tuple(profile for profile in client.PROFILES if profile.startswith("cosmetic-"))
 # On these two releases an upstream sea boat cast crashes the original server on open.
@@ -410,6 +410,8 @@ def blocks(scenario, minecraft, cable_boundary=False, loader=None):
         return {}
     if scenario == "inherited":
         return client.inherited.blocks(minecraft, loader)
+    if scenario == "vessels":
+        return {}
     if scenario == "stations":
         return client.PANELS["stations"].BLOCKS
     if scenario == "occultism":
@@ -2223,6 +2225,10 @@ def verify(plan, expected, output):
             identity = "minecraft:inventory" if label == "cosmetic-native" else "cosmeticarmorreworked:inventorycosarmor"
             if frame["menu"] != identity or frame["slots"] < (46 if label == "cosmetic-native" else 50):
                 raise RuntimeError(f"Wrong cosmetic armor menu for {label}: {frame}")
+    elif plan["scenario"] == "vessels":
+        loader = "fabric" if "fabricloader" in expected else client.loader_for(plan["minecraft"])
+        frames = client.vessels.labels(plan["minecraft"], loader, client.boats.SHARED_FRAMES)
+        required.update(dict.fromkeys(frames, "net.minecraft.client.gui.screens.inventory.ContainerScreen"))
     elif plan["scenario"] in ("boats", "inherited"):
         if plan["scenario"] == "inherited":
             required.update(client.inherited.SIGNS)

@@ -96,6 +96,7 @@ import org.siu.fixture.SmartFilterFixture;
 import org.siu.fixture.OccultNetwork;
 import org.siu.fixture.OccultShelf;
 import org.siu.fixture.OccultOrder;
+import org.siu.fixture.ChestVessel;
 import org.siu.fixture.FireproofBoat;
 import org.siu.fixture.FishingBoat;
 import org.siu.fixture.FishingTournament;
@@ -352,7 +353,7 @@ final class NativeReference {
         if (plan.scenario.equals("security")) securityBoat();
         if (plan.scenario.equals("security") || plan.scenario.equals("securitydevices")) securityLectern();
         if (plan.scenario.equals("keypads")) for (var device : KeypadFixture.values()) keypad(device);
-        if (plan.scenario.equals("boats")) boats();
+        if (plan.scenario.equals("boats") || plan.scenario.equals("vessels")) boats();
         if (plan.scenario.equals("fishing")) fishingBoat();
         if (plan.scenario.equals("wearables")) wearables();
         if (plan.scenario.equals("cosmetic")) cosmeticArmor();
@@ -2222,8 +2223,66 @@ final class NativeReference {
             () -> mc.player.getVehicle() == null && mc.level.getEntity(id.get()) == null, 8, () -> {}));
     }
 
-    private final class BoatPair {
-        void schedule(java.util.concurrent.atomic.AtomicInteger first) {
+    private void boats() {
+        var routes = new BoatRoutes();
+        if (!plan.scenario.equals("vessels")) {
+            routes.schedule(null);
+            return;
+        }
+        for (var vessel : ChestVessel.values())
+            if (loaded.containsKey(vessel.mod)) routes.schedule(vessel);
+    }
+
+    private final class BoatRoutes {
+        private void schedule(ChestVessel vessel) {
+            String prefix = vessel == null ? "boats-" : vessel.prefix;
+            var id = new java.util.concurrent.atomic.AtomicInteger(-1);
+            steps.add(new Step(prefix + "spawn", () -> server(player -> id.set(vessel != null
+                    ? vessel.spawn(player, Client.level(player), origin, Client::item)
+                    : plan.scenario.equals("inherited")
+                    ? InheritedMenus.spawnBoat(player, Client.level(player), origin, plan.minecraft)
+                    : FireproofBoat.spawn(player, Client.level(player), origin, plan.minecraft))),
+                () -> mc.level.getEntity(id.get()) != null && mc.player.getInventory().getItem(9).is(Items.EMERALD), 10, () -> {}));
+            steps.add(new Step(prefix + "crouch", () -> mc.options.keyShift.setDown(true),
+                () -> mc.player.isCrouching(), 7, () -> {}));
+            steps.add(new Step(prefix + "sneak", () -> HostedInput.interact(mc, id.get(), plan.minecraft),
+                () -> Client.screen(mc) instanceof AbstractContainerScreen<?> && FireproofBoat.contents(mc.player.containerMenu, 11, 0),
+                10, () -> {
+                    mc.options.keyShift.setDown(false);
+                    capture(prefix + "sneak", "");
+                }));
+            steps.add(new Step(prefix + "deposit", () -> {
+                Client.click(containerScreen(), mc.player.containerMenu.getSlot(27));
+                Client.click(containerScreen(), mc.player.containerMenu.getSlot(26));
+            }, () -> FireproofBoat.contents(mc.player.containerMenu, 11, 7), 8, () -> server(player ->
+                require(FireproofBoat.conserved(player, player.containerMenu, Client.level(player).getEntity(id.get()), false),
+                    "Chest boat deposit lost items"))));
+            close(prefix + "sneak", false);
+            steps.add(new Step(prefix + "stand", () -> {}, () -> !mc.player.isCrouching(), 6, () -> {}));
+            if (plan.scenario.equals("boats")) separateOwner(id);
+            steps.add(new Step(prefix + "mount", () -> HostedInput.interact(mc, id.get(), plan.minecraft),
+                () -> mc.player.getVehicle() != null && mc.player.getVehicle().getId() == id.get(), 10, () -> {}));
+            steps.add(new Step(prefix + "riding", () -> mc.player.sendOpenInventory(),
+                () -> Client.screen(mc) instanceof AbstractContainerScreen<?> && FireproofBoat.contents(mc.player.containerMenu, 11, 7),
+                8, () -> capture(prefix + "riding", "")));
+            steps.add(new Step(prefix + "take", () -> {
+                Client.click(containerScreen(), mc.player.containerMenu.getSlot(0));
+                Client.click(containerScreen(), mc.player.containerMenu.getSlot(27));
+            }, () -> FireproofBoat.contents(mc.player.containerMenu, 0, 7), 8, () -> {}));
+            close(prefix + "riding", false);
+            steps.add(new Step(prefix + "return", () -> mc.player.sendOpenInventory(),
+                () -> Client.screen(mc) instanceof AbstractContainerScreen<?> && FireproofBoat.contents(mc.player.containerMenu, 0, 7),
+                8, () -> {
+                    capture(prefix + "return", "");
+                    server(player -> require(FireproofBoat.conserved(player, player.containerMenu, Client.level(player).getEntity(id.get()), true),
+                        "Chest boat did not persist"));
+                }));
+            close(prefix + "return", false);
+            steps.add(new Step(prefix + "remove", () -> server(player -> Client.level(player).getEntity(id.get()).discard()),
+                () -> mc.player.getVehicle() == null && mc.level.getEntity(id.get()) == null, 8, () -> {}));
+        }
+
+        private void separateOwner(java.util.concurrent.atomic.AtomicInteger first) {
             var second = new java.util.concurrent.atomic.AtomicInteger(-1);
             steps.add(new Step("boats-second-spawn", () -> server(p ->
                 second.set(FireproofBoat.second(Client.level(p), origin, plan.minecraft))),
@@ -2251,51 +2310,6 @@ final class NativeReference {
             close("boats-second-return", false);
             steps.add(new Step("boats-second-stand", () -> {}, () -> !mc.player.isCrouching(), 6, () -> {}));
         }
-    }
-
-    private void boats() {
-        var id = new java.util.concurrent.atomic.AtomicInteger(-1);
-        steps.add(new Step("boats-spawn", () -> server(player -> id.set(plan.scenario.equals("inherited")
-                ? InheritedMenus.spawnBoat(player, Client.level(player), origin, plan.minecraft)
-                : FireproofBoat.spawn(player, Client.level(player), origin, plan.minecraft))),
-            () -> mc.level.getEntity(id.get()) != null && mc.player.getInventory().getItem(9).is(Items.EMERALD), 10, () -> {}));
-        steps.add(new Step("boats-crouch", () -> mc.options.keyShift.setDown(true),
-            () -> mc.player.isCrouching(), 7, () -> {}));
-        steps.add(new Step("boats-sneak", () -> HostedInput.interact(mc, id.get(), plan.minecraft),
-            () -> Client.screen(mc) instanceof AbstractContainerScreen<?> && FireproofBoat.contents(mc.player.containerMenu, 11, 0),
-            10, () -> {
-                mc.options.keyShift.setDown(false);
-                capture("boats-sneak", "");
-            }));
-        steps.add(new Step("boats-deposit", () -> {
-            Client.click(containerScreen(), mc.player.containerMenu.getSlot(27));
-            Client.click(containerScreen(), mc.player.containerMenu.getSlot(26));
-        }, () -> FireproofBoat.contents(mc.player.containerMenu, 11, 7), 8, () -> server(player ->
-            require(FireproofBoat.conserved(player, player.containerMenu, Client.level(player).getEntity(id.get()), false),
-                "Chest boat deposit lost items"))));
-        close("boats-sneak", false);
-        steps.add(new Step("boats-stand", () -> {}, () -> !mc.player.isCrouching(), 6, () -> {}));
-        if (plan.scenario.equals("boats")) new BoatPair().schedule(id);
-        steps.add(new Step("boats-mount", () -> HostedInput.interact(mc, id.get(), plan.minecraft),
-            () -> mc.player.getVehicle() != null && mc.player.getVehicle().getId() == id.get(), 10, () -> {}));
-        steps.add(new Step("boats-riding", () -> mc.player.sendOpenInventory(),
-            () -> Client.screen(mc) instanceof AbstractContainerScreen<?> && FireproofBoat.contents(mc.player.containerMenu, 11, 7),
-            8, () -> capture("boats-riding", "")));
-        steps.add(new Step("boats-take", () -> {
-            Client.click(containerScreen(), mc.player.containerMenu.getSlot(0));
-            Client.click(containerScreen(), mc.player.containerMenu.getSlot(27));
-        }, () -> FireproofBoat.contents(mc.player.containerMenu, 0, 7), 8, () -> {}));
-        close("boats-riding", false);
-        steps.add(new Step("boats-return", () -> mc.player.sendOpenInventory(),
-            () -> Client.screen(mc) instanceof AbstractContainerScreen<?> && FireproofBoat.contents(mc.player.containerMenu, 0, 7),
-            8, () -> {
-                capture("boats-return", "");
-                server(player -> require(FireproofBoat.conserved(player, player.containerMenu, Client.level(player).getEntity(id.get()), true),
-                    "Chest boat did not persist"));
-            }));
-        close("boats-return", false);
-        steps.add(new Step("boats-remove", () -> server(player -> Client.level(player).getEntity(id.get()).discard()),
-            () -> mc.player.getVehicle() == null && mc.level.getEntity(id.get()) == null, 8, () -> {}));
     }
 
     private void generatedItems(GeneratedItem.Pair pair) {

@@ -85,6 +85,7 @@ import org.siu.fixture.SmartFilterFixture;
 import org.siu.fixture.OccultNetwork;
 import org.siu.fixture.OccultShelf;
 import org.siu.fixture.OccultOrder;
+import org.siu.fixture.ChestVessel;
 import org.siu.fixture.FireproofBoat;
 import org.siu.fixture.FishingBoat;
 import org.siu.fixture.FishingTournament;
@@ -12881,7 +12882,7 @@ public final class InWorldGameplayHarness {
                 boats();
                 return;
             }
-            if (SCENARIO.equals("boats")) {
+            if (SCENARIO.equals("boats") || SCENARIO.equals("vessels")) {
                 boats();
                 return;
             }
@@ -22796,61 +22797,74 @@ public final class InWorldGameplayHarness {
     }
 
     private static void boats() {
-        var id = new java.util.concurrent.atomic.AtomicInteger(-1);
-        String version = VersionInfo.MINECRAFT_VERSION;
-        add("boats-spawn", () -> server(() -> {
-            id.set(SCENARIO.equals("inherited")
-                    ? InheritedMenus.spawnBoat(player(), serverLevel(player()), origin, version)
-                    : FireproofBoat.spawn(player(), serverLevel(player()), origin, version));
-            return null;
-        }), () -> taskDone() && mc.level.getEntity(id.get()) != null
-            && mc.player.getInventory().getItem(9).is(Items.EMERALD), () -> {}, 10);
-        add("boats-crouch", () -> mc.options.keyShift.setDown(true), () -> mc.player.isCrouching(), () -> {}, 7);
-        add("boats-sneak", () -> HostedInput.interact(mc, id.get(), version), () -> boatOpen(11, 0), () -> {
-            mc.options.keyShift.setDown(false);
-            check("boats-route", mc.player.getVehicle() == null && carried() == 0);
-            if (windowKind("INVENTORY") == null) InventoryDesktopScreen.openOrToggleInventory(mc);
-        }, 10);
-        add("boats-player", () -> {}, () -> windowKind("INVENTORY") != null, () -> capture("boats-sneak"), 6);
-        add("boats-take", () -> accessoryPlayerClick(9, left()), () -> carried() == 7,
-            () -> check("boats-carried", ((ItemStack) field(screen(), "sharedCarried")).is(Items.EMERALD)), 6);
-        add("boats-place", () -> clickSlot(26, left()), () -> carried() == 0 && boatOpen(11, 7)
-            && !DesktopContainerClient.hasPendingSlotMutations(), () -> {}, 6);
-        add("boats-store", () -> server(() -> FireproofBoat.conserved(player(), serverMenu(),
-            serverLevel(player()).getEntity(id.get()), false)), InWorldGameplayHarness::taskDone,
-            () -> check("boats-authority", Boolean.TRUE.equals(task.join())), 6);
-        add("boats-close", InWorldGameplayHarness::closeWindows,
-            () -> sessions().isEmpty() && nativeScreen() == null && !mc.player.isCrouching(), () -> {}, 8);
-        if (SCENARIO.equals("boats")) BoatPair.schedule(id, version);
-        add("boats-mount", () -> HostedInput.interact(mc, id.get(), version),
-            () -> mc.player.getVehicle() != null && mc.player.getVehicle().getId() == id.get(), () -> {}, 10);
-        add("boats-riding", () -> check("boats-ridden", InventoryDesktopScreen.openOrToggleRiddenInventory(mc)),
-            () -> boatOpen(11, 7), () -> {
-                if (windowKind("INVENTORY") == null) InventoryDesktopScreen.openOrToggleInventory(mc);
-                capture("boats-riding");
-            }, 9);
-        add("boats-transfer", () -> {
-            var point = slotPoint(0);
-            HostedInput.shiftClick(screen(), VersionInfo.MINECRAFT_VERSION, point[0], point[1]);
-        }, () -> carried() == 0 && boatOpen(0, 7) && !DesktopContainerClient.hasPendingSlotMutations(),
-            () -> check("boats-quick", mc.player.getVehicle() != null && mc.player.getVehicle().getId() == id.get()), 8);
-        add("boats-toggle", () -> check("boats-toggle-rider", InventoryDesktopScreen.openOrToggleRiddenInventory(mc)),
-            () -> sessions().isEmpty() && mc.player.getVehicle() != null, () -> {}, 7);
-        add("boats-return", () -> check("boats-reopened", InventoryDesktopScreen.openOrToggleRiddenInventory(mc)),
-            () -> boatOpen(0, 7), () -> capture("boats-return"), 10);
-        add("boats-server", () -> server(() -> FireproofBoat.conserved(player(), serverMenu(),
-            serverLevel(player()).getEntity(id.get()), true)), InWorldGameplayHarness::taskDone,
-            () -> check("boats-balance", Boolean.TRUE.equals(task.join())), 6);
-        add("boats-discard", () -> server(() -> {
-            serverLevel(player()).getEntity(id.get()).discard();
-            return null;
-        }), () -> taskDone() && sessions().isEmpty() && mc.player.getVehicle() == null && mc.level.getEntity(id.get()) == null,
-            () -> check("boats-removed", carried() == 0 && mc.player.containerMenu == mc.player.inventoryMenu), 9);
-        add("boats-finish", InWorldGameplayHarness::closeWindows, () -> nativeScreen() == null, () -> {}, 6);
+        if (!SCENARIO.equals("vessels")) {
+            BoatRoutes.schedule(null);
+            return;
+        }
+        var mods = loadedMods();
+        for (var vessel : ChestVessel.values())
+            if (mods.containsKey(vessel.mod)) BoatRoutes.schedule(vessel);
     }
 
-    private static final class BoatPair {
-        static void schedule(java.util.concurrent.atomic.AtomicInteger first, String version) {
+    private static final class BoatRoutes {
+        private static void schedule(ChestVessel vessel) {
+            String prefix = vessel == null ? "boats-" : vessel.prefix;
+            var id = new java.util.concurrent.atomic.AtomicInteger(-1);
+            String version = VersionInfo.MINECRAFT_VERSION;
+            add(prefix + "spawn", () -> server(() -> {
+                id.set(vessel != null
+                        ? vessel.spawn(player(), serverLevel(), origin, item -> (net.minecraft.world.item.Item) registryValue("ITEM", item))
+                        : SCENARIO.equals("inherited")
+                        ? InheritedMenus.spawnBoat(player(), serverLevel(player()), origin, version)
+                        : FireproofBoat.spawn(player(), serverLevel(player()), origin, version));
+                return null;
+            }), () -> taskDone() && mc.level.getEntity(id.get()) != null
+                && mc.player.getInventory().getItem(9).is(Items.EMERALD), () -> {}, 10);
+            add(prefix + "crouch", () -> mc.options.keyShift.setDown(true), () -> mc.player.isCrouching(), () -> {}, 7);
+            add(prefix + "sneak", () -> HostedInput.interact(mc, id.get(), version), () -> boatOpen(11, 0), () -> {
+                mc.options.keyShift.setDown(false);
+                check(prefix + "route", mc.player.getVehicle() == null && carried() == 0);
+                if (windowKind("INVENTORY") == null) InventoryDesktopScreen.openOrToggleInventory(mc);
+            }, 10);
+            add(prefix + "player", () -> {}, () -> windowKind("INVENTORY") != null, () -> capture(prefix + "sneak"), 6);
+            add(prefix + "take", () -> accessoryPlayerClick(9, left()), () -> carried() == 7,
+                () -> check(prefix + "carried", ((ItemStack) field(screen(), "sharedCarried")).is(Items.EMERALD)), 6);
+            add(prefix + "place", () -> clickSlot(26, left()), () -> carried() == 0 && boatOpen(11, 7)
+                && !DesktopContainerClient.hasPendingSlotMutations(), () -> {}, 6);
+            add(prefix + "store", () -> server(() -> FireproofBoat.conserved(player(), serverMenu(),
+                serverLevel(player()).getEntity(id.get()), false)), InWorldGameplayHarness::taskDone,
+                () -> check(prefix + "authority", Boolean.TRUE.equals(task.join())), 6);
+            add(prefix + "close", InWorldGameplayHarness::closeWindows,
+                () -> sessions().isEmpty() && nativeScreen() == null && !mc.player.isCrouching(), () -> {}, 8);
+            if (SCENARIO.equals("boats")) separateOwner(id, version);
+            add(prefix + "mount", () -> HostedInput.interact(mc, id.get(), version),
+                () -> mc.player.getVehicle() != null && mc.player.getVehicle().getId() == id.get(), () -> {}, 10);
+            add(prefix + "riding", () -> check(prefix + "ridden", InventoryDesktopScreen.openOrToggleRiddenInventory(mc)),
+                () -> boatOpen(11, 7), () -> {
+                    if (windowKind("INVENTORY") == null) InventoryDesktopScreen.openOrToggleInventory(mc);
+                    capture(prefix + "riding");
+                }, 9);
+            add(prefix + "transfer", () -> {
+                var point = slotPoint(0);
+                HostedInput.shiftClick(screen(), VersionInfo.MINECRAFT_VERSION, point[0], point[1]);
+            }, () -> carried() == 0 && boatOpen(0, 7) && !DesktopContainerClient.hasPendingSlotMutations(),
+                () -> check(prefix + "quick", mc.player.getVehicle() != null && mc.player.getVehicle().getId() == id.get()), 8);
+            add(prefix + "toggle", () -> check(prefix + "toggle-rider", InventoryDesktopScreen.openOrToggleRiddenInventory(mc)),
+                () -> sessions().isEmpty() && mc.player.getVehicle() != null, () -> {}, 7);
+            add(prefix + "return", () -> check(prefix + "reopened", InventoryDesktopScreen.openOrToggleRiddenInventory(mc)),
+                () -> boatOpen(0, 7), () -> capture(prefix + "return"), 10);
+            add(prefix + "server", () -> server(() -> FireproofBoat.conserved(player(), serverMenu(),
+                serverLevel(player()).getEntity(id.get()), true)), InWorldGameplayHarness::taskDone,
+                () -> check(prefix + "balance", Boolean.TRUE.equals(task.join())), 6);
+            add(prefix + "discard", () -> server(() -> {
+                serverLevel(player()).getEntity(id.get()).discard();
+                return null;
+            }), () -> taskDone() && sessions().isEmpty() && mc.player.getVehicle() == null && mc.level.getEntity(id.get()) == null,
+                () -> check(prefix + "removed", carried() == 0 && mc.player.containerMenu == mc.player.inventoryMenu), 9);
+            add(prefix + "finish", InWorldGameplayHarness::closeWindows, () -> nativeScreen() == null, () -> {}, 6);
+        }
+
+        private static void separateOwner(java.util.concurrent.atomic.AtomicInteger first, String version) {
             var second = new java.util.concurrent.atomic.AtomicInteger(-1);
             add("boats-second-spawn", () -> server(() -> {
                 second.set(FireproofBoat.second(serverLevel(), origin, version));

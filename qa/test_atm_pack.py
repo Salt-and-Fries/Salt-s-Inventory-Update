@@ -186,6 +186,24 @@ class ClientPreparation(unittest.TestCase):
             self.assertEqual(client.wearables.native("1.20.1", expected)["wearables-curios"],
                              "top.theillusivec4.curios.client.gui.CuriosScreen")
 
+    def test_chest_vessels_match_available_wood_sets(self):
+        for mc, count in (("1.20.1", 5), ("1.21.1", 8), ("26.1.2", 5), ("26.2", 2), ("26.3", 3)):
+            with (self.subTest(mc=mc), tempfile.TemporaryDirectory() as root,
+                  patch.object(pack, "hosted_paths"), patch.object(pack, "download") as download,
+                  patch.object(client.fabric, "download"), patch.object(client, "EVIDENCE", Path(root))):
+                _, _, expected = client.prepare(f"vessels-{mc}", Path(root))
+                files = [call.args[0]["file"] for call in download.call_args_list]
+                self.assertEqual(len(files), len(set(files)))
+                self.assertEqual("forbidden_arcanus" in expected, mc in ("1.20.1", "1.21.1", "26.3"))
+                self.assertEqual("occultism" in expected, mc.startswith("26."))
+                self.assertIn("twilightforest", expected)
+                self.assertEqual("deeperdarker" in expected, mc in ("1.20.1", "1.21.1"))
+                self.assertEqual("witchery" in expected, mc in ("1.21.1", "26.1.2"))
+                self.assertEqual("regions_unexplored" in expected, mc in ("1.20.1", "1.21.1", "26.1.2"))
+                frames = client.vessels.labels(mc, client.loader_for(mc), client.boats.SHARED_FRAMES)
+                self.assertEqual(len(frames), count * 3)
+                self.assertEqual("boats-jinglestem-return" in frames, "eternal_starlight" in expected)
+
     def test_inherited_menus_select_only_available_providers(self):
         for mc, bwg, copper in (("1.20.1", "1.8.3", "1.20.1-2.3.4"), ("1.21.1", "2.6.4", "1.21.1-2.4.5"),
                                 ("1.21.11", "4.4.3", None)):

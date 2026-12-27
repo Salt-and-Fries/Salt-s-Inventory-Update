@@ -520,6 +520,11 @@ def selection(mc, scenario):
     elif scenario == "inherited":
         from . import inherited
         files = inherited.PINS[mc]["fabric"]
+    elif scenario == "vessels":
+        from . import vessels
+        runtime, files = vessels.fabric_inputs(mc)
+        if runtime:
+            target["qa_runtime"].update(runtime)
     elif scenario == "stations":
         from . import stations
         files = stations.inputs(mc, "fabric", target["integrations"]["jei"])

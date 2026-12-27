@@ -49,19 +49,25 @@ public final class FireproofBoat {
     }
 
     static int spawn(ServerPlayer player, ServerLevel level, BlockPos origin, Entity boat) {
+        load(player, boat);
+        return place(level, origin, boat);
+    }
+
+    static void load(ServerPlayer player, Entity boat) {
         player.getInventory().clearContent();
         player.getInventory().setItem(9, new ItemStack(Items.EMERALD, 7));
         player.inventoryMenu.broadcastFullState();
-        return place(level, origin, boat, 11);
+        ((Container) boat).setItem(0, new ItemStack(Items.DIAMOND, 11));
     }
 
     public static int second(ServerLevel level, BlockPos origin, String version) {
-        return place(level, origin.south(2), crimson(level, version), 3);
+        var boat = crimson(level, version);
+        ((Container) boat).setItem(0, new ItemStack(Items.DIAMOND, 3));
+        return place(level, origin.south(2), boat);
     }
 
-    private static int place(ServerLevel level, BlockPos origin, Entity boat, int diamonds) {
+    private static int place(ServerLevel level, BlockPos origin, Entity boat) {
         position(level, origin, boat);
-        ((Container) boat).setItem(0, new ItemStack(Items.DIAMOND, diamonds));
         if (!level.addFreshEntity(boat)) throw new IllegalStateException("Could not spawn the chest boat");
         return boat.getId();
     }

@@ -180,6 +180,7 @@ class AtmLedgerTest(unittest.TestCase):
             (("classicpipes",), fabric.classicpipes.FABRIC),
             (("wearables", "colorwheel"), ("1.20.1", "1.21.1")),
             (("inherited",), ("1.20.1", "1.21.1", "1.21.11")),
+            (("vessels",), ("1.20.1", "1.21.1", "26.1.2", "26.2")),
             (("stations",), ("1.20.1", "1.21.1", "26.1.2", "26.3")),
             (("patchouli",), ("1.20.1", "1.21.1", "26.1.2")),
             (("myths", "tamed", "hosted"), ("1.20.1", "1.21.1")),
