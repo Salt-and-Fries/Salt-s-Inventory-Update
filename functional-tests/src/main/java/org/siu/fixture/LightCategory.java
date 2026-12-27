@@ -99,7 +99,7 @@ public final class LightCategory {
     }
 
     private static void click(Screen view, String version, int[] search, int dx) {
-        HostedInput.click(view, version, search[0] + dx, search[1] + 5, 0);
+        HostedInput.click(view, version, search[0] + dx, search[1] + 5);
     }
 
     private static boolean same(List<ItemStack> expected, Collection<?> actual) {

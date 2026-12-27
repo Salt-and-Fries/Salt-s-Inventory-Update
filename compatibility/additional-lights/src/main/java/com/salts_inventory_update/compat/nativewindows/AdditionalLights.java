@@ -1,5 +1,6 @@
 package com.salts_inventory_update.compat.nativewindows;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import com.salts_inventory_update.api.client.desktop.DesktopBuiltinAttachment;
 import com.salts_inventory_update.api.client.desktop.DesktopClientApi;
 import com.salts_inventory_update.api.client.desktop.DesktopCreativeCategory;
@@ -153,7 +154,8 @@ final class AdditionalLights implements DesktopBuiltinAttachment {
         var clicked = hit(c, event.x(), event.y());
         if (clicked == null) return false;
         var grid = c.creativeGrid();
-        if (event.button() == 0 && grid != null && c.creativeItemAt(grid.x() + 8, grid.y() + 8) != null) {
+        if (event.button() == InputConstants.MOUSE_BUTTON_LEFT && grid != null
+                && c.creativeItemAt(grid.x() + 8, grid.y() + 8) != null) {
             clicked.onPress(event);
             clicked.playDownSound(c.minecraft().getSoundManager());
             c.scrollCreativeGrid(grid.tab(), 0);
