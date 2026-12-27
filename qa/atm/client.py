@@ -1757,7 +1757,7 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
                     frame = name + "-" + modifier
                     frames.add(frame)
                     required.update((frame + "-visible", frame + "-released"))
-        if scenario in ("occultism", "satchels", "sticks", "modonomicon"):
+        if scenario in ("occultism", "occnet", "satchels", "sticks", "modonomicon"):
             captures, checks = fixture.coverage(mc)
             frames.update(captures)
             required.update(checks)

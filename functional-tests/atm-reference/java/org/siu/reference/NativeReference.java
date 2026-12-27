@@ -93,6 +93,7 @@ import org.siu.fixture.DraconicFixture;
 import org.siu.fixture.AmendmentsFixture;
 import org.siu.fixture.SmartFilterFixture;
 import org.siu.fixture.OccultNetwork;
+import org.siu.fixture.OccultShelf;
 import org.siu.fixture.FireproofBoat;
 import org.siu.fixture.FishingBoat;
 import org.siu.fixture.FishingTournament;
@@ -427,7 +428,10 @@ final class NativeReference {
             for (var book : OccultGuide.values()) if (book.present(plan.minecraft)) occultGuide(book);
         }
         if (plan.scenario.equals("toolbelt")) new ToolBelt().schedule();
-        if (plan.scenario.equals("occnet")) for (var fixture : OccultNetwork.values()) occultStorage(fixture);
+        if (plan.scenario.equals("occnet")) {
+            for (var fixture : OccultNetwork.values()) occultStorage(fixture);
+            new OccultListing().schedule();
+        }
         if (plan.scenario.equals("satchels")) for (var fixture : SatchelFixture.values())
             if (fixture.present(plan.minecraft)) satchels(fixture);
         if (plan.scenario.equals("refurbished")) furnitureHud();
@@ -2342,6 +2346,49 @@ final class NativeReference {
         steps.add(new Step(label + "-snapshot", () -> {}, () -> fixture.populated(mc.player.containerMenu),
             10, () -> capture(label, "")));
         close(label, false);
+    }
+
+    private final class OccultListing {
+        private final OccultShelf shelf = new OccultShelf(plan.minecraft);
+
+        void schedule() {
+            var controller = OccultNetwork.CONTROLLER;
+            steps.add(new Step("occnet-list-place", () -> server(p -> {
+                p.getInventory().clearContent();
+                p.inventoryMenu.broadcastFullState();
+                OccultNetwork.place(Client.level(p), origin, Client::block);
+            }), () -> mc.player.getMainHandItem().isEmpty() && controller.ready(mc, Client::block, Client::item, origin),
+                10, () -> {}));
+            steps.add(new Step("occnet-list-fill", () -> server(p -> shelf.fill(Client.level(p), origin, Client::item)),
+                () -> true, 6, () -> {}));
+            steps.add(new Step("occnet-list-open", () -> controller.open(mc, origin),
+                () -> Client.screen(mc) instanceof AbstractContainerScreen<?> gui && gui.getMenu() == mc.player.containerMenu
+                    && shelf.ready(gui, gui.getMenu()), 12, () -> capture("occnet-listed", "")));
+            if (shelf.adjustable()) steps.add(new Step("occnet-list-rows", () -> {
+                var button = shelf.rowButton(containerScreen());
+                Client.clickAbsolute(containerScreen(), button.getX() + button.getWidth() / 2,
+                    button.getY() + button.getHeight() / 2);
+            }, () -> shelf.changed(containerScreen()), 8, () -> capture("occnet-rows", "")));
+            steps.add(new Step("occnet-list-scroll", () -> {
+                var gui = containerScreen();
+                shelf.remember(gui);
+                var cell = shelf.first(gui);
+                pointer(mc, gui, cell.x(), cell.y());
+                for (int i = 0; i < 16; i++) HostedInput.scroll(gui, plan.minecraft, cell.x(), cell.y(), -1);
+            }, () -> shelf.scrolled(containerScreen()), 8, () -> capture("occnet-tail", "")));
+            steps.add(new Step("occnet-list-point", () -> pointer(mc, containerScreen(), shelf.tail().x(), shelf.tail().y()),
+                () -> shelf.pointed(containerScreen()), 6, () -> {}));
+            // The original 26.3 terminal interprets SDL's left button as a half-stack click.
+            int taken = plan.minecraft.equals("26.3") ? 3 : OccultShelf.COUNT;
+            steps.add(new Step("occnet-list-take", () -> Client.clickAbsolute(containerScreen(), shelf.tail().x(), shelf.tail().y()),
+                () -> shelf.held(mc.player.containerMenu.getCarried(), taken), 8, () -> {}));
+            steps.add(new Step("occnet-list-authority", () -> server(p -> require(shelf.taken(Client.level(p), origin,
+                p.containerMenu, p.containerMenu.getCarried(), taken), "Unexpected terminal withdrawal")), () -> true, 4, () -> {}));
+            steps.add(new Step("occnet-list-store", () -> Client.click(containerScreen(), playerSource(9)),
+                () -> shelf.held(mc.player.getInventory().getItem(9), taken) && mc.player.containerMenu.getCarried().isEmpty(),
+                8, () -> {}));
+            close("occnet-list", false);
+        }
     }
 
     private final class ToolBelt {

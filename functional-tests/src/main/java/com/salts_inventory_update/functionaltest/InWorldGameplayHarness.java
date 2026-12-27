@@ -82,6 +82,7 @@ import org.siu.fixture.DraconicFixture;
 import org.siu.fixture.AmendmentsFixture;
 import org.siu.fixture.SmartFilterFixture;
 import org.siu.fixture.OccultNetwork;
+import org.siu.fixture.OccultShelf;
 import org.siu.fixture.FireproofBoat;
 import org.siu.fixture.FishingBoat;
 import org.siu.fixture.FishingTournament;
@@ -12791,6 +12792,7 @@ public final class InWorldGameplayHarness {
             if (SCENARIO.equals("occnet")) {
                 for (var fixture : OccultNetwork.values()) occultStorage(fixture);
                 OccultPair.schedule();
+                new OccultListing().schedule();
                 return;
             }
             if (SCENARIO.equals("satchels")) {
@@ -22991,6 +22993,77 @@ public final class InWorldGameplayHarness {
             server(() -> !com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(player()));
         }, InWorldGameplayHarness::taskDone, () -> check("occnet-stale",
             Boolean.TRUE.equals(task.join()) && sessions().isEmpty() && carried() == 0), 6);
+    }
+
+    private static final class OccultListing {
+        private final OccultShelf shelf = new OccultShelf(VersionInfo.MINECRAFT_VERSION);
+        private int baselineHeight;
+
+        private static int height() {
+            return ((DesktopNativeLayout) call(field(activeWindow, "apiDefinition"), "layout")).height();
+        }
+
+        private static double[] point(OccultShelf.Point cell) {
+            var gui = occultTerminal();
+            return projectedPoint(new DesktopWindowBounds(cell.x() - number(gui, "leftPos"),
+                cell.y() - number(gui, "topPos"), 1, 1), -1);
+        }
+
+        void schedule() {
+            var controller = OccultNetwork.CONTROLLER;
+            java.util.function.Function<String, net.minecraft.world.level.block.Block> block =
+                id -> (net.minecraft.world.level.block.Block) registryValue("BLOCK", id);
+            java.util.function.Function<String, net.minecraft.world.item.Item> item =
+                id -> (net.minecraft.world.item.Item) registryValue("ITEM", id);
+            add("occnet-list-place", () -> server(() -> {
+                player().getInventory().clearContent();
+                player().inventoryMenu.broadcastFullState();
+                OccultNetwork.place(serverLevel(), origin, block);
+                return null;
+            }), () -> taskDone() && mc.player.getMainHandItem().isEmpty()
+                && controller.ready(mc, block, item, origin), () -> {}, 10);
+            add("occnet-list-fill", () -> server(() -> {
+                shelf.fill(serverLevel(), origin, item);
+                return null;
+            }), InWorldGameplayHarness::taskDone, () -> {}, 6);
+            add("occnet-list-open", () -> controller.open(mc, origin), () -> sessions().size() == 1
+                && windowSession(sessions().get(0).sessionId()) != null, () -> {
+                    activeSession = sessions().get(0);
+                    activeWindow = windowSession(activeSession.sessionId());
+                }, 12);
+            add("occnet-list-ready", () -> {}, () -> shelf.ready(occultTerminal(), currentSession().menu()),
+                () -> { baselineHeight = height(); capture("occnet-listed"); }, 10);
+            if (shelf.adjustable()) add("occnet-list-rows", () -> {
+                var button = shelf.rowButton(occultTerminal());
+                var at = point(new OccultShelf.Point(button.getX() + button.getWidth() / 2,
+                    button.getY() + button.getHeight() / 2));
+                clickAt(at[0], at[1]);
+            }, () -> shelf.changed(occultTerminal()) && height() == baselineHeight + 18 * shelf.rowChange(),
+                () -> capture("occnet-rows"), 8);
+            add("occnet-list-scroll", () -> {
+                var gui = occultTerminal();
+                shelf.remember(gui);
+                var at = point(shelf.first(gui));
+                hudPointerAt(at[0], at[1]);
+                for (int i = 0; i < 16; i++) HostedInput.scroll(screen(), VersionInfo.MINECRAFT_VERSION, at[0], at[1], -1);
+            }, () -> shelf.scrolled(occultTerminal()), () -> capture("occnet-tail"), 8);
+            add("occnet-list-point", () -> {
+                var at = point(shelf.tail());
+                hudPointerAt(at[0], at[1]);
+            }, () -> shelf.pointed(occultTerminal()), () -> {}, 6);
+            add("occnet-list-take", () -> {
+                var at = point(shelf.tail());
+                clickAt(at[0], at[1]);
+            }, () -> shelf.held((ItemStack) field(screen(), "sharedCarried"), OccultShelf.COUNT), () -> {}, 8);
+            add("occnet-list-authority", () -> server(() -> shelf.taken(serverLevel(), origin, serverMenu(),
+                    player().inventoryMenu.getCarried(), OccultShelf.COUNT)), InWorldGameplayHarness::taskDone,
+                () -> check("occnet-tail-server", Boolean.TRUE.equals(task.join())), 5);
+            addTankInventory("occnet-list");
+            add("occnet-list-store", () -> pickPlayer(9), () -> carried() == 0
+                && shelf.held(mc.player.getInventory().getItem(9), OccultShelf.COUNT), () -> {}, 8);
+            add("occnet-list-close", InWorldGameplayHarness::closeWindows, () -> sessions().isEmpty() && nativeScreen() == null,
+                () -> {}, 8);
+        }
     }
 
     private static final class OccultPair {

@@ -37,13 +37,17 @@ public enum OccultNetwork {
         return new BlockHitResult(new Vec3(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ()), Direction.NORTH, pos, false);
     }
 
+    public static void place(Level level, BlockPos origin, Function<String, Block> blocks) {
+        level.setBlock(origin, Blocks.AIR.defaultBlockState(), 3);
+        level.setBlock(origin.below(), Blocks.STONE.defaultBlockState(), 3);
+        level.setBlock(origin, blocks.apply(CONTROLLER.id).defaultBlockState(), 3);
+    }
+
     public void seed(ServerPlayer player, Level level, BlockPos origin, Function<String, Block> blocks, Function<String, Item> items) {
         try {
             player.getInventory().clearContent();
             if (this == CONTROLLER) {
-                level.setBlock(origin, Blocks.AIR.defaultBlockState(), 3);
-                level.setBlock(origin.below(), Blocks.STONE.defaultBlockState(), 3);
-                level.setBlock(origin, blocks.apply(id).defaultBlockState(), 3);
+                place(level, origin, blocks);
                 var controller = level.getBlockEntity(origin);
                 var insert = controller.getClass().getMethod("insertStack", ItemStack.class, boolean.class);
                 if ((int) insert.invoke(controller, new ItemStack(Items.EMERALD, 23), false) != 0

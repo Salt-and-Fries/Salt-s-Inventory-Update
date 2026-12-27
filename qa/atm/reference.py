@@ -2233,6 +2233,7 @@ def verify(plan, expected, output):
     elif plan["scenario"] == "occnet":
         fixture = client.PANELS["occnet"]
         required.update({label: fixture.ROOT + data[0] for label, data in fixture.ROUTES.items()})
+        required.update(dict.fromkeys(fixture.coverage(plan["minecraft"])[0], required["occnet-controller"]))
     elif plan["scenario"] == "satchels":
         required.update(client.PANELS["satchels"].screens(plan["minecraft"]))
     elif plan["scenario"] == "mahou":
@@ -2408,8 +2409,11 @@ def verify(plan, expected, output):
             raise RuntimeError("Native sulfur tooltip requires the player inventory")
         if plan["scenario"] == "modonomicon" and (label.startswith("book-") or label == "sulfur-jei") and (frame["menu"], frame["slots"]) != ("", 0):
             raise RuntimeError("Native Modonomicon opened an unexpected container " + label)
-        if label.startswith("occnet-") and (frame["menu"], frame["slots"]) != (client.PANELS["occnet"].ROUTES[label][1], 47):
-            raise RuntimeError("Unexpected Occultism terminal " + label)
+        if label.startswith("occnet-"):
+            fixture = client.PANELS["occnet"]
+            route = "occnet-controller" if label in fixture.coverage(plan["minecraft"])[0] else label
+            if (frame["menu"], frame["slots"]) != (fixture.ROUTES[route][1], 47):
+                raise RuntimeError("Unexpected Occultism terminal " + label)
         if label.startswith("satchel-") and (frame["menu"], frame["slots"]) != client.PANELS["satchels"].menu(label, plan["minecraft"]):
             raise RuntimeError("Unexpected Occultism satchel menu " + label)
         if plan["scenario"] == "occultism" and label.startswith("occult-"):

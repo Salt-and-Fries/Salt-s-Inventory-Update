@@ -1,4 +1,4 @@
-"""One real Occultism storage controller reused through all three opening routes."""
+"""Occultism terminal routes, expanded listings and independent reservations."""
 
 from . import occultism, pack
 from .occultism import PROFILES
@@ -18,6 +18,13 @@ CHECKS.update({"occnet-jei-target", "occnet-jei-server", "occnet-crafted", "occn
 CHECKS.update({"occnet-both-reserved", "occnet-direct-reserved", "occnet-both-restored", "occnet-proxy-reserved",
                "occnet-toggle-released", "occnet-before-quit", "occnet-disconnected", "occnet-reconnected",
                "occnet-reservations-released"})
+
+
+def coverage(version):
+    frames = {"occnet-listed", "occnet-tail"}
+    if version != "1.20.1":
+        frames.add("occnet-rows")
+    return frames, {"occnet-list-scroll", "occnet-tail-server", "occnet-list-store"}
 
 
 def stage(version, game):
