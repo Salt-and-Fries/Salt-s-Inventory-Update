@@ -1488,6 +1488,10 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         menus = set()
         fixture = villages if scenario == "villagesprod" else PANELS[scenario]
         frames.update(fixture.FRAMES)
+        if scenario == "compasses" and compasses.village_actions(mc, expected):
+            for step in compasses.VILLAGE_ACTIONS:
+                frames.add("compass-structure-" + step)
+                required.add("compass-structure-" + step + "-owned")
         if scenario == "fuel" and mc == "1.21.1":
             frames.update(fuel.IRON_FRAMES)
             required.update(fuel.IRON_CHECKS)

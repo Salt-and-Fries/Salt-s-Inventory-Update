@@ -1,5 +1,6 @@
 package org.siu.fixture;
 
+import java.nio.file.Path;
 import java.util.function.BiConsumer;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
@@ -21,12 +22,41 @@ public record Compasses(String version, Supplier<Object> active, Consumer<Consum
         void add(String label, Runnable start, BooleanSupplier ready, Runnable verify, int ticks);
     }
 
-    public void schedule(Runnable openInventory, BooleanSupplier inventoryOpen, Runnable closeInventory) {
-        new Route(true).run(openInventory, inventoryOpen, closeInventory);
-        new Route(false).run(openInventory, inventoryOpen, closeInventory);
+    public void schedule(Runnable openInventory, BooleanSupplier inventoryOpen, Runnable closeInventory,
+                         Path output, boolean neoForge) {
+        new Route(true).run(openInventory, inventoryOpen, closeInventory, output, false);
+        new Route(false).run(openInventory, inventoryOpen, closeInventory, output,
+                neoForge && (version.equals("1.21.1") || version.equals("26.1.2")));
     }
 
     private record Location(String id, int x, int z) {}
+
+    // Match the stable status and category glyphs, not coordinates, distance or the moving sky.
+    private static void verifyHud(Path output, String prefix) {
+        try {
+            var root = output.resolve("screenshots");
+            var target = javax.imageio.ImageIO.read(root.resolve(prefix + "target.png").toFile());
+            var inventory = javax.imageio.ImageIO.read(root.resolve(prefix + "inventory.png").toFile());
+            var restored = javax.imageio.ImageIO.read(root.resolve(prefix + "restored.png").toFile());
+            var reset = javax.imageio.ImageIO.read(root.resolve(prefix + "reset.png").toFile());
+            int shown = 0, covered = 0, returned = 0, cleared = 0;
+            for (int y = 0; y < 138; y++) for (int x = 0; x < 200; x++) {
+                if (!glyph(target, x, y)) continue;
+                shown++;
+                if (glyph(inventory, x, y)) covered++;
+                if (glyph(restored, x, y)) returned++;
+                if (glyph(reset, x, y)) cleared++;
+            }
+            if (shown < 180 || returned < shown * .95 || covered > shown * .05 || cleared > shown * .05)
+                throw new IllegalStateException(prefix + "HUD glyphs " + shown + "/" + covered + "/" + returned + "/" + cleared);
+        } catch (java.io.IOException e) { throw new IllegalStateException("Missing compass capture", e); }
+    }
+
+    private static boolean glyph(java.awt.image.BufferedImage image, int x, int y) {
+        // Two physical pixels per GUI pixel. Allow rounding during font shadow extraction.
+        int shadow = image.getRGB(x + 2, y + 2) & 0xffffff;
+        return (image.getRGB(x, y) & 0xffffff) == 0xffffff && (shadow == 0x3f3f3f || shadow == 0x404040);
+    }
 
     private final class Route {
         final Minecraft mc = Minecraft.getInstance();
@@ -50,7 +80,8 @@ public record Compasses(String version, Supplier<Object> active, Consumer<Consum
             destination = biome ? "minecraft:plains" : "minecraft:village_plains";
         }
 
-        void run(Runnable openInventory, BooleanSupplier inventoryOpen, Runnable closeInventory) {
+        void run(Runnable openInventory, BooleanSupplier inventoryOpen, Runnable closeInventory,
+                 Path output, boolean villageActions) {
             var registry = BuiltInRegistries.ITEM;
             var item = registry.stream().filter(i -> source.equals(registry.getKey(i).toString())).findFirst().orElseThrow();
             steps.add(label + "equip", () -> server.accept(p -> {
@@ -78,19 +109,12 @@ public record Compasses(String version, Supplier<Object> active, Consumer<Consum
             frame("select", () -> HostedInput.click(screen(), version, screen().width / 2.0 + 50, rowTop() + 9),
                     () -> list().getSelected() == list().children().get(0) && button(submit()).active);
             frame("target", () -> press(submit()), () -> closed() && located(held()));
-            steps.add(label + "authority", () -> {
-                found = readLocation(held());
-                if (!found.id().equals(destination)) throw new IllegalStateException(label + "wrong target " + found);
-                server.accept(p -> {
-                    var stack = p.getMainHandItem();
-                    if (!located(stack) || !found.equals(readLocation(stack)) || !p.inventoryMenu.getCarried().isEmpty())
-                        throw new IllegalStateException(label + "server location differs from " + found);
-                });
-            }, done, () -> {}, 5);
+            verifyTarget("authority", false);
             frame("inventory", openInventory, () -> inventoryOpen.getAsBoolean() && unchanged());
             frame("restored", closeInventory, () -> closed() && unchanged());
             frame("reopen", this::use, () -> loaded() && unchanged() && button("searchForNextButton").visible);
-            steps.add(label + "back", () -> press("cancelButton"), () -> closed() && unchanged(), () -> {}, 5);
+            if (villageActions) villages();
+            else steps.add(label + "back", () -> press("cancelButton"), () -> closed() && unchanged(), () -> {}, 5);
             steps.add(label + "crouch", () -> mc.options.keyShift.setDown(true), () -> mc.player.isCrouching(),
                     () -> {}, 7);
             steps.add(label + "clear", this::use, () -> closed() && idle(held()),
@@ -98,6 +122,46 @@ public record Compasses(String version, Supplier<Object> active, Consumer<Consum
             frame("reset", () -> server.accept(p -> {
                 if (!idle(p.getMainHandItem())) throw new IllegalStateException(label + "server still tracking");
             }), () -> done.getAsBoolean() && !mc.player.isCrouching() && closed() && idle(held()));
+            steps.add(label + "hud", () -> {}, () -> true, () -> verifyHud(output, label), 5);
+        }
+
+        void villages() {
+            // The disposable single-player world grants commands. Respect the publisher's permission gate.
+            frame("next", () -> press("searchForNextButton"), () -> closed() && located(held()) && !unchanged());
+            verifyTarget("next-server", false);
+            frame("group-ready", this::use, () -> loaded() && unchanged() && button(groupButton()).active);
+            frame("group", () -> press(groupButton()), () -> closed() && located(held()) && grouped(held()));
+            verifyTarget("group-server", true);
+            frame("travel-ready", this::use, () -> loaded() && unchanged() && button("teleportButton").active
+                    && button("teleportButton").visible && !atTarget(mc.player));
+            frame("travel", () -> press("teleportButton"), () -> closed() && unchanged() && atTarget(mc.player));
+            steps.add(label + "travel-server", () -> server.accept(p -> {
+                if (!atTarget(p) || !found.equals(readLocation(p.getMainHandItem())))
+                    throw new IllegalStateException(label + "server did not travel to " + found);
+            }), done, () -> {}, 5);
+        }
+
+        String groupButton() { return legacy ? "searchGroupButton" : "searchForGroupButton"; }
+
+        boolean atTarget(net.minecraft.world.entity.player.Player player) {
+            return Math.abs(player.getX() - found.x()) < 1 && Math.abs(player.getZ() - found.z()) < 1;
+        }
+
+        boolean grouped(ItemStack stack) {
+            return Boolean.TRUE.equals(legacy ? property(stack, "getIsGroup") : component(stack, "IS_GROUP"));
+        }
+
+        void verifyTarget(String step, boolean group) {
+            steps.add(label + step, () -> {
+                found = readLocation(held());
+                if (!found.id().equals(destination)) throw new IllegalStateException(label + "wrong target " + found);
+                server.accept(p -> {
+                    var stack = p.getMainHandItem();
+                    if (!located(stack) || !found.equals(readLocation(stack)) || !p.inventoryMenu.getCarried().isEmpty()
+                            || group && !grouped(stack))
+                        throw new IllegalStateException(label + "server location differs from " + found);
+                });
+            }, done, () -> {}, 5);
         }
 
         void frame(String suffix, Runnable action, BooleanSupplier ready) {

@@ -2077,13 +2077,15 @@ def verify(plan, expected, output):
     elif plan["scenario"] == "compasses":
         for kind, name in client.compasses.MODS.items():
             prefix, mod = "compass-" + kind + "-", name.lower()
-            for step in client.compasses.SELECTOR:
+            extra = client.compasses.VILLAGE_ACTIONS if kind == "structure" and client.compasses.village_actions(
+                plan["minecraft"], expected) else ()
+            for step in (*client.compasses.SELECTOR, *(action for action in extra if action.endswith("-ready"))):
                 label = prefix + step
                 required[label] = f"com.chaosthedude.{mod}.gui.{name}Screen"
                 frame = report["frames"][label]
                 if (frame["block"], frame["menu"], frame["slots"]) != (f"{mod}:{mod}", "", 0):
                     raise RuntimeError("Unexpected standalone selector " + label)
-            for step in client.compasses.WORLD:
+            for step in (*client.compasses.WORLD, *(action for action in extra if not action.endswith("-ready"))):
                 label = prefix + step
                 required[label] = ""
                 if report["frames"][label]["screen"]:

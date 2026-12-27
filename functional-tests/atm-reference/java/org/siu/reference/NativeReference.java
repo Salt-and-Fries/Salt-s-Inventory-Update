@@ -9605,7 +9605,8 @@ final class NativeReference {
                         else captureStandalone(name, id);
                     }, (name, start, ready, verify, ticks) -> steps.add(new Step(name, start, ready, ticks, verify)))
                     .schedule(() -> Client.screen(mc, new InventoryScreen(mc.player)),
-                            () -> Client.screen(mc) instanceof InventoryScreen, () -> Client.screen(mc).onClose());
+                            () -> Client.screen(mc) instanceof InventoryScreen, () -> Client.screen(mc).onClose(),
+                            output, loaded.containsKey("neoforge"));
         }
     }
 

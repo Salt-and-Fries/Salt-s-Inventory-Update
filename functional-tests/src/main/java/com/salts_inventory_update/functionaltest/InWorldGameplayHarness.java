@@ -34817,7 +34817,7 @@ public final class InWorldGameplayHarness {
                         capture(name);
                     }, InWorldGameplayHarness::add).schedule(() -> InventoryDesktopScreen.openOrToggleInventory(mc),
                             () -> nativeScreen() instanceof InventoryDesktopScreen && windowKind("INVENTORY") != null,
-                            InWorldGameplayHarness::closeWindows);
+                            InWorldGameplayHarness::closeWindows, output, loadedMods().containsKey("neoforge"));
         }
     }
 
