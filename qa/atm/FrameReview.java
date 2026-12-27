@@ -37,9 +37,10 @@ class FrameReview {
             boolean attachment = label.matches("pipe-md-(item|fluid)-(extractor|attractor|filter)");
             boolean water = label.matches("pipe-md-fluid-(sample|refilled)");
             boolean pipe = label.matches("pipe-(item|controls|route)");
+            boolean requester = label.matches("ae2-request-(tail-disabled|tail-restored|return)");
             if (!Files.isRegularFile(left) || !Files.isRegularFile(right)) {
                 notes.append(label).append(Files.isRegularFile(left) ? ",original only\n" : ",desktop only\n");
-                if (attachment || water || pipe || create != null || label.equals("crashed-ship")
+                if (attachment || water || pipe || requester || create != null || label.equals("crashed-ship")
                         || label.startsWith("energy-") || label.startsWith("collector-")
                         || label.startsWith("rf-") || refinedGrid(label) || label.startsWith("laser-node")
                         || label.startsWith("classic-request") || scriptEditor(label)
@@ -67,6 +68,7 @@ class FrameReview {
             if (scriptEditor(label)) observation = compareScript(a, b);
             if (label.matches("idnet-(focus|search)")) observation = compareFocusedScript(a, b);
             if (label.matches("rf-tool-porter(-selected)?")) observation = comparePorter(a, b);
+            if (requester) observation = compareRequester(label, a, b, missing);
             if (refinedGrid(label)) observation = compareRefinedGrid(label, a, b, missing);
             if (label.equals("rf-modular_storage") || label.startsWith("rf-modular-")
                     || label.matches("rf-modular_storage-jei-(preview|cleared)"))
@@ -572,6 +574,20 @@ class FrameReview {
         String result = "fuel=" + fuel + " middle=" + middle + " right=" + right + " of 1024 each";
         if (fuel + middle + right != 0) missing.add("crashed-ship slot hints differ " + result);
         return result;
+    }
+
+    private static String compareRequester(String label, BufferedImage a, BufferedImage b,
+                                           java.util.List<String> missing) throws IOException {
+        if (a.getWidth() != 1280 || a.getHeight() != 900)
+            throw new IOException("ME Requester requires the hosted scale-2 capture");
+        // Both generations place the three request rows in the same rectangle. Include
+        // the state buttons, sample, amount, batch, submit and status on a single offset.
+        var rows = align(b, a.getRGB(458, 312, 322, 110, null, 0, 322), 458, 312, 322, 110, -32, 32, 2, 380);
+        int rail = differences(a, b, 792, 310, 28, 116, rows.dx, rows.dy);
+        String summary = "request rows=" + rows.pixels + "/35420 scroll=" + rail
+                + "/3248 shift (" + rows.dx + " " + rows.dy + ")";
+        if (rows.pixels != 0 || rail != 0) missing.add(label + " requester mismatch " + summary);
+        return summary;
     }
 
     static boolean refinedGrid(String label) {
