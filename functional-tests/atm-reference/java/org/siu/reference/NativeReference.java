@@ -7215,7 +7215,8 @@ final class NativeReference {
             Client.click(containerScreen(), 125, 0);
             CatalogFixture.search(containerScreen(), plan.minecraft);
         }, () -> CatalogFixture.empty(mc.player.containerMenu, first), 8, () -> capture(name + "-search", id)));
-        steps.add(new Step(name + "-clear-search", () -> Client.click(containerScreen(), 125, 0, 1),
+        steps.add(new Step(name + "-clear-search", () -> Client.click(containerScreen(), 125, 0,
+                com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_RIGHT),
                 restored, 7, () -> {}));
     }
 
@@ -15609,7 +15610,8 @@ final class NativeReference {
                 () -> true, 5, () -> {}));
         steps.add(new Step(name + "-clear", () -> {
             var output = RfStorage.output(mc.player.containerMenu);
-            Client.click(containerScreen(), output.x + 8, output.y + 8, 1);
+            Client.click(containerScreen(), output.x + 8, output.y + 8,
+                    com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_RIGHT);
         }, () -> RfStorage.cleared(mc.player, mc.player.containerMenu), 10, () -> capture(name + "-cleared", id)));
         steps.add(new Step(name + "-clear-server", () -> server(p -> require(RfStorage.cleared(p, p.containerMenu),
                 "RFTools right-click failed to clear pattern in " + owner)), () -> true, 5, () -> {}));

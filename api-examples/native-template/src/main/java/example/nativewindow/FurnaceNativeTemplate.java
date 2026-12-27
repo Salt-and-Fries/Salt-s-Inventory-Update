@@ -1,5 +1,6 @@
 package example.nativewindow;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import com.salts_inventory_update.api.client.desktop.*;
 import com.salts_inventory_update.api.client.input.MouseButtonEvent;
 import net.minecraft.world.inventory.AbstractContainerMenu;
@@ -30,6 +31,9 @@ public final class FurnaceNativeTemplate<T extends AbstractContainerMenu> implem
     }
     @Override public boolean mouseClicked(DesktopInputContext<T,State> c,MouseButtonEvent e,boolean twice){
         int x=c.contentX()+4,y=c.contentY()+c.contentHeight()-22;
-        if(e.button()==0&&e.x()>=x&&e.x()<x+82&&e.y()>=y&&e.y()<y+16){c.state().details=!c.state().details;return true;}return false;
+        if (e.button() != InputConstants.MOUSE_BUTTON_LEFT || e.x() < x || e.x() >= x + 82
+                || e.y() < y || e.y() >= y + 16) return false;
+        c.state().details = !c.state().details;
+        return true;
     }
 }
