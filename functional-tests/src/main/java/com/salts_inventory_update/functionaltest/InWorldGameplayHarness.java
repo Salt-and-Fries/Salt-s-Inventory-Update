@@ -219,7 +219,7 @@ import org.siu.fixture.TombstoneFixture;
 import org.siu.fixture.SilentFixture;
 import org.siu.fixture.SilentWork;
 import org.siu.fixture.DireCopier;
-import org.siu.fixture.DireCanisters;
+import org.siu.fixture.DirePortable;
 import org.siu.fixture.DireFixture;
 import org.siu.fixture.AstraDrawer;
 import org.siu.fixture.AstraFlight;
@@ -16105,7 +16105,7 @@ public final class InWorldGameplayHarness {
         capture(frame);
     }
 
-    private static void direCanister(DireCanisters can) {
+    private static void direPortable(DirePortable can) {
         if (can == null) return;
         var name = can.frame();
         addTankInventory(name);
@@ -16118,7 +16118,7 @@ public final class InWorldGameplayHarness {
             record(name + "-held", can.charged(mc.player, menu, false) ? "PASS" : "FAIL", can.state(mc.player, menu));
             record(name + "-gauge", can.display(screen) ? "PASS" : "FAIL", "displayed " + can.displayed(screen));
         }, 10);
-        if (can == DireCanisters.POTION) {
+        if (can == DirePortable.POTION) {
             add(name + "-bottle", () -> clickSlot(0, left()), () -> carried() == 1
                     && !DesktopContainerClient.hasPendingSlotMutations(), () -> {}, 5);
             add(name + "-collect", () -> pickPlayer(10), () -> carried() == 0
@@ -40380,7 +40380,7 @@ public final class InWorldGameplayHarness {
                     if (SilentFixture.contents(itemId) != null)
                         p.getInventory().setItem(9, new ItemStack((net.minecraft.world.item.Item) registryValue("ITEM", SilentFixture.contents(itemId))));
                     if (label.startsWith("ln-")) LogisticsFixture.seed(p, label, stack);
-                    DireCanisters.seed(p, itemId);
+                    DirePortable.seed(p, itemId);
                     if (itemId.equals(DireFixture.TOOL)) DireFixture.secondTool(p, stack);
                     if (LaserFixture.FILTER.equals(label) || LaserFixture.COUNT.equals(label) || LaserFixture.CARD.equals(label))
                         p.getInventory().setItem(9, new ItemStack(Items.COAL, 3));
@@ -40618,7 +40618,7 @@ public final class InWorldGameplayHarness {
                     () -> clickProjected(new DesktopWindowBounds(100, 44, 1, 1), -1),
                     () -> LogisticsFixture.feedback(logisticsScreen()), () -> capture(label + "-feedback"), 4);
             if (itemId.equals(DireFixture.TOOL)) direToolControls();
-            direCanister(DireCanisters.forItem(itemId));
+            direPortable(DirePortable.forItem(itemId));
             if (label.startsWith("id-") || itemId.equals(EvilFixture.BOOK)) dynamicsActions(label);
             if (itemId.equals(EvilFixture.CRAFTER)) evilCrafting();
             if (itemId.equals(BiblioFixture.BOOK)) insertAndReopen(label, heldMenu, ready, "minecraft:diamond", 0, false,

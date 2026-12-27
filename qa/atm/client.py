@@ -885,7 +885,7 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         frames.update(dire.COPIER)
         required.update(name + "-standalone" for name in dire.COPIER)
         required.update(name + "-server" for name in dire.FRAMES)
-        required.update(name + suffix for name in dire.CANISTERS for suffix in ("-held", "-gauge"))
+        required.update(name + suffix for name in dire.PORTABLE for suffix in ("-held", "-gauge"))
         required.add("dire-sensor-properties")
         required.update(name + "-menu-type" for name in menus)
         required.update(name + "-" + suffix for name in dire.ITEMS

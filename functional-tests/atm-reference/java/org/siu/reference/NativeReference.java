@@ -229,7 +229,7 @@ import org.siu.fixture.TombstoneFixture;
 import org.siu.fixture.SilentFixture;
 import org.siu.fixture.SilentWork;
 import org.siu.fixture.DireCopier;
-import org.siu.fixture.DireCanisters;
+import org.siu.fixture.DirePortable;
 import org.siu.fixture.DireFixture;
 import org.siu.fixture.AstraDrawer;
 import org.siu.fixture.AstraFlight;
@@ -6929,7 +6929,7 @@ final class NativeReference {
                 if (plan.minecraft.equals("1.20.1")) SilentFixture.readLegacyBook(held);
             }
             if (name.startsWith("ln-")) LogisticsFixture.seed(p, name, held);
-            DireCanisters.seed(p, id);
+            DirePortable.seed(p, id);
             if (id.equals(DireFixture.TOOL)) DireFixture.secondTool(p, held);
             if (id.equals(GadgetFixture.LASER)) held = GadgetFixture.filter(p, held, Client::item);
             if (name.startsWith("rf-item-tablet_"))
@@ -7094,7 +7094,7 @@ final class NativeReference {
         if (LogisticsFixture.PATTERN.equals(name)) steps.add(new Step(name + "-feedback",
                 () -> Client.click(containerScreen(), 100, 44), () -> LogisticsFixture.feedback(containerScreen()),
                 4, () -> capture(name + "-feedback", id)));
-        DireCanisterProbe.schedule(this, id);
+        DirePortableProbe.schedule(this, id);
         if (id.equals(DireFixture.TOOL)) direTool(id);
         if (id.equals(GadgetFixture.LASER) || LaserFixture.FILTER.equals(name)) ghostFilter(name, id);
         if (LaserFixture.COUNT.equals(name)) laserCount(id);
@@ -8260,9 +8260,9 @@ final class NativeReference {
         }
     }
 
-    private static final class DireCanisterProbe {
+    private static final class DirePortableProbe {
         static void schedule(NativeReference host, String id) {
-            var can = DireCanisters.forItem(id);
+            var can = DirePortable.forItem(id);
             if (can == null) return;
             var name = can.frame();
             var game = host.mc;
@@ -8280,7 +8280,7 @@ final class NativeReference {
                     () -> host.pending.isDone(), 5, () -> require(can.charged(game.player, game.player.containerMenu, false)
                             && can.display(host.containerScreen()), "Client " + can.state(game.player, game.player.containerMenu)
                             + " displayed " + can.displayed(host.containerScreen()))));
-            if (can == DireCanisters.POTION) {
+            if (can == DirePortable.POTION) {
                 host.steps.add(new Step(name + "-bottle", () -> click.accept(0),
                         () -> game.player.containerMenu.getCarried().getCount() == 1, 5, () -> {}));
                 host.steps.add(new Step(name + "-collect", () -> click.accept(2),

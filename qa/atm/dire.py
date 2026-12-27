@@ -30,8 +30,9 @@ ROUTES.update({"dire-" + name.lower(): (PKG + name + "Screen", PREFIX + menu, sl
                for name, (_, menu, slots) in TOOLS.items()})
 
 COPIER = ("dire-copier", "dire-copier-selected", "dire-copier-reopen")
-CANISTERS = {f"dire-{kind}-filled": f"dire-{kind}canister" for kind in ("fuel", "potion")}
-FRAMES = {**CANISTERS, "dire-breaker-settings": "dire-blockbreakert2",
+PORTABLE = {"dire-fuel-filled": "dire-fuelcanister", "dire-potion-filled": "dire-potioncanister",
+            "dire-generator-burning": "dire-pocketgenerator"}
+FRAMES = {**PORTABLE, "dire-breaker-settings": "dire-blockbreakert2",
           "dire-holder-sent": "dire-inventoryholder", "dire-holder-restored": "dire-inventoryholder",
           "dire-sensor-states": "dire-sensort2",
           **{"dire-tool-" + state: "dire-toolsetting" for state in ("upgraded", "disabled", "bound")}}
