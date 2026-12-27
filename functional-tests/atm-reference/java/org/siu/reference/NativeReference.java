@@ -14229,7 +14229,7 @@ final class NativeReference {
             if (name.equals("mi-hammer") || name.equals("mi-furnace"))
                 new IndustrialVisit().craft(name, () -> origin, Client::item, plan.minecraft);
             if (IndustrialStructure.supports(name))
-                IndustrialStructure.visit(new IndustrialVisit(), name, () -> origin, Client::block);
+                IndustrialStructure.visit(new IndustrialVisit(), name, () -> origin, Client::block, Client::item);
             if (HatchEditors.supports(name)) HatchEditors.visit(new IndustrialVisit(), name,
                     NativeReference.this::containerScreen, slot -> new double[]{
                         (int) screenField(containerScreen(), "leftPos") + slot.x + 8,

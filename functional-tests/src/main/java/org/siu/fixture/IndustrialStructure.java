@@ -16,6 +16,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
@@ -38,7 +39,8 @@ public final class IndustrialStructure {
         return label.equals("mi-beacon") || label.equals("mi-array") || label.equals("mi-multi");
     }
 
-    public static void visit(IndustrialRoute route, String label, Supplier<BlockPos> origin, Function<String, Block> blocks) {
+    public static void visit(IndustrialRoute route, String label, Supplier<BlockPos> origin, Function<String, Block> blocks,
+                             Function<String, Item> items) {
         var structure = new IndustrialStructure(label.equals("mi-beacon"));
         route.playerInventory(label);
         route.step(label + "-form", () -> route.server(p -> structure.build(p, origin.get(), blocks)),
@@ -51,7 +53,7 @@ public final class IndustrialStructure {
             structure.assertShape(false);
             p.level().setBlockAndUpdate(structure.casing, structure.replacement);
         }), () -> route.done() && structure.valid(route.active()), () -> route.capture(label + "-repaired"));
-        if (!structure.beacon) structure.process(route, label, blocks.apply("modern_industrialization:electric_furnace"));
+        if (!structure.beacon) structure.process(route, label, items);
         route.step(label + "-restore", () -> route.server(p -> {
             structure.assertShape(true);
             structure.previous.forEach(p.level()::setBlockAndUpdate);
@@ -105,15 +107,38 @@ public final class IndustrialStructure {
         return pos;
     }
 
-    private void process(IndustrialRoute route, String label, Block machine) {
-        var furnace = machine.asItem();
-        var game = Minecraft.getInstance();
+    private void pick(IndustrialRoute route, String label, Item machine) {
         route.step(label + "-seed", () -> route.server(p -> {
             assertShape(true);
-            p.getInventory().setItem(9, new ItemStack(furnace));
+            p.getInventory().setItem(9, new ItemStack(machine));
             p.inventoryMenu.broadcastFullState();
-        }), () -> route.done() && game.player.getInventory().getItem(9).is(furnace), () -> {});
-        route.step(label + "-pick", route::sample, () -> route.active().getCarried().is(furnace), () -> {});
+        }), () -> route.done() && Minecraft.getInstance().player.getInventory().getItem(9).is(machine), () -> {});
+        route.step(label + "-pick", route::sample, () -> route.active().getCarried().is(machine), () -> {});
+    }
+
+    private void process(IndustrialRoute route, String label, Function<String, Item> items) {
+        var game = Minecraft.getInstance();
+        boolean multi = label.equals("mi-multi");
+        var single = items.apply("modern_industrialization:electric_furnace");
+        if (multi) {
+            // Overdrive only accepts electric crafting multiblocks. An ordinary
+            // furnace must stay on the cursor and return to its original slot.
+            pick(route, label + "-single", single);
+            route.step(label + "-reject", () -> route.press(tray(route.active()), false),
+                    () -> !tray(route.active()).hasItem() && route.active().getCarried().is(single), () -> {});
+            route.step(label + "-return", route::sample, () -> route.active().getCarried().isEmpty()
+                    && game.player.getInventory().getItem(9).is(single), () -> {});
+            route.step(label + "-rejected", () -> route.server(p -> {
+                var back = p.getInventory().getItem(9);
+                if ((int) read(controller, "getMaxMultiplier") != 0 || !back.is(single)
+                        || back.getCount() != 1 || !route.authoritative(p).getCarried().isEmpty())
+                    throw new IllegalStateException("Unexpected single machine transfer to the multi array");
+            }), route::done, () -> {});
+        }
+        var furnace = multi ? items.apply("modern_industrialization:electric_blast_furnace") : single;
+        var input = multi ? items.apply("modern_industrialization:aluminum_tiny_dust") : Items.IRON_ORE;
+        var result = multi ? items.apply("modern_industrialization:aluminum_nugget") : Items.IRON_INGOT;
+        pick(route, label, furnace);
         route.step(label + "-insert", () -> route.press(tray(route.active()), false),
                 () -> tray(route.active()).getItem().is(furnace) && route.active().getCarried().isEmpty(),
                 () -> route.capture(label + "-installed"));
@@ -123,7 +148,7 @@ public final class IndustrialStructure {
             var level = p.level();
             level.setBlockAndUpdate(hopper, Blocks.HOPPER.defaultBlockState());
             var ore = new ItemEntity(level, hopper.getX() + 0.5, hopper.getY() + 1.25, hopper.getZ() + 0.5,
-                    new ItemStack(Items.IRON_ORE));
+                    new ItemStack(input));
             ore.setDeltaMovement(Vec3.ZERO);
             ore.setPickUpDelay(2000);
             if (!level.addFreshEntity(ore)) throw new IllegalStateException("Missing hopper input");
@@ -138,7 +163,7 @@ public final class IndustrialStructure {
             var inventory = read(controller, "getMultiblockInventoryComponent");
             var outputs = (List<?>) read(inventory, "getItemOutputs");
             var stacks = outputs.stream().map(s -> (ItemStack) read(s, "toStack")).filter(s -> !s.isEmpty()).toList();
-            if (stacks.size() != 1 || !stacks.get(0).is(Items.IRON_INGOT) || stacks.get(0).getCount() != 1
+            if (stacks.size() != 1 || !stacks.get(0).is(result) || stacks.get(0).getCount() != 1
                     || ((List<?>) read(inventory, "getItemInputs")).stream().anyMatch(s -> !((ItemStack) read(s, "toStack")).isEmpty())
                     || (int) read(controller, "getMaxMultiplier") != 0 || p.getInventory().countItem(furnace) != 1
                     || !route.authoritative(p).getCarried().isEmpty())

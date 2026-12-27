@@ -1576,7 +1576,7 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
             required.update(key + suffix for key in miaddons.SHAPE_FRAMES for suffix in ("-layout", "-inventory"))
             required.update(key + suffix for key in miaddons.STRUCTURES
                             for suffix in ("-form", "-interrupt", "-repair", "-restore"))
-            required.update(key + "-paid" for key in ("mi-array", "mi-multi"))
+            required.update(("mi-array-paid", "mi-multi-rejected", "mi-multi-paid"))
             frames.update(miaddons.EDITOR_FRAMES)
             required.update(key + "-owner" for key in miaddons.EDITOR_FRAMES)
             required.update(key + suffix for key in miaddons.EDITORS for suffix in ("-initialized", "-server"))

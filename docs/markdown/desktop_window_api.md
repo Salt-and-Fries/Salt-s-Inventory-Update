@@ -409,6 +409,8 @@ Use `DesktopServerPayloadContext.withNativeCursor(receiver)` for a synchronous p
 
 Server cursor access through `carriedStack()` and `setCarriedStack(...)` requires a live, valid session on the server thread. A native opener called inside `DesktopSessions.withSessionTransition(...)` can replace that session before the enclosing callback returns. The retired context no longer authorizes a cursor commit, including from a `finally` block. Core keeps the canonical cursor on the player inventory menu and clears the retired menu's copy during removal. A navigation bridge should commit a native mirror only while its original menu remains live; it must not copy a retired menu's cleared cursor back over the canonical stack.
 
+On 1.21.1 a successful replacement inside `withSessionTransition` exposes the new menu through `player.containerMenu` while the opener finishes initializing it. Overdrive uses this to populate the ME channel after opening its amount editor. The network callback still belongs to the original request. It gains no authority over the replacement. Core restores the previous vanilla binding when the callback exits, including on exceptions.
+
 ### Transport and capture bounds
 
 | Field | Limit |
