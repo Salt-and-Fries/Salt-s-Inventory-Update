@@ -198,3 +198,8 @@ The title now falls back to the publisher's translated
 `488e1d617` passed 47 checks and seven captures. Both the blue chooser
 and green selected panel show Ore Tap. Clicking the locked row preserves
 the choice and session on both client and server.
+
+After the Productive foundry change shared the legacy fluid layer, the
+Forge desktop [52076492907](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52076492907) and 1.21.1 desktop [52076489734](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52076489734) passed again
+on `12a02fdf7`. Reviews [52077741275](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52077741275) and [52077500167](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52077500167) recorded a mean
+channel difference of one in each filled tank, with no edge changes.

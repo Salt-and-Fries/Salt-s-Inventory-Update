@@ -91,11 +91,13 @@ identify the exact releases.
 | 1.20.1 Fabric | `a840b454a` | [52075781600](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52075781600) | [52075778426](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52075778426) | 68 / 22 |
 | 1.21.1 NeoForge | `22ed99269` | [52075238308](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52075238308) | [52075235452](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52075235452) | 80 / 27 |
 | 1.21.1 Fabric | `a840b454a` | [52075788303](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52075788303) | [52075785041](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52075785041) | 68 / 22 |
+| 1.21.11 NeoForge | `70d53ad13` | [52076160168](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52076160168) | [52076157033](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52076157033) | 68 / 22 |
 | 26.1.2 NeoForge | `22ed99269` | [52075244263](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52075244263) | [52075241438](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52075241438) | 82 / 28 |
 | 26.1.2 Fabric | `07a899bb0` | [52074766298](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52074766298) | [52074763051](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52074763051) | 70 / 23 |
 | 26.2 NeoForge | `a840b454a` | [52075800597](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52075800597) | [52075797491](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52075797491) | 70 / 23 |
 | 26.2 Fabric | `a840b454a` | [52075794357](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52075794357) | [52075791192](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52075791192) | 70 / 23 |
 | 26.3 NeoForge | `07a899bb0` | [52074772937](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52074772937) | [52074769661](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52074769661) | 70 / 23 |
+| 26.3 Fabric | `70d53ad13` | [52076172567](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52076172567) | [52076169491](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52076169491) | 70 / 23 |
 
 The two final pack originals took 18.88 seconds and 20.20 seconds,
 respectively, across the same capture interval. All four pack
@@ -111,5 +113,38 @@ On 1.20.1 the Forge button says **Start Search** and Fabric says
 all five comparisons at `a840b454a`, the selected Plains row stays
 above Snowy Plains and Sunflower Plains. The village overlay disappears
 while inventory is open and returns in the upper left on close. On
-26.2 the additional Character panel is clear of inventory and shows
-the same equipped item in the hotbar.
+26.2 the additional Character panel sits below and left of inventory
+without covering the held compass or the hotbar.
+
+The 1.21.11 NeoForge selectors have a narrower centered result column.
+The 26.3 Fabric comparison has the wider list and Abandoned Camp
+entries seen on NeoForge. Each pair kept its own search field, row
+width, scroll bar and side controls.
+
+## First use on Fabric 1.21.11
+
+The original [52076166248](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52076166248) and desktop [52076163105](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52076163105)
+both opened Nature's Compass without receiving a populated list.
+The server threw in `BiomeUtils.getXpLevelsForBiome` while reading
+`perBiomeXpLevels.keySet()`. [CurseForge 7808581](https://www.curseforge.com/minecraft/mc-mods/natures-compass/files/7808581)
+and [Modrinth 7w8oJxSS](https://modrinth.com/mod/natures-compass/version/7w8oJxSS)
+both designate 2.5.0 for this combination. The later 2.5.1 Fabric
+release targets a different Minecraft version.
+
+On first launch, `NaturesCompassConfig.load` calls `save` without
+constructing the override map. Its JSON reader supplies an empty
+`HashMap` when loading a saved file with that property absent. The
+[Fabric initializer](../versions/1.21.11/fabric/src/main/java/com/salts_inventory_update/compat/SaltsInventoryCompatibilityFabric.java)
+applies that same default in memory, only when still null on server
+startup and only for the exact affected mod version. This leaves the
+publisher in charge of file writes, overrides, XP costs, searches and
+teleport access. The client opens its selector before the server sends
+costs. A client joining a server without this fix cannot correct the
+remote server's first-start failure.
+
+`compasses-1.21.11-fabric` keeps the empty game directory for the
+reproducer. `compasssaved-1.21.11-fabric` uses the same actions with
+an existing configuration, a three-search limit and explicit charges
+of two levels for Desert and three for `minecraft:*caves`. Check the
+server response for both overrides plus unchanged Plains and verify
+the publisher saved the supplied values.

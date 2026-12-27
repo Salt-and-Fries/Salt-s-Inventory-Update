@@ -162,3 +162,8 @@ The Fabric sample and NeoForge open signal view now show the original
 deep blue with the bucket in the separate inventory. The open flyout
 keeps its title, signal choices, status and required signal readable.
 Measurements cover those specific regions and animation frames.
+
+After extracting the shared legacy fluid renderer, the 1.21.1 desktop
+[52076495959](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52076495959) on `12a02fdf7` retained the original water colors.
+The comparison with [52041930436](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52041930436) in [52077503490](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52077503490) measured zero grid
+differences and zero mean water channel change in both filled frames.
