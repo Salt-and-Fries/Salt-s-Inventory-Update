@@ -1063,8 +1063,9 @@ class FrameReview {
         // the publisher's opaque grey label and translated prefix independently of the scenery.
         int prefix = 0, changed = 0, tail = 0, originalOverflow = 0, overflow = 0;
         for (int y = 344; y < 360; y++) for (int x = 504; x < 806; x++) {
-            boolean raw = (a.getRGB(x, y) & 0xffffff) == 0xb2b2b2;
-            boolean fitted = (b.getRGB(x, y) & 0xffffff) == 0xb2b2b2;
+            // Both pinned renderers rasterize the requested 0xb2b2b2 glyphs at 0xb0b0b0.
+            boolean raw = (a.getRGB(x, y) & 0xffffff) == 0xb0b0b0;
+            boolean fitted = (b.getRGB(x, y) & 0xffffff) == 0xb0b0b0;
             if (x < 724) {
                 if (x >= 564 && raw) prefix++;
                 if (raw != fitted) changed++;
@@ -3335,7 +3336,10 @@ class FrameReview {
         int u = 48 + i * 4 + 2, v = 48 + j * 4 + 2;
         for (int y = v - 1; y <= v; y++) for (int x = u - 1; x <= u; x++) {
             int texel = sheet.getRGB(x, y);
-            if (pixel == (texel >>> 24 == 0 ? base : texel)) return true;
+            // GuiUtils uses POSITION_TEX_COLOR without blending. Its fragment
+            // shader discards alpha below 0.1. Captures store the visible RGB.
+            int displayed = (texel >>> 24) < 26 ? base : (texel | 0xff000000);
+            if (pixel == displayed) return true;
         }
         return false;
     }
