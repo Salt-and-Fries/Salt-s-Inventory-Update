@@ -1130,10 +1130,17 @@ class FrameReview {
             throw new IOException("Three-row storage requires the hosted scale-2 capture");
         // Keep all 27 wells together, including item counts in both corners.
         var grid = align(b, a.getRGB(478, 316, 324, 108, null, 0, 324), 478, 316, 324, 108, -24);
-        // The desktop title moves into the title bar and uses the theme's ink.
+        // Measure the entire native title independently of the hosted window.
+        // Short titles leave space for more controls in the desktop title bar.
+        int end = 480;
+        for (int y = 294; y < 312; y++) {
+            for (int x = 480; x < 804; x++) {
+                if ((a.getRGB(x, y) & 255) < 100) end = Math.max(end, x + 1);
+            }
+        }
         int ink = 0, changed = 0;
         for (int y = 294; y < 312; y++) {
-            for (int x = 480; x < 760; x++) {
+            for (int x = 480; x < end + 4; x++) {
                 boolean source = (a.getRGB(x, y) & 255) < 100;
                 boolean target = (b.getRGB(x + grid.dx - 4, y + grid.dy - 14) & 255) < 100;
                 if (source) ink++;
@@ -1141,7 +1148,7 @@ class FrameReview {
             }
         }
         String result = "grid=" + grid.pixels + "/" + 324 * 108 + " shift (" + grid.dx + " " + grid.dy
-                + ") changed title pixels=" + changed + "/" + ink;
+                + ") changed title pixels=" + changed + "/" + ink + " native span=" + (end - 480);
         if (grid.pixels != 0 || ink < 50 || changed != 0) missing.add(label + " " + result);
         return result;
     }

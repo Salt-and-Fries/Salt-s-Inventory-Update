@@ -215,7 +215,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
     private static final int CONTROL_GAP = 3;
     private static final int CONTROL_RIGHT_EXTRA_INSET = 2;
     private static final int TITLE_LEFT_PADDING = 6;
-    private static final int TITLE_TO_CONTROLS_GAP = 6;
+    private static final int TITLE_TO_CONTROLS_GAP = WindowTitle.GAP;
     private static final int CONTROL_POPUP_PADDING = 4;
     private static final int INVENTORY_DEFAULT_COLUMNS = 9;
     private static final int INVENTORY_DEFAULT_VISIBLE_ROWS = 3;
@@ -10394,10 +10394,12 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
             + window.apiChrome.controlsWidth(fullControls.size()) > window.width;
         List<WindowControl> controls = compact ? COMPACT_TITLE_CONTROLS.stream()
             .filter(control -> this.apiControlAllowed(window, control)).toList() : fullControls;
-        int availableTitleWidth = Math.max(0, window.width - window.apiChrome.titleLeftPadding()
-            - TITLE_TO_CONTROLS_GAP - window.apiChrome.controlsWidth(controls.size()));
         String fullTitle = titleBarTitle.getString();
-        String title = this.truncatedTitle(fullTitle, availableTitleWidth);
+        int space = window.width - window.apiChrome.titleLeftPadding() - window.apiChrome.controlsWidth(controls.size());
+        int advance = this.font.width(fullTitle);
+        int availableTitleWidth = WindowTitle.budget(space, advance,
+            compact && window.apiDecoration == null && DesktopChromeMetrics.SALT.equals(window.apiChrome));
+        String title = advance <= availableTitleWidth ? fullTitle : this.truncatedTitle(fullTitle, availableTitleWidth);
         return new TitleBarLayout(title, this.controlRects(window, controls), compact,
                 title.equals(fullTitle) ? null : titleBarTitle);
     }
