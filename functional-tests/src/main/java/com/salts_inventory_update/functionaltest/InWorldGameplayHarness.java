@@ -20014,6 +20014,7 @@ public final class InWorldGameplayHarness {
                     activeSession = sessions().get(0);
                     activeWindow = windowSession(activeSession.sessionId());
                     var id = (UUID) field(activeWindow, "apiInstanceId");
+                    check(page.label + "-title", translatedTitle("recipe.xycraft.buildings.ore_tap"));
                     check(page.label + "-route", (page.x == 0 || (activeSession.replacesSessionId() == previous
                                     && windowSession(previous) == null))
                             && tap.verify(page, currentSession().menu(), mc.player, false) && carried() == 0
@@ -20024,6 +20025,15 @@ public final class InWorldGameplayHarness {
                 add(page.label + "-verify", () -> server(() -> tap.verify(page, serverMenu(), player(), true)
                                 && player().containerMenu == player().inventoryMenu), InWorldGameplayHarness::taskDone,
                         () -> check(page.label + "-server", Boolean.TRUE.equals(task.join())), 5);
+                if (page == XyOreTap.Page.SELECT) {
+                    add("xy-locked", () -> clickProjected(new DesktopWindowBounds(93, 85, 2, 2), -1),
+                            () -> true, () -> check("xy-locked-stays", sessions().size() == 1 && carried() == 0
+                                    && sessions().get(0).sessionId() == activeSession.sessionId()
+                                    && tap.verify(page, currentSession().menu(), mc.player, false)), 12);
+                    add("xy-locked-verify", () -> server(() -> tap.verify(page, serverMenu(), player(), true)),
+                            InWorldGameplayHarness::taskDone,
+                            () -> check("xy-locked-server", Boolean.TRUE.equals(task.join())), 4);
+                }
                 if (page == XyOreTap.Page.CHANGED || page == XyOreTap.Page.REOPEN)
                     add(page.label + "-closed", InWorldGameplayHarness::closeWindows,
                             () -> sessions().isEmpty() && nativeScreen() == null, () -> {}, 8);

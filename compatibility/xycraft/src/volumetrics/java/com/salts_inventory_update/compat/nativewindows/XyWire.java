@@ -2,31 +2,31 @@ package com.salts_inventory_update.compat.nativewindows;
 
 import com.salts_inventory_update.api.desktop.DesktopPayloadCodecs;
 import com.salts_inventory_update.api.server.desktop.DesktopServerApi;
+import com.salts_inventory_update.api.server.desktop.DesktopServerPayloadContext;
 import com.salts_inventory_update.api.server.desktop.DesktopServerPayloadHandler.Ordered;
 import com.salts_inventory_update.api.server.desktop.DesktopSessions;
-import com.salts_inventory_update.api.server.desktop.DesktopServerPayloadContext;
 import com.salts_inventory_update.compat.nativewindows.XyMachines.Action;
 import io.netty.buffer.Unpooled;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.FriendlyByteBuf;
-import net.minecraft.resources.ResourceKey;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.resources.Identifier;
-import net.neoforged.neoforge.network.handling.IPayloadContext;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.MenuType;
-import tv.soaryn.xycraft.core.XyCore;
-import tv.soaryn.xycraft.machines.content.recipes.producers.oretap.OreTapRecipe;
-import tv.soaryn.xycraft.machines.gui.OreTapMenu;
-import tv.soaryn.xycraft.machines.gui.OreTapRecipeSelectionMenu;
-import tv.soaryn.xycraft.core.ui.slots.GhostSlot;
+import net.neoforged.neoforge.network.handling.IPayloadContext;
 import tv.soaryn.volumetrics.network.NetworkHandler;
 import tv.soaryn.volumetrics.network.Packet;
+import tv.soaryn.xycraft.core.XyCore;
 import tv.soaryn.xycraft.core.network.SBGhostSlotClickPacket;
 import tv.soaryn.xycraft.core.network.SBGhostSlotScrollPacket;
 import tv.soaryn.xycraft.core.network.SBGhostSlotSetPacket;
 import tv.soaryn.xycraft.core.network.SBMenuComponentMessagePacket;
+import tv.soaryn.xycraft.core.ui.slots.GhostSlot;
+import tv.soaryn.xycraft.machines.content.recipes.producers.oretap.OreTapRecipe;
+import tv.soaryn.xycraft.machines.gui.OreTapMenu;
+import tv.soaryn.xycraft.machines.gui.OreTapRecipeSelectionMenu;
 
 /** Invoke the publisher's handlers while the authorized menu owns the desktop cursor. */
 record XyWire(ServerPlayer player) implements Packet.ServerBound.Context {

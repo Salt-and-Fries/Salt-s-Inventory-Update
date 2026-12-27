@@ -26,6 +26,9 @@ public final class XyWindow implements DesktopNativeTemplate<AbstractContainerMe
 
     @Override public Component title(DesktopWindowContext<AbstractContainerMenu, Void> context) {
         var original = context.originalTitle();
+        if ((machine.equals("ore_tap") || machine.equals("ore_tap_recipe_selection"))
+                && original.getString().equals("xycraft.machine.ore_tap"))
+            return Component.translatable("recipe.xycraft.buildings.ore_tap");
         // Some builds omit the GUI key while still translating the block.
         if (original.getString().equals("gui." + XyMachines.MOD + "." + machine))
             return Component.translatable("block." + XyMachines.MOD + "." + machine);
