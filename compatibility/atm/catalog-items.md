@@ -151,7 +151,7 @@ also show the gold reset line for both kinds of trial key.
 
 | Target | Original | SIU | Checks / frames |
 |---|---|---|---|
-| 1.20.1 Fabric | [52095967815](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52095967815) | [52097226158](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52097226158) | 77 / 20 |
+| 1.20.1 Fabric | [52095967815](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52095967815) | [52101066359](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52101066359) | 81 / 20 |
 | 1.21.1 Fabric | [52095974650](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52095974650) | [52097052170](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52097052170) | 99 / 26 |
 | 1.21.11 Fabric | [52095995222](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52095995222) | [52095991805](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52095991805) | 77 / 20 |
 | 1.21.11 NeoForge | [52095953844](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52095953844) | [52095949945](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52095949945) | 77 / 20 |
@@ -162,7 +162,7 @@ also show the gold reset line for both kinds of trial key.
 
 Runs use `754d789fe` except both NeoForge 26.2 jobs (`a4d22ed06`),
 both Fabric 26.2 jobs and the 1.21.1 Fabric desktop (`0e5e0abb6`),
-and the 1.20.1 Fabric desktop (`fe0eebcc5`). The initial Fabric 26.2
+and the 1.20.1 Fabric desktop (`f728ec02b`). The initial Fabric 26.2
 [original](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52095988446)
 and [desktop](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52095985030)
 required a newer loader for Deimos 2.9 file 10042925. Only the QA runtime
@@ -172,5 +172,20 @@ On Fabric 1.20.1 [52095964321](https://github.com/Salt-and-Fries/Salt-s-Inventor
 Connected Glass pane, with one item still on the cursor. A traced repeat
 recorded menu zero, slot 36, quantity one and an empty cursor after
 placement. After removing the trace, [52098799489](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52098799489) reproduced
-the timeout on `206d26051`. The traced receipt alone does not establish
-reliable uninstrumented placement on this target.
+the timeout on `206d26051`. [52099837801](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52099837801) showed why the server
+rejected the placement. The client sent hotbar slot 36 at inventory
+revision 1 while the server had already published revision 2 for the
+newly picked-up cursor.
+
+The 1.20.1 client now queues a placement until its Creative cursor
+reply arrives. It keeps the server's normal revision and slot checks.
+A different menu, inactive or changed slot, mismatched cursor or timeout
+invalidates the pending gesture. [52101055103](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52101055103) covers the reply
+guard. In uninstrumented gameplay on `f728ec02b`, Fabric
+[52101066359](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52101066359) (81 checks, 20 captures) and Forge
+[52101070014](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52101070014) (126 checks, 33 captures) both placed the original
+pane, then repeated pickup and placement in a single input step. Both
+confirmed two panes on the server, an empty cursor and no outstanding
+clicks. [52097226158](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52097226158) was the earlier traced success only.
+Forge `itemtabs` [52101074143](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52101074143) also passed 109 checks with 33
+captures on that revision.
