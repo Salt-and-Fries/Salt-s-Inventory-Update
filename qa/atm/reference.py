@@ -677,6 +677,8 @@ def verify(plan, expected, output):
             required.pop(label)
     if plan["scenario"] == "lantern":
         required.update(dict.fromkeys(client.lantern.FRAMES, SCREEN_PACKAGES["torchmaster"]))
+    if plan["scenario"] == "pylons":
+        required.update({frame: required[name] for frame, name in client.pylons.states(plan["minecraft"]).items()})
     if plan["scenario"] == "meter":
         required.update(dict.fromkeys(client.meter.FRAMES, required["meter-meter"]))
         if plan["minecraft"] == "1.20.1":
@@ -3287,10 +3289,12 @@ def verify(plan, expected, output):
             if (frame["screen"] != prefix + base.removeprefix("meter-").title() + "Screen"
                     or not frame["block"] == frame["menu"] == plan["blocks"][base]):
                 raise RuntimeError("Unexpected energy meter owner or menu for " + label)
-        if plan["scenario"] == "pylons" and label in plan["blocks"]:
-            kind = label.removeprefix("pylon-")
+        if plan["scenario"] == "pylons" and label.startswith("pylon-"):
+            base = client.pylons.states(plan["minecraft"]).get(label, label)
+            kind = base.removeprefix("pylon-")
             expected_screen = SCREEN_PACKAGES["pylons"] + kind + "." + kind.title() + "PylonScreen"
-            if frame["screen"] != expected_screen or not frame["block"] == frame["menu"] == plan["blocks"][label]:
+            if (frame["screen"] != expected_screen or frame["slots"] != 45
+                    or not frame["block"] == frame["menu"] == plan["blocks"][base]):
                 raise RuntimeError("Unexpected Pylon owner or menu for " + label)
         if plan["scenario"] == "stash" and label in tanks.STASH_CHEST:
             if frame["menu"] != "minecraft:generic_9x3" or frame["block"] != "minecraft:chest" or frame["slots"] != 63:

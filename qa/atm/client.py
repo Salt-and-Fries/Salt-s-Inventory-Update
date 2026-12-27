@@ -1830,10 +1830,16 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
                                  "control", "off", "smoothed", "instant", "limit", "unlimited"))
                 frames.update(meter.TABS | {"meter-guide"})
         if scenario == "pylons":
+            frames.update(pylons.states(mc))
             for name in pylons.blocks(mc):
-                frames.update({name, name + "-disabled"})
+                frames.add(name)
                 required.update(name + "-" + suffix for suffix in ("menu-type", "captured-session", "session-closed",
-                                                                   "tray", "disable", "authority", "enable"))
+                                                                   "tray", "disable", "authority", "enable",
+                                                                   "visitor-denied", "range-control", "work-restored", "owner"))
+                if name != "pylon-harvester":
+                    required.add(name + "-replaced-closed")
+                if name != "pylon-infusion":
+                    required.add(name + "-range")
         if scenario in ("reborn", "teamchisel"):
             frames.add("carving-resume-loaded")
             required.update({"carving-resume-restored", "carving-resume-server-restored"})

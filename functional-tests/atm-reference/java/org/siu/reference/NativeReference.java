@@ -246,6 +246,7 @@ import org.siu.fixture.StepCrafterFixture;
 import org.siu.fixture.DankFixture;
 import org.siu.fixture.HostedInput;
 import org.siu.fixture.MeterFixture;
+import org.siu.fixture.PylonFixture;
 import org.siu.fixture.LanternFixture;
 import org.siu.fixture.PipeFixture;
 import org.siu.fixture.XyFixture;
@@ -11127,6 +11128,57 @@ final class NativeReference {
         new ContainerReference().open(name, id);
     }
 
+    private final class PylonRoute {
+        private PylonFixture initial, configured;
+
+        void actions(String name, String id) {
+            boolean tool = name.equals("pylon-harvester");
+            boolean range = !name.equals("pylon-infusion");
+            steps.add(new Step(name + "-access", () -> server(p -> require(PylonFixture.denied(p, Client.level(p), origin),
+                    "Expected Pylons to reject a separate player")), () -> true, 4, () -> {}));
+            steps.add(new Step(name + "-disable", () -> {
+                initial = PylonFixture.read(mc.player.containerMenu);
+                Client.click(containerScreen(), 154, 14);
+            }, () -> initial.toggled(mc.player.containerMenu), 6, () -> {
+                configured = PylonFixture.read(mc.player.containerMenu);
+                require(range == !configured.range().isEmpty(), "Unexpected Pylons range control");
+                capture(name + "-disabled", id);
+            }));
+            if (range) steps.add(new Step(name + "-range", () -> Client.click(containerScreen(), 127, 14),
+                    () -> initial.rangeChanged(mc.player.containerMenu), 6, () -> {
+                        configured = PylonFixture.read(mc.player.containerMenu);
+                        capture(name + "-area", id);
+                    }));
+            if (tool) {
+                steps.add(new Step(name + "-hoe", () -> server(p -> {
+                    p.getInventory().setItem(9, new ItemStack(Items.IRON_HOE));
+                    p.containerMenu.broadcastChanges();
+                }), () -> mc.player.getInventory().getItem(9).is(Items.IRON_HOE), 6, () -> {}));
+                steps.add(new Step(name + "-insert", () -> shift(9),
+                        () -> PylonFixture.tool(mc.player, mc.player.containerMenu, true), 7, () -> capture(name + "-tool", id)));
+            }
+            steps.add(new Step(name + "-sync", () -> server(p -> require(configured.matches(p, Client.level(p), origin, p.containerMenu)
+                    && (!tool || PylonFixture.tool(p, p.containerMenu, true)), "Unexpected Pylons server controls")),
+                    () -> true, 5, () -> {}));
+            if (tool) steps.add(new Step(name + "-extract", () -> shift(0),
+                    () -> PylonFixture.tool(mc.player, mc.player.containerMenu, false), 7, () -> {}));
+            steps.add(new Step(name + "-enable", () -> Client.click(containerScreen(), 154, 14),
+                    () -> configured.toggled(mc.player.containerMenu), 6, () -> {
+                        var restored = PylonFixture.read(mc.player.containerMenu);
+                        require(restored.work().equals(initial.work()), "Work control failed to reset");
+                        server(p -> require(restored.matches(p, Client.level(p), origin, p.containerMenu)
+                                && (!tool || PylonFixture.tool(p, p.containerMenu, false)), "Pylon owner or inventory changed"));
+                    }));
+        }
+
+        private void shift(int index) {
+            var screen = containerScreen();
+            var slot = screen.getMenu().getSlot(index);
+            HostedInput.shiftClick(screen, plan.minecraft, (int) screenField(screen, "leftPos") + slot.x + 8,
+                    (int) screenField(screen, "topPos") + slot.y + 8);
+        }
+    }
+
     private final class MeterRoute {
         private final boolean legacy = plan.minecraft.equals("1.20.1");
         private AbstractContainerScreen<?> owner;
@@ -12356,6 +12408,7 @@ final class NativeReference {
             if (name.equals("workshop-workbench")) workshopTable();
             if (name.equals("workshop-post_box")) workshopPost();
             if (name.equals("meter-meter")) new MeterRoute().actions();
+            if (name.startsWith("pylon-")) new PylonRoute().actions(name, id);
             if (name.startsWith("starlight-")) {
                 var fixture = StarlightFixture.find(id);
                 for (boolean held : new boolean[]{true, false}) {

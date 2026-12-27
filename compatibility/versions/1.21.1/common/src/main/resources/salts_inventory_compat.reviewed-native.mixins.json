@@ -15,6 +15,7 @@
     "SilentBookSourceMixin",
     "TrinketChiselMixin",
     "SecurityContainerSourceMixin",
+    "PylonSourceMixin",
     "CompactRoomTransferMixin",
     "ForceCardSourceMixin",
     "FlowFluidSampleMixin",

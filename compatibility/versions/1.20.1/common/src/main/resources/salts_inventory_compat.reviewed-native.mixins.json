@@ -16,6 +16,7 @@
     "SilentBookSourceMixin",
     "TrinketChiselMixin",
     "SecurityContainerSourceMixin",
+    "PylonSourceMixin",
     "ForceCardSourceMixin",
     "McJtySourceMixin",
     "McJtyCardOpenMixin",

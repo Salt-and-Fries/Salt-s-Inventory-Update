@@ -236,6 +236,7 @@ import org.siu.fixture.StepCrafterFixture;
 import org.siu.fixture.DankFixture;
 import org.siu.fixture.HostedInput;
 import org.siu.fixture.MeterFixture;
+import org.siu.fixture.PylonFixture;
 import org.siu.fixture.LanternFixture;
 import org.siu.fixture.PipeFixture;
 import org.siu.fixture.XyFixture;
@@ -5861,7 +5862,7 @@ public final class InWorldGameplayHarness {
                                 && mc.player.getInventory().countItem(Items.APPLE) == 2), 5);
                 pipeControls();
             }
-            if (label.startsWith("pylon-")) pylonActions(label);
+            if (label.startsWith("pylon-")) new PylonRoute().actions(label, position);
             if (label.equals("carving-auto")) autoCarvingActions();
             if (label.equals("rs-interdimensional")) addRefinedTransmitter();
             if (label.startsWith("rs-chemical-") || label.startsWith("rs-type-")) {
@@ -12852,7 +12853,7 @@ public final class InWorldGameplayHarness {
                 return;
             }
             if (SCENARIO.equals("pylons")) {
-                for (var kind : List.of("harvester", "infusion", "interdiction", "expulsion", "protection")) {
+                for (var kind : List.of("infusion", "interdiction", "expulsion", "protection", "harvester")) {
                     if (kind.equals("protection") && VersionInfo.MINECRAFT_VERSION.equals("1.20.1")) continue;
                     String id = "pylons:" + kind + "_pylon";
                     BlockScenarios.addContainer("pylon-" + kind, id, 0, id);
@@ -37342,56 +37343,78 @@ public final class InWorldGameplayHarness {
         }
     }
 
-    private static String pylonState(AbstractContainerMenu menu, String getter) {
-        return ((net.minecraft.network.chat.Component) call(menu, getter)).getString();
-    }
+    private static final class PylonRoute {
+        private PylonFixture initial, configured, restored;
 
-    private static void pylonActions(String label) {
-        var state = new String[2];
-        add(label + "-disable", () -> {
-            state[0] = pylonState(currentSession().menu(), "getWorkComponent");
-            machineClick(154, 14);
-        }, () -> !state[0].equals(pylonState(currentSession().menu(), "getWorkComponent")),
-                () -> capture(label + "-disabled"), 6);
-        if (label.equals("pylon-harvester")) {
-            add(label + "-range", () -> {
-                state[1] = pylonState(currentSession().menu(), "getRangeComponent");
-                machineClick(127, 14);
-            }, () -> !state[1].equals(pylonState(currentSession().menu(), "getRangeComponent")), () -> {}, 6);
-            add(label + "-hoe", () -> {
-                if (windowKind("INVENTORY") == null) InventoryDesktopScreen.openOrToggleInventory(mc);
-                server(() -> {
-                    player().getInventory().setItem(9, new ItemStack(Items.IRON_HOE));
-                    player().inventoryMenu.broadcastChanges();
-                    return null;
-                });
-            }, () -> taskDone() && windowKind("INVENTORY") != null && mc.player.getInventory().getItem(9).is(Items.IRON_HOE),
-                    () -> {}, 6);
-            add(label + "-focus", () -> screen().workspaceAccess().windows().stream().map(DesktopWorkspaceWindow::handle)
-                    .filter(handle -> handle.state().instanceId().equals(field(activeWindow, "apiInstanceId")))
-                    .findFirst().orElseThrow().request(DesktopWindowAction.FOCUS),
-                    () -> call(screen(), "focusedWindow") == activeWindow, () -> {}, 4);
-            add(label + "-insert", () -> {
-                var point = slotPoint(0, 9, windowKind("INVENTORY"));
-                HostedInput.shiftClick(screen(), VersionInfo.MINECRAFT_VERSION, point[0], point[1]);
-            }, () -> currentSession().menu().getSlot(0).getItem().is(Items.IRON_HOE)
-                    && mc.player.getInventory().getItem(9).isEmpty() && carried() == 0, () -> capture(label + "-tool"), 7);
+        void actions(String label, Supplier<BlockPos> position) {
+            boolean tool = label.equals("pylon-harvester");
+            boolean range = !label.equals("pylon-infusion");
+            add(label + "-access", () -> server(() -> PylonFixture.denied(player(), serverLevel(), position.get())),
+                    InWorldGameplayHarness::taskDone, () -> check(label + "-visitor-denied", Boolean.TRUE.equals(task.join())), 4);
+            add(label + "-disable", () -> {
+                initial = PylonFixture.read(currentSession().menu());
+                machineClick(154, 14);
+            }, () -> initial.toggled(currentSession().menu()), () -> {
+                configured = PylonFixture.read(currentSession().menu());
+                check(label + "-range-control", range == !configured.range().isEmpty());
+                capture(label + "-disabled");
+            }, 6);
+            if (range) add(label + "-range", () -> machineClick(127, 14),
+                    () -> initial.rangeChanged(currentSession().menu()), () -> {
+                        configured = PylonFixture.read(currentSession().menu());
+                        capture(label + "-area");
+                    }, 6);
+            if (tool) {
+                add(label + "-hoe", () -> {
+                    if (windowKind("INVENTORY") == null) InventoryDesktopScreen.openOrToggleInventory(mc);
+                    server(() -> {
+                        player().getInventory().setItem(9, new ItemStack(Items.IRON_HOE));
+                        player().inventoryMenu.broadcastChanges();
+                        return null;
+                    });
+                }, () -> taskDone() && windowKind("INVENTORY") != null && mc.player.getInventory().getItem(9).is(Items.IRON_HOE),
+                        () -> {}, 6);
+                addTransferFocus(label);
+                add(label + "-insert", () -> {
+                    var point = slotPoint(0, 9, windowKind("INVENTORY"));
+                    HostedInput.shiftClick(screen(), VersionInfo.MINECRAFT_VERSION, point[0], point[1]);
+                }, () -> PylonFixture.tool(mc.player, currentSession().menu(), true)
+                        && mc.player.getInventory().getItem(9).isEmpty() && carried() == 0, () -> capture(label + "-tool"), 7);
+            }
+            add(label + "-sync", () -> server(() -> configured.matches(player(), serverLevel(), position.get(), serverMenu())
+                    && (!tool || (PylonFixture.tool(player(), serverMenu(), true) && player().getInventory().getItem(9).isEmpty()))),
+                    InWorldGameplayHarness::taskDone, () -> check(label + "-authority", Boolean.TRUE.equals(task.join())), 5);
+            if (tool) {
+                add(label + "-extract", () -> {
+                    var point = slotPoint(0);
+                    HostedInput.shiftClick(screen(), VersionInfo.MINECRAFT_VERSION, point[0], point[1]);
+                }, () -> PylonFixture.tool(mc.player, currentSession().menu(), false) && carried() == 0, () -> {}, 6);
+            }
+            add(label + "-enable", () -> machineClick(154, 14), () -> configured.toggled(currentSession().menu()),
+                    () -> {
+                        restored = PylonFixture.read(currentSession().menu());
+                        check(label + "-work-restored", restored.work().equals(initial.work()));
+                    }, 6);
+            add(label + "-verify", () -> server(() -> restored.matches(player(), serverLevel(), position.get(), serverMenu())
+                    && (!tool || PylonFixture.tool(player(), serverMenu(), false))),
+                    InWorldGameplayHarness::taskDone, () -> check(label + "-owner", Boolean.TRUE.equals(task.join())), 4);
+            if (tool) restart(label, position);
+            else addMachineSourceCheck(label, position, true);
         }
-        add(label + "-sync", () -> server(() -> {
-            var menu = serverMenu();
-            return !state[0].equals(pylonState(menu, "getWorkComponent"))
-                    && (state[1] == null || (!state[1].equals(pylonState(menu, "getRangeComponent"))
-                    && menu.getSlot(0).getItem().is(Items.IRON_HOE) && player().getInventory().getItem(9).isEmpty()));
-        }), InWorldGameplayHarness::taskDone, () -> check(label + "-authority", Boolean.TRUE.equals(task.join())), 5);
-        if (label.equals("pylon-harvester")) {
-            add(label + "-extract", () -> {
-                var point = slotPoint(0);
-                HostedInput.shiftClick(screen(), VersionInfo.MINECRAFT_VERSION, point[0], point[1]);
-            }, () -> !currentSession().menu().getSlot(0).hasItem() && carried() == 0
-                    && mc.player.getInventory().countItem(Items.IRON_HOE) == 1, () -> {}, 6);
+
+        private void restart(String label, Supplier<BlockPos> position) {
+            var save = new SavedWorld();
+            add(label + "-before-restart", () -> {}, () -> PENDING_CAPTURES.get() == 0 && singleNativeWindow(),
+                    save::remember, 5);
+            save.reload(label, 1, null);
+            add(label + "-reopen", () -> mc.gameMode.useItemOn(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND,
+                    HostedInput.outlineHit(mc, position.get())), () -> singleNativeWindow()
+                    && restored.equals(PylonFixture.read(currentSession().menu()))
+                    && PylonFixture.tool(mc.player, currentSession().menu(), false), () -> capture(label + "-saved"), 9);
+            add(label + "-persistence", () -> server(() -> restored.matches(player(), serverLevel(), position.get(), serverMenu())
+                    && PylonFixture.tool(player(), serverMenu(), false)),
+                    InWorldGameplayHarness::taskDone, () -> check(label + "-persistent", Boolean.TRUE.equals(task.join())), 4);
         }
-        add(label + "-enable", () -> machineClick(154, 14),
-                () -> state[0].equals(pylonState(currentSession().menu(), "getWorkComponent")), () -> {}, 6);
     }
 
     private static void selectAutoVariant(int button) {

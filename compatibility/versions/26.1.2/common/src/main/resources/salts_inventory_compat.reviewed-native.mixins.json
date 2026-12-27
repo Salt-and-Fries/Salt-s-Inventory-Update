@@ -13,6 +13,7 @@
     "SilentBookSourceMixin",
     "TrinketChiselMixin",
     "SecurityContainerSourceMixin",
+    "PylonSourceMixin",
     "TheurgyPayloadMixin",
     "StellarTabFields",
     "StellarEngineeringOwner",

@@ -2,14 +2,22 @@
 from . import pack
 
 PROFILES = ("1.20.1", "1.21.1", "26.1.2")
-FRAMES = {"pylon-harvester-tool"}
-CHECKS = {"pylon-harvester-" + suffix for suffix in ("range", "insert", "extract")}
+FRAMES = {"pylon-harvester-tool", "pylon-harvester-saved"}
+CHECKS = {"pylon-harvester-" + suffix for suffix in ("range", "insert", "extract", "disconnected",
+                                                    "reconnected", "persistent")}
 TYPES = ("harvester", "infusion", "interdiction", "expulsion")
 
 
 def blocks(version):
     kinds = TYPES if version == "1.20.1" else (*TYPES, "protection")
     return {"pylon-" + name: "pylons:" + name + "_pylon" for name in kinds}
+
+
+def states(version):
+    panels = blocks(version)
+    return ({name + "-disabled": name for name in panels}
+            | {name + "-area": name for name in panels if name != "pylon-infusion"}
+            | {"pylon-harvester-tool": "pylon-harvester"})
 
 
 def stage(version, game):
