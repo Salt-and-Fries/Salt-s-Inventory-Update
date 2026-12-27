@@ -5746,7 +5746,7 @@ public final class InWorldGameplayHarness {
                             InWorldGameplayHarness::taskDone, () -> check(step + "-server", Boolean.TRUE.equals(task.join())), 4);
                 }
             }
-            if (label.equals("meter-meter")) meterActions();
+            if (label.equals("meter-meter")) new MeterRoute().actions();
             if (label.equals("pipe-universal")) {
                 pipeTab(1);
                 pipeTab(0);
@@ -36944,40 +36944,66 @@ public final class InWorldGameplayHarness {
                 () -> capture("pipe-tab-" + index), 5);
     }
 
-    private static String meterMode(AbstractContainerMenu menu, boolean legacy) {
-        return ((Enum<?>) (legacy ? call(call(menu, "getEntity"), "getMode") : call(menu, "getTransferMode"))).name();
-    }
+    private static final class MeterRoute {
+        private final String version = VersionInfo.MINECRAFT_VERSION;
+        private final boolean legacy = version.equals("1.20.1");
+        private AbstractContainerMenu owner;
 
-    private static String serverMeterMode(boolean legacy) {
-        var menu = serverMenu();
-        // The modern menu stores a display copy updated by receiveServerData on
-        // the client. Only its block entity holds the authoritative setting.
-        return legacy ? meterMode(menu, true) : ((Enum<?>) call(call(menu, "getBlockEntity"), "getTransferMode")).name();
-    }
+        void actions() {
+            MeterFixture.configure(legacy).forEach(this::control);
+            add("meter-power", () -> server(() -> MeterFixture.power(serverMenu(), version)),
+                    () -> taskDone() && MeterFixture.reading(currentSession().menu(), legacy, false, false), () -> {
+                        check("meter-power-server", Boolean.TRUE.equals(task.join()));
+                        capture("meter-powered");
+                    }, legacy ? 0 : 5);
+            if (!legacy) {
+                add("meter-total", () -> server(() -> MeterFixture.reading(serverMenu(), false, true, false)),
+                        InWorldGameplayHarness::taskDone, () -> check("meter-625-fe", Boolean.TRUE.equals(task.join())), 4);
+                tab("GRAPH", 140);
+                tab("REDSTONE", 167);
+                tab("CONFIGURATION", 114);
+                var guide = new GuideMeBook(version);
+                add("meter-help", () -> {
+                    owner = currentSession().menu();
+                    machineClick(8, 8);
+                }, () -> GuideMeBook.visible(nativeScreen(), MeterFixture.GUIDE), () -> capture("meter-guide"), 10);
+                add("meter-return", () -> guide.close((net.minecraft.client.gui.screens.Screen) nativeScreen()),
+                        () -> singleNativeWindow() && currentSession().menu() == owner
+                                && MeterFixture.reading(owner, false, false, false), () -> capture("meter-return"), 8);
+                add("meter-reset-total", () -> machineClick(45, 181),
+                        () -> MeterFixture.reading(owner, false, false, true), () -> {}, 7);
+                add("meter-reset", () -> server(() -> MeterFixture.reading(serverMenu(), false, true, true)),
+                        InWorldGameplayHarness::taskDone, () -> check("meter-reset-server", Boolean.TRUE.equals(task.join())), 4);
+            }
+            MeterFixture.reset(legacy).forEach(this::control);
+        }
 
-    private static void meterActions() {
-        boolean legacy = VersionInfo.MINECRAFT_VERSION.equals("1.20.1");
-        String changed = legacy ? "CONSUMER" : "TRANSFER";
-        String initial = legacy ? "TRANSFER" : "SPLIT";
-        add("meter-mode", () -> machineClick(legacy ? 167 : 129, legacy ? 96 : 61),
-                () -> changed.equals(meterMode(currentSession().menu(), legacy)), () -> capture("meter-transfer"), 8);
-        add("meter-verify", () -> server(() -> changed.equals(serverMeterMode(legacy))),
-                InWorldGameplayHarness::taskDone, () -> check("meter-server", Boolean.TRUE.equals(task.join())), 4);
-        add("meter-restore", () -> machineClick(legacy ? 167 : 129, legacy ? 96 : 47),
-                () -> initial.equals(meterMode(currentSession().menu(), legacy)), () -> {}, 8);
-        add("meter-restored", () -> server(() -> initial.equals(serverMeterMode(legacy))),
-                InWorldGameplayHarness::taskDone, () -> check("meter-server-restored", Boolean.TRUE.equals(task.join())), 4);
-        if (legacy) return;
-        meterTab("GRAPH", 140);
-        meterTab("REDSTONE", 167);
-        meterTab("CONFIGURATION", 114);
-    }
+        private void control(MeterFixture.Control action) {
+            String label = "meter-" + action.name();
+            add(label, () -> {
+                if (action.shift()) {
+                    var point = projectedPoint(new DesktopWindowBounds(action.x() - 1, action.y() - 1, 2, 2), -1);
+                    HostedInput.shiftClick(screen(), version, point[0], point[1]);
+                } else machineClick(action.x(), action.y());
+            }, () -> action.matches(currentSession().menu(), false, legacy), () -> {
+                if (action.name().equals("mode")) capture("meter-transfer");
+                if (action.name().equals("ports")) capture(label);
+            }, 8);
+            String receipt = switch (action.name()) {
+                case "mode" -> "meter-server";
+                case "restore" -> "meter-server-restored";
+                default -> label + "-server";
+            };
+            add(label + "-verify", () -> server(() -> action.matches(serverMenu(), true, legacy)),
+                    InWorldGameplayHarness::taskDone, () -> check(receipt, Boolean.TRUE.equals(task.join())), 4);
+        }
 
-    private static void meterTab(String tab, int x) {
-        String name = "meter-" + tab.toLowerCase(java.util.Locale.ROOT);
-        add(name + "-open", () -> machineClick(x, -9),
-                () -> tab.equals(((Enum<?>) field(field(field(activeWindow, "apiState"), "screen"), "currentTab")).name()),
-                () -> capture(name), 6);
+        private void tab(String tab, int x) {
+            String name = "meter-" + tab.toLowerCase(java.util.Locale.ROOT);
+            add(name + "-open", () -> machineClick(x, -9),
+                    () -> MeterFixture.tab(field(field(activeWindow, "apiState"), "screen"), tab),
+                    () -> capture(name), 6);
+        }
     }
 
     private static String pylonState(AbstractContainerMenu menu, String getter) {

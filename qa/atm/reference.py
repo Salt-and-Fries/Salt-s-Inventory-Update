@@ -677,6 +677,11 @@ def verify(plan, expected, output):
             required.pop(label)
     if plan["scenario"] == "lantern":
         required.update(dict.fromkeys(client.lantern.FRAMES, SCREEN_PACKAGES["torchmaster"]))
+    if plan["scenario"] == "meter":
+        required.update(dict.fromkeys(client.meter.FRAMES, required["meter-meter"]))
+        if plan["minecraft"] != "1.20.1":
+            required.update(dict.fromkeys(client.meter.TABS, required["meter-meter"]))
+            required["meter-guide"] = "guideme.internal.screen.GuideScreen"
     if plan["scenario"] == "pipez":
         required.update(dict.fromkeys(client.pipez.FRAMES, SCREEN_PACKAGES["pipez"]))
         if plan["minecraft"] in client.pipez.JEI:
@@ -3268,11 +3273,16 @@ def verify(plan, expected, output):
             if (frame["block"] != client.pipez.BLOCKS[owner] or frame["menu"] != "pipez:" + page
                     or frame["screen"] != SCREEN_PACKAGES["pipez"] + page.title() + "Screen"):
                 raise RuntimeError("Unexpected Pipez menu or screen for " + label)
-        if plan["scenario"] == "meter" and label in plan["blocks"]:
+        if plan["scenario"] == "meter" and label == "meter-guide":
+            if (frame["block"], frame["screen"], frame["menu"], frame["slots"]) != (
+                    "energymeter:interface.md", "guideme.internal.screen.GuideScreen", "", 0):
+                raise RuntimeError("Unexpected energy meter guide page")
+        elif plan["scenario"] == "meter" and label.startswith("meter-"):
+            base = "meter-monitor" if label == "meter-monitor" else "meter-meter"
             prefix = ("com.github.almostreliable.energymeter.client.gui." if plan["minecraft"] == "1.20.1"
                       else "com.almostreliable.energymeter.client.screen.")
-            if (frame["screen"] != prefix + label.removeprefix("meter-").title() + "Screen"
-                    or not frame["block"] == frame["menu"] == plan["blocks"][label]):
+            if (frame["screen"] != prefix + base.removeprefix("meter-").title() + "Screen"
+                    or not frame["block"] == frame["menu"] == plan["blocks"][base]):
                 raise RuntimeError("Unexpected energy meter owner or menu for " + label)
         if plan["scenario"] == "pylons" and label in plan["blocks"]:
             kind = label.removeprefix("pylon-")

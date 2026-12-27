@@ -1,9 +1,11 @@
 """Power meter and single-panel monitor, with GuideME on the two pack versions."""
-from . import pack
+from . import pack, pipez
 
 PROFILES = ("1.20.1", "1.21.1", "26.1.2")
-FRAMES = {"meter-transfer"}
-CHECKS = {"meter-server", "meter-mode", "meter-restore", "meter-server-restored"}
+FRAMES = {"meter-transfer", "meter-ports", "meter-powered"}
+TABS = {"meter-graph", "meter-redstone", "meter-configuration", "meter-return"}
+CHECKS = {"meter-server", "meter-mode", "meter-restore", "meter-server-restored", "meter-top-server",
+          "meter-ports-server", "meter-power-server", "meter-disconnect-server"}
 
 
 def blocks(version):
@@ -25,4 +27,9 @@ def stage(version, game):
         expected = {"energymeter": version + "-0.6.0", "guideme": "21.1.22" if version == "1.21.1" else "26.1.17-beta"}
     for pin in files:
         pack.download(pin, game)
+    if version == "1.20.1":
+        # The legacy meter samples only with a valid adjacent energy source or a Pipez connection.
+        _, mods, receipt = pipez.stage(version, game)
+        expected.update(mods)
+        files.extend(receipt["files"])
     return loader, expected, {"files": files}

@@ -1800,9 +1800,12 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
             for name in meter.blocks(mc):
                 frames.add(name)
                 required.update(name + "-" + suffix for suffix in ("menu-type", "captured-session", "session-closed"))
-            if mc != "1.20.1":
-                required.add("meter-monitor-formed")
-                frames.update({"meter-graph", "meter-redstone", "meter-configuration"})
+            if mc == "1.20.1":
+                required.add("meter-disarm-server")
+            else:
+                required.update({"meter-monitor-formed", "meter-consume-server", "meter-left-server", "meter-right-server",
+                                 "meter-bottom-server", "meter-625-fe", "meter-return", "meter-reset-server"})
+                frames.update(meter.TABS | {"meter-guide"})
         if scenario == "pylons":
             for name in pylons.blocks(mc):
                 frames.update({name, name + "-disabled"})

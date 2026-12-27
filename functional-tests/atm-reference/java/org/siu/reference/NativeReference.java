@@ -10910,6 +10910,66 @@ final class NativeReference {
         new ContainerReference().open(name, id);
     }
 
+    private final class MeterRoute {
+        private final boolean legacy = plan.minecraft.equals("1.20.1");
+        private AbstractContainerScreen<?> owner;
+
+        void actions() {
+            MeterFixture.configure(legacy).forEach(this::control);
+            steps.add(new Step("meter-power", () -> server(p -> require(MeterFixture.power(p.containerMenu, plan.minecraft),
+                    "Rejected meter pulse")), () -> MeterFixture.reading(mc.player.containerMenu, legacy, false, false),
+                    legacy ? 0 : 5, () -> capture("meter-powered", "energymeter:meter")));
+            if (!legacy) {
+                steps.add(new Step("meter-total", () -> server(p -> require(
+                        MeterFixture.reading(p.containerMenu, false, true, false), "Expected 625 FE")), () -> true, 4, () -> {}));
+                tab("GRAPH", 140);
+                tab("REDSTONE", 167);
+                tab("CONFIGURATION", 114);
+                var guide = new GuideMeBook(plan.minecraft);
+                steps.add(new Step("meter-help", () -> {
+                    owner = containerScreen();
+                    Client.click(owner, 8, 8);
+                }, () -> GuideMeBook.visible(Client.screen(mc), MeterFixture.GUIDE), 10, () -> {
+                    require(mc.player.containerMenu == owner.getMenu(), "Guide detached the active meter");
+                    frames.put("meter-guide", new Frame(MeterFixture.GUIDE, Client.screen(mc).getClass().getName(), "", 0,
+                            mc.getWindow().getGuiScale(), System.currentTimeMillis() - started));
+                    saveFrame("meter-guide");
+                }));
+                steps.add(new Step("meter-return", () -> guide.close(Client.screen(mc)),
+                        () -> Client.screen(mc) == owner && mc.player.containerMenu == owner.getMenu()
+                                && MeterFixture.reading(owner.getMenu(), false, false, false),
+                        8, () -> capture("meter-return", "energymeter:meter")));
+                steps.add(new Step("meter-reset-total", () -> Client.click(containerScreen(), 45, 181),
+                        () -> MeterFixture.reading(mc.player.containerMenu, false, false, true),
+                        7, () -> server(p -> require(MeterFixture.reading(p.containerMenu, false, true, true),
+                                "Meter retained energy after reset"))));
+            }
+            MeterFixture.reset(legacy).forEach(this::control);
+        }
+
+        private void control(MeterFixture.Control action) {
+            String label = "meter-" + action.name();
+            steps.add(new Step(label, () -> {
+                var screen = containerScreen();
+                if (action.shift()) HostedInput.shiftClick(screen, plan.minecraft,
+                        (int) screenField(screen, "leftPos") + action.x(), (int) screenField(screen, "topPos") + action.y());
+                else Client.click(screen, action.x(), action.y());
+            }, () -> action.matches(mc.player.containerMenu, false, legacy), 8, () -> {
+                if (action.name().equals("mode")) capture("meter-transfer", "energymeter:meter");
+                if (action.name().equals("ports")) capture(label, "energymeter:meter");
+            }));
+            steps.add(new Step(label + "-verify", () -> server(p -> require(action.matches(p.containerMenu, true, legacy),
+                    "Incorrect server settings after " + label)), () -> true, 4, () -> {}));
+        }
+
+        private void tab(String tab, int x) {
+            String name = "meter-" + tab.toLowerCase(java.util.Locale.ROOT);
+            steps.add(new Step(name + "-open", () -> Client.click(containerScreen(), x, -9),
+                    () -> MeterFixture.tab(containerScreen(), tab),
+                    6, () -> capture(name, "energymeter:meter")));
+        }
+    }
+
     private final class StarlightRoute {
         void standalone() {
             for (var page : StarlightScreens.values()) {
@@ -12051,6 +12111,7 @@ final class NativeReference {
                         () -> true, 8, () -> capture(name + "-help", id)));
             if (name.equals("workshop-workbench")) workshopTable();
             if (name.equals("workshop-post_box")) workshopPost();
+            if (name.equals("meter-meter")) new MeterRoute().actions();
             if (name.startsWith("starlight-")) {
                 var fixture = StarlightFixture.find(id);
                 for (boolean held : new boolean[]{true, false}) {

@@ -52,12 +52,15 @@ public final class GuideMeBook {
     }
 
     public boolean visible(Object screen, Step step) {
-        if (screen == null || !screen.getClass().getName().equals("guideme.internal.screen.GuideScreen")) return false;
         String chapter = ae ? "getting-started.md" : "getting_started/introduction.md";
         String path = step == Step.INDEX || step == Step.BACK ? "index.md" : chapter;
+        return visible(screen, (ae ? "ae2:" : "auroral:") + path);
+    }
+
+    public static boolean visible(Object screen, String expected) {
+        if (screen == null || !screen.getClass().getName().equals("guideme.internal.screen.GuideScreen")) return false;
         try {
             Object page = call(screen, "getCurrentPageId");
-            String expected = (ae ? "ae2:" : "auroral:") + path;
             if (!expected.equals(page.toString())) throw new IllegalStateException("Expected " + expected + ", got " + page);
             if (!(boolean) Class.forName("guideme.PageCollection").getMethod("pageExists", page.getClass())
                     .invoke(call(screen, "getGuide"), page))
