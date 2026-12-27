@@ -200,6 +200,23 @@ public enum EnderLink {
         else mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND);
     }
 
+    /** Distinguish client and server cache ownership from the title and slot data. */
+    public boolean legacyOwner(Player player, AbstractContainerMenu container) {
+        try {
+            Object storage = container.getClass().getField("chestInv").get(container);
+            Object frequency = storage.getClass().getField("freq").get(storage);
+            var type = frequency.getClass();
+            Object uuid = type.getMethod("getOwner").invoke(frequency);
+            Object name = type.getMethod("getOwnerName").invoke(frequency);
+            if (this == RETUNED || this == OWNED)
+                return player.getUUID().equals(uuid) && name instanceof net.minecraft.network.chat.Component owner
+                        && owner.getString().equals(player.getName().getString());
+            return uuid == null && name == null;
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot inspect the Forge channel owner", failure);
+        }
+    }
+
     public boolean verified(Player player, AbstractContainerMenu container) {
         if (!container.getCarried().isEmpty() || container.slots.size() <= 36
                 || player.getInventory().countItem(Items.EMERALD) != 0 || player.getInventory().countItem(Items.DIAMOND) != 0)

@@ -23902,6 +23902,11 @@ public final class InWorldGameplayHarness {
                     return route.verified(player(), serverMenu());
                 }), () -> taskDone() && singleNativeWindow() && route.verified(mc.player, currentSession().menu()),
                         () -> check(name + "-stable", Boolean.TRUE.equals(task.join())), 8);
+                if (VERSION.equals("1.20.1") && route.menu.startsWith("enderstorage:")) {
+                    add(name + "-frequency", () -> server(() -> route.legacyOwner(player(), serverMenu())),
+                            InWorldGameplayHarness::taskDone, () -> check(name + "-identity", Boolean.TRUE.equals(task.join())
+                                    && route.legacyOwner(mc.player, currentSession().menu())), 6);
+                }
                 add(name + "-close", InWorldGameplayHarness::closeWindows,
                         () -> nativeScreen() == null && sessions().isEmpty() && mc.player.containerMenu == mc.player.inventoryMenu,
                         () -> {}, 8);

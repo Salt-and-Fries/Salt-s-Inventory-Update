@@ -44,8 +44,8 @@ final class EnderWindows extends CompactNativeTemplate<Void> {
 
     private static Component owner(AbstractContainerMenu menu) {
         try {
-            // Each menu points to one immutable frequency. The Forge release
-            // returns a nullable component, newer releases use a record.
+            // Each menu points to a single channel. Forge snapshots its mutable
+            // frequency at cache creation. Newer releases use a record.
             var storage = menu.getClass().getField("chestInv").get(menu);
             var frequency = storage.getClass().getField("freq").get(storage);
             var type = frequency.getClass();

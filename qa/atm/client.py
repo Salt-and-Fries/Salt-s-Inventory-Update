@@ -1473,6 +1473,8 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
             if mc.startswith("1."):
                 required.update(("link-pouch-caption", "link-owned-caption", "link-chest-caption", "link-retuned-caption",
                                  "link-chest-retune", "link-chest-stable"))
+                if mc == "1.20.1":
+                    required.update(label + "-identity" for label in ("link-chest", "link-retuned", "link-pouch", "link-owned"))
         if scenario == "epitaphs" and mc == "26.1.2":
             frames.add("ep-preview")
             required.add("ep-preview-native")
