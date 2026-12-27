@@ -634,8 +634,8 @@ subprojects {
             }
             tasks.named("check").configure { dependsOn(sharedTextureSources) }
         }
-        if (name == "fabric" && (minecraftVersion == "1.20.1" ||
-                    (compatibilityModule && minecraftVersion.startsWith("26.")))) {
+        if (name == "fabric" && minecraftVersion != null &&
+            (minecraftVersion == "1.20.1" || (compatibilityModule && minecraftVersion.startsWith("26.")))) {
             // Cupboard shares its config with Forge 1.20.1. Fabric uses inline
             // selectors or the official names on 26.x and ships no Forge map.
             tasks.named<ProcessResources>("processResources") {
