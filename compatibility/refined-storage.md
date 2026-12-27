@@ -305,6 +305,11 @@ The 26.1.2 NeoForge add-on profile [52049247470](https://github.com/Salt-and-Fri
 with 48 frames, including the Flow Grid, Flow Monitor and Network
 Energizer restores. Step Crafter and Step Crafter Manager resumed in
 [52049250832](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52049250832) with 207 checks and 32 frames.
+The matching 1.21.1 NeoForge Step Crafter run [52051738491](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52051738491)
+at `c149dc129786b80c466348b91ce0f5d2a1daa3fd` passed 207 checks and
+32 frames. Both machine windows resumed. The pending order of 37
+was present on disk and in the restored machine, with four planks
+still in the player's inventory.
 
 ### Wireless ownership and add-ons
 
@@ -685,6 +690,15 @@ empty cursor independently, then compared the reopened editor state
 or resulting client values. In both clients the checked row showed
 sand, red sand and suspicious sand under the same tag. The Set,
 Reset and Cancel controls stayed clear of the results.
+
+Paired reviews [52051949046](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52051949046) and [52051952497](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52051952497)
+at `f8036de823077b4ef6971cf77b8614e1226f2b71` recorded zero
+differences in the amount box, sand icon, query before the caret,
+checkbox, tag text, three variants and action buttons in all ten
+frames. Each tag label had 628 ink pixels. The check mark had 19
+when selected and zero when clear. The first reviewer incorrectly
+counted a white focus outline as a check mark. The corrected review
+compares the entire outline and counts the tick only inside it.
 
 ### Forge 1.20.1
 

@@ -155,6 +155,7 @@ import org.siu.fixture.RechiseledFixture;
 import org.siu.fixture.PowahFixture;
 import org.siu.fixture.RefinedFixture;
 import org.siu.fixture.RefinedAlternatives;
+import org.siu.fixture.RefinedCard;
 import org.siu.fixture.RefinedAnalytics;
 import org.siu.fixture.RefinedCrafterName;
 import org.siu.fixture.RefinedShortcuts;
@@ -3749,6 +3750,7 @@ final class NativeReference {
                     8, () -> capture(name + "-selected", id)));
         }
         if (name.equals(RefinedRadio.CLASSIC_SOURCE)) classicUniversalModes(id);
+        if (RefinedCard.applies(name)) refinedCard(name, id);
         if (name.equals(RefinedFixture.CRAFTING))
             for (var upgrade : RefinedFixture.UPGRADES) refinedUpgrade(id, upgrade);
         close(name, false);
@@ -11477,6 +11479,30 @@ final class NativeReference {
         frames.put(name, new Frame(id, Client.screen(mc).getClass().getName(), BuiltInRegistries.MENU.getKey(owner.getType()).toString(),
                 owner.slots.size(), mc.getWindow().getGuiScale(), System.currentTimeMillis() - started));
         saveFrame(name);
+    }
+
+    private void refinedCard(String label, String id) {
+        var card = new RefinedCard();
+        for (boolean changed : new boolean[] {true, false}) {
+            String edit = label + (changed ? "-edited" : "-reset");
+            String reopen = label + (changed ? "-saved" : "-restored");
+            steps.add(new Step(edit, () -> card.edit(containerScreen(), !changed, button ->
+                    Client.clickAbsolute(containerScreen(), button.getX() + 4, button.getY() + 4)),
+                    () -> card.matches(containerScreen(), changed), 6, () -> capture(edit, id)));
+            checkRefinedCard(edit, card, changed);
+            close(edit, false);
+            steps.add(new Step(reopen, () -> mc.gameMode.useItem(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND),
+                    () -> Client.screen(mc) instanceof AbstractContainerScreen<?> view
+                            && view.getMenu() == mc.player.containerMenu && card.matches(view, changed),
+                    10, () -> capture(reopen, id)));
+            checkRefinedCard(reopen, card, changed);
+        }
+    }
+
+    private void checkRefinedCard(String name, RefinedCard card, boolean changed) {
+        steps.add(new Step(name + "-server", () -> server(p -> require(card.stored(p.getMainHandItem(), changed)
+                && p.containerMenu.getCarried().isEmpty() && p.inventoryMenu.getCarried().isEmpty(),
+                "Unexpected card values after " + name)), () -> pending.isDone(), 4, () -> {}));
     }
 
     private void refinedPreview(String id) {

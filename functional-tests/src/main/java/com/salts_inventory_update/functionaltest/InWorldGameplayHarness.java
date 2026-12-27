@@ -145,6 +145,7 @@ import org.siu.fixture.RechiseledFixture;
 import org.siu.fixture.PowahFixture;
 import org.siu.fixture.RefinedFixture;
 import org.siu.fixture.RefinedAlternatives;
+import org.siu.fixture.RefinedCard;
 import org.siu.fixture.RefinedAnalytics;
 import org.siu.fixture.RefinedCrafterName;
 import org.siu.fixture.RefinedShortcuts;
@@ -13975,6 +13976,7 @@ public final class InWorldGameplayHarness {
                 com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(player())),
                 InWorldGameplayHarness::taskDone, () -> check(label + "-locked", Boolean.TRUE.equals(task.join())), 3);
         if (pair != null) UniversalRadio.classicModes(pair);
+        if (RefinedCard.applies(label)) RefinedPanels.card(label);
         if (RefinedFixture.classicUpgrade(label)) {
             // The publisher ignores releases during the first 20 renders.
             add(label + "-ready", () -> {}, () -> carried() == 0, () -> {}, 25);
@@ -17466,6 +17468,35 @@ public final class InWorldGameplayHarness {
                 add(name, () -> {}, () -> mode.reopened(owner()), () -> capture(name), 6);
             }
             add("rs-close-reset", RefinedShortcuts.Close::restore, () -> true, () -> {}, 2);
+        }
+
+        static void card(String label) {
+            var card = new RefinedCard();
+            for (boolean changed : new boolean[] {true, false}) {
+                String edit = label + (changed ? "-edited" : "-reset");
+                String reopen = label + (changed ? "-saved" : "-restored");
+                add(edit, () -> card.edit(owner(), !changed, button -> clickProjected(new DesktopWindowBounds(
+                                button.getX() - number(owner(), "leftPos"), button.getY() - number(owner(), "topPos"), 8, 8), -1)),
+                        () -> card.matches(owner(), changed) && !DesktopContainerClient.hasPendingSlotMutations(),
+                        () -> capture(edit), 6);
+                cardState(edit, card, changed);
+                add(edit + "-close", InWorldGameplayHarness::closeWindows, () -> sessions().isEmpty(), () -> {}, 6);
+                add(reopen, () -> mc.gameMode.useItem(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND),
+                        () -> refinedMenu(RefinedFixture.menu(label)), () -> {
+                            activeSession = sessions().get(0);
+                            activeWindow = windowSession(activeSession.sessionId());
+                            check(reopen + "-all-options", card.matches(owner(), changed) && carried() == 0);
+                            capture(reopen);
+                        }, 10);
+                cardState(reopen, card, changed);
+            }
+        }
+
+        static void cardState(String name, RefinedCard card, boolean changed) {
+            add(name + "-authority", () -> server(() -> card.stored(player().getMainHandItem(), changed)
+                            && com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(player())
+                            && player().inventoryMenu.getCarried().isEmpty() && serverMenu().getCarried().isEmpty()),
+                    InWorldGameplayHarness::taskDone, () -> check(name + "-server", Boolean.TRUE.equals(task.join())), 4);
         }
 
         static void preview() {

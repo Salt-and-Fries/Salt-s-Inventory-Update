@@ -44,6 +44,8 @@ ROUTE_BLOCKS = {"rs-preview-grid": "refinedstorage:grid", **{"rs-" + block: "ref
     "importer", "exporter", "external_storage", "constructor", "destructor", "storage_monitor",
 )}}
 GRID_PREVIEW = {"rs-preview-" + label for label in ("list", "tree", "full", "back", "list-restored")}
+CARD_FRAMES = {source + suffix: source for source in ("rs-security_card", "rs-fallback_security_card")
+               for suffix in ("-edited", "-saved", "-reset", "-restored")}
 ITEMS = {"rs-" + menu: "refinedstorage:" + item for menu, item in (
     ("security_card", "security_card"), ("fallback_security_card", "fallback_security_card"),
     ("regulator_upgrade", "regulator_upgrade"), ("portable_grid_item", "creative_portable_grid"),

@@ -1856,6 +1856,8 @@ def verify(plan, expected, output):
         for label in refined.GRID_PREVIEW:
             screen = "FullscreenTreePreviewScreen" if label == "rs-preview-full" else "AutocraftingPreviewScreen"
             required[label] = SCREEN_PACKAGES["refinedstorage"] + "autocrafting.preview." + screen
+        for label, source in refined.CARD_FRAMES.items():
+            required[label] = report["frames"][source]["screen"]
         if "refinedsticks" in expected:
             required.update(dict.fromkeys(stick_links.REFINED, stick_links.SCREEN))
             for label in stick_links.REFINED_JOB:
@@ -2957,6 +2959,8 @@ def verify(plan, expected, output):
             raise RuntimeError("Wrong Refined Storage block route for " + label)
         if label in refined.GRID_PREVIEW and not frame["block"] == frame["menu"] == "refinedstorage:grid":
             raise RuntimeError("Wrong Grid preview owner for " + label)
+        if label in refined.CARD_FRAMES and not frame["block"] == frame["menu"] == refined.ITEMS[refined.CARD_FRAMES[label]]:
+            raise RuntimeError("Wrong Security Card owner for " + label)
         if label in refined.CLEAR_KEYS or label in refined.CLOSE_MODES:
             if not frame["block"] == frame["menu"] == "refinedstorage:crafting_grid":
                 raise RuntimeError("Wrong Crafting Grid shortcut owner for " + label)
