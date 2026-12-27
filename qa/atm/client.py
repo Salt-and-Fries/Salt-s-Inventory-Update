@@ -504,6 +504,7 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         frames.update(refined.STEP_GRID | refined.STEP_FILTER | refined.STEP_PATTERN
                       | refined.STEP_NAMES | refined.STEP_ORDER | refined.STEP_TASK | set(refined.STEP_GROUPS))
         required.update({"rs-step-server", "rs-step-owned", "rs-step-name-server",
+                         "rs-step_crafter-resume", "rs-step_crafter_manager-resume",
                          "rs-step-batch-grid-owned", "rs-step-batch-queued-server",
                          "rs-step-crafted-server", "rs-step-inventory-clear", "rs-step-delivered-server",
                          "rs-step-grid-owned", "rs-step-dismiss-server", "rs-step-queued-server", "rs-step-cancel-server",
@@ -971,15 +972,22 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
             required.update({"rs-transmitter-high-server", "rs-transmitter-low-server"})
             required.update({"rs-wireless_universal_grid-bound", "rs-wireless_universal_grid-retained",
                              "rs-tag-owned", "rs-tag-server"})
+            required.update({"rs-cable-elite_autocrafter-resume", "rs-cable-elite_interface-resume",
+                             "rs-cable-elite_interface-range", "rs-cable-elite_interface-allowed",
+                             "rs-cable-elite_interface-denied", "rs-cable-elite_interface-replaced",
+                             "rs-cable-elite_interface-reject", "rs-cable-elite_interface-fresh"})
+            if "rs-extra-gold_crafter" in menus:
+                required.add("rs-extra-gold_crafter-resume")
     elif scenario == "rsaddons":
         menus = set(refined.addon_blocks(loader)) | set(refined.ADDON_ITEMS)
         frames.update(refined.FLOW_FRAMES)
-        required.add("rs-flow-server")
+        required.update({"rs-flow-server", "rs-flow_grid-resume", "rs-flow_monitor-resume"})
         frames.update(refined.QUARTZ_FRAMES)
         required.update({"rs-quartz-server", refined.QUARTZ_POWERED + "-bound", refined.QUARTZ_POWERED + "-debited"})
         required.update({"rs-quartz-swapped-closed", "rs-quartz-released"})
         if "rs-network_energizer" in menus:
             frames.update(refined.ENERGY_FRAMES)
+            required.add("rs-network_energizer-resume")
             required.update(name + "-server" for name in refined.ENERGY_FRAMES)
         frames.update(refined.PATTERNS)
         frames.add("rs-fluid-pattern")

@@ -5551,8 +5551,7 @@ public final class InWorldGameplayHarness {
             if (SCENARIO.equals("refined") && (label.equals("rs-crafting_grid") || label.equals("rs-autocrafter_manager")))
                 RefinedPanels.shortcuts(label);
             if (SCENARIO.equals("refined") && label.equals("rs-crafting_grid")) RefinedPanels.closes();
-            if (SCENARIO.equals("refined") && (label.equals("rs-portable_grid") || label.equals("rs-autocrafter")
-                    || label.equals("rs-disk_drive"))) RefinedPanels.resume(label);
+            if (label.startsWith("rs-")) RefinedPanels.resumeIfSupported(label);
             if (label.equals("rs-classic-crafting_grid") || label.equals("rs-classic-pattern_grid")
                     || label.equals("rs-classic-crafter_manager"))
                 RefinedPanels.classicKeys(label);
@@ -17323,16 +17322,36 @@ public final class InWorldGameplayHarness {
             add("rs-close-reset", RefinedShortcuts.Close::restore, () -> true, () -> {}, 2);
         }
 
-        static void resume(String label) {
+        static void resumeIfSupported(String label) {
+            boolean covered = switch (SCENARIO) {
+                case "refined" -> label.equals("rs-portable_grid") || label.equals("rs-autocrafter")
+                        || label.equals("rs-disk_drive");
+                case "rstiers" -> label.equals("rs-cable-elite_interface") || label.equals("rs-cable-elite_autocrafter")
+                        || label.equals("rs-extra-gold_crafter");
+                case "rsaddons" -> label.equals("rs-flow_grid") || label.equals("rs-flow_monitor")
+                        || label.equals("rs-network_energizer");
+                case "steps" -> label.equals("rs-step_crafter") || label.equals("rs-step_crafter_manager");
+                default -> false;
+            };
+            if (!covered) return;
             var previous = new java.util.concurrent.atomic.AtomicBoolean();
-            boolean drive = label.equals("rs-disk_drive");
+            boolean verifyOwner = label.equals("rs-disk_drive") || label.equals("rs-cable-elite_interface");
             add(label + "-hide", () -> {
                 previous.set(SaltsInventoryConfig.get().persistentWindows);
                 SaltsInventoryConfig.update(c -> c.persistentWindows = true);
                 screen().onClose();
             }, () -> nativeScreen() == null && sessions().size() == 1 && sessions().get(0) == activeSession
                     && (boolean) field(activeWindow, "persistentHidden"), () -> {}, 6);
-            if (drive) for (boolean allowed : new boolean[]{true, false}) {
+            if (label.equals("rs-cable-elite_interface")) {
+                add(label + "-distance", () -> server(() -> {
+                    var service = ClassFor("com.salts_inventory_update.server.DesktopContainerSessions");
+                    var owner = call(service, "sessions", player());
+                    var session = ((Map<?, ?>) field(owner, "sessions")).get(activeSession.sessionId());
+                    return RefinedShortcuts.checkReach(player(), serverLevel(), peer ->
+                            (boolean) call(service, "canRestoreHiddenSession", peer, session));
+                }), InWorldGameplayHarness::taskDone, () -> check(label + "-range", Boolean.TRUE.equals(task.join())), 5);
+            }
+            if (verifyOwner) for (boolean allowed : new boolean[]{true, false}) {
                 var step = label + (allowed ? "-allowed" : "-denied");
                 add(step + "-check", () -> server(() -> {
                     var menu = serverMenu();
@@ -17348,9 +17367,9 @@ public final class InWorldGameplayHarness {
                     () -> nativeScreen() instanceof InventoryDesktopScreen && sessions().size() == 1
                             && sessions().get(0) == activeSession && !(boolean) field(activeWindow, "persistentHidden"),
                     () -> {
-                        if (!drive) SaltsInventoryConfig.update(c -> c.persistentWindows = previous.get());
+                        if (!verifyOwner) SaltsInventoryConfig.update(c -> c.persistentWindows = previous.get());
                     }, 6);
-            if (!drive) return;
+            if (!verifyOwner) return;
             add(label + "-hide-again", () -> screen().onClose(),
                     () -> nativeScreen() == null && sessions().size() == 1
                             && (boolean) field(activeWindow, "persistentHidden"), () -> {}, 6);

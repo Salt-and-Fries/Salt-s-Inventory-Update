@@ -69,6 +69,23 @@ public enum RefinedShortcuts {
         player.inventoryMenu.broadcastFullState();
     }
 
+    public static boolean checkReach(ServerPlayer player, ServerLevel level,
+                                     java.util.function.Predicate<ServerPlayer> canRestore) {
+        try {
+            var peer = ServerPeer.at(level, player, new java.util.UUID(0, 16327), "GridGuest");
+            if (!canRestore.test(peer)) return false;
+            try {
+                peer.setPos(player.getX() + 32, player.getY(), player.getZ());
+                if (canRestore.test(peer)) return false;
+            } finally {
+                peer.setPos(player.getX(), player.getY(), player.getZ());
+            }
+            return canRestore.test(peer);
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot inspect the retained machine's reach", failure);
+        }
+    }
+
     /** Only the non-operator can prove that a live security policy actually denies OPEN. */
     public static boolean access(ServerPlayer player, ServerLevel level, BlockPos pos, AbstractContainerMenu menu,
             java.util.function.BiPredicate<ServerPlayer, BlockEntity> permits, boolean allowed) {
@@ -80,7 +97,7 @@ public enum RefinedShortcuts {
                     && (boolean) node.getMethod("canOpen", ServerPlayer.class).invoke(tile, peer) == allowed
                     && permits.test(peer, tile) == allowed;
         } catch (ReflectiveOperationException failure) {
-            throw new IllegalStateException("Cannot inspect the drive's OPEN permission", failure);
+            throw new IllegalStateException("Cannot inspect the retained machine's OPEN permission", failure);
         }
     }
 
