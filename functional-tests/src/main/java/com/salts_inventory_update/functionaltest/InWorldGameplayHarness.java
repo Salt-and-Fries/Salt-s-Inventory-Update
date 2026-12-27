@@ -12367,13 +12367,15 @@ public final class InWorldGameplayHarness {
                 for (String kind : List.of("chest", "barrel", "trapped_chest", "shulker")) new LootrProbe(kind).schedule();
                 return;
             }
-            if (SCENARIO.equals("xycraft")) {
+            if (SCENARIO.equals("xycraft") || SCENARIO.equals("xyexperimental")) {
+                boolean preview = SCENARIO.equals("xyexperimental");
                 for (String name : List.of("engineering_table", "fabricator", "soaryn_box", "collector",
                         "buffer", "charger", "proto")) {
                     if (name.equals("buffer") && VersionInfo.MINECRAFT_VERSION.equals("1.20.1")) break;
                     String block = "xycraft_machines:" + name;
                     String label = "xy-" + name;
-                    if (XyFixture.experimental(label)) {
+                    if (preview && !XyFixture.experimental(label)) continue;
+                    if (!preview && XyFixture.experimental(label)) {
                         add(label + "-gated", () -> {}, () -> true, () -> check(label + "-disabled",
                                 XyFixture.disabled(mc, (net.minecraft.world.level.block.Block) registryValue("BLOCK", block))), 1);
                     } else {
@@ -37767,11 +37769,8 @@ public final class InWorldGameplayHarness {
             config.hasSeenInstructionsWindow=true;
         });
         String name="siu-qa-"+System.currentTimeMillis();
-        Object config = SCENARIO.equals("compactrooms") && VersionInfo.MINECRAFT_VERSION.equals("1.21.1")
-                ? CompactRoom.upgradesWorld()
-                : SCENARIO.equals("fapreview")
-                ? ForbiddenFixture.preview((net.minecraft.world.level.block.Block) registryValue("BLOCK", ForbiddenFixture.WAND))
-                : field(ClassFor("net.minecraft.world.level.WorldDataConfiguration"), "DEFAULT");
+        var config = org.siu.fixture.HostedWorld.configuration(SCENARIO, VersionInfo.MINECRAFT_VERSION,
+                id -> (net.minecraft.world.level.block.Block) registryValue("BLOCK", id));
         Object settings;
         try{
             Object difficulty=construct(ClassFor("net.minecraft.world.level.LevelSettings$DifficultySettings"),enumValue("net.minecraft.world.Difficulty","PEACEFUL"),false,false);

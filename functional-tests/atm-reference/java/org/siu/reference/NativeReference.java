@@ -10636,7 +10636,7 @@ final class NativeReference {
                         }));
                 return;
             }
-            if (XyFixture.experimental(name)) {
+            if (XyFixture.experimental(name) && !plan.scenario.equals("xyexperimental")) {
                 steps.add(new Step("feature-gate-" + name, () -> XyFixture.use(mc, HostedInput.hit(mc, origin), true),
                         () -> Client.screen(mc) == null && mc.player.containerMenu == mc.player.inventoryMenu, 12,
                         () -> {
@@ -14204,7 +14204,7 @@ final class NativeReference {
         mc.getWindow().setWindowed(1280, 900);
         mc.options.guiScale().set(2);
         mc.getTutorial().setStep(TutorialSteps.NONE);
-        Client.createWorld(mc);
+        Client.createWorld(mc, org.siu.fixture.HostedWorld.configuration(plan.scenario, plan.minecraft, Client::block));
     }
 
     private void platform(ServerPlayer player) {

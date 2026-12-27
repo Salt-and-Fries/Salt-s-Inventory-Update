@@ -19,7 +19,6 @@ import net.minecraft.world.level.WorldDataConfiguration;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.levelgen.WorldOptions;
 import net.minecraft.world.level.levelgen.presets.WorldPresets;
-import org.siu.fixture.ForbiddenFixture;
 
 abstract class ModernGame {
     static void resize(Minecraft mc) { mc.resizeGui(); }
@@ -27,10 +26,8 @@ abstract class ModernGame {
     static Block block(String id) { return BuiltInRegistries.BLOCK.getValue(Identifier.parse(id)); }
     static Item item(String id) { return BuiltInRegistries.ITEM.getValue(Identifier.parse(id)); }
 
-    static void createWorld(Minecraft mc) {
+    static void createWorld(Minecraft mc, WorldDataConfiguration config) {
         mc.resizeGui();
-        var config = "fapreview".equals(System.getenv("ATM_REFERENCE_SCENARIO"))
-                ? ForbiddenFixture.preview(block(ForbiddenFixture.WAND)) : WorldDataConfiguration.DEFAULT;
         var settings = new LevelSettings("SIU disposable QA", GameType.SURVIVAL,
                 new LevelSettings.DifficultySettings(Difficulty.PEACEFUL, false, false), true, config);
         mc.createWorldOpenFlows().createFreshLevel("native-reference", settings, new WorldOptions(424242L, false, false),
