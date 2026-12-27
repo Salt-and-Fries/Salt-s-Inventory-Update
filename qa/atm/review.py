@@ -105,6 +105,7 @@ def thaum_textures(profile, report):
                 raise ValueError("Expected the publisher's interpolated essentia sprite")
         if scene != "thaumaturge":
             devices = (("focuspouch", "handmirror", "thaumostatic_harness") if scene == "thaumgear" else
+                       ("base", "logistics") if scene == "thaumbell" else
                        ("turret_basic", "turret_advanced", "arcanebore", "pech"))
             for device in devices:
                 (ROOT / f"{device}.png").write_bytes(jar.read(f"assets/thaumaturge/textures/gui/gui_{device}.png"))
@@ -193,7 +194,7 @@ def main(profile):
         gem_animations(original["profile"], report)
     if original["profile"].startswith("enviro-"):
         miner_atlas(original["profile"], report)
-    if original["profile"].startswith(("thaumaturge-", "thaumgear-", "thaumconstruct-")):
+    if original["profile"].startswith(("thaumaturge-", "thaumgear-", "thaumconstruct-", "thaumbell-")):
         thaum_textures(original["profile"], report)
     if original["profile"].startswith("pipez-"):
         def pipe_pin(side):

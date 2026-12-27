@@ -23,6 +23,7 @@ public final class AeArcaneRail {
     private BlockPos anchor;
     private float before;
     private int cost;
+    private Ambient ambient;
 
     public static void prepare(ServerPlayer player) {
         player.getInventory().setItem(SLOT, new ItemStack(Items.ACTIVATOR_RAIL));
@@ -89,14 +90,105 @@ public final class AeArcaneRail {
             cost = menu.getClass().getField("visCost").getInt(menu);
         } catch (ReflectiveOperationException e) { throw new IllegalStateException("Missing Vis payment", e); }
         System.out.println("ARCANE_QUOTE anchor=" + anchor + " base=10 cost=" + cost + " balance=" + before);
+        ambient = new Ambient(player);
     }
 
     private void debit(ServerPlayer player, AbstractContainerMenu menu) {
         float after = vis(player);
-        System.out.println("ARCANE_DEBIT cost=" + cost + " before=" + before + " after=" + after);
-        if (Math.abs(before - after - cost) > .001f || AeArcaneFixture.grid(menu).hasItem()
+        boolean paid = ambient.finish(after);
+        System.out.println("ARCANE_DEBIT cost=" + cost + " before=" + before + " ambient=" + ambient.change
+                + " after=" + after + " withdrawals=" + ambient.withdrawals + " phases=" + ambient.phases);
+        if (!paid || before + ambient.change - after != cost || AeArcaneFixture.grid(menu).hasItem()
                 || AeArcaneFixture.result(menu).hasItem())
             throw new IllegalStateException("Arcane payment differs from the quoted cost " + cost);
+    }
+
+    /** Bracket the publisher's actual AuraTickHandler. Ambient changes belong only to that phase.
+     * Between phases the result click must account for the sole withdrawal, in full. */
+    private final class Ambient {
+        private final ServerPlayer player;
+        private final Object bus;
+        private final java.lang.reflect.Method level, remove;
+        private final Consumer<Object> enter = event -> sample(event, true);
+        private final Consumer<Object> exit = event -> sample(event, false);
+        private double change;
+        private float previous = before;
+        private int phases, withdrawals;
+        private boolean inside, closed, invalid;
+
+        Ambient(ServerPlayer player) {
+            this.player = player;
+            try {
+                var handler = Class.forName("com.leclowndu93150.thaumaturge.content.aura.AuraTickHandler");
+                var method = java.util.Arrays.stream(handler.getDeclaredMethods())
+                        .filter(m -> m.getName().equals("onLevelTick") || m.getName().equals("onServerTick"))
+                        .findFirst().orElseThrow();
+                var event = method.getParameterTypes()[0];
+                level = method.getName().equals("onLevelTick") ? event.getMethod("getLevel") : null;
+                bus = Class.forName("net.neoforged.neoforge.common.NeoForge").getField("EVENT_BUS").get(null);
+                var api = Class.forName("net.neoforged.bus.api.IEventBus");
+                var priority = Class.forName("net.neoforged.bus.api.EventPriority");
+                remove = api.getMethod("unregister", Object.class);
+                var add = api.getMethod("addListener", priority, Class.class, Consumer.class);
+                add.invoke(bus, priority.getField("HIGHEST").get(null), event, enter);
+                try {
+                    add.invoke(bus, priority.getField("LOWEST").get(null), event, exit);
+                } catch (ReflectiveOperationException error) {
+                    remove.invoke(bus, enter);
+                    throw error;
+                }
+            } catch (ReflectiveOperationException error) {
+                throw new IllegalStateException("Cannot observe aura settlement", error);
+            }
+        }
+
+        private void sample(Object event, boolean entering) {
+            try {
+                if (level != null && level.invoke(event) != player.level()) return;
+            } catch (ReflectiveOperationException error) {
+                close();
+                throw new IllegalStateException("Cannot identify the aura level", error);
+            }
+            if (closed || player.isRemoved() || phases > 300 || entering == inside) {
+                close();
+                return;
+            }
+            float now = vis(player);
+            if (entering) {
+                observeWithdrawal(now);
+            } else {
+                ++phases;
+                if (now != previous)
+                    System.out.println("ARCANE_AMBIENT phase=" + phases + " before=" + previous + " after=" + now);
+                change += (double) now - previous;
+            }
+            previous = now;
+            inside = entering;
+        }
+
+        private void observeWithdrawal(float now) {
+            if (now == previous) return;
+            if ((double) previous - now != cost) invalid = true;
+            ++withdrawals;
+        }
+
+        boolean finish(float after) {
+            if (closed) return false;
+            close();
+            observeWithdrawal(after);
+            return !inside && !invalid && phases > 0 && withdrawals == 1;
+        }
+
+        private void close() {
+            if (closed) return;
+            closed = true;
+            try {
+                remove.invoke(bus, enter);
+                remove.invoke(bus, exit);
+            } catch (ReflectiveOperationException error) {
+                throw new IllegalStateException("Cannot remove aura observers", error);
+            }
+        }
     }
 
     private void paid(ServerPlayer player, AbstractContainerMenu menu) {

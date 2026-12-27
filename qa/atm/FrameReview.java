@@ -62,6 +62,7 @@ class FrameReview {
             boolean relicHint = label.matches("relics-(hint|hold|remap)");
             boolean apoth = label.matches("apoth-((ender_)?(library|gem_case)(-.+)?|(vanilla|table|raven)-fuel)");
             boolean thaum = label.startsWith("thaum-");
+            boolean bell = files.contains("bell-seal.png") && label.startsWith("bell-");
             boolean device = label.matches("gear-(pouch|harness|mirror)(-left)?(-used)?"
                     + "|construct-((turret|advanced|rail|block|pech)(-loaded)?|target-[0-3])");
             boolean jewelry = label.startsWith("jewelry-") && !label.matches("jewelry-(guide|page)");
@@ -95,7 +96,7 @@ class FrameReview {
                         || label.startsWith("energy-") || label.startsWith("collector-")
                         || label.startsWith("rf-") || refinedGrid(label) || belt || laserPage || label.startsWith("laser-node")
                         || shelf || colony || ars || magica || relicHint || jewelry || astral || vest || aura || station || boat || meter || torch || room || pylon || pocket || starlight || coven || label.startsWith("occnet-order")
-                        || apoth || thaum || device || label.startsWith("classic-request") || scriptEditor(label)
+                        || apoth || thaum || device || bell || label.startsWith("classic-request") || scriptEditor(label)
                         || label.matches("idnet-(focus|search|rename|delete)")
                         || label.startsWith("transmog-") || label.matches("overlays-(filter|off)")
                         || label.startsWith("ada-") || (label.startsWith("gis-") && !label.matches("gis-(face|reset)"))
@@ -168,6 +169,7 @@ class FrameReview {
             if (apoth) observation = compareApoth(label, a, b, missing);
             if (thaum) observation = compareThaum(label, a, b, missing);
             if (device) observation = compareThaumDevice(label, a, b, missing);
+            if (bell) observation = compareThaumBell(label, a, b, missing);
             if (jewelry) observation = compareJewelry(label, a, b, missing);
             if (astral) observation = compareAstral(label, a, b, missing);
             if (vest || aura) observation = comparePortableStorage(label, a, b, missing);
@@ -1850,6 +1852,50 @@ class FrameReview {
     // Native backgrounds leave the corners and the spaces around each health
     // pip transparent. Use the publisher's alpha channel, never a screenshot diff,
     // to identify every opaque texel, including the slots and their live content.
+    private static String compareThaumBell(String label, BufferedImage a, BufferedImage b,
+            java.util.List<String> missing) throws IOException {
+        if (a.getWidth() != 1280 || a.getHeight() != 900 || b.getWidth() != 1280 || b.getHeight() != 900)
+            throw new IOException("Expected scale-2 Golemancer's Bell captures for " + label);
+        boolean seal = switch (label) {
+            case "bell-seal", "bell-priority", "bell-up", "bell-filter", "bell-ghost", "bell-clear" -> true;
+            case "bell-stock", "bell-find", "bell-select" -> false;
+            default -> throw new IOException("Unmapped Golemancer's Bell screen " + label);
+        };
+        var art = ImageIO.read(ROOT.resolve(seal ? "base.png" : "logistics.png").toFile());
+        int x0 = seal ? 550 : 444, y0 = seal ? 258 : 254;
+        var shift = align(b, a.getRGB(x0, y0, 48, 48, null, 0, 48), x0, y0, 48, 48, -96, 464, 2, 508);
+        int changed = 0, area = 0, title = 0, lost = 0;
+        int width = seal ? 160 : 215;
+        boolean filter = seal && !label.equals("bell-priority") && !label.equals("bell-up");
+        // Native Seal inventory overlaps the bottom of the artwork from y=504.
+        int height = seal ? 151 : 215;
+        for (int y = 0; y < height; y++) for (int x = 0; x < width; x++) {
+            if ((art.getRGB((seal ? 96 : 0) + x, y) >>> 24) != 255) continue;
+            int px = (seal ? 480 : 424) + x * 2, py = (seal ? 202 : 234) + y * 2;
+            if (seal) {
+                // Native center pointer opens the Blacklist tooltip over the lower right rim.
+                if (filter && px >= 654 && py >= 460) continue;
+            } else {
+                // The stationary pointer highlights one empty logistics cell on the original screen.
+                if (px >= 614 && px < 646 && py >= 424 && py < 456) continue;
+                if (label.equals("bell-find") && px >= 760 && px < 772 && py >= 638 && py < 644) continue;
+            }
+            changed += differences(a, b, px, py, 2, 2, shift.dx, shift.dy);
+            area += 4;
+        }
+        // "Priority/Locking" extends past the solid wax. Check every white glyph there too.
+        if (seal) for (int y = 232; y < 252; ++y) for (int x = 550; x < 730; ++x) {
+            boolean before = a.getRGB(x, y) == 0xffffffff;
+            if (before) title++;
+            if (before != (b.getRGB(x + shift.dx, y + shift.dy) == 0xffffffff)) lost++;
+        }
+        String result = "opaque=" + changed + "/" + area + " shift (" + shift.dx + " " + shift.dy + ")"
+                + (seal ? " title=" + lost + "/" + title : "");
+        if (area < (seal ? 50000 : 150000) || changed != 0 || lost != 0 || seal && title < 120)
+            missing.add(label + " changed bell controls " + result);
+        return result;
+    }
+
     private static String compareThaumDevice(String label, BufferedImage a, BufferedImage b,
             java.util.List<String> missing) throws IOException {
         if (a.getWidth() != 1280 || a.getHeight() != 900)
