@@ -657,7 +657,7 @@ final class NativeReference {
         }
         if (plan.scenario.equals("aeflux") || plan.scenario.equals("enderdrives"))
             for (var disk : AeFluxFixture.disks()) enderDisk(disk);
-        if (plan.scenario.equals("endfilter")) enderCoordinates();
+        if (plan.scenario.equals("endfilter") && !plan.minecraft.equals("1.20.1")) enderCoordinates();
         if (plan.scenario.equals("enderio") && !plan.minecraft.equals("1.20.1")) enderBundle();
         if (plan.scenario.startsWith("mobile") || plan.scenario.startsWith("mounted")) new MobileReference().schedule();
         if (plan.scenario.equals("backpack")) new MobileReference().portableBackpack();
@@ -6556,7 +6556,8 @@ final class NativeReference {
                 p.setItemSlot(net.minecraft.world.entity.EquipmentSlot.CHEST, new ItemStack(Client.item("neovitae:sentient_plate")));
             if (name.equals("st-tablet") && plan.minecraft.equals("26.1.2"))
                 p.getInventory().setItem(9, new ItemStack(Client.item(StellarTablet.CARD)));
-            if (EnderIoFixture.edit(id) != null) p.getInventory().setItem(9, EnderIoFixture.edit(id).sample());
+            var enderEdit = EnderIoFixture.edit(id, plan.minecraft);
+            if (enderEdit != null) p.getInventory().setItem(9, enderEdit.sample());
             p.inventoryMenu.broadcastFullState();
         }), () -> mc.player.getMainHandItem().is(Client.item(id)), WirelessTerminalFixture.startsGrid(id) ? 35 : 8, () -> {}));
         if (id.equals(AeNetworkFixture.ANALYSER)) {
@@ -6792,12 +6793,13 @@ final class NativeReference {
                     "Profiler job retained after completion")), () -> AeNetworkFixture.nativeScreen(Client.screen(mc), name),
                     3, () -> {}));
         }
-        if (EnderIoFixture.edit(id) != null) editEnderFilter(name, id, EnderIoFixture.edit(id));
+        var filterEdit = EnderIoFixture.edit(id, plan.minecraft);
+        if (filterEdit != null) editEnderFilter(name, id, filterEdit);
         for (var signal : EnderIoFixture.signals(name)) {
             steps.add(new Step(signal.label, () -> {
                 var view = containerScreen();
-                boolean choose = !signal.number() && plan.minecraft.equals("26.1.2");
-                signal.adjust(view, (x, y) -> Client.click(view, x, y), choose);
+                boolean choose = !signal.number() && !plan.minecraft.equals("1.21.1");
+                signal.adjust(view, (x, y) -> Client.click(view, x, y), plan.minecraft);
                 if (choose) closeEnderPicker(view);
             }, () -> signal.changed(mc.player.containerMenu), 8, () -> capture(signal.label, id)));
             steps.add(new Step(signal.label + "-server", () -> server(p -> require(signal.stored(p.containerMenu),
@@ -9314,14 +9316,14 @@ final class NativeReference {
     }
 
     private void editEnderFilter(String name, String id, EnderIoFixture.Edit edit) {
-        Runnable sample = () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(9 * edit.rows()));
+        Runnable sample = () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(edit.sampleSlot()));
         steps.add(new Step(name + "-pickup", sample, () -> mc.player.containerMenu.getCarried().getCount()
                 == edit.sample().getCount(), 6, () -> {}));
         steps.add(new Step(name + "-copy", () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(0)),
                 () -> edit.matches(mc.player.containerMenu), 8, () -> require(mc.player.containerMenu.getCarried().getCount()
                         == edit.sample().getCount(), "Ghost consumed the sample")));
         steps.add(new Step(name + "-return", sample, () -> mc.player.containerMenu.getCarried().isEmpty(), 6, () -> {}));
-        steps.add(new Step(name + "-deny", () -> Client.click(containerScreen(), edit.toggleX(), 35 + 18 * edit.rows()),
+        steps.add(new Step(name + "-deny", () -> Client.click(containerScreen(), edit.toggleX(), edit.toggleY()),
                 () -> edit.saved(mc.player.containerMenu), 8, () -> {}));
         steps.add(new Step(name + "-back", () -> Client.click(containerScreen(), 11, 11),
                 () -> Client.screen(mc) == null && mc.player.containerMenu == mc.player.inventoryMenu, 6, () -> {}));

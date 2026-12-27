@@ -4,10 +4,14 @@ import com.salts_inventory_update.api.client.desktop.DesktopClientApi;
 import com.salts_inventory_update.api.client.desktop.DesktopMenuFactories;
 import com.salts_inventory_update.api.client.desktop.DesktopNativeContext;
 import com.salts_inventory_update.api.client.desktop.DesktopNativeView;
+import com.salts_inventory_update.api.client.desktop.DesktopNativeLayout;
+import com.salts_inventory_update.api.client.desktop.DesktopWindowBounds;
+import com.salts_inventory_update.api.client.desktop.DesktopWindowContext;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.chat.Component;
 import com.salts_inventory_update.compat.CompatibilityRegistrations;
 import com.salts_inventory_update.compat.ResourceIds;
 import com.salts_inventory_update.compat.nativewindows.EnderStationLayout;
-import com.salts_inventory_update.compat.nativewindows.MockupNativeTemplate;
 import io.netty.buffer.Unpooled;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.world.inventory.AbstractContainerMenu;
@@ -29,11 +33,38 @@ public final class ForgeEnderClient {
                 });
             }
             DesktopClientApi.registerNativeMatcher(ResourceIds.of("salts_inventory_compat", "enderio/machines"),
-                    100, types, lookup -> true, lookup -> new Station(lookup.menu()));
+                    100, types, lookup -> true, lookup -> {
+                        var menu = lookup.menu();
+                        String path = BuiltInRegistries.MENU.getKey(menu.getType()).getPath();
+                        return ForgeMachines.FILTERS.contains(path) ? new Filter(path) : new Station(menu);
+                    });
         }));
     }
 
-    private static final class Station extends MockupNativeTemplate<Void> {
+    private static final class Filter extends PickerTemplate {
+        Filter(String path) {
+            super(view -> switch (path) {
+                case "redstone_timer_filter" -> DesktopNativeLayout.builder().canvas(162, 42)
+                        .keep("timer", new DesktopWindowBounds(65, 40, 60, 42), 51, 0)
+                        .keep("back", new DesktopWindowBounds(3, 3, 16, 16), 146, 13).build();
+                case "redstone_count_filter", "redstone_and_filter" -> EnderStationLayout.redstone(path);
+                // Five samples per row, then the NBT and deny controls in the publisher's order.
+                default -> DesktopNativeLayout.builder().canvas(162, 38)
+                        .keep("samples", new DesktopWindowBounds(13, 34, 90, path.equals("item_filter")
+                                && view.slots().stream().filter(slot -> !slot.player()).count() == 10 ? 38 : 18), 0, 0)
+                        .keep("options", new DesktopWindowBounds(110, 36, 16, 36), 99, 1)
+                        .keep("back", new DesktopWindowBounds(3, 3, 16, 16), 146, 11).build();
+            });
+        }
+
+        @Override public Component title(DesktopWindowContext<AbstractContainerMenu, PickerPopup> context) {
+            var player = context.minecraft().player;
+            return player != null && context.originalTitle().getString().isBlank()
+                    ? player.getMainHandItem().getHoverName() : context.originalTitle();
+        }
+    }
+
+    private static final class Station extends PickerTemplate {
         Station(AbstractContainerMenu menu) {
             super(view -> EnderStationLayout.build(view, view.screenType().endsWith("VacuumChestScreen"),
                     id -> menu.getSlot(id).getContainerSlot() >= 36,
@@ -42,7 +73,7 @@ public final class ForgeEnderClient {
                             .map(DesktopNativeView.Widget::bounds).findFirst().orElse(null)));
         }
 
-        @Override public boolean retainPlayerSlot(DesktopNativeContext<AbstractContainerMenu, Void> context, int id) {
+        @Override public boolean retainPlayerSlot(DesktopNativeContext<AbstractContainerMenu, PickerPopup> context, int id) {
             return context.model().getSlot(id).getContainerSlot() >= 36;
         }
     }

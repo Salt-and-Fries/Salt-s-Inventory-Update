@@ -14,6 +14,10 @@ FILTERS = {"eio-" + item: "enderio:" + item for item in (
 
 
 def filters(version):
+    if version == "1.20.1":
+        legacy = {"eio-entity_filter": "enderio:entity_filter"}
+        return {**legacy, **{k: v for k, v in FILTERS.items()
+                             if k.startswith("eio-redstone_") or k in EDITED_FILTERS or k == "eio-basic_item_filter"}}
     if version == "1.21.1":
         return {**FILTERS, "eio-basic_chemical_filter": "enderio:basic_chemical_filter"}
     return FILTERS
@@ -29,7 +33,12 @@ SIGNALS = {
 EDITED_FILTERS = {"eio-advanced_item_filter", "eio-basic_fluid_filter"}
 
 
-def filter_menu(item):
+def filter_menu(item, version):
+    if version == "1.20.1":
+        if item in ("enderio:basic_item_filter", "enderio:advanced_item_filter"):
+            return "enderio:item_filter"
+        if item == "enderio:basic_fluid_filter":
+            return "enderio:fluid_filter"
     if item == "enderio:basic_chemical_filter":
         return "enderio:chemical_filter"
     if item == "enderio:redstone_counting_filter":

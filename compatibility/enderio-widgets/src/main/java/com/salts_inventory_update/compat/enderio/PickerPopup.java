@@ -1,10 +1,6 @@
 package com.salts_inventory_update.compat.enderio;
 
-import com.enderio.core.client.gui.widgets.BaseEnumPickerWidget;
-import com.enderio.enderio.content.conduits.menu.ConduitMenu;
-import com.enderio.enderio.foundation.network.packets.ServerboundOpenConduitFilterMenu;
 import com.salts_inventory_update.api.client.desktop.DesktopHitRole;
-import com.salts_inventory_update.api.client.desktop.DesktopInputContext;
 import com.salts_inventory_update.api.client.desktop.DesktopNativeContext;
 import com.salts_inventory_update.api.client.desktop.DesktopPopup;
 import com.salts_inventory_update.api.client.desktop.DesktopRenderContext;
@@ -12,6 +8,7 @@ import com.salts_inventory_update.api.client.desktop.DesktopWindowContext;
 import com.salts_inventory_update.api.client.desktop.DesktopWindowRegion;
 import com.salts_inventory_update.compat.enderio.mixin.PickerAccess;
 import java.util.List;
+import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 
 /** EnderCore's chooser is normally a second full screen, anchored in the
@@ -19,7 +16,7 @@ import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
  * the owning desktop session, including when the window is off center. */
 public final class PickerPopup {
     static final String ID = "enderio-option";
-    private BaseEnumPickerWidget<?> picker;
+    private AbstractWidget picker;
     private int dx, dy, originX, originY;
     private List<DesktopPopup> popups = List.of();
 
@@ -41,8 +38,9 @@ public final class PickerPopup {
         if (source == null || source.regionId().equals("io")) return false;
         double nx = screen.getGuiLeft() + source.x(), ny = screen.getGuiTop() + source.y();
         for (var child : screen.children()) {
-            if (child instanceof BaseEnumPickerWidget<?> widget && widget.isActive() && widget.isMouseOver(nx, ny))
-                return widget.mouseScrolled(nx, ny, horizontal, vertical);
+            if (child instanceof AbstractWidget widget && widget instanceof PickerAccess
+                    && widget.isActive() && widget.isMouseOver(nx, ny))
+                return PickerActions.scroll(widget, nx, ny, horizontal, vertical);
         }
         return false;
     }
@@ -55,7 +53,7 @@ public final class PickerPopup {
                 var access = (PickerAccess) picker;
                 for (var option : access.siu$icons().entrySet()) {
                     if (option.getValue().isMouseOver(x - dx, y - dy)) {
-                        access.siu$choose((Enum<?>) option.getKey());
+                        PickerActions.choose(access, (Enum<?>) option.getKey());
                         break;
                     }
                 }
@@ -65,38 +63,14 @@ public final class PickerPopup {
         if (button != 0 && button != 1) return false;
         var source = context.nativeSourceAt(x, y).orElse(null);
         if (source == null || source.regionId().equals("io")) return false;
-        if (source.regionId().equals("confirm") && button == 0) {
-            context.windowHandle().close();
-            return true;
-        }
-        if (source.regionId().equals("back") && button == 0) {
-            // A hand filter's native Back calls Player.closeContainer(), which closes
-            // the player's vanilla menu rather than the detached filter. EnderCore
-            // marks only hand-backed player slots as unavailable for pickup.
-            var player = context.minecraft().player;
-            if (player != null && EnderMachines.handFilter(screen.getMenu(), player)) {
-                context.windowHandle().close();
-            } else if (context instanceof DesktopInputContext<?, ?> input) {
-                input.sendPayload(ServerboundOpenConduitFilterMenu.TYPE.id().withPath(ConduitBinding.BACK), new byte[0]);
-            }
-            return true;
-        }
-        if (source.regionId().startsWith("conduit-tab-") && screen.getMenu() instanceof ConduitMenu menu) {
-            int index = ((int) source.y() - 4) / 24;
-            var connected = menu.getConnectedConduits();
-            if (button == 0 && index >= 0 && index < connected.size() && connected.get(index) != menu.getConduit()
-                    && context instanceof DesktopInputContext<?, ?> input)
-                input.sendPayload(ServerboundOpenConduitFilterMenu.TYPE.id().withPath(ConduitBinding.TAB), new byte[] {(byte) index});
-            return true;
-        }
+        if (PickerActions.handle(screen, context, source, button)) return true;
         double nativeX = screen.getGuiLeft() + source.x();
         double nativeY = screen.getGuiTop() + source.y();
         for (var child : screen.children()) {
-            if (!(child instanceof BaseEnumPickerWidget<?> widget) || !widget.isActive()
+            if (!(child instanceof AbstractWidget widget) || !(widget instanceof PickerAccess access) || !widget.isActive()
                     || !widget.isMouseOver(nativeX, nativeY)) continue;
-            var access = (PickerAccess) widget;
             if (access.siu$icons().isEmpty()) return false;
-            if (access.siu$advances()) access.siu$cycle(button == 0);
+            PickerActions.advance(access, button == 0);
             picker = widget;
             anchor(context, (int) Math.round(x - nativeX), (int) Math.round(y - nativeY));
             return true;
@@ -141,7 +115,7 @@ public final class PickerPopup {
         context.fill(x + 1, y + 1, right - 1, bottom - 1, 0xFF8B8B8B);
         context.withTransform(dx, dy, 1, () -> {
             for (var icon : ((PickerAccess) picker).siu$icons().values())
-                EnderTemplate.paintIcon(context, icon, context.mouseX() - dx, context.mouseY() - dy);
+                PickerActions.paint(context, icon, context.mouseX() - dx, context.mouseY() - dy);
         });
     }
 }

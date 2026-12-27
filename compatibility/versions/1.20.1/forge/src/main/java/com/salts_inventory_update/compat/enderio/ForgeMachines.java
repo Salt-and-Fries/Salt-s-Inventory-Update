@@ -1,5 +1,7 @@
 package com.salts_inventory_update.compat.enderio;
 
+import com.salts_inventory_update.api.desktop.DesktopItemSources;
+import com.salts_inventory_update.api.desktop.DesktopMenuBindings;
 import com.salts_inventory_update.api.integration.DesktopEnvironment;
 import com.salts_inventory_update.api.server.desktop.DesktopServerApi;
 import com.salts_inventory_update.api.server.desktop.DesktopServerWindowHandler;
@@ -11,6 +13,8 @@ import java.util.List;
 import java.util.Set;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.MenuType;
+import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.entity.player.Inventory;
 
 /** The 6.x line synchronizes machine settings on the block entity without EnderCore's slot packets. */
 public final class ForgeMachines {
@@ -20,6 +24,9 @@ public final class ForgeMachines {
             "fluid_tank", "painting_machine", "slice_n_splice", "soul_binder", "soul_engine", "crafter",
             "powered_spawner", "enchanter", "impulse_hopper", "vacuum_chest", "xp_vacuum", "capacitor_bank",
             "drain", "aversion_obelisk", "xp_obelisk", "travel_anchor");
+
+    static final Set<String> FILTERS = Set.of("item_filter", "fluid_filter", "entity_filter",
+            "redstone_count_filter", "redstone_timer_filter", "redstone_and_filter");
 
     private ForgeMachines() {}
 
@@ -36,12 +43,39 @@ public final class ForgeMachines {
             types.add(type);
             if (!BOUND.add(type)) continue;
             NativeMenuSupport.bindNative(type, true);
-            DesktopServerApi.registerWindow(type, new DesktopServerWindowHandler<AbstractContainerMenu, Void>() {
-                @Override public boolean usesNativePlayerInventoryQuickMove(AbstractContainerMenu menu) {
-                    return true;
+            bindTransfers(type);
+        }
+        for (var path : FILTERS) {
+            var type = NativeMenuSupport.type("enderio:" + path);
+            if (type == null) continue;
+            types.add(type);
+            if (!BOUND.add(type)) continue;
+            // The publisher reads the selected stack on both sides. Sample cells
+            // share an empty backing container and must never take real items.
+            NativeMenuSupport.bindNative(type, false, new DesktopMenuBindings.SlotAccess() {
+                @Override public int size(AbstractContainerMenu menu) { return menu.slots.size(); }
+                @Override public boolean isVirtualSlot(AbstractContainerMenu menu, Slot slot) {
+                    return !(slot.container instanceof Inventory);
                 }
+            }, null);
+            DesktopMenuBindings.registerStorage(type, (menu, slot) -> false);
+            DesktopItemSources.register(type, (player, menu) -> {
+                var held = player.getMainHandItem();
+                var item = held.getItem();
+                int index = player.getInventory().selected;
+                return new DesktopItemSources.Source(index, "enderio:" + path + "/" + index,
+                        held, candidate -> candidate.is(item));
             });
+            bindTransfers(type);
         }
         return types;
+    }
+
+    private static void bindTransfers(MenuType<?> type) {
+        DesktopServerApi.registerWindow(type, new DesktopServerWindowHandler<AbstractContainerMenu, Void>() {
+            @Override public boolean usesNativePlayerInventoryQuickMove(AbstractContainerMenu menu) {
+                return true;
+            }
+        });
     }
 }

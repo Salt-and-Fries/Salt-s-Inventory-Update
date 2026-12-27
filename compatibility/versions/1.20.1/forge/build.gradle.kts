@@ -21,7 +21,7 @@ afterEvaluate {
     extensions.findByName("mixin")?.let { mixin ->
         val config = mixin.javaClass.getMethod("config", String::class.java)
         listOf(
-            "ssn", "ssn-transport", "refined-classic", "titanium", "mekanism",
+            "enderio", "ssn", "ssn-transport", "refined-classic", "titanium", "mekanism",
             "cyclops", "fieldnet", "engineering", "railcraft", "steves", "modular", "neural", "logistics", "pneumatic",
             "dire", "pocket", "reactors", "enviro", "draconic", "apotheosis", "mahou", "advancedperipherals", "reviewed-native", "aquaculture",
             "simplyswords", "feeding-trough", "chipped", "security-craft", "dimstorage", "xycraft"

@@ -84,7 +84,12 @@ public final class EnderIoFixture {
         return sheets == 1 && printed == 1;
     }
 
-    public static String filterMenu(String item) {
+    public static String filterMenu(String item, String version) {
+        if (version.equals("1.20.1")) {
+            if (item.equals("enderio:basic_item_filter") || item.equals("enderio:advanced_item_filter"))
+                return "enderio:item_filter";
+            if (item.equals("enderio:basic_fluid_filter")) return "enderio:fluid_filter";
+        }
         if (item.equals("enderio:basic_chemical_filter")) return "enderio:chemical_filter";
         if (item.equals("enderio:redstone_counting_filter")) return "enderio:redstone_count_filter";
         if (item.startsWith("enderio:redstone_") && !item.equals("enderio:redstone_timer_filter"))
@@ -92,15 +97,20 @@ public final class EnderIoFixture {
         return item;
     }
 
-    public static Edit edit(String id) {
+    public static Edit edit(String id, String version) {
+        boolean legacy = version.equals("1.20.1");
         return switch (id) {
-            case "enderio:advanced_item_filter" -> new Edit(false, 2, 130);
-            case "enderio:basic_fluid_filter" -> new Edit(true, 1, 148);
+            case "enderio:advanced_item_filter" -> new Edit(false, 2, legacy);
+            case "enderio:basic_fluid_filter" -> new Edit(true, 1, legacy);
             default -> null;
         };
     }
 
-    public record Edit(boolean fluid, int rows, int toggleX) {
+    public record Edit(boolean fluid, int rows, boolean legacy) {
+        public int sampleSlot() { return legacy ? rows * 5 + 9 : rows * 9; }
+        public int toggleX() { return legacy ? 118 : fluid ? 148 : 130; }
+        public int toggleY() { return legacy ? 64 : 35 + 18 * rows; }
+
         public net.minecraft.world.item.ItemStack sample() {
             return new net.minecraft.world.item.ItemStack(fluid
                     ? net.minecraft.world.item.Items.WATER_BUCKET : net.minecraft.world.item.Items.DIAMOND, fluid ? 1 : 7);
@@ -108,16 +118,20 @@ public final class EnderIoFixture {
 
         public boolean matches(AbstractContainerMenu menu) {
             var slot = menu.getSlot(0);
-            if (fluid) return read(read(slot, "getResource"), "getFluid") == net.minecraft.world.level.material.Fluids.WATER;
+            if (fluid) {
+                Object resource = legacy ? ((List<?>) read(read(menu, "getFilter"), "getEntries")).get(0)
+                        : read(slot, "getResource");
+                return read(resource, "getFluid") == net.minecraft.world.level.material.Fluids.WATER;
+            }
             return slot.getItem().is(net.minecraft.world.item.Items.DIAMOND) && slot.getItem().getCount() == 1;
         }
 
         public boolean inverted(AbstractContainerMenu menu) {
-            return Boolean.TRUE.equals(read(menu, "isInverted"));
+            return Boolean.TRUE.equals(legacy ? read(read(menu, "getFilter"), "isInvert") : read(menu, "isInverted"));
         }
 
         public boolean saved(AbstractContainerMenu menu) {
-            var inventory = menu.getSlot(rows * 9).getItem();
+            var inventory = menu.getSlot(sampleSlot()).getItem();
             return matches(menu) && inverted(menu) && inventory.is(sample().getItem())
                     && inventory.getCount() == sample().getCount() && menu.getCarried().isEmpty();
         }
@@ -265,13 +279,14 @@ public final class EnderIoFixture {
         public void start(AbstractContainerMenu menu) { before = value(menu); }
 
         public void adjust(AbstractContainerScreen<?> screen, java.util.function.BiConsumer<Integer, Integer> click,
-                           boolean useChooser) {
+                           String version) {
             start(screen.getMenu());
             if (number()) {
-                click.accept(115, 30);
+                boolean timer = version.equals("1.20.1") && getter.equals("getMaxTicks");
+                click.accept(timer ? 120 : 115, timer ? 50 : 30);
                 typeName(screen, "7");
-                click.accept(90, 51);
-            } else if (useChooser) {
+                click.accept(timer ? 95 : 90, timer ? 72 : 51);
+            } else if (!version.equals("1.21.1")) {
                 click.accept(nativeDyeX, 38);
             } else {
                 scrollPicker(screen, nativeDyeX, 38);

@@ -83,7 +83,7 @@ PROFILES = (*fabric.PROFILES, "atm10-client", "atm11-client", "mekanism-1.20.1",
             "aeflow-1.21.1", "aeflow-26.1.2",
             "aetree-1.20.1", "aetree-1.21.1",
             "aearmor-1.20.1", "aearmor-1.21.1", "aearmor-26.1.2",
-            "aeaddons-1.20.1", "aeaddons-1.21.1", "aeaddons-26.1.2", *cc.PROFILES, "aetherii-26.1.2", "endfilter-1.21.1", "endfilter-26.1.2", "enderio-1.20.1", "enderio-1.21.1", "enderio-26.1.2",
+            "aeaddons-1.20.1", "aeaddons-1.21.1", "aeaddons-26.1.2", *cc.PROFILES, "aetherii-26.1.2", "endfilter-1.20.1", "endfilter-1.21.1", "endfilter-26.1.2", "enderio-1.20.1", "enderio-1.21.1", "enderio-26.1.2",
             "aetherii-1.21.11",
             *(f"{name}-{mc}" for name, panel in PANELS.items() for mc in panel.PROFILES))
 POWAH = ("energy_cell", "energy_discharger", "ender_cell", "energy_hopper", "furnator",
@@ -1190,11 +1190,12 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         required.update(name + suffix for name in POWAH_FRAMES for suffix in ("-initial", "-authority", "-server"))
     elif scenario == "endfilter":
         menus = set(enderio.filters(mc))
-        frames.update({"eio-coordinate", "eio-printout"})
+        if mc != "1.20.1":
+            frames.update({"eio-coordinate", "eio-printout"})
+            required.update({"eio-sheet-source", "eio-sheet-release", "eio-sheet-balance"})
+            required.update({"eio-coordinate-source", "eio-coordinate-server", "eio-coordinate-balance", "eio-coordinate-release"})
         frames.update(enderio.SIGNALS)
         required.update(name + "-server" for name in enderio.SIGNALS)
-        required.update({"eio-sheet-source", "eio-sheet-release", "eio-sheet-balance"})
-        required.update({"eio-coordinate-source", "eio-coordinate-server", "eio-coordinate-balance", "eio-coordinate-release"})
         frames.update(name + "-loaded" for name in enderio.EDITED_FILTERS)
         required.update(name + suffix for name in enderio.EDITED_FILTERS for suffix in (
             "-cursor-intact", "-server-restored", "-back-closed"))

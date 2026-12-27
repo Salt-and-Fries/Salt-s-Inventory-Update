@@ -22,6 +22,8 @@ config = "${mod_id}.security-craft.mixins.json"
 config = "${mod_id}.dimstorage.mixins.json"
 
 [[mixins]]
+config = "${mod_id}.enderio.mixins.json"
+[[mixins]]
 config = "${mod_id}.xycraft.mixins.json"
 
 [[mixins]]

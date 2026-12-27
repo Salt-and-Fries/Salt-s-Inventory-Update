@@ -12572,7 +12572,7 @@ public final class InWorldGameplayHarness {
                     addRobit();
                 }
                 if (SCENARIO.equals("mekanism")) BlockScenarios.addContainer("mek-qio-linked", "mekanism:qio_dashboard", 1, "mekanism:qio_dashboard");
-                if (SCENARIO.equals("endfilter")) enderCoordinates();
+                if (SCENARIO.equals("endfilter") && !VersionInfo.MINECRAFT_VERSION.equals("1.20.1")) enderCoordinates();
                 if (SCENARIO.equals("enderio") && !VersionInfo.MINECRAFT_VERSION.equals("1.20.1")) enderBundle();
                 if (!SCENARIO.equals("energized")) return;
                 for (var cart : EnergizedFixture.Cart.routes(VersionInfo.MINECRAFT_VERSION))
@@ -36766,7 +36766,8 @@ public final class InWorldGameplayHarness {
         add(label + "-return", sample, () -> carried() == 0, () -> {}, 5);
         add(label + "-deny", () -> {
             var first = slotPoint(0);
-            clickAt(first[0] + edit.toggleX() - 22, first[1] + 18 * edit.rows() + 1);
+            if (edit.legacy()) clickAt(first[0] + 98, first[1] + 10);
+            else clickAt(first[0] + edit.toggleX() - 22, first[1] + 18 * edit.rows() + 1);
         }, () -> edit.saved(currentSession().menu()), () -> {}, 8);
         add(label + "-save", InWorldGameplayHarness::closeWindows,
                 () -> sessions().isEmpty() && nativeScreen() == null, () -> {}, 8);
@@ -36783,7 +36784,8 @@ public final class InWorldGameplayHarness {
                 InWorldGameplayHarness::taskDone, () -> check(label + "-server-restored", Boolean.TRUE.equals(task.join())), 5);
         add(label + "-back", () -> {
             var first = slotPoint(0);
-            clickAt(first[0] - 1, first[1] + 18 * edit.rows() + 1);
+            if (edit.legacy()) clickAt(first[0] + 145, first[1] + 10);
+            else clickAt(first[0] - 1, first[1] + 18 * edit.rows() + 1);
         }, () -> sessions().isEmpty(), () -> check(label + "-back-closed", sessions().isEmpty()), 6);
     }
 
@@ -39460,6 +39462,7 @@ public final class InWorldGameplayHarness {
             var laserPages = LaserPages.forLabel(label);
             boolean energy = SCENARIO.equals("energized");
             boolean filter = SCENARIO.equals("endfilter");
+            var enderEdit = filter ? EnderIoFixture.edit(itemId, VersionInfo.MINECRAFT_VERSION) : null;
             boolean device = SCENARIO.equals("mekdevices");
             boolean magnet = itemId.equals(MagnetFixture.ITEM);
             boolean chisel = itemId.equals("rechiseled:chisel");
@@ -39515,8 +39518,7 @@ public final class InWorldGameplayHarness {
                     if (itemId.equals(MekanismDevices.READER))
                         MekanismDevices.powerReader(serverLevel(p), p, stack,
                                 (net.minecraft.world.level.block.Block) registryValue("BLOCK", "mekanism:seismic_vibrator"));
-                    if (filter && EnderIoFixture.edit(itemId) != null)
-                        p.getInventory().setItem(9, EnderIoFixture.edit(itemId).sample());
+                    if (enderEdit != null) p.getInventory().setItem(9, enderEdit.sample());
                     if (SilentFixture.BOOK.equals(label)) stack = SilentFixture.loaded(stack);
                     if (SilentFixture.contents(itemId) != null)
                         p.getInventory().setItem(9, new ItemStack((net.minecraft.world.item.Item) registryValue("ITEM", SilentFixture.contents(itemId))));
@@ -39663,7 +39665,7 @@ public final class InWorldGameplayHarness {
                             : book ? itemId.replace("no_filter_edition", "no_filter_book")
                             : magnet ? "simplemagnets:container"
                             : device ? MekanismDevices.menu(itemId)
-                            : filter ? EnderIoFixture.filterMenu(itemId) : (energy || learner) ? itemId : mounted ? AePartFixture.menu(itemId, VersionInfo.MINECRAFT_VERSION)
+                            : filter ? EnderIoFixture.filterMenu(itemId, VersionInfo.MINECRAFT_VERSION) : (energy || learner) ? itemId : mounted ? AePartFixture.menu(itemId, VersionInfo.MINECRAFT_VERSION)
                             : WirelessTerminalFixture.menu(itemId, VersionInfo.MINECRAFT_VERSION);
                     check(label + (protect ? "-menu-type" : "-item-menu"), currentSession().menu().getType() == registryValue("MENU", menu)
                             && ready.getAsBoolean());
@@ -39735,8 +39737,7 @@ public final class InWorldGameplayHarness {
                         InWorldGameplayHarness::taskDone, () -> check(label + "-selected-server",
                                 Boolean.TRUE.equals(task.join()) && carried() == 0), 5);
             }
-            if (filter && EnderIoFixture.edit(itemId) != null)
-                editEnderFilter(label, EnderIoFixture.edit(itemId));
+            if (enderEdit != null) editEnderFilter(label, enderEdit);
             if (label.equals(IndustrialFixture.DRILL) || label.equals(IndustrialFixture.BAG)) infinityActions(label);
             if (LaserFixture.edited(label)) add(label + "-toggle",
                     () -> clickProjected(new DesktopWindowBounds(13, 13, 1, 1), -1),

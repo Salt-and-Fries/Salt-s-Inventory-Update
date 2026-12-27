@@ -845,7 +845,8 @@ def verify(plan, expected, output):
         "megacells:portable_cell_workbench": "gripe._90.megacells.client.screen.PortableCellWorkbenchScreen",
     }
     if plan["scenario"] == "endfilter":
-        required["eio-coordinate"] = required["eio-printout"] = "com.enderio."
+        if plan["minecraft"] != "1.20.1":
+            required["eio-coordinate"] = required["eio-printout"] = "com.enderio."
         required.update(dict.fromkeys(enderio.SIGNALS, "com.enderio."))
         required.update({name + "-loaded": item_screens[enderio.FILTERS[name]] for name in enderio.EDITED_FILTERS})
     if plan["scenario"] == "aeemc":
@@ -3048,7 +3049,7 @@ def verify(plan, expected, output):
         if plan["scenario"] in ("actual", "enviro", "fluxgrid", "myths", "fishing") and item:
             expected_item_menu = client.PANELS[plan["scenario"]].ROUTES[label][0]
         if plan["scenario"] == "endfilter" and item:
-            expected_item_menu = enderio.filter_menu(item)
+            expected_item_menu = enderio.filter_menu(item, plan["minecraft"])
         if plan["scenario"] == "rsaddons" and label in refined.QUARTZ_FRAMES:
             item = refined.ADDON_ITEMS[refined.QUARTZ_POWERED]
             expected_item_menu = refined.WIRELESS_MENU
@@ -3136,7 +3137,7 @@ def verify(plan, expected, output):
                 raise RuntimeError("Wrong inherited furniture screen " + label)
         if label in enderio.SIGNALS:
             owner = enderio.SIGNALS[label]
-            if (frame["block"], frame["menu"]) != (owner, enderio.filter_menu(owner)):
+            if (frame["block"], frame["menu"]) != (owner, enderio.filter_menu(owner, plan["minecraft"])):
                 raise RuntimeError("Wrong signal editor for " + label)
         if label in enderio.BUNDLE and (frame["block"], frame["menu"]) != ("enderio:conduit", enderio.BUNDLE[label]):
             raise RuntimeError("Wrong conduit connection or editor for " + label)

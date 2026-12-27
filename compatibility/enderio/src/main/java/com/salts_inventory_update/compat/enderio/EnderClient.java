@@ -14,15 +14,9 @@ import com.salts_inventory_update.api.client.desktop.DesktopNativeLayout;
 import com.salts_inventory_update.api.client.desktop.DesktopNativeView;
 import com.salts_inventory_update.api.client.desktop.DesktopNativeContext;
 import com.salts_inventory_update.api.client.desktop.DesktopWindowContext;
-import com.salts_inventory_update.api.client.desktop.DesktopWindowSetupContext;
-import com.salts_inventory_update.api.client.desktop.DesktopRenderContext;
-import com.salts_inventory_update.api.client.desktop.DesktopPopup;
-import java.util.List;
-import java.util.function.Function;
 import com.salts_inventory_update.api.desktop.DesktopPayloadCodecs;
 import com.salts_inventory_update.compat.CompatibilityRegistrations;
 import com.salts_inventory_update.compat.nativewindows.EnderStationLayout;
-import com.salts_inventory_update.compat.nativewindows.MockupNativeTemplate;
 import com.salts_inventory_update.compat.nativewindows.NativeMenuSupport;
 import io.netty.buffer.Unpooled;
 import java.util.HashSet;
@@ -79,31 +73,6 @@ public final class EnderClient {
                             ? new EnderTemplate(layer)
                             : lookup.menu() instanceof CoordinateMenu ? new Coordinates() : new RedstoneFilter(lookup.menu()));
         }));
-    }
-
-    abstract static class PickerTemplate extends MockupNativeTemplate<PickerPopup> {
-        PickerTemplate(Function<DesktopNativeView, DesktopNativeLayout> layout) { super(layout); }
-
-        @Override public PickerPopup createState(DesktopWindowSetupContext<AbstractContainerMenu> context) {
-            return new PickerPopup();
-        }
-
-        @Override public List<DesktopPopup> popups(DesktopWindowContext<AbstractContainerMenu, PickerPopup> context) {
-            return context.state().popups();
-        }
-
-        @Override public boolean dismissPopup(DesktopWindowContext<AbstractContainerMenu, PickerPopup> context,
-                                               String id, DesktopPopup.Dismissal why) {
-            return context.state().dismiss(id);
-        }
-
-        @Override public void renderOverlay(DesktopRenderContext<AbstractContainerMenu, PickerPopup> context) {
-            context.state().paint(context);
-        }
-
-        @Override public void resized(DesktopWindowContext<AbstractContainerMenu, PickerPopup> context) {
-            context.state().dismiss(PickerPopup.ID);
-        }
     }
 
     public static final class HostedCoordinates extends CoordinateMenu {
