@@ -34,7 +34,7 @@ PANELS["inherited"] = inherited
 PANELS["wearables"] = wearables
 PANELS["cloudcurios"] = wearables.Embedded
 PANELS["bumblezone"] = bumblezone
-PROFILES = (*fabric.PROFILES, "atm10-client", "atm11-client", "mekanism-1.20.1", "mekdevices-1.20.1",
+PROFILES = (*fabric.PROFILES, "atm10-client", "atm11-client", "mekanism-1.20.1", "mekjei-1.20.1", "mekdevices-1.20.1",
             "mekanism-1.21.1", "mekdevices-1.21.1", "refined-1.21.1", "refined-26.1.2",
             "rsgear-1.21.1", "rsgear-26.1.2",
             "rstiers-1.20.1", "rstiers-1.21.1", "rstiers-26.1.2",
@@ -106,8 +106,14 @@ def loader_for(version):
     return "forge" if version == "1.20.1" else "neoforge"
 
 
+def scenario_for(profile):
+    # Same routes, independent receipts for the Forge machines with and without JEI.
+    return "mekanism" if profile == "mekjei-1.20.1" else profile.partition("-")[0]
+
+
 def prepare(profile, directory, *, reference=False):
-    scenario, version = profile.removesuffix("-fabric").split("-")
+    scenario = scenario_for(profile)
+    _, version = profile.removesuffix("-fabric").split("-")
     game = directory / "game"
     loader = "fabric" if profile in fabric.PROFILES else loader_for(version)
     artifacts = []
@@ -308,7 +314,8 @@ def prepare(profile, directory, *, reference=False):
         devices = scenario == "mekdevices"
         if loader == "forge":
             (game / "mods").mkdir(parents=True)
-            runtime, expected, artifacts = mekanism.stage_forge(directory / "forge-inputs", devices, reference)
+            runtime, expected, artifacts = mekanism.stage_forge(
+                directory / "forge-inputs", devices, include_jei=reference or profile == "mekjei-1.20.1")
             receipt = {"source": "forge", "artifacts": artifacts}
         else:
             runtime, expected, receipt = mekanism.stage(version, game, devices=devices)
@@ -2197,7 +2204,7 @@ def _run_gradle(command, log):
 
 
 def launch(profile):
-    scenario = profile.split("-")[0]
+    scenario = scenario_for(profile)
     directory = Path(os.environ["RUNNER_TEMP"]) / scenario
     EVIDENCE.mkdir(parents=True, exist_ok=True)
     run = "ci-" + os.environ["GITHUB_RUN_ID"] + "-" + os.environ["GITHUB_RUN_ATTEMPT"]

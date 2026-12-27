@@ -144,7 +144,7 @@ DEVICE_PAGES = {"mek-portable-frequency": "mekanism:qio_frequency_select_item",
 CRAFTING = "mek-portable-crafting"
 
 
-def stage_forge(directory, devices, reference):
+def stage_forge(directory, devices, *, include_jei):
     pins = [forge.MEKANISM]
     expected = {"mekanism": "10.4.16"}
     if not devices:
@@ -161,7 +161,7 @@ def stage_forge(directory, devices, reference):
     # Forge 10.4.16 initializes add-on categories too late without JEI. The
     # original requires it to render the fission screen. Keep the desktop
     # machine run JEI-free to exercise that previously broken order.
-    if devices or reference:
+    if devices or include_jei:
         addons.append(forge.JEI)
         expected.update(jei="15.20.0.127")
     if not devices:
