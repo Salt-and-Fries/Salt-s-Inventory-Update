@@ -248,6 +248,7 @@ import org.siu.fixture.GigaProviderFixture;
 import org.siu.fixture.AePartFixture;
 import org.siu.fixture.AeNetworkFixture;
 import org.siu.fixture.AePanelFixture;
+import org.siu.fixture.AeConnectorFixture;
 import org.siu.fixture.AeRequesterFixture;
 import org.siu.fixture.AeRequesterFixture.RequestState;
 import org.siu.fixture.StickFixture;
@@ -5535,6 +5536,7 @@ public final class InWorldGameplayHarness {
             if (label.equals("ae2-quantum_crafter")) AdvancedAeProbe.rejectTankAction();
             if (AE_ADDONS) AdvancedAeProbe.checkHeader(label);
             if (AE_FABRIC || SCENARIO.equals("aeaddons") || SCENARIO.equals("aeemc")) {
+                if (AeConnectorFixture.OWNER.equals(label)) AdvancedAeProbe.connector();
                 var panel = AePanelFixture.forMenu(label);
                 if (panel != null) AdvancedAeProbe.poweredPanel(panel);
             }
@@ -9046,6 +9048,25 @@ public final class InWorldGameplayHarness {
         static boolean wirelessState(boolean withdrawn) {
             return !DesktopContainerClient.hasPendingSlotMutations()
                     && WirelessTerminalFixture.transferState(wirelessCell(), (ItemStack) field(screen(), "sharedCarried"), withdrawn);
+        }
+
+        private static void connector() {
+            var link = new AeConnectorFixture(VersionInfo.MINECRAFT_VERSION, AE_FABRIC);
+            add("ae2-link-pair", () -> server(() -> {
+                link.connect(serverLevel(), origin);
+                return null;
+            }), InWorldGameplayHarness::taskDone, () -> {}, 5);
+            for (var view : AeConnectorFixture.View.values()) {
+                add(view.label, () -> link.act(view, screen(), content()),
+                        () -> link.shown(view, content(), currentSession().menu()), () -> capture(view.label), 10);
+                add(view.label + "-sync", () -> server(() -> link.serverLinked(serverLevel(), serverMenu())),
+                        InWorldGameplayHarness::taskDone, () -> check(view.label + "-server",
+                                Boolean.TRUE.equals(task.join()) && carried() == 0), 5);
+            }
+            add("ae2-link-unpair", () -> server(() -> {
+                link.removePeer(serverLevel());
+                return null;
+            }), () -> taskDone() && link.offline(content(), currentSession().menu()), () -> {}, 10);
         }
 
         private static void poweredPanel(AePanelFixture panel) {

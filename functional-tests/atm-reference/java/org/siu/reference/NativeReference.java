@@ -258,6 +258,7 @@ import org.siu.fixture.GigaProviderFixture;
 import org.siu.fixture.AePartFixture;
 import org.siu.fixture.AeNetworkFixture;
 import org.siu.fixture.AePanelFixture;
+import org.siu.fixture.AeConnectorFixture;
 import org.siu.fixture.AeRequesterFixture;
 import org.siu.fixture.AeRequesterFixture.RequestState;
 import org.siu.fixture.StickFixture;
@@ -10439,6 +10440,7 @@ final class NativeReference {
         if (Boolean.TRUE.equals(plan.energizedJei) && name.endsWith("auto_crafter")) energyTransfer(name, id);
         if (name.equals("ae2-radio")) radio(id);
         if (plan.scenario.equals("aeaddons") || plan.scenario.equals("aefabric") || plan.scenario.equals("aeemc")) {
+            if (AeConnectorFixture.OWNER.equals(name)) connector(id);
             var panel = AePanelFixture.forMenu(name);
             if (panel != null) poweredPanel(panel, id);
         }
@@ -11250,6 +11252,22 @@ final class NativeReference {
         steps.add(new Step(network.label + "-reopen", shortcut::open, () -> shortcut.ready(Client.screen(mc))
                 && StickFixture.horizontal(mc.player.getMainHandItem()), 6, () -> stickFrame(network.label + "-reopen")));
         steps.add(new Step(network.label + "-end", () -> Client.screen(mc).onClose(), () -> Client.screen(mc) == null, 5, () -> {}));
+    }
+
+    private void connector(String id) {
+        var link = new AeConnectorFixture(plan.minecraft, ReferenceLoader.FABRIC);
+        steps.add(new Step("ae2-link-pair", () -> server(p -> link.connect(Client.level(p), origin)),
+                () -> pending.isDone(), 5, () -> {}));
+        for (var view : AeConnectorFixture.View.values()) {
+            steps.add(new Step(view.label, () -> link.act(view, containerScreen(), containerScreen()),
+                    () -> link.shown(view, containerScreen(), mc.player.containerMenu),
+                    10, () -> capture(view.label, id)));
+            steps.add(new Step(view.label + "-server", () -> server(p ->
+                    require(link.serverLinked(Client.level(p), p.containerMenu), "Wireless peer lost " + view.label)),
+                    () -> pending.isDone(), 5, () -> {}));
+        }
+        steps.add(new Step("ae2-link-unpair", () -> server(p -> link.removePeer(Client.level(p))),
+                () -> pending.isDone() && link.offline(containerScreen(), mc.player.containerMenu), 10, () -> {}));
     }
 
     private void poweredPanel(AePanelFixture panel, String source) {
