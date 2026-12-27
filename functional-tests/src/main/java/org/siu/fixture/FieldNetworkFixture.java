@@ -7,10 +7,12 @@ import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
@@ -20,7 +22,57 @@ public final class FieldNetworkFixture {
     private FieldNetworkFixture() {}
 
     public static final String UPGRADE = "routers:item_upgrade_1";
+    public static final String BATTERY = "mffs:battery";
+    public static final String DERIVER = "mffs-coercion_deriver";
+    public static final String MATRIX = "mffs-interdiction_matrix";
     public record Page(String label, int x, int y, String target) {}
+
+    public static Slot battery(AbstractContainerMenu menu) {
+        return menu.slots.stream().filter(s -> s.x == 9 && s.y == 83).findFirst().orElseThrow();
+    }
+
+    public static Slot sample(AbstractContainerMenu menu) {
+        return menu.slots.stream().filter(s -> s.isActive()
+                && s.getClass().getSimpleName().equals("SlotInventoryInterdictionFilter")).findFirst().orElseThrow();
+    }
+
+    public static boolean copied(AbstractContainerMenu menu, ItemStack carried) {
+        var ghost = sample(menu).getItem();
+        return ghost.is(Items.DIAMOND) && ghost.getCount() == 1 && carried.is(Items.DIAMOND) && carried.getCount() == 5;
+    }
+
+    public static boolean integrate(AbstractContainerMenu menu, boolean active) {
+        try {
+            var block = menu.getClass().getField("blockEntity").get(menu);
+            return ((Enum<?>) block.getClass().getMethod("getEnergyMode").invoke(block)).name().equals("INTEGRATE")
+                    && block.getClass().getMethod("isActive").invoke(block).equals(active);
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot inspect Deriver mode", failure);
+        }
+    }
+
+    /** Query the publisher's own item bar calculation across the FE capability change. */
+    private static boolean charged(ItemStack stack, Item battery) {
+        if (!stack.is(battery) || stack.getCount() != 1) return false;
+        try {
+            var method = battery.getClass().getDeclaredMethod("getChargeLevel", ItemStack.class);
+            method.setAccessible(true);
+            return (Float) method.invoke(null, stack) > 0;
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot read MFFS battery charge", failure);
+        }
+    }
+
+    public static boolean powered(AbstractContainerMenu menu, Item battery) {
+        return integrate(menu, true) && charged(battery(menu).getItem(), battery);
+    }
+
+    public static boolean returned(AbstractContainerMenu menu, Player player, Item battery) {
+        if (!integrate(menu, false) || battery(menu).hasItem() || player.getInventory().countItem(battery) != 1) return false;
+        for (int i = 0; i < 36; i++)
+            if (charged(player.getInventory().getItem(i), battery)) return true;
+        return false;
+    }
 
     private static String query(String label) {
         return label.equals("bbl-mod") ? "minecraft" : "minecraft:logs";
@@ -156,6 +208,23 @@ public final class FieldNetworkFixture {
         }
         level.setBlockAndUpdate(pos, state);
         block.setPlacedBy(level, pos, level.getBlockState(pos), player, new ItemStack(block.asItem()));
+        if (label.equals(DERIVER)) {
+            var battery = items.apply(BATTERY);
+            var empty = new ItemStack(battery);
+            if (charged(empty, battery)) throw new IllegalStateException("Expected a fresh MFFS battery");
+            player.getInventory().setItem(9, empty);
+            // Only supply the source fluid. The UI must switch modes, install the
+            // cell, start production and transfer the resulting energy itself.
+            try {
+                var blockEntity = level.getBlockEntity(pos);
+                var tank = blockEntity.getClass().getField("fortronStorage").get(blockEntity);
+                tank.getClass().getMethod("setStoredFortron", int.class).invoke(tank, 500);
+            } catch (ReflectiveOperationException failure) {
+                throw new IllegalStateException("Cannot supply Deriver Fortron", failure);
+            }
+        } else if (label.equals(MATRIX)) {
+            player.getInventory().setItem(9, new ItemStack(Items.DIAMOND, 5));
+        }
         if (label.startsWith("bbl-") && label.endsWith("_block")) {
             try {
                 var entity = level.getBlockEntity(pos);

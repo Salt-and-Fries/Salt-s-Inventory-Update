@@ -961,6 +961,13 @@ def verify(plan, expected, output):
                 raise RuntimeError(f"Unexpected settlement screen for {label}: {frame}")
     if plan["scenario"] in ("fieldnet", "fieldchem"):
         item_screens.update(dict.fromkeys(plan["items"].values(), "com.benbenlaw.routers.screen.ConfigScreen"))
+        if plan["scenario"] == "fieldnet":
+            for label, source in client.fieldnet.CONSOLES.items():
+                frame = report["frames"][label]
+                expected = report["frames"][source.replace(":", "-")]
+                if (frame["block"], frame["menu"], frame["slots"]) != (source, source, expected["slots"]):
+                    raise RuntimeError(f"Unexpected MFFS console during {label}: {frame}")
+                required[label] = expected["screen"]
         routes = client.fieldnet.frames if plan["scenario"] == "fieldnet" else client.fieldnet.pages
         for label, menu in routes(plan["minecraft"]).items():
             frame = report["frames"][label]

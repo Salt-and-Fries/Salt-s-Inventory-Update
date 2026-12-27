@@ -3961,6 +3961,50 @@ final class NativeReference {
                 () -> FieldNetworkFixture.filterChemical(mc.player.containerMenu, label), 3, () -> {}));
     }
 
+    private void chargeDeriver(String id) {
+        var battery = Client.item(FieldNetworkFixture.BATTERY);
+        steps.add(new Step("mffs-take", () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(0)),
+                () -> mc.player.containerMenu.getCarried().is(battery), 6, () -> {}));
+        steps.add(new Step("mffs-load", () -> Client.click(containerScreen(), FieldNetworkFixture.battery(mc.player.containerMenu)),
+                () -> mc.player.containerMenu.getCarried().isEmpty()
+                        && FieldNetworkFixture.battery(mc.player.containerMenu).getItem().is(battery), 6, () -> {}));
+        steps.add(new Step("mffs-integrate", () -> Client.click(containerScreen(), 105, 90),
+                () -> FieldNetworkFixture.integrate(mc.player.containerMenu, false), 7, () -> capture("mffs-integrate", id)));
+        steps.add(new Step("mffs-charging", () -> Client.click(containerScreen(), 15, 13),
+                () -> FieldNetworkFixture.powered(mc.player.containerMenu, battery), 10, () -> capture("mffs-charging", id)));
+        steps.add(new Step("mffs-stop", () -> Client.click(containerScreen(), 15, 13),
+                () -> FieldNetworkFixture.integrate(mc.player.containerMenu, false), 7, () -> {}));
+        steps.add(new Step("mffs-return", () -> {
+            var screen = containerScreen();
+            var slot = FieldNetworkFixture.battery(mc.player.containerMenu);
+            HostedInput.shiftClick(screen, plan.minecraft, (int) screenField(screen, "leftPos") + slot.x + 8,
+                    (int) screenField(screen, "topPos") + slot.y + 8);
+        }, () -> FieldNetworkFixture.returned(mc.player.containerMenu, mc.player, battery), 8, () -> capture("mffs-return", id)));
+        steps.add(new Step("mffs-charged", () -> server(p -> require(
+                FieldNetworkFixture.returned(p.containerMenu, p, battery) && p.containerMenu.getCarried().isEmpty(),
+                "Missing charged battery after transfer")), () -> true, 5, () -> {}));
+    }
+
+    private void matrixFilter(String id) {
+        steps.add(new Step("mffs-take-filter", () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(0)),
+                () -> mc.player.containerMenu.getCarried().is(Items.DIAMOND), 6, () -> {}));
+        steps.add(new Step("mffs-sample", () -> Client.click(containerScreen(), FieldNetworkFixture.sample(mc.player.containerMenu)),
+                () -> FieldNetworkFixture.copied(mc.player.containerMenu, mc.player.containerMenu.getCarried()),
+                6, () -> capture("mffs-sample", id)));
+        steps.add(new Step("mffs-sample-read", () -> server(p -> require(
+                FieldNetworkFixture.copied(p.containerMenu, p.containerMenu.getCarried()),
+                "Filter altered carried items")), () -> true, 4, () -> {}));
+        steps.add(new Step("mffs-put", () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(0)),
+                () -> mc.player.containerMenu.getCarried().isEmpty(), 6, () -> {}));
+        steps.add(new Step("mffs-clear", () -> {
+            var slot = FieldNetworkFixture.sample(mc.player.containerMenu);
+            Client.click(containerScreen(), slot.x + 8, slot.y + 8, 1);
+        }, () -> !FieldNetworkFixture.sample(mc.player.containerMenu).hasItem(), 6, () -> server(p -> require(
+                !FieldNetworkFixture.sample(p.containerMenu).hasItem() && p.containerMenu.getCarried().isEmpty()
+                        && p.getInventory().getItem(9).is(Items.DIAMOND) && p.getInventory().getItem(9).getCount() == 5,
+                "Filter failed to clear or changed inventory"))));
+    }
+
     private void fieldPages(String label, String id) {
         if (label.endsWith("_block")) fieldContents(label);
         if (label.equals("bbl-exporter")) {
@@ -10424,6 +10468,8 @@ final class NativeReference {
             }
         }
         if (name.startsWith("bbl-")) fieldPages(name, id);
+        if (name.equals(FieldNetworkFixture.DERIVER)) chargeDeriver(id);
+        if (name.equals(FieldNetworkFixture.MATRIX)) matrixFilter(id);
         if (name.equals("rail-fluid_loader"))
             steps.add(new Step("rail-water", () -> server(p -> require(RailFixture.fill(p.containerMenu), "Empty server tank")),
                     () -> RailFixture.filled(mc.player.containerMenu), 8, () -> capture("rail-water", id)));

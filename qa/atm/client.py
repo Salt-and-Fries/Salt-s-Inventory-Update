@@ -174,8 +174,6 @@ def prepare(profile, directory, *, reference=False):
             receipt["config"] = refoxed.configure_overrides(game)
         if scenario == "enderlinks" and version in enderlinks.CHESTS:
             receipt["config"] = enderlinks.configure(version, game)
-        if scenario == "energized":
-            energized.stage_catalog(version, destination, expected, receipt)
         if scenario == "galore" and not reference:
             battery_runtime, modules, files = powah_fixture(version, destination)
             if battery_runtime != runtime:
@@ -189,7 +187,8 @@ def prepare(profile, directory, *, reference=False):
             or scenario == "darkmode"
         )
         theurgy_catalog = not reference and scenario == "theurgy" and version in theurgy.CATALOG
-        if (scenario in ("colony", "iejobs", "oriparts", "laserio") or disposal_catalog or desktop_catalog or theurgy_catalog
+        if (scenario in ("colony", "iejobs", "oriparts", "laserio", "fieldnet") or disposal_catalog or desktop_catalog or theurgy_catalog
+                or (scenario == "energized" and version in energized.CATALOG)
                 or (scenario == "agritech" and version in agritech.JEI)
                 or (scenario == "lights" and version in ("1.21.1", "26.1.2"))
                 or (scenario == "flow" and version in flow.PROFILES)
@@ -1193,7 +1192,12 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
                             for suffix in ("-client-lock", "-server-lock", "-saved"))
             required.update("mffs-" + name + "-personal" for name in fieldnet.MACHINES)
             required.update(("mffs-enabled-server", "mffs-disabled-server"))
+            required.update({"mffs-mode-server", "mffs-charging-server", "mffs-return-server",
+                             "mffs-sample-server", "mffs-clear-server", "mffs-jei-cancelled",
+                             "mffs-jei-server", "mffs-jei-click"})
             frames.update(("mffs-enabled", "mffs-disabled"))
+            frames.update(fieldnet.CONSOLES)
+            frames.update(("mffs-jei-drag", "mffs-jei-applied"))
             frames.update(fieldnet.frames(mc))
         else:
             frames.update(fieldnet.pages(mc))

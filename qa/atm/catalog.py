@@ -15,6 +15,14 @@ def stage(version, game, expected, receipt):
         receipt["artifacts"].append(fabric.artifact(forge.JEI, game))
         expected["jei"] = "15.20.0.127"
         return
+    if version == "1.21.11":
+        from . import fts
+        for pin in fts.pins(version):
+            if pin["project"] in (238222, 1689768):
+                pack.download(pin, game)
+                receipt["files"].append(pin)
+        expected.update({mod: fts.PROFILES[version][1][mod] for mod in ("jei", "mezz_config")})
+        return
     if version in ("26.2", "26.3"):
         fixture = json.loads(Path(__file__).with_name("occultism.json").read_bytes())[version]
         expected.update({name: fixture["mods"][name] for name in ("jei", "mezz_config")})

@@ -8002,7 +8002,8 @@ public final class InWorldGameplayHarness {
                         com.salts_inventory_update.api.desktop.DesktopMenuBindings.isPlayerInventorySlot(
                                 menu, slot, inventory)).count() == 36;
             }), InWorldGameplayHarness::taskDone, () -> check(label + "-personal", Boolean.TRUE.equals(task.join())), 3);
-            if (!label.equals("mffs-coercion_deriver")) return;
+            if (label.equals(FieldNetworkFixture.MATRIX)) matrixFilter();
+            if (!label.equals(FieldNetworkFixture.DERIVER)) return;
             for (boolean active : new boolean[] {true, false}) {
                 String mode = active ? "mffs-enabled" : "mffs-disabled";
                 add(mode, () -> clickProjected(new DesktopWindowBounds(14, 12, 2, 2), -1),
@@ -8011,6 +8012,60 @@ public final class InWorldGameplayHarness {
                 add(mode + "-read", () -> server(() -> call(field(serverMenu(), "blockEntity"), "isActive")),
                         InWorldGameplayHarness::taskDone, () -> check(mode + "-server", task.join().equals(active)), 3);
             }
+            chargeDeriver();
+        }
+
+        private static void chargeDeriver() {
+            var battery = (net.minecraft.world.item.Item) registryValue("ITEM", FieldNetworkFixture.BATTERY);
+            addTankInventory("mffs-charge");
+            add("mffs-take", () -> pickPlayer(9), () -> carried() == 1, () -> {}, 6);
+            add("mffs-load", () -> clickSlot(FieldNetworkFixture.battery(currentSession().menu()).index, left()),
+                    () -> carried() == 0 && FieldNetworkFixture.battery(currentSession().menu()).getItem().is(battery),
+                    () -> {}, 6);
+            add("mffs-integrate", () -> clickProjected(new DesktopWindowBounds(104, 89, 2, 2), -1),
+                    () -> FieldNetworkFixture.integrate(currentSession().menu(), false), () -> capture("mffs-integrate"), 8);
+            add("mffs-mode-read", () -> server(() -> FieldNetworkFixture.integrate(serverMenu(), false)),
+                    InWorldGameplayHarness::taskDone, () -> check("mffs-mode-server", Boolean.TRUE.equals(task.join())), 5);
+            Runnable toggle = () -> clickProjected(new DesktopWindowBounds(14, 12, 2, 2), -1);
+            add("mffs-charging", toggle, () -> FieldNetworkFixture.powered(currentSession().menu(), battery),
+                    () -> capture("mffs-charging"), 10);
+            add("mffs-charging-read", () -> server(() -> FieldNetworkFixture.powered(serverMenu(), battery)),
+                    InWorldGameplayHarness::taskDone, () -> check("mffs-charging-server", Boolean.TRUE.equals(task.join())), 5);
+            add("mffs-stop", toggle, () -> FieldNetworkFixture.integrate(currentSession().menu(), false), () -> {}, 7);
+            add("mffs-return", () -> {
+                var point = slotPoint(FieldNetworkFixture.battery(currentSession().menu()).index);
+                HostedInput.shiftClick(screen(), VersionInfo.MINECRAFT_VERSION, point[0], point[1]);
+            }, () -> carried() == 0 && !DesktopContainerClient.hasPendingSlotMutations()
+                    && FieldNetworkFixture.returned(currentSession().menu(), mc.player, battery),
+                    () -> capture("mffs-return"), 8);
+            add("mffs-return-read", () -> server(() -> player().inventoryMenu.getCarried().isEmpty()
+                            && FieldNetworkFixture.returned(serverMenu(), player(), battery)),
+                    InWorldGameplayHarness::taskDone, () -> check("mffs-return-server", Boolean.TRUE.equals(task.join())), 5);
+        }
+
+        private static void matrixFilter() {
+            addTankInventory("mffs-matrix");
+            add("mffs-take-filter", () -> pickPlayer(9), () -> carried() == 5, () -> {}, 6);
+            add("mffs-sample", () -> clickSlot(FieldNetworkFixture.sample(currentSession().menu()).index, left()),
+                    () -> carried() == 5 && !DesktopContainerClient.hasPendingSlotMutations()
+                            && FieldNetworkFixture.copied(currentSession().menu(), (ItemStack) field(screen(), "sharedCarried")),
+                    () -> capture("mffs-sample"), 6);
+            add("mffs-sample-read", () -> server(() -> FieldNetworkFixture.copied(serverMenu(), player().inventoryMenu.getCarried())),
+                    InWorldGameplayHarness::taskDone, () -> check("mffs-sample-server", Boolean.TRUE.equals(task.join())), 5);
+            add("mffs-put", () -> pickPlayer(9), () -> carried() == 0 && mc.player.getInventory().getItem(9).getCount() == 5,
+                    () -> {}, 6);
+            add("mffs-clear", () -> clickSlot(FieldNetworkFixture.sample(currentSession().menu()).index, right()),
+                    () -> !FieldNetworkFixture.sample(currentSession().menu()).hasItem()
+                            && !DesktopContainerClient.hasPendingSlotMutations(), () -> {}, 6);
+            add("mffs-clear-read", () -> server(() -> !FieldNetworkFixture.sample(serverMenu()).hasItem()
+                            && player().inventoryMenu.getCarried().isEmpty() && player().getInventory().getItem(9).is(Items.DIAMOND)
+                            && player().getInventory().getItem(9).getCount() == 5),
+                    InWorldGameplayHarness::taskDone, () -> check("mffs-clear-server", Boolean.TRUE.equals(task.join())), 5);
+            addCatalogSample("mffs-jei", Items.CRAFTING_TABLE, "crafting table",
+                    () -> slotPoint(FieldNetworkFixture.sample(currentSession().menu()).index),
+                    menu -> !FieldNetworkFixture.sample(menu).hasItem(),
+                    menu -> FieldNetworkFixture.sample(menu).getItem().is(Items.CRAFTING_TABLE)
+                            && FieldNetworkFixture.sample(menu).getItem().getCount() == 1);
         }
     }
 

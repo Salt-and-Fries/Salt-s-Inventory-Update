@@ -97,18 +97,7 @@ def controls(mc):
                                  "select-water", "clear-water")}
 
 
-def stage_catalog(mc, destination, expected, receipt):
-    """Use the existing Forge and NeoForge JEI pins. Fabric and newer ports also run without JEI."""
-    if mc == "1.21.11":
-        from . import fts
-        for pin in fts.pins(mc):
-            if pin["project"] in (238222, 1689768):
-                pack.download(pin, destination)
-                receipt["files"].append(pin)
-        expected.update({mod: fts.PROFILES[mc][1][mod] for mod in ("jei", "mezz_config")})
-    elif mc in ("1.20.1", "1.21.1", "26.1.2"):
-        from . import catalog
-        catalog.stage(mc, destination, expected, receipt)
+CATALOG = {"1.20.1", "1.21.1", "1.21.11", "26.1.2"}
 
 
 def stage(mc, game):

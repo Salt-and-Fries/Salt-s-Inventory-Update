@@ -3,6 +3,8 @@ from . import pack
 
 PROFILES = ("1.20.1", "1.21.1", "1.21.11", "26.1.2")
 MACHINES = ("coercion_deriver", "fortron_capacitor", "projector", "biometric_identifier", "interdiction_matrix")
+CONSOLES = {label: "mffs:coercion_deriver" for label in ("mffs-integrate", "mffs-charging", "mffs-return")}
+CONSOLES["mffs-sample"] = "mffs:interdiction_matrix"
 ROUTERS = {
     "1.20.1": (),
     "1.21.1": ("exporter_block", "importer_block", "router_block"),
