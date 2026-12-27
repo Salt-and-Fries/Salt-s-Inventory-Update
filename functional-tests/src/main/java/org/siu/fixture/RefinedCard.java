@@ -5,21 +5,46 @@ import static org.siu.fixture.RefinedFixture.field;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
+import java.util.UUID;
 import java.util.function.Consumer;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.AbstractWidget;
+import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 
 /** A player's two independent changes can reach the server in the same tick. */
 public final class RefinedCard {
+    private static final UUID GUEST = UUID.fromString("a0c12e39-7379-4125-8081-46db00d09307");
+    private static final String NAME = "Visitor";
     private List<?> defaults;
+    private UUID bound;
 
     public static boolean applies(String label) {
         return label.equals("rs-security_card") || label.equals("rs-fallback_security_card");
     }
 
+    /** A card issued to a visitor who isn't online. Only the actual connected player is selectable. */
+    public static void bindVisitor(ServerPlayer player, ServerLevel level) {
+        try {
+            var stack = player.getMainHandItem();
+            var guest = ServerPeer.at(level, player, GUEST, NAME);
+            var setter = stack.getItem().getClass().getDeclaredMethod("setBoundPlayer", ServerPlayer.class, ItemStack.class);
+            setter.setAccessible(true);
+            setter.invoke(stack.getItem(), guest, stack);
+            player.inventoryMenu.broadcastChanges();
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot issue a test card", failure);
+        }
+    }
+
     public void edit(AbstractContainerScreen<?> screen, boolean reset, Consumer<AbstractWidget> click) {
-        if (!reset) defaults = List.copyOf((List<?>) field(screen.getMenu(), "permissions"));
+        if (!reset) {
+            defaults = List.copyOf((List<?>) field(screen.getMenu(), "permissions"));
+            if (screen.getClass().getSimpleName().equals("SecurityCardScreen")) bound = GUEST;
+        }
         if (!matches(screen, reset)) throw new IllegalStateException("Incorrect starting state for card edits");
         var rows = (List<?>) field(screen, "permissions");
         for (int i = 0; i < 2; i++) {
@@ -27,9 +52,16 @@ public final class RefinedCard {
             if (!control.visible || !control.active) throw new IllegalStateException("Disabled card control " + i);
             click.accept(control);
         }
+        if (!reset && bound != null) {
+            var select = screen.children().stream().filter(Button.class::isInstance).map(Button.class::cast)
+                    .filter(button -> button.getMessage().getString().equals(NAME)).findFirst().orElseThrow();
+            click.accept(select);
+            bound = Minecraft.getInstance().player.getUUID();
+        }
     }
 
     public boolean matches(AbstractContainerScreen<?> screen, boolean changed) {
+        if (bound != null && !bound.equals(field(field(screen.getMenu(), "boundTo"), "id"))) return false;
         var values = (List<?>) field(screen.getMenu(), "permissions");
         var rows = (List<?>) field(screen, "permissions");
         if (defaults.size() < 3 || values.size() != defaults.size() || rows.size() != values.size()) return false;
@@ -49,6 +81,11 @@ public final class RefinedCard {
     /** Read the actual held card. Its server-side menu does not own the policy. */
     public boolean stored(ItemStack stack, boolean changed) {
         try {
+            if (bound != null) {
+                var actor = (Optional<?>) stack.getItem().getClass().getMethod("getActor", ItemStack.class)
+                        .invoke(stack.getItem(), stack);
+                if (!bound.equals(field(actor.orElseThrow(), "playerId"))) return false;
+            }
             var type = Class.forName("com.refinedmods.refinedstorage.common.security.AbstractSecurityCardItem");
             var getPolicy = type.getDeclaredMethod("getPolicy", ItemStack.class);
             var getDirty = type.getDeclaredMethod("getDirtyPermissions", ItemStack.class);

@@ -96,6 +96,7 @@ gradle.projectsEvaluated {
         environment('MOD_CLASSES', '')
         environment('ATM_REFERENCE_OUTPUT', output.absolutePath)
         environment('ATM_REFERENCE_SCENARIO', scenario)
+        if (scenario == 'rsroutes') environment('SIU_FUNCTIONAL_TEST_LOADER', loader)
         doFirst {
             if (!mods.isDirectory() || !new File(output, 'plan.json').isFile() || new File(output, 'results.json').exists())
                 throw new GradleException('Reference must use a fresh, staged fixture')

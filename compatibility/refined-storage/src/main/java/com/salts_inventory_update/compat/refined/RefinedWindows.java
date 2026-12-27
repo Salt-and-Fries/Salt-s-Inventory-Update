@@ -128,10 +128,12 @@ public final class RefinedWindows {
                     bind(type, SingleAmountChangePacket.PACKET_TYPE, SingleAmountChangePacket.STREAM_CODEC, SingleAmountChangePacket::handle);
                 }
                 case "security_card", "fallback_security_card" -> {
+                    // Each button edits a distinct permission or bound player. RS updates
+                    // its widgets immediately, even while a previous change is in flight.
                     if (name.equals("security_card"))
-                        bind(type, SecurityCardBoundPlayerPacket.PACKET_TYPE, SecurityCardBoundPlayerPacket.STREAM_CODEC, SecurityCardBoundPlayerPacket::handle);
-                    bind(type, SecurityCardPermissionPacket.PACKET_TYPE, SecurityCardPermissionPacket.STREAM_CODEC, SecurityCardPermissionPacket::handle);
-                    bind(type, SecurityCardResetPermissionPacket.PACKET_TYPE, SecurityCardResetPermissionPacket.STREAM_CODEC, SecurityCardResetPermissionPacket::handle);
+                        bindOrdered(type, SecurityCardBoundPlayerPacket.PACKET_TYPE, SecurityCardBoundPlayerPacket.STREAM_CODEC, SecurityCardBoundPlayerPacket::handle);
+                    bindOrdered(type, SecurityCardPermissionPacket.PACKET_TYPE, SecurityCardPermissionPacket.STREAM_CODEC, SecurityCardPermissionPacket::handle);
+                    bindOrdered(type, SecurityCardResetPermissionPacket.PACKET_TYPE, SecurityCardResetPermissionPacket.STREAM_CODEC, SecurityCardResetPermissionPacket::handle);
                 }
                 case "disk_drive", "disk_interface", "interface", "importer", "exporter", "external_storage",
                      "destructor", "constructor", "storage_monitor", "item_storage_block", "fluid_storage_block",

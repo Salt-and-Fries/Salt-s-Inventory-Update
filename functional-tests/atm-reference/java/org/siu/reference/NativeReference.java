@@ -3699,6 +3699,7 @@ final class NativeReference {
         var power = RefinedGear.power(name, plan.minecraft);
         steps.add(new Step("seed-" + name, () -> server(p -> {
             RefinedFixture.prepareHeld(p, Client.level(p), origin, Client.item(id), Client::block);
+            if (name.equals("rs-security_card")) RefinedCard.bindVisitor(p, Client.level(p));
             if (power != null) power.prepare(p, Client.level(p), origin, Client::block);
             if (name.equals(RefinedFixture.CRAFTING)) {
                 for (var upgrade : RefinedFixture.UPGRADES)
@@ -11508,7 +11509,8 @@ final class NativeReference {
     private void refinedPreview(String id) {
         steps.add(new Step("rs-preview-output", () -> {}, () -> RefinedFixture.active(containerScreen(), true), 8, () -> {}));
         steps.add(new Step("rs-preview-point", () -> Client.hover(mc, containerScreen(), 15, 27), () -> true, 6, () -> {}));
-        new RefinedGridPreview(plan.minecraft, () -> Client.screen(mc)).add(
+        var preview = new RefinedGridPreview(plan.minecraft, () -> Client.screen(mc));
+        preview.add(
                 (label, start, ready, verify, ticks) -> steps.add(new Step(label, start, ready, ticks, verify)),
                 () -> mc.player.containerMenu, () -> Client.click(containerScreen(), 15, 27),
                 () -> Client.screen(mc) instanceof AbstractContainerScreen<?> view
@@ -11516,6 +11518,34 @@ final class NativeReference {
                 label -> captureMenuDialog(label, id));
         steps.add(new Step("rs-preview-authority", () -> server(p -> require(p.containerMenu.getCarried().isEmpty()
                         && RefinedFixture.stored(Client.level(p), origin, 0), "Preview changed storage")), () -> true, 4, () -> {}));
+        steps.add(new Step("rs-job-log", () -> server(p -> RefinedGridPreview.supply(p, Client.level(p), origin)),
+                () -> RefinedGridPreview.slot(mc.player.containerMenu, false) >= 0, 6, () -> {}));
+        var x = new int[1];
+        steps.add(new Step("rs-job-point", () -> {
+            x[0] = 15 + 18 * RefinedGridPreview.slot(mc.player.containerMenu, false);
+            Client.hover(mc, containerScreen(), x[0], 27);
+        }, () -> true, 6, () -> {}));
+        steps.add(new Step("rs-job-ready", () -> preview.open(mc.player.containerMenu,
+                () -> Client.click(containerScreen(), x[0], 27)), preview::ready, 8, () -> captureMenuDialog("rs-job-ready", id)));
+        steps.add(new Step("rs-job-output", preview::start, () -> Client.screen(mc) instanceof AbstractContainerScreen<?> view
+                && view.getMenu() == mc.player.containerMenu && RefinedGridPreview.slot(view.getMenu(), true) == 0,
+                8, () -> capture("rs-job-output", id)));
+        refinedJobState(false);
+        steps.add(new Step("rs-job-take-point", () -> Client.hover(mc, containerScreen(), 15, 27), () -> true, 6, () -> {}));
+        steps.add(new Step("rs-job-take", () -> Client.click(containerScreen(), 15, 27),
+                () -> mc.player.containerMenu.getCarried().is(Items.OAK_PLANKS)
+                        && mc.player.containerMenu.getCarried().getCount() == 4, 5, () -> {}));
+        steps.add(new Step("rs-job-delivered", () -> Client.click(containerScreen(), playerSource(10)),
+                () -> mc.player.containerMenu.getCarried().isEmpty() && mc.player.getInventory().getItem(10).is(Items.OAK_PLANKS),
+                6, () -> capture("rs-job-delivered", id)));
+        refinedJobState(true);
+    }
+
+    private void refinedJobState(boolean withdrawn) {
+        String label = withdrawn ? "rs-job-delivered" : "rs-job-output";
+        steps.add(new Step(label + "-server", () -> server(p -> require(
+                RefinedGridPreview.delivered(p, Client.level(p), origin, withdrawn), "Grid item mismatch at " + label)),
+                () -> pending.isDone(), 4, () -> {}));
     }
 
     private void stepPreview(String id) {

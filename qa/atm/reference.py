@@ -1856,6 +1856,8 @@ def verify(plan, expected, output):
         for label in refined.GRID_PREVIEW:
             screen = "FullscreenTreePreviewScreen" if label == "rs-preview-full" else "AutocraftingPreviewScreen"
             required[label] = SCREEN_PACKAGES["refinedstorage"] + "autocrafting.preview." + screen
+        for label in refined.GRID_JOB:
+            required[label] = required["rs-preview-list"] if label == "rs-job-ready" else report["frames"]["rs-preview-grid"]["screen"]
         for label, source in refined.CARD_FRAMES.items():
             required[label] = report["frames"][source]["screen"]
         if "refinedsticks" in expected:
@@ -2957,7 +2959,7 @@ def verify(plan, expected, output):
                 raise RuntimeError("Wrong Forge Refined Storage action owner for " + label)
         if plan["scenario"] == "rsroutes" and label in refined.ROUTE_BLOCKS and frame["menu"] != refined.ROUTE_BLOCKS[label]:
             raise RuntimeError("Wrong Refined Storage block route for " + label)
-        if label in refined.GRID_PREVIEW and not frame["block"] == frame["menu"] == "refinedstorage:grid":
+        if label in refined.GRID_PREVIEW | refined.GRID_JOB and not frame["block"] == frame["menu"] == "refinedstorage:grid":
             raise RuntimeError("Wrong Grid preview owner for " + label)
         if label in refined.CARD_FRAMES and not frame["block"] == frame["menu"] == refined.ITEMS[refined.CARD_FRAMES[label]]:
             raise RuntimeError("Wrong Security Card owner for " + label)

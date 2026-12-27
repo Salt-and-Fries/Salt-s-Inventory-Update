@@ -1037,8 +1037,8 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         required.update({"rs-wireless_grid-bound", "rs-wireless_autocrafting_monitor-bound",
                          "rs-monitor-preview-native", "rs-monitor-preview-server", "rs-monitor-preview-close"})
         frames.add("rs-monitor-preview")
-        frames.update(refined.GRID_PREVIEW)
-        required.add("rs-preview-server")
+        frames.update(refined.GRID_PREVIEW | refined.GRID_JOB)
+        required.update(("rs-preview-server", "rs-job-output-server", "rs-job-delivered-server"))
         frames.update(refined.CARD_FRAMES)
         required.update(name + "-server" for name in refined.CARD_FRAMES)
         required.update(name + "-all-options" for name in refined.CARD_FRAMES if name.endswith(("-saved", "-restored")))

@@ -13911,6 +13911,7 @@ public final class InWorldGameplayHarness {
             RefinedFixture.prepareHeld(player(), serverLevel(player()), origin,
                     (net.minecraft.world.item.Item) registryValue("ITEM", id),
                     name -> (net.minecraft.world.level.block.Block) registryValue("BLOCK", name));
+            if (label.equals("rs-security_card")) RefinedCard.bindVisitor(player(), serverLevel(player()));
             if (power != null) power.prepare(player(), serverLevel(player()), origin,
                     name -> (net.minecraft.world.level.block.Block) registryValue("BLOCK", name));
             if (label.equals(RefinedFixture.CRAFTING)) {
@@ -17076,11 +17077,22 @@ public final class InWorldGameplayHarness {
             String version = VersionInfo.MINECRAFT_VERSION;
             var state = new RefinedGridPreview.Wireless();
             var preview = new RefinedGridPreview(version, () -> (net.minecraft.client.gui.screens.Screen) nativeScreen());
+            // RS transmits its set of craftable outputs when the Grid opens.
+            add("rs-jei-ctrl-close", InWorldGameplayHarness::closeWindows, () -> sessions().isEmpty(), () -> {}, 5);
             add("rs-jei-ctrl-attach", () -> server(() -> {
-                state.prepare(player(), serverLevel(player()), origin,
+                RefinedGridPreview.Wireless.install(player(), serverLevel(player()), origin,
                         id -> (net.minecraft.world.level.block.Block) registryValue("BLOCK", id));
                 return null;
-            }), () -> taskDone() && refinedGridActive(true), () -> {}, 10);
+            }), InWorldGameplayHarness::taskDone, () -> {}, 24);
+            add("rs-jei-ctrl-reopen", () -> mc.gameMode.useItem(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND),
+                    () -> refinedMenu(RefinedFixture.menu(RefinedFixture.CRAFTING)), () -> {
+                        activeSession = sessions().get(0);
+                        activeWindow = windowSession(activeSession.sessionId());
+                    }, 10);
+            add("rs-jei-ctrl-ready", () -> server(() -> {
+                state.remember(player());
+                return null;
+            }), () -> taskDone() && refinedGridActive(true), () -> {}, 6);
             var point = nativeCraftingButton("rs-jei-ctrl", Items.CHEST, true,
                     new com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserNativeTransfer.Action[1]);
             add("rs-jei-ctrl-open-preview", () -> preview.open(activeSession.menu(), () ->
@@ -17503,14 +17515,53 @@ public final class InWorldGameplayHarness {
             var cell = new DesktopWindowBounds(7, 19, 16, 16);
             add("rs-preview-output", () -> {}, () -> refinedGridActive(true), () -> {}, 8);
             addStepPoint(cell, "rs-preview-point");
-            new RefinedGridPreview(VersionInfo.MINECRAFT_VERSION,
-                    () -> (net.minecraft.client.gui.screens.Screen) nativeScreen())
-                    .add(InWorldGameplayHarness::add, () -> activeSession.menu(), () -> clickProjected(cell, -1),
-                            InWorldGameplayHarness::stepGridRestored, InWorldGameplayHarness::capture);
+            var preview = new RefinedGridPreview(VersionInfo.MINECRAFT_VERSION,
+                    () -> (net.minecraft.client.gui.screens.Screen) nativeScreen());
+            preview.add(InWorldGameplayHarness::add, () -> activeSession.menu(), () -> clickProjected(cell, -1),
+                    InWorldGameplayHarness::stepGridRestored, InWorldGameplayHarness::capture);
             add("rs-preview-authority", () -> server(() -> serverMenu().getType() == registryValue("MENU", "refinedstorage:grid")
                             && player().inventoryMenu.getCarried().isEmpty() && RefinedFixture.stored(serverLevel(player()), origin, 0)),
                     InWorldGameplayHarness::taskDone, () -> check("rs-preview-server", Boolean.TRUE.equals(task.join())
                             && currentSession() == activeSession && carried() == 0), 4);
+            add("rs-job-log", () -> server(() -> {
+                RefinedGridPreview.supply(player(), serverLevel(player()), origin);
+                return null;
+            }), () -> taskDone() && RefinedGridPreview.slot(activeSession.menu(), false) >= 0, () -> {}, 6);
+            var planks = new DesktopWindowBounds[1];
+            add("rs-job-point", () -> {
+                int index = RefinedGridPreview.slot(activeSession.menu(), false);
+                planks[0] = new DesktopWindowBounds(7 + index * 18, 19, 16, 16);
+                var point = projectedPoint(planks[0], -1);
+                hudPointerAt(point[0], point[1]);
+            }, () -> true, () -> {}, 6);
+            add("rs-job-ready", () -> preview.open(activeSession.menu(), () -> clickProjected(planks[0], -1)),
+                    preview::ready, () -> capture("rs-job-ready"), 8);
+            add("rs-job-output", preview::start, () -> stepGridRestored()
+                            && RefinedGridPreview.slot(activeSession.menu(), true) == 0,
+                    () -> capture("rs-job-output"), 8);
+            jobState(false);
+            add("rs-job-inventory", () -> {
+                if (windowKind("INVENTORY") == null) InventoryDesktopScreen.openOrToggleInventory(mc);
+            }, () -> windowKind("INVENTORY") != null && carried() == 0, () -> {}, 5);
+            addStepPoint(cell, "rs-job-take-point");
+            add("rs-job-take", () -> clickProjected(cell, -1),
+                    () -> carried() == 4 && !DesktopContainerClient.hasPendingSlotMutations()
+                            && ((ItemStack) field(screen(), "sharedCarried")).is(Items.OAK_PLANKS), () -> {}, 5);
+            add("rs-job-delivered", () -> {
+                focusRefinedInventory();
+                var to = slotPoint(0, 10, windowKind("INVENTORY"));
+                clickAt(to[0], to[1]);
+            }, () -> carried() == 0 && !DesktopContainerClient.hasPendingSlotMutations()
+                    && mc.player.getInventory().getItem(10).is(Items.OAK_PLANKS), () -> capture("rs-job-delivered"), 6);
+            jobState(true);
+        }
+
+        static void jobState(boolean withdrawn) {
+            String label = withdrawn ? "rs-job-delivered" : "rs-job-output";
+            add(label + "-authority", () -> server(() ->
+                            RefinedGridPreview.delivered(player(), serverLevel(player()), origin, withdrawn)
+                                    && serverMenu().getCarried().isEmpty()),
+                    InWorldGameplayHarness::taskDone, () -> check(label + "-server", Boolean.TRUE.equals(task.join())), 4);
         }
 
         static void resumeIfSupported(String label) {
