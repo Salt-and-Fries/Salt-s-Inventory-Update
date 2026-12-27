@@ -120,6 +120,22 @@ class NativeStorageRolesTest {
                 }, false, null, null, new DesktopMenuBindings.GesturePolicy() {
                     @Override public boolean useNativeQuickMove(AbstractContainerMenu m) { return nativeAction; }
                 });
+                var source = new DesktopPackets.DesktopSlotReference(1, 31L, 0, 0);
+                var player = new DesktopPackets.DesktopSessionReference(DesktopPackets.PLAYER_MENU_SESSION, 32L, 0);
+                var other = new DesktopPackets.DesktopSessionReference(2, 33L, 0);
+                var shift = new DesktopPackets.DesktopClickAction(source, 0, true, DesktopPackets.QUICK_TARGET_DEFAULT, player);
+                assertEquals(nativeAction, DesktopContainerSessions.sequenceSourceAllowed(menu, filter, shift, 1));
+                assertFalse(DesktopContainerSessions.sequenceSourceAllowed(menu, filter, shift, 2));
+                assertTrue(DesktopContainerSessions.sequenceSourceAllowed(menu, physical, shift, 2));
+                for (var rejected : java.util.List.of(
+                        new DesktopPackets.DesktopClickAction(source, 0, false),
+                        new DesktopPackets.DesktopClickAction(source, 0, true),
+                        new DesktopPackets.DesktopClickAction(source, 1, true, DesktopPackets.QUICK_TARGET_DEFAULT, player),
+                        new DesktopPackets.DesktopClickAction(source, 0, true, DesktopPackets.QUICK_TARGET_DEFAULT, other),
+                        new DesktopPackets.DesktopClickAction(source, 0, true, DesktopPackets.QUICK_TARGET_SESSION, other),
+                        new DesktopPackets.DesktopClickAction(source, 0, true, DesktopPackets.QUICK_TARGET_PLAYER_STORAGE, player),
+                        new DesktopPackets.DesktopClickAction(source, 0, true, DesktopPackets.QUICK_TARGET_PLAYER_EQUIPMENT, player)))
+                    assertFalse(DesktopContainerSessions.sequenceSourceAllowed(menu, filter, rejected, 1));
                 assertEquals(nativeAction, DesktopContainerSessions.permitsVirtualAction(
                         DesktopPackets.QUICK_TARGET_DEFAULT, menu, filter));
                 assertFalse(DesktopContainerSessions.permitsVirtualAction(DesktopPackets.QUICK_TARGET_DEFAULT, menu, physical));

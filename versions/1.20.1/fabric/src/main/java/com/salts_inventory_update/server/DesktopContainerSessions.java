@@ -1296,7 +1296,8 @@ public final class DesktopContainerSessions {
                 }
                 Slot slot = menu == null ? null : DesktopMenuBindings.slot(menu, ref.slotIndex());
                 Session owner = sessions.sessions.get(ref.sessionId());
-                if (slot == null || !com.salts_inventory_update.api.desktop.DesktopPlayerMenuApi.serverSlotActive(slot) || DesktopMenuBindings.isVirtualSlot(menu,slot)
+                if (slot == null || !com.salts_inventory_update.api.desktop.DesktopPlayerMenuApi.serverSlotActive(slot)
+                    || !sequenceSourceAllowed(menu, slot, action, payload.actions().size())
                     || DesktopItemSourceLocks.isSlotLocked(player,slot)
                     || ref.sessionId() != DesktopPackets.PLAYER_MENU_SESSION && (owner == null || !owner.visibleToClient)) return;
             }
@@ -1939,6 +1940,16 @@ public final class DesktopContainerSessions {
         if (menu instanceof SmithingMenu) return slotIndex == SMITHING_RESULT_SLOT;
         if (menu instanceof StonecutterMenu) return slotIndex == STONECUTTER_RESULT_SLOT;
         return false;
+    }
+
+    // A single Shift-click uses the same sequenced transport as multi-slot gestures.
+    // Keep those gestures, pickup and explicit destinations off virtual controls.
+    static boolean sequenceSourceAllowed(AbstractContainerMenu menu, Slot slot,
+                                         DesktopPackets.DesktopClickAction action, int count) {
+        if (!DesktopMenuBindings.isVirtualSlot(menu, slot)) return true;
+        return count == 1 && action.quickMove() && action.button() == 0
+                && action.target() != null && action.target().sessionId() == DesktopPackets.PLAYER_MENU_SESSION
+                && permitsVirtualAction(action.targetKind(), menu, slot);
     }
 
     // A filter can implement Shift-click as an editor action while forbidding
