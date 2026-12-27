@@ -34,9 +34,11 @@ class FrameReview {
             Path right = ROOT.resolve("desktop").resolve(file);
             var label = file.substring(0, file.length() - 4);
             var create = createBody(label);
+            boolean attachment = label.matches("pipe-md-(item|fluid)-(extractor|attractor|filter)");
+            boolean pipe = label.matches("pipe-(item|controls|route)");
             if (!Files.isRegularFile(left) || !Files.isRegularFile(right)) {
                 notes.append(label).append(Files.isRegularFile(left) ? ",original only\n" : ",desktop only\n");
-                if (create != null || label.equals("crashed-ship") || label.startsWith("energy-") || label.startsWith("collector-")
+                if (attachment || pipe || create != null || label.equals("crashed-ship") || label.startsWith("energy-") || label.startsWith("collector-")
                         || label.startsWith("rf-") || refinedGrid(label) || label.startsWith("laser-node")
                         || label.startsWith("classic-request") || scriptEditor(label)
                         || label.matches("idnet-(focus|search|rename|delete)")
@@ -51,6 +53,8 @@ class FrameReview {
             if (a == null || b == null || a.getWidth() != b.getWidth() || a.getHeight() != b.getHeight())
                 throw new IOException("Incomparable captures for " + label);
             var observation = "paired";
+            if (attachment) observation = compareAttachment(label, a, b, files.contains("pipe-md-fluid-upgrades.png"), missing);
+            if (pipe) observation = comparePipe(label, a, b, missing);
             if (create != null) observation = compareCreate(label, create, a, b);
             if (label.startsWith("ada-") || label.startsWith("gis-")) observation = compareAstra(label, a, b);
             if (label.matches("transmog-(table|preview|used|reopen|strip|shift)")) observation = compareTransmog(a, b);
@@ -419,6 +423,56 @@ class FrameReview {
             throw new IOException("Charged Porter requires the hosted scale-2 capture");
         // The two bound rows, including Set and Clear, stay on the publisher screen.
         return "destinations=" + differences(a, b, 310, 318, 660, 64, 0, 0) + "/" + 660 * 64;
+    }
+
+    private static String compareAttachment(String label, BufferedImage a, BufferedImage b, boolean recipes,
+                                            java.util.List<String> missing) throws IOException {
+        if (a.getWidth() != 1280 || a.getHeight() != 900)
+            throw new IOException("Modern Dynamics requires the hosted scale-2 capture");
+        // Align once on three open and twelve disabled wells. The side rails are
+        // anchored at the top of the content, twelve GUI units higher in the original.
+        var grid = align(b, a.getRGB(550, 284, 180, 108, null, 0, 180), 550, 284, 180, 108, -4, 4, 2, 450);
+        int buttons = differences(a, b, 568, 410, 144, 40, grid.dx, grid.dy);
+        int limit = differences(a, b, 738, 334, 60, 54, grid.dx, grid.dy);
+        int left = grid.dx - 2, top = grid.dy + 24;
+        int rail = differences(a, b, 426, 264, 36, 144, left, top);
+        int recipe = recipes ? differences(a, b, 430, 412, 28, 28, left, top) : 0;
+        int tab = differences(a, b, 822, 260, 32, 32, grid.dx + 2, top);
+        String result = "sample grid=" + grid.pixels + " settings=" + buttons + " limit=" + limit
+                + " upgrades=" + rail + " recipe=" + (recipes ? recipe : "absent") + " folded tab=" + tab;
+        if (grid.pixels + buttons + limit + rail + recipe + tab != 0)
+            missing.add(label + " attachment artwork differs " + result);
+        return result;
+    }
+
+    private static String comparePipe(String label, BufferedImage a, BufferedImage b,
+                                      java.util.List<String> missing) throws IOException {
+        if (a.getWidth() != 1280 || a.getHeight() != 900)
+            throw new IOException("Pipez requires the hosted scale-2 capture");
+        String result;
+        int changed;
+        if (label.equals("pipe-route")) {
+            // The real barrel position depends on spawn. Keep the destination
+            // well and controls, excluding the dynamic coordinate string.
+            var fields = align(b, a.getRGB(478, 240, 324, 148, null, 0, 324), 478, 240, 324, 148, 0, 28, 2, 450);
+            int well = differences(a, b, 478, 392, 36, 36, fields.dx, fields.dy);
+            int modes = differences(a, b, 714, 390, 88, 40, fields.dx, fields.dy);
+            int actions = differences(a, b, 514, 438, 252, 40, fields.dx, fields.dy);
+            result = "fields=" + fields.pixels + " destination=" + well + " modes=" + modes + " actions=" + actions;
+            changed = fields.pixels + well + modes + actions;
+        } else {
+            var panel = align(b, a.getRGB(478, 268, 324, 184, null, 0, 324), 478, 268, 324, 184, 0, 28, 2, 450);
+            int tabs = 0;
+            if (label.equals("pipe-controls")) {
+                // The selected item tab extends two GUI units beyond the two inactive tabs.
+                for (int i = 0; i < 3; ++i)
+                    tabs += differences(a, b, i == 0 ? 426 : 430, 272 + 50 * i, 32, 32, panel.dx - 2, panel.dy);
+            }
+            result = "filter list and controls=" + panel.pixels + " type icons=" + tabs;
+            changed = panel.pixels + tabs;
+        }
+        if (changed != 0) missing.add(label + " pipe artwork differs " + result);
+        return result;
     }
 
     private static String compareBrewer(BufferedImage a, BufferedImage b, java.util.List<String> missing)
