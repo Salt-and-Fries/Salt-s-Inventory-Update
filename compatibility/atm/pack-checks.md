@@ -200,3 +200,22 @@ perform different actions, so total durations cannot establish overhead.
 The hosted comparison [52045098125](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52045098125) paired the two ATM10 runs.
 The original ATM11 Creative failure described above still limits the
 comparison for that pack. Recheck both clients on the release candidate.
+
+### Colorwheel ports
+
+The three other Colorwheel 1.3.3 releases use the same read-only
+command as ATM10. Each SIU profile passed 17 checks and captured
+four frames, including the command entry and the enabled alert
+message in the HUD. The matching originals also returned the setting.
+These checks do not load a shader pack.
+
+| Target | Runtime companions | Original | Desktop | Comparison |
+| --- | --- | --- | --- | --- |
+| Forge 1.20.1 | Flywheel 1.0.6, Embeddium 0.3.31 and Oculus 1.8.0 | [52047102360](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52047102360) | [52047099207](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52047099207) | [52047915465](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52047915465) |
+| Fabric 1.20.1 | Flywheel 1.0.6 and Iris 1.7.6 | [52047878265](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52047878265) | [52047874891](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52047874891) | [52048783965](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52048783965) |
+| Fabric 1.21.1 | Flywheel 1.0.7, Sodium 0.6.13 and Iris 1.8.8 | [52047096363](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52047096363) | [52047093369](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52047093369) | [52047919019](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52047919019) |
+
+The first Fabric 1.20.1 launches ([52047087407](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52047087407) and [52047090219](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52047090219))
+failed during startup. Both clients now use the same matched LWJGL
+3.3.2 setup as the Aether fixture. The development launcher change
+does not alter the installed mod or its dependency list.

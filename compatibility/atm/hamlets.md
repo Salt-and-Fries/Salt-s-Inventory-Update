@@ -59,6 +59,8 @@ The corresponding vanilla resources differ on all six Minecraft versions.
 | Fabric 1.21.1 | `9114e5bf0` | [52045949606](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52045949606) | [52045946492](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52045946492) | 54 / 12 |
 | NeoForge 1.21.1 | `7755a14d8` | [52046317124](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52046317124) | [52046313877](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52046313877) | 54 / 12 |
 | NeoForge 26.1.2 before background correction | `98b3cb1c8` | [52044859120](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52044859120) | [52044855561](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52044855561) | 51 / 11 |
+| NeoForge 26.1.2 with background correction | `11ab2b39e` | See original above | [52047072735](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52047072735) | 52 / 11 |
+| Fabric 26.3 | `58767490d` | [52047892305](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52047892305) | [52047888876](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52047888876) | 49 / 10 |
 
 The double chest shows six rows and the wreck three. The desktop
 keeps the complete storage grid separate from player slots. Random
@@ -107,6 +109,15 @@ by both Minecraft and Better Advancements. The server entry, progress
 and rewards remain intact. The other four audited releases of When
 Dungeons Arise predate this texture API.
 
+The corrected `tree-dungeons_arise` frame shows the planks behind the
+same icons and connecting lines. The desktop also checks that Minecraft
+resolved the background to an existing resource. This comparison used
+Minecraft's advancements screen. The Better Advancements renderer in
+the pack reads the same display, but the comparison did not open that
+renderer. On Fabric 26.3, both clients show the same two debug settings,
+chat reply, journal title and second page after switching to Fabric API
+0.170.0 to satisfy the bundled OmegaConfig dependency.
+
 ## Limits
 
 The controlled placements do not cover biome selection, generated village
@@ -115,3 +126,7 @@ production-world check, run `/wits` inside a naturally generated structure
 and again outside its boundary. Compare the reported structure with the
 actual site. Reopen the wagon after rejoining, read the remaining journal
 pages, and verify that debug settings still match their previous values.
+
+NeoForge 26.3 passed on `11ab2b39e`. See original [52047078582](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52047078582),
+desktop [52047075631](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52047075631) and comparison [52047929655](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52047929655). The corresponding
+Fabric comparison is [52048790905](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52048790905).

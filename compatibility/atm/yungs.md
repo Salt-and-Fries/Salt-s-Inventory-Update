@@ -127,3 +127,19 @@ appears at the top after summoning and remains clear of player gear
 and both effect labels. The original darkens the world behind the
 central inventory. The separate character window leaves the bar bright
 above the controls. In both captures the bar disappears on return.
+
+NeoForge 26.1.2 also passed the five travel frames on `11ab2b39e`
+in the [original](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52047108304)
+and [desktop](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52047105324)
+runs with 85 desktop checks and 21 frames. The summoning sequence
+precedes the bar, the two effect labels stay beside the character
+window, and the bar clears on return to the Overworld.
+
+Forge 1.20.1 on `58767490d` shows the same full-width purple health
+indicator, effect layout and cleanup in the [original](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52047912330)
+and [desktop](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52047908935)
+captures with 85 desktop checks and 21 frames.
+
+Forge 1.20.1 ran the same dragon encounter on `58767490d`.
+The original [52047912330](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52047912330) and desktop [52047908935](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52047908935) passed, with 85
+desktop checks and 21 captures. See comparison [52049016724](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52049016724).

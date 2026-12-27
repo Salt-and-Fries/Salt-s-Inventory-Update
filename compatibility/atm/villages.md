@@ -146,3 +146,7 @@ languages. With a production 1.20.1 installation, first confirm a world
 opens with the 1.0.4 library. Visit a basalt hut and mushroom hut, verify
 the original barrel contents and read the recovered journal. Check both
 the loaded structures and the saved player inventory after rejoining.
+
+Fabric 1.21.1 ran the original [52047885449](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52047885449) and desktop [52047881874](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52047881874)
+from `58767490d` with the Formations library present. The desktop
+passed 74 checks with 12 captures. See comparison [52048787536](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52048787536).

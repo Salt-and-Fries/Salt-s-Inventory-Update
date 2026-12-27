@@ -261,6 +261,28 @@ route. The drive probe compares access for a second, non-operator actor
 before and after connecting a Security Manager, then replaces the drive
 with one of the same type to check that the old session cannot return.
 
+All four desktops passed at `d502b2999dcc84ae76d5ecb351c09ce3703cc89a`.
+NeoForge [52048356388](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52048356388) on 1.21.1 and [52048359834](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52048359834)
+on 26.1.2 recorded 455 checks and 55 frames each. Fabric
+[52048363346](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52048363346) and [52048366727](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52048366727) recorded 440 checks
+and 53 frames each in the same order. Each retained the exact window
+through a physical Escape and restore, then used the configured
+destination on X and Escape. In the last trial the first X waited
+for the placement acknowledgement. A second X preserved the same
+pending request. The server and reopened menu agreed on all four stone.
+The three additional placed menus resumed. The real Security Manager
+denied the second actor, the old drive could not resume after replacement
+and the new drive opened in a fresh session.
+
+Paired reviews at `e2acc9c3d` compared all five reopened states on
+each target. NeoForge [52048992378](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52048992378) and [52048995921](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52048995921),
+and Fabric [52048999121](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52048999121) and [52049002265](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52049002265), each found zero
+differences across the 12,960 storage and rail pixels and 28,080 matrix,
+arrow and output pixels per state after alignment. The stored stone
+changed 686 pixels relative to a neighboring empty cell. The retained
+matrix stack changed 722. The inventory return left both cells empty
+and the four stone appeared in the hotbar.
+
 ### Wireless ownership and add-ons
 
 The publisher uses a disabled player-slot index on one menu and a direct
@@ -716,6 +738,13 @@ Grid frames show one stone sample, the button result, Processing and
 Exact options and four real stone in Inventory. The SIU inventory
 is separate, leaving the publisher's side controls and upgrade strip
 attached to the grid. Clearing the sample preserved all four stone.
+
+Paired review [52048775622](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52048775622) at `d64483807` found zero
+differences across the 28,080 matrix and output pixels in each of four
+states. The loaded first cells differed from their empty neighbors by
+722 pixels in Crafting and 672 in Pattern. Both fell to zero on clear.
+The aligned storage row, Pattern processing and exact-match controls,
+encoding button and slots also matched.
 
 ### Cable Tiers, Extra Storage, Extra Disks and Universal Grid
 
