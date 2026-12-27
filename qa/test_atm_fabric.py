@@ -159,7 +159,8 @@ class FabricFixtureTests(unittest.TestCase):
                         names.update({"250398": "controlling", "858542": "searchables",
                                       "367706": "fancymenu", "511770": "drippyloadingscreen", "938643": "melody",
                                       "561885": "justzoom", "410295": "konkrete", "J81TRJWm": "konkrete",
-                                      "232131": "defaultoptions", "1099143": "keybindspurger"})
+                                      "232131": "defaultoptions", "1099143": "keybindspurger",
+                                      "296996": "rebind_narrator"})
                     if profile.startswith("enchants-"):
                         names.update({"250419": "enchdesc", "5faXoLqX": "iceberg", "1OE8wbN0": "prism",
                                       "549225": "framework"})
@@ -486,6 +487,8 @@ class FabricFixtureTests(unittest.TestCase):
                     self.assertEqual(data["frontLayout"], lock["export"])
                     if mc in ("1.20.1", "1.21.1", "26.1.2"):
                         components.add("keybindspurger")
+                    if mc in ("1.20.1", "1.21.1", "1.21.11", "26.1.2"):
+                        components.add("rebind_narrator")
                     self.assertEqual(set(expected), components)
                     config = root / "game/config/defaultoptions/keybindings.txt"
                     self.assertEqual(config.read_text(), "key_key.jump:key.keyboard.j\n")

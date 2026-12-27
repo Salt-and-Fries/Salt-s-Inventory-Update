@@ -1673,6 +1673,9 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         if scenario == "bindings":
             frames.update(bindings.DESKTOP)
             required.update(bindings.DESKTOP)
+            if "rebind_narrator" in expected:
+                frames.update(bindings.NARRATOR)
+                required.update(bindings.NARRATOR | {"bind-narrator-save", "bind-narrator-restore"})
             if "fancymenu" in expected:
                 frames.update(frontmenu.FRAMES)
                 required.update(frontmenu.CHECKS - {"front-joined"})

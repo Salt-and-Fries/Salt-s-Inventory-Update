@@ -74,7 +74,11 @@ public record KeyBindings(String version, Supplier<Object> active, Consumer<Scre
                 () -> filtered(jump), () -> {}, 4);
         frame("bind-reset", () -> click(rowButton(jump, "getBtnResetKeyBinding")),
                 () -> filtered(jump) && configured(jump));
+        if (mods.containsKey("rebind_narrator")) narrator(options, desktop);
         frame("bind-return", this::done, this::inControls);
+        if (mods.containsKey("rebind_narrator")) {
+            steps.add("bind-narrator-restore", () -> {}, this::inControls, () -> savedNarrator("b"), 4);
+        }
         steps.add("bind-close", this::done, () -> active.get() == null && configured(jump), () -> {}, 5);
 
         if (desktop) {
@@ -84,6 +88,62 @@ public record KeyBindings(String version, Supplier<Object> active, Consumer<Scre
                     () -> filtered(movement) && entry(jump) == null && movement.isDefault());
             steps.add("bind-config-return", this::done, this::inConfig, () -> {}, 4);
             steps.add("bind-config-close", () -> screen().onClose(), () -> active.get() == null, () -> {}, 5);
+        }
+    }
+
+    private void narrator(Options options, boolean desktop) {
+        var mapping = java.util.Arrays.stream(options.keyMappings)
+                .filter(key -> key.getName().equals("options.narrator")).findFirst().orElseThrow();
+        frame("bind-narrator", () -> search("narrator"), () -> filtered(mapping) && mapping.isDefault()
+                && narratorPredicate(InputConstants.KEY_B, InputConstants.KEY_K));
+        frame("bind-narrator-changed", () -> rebind(mapping, InputConstants.KEY_K), () -> filtered(mapping)
+                && !mapping.isDefault() && narratorPredicate(InputConstants.KEY_K, InputConstants.KEY_B));
+        steps.add("bind-narrator-save", this::done, this::inControls, () -> {
+            savedNarrator("k");
+            if ((find(screen(), "Window Movement: Hold") != null) != desktop)
+                throw new IllegalStateException("Wrong controls after saving Narrator");
+        }, 6);
+        steps.add("bind-narrator-keys", () -> click(button(Component.translatable("controls.keybinds").getString())),
+                this::inKeys, () -> {}, 6);
+        steps.add("bind-narrator-filter", () -> search("narrator"), () -> filtered(mapping)
+                && narratorPredicate(InputConstants.KEY_K, InputConstants.KEY_B), () -> {}, 6);
+        frame("bind-narrator-reset", () -> click(rowButton(mapping, "getBtnResetKeyBinding")),
+                () -> filtered(mapping) && mapping.isDefault()
+                        && narratorPredicate(InputConstants.KEY_B, InputConstants.KEY_K));
+    }
+
+    // Observe the same predicate used by the mod's KeyboardHandler mixin, including
+    // the real Ctrl modifier. This does not require a text-to-speech device.
+    private static boolean narratorPredicate(int current, int prior) {
+        String pkg = "agency.highlysuspect.rebindnarrator.craftless.";
+        try {
+            Object predicate = Class.forName(pkg + "RebindNarratorBase").getMethod("getImpl").invoke(null);
+            var type = Class.forName(pkg + "NarratorKeyPredicate");
+            var matches = type.getMethod("isCorrectKey", int.class);
+            if (!(boolean) matches.invoke(predicate, current) || (boolean) matches.invoke(predicate, prior)) return false;
+            if (current != InputConstants.KEY_B) return true;
+            var pressed = type.getMethod("correctModifiersPressed");
+            if ((boolean) pressed.invoke(predicate)) return false;
+            try {
+                HostedInput.hold(InputConstants.KEY_LCONTROL, true);
+                return (boolean) pressed.invoke(predicate);
+            } finally {
+                HostedInput.hold(InputConstants.KEY_LCONTROL, false);
+            }
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot inspect the publisher's Narrator binding", failure);
+        }
+    }
+
+    private static void savedNarrator(String key) {
+        var options = Minecraft.getInstance().gameDirectory.toPath().resolve("options.txt");
+        try {
+            String saved = Files.readAllLines(options).stream().filter(s -> s.startsWith("key_options.narrator:"))
+                    .findFirst().orElseThrow(() -> new IllegalStateException("Narrator missing from options.txt"));
+            if (!saved.split(":")[1].equals("key.keyboard." + key))
+                throw new IllegalStateException("Unexpected saved Narrator binding " + saved);
+        } catch (IOException failure) {
+            throw new IllegalStateException("Cannot read saved Narrator key", failure);
         }
     }
 

@@ -3,7 +3,7 @@
 import json
 from pathlib import Path
 
-from . import fabric, frontmenu, kitchen, landmarks, pack
+from . import catalogfiles, fabric, frontmenu, kitchen, landmarks, pack
 
 PINS = json.loads(Path(__file__).with_suffix(".json").read_bytes())
 PROFILES = landmarks.PROFILES
@@ -14,6 +14,7 @@ ZOOM_WORLD = {"zoom-normal", "zoom-in", "zoom-wheel", "zoom-release"}
 ZOOM_OPTIONS = {"zoom-general", "zoom-advanced", "zoom-controls"}
 FRAMES = CONTROLS | LIST | ZOOM_WORLD | ZOOM_OPTIONS | {"zoom-inventory"}
 PURGE = {"bind-purge", "bind-restore"}
+NARRATOR = {"bind-narrator", "bind-narrator-changed", "bind-narrator-reset"}
 DESKTOP = {"bind-toggle", "bind-shortcut"}
 WORLD = {"bind-radial", "bind-radial-restored", "bind-store", "bind-load", "bind-bookmark", "bind-alt-radial"}
 BUNDLE = WORLD | {"bind-bundle", "bind-editor", "bind-reordered", "bind-camera", "bind-character"}
@@ -46,9 +47,15 @@ def bundle(game, version):
     return seed
 
 
+def narrator(mc, loader):
+    if mc in ("26.2", "26.3"):
+        return []
+    return catalogfiles.inputs(mc, loader, {"rebind-narrator": "rebind_narrator"}, {}, scopes=("Native",))
+
+
 def fabric_pins(mc):
     key = mc + "-fabric"
-    return [*PINS[key].values(), *frontmenu.PINS[key].values(), kitchen.balm(mc, "fabric")]
+    return [*PINS[key].values(), *frontmenu.PINS[key].values(), kitchen.balm(mc, "fabric"), *narrator(mc, "fabric")]
 
 
 def stage(version, game):
@@ -57,6 +64,9 @@ def stage(version, game):
         files = files | frontmenu.PINS[version]
     artifacts = [fabric.artifact(pin, game) for pin in files.values()]
     expected = {mod: pin["release"] for mod, pin in files.items()}
+    for pin in narrator(version, "forge" if version == "1.20.1" else "neoforge"):
+        artifacts.append(fabric.artifact(pin, game))
+        expected[pin["mod"]] = pin["filename"][:-4].rsplit("-", 1)[1]
     if version in kitchen.PACKS:
         source, _, release = kitchen.PACKS[version]
         path = f"mods/balm-neoforge-{version}-{release}.jar"
@@ -74,6 +84,8 @@ def stage(version, game):
 def screens(mc, mods):
     folder = "controls" if mc == "1.20.1" else "options.controls"
     entries = LIST | (PURGE if "keybindspurger" in mods else set())
+    if "rebind_narrator" in mods:
+        entries.update(NARRATOR)
     result = dict.fromkeys(CONTROLS, f"net.minecraft.client.gui.screens.{folder}.ControlsScreen")
     result.update(dict.fromkeys(entries, KEYS))
     result.update(dict.fromkeys(ZOOM_WORLD, ""))
