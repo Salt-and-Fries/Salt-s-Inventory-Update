@@ -170,20 +170,23 @@ final class BuildingSettings {
             if (!registry.getClass().getSimpleName().equals("ForgeConfigRegistryImpl"))
                 throw new IllegalStateException("Unexpected config port registry " + registry);
 
-            // 21.1.6 disables testing even in development. Later releases register both a sample
-            // Forge-backed server config and a native NeoForge factory only in development.
-            boolean expected = !legacy && !production;
+            // CommonAbstractions.isDevelopmentEnvironment(String) adds a mod-specific JVM
+            // opt-in on top of the loader mode. Running a dev client alone is insufficient.
+            boolean optedIn = Boolean.getBoolean("forgeconfigapiport.isDevelopmentEnvironment");
+            boolean expected = !legacy && !production && optedIn;
             var view = lookup(version, false, "forgeconfigapiport", parent);
             var type = Class.forName("net.neoforged.fml.config.ModConfig$Type");
             var configs = Class.forName("net.neoforged.fml.config.ModConfigs");
             var filename = Class.forName("net.neoforged.fml.config.ModConfig").getMethod("getFileName");
-            var server = (Iterable<?>) configs.getMethod("getConfigSet", type).invoke(null, type.getField("SERVER").get(null));
+            var configSet = configs.getMethod("getConfigSet", type);
             boolean sample = false;
-            for (Object config : server)
-                if ("forgeconfigapiport-server-forge.toml".equals(filename.invoke(config))) sample = true;
+            for (Object category : type.getEnumConstants())
+                for (Object config : (Iterable<?>) configSet.invoke(null, category))
+                    if ("forgeconfigapiport-server-forge.toml".equals(filename.invoke(config))) sample = true;
             if (view.isPresent() != expected || sample != expected)
-                throw new IllegalStateException("Config port production=" + production + ", sample=" + sample + ", screen=" + view);
-            System.out.println("Forge Config API Port production=" + production + ", sample=" + sample
+                throw new IllegalStateException("Config port production=" + production + ", opt-in=" + optedIn
+                        + ", sample=" + sample + ", screen=" + view);
+            System.out.println("Forge Config API Port production=" + production + ", opt-in=" + optedIn + ", sample=" + sample
                     + ", factory=" + view.isPresent());
         } catch (ReflectiveOperationException failure) {
             throw new IllegalStateException("Cannot inspect Forge Config API Port", failure);
