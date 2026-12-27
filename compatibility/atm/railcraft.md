@@ -115,7 +115,9 @@ to the local component and the packet. This lost the name with SIU
 in [52053057729](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52053057729), as did [52053064103](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52053064103) on 1.21.1. The 26.1.2 reference
 [52053060696](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52053060696) stopped earlier because the Help flag had changed and
 the field was still hidden. The driver waits for the next visible
-ticket field as well as the flag.
+ticket field as well as the flag. The rerun [52055025623](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52055025623) at `f365ad2af`
+then reproduced the same upstream failure as Forge and 1.21.1. The
+server reported a plain Routing Table Book after saving `Dest=Quarry2`.
 
 The client correction reads the saved title from the Forge item tag
 or NeoForge book component. Versions 1.1.11 and 1.2.19 prefill the
@@ -129,3 +131,7 @@ passed 179 checks and captured 47 frames. The reopened title is Mining
 with the author below, the same blue bound page and the same Back, Help
 and Done controls as in the original naming screen. The final server
 read after Back and Escape still requires the new page and the old name.
+
+Forge SIU [52054196151](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52054196151) on `eafdbf394` passed 157 checks with 41 frames.
+The reopened `Mining` title, author, Help and button row match the
+initial naming view of [52054199348](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52054199348), down to the blinking caret.

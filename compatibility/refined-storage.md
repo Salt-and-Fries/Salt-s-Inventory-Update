@@ -134,13 +134,60 @@ resolved the active client at action time.
 
 | Minecraft | Original | SIU | SIU checks | SIU frames |
 |---|---|---|---:|---:|
-| 1.21.1 | [52051307681](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52051307681) | [52051965782](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52051965782) | 204 | 27 |
-| 26.1.2 | [52051294227](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52051294227) | [52051968882](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52051968882) | 203 | 27 |
+| 1.21.1 | [52051307681](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52051307681) | [52051965782](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52051965782) | 177 | 27 |
+| 26.1.2 | [52051294227](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52051294227) | [52051968882](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52051968882) | 176 | 27 |
 
 Side-by-side reviews [52052718213](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52052718213) and
 [52052721365](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52052721365) show the matching list and tree,
 the disabled Start control and the restored list. These reviews
 paired images for inspection before the pixel checks were added.
+
+### Completing a Grid order
+
+The expanded case supplies exactly one oak log to that same network.
+Start becomes available. Both clients submitted a request for one
+plank, observed the whole recipe batch of four in storage and moved
+all four to inventory. The server checked storage before and after
+withdrawal, both empty cursors and all 32 unrelated stone. In the
+first original-client probes [52053581671](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52053581671) and
+[52053587719](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52053587719), the client sent a click to the
+destination while the publisher still considered the craftable
+resource hovered. The original reopened its preview. The probe
+now moves to the slot and waits for its actual hover first.
+
+| NeoForge at `eafdbf3949b31bee80cc6ed563dab55fa36009ea` | Original | SIU | SIU checks | Paired review |
+|---|---|---|---:|---|
+| 1.21.1 | [52054212988](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52054212988) | [52054209230](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52054209230) | 221 | [52055044860](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52055044860) |
+| 26.1.2 | [52054220312](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52054220312) | [52054216762](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52054216762) | 220 | [52055048130](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52055048130) |
+
+Each run captured 37 original and 38 SIU frames. The reviewer at
+`f365ad2af7dc05c5e37d2af5cca29332d7efd4e1` measured zero different
+pixels in the preview body (116,644), action strip (19,200) and
+output (2,704) for the list, tree, return from the full-screen
+tree, restored list and ready state. It also required visible
+wood artwork at both recipe nodes. The separate 26.1.2 Grid
+output frame revealed a missing automatic pin on SIU despite the
+matching preview and confirmed delivery.
+
+### Player and fallback security cards
+
+The first two consecutive permission edits arrived on the same
+channel before the first acknowledgment. The desktop deselected
+both checkboxes but only saved one. Compare [52052702124](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52052702124)
+and [52052708094](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52052708094) with their original controls
+[52052705155](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52052705155) and [52052711553](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52052711553).
+The card now queues independent changes, resets and player assignments
+in order on its own live session.
+
+The expanded runs above changed Insert and Extract together, checked
+the stored permission sets and dirty flags on the held item, reopened
+the card, reset both changes and repeated the server and reopen checks.
+All other permissions retained their initial values. The ordinary
+card also started bound to an offline visitor. Selecting the connected
+player changed the stored UUID and kept the permissions. The fallback
+card has no player selector. These results established that the stale
+italic change markers after editing and resetting were a separate
+rendering issue.
 
 ### Live grid gestures and detached inventory
 
@@ -297,8 +344,8 @@ with one of the same type to check that the old session cannot return.
 
 All four desktops passed at `d502b2999dcc84ae76d5ecb351c09ce3703cc89a`.
 NeoForge [52048356388](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52048356388) on 1.21.1 and [52048359834](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52048359834)
-on 26.1.2 recorded 455 checks and 55 frames each. Fabric
-[52048363346](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52048363346) and [52048366727](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52048366727) recorded 440 checks
+on 26.1.2 recorded 400 checks and 55 frames each. Fabric
+[52048363346](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52048363346) and [52048366727](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52048366727) recorded 387 checks
 and 53 frames each in the same order. Each retained the exact window
 through a physical Escape and restore, then used the configured
 destination on X and Escape. In the last trial the first X waited
@@ -328,19 +375,19 @@ current OPEN permissions. The held upgrade and local editor classes
 are excluded.
 
 At `d677b8ca01b89bc3f9b804f28197e9315c366fd3` the 1.21.1 NeoForge
-tier profile [52049244288](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52049244288) passed 598 checks with 69 frames.
+tier profile [52049244288](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52049244288) passed 529 checks with 69 frames.
 The hidden Elite Interface passed the full server restore check at
 the original location, rejected the same actor 32 blocks away, then
 passed at the original location again. A Security Manager denied the
 guest after connection. Replacing the machine with the same type
 invalidated its old window, and using the new block opened a fresh
 session. The Elite and Gold Autocrafters retained their own windows.
-The 26.1.2 NeoForge add-on profile [52049247470](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52049247470) passed 308 checks
+The 26.1.2 NeoForge add-on profile [52049247470](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52049247470) passed 260 checks
 with 48 frames, including the Flow Grid, Flow Monitor and Network
 Energizer restores. Step Crafter and Step Crafter Manager resumed in
-[52049250832](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52049250832) with 207 checks and 32 frames.
+[52049250832](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52049250832) with 175 checks and 32 frames.
 The matching 1.21.1 NeoForge Step Crafter run [52051738491](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52051738491)
-at `c149dc129786b80c466348b91ce0f5d2a1daa3fd` passed 207 checks and
+at `c149dc129786b80c466348b91ce0f5d2a1daa3fd` passed 175 checks and
 32 frames. Both machine windows resumed. The pending order of 37
 was present on disk and in the restored machine, with four planks
 still in the player's inventory.
@@ -706,7 +753,7 @@ expose the new pattern on these pins.
 
 On NeoForge at `e8e030bfe67e47fccb3576dee1dddfc9d96bc753`,
 [52053590536](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52053590536) on 1.21.1 and [52053593323](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52053593323)
-on 26.1.2 each passed 382 checks and saved 55 captures. Ctrl-clicking
+on 26.1.2 each passed 327 checks and saved 55 captures. Ctrl-clicking
 the JEI transfer button for a chest opened one request for eight oak
 planks. Both previews show two missing logs and Start disabled. Cancel
 returned to the same wireless Grid. The server checked the held item's
@@ -726,7 +773,7 @@ now queues the publisher's alternatives packet behind the amount
 update on the same live menu. Other amounts keep their usual path.
 
 At `7bbe35614d56831e68a7d77fcdb25264e1b8fa1b` each NeoForge SIU
-run passed 368 checks with 53 frames. The two original clients
+run passed 315 checks with 53 frames. The two original clients
 captured 38 frames each. The original fixture seeds the sand-to-glass
 ghost slots. SIU transfers the recipe from JEI. Both then click the
 actual ingredient, type the amount, search for `minecraft:sand`
@@ -855,7 +902,7 @@ publisher's server menu.
 
 The matching SIU failure [52046307432](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52046307432) also reached the duplicate
 Pattern Grid seed after both Crafting Grid focus and clear checks.
-With one shared stack, [52047455389](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52047455389) passed 493 checks with 54
+With one shared stack, [52047455389](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52047455389) passed 439 checks with 54
 frames and the original [52047458534](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52047458534) captured 52 at
 `d4aaceb411dbd18c103b3a92b7094f7579275dd5`. Both loaded Pattern
 Grid frames show one stone sample, the button result, Processing and

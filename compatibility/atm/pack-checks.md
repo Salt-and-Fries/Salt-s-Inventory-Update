@@ -219,3 +219,47 @@ The first Fabric 1.20.1 launches ([52047087407](https://github.com/Salt-and-Frie
 failed during startup. Both clients now use the same matched LWJGL
 3.3.2 setup as the Aether fixture. The development launcher change
 does not alter the installed mod or its dependency list.
+
+## Configured entries and scripted recipes
+
+On `e8e030bfe` the ATM10 desktop passed 761 checks with 122 captures
+([52053596177](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52053596177)). ATM11 passed 584 checks with 93 captures ([52053599173](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52053599173)).
+Both ran the actual client exports. These are scripted scenarios,
+not exhaustive playthroughs.
+
+* Both exports declare Entro under
+  `config/mysticalcustomization/crops/entro.json`. Mystical Customization
+  6.0.2 and 7.0.0 contribute the crop through Mystical Agriculture.
+  Search for the seeds and essence separately and require the exact
+  `mysticalagriculture:entro_seeds` and `mysticalagriculture:entro_essence`
+  stacks on the visible JEI item tab. The pack supplies the artwork.
+  The ATM11 definition disables infusion, so the assertion concerns
+  actual ingredient visibility. It makes no assumption about the
+  existence of a crafting recipe. Returning to the crafting-table
+  search and switching equipment panels still preserves the search.
+* ATM10's `kubejs/server_scripts/mods/Draconic Evolution/draconic_evo.js`
+  invokes Occultism KubeJS 1.11.0 to create both normal and awakened
+  Draconium crushing recipes. For each metal, the server resolved
+  `allthemods:occultism/crushing/<metal>_dust`, accepted the ingot
+  and returned the corresponding dust. The desktop opened the real
+  Crusher Spirit category via JEI, found that exact recipe holder in
+  a visible placement and returned with a clear cursor. The
+  `pack-crush-awakened_draconium` frame shows the ingot, arrow and
+  dust inside the native panel and both player windows separately.
+  No SIU recipe synthesis or item conversion is involved.
+* ATM10 uses the Chipped recipe bridge in Rechiseled. The hosted
+  client filtered for Stone Mini Tiles, distinguished the smooth
+  stone alternative by item identity, selected and converted the
+  second stack. The server confirmed 13 and 5 matching Chipped tiles
+  and an empty cursor. File 7524185 advertises 2.0 in its filename
+  and reports 1.3 in the loaded mod list.
+
+The archive scan ([51936221307](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51936221307), [file digests](route-files.csv))
+also covers the Forge releases 6880327 and 5154371 and the 26.1.2
+Occultism bridge 8759621 outside these exports. The crop loaders
+register data, commands and messages. The scripting bridge supplies
+recipe schemas, ingredient and result wrappers and, on the later
+release, ritual item types. The menu references in that release
+include the loader's ModContainer. None of those three archives
+supplies the tested recipe layout. Pack captures alone do not
+establish the behavior of all other script and crop configurations.

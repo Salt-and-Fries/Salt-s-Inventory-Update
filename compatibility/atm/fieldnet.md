@@ -110,3 +110,24 @@ Preserve the warnings, provide a translatable Filter Preview fallback,
 lock the active source and verify the sample list. The server must
 remain unconfigured for these two unfinished upgrades. Routers 1.2.0
 still has its own message and requires exact client and server values.
+
+At `af9c47aee`, 1.21.1 SIU [52054570368](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52054570368) (184 checks, 24 frames) and
+original [52054573382](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52054573382) show Set Filter with the same green query and
+preview position. On 1.21.11, SIU [52054557721](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52054557721) (174 checks, 24 frames)
+and original [52054560981](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52054560981) both changed the sample and kept the server
+unconfigured, but both text fields looked empty. Routers 1.3.0 sends
+RGB green and red to an ARGB text field. The client correction sets
+opaque alpha on just those two validation colors. The driver submits
+an unknown value, then a valid mod or tag, and inspects the text
+inside the input borders for the expected foreground color.
+
+In Routers 2.14.4 on 26.1.2, Shift-use opens a separate client screen
+without a menu. Plain use does nothing. In [52054564146](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52054564146) (220 SIU checks
+and 34 frames) and [52054567250](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52054567250) (29 original frames) at `af9c47aee`,
+mouse selection saved `minecraft`, `minecraft:logs` and a stock request
+for 37 clay balls. All three reopened with populated samples. The
+stock amount field and check button line up beside that preview in
+both clients. The suggestion layer temporarily covers the amount
+input, so the fixture sets the amount first. The original tag and stock
+query captures still showed blank fields from the preceding frame.
+Their server checks and reopened values were correct.

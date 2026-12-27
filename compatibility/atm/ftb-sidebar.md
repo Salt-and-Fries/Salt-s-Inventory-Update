@@ -117,6 +117,51 @@ same position, centered over the three controls.
 At `6aa035e7e` GitHub passed the [Fabric staging tests](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51881103918)
 and [profile catalog tests](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51881100243).
 
+## FTB Ranks in chat
+
+The [rank fixture](../../functional-tests/src/main/java/org/siu/fixture/FtbRanks.java)
+uses the normal chat box before visiting the sidebar. An isolated world
+defines a temporary `siuwatcher` rank. The operator adds the nearest
+player with `/ftbranks add @p siuwatcher`, sends **Watcher report**,
+revokes the rank and sends **Regular report**. The client verifies the
+actual styled text. The server checks the player's name and the
+Brigadier permission predicate for `/me`, which is denied only while the
+rank is active. The fixture removes the temporary rank afterwards.
+The initial selector `@s` failed here because the command requires a
+player selector. The isolated world has one player.
+
+| Target | Ranks | Original | SIU | Paired review |
+|---|---|---|---|---|
+| NeoForge 1.21.1 | 2101.1.5 | [52054551192](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52054551192) | [52053279944](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52053279944) | [52055035171](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52055035171) |
+| NeoForge 26.1.2 | 26.1.2.5 | [52054554507](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52054554507) | [52054223957](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52054223957) | [52055038590](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52055038590) |
+| Fabric 26.1.2 | 26.1.2.5 | [52054234007](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52054234007) | [52054230627](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52054230627) | [52055041711](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52055041711) |
+
+The NeoForge originals use `af9c47aee` to record the same Ranks pins as
+the desktops. The 1.21.1 desktop uses `14a0627aa`. The 26.1.2 desktop
+and both Fabric observations use `eafdbf394`. In the three comparisons
+at `f365ad2af`, the selector and completion appear above the input,
+membership messages remain readable, the assigned player has a cyan
+**Watcher** prefix and the first report is bold aqua. After removal,
+the next message has the ordinary name and white text. The prompt
+changes from `<rank>` to `server:siuwatcher` on 26.1.2.
+
+**Upstream stale name on NeoForge 26.1.2.** The first
+[52053288796](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52053288796) original and [52053285753](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52053285753) desktop both retained
+`Dev` after assignment. Ranks 26.1.2.5 caches ranks by player for the
+current tick and asks NeoForge to refresh names within the command.
+NeoForge retains the result. On both clients the subsequent checks
+logged `Dev` after assignment with `/me` already denied and
+`Watcher Dev` after revocation with `/me` already allowed. This
+persisted through the wait for the reply and closing chat. Only on
+this release, `rank-assigned-refresh` and `rank-revoked-refresh`
+record the prior display before explicitly calling the normal
+`Player.refreshDisplayName()` hook. The next checks require the exact
+updated name. The pictures show the result after those refreshes.
+SIU does not change rank formatting or permissions. On Fabric the
+publisher's `PlayerDisplayNameCallback` supplies the current name on
+request. Separate connected players and remote permission providers
+remain untested.
+
 ## Forge launch issue
 
 Both the [original](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51881114263)

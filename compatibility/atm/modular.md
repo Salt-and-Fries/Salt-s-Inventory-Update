@@ -147,6 +147,17 @@ It reads a server-provided sample for an installed editor and leaves
 the ordinary held menu with the publisher. Edit replies reflect the
 live stack after the server's own save.
 
+The Forge original [52051314087](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52051314087) on `0ba2eff3b` and SIU [52054186534](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52054186534) on
+`eafdbf394` have 45 and 46 frames respectively. All 323 SIU checks
+passed. Both nested Mod Filter editors show the Minecraft entry beside
+the red delete cross, five inactive rows and the same sample and Add
+button. SIU separates the inventory and shifts the Back arrow into
+the gutter. The Filter help text remains legible beyond the right
+edge. The same revision passed the installed and held editor checks
+after moving decoding to the client menu factory on 26.1.2 in
+[52054189780](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52054189780) (336 checks and 47 frames) and 26.2 in [52054193027](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52054193027)
+(340 checks and 48 frames).
+
 ## Limits
 
 These are isolated hosted clients. They do not establish performance
