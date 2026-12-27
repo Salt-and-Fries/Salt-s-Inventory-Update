@@ -1334,9 +1334,6 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         menus = set()
         fixture = PANELS[scenario]
         frames.update(fixture.FRAMES)
-        if scenario == "lights" and mc in ("1.21.1", "26.1.2"):
-            frames.update(fixture.SURVIVAL)
-            required.update(("lights-jei-colour", "lights-jei-held", "lights-jei-restored", "lights-devices-server"))
         if scenario == "uncraft":
             frames.update(uncraft.states(mc))
             required.update(uncraft.GRID_CHECKS if mc == "1.20.1" else uncraft.BOOK_CHECKS)

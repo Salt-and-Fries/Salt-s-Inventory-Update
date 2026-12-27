@@ -33,10 +33,6 @@ public final class LightsFixture {
         return LAMP.equals(String.valueOf(BuiltInRegistries.ITEM.getKey(stack.getItem())));
     }
 
-    public static boolean browser(String version) {
-        return version.equals("1.21.1") || version.equals("26.1.2");
-    }
-
     public static void prepare(ServerPlayer player, Item lamp) {
         player.getInventory().setItem(9, new ItemStack(lamp));
         player.inventoryMenu.broadcastFullState();

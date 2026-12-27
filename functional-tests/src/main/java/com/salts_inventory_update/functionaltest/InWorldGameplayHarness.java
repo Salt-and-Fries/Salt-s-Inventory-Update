@@ -27511,7 +27511,7 @@ public final class InWorldGameplayHarness {
                 server(() -> { command("gamemode survival @a"); return null; });
             }, () -> taskDone() && !infiniteItems() && nativeScreen() == null, () ->
                 check("lights-clean", light.outside() && mc.player.inventoryMenu.getCarried().isEmpty()), 8);
-            if (LightsFixture.browser(VersionInfo.MINECRAFT_VERSION)) browser();
+            browser();
         }
 
         private boolean firstLamp() {
@@ -27573,7 +27573,7 @@ public final class InWorldGameplayHarness {
                     () -> {}, 7);
             add("lights-crouch", () -> mc.options.keyShift.setDown(true), () -> LightingDevices.crouching(mc), () -> {}, 6);
             add("lights-aim", () -> LightingDevices.aim(mc, origin), () -> LightingDevices.aimed(mc, origin), () -> {}, 7);
-            add("lights-wheel", () -> HostedInput.wheel(mc, VersionInfo.MINECRAFT_VERSION.startsWith("26.")),
+            add("lights-wheel", () -> HostedInput.wheel(mc, VersionInfo.MINECRAFT_VERSION),
                     () -> LightingDevices.mode(mc.player.getMainHandItem(), true), () -> {}, 7);
             add("lights-remote", () -> server(() -> {
                 LightingDevices.equipRemote(player(), (net.minecraft.world.item.Item) registryValue("ITEM", LightingDevices.REMOTE));
@@ -27595,11 +27595,11 @@ public final class InWorldGameplayHarness {
                 add(tip.label, () -> {
                     var point = slotPoint(0, tip.slot, windowKind("INVENTORY"));
                     hudPointerAt(point[0], point[1]);
-                    tip.shift(mc, true);
+                    tip.shift(mc, VersionInfo.MINECRAFT_VERSION, true);
                 }, () -> tip.shown(mc, origin), () -> capture(tip.label), 8);
             }
             add("lights-tools-close", () -> {
-                LightingDevices.Tooltip.POSITION.shift(mc, false);
+                LightingDevices.Tooltip.POSITION.shift(mc, VersionInfo.MINECRAFT_VERSION, false);
                 closeWindows();
             }, () -> nativeScreen() == null && LightingDevices.stored(mc.player), () -> {}, 6);
         }

@@ -121,10 +121,11 @@ public final class LightingDevices {
             this.slot = slot;
         }
 
-        public void shift(Minecraft client, boolean down) {
+        public void shift(Minecraft client, String version, boolean down) {
             if (this != POSITION) return;
             try {
-                HostedInput.hold(client.options.keyShift, down);
+                if (version.equals("26.3")) HostedInput.shift(down);
+                else HostedInput.hold(client.options.keyShift, down);
             } catch (ReflectiveOperationException failure) {
                 throw new IllegalStateException("Cannot hold Shift for linked-device details", failure);
             }

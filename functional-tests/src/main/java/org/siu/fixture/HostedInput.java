@@ -68,10 +68,11 @@ public final class HostedInput {
     }
 
     /** Scroll one notch in the world through the game's normal mouse callback. */
-    public static void wheel(Minecraft mc, boolean modern) {
+    public static void wheel(Minecraft mc, String version) {
         try {
             var mouse = mc.mouseHandler;
-            long window = (long) mc.getWindow().getClass().getMethod(modern ? "handle" : "getWindow").invoke(mc.getWindow());
+            String getter = CreativeInput.classic(version) ? "getWindow" : "handle";
+            long window = (long) mc.getWindow().getClass().getMethod(getter).invoke(mc.getWindow());
             var scroll = mouse.getClass().getDeclaredMethod("onScroll", long.class, double.class, double.class);
             scroll.setAccessible(true);
             scroll.invoke(mouse, window, 0.0, -1.0);
