@@ -1,0 +1,118 @@
+# Creative items, variant labels and publisher settings
+
+The `catalogitems` and `reference-catalogitems` scenarios use the
+published files selected by [the release inventory](route-files.csv).
+The reference starts without SIU. Both clients build real Creative tabs,
+open a category, scroll to the publisher's entries, search, hover the
+first result, carry one item and put it in an unused hotbar slot. The
+server must own that exact stack and the cursor must be empty. An
+unexpected menu type from the sampled publisher fails the probe so a
+new dedicated screen cannot silently inherit this evidence.
+
+## Which surface owns each action
+
+| Publisher | Route and distinguishing detail |
+|---|---|
+| Connected Glass | Its own Creative category. Clear Black Stained Glass Pane also appears in global Search with the blue category name. |
+| Factory Blocks | Building Blocks. The entries share the name Factory Block. Individual secondary lines such as Dotted Rusty Plate distinguish textures. |
+| Laser Bridges & Doors | Redstone Blocks. The first named result is Laser Fence Source Block. Deimos supplies the separate settings screen. |
+| Wither Skeleton Tweaks | Combat for the blade, Ingredients for the skull fragment. The blade uses the normal equipment tooltip. |
+| AllTheCompressed | The first tier of Acacia Log shows a localized total of nine blocks. The legacy JEI class declares an ID but adds no category or screen. |
+| Ranged Pumps | Its own tab. Search uses the qualified item ID to avoid unrelated results containing “pump”. In survival, using the placed block returns the operating state and the tank and energy line via chat. |
+| Repeatable Trial Vaults | The mod adds a reset hint to the vanilla trial key and ominous trial key. The check counts it once on each and requires zero on unrelated items. |
+
+Factory Blocks and Laser Bridges append to long vanilla lists. The
+initial [52090699666](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52090699666) desktop and [52090703588](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52090703588) reference
+incorrectly expected the first slot to be owned by the publisher.
+The probe now verifies the actual first entry and advances by complete
+rows using the wheel. It still requires a matching visible cell.
+
+On `ceae7bd34` the initial three categories matched on both pack
+versions. Compare [52092068059](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52092068059) with [52092064596](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52092064596) for
+1.21.1 and [52092074982](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52092074982) with [52092071447](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52092071447) for 26.1.2.
+The native Search page includes the hotbar below the grid. SIU uses
+the live HUD hotbar and a shorter title-bar field that scrolls the
+typed query. The blue owner line sits above the gray Factory Blocks
+variant in both. Those runs stopped at the Deimos preview and count
+as partial observations only.
+
+## Settings outside the desktop
+
+The scenario opens the same Deimos factory as the publisher's config
+link. The Laser Bridges field starts at 15. Deimos previews the value
+on each tick via `DeimosConfigScreen.tick`, so entering 12 changes the
+live value before Done. Cancel reloads the file. A separate edit must
+survive Done and reopening, followed by restoring the initial value.
+This exercises the config itself without requiring another mod-list
+launcher.
+
+For Fusion, the harness adds a resource pack with no artwork, a
+compatible vanilla format and a Fusion minimum version of 99.0.0.
+The warning must come from Fusion. Cancel leaves the pack available.
+Confirm moves it to the selected list. Removal followed by closing
+must leave the active resource packs unchanged.
+
+## Pack file differences
+
+On ATM10, Wither Skeleton Tweaks file `6751432` and audited release
+`pUJycDBS` have identical classes, assets and mod metadata. Their
+archive manifests differ and the two recipe files differ in line
+endings. Repeatable Trial Vaults file `8020541` adds a Brazilian
+Portuguese translation and changes the version from 1.0.2 to 1.0.3
+relative to `5643915`. Their class files and reset tags match.
+These are archive comparisons, separate from the exact files launched
+in the isolated scenarios.
+
+## Global Search correction
+
+The first valid original searches found Dotted Rusty Plate on
+[1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52092929819) and
+[26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52092938254). Desktop
+[52092925721](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52092925721) and [52092934195](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52092934195)
+returned no hits despite finding the same block by its common name.
+The modern desktop discarded native matches whose name or ID did
+not contain the text. It also skipped the global index refresh when
+it built a new catalog. The 1.20.1 implementation scanned all names
+and IDs itself, bypassing tooltip indexing entirely.
+
+Core now uses Minecraft's tag and tooltip search trees directly.
+On 1.20.1 the native tab rebuild already refreshes those indexes.
+On newer releases a successful tab rebuild publishes the search
+tab contents to the session and still refreshes loader-specific
+category indexes. The game owns result ordering and index lifetime.
+This avoids the former full scan on misses. There is no timing claim.
+
+Each current profile searches the real variant name and
+`#factory_blocks:factory`. The tag has 48 entries in each of the
+twelve inspected releases. The first tag probe in
+[52093954836](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52093954836) sampled the blue line twice. Its screenshot
+and the original each contain 1,040 dark-purple glyph pixels. The
+probe now measures the tag one text row below the blue owner and
+requires both lines.
+
+## Hosted comparisons
+
+The original in each row ran at `9b4e8f653`. The desktop at
+`edc93ffeb` includes the corrected tag measurement. Each client
+used the matching audited file hashes. The counts are for SIU.
+All rows cover the first three item publishers plus Deimos and
+Fusion. Forge and both NeoForge pack versions also cover Wither Skeleton
+Tweaks, AllTheCompressed and Ranged Pumps. Repeatable Trial Vaults
+appears on 1.21.1 and the 26.x targets.
+
+On the pack versions the two clients agree on the Immolation Blade
+attributes (12 attack damage and 2 attack speed), the compressed
+block total of nine, and one gold hint on each trial key. The
+placed pump reports insufficient energy and an empty tank with
+0 of 32,000 FE. No screen opened. Forge has the older Blazing
+Immolation Blade and a stone background on the config screen.
+In all four pairs,
+the settings field, buttons, pack warning and confirmation remain
+publisher-owned and match the original.
+
+| Target | Original | SIU | Checks / frames |
+|---|---|---|---|
+| 1.20.1 Forge | [52093951022](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52093951022) | [52094632624](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52094632624) | 122 / 33 |
+| 1.21.1 NeoForge | [52093937109](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52093937109) | [52094625428](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52094625428) | 144 / 39 |
+| 26.1.2 NeoForge | [52093944084](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52093944084) | [52094628999](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52094628999) | 144 / 39 |
+| 26.3 Fabric | [52093958342](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52093958342) | [52094636374](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52094636374) | 99 / 26 |

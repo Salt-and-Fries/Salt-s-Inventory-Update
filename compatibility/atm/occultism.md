@@ -177,6 +177,26 @@ text) and modern item filters retain upstream persistence and ownership.
 The entity tests verify real slot contents and close on removal.
 [ATM11](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51248055382) also checks the physical list filter.
 
+The legacy spirit labels share the controller's margin issue. The publisher
+also formats the name with explicit gold, which overrides a widget's text
+color. SIU samples the two spirit atlases on resource reload and keeps the
+bold name, italic job and original wording. On light panels it removes
+only the leading gold code and applies a deeper gold. Dark panels keep
+the publisher's gold when it has sufficient contrast. Normal screens
+retain the original colors.
+
+The [native carrier](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52093347357) and [SIU carrier](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52093343938)
+showed the name changing from `#fca800` to `#5f3300` and the job from
+`#fcfcfc` to `#3f3f3f` on `#c6c6c6`. Calculated contrast rose from
+1.14 to 6.27 for the name and from 1.66 to 6.17 for the job.
+The [Ars wrappers](ars.md) and standalone spirit menus use the same
+labels. Forge [52092096151](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52092096151) and NeoForge [52092107027](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52092107027) at
+`ceae7bd34` each passed 89 standalone checks with ten captures.
+[OccultCapacityTest](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52092561923) at `e817c421f` exercises
+the palette with light, medium and dark samples and checks native ABGR
+channel order. The dark samples are unit coverage. A resource pack can
+still place a pattern behind a label that differs from its sampled point.
+
 Both calling books, the modern familiar tablet and the Dictionary of Spirits
 use standalone screens. The managed-machine book needs two linked endpoints
 for upstream synchronization. The fixture links it to a placed furnace.
