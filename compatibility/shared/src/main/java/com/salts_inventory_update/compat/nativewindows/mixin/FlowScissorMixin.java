@@ -4,10 +4,9 @@ import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.salts_inventory_update.api.client.desktop.DesktopNativeRenderTarget;
+import com.salts_inventory_update.compat.nativewindows.LegacyFluidLayer;
 import com.salts_inventory_update.compat.nativewindows.NativeScissor;
 import net.minecraft.client.renderer.Rect2i;
-import org.lwjgl.opengl.GL11;
-import org.lwjgl.system.MemoryStack;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Pseudo;
 import org.spongepowered.asm.mixin.Shadow;
@@ -36,25 +35,6 @@ abstract class FlowScissorMixin {
             at = @At(value = "INVOKE", target =
                     "Ldev/technici4n/moderndynamics/client/screen/FluidAttachedIoScreen;drawFluidInGui"))
     private void siu$fluid(@Coerce Object graphics, @Coerce Object fluid, int x, int y, Operation<Void> draw) {
-        if (DesktopNativeRenderTarget.current().isEmpty()) {
-            draw.call(graphics, fluid, x, y);
-            return;
-        }
-        try (var stack = MemoryStack.stackPush()) {
-            var mask = stack.malloc(4);
-            GL11.glGetBooleanv(GL11.GL_COLOR_WRITEMASK, mask);
-            boolean red = mask.get(0) != 0, green = mask.get(1) != 0, blue = mask.get(2) != 0;
-            // The preceding vanilla item batches normally end with blending off.
-            // Capture skips those slots. Leave cutout pixels to the native shader.
-            boolean blend = GL11.glIsEnabled(GL11.GL_BLEND);
-            if (blend) GL11.glDisable(GL11.GL_BLEND);
-            GL11.glColorMask(red, green, blue, false);
-            try {
-                draw.call(graphics, fluid, x, y);
-            } finally {
-                GL11.glColorMask(red, green, blue, mask.get(3) != 0);
-                if (blend) GL11.glEnable(GL11.GL_BLEND);
-            }
-        }
+        LegacyFluidLayer.cutout(draw, graphics, fluid, x, y);
     }
 }

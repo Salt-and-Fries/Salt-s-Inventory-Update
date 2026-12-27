@@ -37,6 +37,7 @@ class FrameReview {
             boolean attachment = label.matches("pipe-md-(item|fluid)-(extractor|attractor|filter)");
             boolean water = label.matches("pipe-md-fluid-(sample|refilled)");
             boolean xyTank = label.matches("xy-(tank|filled|drained)");
+            boolean foundry = label.matches("pm-(foundry|large|large-ready|tanks|priority)");
             boolean catalog = label.startsWith("mcw") && label.endsWith("-search")
                     || label.equals("regions_unexplored-search") || label.equals("deeperdarker-search");
             boolean scoped = label.equals("baobab-filter");
@@ -51,7 +52,7 @@ class FrameReview {
             boolean frequency = label.matches("ender-(item|fluid)(-(personal-|team-)?(edit|reopen)|-handoff)?");
             if (!Files.isRegularFile(left) || !Files.isRegularFile(right)) {
                 notes.append(label).append(Files.isRegularFile(left) ? ",original only\n" : ",desktop only\n");
-                if (catalog || scoped || attachment || water || xyTank || pipe || requester || frequency || label.startsWith("cloud-") || create != null || label.equals("crashed-ship")
+                if (catalog || scoped || attachment || water || xyTank || foundry || pipe || requester || frequency || label.startsWith("cloud-") || create != null || label.equals("crashed-ship")
                         || label.startsWith("energy-") || label.startsWith("collector-")
                         || label.startsWith("rf-") || refinedGrid(label) || belt || laserPage || label.startsWith("laser-node")
                         || shelf || boat || coven || label.startsWith("occnet-order")
@@ -78,6 +79,7 @@ class FrameReview {
                     missing.add(label + " " + observation);
             }
             if (xyTank) observation = compareXyTank(label, a, b, missing);
+            if (foundry) observation = compareFoundry(label, a, b, missing);
             if (pipe) observation = comparePipe(label, a, b, missing);
             if (create != null) observation = compareCreate(label, create, a, b);
             if (label.startsWith("ada-") || label.startsWith("gis-")) observation = compareAstra(label, a, b);
@@ -510,6 +512,32 @@ class FrameReview {
             }
         }
         return glyphs;
+    }
+
+    private static String compareFoundry(String label, BufferedImage a, BufferedImage b,
+                                         java.util.List<String> missing) throws IOException {
+        if (a.getWidth() != 1280 || a.getHeight() != 900)
+            throw new IOException("Productive Metalworks requires the hosted scale-2 capture");
+        // The viewport moves its cells when scrolled. Compare the same scroll state
+        // in both captures, including the thumb, fuel gauge and independent upgrade rail.
+        var anchor = align(b, a.getRGB(550, 316, 226, 108, null, 0, 226),
+                550, 316, 226, 108, -4, 4, 2, 450);
+        int dx = anchor.dx, dy = anchor.dy;
+        int upgrades = differences(a, b, 792, 298, 36, 144, dx, dy);
+        int bezel = differences(a, b, 452, 316, 88, 2, dx, dy) + differences(a, b, 452, 422, 88, 2, dx, dy)
+                + differences(a, b, 452, 318, 2, 104, dx, dy) + differences(a, b, 538, 318, 2, 104, dx, dy);
+        boolean filled = label.equals("pm-tanks") || label.equals("pm-priority");
+        int top = filled ? waterDifference(a, b, anchor, 454, 318, 84, 52)
+                : differences(a, b, 454, 318, 84, 52, dx, dy);
+        int bottom = filled ? waterDifference(a, b, anchor, 454, 370, 84, 52)
+                : differences(a, b, 454, 370, 84, 52, dx, dy);
+        String result = "viewport=" + anchor.pixels + " upgrades=" + upgrades + " tank bezel=" + bezel
+                + (filled ? " mean channel changes=" : " empty well pixels=") + top + "/" + bottom;
+        if (anchor.pixels + upgrades + bezel != 0 || Math.max(top, bottom) > (filled ? 12 : 0))
+            missing.add(label + " changed Productive Metalworks " + result
+                    + describeChange(a, b, 550, 316, 226, 108, dx, dy)
+                    + describeChange(a, b, 452, 316, 88, 108, dx, dy));
+        return result;
     }
 
     private static String compareXyTank(String label, BufferedImage a, BufferedImage b,

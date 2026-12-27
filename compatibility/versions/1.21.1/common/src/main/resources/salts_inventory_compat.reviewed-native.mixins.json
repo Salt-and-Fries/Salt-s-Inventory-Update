@@ -170,6 +170,7 @@
     "XyFrameScissor",
     "XyProtoPreview",
     "XyLayerBlend",
+    "FoundryFluidMixin",
     "XyTankFluid",
     "MysticalRecipeMixin",
     "OccultMenuMixin",
