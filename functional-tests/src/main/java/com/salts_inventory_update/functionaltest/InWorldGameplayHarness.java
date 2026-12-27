@@ -22033,6 +22033,25 @@ public final class InWorldGameplayHarness {
                             Boolean.TRUE.equals(task.join()) && carried() == 0), 5);
         }
 
+        private static boolean partialSaleProtected(net.minecraft.world.entity.player.Player owner,
+                                                    AbstractContainerMenu menu) {
+            if (!SellingFixture.halfPaid(menu)) return false;
+            var input = menu.getSlot(0);
+            var ingredients = new com.salts_inventory_update.internal.desktop.RecipeSourcePool(owner, Set.of());
+            ingredients.collect(menu);
+            if (ingredients.slots().contains(input)) return false;
+            if (owner instanceof net.minecraft.server.level.ServerPlayer player) {
+                // A real, partially stocked slot can receive a matching stack. The recipe hover
+                // fallback must never offer it when the player's inventory is full.
+                var type = ClassFor("com.salts_inventory_update.server.DesktopContainerSessions");
+                boolean legacy = VersionInfo.MINECRAFT_VERSION.equals("1.20.1");
+                var sources = (List<?>) call(type, legacy ? "contextualSources" : "contextualRecipeSourceSlots",
+                        player, call(type, "sessions", player), player.inventoryMenu, legacy ? List.of() : Set.of());
+                return input.mayPlace(input.getItem()) && !sources.contains(input);
+            }
+            return true;
+        }
+
         static void sell(String label) {
             var prior = new java.util.concurrent.atomic.AtomicBoolean();
             add("fish-mute", () -> {
@@ -22050,6 +22069,9 @@ public final class InWorldGameplayHarness {
             }, () -> currentSession().menu().getSlot(0).getItem().getCount() == 2, () -> capture("fish-stock"), 8);
             add("fish-credit", () -> clickProjected(new DesktopWindowBounds(100, 12, 1, 1), -1),
                     () -> SellingFixture.halfPaid(currentSession().menu()), () -> capture("fish-credit"), 10);
+            add("fish-reserved", () -> server(() -> partialSaleProtected(player(), serverMenu())),
+                    InWorldGameplayHarness::taskDone, () -> check("fish-sale-reserved", Boolean.TRUE.equals(task.join())
+                            && partialSaleProtected(mc.player, currentSession().menu()) && carried() == 0), 5);
             add("fish-sale", () -> clickProjected(new DesktopWindowBounds(100, 12, 1, 1), -1),
                     () -> SellingFixture.sold(currentSession().menu()), () -> capture("fish-sale"), 10);
             add("fish-payout", () -> server(() -> SellingFixture.sold(serverMenu())

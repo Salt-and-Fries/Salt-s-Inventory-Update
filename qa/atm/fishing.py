@@ -20,7 +20,7 @@ CHECKS = {label + "-" + suffix for label in ("fish-box", "fish-bin", "fish-held"
 CHECKS.update({"fish-stand-native", "fish-stand-closed", "fish-held-client-lock",
                "fish-held-server-lock", "fish-held-released", "fish-wing", "fish-folded",
                "fish-rod-authority", "fish-return-authority", "fish-sound-authority", "fish-sale-authority"})
-CHECKS.update({"fish-credit-authority", "fish-sort-excluded", "fish-sort-sent", "fish-sort-protected",
+CHECKS.update({"fish-credit-authority", "fish-sale-reserved", "fish-sort-excluded", "fish-sort-sent", "fish-sort-protected",
                "fish-block-authority", "fish-manual", "fish-best", "fish-instant"})
 CHECKS.update("fish-boat-" + suffix for suffix in ("bound", "deposit", "ridden", "toggle-rider",
                                                   "reopened", "conserved", "removed"))

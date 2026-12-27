@@ -634,11 +634,22 @@ final class DesktopApiContractTest {
         @Override public boolean salts_inventory_update$manualChest() { return manual; }
     }
 
-    @Test @SuppressWarnings("unchecked")
+    @Test
     void disposalExcludesBothRecipeIngredientsAndEmptyReturnSlots() throws Exception {
         ServerPlayer player = HeadlessFixtures.playerWithInventory();
-        Object sessions = sessions();
         var chest = new RecipeChest(player.getInventory());
+        checkRecipeRole(player, chest, () -> DesktopSortSlots.markManualChest(chest));
+        assertTrue(DesktopSortSlots.manualChest(chest));
+        var type = menuType("dedicated_disposal");
+        var bin = new TestMenu(type);
+        DesktopMenuBindings.registerStorage(type, (menu, slot) -> false);
+        checkRecipeRole(player, bin, () -> DesktopMenuBindings.registerManualStorage(type));
+        assertFalse(DesktopSortSlots.manualChest(bin), "Dedicated menu types use the shared registration");
+    }
+
+    @SuppressWarnings("unchecked")
+    private static void checkRecipeRole(ServerPlayer player, AbstractContainerMenu chest, Runnable reserve) throws Exception {
+        Object sessions = sessions();
         Slot ingredient = chest.getSlot(0), free = chest.getSlot(1);
         ingredient.set(new ItemStack(net.minecraft.world.item.Items.DIRT, 9));
         Field sessionMap = sessions.getClass().getDeclaredField("sessions");
@@ -649,7 +660,7 @@ final class DesktopApiContractTest {
             ServerPlayer.class, sessions.getClass(), AbstractContainerMenu.class, isLegacy() ? List.class : Set.class);
         scan.setAccessible(true);
         for (boolean disposal : List.of(false, true)) {
-            if (disposal) DesktopSortSlots.markManualChest(chest);
+            if (disposal) reserve.run();
             var hover = (List<Slot>) scan.invoke(null, player, sessions, player.inventoryMenu, isLegacy() ? List.of() : Set.of());
             assertEquals(!disposal, hover.contains(ingredient));
             assertEquals(!disposal, hover.contains(free), "Hover clear must never return ingredients to disposal");

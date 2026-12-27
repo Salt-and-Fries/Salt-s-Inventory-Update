@@ -85,7 +85,7 @@ enum TrashCanMenus implements DesktopServerWindowHandler<AbstractContainerMenu, 
                 if (type == null || !REGISTERED.add(type)) continue;
                 var actions = panel.actions(channel);
                 NativeMenuSupport.bindNative(type, true, panel, null);
-                DesktopMenuBindings.registerStorage(type, (menu, slot) -> false);
+                DesktopMenuBindings.registerManualStorage(type);
                 DesktopServerApi.registerWindow(type, panel);
                 register.accept(type, context -> panel.handle(context, channel, actions, buffers));
             }

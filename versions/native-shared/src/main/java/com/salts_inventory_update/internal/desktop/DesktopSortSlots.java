@@ -6,8 +6,8 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.function.BiPredicate;
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.function.BiPredicate;
 import java.util.function.Predicate;
 import net.minecraft.world.MenuProvider;
 import net.minecraft.world.inventory.*;
@@ -17,6 +17,8 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 /** Explicit storage/output roles, shared by the client and authoritative server. */
 public final class DesktopSortSlots {
     private static final Map<MenuType<?>, BiPredicate<AbstractContainerMenu, Slot>> STORAGE = new HashMap<>();
+    // An explicit type-wide policy. A machine may decline sorting but still supply ingredients.
+    private static final BiPredicate<AbstractContainerMenu, Slot> MANUAL_STORAGE = (menu, slot) -> false;
     private static final Set<Block> MANUAL_CHESTS = ConcurrentHashMap.newKeySet();
     private DesktopSortSlots() {}
 
@@ -57,10 +59,19 @@ public final class DesktopSortSlots {
     }
 
     public static boolean manualOnly(AbstractContainerMenu menu) {
+        return manualChest(menu) || adapter(menu) == MANUAL_STORAGE;
+    }
+
+    /** Only the instance-specific chest restriction travels in the opening packet. */
+    public static boolean manualChest(AbstractContainerMenu menu) {
         if (!(menu instanceof ChestMenu chest)) return false;
         if (menu instanceof ChestPolicy policy && policy.salts_inventory_update$manualChest()) return true;
         return !MANUAL_CHESTS.isEmpty() && chest.getContainer() instanceof BlockEntity owner
                 && MANUAL_CHESTS.contains(owner.getBlockState().getBlock());
+    }
+
+    public static void registerManualStorage(MenuType<?> type) {
+        registerStorage(type, MANUAL_STORAGE);
     }
 
     public static synchronized void registerStorage(MenuType<?> type, BiPredicate<AbstractContainerMenu, Slot> slots) {
@@ -75,8 +86,9 @@ public final class DesktopSortSlots {
         });
     }
     public static boolean isStorage(AbstractContainerMenu menu) {
-        if (manualOnly(menu)) return false;
+        if (manualChest(menu)) return false;
         var explicit = adapter(menu);
+        if (explicit == MANUAL_STORAGE) return false;
         if (explicit == null) return vanillaStorage(menu) || AutomaticContainerSupport.isStorage(menu);
         for (int i = 0, size = DesktopMenuBindings.size(menu); i < size; i++) {
             Slot slot = DesktopMenuBindings.slot(menu, i);
@@ -99,7 +111,7 @@ public final class DesktopSortSlots {
     }
     public static boolean storageSlot(AbstractContainerMenu menu, Slot slot) {
         // Check only this slot. Calling isStorage here would rescan the menu for every candidate.
-        if (manualOnly(menu) || DesktopMenuBindings.isVirtualSlot(menu, slot)) return false;
+        if (manualChest(menu) || DesktopMenuBindings.isVirtualSlot(menu, slot)) return false;
         var explicit = adapter(menu);
         if (explicit != null) return explicit.test(menu, slot);
         if (AutomaticContainerSupport.isStorage(menu)) return AutomaticContainerSupport.storageSlot(menu, slot);

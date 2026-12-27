@@ -57,10 +57,18 @@ public final class DesktopMenuBindings {
     }
 
     /**
+     * Reserve a dedicated menu type for player-directed interactions on both sides. Excludes
+     * sorting, bulk storage actions, ingredient extraction and automatic recipe returns.
+     */
+    public static void registerManualStorage(MenuType<?> type) {
+        com.salts_inventory_update.internal.desktop.DesktopSortSlots.registerManualStorage(type);
+    }
+
+    /**
      * Exclude a placed block that supplies its own block entity as the backing container of a
      * vanilla ChestMenu from storage sorting and automatic deposits. Manual clicks and directed
      * transfers keep the publisher's rules. Register on the server. For a dedicated MenuType use
-     * {@link #registerStorage} instead.
+     * {@link #registerManualStorage} instead.
      */
     public static void excludeChestStorage(Block block) {
         com.salts_inventory_update.internal.desktop.DesktopSortSlots.excludeChestStorage(block);

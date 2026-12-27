@@ -38,8 +38,9 @@ final class FishingMenus implements DesktopServerWindowHandler<AbstractContainer
             NativeMenuSupport.bindNative(type, readsPosition);
             // Fourteen equipment cells follow the rod, attachments and
             // infinite fish stack. The selling bin has no general storage.
-            DesktopMenuBindings.registerStorage(type, (menu, slot) ->
-                    id.equals(BOX) && slot.index >= 5 && slot.index < 19);
+            if (id.equals(BOX)) DesktopMenuBindings.registerStorage(type, (menu, slot) ->
+                    slot.index >= 5 && slot.index < 19);
+            else DesktopMenuBindings.registerManualStorage(type);
             DesktopServerApi.registerWindow(type, HANDLER);
         });
     }

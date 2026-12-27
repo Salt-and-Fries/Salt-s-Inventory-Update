@@ -2737,7 +2737,7 @@ public final class DesktopContainerSessions {
         if (player.containerMenu != player.inventoryMenu || carrying && !storageAction.acceptsCarried()) return;
         // In 1.20.1 setSharedCarried mirrors the player cursor in every open menu.
         if (session != null && !ItemStack.matches(cursor, menu.getCarried())) return;
-        // A disposal chest must not opt back into automatic deposits as a machine.
+        // A manual menu must not opt back into automatic deposits as a machine.
         if (DesktopSortSlots.manualOnly(menu)) return;
         boolean machine = session != null && !DesktopSortSlots.isStorage(menu);
         var machineSlots = machine ? storageAction.machineSlots(menu) : null;
@@ -4999,7 +4999,7 @@ public final class DesktopContainerSessions {
                 this.session.entityId,
                 this.session.columns,
                 this.session.publishedStateId,
-                DesktopProtocol.Display.of(this.session.visibleToClient, DesktopSortSlots.manualOnly(menu)),
+                DesktopProtocol.Display.of(this.session.visibleToClient, DesktopSortSlots.manualChest(menu)),
                 this.session.transferSupported(),
                 this.session.sourceKey,
                 this.session.title,

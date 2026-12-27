@@ -692,8 +692,10 @@ receives `-1` in that case. Use `sendPayload(channel, data)` on the storage cont
 address that session, even with multiple containers open.
 
 Use `DesktopMenuBindings.registerStorage(menuType, predicate)` on both sides to declare
-the storage cells of a dedicated menu. A disposal inventory with its own menu type can
-return false for every slot. If the block instead opens a vanilla `ChestMenu` backed
+the storage cells of a dedicated menu. To reserve an entire disposal or sale menu
+for deliberate actions, use `DesktopMenuBindings.registerManualStorage(menuType)`
+on both sides. This also prevents automatic recipe withdrawals and returns. A
+sorting predicate alone leaves recipe behavior unchanged. If the block opens a vanilla `ChestMenu` backed
 directly by its own block entity, call `DesktopMenuBindings.excludeChestStorage(block)`
 on the server. For a temporary chest such as a disposal command, use
 `DesktopMenuBindings.excludeChestStorage(menuType, providerPredicate)` on the server.
@@ -701,9 +703,9 @@ The server matches the real provider once at creation and keeps only the role on
 that menu. Use a provider-specific predicate so ordinary chests with the same shape
 and title retain their controls.
 
-The opening packet carries visibility and the manual-only role independently. The
+For shared chest types the opening packet carries visibility and the manual-only role independently. The
 client uses this role even without the source block loaded. The server excludes
-matching menus from sorting and automatic deposit, including requests from stale
+matching menus from sorting, automatic deposit and recipe pools, including requests from stale
 clients. Picks, clicks and transfers to an explicitly chosen destination still
 follow the original menu's rules.
 
