@@ -75,6 +75,19 @@ The [1.21.1 Fabric comparison](https://github.com/Salt-and-Fries/Salt-s-Inventor
 
 The Skyroot and Jinglestem frames show that the full title fits before the SIU controls. The Canopy case runs before seeding Twilight's Skull Chest. In [the earlier sequence](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52071946053) replacing a populated chest dropped five diamonds that the player then picked up. Running the cases in this order preserves both exact item-balance assertions.
 
+### Skyroot
+
+The Aether profiles now place and use the chest boat before hatching a baby Moa or replacing the populated Treasure Chest. This keeps the only seat free and prevents five dropped diamonds entering the measured inventory. The [first Forge run](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52084228662) exposed the extra items. The [Fabric rerun](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52085304662) stalled on mounting. The fixture checks the empty seat before boarding and retains the exact stock checks.
+
+| Target | Original | Desktop | Checks / frames | Review |
+| --- | --- | --- | --- | --- |
+| 1.20.1 Forge | [52085297576](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52085297576) | [52085294271](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52085294271) | 183 / 33 | [52086284941](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52086284941) |
+| 1.20.1 Fabric | [52088039688](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52088039688) | [52086466050](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52086466050) | 186 / 34 | [52088939422](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52088939422) |
+| 1.21.1 NeoForge | [52089593079](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52089593079) | [52090208901](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52090208901) | 187 / 34 | [52091218993](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52091218993) |
+| 1.21.1 Fabric | [52089603778](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52089603778) | [52089600274](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52089600274) | 187 / 34 | [52090556307](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52090556307) |
+
+The Forge pair used `ae18477ab`. Fabric 1.20.1 used `e8072287c` for the original and `a07b3d637` for SIU. The 1.21.1 pairs used `e8c5c1b13` except the NeoForge desktop at `d4944419d`. All twelve boat states matched the entire 34,992-pixel grid and every title pixel, including 648 on the shorter 1.20.1 name and 984 on 1.21.1. The [equipment checks](wearables.md#cloud-and-nested-providers) cover each edition's provider behavior separately.
+
 ### Long names and controls
 
 The [first paired review](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52075762596) exposed two distinct problems. A fixed 280-pixel comparison region included controls for short titles. It also exposed a real truncation of **Otherplanks Boat with Chest** on the desktop. Its last 84 of 1,188 original ink pixels were missing. The reviewer now compares the complete title width measured from the original plus a margin, independently of the 27 storage wells.

@@ -91,3 +91,45 @@ reload speed. The center anchors, scale and return paths matched.
 |---|---|---|
 | 1.21.1 NeoForge | [52089471254](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52089471254) | [52089467187](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52089467187) |
 | 26.1.2 NeoForge | [52089479330](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52089479330) | [52089475104](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52089475104) |
+
+## Additional loaders
+
+A layout copied from a specific NeoForge modpack can have unrelated
+shortcuts in front of its buttons in a different launcher. The
+1.20.1 Forge original [52090042842](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52090042842)
+places two vanilla controls over the Reddit and Discord row.
+26.3 Fabric puts four icons there in both clients. The 26.1.2
+NeoForge development builds may display Create Test World over
+the title. These publisher and development-runtime overlaps are
+visible with SIU absent. They are outside the pack profiles' title
+customizations. Language, Options and the reload remained usable.
+
+The first combined NeoForge 1.21.11 runs
+[52090066201](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52090066201) and [52090062503](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52090062503)
+had all four title mods but the probe failed to schedule their
+frames. Looking up a resource from a different Java module returned
+nothing. The shared fixture now resolves the same known renderer
+class across modules without initializing it during bootstrap. Both
+clients must still capture every title stage.
+
+| Target | Commit | Original | SIU | Checks / frames |
+|---|---|---|---|---|
+| 1.20.1 Fabric | `33ab23697` | [52090051181](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52090051181) | [52090046771](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52090046771) | 77 / 29 |
+| 26.3 Fabric | `33ab23697` | [52090058718](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52090058718) | [52090054803](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52090054803) | 73 / 27 |
+| 1.20.1 Forge | `33ab23697` | [52090042842](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52090042842) | [52090038634](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52090038634) | 23 / 10 |
+| 1.21.11 NeoForge | `47785be32` | [52091036276](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52091036276) | [52091032718](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52091032718) | 73 / 27 |
+| 26.3 NeoForge | `47785be32` | [52091056194](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52091056194) | [52091052874](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52091052874) | 73 / 27 |
+| 1.21.1 Fabric | `47785be32` | [52091062969](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52091062969) | [52091059362](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52091059362) | 77 / 29 |
+| 1.21.11 Fabric | `47785be32` | [52091069629](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52091069629) | [52091066299](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52091066299) | 73 / 27 |
+| 26.1.2 Fabric | `47785be32` | [52091076544](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52091076544) | [52091072864](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52091072864) | 77 / 29 |
+| 26.2 Fabric | `47785be32` | [52091083286](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52091083286) | [52091079815](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52091079815) | 73 / 27 |
+
+The exact publisher archive hashes match the applicable target list
+in both clients for every row above. The versions with 77 checks add
+the binding purger. The 26.3 NeoForge title has the same shortcut
+collision as 26.3 Fabric under the transplanted pack layout.
+Fabric omits the loader's Mods button. The three observed cases
+all retain the custom Language route. The Drippy captures have
+different counts of lit stars as each resource reload advances.
+For the 1.20.1 Forge sequence the two vanilla options screens retain
+their legacy backgrounds while the reload shows the ATM10 crystal cave.

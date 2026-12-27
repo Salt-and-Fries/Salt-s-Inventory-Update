@@ -152,3 +152,47 @@ The corresponding hosted visual comparisons are
 [52088538124](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52088538124) for NeoForge 26.1.2.
 The [title and reload comparison](frontmenu.md) covers the
 Konkrete layout and progress parsing used by FancyMenu.
+
+## Shared launches with the pack title layouts
+
+The [port comparisons](frontmenu.md#additional-loaders) include the
+same Controls, Jump, conflict, unbound, Reset and Zoom sequence.
+Both Fabric 1.20.1 and 26.3 showed the single Jump result and its
+J binding, the magnified gold marker and the same General, Advanced
+and Controls screens. Fabric 1.20.1 also includes Purge and Restore.
+26.3 has no matching Purger release. Neither includes Keybind Bundles.
+On the legacy client the native Language screen keeps the original
+Minecraft background, while Controlling uses the ATM10 artwork.
+This difference was present in both original and desktop runs.
+
+The same comparison covers 1.21.1, 1.21.11, 26.1.2 and 26.2 Fabric,
+plus 1.21.11 and 26.3 NeoForge on `47785be32`. The binding list's
+background follows the copied layout. The filtered Jump row, wheel
+zoom, restored camera and native Controls panel all matched. Purge
+and Restore are present on 1.21.1 and 26.1.2 Fabric.
+
+### Held keys without optional mods
+
+Raw keyboard repeat events could open and close the Character panel
+in alternation while a rebound V was held. Suppression now applies to
+the Character and recipe-browser toggles and leaves the original text
+events available to focused editors. After a binding reset on older
+Minecraft versions, `KeyMapping.click` only sends an event to one
+recipient. On Fabric 1.20.1 the Creative preset activator received C
+even after switching back to Survival, causing the missing press in
+[52088689459](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52088689459). The Survival handler now drains both
+queues when Character and a preset share a binding. Newer clients
+can enqueue both at once, which counts as one press.
+
+With no optional mods on `815679633`, the focused keybinds suites
+each returned 94 passes and ten captures. The checks covered
+number first, tap, C held while inventory opens, world and desktop
+saves and loads, blocked access to a locked source in another hotbar
+position, warning text, restoration of server contents, the disabled
+desktop path, rebound V and the first Survival C press.
+
+| Target | Hosted keybinds |
+|---|---|
+| 1.20.1 Fabric | [52089877033](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52089877033) |
+| 1.21.1 NeoForge | [52089884085](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52089884085) |
+| 26.3 Fabric | [52089880581](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52089880581) |

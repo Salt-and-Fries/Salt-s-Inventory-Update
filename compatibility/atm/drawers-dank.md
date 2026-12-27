@@ -83,6 +83,22 @@ anchors both edges to the actual first slot minus its border while keeping
 the publisher's row calculation. The reference cases [52089615335](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52089615335) and
 [52089622806](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52089622806) require that original miss, then exercise the wheel over row two.
 
+The final NeoForge pilots at `0b6a824df` passed 221 checks with 25 captures each.
+The seven wheel probes include the first row center, opposite corners, both
+clamps and the old strip at x=151. The server verifies the row after each
+event. Shift-click withdraws the unique sword. Clearing the query exposes the
+empty ninth backing index. Opening Inventory sets it as the transfer target,
+so the probe then clicks the Armory's focus control before the return.
+Reopening shows the sword at row two, column two with the axe and all other
+items intact, including those outside the viewport. Both comparisons measured
+zero differing pixels across the grid and scrollbar in filtered, scrolled and
+reopened states and across the reopened oak drawer and upgrade wells.
+
+| NeoForge | Desktop | Comparison |
+| --- | --- | --- |
+| 1.21.1 | [52091198757](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52091198757) | [52092085172](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52092085172) |
+| 26.1.2 | [52091202586](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52091202586) | [52091957649](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52091957649) |
+
 ## Industrial Foregoing and Industrial Foregoing Souls
 
 [The machine inputs](../../qa/atm/industrial.py) use the same Titanium builds

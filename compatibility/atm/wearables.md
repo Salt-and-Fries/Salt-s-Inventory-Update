@@ -77,13 +77,27 @@ ATM10's Aether 1.5.10 includes Accessories beta.48. The
 and [desktop](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51914988029)
 ran at `b3d41a907`. Both move the player preview to the left
 and place the two columns of equipment between armor and crafting.
-The iron ring moved from inventory to the upper ring slot. It
-appeared once in the general Accessories panel and stayed equipped
-when the player returned to Cloud. The desktop confirmed the actual
-server slot before returning the ring and closing the embedded session.
-Fabric 1.21.1 Aether 1.5.11 showed the same slot order and ring
-ownership at `fd4f721b8` in original [51916206601](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51916206601)
-and desktop [51916202852](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51916202852).
+The iron ring moved from inventory to the upper ring slot. The same
+Cloud layout appeared with Fabric 1.21.1 Aether 1.5.11 at `fd4f721b8`
+in original [51916206601](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51916206601) and desktop [51916202852](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51916202852).
+
+The original checks stopped short of comparing H from Cloud. Opening
+general Accessories on [NeoForge](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52088046300) and
+[Fabric](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52088043147) disproved the earlier expectation that
+the equipped ring should also appear there. Aether reserves six unique
+groups on these releases. SIU appended every capability container after
+enumerating the groups, so the generic window exposed Cloud-only gear.
+The 1.21.1 menu now follows `SlotGroupLoader.getGroups(level, true)`,
+skips the reserved group and tracks the backing containers of displayed
+groups only. Public slots such as the general ring remain available.
+
+The [NeoForge pair](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52091218993) and
+[Fabric pair](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52090556307) show the general provider with
+no equipped Aether ring. The profiles verify the private slot on both
+sides, return to Cloud, remove the ring and require exactly one in the
+player's inventory. See [all four runs](vessels.md#skyroot). The separate
+public-group Wearables controls passed on NeoForge [52090212371](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52090212371)
+at `d4944419d` and Fabric [52089607379](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52089607379) at `e8c5c1b13`.
 
 Forge 1.20.1 has a different ownership rule. Aether 1.5.2 embeds Curios
 5.6.1 and marks all six of its groups private. With the published
@@ -101,7 +115,9 @@ passed 92 checks across 19 captures. The original's narrow scroll
 column became an attached four-row grid with the same helmet,
 necklace and bag sequence. Equipment and the purple cosmetic grid
 both accepted and returned the four diamonds. The ring remained
-exclusive to Cloud throughout the provider switch.
+exclusive to Cloud throughout the provider switch. The new
+[native provider capture](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52088049487) also verifies the
+switch via G with the ring still reserved by Cloud.
 With the Aether-only setup, [51919093627](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51919093627)
 also pressed G in Cloud. The desktop applies the same availability
 check to the shortcut and the hidden button, so neither replaces
