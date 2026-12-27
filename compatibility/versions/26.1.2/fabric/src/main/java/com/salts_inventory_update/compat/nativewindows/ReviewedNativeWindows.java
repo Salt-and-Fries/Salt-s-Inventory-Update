@@ -280,6 +280,8 @@ public final class ReviewedNativeWindows {
             CompatibilityRegistrations.register(StationSupport.MOD, StationWindows::initialize);
         if (DesktopEnvironment.isModLoaded("fastbench"))
             CompatibilityRegistrations.register("fastbench", FastWorkbenchButtons::initialize);
+        if (DesktopEnvironment.isModLoaded("additional_lights"))
+            CompatibilityRegistrations.register("additional_lights", AdditionalLights::initialize);
         if (DesktopEnvironment.isModLoaded("malisisswitchesreborn"))
             CompatibilityRegistrations.register("malisisswitchesreborn", () -> DesktopClientApi.registerBuiltinAttachment(
                 Identifier.fromNamespaceAndPath("salts_inventory_compat", "malisisswitchesreborn/catalogue"),

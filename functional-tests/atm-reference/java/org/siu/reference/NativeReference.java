@@ -4667,6 +4667,7 @@ final class NativeReference {
                             () -> HostedInput.scroll(view, plan.minecraft, x, y, -1));
                 }, () -> true, 8, () -> capture(mod + "-category", "")));
                 if (sample.searchableCategory) categoryFilter(sample);
+                if (mod.equals("additional_lights") && plan.minecraft.startsWith("26.")) lightOrder(sample);
                 steps.add(new Step(mod + "-tab", () -> Client.click(containerScreen(), 178, -14),
                         () -> search() != null, 5, () -> {}));
                 steps.add(new Step(mod + "-filter", () -> {
@@ -4748,6 +4749,19 @@ final class NativeReference {
                     8, () -> capture("variant-inventory", "")));
             probe.slot(schedule, NativeReference.this::server, () -> pending.isDone(), name -> capture(name, ""));
             close("variant-player", false);
+        }
+
+        private void lightOrder(CatalogProbe sample) {
+            org.siu.fixture.LightCategory.schedule(plan.minecraft, sample,
+                    (name, start, ready, verify, ticks) -> steps.add(new Step(name, start, ready, ticks, verify)),
+                    NativeReference.this::containerScreen, () -> search() == null ? null :
+                            new int[]{search().getX(), search().getY(), search().getWidth()},
+                    () -> org.siu.fixture.LightCategory.nativeItems(containerScreen().getMenu()),
+                    () -> ((Number) screenField(containerScreen(), "scrollOffs")).floatValue() > 0,
+                    (x, y) -> Client.hover(mc, containerScreen(), x - (int) screenField(containerScreen(), "leftPos"),
+                            y - (int) screenField(containerScreen(), "topPos")),
+                    () -> selectPagedCategory(org.siu.fixture.CreativeCategoriesFixture.tab("minecraft:tools_and_utilities")),
+                    () -> selectPagedCategory(sample.category()), name -> capture(name, ""));
         }
 
         private void categoryFilter(CatalogProbe sample) {

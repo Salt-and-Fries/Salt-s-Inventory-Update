@@ -32283,6 +32283,8 @@ public final class InWorldGameplayHarness {
             }, 9);
             if (sample.sharedTab()) ItemCatalogProbe.scroll(sample);
             if (sample.searchableCategory) BoatRoutes.categoryFilter(sample);
+            if (mod.equals("additional_lights") && VersionInfo.MINECRAFT_VERSION.startsWith("26."))
+                ItemCatalogProbe.lightOrder(sample);
             add(mod + "-filter", () -> {
                 selectCreativeCategory("minecraft:search");
                 Object rect = call(screen(), "creativeSearchRect", windowKind("CREATIVE"));
@@ -32302,6 +32304,9 @@ public final class InWorldGameplayHarness {
                     () -> true, () -> {
                 if (label.equals("macaw") || transfer) {
                     var area = TooltipsProbe.creativeArea();
+                    // Forge's native search omits owner labels for categories with their own search bar.
+                    // Fabric's scoped search is a publisher injection and retains the owner.
+                    boolean ownerLabel = !mod.equals("additional_lights") || loadedMods().containsKey("fabricloader");
                     CAPTURE_CHECKS.put(mod + "-search", path -> {
                         try {
                             var image = area.read(path);
@@ -32309,9 +32314,10 @@ public final class InWorldGameplayHarness {
                             // The matched tag occupies the line below the blue category.
                             boolean tag = sample.query().startsWith("#");
                             int purple = tag ? image.color(0xaa00aa, 10, 9) : 0;
-                            boolean visible = blue > 120 && (!tag || purple > 120);
+                            boolean visible = (ownerLabel ? blue > 120 : blue == 0) && (!tag || purple > 120);
                             record(mod + "-label", visible ? "PASS" : "FAIL",
-                                    sample.id() + " / " + sample.query() + " / " + blue + " blue, " + purple + " purple pixels");
+                                    sample.id() + " / " + sample.query() + " / expected owner " + ownerLabel
+                                            + " / " + blue + " blue, " + purple + " purple pixels");
                         } catch (java.io.IOException failure) { throw new IllegalStateException(failure); }
                     });
                 }
@@ -32330,6 +32336,17 @@ public final class InWorldGameplayHarness {
     }
 
     private static final class ItemCatalogProbe {
+        static void lightOrder(CatalogProbe sample) {
+            org.siu.fixture.LightCategory.schedule(VersionInfo.MINECRAFT_VERSION, sample,
+                    InWorldGameplayHarness::add, InWorldGameplayHarness::screen, () -> {
+                        var rect = call(screen(), "creativeSearchRect", windowKind("CREATIVE"));
+                        return rect == null ? null : new int[]{number(rect, "x"), number(rect, "y"), number(rect, "width")};
+                    }, () -> (Collection<?>) call(screen(), "creativeVisibleItems", windowKind("CREATIVE")),
+                    () -> number(windowKind("CREATIVE"), "creativeScrollRow") > 0,
+                    (x, y) -> hudPointerAt(x, y), () -> selectCreativeCategory("minecraft:tools_and_utilities"),
+                    () -> selectCreativeCategory(sample.id()), InWorldGameplayHarness::capture);
+        }
+
         static void building() {
             new org.siu.fixture.BuildingTools(VersionInfo.MINECRAFT_VERSION, InWorldGameplayHarness::nativeScreen,
                     InWorldGameplayHarness::setNativeScreen).schedule(InWorldGameplayHarness::add,

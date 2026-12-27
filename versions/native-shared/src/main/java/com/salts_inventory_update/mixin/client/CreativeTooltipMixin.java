@@ -21,7 +21,7 @@ abstract class CreativeTooltipMixin {
         var hit = CreativeCatalog.tooltipFor(stack);
         if (hit == null || result.getReturnValue().isEmpty()) return;
         var lines = new ArrayList<>(result.getReturnValue());
-        hit.insertCatalogLabels(lines, CreativeCatalog::hasSearchBox, true, null);
+        hit.insertCatalogLabels(lines, CreativeCatalog::nativeSearchBox, true, null);
         result.setReturnValue(lines);
     }
 }

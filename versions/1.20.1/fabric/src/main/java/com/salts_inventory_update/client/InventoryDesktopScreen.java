@@ -10413,7 +10413,16 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
         Component titleBarTitle = this.titleBarTitle(window);
         List<WindowControl> fullControls = this.sortControls(window, this.fullTitleControls()).stream()
             .filter(control -> this.apiControlAllowed(window, control)).toList();
-        boolean compact = window.apiChrome.titleLeftPadding() + TITLE_TO_CONTROLS_GAP + this.font.width(titleBarTitle)
+        int titleGap = TITLE_TO_CONTROLS_GAP;
+        if (window.kind == WindowKind.CREATIVE) {
+            int extra = CreativeCatalog.controlsWidth(window.creativeSelectedTab);
+            if (extra > 0) {
+                titleGap = CREATIVE_SEARCH_TITLE_GAP + extra + CREATIVE_SEARCH_MIN_WIDTH + CREATIVE_SEARCH_CONTROLS_GAP;
+                if (this.creativeTabLayout().maxPage() > 0)
+                    titleGap += CREATIVE_TAB_PAGE_BUTTON_TITLE_GAP + 2 * CREATIVE_TAB_PAGE_BUTTON_WIDTH + CREATIVE_TAB_PAGE_BUTTON_GAP;
+            }
+        }
+        boolean compact = window.apiChrome.titleLeftPadding() + titleGap + this.font.width(titleBarTitle)
             + window.apiChrome.controlsWidth(fullControls.size()) > window.width;
         List<WindowControl> controls = compact ? COMPACT_TITLE_CONTROLS.stream()
             .filter(control -> this.apiControlAllowed(window, control)).toList() : fullControls;
@@ -11710,7 +11719,8 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
             return null;
         }
 
-        int x = this.creativeTitleInlineRight(window, titleLayout) + CREATIVE_SEARCH_TITLE_GAP;
+        int x = this.creativeTitleInlineRight(window, titleLayout) + CREATIVE_SEARCH_TITLE_GAP
+                + CreativeCatalog.controlsWidth(selectedTab);
         int controlsLeft = window.x + window.width - CONTROL_RIGHT_EXTRA_INSET;
         for (ControlRect control : titleLayout.controls()) {
             controlsLeft = Math.min(controlsLeft, control.x());
@@ -11973,7 +11983,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
         }
 
         if (this.isCreativeSearchTab(tab)) {
-            return this.creativeSearchItems(window);
+            return CreativeSearch.find(this.minecraft, window.creativeSearch);
         }
 
         if (tab.getType() == CreativeModeTab.Type.HOTBAR) {
@@ -11984,9 +11994,11 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
     }
 
     private Collection<ItemStack> creativeCategoryItems(InventoryWindow window, CreativeModeTab tab) {
-        var items = CreativeCatalog.categoryItems(tab, window.creativeSearch);
-        if (window.builtinAttachments.isEmpty() || tab.getType() != CreativeModeTab.Type.CATEGORY) return items;
+        var owner = CreativeCatalog.category(tab);
+        if ((window.builtinAttachments.isEmpty() && owner == null) || tab.getType() != CreativeModeTab.Type.CATEGORY)
+            return CreativeCatalog.categoryItems(tab, window.creativeSearch);
         if (window.creativeSelection == null) window.creativeSelection = new CreativeCatalog.Selection();
+        var items = window.creativeSelection.category(tab, window.creativeSearch, owner);
         return window.creativeSelection.select(this.builtinAttachments(window), tab, items);
     }
 
@@ -12016,17 +12028,6 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
             }
         }
         return items;
-    }
-
-    private Collection<ItemStack> creativeSearchItems(InventoryWindow window) {
-        // In 1.20.1 the tab rebuild itself updates the client search registry.
-        if (window.creativeSearch.isBlank()) return CreativeModeTabs.searchTab().getDisplayItems();
-        if (this.minecraft == null) return List.of();
-        String query = window.creativeSearch.trim().toLowerCase(java.util.Locale.ROOT);
-        boolean tags = query.startsWith("#");
-        var index = tags ? net.minecraft.client.searchtree.SearchRegistry.CREATIVE_TAGS
-                         : net.minecraft.client.searchtree.SearchRegistry.CREATIVE_NAMES;
-        return this.minecraft.getSearchTree(index).search(tags ? query.substring(1) : query);
     }
 
     private CreativeGridLayout creativeGridLayout(int itemCount) {
@@ -19752,6 +19753,17 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
             return new DesktopCreativeGrid(tab, creativePanelX(this.window) + CREATIVE_GRID_X,
                 creativePanelY(this.window) + CREATIVE_GRID_Y, CREATIVE_GRID_COLUMNS, CREATIVE_GRID_ROWS,
                 clamp(this.window.creativeScrollRow, 0, max), max);
+        }
+
+        @Override
+        public @Nullable DesktopWindowBounds creativeCategoryControls(
+                com.salts_inventory_update.api.client.desktop.DesktopCreativeCategory owner) {
+            if (this.window.kind != WindowKind.CREATIVE || CreativeCatalog.category(this.window.creativeSelectedTab) != owner)
+                return null;
+            int width = owner.controlsWidth();
+            if (width <= 0) return null;
+            var editor = InventoryDesktopScreen.this.creativeSearchRect(this.window);
+            return editor == null ? null : new DesktopWindowBounds(editor.x() - width, editor.y(), width, editor.height());
         }
 
         @Override

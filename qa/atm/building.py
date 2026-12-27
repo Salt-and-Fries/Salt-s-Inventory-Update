@@ -15,6 +15,10 @@ def additional(mods):
     if "additional_lights" not in mods:
         return set(), set()
     frames, checks = catalogitems.transfers({"additional_lights"})
+    if mods["additional_lights"].startswith("3."):
+        ordering = {"lights-controls", "lights-reverse", "lights-color", "lights-reopen", "lights-search"}
+        frames.update(ordering)
+        checks.update(ordering | {"lights-scroll", "lights-ordinary", "lights-reset", "lights-restore"})
     return frames | {"wand-help"}, checks | {"wand-help", "wand-release"}
 
 

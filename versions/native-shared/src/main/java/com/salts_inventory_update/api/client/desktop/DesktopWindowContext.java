@@ -117,6 +117,9 @@ public interface DesktopWindowContext<T, S> {
     /** Present only while a creative category tab is selected. */
     default @Nullable DesktopCreativeGrid creativeGrid() { return null; }
 
+    /** Absolute bounds reserved by the selected category before its search editor. */
+    default @Nullable DesktopWindowBounds creativeCategoryControls(DesktopCreativeCategory owner) { return null; }
+
     /** Move a visible category to the requested row, clamped to its current contents. Reject stale tabs. */
     default boolean scrollCreativeGrid(CreativeModeTab tab, int firstRow) { return false; }
 
