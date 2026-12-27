@@ -1861,6 +1861,7 @@ def verify(plan, expected, output):
         required["classic-request-amount"] = client.classicpipes.PKG + "RequestAmountScreen"
     if plan["scenario"] == "dire":
         required.update({name: route[0] for name, route in client.dire.ROUTES.items()})
+        required.update(dict.fromkeys(client.dire.COPIER, client.dire.PKG + "MachineSettingsCopierScreen"))
         required.update({name: client.dire.ROUTES[owner][0] for name, owner in client.dire.FRAMES.items()})
         item_screens.update({item: client.dire.ROUTES[name][0] for name, item in client.dire.ITEMS.items()})
     if plan["scenario"] == "laserio":
@@ -2995,7 +2996,10 @@ def verify(plan, expected, output):
             _, expected_item_menu, count = client.classicpipes.route(owner)
             if (frame["block"], frame["menu"], frame["slots"]) != (plan["blocks"][owner], expected_item_menu, count):
                 raise RuntimeError(f"Wrong Classic Pipes editor {label}: {frame}")
-        if label.startswith("dire-"):
+        if label in client.dire.COPIER:
+            if (frame["block"], frame["menu"], frame["slots"]) != ("justdirethings:machinesettingscopier", "", 0):
+                raise RuntimeError(f"Unexpected standalone Just Dire Things copier {label}: {frame}")
+        elif label.startswith("dire-"):
             owner = client.dire.FRAMES.get(label, label)
             _, expected_item_menu, count = client.dire.ROUTES[owner]
             item = plan["items"].get(owner, item)

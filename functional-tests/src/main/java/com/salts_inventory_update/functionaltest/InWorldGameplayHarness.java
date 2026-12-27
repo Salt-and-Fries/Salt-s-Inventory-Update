@@ -218,6 +218,7 @@ import org.siu.fixture.GraveRecovery;
 import org.siu.fixture.TombstoneFixture;
 import org.siu.fixture.SilentFixture;
 import org.siu.fixture.SilentWork;
+import org.siu.fixture.DireCopier;
 import org.siu.fixture.DireFixture;
 import org.siu.fixture.AstraDrawer;
 import org.siu.fixture.AstraFlight;
@@ -13823,6 +13824,12 @@ public final class InWorldGameplayHarness {
                 ItemScenarios.addItemIntegration("dire-pocketgenerator", DireFixture.MOD + "pocket_generator");
                 ItemScenarios.addItemIntegration("dire-potioncanister", DireFixture.MOD + "potion_canister");
                 ItemScenarios.addItemIntegration("dire-toolsetting", DireFixture.TOOL);
+                new DireCopier(VersionInfo.MINECRAFT_VERSION, InWorldGameplayHarness::nativeScreen,
+                        action -> server(() -> { action.accept(player()); return null; }),
+                        InWorldGameplayHarness::taskDone, (name, id) -> {
+                            check(name + "-standalone", sessions().isEmpty());
+                            capture(name);
+                        }, InWorldGameplayHarness::add).schedule();
                 return;
             }
             if (SCENARIO.equals("laserio")) {

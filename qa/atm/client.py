@@ -878,6 +878,8 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
     elif scenario == "dire":
         menus = set(dire.BLOCKS) | set(dire.ITEMS)
         frames.update(dire.FRAMES)
+        frames.update(dire.COPIER)
+        required.update(name + "-standalone" for name in dire.COPIER)
         required.update(name + "-server" for name in dire.FRAMES)
         required.add("dire-sensor-properties")
         required.update(name + "-menu-type" for name in menus)

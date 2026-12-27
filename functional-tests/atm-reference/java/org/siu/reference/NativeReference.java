@@ -228,6 +228,7 @@ import org.siu.fixture.GraveRecovery;
 import org.siu.fixture.TombstoneFixture;
 import org.siu.fixture.SilentFixture;
 import org.siu.fixture.SilentWork;
+import org.siu.fixture.DireCopier;
 import org.siu.fixture.DireFixture;
 import org.siu.fixture.AstraDrawer;
 import org.siu.fixture.AstraFlight;
@@ -14632,6 +14633,10 @@ final class NativeReference {
             if (name.equals("if-netherite")) ironFactory(id);
             else if (HostFixture.gift(name)) packGift(name, id);
             else close(name, true);
+            if (name.equals(DireFixture.BREAKER))
+                new DireCopier(plan.minecraft, () -> Client.screen(mc), NativeReference.this::server, () -> pending.isDone(),
+                        NativeReference.this::captureStandalone, (key, start, ready, verify, ticks) ->
+                        steps.add(new Step(key, start, ready, ticks, verify))).schedule();
             if (name.equals(LaserFixture.NODE)) steps.add(new Step("laser-holder-cleanup", () -> server(p -> {
                 p.getInventory().setItem(12, ItemStack.EMPTY);
                 p.inventoryMenu.broadcastFullState();
