@@ -2133,7 +2133,16 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         frames.update(appliances.PACK_FRAMES)
         required.update(appliances.PACK_CHECKS)
         frames.update({"pack-inventory", "pack-character", "pack-jei", "pack-jei-filter", "ae2-sky-chest-pickup"})
+        if "mysticalcustomization" not in loaded:
+            raise RuntimeError("Missing Mystical Customization in pack")
+        frames.update({"pack-entro-seeds", "pack-entro-essence"})
+        required.update({"pack-entro-seeds", "pack-entro-essence"})
         if scenario == "atm10":
+            if "occultism_kubejs" not in loaded:
+                raise RuntimeError("Missing Occultism KubeJS in ATM10")
+            for metal in ("draconium", "awakened_draconium"):
+                frames.add("pack-crush-" + metal)
+                required.update("pack-crush-" + metal + step for step in ("", "-server", "-ingredients", "-close"))
             frames.update(colorwheel.FRAMES)
             required.update(colorwheel.CHECKS)
             if loaded.get("botanypotsmystical") != "21.1.12":

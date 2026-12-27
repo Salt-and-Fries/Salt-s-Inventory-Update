@@ -13025,6 +13025,7 @@ public final class InWorldGameplayHarness {
         }, () -> "gh".equals(com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserBridge.access().filterText())
                 && !screen().isTextInputActive(), () -> check("tabs-input-isolated", sessions().isEmpty()
                 && windowKind("JEI") != null && windowKind("INVENTORY") != null && windowKind("CHARACTER") != null), 8);
+        if (SCENARIO.equals("atm10") || SCENARIO.equals("atm11")) packCustomEntries();
         add("pack-jei-filter", () -> call(screen(), "setJeiSearchText", windowKind("JEI"), "crafting table"),
                 () -> searchItemTab.uid().equals(field(windowKind("JEI"), "jeiSelectedTabUid"))
                         && ((List<?>) call(screen(), "jeiVisibleEntries", windowKind("JEI"))).stream().anyMatch(entry -> {
@@ -13049,6 +13050,62 @@ public final class InWorldGameplayHarness {
         add("pack-jei-restore", () -> call(screen(), "setJeiSearchText", windowKind("JEI"), ""),
                 () -> windowKind("CHARACTER") != null && windowKind("INVENTORY") != null, () -> {}, 6);
         add("pack-close", InWorldGameplayHarness::closeWindows, () -> windowKind("INVENTORY") == null, () -> {}, 5);
+    }
+
+    /** Check the pack's own configuration and scripts through the same browser used by the player. */
+    private static void packCustomEntries() {
+        for (String part : List.of("seeds", "essence")) {
+            String label = "pack-entro-" + part;
+            String item = "mysticalagriculture:entro_" + part;
+            add(label, () -> call(screen(), "setJeiSearchText", windowKind("JEI"), "entro " + part),
+                    () -> searchItemTab.uid().equals(field(windowKind("JEI"), "jeiSelectedTabUid"))
+                            && ((List<?>) call(screen(), "jeiVisibleEntries", windowKind("JEI"))).stream().anyMatch(entry -> {
+                                var stack = searchItem((com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserEntry) entry);
+                                return !stack.isEmpty() && item.equals(net.minecraft.core.registries.BuiltInRegistries.ITEM
+                                        .getKey(stack.getItem()).toString());
+                            }), () -> capture(label), 15);
+        }
+        if (!SCENARIO.equals("atm10")) return;
+        for (String metal : List.of("draconium", "awakened_draconium")) {
+            String label = "pack-crush-" + metal;
+            String dust = "draconicevolution:" + metal + "_dust";
+            String recipeId = "allthemods:occultism/crushing/" + metal + "_dust";
+            add(label + "-server", () -> server(() -> {
+                var key = call(ClassFor("net.minecraft.resources.ResourceLocation"), "parse", recipeId);
+                var manager = call(mc.getSingleplayerServer(), "getRecipeManager");
+                var holder = ((java.util.Optional<?>) call(manager, "byKey", key)).orElseThrow(
+                        () -> new IllegalStateException("Missing scripted recipe " + recipeId));
+                var recipe = call(holder, "value");
+                var inputs = (List<?>) call(recipe, "getIngredients");
+                var ingot = (net.minecraft.world.item.Item) registryValue("ITEM", "draconicevolution:" + metal + "_ingot");
+                var result = (ItemStack) call(recipe, "getResultItem", player().registryAccess());
+                return inputs.size() == 1 && (boolean) call(inputs.get(0), "test", new ItemStack(ingot))
+                        && dust.equals(net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(result.getItem()).toString());
+            }), InWorldGameplayHarness::taskDone, () -> check(label + "-ingredients", Boolean.TRUE.equals(task.join())), 5);
+            add(label, () -> {
+                var window = windowKind("JEI");
+                call(screen(), "setJeiSearchText", window, "");
+                var access = com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserBridge.access();
+                var output = new ItemStack((net.minecraft.world.item.Item) registryValue("ITEM", dust));
+                call(screen(), "enterJeiRecipeView", window, access.entryForItemStack(output),
+                        com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserMode.RECIPES);
+                var categories = (List<?>) field(window, "jeiRecipeCategories");
+                var crushing = categories.stream().filter(c -> call(c, "category").getClass().getName()
+                        .equals("com.klikli_dev.occultism.integration.jei.impl.recipes.CrushingRecipeCategory"))
+                        .findFirst().orElseThrow(() -> new IllegalStateException("No crushing category for " + dust));
+                call(screen(), "selectRecipeBrowserCategory", window, crushing);
+            }, () -> {
+                var window = windowKind("JEI");
+                var category = call(screen(), "selectedRecipeBrowserCategory", window);
+                for (var placement : (List<?>) call(screen(), "visibleJeiRecipePlacements", window, category)) {
+                    var holder = call(call(placement, "recipe"), "recipe");
+                    if (recipeId.equals(call(holder, "id").toString())) return true;
+                }
+                return false;
+            }, () -> capture(label), 12);
+            add(label + "-close", () -> call(screen(), "leaveJeiRecipeView", windowKind("JEI")),
+                    () -> windowKind("JEI") != null && carried() == 0, () -> {}, 5);
+        }
     }
 
     private static void equipmentKey(String code) {
