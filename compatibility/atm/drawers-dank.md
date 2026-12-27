@@ -66,6 +66,23 @@ an active callback. The other releases keep their existing local hit tests.
 Run [51253309931](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51253309931) at `c570556e` passed 176 checks. Its focused priority
 field shows the same `047` as the original, and the server stored 47.
 
+### Reopening and pointer boundaries
+
+The upgrade tests now close each oak drawer, reopen it by clicking the actual
+block, and recover exactly one copper upgrade through the separate inventory.
+Forge 1.20.1 original [52088189336](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52088189336) and desktop [52088186161](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52088186161) at `7a67ccaa4`
+passed with 157 desktop checks and 18 frames. In [52089577814](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52089577814) the entire
+316 × 142 region covering the oak front, labels and both banks of wells
+matched the original exactly after reopening.
+
+The Armory in 1.5.8 and 1.6.6 draws 32 wells from (7, 18), but its wheel
+rectangle starts at (8, 29). The center of the first sword misses the
+rectangle. The original runs [52088182872](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52088182872) and [52088176022](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52088176022) and the SIU runs
+[52088179440](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52088179440) and [52088172584](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52088172584) stopped there. The [hosted wheel correction](../functional-storage/src/neoforge/java/com/salts_inventory_update/compat/drawers/mixin/ArmoryScreenMixin.java)
+anchors both edges to the actual first slot minus its border while keeping
+the publisher's row calculation. The reference cases [52089615335](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52089615335) and
+[52089622806](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52089622806) require that original miss, then exercise the wheel over row two.
+
 ## Industrial Foregoing and Industrial Foregoing Souls
 
 [The machine inputs](../../qa/atm/industrial.py) use the same Titanium builds

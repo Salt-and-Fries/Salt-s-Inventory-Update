@@ -82,7 +82,8 @@ The isolated clients place the blocks and operate their actual menus.
 
 | Target | Original | Desktop | Visual comparison |
 | --- | --- | --- | --- |
-| NeoForge 1.21.1 | [52085889191](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52085889191) at `223fe48bb` | [52087217002](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52087217002) at `b16190b2a`, 598 checks and 83 frames | [52088169137](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52088169137) |
+| Forge 1.20.1 | [52088699481](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52088699481) at `1027a7305` | [52088696093](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52088696093) at `1027a7305`, 634 checks and 88 frames | [52089890723](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52089890723) |
+| NeoForge 1.21.1 | [[52085889191](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52085889191)](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52085889191) at `223fe48bb` | [52087217002](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52087217002) at `b16190b2a`, 598 checks and 83 frames | [52088169137](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52088169137) |
 | NeoForge 26.1.2 | [52086150812](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52086150812) at `3c9bebce5` | [52086146680](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52086146680) at `3c9bebce5`, 589 checks and 80 frames | [52087518862](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52087518862) |
 
 * Five bucket clicks deliver 3,000 mB of latex and 2,000 mB of water. All five
@@ -100,10 +101,10 @@ The isolated clients place the blocks and operate their actual menus.
   and restores the original difficulty.
 * The paired views retain the bar, lens, processor arrow, all nine outputs and
   colored controls. The detached player inventory clears the bucket and upgrade
-  rails. The measured static regions match exactly on both targets. Preserving
+  rails. The measured static regions match exactly on all three targets. Preserving
   the opaque well under the 1.21.1 fluid sprite removes the extra sky tint seen
   in [52085885625](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52085885625). The maximum mean channel difference in the animated water
-  sample is 0 on 1.21.1 and 1 on 26.1.2.
+  sample is 0 on 1.20.1 and 1.21.1 and 1 on 26.1.2.
 
 ## Infinity equipment
 
