@@ -31,7 +31,10 @@ public final class RefinedCard {
         try {
             var stack = player.getMainHandItem();
             var guest = ServerPeer.at(level, player, GUEST, NAME);
-            var setter = stack.getItem().getClass().getDeclaredMethod("setBoundPlayer", ServerPlayer.class, ItemStack.class);
+            // NeoForge supplies an anonymous subclass. The package-private setter
+            // lives on the publisher's card class, not the registered subclass.
+            var type = Class.forName("com.refinedmods.refinedstorage.common.security.SecurityCardItem");
+            var setter = type.getDeclaredMethod("setBoundPlayer", ServerPlayer.class, ItemStack.class);
             setter.setAccessible(true);
             setter.invoke(stack.getItem(), guest, stack);
             player.inventoryMenu.broadcastChanges();
@@ -82,7 +85,8 @@ public final class RefinedCard {
     public boolean stored(ItemStack stack, boolean changed) {
         try {
             if (bound != null) {
-                var actor = (Optional<?>) stack.getItem().getClass().getMethod("getActor", ItemStack.class)
+                var actor = (Optional<?>) Class.forName("com.refinedmods.refinedstorage.common.security.SecurityCardItem")
+                        .getMethod("getActor", ItemStack.class)
                         .invoke(stack.getItem(), stack);
                 if (!bound.equals(field(actor.orElseThrow(), "playerId"))) return false;
             }

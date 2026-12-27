@@ -11608,6 +11608,12 @@ final class NativeReference {
         steps.add(new Step("rs-job-take", () -> Client.click(containerScreen(), 15, 27),
                 () -> mc.player.containerMenu.getCarried().is(Items.OAK_PLANKS)
                         && mc.player.containerMenu.getCarried().getCount() == 4, 5, () -> {}));
+        // RS chooses a craftable resource from the last rendered hover. Move off
+        // the now-empty craftable planks cell before placing the stack.
+        steps.add(new Step("rs-job-store-point", () -> {
+            var slot = playerSource(10);
+            Client.hover(mc, containerScreen(), slot.x + 8, slot.y + 8);
+        }, () -> screenField(containerScreen(), "hoveredSlot") == playerSource(10), 5, () -> {}));
         steps.add(new Step("rs-job-delivered", () -> Client.click(containerScreen(), playerSource(10)),
                 () -> mc.player.containerMenu.getCarried().isEmpty() && mc.player.getInventory().getItem(10).is(Items.OAK_PLANKS),
                 6, () -> capture("rs-job-delivered", id)));

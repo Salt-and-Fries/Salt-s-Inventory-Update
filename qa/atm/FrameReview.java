@@ -614,9 +614,13 @@ class FrameReview {
         return sum / (32 * 32);
     }
 
+    static boolean gridPreview(String label) {
+        return label.matches("rs-preview-(list|tree|back|list-restored)") || label.equals("rs-job-ready");
+    }
+
     static boolean refinedGrid(String label) {
         return label.matches("rs-grid-(search|clear|stow|wheel-send|wheel-take)")
-                || label.matches("rs-preview-(list|tree|back|list-restored)")
+                || gridPreview(label)
                 || label.matches("rs-alternative-(cancel|select|retain|clear|plain)")
                 || label.matches("rs-classic-(crafting|pattern)_grid-(loaded|cleared)")
                 || label.matches("rs-close-(none|(network|inventory)-(x|escape))")
@@ -641,13 +645,13 @@ class FrameReview {
                                      java.util.List<String> missing) throws IOException {
         if (a.getWidth() != 1280 || a.getHeight() != 900)
             throw new IOException("Refined Storage requires the hosted scale-2 capture");
-        if (label.matches("rs-preview-(list|tree|back|list-restored)")) {
+        if (gridPreview(label)) {
             // This publisher-owned dialog is centered. Exclude the amount cursor and
             // the zoom animation. Keep every list cell, both tree nodes and the footer.
             int body = differences(a, b, 400, 394, 482, 242, 0, 0);
             int controls = differences(a, b, 400, 644, 480, 40, 0, 0);
             int output = differences(a, b, 690, 286, 52, 52, 0, 0);
-            boolean list = label.startsWith("rs-preview-list");
+            boolean list = !label.matches("rs-preview-(tree|back)");
             int planks = woodPixels(a, list ? 406 : 625, list ? 410 : 457);
             int log = woodPixels(a, list ? 554 : 625, list ? 410 : 539);
             String summary = "body=" + body + "/116644 actions=" + controls + "/19200 output=" + output

@@ -13084,7 +13084,7 @@ public final class InWorldGameplayHarness {
                 var recipe = call(holder, "value");
                 var inputs = (List<?>) call(recipe, "getIngredients");
                 var ingot = (net.minecraft.world.item.Item) registryValue("ITEM", "draconicevolution:" + metal + "_ingot");
-                var result = (ItemStack) call(recipe, "getResultItem", player().registryAccess());
+                var result = (ItemStack) call(recipe, "getResultItem", serverLevel().registryAccess());
                 return inputs.size() == 1 && (boolean) call(inputs.get(0), "test", new ItemStack(ingot))
                         && dust.equals(net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(result.getItem()).toString());
             }), InWorldGameplayHarness::taskDone, () -> check(label + "-ingredients", Boolean.TRUE.equals(task.join())), 5);
