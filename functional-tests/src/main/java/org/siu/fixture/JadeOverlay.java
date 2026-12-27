@@ -46,12 +46,23 @@ public final class JadeOverlay {
     }
 
     /** Check the actual blue owner glyphs above the open inventory against both world controls. */
-    static void verifyInventory(Path output, boolean hidden) {
+    static void verifyInventory(Path output, boolean hidden, boolean vanilla) {
         try {
-            int chest = ownerPixels(output, "jade-chest");
-            int off = ownerPixels(output, "jade-off");
-            int first = ownerPixels(output, "jade-inventory");
-            int switched = ownerPixels(output, "jade-inventory-switched");
+            var root = output.resolve("screenshots");
+            var world = javax.imageio.ImageIO.read(root.resolve("jade-chest.png").toFile());
+            var disabled = javax.imageio.ImageIO.read(root.resolve("jade-off.png").toFile());
+            var before = javax.imageio.ImageIO.read(root.resolve("jade-inventory.png").toFile());
+            var after = javax.imageio.ImageIO.read(root.resolve("jade-inventory-switched.png").toFile());
+            int chest = 0, off = 0, first = 0, switched = 0;
+            for (int y = 0; y < 125; y++) {
+                for (int x = world.getWidth() / 2 - 140; x < world.getWidth() / 2 + 140; x++) {
+                    if (!ownerGlyph(world.getRGB(x, y), false)) continue;
+                    chest++;
+                    if (ownerGlyph(disabled.getRGB(x, y), false)) off++;
+                    if (ownerGlyph(before.getRGB(x, y), vanilla)) first++;
+                    if (ownerGlyph(after.getRGB(x, y), vanilla)) switched++;
+                }
+            }
             if (chest < 150 || off != 0 || (hidden ? first : switched) != 0
                     || (hidden ? switched : first) < chest * 3 / 4)
                 throw new IllegalStateException("Jade owner glyph counts chest/off/first/switched "
@@ -61,16 +72,12 @@ public final class JadeOverlay {
         }
     }
 
-    private static int ownerPixels(Path output, String name) throws IOException {
-        var image = javax.imageio.ImageIO.read(output.resolve("screenshots").resolve(name + ".png").toFile());
-        int count = 0;
-        for (int y = 0; y < 125; y++) {
-            for (int x = image.getWidth() / 2 - 140; x < image.getWidth() / 2 + 140; x++) {
-                int rgb = image.getRGB(x, y);
-                if ((rgb & 0xff) > 215 && (rgb >> 8 & 0xff) < 100 && (rgb >> 16 & 0xff) < 100) count++;
-            }
-        }
-        return count;
+    private static boolean ownerGlyph(int rgb, boolean vanilla) {
+        int r = rgb >> 16 & 255, g = rgb >> 8 & 255, b = rgb & 255;
+        // The native inventory draws a dark backdrop above Jade. Its 416 foreground
+        // pixels are (32,32,73) or (33,33,74) instead of the world's (84,84,252).
+        return vanilla ? r < 45 && Math.abs(r - g) <= 3 && b >= 65 && b <= 95 && b >= 2 * Math.max(r, g)
+                : r < 100 && g < 100 && b > 215;
     }
 
     static ItemStack icon(boolean modern) {

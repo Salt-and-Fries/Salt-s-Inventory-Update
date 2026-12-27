@@ -91,6 +91,7 @@ public record JadeProbe(String version, Supplier<Object> screen, Consumer<Consum
         if (withBat && (version.equals("1.21.1") || version.equals("26.1.2"))) {
             class Display {
                 boolean hidden;
+                boolean vanilla;
 
                 void open() {
                     hidden = JadeOverlay.hideFromScreens(null);
@@ -104,7 +105,10 @@ public record JadeProbe(String version, Supplier<Object> screen, Consumer<Consum
             }
             var display = new Display();
             steps.add("jade-inventory", display::open, () -> display.displayed(!display.hidden),
-                    () -> capture.accept("jade-inventory"), 12);
+                    () -> {
+                        display.vanilla = screen.get() instanceof net.minecraft.client.gui.screens.inventory.InventoryScreen;
+                        capture.accept("jade-inventory");
+                    }, 12);
             steps.add("jade-inventory-switched", () -> JadeOverlay.hideFromScreens(!display.hidden),
                     () -> display.displayed(display.hidden), () -> {
                         try { capture.accept("jade-inventory-switched"); }
@@ -113,7 +117,7 @@ public record JadeProbe(String version, Supplier<Object> screen, Consumer<Consum
             steps.add("jade-inventory-return", closeInventory,
                     () -> target.aimed() && JadeOverlay.shown() && JadeOverlay.icon(modern()).is(Blocks.CHEST.asItem()),
                     () -> {
-                        JadeOverlay.verifyInventory(output, display.hidden);
+                        JadeOverlay.verifyInventory(output, display.hidden, display.vanilla);
                         verify.accept("jade-inventory-return");
                     }, 12);
         }
