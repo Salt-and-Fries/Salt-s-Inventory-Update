@@ -48,6 +48,7 @@ can reach the editor hooks even when it loads packaged jars.
 | NeoForge 26.2 | `98b3cb1c8` | [52044894078](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52044894078) | [52044891055](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52044891055) | 59 / 9 |
 | NeoForge 1.21.11 template control | `7755a14d8` | [52046336840](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52046336840) | [52046333677](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52046333677) | 52 / 8 |
 | Fabric 1.21.11 template control | `2dd67f5ea` | [52046571202](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52046571202) | [52046568329](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52046568329) | 52 / 8 |
+| Fabric 1.21.1 | `58767490d` | [52047885449](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52047885449) | [52047881874](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52047881874) | 74 / 12 |
 
 The pack-version comparisons are [1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52040476584)
 and [26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52040479878).
@@ -60,6 +61,13 @@ all nine dispenser wells, the same journal in the center of the beach
 chest and the saved word on the house sign. The narrow desktop dispenser
 shortens its heading to leave room for the controls. This comparison uses
 the earlier development-compatible Formations release described below.
+
+The [1.21.1 Fabric pair](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52048787536)
+loaded the Formations library and used Fabric API 0.116.14 to meet Cristel Lib's
+minimum of 0.116.12. Both clients retained the upper-left bucket,
+the centered journal surrounded by diamonds and the sign text. The
+three journals kept their native page counters and controls. Random
+barrel contents varied without affecting the slot layout.
 On 26.2 the original and desktop Dungeon Crawl chests both retain all
 27 cells, as do the beach chest and two barrels. The two journals and
 the witch-house sign keep Minecraft's native editors.
@@ -146,7 +154,3 @@ languages. With a production 1.20.1 installation, first confirm a world
 opens with the 1.0.4 library. Visit a basalt hut and mushroom hut, verify
 the original barrel contents and read the recovered journal. Check both
 the loaded structures and the saved player inventory after rejoining.
-
-Fabric 1.21.1 ran the original [52047885449](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52047885449) and desktop [52047881874](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52047881874)
-from `58767490d` with the Formations library present. The desktop
-passed 74 checks with 12 captures. See comparison [52048787536](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52048787536).

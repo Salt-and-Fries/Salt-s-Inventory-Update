@@ -30,3 +30,32 @@ The extended `fieldnet` pair exercises 1.2.0 without Mekanism. Compare [51336567
 The separate `fieldchem` pair at `03496596` adds Mekanism 10.7.19.85. Compare [51335967226](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51335967226) (6 original frames) and [51335960937](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51335960937) (60 checks, 7 frames). The first two cells retain the fluid and the seeded chemical through both tab changes. A menu-scoped snapshot carries these filters from the server to the corresponding page. This avoids assuming the active vanilla container has the same ID as the desktop session.
 
 The profiles do not exhaust filter combinations, alternate scales, every network topology or competing edits by two players.
+
+### Charging a real battery and copying a Matrix sample
+
+The `fieldnet` extension on `58767490d` places 500 L of Fortron in an
+otherwise idle Deriver and supplies an uncharged battery in player slot
+9. The pointer moves it into the battery socket. Both interfaces switch
+from Derive to Integrate, start the machine, check the publisher's
+charge reading, turn the machine off and Shift-click the charged cell
+back to inventory. The desktop verifies the same mode and positive
+charge on the server before returning the cell. The Interdiction
+Matrix copies a diamond to the red sample row while leaving all five
+diamonds on the cursor. It restores the five to inventory and clears
+the sample. The desktop also tests JEI cancellation, drag, application
+and direct ingredient click.
+
+| NeoForge | Original | SIU | Paired view |
+| --- | --- | --- | --- |
+| 1.21.1 | [52047905637](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52047905637) · 19 frames | [52047902474](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52047902474) · 183 checks / 24 frames | [52048794699](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52048794699) |
+| 26.1.2 | [52047899007](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52047899007) · 20 frames | [52047895439](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52047895439) · 177 checks / 25 frames | [52048798233](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52048798233) |
+
+In `mffs-integrate` and `mffs-charging` the torch, direction arrow,
+battery and fuel gauge keep the same alignment and change state
+together. The 26.1.2 sample runs show the initial 500 L and the spent
+tank in both views. In `mffs-return` the battery appears on the same
+hotbar slot, visible separately on SIU. The 1.21.1 projector keeps the
+entire arrow ring. `mffs-sample` retains the warning and action readouts
+above the sample strip and the frequency field below it. Both profiles
+also cover the BBL endpoints and their page changes. These figures are
+for the complete focused profiles.

@@ -283,6 +283,29 @@ changed 686 pixels relative to a neighboring empty cell. The retained
 matrix stack changed 722. The inventory return left both cells empty
 and the four stone appeared in the hotbar.
 
+### Restoring add-on block menus
+
+The same opening pattern appears in 20 add-on menu classes. The
+explicit target list covers seven Cable Tiers machine classes, four
+Extra Storage machines, five Step Crafter menus, three Flow Analytics
+menus and the Network Energizer. Each checks the corresponding live
+block via its server menu. The network providers also apply their
+current OPEN permissions. The held upgrade and local editor classes
+are excluded.
+
+At `d677b8ca01b89bc3f9b804f28197e9315c366fd3` the 1.21.1 NeoForge
+tier profile [52049244288](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52049244288) passed 598 checks with 69 frames.
+The hidden Elite Interface passed the full server restore check at
+the original location, rejected the same actor 32 blocks away, then
+passed at the original location again. A Security Manager denied the
+guest after connection. Replacing the machine with the same type
+invalidated its old window, and using the new block opened a fresh
+session. The Elite and Gold Autocrafters retained their own windows.
+The 26.1.2 NeoForge add-on profile [52049247470](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52049247470) passed 308 checks
+with 48 frames, including the Flow Grid, Flow Monitor and Network
+Energizer restores. Step Crafter and Step Crafter Manager resumed in
+[52049250832](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52049250832) with 207 checks and 32 frames.
+
 ### Wireless ownership and add-ons
 
 The publisher uses a disabled player-slot index on one menu and a direct
@@ -631,6 +654,37 @@ grid debits without Curios. Their originals [52038908647](https://github.com/Sal
 [52038901972](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52038901972) captured 30 frames each. The original client can
 only display one grid at a time. NeoForge 26.1.2 [52038912013](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52038912013)
 passed 245 checks with 46 frames on the same revision.
+
+### Processing Pattern ingredients
+
+Refined Storage saves an edited ingredient with two operations. The
+amount update resets the accepted tags. The second packet restores
+the choices from the editor. Rejecting that packet while the amount
+was awaiting acknowledgment silently lost the selection. The desktop
+now queues the publisher's alternatives packet behind the amount
+update on the same live menu. Other amounts keep their usual path.
+
+At `7bbe35614d56831e68a7d77fcdb25264e1b8fa1b` each NeoForge SIU
+run passed 368 checks with 53 frames. The two original clients
+captured 38 frames each. The original fixture seeds the sand-to-glass
+ghost slots. SIU transfers the recipe from JEI. Both then click the
+actual ingredient, type the amount, search for `minecraft:sand`
+and use the native checkbox and Set button or Escape.
+
+| Minecraft | Original | SIU |
+|---|---|---|
+| 1.21.1 | [52050768844](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52050768844) | [52050765624](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52050765624) |
+| 26.1.2 | [52050775156](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52050775156) | [52050771858](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52050771858) |
+
+Escape discarded a draft of four with the tag checked, leaving the
+original single input and no alternatives. Setting seven with the
+tag selected then changing to three retained that selection. Setting
+two removed it. A final amount-only change to five kept the tag list
+empty. Each operation checked the server amount, exact tag set and
+empty cursor independently, then compared the reopened editor state
+or resulting client values. In both clients the checked row showed
+sand, red sand and suspicious sand under the same tag. The Set,
+Reset and Cancel controls stayed clear of the results.
 
 ### Forge 1.20.1
 

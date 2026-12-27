@@ -1,4 +1,4 @@
-# Auroral, Botany Pots, Mama’s Herbs and Harvest and The Undergarden
+# Auroral, Botany Pots, Botany Trees, Mama’s Herbs and Harvest and The Undergarden
 
 ## Publisher targets
 
@@ -9,6 +9,8 @@
 | Auroral | 1.21.1, 1.21.11, 26.1.2 and 26.3 NeoForge | 1.1.6, 1.0.4, 1.5.12 and 1.5.12 | Cold Brewing Stand and [GuideME book](guideme.md) |
 | Botany Pots | 1.20.1 Forge and Fabric | 13.0.43 | Both pots use `botanypots:pot_menu` |
 | Botany Pots | 1.21.1 NeoForge and Fabric | 21.1.44 | Separate basic and hopper menus |
+| Botany Trees | 1.20.1 Forge and Fabric | 9.0.20 | Oak crop and drops in the Botany Pots hopper |
+| Botany Trees | 1.21.1 NeoForge and Fabric | 21.1.7 | Oak block crop and tree loot table in the hopper |
 | Mama’s Herbs and Harvest | 1.21.1 NeoForge | 1.21.1-30 | Cheese shelf, jar, spice jar and guide |
 | The Undergarden | 1.20.1 Forge | 0.8.14 | Status effects and equipment HUD |
 | The Undergarden | 1.21.1 and 26.1.2 NeoForge | 0.9.7 and 0.9.9 | Infuser, recipe book and HUD |
@@ -56,6 +58,37 @@ The [1.20.1 Forge pre-adjustment desktop](https://github.com/Salt-and-Fries/Salt
 [HostRecipeBook](../../functional-tests/src/main/java/org/siu/fixture/HostRecipeBook.java) distinguishes two publisher policies. On 26.1.2 an unlocked Mysterious Totem is searchable. Clicking its recipe while missing the ingredients shows three ghost stacks in the original and the desktop. The real server menu stays empty. In 1.21.1 The Undergarden implements `InfusingRecipe.isSpecial()` and excludes this recipe from the list. An earlier [1.21.1 original](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51910790801) timed out waiting for a button that the publisher never offers. Use the empty search result and the actual manual conversion as separate checks on that version.
 
 In the 26.1.2 [original](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51912214044) the blue catalyst sits above the empty well graphic. The [earlier desktop](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51912210820) drew a dark outline on top of it. [InfuserScreenMixin](../shared/src/main/java/com/salts_inventory_update/compat/nativewindows/mixin/InfuserScreenMixin.java) lets the publisher render the empty Utherium and Rogdorium wells at their initial layer. Recipe previews and disabled-side overlays then follow the original draw order. The desktop retains actual stacks and clicks. On `0e427dcd0`, both Infuser targets passed `infuser-catalyst-layer`. The 26.1.2 `infuser-book-ghost` comparison shows the blue catalyst unobscured in the right well and the empty left well unchanged.
+
+### Botany Trees
+
+The [paired fixture](../../functional-tests/src/main/java/org/siu/fixture/HostFixture.java)
+uses a green terracotta hopper pot. Planting the sapling above the soil,
+harvesting and taking the output all use Botany Pots' existing menu.
+The addon supplies `recipes/minecraft/oak.json` on 1.20.1. On 1.21.1
+`recipe/minecraft/oak.json` uses the separate loot table
+`botanytrees:tree_drops/minecraft/oak`. Neither release adds a screen.
+
+The fixture clicks dirt and an oak sapling into the two input slots and
+advances only the growth clock. The pot has to generate actual logs in
+the first output cell. Both clients Shift-click the logs and compare
+the amount in player storage with the original stack, including the
+server result. Dirt and sapling remain planted. Each additional drop
+must remain in its original cell with identical components and count.
+
+| Target | Botany Trees file | Original | Desktop | Checks / frames |
+| --- | ---: | --- | --- | ---: |
+| 1.20.1 Fabric | 7612411 | [52049036439](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52049036439) | [52049033186](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52049033186) | 101 / 14 |
+| 1.20.1 Forge | 7612410 | [52049023053](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52049023053) | [52049019927](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52049019927) | 136 / 22 |
+| 1.21.1 Fabric | 8188484 | [52049042989](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52049042989) | [52049039642](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52049039642) | 101 / 14 |
+| 1.21.1 NeoForge | 8188485 | [52049029972](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52049029972) | [52049026507](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52049026507) | 317 / 57 |
+
+All eight launches ran on `e2acc9c3d`. The 1.20.1 comparisons retain
+the green recipe button beside the planted sapling. The Forge desktop
+also shows a stick and a bonus sapling beside the logs. Both 1.21.1
+ports retain the gray tool guide and the three rows of four outputs.
+The inventory is separate on the desktop. The comparison exercises
+one tree recipe and a single harvest, without shears, upgrades or
+an external collection network.
 
 ### ATM10 addon
 

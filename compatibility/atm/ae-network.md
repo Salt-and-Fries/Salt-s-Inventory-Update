@@ -113,3 +113,52 @@ remain outside the encoding inputs and the highlighted choice follows
 the active terminal. On 26.2 the mode rail remains available with the
 network disconnected. The two-line warning stays inside the storage
 area and the crafting controls retain their space below it.
+
+## ME Requester networks
+
+The narrow `aerequests` launches select the same published requester
+and AE2 versions as the broad addon profiles. They avoid an unrelated
+crash in the original Forge 1.20.1 Omni Cells screen ([52047452544](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52047452544)).
+That failure remains part of the full addon suite.
+
+Start with four adjacent requesters powered by a creative energy cell.
+The direct block receives an oak log template and a disabled request
+for 37 with a batch of eight. The terminal changes the amount to 41
+with Enter and enables it. Scroll to the fourth owner, toggle its last
+row twice and return to the first. After every edit the fixture reads
+each request on the server and checks all three real logs remain in
+the inventory. When available, the wireless terminal then disables the
+original request without losing the target or batch.
+
+On NeoForge 1.21.1 ([52046320527](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52046320527)) and Fabric 1.20.1 ([52046327575](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52046327575))
+the old desktop cleared the list after a single edit. That reset
+the scroll position to zero. A snapshot now identifies each owner by
+the native tracker ID, sort key, name and request count. Only changed
+owners are sent while those identities remain valid. Removing or
+redefining a tracker rebuilds the list. The payload bound applies to
+each owner separately. Comparing the three rows, status strips and
+scroll rail as one projection passed on these initial pairs.
+
+| Release | Original | Desktop | Pixel comparison |
+| --- | --- | --- | --- |
+| 1.20.1 Fabric 1.1.4 | [52046330658](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52046330658) | [52047440623](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52047440623) | [52048406496](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52048406496) |
+| 1.21.1 NeoForge 1.5.1 | [52046324099](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52046324099) | [52047437767](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52047437767) | [52048403234](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52048403234) |
+| 26.1.2 NeoForge 1.5.2 | [52047446652](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52047446652) | [52047443731](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52047443731) | [52048410175](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52048410175) |
+
+The interruption sequence renames Warehouse 3 to Annex, filters for
+it, removes it while filtered, clears the search, replaces the owner,
+cuts power and restores it. Both original clients at `7bbe35614`
+([52050749469](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52050749469) and [52050743267](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52050743267)) logged that the terminal still held
+cached owners with no power. The corresponding desktops ([52050746311](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52050746311)
+and [52050740012](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52050740012)) cleared the old rows, then restored all four owners
+and the initial 41/8 request. The direct block remains editable.
+Terminal actions also check live grid membership at the moment of
+the edit. These are integrated-server cases, without simultaneous
+edits from a second connected player.
+
+Those two desktop captures exposed another issue. Moving the search
+field via the AE2 style changed its position but preserved the old
+widget width. With the rail hidden it extended beyond the panel.
+The follow-up layout resizes the live field with its native insets
+and checks its outer hit bounds against the controls and the short
+edge of the panel.

@@ -79,10 +79,49 @@ inventory when opened from an installed Puller. Both runs verify
 show the full inventory below the taller editor. This adjustment applies
 to default placement on growth, preserving user positions.
 
+## Smart filter dialogs and Sync Upgrade
+
+The Regex, Inspection and Sync screens have no menu and use the original
+publisher UI. A middle-click in the installed Puller must open its current
+sample even after moving the parent. Resolve that sample from the
+synchronized module slot, retain its hand or router locator, and release the
+old parent before presenting the dialog. Escape asks the server for a
+fresh module. [52048390112](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52048390112) exposed both the retained and the replacement
+parents on 1.21.1. The current check requires zero desktop sessions while
+editing, exactly one on return, saved data in the requested slot and an
+untouched original filter.
+
+Modular Routers 13.2.7, 26.1.2.2 and 26.2.0.1 use the stack's regex
+list as mutable screen state. Clearing the empty default on reply throws
+`UnsupportedOperationException` in `RegexFilterScreen.resync`. Start
+these editors with an independent mutable list. Forge 12.1.1 already owns
+its copy.
+
+* On `c67de9cbf`, Forge 1.20.1 passed [52049815190](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52049815190) (41 native captures)
+  and [52049811814](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52049811814) (305 desktop checks, 42 captures). In the Inspection
+  pair, the Durability >7% rule, add and delete controls and Match Any
+  remain in place. The Sync Upgrade pair both show 3 selected on reopen.
+* On 1.21.1, original [52049789680](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52049789680) failed `mr-filter-sync`. The first
+  regex row stayed blank after Add on both installed and held filters.
+  The independently reopened, populated editor could append a second row.
+  Desktop [52049786347](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52049786347) passed 350 checks with 47 captures. The first row
+  now shows `.*iron.*` and a live delete cross. Both `mr-append` frames
+  show iron and gold in order. Both Mekanistic Routers editors also
+  changed their stored settings on the server.
+* Original 26.1.2 [52049796515](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52049796515) calls the new installed Mod Filter
+  “Air (installed)” and fails to open the installed regex dialog. The
+  client's router block entity lacks the filter that the menu displays.
+  Using that menu's copy let SIU open and edit it in [52049793329](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52049793329). The
+  restored parent still lacked the edit. On the server, 26.x returns
+  a snapshot of the installed module. Dirtying the router after changing
+  that copy leaves its socket unchanged. On the two 26.x pins the server
+  checks permission, reach, socket and item, applies the list to the
+  current sample and writes the module back through the live locator.
+  The packet cannot replace the underlying module or its other samples.
+
 ## Limits
 
 These are isolated hosted clients. They do not establish performance
 under pack load, dedicated-server simultaneity, all controller bindings,
 or every possible filter combination. Forge gameplay uses development
-mappings. Regex and inspection dialogs and the Sync Upgrade require
-separate review outside the container editor cases.
+mappings.

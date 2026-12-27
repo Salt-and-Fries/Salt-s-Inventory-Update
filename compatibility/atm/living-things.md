@@ -53,6 +53,7 @@ the original inventory darkens it behind the menu.
 | --- | ---: | --- | --- | --- | ---: |
 | Fabric 1.21.1 | 8769735 | `d502b2999` | [52048387237](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52048387237) | [52048383233](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52048383233) | 36 / 10 |
 | NeoForge 1.21.1 | 8769733 | `d502b2999` | [52048373388](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52048373388) | [52048370276](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52048370276) | 36 / 10 |
+| Fabric 26.1.2 | 9225479 | `c67de9cbf` | [52049823477](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52049823477) | [52049819569](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52049819569) | 36 / 10 |
 | NeoForge 26.1.2 | 9225477 | `d502b2999` | [52048380071](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52048380071) | [52048376792](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52048376792) | 36 / 10 |
 
 On these pairs the original logs show `distantValid=true` and

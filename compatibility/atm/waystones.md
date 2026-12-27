@@ -71,6 +71,75 @@ All five NeoForge runs below passed on `47a79654a`, including the server and cli
 | 26.2 | Tank | [51882722204](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51882722204) | 69 | 9 |
 | 26.3 | Tank | [51882725635](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51882725635) | 69 | 9 |
 
+## Shogi cooldowns and rule editing
+
+Waystones 26.x uses Shogi for its cooldown rules. The paid warp retains
+its one-level charge, ten-second timer and normal expiry. The red
+countdown appears in the Courtyard destination row. The checks reject a
+second journey while it is active and require recovery after 210 ticks.
+These [isolated profiles](../../qa/atm/waystones.py) use the following
+[publisher files](../../qa/atm/waystones.json) and [ATM11 lock](../../qa/atm/pack11.json).
+
+| Target | Shogi release | CurseForge | Hosted file | Timed warp |
+| --- | --- | --- | --- | --- |
+| 26.1.2 Fabric | 26.1.2.12 | [8978485](https://www.curseforge.com/minecraft/mc-mods/shogi/files/8978485) | [u9XumgCL](https://modrinth.com/mod/bi4iCmsw/version/u9XumgCL) | [51880592218](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51880592218) |
+| 26.1.2 NeoForge | 26.1.2.12 | [8978486](https://www.curseforge.com/minecraft/mc-mods/shogi/files/8978486) | ATM11 file 8978486 | [51880058791](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51880058791) |
+| 26.2 Fabric | 26.2.0.8 | [8978488](https://www.curseforge.com/minecraft/mc-mods/shogi/files/8978488) | [kjPMnetX](https://modrinth.com/mod/bi4iCmsw/version/kjPMnetX) | [51880608365](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51880608365) |
+| 26.2 NeoForge | 26.2.0.8 | [8978487](https://www.curseforge.com/minecraft/mc-mods/shogi/files/8978487) | [UCEWNmEF](https://modrinth.com/mod/bi4iCmsw/version/UCEWNmEF) | [51880605147](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51880605147) |
+| 26.3 Fabric | 26.3.0.3 | [8978492](https://www.curseforge.com/minecraft/mc-mods/shogi/files/8978492) | [9gkJoFhj](https://modrinth.com/mod/bi4iCmsw/version/9gkJoFhj) | [51881616105](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51881616105) |
+| 26.3 NeoForge | 26.3.0.3 | [8978491](https://www.curseforge.com/minecraft/mc-mods/shogi/files/8978491) | [wFw6qDQV](https://modrinth.com/mod/bi4iCmsw/version/wFw6qDQV) | [51883085693](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51883085693) |
+
+The NeoForge archives match the hosted SHA-512 pins. Fabric packaging
+differs between distribution sites, but every member has identical
+contents within each target pair. Across all six releases these files
+have identical SHA-256 digests, shown with their first 16 digits.
+
+| File | SHA-256 prefix |
+| --- | --- |
+| `net/blay09/mods/shogi/common/command/ShogiCommand.class` | `4246e7324cd7c2b6` |
+| `net/blay09/mods/shogi/common/effect/server/cooldown/ShogiCooldowns.class` | `574accb2ac32e4be` |
+| `net/blay09/mods/shogi/common/effect/server/cooldown/ShogiCooldownsAccess.class` | `660940d3bf45cb57` |
+| `assets/shogi/lang/en_us.json` | `12eb8424e7b0198f` |
+
+[ShogiCooldown](../../functional-tests/src/main/java/org/siu/fixture/ShogiCooldown.java)
+enters the game-master commands in chat with `@s` as the target, using
+the separate key `siu:journey_probe`. Set and Add each apply 120 seconds.
+Reset removes that key alone. The probe checks each translated response
+and the remaining server ticks before proceeding with the paid journey.
+In the original clients [52048805535](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52048805535) and [52048812834](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52048812834)
+on `d64483807`, chat showed the command, duration and affected player
+count. Desktop attempts [52048802019](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52048802019) and [52048809169](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52048809169)
+received the same first reply but timed out. They resolved the expected
+translation during startup. The observer now resolves it when comparing
+the live chat messages, after language resources have loaded.
+
+Waystones 26.2 and 26.3 register a Balm settings screen using Shogi's
+`RuleEditBox`. Its structure and the popup key bindings differ between
+those releases, but each version has identical Fabric and NeoForge
+implementations of the editor and popups. The 26.1.2 jars lack these
+controls.
+
+The [editor probe](../../functional-tests/src/main/java/org/siu/fixture/ShogiEditor.java)
+opens the Waystones settings factory, searches for `warp requirements`
+and edits the inventory rule. The suggestion selects `cooldown_cost`.
+Completing the token and typing an opening parenthesis shows the
+identifier and duration parameters. Escape cancels the draft. Reopening
+shows the original three-point cost again. No custom rule is saved.
+Across matching captures the two rules, selected suggestion, parameter
+help and reopened text remain in the publisher's settings screen.
+
+| Target | Original | Desktop | Desktop checks / frames |
+| --- | --- | --- | ---: |
+| NeoForge 26.1.2, commands | [52048805535](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52048805535) | [52049783465](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52049783465) | 110 / 18 |
+| Fabric 26.3, commands and editor | [52049808942](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52049808942) | [52049805683](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52049805683) | 122 / 23 |
+| NeoForge 26.2, commands and editor | [52049802735](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52049802735) | [52050778182](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52050778182) | 122 / 23 |
+
+The 26.1.2 and 26.3 desktops and both editor originals ran at `c67de9cbf`.
+The NeoForge 26.2 desktop ran at `7bbe35614` after correcting an
+unrelated Modular Routers build failure. The paired reviews are
+[52050527572](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52050527572) (26.1.2), [52051718364](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52051718364) (26.2) and [52050531184](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52050531184) (26.3).
+
+
 ## Coverage limits
 
 These isolated launches exercise an integrated server and one player. They do not establish dedicated-server behaviour, custom server rules, cross-dimensional travel, simultaneous edits by several players or every destination-group command. The two full packs keep their own disabled launcher setting.

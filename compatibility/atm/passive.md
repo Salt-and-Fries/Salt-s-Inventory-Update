@@ -65,6 +65,20 @@ establish frame times or gameplay compatibility. Reopen a decision when a
 release or bundled provider changes, or new runtime evidence identifies an
 interaction.
 
+## Clean Swing Through Grass
+
+Each of the five [inspected files](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51916655643)
+contains one class, `com.ldtteam.cleanswing.CleanSwing`. They are Forge
+1.20.1 (5962530) and NeoForge 1.21.1 (8746293), 1.21.11 (7421146),
+26.1.2 (7934502) and 26.2 (8746289). Its `onBlock` handler receives
+`PlayerInteractEvent.LeftClickBlock`. It checks the collision shape,
+held weapon and nearby entities. For an eligible target it calls
+`MultiPlayerGameMode.attack`, cancels the block action and swings the
+main hand. Version 1.10 also checks the ignored block tag and excludes
+villagers and the player's tame animals. No release registers a key
+binding, intercepts a screen click, adds a HUD layer or opens a menu.
+This is a source classification. World combat was not tested.
+
 ## Open Loader
 
 The [hosted archive inventory](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51916655643)

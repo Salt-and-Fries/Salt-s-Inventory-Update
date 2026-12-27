@@ -130,5 +130,31 @@ Runs with nine captures interrupt the compact mode with the full stack
 in the well. They reopen the same tool, check the restored stack and
 source lock on both sides and finish the conversion.
 
+### Cryonic Config
+
+All 12 rows above exercised the library through a real consumer.
+[RebornFixture](../../functional-tests/src/main/java/org/siu/fixture/RebornFixture.java)
+reads `CryonicConfig.getConfig("chisel")`, checks the previous value of
+`compact_chisel_gui` and calls the store's `setBoolean` before reopening
+the tool. It repeats the read and write when restoring expanded mode.
+Each desktop receipt passes `carving-compact-layout` and
+`carving-compact-server`. The file digests in `subjects.json` or
+`reborn-fixtures.json` match the audited builds.
+
+| Minecraft | Fabric file | Forge or NeoForge file |
+|---|---:|---:|
+| 1.20.1 | 6247796 | 6247797 |
+| 1.21.1 and 1.21.11 | 7344728 | 7344729 |
+| 26.1.2 | 8177034 (`5y7Y8lKb`) | 8177038 (`aSI6h8xL`) |
+| 26.2 | 8288807 | 8288808 |
+| 26.3 | 8925868 | 8925869 |
+
+The 1.21.1 runs loaded the same library files labelled for 1.21.11.
+The library has no settings window of its own. Its
+`ClientPlayNetworkHandlerMixin.interceptSyncMessage` consumes
+`ccsync:` system packets and passes them to
+`UtilityCryonicConfig.handleSyncMessage` before they reach visible
+chat. These runs do not exercise a remote server's config sync.
+
 These runs use isolated clients and integrated servers. Each result
 applies to the listed mod family, target and revision only.

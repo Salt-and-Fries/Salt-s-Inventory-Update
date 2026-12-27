@@ -138,8 +138,5 @@ window, and the bar clears on return to the Overworld.
 Forge 1.20.1 on `58767490d` shows the same full-width purple health
 indicator, effect layout and cleanup in the [original](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52047912330)
 and [desktop](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52047908935)
-captures with 85 desktop checks and 21 frames.
-
-Forge 1.20.1 ran the same dragon encounter on `58767490d`.
-The original [52047912330](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52047912330) and desktop [52047908935](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52047908935) passed, with 85
-desktop checks and 21 captures. See comparison [52049016724](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52049016724).
+captures with 85 desktop checks and 21 frames. See the [paired
+comparison](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52049016724).
