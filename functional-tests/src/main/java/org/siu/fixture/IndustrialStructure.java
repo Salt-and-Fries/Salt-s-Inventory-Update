@@ -6,12 +6,12 @@ import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 import java.util.Set;
 import java.util.function.Function;
 import java.util.function.Supplier;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.inventory.AbstractContainerMenu;
@@ -130,7 +130,7 @@ public final class IndustrialStructure {
             IndustrialRoute.charge(level, energy, origin, true);
         }), () -> route.done() && running(route.active()), () -> route.capture(label + "-running"));
         route.step(label + "-resume", () -> route.server(p -> IndustrialRoute.charge(p.level(), energy, origin, false)),
-                () -> route.done() && ((Optional<?>) field(data(route.active()), "activeRecipe")).isEmpty(),
+                () -> route.done() && valid(route.active()) && progress(route.active()) == null,
                 () -> route.capture(label + "-complete"));
         route.step(label + "-extract", () -> route.press(tray(route.active()), true),
                 () -> !tray(route.active()).hasItem() && game.player.getInventory().countItem(furnace) == 1, () -> {});
@@ -152,20 +152,40 @@ public final class IndustrialStructure {
     }
 
     private Object data(AbstractContainerMenu menu) {
-        return field(IndustrialRoute.component(menu, beacon ? "BeaconEffectsViewClient" : "CraftingMultiblockGuiClient"), "data");
+        return field(IndustrialRoute.component(menu, beacon ? "BeaconEffectsViewClient" : "ModularMultiblockGuiClient"), "data");
     }
 
     private boolean valid(AbstractContainerMenu menu) {
         var data = data(menu);
         if (beacon) return (boolean) field(data, "shapeValid") && (boolean) field(data, "beamActive");
-        return (boolean) field(data, "isShapeValid");
+        var shape = line(data, "MultiblockShapeValid");
+        if (shape == null && line(data, "MultiblockShapeInvalid") == null)
+            throw new IllegalStateException("Missing Tesseract shape status");
+        return shape != null;
     }
 
     private boolean running(AbstractContainerMenu menu) {
-        var recipe = (Optional<?>) field(data(menu), "activeRecipe");
-        if (recipe.isEmpty()) return false;
-        float progress = (float) field(recipe.get(), "progress");
-        return progress > 0 && progress < 1;
+        var text = progress(menu);
+        if (text == null) return false;
+        var value = ((Object[]) read(text, "getArgs"))[0].toString();
+        if (!value.endsWith("%")) throw new IllegalStateException("Unexpected progress " + value);
+        double percent = Double.parseDouble(value.substring(0, value.length() - 1).replace(',', '.'));
+        return percent > 0 && percent < 100;
+    }
+
+    // Both add-ons use Tesseract's CommonMultiblockGuiBuilder. It sends translated
+    // lines and only includes Progress while the processing array has a recipe.
+    private Object progress(AbstractContainerMenu menu) {
+        return line(data(menu), "Progress");
+    }
+
+    private static Object line(Object data, String key) {
+        for (var entry : (List<?>) read(field(data, "content"), "lines")) {
+            var text = ((Component) read(entry, "text")).getContents();
+            if (text.getClass().getSimpleName().equals("TranslatableContents")
+                    && ("text.modern_industrialization." + key).equals(read(text, "getKey"))) return text;
+        }
+        return null;
     }
 
     private void assertShape(boolean expected) {

@@ -961,7 +961,9 @@ class FrameReview {
         for (int y = 0; y < 18; y++) for (int x = 0; x < 312; x++) {
             int expected = x < 160 ? a.getRGB(626 + x, 264 + y) : blank;
             if (expected != blank) ink++;
-            if (b.getRGB(482 + panel.dx + x, 252 + panel.dy + y) != expected) changes++;
+            // The face starts four units into the native image. The warning is
+            // another four units into that face, at 464 + 2 * (4 + 4).
+            if (b.getRGB(480 + panel.dx + x, 252 + panel.dy + y) != expected) changes++;
         }
         String result = "filter grid=" + grid + " warning ink=" + ink + " warning changes=" + changes;
         if (grid != 0 || changes != 0 || (ink > 0) != label.equals("mi-pipe-item"))
