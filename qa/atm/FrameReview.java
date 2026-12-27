@@ -506,9 +506,10 @@ class FrameReview {
         }
         int ties = 0;
         if (forge || release.equals("0.7.53")) {
-            // The short red mark covers 4/16 texels at the scale's inner width
-            // (86 or 90 px). Only its final pixel centre lands on a boundary.
-            int tip = 596 + (forge ? 86 : 90) / 4;
+            // TankWidget draws the marker before the frame, across the full
+            // 45 GUI units. DrawableFluid starts one GUI unit inside a 46-wide
+            // frame. The 4/16 short mark ends 22.5 pixels from either origin.
+            int tip = (forge ? 594 : 596) + (45 * 2 * 4) / 16;
             for (int y = forge ? 296 : 294; y < top + staticHeight; y += 32)
                 for (int row = y; row < y + 2; ++row)
                     if (xyMarkerTie(a, b, tip, row, dx, dy)) ++ties;
