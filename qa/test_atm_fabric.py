@@ -456,6 +456,11 @@ class FabricFixtureTests(unittest.TestCase):
                 elif profile.startswith("jade-"):
                     self.assertEqual(set(expected), {"fabric-api", "fabricloader", "jade"})
                     self.assertEqual("jade-pin" in client.jade.screens(mc), mc not in ("1.20.1", "1.21.1"))
+                elif profile.startswith("nutrition-"):
+                    components = {"fabric-api", "fabricloader", "appleskin"}
+                    if mc == "1.20.1":
+                        components.update({"overloadedarmorbar", "jade"})
+                    self.assertEqual(set(expected), components)
                 elif profile.startswith("compasses-"):
                     components = {"fabric-api", "fabricloader", "naturescompass", "explorerscompass"}
                     if mc.startswith("26."):

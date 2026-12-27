@@ -12827,6 +12827,10 @@ public final class InWorldGameplayHarness {
                 LivingProbe.run();
                 return;
             }
+            if (SCENARIO.equals("nutrition")) {
+                TooltipsProbe.nutrition();
+                return;
+            }
             if (SCENARIO.equals("compasses")) {
                 CompassProbe.run();
                 return;
@@ -31317,14 +31321,47 @@ public final class InWorldGameplayHarness {
                         .filter(a -> a.getClass().getSimpleName().equals("AdvancedTooltips")).count() == 1), 10);
         }
 
-        static void questBook() {
+        private static void search(String label, String query) {
             openCreative();
             addCreativeTabCheck("Search");
-            add("jade-quest-filter", () -> {
+            add(label + "-filter", () -> {
                 var rect = call(screen(), "creativeSearchRect", windowKind("CREATIVE"));
                 clickAt(number(rect, "x") + 5, number(rect, "y") + 4);
-                CreativeInput.type(screen(), "quest book", CreativeInput.classic(VersionInfo.MINECRAFT_VERSION));
-            }, () -> "quest book".equals(field(windowKind("CREATIVE"), "creativeSearch")), () -> {}, 6);
+                CreativeInput.type(screen(), query, CreativeInput.classic(VersionInfo.MINECRAFT_VERSION));
+            }, () -> query.equals(field(windowKind("CREATIVE"), "creativeSearch")), () -> {}, 6);
+        }
+
+        static void nutrition() {
+            var mods = loadedMods();
+            new org.siu.fixture.Nutrition(VersionInfo.MINECRAFT_VERSION, InWorldGameplayHarness::nativeScreen,
+                    action -> server(() -> { action.accept(player()); return null; }), InWorldGameplayHarness::taskDone,
+                    name -> {
+                        check(name + "-owned", sessions().isEmpty() && mc.player.containerMenu == mc.player.inventoryMenu
+                                && mc.player.inventoryMenu.getCarried().isEmpty());
+                        capture(name);
+                    }, InWorldGameplayHarness::add)
+                    .schedule(mods.containsKey("solcarrot"), mods.containsKey("overloadedarmorbar"),
+                            () -> InventoryDesktopScreen.openOrToggleInventory(mc), () -> windowKind("INVENTORY") != null,
+                            () -> {
+                                var slot = slotPoint(0, 9, windowKind("INVENTORY"));
+                                hudPointerAt(slot[0], slot[1]);
+                            }, InWorldGameplayHarness::closeWindows);
+            if (!mods.containsKey("jade")) return;
+            search("food", "baked potato");
+            add("food-creative", () -> {
+                check("food-search-result", hoverFirst(false).is(Items.BAKED_POTATO));
+                HostedInput.shift(true);
+            }, () -> windowKind("CREATIVE") != null, () -> {
+                try {
+                    check("food-creative-owned", sessions().isEmpty() && carried() == 0);
+                    capture("food-creative");
+                } finally { HostedInput.shift(false); }
+            }, 10);
+            reset();
+        }
+
+        static void questBook() {
+            search("jade-quest", "quest book");
             add("jade-quest-book", () -> check("jade-quest-item", hover("jade-advanced")
                     .is((net.minecraft.world.item.Item) registryValue("ITEM", "ftbquests:book"))), () -> true, () -> {
                 var area = creativeArea();

@@ -1,0 +1,214 @@
+{
+  "1.20.1-fabric": {
+    "appleskin": {
+      "project_id": "EsAfCjCV",
+      "version_id": "N5XeV21r",
+      "filename": "appleskin-fabric-mc1.20.1-2.5.2.jar",
+      "sha512": "712ca0f86050ab3c6dbdbe62c5d9fabe77837d70529d1cd686f915a5f09d3a4f71ad4d3866984fbdded63ae2eb1c1ceedfb3386253510ee3a54857f77677e4f4",
+      "release": "2.5.2+mc1.20.1"
+    },
+    "overloadedarmorbar": {
+      "project_id": "314002",
+      "version_id": "5208706",
+      "filename": "overloadedarmorbar-fabric-1.20.1-2.jar",
+      "size": 45526,
+      "curseforge": true,
+      "sha512": "843baa4d56b6dde85aa8146d4869dd5f7b70289f381f817e07927376d8996f050e2699c28d46a3dd8a1a9e1a8a330f673070e06f3e9571dd57a1160d9b8a590f",
+      "release": "1.20.1-2"
+    }
+  },
+  "1.20.1": {
+    "appleskin": {
+      "project_id": "248787",
+      "version_id": "4770828",
+      "filename": "appleskin-forge-mc1.20.1-2.5.1.jar",
+      "size": 47428,
+      "curseforge": true,
+      "sha512": "3176f928fb6c60d27f5edb610ca4ab0236175404eebf32797a1ec6cdd794bb294a260231579578536d03571377e43c6181adc75d8dd2c0733f17fce4f7e636b9",
+      "release": "2.5.1+mc1.20.1"
+    },
+    "solcarrot": {
+      "project_id": "277616",
+      "version_id": "4888575",
+      "filename": "solcarrot-1.20.1-1.15.1.jar",
+      "size": 104185,
+      "curseforge": true,
+      "sha512": "fe329c46c6877924e02f88af125d0c3ca9638e6477cf71d3b398c2bcab7998808e4715c234782c0ffafd9a77b50f0915773d7731e8190375d2fd244e6a37921d",
+      "release": "1.15.1"
+    },
+    "overloadedarmorbar": {
+      "project_id": "314002",
+      "version_id": "4631133",
+      "filename": "overloadedarmorbar-1.20.1-1.jar",
+      "size": 14034,
+      "curseforge": true,
+      "sha512": "f0f017f054f7af554141508a5561002ba71a1c9322131f7a208b86a4710d4e9819764fed7522cb4e357a7d8da2220ed030323c2ec55b995fc0beb6e3fb350905",
+      "release": "1.20.1-1"
+    }
+  },
+  "1.21.1-fabric": {
+    "appleskin": {
+      "project_id": "EsAfCjCV",
+      "version_id": "b5ZiCjAr",
+      "filename": "appleskin-fabric-mc1.21-3.0.6.jar",
+      "sha512": "accbb36b863bdeaaeb001f7552534f3bdf0f27556795cf8e813f9b32e7732450ec5133da5e0ec9b92dc22588c48ffb61577c375f596dc351f15c15ce6a6f4228",
+      "release": "3.0.6+mc1.21"
+    }
+  },
+  "1.21.1": {
+    "appleskin": {
+      "project_id": "248787",
+      "version_id": "7854442",
+      "filename": "appleskin-neoforge-mc1.21-3.0.9.jar",
+      "size": 75804,
+      "curseforge": true,
+      "sha512": "f4ea46273e407334b63e262e2555c9a8204f7b5e60f23f272fbaa83ad9e88800e0ee186aca840710df2dbe0a18b37758695fef2ae1a902c10b3706e3de772937",
+      "release": "3.0.9+mc1.21"
+    },
+    "solcarrot": {
+      "project_id": "277616",
+      "version_id": "7374098",
+      "filename": "solcarrot-1.21.1-1.16.6.jar",
+      "size": 105355,
+      "curseforge": true,
+      "sha512": "41a98cbc3bce02d66c448496af853c351cb669e97ffb31b12d52c7ef84cbf8aa5a85d59e100b49d4c939d2ca093d96f413d8a6a155db43ab1d6f62f41f7289b3",
+      "release": "1.16.6"
+    },
+    "overloadedarmorbar": {
+      "project_id": "314002",
+      "version_id": "5537850",
+      "filename": "overloadedarmorbar-neoforge-1.21-2.jar",
+      "size": 22307,
+      "curseforge": true,
+      "sha512": "c68b66a2043354b7563509d9da6992b85d287cfeee0bf84c296d4af3d349dad053c481a95d49a80cae1e6ad566c95bdd1b4c063cbc1fee989ff781d75e0a8f57",
+      "release": "2"
+    }
+  },
+  "1.21.11-fabric": {
+    "appleskin": {
+      "project_id": "EsAfCjCV",
+      "version_id": "59ti1rvg",
+      "filename": "appleskin-fabric-mc1.21.11-3.0.8.jar",
+      "sha512": "d32206cb8d6fac7f0b579f7269203135777283e1639ccb68f8605e9f5469b5b54305fd36ba82c64b48b89ae4f1a38501bfb5827284520c3ec622d95edcfa34de",
+      "release": "3.0.8+mc1.21.11"
+    }
+  },
+  "1.21.11": {
+    "appleskin": {
+      "project_id": "248787",
+      "version_id": "7517407",
+      "filename": "appleskin-neoforge-mc1.21.11-3.0.8.jar",
+      "size": 80312,
+      "curseforge": true,
+      "sha512": "40f5b6f74a8b2a48dd85c0275e0fd8887d35a050a8673265db62bdc8e4ef9edb7f4e4f47219625ede2f9f0b5217cf4c7f0dc9aed72e2bbc012ca84abb090a197",
+      "release": "3.0.8+mc1.21.11"
+    },
+    "solcarrot": {
+      "project_id": "277616",
+      "version_id": "7659166",
+      "filename": "solcarrot-1.21.11-1.18.5.jar",
+      "size": 103959,
+      "curseforge": true,
+      "sha512": "7d7f9bc83c35be2d5e31ce7320161fb5be81bc400414bbd45c764faa969674d218c711f2526f27a97e7ca9df63f8cf30afd46501803ac9ff2d27a186ddc494ca",
+      "release": "1.18.5"
+    }
+  },
+  "26.1.2-fabric": {
+    "appleskin": {
+      "project_id": "EsAfCjCV",
+      "version_id": "zLlqqiTA",
+      "filename": "appleskin-fabric-mc26.1.2-3.0.10.jar",
+      "sha512": "eacb134cc9e03a4fd870c3e75fedd3fba6ef9bf1611dcff5b89f0d35b22bda5709f085436ac071c018cf7d3e5a54c9783477c4f091d4ded74deb5292f25f5644",
+      "release": "3.0.10+mc26.1.2"
+    }
+  },
+  "26.1.2": {
+    "appleskin": {
+      "project_id": "248787",
+      "version_id": "7854456",
+      "filename": "appleskin-neoforge-mc26.1-3.0.9.jar",
+      "size": 80560,
+      "curseforge": true,
+      "sha512": "ee7fefd75542031e1bfdeeb89491e4a5064ebc53c551874fcd264f2377247ddbda999d0c4b9f99d49715094728db08441242f9de75881d6a840a90281c8685af",
+      "release": "3.0.9+mc26.1"
+    },
+    "solcarrot": {
+      "project_id": "277616",
+      "version_id": "7810780",
+      "filename": "solcarrot-26.1-1.19.0.jar",
+      "size": 104047,
+      "curseforge": true,
+      "sha512": "03e8df6683accfd762a466c300dafc83a0ea99b00d8b7e652ab0f0c06107f343c2aa400a0d6a4ca287c69f933da6934c8e5ba1bb011806655a6d6bcf1dcac3e2",
+      "release": "1.19.0"
+    },
+    "overloadedarmorbar": {
+      "project_id": "314002",
+      "version_id": "7829609",
+      "filename": "overloadedarmorbar-neoforge-26.1-0.jar",
+      "size": 20189,
+      "curseforge": true,
+      "sha512": "859067348f85b74a989464537cae610ed4c4f3f8a2d97fc3ac3bdb29dd49acb54a6232b74122545801f0687ff0269a19ae5736fb4323406c8b3538518de9ecb6",
+      "release": "0"
+    }
+  },
+  "26.2-fabric": {
+    "appleskin": {
+      "project_id": "EsAfCjCV",
+      "version_id": "uo5bAN1Y",
+      "filename": "appleskin-fabric-mc26.2-3.0.10.jar",
+      "sha512": "ddf31d8fe239f66760632606221a9ea55d31907a9f7f8667331929cad348457ec2199cb90d410ee1a06e36bafc01a3bf152a06fd3c9b9e46f50841240875832b",
+      "release": "3.0.10+mc26.2"
+    }
+  },
+  "26.2": {
+    "appleskin": {
+      "project_id": "248787",
+      "version_id": "8271989",
+      "filename": "appleskin-neoforge-mc26.2-3.0.10.jar",
+      "size": 80690,
+      "curseforge": true,
+      "sha512": "cf38368f611779a493a8281c5d1cfaf0360832978ab7b25f8cc0ddca88ceefea1a39e5e7ff454c194b3d0e1c08632c3e6e701d51b4245d62acfbc0f705adf1b2",
+      "release": "3.0.10+mc26.2"
+    },
+    "solcarrot": {
+      "project_id": "277616",
+      "version_id": "8282644",
+      "filename": "solcarrot-26.2-1.20.0.jar",
+      "size": 103734,
+      "curseforge": true,
+      "sha512": "b71374be887e60e2826ee69c9a3ce7217cbcd96309bb1c582ccd8dbac5d1a5af514610a15bfd51d3b567fdd0bc7e0f07e4795fc0e9b0fc94f77d22844b4d744d",
+      "release": "1.20.0"
+    }
+  },
+  "26.3-fabric": {
+    "appleskin": {
+      "project_id": "248787",
+      "version_id": "8907912",
+      "filename": "appleskin-fabric-mc26.3-3.0.10.jar",
+      "size": 180194,
+      "curseforge": true,
+      "sha512": "17d257af419b7530aa8617c2e8c0e4bbfabcf888f26655790e0188e7957e0bcd931f85f9a4c69fd27e889dee5082cf7b2b8741a14a6ed4425e9ef4bfe13a8b8c",
+      "release": "3.0.10+mc26.3"
+    }
+  },
+  "26.3": {
+    "appleskin": {
+      "project_id": "248787",
+      "version_id": "8907904",
+      "filename": "appleskin-neoforge-mc26.3-3.0.10.jar",
+      "size": 80755,
+      "curseforge": true,
+      "sha512": "a454c90af544a63fb904709987513122706b8b26f97bcb2d36458f99697754ae4b32d2e275c77dae9d448cfa236497e0de36677cc0c4e002f78feddbe04449ef",
+      "release": "3.0.10+mc26.3"
+    },
+    "solcarrot": {
+      "project_id": "277616",
+      "version_id": "9019287",
+      "filename": "solcarrot-26.3-1.21.1.jar",
+      "size": 106730,
+      "curseforge": true,
+      "sha512": "6f7f6e56fb9e81954366fc28eb5c3f3680c0c2066ac416ac32bc7e7806c4f7b634f9a80dccdb38be8d0c7c018e1be0f98790f242be0dd99ddc2a796bcaa302f9",
+      "release": "1.21.1"
+    }
+  }
+}

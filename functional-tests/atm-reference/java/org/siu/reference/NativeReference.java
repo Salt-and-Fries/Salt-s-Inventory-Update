@@ -377,6 +377,7 @@ final class NativeReference {
         if (plan.scenario.equals("villages") || plan.scenario.equals("villagesdata")
                 || plan.scenario.equals("villagesprod")) villages();
         if (plan.scenario.equals("living")) living();
+        if (plan.scenario.equals("nutrition")) new TooltipsProbe().nutrition();
         if (plan.scenario.equals("compasses")) new CompassProbe().run();
         if (plan.scenario.equals("elevators")) new ElevatorProbe().run();
         if (plan.scenario.equals("discoveries") || plan.scenario.equals("yungs") || plan.scenario.equals("hamlets")) discoveries();
@@ -1090,23 +1091,57 @@ final class NativeReference {
                 () -> Client.screen(mc) instanceof CreativeModeInventoryScreen, 12, () -> {}));
         }
 
-        void questBook() {
+        private void search(String label, String query, String item) {
             openCreative();
-            steps.add(new Step("jade-quest-tab", () -> Client.click(containerScreen(), 178, -14),
+            steps.add(new Step(label + "-tab", () -> Client.click(containerScreen(), 178, -14),
                     () -> containerScreen().children().stream().anyMatch(child ->
                         child instanceof net.minecraft.client.gui.components.EditBox box && box.visible), 5, () -> {}));
-            steps.add(new Step("jade-quest-filter", () -> {
+            steps.add(new Step(label + "-filter", () -> {
                 var search = containerScreen().children().stream()
                         .filter(child -> child instanceof net.minecraft.client.gui.components.EditBox box && box.visible)
                         .map(net.minecraft.client.gui.components.EditBox.class::cast).findFirst().orElseThrow();
                 if (!search.isFocused())
                     HostedInput.click(containerScreen(), plan.minecraft, search.getX() + 5, search.getY() + 4);
-                CreativeInput.type(containerScreen(), "quest book", CreativeInput.classic(plan.minecraft));
-            }, () -> containerScreen().getMenu().getSlot(0).getItem().is(Client.item("ftbquests:book")), 6, () -> {}));
+                CreativeInput.type(containerScreen(), query, CreativeInput.classic(plan.minecraft));
+            }, () -> containerScreen().getMenu().getSlot(0).getItem().is(Client.item(item)), 6, () -> {}));
+        }
+
+        private void point(int slotId) {
+            var slot = containerScreen().getMenu().getSlot(slotId);
+            Client.hover(mc, containerScreen(), slot.x + 8, slot.y + 8);
+        }
+
+        void nutrition() {
+            new org.siu.fixture.Nutrition(plan.minecraft, () -> Client.screen(mc), NativeReference.this::server,
+                    () -> pending.isDone(), name -> {
+                        if (Client.screen(mc) == null) worldFrame(name);
+                        else if (Client.screen(mc) instanceof InventoryScreen) {
+                            require(screenField(containerScreen(), "hoveredSlot") == containerScreen().getMenu().getSlot(9),
+                                    "Expected cursor over food");
+                            capture(name, "minecraft:baked_potato");
+                        } else captureStandalone(name, "solcarrot:food_book");
+                    }, (name, start, ready, verify, ticks) -> steps.add(new Step(name, start, ready, ticks, verify)))
+                    .schedule(loaded.containsKey("solcarrot"), loaded.containsKey("overloadedarmorbar"),
+                            () -> Client.screen(mc, new InventoryScreen(mc.player)), () -> Client.screen(mc) instanceof InventoryScreen,
+                            () -> point(9), () -> Client.screen(mc).onClose());
+            if (!loaded.containsKey("jade")) return;
+            search("food", "baked potato", "minecraft:baked_potato");
+            steps.add(new Step("food-creative", () -> {
+                point(0);
+                HostedInput.shift(true);
+            }, () -> screenField(containerScreen(), "hoveredSlot") == containerScreen().getMenu().getSlot(0),
+                    10, () -> {
+                        try { capture("food-creative", "minecraft:baked_potato"); }
+                        finally { HostedInput.shift(false); }
+                    }));
+            reset(false);
+        }
+
+        void questBook() {
+            search("jade-quest", "quest book", "ftbquests:book");
             steps.add(new Step("jade-quest-book", () -> {
                 org.siu.fixture.TooltipFixture.mode(mc, "jade-advanced", false);
-                var slot = containerScreen().getMenu().getSlot(0);
-                Client.hover(mc, containerScreen(), slot.x + 8, slot.y + 8);
+                point(0);
             }, () -> screenField(containerScreen(), "hoveredSlot") == containerScreen().getMenu().getSlot(0),
                     12, () -> capture("jade-quest-book", "")));
             reset(false);

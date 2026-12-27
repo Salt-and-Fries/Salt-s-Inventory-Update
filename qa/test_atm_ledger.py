@@ -170,7 +170,7 @@ class AtmLedgerTest(unittest.TestCase):
             (("ftb",), ftb.PROFILES),
             (("esm", "trashslot", "tweaks", "advancements", "lootr", "overlays", "transmog"), all_versions),
             (("amendments", "workbenches"), fabric.amendments.PROFILES),
-            (("pantry", "landmarks", "discoveries", "villages", "hamlets", "living", "compasses"), all_versions),
+            (("pantry", "landmarks", "discoveries", "villages", "hamlets", "living", "nutrition", "compasses"), all_versions),
             (("jade",), all_versions),
             (("elevators",), all_versions[1:]),
             (("villagesdata",), ("1.21.11", "26.1.2", "26.2", "26.3")),
