@@ -416,6 +416,11 @@ def selection(mc, scenario):
         from . import stellaris
         files = stellaris.PINS[mc]["fabric"]
         target["qa_runtime"].update(fabric_loader="0.20.1", fabric_api="0.116.14+1.21.1" if mc == "1.21.1" else MCJTY_API[mc])
+    elif scenario == "colorwheel":
+        from . import colorwheel
+        files = colorwheel.pins(mc, "fabric")
+        if mc == "1.21.1":
+            target["qa_runtime"].update(fabric_api="0.116.14+1.21.1")
     elif scenario == "hamlets":
         from . import hamlets
         files = hamlets.pins(mc, "fabric")
@@ -572,12 +577,19 @@ def stage_single_port(mc, game, pins, mod, release):
     }
 
 
+def coordinate(pin):
+    if pin.get("flywheel"):
+        group = "dev.engine-room.flywheel"
+    else:
+        group = "curseforge" if pin.get("curseforge") else "maven.modrinth"
+    return f"{group}:{pin['project_id']}:{pin['version_id']}"
+
+
 def artifact(pin, game):
     path = game / "mods" / pin["filename"]
     path.parent.mkdir(parents=True, exist_ok=True)
     download(pin, path)
-    group = "curseforge" if pin.get("curseforge") else "maven.modrinth"
-    return {"coordinate": f"{group}:{pin['project_id']}:{pin['version_id']}",
+    return {"coordinate": coordinate(pin),
             "filename": path.name, "path": str(path), "sha512": pin["sha512"]}
 
 
@@ -586,7 +598,11 @@ def download(pin, destination):
         pack.download(dict(path=destination.name, file=int(pin["version_id"]), size=pin["size"], sha512=pin["sha512"]),
                       destination.parent)
         return
-    url = f"https://cdn.modrinth.com/data/{pin['project_id']}/versions/{pin['version_id']}/{quote(pin['filename'], safe='')}"
+    filename = quote(pin["filename"], safe="")
+    if pin.get("flywheel"):
+        url = f"https://maven.createmod.net/dev/engine-room/flywheel/{pin['project_id']}/{pin['version_id']}/{filename}"
+    else:
+        url = f"https://cdn.modrinth.com/data/{pin['project_id']}/versions/{pin['version_id']}/{filename}"
     req = Request(url, headers={"User-Agent": "SIU-Compatibility-QA/1.0"})
     with urlopen(req, timeout=90) as response:
         data = response.read(32 * 1024 * 1024 + 1)
@@ -613,8 +629,7 @@ def stage(mc, scenario, directory):
         if mod in expected:
             raise RuntimeError("Duplicate Fabric mod " + mod)
         expected[mod] = version
-        group = "curseforge" if pin.get("curseforge") else "maven.modrinth"
-        artifacts.append({"coordinate": f"{group}:{pin['project_id']}:{pin['version_id']}",
+        artifacts.append({"coordinate": coordinate(pin),
                           "filename": name, "path": str(path), "sha512": pin["sha512"]})
         # The v2 class tweaker extends both cooking book enums. Let Loom remap
         # this dependency once, while Loader still remaps the distributed SIU JARs.

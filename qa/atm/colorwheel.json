@@ -1,0 +1,91 @@
+{
+  "1.20.1-fabric": [
+    {
+      "project_id": "1254143",
+      "version_id": "10058294",
+      "filename": "colorwheel-fabric-1.3.3-mc1.20.1.jar",
+      "size": 510387,
+      "sha512": "4a81571fb923a6eb2a4fee97faae48588f913432abd28cccc84a60f6a0f4d5f1151406918591718ba998b4e29d9e46e7e43973bc71eb98e3cdd13a65bc8bd172",
+      "curseforge": true
+    },
+    {
+      "project_id": "YL57xq9U",
+      "version_id": "s5eFLITc",
+      "filename": "iris-1.7.6+mc1.20.1.jar",
+      "sha512": "f1337b0441c31269bd3bfcb28647d521326a83e73128c1ac8d065615f8a5a4ca1e8c96a468b356584236ece5b164ec8d8a52b1878064f4e391ecf4f32885e301",
+      "size": 2726899
+    },
+    {
+      "project_id": "flywheel-fabric-1.20.1",
+      "version_id": "1.0.6",
+      "filename": "flywheel-fabric-1.20.1-1.0.6.jar",
+      "sha512": "0936d5d242b6b40c21778e3319dbe5ae77981ea37b55a77506d95d9d63c3d2bdba28aaf8b020ce9a0f5dadf0aec29784e894ae57ff487e53135093100953740c",
+      "size": 882805,
+      "flywheel": true
+    }
+  ],
+  "1.21.1-fabric": [
+    {
+      "project_id": "1254143",
+      "version_id": "10058305",
+      "filename": "colorwheel-fabric-1.3.3-mc1.21.1.jar",
+      "size": 511821,
+      "sha512": "feca60b35d6a6ee7f538389ee4bb1557011a324a573ca37749b45bdbdb7b967965cffa1ffae5a21d9d49f19d146de017575fc62c3e40498f02c8139f846c3d5d",
+      "curseforge": true
+    },
+    {
+      "project_id": "YL57xq9U",
+      "version_id": "zsoi0dso",
+      "filename": "iris-fabric-1.8.8+mc1.21.1.jar",
+      "sha512": "2e6ba2ffa1e1a6799288245a7e0ac68ee8df1d41b98362189df58f535cae34fa9277801e4136633467341b7dae5be0e5c698011b480b3d91b66d3dd4f7567aa6",
+      "size": 2690177
+    },
+    {
+      "project_id": "AANobbMI",
+      "version_id": "u1OEbNKx",
+      "filename": "sodium-fabric-0.6.13+mc1.21.1.jar",
+      "sha512": "13032e064c554fc8671573dadb07bc70e6ea2f68706c65c086c4feb1d2f664346a3414cbf9d1367b42b8d063a35e40f2f967ef9af31642e1f0093b852161fe91",
+      "size": 1297761
+    },
+    {
+      "project_id": "flywheel-fabric-1.21.1",
+      "version_id": "1.0.7",
+      "filename": "flywheel-fabric-1.21.1-1.0.7.jar",
+      "sha512": "9f202e66b0d86e7ffe5fddc76835043758911b0cedba767788976a622423e8f992cf4b67fdff50ebd047fa51b445c223dec86f1a5aca4f78ce3a269d51e84fa8",
+      "size": 875933,
+      "flywheel": true
+    }
+  ],
+  "1.20.1-forge": [
+    {
+      "project_id": "1254143",
+      "version_id": "10058295",
+      "filename": "colorwheel-forge-1.3.3-mc1.20.1.jar",
+      "size": 1143108,
+      "sha512": "5c18c96dac8a06c3527ffe22b5c956920039ee1c4b802773eb2d2d2832f1dd2cfc898914828961e67908cf477907f98d27ea597bd4ea7d64cd6719fa24331712",
+      "curseforge": true
+    },
+    {
+      "project_id": "GchcoXML",
+      "version_id": "iQ1SwGc3",
+      "filename": "oculus-mc1.20.1-1.8.0.jar",
+      "sha512": "1bb4ac77400d6684347988ed298a692c2cb15cf7923693607eb8739b171a20fef7412259e9e157111d9ce21779badab386029956f7d2283a9e611722a373e9d5",
+      "size": 2851119
+    },
+    {
+      "project_id": "sk9rgfiA",
+      "version_id": "UTbfe5d1",
+      "filename": "embeddium-0.3.31+mc1.20.1.jar",
+      "sha512": "ffbf2da4685260a4d5c14c621708bd20722563f084f042d3dfb0a7b87f048e39299648c854a93939129da0d23a15a91ec628560d601e76074b08e275f6e132e9",
+      "size": 1320675
+    },
+    {
+      "project_id": "flywheel-forge-1.20.1",
+      "version_id": "1.0.6",
+      "filename": "flywheel-forge-1.20.1-1.0.6.jar",
+      "sha512": "a11335ce1774d358fc4bb52e35478d927e7bc725b0ed2dbd96b80a9c81af8ef9c19afa6b449ea0d23eb3e67d594b8a9bfdefa24ab5a696ea7d9db66d31ab6e04",
+      "size": 877942,
+      "flywheel": true
+    }
+  ]
+}

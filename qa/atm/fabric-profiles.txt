@@ -36,6 +36,8 @@ collectors-1.21.11-fabric
 collectors-26.1.2-fabric
 collectors-26.2-fabric
 collectors-26.3-fabric
+colorwheel-1.20.1-fabric
+colorwheel-1.21.1-fabric
 cookbook-1.20.1-fabric
 cookbook-1.21.1-fabric
 cookbook-1.21.11-fabric

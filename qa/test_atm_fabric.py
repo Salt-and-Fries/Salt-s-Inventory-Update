@@ -411,6 +411,11 @@ class FabricFixtureTests(unittest.TestCase):
                     self.assertEqual(set(expected), {"fabric-api", "fabricloader", target, "balm"})
                 elif profile.startswith("lantern-"):
                     self.assertEqual(set(expected), {"fabric-api", "fabricloader", "torchmaster", "owo"})
+                elif profile.startswith("colorwheel-"):
+                    mods = {"fabric-api", "fabricloader", "flywheel", "colorwheel", "iris", "sodium"}
+                    if mc == "1.20.1":
+                        mods.add("indium")
+                    self.assertEqual(set(expected), mods)
                 elif profile.startswith("yungs-"):
                     self.assertEqual(set(expected), {"fabric-api", "fabricloader", "cloth-config", "yungsapi",
                                      "betterdeserttemples", "betterdungeons", "betterendisland", "betterjungletemples",
