@@ -99,6 +99,10 @@ def thaum_textures(profile, report):
     pack.download(pin, ROOT)
     (report / "thaumaturge-file.txt").write_text(str(pin["file"]) + "\n", encoding="ascii")
     with ZipFile(ROOT / pin["path"]) as jar:
+        if scene == "thaumgear":
+            glow = json.loads(jar.read("assets/thaumaturge/textures/block/animatedglow.png.mcmeta"))["animation"]
+            if glow.get("frametime") != 3 or glow.get("interpolate") is not True or len(glow["frames"]) < 2:
+                raise ValueError("Expected the publisher's interpolated essentia sprite")
         if scene != "thaumaturge":
             devices = (("focuspouch", "handmirror", "thaumostatic_harness") if scene == "thaumgear" else
                        ("turret_basic", "turret_advanced", "arcanebore", "pech"))

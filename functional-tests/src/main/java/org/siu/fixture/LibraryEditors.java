@@ -73,7 +73,10 @@ public final class LibraryEditors {
         try (var files = Files.list(root)) {
             var path = files.filter(p -> p.getFileName().toString().startsWith(name + ".")).findFirst().orElseThrow();
             String contents = Files.readString(path);
-            if (!contents.contains("towns_and_towers")) throw new IllegalStateException("No town settings in " + path);
+            // Both templates use towns_and_towers for the directory. Cristel writes
+            // the structure set paths ("towns", "towers") inside their JSON5 files.
+            if (!contents.contains("Towns and Towers") || !contents.contains("towns") || !contents.contains("towers"))
+                throw new IllegalStateException("Missing towns or towers group in " + path);
             return contents;
         } catch (IOException failure) {
             throw new IllegalStateException("Cannot read Cristel Lib's generated town settings", failure);

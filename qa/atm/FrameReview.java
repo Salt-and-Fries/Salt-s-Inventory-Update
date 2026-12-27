@@ -1884,8 +1884,28 @@ class FrameReview {
             changed += differences(a, b, px, py, 2, 2, shift.dx, shift.dy);
             area += 4;
         }
-        String note = "opaque=" + changed + "/" + area + " shift (" + shift.dx + " " + shift.dy + ")";
-        if (area < 4500 || changed != 0) missing.add(label + " " + note);
+        // JarItemSpecialRenderer draws the interpolated block/animatedglow
+        // sprite inside this 37-unit Potentia layer. Check the exact projected
+        // silhouette and tint before accepting any differences in its phase.
+        int glow = 0;
+        int fill = 0;
+        if (label.equals("gear-harness-left") || label.equals("gear-harness-used")) {
+            boolean legacy = Files.readString(REPORT.resolve("thaumaturge-file.txt")).strip().equals("9815157");
+            int[] half = legacy ? new int[] {2, 4, 6, 8, 8, 8, 6} : new int[] {1, 3, 6, 8, 8, 8, 5, 3, 1};
+            for (int row = 0; row < half.length; row++) {
+                int y = (legacy ? 365 : 362) + row;
+                for (int x = 638 - half[row]; x < 638 + half[row]; x++) {
+                    int original = a.getRGB(x, y), desktop = b.getRGB(x + shift.dx, y + shift.dy);
+                    if (!potentia(original) || !potentia(desktop))
+                        throw new IOException(label + " changed jar fill at " + x + ", " + y);
+                    fill++;
+                    if (original != desktop) glow++;
+                }
+            }
+        }
+        String note = "opaque=" + changed + "/" + area + " shift (" + shift.dx + " " + shift.dy + ")"
+                + (fill == 0 ? "" : " animated glow=" + glow + "/" + fill);
+        if (area < 4500 || changed != glow) missing.add(label + " " + note);
         if (texture.equals("turret_advanced")) {
             // Each checkbox and its full white localized label share the one
             // translated ammo-slot anchor. Only the backdrop intentionally differs.
@@ -1904,6 +1924,11 @@ class FrameReview {
             }
         }
         return note;
+    }
+
+    private static boolean potentia(int rgb) {
+        int r = rgb >> 16 & 255, g = rgb >> 8 & 255, b = rgb & 255;
+        return r >= 30 && b <= 190 && g - r >= 10 && g - r <= 45 && b - g >= 2 && b - g <= 20;
     }
 
     private static String compareThaum(String label, BufferedImage a, BufferedImage b,
