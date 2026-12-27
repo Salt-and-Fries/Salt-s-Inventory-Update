@@ -260,6 +260,7 @@ import org.siu.fixture.DrawerFixture;
 import org.siu.fixture.IndustrialFixture;
 import org.siu.fixture.IndustrialCycle;
 import org.siu.fixture.IndustrialRoute;
+import org.siu.fixture.HatchEditors;
 import org.siu.fixture.TransportFixture;
 import org.siu.fixture.EnergizedFixture;
 import org.siu.fixture.EnderIoFixture;
@@ -14057,6 +14058,11 @@ final class NativeReference {
                                      EngineeringStructure factory, MekanismStructures structure) {
             if (name.equals("mi-hammer") || name.equals("mi-furnace"))
                 new IndustrialVisit().craft(name, () -> origin, Client::item, plan.minecraft);
+            if (HatchEditors.supports(name)) HatchEditors.visit(new IndustrialVisit(), name,
+                    NativeReference.this::containerScreen, slot -> new double[]{
+                        (int) screenField(containerScreen(), "leftPos") + slot.x + 8,
+                        (int) screenField(containerScreen(), "topPos") + slot.y + 8
+                    }, key -> NativeReference.this.capture(key, id));
             if (name.equals("if-netherite")) ironFactory(id);
             else if (HostFixture.gift(name)) packGift(name, id);
             else close(name, true);

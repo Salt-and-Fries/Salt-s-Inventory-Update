@@ -250,6 +250,7 @@ import org.siu.fixture.DrawerFixture;
 import org.siu.fixture.IndustrialFixture;
 import org.siu.fixture.IndustrialCycle;
 import org.siu.fixture.IndustrialRoute;
+import org.siu.fixture.HatchEditors;
 import org.siu.fixture.TransportFixture;
 import org.siu.fixture.EnergizedFixture;
 import org.siu.fixture.EnderIoFixture;
@@ -5582,6 +5583,12 @@ public final class InWorldGameplayHarness {
                         VersionInfo.MINECRAFT_VERSION);
             if (SCENARIO.equals("miaddons") && (label.endsWith("-input") || label.endsWith("-output"))) {
                 HatchProbe.controls(label);
+                if (HatchEditors.supports(label)) HatchEditors.visit(new IndustrialVisit(), label,
+                        AdvancedAeProbe::content, slot -> slotPoint(slot.index), key -> {
+                            check(key + "-owner", sessions().size() == 1 && activeWindow != null
+                                    && field(activeWindow, "apiDefinition") != null && carried() == 0);
+                            capture(key);
+                        });
             }
             if (label.startsWith("de-")) DraconicProbe.controls(label);
             if (label.startsWith("bin-")) DisposalProbe.controls(label);

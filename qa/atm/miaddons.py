@@ -38,6 +38,8 @@ PIPE_CHECKS.update(f"mi-{machine}-{action}" for machine in ("hammer", "furnace")
                    for action in ("insert", "output", "withdraw", "paid"))
 
 HATCHES = {name for name in BLOCKS if name.endswith(("-input", "-output"))}
+EDITORS = ("mi-item-input-amount-editor", "mi-fluid-input-amount-editor", "mi-item-output-priority-editor")
+EDITOR_FRAMES = {key + suffix for key in EDITORS for suffix in ("", "-incremented", "-restored")}
 
 
 def menu(label):

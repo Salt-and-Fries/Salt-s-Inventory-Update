@@ -1567,6 +1567,9 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         frames.update(miaddons.CRAFTING)
         required.update(miaddons.PIPE_CHECKS)
         if mc == "1.21.1":
+            frames.update(miaddons.EDITOR_FRAMES)
+            required.update(key + "-owner" for key in miaddons.EDITOR_FRAMES)
+            required.update(key + "-server" for key in miaddons.EDITORS)
             frames.update(label + "-adjusted" for label in miaddons.HATCHES)
             for name in ("mi-item-input", "mi-fluid-input"):
                 frames.add(name + "-configured")

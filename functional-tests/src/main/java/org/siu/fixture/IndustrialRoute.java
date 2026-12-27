@@ -162,7 +162,7 @@ public abstract class IndustrialRoute {
         throw new IllegalStateException("Missing " + type);
     }
 
-    private static Object field(Object owner, String name) {
+    static Object field(Object owner, String name) {
         for (Class<?> c = owner.getClass(); c != null; c = c.getSuperclass()) {
             try {
                 var field = c.getDeclaredField(name);
