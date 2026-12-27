@@ -16462,8 +16462,8 @@ public final class InWorldGameplayHarness {
                     point[1] = pos[1];
                     hudPointerAt(point[0], point[1]);
                 }, () -> true, () -> {}, 5);
-                add(action.label + "-click", () -> clickAt(point[0], point[1]),
-                        () -> action.ready(owner()) && carried() == 0, () -> {}, 8);
+                add(action.label + "-input", () -> action.input(screen(), VersionInfo.MINECRAFT_VERSION, point[0], point[1]),
+                        () -> nativeScreen() == screen() && action.ready(owner()) && carried() == 0, () -> {}, 8);
                 add(action.label, () -> hudPointerAt(number(activeWindow, "x") + 70, number(activeWindow, "y") + 22),
                         () -> action.ready(owner()), () -> capture(action.label), 5);
             }

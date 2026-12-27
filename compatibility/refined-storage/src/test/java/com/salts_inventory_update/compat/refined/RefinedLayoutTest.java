@@ -35,7 +35,7 @@ final class RefinedLayoutTest {
     private static DesktopNativeLayout layout(String screen, int width, int height, List<DesktopNativeView.Slot> slots,
                                               List<DesktopNativeView.Widget> widgets) {
         var image = new DesktopWindowBounds(0, 0, width, height);
-        return RefinedLayout.compose(new DesktopNativeView("rs." + screen, image, image, slots, widgets), false);
+        return RefinedLayout.compose(new DesktopNativeView("rs." + screen, image, image, slots, widgets), false, false);
     }
 
     @Test void tieredMachinesResolveOnlyTheirOwnMenuTypes() {
@@ -60,8 +60,8 @@ final class RefinedLayoutTest {
             var player = slot(0, 151, image.height() - 83, true);
             var view = new DesktopNativeView("rs." + screen, image, image,
                     monitor ? List.of() : List.of(player), List.of());
-            var plain = RefinedLayout.compose(view, false);
-            var universal = RefinedLayout.compose(view, true);
+            var plain = RefinedLayout.compose(view, false, false);
+            var universal = RefinedLayout.compose(view, true, false);
             assertEquals(plain.height(), universal.height());
             assertEquals(plain.width(), universal.width());
             assertTrue(plain.regions().stream().noneMatch(r -> r.id().equals("universal")));
@@ -197,6 +197,17 @@ final class RefinedLayoutTest {
             }
             assertTrue(view.placements(slot(99, 203 + 30 * (count / 6), 5 + 18 * (count % 6), false).bounds()).isEmpty());
         }
+    }
+
+    @Test void flowResourceHeaderIsArtworkOnlyWhileViewingDetails() {
+        var image = new DesktopWindowBounds(0, 0, 256, 231);
+        var view = new DesktopNativeView("rs.FlowGridScreen", image, image, List.of(), List.of(widget(159, 6, 75, 12)));
+        var list = RefinedLayout.compose(view, false, false);
+        var graph = RefinedLayout.compose(view, false, true);
+        assertTrue(list.sourceAt(15, 6).isEmpty());
+        assertTrue(list.sourceAt(166, 6).isPresent());
+        assertTrue(graph.sourceAt(15, 6).isPresent());
+        assertTrue(graph.sourceAt(55, 6).isPresent());
     }
 
     @Test void flowGridKeepsScrollAndDoneWithoutAnInnerRightBorder() {

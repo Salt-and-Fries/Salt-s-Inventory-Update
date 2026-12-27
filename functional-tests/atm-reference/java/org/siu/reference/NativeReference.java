@@ -10406,9 +10406,9 @@ final class NativeReference {
                 var target = action.target(view);
                 pointer(mc, view, target[0], target[1]);
             }, () -> true, 5, () -> {}));
-            steps.add(new Step(action.label + "-click", () -> {
+            steps.add(new Step(action.label + "-input", () -> {
                 var target = action.target(containerScreen());
-                Client.clickAbsolute(containerScreen(), target[0], target[1]);
+                action.input(containerScreen(), plan.minecraft, target[0], target[1]);
             }, () -> action.ready(containerScreen()) && mc.player.containerMenu.getCarried().isEmpty(), 8, () -> {}));
             steps.add(new Step(action.label, () -> Client.hover(mc, containerScreen(), 60, 7),
                     () -> action.ready(containerScreen()), 5, () -> capture(action.label, id)));

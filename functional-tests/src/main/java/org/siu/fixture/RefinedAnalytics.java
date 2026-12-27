@@ -11,7 +11,8 @@ import net.minecraft.world.item.Items;
 
 /** Exercise server snapshots with stock added after the empty Flow Grid has already opened. */
 public enum RefinedAnalytics {
-    STORED("rs-flow-stored"), DETAILS("rs-flow-details"), BACK("rs-flow-back");
+    STORED("rs-flow-stored"), DETAILS("rs-flow-details"), BACK("rs-flow-back"),
+    FORWARD("rs-flow-forward"), ESCAPE("rs-flow-escape");
 
     public final String label;
 
@@ -31,9 +32,19 @@ public enum RefinedAnalytics {
             var button = ((List<?>) field(screen, "itemButtons")).get(0);
             return new int[]{(int) field(button, "x") + 12, (int) field(button, "y") + 12};
         }
-        var control = this == BACK ? (AbstractWidget) field(screen, "doneButton")
-                : control(screen, "ResourceViewSideButtonWidget");
-        return new int[]{control.getX() + control.getWidth() / 2, control.getY() + control.getHeight() / 2};
+        if (this == STORED) {
+            var control = control(screen, "ResourceViewSideButtonWidget");
+            return new int[]{control.getX() + control.getWidth() / 2, control.getY() + control.getHeight() / 2};
+        }
+        // Done belongs to the list only. Aim inside the graph for mouse Back/Forward.
+        var done = (AbstractWidget) field(screen, "doneButton");
+        return new int[]{done.getX() - 90, done.getY() - 100};
+    }
+
+    public void input(net.minecraft.client.gui.screens.Screen owner, String version, double x, double y) {
+        if (this == ESCAPE)
+            CreativeInput.tap(owner, com.mojang.blaze3d.platform.InputConstants.KEY_ESCAPE, CreativeInput.classic(version));
+        else HostedInput.click(owner, version, x, y, this == BACK ? 3 : this == FORWARD ? 4 : 0);
     }
 
     public static AbstractWidget control(AbstractContainerScreen<?> screen, String type) {
@@ -42,8 +53,10 @@ public enum RefinedAnalytics {
     }
 
     public boolean ready(AbstractContainerScreen<?> screen) {
-        if ((boolean) field(screen, "showingDetails") != (this == DETAILS)) return false;
-        if (this != DETAILS) {
+        boolean details = this == DETAILS || this == FORWARD;
+        if ((boolean) field(screen, "showingDetails") != details
+                || ((AbstractWidget) field(screen, "doneButton")).visible == details) return false;
+        if (!details) {
             return ((Enum<?>) read(screen.getMenu(), "getResourceView")).name().equals("ALL_STORED")
                     && ((List<?>) field(screen, "itemButtons")).size() == 1;
         }

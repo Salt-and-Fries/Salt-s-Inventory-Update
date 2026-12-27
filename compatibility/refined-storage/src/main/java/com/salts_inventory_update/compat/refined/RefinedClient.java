@@ -104,10 +104,20 @@ public final class RefinedClient {
             }
         }
 
+        private boolean flowDetails(AbstractContainerMenu menu) {
+            return menu instanceof RefinedFlowSession flow && flow.siu$showingFlowDetails();
+        }
+
+        // In graph detail onClose() returns to the list. Escape elsewhere retains the desktop policy.
+        final boolean leaveFlowDetails(DesktopInputContext<AbstractContainerMenu, Void> context) {
+            return flowDetails(context.model()) && context instanceof DesktopNativeContext<?, ?> owner
+                    && owner.runNativeAction(Screen::onClose);
+        }
+
         @Override public DesktopNativeLayout nativeLayout(DesktopNativeContext<AbstractContainerMenu, Void> context) {
             boolean universal = DesktopEnvironment.isModLoaded("universalgrid")
                     && RefinedUniversal.hasTabs(context.model(), context.minecraft().player);
-            return RefinedLayout.compose(context.nativeView(), universal);
+            return RefinedLayout.compose(context.nativeView(), universal, flowDetails(context.model()));
         }
     }
 }

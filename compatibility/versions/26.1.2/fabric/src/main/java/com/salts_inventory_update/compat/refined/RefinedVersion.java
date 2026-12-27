@@ -4,7 +4,9 @@ import com.refinedmods.refinedstorage.common.support.packet.c2s.GridAutocrafting
 import com.refinedmods.refinedstorage.common.support.packet.s2c.GridAutocraftingTaskAddedPacket;
 import com.refinedmods.refinedstorage.common.support.packet.s2c.GridAutocraftingTaskRemovedPacket;
 import com.refinedmods.refinedstorage.common.support.packet.s2c.GridAutocraftingTasksUpdatePacket;
+import com.salts_inventory_update.api.client.desktop.DesktopInputContext;
 import com.salts_inventory_update.api.client.desktop.DesktopWindowContext;
+import net.minecraft.client.input.KeyEvent;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.MenuType;
@@ -35,6 +37,10 @@ final class RefinedVersion {
     }
 
     static final class View extends RefinedClient.Template {
+        @Override public boolean keyPressed(DesktopInputContext<AbstractContainerMenu, Void> context, KeyEvent event) {
+            return event.isEscape() && leaveFlowDetails(context);
+        }
+
         @Override public void customPayload(DesktopWindowContext<AbstractContainerMenu, Void> context,
                                             Identifier channel, byte[] data) {
             RefinedUpdates.apply(context.minecraft().player, context.model(), channel.toString(), data);
