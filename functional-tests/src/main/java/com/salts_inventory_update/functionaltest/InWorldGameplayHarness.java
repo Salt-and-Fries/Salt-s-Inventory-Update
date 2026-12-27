@@ -32912,7 +32912,7 @@ public final class InWorldGameplayHarness {
                         registryValue("BLOCK", ThaumGear.DESTINATION), ThaumDevices::item);
                 return null;
             }), () -> taskDone() && gear.ready(mc.player, false, ThaumDevices::item), () -> {}, 12);
-            if (gear == ThaumGear.MIRROR) add(name + "-bind", () -> ThaumFixture.use(mc, origin),
+            if (gear == ThaumGear.MIRROR) add(name + "-bind", () -> ThaumGear.bind(origin),
                     () -> mc.player.getMainHandItem().hasFoil() && sessions().isEmpty(), () -> {}, 9);
             open(gear, false);
             if (gear != ThaumGear.MIRROR) {

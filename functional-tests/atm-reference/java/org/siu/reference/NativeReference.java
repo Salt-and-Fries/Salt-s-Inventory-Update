@@ -974,7 +974,7 @@ final class NativeReference {
                 steps.add(new Step(label + "-seed", () -> server(p -> gear.seed(p, Client.level(p), origin,
                         Client.block(ThaumGear.DESTINATION), Client::item)),
                         () -> gear.ready(mc.player, false, Client::item), 12, () -> {}));
-                if (gear == ThaumGear.MIRROR) steps.add(new Step(label + "-bind", () -> ThaumFixture.use(mc, origin),
+                if (gear == ThaumGear.MIRROR) steps.add(new Step(label + "-bind", () -> ThaumGear.bind(origin),
                         () -> mc.player.getMainHandItem().hasFoil() && Client.screen(mc) == null, 9, () -> {}));
                 open(gear, false);
                 if (gear != ThaumGear.MIRROR) {

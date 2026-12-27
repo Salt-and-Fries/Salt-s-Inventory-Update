@@ -84,7 +84,8 @@ public final class FzzySettings {
             var loaded = api.getMethod("isConfigLoaded", String.class, type);
             String scope = SCOPE + "." + path;
             if ((boolean) loaded.invoke(null, scope, client)) throw new IllegalStateException("Scope already in use " + scope);
-            api.getMethod("registerConfig", config, Supplier.class, type).invoke(null, factory.get(), factory, client);
+            // First launch needs Fzzy's read-or-create step before its file watcher registers.
+            api.getMethod("registerAndLoadConfig", Supplier.class, type).invoke(null, factory, client);
             if (!(boolean) loaded.invoke(null, scope, client)
                     || (boolean) loaded.invoke(null, scope, type.getField("SERVER").get(null)))
                 throw new IllegalStateException("Expected a client-only Fzzy config " + scope);

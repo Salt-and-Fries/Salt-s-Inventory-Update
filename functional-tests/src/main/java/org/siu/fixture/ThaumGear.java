@@ -70,6 +70,11 @@ public enum ThaumGear {
         } catch (ReflectiveOperationException error) { throw new IllegalStateException("Missing Potentia", error); }
     }
 
+    public static void bind(BlockPos pos) {
+        var mc = Minecraft.getInstance();
+        mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND, HostedInput.outlineHit(mc, pos));
+    }
+
     public void open(boolean offhand) {
         var mc = Minecraft.getInstance();
         mc.gameMode.useItem(mc.player, offhand ? InteractionHand.OFF_HAND : InteractionHand.MAIN_HAND);
