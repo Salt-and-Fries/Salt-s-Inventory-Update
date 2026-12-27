@@ -4,6 +4,6 @@
   "package": "com.salts_inventory_update.compat.neovitae.mixin",
   "compatibilityLevel": "JAVA_21",
   "plugin": "com.salts_inventory_update.compat.nativewindows.mixin.NativeWindowsMixinPlugin",
-  "client": ["VitaeRoutingMixin"],
+  "client": ["VitaeCrafterMixin", "VitaeRoutingMixin"],
   "injectors": {"defaultRequire": 1}
 }

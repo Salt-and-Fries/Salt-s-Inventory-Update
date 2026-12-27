@@ -5,6 +5,8 @@ import com.salts_inventory_update.api.client.desktop.DesktopNativeContext;
 import com.salts_inventory_update.api.client.desktop.DesktopNativeLayout;
 import com.salts_inventory_update.api.client.desktop.DesktopNativeTemplate;
 import com.salts_inventory_update.api.client.desktop.DesktopWindowBounds;
+import com.salts_inventory_update.api.client.desktop.DesktopWindowContext;
+import com.salts_inventory_update.compat.nativewindows.NativeCraftingOwner;
 import com.salts_inventory_update.compat.nativewindows.NativeWindowPolish;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 
@@ -19,6 +21,15 @@ public final class VitaeWindows {
     }
 
     private record Panel(String menu) implements DesktopNativeTemplate<AbstractContainerMenu, Void> {
+        @Override public void opened(DesktopWindowContext<AbstractContainerMenu, Void> context) {
+            if (context.model() instanceof NativeCraftingOwner target && context instanceof DesktopNativeContext<?, ?> owner)
+                target.siu$recipeOwner(owner);
+        }
+
+        @Override public void closed(DesktopWindowContext<AbstractContainerMenu, Void> context) {
+            if (context.model() instanceof NativeCraftingOwner target) target.siu$recipeOwner(null);
+        }
+
         @Override public boolean supportsGhostIngredients() {
             return menu.equals("routing_node") || menu.equals("sanguine_crafter");
         }
