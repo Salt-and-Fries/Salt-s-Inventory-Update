@@ -14,7 +14,7 @@ class CreativeCatalogTooltipTest {
     @Test void matchesOnlyTheHoveredObjectAndRestoresNestedAndFailingDraws() {
         SharedConstants.tryDetectVersion();
         Bootstrap.bootStrap();
-        var oak = new ItemStack(Items.OAK_LOG);
+        var oak = new ItemStack(new FixtureItem(Items.OAK_LOG, 64));
         var other = oak.copy();
         var parent = new CreativeItem(CreativeModeTabs.searchTab(), "oak", oak);
         var child = new CreativeItem(CreativeModeTabs.searchTab(), "#logs", other);

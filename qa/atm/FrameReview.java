@@ -36,6 +36,7 @@ class FrameReview {
             var create = createBody(label);
             boolean attachment = label.matches("pipe-md-(item|fluid)-(extractor|attractor|filter)");
             boolean water = label.matches("pipe-md-fluid-(sample|refilled)");
+            boolean xyTank = label.matches("xy-(tank|filled|drained)");
             boolean pipe = label.matches("pipe-(item|controls|route)");
             boolean laserPage = label.matches("laser-filter_(tag|nbt)(-(selected|next|removed|reopen))?");
             boolean shelf = label.matches("occnet-(listed|rows|tail)");
@@ -46,7 +47,7 @@ class FrameReview {
             boolean frequency = label.matches("ender-(item|fluid)(-(personal-|team-)?(edit|reopen)|-handoff)?");
             if (!Files.isRegularFile(left) || !Files.isRegularFile(right)) {
                 notes.append(label).append(Files.isRegularFile(left) ? ",original only\n" : ",desktop only\n");
-                if (attachment || water || pipe || requester || frequency || label.startsWith("cloud-") || create != null || label.equals("crashed-ship")
+                if (attachment || water || xyTank || pipe || requester || frequency || label.startsWith("cloud-") || create != null || label.equals("crashed-ship")
                         || label.startsWith("energy-") || label.startsWith("collector-")
                         || label.startsWith("rf-") || refinedGrid(label) || belt || laserPage || label.startsWith("laser-node")
                         || shelf || boat || coven || label.startsWith("occnet-order")
@@ -65,6 +66,7 @@ class FrameReview {
             var observation = "paired";
             if (attachment) observation = compareAttachment(label, a, b, files.contains("pipe-md-fluid-upgrades.png"), missing);
             if (water) observation = compareWater(label, a, b, missing);
+            if (xyTank) observation = compareXyTank(label, a, b, missing);
             if (pipe) observation = comparePipe(label, a, b, missing);
             if (create != null) observation = compareCreate(label, create, a, b);
             if (label.startsWith("ada-") || label.startsWith("gis-")) observation = compareAstra(label, a, b);
@@ -474,18 +476,39 @@ class FrameReview {
         // Anchor on the other four columns. Average the central 12x12 GUI pixels
         // to tolerate different animation frames without accepting washed-out water.
         var anchor = align(b, a.getRGB(586, 284, 144, 108, null, 0, 144), 586, 284, 144, 108, -4, 4, 2, 450);
-        int delta = 0;
-        for (int shift : new int[]{0, 8, 16}) {
-            int sum = 0;
-            for (int y = 290; y < 314; ++y)
-                for (int x = 556; x < 580; ++x)
-                    sum += ((a.getRGB(x, y) >>> shift) & 255)
-                            - ((b.getRGB(x + anchor.dx, y + anchor.dy) >>> shift) & 255);
-            delta = Math.max(delta, Math.abs(sum) / (24 * 24));
-        }
+        int delta = waterDifference(a, b, anchor, 556, 290, 24, 24);
         String result = "grid=" + anchor.pixels + " largest mean water channel change=" + delta;
         if (anchor.pixels != 0 || delta > 12) missing.add(label + " changed water sample " + result);
         return result;
+    }
+
+    private static String compareXyTank(String label, BufferedImage a, BufferedImage b,
+                                        java.util.List<String> missing) throws IOException {
+        if (a.getWidth() != 1280 || a.getHeight() != 900)
+            throw new IOException("XyCraft requires the hosted scale-2 capture");
+        // Align on the gauge rim and red scale. One bucket fills a shallow strip
+        // below the last graduation. Compare dry states there exactly.
+        var anchor = align(b, a.getRGB(580, 268, 120, 116, null, 0, 120), 580, 268, 120, 116, -4, 4, 2, 450);
+        boolean filled = label.equals("xy-filled");
+        int delta = filled ? waterDifference(a, b, anchor, 614, 394, 60, 6)
+                : differences(a, b, 614, 394, 60, 6, anchor.dx, anchor.dy);
+        String result = "gauge=" + anchor.pixels + (filled ? " largest mean water channel change=" : " dry well pixels=") + delta;
+        if (anchor.pixels != 0 || delta > (filled ? 12 : 0)) missing.add(label + " changed XyCraft tank " + result);
+        return result;
+    }
+
+    private static int waterDifference(BufferedImage a, BufferedImage b, Shift anchor,
+                                       int left, int top, int width, int height) {
+        int delta = 0;
+        for (int shift : new int[]{0, 8, 16}) {
+            int sum = 0;
+            for (int y = top; y < top + height; ++y)
+                for (int x = left; x < left + width; ++x)
+                    sum += ((a.getRGB(x, y) >>> shift) & 255)
+                            - ((b.getRGB(x + anchor.dx, y + anchor.dy) >>> shift) & 255);
+            delta = Math.max(delta, Math.abs(sum) / (width * height));
+        }
+        return delta;
     }
 
     private static String comparePipe(String label, BufferedImage a, BufferedImage b,

@@ -10,11 +10,8 @@ import java.util.Deque;
 import net.minecraft.SharedConstants;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
-import net.minecraft.core.Holder;
 import net.minecraft.core.NonNullList;
-import net.minecraft.core.component.DataComponentMap;
 import net.minecraft.core.component.DataComponents;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.server.Bootstrap;
 import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.entity.player.Player;
@@ -23,7 +20,6 @@ import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.inventory.InventoryMenu;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.BundleItem;
-import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.BundleContents;
@@ -119,14 +115,6 @@ class DesktopHoverQueueTest {
         var create = factory.getClass().getDeclaredMethod("create", long.class);
         create.setAccessible(true);
         return create.invoke(factory, 2L);
-    }
-
-    // Headless tests have no world-loaded components. Keep fixture components off the global registry.
-    private static final class FixtureItem extends Holder.Reference<Item> {
-        FixtureItem(Item item, int capacity) {
-            super(Type.STAND_ALONE, BuiltInRegistries.ITEM, BuiltInRegistries.ITEM.getResourceKey(item).orElseThrow(), item);
-            bindComponents(DataComponentMap.builder().set(DataComponents.MAX_STACK_SIZE, capacity).build());
-        }
     }
 
     // As in the cursor revision fixture, avoid starting the renderer or a client network connection.

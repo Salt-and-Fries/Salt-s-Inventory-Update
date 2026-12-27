@@ -23,9 +23,10 @@ class Manual:
         "1.21.1": {"allthetweaks": (9047119, "2.12.1"), "xycraft_core": (6872525, "0.7.53")},
         "26.1.2": {"allthetweaks": (10151909, "3.2.0")},
     }
-    FRAMES = FRAMES | {"pack-creative-secondary"}
+    FRAMES = FRAMES | {"pack-creative-labels", "pack-creative-secondary"}
     CHECKS = (CHECKS - {"creative-auto-focus"}) | {
-        "pack-creative-manual-focus", "pack-creative-no-input", "pack-creative-inventory-key"
+        "pack-creative-manual-focus", "pack-creative-no-input", "pack-creative-inventory-key",
+        "pack-creative-oak", "pack-creative-tab-labels"
     }
 
     @staticmethod
