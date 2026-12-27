@@ -5,12 +5,9 @@ import com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserTransfer
 import com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserTransferRect;
 import com.salts_inventory_update.compat.recipebrowser.NativeRecipeMenu;
 import com.salts_inventory_update.compat.nativewindows.NativeCraftingJei;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Function;
-import java.util.function.Supplier;
 import mezz.jei.api.gui.IRecipeLayoutDrawable;
-import mezz.jei.api.gui.builder.ITooltipBuilder;
 import mezz.jei.api.recipe.transfer.IRecipeTransferError;
 import mezz.jei.api.recipe.transfer.IRecipeTransferHandler;
 import net.minecraft.client.Minecraft;
@@ -24,7 +21,7 @@ final class NativeJeiTransfers {
 
     static @Nullable RecipeBrowserTransferPlan plan(AbstractContainerMenu menu,
             IRecipeLayoutDrawable<?> layout, IRecipeTransferHandler<AbstractContainerMenu, Object> handler,
-            Supplier<?> tooltipBuilder, Function<IRecipeTransferError, RecipeBrowserNativeTransfer.TransferOverlay> overlay) {
+            Function<IRecipeTransferError, List<Component>> tooltip, Function<IRecipeTransferError, RecipeBrowserNativeTransfer.TransferOverlay> overlay) {
         if (!(menu instanceof NativeRecipeMenu.Network target) || !target.siu$hasRecipeTarget()) return null;
         String name = NativeCraftingJei.nativeHandlerName(handler);
         if (!target.siu$acceptsRecipeHandler(name)) return null;
@@ -41,7 +38,7 @@ final class NativeJeiTransfers {
         var feedback = preview == null ? null : new RecipeBrowserNativeTransfer.Feedback(
                 preview.getButtonHighlightColor(), overlay.apply(preview));
         var action = new RecipeBrowserNativeTransfer.Action(enabled,
-                () -> nativeTransferTooltip(preview, name, tooltipBuilder), maximum -> {
+                () -> nativeTransferTooltip(preview, name, tooltip), maximum -> {
             if (!enabled || player != Minecraft.getInstance().player || !target.siu$hasRecipeTarget()) return;
             target.siu$invokeRecipeTransfer(() ->
                     handler.transferRecipe(menu, recipe, slots, player, maximum, true));
@@ -51,16 +48,9 @@ final class NativeJeiTransfers {
     }
 
     private static List<Component> nativeTransferTooltip(@Nullable IRecipeTransferError preview, String handler,
-            Supplier<?> tooltipBuilder) {
-        // The pack JEI exposes its builder through IGuiHelper. The older JEI
-        // compile target has the same builder interface but no factory yet.
-        if (preview != null && tooltipBuilder.get() instanceof ITooltipBuilder builder) {
-            preview.getTooltip(builder);
-            var lines = new ArrayList<Component>();
-            for (var line : builder.getLines()) {
-                line.left().ifPresent(text -> lines.add(text instanceof Component component
-                        ? component : Component.literal(text.getString())));
-            }
+            Function<IRecipeTransferError, List<Component>> tooltip) {
+        if (preview != null) {
+            var lines = tooltip.apply(preview);
             if (!lines.isEmpty()) return lines;
         }
         var label = Component.translatable(handler.endsWith(".EncodePatternTransferHandler")

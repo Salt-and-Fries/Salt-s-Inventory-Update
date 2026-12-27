@@ -476,6 +476,8 @@ gradle.projectsEvaluated {
 
     extensionTargets.each { extension ->
         extension.sourceSets.main.java.srcDir(root.file('compatibility/shared/src/main/java'))
+        if (extension.parent.name != '1.20.1')
+            extension.sourceSets.main.java.srcDir(root.file('compatibility/shared/src/modern/java'))
         if (extension.parent.name == '26.1.2') {
             extension.sourceSets.main.java.srcDir(root.file("compatibility/regions/src/${extension.name}/java"))
         }
