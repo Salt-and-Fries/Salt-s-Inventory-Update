@@ -471,6 +471,36 @@ PINS = {
 }
 
 
+def requester_items(version):
+    result = {"ae2-part-requester_terminal": REQUESTER_TERM}
+    if version != "1.20.1":
+        result["ae2-wireless_requester_terminal"] = REQUESTER_WT
+    return result
+
+
+def stage_requesters(version, game):
+    # A requester network can run without Omni Cells and the other terminal providers.
+    # Keep the exact AE and requester pins used by the larger addon suite.
+    source, pins = PINS[version]
+    projects = {223794, 1173950, 688367}
+    names = {"ae2", "guideme", "merequester"}
+    if source == "forge":
+        runtime = "47.4.0"
+        selection = [dict(project=project, file=file, path="mods/" + name, size=size, sha512=digest)
+                     for project, file, name, size, digest in EXTRA_FILES[version] if project in projects]
+    else:
+        lock = pack.read_lock(source)
+        runtime = lock["neoforge"]
+        projects.update((459929, 309927))
+        names.update(("ae2wtlib", "ae2wtlib_api", "curios"))
+        selection = [item for item in lock["files"] if item["project"] in projects]
+    if {item["project"] for item in selection} != projects:
+        raise ValueError(f"Incomplete requester network for {version}")
+    for item in selection:
+        pack.download(item, game)
+    return runtime, {key: pins[key] for key in sorted(names)}, {"source": source, "files": selection}
+
+
 def stage(version, game):
     source, expected = PINS[version]
     extra = [dict(project=project, file=file, path="mods/" + name, size=size, sha512=digest)
@@ -531,7 +561,7 @@ def items(version):
     if version in PORTABLE_RUNTIME:
         return {"ae2-" + key.split(":")[1]: key for key in (CRAFTING, ENCODING, ACCESS, UNIVERSAL, OMNI, OMNI_LARGE)}
     if version == "1.20.1":
-        return {"ae2-part-requester_terminal": REQUESTER_TERM,
+        return {**requester_items(version),
                 "ae2-adv_pattern_encoder": "advanced_ae:adv_pattern_encoder",
                 "ae2-pattern_modifier": "expatternprovider:pattern_modifier",
                 **{"ae2-" + key.split(":")[1]: key for key in FORGE_WIRELESS if key not in (OMNI, OMNI_LARGE)},
@@ -539,7 +569,7 @@ def items(version):
                 **dict.fromkeys(ARMOR_SCREENS, HELMET),
                 # Keep Omni Cells' known upstream 15.x client construction failure visible at the end.
                 "ae2-portable_omni_cell_1k": OMNI, "ae2-portable_omni_cell_256k": OMNI_LARGE}
-    tools = {"ae2-part-requester_terminal": REQUESTER_TERM, "ae2-wireless_requester_terminal": REQUESTER_WT}
+    tools = requester_items(version)
     tools.update({"ae2-" + name: "extendedae:" + name for name in ("config_modifier", "pattern_modifier", "void_cell")})
     tools["ae2-adv_pattern_encoder"] = "advanced_ae:adv_pattern_encoder"
     if version == "1.21.1":

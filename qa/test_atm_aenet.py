@@ -97,6 +97,19 @@ class AeNetworkFixtures(unittest.TestCase):
                 self.assertIn("appliedsticks", expected)
                 self.assertNotIn("refinedsticks", expected)
 
+    def test_requester_isolated_from_other_terminal_providers(self):
+        for mc in ("1.20.1", "1.21.1", "26.1.2"):
+            with self.subTest(mc=mc), patch.object(pack, "download") as download:
+                self.assertIn("aerequests-" + mc, reference.PROFILES)
+                _, expected, receipt = ae2.stage_requesters(mc, Path("unused"))
+                self.assertEqual(download.call_count, len(receipt["files"]))
+                self.assertNotIn("ae2omnicells", expected)
+                self.assertEqual(expected["merequester"], ae2.PINS[mc][1]["merequester"])
+                plan = reference.capture_plan("aerequests", mc, "forge" if mc == "1.20.1" else "neoforge")
+                self.assertEqual(plan["blocks"], {"ae2-requester": ae2.REQUESTER})
+                self.assertEqual(list(plan["items"].values()), [ae2.REQUESTER_TERM]
+                                 + ([] if mc == "1.20.1" else [ae2.REQUESTER_WT]))
+
     def test_requester_powered_block_precedes_remote_rows(self):
         for mc, release in (("1.20.1", 8298547), ("1.21.1", 9714170), ("26.1.2", 9714194)):
             with self.subTest(mc=mc), patch.object(pack, "download"):

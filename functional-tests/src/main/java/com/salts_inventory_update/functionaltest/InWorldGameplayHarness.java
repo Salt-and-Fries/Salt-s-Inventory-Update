@@ -278,7 +278,7 @@ public final class InWorldGameplayHarness {
     private static final String SCENARIO = Optional.ofNullable(System.getenv("SIU_QA_SCENARIO")).orElse("core");
     private static final boolean LEGACY = VersionInfo.MINECRAFT_VERSION.equals("1.20.1");
     private static final boolean AE_FABRIC = SCENARIO.equals("aefabric");
-    private static final boolean AE_ADDONS = AE_FABRIC || SCENARIO.equals("aeaddons") || SCENARIO.equals("aeflux")
+    private static final boolean AE_ADDONS = AE_FABRIC || SCENARIO.equals("aerequests") || SCENARIO.equals("aeaddons") || SCENARIO.equals("aeflux")
             || SCENARIO.equals("aekeys") || SCENARIO.equals("aearcane") || SCENARIO.equals("aeemc");
     private static final boolean TOMS_PICKUP_ONLY = "true".equalsIgnoreCase(System.getenv("SIU_QA_TOMS_PICKUP_ONLY"));
     private static final boolean MOUSE_TWEAKS_ONLY = "true".equalsIgnoreCase(System.getenv("SIU_QA_MOUSE_TWEAKS_ONLY"));
@@ -11772,6 +11772,11 @@ public final class InWorldGameplayHarness {
                 if (GuideMeBook.useAe(VersionInfo.MINECRAFT_VERSION)
                         && com.salts_inventory_update.api.integration.DesktopEnvironment.isModLoaded("guideme")) guideMe();
                 AeNetworkProbe.remoteTerminal();
+                return;
+            }
+            if (SCENARIO.equals("aerequests")) {
+                AdvancedAeProbe.survival();
+                AdvancedAeProbe.requester();
                 return;
             }
             if (AE_FABRIC) {

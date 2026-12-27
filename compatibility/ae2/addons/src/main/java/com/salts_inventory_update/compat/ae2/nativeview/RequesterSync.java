@@ -3,6 +3,7 @@ package com.salts_inventory_update.compat.ae2.nativeview;
 import static com.salts_inventory_update.compat.ae2.nativeview.AddonFields.optionalField;
 import static com.salts_inventory_update.compat.ae2.nativeview.RequesterAccess.invoke;
 
+import appeng.api.networking.IGrid;
 import appeng.menu.AEBaseMenu;
 import com.salts_inventory_update.api.server.desktop.DesktopServerSessionContext;
 import io.netty.buffer.Unpooled;
@@ -25,12 +26,39 @@ final class RequesterSync {
 
     private RequesterSync() {}
 
+    static boolean canEdit(AEBaseMenu menu, long id, int slot) {
+        if (slot < 0) return false;
+        var tracker = invoke(menu, "getRequestTracker", id);
+        if (tracker == null || ((Number) invoke(tracker, "getId")).longValue() != id
+                || slot >= ((Number) invoke(invoke(tracker, "getServer"), "size")).intValue()) return false;
+        if (optionalField(menu, "requestTracker") == tracker) return true;
+
+        // The terminal's id map is a cache from the previous broadcast. A requester may have
+        // lost its channel or left this grid between drawing the row and receiving the click.
+        if (!(invoke(menu, "getGrid") instanceof IGrid grid)) return false;
+        var owners = (Map<?, ?>) AddonFields.field(menu, "byRequester");
+        for (Object machine : grid.getActiveMachines(requesterType())) {
+            if (owners.get(machine) == tracker) return true;
+        }
+        return false;
+    }
+
+    private static Class<?> requesterType() {
+        try {
+            return Class.forName("com.almostreliable.merequester.requester.RequesterBlockEntity");
+        } catch (ClassNotFoundException failure) {
+            throw new IllegalStateException("Missing ME Requester block entity for an open terminal", failure);
+        }
+    }
+
     static void update(DesktopServerSessionContext<AEBaseMenu, ?> context, Function<Object, CompoundTag> serialize) {
         var menu = context.menu();
         var current = new LinkedHashMap<Owner, CompoundTag>();
         var own = optionalField(menu, "requestTracker");
         if (own != null) snapshot(own, current, serialize);
-        if (optionalField(menu, "byId") instanceof Map<?, ?> trackers) {
+        // A disconnected terminal skips the addon's broadcast and retains its old maps.
+        // Publish an empty view until the host is active again. Direct block edits stay local.
+        if (optionalField(menu, "byId") instanceof Map<?, ?> trackers && invoke(menu, "getGrid") != null) {
             for (var tracker : trackers.values()) snapshot(tracker, current, serialize);
         }
 

@@ -47,6 +47,7 @@ PROFILES = (*fabric.PROFILES, "atm10-client", "atm11-client", "mekanism-1.20.1",
             "rsclassic-1.20.1", "rsroutes-1.21.1", "rsroutes-26.1.2", "rsaddons-1.21.1", "rsaddons-26.1.2",
             "powah-1.20.1", "powah-1.21.1", "powah-26.1.2", "powah-26.2", "powah-26.3",
             "aeemc-1.20.1", "aeemc-1.21.1", *(f"aeworn-{mc}" for mc in aeworn.VERSIONS),
+            "aerequests-1.20.1", "aerequests-1.21.1", "aerequests-26.1.2",
             "aeaddons-26.2", "aeaddons-26.3", "aenet-1.20.1", "aenet-1.21.1", "aenet-26.1.2", "aenet-26.2", "aenet-26.3",
             "steps-1.21.1", "steps-26.1.2", "dank-1.20.1", "dank-1.21.1", "dank-26.1.2",
             "drawers-1.20.1", "drawers-1.21.1", "drawers-26.1.2",
@@ -226,11 +227,13 @@ def prepare(profile, directory, *, reference=False):
                 (game / "mods").mkdir(parents=True)
                 artifacts = receipt["artifacts"]
         write(EVIDENCE / "cc-fixtures.json", receipt)
-    elif scenario in ("aeaddons", "aeemc", "aenet", "aeworn", "aeflux", "aekeys", "aearcane", "enderio", "endfilter"):
+    elif scenario in ("aeaddons", "aerequests", "aeemc", "aenet", "aeworn", "aeflux", "aekeys", "aearcane", "enderio", "endfilter"):
         mc = version
         destination = directory / "forge-inputs" if loader == "forge" else game
         if scenario == "aeaddons":
             runtime, expected, receipt = ae2.stage(version, destination)
+        elif scenario == "aerequests":
+            runtime, expected, receipt = ae2.stage_requesters(version, destination)
         elif scenario == "aeemc":
             runtime, expected, receipt = aeemc.stage(version, destination)
         elif scenario == "aeworn":
@@ -1934,6 +1937,13 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         frames.update(aearcane.SCANS)
         frames.update(aearcane.ACTIONS)
         required.update(aearcane.CHECKS)
+    elif scenario == "aerequests":
+        terminals = ae2.requester_items(mc)
+        menus = {"ae2-requester", *terminals}
+        required.add("ae2-survival")
+        required.update(name + "-item-menu" for name in terminals)
+        frames.update(ae2.requester_actions(mc))
+        required.update(name + "-authority" for name in ae2.requester_actions(mc))
     elif scenario == "aefabric":
         menus = set(ae2.FABRIC_BLOCKS) | set(ae2.FABRIC_ITEMS)
         required.update(name + "-item-menu" for name in ae2.FABRIC_ITEMS)

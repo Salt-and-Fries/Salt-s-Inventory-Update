@@ -57,9 +57,7 @@ public final class RequesterDesktop {
             var b=DesktopPayloadCodecs.wrap(Unpooled.wrappedBuffer(c.data()),c.player().registryAccess());
             try {
                 int kind=b.readUnsignedByte();long owner=b.readLong();int slot=b.readVarInt();
-                if(slot<0)return;
-                var tracker=invoke(c.menu(),"getRequestTracker",owner);
-                if(tracker==null||((Number)invoke(tracker,"getId")).longValue()!=owner||slot>=((Number)invoke(invoke(tracker,"getServer"),"size")).intValue())return;
+                if (!RequesterSync.canEdit(c.menu(), owner, slot)) return;
                 if(kind==0){boolean enabled=b.readBoolean();if(b.isReadable())return;invoke(c.menu(),"updateRequesterState",owner,slot,enabled);}
                 else if(kind==1){long amount=b.readLong(),batch=b.readLong();if(b.isReadable()||amount<0||batch<0)return;invoke(c.menu(),"updateRequesterNumbers",owner,slot,amount,batch);}
                 else if(kind==2){var stack=ItemStack.OPTIONAL_STREAM_CODEC.decode(b);if(b.isReadable())return;invoke(c.menu(),"applyDragAndDrop",c.player(),slot,owner,stack);}

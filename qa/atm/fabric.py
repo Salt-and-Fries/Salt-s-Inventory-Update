@@ -167,11 +167,14 @@ GLODIUM = (
      "752beae6da1e204fd78d277dd30b28dd8a70dd54f26c665f6e68c9be34d77e93"
      "53975c3ad64804cbd4045e8d7e41447d5bd89e4f3ddcd16308530cf66e3c4f00"
 )
-AE_RELEASES = (
+AE_REQUESTERS = (
     AE_BASE,
     ("E6BFl96N", "NmhR6jIY", "merequester-fabric-1.20.1-1.1.4.jar",
      "29e7ce3c499298c625c515bfdc3658edcfa50efe3dd7e9841233279fda2b65153"
      "216d736557a3437ed4cbb21b917905b4e145404bf5b6761c5c534677178eebf"),
+)
+AE_RELEASES = (
+    *AE_REQUESTERS,
     ("JiOqfoFM", "Wmmw6SrO", "ExtendedAE-1.20-1.0.2-fabric.jar",
      "89c415a25d4b59e9df3241cdf03f4283ec86cebf39c8cc425e462e45342ebb0b"
      "b69737015621a801a3925d2b2e3338ea4f6a56c3dc47a08fa1ba78f8fba4123c"),
@@ -542,12 +545,12 @@ def selection(mc, scenario):
         files = [advancements.PINS[mc]["fabric"]]
     elif scenario == "corelib":
         files = json.loads(Path(__file__).with_name("corelib.json").read_bytes())[mc]["fabric"]
-    elif scenario in ("aefabric", "aenet", "aeworn", "powah"):
+    elif scenario in ("aefabric", "aerequests", "aenet", "aeworn", "powah"):
         if mc != "1.20.1":
             if scenario == "powah":
                 raise ValueError("Powah Fabric requires Minecraft 1.20.1")
             raise ValueError("AE2 Fabric requires the 1.20.1 port")
-        releases = {"aefabric": AE_RELEASES, "aenet": AE_NETWORK, "powah": POWAH_RELEASES,
+        releases = {"aefabric": AE_RELEASES, "aerequests": AE_REQUESTERS, "aenet": AE_NETWORK, "powah": POWAH_RELEASES,
                     "aeworn": (AE_BASE, CLOTH_CONFIG, (
                         "5aaWibi9", "AHxQGtuC", "trinkets-3.7.2.jar",
                         "bedf97c87c5e556416410267108ad358b32806448be24ef8ae1a79ac63b78b48"

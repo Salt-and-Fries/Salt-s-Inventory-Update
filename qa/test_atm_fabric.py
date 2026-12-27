@@ -160,6 +160,8 @@ class FabricFixtureTests(unittest.TestCase):
                     self.assertEqual(expected["fabric-api"], "0.155.3+26.1.2")
                 if profile.startswith("aefabric-"):
                     self.assertEqual(set(expected), {"fabric-api", "fabricloader", *ae.values()})
+                elif profile.startswith("aerequests-"):
+                    self.assertEqual(set(expected), {"fabric-api", "fabricloader", "ae2", "merequester"})
                 elif profile.startswith("create-"):
                     self.assertEqual(set(expected), {"create", "fabric-api", "fabricloader"})
                     self.assertEqual(fabric.createfly.ponder_scenes("create", mc), {"fly-press": "create:mechanical_press"})
