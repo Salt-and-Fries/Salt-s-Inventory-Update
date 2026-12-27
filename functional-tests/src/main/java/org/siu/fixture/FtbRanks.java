@@ -35,7 +35,8 @@ public final class FtbRanks {
         String label = assign ? "rank-assign" : "rank-revoke";
         String verb = assign ? "add" : "remove";
         String reply = assign ? " added to rank " : " removed from rank ";
-        return new PackChat(version, label, "ftbranks", "/ftbranks " + verb + " @s " + RANK, message -> {
+        // GameProfileArgument requires a player-only selector. The isolated player is nearest.
+        return new PackChat(version, label, "ftbranks", "/ftbranks " + verb + " @p " + RANK, message -> {
             String text = message.getString().toLowerCase(Locale.ROOT);
             return text.contains(reply) && text.contains(RANK);
         });
