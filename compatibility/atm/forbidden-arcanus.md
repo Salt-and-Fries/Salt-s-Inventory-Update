@@ -6,7 +6,7 @@ The Hephaestus Forge and Clibano use their native opening data, including the bl
 
 | Runtime | Original | SIU | Inspection |
 | --- | --- | --- | --- |
-| Forge 1.20.1 | [90b03e5e](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51303739332) | Pending | No desk registrations in this release |
+| Forge 1.20.1 | [90b03e5e](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51303739332) | [52062362958](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52062362958) | No desk registrations in this release |
 | ATM10 version | [31ce77a9](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51311381496) | [77797819](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51312232380) | Grey forge, side trays and furnace compared. Fuel placement and retrieval verified. Desks disabled |
 | ATM11 version | [31ce77a9](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51311387579) | [c1dce517](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51314405137) | Forge side trays and dark Clibano artwork retained. Separate browser aligned alongside furnace. Iron quantity advanced from two to four, selection and clearing checked on both sides |
 
@@ -23,7 +23,8 @@ socket and after retrieving it. The relic, all three coal and both cursors
 are accounted for. This exercises the completed upgrade state. Creating
 the upgrade with a ritual remains outside this check.
 
-On `96273d75a`, 1.21.1 passed [52062372647](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52062372647) and [52062369379](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52062369379) with 74
+On `96273d75a`, Forge 1.20.1 passed [52062366045](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52062366045) and [52062362958](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52062362958)
+with 66 desktop checks and seven captures. On the same revision, 1.21.1 passed [52062372647](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52062372647) and [52062369379](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52062369379) with 74
 desktop checks and eight captures. Both newly placed forges needed one
 activation before opening. The 26.1.2 pair [52062378982](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52062378982) and [52062375646](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52062375646)
 passed with 97 checks and 13 desktop captures. In both comparisons
@@ -63,6 +64,37 @@ and checks both sides for four Iron and zero Arcane Crystal, in that order.
   at the foot of this texture has no corresponding text widget in the
   publisher's `MaterialListComponent`.
 
+### Scrollbar release
+
+At `46364b234` the 26.2 original [52062730340](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52062730340) and desktop [52062727308](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52062727308)
+both reached the bottom but left `scrolling` set after mouse release.
+In the pinned 26.1.2 and 26.2 releases the screen forwards presses and
+drags, and the list clears its flag only on the next press. On 26.3 both
+classes have a release handler. The 26.3 original [52062736522](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52062736522) cleared
+the flag correctly. The final Stygian Steel Ingot tooltip lists four
+copper, two iron, two gold and four asterite ingots.
+
+The compatibility mixin is packaged only for the two earlier releases.
+The active desktop template clears the gesture on its own browser.
+It still forwards the normal release to the native screen. The regression
+probe moves the pointer back up after releasing, checks the bottom
+position and hovers the selected alloy. A lingering drag fails the
+original at the end of the check so a diagnostic hover can still be saved.
+
+The original 26.1.2 also failed in [52063194985](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52063194985) alongside the pre-fix
+desktop [52063191819](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52063191819). After the correction at `6629a25cf`, both original
+clients still failed specifically on the capture flag in [52063788356](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52063788356)
+(26.1.2) and [52063793970](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52063793970) (26.2). The corresponding desktop runs
+[52063785092](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52063785092) (111 checks and 16 captures) and [52063791248](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52063791248) (102 checks
+and 14 captures) passed. Both `fa-tip` frames show the last ingot, all
+four ingredient lines and its selected border. On 26.1.2, resizing to
+960×780 at scale three moved the browser into the horizontally scrolling
+window. Scrolling back to the first row and selecting Iron worked there.
+At 1280×900 and scale two the detached browser returned with that same
+selection on both sides of the connection. On 26.3, [52063782309](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52063782309) on
+the same commit passed 102 checks with 14 captures. The publisher's
+own release handler preserved the scroll position and complete tooltip.
+
 ## Experimental desks
 
 The ordinary 1.21.1 desk is disabled by its block implementation. In 26.x the desks require the publisher’s `forbidden_arcanus:preview` feature. The separate `fapreview` profiles activate the published feature on disposable worlds only. They leave pack and ordinary profile settings unchanged.
@@ -90,5 +122,14 @@ base. It compares each material component on the resulting wand to the
 component provided by the corresponding ingredient, then checks input
 slots, player counts and the cursor. The `fa-parts`, `fa-crafted` and
 `fa-finished` frames separate the input, creation and settled states.
+
+The preview probes passed with 44 desktop checks and eight captures
+per target. The 26.1.2 original [52063799819](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52063799819) and desktop [52063796979](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52063796979) and
+the 26.2 original [52063805524](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52063805524) and desktop [52063802567](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52063802567) ran at `6629a25cf`.
+The 26.3 original [52062359529](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52062359529) ran at `96273d75a` and desktop [52063144265](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52063144265)
+at `3296a7f43`. In all three comparisons the luminous orb or star is
+in front of the wand. The exact animation phase varies by frame.
+`fa-parts` on 26.3 shows the highlighted crystal and ingot above the
+spruce base. `fa-finished` shows the completed wand with the effect gone.
 
 These are isolated version checks. Additional release, locale, multiplayer, recipe and state coverage remains open. The compact fallback and roomy browser/desk placements passed the focused layout checks at [c1dce517](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51314397332).

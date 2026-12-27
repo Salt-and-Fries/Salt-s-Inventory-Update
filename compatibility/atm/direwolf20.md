@@ -96,7 +96,56 @@ The initial layout suite [51290345921](https://github.com/Salt-and-Fries/Salt-s-
 
 The pilot pairs on [Forge](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51295265847) and [ATM10](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51295278086) showed blank controls even though the server accepted the underlying clicks. The affected screens wrapped the graphics object and dropped the translation to the native capture area. Compatibility now copies that translation on the hosted pass, including the optional chemical editor. In the new pairs, item, fluid and counting controls are visible and aligned. The attachment for tag and NBT samples is present at the right edge of the original-sized captures. The cropped overview alone cuts off part of it.
 
-The hosted sequence selects East, edits red from 255 to 92, applies it, switches to North, installs an item card, opens the nested editor, changes its extraction setting and returns to the same node. Held-filter checks copy one sample from three coal, return all three to inventory and clear the sample. The additional ATM11 desktop run [51297571208](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51297571208) checks the change in the visible card and filter modes. Additional stress cases include long tag lists and repeated wheel or drag input with a stacked card holder.
+The hosted sequence selects East, edits red from 255 to 92, applies it, switches to North, installs an item card, opens the nested editor, changes its extraction setting and returns to the same node. Held-filter checks copy one sample from three coal, return all three to inventory and clear the sample. The additional ATM11 desktop run [51297571208](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51297571208) checks the change in the visible card and filter modes.
+
+### Paginated filters, stacked cards and wheel counts
+
+[LaserPages](../../functional-tests/src/main/java/org/siu/fixture/LaserPages.java)
+starts each tag and NBT editor with eleven distinct strings. The player
+enters a twelfth, selects row ten and turns the page. All three originals
+reported `visible=1 selected=9`. That stale index can remove an unrelated
+entry or fall outside the list. The desktop records the selected string,
+clears it when the page or row changes and derives the hit row at click
+time. Remove on the short page does nothing. After scrolling back and
+forth, the test removes the intended row and checks the exact eleven
+surviving rules on the server and after reopening. A malformed tag like
+`forge:ores:copper` stays editable in red. Enter and the add button reject
+it before the publisher tries to load its preview. The [identifier and
+layout checks](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52060226603) passed at `52cdb886`.
+
+A holder attached while a node was already open caused the next face
+switch to lose the original window, including on [ATM10](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52060198211).
+An inferred item source had replaced the stable block key. The node and
+card menus now identify the exact accessory stack for exclusion from
+inference. The holder retains its own inventory lock. Explicit item
+ownership keeps priority, covered by [DesktopItemSourceGroupTest](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52061218048)
+at `cdba87cb`. The player splits two redstone cards, returns the one
+on the cursor, attempts to pick up the protected holder, changes face,
+opens an installed card and returns to the node. Both peers check the
+attachment and release. In `laser-holder-card` the stack numeral and all
+fifteen wells fit below the separate return arrow.
+
+Three quick wheel notches over a counting filter initially failed on
+[Forge](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52061214498), [ATM10](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52061211072)
+and [ATM11](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52061207692). Each edit sends an absolute
+amount, but the next read could restore an old value from the publisher's
+private count storage. Hosted screens now mirror the outgoing amount in
+the original handler on Forge or the count slot on NeoForge. They send
+one original packet per edit. Both an independent filter and one inside
+an item card must reach 3, 6, 4 in bursts, then 5 and 4 with server replies
+between inputs. Each checkpoint verifies the quantity on both sides, an
+empty cursor and three actual coal still in inventory.
+
+| Target | Original at `f2a49d9cc` | Desktop at `2a05a9158` | Checks | Original / desktop frames |
+| --- | --- | --- | ---: | ---: |
+| 1.20.1 Forge | [52060858577](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52060858577) | [52062603880](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52062603880) | 306 | 39 / 47 |
+| 1.21.1 NeoForge | [52060852530](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52060852530) | [52062606993](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52062606993) | 318 | 40 / 48 |
+| 26.1.2 NeoForge | [52060855612](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52060855612) | [52062609900](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52062609900) | 306 | 39 / 47 |
+
+The originals use ordinary edits and avoid removing a stale selection.
+Malformed input, repeated wheel bursts and separate server acknowledgments
+are desktop probes. Drag distribution across a stacked holder, overclockers
+and simultaneous use by separate clients remain outside this check.
 
 ## Just Dire Things
 
