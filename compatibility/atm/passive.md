@@ -65,7 +65,7 @@ establish frame times or gameplay compatibility. Reopen a decision when a
 release or bundled provider changes, or new runtime evidence identifies an
 interaction.
 
-### Open Loader
+## Open Loader
 
 The [hosted archive inventory](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51916655643)
 found no UI references in 1.20.1 Forge 7613218 or Fabric 7613220.

@@ -56,13 +56,55 @@ their original positions with the player grid separate. Both harnesses
 checked the products in the machine and again after Shift-click collection,
 including empty input slots and cursor.
 
+The hosted comparisons at `f074fd5d7` paired 23 frames on
+[Forge 1.20.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52034894853)
+and 26 each on [NeoForge 1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52034898036)
+and [NeoForge 26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52034901213).
+Only the final return to the world had no original counterpart.
+These reports match capture names. The observations above come from
+inspecting the images and the checks in the client receipts.
+
+## Forming and operating the charger
+
+The hosted player puts one flint and one Blaze Gold Dust in the charger
+at noon. With no pillars the menu and server must agree on level zero,
+zero charge, idle progress, both inputs intact and an empty output. Four
+stone pillars then receive crimson steel caps two blocks above the
+charger, three blocks away on both horizontal axes. The fixture sets the
+time to midnight and waits for the mod's structure check and natural
+charge rate. It checks level one, positive charge and progress, then
+reads the publisher's Starcharged modifier on the finished flint. Both
+sides check for exactly one level-one flint with no leftover catalyst
+before and after Shift-click collection. The fixture removes the pillars
+and restores noon.
+
+The first desktops at `f4f07727e` passed on
+[1.20.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52035864899)
+(197 checks, 27 frames),
+[1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52035871655)
+and [26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52035878845)
+(201 checks, 30 frames each). The matching
+[Forge](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52035868264),
+[1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52035875188)
+and [26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52035882056)
+originals **failed** after capture. The validator treated the unformed
+state as a separate block. Both launchers now share one map from every
+additional screenshot to its owning block or item.
+
+The level-one views show the upper flint, lower catalyst, white progress
+segment and right-hand blue charge gauge. On completion the inputs clear
+and the purple flint appears in the large output well. Forge calls the
+machine Material Charger and does not draw a level caption. On the two
+pack versions SIU shows the change from level zero to level one below
+the inputs, including on 26.1.2 where the original text is invisible.
+
 ## Scope and follow-up
 
 The ATM10 lock uses [Gear 4.2.7](https://www.curseforge.com/minecraft/mc-mods/silent-gear/files/10371407) in place of the audit's [4.2.6](https://www.curseforge.com/minecraft/mc-mods/silent-gear/files/10096442). Static comparison found matching machine menus, screens and book selection classes. The runtime rows refer to the pack build. Forge also needs Curios loaded because Forge's game-test discovery resolves a Gear method signature containing a Curios type.
 
 Silent Lib supplies shared screens and debug overlays, without an independent machine menu. Silent Gear Metalworks [1.21.1](https://www.curseforge.com/minecraft/mc-mods/silent-gear-metalworks/files/7897500) and [26.1.2](https://www.curseforge.com/minecraft/mc-mods/silent-gear-metalworks/files/9635273) supply integration data for Productive Metalworks. Neither inspected add-on JAR registers a separate menu. The focused Gear profiles load Silent Lib and Gems. Metalworks recipe use remains a separate pack check.
 
-Remaining checks include a formed Starlight Charger, other materials and
+Remaining checks include tier two and three chargers, other materials and
 languages, two equal held books, offhand selection, optional recipes and
 dedicated multiplayer. In the matching pack, charge valid materials with a
 formed structure and compare the completed readouts. Open two identical

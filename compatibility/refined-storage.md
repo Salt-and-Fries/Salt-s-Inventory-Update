@@ -243,12 +243,54 @@ Outflow panels. The line shape and estimates vary as the sample ages.
 The Pattern Grid also shows the wet sponge recipe and fluid substitution
 badge in the tooltip at the encoded result.
 
+Replays [52034882774](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52034882774) and [52034885646](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52034885646)
+at `f074fd5d7e36763b9353c7c53081011b42aa5518` compared the details and
+Forward views. Both versions matched every pixel of the 128×40 item
+and name rectangle and 300×28 fixed legend after shifting the original
+18 pixels right and 162 up. The Stone text has 252 foreground and 204
+shadow pixels. The first comparison [52033951154](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52033951154) had required pure
+white on 1.21.1, which draws the original glyphs in `#fcfcfc`. The
+check now recognizes both measured palettes, verifies both exact pixel
+counts and still requires every SIU pixel to match its own original.
+
 On NeoForge the Network Energizer's left redstone button changes from
 High to Low in a world with no signal. Both the block and the client
 control are checked. On 1.21.1 the red bar and tooltip report 1,000
 when active and zero while inactive. On 26.1.2 this network has no
 energy disk and reports zero in both states. These are publisher
 readouts. This fixture does not measure power throughput.
+
+### Block Picker amount and Quartz Arsenal crafting
+
+The Block Picker's +10 button takes an initial value of 1 to 10.
+Its amount screen corrects the first delta. The failed checks in
+[52033909751](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52033909751) and [52033913210](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52033913210) expected 11 after one click.
+Both fixtures now press +10, check 10, press +1, check 11, then use
+Set and read the upgrade on the server. In `rs-block_picker-amount`
+the value, six increment and decrement buttons, Reset, Set and Cancel
+are visible together. The original amount dialog keeps its own layout.
+
+On 26.1.2 [52034869833](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52034869833) taking four planks closed the Wireless
+Crafting Grid. The NeoForge energy capability removed the stack and
+inserted an updated copy. This invalidated the desktop's exact source
+lock. The optional RS 3 integration now follows the publisher debit
+for that open menu and inventory reference. It preserves the source
+object only when count and every other component match, the exact
+requested charge was deducted up to the available amount and the
+replacement still occupies that slot. A different item or an
+unrelated copy still ends the session. Equipped items keep their
+separate Curios tracking.
+
+Originals at `f074fd5d7e36763b9353c7c53081011b42aa5518` captured 33
+frames each on 1.21.1 [52034866650](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52034866650) and 26.1.2 [52034873010](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52034873010).
+At `a2c1471119b1d783eaef789208d9e98fb7cea58d` desktop runs
+[52036492961](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52036492961) and [52036489537](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52036489537) passed 229 checks each with 44
+frames. Both reopen the charged device, replace it with an identical
+copy and verify closure, lock release and the four delivered planks.
+In the 1.21.1 comparison [52035725430](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52035725430) and 26.1.2
+`rs-quartz-store`, the full title, storage rows, crafting matrix, result
+and four upgrade sockets fit next to a separate inventory. The 26.1.2
+equipment regression [52036496541](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52036496541) passed all 176 checks with 15 frames.
 
 ### Worn sources and chemical storage
 
@@ -500,6 +542,33 @@ The extended original [51235076650](https://github.com/Salt-and-Fries/Salt-s-Inv
 The open amount dialog matched the field, focus, value 33, item icon,
 six increment and decrement buttons, Set and Cancel.
 
+The Forge Universal Grid mode button previously closed the desktop at
+the first switch [52031042277](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52031042277). After applying settings, its publisher
+closed the current grid and looked for a wireless item again with a
+separate hotkey search. The desktop already owns an exact inventory
+slot. Reopen that item on the server in the current session transition,
+retaining the publisher's binding and access checks. Suppress the extra
+client hotkey only for this detached inventory route. Compare the three
+modes in the original [52030661250](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52030661250) and on SIU
+[52033888626](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52033888626) at `39c3238429b2311185803f2420af144b241105d5`.
+The desktop passed 384 checks and captured 46 frames. The crafting
+view has a full 3×3 matrix and result, the sorting and mode controls on
+the left, and the four upgrade and two additional sockets on the right.
+
+With two bound Universal Grids in the hotbar [52036500487](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52036500487) at
+`a2c1471119b1d783eaef789208d9e98fb7cea58d` passed 415 checks and
+captured 50 frames. Pressing 2 selects the second grid on the server.
+It keeps the lock and receives each mode change. The equally bound
+first item stays unchanged and unlocked. After closing, pressing 1
+restores the first slot on the server.
+
+The initial Forge JUnit discovery [52031487990](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52031487990) used the patched
+Minecraft archive. The legacy compatibility test task now uses the full
+source-built ModDevGradle artifact. [52034415117](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52034415117) at
+`593073be2ba1fcf850c0c5be7198bf99dce72ba3` ran 12 RefinedClassicTest
+checks on Forge and 16 RefinedLayoutTest checks on each of Fabric
+and NeoForge for both 1.21.1 and 26.1.2. All 76 passed, none skipped.
+
 ### Interdimensional Wireless Transmitter
 
 The add-on handles active status with its own menu and update path.
@@ -509,6 +578,44 @@ fixture the SIU window shows Infinite and the publisher's antenna.
 The redstone control remains on the left. With no signal, choosing
 High and then Low stopped and restarted the transmitter. Both the
 client menu and the server block were checked after each change.
+
+The later tier runs carry a bound Universal Grid into the Nether while
+keeping the Overworld network loaded. Deposit 32 stone through the
+long-range antenna, remove the antenna and try to take the stack. Even
+while the original list still displays its cached stone, the server
+must leave the inventory and cursor empty and keep all 32 in storage.
+Replace the antenna, withdraw the stack, return it to inventory, switch
+to crafting, then monitoring, then the normal grid and return home.
+
+Before the fix, reopening a tab could toggle the source closed
+[52029623530](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52029623530). A later attempt [52033891714](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52033891714) opened the monitor
+but left the player without tabs. The monitor receives only tasks on
+open. Request its source once the native input frame can queue the
+publisher's ordered update after the previous switch. Resolve the tab
+request against the original item on the server. Check ownership of
+that same physical stack on both sides before checking the tab layout.
+
+| NeoForge | Original at `ca4ee272f2f90106a68e77d0c0b9bfef36b62c9a` | Desktop at `33d03808fd38341a32464831aa6fd935673afdc7` | Comparison at `a2c1471119b1d783eaef789208d9e98fb7cea58d` |
+| --- | --- | --- | --- |
+| 1.21.1 | [52029619805](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52029619805) | [52035324095](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52035324095) | [52036530391](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52036530391) |
+| 26.1.2 | [52029628308](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52029628308) | [52035320687](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52035320687) | [52036533600](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52036533600) |
+
+Both desktops passed 455 checks and captured 57 frames each. All three
+32×32 tab icons matched their originals in the deposit, offline and
+reconnected views after a shift of 34 pixels right and 182 up. The
+crafting frame keeps the complete matrix and result while the monitor
+keeps the scrollable task list and both cancellation buttons. In both
+layouts the tab rail ends above or beside the separate player inventory.
+
+The same tier runs also changed priority from zero to one on the four
+finite item and fluid blocks from Extra Storage and Extra Disks. Each
+dialog opens over its own menu, confirms and returns to the same
+session, and the server reads the chosen priority. Forge 1.20.1 at
+`f074fd5d7e36763b9353c7c53081011b42aa5518` passed the corresponding
+original [52034879477](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52034879477) and desktop [52034876221](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52034876221) with
+49 original frames, 408 SIU checks and 50 desktop frames. The paired
+review [52036536959](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52036536959) includes the four Priority screens with the
+value, increments, decrements, Set and Cancel visible.
 
 Originals at `78053380fe60f9fba4619533549d9c14936e9eb5` cover
 the [Forge creative variant](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51239574893),
@@ -566,6 +673,40 @@ the oak planks icon and the complete Set button. Comparisons
 original views. The sheets show the 11/48 pattern, 11/48/7 requester,
 37-plank order with a missing log, both cancellation controls and the
 complete upgrade bank outside the detached inventory.
+
+### Saving orders and reopening a world
+
+The first restart runs [52033327495](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52033327495) and [52033330875](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52033330875)
+lost the 37-plank order. Another run [52035329714](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52035329714) restored
+the already finished order for four instead. The monitor still offered
+Cancel in that case. Counting rows alone would have missed the stale job.
+
+At `a2c1471119b1d783eaef789208d9e98fb7cea58d` the original
+1.21.1 [52036507171](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52036507171) and desktop 26.1.2 [52036510454](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52036510454)
+both had one pending order of 37 before disconnect. The server marked
+the chunk clean. After shutdown, reading the saved region before the
+next login showed zero tasks. Both clients then loaded zero. In the
+original 26.1.2 [52036513829](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52036513829) the region contained 37 and
+the same order was restored. Desktop 1.21.1 [52036503907](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52036503907) had
+37 pending in memory, 4 on disk and the stale quantity after rejoin.
+The discrepancy was already present before the next login.
+
+Step Crafter encodes its task list into the machine's block data.
+Changing the network queue did not flag the owning chunk for a save.
+The optional integration now marks the server block changed when
+adding, cancelling or removing a job, changing its state or producing
+an output. It leaves repeated waits for the same missing ingredient
+alone. The publisher still owns the order, serialization and crafting.
+
+For a repeatable desktop check, finish the first batch, withdraw its
+four planks and flush the world while the second order is still a
+preview. Require a clean chunk, then press Start. No new machine,
+pattern or material is supplied. Leave and reload the same save. Read
+the server's live queue, the amount in the closed region file and the
+restored queue independently. Verify the original player, no stale
+sessions, an empty cursor, exactly four delivered planks and no logs.
+Finally cancel the 37-plank order through the monitor. The original
+comparison follows the ordinary save schedule without the extra flush.
 
 ## Limits
 

@@ -46,3 +46,35 @@ The first [desktop comparison](https://github.com/Salt-and-Fries/Salt-s-Inventor
 The Forge and Fabric comparisons at `9cd5abf36` also show the ring and ice on both sides. Both Fabric ports preserve the cyan progress bar next to the incubating egg and clear it after hatching. The additional check on 1.20.1 Fabric verifies the installed Sodium renderer.
 
 These focused runs do not establish a full ATM playthrough. The 1.20.1 Forge fixture uses remapped development classes. The Aether II runs separately.
+
+## Bronze Treasure Chest
+
+The Treasure Chest supplies its own lid controller and opener count to
+a three-row vanilla chest menu. The publisher's periodic check consulted
+only the player's active menu. A detached window could leave that check
+with no opener. `StorageOpenersMixin` now gives the publisher an
+opportunity to check the exact visible desktop menu too.
+
+On 1.21.1 NeoForge at `8affcfad6`, the original [52030640515](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52030640515) (27 frames)
+and desktop [52030637147](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52030637147) (144 checks, 29 frames) both used a placed
+chest prepared in its unlocked state. Both images show the complete
+Bronze Treasure Chest title and the five diamonds in cell 27. Secondary
+actions move to the desktop overflow menu. Both players moved all five
+diamonds to the first cell. The client lid stayed up and the server
+counted one opener after several recounts. Closing left the stock in
+place, closed the lid and released the opener. Dungeon keys, locked
+access and generation of random loot are outside this fixture.
+
+The same opener and inventory checks passed at `593073be2` on the three
+other loaders. The original and desktop captures keep the full title,
+three rows and the five diamonds in the last well. On SIU the ellipsis
+leaves room for the full chest name.
+
+| Minecraft and loader | Original | Desktop | Passed checks / frames |
+| --- | --- | --- | --- |
+| 1.20.1 Forge | [52034451086](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52034451086) | [52034447947](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52034447947) | 144 / 28 |
+| 1.20.1 Fabric | [52034457561](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52034457561) | [52034454360](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52034454360) | 145 / 29 |
+| 1.21.1 Fabric | [52034464429](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52034464429) | [52034460996](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52034460996) | 144 / 29 |
+
+Paired sheets [52035361523](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52035361523) and [52035364827](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52035364827) include `treasure-chest` on
+both Fabric versions.

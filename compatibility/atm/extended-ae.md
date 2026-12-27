@@ -60,3 +60,34 @@ The layout at `40875a2f6` passed 186 desktop checks and produced nine captures o
 | --- | --- | --- | --- |
 | Forge 1.20.1 | [51948921120](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51948921120) | [51953214664](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51953214664) | [51953956737](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51953956737) |
 | NeoForge 1.21.1 | [51948326324](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51948326324) | [51953218132](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51953218132) | [51953920019](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51953920019) |
+
+## Powered I/O ports
+
+The two port types use their real input and output slots. A separate
+drive starts with 17 iron ingots. Move a cell holding 17 more into the
+input. The server must report an empty input, an empty cell at the
+output, a clear cursor and 34 ingots in network storage. Return the
+cell to the player and check all four conditions again. This catches a
+stale output icon, an unpowered port and a cell copied to the wrong
+inventory. Both port types use the same conservation test.
+
+| Target | Original | SIU | Comparison | SIU checks / frames |
+| --- | --- | --- | --- | --- |
+| 1.20.1 Forge | [52034860091](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52034860091) (partial) | [52031052122](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52031052122) | Direct review of the captured port frames | 919 / 142 |
+| 1.20.1 Fabric | [52031522394](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52031522394) | [52031519257](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52031519257) | [52033959119](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52033959119) | 535 / 68 |
+| 1.21.1 NeoForge | [52031048893](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52031048893) | [52031045521](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52031045521) | [52032930398](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52032930398) | 1,078 / 167 |
+| 26.1.2 NeoForge | [52031062323](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52031062323) | [52031058788](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52031058788) | [52032933490](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52032933490) | 875 / 136 |
+
+ExtendedAE supplies the extended port on all four targets. ExpandedAE's
+port is present on 1.20.1 Forge and 1.21.1 NeoForge. In the Forge
+`ae2-exp_io_port-loaded` pair the two banks flank the direction arrow
+and drive icon. Both buttons stay to the left and all five upgrade
+sockets stay in their own frame on the right. The output cell is in the
+top left of the right bank. The detached player window clears the
+longer upgrade rail.
+
+The Forge original captured both port sequences before failing to open
+the subsequent Omni Cell. The pre-use checks at `f074fd5d7` confirm
+the 1k cell in the main hand and no alternate use on either side.
+[The upstream client inventory limitation](../../functional-tests/atm-reference/README.md#portable-omni-cells)
+still prevents a complete original comparison on that loader.

@@ -120,6 +120,33 @@ failed during mod loading. Forge could not resolve the synthetic
 `Args$1` class generated for `@ModifyArgs`. The binding now wraps the
 single storage allocation with the existing MixinExtras runtime.
 
+The [Forge rerun](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52035317078)
+at `33d03808f` passed 268 checks with 14 captures. The nine-cell public
+chest and its pouch now both show seven emeralds with no owner caption.
+The two empty private views both show Dev. These four images agree with
+the client and server UUID checks. The desktop also passed the final
+Enderthing recount that failed in the original.
+
+## Remaining release checks
+
+At `de5dc22a9` the [26.2 original](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52035694289)
+and [26.3 original](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52035700888)
+showed the emerald sample and Set button without the passcode instructions.
+The [26.2 desktop](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52035691120)
+and [26.3 desktop](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52035697586)
+restored both prompts and the current key. Each passed 213 checks with ten
+frames. The player's bound lock opens the private diamonds, and the other
+UUID opens an empty inventory in both clients.
+
+On 1.21.11 [SIU](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52035684352)
+passed 259 checks with 14 frames, including a 54-cell chest and pouch.
+The [original](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52035687614)
+stopped opening the public Ender Storage chest. Its server retraces the
+player's view to distinguish lid controls. The original fixture sent a hit
+computed independently of that view. The revised fixture waits for the
+crosshair, checks the publisher's actual server ray and sends the client
+hit to the block.
+
 The earlier table covers the default Ender Storage capacity. The separate
 owner check uses two UUIDs in one integrated server. Simultaneous access
 from two clients, distributed Forge mappings and full-pack play require

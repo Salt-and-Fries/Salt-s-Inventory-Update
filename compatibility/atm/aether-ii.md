@@ -53,3 +53,25 @@ Both [1.21.11](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions
 In each comparison, **Guidebook** is the publisher's only extra inventory button. Both native Equipment pages show the same two player views, equipment slots, crafting wells, two tabs and yellow Alpha Info control. The latter still opens its **Alpha Info** tooltip. Clicking Guidebook while carrying gloves on the desktop left them on the cursor and the button visibly disabled. Putting them down restored the button's hover outline. The empty return placed the button at its prior dragged coordinates.
 
 Taking the gloves inside the book before clicking **Inventory** kept the publisher's own carried-item transition. The standard screen showed exactly one pair on the cursor. Putting it back into the original cell cleared the cursor and left one pair in player storage, as confirmed on the server. This exception keeps the publisher's server-side item transfer intact. The comparisons used the two isolated release sets. They do not measure coexistence with every inventory attachment in ATM11.
+
+## Sentry Crate
+
+A Sentry Crate opens a vanilla three-row chest. Its server counter drives
+the block's `OPEN` state. The publisher checks whether the player owns
+this crate or a containing double inventory. `StorageOpenersMixin` runs
+the same check against visible detached windows. It retains no player
+or menu between checks.
+
+The 26.1.2 original [52030647008](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52030647008) (41 frames) and desktop [52030643570](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52030643570)
+(245 checks, 53 frames) at `8affcfad6` both show the three native rows,
+the full Sentry Crate title and five diamonds in the lower-right well.
+The desktop header controls fit above the first row. Moving the five
+diamonds to the first well kept the block open with one opener. Closing
+returned the count to zero and cleared the open state on the client
+while retaining the items. This trial exercised a single placed crate.
+
+The 1.21.11 NeoForge original [52034471652](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52034471652) and desktop [52034467870](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52034467870) at
+`593073be2` repeat the open, transfer, recount and close checks. The
+desktop recorded 245 checks and 53 frames. The `sentry-crate` comparison
+in [52035368188](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52035368188) retains the title, three rows and the lower-right stack
+of five with the desktop controls on the right of the header.

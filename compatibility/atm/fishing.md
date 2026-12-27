@@ -76,3 +76,25 @@ The desktop profiles each passed 126 checks with 19 frames.
 The Forge 1.20.1 desktop [52033906391](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52033906391) also passed the same
 owner and duration checks and retained the native journal artwork.
 These runs do not simulate multiple players contributing scores.
+
+Hosted comparisons at `f074fd5d7` paired 18 frames each on
+[1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52034888729)
+and [26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52034892026).
+Only the final return to the world was desktop-only. All three desktop
+clients also checked that a partly full Selling Bin stays reserved from
+contextual recipe extraction. `fish-sale-reserved`, `fish-sale-authority`,
+`fish-sort-protected` and `fish-block-authority` passed together. The
+manual sale and intentional instant-sale transfer remained available.
+
+At `de5dc22a9` both newer desktops passed 126 checks with 19 frames.
+The [26.2 original](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52035708114)
+and [desktop](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52035704548)
+and the [26.3 original](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52035714960)
+and [desktop](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52035711512)
+show the same three attachment sockets aboard the boat, the journal's
+start, active and reset states, and the bin's green instant-sale indicator.
+The tournament announcement is visible behind the SIU boat window during
+the transition. It does not cover the rod or the sockets.
+The [1.20.1 original](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52035718376)
+at the same revision confirms the matching journal, occupied boat layout,
+folded sockets on return and instant-sale indicator on Forge.

@@ -48,3 +48,18 @@ With JEI enabled in the NeoForge fixtures, open Ultimate and try a crafting tabl
 Compare `charger-advanced-player` in the 1.20.1 Forge pair. Both keep the vertical charge indicator at the left of the centered panel and the red X above the redstone button at right. Compare `bin-ultimate` in the 26.3 Fabric original with `bin-ultimate-history` on the desktop. The three top wells, two nine-cell rows and energy arrows keep their spacing. Opening the right-hand history leaves both the return arrow and the stack of seven emeralds in view.
 
 The eight additional Forge, NeoForge and Fabric desktop runs for 1.20.1, 1.21.11, 26.2 and 26.3 each recorded 151 passing stages and assertions, 32 frames and zero failures. The reports include the server check for Ultimate item conservation. These versions use the base fixture without JEI. The checks use integrated servers and normal recovery settings. They do not measure long-term energy throughput or exercise every possible third-party battery or gas handler.
+
+## Protecting the recovery history
+
+A partly filled history stack looks like a potential source or
+destination for automatic crafting transfers. Returning ingredients
+there can delete stock and withdrawing from history can change the
+player's recovery choices. The item and ultimate bin menus now mark
+themselves as manual storage. Both sides exclude them from automatic
+storage and recipe transfers. Direct clicks, intentional quick moves
+and the publisher's recovery controls remain available.
+
+At `593073be2`, 1.20.1 Fabric [52034432079](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52034432079) (155 checks, 32 frames)
+and 26.1.2 NeoForge [52034428799](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52034428799) (179 checks, 36 frames) both passed
+`bin-item-history-protected` and `bin-ultimate-history-protected` with
+nonempty history. They also passed both final item conservation checks.
