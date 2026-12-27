@@ -17,7 +17,7 @@ import net.minecraft.world.level.GameType;
 
 /** Physical keyboard gestures, with a disposable hotbar file in the hosted world. */
 public record CreativeHotbar(Supplier<Object> active, Consumer<Consumer<ServerPlayer>> server,
-                             BooleanSupplier done, Consumer<String> capture, KeyBindings.Steps steps) {
+                             BooleanSupplier done, Consumer<String> capture, HostedSteps steps) {
     /** Core-only probes. The publisher comparison client doesn't have these controls. */
     public interface Desktop {
         boolean creativeWindow();

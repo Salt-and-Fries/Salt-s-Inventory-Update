@@ -50,7 +50,7 @@ public final class FrontMenu {
     }
 
     /** Reach the first real title via the normal loader and accessibility screens. */
-    public void launchToTitle(KeyBindings.Steps steps, Runnable resize) {
+    public void launchToTitle(HostedSteps steps, Runnable resize) {
         steps.add("front-launcher", () -> {
             var mc = Minecraft.getInstance();
             mc.options.pauseOnLostFocus = false;
@@ -66,7 +66,7 @@ public final class FrontMenu {
         }, () -> title() && Minecraft.getInstance().getWindow().getGuiScale() == 2, () -> {}, 45);
     }
 
-    public void schedule(String scenario, KeyBindings.Steps steps, Runnable resize, BiConsumer<Integer, Integer> pointer) {
+    public void schedule(String scenario, HostedSteps steps, Runnable resize, BiConsumer<Integer, Integer> pointer) {
         launchToTitle(steps, resize);
         if (titleOnly(scenario, version)) return;
         steps.add("front-title", () -> pointer.accept(10, 10), this::title, () -> {

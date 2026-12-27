@@ -17,7 +17,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 
 /** Use the publisher's full-screen research viewer, sidebar exclusion and in-world focus picker. */
-public record ThaumCodex(String version, ThaumControls.Steps steps, Supplier<Screen> screen,
+public record ThaumCodex(String version, HostedSteps steps, Supplier<Screen> screen,
         Consumer<Consumer<ServerPlayer>> submit, BooleanSupplier done, Function<String, Item> item,
         Runnable inventory, BooleanSupplier sidebar, Runnable close, Consumer<String> capture) {
     private static final String ROOT = "com.leclowndu93150.thaumaturge.";

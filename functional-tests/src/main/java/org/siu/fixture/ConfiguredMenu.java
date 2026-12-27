@@ -37,7 +37,7 @@ public final class ConfiguredMenu {
         this.show = show;
     }
 
-    public void schedule(KeyBindings.Steps steps, Consumer<String> capture, BiConsumer<Integer, Integer> pointer) {
+    public void schedule(HostedSteps steps, Consumer<String> capture, BiConsumer<Integer, Integer> pointer) {
         steps.add("configured-parent", () -> {
             parent = new PauseScreen(true);
             show.accept(parent);
@@ -104,7 +104,7 @@ public final class ConfiguredMenu {
                 () -> active.get() == null && value() == initial, () -> {}, 5);
     }
 
-    public void scheduleHotkey(KeyBindings.Steps steps, BiConsumer<String, String> dispatch, Consumer<String> capture) {
+    public void scheduleHotkey(HostedSteps steps, BiConsumer<String, String> dispatch, Consumer<String> capture) {
         if (fabric || !version.equals("26.2")) return;
         steps.add("configured-modlist", () -> openModList(dispatch),
                 () -> active.get() != null && active.get().getClass().getName()

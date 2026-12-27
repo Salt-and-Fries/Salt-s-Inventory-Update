@@ -31,7 +31,7 @@ public final class SettingsLibraries {
         this.show = show;
     }
 
-    public void schedule(KeyBindings.Steps steps, Consumer<String> capture) {
+    public void schedule(HostedSteps steps, Consumer<String> capture) {
         boolean legacy = version.equals("1.20.1");
         boolean dataOnly = fabric && version.equals("1.21.1");
         steps.add("settings-parent", () -> {

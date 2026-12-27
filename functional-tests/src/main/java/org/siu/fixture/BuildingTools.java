@@ -41,7 +41,7 @@ public final class BuildingTools {
         this.show = show;
     }
 
-    public static void wand(KeyBindings.Steps steps, Supplier<ItemStack> hovered, Consumer<String> capture) {
+    public static void wand(HostedSteps steps, Supplier<ItemStack> hovered, Consumer<String> capture) {
         steps.add("wand-help", () -> HostedInput.shift(true), () -> help(hovered.get(), true),
                 () -> capture.accept("wand-help"), 8);
         steps.add("wand-release", () -> HostedInput.shift(false), () -> help(hovered.get(), false), () -> {}, 5);
@@ -55,7 +55,7 @@ public final class BuildingTools {
         return lines.contains(action) == expanded && lines.contains(hint) != expanded;
     }
 
-    public void schedule(KeyBindings.Steps steps, Consumer<Consumer<ServerPlayer>> server, BooleanSupplier done,
+    public void schedule(HostedSteps steps, Consumer<Consumer<ServerPlayer>> server, BooleanSupplier done,
                          Consumer<String> capture, Consumer<String> world, Runnable open, BooleanSupplier inventory,
                          Runnable close) {
         steps.add("measure-ready", () -> {

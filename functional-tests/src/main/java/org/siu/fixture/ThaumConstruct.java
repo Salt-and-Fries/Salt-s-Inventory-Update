@@ -80,7 +80,7 @@ public enum ThaumConstruct {
         return matches.isEmpty() ? null : matches.get(0);
     }
 
-    public void place(Supplier<BlockPos> location, ThaumControls.Steps steps, Function<String, Item> items,
+    public void place(Supplier<BlockPos> location, HostedSteps steps, Function<String, Item> items,
                       Consumer<Consumer<ServerPlayer>> server, BooleanSupplier done) {
         var mc = Minecraft.getInstance();
         steps.add(label + "-seed", () -> server.accept(p -> seed(p, (ServerLevel) p.level(), location.get(), items)),
@@ -138,7 +138,7 @@ public enum ThaumConstruct {
         } catch (ReflectiveOperationException e) { throw new IllegalStateException("Cannot read turret targets", e); }
     }
 
-    public static void edit(String version, ThaumControls.Steps steps, Supplier<AbstractContainerMenu> active,
+    public static void edit(String version, HostedSteps steps, Supplier<AbstractContainerMenu> active,
                             Consumer<Consumer<AbstractContainerMenu>> server, BooleanSupplier done,
                             BiConsumer<Integer, Integer> click, Consumer<String> capture) {
         int[] before = new int[1];

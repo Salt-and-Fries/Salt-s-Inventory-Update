@@ -33684,7 +33684,7 @@ public final class InWorldGameplayHarness {
     private static final class BindingsProbe {
         static void run() {
             var planned = new ArrayDeque<Step>();
-            org.siu.fixture.KeyBindings.Steps enqueue = (label, start, ready, verify, ticks) ->
+            org.siu.fixture.HostedSteps enqueue = (label, start, ready, verify, ticks) ->
                     planned.addLast(new Step(label, start, ready, verify, ticks));
             var bindings = new org.siu.fixture.KeyBindings(VersionInfo.MINECRAFT_VERSION,
                     InWorldGameplayHarness::nativeScreen, InWorldGameplayHarness::setNativeScreen, name -> {

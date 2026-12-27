@@ -58,7 +58,7 @@ public final class CatalogItems {
             return id.equals(BuiltInRegistries.ITEM.getKey(stack.getItem()).toString());
         }
 
-        void place(KeyBindings.Steps steps, BooleanSupplier inWorld) {
+        void place(HostedSteps steps, BooleanSupplier inWorld) {
             steps.add(label + "-select", () -> {
                 pos = mc.player.blockPosition().east(2);
                 HostedInput.aim(mc, Vec3.atBottomCenterOf(pos));
@@ -84,7 +84,7 @@ public final class CatalogItems {
         }
     }
 
-    public static void pump(String version, KeyBindings.Steps steps, BooleanSupplier inWorld, Consumer<String> capture) {
+    public static void pump(String version, HostedSteps steps, BooleanSupplier inWorld, Consumer<String> capture) {
         var mc = Minecraft.getInstance();
         var pump = new Placement("pump", "rangedpumps:pump");
         var previous = new Object[1];
@@ -115,7 +115,7 @@ public final class CatalogItems {
         throw new IllegalStateException("No " + sample.mod + " visible in " + sample.id());
     }
 
-    public static void transfer(CatalogProbe sample, int slot, KeyBindings.Steps steps,
+    public static void transfer(CatalogProbe sample, int slot, HostedSteps steps,
                                 Supplier<ItemStack> first, Runnable take, Runnable place, Supplier<ItemStack> cursor,
                                 Consumer<Consumer<ServerPlayer>> server, BooleanSupplier done, Consumer<String> capture) {
         String mod = sample.label;

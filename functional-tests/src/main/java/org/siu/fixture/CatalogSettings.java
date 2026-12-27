@@ -33,7 +33,7 @@ public final class CatalogSettings {
         this.capture = capture;
     }
 
-    public void schedule(KeyBindings.Steps steps) {
+    public void schedule(HostedSteps steps) {
         steps.add("deimos-length", () -> {
             original = value();
             config();

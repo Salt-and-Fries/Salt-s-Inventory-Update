@@ -23,7 +23,7 @@ public final class FzzySettings {
         this.active = active;
     }
 
-    public void schedule(KeyBindings.Steps steps, Consumer<String> capture, BooleanSupplier overlayClear) {
+    public void schedule(HostedSteps steps, Consumer<String> capture, BooleanSupplier overlayClear) {
         steps.add("fzzy-register", () -> {
             register("inventory");
             register("overlay");
@@ -37,7 +37,7 @@ public final class FzzySettings {
                 () -> active.get() == null && Language.getInstance() != before && overlayClear.getAsBoolean());
     }
 
-    private void command(KeyBindings.Steps steps, Consumer<String> capture, String label,
+    private void command(HostedSteps steps, Consumer<String> capture, String label,
                          String text, String result, BooleanSupplier ready) {
         var chat = new PackChat(version, label, "fzzy_config", text, (Component) null);
         steps.add(label + "-chat", () -> PackChat.open(mc), () -> chat.ready(active.get(), false), () -> {}, 5);

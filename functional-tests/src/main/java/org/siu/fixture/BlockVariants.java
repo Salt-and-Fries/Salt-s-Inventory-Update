@@ -31,7 +31,7 @@ public final class BlockVariants {
         prefix = legacy ? "betterblockz:agon_blockz_" : "betterblockz:amber_core_blockz_";
     }
 
-    public void schedule(KeyBindings.Steps steps, Consumer<Consumer<ServerPlayer>> server, BooleanSupplier done,
+    public void schedule(HostedSteps steps, Consumer<Consumer<ServerPlayer>> server, BooleanSupplier done,
                          Consumer<String> capture, Consumer<String> world) {
         steps.add("variant-ready", () -> KeyBindings.press(mc.options.keyHotbarSlots[0]),
                 () -> active.get() == null && held(mc.player, 0), () -> {}, 5);
@@ -50,12 +50,12 @@ public final class BlockVariants {
         changed("variant-chosen", 1, () -> HostedInput.clickWindow(mc, version, x, y), steps, server, done, world);
     }
 
-    private void modifier(String label, KeyBindings.Steps steps) {
+    private void modifier(String label, HostedSteps steps) {
         steps.add(label + "-modifier", () -> KeyBindings.hold(key("scroll_modifier"), true),
                 () -> key("scroll_modifier").isDown(), () -> {}, 3);
     }
 
-    private void changed(String label, int index, Runnable action, KeyBindings.Steps steps,
+    private void changed(String label, int index, Runnable action, HostedSteps steps,
                          Consumer<Consumer<ServerPlayer>> server, BooleanSupplier done, Consumer<String> world) {
         steps.add(label, action, () -> active.get() == null && held(mc.player, index),
                 () -> world.accept(label), 8);
@@ -63,7 +63,7 @@ public final class BlockVariants {
     }
 
     /** Run after the caller has hovered hotbar zero in the player inventory. */
-    public void slot(KeyBindings.Steps steps, Consumer<Consumer<ServerPlayer>> server, BooleanSupplier done,
+    public void slot(HostedSteps steps, Consumer<Consumer<ServerPlayer>> server, BooleanSupplier done,
                      Consumer<String> capture) {
         steps.add("variant-slot", this::inventoryWheel, () -> active.get() != null && held(mc.player, 2),
                 () -> capture.accept("variant-slot"), 9);
@@ -78,7 +78,7 @@ public final class BlockVariants {
     public void selectSecondSlot() { KeyBindings.press(mc.options.keyHotbarSlots[1]); }
 
     /** Neither the opposite Alt nor the modifier on an unrelated held item belongs to the variant gesture. */
-    public void hotbar(KeyBindings.Steps steps, BooleanSupplier standalone) {
+    public void hotbar(HostedSteps steps, BooleanSupplier standalone) {
         steps.add("variant-right-alt", () -> rightAlt(true), standalone, () -> {}, 6);
         steps.add("variant-right-release", () -> rightAlt(false),
                 () -> active.get() == null && held(mc.player, 1), () -> {}, 5);
@@ -96,7 +96,7 @@ public final class BlockVariants {
         catch (ReflectiveOperationException failure) { throw new IllegalStateException("Cannot hold right Alt", failure); }
     }
 
-    private void authority(String label, int index, KeyBindings.Steps steps,
+    private void authority(String label, int index, HostedSteps steps,
                            Consumer<Consumer<ServerPlayer>> server, BooleanSupplier done) {
         steps.add(label + "-server", () -> server.accept(player -> {
             if (player.containerMenu != player.inventoryMenu || !held(player, index))
@@ -131,7 +131,7 @@ public final class BlockVariants {
         else sharedShortcut();
     }
 
-    public void equipment(KeyBindings.Steps steps, BooleanSupplier opened, Runnable capture, Runnable close) {
+    public void equipment(HostedSteps steps, BooleanSupplier opened, Runnable capture, Runnable close) {
         steps.add("variant-no-block", () -> KeyBindings.press(mc.options.keyHotbarSlots[8]),
                 () -> mc.player.getMainHandItem().isEmpty(), () -> {}, 5);
         steps.add("variant-curios", this::sharedShortcut, opened, capture, 9);
@@ -145,7 +145,7 @@ public final class BlockVariants {
         queuedPress(selector);
     }
 
-    public void independentBindings(KeyBindings.Steps steps, BooleanSupplier equipped, Runnable close) {
+    public void independentBindings(HostedSteps steps, BooleanSupplier equipped, Runnable close) {
         steps.add("variant-controls", () -> KeyBindings.press(mc.options.keyHotbarSlots[0]),
                 () -> held(mc.player, 1), () -> {}, 6);
         steps.add("variant-rebound-equipment", () -> {

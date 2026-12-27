@@ -16,15 +16,11 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
 /** Shared player actions against Thaumaturge's own controls on both launches. */
-public record ThaumControls(String version, Steps steps,
+public record ThaumControls(String version, HostedSteps steps,
         Consumer<BiConsumer<ServerPlayer, AbstractContainerMenu>> server, BooleanSupplier done,
         Supplier<AbstractContainerMenu> menu, Supplier<Screen> input, Supplier<Screen> view,
         BiConsumer<Integer, Integer> click, Consumer<String> capture) {
     private static final String ALUMENTUM = "thaumaturge:crucible/alumentum";
-
-    public interface Steps {
-        void add(String label, Runnable start, BooleanSupplier ready, Runnable verify, int ticks);
-    }
 
     public void schedule(String label) {
         switch (label) {

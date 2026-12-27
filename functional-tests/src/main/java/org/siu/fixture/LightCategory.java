@@ -20,7 +20,7 @@ public final class LightCategory {
 
     public static boolean paged(String version) { return version.equals("26.2") || version.equals("26.3"); }
 
-    public static void schedule(String version, CatalogProbe sample, KeyBindings.Steps steps,
+    public static void schedule(String version, CatalogProbe sample, HostedSteps steps,
                                 Supplier<Screen> screen, Supplier<int[]> editor, Supplier<Collection<?>> items,
                                 BooleanSupplier scrolled, BiConsumer<Integer, Integer> hover, Runnable ordinary,
                                 Runnable returnToLights, Consumer<String> capture) {

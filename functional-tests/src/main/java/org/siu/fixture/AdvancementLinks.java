@@ -23,7 +23,7 @@ final class AdvancementLinks {
         this.active = active;
     }
 
-    void schedule(KeyBindings.Steps steps, Consumer<String> capture) {
+    void schedule(HostedSteps steps, Consumer<String> capture) {
         var mc = Minecraft.getInstance();
         steps.add("settings-award", () -> {
             hud = HudEvidence.hud(mc, version);

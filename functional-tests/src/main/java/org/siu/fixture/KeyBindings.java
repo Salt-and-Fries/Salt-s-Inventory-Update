@@ -23,11 +23,7 @@ import net.minecraft.network.chat.Component;
 
 /** Controlling replaces the keybinding screen. Drive its actual buttons, edit box and list rows. */
 public record KeyBindings(String version, Supplier<Object> active, Consumer<Screen> show,
-                          Consumer<String> capture, Steps steps) {
-    public interface Steps {
-        void add(String label, Runnable start, BooleanSupplier ready, Runnable verify, int ticks);
-    }
-
+                          Consumer<String> capture, HostedSteps steps) {
     public void schedule(Map<String, ?> mods, KeyMapping movement, Supplier<Screen> settings,
                          Supplier<Object> shortcut) {
         var options = Minecraft.getInstance().options;

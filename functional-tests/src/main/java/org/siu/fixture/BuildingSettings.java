@@ -41,7 +41,7 @@ final class BuildingSettings {
         this.show = show;
     }
 
-    void schedule(KeyBindings.Steps steps, Consumer<String> capture, BooleanSupplier enabled) {
+    void schedule(HostedSteps steps, Consumer<String> capture, BooleanSupplier enabled) {
         steps.add("building-parent", () -> {
             parent = new PauseScreen(true);
             show.accept(parent);
@@ -63,7 +63,7 @@ final class BuildingSettings {
                 && Minecraft.getInstance().player.inventoryMenu.getCarried().isEmpty(), () -> {}, 6);
     }
 
-    private void settings(KeyBindings.Steps steps, Consumer<String> capture, String label, String mod, String expected) {
+    private void settings(HostedSteps steps, Consumer<String> capture, String label, String mod, String expected) {
         steps.add(label, () -> show.accept(factory(mod)), () -> is(expected), () -> capture.accept(label), 10);
         if (expected.equals(CLOTH_DEMO)) {
             steps.add("cloth-expand", this::toggleSidebar, () -> expanded() && sliderPosition() > 14,

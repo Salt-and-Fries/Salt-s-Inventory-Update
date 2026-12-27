@@ -34,7 +34,7 @@ public final class TrophyEditor {
         this.active = active;
     }
 
-    public void schedule(KeyBindings.Steps steps, Consumer<Consumer<ServerPlayer>> server, BooleanSupplier done,
+    public void schedule(HostedSteps steps, Consumer<Consumer<ServerPlayer>> server, BooleanSupplier done,
                          Consumer<String> capture, Consumer<String> world, boolean requireRollback) {
         trophy.place(steps, () -> active.get() == null);
         steps.add("trophy-open", trophy::use, this::shown, () -> {

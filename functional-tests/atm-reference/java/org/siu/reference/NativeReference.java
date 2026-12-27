@@ -928,7 +928,7 @@ final class NativeReference {
 
     private final class ThaumRoute {
         void constructs() {
-            org.siu.fixture.ThaumControls.Steps add = (label, start, ready, verify, delay) ->
+            org.siu.fixture.HostedSteps add = (label, start, ready, verify, delay) ->
                     steps.add(new Step(label, start, ready, delay, verify));
             for (var route : ThaumConstruct.values()) {
                 var label = route.label;
@@ -1326,7 +1326,7 @@ final class NativeReference {
                                 mc.getWindow().getGuiScale(), System.currentTimeMillis() - started));
                         saveFrame(label);
                     });
-            org.siu.fixture.KeyBindings.Steps add = (name, start, ready, verify, ticks) ->
+            org.siu.fixture.HostedSteps add = (name, start, ready, verify, ticks) ->
                     steps.add(new Step(name, start, ready, ticks, verify));
             menu.schedule(plan.scenario, add, () -> Client.resize(mc), (x, y) -> pointer(mc, Client.screen(mc), x, y));
         }
@@ -4954,7 +4954,7 @@ final class NativeReference {
             }
             if (label.equals("variants")) variants();
             if (label.equals("catalogitems")) {
-                org.siu.fixture.KeyBindings.Steps schedule = (name, start, ready, verify, ticks) ->
+                org.siu.fixture.HostedSteps schedule = (name, start, ready, verify, ticks) ->
                         steps.add(new Step(name, start, ready, ticks, verify));
                 new org.siu.fixture.CatalogSettings(plan.minecraft, () -> Client.screen(mc),
                         screen -> Client.screen(mc, screen), name -> captureStandalone(name, ""))
@@ -4967,7 +4967,7 @@ final class NativeReference {
 
         private void variants() {
             var probe = new org.siu.fixture.BlockVariants(plan.minecraft, () -> Client.screen(mc));
-            org.siu.fixture.KeyBindings.Steps schedule = (name, start, ready, verify, ticks) ->
+            org.siu.fixture.HostedSteps schedule = (name, start, ready, verify, ticks) ->
                     steps.add(new Step(name, start, ready, ticks, verify));
             probe.schedule(schedule, NativeReference.this::server, () -> pending.isDone(),
                     name -> captureStandalone(name, "betterblockz"), NativeReference.this::worldFrame);
