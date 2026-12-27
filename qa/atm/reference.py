@@ -1940,11 +1940,7 @@ def verify(plan, expected, output):
             required[label] = report["frames"][source]["screen"]
         if "refinedsticks" in expected:
             required.update(dict.fromkeys(stick_links.REFINED, stick_links.SCREEN))
-            for label in stick_links.REFINED_JOB:
-                required[label] = ""
-                frame = report["frames"][label]
-                if (frame["screen"], frame["menu"]) != ("", "minecraft:inventory"):
-                    raise RuntimeError("Unexpected screen during linked stick placement " + label)
+            required.update(dict.fromkeys(stick_links.REFINED_JOB, ""))
     if plan["scenario"] == "rstiers":
         priority = ("com.refinedmods.refinedstorage.screen.PriorityScreen" if plan["minecraft"] == "1.20.1"
                     else SCREEN_PACKAGES["refinedstorage"] + "support.amount.PriorityScreen")
@@ -2895,6 +2891,9 @@ def verify(plan, expected, output):
                 raise RuntimeError("Unexpected EMC owner for " + label)
         if item == aenet.ANALYSER and plan["minecraft"] == "1.20.1":
             expected_item_menu = "ae2:network_analyser"
+        if label in (stick_links.APPLIED_JOB | stick_links.REFINED_JOB) and (
+                frame["screen"], frame["menu"]) != ("", "minecraft:inventory"):
+            raise RuntimeError("Unexpected screen during linked stick placement " + label)
         if label in (stick_links.APPLIED | stick_links.REFINED) and (
                 frame["block"], frame["menu"], frame["slots"]) != (stick_links.ITEM, "", 0):
             raise RuntimeError("Expected standalone Construction Stick options for " + label)

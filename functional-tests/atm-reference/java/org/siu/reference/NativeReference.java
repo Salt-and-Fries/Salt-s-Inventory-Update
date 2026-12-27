@@ -178,7 +178,7 @@ import org.siu.fixture.RefinedCrafterName;
 import org.siu.fixture.RefinedShortcuts;
 import org.siu.fixture.RefinedBurst;
 import org.siu.fixture.RefinedRadio;
-import org.siu.fixture.RefinedStickJob;
+import org.siu.fixture.NetworkStickJob;
 import org.siu.fixture.RefinedDisks;
 import org.siu.fixture.RefinedGrid;
 import org.siu.fixture.RefinedGridPreview;
@@ -12808,6 +12808,9 @@ final class NativeReference {
                 steps.add(new Step("ae2-stick-equip", () -> server(p -> StickFixture.equip(p, plan.minecraft.equals("1.21.1"))),
                         () -> StickFixture.APPLIED.linked(mc.player.getMainHandItem(), origin), 6, () -> {}));
                 stickOptions(StickFixture.APPLIED);
+                stickJob(StickFixture.APPLIED);
+                steps.add(new Step("ae2-stick-restore", () -> server(p -> NetworkStickJob.restoreRadio(Client.level(p), origin)),
+                        () -> true, 5, () -> {}));
             }
             if (extreme != null) steps.add(new Step(name + "-dismantle",
                     () -> server(p -> extreme.restore(Client.level(p))), () -> mc.level.isEmptyBlock(origin), 6, () -> {}));
@@ -12937,18 +12940,24 @@ final class NativeReference {
         steps.add(new Step("rs-stick-link", () -> server(p -> require(StickFixture.REFINED.linked(p.getMainHandItem(), origin),
                 "Controller did not retain the linked stick")), () -> true, 4, () -> {}));
         stickOptions(StickFixture.REFINED);
-        steps.add(new Step("rs-stick-supports", () -> server(p -> RefinedStickJob.prepare(p, Client.level(p), origin, Client::block)),
+        stickJob(StickFixture.REFINED);
+    }
+
+    private void stickJob(StickFixture network) {
+        var job = new NetworkStickJob(network);
+        String preview = network.label + "-preview";
+        steps.add(new Step(network.label + "-supports", () -> server(p -> job.prepare(p, Client.level(p), origin, Client::block)),
                 () -> true, 20, () -> {}));
-        steps.add(new Step("rs-stick-stock", () -> server(p -> RefinedStickJob.stock(p, Client.level(p), origin)),
+        steps.add(new Step(network.label + "-stock", () -> server(p -> job.stock(p, Client.level(p), origin)),
                 () -> true, 4, () -> {}));
-        steps.add(new Step("rs-stick-preview", () -> RefinedStickJob.aim(mc, origin),
-                () -> Client.screen(mc) == null && RefinedStickJob.preview(origin), 8, () -> worldFrame("rs-stick-preview")));
+        steps.add(new Step(preview, () -> NetworkStickJob.aim(mc, origin),
+                () -> Client.screen(mc) == null && job.preview(origin), 8, () -> worldFrame(preview)));
         for (boolean undo : List.of(false, true)) {
-            var label = undo ? "rs-stick-undo" : "rs-stick-place";
-            steps.add(new Step(label, () -> RefinedStickJob.use(mc, origin, undo),
-                    () -> RefinedStickJob.changed(mc.player, mc.level, origin, undo), 8, () -> worldFrame(label)));
+            var label = network.label + (undo ? "-undo" : "-place");
+            steps.add(new Step(label, () -> NetworkStickJob.use(mc, origin, undo),
+                    () -> NetworkStickJob.changed(mc.player, mc.level, origin, undo), 8, () -> worldFrame(label)));
             steps.add(new Step(label + "-server", () -> server(p -> require(
-                    RefinedStickJob.balanced(p, Client.level(p), origin, undo), "Unbalanced stick job at " + label)),
+                    job.balanced(p, Client.level(p), origin, undo), "Unbalanced stick job at " + label)),
                     () -> true, 4, () -> {}));
         }
     }

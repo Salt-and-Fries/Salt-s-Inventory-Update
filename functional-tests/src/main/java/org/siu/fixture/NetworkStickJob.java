@@ -20,25 +20,43 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 
 /** Three possible supports and three network blocks. Left/Right must exclude the upper neighbor. */
-public final class RefinedStickJob {
-    private RefinedStickJob() {}
+public record NetworkStickJob(StickFixture network) {
 
     private static BlockPos support(BlockPos origin) {
         return origin.north().above();
     }
 
-    public static void prepare(ServerPlayer player, ServerLevel level, BlockPos origin, Function<String, Block> blocks) {
-        RefinedFixture.place(player, level, origin.south().west(), blocks.apply("refinedstorage:grid"));
+    public void prepare(ServerPlayer player, ServerLevel level, BlockPos origin, Function<String, Block> blocks) {
+        if (network == StickFixture.REFINED)
+            RefinedFixture.place(player, level, origin.south().west(), blocks.apply("refinedstorage:grid"));
         var support = support(origin);
         for (var pos : List.of(support, support.north(), support.above()))
             level.setBlock(pos, Blocks.COBBLESTONE.defaultBlockState(), 3);
     }
 
-    public static void stock(ServerPlayer player, ServerLevel level, BlockPos origin) {
+    private static void transfer(ServerLevel level, BlockPos origin, boolean supply) {
+        try {
+            var drive = level.getBlockEntity(origin.south());
+            var node = drive.getClass().getMethod("getMainNode").invoke(drive);
+            var grid = Class.forName("appeng.api.networking.IManagedGridNode").getMethod("getGrid").invoke(node);
+            AePartFixture.transfer(grid, Items.COBBLESTONE, supply ? 3 : 1, supply);
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot access the stick's ME network", failure);
+        }
+    }
+
+    public void stock(ServerPlayer player, ServerLevel level, BlockPos origin) {
+        if (player.isCreative() || player.getInventory().countItem(Items.COBBLESTONE) != 0)
+            throw new IllegalStateException("Expected survival mode without loose cobblestone");
+        if (network == StickFixture.APPLIED) {
+            transfer(level, origin, true);
+            if (!WirelessTerminalFixture.serverStock(level.getServer(), origin, Items.COBBLESTONE, 3))
+                throw new IllegalStateException("Missing cobblestone in the ME drive");
+            return;
+        }
         var grid = origin.south().west();
-        if (player.isCreative() || player.getInventory().countItem(Items.COBBLESTONE) != 0
-                || !RefinedFixture.stored(level, grid, 0))
-            throw new IllegalStateException("Expected an empty survival network and no loose cobblestone");
+        if (!RefinedFixture.stored(level, grid, 0))
+            throw new IllegalStateException("Expected an empty Refined Storage network");
         RefinedBurst.transfer(player, level, grid, List.of(Items.COBBLESTONE), 3, true);
         if (!RefinedFixture.stored(level, grid, Items.COBBLESTONE, 3))
             throw new IllegalStateException("Could not stock the linked network");
@@ -48,10 +66,10 @@ public final class RefinedStickJob {
         HostedInput.aim(mc, Vec3.atCenterOf(support(origin)).add(-0.5, 0, 0));
     }
 
-    public static boolean preview(BlockPos origin) {
+    public boolean preview(BlockPos origin) {
         var target = support(origin).west();
         try {
-            var jobs = Class.forName("com.benbenlaw.refinedsticks.client.ClientStickJobHandler");
+            var jobs = Class.forName("com.benbenlaw." + network.mod + ".client.ClientStickJobHandler");
             return Set.of(target, target.north()).equals(jobs.getMethod("getPositions").invoke(null));
         } catch (ReflectiveOperationException failure) {
             throw new IllegalStateException("Cannot inspect the linked stick preview", failure);
@@ -97,14 +115,26 @@ public final class RefinedStickJob {
                 && player.getInventory().countItem(Items.COBBLESTONE) == (undo ? 2 : 0);
     }
 
-    public static boolean balanced(ServerPlayer player, ServerLevel level, BlockPos origin, boolean undo) {
+    public boolean balanced(ServerPlayer player, ServerLevel level, BlockPos origin, boolean undo) {
         var stick = player.getMainHandItem();
         var support = support(origin);
-        return changed(player, level, origin, undo) && StickFixture.REFINED.linked(stick, origin)
+        return changed(player, level, origin, undo) && network.linked(stick, origin)
                 && StickFixture.horizontal(stick) && player.inventoryMenu.getCarried().isEmpty()
                 && level.getBlockState(support).is(Blocks.COBBLESTONE)
                 && level.getBlockState(support.north()).is(Blocks.COBBLESTONE)
                 && level.getBlockState(support.above()).is(Blocks.COBBLESTONE)
-                && RefinedFixture.stored(level, origin.south().west(), Items.COBBLESTONE, 1);
+                && (network == StickFixture.REFINED
+                    ? RefinedFixture.stored(level, origin.south().west(), Items.COBBLESTONE, 1)
+                    : WirelessTerminalFixture.serverStock(level.getServer(), origin, Items.COBBLESTONE, 1)
+                        && WirelessTerminalFixture.serverStock(level.getServer(), origin, WirelessTerminalFixture.STOCK));
+    }
+
+    // The same radio is subsequently used for diagnostics and a single-key wireless withdrawal.
+    public static void restoreRadio(ServerLevel level, BlockPos origin) {
+        transfer(level, origin, false);
+        var support = support(origin);
+        for (var pos : List.of(support, support.north(), support.above())) level.destroyBlock(pos, false);
+        if (!WirelessTerminalFixture.serverStock(level.getServer(), origin, Items.COBBLESTONE, 0))
+            throw new IllegalStateException("Unexpected remaining cobblestone");
     }
 }

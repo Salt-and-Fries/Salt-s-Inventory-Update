@@ -227,6 +227,11 @@ class AeNetworkFixtures(unittest.TestCase):
                 self.assertEqual("ae2-radio-offline" in aenet.actions(version), version != "1.20.1")
                 self.assertEqual("ae2-radio-offline-authority" in aenet.checks(version), version != "1.20.1")
                 self.assertEqual("ae2-stick-persisted" in aenet.checks(version), stick)
+                for action in ("place", "undo"):
+                    label = "ae2-stick-" + action
+                    self.assertEqual(label + "-server" in aenet.checks(version), stick)
+                    self.assertEqual(label in aenet.actions(version), stick)
+                self.assertEqual("ae2-stick-preview" in aenet.actions(version), stick)
                 self.assertEqual("ae2-stick-reopen" in aenet.actions(version), stick)
                 self.assertEqual("ae2-stick-fuzzy-search" in aenet.checks(version), version == "1.21.1")
                 self.assertEqual(files[559313], booster)

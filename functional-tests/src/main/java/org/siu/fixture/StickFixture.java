@@ -28,7 +28,8 @@ public enum StickFixture {
     public static final int SOURCE = 11;
     private static final String CLIENT = "mrbysco.constructionstick.client.";
     public final String label;
-    private final String mod, link;
+    final String mod;
+    private final String link;
 
     StickFixture(String label, String mod, String type) {
         this.label = label;

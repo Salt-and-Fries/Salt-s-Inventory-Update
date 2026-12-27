@@ -168,7 +168,7 @@ import org.siu.fixture.RefinedCrafterName;
 import org.siu.fixture.RefinedShortcuts;
 import org.siu.fixture.RefinedBurst;
 import org.siu.fixture.RefinedRadio;
-import org.siu.fixture.RefinedStickJob;
+import org.siu.fixture.NetworkStickJob;
 import org.siu.fixture.RefinedDisks;
 import org.siu.fixture.RefinedGrid;
 import org.siu.fixture.RefinedGridPreview;
@@ -8549,6 +8549,11 @@ public final class InWorldGameplayHarness {
                 if (fuzzy) check("ae2-stick-fuzzy-search", Boolean.TRUE.equals(task.join()));
             }, 6);
             addStickOptions(StickFixture.APPLIED);
+            addStickJob(StickFixture.APPLIED);
+            add("ae2-stick-restore", () -> server(() -> {
+                NetworkStickJob.restoreRadio(serverLevel(), origin);
+                return null;
+            }), InWorldGameplayHarness::taskDone, () -> {}, 5);
         }
 
         static void instrument(String name, String id) {
@@ -14068,22 +14073,28 @@ public final class InWorldGameplayHarness {
         add("rs-stick-link", () -> server(() -> StickFixture.REFINED.linked(player().getMainHandItem(), origin)),
                 InWorldGameplayHarness::taskDone, () -> check("rs-stick-authority", Boolean.TRUE.equals(task.join())), 4);
         addStickOptions(StickFixture.REFINED);
-        add("rs-stick-supports", () -> server(() -> {
-            RefinedStickJob.prepare(player(), serverLevel(), origin,
+        addStickJob(StickFixture.REFINED);
+    }
+
+    private static void addStickJob(StickFixture network) {
+        var job = new NetworkStickJob(network);
+        String preview = network.label + "-preview";
+        add(network.label + "-supports", () -> server(() -> {
+            job.prepare(player(), serverLevel(), origin,
                     name -> (net.minecraft.world.level.block.Block) registryValue("BLOCK", name));
             return null;
         }), InWorldGameplayHarness::taskDone, () -> {}, 20);
-        add("rs-stick-stock", () -> server(() -> {
-            RefinedStickJob.stock(player(), serverLevel(), origin);
+        add(network.label + "-stock", () -> server(() -> {
+            job.stock(player(), serverLevel(), origin);
             return null;
         }), InWorldGameplayHarness::taskDone, () -> {}, 4);
-        add("rs-stick-preview", () -> RefinedStickJob.aim(mc, origin),
-                () -> nativeScreen() == null && RefinedStickJob.preview(origin), () -> capture("rs-stick-preview"), 8);
+        add(preview, () -> NetworkStickJob.aim(mc, origin),
+                () -> nativeScreen() == null && job.preview(origin), () -> capture(preview), 8);
         for (boolean undo : List.of(false, true)) {
-            var label = undo ? "rs-stick-undo" : "rs-stick-place";
-            add(label, () -> RefinedStickJob.use(mc, origin, undo),
-                    () -> RefinedStickJob.changed(mc.player, mc.level, origin, undo), () -> capture(label), 8);
-            add(label + "-authority", () -> server(() -> RefinedStickJob.balanced(player(), serverLevel(), origin, undo)),
+            var label = network.label + (undo ? "-undo" : "-place");
+            add(label, () -> NetworkStickJob.use(mc, origin, undo),
+                    () -> NetworkStickJob.changed(mc.player, mc.level, origin, undo), () -> capture(label), 8);
+            add(label + "-authority", () -> server(() -> job.balanced(player(), serverLevel(), origin, undo)),
                     InWorldGameplayHarness::taskDone, () -> check(label + "-server", Boolean.TRUE.equals(task.join())), 4);
         }
     }

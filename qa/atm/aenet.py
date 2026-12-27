@@ -65,6 +65,7 @@ def actions(version):
         frames["ae2-color-return"] = SCREENS[ANALYSER]
         frames["ae2-stick-linked"] = frames["ae2-radio-infinity_card-install"]
         frames.update(dict.fromkeys(stick_links.APPLIED, stick_links.SCREEN))
+        frames.update(dict.fromkeys(stick_links.APPLIED_JOB, ""))
     return frames
 
 
@@ -80,6 +81,7 @@ def checks(version):
     if version in ANALYSER_VERSIONS:
         required.update({"ae2-profile-start-authority", "ae2-profile-abort-authority",
                          "ae2-profile-result", "ae2-profile-idle"})
+        required.update({"ae2-stick-place-server", "ae2-stick-undo-server"})
         required.update({"ae2-stick-tooltip", "ae2-stick-authority", "ae2-stick-native", "ae2-stick-persisted"})
     if version == "1.21.1":
         required.add("ae2-stick-fuzzy-search")

@@ -129,18 +129,22 @@ public final class AePartFixture {
             var part = mountedPart(server.overworld(), pos);
             var node = Class.forName("appeng.api.parts.IPart").getMethod("getGridNode").invoke(part);
             var grid = Class.forName("appeng.api.networking.IGridNode").getMethod("getGrid").invoke(node);
-            var service = Class.forName("appeng.api.networking.IGrid").getMethod("getStorageService").invoke(grid);
-            var storage = Class.forName("appeng.api.networking.storage.IStorageService").getMethod("getInventory").invoke(service);
-            var source = Class.forName("appeng.api.networking.security.IActionSource");
-            var mode = Class.forName("appeng.api.config.Actionable");
-            var insert = Class.forName("appeng.api.storage.MEStorage")
-                    .getMethod("insert", Class.forName("appeng.api.stacks.AEKey"), long.class, mode, source);
-            if ((long) insert.invoke(storage, key(item), 37L, mode.getField("MODULATE").get(null),
-                    source.getMethod("empty").invoke(null)) != 37L)
-                throw new IllegalStateException("Flow fixture rejected " + item);
+            transfer(grid, item, 37, true);
         } catch (ReflectiveOperationException failure) {
             throw new IllegalStateException("Cannot insert into the mounted flow terminal's grid", failure);
         }
+    }
+
+    static void transfer(Object grid, Item item, long amount, boolean insert) throws ReflectiveOperationException {
+        var service = Class.forName("appeng.api.networking.IGrid").getMethod("getStorageService").invoke(grid);
+        var storage = Class.forName("appeng.api.networking.storage.IStorageService").getMethod("getInventory").invoke(service);
+        var source = Class.forName("appeng.api.networking.security.IActionSource");
+        var mode = Class.forName("appeng.api.config.Actionable");
+        var method = Class.forName("appeng.api.storage.MEStorage")
+                .getMethod(insert ? "insert" : "extract", Class.forName("appeng.api.stacks.AEKey"), long.class, mode, source);
+        if ((long) method.invoke(storage, key(item), amount, mode.getField("MODULATE").get(null),
+                source.getMethod("empty").invoke(null)) != amount)
+            throw new IllegalStateException("ME grid rejected " + method.getName() + " of " + amount + " " + item);
     }
 
     private static Object read(Object owner, String field) throws ReflectiveOperationException {
