@@ -137,6 +137,11 @@ resolved the active client at action time.
 | 1.21.1 | [52051307681](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52051307681) | [52051965782](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52051965782) | 204 | 27 |
 | 26.1.2 | [52051294227](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52051294227) | [52051968882](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52051968882) | 203 | 27 |
 
+Side-by-side reviews [52052718213](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52052718213) and
+[52052721365](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52052721365) show the matching list and tree,
+the disabled Start control and the restored list. These reviews
+paired images for inspection before the pixel checks were added.
+
 ### Live grid gestures and detached inventory
 
 The publisher checks the player slot under its own screen for Shift-wheel.
@@ -688,6 +693,28 @@ grid debits without Curios. Their originals [52038908647](https://github.com/Sal
 [52038901972](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52038901972) captured 30 frames each. The original client can
 only display one grid at a time. NeoForge 26.1.2 [52038912013](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52038912013)
 passed 245 checks with 46 frames on the same revision.
+
+### Ctrl-transfer from the wireless crafting grid
+
+The `rsaddons` case opens the Quartz Arsenal wireless crafting grid,
+closes it, installs an oak pattern on the same network and reopens the
+handheld. The initial runs [52052516493](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52052516493) and
+[52052520077](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52052520077) waited for a new craftable
+entry on an already open Grid. RS supplies those entries through
+`GridData` when the Grid opens. Its live stock updates alone did not
+expose the new pattern on these pins.
+
+On NeoForge at `e8e030bfe67e47fccb3576dee1dddfc9d96bc753`,
+[52053590536](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52053590536) on 1.21.1 and [52053593323](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52053593323)
+on 26.1.2 each passed 382 checks and saved 55 captures. Ctrl-clicking
+the JEI transfer button for a chest opened one request for eight oak
+planks. Both previews show two missing logs and Start disabled. Cancel
+returned to the same wireless Grid. The server checked the held item's
+identity and slot lock, each inventory stack and its components, both
+cursors, the empty crafting matrix and empty storage through a second
+wired Grid. The ordinary iron block transfer ran afterward. This
+probes the SIU browser and publisher handler together. It does not
+measure the standalone JEI recipe screen.
 
 ### Processing Pattern ingredients
 

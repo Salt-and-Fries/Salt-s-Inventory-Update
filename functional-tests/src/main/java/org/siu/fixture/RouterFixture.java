@@ -61,6 +61,38 @@ public final class RouterFixture {
         owner.inventoryMenu.broadcastFullState();
     }
 
+    /** The same installed module holds these entries beside the regex and inspection filters. */
+    public enum ListFilter {
+        TAG("tag", "tag_filter", 3), BULK("bulk", "bulk_item_filter", 4);
+
+        public final String label, id;
+        public final int slot, source;
+
+        ListFilter(String name, String item, int index) {
+            label = "mr-installed-" + name;
+            id = "modularrouters:" + item;
+            slot = index;
+            source = 11 + index;
+        }
+
+        public boolean persisted(AbstractContainerMenu parent, net.minecraft.world.entity.player.Player player,
+                                 Item item, Object selected, boolean populated) {
+            var stack = parent.getSlot(slot).getItem();
+            var bag = player.getInventory();
+            if (!stack.is(item) || stack.getCount() != 1 || !parent.getCarried().isEmpty()
+                    || !ItemStack.matches(bag.getItem(source), new ItemStack(item)) || bag.countItem(item) != 1
+                    || !ItemStack.matches(bag.getItem(13), new ItemStack(Items.DIAMOND, 5))
+                    || bag.countItem(Items.DIAMOND) != 5) return false;
+            try {
+                if (this == TAG) return (populated ? List.of(selected) : List.of())
+                        .equals(item.getClass().getMethod("getTagList", ItemStack.class).invoke(null, stack));
+                return (int) item.getClass().getMethod("getSize", ItemStack.class).invoke(item, stack) == (populated ? 1 : 0);
+            } catch (ReflectiveOperationException failure) {
+                throw new IllegalStateException("Missing installed filter data for " + id, failure);
+            }
+        }
+    }
+
     /** These three publisher screens have no menu of their own. */
     public enum Dialog {
         REGEX("mr-regex", "regex_filter", "filter.RegexFilterScreen", "getRegexList", ".*iron.*", 1),

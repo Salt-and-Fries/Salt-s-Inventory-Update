@@ -4818,7 +4818,7 @@ public final class InWorldGameplayHarness {
                         p.inventoryMenu.broadcastFullState();
                     }
                     if (label.equals("mek-qio-linked")) prepareQio(pos);
-                    if (label.equals("mr-router")) RouterFixture.prepare(p, RouterProbe::item);
+                    if (label.equals("mr-router")) RouterProbe.prepare(p);
                     if (connectedCable) {
                         var cell = (net.minecraft.world.level.block.Block) registryValue("BLOCK", "powah:energy_cell_basic");
                         var south = pos.south();
@@ -10433,6 +10433,18 @@ public final class InWorldGameplayHarness {
             return (net.minecraft.world.item.Item) registryValue("ITEM", id);
         }
 
+        private static boolean resourceHandlers() {
+            return VersionInfo.MINECRAFT_VERSION.startsWith("26.");
+        }
+
+        private static void prepare(net.minecraft.server.level.ServerPlayer owner) {
+            RouterFixture.prepare(owner, RouterProbe::item);
+            if (!resourceHandlers()) return;
+            for (var child : RouterFixture.ListFilter.values())
+                owner.getInventory().setItem(child.source, new ItemStack(item(child.id)));
+            owner.inventoryMenu.broadcastChanges();
+        }
+
         private static net.minecraft.world.item.Item module() {
             return item(RouterFixture.PULLER);
         }
@@ -10465,6 +10477,7 @@ public final class InWorldGameplayHarness {
                     () -> capture("mr-installed"), 7);
             machinePage("mr-child", () -> clickSlot(RouterFixture.MODULE, 2), RouterFixture.BASIC, "editor");
             nested();
+            if (resourceHandlers()) for (var child : RouterFixture.ListFilter.values()) listFilter(child);
             for (var dialog : RouterFixture.Dialog.EDITS) installedDialog(dialog);
             machinePage("mr-back", () -> {
                 installedCaption("mr-installed-caption");
@@ -10612,6 +10625,61 @@ public final class InWorldGameplayHarness {
                                 && player().inventoryMenu.getCarried().isEmpty()), InWorldGameplayHarness::taskDone,
                         () -> check(adding ? "mr-nested-server" : "mr-nested-cleared-server", Boolean.TRUE.equals(task.join())
                                 && carried() == 0 && RouterFixture.nestedSaved(currentSession().menu(), mc.player, filter(), adding)), 5);
+            }
+        }
+
+        private static Object filterField(String name) {
+            return field(field(field(activeWindow, "apiState"), "screen"), name);
+        }
+
+        private static void listFilter(RouterFixture.ListFilter child) {
+            String name = child.label;
+            var source = item(child.id);
+            boolean tag = child == RouterFixture.ListFilter.TAG;
+            Object[] selected = new Object[1];
+            add(name + "-take", () -> pickPlayer(child.source), () -> carried() == 1, () -> {}, 5);
+            add(name + "-copy", () -> clickSlot(child.slot, left()),
+                    () -> carried() == 1 && currentSession().menu().getSlot(child.slot).getItem().is(source), () -> {}, 7);
+            add(name + "-put", () -> pickPlayer(child.source), () -> carried() == 0
+                    && mc.player.getInventory().getItem(child.source).is(source), () -> {}, 5);
+            for (boolean adding : new boolean[]{true, false}) {
+                String open = adding ? name : name + "-reopen";
+                String label = name + (adding ? "-added" : "-removed");
+                machinePage(open, () -> clickSlot(child.slot, 2), child.id, "editor");
+                add(open + "-contents", () -> {}, () -> tag
+                        ? (adding ? List.of() : List.of(selected[0])).equals(filterField("addedTags"))
+                        : adding ? !currentSession().menu().getSlot(0).hasItem()
+                                 : ItemStack.matches(currentSession().menu().getSlot(0).getItem(), new ItemStack(Items.DIAMOND)),
+                        () -> installedCaption(open + "-caption"), 4);
+                if (adding) {
+                    add(name + "-sample", () -> pickPlayer(13), () -> carried() == 5, () -> {}, 5);
+                    add(name + "-select", () -> clickSlot(0, left()),
+                            () -> RouterFixture.copied(currentSession().menu(), (ItemStack) field(screen(), "sharedCarried")),
+                            () -> {}, 7);
+                    add(name + "-replace", () -> pickPlayer(13), () -> carried() == 0, () -> {}, 5);
+                    if (tag) {
+                        add(name + "-options", () -> clickProjected(new DesktopWindowBounds(218, 20, 14, 14), -1),
+                                () -> (boolean) filterField("tagSelectorShowing")
+                                        && ((List<?>) filterField("candidateTags")).size() > 1,
+                                () -> capture(name + "-options"), 6);
+                        add(name + "-choose", () -> {
+                            selected[0] = ((List<?>) filterField("candidateTags")).get(0);
+                            clickProjected(new DesktopWindowBounds(18, 46, 4, 4), -1);
+                        }, () -> selected[0].equals(filterField("selectedTag"))
+                                && !(boolean) filterField("tagSelectorShowing"), () -> {}, 6);
+                    }
+                }
+                add(label, () -> {
+                    if (tag) clickProjected(adding ? new DesktopWindowBounds(234, 19, 16, 16)
+                            : new DesktopWindowBounds(8, 44, 16, 16), -1);
+                    else if (!adding) clickProjected(new DesktopWindowBounds(8, 130, 16, 16), -1);
+                }, () -> tag ? (adding ? List.of(selected[0]) : List.of()).equals(filterField("addedTags"))
+                        : currentSession().menu().getSlot(0).hasItem() == adding, () -> capture(label), 8);
+                machinePage(label + "-owner", () -> clickProjected(editorButton(tag ? -5 : 8), -1), RouterFixture.BASIC, "editor");
+                add(label + "-verify", () -> server(() -> child.persisted(serverMenu(), player(), source, selected[0], adding)
+                                && player().inventoryMenu.getCarried().isEmpty()), InWorldGameplayHarness::taskDone,
+                        () -> check(label + "-server", Boolean.TRUE.equals(task.join()) && carried() == 0
+                                && child.persisted(currentSession().menu(), mc.player, source, selected[0], adding)), 5);
             }
         }
 
@@ -17608,8 +17676,22 @@ public final class InWorldGameplayHarness {
                 var point = projectedPoint(planks[0], -1);
                 hudPointerAt(point[0], point[1]);
             }, () -> true, () -> {}, 6);
-            add("rs-job-ready", () -> preview.open(activeSession.menu(), () -> clickProjected(planks[0], -1)),
-                    preview::ready, () -> capture("rs-job-ready"), 8);
+            // Two adjacent cells. Move from the stocked log to the craftable
+            // planks and click before another frame can update the highlighted cell.
+            add("rs-job-adjacent", () -> {
+                int log = 1 - RefinedGridPreview.slot(activeSession.menu(), false);
+                var point = projectedPoint(new DesktopWindowBounds(7 + log * 18, 19, 16, 16), -1);
+                hudPointerAt(point[0], point[1]);
+            }, () -> {
+                var grid = field(field(activeWindow, "apiState"), "screen");
+                var hovered = call(grid, "getCurrentGridResource");
+                return hovered != null && ((ItemStack) call(hovered, "getItemStack")).is(Items.OAK_LOG);
+            }, () -> capture("rs-job-adjacent"), 6);
+            add("rs-job-ready", () -> preview.open(activeSession.menu(), () -> {
+                var point = projectedPoint(planks[0], -1);
+                hudPointerAt(point[0], point[1]);
+                clickAt(point[0], point[1]);
+            }), preview::ready, () -> capture("rs-job-ready"), 8);
             add("rs-job-output", preview::start, () -> stepGridRestored()
                             && RefinedGridPreview.slot(activeSession.menu(), true) == 0,
                     () -> capture("rs-job-output"), 8);

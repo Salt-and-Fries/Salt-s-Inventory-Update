@@ -17,7 +17,8 @@ abstract class EditorButtonMixin {
     private void siu$detachFromTitle(CallbackInfo ci) {
         if (!RouterClient.capturingEditor()) return;
         var button = (AbstractWidget) (Object) this;
-        button.setY(button.getY() - button.getHeight() - 1);
+        // Bulk starts two pixels below the top of its old header.
+        button.setY(button.getY() - button.getHeight() - 3);
     }
 }
 

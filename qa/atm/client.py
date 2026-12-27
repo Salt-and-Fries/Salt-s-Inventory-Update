@@ -1039,6 +1039,7 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
                          "rs-monitor-preview-native", "rs-monitor-preview-server", "rs-monitor-preview-close"})
         frames.add("rs-monitor-preview")
         frames.update(refined.GRID_PREVIEW | refined.GRID_JOB)
+        frames.add("rs-job-adjacent")
         required.update(("rs-preview-server", "rs-job-output-server", "rs-job-delivered-server"))
         frames.update(refined.CARD_FRAMES)
         required.update(name + "-server" for name in refined.CARD_FRAMES)
@@ -1315,6 +1316,11 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         required.update(label + "-server" for label in modular.HELD_FILTERS)
         required.add("mr-inventory-clear")
         required.update(("mr-nested-caption", "mr-nested-reopen-caption"))
+        if mc.startswith("26."):
+            frames.add("mr-installed-tag-options")
+            for name in ("mr-installed-tag", "mr-installed-bulk"):
+                frames.update(name + suffix for suffix in ("", "-added", "-added-owner", "-reopen", "-removed", "-removed-owner"))
+                required.update(name + suffix for suffix in ("-caption", "-reopen-caption", "-added-server", "-removed-server"))
         if mc == "26.2":
             frames.add("mr-speed")
             required.update(("mr-speed-rejected", "mr-speed-server"))
