@@ -1969,8 +1969,9 @@ def verify(plan, expected, output):
         extra, _ = client.hamlets.extra(plan["minecraft"], "fabricloader" in expected)
         required.update(dict.fromkeys(("wits-query", "wits-feedback"), prefix + "ChatScreen"))
         containers = {"wagon": ("chest", "generic_9x6", 90), "wreck": ("chest", "generic_9x3", 63)}
-        if "pub-book" in extra:
-            containers["pub-book"] = ("lectern", "lectern", 1)
+        for label in extra:
+            if label.startswith("pub-book"):
+                containers[label] = ("lectern", "lectern", 1)
         for label, (block, menu, slots) in containers.items():
             cell = report["frames"][label]
             required[label] = prefix + "inventory." + ("LecternScreen" if block == "lectern" else "ContainerScreen")

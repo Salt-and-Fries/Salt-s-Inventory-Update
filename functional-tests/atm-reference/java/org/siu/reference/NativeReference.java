@@ -8225,12 +8225,12 @@ final class NativeReference {
             steps.add(new Step(name + "-open", () -> Landmark.use(mc, origin),
                     () -> Landmark.reader(Client.screen(mc), mc.player.containerMenu), 10,
                     () -> captureNativeMenu(name, "minecraft:lectern")));
-            if (site == Landmark.PUZZLE) for (var turn : YungSites.Turn.values()) {
-                steps.add(new Step(turn.label, () -> turn.click(Client.screen(mc), plan.minecraft),
+            for (var turn : site.turns()) {
+                steps.add(new Step(turn.label(), () -> turn.click(Client.screen(mc), plan.minecraft),
                         () -> turn.visible(Client.screen(mc), mc.player), 7,
-                        () -> captureNativeMenu(turn.label, "minecraft:lectern")));
-                steps.add(new Step(turn.label + "-server", () -> server(p ->
-                        require(turn.saved(Client.level(p), origin, p), "Wrong lectern page " + turn.label)),
+                        () -> captureNativeMenu(turn.label(), "minecraft:lectern")));
+                steps.add(new Step(turn.label() + "-server", () -> server(p ->
+                        require(turn.saved(Client.level(p), origin, p), "Wrong lectern page " + turn.label())),
                         () -> pending.isDone(), 3, () -> {}));
             }
             steps.add(new Step(name + "-take", () -> Landmark.take(Client.screen(mc), plan.minecraft),

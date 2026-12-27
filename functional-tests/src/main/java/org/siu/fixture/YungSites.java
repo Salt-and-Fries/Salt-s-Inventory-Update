@@ -3,10 +3,7 @@ package org.siu.fixture;
 import java.util.List;
 import java.util.Optional;
 import java.util.function.Supplier;
-import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.gui.screens.inventory.BookViewScreen;
-import net.minecraft.client.gui.screens.inventory.LecternScreen;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Registry;
@@ -17,11 +14,8 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.inventory.LecternMenu;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.WorldGenLevel;
-import net.minecraft.world.level.block.entity.LecternBlockEntity;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
@@ -35,46 +29,6 @@ public final class YungSites {
     public static final List<Landmark> ROOMS = List.of(Landmark.PUZZLE, Landmark.DUNGEON, Landmark.JUNGLE,
             Landmark.FORTRESS, Landmark.MONUMENT, Landmark.LIBRARY, Landmark.WITCH_HUT, Landmark.CART);
     public static final List<String> TREES = List.of("betterdeserttemples", "betterdungeons", "fortress", "stronghold");
-
-    public enum Turn {
-        NEXT("desert-puzzle-next", "forwardButton", 1), BACK("desert-puzzle-back", "backButton", 0);
-
-        public final String label;
-        private final String button;
-        private final int page;
-
-        Turn(String label, String button, int page) {
-            this.label = label;
-            this.button = button;
-            this.page = page;
-        }
-
-        private Object field(Object screen, String name) {
-            try {
-                var field = BookViewScreen.class.getDeclaredField(name);
-                field.setAccessible(true);
-                return field.get(screen);
-            } catch (ReflectiveOperationException failure) {
-                throw new IllegalStateException("Missing lectern " + name, failure);
-            }
-        }
-
-        public void click(Screen screen, String version) {
-            var arrow = (Button) field(screen, button);
-            if (!arrow.active || !arrow.visible) throw new IllegalStateException("Inactive " + label);
-            HostedInput.click(screen, version, arrow.getX() + arrow.getWidth() / 2., arrow.getY() + arrow.getHeight() / 2.);
-        }
-
-        public boolean visible(Object screen, Player player) {
-            return screen instanceof LecternScreen && (int) field(screen, "currentPage") == page
-                    && player.containerMenu instanceof LecternMenu menu && menu.getPage() == page;
-        }
-
-        public boolean saved(ServerLevel level, BlockPos target, Player player) {
-            return level.getBlockEntity(target) instanceof LecternBlockEntity stand && stand.getPage() == page
-                    && player.containerMenu instanceof LecternMenu menu && menu.getPage() == page;
-        }
-    }
 
     /** The 115 by 64 by 126 monument crosses unloaded chunks in a normal hosted world.
      * Restrict placement to the real treasure block, preserving the template's loot NBT. */

@@ -4,6 +4,8 @@ import java.util.function.Consumer;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.screens.inventory.BookViewScreen;
+import net.minecraft.client.gui.screens.inventory.LecternScreen;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
@@ -11,6 +13,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.LecternMenu;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
@@ -221,8 +224,41 @@ public enum Landmark {
     }
 
     public static boolean reader(Object screen, AbstractContainerMenu menu) {
-        return screen instanceof net.minecraft.client.gui.screens.inventory.LecternScreen
-                && menu instanceof net.minecraft.world.inventory.LecternMenu;
+        return screen instanceof LecternScreen && menu instanceof LecternMenu;
+    }
+
+    public java.util.List<Turn> turns() {
+        if (this != PUZZLE && this != PUB) return java.util.List.of();
+        return java.util.List.of(new Turn(label + "-next", "forwardButton", 1),
+                new Turn(label + "-back", "backButton", 0));
+    }
+
+    public record Turn(String label, String button, int page) {
+        private Object field(Object screen, String name) {
+            try {
+                var field = BookViewScreen.class.getDeclaredField(name);
+                field.setAccessible(true);
+                return field.get(screen);
+            } catch (ReflectiveOperationException failure) {
+                throw new IllegalStateException("Missing lectern " + name, failure);
+            }
+        }
+
+        public void click(Screen screen, String version) {
+            var arrow = (Button) field(screen, button);
+            if (!arrow.active || !arrow.visible) throw new IllegalStateException("Inactive " + label);
+            HostedInput.click(screen, version, arrow.getX() + arrow.getWidth() / 2., arrow.getY() + arrow.getHeight() / 2.);
+        }
+
+        public boolean visible(Object screen, Player player) {
+            return screen instanceof LecternScreen && (int) field(screen, "currentPage") == page
+                    && player.containerMenu instanceof LecternMenu menu && menu.getPage() == page;
+        }
+
+        public boolean saved(ServerLevel level, BlockPos target, Player player) {
+            return level.getBlockEntity(target) instanceof LecternBlockEntity stand && stand.getPage() == page
+                    && player.containerMenu instanceof LecternMenu menu && menu.getPage() == page;
+        }
     }
 
     public static void take(Screen screen, String version) {

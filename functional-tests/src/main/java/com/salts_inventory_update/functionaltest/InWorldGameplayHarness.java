@@ -32130,12 +32130,12 @@ public final class InWorldGameplayHarness {
             add(name + "-open", () -> Landmark.use(mc, origin),
                     () -> sessions().isEmpty() && Landmark.reader(nativeScreen(), mc.player.containerMenu),
                     () -> capture(name), 10);
-            if (site == Landmark.PUZZLE) for (var turn : YungSites.Turn.values()) {
-                add(turn.label, () -> turn.click((net.minecraft.client.gui.screens.Screen) nativeScreen(),
+            for (var turn : site.turns()) {
+                add(turn.label(), () -> turn.click((net.minecraft.client.gui.screens.Screen) nativeScreen(),
                                 VersionInfo.MINECRAFT_VERSION),
-                        () -> sessions().isEmpty() && turn.visible(nativeScreen(), mc.player), () -> capture(turn.label), 7);
-                add(turn.label + "-verify", () -> server(() -> turn.saved(serverLevel(), origin, player())),
-                        InWorldGameplayHarness::taskDone, () -> check(turn.label + "-server", Boolean.TRUE.equals(task.join())), 3);
+                        () -> sessions().isEmpty() && turn.visible(nativeScreen(), mc.player), () -> capture(turn.label()), 7);
+                add(turn.label() + "-verify", () -> server(() -> turn.saved(serverLevel(), origin, player())),
+                        InWorldGameplayHarness::taskDone, () -> check(turn.label() + "-server", Boolean.TRUE.equals(task.join())), 3);
             }
             add(name + "-take", () -> Landmark.take((net.minecraft.client.gui.screens.Screen) nativeScreen(),
                     VersionInfo.MINECRAFT_VERSION), () -> nativeScreen() == null
