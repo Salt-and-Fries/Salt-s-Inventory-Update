@@ -16280,6 +16280,10 @@ public final class InWorldGameplayHarness {
         add(prefix + "-preview", () -> StepCrafterFixture.amount((net.minecraft.client.gui.screens.Screen) nativeScreen(),
                         VersionInfo.MINECRAFT_VERSION, amount, InWorldGameplayHarness::stepDialogClick),
                 () -> StepCrafterFixture.preview(nativeScreen()), () -> capture(prefix + "-preview"), 5);
+        if (amount == StepCrafterFixture.REQUEST)
+            add("rs-step-checkpoint", () -> server(() -> StepCrafterFixture.checkpoint(player(), serverLevel(player()), origin)),
+                    InWorldGameplayHarness::taskDone, () -> check("rs-step-clean-server", Boolean.TRUE.equals(task.join())
+                            && StepCrafterFixture.preview(nativeScreen())), 2);
         add(prefix + "-start", () -> StepCrafterFixture.start((net.minecraft.client.gui.screens.Screen) nativeScreen(),
                         InWorldGameplayHarness::stepDialogClick),
                 InWorldGameplayHarness::stepGridRestored, () -> {}, 12);
@@ -16304,7 +16308,7 @@ public final class InWorldGameplayHarness {
                 && StepCrafterFixture.planks(mc.player.getInventory().getItem(9)), save::remember, 5);
         add("rs-step-persist", () -> server(() -> StepCrafterFixture.restartState(player(), serverLevel(player()), origin, "before")),
                 InWorldGameplayHarness::taskDone, () -> check("rs-step-persist-server", Boolean.TRUE.equals(task.join())), 5);
-        save.reload("rs-step", 0, world -> StepCrafterFixture.inspectSaved(world, origin));
+        save.reload("rs-step", 0, world -> check("rs-step-disk-order", StepCrafterFixture.inspectSaved(world, origin)));
         add("rs-step-loaded", () -> {}, () -> mc.level.getBlockEntity(origin.south().west()) != null
                 && StepCrafterFixture.planks(mc.player.getInventory().getItem(9)), () -> {}, 12);
         add("rs-step-restored", () -> server(() -> {

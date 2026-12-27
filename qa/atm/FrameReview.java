@@ -439,19 +439,24 @@ class FrameReview {
     static boolean refinedGrid(String label) {
         // Keep the older classic grid and the worn wireless grid out of this measurement.
         return label.matches("rs-grid-(search|clear|stow|wheel-send|wheel-take)")
-                || label.matches("rs-radio-(deposit|offline|reconnect)") || label.matches("rs-flow-(details|forward)");
+                || label.matches("rs-radio-(deposit|offline|reconnect)") || label.matches("rs-flow-(details|forward)")
+                || label.matches("rs-universal-(grid|crafting|monitor)");
     }
 
     static String compareRefinedGrid(String label, BufferedImage a, BufferedImage b,
                                      java.util.List<String> missing) throws IOException {
         if (a.getWidth() != 1280 || a.getHeight() != 900)
             throw new IOException("Refined Storage requires the hosted scale-2 capture");
-        if (label.startsWith("rs-radio-")) {
+        if (label.startsWith("rs-radio-") || label.startsWith("rs-universal-")) {
             // Anchor the whole strip at the first of the three tabs. Comparing the
             // following two at fixed offsets catches a detached or clipped tab.
-            var tab = align(b, a.getRGB(808, 692, 32, 32, null, 0, 32), 808, 692, 32, 32, 12, 56, 2, 556);
-            int crafting = differences(a, b, 808, 744, 32, 32, tab.dx, tab.dy);
-            int monitor = differences(a, b, 808, 796, 32, 32, tab.dx, tab.dy);
+            boolean tasks = label.equals("rs-universal-monitor");
+            int x = tasks ? 904 : 808;
+            int y = tasks ? 534 : label.equals("rs-universal-crafting") ? 694 : 692;
+            var tab = align(b, a.getRGB(x, y, 32, 32, null, 0, 32), x, y, 32, 32,
+                    tasks ? 204 : 12, tasks ? 248 : 56, 2, 556);
+            int crafting = differences(a, b, x, y + 52, 32, 32, tab.dx, tab.dy);
+            int monitor = differences(a, b, x, y + 104, 32, 32, tab.dx, tab.dy);
             String summary = "tab changes per 1024 grid=" + tab.pixels + " crafting=" + crafting + " monitor=" + monitor
                     + " shift (" + tab.dx + " " + tab.dy + ")";
             if (tab.pixels + crafting + monitor != 0) missing.add(label + " changed Universal Grid strip " + summary);

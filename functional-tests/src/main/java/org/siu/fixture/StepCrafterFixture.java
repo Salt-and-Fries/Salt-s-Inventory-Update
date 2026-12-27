@@ -180,8 +180,15 @@ public final class StepCrafterFixture {
         return machine.get("tasks") instanceof ListTag tasks ? tasks.size() : -1;
     }
 
+    /** Flush the finished batch before Start, while the grid only shows a preview.
+     * No block placement, inventory seeding or pattern writes occur before disconnect. */
+    public static boolean checkpoint(ServerPlayer player, ServerLevel level, BlockPos pos) {
+        level.getServer().saveEverything(true, true, true);
+        return !level.getChunkAt(pos.south().west()).isUnsaved() && delivered(player, level, pos, true);
+    }
+
     /** Read the completed save after server shutdown, before any block ticks or reconstruction. */
-    public static void inspectSaved(WorldRestart save, BlockPos origin) {
+    public static boolean inspectSaved(WorldRestart save, BlockPos origin) {
         var pos = origin.south().west();
         var region = net.minecraft.world.level.dimension.DimensionType.getStorageFolder(Level.OVERWORLD, save.root())
                 .resolve("region");
@@ -206,7 +213,7 @@ public final class StepCrafterFixture {
                             var amount = machine.get("tasks") instanceof ListTag tasks && tasks.size() == 1
                                     && tasks.get(0) instanceof CompoundTag task ? task.get("amount") : null;
                             System.out.println("RS_STEP_RESTART phase=disk encoded=" + taskCount(machine) + " amount=" + amount);
-                            return;
+                            return net.minecraft.nbt.LongTag.valueOf(REQUEST).equals(amount);
                         }
                     }
                 }
