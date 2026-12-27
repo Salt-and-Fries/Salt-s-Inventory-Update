@@ -1,0 +1,9 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "com.salts_inventory_update.compat.cupboard.mixin",
+  "plugin": "com.salts_inventory_update.compat.cupboard.mixin.CupboardMixinPlugin",
+  "compatibilityLevel": "JAVA_17",
+  "client": ["CupboardConfigMixin"],
+  "injectors": { "defaultRequire": 1 }
+}

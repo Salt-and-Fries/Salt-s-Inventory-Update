@@ -13265,7 +13265,7 @@ public final class InWorldGameplayHarness {
             }
             if (SCENARIO.equals("settinglibs")) {
                 new org.siu.fixture.SettingsLibraries(VersionInfo.MINECRAFT_VERSION,
-                        loadedMods().containsKey("fabricloader"), InWorldGameplayHarness::nativeScreen,
+                        loadedMods().containsKey("fabricloader"), true, InWorldGameplayHarness::nativeScreen,
                         InWorldGameplayHarness::setNativeScreen).schedule(InWorldGameplayHarness::add, name -> {
                             check(name + "-native", sessions().isEmpty() && carried() == 0
                                     && mc.player.containerMenu == mc.player.inventoryMenu);

@@ -1284,7 +1284,7 @@ final class NativeReference {
 
     private final class ConfiguredProbe {
         void libraries() {
-            new org.siu.fixture.SettingsLibraries(plan.minecraft, ReferenceLoader.FABRIC,
+            new org.siu.fixture.SettingsLibraries(plan.minecraft, ReferenceLoader.FABRIC, false,
                     () -> Client.screen(mc), view -> Client.screen(mc, view)).schedule(
                     (name, start, ready, verify, ticks) -> steps.add(new Step(name, start, ready, ticks, verify)),
                     name -> captureStandalone(name, "settinglibs"));

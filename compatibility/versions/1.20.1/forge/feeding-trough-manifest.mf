@@ -2,6 +2,7 @@ Manifest-Version: 1.0
 MixinConfigs: salts_inventory_compat.simplyswords.mixins.json,
  salts_inventory_compat.feeding-trough.mixins.json,
  salts_inventory_compat.chipped.mixins.json,
+ salts_inventory_compat.cupboard.mixins.json,
  salts_inventory_compat.reviewed-native.mixins.json,
  salts_inventory_compat.aquaculture.mixins.json,
  salts_inventory_compat.security-craft.mixins.json,

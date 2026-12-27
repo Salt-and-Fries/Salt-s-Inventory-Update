@@ -13,6 +13,9 @@ authors = "Salt"
 description = "${description}"
 
 [[mixins]]
+config = "${mod_id}.cupboard.mixins.json"
+
+[[mixins]]
 config = "${mod_id}.reviewed-native.mixins.json"
 
 [[mixins]]

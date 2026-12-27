@@ -16,15 +16,17 @@ public final class SettingsLibraries {
     private static final String EXO = "fr.tathan.exoconfig.";
     private final String version;
     private final boolean fabric;
+    private final boolean desktop;
     private final Supplier<?> active;
     private final Consumer<Screen> show;
     private Screen parent, picker;
     private Object hud, previous;
     private String filename;
 
-    public SettingsLibraries(String version, boolean fabric, Supplier<?> active, Consumer<Screen> show) {
+    public SettingsLibraries(String version, boolean fabric, boolean desktop, Supplier<?> active, Consumer<Screen> show) {
         this.version = version;
         this.fabric = fabric;
+        this.desktop = desktop;
         this.active = active;
         this.show = show;
     }
@@ -36,9 +38,14 @@ public final class SettingsLibraries {
             parent = new PauseScreen(true);
             show.accept(parent);
         }, () -> active.get() == parent, () -> {}, 5);
-        steps.add("settings-cupboard", () -> reloadCupboard(dataOnly), () -> active.get() == parent
-                && (dataOnly || HudEvidence.received(hud, previous, text -> text.getString().contains(filename))),
-                () -> {}, 5);
+        // These pinned originals return before the first registration. Assert the failed
+        // state on that client only. The desktop must have both the action and chat feedback.
+        boolean upstreamBlocked = !desktop && (legacy || fabric && version.startsWith("26."));
+        boolean expected = !dataOnly && !upstreamBlocked;
+        steps.add("settings-cupboard", () -> reloadCupboard(expected), () -> active.get() == parent
+                && expected == HudEvidence.received(hud, previous, text -> text.getString().contains(filename)),
+                () -> System.out.println("Cupboard file action and reload feedback=" + expected
+                        + ", data-only=" + dataOnly + ", original guard blocked=" + upstreamBlocked), 5);
         steps.add("settings-resourceful", () -> show.accept(resourceful(legacy)),
                 () -> is(RESOURCEFUL + "client." + (legacy ? "ConfigScreen" : "ConfigsScreen"))
                         && !screen().children().isEmpty(), () -> capture.accept("settings-resourceful"), 9);
@@ -70,7 +77,7 @@ public final class SettingsLibraries {
         steps.add("settings-exit", this::escape, () -> active.get() == null, () -> {}, 6);
     }
 
-    private void reloadCupboard(boolean dataOnly) {
+    private void reloadCupboard(boolean expected) {
         try {
             var config = Class.forName("com.cupboard.Cupboard").getField("config").get(null);
             var type = config.getClass();
@@ -81,14 +88,18 @@ public final class SettingsLibraries {
                 throw new IllegalStateException("Missing active Cupboard file " + filename);
             // Never run an external editor. On Fabric the OS launch occurs on showing the dummy
             // screen. On the other loaders the factory itself launches it, so never invoke it.
+            var ready = type.getDeclaredField("initializedALl");
+            ready.setAccessible(true);
+            if (ready.getBoolean(null) != expected)
+                throw new IllegalStateException("Unexpected Cupboard initialization state " + ready.getBoolean(null));
             if (fabric) {
                 var entry = BuildingSettings.lookup(version, true, "cupboard", parent);
-                if (dataOnly ? entry.isPresent() : entry.isEmpty()
-                        || !entry.get().getClass().getName().equals("com.cupboard.compat.DummyConfigScreen")
-                        || field(entry.get(), "config") != config)
+                if (entry.isPresent() != expected
+                        || expected && (!entry.get().getClass().getName().equals("com.cupboard.compat.DummyConfigScreen")
+                        || field(entry.get(), "config") != config))
                     throw new IllegalStateException("Unexpected Cupboard entry " + entry);
-            } else if (BuildingSettings.registration(version, "cupboard").isEmpty()) {
-                throw new IllegalStateException("Missing Cupboard file action");
+            } else if (BuildingSettings.registration(version, "cupboard").isPresent() != expected) {
+                throw new IllegalStateException("Expected Cupboard file action=" + expected);
             }
             hud = HudEvidence.hud(Minecraft.getInstance(), version);
             previous = HudEvidence.latest(hud);
