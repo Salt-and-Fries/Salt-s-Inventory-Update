@@ -9698,8 +9698,11 @@ final class NativeReference {
                 () -> edit.saved(mc.player.containerMenu), 8, () -> {}));
         steps.add(new Step(name + "-back", () -> Client.click(containerScreen(), 11, 11),
                 () -> Client.screen(mc) == null && mc.player.containerMenu == mc.player.inventoryMenu, 6, () -> {}));
-        steps.add(new Step(name + "-resneak", () -> mc.options.keyShift.setDown(true),
-                () -> mc.player.isShiftKeyDown(), 6, () -> {}));
+        var foil = new Runnable[1];
+        steps.add(new Step(name + "-resneak", () -> {
+            foil[0] = edit.alignFoil(mc);
+            mc.options.keyShift.setDown(true);
+        }, () -> mc.player.isShiftKeyDown(), 6, () -> {}));
         steps.add(new Step(name + "-reload", () -> mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND),
                 () -> Client.screen(mc) instanceof AbstractContainerScreen<?> view
                         && view.getMenu() == mc.player.containerMenu && edit.saved(mc.player.containerMenu), 12, () -> {
@@ -9707,7 +9710,7 @@ final class NativeReference {
                     capture(name + "-loaded", id);
                 }));
         steps.add(new Step(name + "-server", () -> server(p -> require(edit.saved(p.containerMenu),
-                "Server did not restore filter " + name)), () -> true, 3, () -> {}));
+                "Server did not restore filter " + name)), () -> true, 3, () -> foil[0].run()));
     }
 
     private void requesterAuthority(String label, RequestState expected) {

@@ -166,6 +166,17 @@ public final class EnderIoFixture {
     }
 
     public record Edit(Item item, int rows, boolean legacy) {
+        // A filled soul vial has animated enchantment foil. Keep the foil enabled but
+        // give both clients the same animation phase while comparing the reopened slot.
+        @SuppressWarnings("unchecked")
+        public Runnable alignFoil(net.minecraft.client.Minecraft mc) {
+            if (item != Items.PIG_SPAWN_EGG) return () -> {};
+            var speed = (net.minecraft.client.OptionInstance<Double>) read(mc.options, "glintSpeed");
+            double previous = speed.get();
+            speed.set(0.0);
+            return () -> speed.set(previous);
+        }
+
         public int sampleSlot() { return legacy ? rows * 5 + 9 : rows * 9; }
         public int toggleX() { return legacy ? 118 : item == Items.WATER_BUCKET ? 148 : 130; }
         public int toggleY() { return legacy ? 64 : 35 + 18 * rows; }

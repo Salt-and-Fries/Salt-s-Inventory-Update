@@ -37288,8 +37288,11 @@ public final class InWorldGameplayHarness {
         }, () -> edit.saved(currentSession().menu()), () -> {}, 8);
         add(label + "-save", InWorldGameplayHarness::closeWindows,
                 () -> sessions().isEmpty() && nativeScreen() == null, () -> {}, 8);
-        add(label + "-resneak", () -> mc.options.keyShift.setDown(true),
-                () -> mc.player.isShiftKeyDown(), () -> {}, 6);
+        var foil = new Runnable[1];
+        add(label + "-resneak", () -> {
+            foil[0] = edit.alignFoil(mc);
+            mc.options.keyShift.setDown(true);
+        }, () -> mc.player.isShiftKeyDown(), () -> {}, 6);
         add(label + "-restore", () -> mc.gameMode.useItem(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND),
                 () -> sessions().size() == 1 && edit.saved(sessions().get(0).menu()), () -> {
                     mc.options.keyShift.setDown(false);
@@ -37300,6 +37303,7 @@ public final class InWorldGameplayHarness {
         add(label + "-verify", () -> server(() -> edit.saved(serverMenu())),
                 InWorldGameplayHarness::taskDone, () -> check(label + "-server-restored", Boolean.TRUE.equals(task.join())), 5);
         add(label + "-back", () -> {
+            foil[0].run();
             var first = slotPoint(0);
             if (edit.legacy()) clickAt(first[0] + 145, first[1] + 10);
             else clickAt(first[0] - 1, first[1] + 18 * edit.rows() + 1);
