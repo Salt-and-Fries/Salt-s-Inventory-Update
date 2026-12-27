@@ -1061,6 +1061,13 @@ gradle.projectsEvaluated {
                         eol: org.apache.tools.ant.filters.FixCrLfFilter.CrLf.newInstance('crlf'), fixlast: false)
             }
         }
+        if (extension.name == 'forge' && extension.parent.name == '1.20.1') {
+            extension.repositories.maven {
+                url = 'https://www.cursemaven.com'
+                content { includeModule('curse.maven', 'ender-io-64578') }
+            }
+            extension.dependencies.add('compileOnly', 'curse.maven:ender-io-64578:7726916') { transitive = false }
+        }
         def enderVersion = ['1.21.1': '8.2.15-beta', '26.1.2': '9.0.8-alpha'][extension.parent.name]
         if ((extension.name == 'neoforge' && enderVersion != null) ||
                 (extension.name == 'forge' && extension.parent.name == '1.20.1')) {

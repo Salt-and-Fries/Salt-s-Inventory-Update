@@ -68,6 +68,14 @@ public final class ForgeMachines {
             });
             bindTransfers(type);
         }
+        var conduit = NativeMenuSupport.type("enderio:conduit");
+        if (conduit != null) {
+            types.add(conduit);
+            if (BOUND.add(conduit)) {
+                ForgeConduit.bind(conduit);
+                bindTransfers(conduit);
+            }
+        }
         var coordinate = NativeMenuSupport.type(ForgeCoordinates.MENU);
         if (coordinate != null) {
             types.add(coordinate);

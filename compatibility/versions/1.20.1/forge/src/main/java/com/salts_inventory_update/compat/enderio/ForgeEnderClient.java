@@ -43,9 +43,20 @@ public final class ForgeEnderClient {
                         var menu = lookup.menu();
                         String path = BuiltInRegistries.MENU.getKey(menu.getType()).getPath();
                         if (menu instanceof CoordinateAccess) return new Coordinates();
+                        if (path.equals("conduit")) return new Conduit(menu);
                         return ForgeMachines.FILTERS.contains(path) ? new Filter(path) : new Station(menu);
                     });
         }));
+    }
+
+    private static final class Conduit extends PickerTemplate {
+        Conduit(AbstractContainerMenu menu) {
+            super(view -> EnderStationLayout.conduit(ForgeConduit.tabs(menu)));
+        }
+
+        @Override public String layoutRevision(DesktopWindowContext<AbstractContainerMenu, PickerPopup> context) {
+            return "conduits-" + ForgeConduit.tabs(context.model());
+        }
     }
 
     private static final class Coordinates extends PickerTemplate {
