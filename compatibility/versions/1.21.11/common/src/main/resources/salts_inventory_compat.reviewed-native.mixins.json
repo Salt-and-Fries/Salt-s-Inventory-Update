@@ -54,6 +54,8 @@
   ],
   "client": [
     "JadeCatalogMixin",
+    "EnchantmentTooltipMixin",
+    "EnchantmentHoverMixin",
     "FtbRecipeTypeMixin",
     "FtbQuestClickMixin",
     "ReliquaryBeltMixin",

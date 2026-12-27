@@ -14,6 +14,8 @@ public final class NativeWindowsMixinPlugin implements IMixinConfigPlugin {
     private static final String TYPE = "Lmezz/jei/api/recipe/types/IRecipeType;";
 
     @Override public boolean shouldApplyMixin(String target,String mixin){
+        if (mixin.endsWith(".EnchantmentTooltipMixin") || mixin.endsWith(".EnchantmentHoverMixin"))
+            return usesContainerHover(inspect("net.darkhax.enchdesc.common.impl.EnchantmentDescriptionsMod"));
         if (mixin.endsWith(".FtbQuestClickMixin"))
             return present("mezz.jei.api.gui.inputs.IJeiUserInput") && present(target);
         if (mixin.endsWith(".FtbRecipeTypeMixin")) {
@@ -27,6 +29,21 @@ public final class NativeWindowsMixinPlugin implements IMixinConfigPlugin {
             return false;
         return present(target);
     }
+
+    static boolean usesContainerHover(ClassNode provider) {
+        if (provider == null) return false;
+        for (var method : provider.methods) {
+            if (!method.name.equals("getHoveredStack") || (method.access & Opcodes.ACC_STATIC) == 0
+                    || !method.desc.startsWith("()L")) continue;
+            for (var instruction : method.instructions) {
+                if (instruction instanceof MethodInsnNode call && call.getOpcode() == Opcodes.INVOKEINTERFACE
+                        && call.owner.equals("net/darkhax/enchdesc/common/mixin/patch/AccessorAbstractContainerScreen")
+                        && call.name.equals("enchdesc$hoveredSlot")) return true;
+            }
+        }
+        return false;
+    }
+
     private static boolean present(String target) {
         return inspect(target) != null;
     }

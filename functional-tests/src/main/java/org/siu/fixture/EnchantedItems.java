@@ -60,7 +60,7 @@ public record EnchantedItems(String version, Consumer<Consumer<ServerPlayer>> se
             point("ench-collapsed", 12, false, false, inventory, hover);
         }
         point("ench-return", 9, true, false, inventory, hover);
-        steps.add("ench-close", close, closed, () -> {}, 5);
+        steps.add("ench-close", close, closed, this::checkClosed, 5);
     }
 
     public boolean needsChest(Map<String, ?> mods) {
@@ -109,13 +109,22 @@ public record EnchantedItems(String version, Consumer<Consumer<ServerPlayer>> se
             quickMove.run();
         }, () -> !menu.get().getSlot(0).hasItem() && mc.player.getInventory().countItem(Items.ENCHANTED_BOOK) == 1,
                 () -> {}, 7);
-        steps.add("ench-close-chest", close, closed, () -> {}, 6);
+        steps.add("ench-close-chest", close, closed, this::checkClosed, 6);
         steps.add("ench-authority", () -> server.accept(p -> {
             var chest = (Container) p.level().getBlockEntity(at.get());
             if (!chest.isEmpty() || p.getInventory().countItem(Items.ENCHANTED_BOOK) != 1
                     || !p.inventoryMenu.getCarried().isEmpty())
                 throw new IllegalStateException("Quick transfer did not conserve Arcana");
         }), done, () -> {}, 5);
+    }
+
+    private void checkClosed() {
+        if (!version.equals("1.21.11")) return;
+        try {
+            var type = Class.forName("net.darkhax.enchdesc.common.impl.EnchantmentDescriptionsMod");
+            var stack = (ItemStack) type.getMethod("getHoveredStack").invoke(null);
+            if (!stack.isEmpty()) throw new IllegalStateException("Stale hovered item after closing " + stack);
+        } catch (ReflectiveOperationException e) { throw new IllegalStateException("Missing hover reader", e); }
     }
 
     private void item(ServerPlayer p, int index, String item, String name) {
