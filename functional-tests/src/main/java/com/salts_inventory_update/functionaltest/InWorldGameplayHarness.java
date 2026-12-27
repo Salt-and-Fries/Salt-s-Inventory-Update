@@ -303,7 +303,7 @@ public final class InWorldGameplayHarness {
     private static final String SCENARIO = Optional.ofNullable(System.getenv("SIU_QA_SCENARIO")).orElse("core");
     private static final boolean LEGACY = VersionInfo.MINECRAFT_VERSION.equals("1.20.1");
     private static final boolean AE_FABRIC = SCENARIO.equals("aefabric");
-    private static final boolean AE_ADDONS = AE_FABRIC || SCENARIO.equals("aerequests") || SCENARIO.equals("aeaddons") || SCENARIO.equals("aeflux")
+    private static final boolean AE_ADDONS = AE_FABRIC || SCENARIO.equals("aetree") || SCENARIO.equals("aerequests") || SCENARIO.equals("aeaddons") || SCENARIO.equals("aeflux")
             || SCENARIO.equals("aekeys") || SCENARIO.equals("aearcane") || SCENARIO.equals("aeemc");
     private static final boolean TOMS_PICKUP_ONLY = "true".equalsIgnoreCase(System.getenv("SIU_QA_TOMS_PICKUP_ONLY"));
     private static final boolean MOUSE_TWEAKS_ONLY = "true".equalsIgnoreCase(System.getenv("SIU_QA_MOUSE_TWEAKS_ONLY"));
@@ -9081,9 +9081,10 @@ public final class InWorldGameplayHarness {
         }
 
         static void craftingTree() {
-            var tree = new AeCraftingTreeFixture();
+            boolean expanded = SCENARIO.equals("aetree");
+            var tree = new AeCraftingTreeFixture(expanded);
             add("ae2-tree-pattern", () -> server(() -> {
-                AeCraftingTreeFixture.prepare(mc.getSingleplayerServer(), origin, VersionInfo.MINECRAFT_VERSION);
+                tree.prepare(mc.getSingleplayerServer(), origin, VersionInfo.MINECRAFT_VERSION);
                 return null;
             }), () -> taskDone() && AeCraftingTreeFixture.recipe((List<?>) call(content(), "desktopSlots")) != null, () -> {}, 6);
             add(AeCraftingTreeFixture.AMOUNT, () -> {
@@ -9099,6 +9100,21 @@ public final class InWorldGameplayHarness {
                                 check("ae2-tree-settings-tab", call(widget("back"), "getStyle").toString().equals("BOX"));
                             capture(action.label());
                         }, 12);
+                if (!expanded || !action.label().equals("ae2-tree-open")) continue;
+                float[] initial = new float[1];
+                add("ae2-tree-zoom", () -> {
+                    initial[0] = AeCraftingTreeFixture.zoom(content());
+                    scroll((int) call(content(), "getGuiLeft") + 125, (int) call(content(), "getGuiTop") + 85, -2);
+                }, () -> showingContent() && tree.ready(action, content(), currentSession().menu())
+                        && AeCraftingTreeFixture.zoom(content()) < initial[0], () -> capture("ae2-tree-zoom"), 8);
+                for (int scale : new int[]{3, 2}) {
+                    String label = "ae2-tree-scale-" + scale;
+                    add(label, () -> {
+                        mc.options.guiScale().set(scale);
+                        resizeHudGui();
+                    }, () -> mc.getWindow().getGuiScale() == scale && sessions().size() == 1 && showingContent()
+                            && tree.ready(action, content(), currentSession().menu()), () -> capture(label), 10);
+                }
             }
             add("ae2-tree-stock", () -> server(() -> WirelessTerminalFixture.serverStock(mc.getSingleplayerServer(),
                             origin, WirelessTerminalFixture.STOCK) && serverMenu().getClass().getSimpleName().equals("CraftConfirmMenu")),
@@ -12334,6 +12350,11 @@ public final class InWorldGameplayHarness {
             }
             if (AE_FABRIC) {
                 AdvancedAeProbe.fabric();
+                return;
+            }
+            if (SCENARIO.equals("aetree")) {
+                AdvancedAeProbe.survival();
+                ItemScenarios.addItemIntegration("ae2-wireless_crafting_terminal", WirelessTerminalFixture.CRAFTING);
                 return;
             }
             if (SCENARIO.equals("aearmor")) {
@@ -37101,7 +37122,8 @@ public final class InWorldGameplayHarness {
             if (SCENARIO.equals("aekeys") || itemId.equals(AeKeyFixture.ESSENTIA)) AdvancedAeProbe.keyCatalog(label, itemId);
             if (itemId.equals(AeKeyFixture.ARCANE_WT)) ScansProbe.arcane();
             if (SCENARIO.equals("aearcane")) AdvancedAeProbe.arcaneActions(itemId);
-            if (aeTool) AdvancedAeProbe.wirelessActions(label, itemId);
+            if (SCENARIO.equals("aetree")) AdvancedAeProbe.craftingTree();
+            else if (aeTool) AdvancedAeProbe.wirelessActions(label, itemId);
             if(label.equals("sophisticated-backpack")){
                 addDrag("backpack-left-drag",left(),30,List.of(10,10,10));
                 addDrag("backpack-right-drag",right(),30,List.of(1,1,1));

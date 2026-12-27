@@ -5992,6 +5992,11 @@ final class NativeReference {
             steps.add(new Step("ae2-arcane-put-away", () -> Client.click(containerScreen(), playerSource(ScanFixture.HELD)),
                     () -> mc.player.containerMenu.getCarried().isEmpty(), 6, () -> {}));
         }
+        if (plan.scenario.equals("aetree")) {
+            craftingTree(id);
+            close(name, false);
+            return;
+        }
         if (id.equals(WirelessTerminalFixture.CRAFTING) || id.equals(WirelessTerminalFixture.OMNI)) wirelessStock(id);
         if (id.equals(WirelessTerminalFixture.OMNI_LARGE)) omniFluid(id);
         if (id.equals("extendedae:void_cell")) {
@@ -8030,9 +8035,10 @@ final class NativeReference {
     }
 
     private void craftingTree(String id) {
-        var tree = new AeCraftingTreeFixture();
+        boolean expanded = plan.scenario.equals("aetree");
+        var tree = new AeCraftingTreeFixture(expanded);
         steps.add(new Step("ae2-tree-pattern", () -> server(p ->
-                AeCraftingTreeFixture.prepare(mc.getSingleplayerServer(), origin, plan.minecraft)),
+                tree.prepare(mc.getSingleplayerServer(), origin, plan.minecraft)),
                 () -> AeCraftingTreeFixture.recipe(mc.player.containerMenu.slots) != null, 6, () -> {}));
         steps.add(new Step(AeCraftingTreeFixture.AMOUNT, () -> Client.click(containerScreen(),
                 AeCraftingTreeFixture.recipe(mc.player.containerMenu.slots)),
@@ -8045,6 +8051,23 @@ final class NativeReference {
                     () -> Client.screen(mc) instanceof AbstractContainerScreen<?> view
                             && view.getMenu() == mc.player.containerMenu && tree.ready(action, view, view.getMenu()),
                     12, () -> capture(action.label(), id)));
+            if (!expanded || !action.label().equals("ae2-tree-open")) continue;
+            float[] initial = new float[1];
+            steps.add(new Step("ae2-tree-zoom", () -> {
+                initial[0] = AeCraftingTreeFixture.zoom(containerScreen());
+                HostedInput.scroll(containerScreen(), plan.minecraft, mc.getWindow().getGuiScaledWidth() / 2,
+                        mc.getWindow().getGuiScaledHeight() / 2, -2);
+            }, () -> tree.ready(action, containerScreen(), mc.player.containerMenu)
+                    && AeCraftingTreeFixture.zoom(containerScreen()) < initial[0], 8, () -> capture("ae2-tree-zoom", id)));
+            for (int scale : new int[]{3, 2}) {
+                String label = "ae2-tree-scale-" + scale;
+                steps.add(new Step(label, () -> {
+                    mc.options.guiScale().set(scale);
+                    Client.resize(mc);
+                }, () -> mc.getWindow().getGuiScale() == scale && Client.screen(mc) instanceof AbstractContainerScreen<?> view
+                        && view.getMenu() == mc.player.containerMenu && tree.ready(action, view, view.getMenu()),
+                        10, () -> capture(label, id)));
+            }
         }
         steps.add(new Step("ae2-tree-stock", () -> server(p -> require(
                 WirelessTerminalFixture.serverStock(mc.getSingleplayerServer(), origin, WirelessTerminalFixture.STOCK),

@@ -140,6 +140,9 @@ TREE_ACTIONS = {
     "ae2-tree-return": (CRAFTING, "ae2:craftconfirm", TREE_GUI + "CraftingTreeScreen"),
     "ae2-tree-back": (CRAFTING, "ae2:craftconfirm", CRAFT_MENU + "CraftConfirmScreen"),
 }
+TREE_TERMINAL = {"ae2-wireless_crafting_terminal": CRAFTING}
+TREE_INSPECTION = {f"ae2-tree-{state}": TREE_ACTIONS["ae2-tree-open"]
+                   for state in ("zoom", "scale-3", "scale-2")}
 WIRELESS_ACTIONS = {
     **TREE_ACTIONS,
     "ae2-wut-encoding": (UNIVERSAL, ENCODING, WIRELESS[ENCODING]),
