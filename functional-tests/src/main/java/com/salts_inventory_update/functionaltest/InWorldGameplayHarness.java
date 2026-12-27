@@ -32948,12 +32948,15 @@ public final class InWorldGameplayHarness {
             }), () -> taskDone() && (mill ? currentSession().menu().getSlot(0).getItem()
                     : mc.player.getInventory().getItem(source)).is(sample),
                     () -> check(label + "-roles", Boolean.TRUE.equals(task.join()) && roles(currentSession().menu(), mill)), 6);
+            if (!mill) focusTransferTarget(label + "-shift");
             add(label + "-shift", () -> {
                 var point = mill ? slotPoint(0) : slotPoint(0, source, windowKind("INVENTORY"));
                 HostedInput.shiftClick(screen(), VersionInfo.MINECRAFT_VERSION, point[0], point[1]);
             }, () -> carried() == 0 && !DesktopContainerClient.hasPendingSlotMutations()
                     && (mill ? !currentSession().menu().getSlot(0).hasItem()
-                    : mc.player.getInventory().getItem(source).isEmpty()), () -> capture(label + "-shift"), 8);
+                    : mc.player.getInventory().getItem(source).isEmpty()
+                    && (outlet != null || currentSession().menu().getSlot(0).getItem().is(sample))),
+                    () -> capture(label + "-shift"), 8);
             if (!mill && outlet == null) {
                 add(label + "-reserved", () -> server(() -> reservedFromRecipes(player(), serverMenu(), 0)),
                         InWorldGameplayHarness::taskDone, () -> check(label + "-reserved-server",
