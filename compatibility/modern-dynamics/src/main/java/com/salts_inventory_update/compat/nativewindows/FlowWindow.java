@@ -24,7 +24,11 @@ public final class FlowWindow implements FlowReceiver {
         int rail = 82;
         for (var widget : context.nativeView().widgets()) {
             var rect = widget.bounds();
-            if (widget.visible() && rect.x() < 0 && rect.y() >= 86 && rect.width() == 14) rail = 98;
+            if (widget.visible() && rect.x() >= -24 && rect.x() + rect.width() <= 0
+                    && rect.y() + rect.height() > 4 + rail) {
+                rail = 98;
+                break;
+            }
         }
         // Only the visible part of the animated flyout owns input outside the frame.
         return DesktopNativeLayout.builder()

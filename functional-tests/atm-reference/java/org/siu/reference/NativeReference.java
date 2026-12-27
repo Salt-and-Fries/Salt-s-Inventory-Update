@@ -9725,6 +9725,17 @@ final class NativeReference {
             steps.add(new Step(io + "-signal", () -> Client.click(containerScreen(), 252, 34),
                     () -> PipeFixture.high(mc.player.containerMenu), 8, () -> capture(io + "-signal", id)));
             steps.add(new Step(io + "-folded", tab, () -> true, 9, () -> capture(io + "-folded", id)));
+            if (fluid && plan.minecraft.startsWith("26.")) {
+                var owner = new AbstractContainerScreen<?>[1];
+                steps.add(new Step(io + "-upgrades", () -> {
+                    owner[0] = containerScreen();
+                    Client.click(owner[0], -10, 90);
+                }, () -> JeiLookup.selected(Client.screen(mc), PipeFixture.UPGRADES), 9,
+                        () -> captureNativeMenu(io + "-upgrades", id)));
+                steps.add(new Step(io + "-return", () -> Client.screen(mc).onClose(),
+                        () -> Client.screen(mc) == owner[0] && mc.player.containerMenu == owner[0].getMenu(),
+                        8, () -> {}));
+            }
             steps.add(new Step(io + "-authority", () -> server(p -> require(
                     PipeFixture.extracted(p, p.containerMenu, fluid, true), "Lost IO state or sample")),
                     () -> PipeFixture.extracted(mc.player, mc.player.containerMenu, fluid, true), 5, () -> {}));

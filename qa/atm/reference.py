@@ -591,6 +591,8 @@ def verify(plan, expected, output):
         required.update({state: required[owner] for state, owner in client.flow.STATES.items()})
         sample = "pipe-md-jei-applied" if plan["minecraft"] in client.flow.PROFILES else "pipe-md-refilled"
         required[sample] = required[client.flow.EXTRACTOR]
+        if plan["minecraft"].startswith("26."):
+            required["pipe-md-fluid-upgrades"] = "mezz.jei.gui.recipes.RecipesGui"
     if plan["scenario"] == "adastra":
         for label, (entity, slots) in client.adastra.VEHICLES.items():
             kind = label[4:]

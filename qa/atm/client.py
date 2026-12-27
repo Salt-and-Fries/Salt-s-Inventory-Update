@@ -1522,6 +1522,9 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
                     "menu-type", "api-definition", "captured-session", "session-closed"))
         if scenario == "flow" and mc in flow.PROFILES:
             frames.update({"pipe-md-jei-drag", "pipe-md-jei-applied"})
+            if mc.startswith("26."):
+                frames.add("pipe-md-fluid-upgrades")
+                required.add("pipe-md-fluid-returned")
             required.update({"pipe-md-jei-cancelled", "pipe-md-jei-server", "pipe-md-jei-click"})
         elif scenario == "flow":
             frames.add("pipe-md-refilled")

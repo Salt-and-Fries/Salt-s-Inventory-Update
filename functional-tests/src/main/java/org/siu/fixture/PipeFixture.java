@@ -17,6 +17,7 @@ import net.minecraft.world.phys.Vec3;
 
 /** A connected, upgraded extractor. The opening click targets the arm, not the junction. */
 public final class PipeFixture {
+    public static final String UPGRADES = "dev.technici4n.moderndynamics.client.compat.jei.UpgradeCategory";
     private static final Direction SIDE = Direction.SOUTH;
 
     private PipeFixture() {}

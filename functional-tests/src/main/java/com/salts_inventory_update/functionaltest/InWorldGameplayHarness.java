@@ -5829,10 +5829,22 @@ public final class InWorldGameplayHarness {
             add(io + "-open-tab", tab, () -> machineLayout().regions().stream()
                     .anyMatch(r -> r.id().equals("redstone") && r.source().width() == 112), () -> {}, 9);
             add(io + "-signal", () -> clickProjected(new DesktopWindowBounds(251, 33, 2, 2), -1),
-                    () -> PipeFixture.high(currentSession().menu()), () -> capture(io + "-signal"), 8);
+                    () -> PipeFixture.high(currentSession().menu()), () -> {
+                        if (fluid) checkFluidSample(io + "-signal");
+                        capture(io + "-signal");
+                    }, 8);
             add(io + "-folded", tab, () -> machineLayout().regions().stream()
                     .anyMatch(r -> r.id().equals("redstone") && r.source().width() == 22),
                     () -> capture(io + "-folded"), 8);
+            if (fluid && VersionInfo.MINECRAFT_VERSION.startsWith("26.")) {
+                add(io + "-upgrades", () -> clickProjected(new DesktopWindowBounds(-17, 83, 14, 14), -1),
+                        () -> JeiLookup.selected(nativeScreen(), PipeFixture.UPGRADES),
+                        () -> capture(io + "-upgrades"), 9);
+                add(io + "-return", () -> ((net.minecraft.client.gui.screens.Screen) nativeScreen()).onClose(),
+                        () -> screen() != null && nativeScreen() == screen() && sessions().size() == 1,
+                        () -> check(io + "-returned", windowSession(activeSession.sessionId()) == activeWindow
+                                && currentSession().menu() == activeSession.menu() && carried() == 0), 8);
+            }
             add(io + "-authority", () -> server(() -> PipeFixture.extracted(player(), serverMenu(), fluid, true)),
                     InWorldGameplayHarness::taskDone, () -> check(io + "-authority", Boolean.TRUE.equals(task.join())
                             && PipeFixture.extracted(mc.player, currentSession().menu(), fluid, true)), 5);
@@ -32795,6 +32807,27 @@ public final class InWorldGameplayHarness {
         add("mek-panel-closed", () -> server(() -> call(serverMenu(), "getSelectedWindow", player().getUUID()) == null
                         && !((java.util.Map<?, ?>) field(serverMenu(), "specificTrackedData")).containsKey(2)),
                 InWorldGameplayHarness::taskDone, () -> check("mek-upgrade-untracked", Boolean.TRUE.equals(task.join())), 4);
+    }
+
+    private static void checkFluidSample(String frame) {
+        var center = projectedPoint(new DesktopWindowBounds(44, 20, 16, 16), 40);
+        int width = mc.getWindow().getGuiScaledWidth();
+        CAPTURE_CHECKS.merge(frame, path -> {
+            try {
+                var image = javax.imageio.ImageIO.read(path.toFile());
+                double scale = (double) image.getWidth() / width;
+                int water = 0;
+                for (int x = -6; x < 6; x++) for (int y = -6; y < 6; y++) {
+                    int rgb = image.getRGB((int) ((center[0] + x + .5) * scale),
+                            (int) ((center[1] + y + .5) * scale));
+                    int blue = rgb & 255;
+                    if (blue > 100 && blue - (rgb >> 8 & 255) > 20 && blue - (rgb >> 16 & 255) > 35) water++;
+                }
+                record("pipe-md-fluid-water", water >= 100 ? "PASS" : "FAIL", water + "/144 water pixels");
+            } catch (java.io.IOException failure) {
+                throw new IllegalStateException("Cannot read fluid sample", failure);
+            }
+        }, Consumer::andThen);
     }
 
     private static void reopenPipe(String label, Supplier<BlockPos> pos) {

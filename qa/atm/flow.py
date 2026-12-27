@@ -24,6 +24,7 @@ CHECKS = {label + "-" + check for label in BLOCKS
           for check in ("menu-type", "api-definition", "captured-session", "session-closed", "inventory")}
 CHECKS.update(f"{name}-{check}" for name in EXTRACTORS for check in ("upgrade", "authority", "cleared"))
 CHECKS.update(name + "-restored" for name in EXTRACTORS.values())
+CHECKS.add("pipe-md-fluid-water")
 
 
 def stage(version, game):
