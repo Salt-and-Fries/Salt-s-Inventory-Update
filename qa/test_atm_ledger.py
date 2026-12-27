@@ -22,6 +22,23 @@ def key(row):
 
 
 class AtmLedgerTest(unittest.TestCase):
+    def test_trial_vaults_catalog_keeps_each_loadable_release(self):
+        from qa.atm import catalogfiles, catalogitems
+
+        slug = "repeatable-trial-vaults"
+        mod = "repeatable_trial_vaults"
+        for mc, loader, file in (("26.1.2", "neoforge", "8444064"), ("26.2", "neoforge", "8444064"),
+                                 ("26.2", "fabric", "8444060"), ("26.3", "neoforge", "8906040")):
+            with self.subTest(mc=mc, loader=loader):
+                pin, = catalogfiles.inputs(mc, loader, {slug: mod}, catalogitems.MODRINTH, ("Shared",))
+                self.assertEqual(pin["version_id"], file)
+                installed = {p["mod"]: p["version_id"] for p in catalogitems.inputs(mc, loader)}
+                self.assertTrue(set(catalogitems.PROJECTS.values()) | set(catalogitems.LIBRARIES.values()) <= installed.keys())
+                if (mc, loader) == ("26.2", "neoforge"):
+                    self.assertNotIn(mod, installed)
+                else:
+                    self.assertEqual(installed[mod], file)
+
     def test_cloud_glass_camera_uses_the_audited_files(self):
         from unittest.mock import patch
 

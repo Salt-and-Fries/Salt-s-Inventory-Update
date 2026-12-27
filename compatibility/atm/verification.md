@@ -1925,9 +1925,9 @@ interaction coverage, dedicated-server behavior or performance parity.
   [26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51316716681) exercise single, hidden and double storage and powered
   and ordinary saws. [1.21.1 with AE2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51316724297) and [26.1.2 with AE2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51316731099)
   use the same saw menu ID but add input and output slots and two left tabs.
-  Native slot counts match. The hosted encoder shows a down arrow in crafting
-  mode that needs investigation. Exercise the pattern state, recipe choice,
-  actual encoding, search and scroll before signoff.
+  Native slot counts match. The original arrow discrepancy and the subsequent
+  search, scroll, pattern and material checks are covered by the
+  [FramedBlocks record](framing.md).
 * Twilight Forest hides nine ingredient slots offscreen. Its visible work area
   and raised recipe book are both retained. Compare [original 1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51313134011)
   and [desktop](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51317127343), [original 26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51313141451) and [desktop](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51317133664).
@@ -1936,8 +1936,8 @@ interaction coverage, dedicated-server behavior or performance parity.
   slot locked. Modern Dynamics 26.3 reaches the same redstone issue in both
   [reference](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51315107007) and [desktop](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51315101079). Keep this case open.
 * [Forge](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51315930051), [NeoForge 1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51315916994) and [NeoForge 26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51315923767)
-  Logistics Networks pilots predate the new node and modal interactions. Recheck
-  them. [Classic Pipes](classic-pipes.md), [Transfer Labels](transfer-labels.md),
+  Logistics Networks pilots predate the [node, modal and transport checks](logistics-networks.md).
+  [Classic Pipes](classic-pipes.md), [Transfer Labels](transfer-labels.md),
   [Forbidden and Arcanus](forbidden-arcanus.md) and [Cyclops](cyclops.md)
   have separate visual and interaction records.
 * [Automation 1.20.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51316678560), [1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51316685817) and [26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51316695275)
@@ -1957,7 +1957,7 @@ interaction coverage, dedicated-server behavior or performance parity.
   showed the encode arrow in the initial crafting frame. The [original](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51318630168)
   sets its visibility after the screen has attached. Replaying the current state
   when attaching the native listener fixes the ordering without changing the
-  block state. Verify the new initial, pattern and return assertions separately.
+  block state. [Current checks](framing.md) verify the arrow in all three states.
 * Logistics Networks ran on [Forge](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51317596131), [1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51317565429) and
   [26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51317581310) with [Forge](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51317603493), [1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51317573060)
   and [26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51317588701) originals and a [window test](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51317557418).
@@ -2297,10 +2297,10 @@ The 26.x bin's entity still counts three slots after the card was removed from i
 
 [Forge original](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51366183336), [Forge desktop](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51369643993), [Fabric original](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51366190172), [Fabric desktop](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51369651816). The 1.20.1 item sends its location list into a standalone ConsolidatedScreen, with no menu or inventory to split. Both 2.3.4 releases return with the held item intact.
 
-ATM10 3.0.4 [original](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51368300573) and [SIU](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51369636337). The card wallet keeps the two orange rows between its original rims. Its backing inventory identifies the held stack. The powered metronome keeps both banks, arrows, full meter and lock. The native screen saves a change only from onClose. A hosted lock click now submits the same packet immediately, suppressing the parent screen teardown only during that call. The run confirmed the change on the server while the desktop stayed open. The fixture funds the final startup tick before using the block. The teleport application keeps its native redirection context. Other app handoffs, saved cards and workstations still require coverage.
+ATM10 3.0.4 [original](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51368300573) and [SIU](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51369636337). The card wallet keeps the two orange rows between its original rims. Its backing inventory identifies the held stack. The powered metronome keeps both banks, arrows, full meter and lock. The native screen saves a change only from onClose. A hosted lock click now submits the same packet immediately, suppressing the parent screen teardown only during that call. The run confirmed the change on the server while the desktop stayed open. The fixture funds the final startup tick before using the block. The teleport application keeps its native redirection context. See [TemPad travel and app coverage](tempad.md) for the named-point and portal checks.
 
 
-[The programmed card check](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51371395118) also passed on ATM10. The player inserts a card with a direct destination, closes the wallet and opens that same held wallet again. Side-by-side captures are available for [ATM10](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51370737901), [Forge](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51370971929) and [Fabric](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51370746079). Activating the stored destination and travel between dimensions remain separate checks.
+[The programmed card check](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51371395118) also passed on ATM10. The player inserts a card with a direct destination, closes the wallet and opens that same held wallet again. Side-by-side captures are available for [ATM10](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51370737901), [Forge](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51370971929) and [Fabric](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51370746079). This run checks persistence of the stored destination. Travel between dimensions remains separate.
 
 ### Corail Tombstone
 

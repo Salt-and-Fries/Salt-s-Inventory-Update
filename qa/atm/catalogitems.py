@@ -51,6 +51,10 @@ def inputs(mc, loader):
     if mc in ("1.21.1", "26.1.2", "26.2", "26.3"):
         projects["repeatable-trial-vaults"] = "repeatable_trial_vaults"
     pins = catalogfiles.inputs(mc, loader, projects, MODRINTH, ("Shared", "Native"))
+    if (mc, loader) == ("26.2", "neoforge"):
+        # CF 8444064 is tagged 26.2 but requires [26.1.2, 26.2). The loader rejects
+        # both clients before startup. Keep testing the other files and any successor.
+        pins = [pin for pin in pins if pin["version_id"] != "8444064"]
     if "wither-skeleton-tweaks" in projects:
         if mc == "1.20.1":
             placebo = forge.PLACEBO

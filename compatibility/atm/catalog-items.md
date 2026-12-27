@@ -98,7 +98,7 @@ used the matching audited file hashes. The counts are for SIU.
 All rows cover the first three item publishers plus Deimos and
 Fusion. Forge and both NeoForge pack versions also cover Wither Skeleton
 Tweaks, AllTheCompressed and Ranged Pumps. Repeatable Trial Vaults
-appears on 1.21.1 and the 26.x targets.
+appears on 1.21.1 and the loadable 26.x targets.
 
 On the pack versions the two clients agree on the Immolation Blade
 attributes (12 attack damage and 2 attack speed), the compressed
@@ -116,3 +116,23 @@ publisher-owned and match the original.
 | 1.21.1 NeoForge | [52093937109](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52093937109) | [52094625428](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52094625428) | 144 / 39 |
 | 26.1.2 NeoForge | [52093944084](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52093944084) | [52094628999](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52094628999) | 144 / 39 |
 | 26.3 Fabric | [52093958342](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52093958342) | [52094636374](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52094636374) | 99 / 26 |
+
+
+## Repeatable Trial Vaults on NeoForge 26.2
+
+The published file is unavailable for this loader and version despite the
+26.2 tag. [CurseForge 8444064](https://www.curseforge.com/minecraft/mc-mods/repeatable-trial-vaults/files/8444064)
+and [Modrinth KrYsDsfu](https://modrinth.com/mod/repeatable-trial-vaults/version/KrYsDsfu)
+have the same SHA-512 as the audited file. Its `META-INF/neoforge.mods.toml`
+requires Minecraft `[26.1.2, 26.2)`. The next NeoForge release
+[8906040](https://www.curseforge.com/minecraft/mc-mods/repeatable-trial-vaults/files/8906040)
+requires `[26.3]`. Both the [original](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52095946866)
+and [desktop](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52095943459)
+at `754d789fe` stopped before the title screen with the same loader error.
+No Trial Vault interaction is credited to either run.
+
+The fixture excludes only 8444064 on NeoForge 26.2, before staging the
+remaining publishers. The ledger test checks the advertised pin independently
+of the installed set. It also checks that 8444064 remains installed on
+26.1.2 and that Fabric 26.2 retains 8444060, which requires Minecraft
+`>=26.1.2`. A replacement file will be staged by default.
