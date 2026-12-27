@@ -158,3 +158,8 @@ selector as the saved controls. Both configured clients report
 The probes checked the publisher's effective map after loading and
 the client-bound costs of 2, 3, 0 for Desert, Lush Caves and Plains,
 respectively. On first launch all three cost zero.
+
+The [saved-profile comparison](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52078931576)
+pairs the 21 common frames from the two configured clients. The
+selectors retain the original columns, selection and target readouts
+while the surrounding inventory returns to its normal SIU layout.
