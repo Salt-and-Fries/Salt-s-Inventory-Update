@@ -622,6 +622,30 @@ class FrameReview {
         return label.matches("rs-(fallback_)?security_card-(edited|saved|reset|restored)");
     }
 
+    // RS draws the 20x20 vanilla checkbox at 17 GUI units (34 physical
+    // pixels). At offsets 8 and 25 the sample lies exactly on a texel
+    // boundary: (8.5 or 25.5) * 20 / 34 = 5 or 15. Moving a window may
+    // choose either texel. Require both samples to match the exact colors
+    // of the neighboring non-tied reference texels, including at corners.
+    private static int checkboxTies(BufferedImage a, BufferedImage b, int top, Shift shift) {
+        int ties = 0;
+        for (int y = 2; y < 32; y++) for (int x = 2; x < 32; x++) {
+            int i = x == 8 || x == 25 ? 1 : 0, j = y == 8 || y == 25 ? 1 : 0;
+            if (i + j == 0) continue;
+            int left = 466 + x, row = top + y;
+            int source = a.getRGB(left, row), desktop = b.getRGB(left + shift.dx, row + shift.dy);
+            if (source == desktop) continue;
+            boolean foundSource = false, foundDesktop = false;
+            for (int dy = -j; dy <= j; dy += 2) for (int dx = -i; dx <= i; dx += 2) {
+                int neighbor = a.getRGB(left + dx, row + dy);
+                foundSource |= source == neighbor;
+                foundDesktop |= desktop == neighbor;
+            }
+            if (foundSource && foundDesktop) ties++;
+        }
+        return ties;
+    }
+
     static boolean refinedGrid(String label) {
         return label.matches("rs-grid-(search|clear|stow|wheel-send|wheel-take)")
                 || gridPreview(label) || cardPermissions(label)
@@ -659,7 +683,8 @@ class FrameReview {
                     : ImageIO.read(ROOT.resolve("native").resolve(reopened + ".png").toFile());
             var rows = align(b, oracle.getRGB(466, 178, 312, 142, null, 0, 312), 466, 178, 312, 142, -24, 24, 2, 250);
             int captions = differences(oracle, b, 502, 106, 192, 72, rows.dx, rows.dy);
-            int checks = 0;
+            int checks = 0, ties = 0;
+            for (int y = 106; y <= 286; y += 36) ties += checkboxTies(oracle, b, y, rows);
             for (int y : new int[]{106, 142}) {
                 // Ignore the pointer-dependent focus outline. Require the two
                 // changed markers independently so paired empty labels fail.
@@ -670,8 +695,8 @@ class FrameReview {
                 if (edited ? marker < 16 : marker != 0) missing.add(label + " wrong marker on row " + y + ": " + marker);
             }
             String summary = "reference=" + reopened + " unchanged=" + rows.pixels
-                    + " captions=" + captions + " ticks=" + checks;
-            if (rows.pixels + captions + checks != 0) {
+                    + " captions=" + captions + " ticks=" + checks + " exact sampling ties=" + ties;
+            if (rows.pixels + captions + checks != ties) {
                 summary += " offset=(" + rows.dx + " " + rows.dy + ") unchanged"
                         + describeChange(oracle, b, 466, 178, 312, 142, rows.dx, rows.dy)
                         + " first tick" + describeChange(oracle, b, 468, 108, 30, 30, rows.dx, rows.dy)
