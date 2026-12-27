@@ -10,7 +10,69 @@ public final class StellarTablet {
     public static final String CARD = "stellaris:sd_card";
     public static final String READER = "stellaris:sd_card_reader";
 
+    public static final String PLANETS = "stellaris:planet_selection_menu";
+
     private StellarTablet() {}
+
+    /** The 1.4 entry reader replaces the screen but keeps the same live TabletMenu. */
+    public enum Article {
+        SECTION("st-section"), READ("st-article"), BACK("st-section-back"), HOME("st-home");
+
+        public final String label;
+
+        Article(String label) { this.label = label; }
+
+        public void press(Screen page) {
+            if (this == BACK || this == HOME) {
+                back(page);
+                return;
+            }
+            String name = this == SECTION ? "TexturedButton" : "TabletButton";
+            for (var child : page.children()) {
+                if (child instanceof AbstractWidget button && button.visible && button.active
+                        && name.equals(button.getClass().getSimpleName())) {
+                    HostedInput.click(page, "1.21.1", button.getX() + 8, button.getY() + 8);
+                    return;
+                }
+            }
+            throw new IllegalStateException("Missing tablet control " + label);
+        }
+
+        public boolean shown(Screen page) {
+            if (page == null) return false;
+            if (this == HOME) return page.getClass().getSimpleName().equals("TabletMainScreen");
+            if (!page.getClass().getSimpleName().equals("TabletEntryScreen")) return false;
+            String article = (String) field(page, "currentPage");
+            return this == READ ? article.contains(":") : article.equals("main");
+        }
+    }
+
+    public static void selectPlanet(Screen page) {
+        var list = (AbstractWidget) field(page, "container");
+        HostedInput.click(page, "26.1.2", list.getX() + 32, list.getY() + 15);
+    }
+
+    public static boolean onFoot(Screen page) {
+        if (page == null || !page.getClass().getSimpleName().equals("PlanetSelectionAppScreen")) return false;
+        try {
+            var type = page.getClass();
+            return field(page, "selectedPlanet") != null && type.getMethod("canGoBack").invoke(page).equals(true)
+                    && type.getMethod("isTeleportButtonVisible").invoke(page).equals(false)
+                    && type.getMethod("isSelectPlanetButtonVisible").invoke(page).equals(false);
+        } catch (ReflectiveOperationException error) {
+            throw new IllegalStateException("Cannot inspect flight controls", error);
+        }
+    }
+
+    private static Object field(Screen page, String name) {
+        try {
+            var property = page.getClass().getDeclaredField(name);
+            property.setAccessible(true);
+            return property.get(page);
+        } catch (ReflectiveOperationException error) {
+            throw new IllegalStateException("Cannot inspect Stellaris " + name, error);
+        }
+    }
 
     /** Applications come from an unordered registry. Use the actual icon, not an index. */
     public static AbstractWidget icon(Screen screen, String name) {
@@ -44,12 +106,6 @@ public final class StellarTablet {
     }
 
     static Object plan(Screen screen) {
-        try {
-            var recipe = screen.getClass().getDeclaredField("selectedRecipe");
-            recipe.setAccessible(true);
-            return recipe.get(screen);
-        } catch (ReflectiveOperationException error) {
-            throw new IllegalStateException("Cannot inspect selected station plan", error);
-        }
+        return field(screen, "selectedRecipe");
     }
 }

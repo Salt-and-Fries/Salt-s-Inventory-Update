@@ -1613,8 +1613,11 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
             frames.update(stellaris.tablet(mc))
             frames.update(stellaris.production(mc))
             required.update(label + "-server" for label in stellaris.production(mc) if label.endswith("-output"))
-            if stellaris.tablet(mc):
-                required.update(("st-wiki-owner", "st-reader-owner", "st-reader-server", "st-return-server", "st-research-blocked"))
+            if mc == "26.1.2":
+                required.update(("st-wiki-owner", "st-planets-owner", "st-reader-owner", "st-reader-server",
+                                 "st-return-server", "st-research-blocked"))
+            else:
+                required.update(label + "-owner" for label in stellaris.tablet(mc))
             required.update(label + "-route" for label in stellaris.routes(mc) | stellaris.tabs(mc))
             required.update(label + "-server" for label in stellaris.tabs(mc))
         if scenario == "disposal" and loader == "neoforge" and mc in ("1.21.1", "26.1.2"):

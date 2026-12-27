@@ -5701,10 +5701,7 @@ final class NativeReference {
                 }));
             }
         }
-        if (name.equals("st-tablet") && plan.minecraft.equals("26.1.2")) {
-            stellarApp("st-wiki", "wiki", "stellaris:wiki");
-            stellarApp("st-reader", "sd_card_reader", StellarTablet.READER);
-        }
+        if (name.equals("st-tablet")) new StellarControls().tablet();
         if (ForceCraftFixture.CARD.equals(id)) forceCard(name, id);
         if (plan.scenario.equals("theurgy")) editTheurgy(name, id);
         if (name.equals(SilentFixture.BOOK)) {
@@ -8983,28 +8980,45 @@ final class NativeReference {
         saveFrame(name);
     }
 
-    private void stellarApp(String label, String app, String menu) {
-        steps.add(new Step(label, () -> {
-            var icon = StellarTablet.icon(containerScreen(), app);
-            Client.clickAbsolute(containerScreen(), icon.getX() + 8, icon.getY() + 8);
-        }, () -> Client.screen(mc) instanceof AbstractContainerScreen<?> view && mc.player.containerMenu != mc.player.inventoryMenu
-                && view.getMenu() == mc.player.containerMenu && menu.equals(String.valueOf(BuiltInRegistries.MENU.getKey(view.getMenu().getType()))),
-                10, () -> capture(label, "")));
-        if (menu.equals(StellarTablet.READER)) {
-            steps.add(new Step("st-loaded", () -> {
-                Client.click(containerScreen(), playerSource(9));
-                Client.click(containerScreen(), StellarTablet.input(mc.player.containerMenu, mc.player));
-            }, () -> StellarTablet.input(mc.player.containerMenu, mc.player).getItem().is(Client.item(StellarTablet.CARD))
-                    && mc.player.containerMenu.getCarried().isEmpty(), 8, () -> capture("st-loaded", "")));
-        }
-        steps.add(new Step(label + "-return", () -> StellarTablet.back(containerScreen()),
-                () -> Client.screen(mc) instanceof AbstractContainerScreen<?> view
-                        && view.getMenu() == mc.player.containerMenu && view.getClass().getSimpleName().equals("MainTabletScreen")
-                        && mc.player.getInventory().countItem(Client.item(StellarTablet.CARD)) == 1,
-                10, () -> capture(label + "-return", "")));
-    }
-
     private final class StellarControls {
+        private void stellarApp(String label, String app, String menu) {
+            steps.add(new Step(label, () -> {
+                var icon = StellarTablet.icon(containerScreen(), app);
+                Client.clickAbsolute(containerScreen(), icon.getX() + 8, icon.getY() + 8);
+            }, () -> Client.screen(mc) instanceof AbstractContainerScreen<?> view && mc.player.containerMenu != mc.player.inventoryMenu
+                    && view.getMenu() == mc.player.containerMenu && menu.equals(String.valueOf(BuiltInRegistries.MENU.getKey(view.getMenu().getType()))),
+                    10, () -> capture(label, "")));
+            if (menu.equals(StellarTablet.PLANETS)) {
+                steps.add(new Step("st-planet-info", () -> StellarTablet.selectPlanet(containerScreen()),
+                        () -> StellarTablet.onFoot(Client.screen(mc)), 8, () -> capture("st-planet-info", "")));
+            }
+            if (menu.equals(StellarTablet.READER)) {
+                steps.add(new Step("st-loaded", () -> {
+                    Client.click(containerScreen(), playerSource(9));
+                    Client.click(containerScreen(), StellarTablet.input(mc.player.containerMenu, mc.player));
+                }, () -> StellarTablet.input(mc.player.containerMenu, mc.player).getItem().is(Client.item(StellarTablet.CARD))
+                        && mc.player.containerMenu.getCarried().isEmpty(), 8, () -> capture("st-loaded", "")));
+            }
+            steps.add(new Step(label + "-return", () -> StellarTablet.back(containerScreen()),
+                    () -> Client.screen(mc) instanceof AbstractContainerScreen<?> view
+                            && view.getMenu() == mc.player.containerMenu && view.getClass().getSimpleName().equals("MainTabletScreen")
+                            && mc.player.getInventory().countItem(Client.item(StellarTablet.CARD)) == 1,
+                    10, () -> capture(label + "-return", "")));
+        }
+
+        void tablet() {
+            if (plan.minecraft.equals("26.1.2")) {
+                stellarApp("st-wiki", "wiki", "stellaris:wiki");
+                stellarApp("st-planets", "planet_selection", StellarTablet.PLANETS);
+                stellarApp("st-reader", "sd_card_reader", StellarTablet.READER);
+            } else {
+                for (var step : StellarTablet.Article.values()) {
+                    steps.add(new Step(step.label, () -> step.press(Client.screen(mc)), () -> step.shown(Client.screen(mc)),
+                            8, () -> captureMenuDialog(step.label, "stellaris:tablet")));
+                }
+            }
+        }
+
         void transferCargo(String label) {
             var vehicle = StellarVehicle.variants(plan.minecraft).stream().filter(v -> v.label.equals(label)).findFirst().orElseThrow();
             steps.add(new Step(label + "-transfer", () -> {

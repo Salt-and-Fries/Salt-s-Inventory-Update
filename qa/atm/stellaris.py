@@ -77,12 +77,16 @@ def production(version):
 
 
 def tablet(version):
-    if version != "26.1.2":
-        return {}
+    if version == "1.21.1":
+        entry = (MOD + ":tablet_menu", PREFIX[version] + "tablet.TabletEntryScreen", 0)
+        return {"st-section": entry, "st-article": entry, "st-section-back": entry,
+                "st-home": routes(version)["st-tablet"][1:]}
     home = (MOD + ":tablet", PREFIX[version] + "tablet.MainTabletScreen", 0)
+    planets = (MOD + ":planet_selection_menu", PREFIX[version] + "tablet.application.planets.PlanetSelectionAppScreen", 0)
     reader = (MOD + ":sd_card_reader", PREFIX[version] + "tablet.application.sd.SDCardReaderApplicationScreen", 37)
     return {
         "st-wiki": (MOD + ":wiki", PREFIX[version] + "tablet.application.wiki.WikiApplicationScreen", 0),
+        "st-planets": planets, "st-planet-info": planets, "st-planets-return": home,
         "st-wiki-return": home, "st-reader": reader, "st-loaded": reader, "st-reader-return": home,
     }
 

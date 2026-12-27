@@ -26208,6 +26208,11 @@ public final class InWorldGameplayHarness {
                 check(label + "-owner", mc.player.containerMenu.slots.size() == (reader ? 37 : 0) && sessions().isEmpty());
                 capture(label);
             }, 10);
+            if (menu.equals(StellarTablet.PLANETS)) {
+                add("st-planet-info", () -> StellarTablet.selectPlanet((net.minecraft.client.gui.screens.Screen) nativeScreen()),
+                        () -> StellarTablet.onFoot((net.minecraft.client.gui.screens.Screen) nativeScreen()),
+                        () -> capture("st-planet-info"), 8);
+            }
             if (reader) {
                 add("st-loaded", () -> {
                     clickAppSlot(mc.player.containerMenu.slots.stream()
@@ -26269,7 +26274,18 @@ public final class InWorldGameplayHarness {
             }, 12);
             if (tablet && VersionInfo.MINECRAFT_VERSION.equals("26.1.2")) {
                 app("st-wiki", "wiki", "stellaris:wiki");
+                app("st-planets", "planet_selection", StellarTablet.PLANETS);
                 app("st-reader", "sd_card_reader", StellarTablet.READER);
+            } else if (tablet) {
+                for (var step : StellarTablet.Article.values()) {
+                    add(step.label, () -> step.press((net.minecraft.client.gui.screens.Screen) nativeScreen()),
+                            () -> step.shown((net.minecraft.client.gui.screens.Screen) nativeScreen()), () -> {
+                                check(step.label + "-owner", sessions().isEmpty() && mc.player.containerMenu != mc.player.inventoryMenu
+                                        && mc.player.containerMenu.getType() == registryValue("MENU", menu)
+                                        && mc.player.containerMenu.getCarried().isEmpty());
+                                capture(step.label);
+                            }, 8);
+                }
             }
             add(label + "-close", () -> call(nativeScreen(), "onClose"),
                     () -> mc.player.containerMenu == mc.player.inventoryMenu && nativeScreen() == null,
