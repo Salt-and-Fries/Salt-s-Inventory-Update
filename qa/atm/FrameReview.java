@@ -59,6 +59,7 @@ class FrameReview {
             boolean magica = label.startsWith("magica-");
             boolean relicHint = label.matches("relics-(hint|hold|remap)");
             boolean apoth = label.matches("apoth-((ender_)?(library|gem_case)(-.+)?|(vanilla|table|raven)-fuel)");
+            boolean thaum = label.startsWith("thaum-");
             boolean jewelry = label.startsWith("jewelry-") && !label.matches("jewelry-(guide|page)");
             boolean astral = label.startsWith("astral-") && !label.matches("astral-(tome|paper)");
             boolean vest = label.startsWith("vest-");
@@ -84,7 +85,7 @@ class FrameReview {
                         || label.startsWith("energy-") || label.startsWith("collector-")
                         || label.startsWith("rf-") || refinedGrid(label) || belt || laserPage || label.startsWith("laser-node")
                         || shelf || colony || ars || magica || relicHint || jewelry || astral || vest || aura || station || boat || meter || torch || room || pylon || pocket || starlight || coven || label.startsWith("occnet-order")
-                        || apoth || label.startsWith("classic-request") || scriptEditor(label)
+                        || apoth || thaum || label.startsWith("classic-request") || scriptEditor(label)
                         || label.matches("idnet-(focus|search|rename|delete)")
                         || label.startsWith("transmog-") || label.matches("overlays-(filter|off)")
                         || label.startsWith("ada-") || (label.startsWith("gis-") && !label.matches("gis-(face|reset)"))
@@ -150,6 +151,7 @@ class FrameReview {
             if (magica) observation = compareMagica(label, a, b, skills, missing);
             if (relicHint) observation = compareResearchHint(label, a, b, files.contains("relics-open.png"), missing);
             if (apoth) observation = compareApoth(label, a, b, missing);
+            if (thaum) observation = compareThaum(label, a, b, missing);
             if (jewelry) observation = compareJewelry(label, a, b, missing);
             if (astral) observation = compareAstral(label, a, b, missing);
             if (vest || aura) observation = comparePortableStorage(label, a, b, missing);
@@ -1760,6 +1762,87 @@ class FrameReview {
             default -> -1;
         };
         return rgb != -1 && source == (0xff000000 | rgb) && desktop == source + 0x020202 ? 1 : 0;
+    }
+
+    private static String compareThaum(String label, BufferedImage a, BufferedImage b,
+            java.util.List<String> missing) throws IOException {
+        if (a.getWidth() != 1280 || a.getHeight() != 900)
+            throw new IOException("Thaumaturge requires the hosted scale-2 capture");
+        boolean full = label.startsWith("thaum-draft") || label.equals("thaum-focal_manipulator");
+        // Anchor each group only once. The full-screen editor must stay in place.
+        Body[] parts = switch (label) {
+            case "thaum-draft", "thaum-draft-return", "thaum-focal_manipulator" -> new Body[] {
+                new Body(22, 22, 110, 436), new Body(178, 84, 216, 320),
+                new Body(994, 82, 242, 300), new Body(226, 42, 66, 22)};
+            case "thaum-spa", "thaum-spa-mix", "thaum-spa-return" ->
+                new Body[] {new Body(582, 304, 116, 116)};
+            case "thaum-smelter_basic", "thaum-smelter_thaumium", "thaum-smelter_void" ->
+                new Body[] {new Body(570, 296, 140, 120)};
+            case "thaum-potion_sprayer" -> new Body[] {new Body(518, 238, 244, 244)};
+            case "thaum-void_siphon" -> new Body[] {new Body(614, 340, 52, 48)};
+            case "thaum-arcane_grindstone" -> new Body[] {new Body(524, 314, 232, 112)};
+            case "thaum-arcane_workbench", "thaum-arcane_workbench-preview" -> new Body[] {
+                new Body(468, 236, 250, 246), new Body(748, 322, 76, 76), new Body(758, 404, 56, 56)};
+            case "thaum-deconstruction_table" -> new Body[] {new Body(556, 300, 162, 120)};
+            // The player starts with a random quantity of primal aspects.
+            case "thaum-research_table" -> new Body[] {
+                new Body(400, 204, 168, 70), new Body(404, 276, 158, 16),
+                new Body(400, 434, 168, 84), new Body(570, 208, 308, 304)};
+            case "thaum-thaumatorium" -> new Body[] {new Body(532, 254, 216, 214)};
+            case "thaum-golem_builder" -> new Body[] {new Body(448, 234, 384, 256)};
+            default -> throw new IOException("Unmapped Thaumaturge station " + label);
+        };
+        var anchor = parts[0];
+        var shift = full ? new Shift(0, 0, 0) : align(b,
+                a.getRGB(anchor.x, anchor.y, 48, 44, null, 0, 48),
+                anchor.x, anchor.y, 48, 44, -48, 460, 2, 518);
+        int delta = 0, area = 0;
+        for (var part : parts) {
+            if (part.x + part.width + shift.dx > b.getWidth() || part.y + part.height + shift.dy > b.getHeight())
+                throw new IOException("Clipped " + label + " at " + shift);
+            int changed = differences(a, b, part.x, part.y, part.width, part.height, shift.dx, shift.dy);
+            if (changed > 0) missing.add(label + " " + part + " differs by " + changed + " at " + shift
+                    + differenceExtent(a, b, part.x, part.y, part.width, part.height, shift));
+            area += part.width * part.height;
+            delta += changed;
+        }
+        String note = "work area=" + delta + "/" + area + " shift (" + shift.dx + " " + shift.dy + ")";
+        if (label.startsWith("thaum-arcane_workbench")) {
+            // Vis is world-dependent. The complete localized suffix must retain its
+            // native size, position and outline against the desktop's dark backing.
+            int changed = 0, ink = 0;
+            for (int y = 306; y < 318; y++) for (int x = 774; x < 824; x++) {
+                boolean nativeInk = visInk(a.getRGB(x, y));
+                if (nativeInk) ink++;
+                if (nativeInk != visInk(b.getRGB(x + shift.dx, y + shift.dy))) changed++;
+            }
+            double before = visContrast(a, 0, 0), after = visContrast(b, shift.dx, shift.dy);
+            note += " vis=" + changed + "/" + ink + " contrast=" + Math.round(before * 100) / 100.0
+                    + " to " + Math.round(after * 100) / 100.0;
+            if (ink < 60 || changed != 0 || after < 4.0 || after <= before) missing.add(label + " " + note);
+        }
+        return note;
+    }
+
+    private static boolean visInk(int rgb) {
+        return (rgb & 255) >= 230 && (rgb >> 8 & 255) <= 115 && (rgb >> 16 & 255) <= 115;
+    }
+
+    private static double visContrast(BufferedImage frame, int dx, int dy) {
+        for (int y = 308; y < 316; y++) for (int x = 774; x < 820; x++) {
+            int color = frame.getRGB(x + dx, y + dy);
+            if (visInk(color)) return (luminance(color) + .05) / (luminance(frame.getRGB(x + dx, 306 + dy)) + .05);
+        }
+        return 0;
+    }
+
+    private static double luminance(int rgb) {
+        return .2126 * linear(rgb >> 16) + .7152 * linear(rgb >> 8) + .0722 * linear(rgb);
+    }
+
+    private static double linear(int channel) {
+        double value = (channel & 255) / 255.0;
+        return value <= .04045 ? value / 12.92 : Math.pow((value + .055) / 1.055, 2.4);
     }
 
     private static String compareApoth(String label, BufferedImage a, BufferedImage b,
