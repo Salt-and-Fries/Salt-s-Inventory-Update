@@ -15,6 +15,14 @@ FRAMES = set()
 CHECKS = set()
 
 
+def transaction_frames(label):
+    if label.endswith("library"):
+        return [label + "-" + state for state in ("deposit", "empty", "match", "level-1", "level-2")]
+    if label in ("apoth-vanilla", "apoth-table", "apoth-raven"):
+        return [label + "-fuel", label + "-paid"]
+    return []
+
+
 def routes(version):
     classic = version == "1.20.1"
     adventure = "dev.shadowsoffire.apotheosis." + ("adventure." if classic else "")

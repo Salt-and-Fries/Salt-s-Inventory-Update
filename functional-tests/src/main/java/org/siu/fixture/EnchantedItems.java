@@ -42,8 +42,8 @@ public record EnchantedItems(String version, Consumer<Consumer<ServerPlayer>> se
             observe(mods.containsKey("forge"));
             var name = prismName();
             server.accept(p -> {
-                item(p, 0, "enchanted_book", name);
-                item(p, 1, "diamond_sword", null);
+                sharpness(p, 0, "enchanted_book", name, version);
+                sharpness(p, 1, "diamond_sword", null, version);
                 p.getInventory().setItem(11, new ItemStack(Items.BOOK));
                 if (debug) command(p, "item replace entity @p inventory.3 with libtooltips:debug");
                 p.inventoryMenu.broadcastFullState();
@@ -151,11 +151,12 @@ public record EnchantedItems(String version, Consumer<Consumer<ServerPlayer>> se
         }, 2);
     }
 
-    private void item(ServerPlayer p, int index, String item, String name) {
-        String enchantment = index == 0 ? "stored_enchantments" : "enchantments";
+    static void sharpness(ServerPlayer p, int index, String item, String name, String version) {
+        boolean stored = item.equals("enchanted_book");
+        String enchantment = stored ? "stored_enchantments" : "enchantments";
         String data;
         if (version.equals("1.20.1")) {
-            var tag = index == 0 ? "StoredEnchantments" : "Enchantments";
+            var tag = stored ? "StoredEnchantments" : "Enchantments";
             data = "{" + tag + ":[{id:'minecraft:sharpness',lvl:2s}]"
                     + (name == null ? "" : ",display:{Name:'" + name + "'}") + "}";
         } else {

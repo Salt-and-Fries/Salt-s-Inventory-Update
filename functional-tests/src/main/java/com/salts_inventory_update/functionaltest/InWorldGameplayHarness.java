@@ -13535,7 +13535,7 @@ public final class InWorldGameplayHarness {
                 if (VersionInfo.MINECRAFT_VERSION.equals("26.3")) DesktopAttackProbe.bow();
                 return;
             }
-            if (SCENARIO.equals("apotheosis")) {
+            if (SCENARIO.equals("apotheosis") || SCENARIO.equals("apothlatest")) {
                 apotheosis();
                 return;
             }
@@ -31238,6 +31238,7 @@ public final class InWorldGameplayHarness {
                     field(field(activeWindow, "apiState"), "screen"), currentSession().menu())), 8);
         }
         boolean raven = label.equals("apoth-raven");
+        if (!raven && (label.endsWith("library") || ApothFixture.table(label))) ApothActions.schedule(label);
         if (!raven && !label.equals("apoth-salvaging_table")) return;
         add(label + "-operate", () -> {
             var slot = currentSession().menu().getSlot(0);
@@ -31256,6 +31257,23 @@ public final class InWorldGameplayHarness {
                 : ApothFixture.salvaged(serverMenu())) && serverMenu().getCarried().isEmpty()
                 && player().inventoryMenu.getCarried().isEmpty()), InWorldGameplayHarness::taskDone,
             () -> check(label + "-applied", Boolean.TRUE.equals(task.join())), 6);
+        if (raven) ApothActions.schedule(label);
+    }
+
+    private static final class ApothActions {
+        static void schedule(String label) {
+            if (label.endsWith("library")) addTankInventory(label);
+            new org.siu.fixture.ApothTrade(label, VersionInfo.MINECRAFT_VERSION, InWorldGameplayHarness::add,
+                action -> server(() -> { action.accept(player(), serverMenu()); return null; }),
+                InWorldGameplayHarness::taskDone, () -> currentSession().menu(), InWorldGameplayHarness::screen,
+                () -> (net.minecraft.client.gui.screens.Screen) field(field(activeWindow, "apiState"), "screen"),
+                (x, y) -> {
+                    var menu = currentSession().menu();
+                    var anchor = menu.getSlot(0);
+                    var center = slotPoint(0);
+                    clickAt(center[0] - anchor.x - 8 + x, center[1] - anchor.y - 8 + y);
+                }, InWorldGameplayHarness::pickPlayer, InWorldGameplayHarness::capture).schedule();
+        }
     }
 
     private static void apotheosis() {

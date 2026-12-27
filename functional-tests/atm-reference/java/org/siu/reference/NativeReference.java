@@ -4312,6 +4312,7 @@ final class NativeReference {
                     && ApothFixture.clues(containerScreen(), mc.player.containerMenu), 8, () -> {}));
         }
         boolean raven = label.equals("apoth-raven");
+        if (!raven && (label.endsWith("library") || ApothFixture.table(label))) new ApothActions().schedule(label, block);
         if (!raven && !label.equals("apoth-salvaging_table")) return;
         steps.add(new Step(label + "-operate", () -> Client.click(containerScreen(), raven ? 145 : 107, raven ? 87 : 43),
             () -> mc.player.containerMenu.getCarried().isEmpty() && (raven
@@ -4320,6 +4321,18 @@ final class NativeReference {
         steps.add(new Step(label + "-authority", () -> server(p -> require(p.containerMenu.getCarried().isEmpty()
                 && (raven ? ApothFixture.ravenAdjusted(p.containerMenu) : ApothFixture.salvaged(p.containerMenu)),
                 "Server mismatch after " + label)), () -> true, 6, () -> {}));
+        if (raven) new ApothActions().schedule(label, block);
+    }
+
+    private final class ApothActions {
+        void schedule(String label, String block) {
+            new org.siu.fixture.ApothTrade(label, plan.minecraft,
+                (name, start, ready, verify, delay) -> steps.add(new Step(name, start, ready, delay, verify)),
+                action -> server(p -> action.accept(p, p.containerMenu)), () -> pending.isDone(),
+                () -> mc.player.containerMenu, NativeReference.this::containerScreen, NativeReference.this::containerScreen,
+                (x, y) -> Client.click(containerScreen(), x, y), slot -> Client.click(containerScreen(), playerSource(slot)),
+                name -> capture(name, block)).schedule();
+        }
     }
 
     private void occultism(OccultismFixture fixture) {
