@@ -152,7 +152,13 @@ public record EnchantedItems(String version, Consumer<Consumer<ServerPlayer>> se
         try {
             var parser = Class.forName("com.anthonyhilyard.prism.util.ConfigHelper");
             var color = parser.getMethod("parseColor", Object.class).invoke(null, "#36cbcf");
-            int rgb = (int) Class.forName("com.anthonyhilyard.prism.util.IColor").getMethod("getIntValue").invoke(color);
+            // Prism 1.0.5 calls this getValue (method_27716 on intermediary Fabric).
+            // Later versions use getIntValue. All expose one no-argument int getter.
+            var type = Class.forName("com.anthonyhilyard.prism.util.IColor");
+            var getters = java.util.Arrays.stream(type.getMethods())
+                    .filter(m -> m.getReturnType() == int.class && m.getParameterCount() == 0).toList();
+            if (getters.size() != 1) throw new IllegalStateException("Unexpected Prism getters " + getters);
+            int rgb = (int) getters.get(0).invoke(color);
             if ((rgb & 0xffffff) != 0x36cbcf) throw new IllegalStateException("Wrong Prism color " + color);
             return "{\"text\":\"Arcana\",\"color\":\"#%06x\"}".formatted(rgb & 0xffffff);
         } catch (ReflectiveOperationException e) { throw new IllegalStateException("Missing Prism color API", e); }
