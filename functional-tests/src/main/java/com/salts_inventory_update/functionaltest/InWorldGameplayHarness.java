@@ -15781,10 +15781,40 @@ public final class InWorldGameplayHarness {
                     () -> capture("laser-node-restored"), 6);
             add("laser-holder-source", () -> pickPlayer(12), () -> true,
                     () -> check("laser-holder-protected", holderState(2)
+                            && com.salts_inventory_update.api.desktop.DesktopItemSources.isInventorySlotLocked(mc.player, 12)
                             && mc.player.getInventory().getItem(12).is(item(LaserFixture.HOLDER_ID))), 6);
             add("laser-holder-authority", () -> server(() -> LaserFixture.holder(serverMenu(), player().inventoryMenu.getCarried(),
-                            item(LaserFixture.EXTRA_ID), 2) && player().getInventory().getItem(12).is(item(LaserFixture.HOLDER_ID))),
+                            item(LaserFixture.EXTRA_ID), 2) && holderLocked(player(), serverMenu(), 10)),
                     InWorldGameplayHarness::taskDone, () -> check("laser-holder-server", Boolean.TRUE.equals(task.join())), 4);
+            // Keep the same accessory through another face and its nested item
+            // editor. A stale holder copy would now show the wrong card count.
+            add("laser-holder-north", () -> clickProjected(new DesktopWindowBounds(74, 10, 1, 1), -1),
+                    () -> laserFace(2) && holderLocked(mc.player, sessions().get(0).menu(), 10), () -> {
+                        activeSession = sessions().get(0);
+                        activeWindow = windowSession(activeSession.sessionId());
+                    }, 8);
+            add("laser-holder-card", () -> clickSlot(0, right()),
+                    () -> sessions().size() == 1 && sessions().get(0).menu().getType() == registryValue("MENU", "laserio:carditem")
+                            && holderLocked(mc.player, sessions().get(0).menu(), 17),
+                    () -> acceptLaserWindow("laser-holder-card"), 8);
+            add("laser-holder-card-authority", () -> server(() -> holderLocked(player(), serverMenu(), 17)),
+                    InWorldGameplayHarness::taskDone, () -> check("laser-holder-card-server", Boolean.TRUE.equals(task.join())), 4);
+            add("laser-holder-back", () -> clickProjected(new DesktopWindowBounds(-12, 10, 1, 1), -1),
+                    () -> laserFace(2) && holderLocked(mc.player, sessions().get(0).menu(), 10), () -> {
+                        activeSession = sessions().get(0);
+                        activeWindow = windowSession(activeSession.sessionId());
+                    }, 8);
+            add("laser-holder-back-authority", () -> server(() -> holderLocked(player(), serverMenu(), 10)
+                            && LaserFixture.conserved(player(), serverMenu())),
+                    InWorldGameplayHarness::taskDone, () -> check("laser-holder-back-server", Boolean.TRUE.equals(task.join())), 4);
+        }
+
+        private static boolean holderLocked(net.minecraft.world.entity.player.Player owner,
+                                            net.minecraft.world.inventory.AbstractContainerMenu menu, int slot) {
+            var cards = menu.getSlot(slot).getItem();
+            return cards.is(item(LaserFixture.EXTRA_ID)) && cards.getCount() == 2
+                    && owner.getInventory().getItem(12).is(item(LaserFixture.HOLDER_ID))
+                    && com.salts_inventory_update.api.desktop.DesktopItemSources.isInventorySlotLocked(owner, 12);
         }
 
         private static boolean holderState(int amount) {

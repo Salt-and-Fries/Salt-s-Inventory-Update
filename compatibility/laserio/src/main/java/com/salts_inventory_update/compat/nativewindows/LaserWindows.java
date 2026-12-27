@@ -1,6 +1,5 @@
 package com.salts_inventory_update.compat.nativewindows;
 
-import com.direwolf20.laserio.common.containers.CardItemContainer;
 import com.direwolf20.laserio.common.containers.FilterBasicContainer;
 import com.direwolf20.laserio.common.containers.LaserNodeContainer;
 import com.salts_inventory_update.api.client.desktop.DesktopClientApi;
@@ -74,8 +73,7 @@ public final class LaserWindows {
         }
 
         @Override public DesktopNativeLayout nativeLayout(DesktopNativeContext<AbstractContainerMenu, Void> context) {
-            boolean holder = context.model() instanceof LaserNodeContainer node && !node.cardHolder.isEmpty()
-                    || context.model() instanceof CardItemContainer card && !card.cardHolder.isEmpty();
+            boolean holder = !LaserMenus.holder(context.model()).isEmpty();
             boolean returnToNode = context.nativeView().widgets().stream().anyMatch(widget ->
                     widget.visible() && widget.bounds().x() == -25 && widget.bounds().y() == 1);
             return layout(name, holder, returnToNode);

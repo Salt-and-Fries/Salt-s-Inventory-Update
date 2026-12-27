@@ -2063,11 +2063,15 @@ public interface DesktopMerchantAccess {
 
 `com.salts_inventory_update.api.desktop`. Native 26.3; available with the version-specific types described above. [Source](../../versions/native-shared/src/main/java/com/salts_inventory_update/api/desktop/DesktopNativeBlockSource.java).
 
+Physical inventory sources have priority over block ownership. When a menu also displays a carried accessory, match that exact stack in `desktopIsAuxiliaryItem` to exclude it from inference on both the menu and its provider. Register the accessory with `DesktopItemSources` to lock its slot independently. Explicitly declared item owners retain priority.
+
 ```java
 import net.minecraft.core.BlockPos;
+import net.minecraft.world.item.ItemStack;
 import org.jspecify.annotations.Nullable;
 public interface DesktopNativeBlockSource {
     @Nullable BlockPos desktopSourcePosition();
+    default boolean desktopIsAuxiliaryItem(ItemStack candidate) { return false; }
 }
 ```
 

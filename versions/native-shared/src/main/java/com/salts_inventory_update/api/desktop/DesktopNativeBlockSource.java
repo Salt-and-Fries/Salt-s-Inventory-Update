@@ -1,6 +1,7 @@
 package com.salts_inventory_update.api.desktop;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.world.item.ItemStack;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -16,4 +17,13 @@ import org.jspecify.annotations.Nullable;
 @FunctionalInterface
 public interface DesktopNativeBlockSource {
     @Nullable BlockPos desktopSourcePosition();
+
+    /**
+     * Identify a physical stack carried alongside the editor, such as a tool
+     * holder attached to a machine. Such stacks do not identify the opened
+     * menu. Match by identity, without mutation, and register a separate lock
+     * with {@link DesktopItemSources} for each editable accessory.
+     * Explicit item sources always retain priority.
+     */
+    default boolean desktopIsAuxiliaryItem(ItemStack candidate) { return false; }
 }

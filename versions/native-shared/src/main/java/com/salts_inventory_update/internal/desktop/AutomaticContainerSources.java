@@ -13,6 +13,7 @@ import java.util.function.Predicate;
 import java.util.function.Supplier;
 import net.minecraft.world.Container;
 import net.minecraft.world.MenuProvider;
+import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.inventory.AbstractContainerMenu;
@@ -143,15 +144,10 @@ public final class AutomaticContainerSources {
 
     public static String bind(ServerPlayer owner, AbstractContainerMenu menu, MenuProvider provider) {
         ItemStack declared = menu instanceof DesktopNativeItemSource source ? source.desktopSourceItem(owner) : ItemStack.EMPTY;
-        int slotIndex;
-        if (declared.isEmpty()) {
-            slotIndex = itemSlot(menu, owner);
-            if (slotIndex < 0) slotIndex = itemSlot(provider, owner);
-        } else {
-            slotIndex = physicalSlot(owner, declared);
-        }
+        var inventory = PhysicalPlayerInventory.get(owner);
+        int slotIndex = sourceSlot(inventory, menu, provider, declared);
         if (slotIndex >= 0) {
-            SOURCES.put(menu, new Source(owner, null, slotIndex, PhysicalPlayerInventory.get(owner).getItem(slotIndex)));
+            SOURCES.put(menu, new Source(owner, null, slotIndex, inventory.getItem(slotIndex)));
             return "automatic-item:" + owner.getUUID() + ":" + slotIndex;
         }
         if (menu instanceof DesktopNativeBlockSource source) {
@@ -183,23 +179,31 @@ public final class AutomaticContainerSources {
                 SOURCES.put(menu, new Source(owner, null, slot, PhysicalPlayerInventory.get(owner).getItem(slot)));
         } catch (NumberFormatException ignored) { }
     }
-    private static int physicalSlot(Player owner, ItemStack stack) {
-        var inventory = PhysicalPlayerInventory.get(owner);
+    static int sourceSlot(Inventory inventory, Object menu, Object provider, ItemStack declared) {
+        if (!declared.isEmpty()) return physicalSlot(inventory, declared);
+        // A provider can also capture the same stack as a menu field.
+        var source = menu instanceof DesktopNativeBlockSource block ? block : null;
+        int slot = itemSlot(menu, inventory, source);
+        return slot >= 0 ? slot : itemSlot(provider, inventory, source);
+    }
+
+    private static int physicalSlot(Inventory inventory, ItemStack stack) {
         for (int i = 0; i < inventory.getContainerSize(); i++)
             if (inventory.getItem(i) == stack) return i;
         return -1;
     }
-    private static int itemSlot(Object instance, Player owner) {
+    private static int itemSlot(Object instance, Inventory inventory, DesktopNativeBlockSource source) {
         for (Class<?> type = instance.getClass(); type != null && type != AbstractContainerMenu.class && type != Object.class; type = type.getSuperclass()) {
             for (var field : type.getDeclaredFields()) {
                 if (Modifier.isStatic(field.getModifiers()) || field.getType() != ItemStack.class) continue;
+                ItemStack stack;
                 try {
                     if (!field.trySetAccessible()) continue;
-                    ItemStack stack = (ItemStack)field.get(instance);
-                    if (stack == null || stack.isEmpty()) continue;
-                    int slot = physicalSlot(owner, stack);
-                    if (slot >= 0) return slot;
-                } catch (IllegalAccessException | SecurityException ignored) { }
+                    stack = (ItemStack)field.get(instance);
+                } catch (IllegalAccessException | SecurityException ignored) { continue; }
+                if (stack == null || stack.isEmpty()) continue;
+                int slot = physicalSlot(inventory, stack);
+                if (slot >= 0 && (source == null || !source.desktopIsAuxiliaryItem(stack))) return slot;
             }
         }
         return -1;

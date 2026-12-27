@@ -1,8 +1,10 @@
 package com.salts_inventory_update.internal.desktop;
 
 import com.salts_inventory_update.api.desktop.DesktopItemSources.Source;
+import com.salts_inventory_update.api.desktop.DesktopNativeBlockSource;
 import java.util.List;
 import net.minecraft.SharedConstants;
+import net.minecraft.core.BlockPos;
 import net.minecraft.server.Bootstrap;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.Item;
@@ -20,6 +22,30 @@ final class DesktopItemSourceGroupTest {
 
     private static Source source(int slot, Item item) {
         return new Source(slot, "held/" + slot, new ItemStack(item), stack -> stack.is(item));
+    }
+
+    @Test void onlyTheDesignatedAccessoryIsExcludedFromMenuAndProviderInference() {
+        record Machine(ItemStack stack) implements DesktopNativeBlockSource {
+            public BlockPos desktopSourcePosition() { return BlockPos.ZERO; }
+        }
+        record WithAttachment(ItemStack attached) implements DesktopNativeBlockSource {
+            public BlockPos desktopSourcePosition() { return BlockPos.ZERO; }
+            public boolean desktopIsAuxiliaryItem(ItemStack candidate) { return candidate == attached; }
+        }
+        var inventory = new Inventory(null);
+        var holder = new ItemStack(Items.CLOCK);
+        var other = holder.copy();
+        inventory.setItem(1, holder);
+        inventory.setItem(7, other);
+        var machine = new Machine(holder);
+        var provider = new Machine(other);
+        var attached = new WithAttachment(holder);
+        assertEquals(1, AutomaticContainerSources.sourceSlot(inventory, machine, provider, ItemStack.EMPTY));
+        assertEquals(7, AutomaticContainerSources.sourceSlot(inventory, machine, provider, other));
+        assertEquals(-1, AutomaticContainerSources.sourceSlot(inventory, attached, machine, ItemStack.EMPTY));
+        assertEquals(7, AutomaticContainerSources.sourceSlot(inventory, attached, provider, ItemStack.EMPTY));
+        assertEquals(1, AutomaticContainerSources.sourceSlot(inventory, attached, provider, holder));
+        assertEquals(-1, AutomaticContainerSources.sourceSlot(inventory, machine, provider, holder.copy()));
     }
 
     @Test void bothHandsRemainProtectedForEveryLeaseAndCloseTogether() {
