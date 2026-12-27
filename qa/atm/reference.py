@@ -1152,7 +1152,9 @@ def verify(plan, expected, output):
         if mods.get("ftbxmodcompat") != client.ftb.XMOD[plan["minecraft"]]:
             raise RuntimeError("Unexpected native FTB XMod Compat release")
         required.update(dict.fromkeys(client.ftb.JEI_PAGES, "mezz.jei.gui.recipes.RecipesGui"))
-        required["ftb-reward-detail"] = "dev.ftb.mods.ftblibrary.ui.ScreenWrapper"
+        required["ftb-reward-detail"] = ("dev.ftb.mods.ftblibrary.ui.ScreenWrapper"
+                                         if plan["minecraft"] in ("1.20.1", "1.21.1")
+                                         else "dev.ftb.mods.ftblibrary.client.gui.widget.ScreenWrapper")
         required.update(dict.fromkeys(client.ftb.RANK_FRAMES, "net.minecraft.client.gui.screens.ChatScreen"))
         if plan["minecraft"] == "1.20.1":
             required.update(dict.fromkeys(client.ftb.ULTIMINE_FRAMES, ""))

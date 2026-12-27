@@ -51,6 +51,9 @@ def configure(version, game):
             stack = {"id": stack, "count": 1}
         return {"id": identifier, "type": "item", "item": stack}
 
+    # The JSON5 reader logs an error on a missing defaults file, even for a new quest book.
+    if suffix == ".json5":
+        write("data", {"version": 13})
     write("chapters/expedition", {
         "id": "6156500000000001", "filename": "expedition", "order_index": 0,
         "quests": [{"id": "6156500000000002", "x": 0.0, "y": 0.0,

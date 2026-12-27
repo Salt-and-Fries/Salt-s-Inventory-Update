@@ -21007,7 +21007,7 @@ public final class InWorldGameplayHarness {
                 hudPointerAt(point[0], point[1]);
             }, () -> true, () -> capture(label), 10);
             if (page == FtbRecipe.QUEST) {
-                add(label + "-link", () -> clickAt(point[0], point[1]), () -> FtbRecipe.viewed(nativeScreen()), () -> {
+                add(label + "-link", () -> clickAt(point[0], point[1]), () -> FtbRecipe.viewed(nativeScreen(), version), () -> {
                     check(label + "-open", sample.retained(mc.player) && sessions().isEmpty());
                     capture(label + "-detail");
                 }, 15);

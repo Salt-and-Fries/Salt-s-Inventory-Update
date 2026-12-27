@@ -5,7 +5,7 @@ import java.util.List;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
 
-/** ATM10 only. Use the published debug contributors and the file loaded by the live quest screen. */
+/** ATM10 debug contributors and the file loaded by the live quest screen. */
 public final class PackOverlays {
     public static final String QUESTS = "ftbquests:quests";
     public static final String WRAPPER = "dev.ftb.mods.ftblibrary.ui.ScreenWrapper";
@@ -47,7 +47,12 @@ public final class PackOverlays {
     }
 
     public static boolean questScreen(Object screen) {
-        if (screen == null || !screen.getClass().getName().equals(WRAPPER)) return false;
+        return questScreen(screen, "1.21.1");
+    }
+
+    public static boolean questScreen(Object screen, String version) {
+        String owner = CreativeInput.classic(version) ? WRAPPER : "dev.ftb.mods.ftblibrary.client.gui.widget.ScreenWrapper";
+        if (screen == null || !screen.getClass().getName().equals(owner)) return false;
         try {
             return screen.getClass().getMethod("getGui").invoke(screen).getClass().getSimpleName().equals("QuestScreen");
         } catch (ReflectiveOperationException failure) {

@@ -73,8 +73,8 @@ public enum FtbRecipe {
         else JeiLookup.select(screen, PACKAGE + "JEIRecipeTypes", name());
     }
 
-    public static boolean viewed(Object screen) {
-        if (!PackOverlays.questScreen(screen)) return false;
+    public static boolean viewed(Object screen, String version) {
+        if (!PackOverlays.questScreen(screen, version)) return false;
         try {
             var gui = screen.getClass().getMethod("getGui").invoke(screen);
             var quest = gui.getClass().getMethod("getViewedQuest").invoke(gui);

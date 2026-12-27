@@ -2982,9 +2982,9 @@ final class NativeReference {
                     () -> JeiLookup.selected(Client.screen(mc), page.owner), 10, () -> captureStandalone(label, "")));
             if (page == FtbRecipe.QUEST) {
                 steps.add(new Step(label + "-link", () -> NativeJei.click(mc),
-                        () -> FtbRecipe.viewed(Client.screen(mc)), 15, () -> captureStandalone(label + "-detail", "")));
+                        () -> FtbRecipe.viewed(Client.screen(mc), plan.minecraft), 15, () -> captureStandalone(label + "-detail", "")));
                 steps.add(new Step(label + "-return", () -> FtbRecipe.closeQuest(Client.screen(mc), plan.minecraft),
-                        () -> !PackOverlays.questScreen(Client.screen(mc)), 8, () -> {}));
+                        () -> !PackOverlays.questScreen(Client.screen(mc), plan.minecraft), 8, () -> {}));
             }
             steps.add(new Step(label + "-back", () -> {
                 if (NativeJei.open(Client.screen(mc))) Client.screen(mc).onClose();
