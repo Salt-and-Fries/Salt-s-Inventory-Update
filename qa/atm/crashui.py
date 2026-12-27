@@ -19,8 +19,13 @@ SCREENS = {"cu-dashboard": "com.darkere.crashutils.Screens.CUScreen",
            "cu-player": "com.darkere.crashutils.Screens.PlayerInvScreen",
            "cu-open": "net.minecraft.client.gui.screens.inventory.ContainerScreen",
            "cu-ender": "net.minecraft.client.gui.screens.inventory.ContainerScreen"}
+for route in ("ender", "open", "view"):
+    for suffix in ("", "-reopen"):
+        SCREENS[f"cu-guest-{route}{suffix}"] = SCREENS["cu-player" if route == "view" else f"cu-{route}"]
 FRAMES = set(SCREENS)
 CHECKS = {"cu-dashboard", "cu-player", "cu-open", "cu-ender", "cu-native", "cu-conserved"}
+CHECKS.update(f"cu-guest-{route}{suffix}" for route in ("ender", "open", "view")
+              for suffix in ("-take", "-store", "-server", "-reopen-server", "-reopen-close"))
 
 
 def stage(version, game):

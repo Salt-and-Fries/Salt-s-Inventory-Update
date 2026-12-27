@@ -12886,6 +12886,7 @@ public final class InWorldGameplayHarness {
                                 && player().getEnderChestInventory().getItem(9).getCount() == 7),
                         InWorldGameplayHarness::taskDone, () -> check("cu-conserved", Boolean.TRUE.equals(task.join())
                                 && sessions().isEmpty()), 5);
+                new CrashGuest().schedule();
                 return;
             }
             if (SCENARIO.equals("epitaphs")) {
@@ -27784,6 +27785,47 @@ public final class InWorldGameplayHarness {
             interruptions();
             add("room-close", InWorldGameplayHarness::closeWindows, () -> sessions().isEmpty() && page() == null, () -> {}, 8);
         }
+    }
+
+    private static final class CrashGuest extends CrashUtilitiesFixture.Guest {
+        private int sessionId;
+
+        private CrashGuest() { super(VersionInfo.MINECRAFT_VERSION); }
+        @Override protected void step(String label, Runnable start, BooleanSupplier ready, Runnable finish) {
+            add(label, start, ready, finish, 9);
+        }
+        @Override protected void server(Consumer<net.minecraft.server.level.ServerPlayer> action) {
+            InWorldGameplayHarness.server(() -> { action.accept(player()); return null; });
+        }
+        @Override protected boolean done() { return taskDone(); }
+        @Override protected AbstractContainerMenu active(boolean viewer) {
+            if (viewer) return sessions().isEmpty() && nativeScreen() != null
+                    && nativeScreen().getClass().getName().equals(CrashUtilitiesFixture.VIEWER)
+                    ? mc.player.containerMenu : null;
+            if (sessions().size() != 1) return null;
+            var guest = sessions().get(0);
+            sessionId = guest.sessionId();
+            return windowSession(sessionId) == null ? null : guest.menu();
+        }
+        @Override protected AbstractContainerMenu authoritative(boolean viewer, net.minecraft.server.level.ServerPlayer operator) {
+            return viewer ? operator.containerMenu : serverMenu(sessionId);
+        }
+        @Override protected void click(boolean viewer, int index) {
+            if (viewer) {
+                var slot = mc.player.containerMenu.getSlot(index);
+                var screen = (net.minecraft.client.gui.screens.Screen) nativeScreen();
+                HostedInput.click(screen, VersionInfo.MINECRAFT_VERSION, (int) call(screen, "getGuiLeft") + slot.x + 8,
+                        (int) call(screen, "getGuiTop") + slot.y + 8);
+            } else {
+                var point = slotPoint(sessionId, index, windowSession(sessionId));
+                clickAt(point[0], point[1]);
+            }
+        }
+        @Override protected void close(boolean viewer) {
+            if (viewer) call(nativeScreen(), "onClose");
+            else closeWindows();
+        }
+        @Override protected void capture(String label) { InWorldGameplayHarness.capture(label); }
     }
 
     private static final class EnderLinkProbe {

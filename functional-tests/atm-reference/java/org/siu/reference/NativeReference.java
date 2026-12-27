@@ -617,6 +617,7 @@ final class NativeReference {
             }
             steps.add(new Step("cu-verify", () -> server(p -> require(CrashUtilitiesFixture.conserved(p),
                     "Viewer altered inventory")), () -> pending.isDone() && CrashUtilitiesFixture.conserved(mc.player), 6, () -> {}));
+            new CrashGuest().schedule();
         }
         if (plan.scenario.equals("enderlinks")) enderLinks();
         if (plan.scenario.equals("compactrooms")) compactRooms();
@@ -1927,6 +1928,28 @@ final class NativeReference {
             int count = StorageOpeners.count(Client.level(p), origin);
             require(count == (open ? 1 : 0), label + " unexpected opener count " + count);
         }), () -> pending.isDone(), 4, () -> require(StorageOpeners.lid(mc.level, origin, open), label + " wrong lid position")));
+    }
+
+    private final class CrashGuest extends CrashUtilitiesFixture.Guest {
+        private CrashGuest() { super(plan.minecraft); }
+        @Override protected void step(String label, Runnable start, BooleanSupplier ready, Runnable finish) {
+            steps.add(new Step(label, start, ready, 9, finish));
+        }
+        @Override protected void server(Consumer<ServerPlayer> action) { NativeReference.this.server(action); }
+        @Override protected boolean done() { return pending.isDone(); }
+        @Override protected AbstractContainerMenu active(boolean viewer) {
+            return Client.screen(mc) instanceof AbstractContainerScreen<?> screen
+                    && viewer == screen.getClass().getName().equals(CrashUtilitiesFixture.VIEWER)
+                    ? screen.getMenu() : null;
+        }
+        @Override protected AbstractContainerMenu authoritative(boolean viewer, ServerPlayer operator) {
+            return operator.containerMenu;
+        }
+        @Override protected void click(boolean viewer, int slot) {
+            Client.click(containerScreen(), mc.player.containerMenu.getSlot(slot));
+        }
+        @Override protected void close(boolean viewer) { containerScreen().onClose(); }
+        @Override protected void capture(String label) { NativeReference.this.capture(label, ""); }
     }
 
     private void enderLinks() {

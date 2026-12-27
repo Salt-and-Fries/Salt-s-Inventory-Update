@@ -2507,7 +2507,8 @@ def verify(plan, expected, output):
     if plan["scenario"] == "crashui":
         required.update(client.crashui.SCREENS)
         if plan["minecraft"] == "1.20.1":
-            required["cu-open"] = required["cu-player"]
+            for label in ("cu-open", "cu-guest-open", "cu-guest-open-reopen"):
+                required[label] = required["cu-player"]
     if plan["scenario"] == "epitaphs":
         required["ep-restored"] = "net.minecraft.client.gui.screens.inventory.InventoryScreen"
         if plan["minecraft"] == "26.1.2":
