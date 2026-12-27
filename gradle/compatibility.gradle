@@ -854,6 +854,13 @@ gradle.projectsEvaluated {
             }
             extension.dependencies.add('compileOnly', "curse.maven:just-another-witchery-remake-1125946:${witchery}") { transitive = false }
         }
+        if (extension.name == 'neoforge' && extension.parent.name == '1.21.1') {
+            extension.repositories.maven {
+                url = 'https://www.cursemaven.com'
+                content { includeModule('curse.maven', 'relics-445274') }
+            }
+            extension.dependencies.add('compileOnly', 'curse.maven:relics-445274:10309306') { transitive = false }
+        }
         def thaumaturge = ['1.21.1': '9815157', '26.1.2': '9428045'][extension.parent.name]
         if (extension.name == 'neoforge' && thaumaturge != null) {
             extension.sourceSets.main.java.srcDir(root.file('compatibility/thaumaturge/src/main/java'))

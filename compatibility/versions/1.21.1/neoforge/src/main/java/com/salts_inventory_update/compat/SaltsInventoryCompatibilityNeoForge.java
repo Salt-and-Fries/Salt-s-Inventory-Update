@@ -20,6 +20,10 @@ public final class SaltsInventoryCompatibilityNeoForge {
             com.salts_inventory_update.compat.nativewindows.IronFurnaceMenus.install(ITEM_SLOTS);
             com.salts_inventory_update.compat.nativewindows.EquipmentMenus.install(ITEM_SLOTS);
             com.salts_inventory_update.compat.nativewindows.AgritechMenus.install(ITEM_SLOTS);
+            net.neoforged.fml.ModList.get().getModContainerById("relics")
+                    .filter(mod -> mod.getModInfo().getVersion().toString().equals("0.12.14"))
+                    .ifPresent(mod -> CompatibilityRegistrations.register("relics",
+                            com.salts_inventory_update.compat.nativewindows.RelicRetention::bind));
             net.neoforged.fml.ModList.get().getModContainerById("betterblockz").ifPresent(mod ->
                     com.salts_inventory_update.compat.betterblockz.BetterBlockVariants.install(mod.getModInfo().getVersion().toString()));
             if (com.salts_inventory_update.api.integration.DesktopEnvironment.isModLoaded("routers")) {

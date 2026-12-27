@@ -33130,6 +33130,10 @@ public final class InWorldGameplayHarness {
                     capture("relics-filled");
                 }, 12);
             verify("deposited", 7);
+            add("relics-retention", () -> server(() -> {
+                RelicsFixture.retention(player(), com.salts_inventory_update.internal.desktop.DesktopPassiveMetadata::matches);
+                return null;
+            }), InWorldGameplayHarness::taskDone, () -> {}, 4);
             add("relics-hover", () -> point(RelicsFixture.icon()), RelicsFixture::hovered, () -> capture("relics-hovered"), 8);
             add("relics-withdraw", () -> click(RelicsFixture.icon(), 0),
                 () -> carried() == 7 && RelicsFixture.stored(mc.player, 0), () -> {}, 6);

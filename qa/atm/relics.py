@@ -25,7 +25,7 @@ SATCHEL_FRAMES = {"relics-open", "relics-filled", "relics-hovered", "relics-drag
                   "relics-preview", "relics-distributed", "relics-diamonds", "relics-stone"}
 SATCHEL_CHECKS = {"relics-astral-one", "relics-astral-outside", "relics-astral-server",
           "relics-diamonds-server", "relics-stone-server", "relics-pair-server",
-          "relics-locked", "relics-real-hit", "relics-outside-hit", "relics-deposited-server",
+          "relics-locked", "relics-real-hit", "relics-outside-hit", "relics-deposited-server", "relics-retention",
           "relics-drag-release", "relics-withdrawn-server", "relics-quick-server",
           "relics-preview-only", "relics-preview-pixels", "relics-distribution-counts", "relics-distribution-server",
           "relics-cancelled", "relics-clean", "relics-final-server"}

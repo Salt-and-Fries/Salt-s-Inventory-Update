@@ -117,6 +117,29 @@ public final class RelicsFixture {
         return ready() && field(field(null, "active"), "slot") == player.inventoryMenu.getSlot(id);
     }
 
+    /** Reproduce ItemMixin's metric update on copies, including a simultaneous contents change. */
+    public static void retention(Player player, java.util.function.BiPredicate<ItemStack, ItemStack> accepts) {
+        try {
+            var bag = player.inventoryMenu.getSlot(BAG).getItem();
+            var item = bag.getItem().getClass();
+            var changed = bag.copy();
+            var relic = item.getMethod("getRelicData", LivingEntity.class, ItemStack.class)
+                    .invoke(bag.getItem(), player, changed);
+            var stats = read(relic, "getStatisticData");
+            var time = stats.getClass().getMethod("getMetricData", String.class).invoke(stats, "retention_time");
+            var tick = time.getClass().getMethod("addValue", double.class);
+            tick.invoke(time, 1D);
+            if (!accepts.test(bag, changed) || accepts.test(changed, bag))
+                throw new IllegalStateException("Expected only a forward Relics retention tick");
+            var emptied = changed.copy();
+            item.getMethod("setEntries", ItemStack.class, List.class).invoke(null, emptied, List.of());
+            if (accepts.test(bag, emptied)) throw new IllegalStateException("Accepted a changed nested inventory");
+            tick.invoke(time, 1D);
+            if (accepts.test(bag, changed) || !conserved(player, 7))
+                throw new IllegalStateException("Accepted multiple ticks or modified player inventory");
+        } catch (ReflectiveOperationException failure) { throw new IllegalStateException(failure); }
+    }
+
     /** The held-icon distribution path only activates for an entry larger than a vanilla stack. */
     public static void largeEntry(Player player, boolean offhand) {
         try {
