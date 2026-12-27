@@ -151,6 +151,8 @@ class FabricFixtureTests(unittest.TestCase):
                         names.update({"kkmrDlKT": "terrablender", "Tkikq67H": "regions_unexplored",
                                       "XaDC71GB": "lithostitched", "ccKDOlHs": "owo", "419699": "architectury",
                                       "227639": "twilightforest", "1294777": "exoconfig"})
+                    if profile.startswith("compasses-"):
+                        names.update({"252848": "naturescompass", "491794": "explorerscompass"})
                     if profile.startswith("macaw-"):
                         mod = pin["mod"]
                     write_jar(path, names.get(pin["project_id"], mod))
