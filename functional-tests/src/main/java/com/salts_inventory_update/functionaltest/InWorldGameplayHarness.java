@@ -30551,6 +30551,10 @@ public final class InWorldGameplayHarness {
         }
     }
 
+    private static boolean storageSortAvailable(AbstractContainerMenu menu) {
+        return (boolean) call(ClassFor("com.salts_inventory_update.internal.desktop.DesktopSortSlots"), "isStorage", menu);
+    }
+
     private static final class MagicaProbe {
         private static final String VERSION = VersionInfo.MINECRAFT_VERSION;
 
