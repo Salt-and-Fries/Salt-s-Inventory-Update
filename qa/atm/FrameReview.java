@@ -38,6 +38,7 @@ class FrameReview {
             boolean water = label.matches("pipe-md-fluid-(sample|refilled)");
             boolean xyTank = label.matches("xy-(tank|filled|drained)");
             boolean foundry = label.matches("pm-(foundry|large|large-ready|tanks|priority)");
+            boolean transferLabel = label.matches("tl-(itemstack|fluidstack)-(insert|extract)-reopened");
             boolean industrial = label.matches("industrial-(soul_laser_base-(stored|returned)|latex_processing_unit-(filled|processed))");
             boolean sushi = label.matches("sushi-(cooler_box-combined|fermentation_barrel-filled|rice_cooker|roller-(weighted|reopened))");
             boolean mystical = label.matches("mystical-(infuser|crafter-(loaded|jei-preview)"
@@ -60,7 +61,7 @@ class FrameReview {
             boolean frequency = label.matches("ender-(item|fluid)(-(personal-|team-)?(edit|reopen)|-handoff)?");
             if (!Files.isRegularFile(left) || !Files.isRegularFile(right)) {
                 notes.append(label).append(Files.isRegularFile(left) ? ",original only\n" : ",desktop only\n");
-                if (catalog || scoped || attachment || water || xyTank || foundry || industrial || sushi || mystical || pipe || requester || frequency || label.startsWith("cloud-") || create != null || label.equals("crashed-ship")
+                if (catalog || scoped || attachment || water || xyTank || foundry || transferLabel || industrial || sushi || mystical || pipe || requester || frequency || label.startsWith("cloud-") || create != null || label.equals("crashed-ship")
                         || label.startsWith("energy-") || label.startsWith("collector-")
                         || label.startsWith("rf-") || refinedGrid(label) || belt || laserPage || label.startsWith("laser-node")
                         || shelf || boat || meter || pylon || pocket || starlight || coven || label.startsWith("occnet-order")
@@ -91,6 +92,7 @@ class FrameReview {
             }
             if (xyTank) observation = compareXyTank(label, a, b, missing);
             if (foundry) observation = compareFoundry(label, a, b, missing);
+            if (transferLabel) observation = compareTransferLabel(label, a, b, missing);
             if (industrial) observation = compareIndustrial(label, a, b, missing);
             if (sushi) observation = compareSushi(label, a, b, missing);
             if (mystical) observation = compareMystical(label, a, b, missing);
@@ -548,6 +550,27 @@ class FrameReview {
             }
         }
         return glyphs;
+    }
+
+    private static String compareTransferLabel(String label, BufferedImage a, BufferedImage b,
+                                               java.util.List<String> missing) throws IOException {
+        if (a.getWidth() != 1280 || a.getHeight() != 900)
+            throw new IOException("Transfer Labels requires the hosted scale-2 capture");
+        // Anchor the lower three rows, then compare the first row including both
+        // side controls and the item sample. Only the water animation can vary.
+        var body = align(b, a.getRGB(490, 342, 300, 108, null, 0, 300), 490, 342, 300, 108, -40, 40, 2, 450);
+        boolean fluid = label.startsWith("tl-fluidstack-");
+        int fixed = body.pixels + differences(a, b, 490, 306, 60, 36, body.dx, body.dy)
+                + differences(a, b, 586, 306, 204, 36, body.dx, body.dy);
+        if (!fluid) fixed += differences(a, b, 550, 306, 36, 36, body.dx, body.dy);
+        String result = "controls, filters and upgrades=" + fixed;
+        if (fixed != 0) missing.add(label + " " + result + describeChange(a, b, 490, 306, 300, 144, body.dx, body.dy));
+        if (fluid) {
+            int water = waterDifference(a, b, body, 552, 308, 32, 20);
+            result += " animated water mean delta=" + water;
+            if (water > 12) missing.add(label + " " + result + describeChange(a, b, 552, 308, 32, 20, body.dx, body.dy));
+        }
+        return result;
     }
 
     private static String compareIndustrial(String label, BufferedImage a, BufferedImage b,
