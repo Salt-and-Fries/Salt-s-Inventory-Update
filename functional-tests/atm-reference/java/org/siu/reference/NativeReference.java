@@ -4766,7 +4766,8 @@ final class NativeReference {
                 () -> Client.screen(mc) != null && JeiLookup.VIEWER.equals(Client.screen(mc).getClass().getName())
                         && mc.player.containerMenu != mc.player.inventoryMenu
                         && AePatternFixture.MENU.equals(String.valueOf(BuiltInRegistries.MENU.getKey(
-                                mc.player.containerMenu.getType()))), 10, () -> {}));
+                                mc.player.containerMenu.getType()))), 10,
+                () -> JeiLookup.selectCategory(Client.screen(mc), AePatternFixture.category(plan.minecraft))));
         var point = new int[2];
         steps.add(new Step("ae2-crystal-jei", () -> {
             var screen = Client.screen(mc);

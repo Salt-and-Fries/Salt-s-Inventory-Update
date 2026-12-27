@@ -9534,8 +9534,15 @@ public final class InWorldGameplayHarness {
                 var access = com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserBridge.access();
                 access.setFilterText("");
                 var sample = mc.player.getInventory().getItem(9);
-                call(screen(), "enterJeiRecipeView", windowKind("JEI"), access.entryForItemStack(sample),
+                var window = windowKind("JEI");
+                call(screen(), "enterJeiRecipeView", window, access.entryForItemStack(sample),
                         com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserMode.RECIPES);
+                // JEI 15 sometimes lists item tags before the machine producing the focused item.
+                var categories = (List<?>) field(window, "jeiRecipeCategories");
+                String type = AePatternFixture.category(VersionInfo.MINECRAFT_VERSION);
+                var matching = categories.stream().filter(c -> type.equals(call(c, "category").getClass().getName()))
+                        .findFirst().orElseThrow(() -> new IllegalStateException("Missing JEI tab " + type));
+                call(screen(), "selectRecipeBrowserCategory", window, matching);
             }, () -> windowKind("JEI") != null, () -> {}, 10);
             var point = new double[2];
             add(label + "-jei", () -> {
@@ -9544,6 +9551,7 @@ public final class InWorldGameplayHarness {
                 var access = com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserBridge.access();
                 for (Object placement : (List<?>) call(screen(), "visibleJeiRecipePlacements", window, category)) {
                     var recipe = (com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserRecipe) call(placement, "recipe");
+                    if (!AePatternFixture.RECIPE.equals(recipe.recipeId())) continue;
                     var plan = access.recipeTransferPlan(recipe, currentSession().menu());
                     if (plan == null || plan.nativeAction() == null || !plan.nativeAction().enabled()) continue;
                     var rect = call(screen(), "jeiRecipeTransferButtonRect", placement, plan);

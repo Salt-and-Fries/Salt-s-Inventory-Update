@@ -16,7 +16,14 @@ public final class AePatternFixture {
     public static final String MENU = "ae2:patternterm";
     public static final String CRYSTAL = "mekanism:crystal_osmium";
 
+    public static final String RECIPE = "mekanism:processing/osmium/crystal/from_slurry";
+
     private AePatternFixture() {}
+
+    public static String category(String version) {
+        return (version.equals("1.20.1") ? "mekanism.client.jei" : "mekanism.client.recipe_viewer.jei")
+                + ".machine.ChemicalCrystallizerRecipeCategory";
+    }
 
     public static void prepare(MinecraftServer server, ServerPlayer player, BlockPos pos, Function<String, Item> items) {
         var power = pos.south();
@@ -91,7 +98,7 @@ public final class AePatternFixture {
                 Object recipe = api.getMethod("getRecipe").invoke(layout);
                 String key = String.valueOf(registry.invoke(category, recipe));
                 visible.add(category.getClass().getSimpleName() + "/" + key);
-                if (key.equals("mekanism:processing/osmium/crystal/from_slurry")) {
+                if (key.equals(RECIPE)) {
                     button = transferButton(card);
                     break;
                 }

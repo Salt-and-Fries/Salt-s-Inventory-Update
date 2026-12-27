@@ -90,19 +90,31 @@ public final class JeiLookup {
     /** Use JEI's published category instance, preserving JEI's item focus. */
     public static void select(Screen screen, String owner, String fieldName) {
         try {
+            select(screen, Class.forName(owner).getField(fieldName).get(null));
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot resolve " + owner + "." + fieldName, failure);
+        }
+    }
+
+    public static void selectCategory(Screen screen, String className) {
+        select(screen, className);
+    }
+
+    private static void select(Screen screen, Object target) {
+        try {
             var logic = logic(screen);
             var api = Class.forName("mezz.jei.gui.recipes.IRecipeGuiLogic");
             var category = Class.forName("mezz.jei.api.recipe.category.IRecipeCategory");
-            var target = Class.forName(owner).getField(fieldName).get(null);
             for (var current : (List<?>) api.getMethod("getRecipeCategories").invoke(logic)) {
-                if (target.equals(category.getMethod("getRecipeType").invoke(current))) {
+                if (target.equals(current.getClass().getName())
+                        || target.equals(category.getMethod("getRecipeType").invoke(current))) {
                     api.getMethod("setRecipeCategory", category).invoke(logic, current);
                     if (api.getMethod("getSelectedRecipeCategory").invoke(logic) == current) return;
                 }
             }
-            throw new IllegalStateException("Missing JEI tab " + owner + "." + fieldName);
+            throw new IllegalStateException("Missing JEI tab " + target);
         } catch (ReflectiveOperationException failure) {
-            throw new IllegalStateException("Cannot select " + owner + "." + fieldName, failure);
+            throw new IllegalStateException("Cannot select " + target, failure);
         }
     }
 }
