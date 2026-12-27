@@ -69,3 +69,13 @@ initialize one Minecraft screen. Adding Character to an existing
 desktop must initialize none. The separate `compass-character` frame
 requires both windows on the same desktop without an open server
 container. There is no standalone Character window in the original.
+
+| Minecraft and loader | Architectury file | Original | SIU |
+|---|---|---|---|
+| 26.1.2 NeoForge | 10515987 | [52075244263](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52075244263) | [52075241438](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52075241438) |
+| 26.1.2 Fabric | 10515986 | [52074766298](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52074766298) | [52074763051](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52074763051) |
+| 26.3 NeoForge | 10516099 | [52074772937](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52074772937) | [52074769661](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52074769661) |
+
+All listed desktop pairs have separate inventory and character frames
+with no duplicated post-init event. See [compasses](compasses.md#comparison-results)
+for the specific commits and capture counts.

@@ -1,0 +1,101 @@
+# Nature's Compass and Explorer's Compass
+
+Both items open the publisher's own top-level selector. Neither opens
+an inventory menu. SIU leaves the screen, permissions, search packets,
+worker and location overlay with their publisher. A second selector or
+an inventory-slot adapter would create competing input owners.
+
+## Original and desktop control
+
+The [shared route](../../functional-tests/src/main/java/org/siu/fixture/Compasses.java)
+uses the real held item in survival and opens it through the multiplayer
+game mode. Its disposable flat world has seed 424242 and permits
+structure generation. With this option off, Explorer's Compass on
+1.21.1 initializes `RandomSpreadSearchWorker.finished` to true. The
+[world options](../../functional-tests/src/main/java/org/siu/fixture/HostedWorld.java)
+leave the previous seed and generation settings intact for all other
+fixtures.
+
+Both pairs below ran at `d937a1d70` without the Architectury observer.
+The file IDs are the exact pack releases. Each desktop passed 66 checks
+and captured 22 frames.
+
+| NeoForge | Nature's file | Explorer's file | Original | SIU |
+|---|---|---|---|---|
+| 1.21.1 | 7892954 | 7892943 | [52073483782](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52073483782) | [52073480486](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52073480486) |
+| 26.1.2 | 7808597 | 7808575 | [52073490340](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52073490340) | [52073487155](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52073487155) |
+
+For either item, compare the matching `compass-biome-` and
+`compass-structure-` frames. Sorting changes the active category.
+Wheel input moves the list. Cancel returns to the world with no saved
+location. A new search for `plains` narrows the entries. Selection
+enables Search and leaves the other choices visible. The lists use
+the same translucent panels, left controls, selection shading and
+right scrollbar in each pair. Both item routes showed the inventory
+without the location overlay. Returning to the world restored Status,
+the target, coordinates and distance above the world on the left.
+Crouch-use cleared the target on both client and server.
+
+A selected structure can resolve to different valid villages. For
+example the 26.1.2 original and SIU controls found different villages
+in the same world preset. Verification matches the held stack's
+`minecraft:plains` or `minecraft:village_plains` result, X and Z
+against that run's actual server and checks the stack again after
+inventory and selector transitions. A fixed map coordinate would be
+the wrong acceptance criterion. A standalone selector must have no
+container slots and the SIU session list stays empty.
+
+The original control spent 14.46 seconds on 1.21.1 and 15.07 seconds
+on 26.1.2 between the first biome selector frame and the structure
+reset frame. These are capture timestamps including deliberate settling
+delays. They are not server search or rendering benchmarks.
+
+## Action and overlay checks
+
+The extended NeoForge pack profiles press **Search for Next** for
+Village Plains and require a second location, then search the group
+and require the publisher's group flag on the client and server. In
+the disposable world with commands allowed, the real **Teleport**
+button must be visible and active before use. The client's and server's
+horizontal positions must match the actual search result after travel.
+This checks a permitted teleport in single player. It does not simulate
+another user's permissions or assume that all servers enable travel.
+
+For example, the 26.1.2 original [52074374358](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52074374358) at
+`fb5ff535c` reports zero remaining distance at (−544, 400). Terrain
+is still arriving in the travel frame. Village structures are visible
+by the time the compass resets. The extra actions and overlay checks
+took that run to 20.44 seconds from first selector capture to final
+reset, about 5.37 seconds more than the original control.
+
+The overlay check samples bright letters with the matching shadow
+two physical pixels down and right at scale 2. At least 95% of the
+sampled ink must return in the same positions after closing inventory.
+At most 5% may remain over inventory or after reset. Both the
+[52074367974](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52074367974) original and [52074364518](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52074364518) desktop
+on 1.21.1 initially reported no ink because white text and its shadow
+rendered at 252 and 62 in each RGB channel. The 26.1.2 client used
+255 and 63. The check recognizes both measured pairs.
+
+## Comparison results
+
+Only the two NeoForge pack rows run the extra village controls.
+Every 26.x row includes the [Architectury listener and Character
+handoff](architectury.md#direct-observation). All listed pairs play
+through both searches. The [profile pins](../../qa/atm/compasses.json)
+identify the exact releases.
+
+| Minecraft and loader | Revision | Original | SIU | Desktop checks / captures |
+|---|---|---|---|---|
+| 1.21.1 NeoForge | `22ed99269` | [52075238308](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52075238308) | [52075235452](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52075235452) | 80 / 27 |
+| 26.1.2 NeoForge | `22ed99269` | [52075244263](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52075244263) | [52075241438](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52075241438) | 82 / 28 |
+| 26.1.2 Fabric | `07a899bb0` | [52074766298](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52074766298) | [52074763051](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52074763051) | 70 / 23 |
+| 26.3 NeoForge | `07a899bb0` | [52074772937](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52074772937) | [52074769661](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52074769661) | 70 / 23 |
+
+The two final pack originals took 18.88 seconds and 20.20 seconds,
+respectively, across the same capture interval. All four pack
+clients reached their own selected location. Reset showed a generated
+village in each case. The 26.3 selector starts with Abandoned Camp
+variants on both sides. These entries precede Ancient City, which
+appears first in the 26.1.2 list. A vanilla recipe toast briefly covers
+part of the 26.3 desktop background without changing the list position.

@@ -180,3 +180,38 @@ room for the caret. All four originals logged
 clears offline rows so stale requests cannot be selected. These runs
 test four machines and one player, including removal and replacement
 of a machine. They do not simulate competing players.
+
+## Applied Flow Analytics
+
+The Flow Terminal controls time buckets through its granularity button.
+The publisher uses the wheel for list scrolling. Inspect the real
+terminal on a powered network with a drive and cell. Open the copper
+entry for a 37-ingot injection, hover the estimate, use Back and
+Forward around a second item, and inject another 37 copper. Change the
+time bucket from seconds to minutes without reopening the part.
+
+On `4a70863fa` the button hit succeeded, and both SIU screens changed
+locally, but the server host retained the previous setting
+([52074067594](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52074067594) and [52074074053](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52074074053)). The publisher sends an AE2 config packet
+directly. Only the monitor and emitter were forwarding this packet
+through their session. `e35fdf37c` includes the exact terminal menu in
+the same dispatch and keeps the original server checks. No new message
+type or client-owned setting is needed.
+
+| NeoForge | AE2 / Flow | Original on `4a70863fa` | Desktop on `07a899bb0` | Paired captures |
+| --- | --- | --- | --- | --- |
+| 1.21.1 | 19.2.20 / 1.21.1-1.0.2 | [52074070822](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52074070822) | [52074750353](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52074750353) | [52075424164](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52075424164) |
+| 26.1.2 | 26.1.16-beta / 26.1.2-2.0.1 | [52074077283](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52074077283) | [52074753429](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52074753429) | [52075427506](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52075427506) |
+
+Both desktop clients passed 41 checks and captured ten frames. The
+server part must report the new bucket, the details must retain all 74
+ingots and the list must resume within one session. Compare
+`ae2-flow-restock` and `ae2-flow-longer` for the two refreshes. The
+side strip, graph scale and lower summary retain the original layout.
+Window controls fit above the graph outside the item banner. Estimates
+vary with the elapsed sample time. These short histories exercise real
+updates and aggregation without simulating hours of offline storage.
+
+The emitter amount and monitor interval and curve have separate coverage
+in `aeaddons` (1.21.1 original [51209170560](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51209170560), desktop [52066702166](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52066702166),
+26.1.2 original [51209176723](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51209176723), desktop [52066708124](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52066708124)).
