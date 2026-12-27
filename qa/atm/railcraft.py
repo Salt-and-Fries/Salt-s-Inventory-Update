@@ -65,10 +65,12 @@ def editor_frames(mc):
     for name, screen in editors(mc).items():
         views = {"": screen, "-edit": screen, "-reopen": screen}
         if name == "golden_ticket":
-            views["-help"] = screen
+            views.update(dict.fromkeys(("-help", "-discard", "-restored"), screen))
         if name == "routing_table_book":
             for page in ("help", "title"):
                 views["-" + page] = screen + page.title() if mc == "26.1.2" else screen
+            views["-named"] = views["-title"]
+            views["-revision"] = views["-revised"] = screen
         for suffix, view in views.items():
             frames["edit-" + name + suffix] = (MOD + ":" + name, "mods.railcraft.client.gui.screen." + view + "Screen")
     return frames

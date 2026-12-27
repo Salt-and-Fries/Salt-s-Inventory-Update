@@ -70,6 +70,7 @@ public record RailEditors(String version, Supplier<BlockPos> origin, Supplier<Ob
     }
 
     private static final String ROUTE = "Dest=Quarry";
+    private static final String BOOK_NAME = "Mining";
 
     private final class Trial {
         private final Editor editor;
@@ -105,6 +106,66 @@ public record RailEditors(String version, Supplier<BlockPos> origin, Supplier<Ob
             }, 6);
             steps.add(name + "-closed", RailEditors.this::escape, this::closed, () -> {}, 7);
             steps.add(name + "-persist", () -> server.accept(this::verify), done, () -> {}, 2);
+            if (editor == Editor.TICKET) cancelTicket();
+            if (editor == Editor.BOOK) renameBook();
+        }
+
+        private void cancelTicket() {
+            String name = editor.label;
+            steps.add(name + "-again", this::use, this::opened, () -> {}, 5);
+            steps.add(name + "-discard", () -> replace((EditBox) field(active.get(), "editBoxDest"), "Dest=Depot"),
+                    this::opened, () -> {
+                        text(active.get(), "editBoxDest", "Dest=Depot");
+                        capture.accept(name + "-discard", editor.id);
+                    }, 5);
+            steps.add(name + "-cancel", () -> click(button(CommonComponents.GUI_CANCEL.getString())), this::closed, () -> {}, 7);
+            steps.add(name + "-unchanged", () -> server.accept(this::verify), done, () -> {}, 4);
+            steps.add(name + "-restored", this::use, this::opened, () -> {
+                text(active.get(), "editBoxDest", ROUTE);
+                capture.accept(name + "-restored", editor.id);
+            }, 6);
+            steps.add(name + "-exit", RailEditors.this::escape, this::closed, () -> {}, 5);
+        }
+
+        private void renameBook() {
+            String name = editor.label;
+            boolean separate = version.equals("26.1.2");
+            BooleanSupplier naming = () -> separate ? shown("RoutingTableBookTitleScreen")
+                    : opened() && (boolean) field(active.get(), "editingTitle");
+            steps.add(name + "-again", this::use, this::opened, () -> {}, 5);
+            steps.add(name + "-name", () -> click(field(active.get(), "titleButton")), naming, () -> {}, 5);
+            steps.add(name + "-named", () -> {
+                if (separate) replace((EditBox) field(active.get(), "titleBox"), BOOK_NAME);
+                else CreativeInput.type((Screen) active.get(), BOOK_NAME, CreativeInput.classic(version));
+            }, naming, () -> capture.accept(name + "-named", editor.id), 5);
+            steps.add(name + "-name-save", this::save, this::closed, () -> {}, 8);
+            steps.add(name + "-name-server", () -> server.accept(this::verifyNamed), done, () -> {}, 4);
+            steps.add(name + "-read", this::use, this::opened, () -> {
+                var mc = Minecraft.getInstance();
+                verifyNamed(mc.player, mc.level);
+            }, 5);
+            steps.add(name + "-revision", () -> {
+                var screen = (Screen) active.get();
+                CreativeInput.tap(screen, InputConstants.KEY_END, CreativeInput.classic(version));
+                CreativeInput.type(screen, "2", CreativeInput.classic(version));
+                expected = List.of(ROUTE + "2");
+            }, () -> opened() && expected.equals(field(active.get(), "pages")),
+                    () -> capture.accept(name + "-revision", editor.id), 5);
+            steps.add(name + "-revise", this::save, this::closed, () -> {}, 8);
+            steps.add(name + "-revision-server", () -> server.accept(this::verifyNamed), done, () -> {}, 4);
+            steps.add(name + "-revised", this::use, this::opened, () -> {
+                var mc = Minecraft.getInstance();
+                verifyNamed(mc.player, mc.level);
+                if (!expected.equals(field(active.get(), "pages"))) throw new IllegalStateException("Wrong revised page");
+                capture.accept(name + "-revised", editor.id);
+            }, 6);
+            steps.add(name + "-exit", RailEditors.this::escape, this::closed, () -> {}, 5);
+        }
+
+        private void verifyNamed(Player player, Level level) {
+            verify(player, level);
+            var title = player.getMainHandItem().getHoverName().getString();
+            if (!title.contains(BOOK_NAME)) throw new IllegalStateException("Lost book name after " + expected + ": " + title);
         }
 
         private void page(String kind) {
@@ -296,9 +357,13 @@ public record RailEditors(String version, Supplier<BlockPos> origin, Supplier<Ob
                 button.getX() + button.getWidth() / 2, button.getY() + button.getHeight() / 2);
     }
 
-    private void replace(EditBox box, String text) throws ReflectiveOperationException {
+    private void replace(EditBox box, String text) {
         click(box);
-        CreativeInput.replace((Screen) active.get(), box, text, CreativeInput.classic(version));
+        try {
+            CreativeInput.replace((Screen) active.get(), box, text, CreativeInput.classic(version));
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot type in Railcraft editor", failure);
+        }
     }
 
     private static void text(Object screen, String name, String expected) {

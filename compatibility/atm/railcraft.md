@@ -10,7 +10,7 @@ The 38 menu IDs in `RailMenus` map to 23 station routes, 11 vehicle routes and 1
 * The machine area stays intact while SIU supplies the title, frame and player inventory. Rail routing locks cross into the title row. Maintenance toggles and the steam turbine usage gauge extend into the inventory caption row. Each is explicitly retained. A fixed cut along the inventory caption clipped multiple slots in [51359321235](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51359321235) and the tank car in [51361738147](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51361738147). The hosted checks now include complete cell bounds and side-by-side review of the lower controls.
 * Native fluid and energy widget changes address one open menu ID and expected type. The client index drops the type on close and holds no menu references. Each station profile changes a tank after opening and checks the 2,000 mB update. The detector button changes the active filters on the server.
 * Phantom slots remain virtual. The optional JEI sample handler checks the live session, visibility, active phantom slot, stack and placement validity, spectator status and empty cursor. Forge binds JEI's drag target to the actual owning screen. The separate JEI profile checks cancellation, a sample dropped into the loader, the server-side result and ordinary recipe access. The station, vehicle and structure profiles run without JEI.
-* The publisher's standalone editors (signal boxes, track settings, tickets and routing books) are ordinary screens outside inventory hosting. Their full editing and persistence behavior has not been exercised here.
+* Signal boxes, track settings, tickets and routing books remain standalone publisher screens. The `railedit` profile checks opening, editing, saving, escaping and reopening the same block or held item.
 
 ## Hosted evidence
 
@@ -73,3 +73,31 @@ A directed transfer of four apples and a pointer deposit of three
 cobblestone in the last cell still dispose of them. The barrel retains
 all four stacks. The lid stays open with one viewer through multiple
 recounts and closes with zero viewers.
+
+## Standalone editors
+
+[RailEditors](../../functional-tests/src/main/java/org/siu/fixture/RailEditors.java)
+uses a held item, a crowbar on a track or an empty-hand interaction on a
+block. It clicks controls in the publisher's own screen and checks the
+block entity, block state or item on the server after saving. It then
+reopens the same source, checks the value on the client and verifies
+that a subsequent Escape leaves the saved result intact. The player
+keeps the inventory menu and an empty cursor throughout.
+
+* Train detector size, signal capacitor delay, launcher force, embarking
+  radius, default signal aspect, analog range, receiver actions and the
+  switch motor trigger all change through their original controls.
+  NeoForge additionally covers delayed locking and messenger tracks.
+* The Golden Ticket opens Help and saves `Dest=Quarry`. The book
+  visits Help and the title editor before saving and reopening a page.
+  On 26.1.2 the Help and title screens have separate lifetimes.
+
+On 26.1.2, [52050762419](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52050762419) and [52050759230](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52050759230) at `7bbe35614` produced 40
+original and 41 SIU frames, with 153 SIU checks. In [52051715124](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52051715124) the
+analog range remains `2-4`, the launcher retains force 6 and the
+signal controller reopens with Blink Yellow. The book retains its
+blue frame, winding page corner, page indicator, Help text and Back
+button. The Messenger Track's Action Bar caption scrolls through the
+same narrow area in both captures, at slightly different phases.
+These editor checks are independent of the two failed upstream
+renderer cases above.

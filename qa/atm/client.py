@@ -1159,6 +1159,8 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         menus = set()
         frames.update(railcraft.editor_frames(mc))
         required.update(name + "-standalone" for name in railcraft.editor_frames(mc))
+        required.update({"edit-golden_ticket-cancel", "edit-golden_ticket-unchanged",
+                         "edit-routing_table_book-name-server", "edit-routing_table_book-revision-server"})
         required.update("edit-" + name + "-" + step for name in railcraft.editors(mc)
                         for step in ("open", "edit", "save", "server", "reopen", "closed", "persist"))
     elif scenario == "railvoid":
