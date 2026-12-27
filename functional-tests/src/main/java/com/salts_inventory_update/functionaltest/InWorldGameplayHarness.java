@@ -11589,10 +11589,11 @@ public final class InWorldGameplayHarness {
             // Picking up the ring also unlocks the Freezer's ice ring recipe.
             // Keep the same recipe history as the original client.
             new AetherProbe().cloud();
-            for (String key : List.of("altar", "freezer", "incubator"))
+            for (String key : List.of("altar", "freezer"))
                 BlockScenarios.addContainer("aether-" + key, "aether:" + key, 0, "aether:" + key);
-            // Keep the boat's diamond balance independent of the seeded Treasure Chest.
+            // Keep the dock clear of both the baby Moa and the Treasure Chest's five diamonds.
             BoatRoutes.schedule(ChestVessel.SKYROOT);
+            BlockScenarios.addContainer("aether-incubator", "aether:incubator", 0, "aether:incubator");
             BlockScenarios.addContainer("treasure-chest", "aether:treasure_chest", 0, "minecraft:generic_9x3");
             add("aether-lore-prepare", () -> server(() -> {
                 var p = player();
@@ -23832,6 +23833,10 @@ public final class InWorldGameplayHarness {
                 () -> check(prefix + "authority", Boolean.TRUE.equals(task.join())), 6);
             add(prefix + "close", InWorldGameplayHarness::closeWindows,
                 () -> sessions().isEmpty() && nativeScreen() == null && !mc.player.isCrouching(), () -> {}, 8);
+            if (vessel == ChestVessel.SKYROOT) add(prefix + "seat", () -> server(() ->
+                    serverLevel(player()).getEntity(id.get()).getPassengers().isEmpty()),
+                    () -> taskDone() && mc.level.getEntity(id.get()).getPassengers().isEmpty(),
+                    () -> check(prefix + "seat-free", Boolean.TRUE.equals(task.join())), 4);
             if (SCENARIO.equals("boats")) separateOwner(id, version);
             add(prefix + "mount", () -> HostedInput.interact(mc, id.get(), version),
                 () -> mc.player.getVehicle() != null && mc.player.getVehicle().getId() == id.get(), () -> {}, 10);

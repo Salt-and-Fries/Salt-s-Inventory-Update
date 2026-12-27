@@ -499,8 +499,8 @@ final class NativeReference {
         if (mcjty) breakProjectors(true);
         if (plan.scenario.equals("starlight")) merchant(HostedMerchant.gatekeeper());
         plan.blocks.forEach((name, id) -> {
-            // Replacing a full Treasure Chest drops its five diamonds onto the boat ramp.
-            if (plan.scenario.equals("aether") && name.equals("treasure-chest"))
+            // Keep the dock clear of both the baby Moa and the Treasure Chest's five diamonds.
+            if (plan.scenario.equals("aether") && name.equals("aether-incubator"))
                 new BoatRoutes().schedule(ChestVessel.SKYROOT);
             if (name.equals("det-auto")) automaticTable(id, true);
             if (name.equals(DecorationFixture.PLACED)) {
@@ -2430,6 +2430,10 @@ final class NativeReference {
                     "Chest boat deposit lost items"))));
             close(prefix + "sneak", false);
             steps.add(new Step(prefix + "stand", () -> {}, () -> !mc.player.isCrouching(), 6, () -> {}));
+            if (vessel == ChestVessel.SKYROOT) steps.add(new Step(prefix + "seat", () -> server(player ->
+                    require(Client.level(player).getEntity(id.get()).getPassengers().isEmpty(),
+                            "Another passenger occupied Skyroot before mounting")),
+                    () -> mc.level.getEntity(id.get()).getPassengers().isEmpty(), 4, () -> {}));
             if (plan.scenario.equals("boats")) separateOwner(id);
             steps.add(new Step(prefix + "mount", () -> HostedInput.interact(mc, id.get(), plan.minecraft),
                 () -> mc.player.getVehicle() != null && mc.player.getVehicle().getId() == id.get(), 10, () -> {}));
