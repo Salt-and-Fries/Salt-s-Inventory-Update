@@ -36,6 +36,45 @@ a registered pattern available to that player and a valid socket count before
 the publisher may clear old ingredients. Native slot-state updates return to
 the same hosted menu and screen.
 
-These checks cover the initial unlocked options. Scrolling a long unlocked
-list, more complex data-pack patterns and multiplayer contention still need
-additional evidence.
+## Learned patterns and changing the recipe
+
+Both clients at `2eb2fc68f` use the publisher's player data to teach
+five additional patterns. Nine choices exceed the eight visible rows.
+Both desktop runs passed 65 checks and captured 14 frames.
+
+| Target | Original | Desktop | Paired images | Measurements at `3ed0feef7` |
+| --- | --- | --- | --- | --- |
+| 1.21.1 | [52099019237](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52099019237) | [52099015991](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52099015991) | [52099665936](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52099665936) | [52100543299](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52100543299) |
+| 26.1.2 | [52099027262](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52099027262) | [52099022599](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52099022599) | [52099669457](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52099669457) | [52100547045](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52100547045) |
+
+After reopening the station, scroll down one row, drag the thumb to
+both stops and choose Bane Ring at the bottom. Deposit five ingots in
+its first socket. Switching to Rhinestone Amulet must return those five
+to the one remaining ingot in the inventory. The four-socket layout then
+accepts six gold and three individual diamonds. The probe inspects
+the amulet's real pattern and part materials and takes the output.
+The server and client must agree on exactly the first ring and the new
+necklace, empty station slots, no leftover payment and no carried item.
+
+In `jewelry-amulet` the chain, three rhinestones and active result line
+up with their native centers. The preview shows all four ingredients,
+quality and armor values down to the bottom border. The rotating model
+can face away on 1.21.1. The 26.1.2 preview shows the static item sprite.
+
+Each comparison checks ten station frames. The 54 × 292 pattern rail and
+302 × 122 work surface match exactly after translation and accounting
+for one native overlay. In `jewelry-change` the original Diamond tooltip
+obscures 1,096 pixels. The review retains that raw count and checks the
+covered 92 × 12 rectangle against the empty amulet sockets in the native
+`jewelry-completed` frame. It also checks for a clean gray surface where
+the original heading moved into the desktop title bar.
+
+All eight details panels matched in width, height and measured bright
+pixels despite changes in the world behind the translucent background.
+The completed amulet preview was 230 × 396 on 1.21.1 and 230 × 362 on
+26.1.2, with zero differences among 6,300 and 9,648 measured pixels
+respectively. The rotating 1.21.1 model gets a separate gold visibility
+check. Both guide views were paired without pixel assertions.
+
+Check additional data-pack patterns and contention between two connected
+players separately.

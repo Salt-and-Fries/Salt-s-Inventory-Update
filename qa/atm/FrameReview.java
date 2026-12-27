@@ -57,6 +57,7 @@ class FrameReview {
                     + "|(binder|curio|caster|jar|carrier)-loaded|(repository|altar)(-stored)?)");
             boolean magica = label.startsWith("magica-");
             boolean jewelry = label.startsWith("jewelry-") && !label.matches("jewelry-(guide|page)");
+            boolean astral = label.startsWith("astral-") && !label.matches("astral-(tome|paper)");
             boolean station = label.matches("spells-(anvil|forge|inscription)(-(preview|crafted|next|end|top))?");
             boolean boat = label.matches("boats-([a-z]+-)?(sneak|riding|return|second|second-return)")
                 || label.matches("transmitter-(open|return)");
@@ -75,7 +76,7 @@ class FrameReview {
                 if (catalog || scoped || attachment || water || xyTank || foundry || drawer || furnace || transferLabel || industrial || sushi || mystical || pipe || requester || frequency || label.startsWith("cloud-") || create != null || label.equals("crashed-ship")
                         || label.startsWith("energy-") || label.startsWith("collector-")
                         || label.startsWith("rf-") || refinedGrid(label) || belt || laserPage || label.startsWith("laser-node")
-                        || shelf || colony || ars || magica || jewelry || station || boat || meter || torch || room || pylon || pocket || starlight || coven || label.startsWith("occnet-order")
+                        || shelf || colony || ars || magica || jewelry || astral || station || boat || meter || torch || room || pylon || pocket || starlight || coven || label.startsWith("occnet-order")
                         || label.startsWith("classic-request") || scriptEditor(label)
                         || label.matches("idnet-(focus|search|rename|delete)")
                         || label.startsWith("transmog-") || label.matches("overlays-(filter|off)")
@@ -140,6 +141,7 @@ class FrameReview {
             if (ars) observation = compareArs(label, a, b, files.contains("ars-altar.png"), missing);
             if (magica) observation = compareMagica(label, a, b, files.contains("magica-obelisk.png"), missing);
             if (jewelry) observation = compareJewelry(label, a, b, missing);
+            if (astral) observation = compareAstral(label, a, b, missing);
             if (station) observation = compareSpellbooks(label, a, b, missing);
             if (boat) observation = compareBoat(label, a, b, missing);
             if (meter) observation = compareMeter(label, a, b, files.contains("meter-monitor.png"), missing);
@@ -1725,6 +1727,42 @@ class FrameReview {
         }
         String note = "changed pixels=" + changed + " " + area + " " + shift;
         if (changed != 0) missing.add(label + " " + note);
+        return note;
+    }
+
+    private static String compareAstral(String label, BufferedImage a, BufferedImage b,
+            java.util.List<String> missing) throws IOException {
+        if (a.getWidth() != 1280 || a.getHeight() != 900)
+            throw new IOException("Astral Sorcery requires the hosted scale-2 capture");
+        boolean paper = label.equals("astral-pages");
+        boolean stars = label.startsWith("astral-luminance") || label.startsWith("astral-radiance");
+        // Keep both sets of relay sockets, the focus and output frames.
+        // Six pixels on either side can include transparent corner cutouts.
+        var area = paper ? new Body(470, 292, 340, 138)
+                : stars || label.equals("astral-expanded") ? new Body(390, 194, 500, 330)
+                : new Body(430, 234, 420, 250);
+        int x = area.x, y = area.y, w = area.width, h = area.height;
+        var shift = align(b, a.getRGB(x, y, w, h, null, 0, w), x, y, w, h, -16, 16, 2, 368);
+        int changed = shift.pixels, bevel = 0, nativeStars = 0, desktopStars = 0;
+        if (!paper) {
+            // The player's inventory covers most of the original bottom edge.
+            // Compare the replacement to the unobscured strip at its left.
+            for (int j = 0; j < 6; j++) for (int i = 0; i < w; i++)
+                if (a.getRGB(x, y + h + 24 + j) != b.getRGB(x + shift.dx + i, y + shift.dy + h + j)) bevel++;
+        }
+        if (stars) {
+            // Positions are seeded by the altar's world coordinates and the
+            // brightness flickers. Both starfields must draw on black.
+            changed -= differences(a, b, 724, 366, 124, 124, shift.dx, shift.dy);
+            for (int j = 366; j < 490; j++) for (int i = 724; i < 848; i++) {
+                if ((a.getRGB(i, j) & 0xffffff) != 0) nativeStars++;
+                if ((b.getRGB(i + shift.dx, j + shift.dy) & 0xffffff) != 0) desktopStars++;
+            }
+        }
+        String note = "work=" + changed + " bevel=" + bevel + " " + shift
+                + (stars ? " star pixels=" + nativeStars + "/" + desktopStars : "");
+        if (changed != 0 || bevel != 0 || stars && (nativeStars < 24 || desktopStars < 24
+                || nativeStars > 4096 || desktopStars > 4096)) missing.add(label + " " + note);
         return note;
     }
 
