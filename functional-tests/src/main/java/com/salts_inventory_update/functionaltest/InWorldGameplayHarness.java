@@ -135,6 +135,7 @@ import org.siu.fixture.RechiseledFixture;
 import org.siu.fixture.PowahFixture;
 import org.siu.fixture.RefinedFixture;
 import org.siu.fixture.RefinedAnalytics;
+import org.siu.fixture.RefinedCrafterName;
 import org.siu.fixture.RefinedBurst;
 import org.siu.fixture.RefinedRadio;
 import org.siu.fixture.RefinedStickJob;
@@ -5533,6 +5534,7 @@ public final class InWorldGameplayHarness {
                 () -> !mc.player.isShiftKeyDown(), () -> {}, 5);
         if (label.equals("rs-grid") || label.equals("rs-classic-grid")) addRefinedGrid(null);
         if (label.equals("rs-flow_grid")) AnalyticsProbe.flow(label);
+        if (RefinedCrafterName.applies(label)) AnalyticsProbe.autocrafter(label);
         if (label.equals("rs-network_energizer")) AnalyticsProbe.energizer();
         if (label.equals("rs-detector") || RefinedFixture.advancedFilter(label)) addRefinedFilter(label);
         if (label.equals("rs-step_crafter")) {
@@ -16939,6 +16941,28 @@ public final class InWorldGameplayHarness {
         static net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?> owner() {
             return (net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?>)
                     field(field(activeWindow, "apiState"), "screen");
+        }
+
+        static void autocrafter(String label) {
+            var probe = new RefinedCrafterName();
+            for (boolean save : new boolean[]{false, true}) {
+                var name = label + (save ? "-saved" : "-cancel");
+                add(name + "-edit", () -> {
+                    var button = probe.edit(owner());
+                    clickProjected(new DesktopWindowBounds(button.getX() - number(owner(), "leftPos"),
+                            button.getY() - number(owner(), "topPos"), button.getWidth(), button.getHeight()), -1);
+                }, () -> probe.editing(owner()), () -> {}, 5);
+                add(name + "-type", () -> probe.type(owner(), screen(), VersionInfo.MINECRAFT_VERSION, save),
+                        () -> nativeScreen() == screen() && probe.editing(owner()), () -> {
+                            if (!save) capture(label + "-draft");
+                        }, 5);
+                add(name, () -> probe.finish(screen(), VersionInfo.MINECRAFT_VERSION, save),
+                        () -> nativeScreen() == screen() && owner().getMenu() == currentSession().menu()
+                                && probe.displayed(owner(), save), () -> capture(name), 8);
+                add(name + "-authority", () -> server(() -> probe.authoritative(serverLevel(player()).getBlockEntity(origin), save)
+                                && serverMenu().getCarried().isEmpty() && player().inventoryMenu.getCarried().isEmpty()),
+                        InWorldGameplayHarness::taskDone, () -> check(name + "-server", Boolean.TRUE.equals(task.join())), 4);
+            }
         }
 
         static void flow(String label) {

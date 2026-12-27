@@ -1864,6 +1864,10 @@ def verify(plan, expected, output):
                 required[label] = "com.ultramega.refinedwirelessupgrades.common.screen." + screen
     if plan["scenario"] == "refined":
         required.update(dict.fromkeys(refined.FRAMES, SCREEN_PACKAGES["refinedstorage"]))
+    if plan["scenario"] in ("refined", "rstiers"):
+        for probe, label in refined.CRAFTER_NAMES.items():
+            if label in plan["blocks"]:
+                required[probe] = SCREEN_PACKAGES[plan["blocks"][label].split(":")[0]]
     if plan["scenario"] == "powah":
         if plan["minecraft"] != "1.20.1":
             required.update(dict.fromkeys(client.POWAH_DRAINS, SCREEN_PACKAGES["powah"]))
@@ -2850,7 +2854,12 @@ def verify(plan, expected, output):
                 raise RuntimeError("Wrong Forge Refined Storage action owner for " + label)
         if plan["scenario"] == "rsroutes" and label in refined.MOUNTED and frame["menu"] != refined.MOUNTED[label]:
             raise RuntimeError("Wrong Refined Storage mounting route for " + label)
-        if (plan["scenario"] == "refined" and label.startswith("rs-")) or label in refined.PATTERNS:
+        if label in refined.CRAFTER_NAMES:
+            source = refined.CRAFTER_NAMES[label]
+            block = plan["blocks"][source]
+            if (frame["block"], frame["menu"], frame["screen"]) != (block, block, report["frames"][source]["screen"]):
+                raise RuntimeError("Wrong autocrafter editor owner for " + label)
+        elif (plan["scenario"] == "refined" and label.startswith("rs-")) or label in refined.PATTERNS:
             block = refined.FRAMES.get(label, label[3:])
             if frame["block"] != "refinedstorage:" + block or frame["menu"] != refined.menu(block):
                 raise RuntimeError("Wrong Refined Storage owner for " + label)

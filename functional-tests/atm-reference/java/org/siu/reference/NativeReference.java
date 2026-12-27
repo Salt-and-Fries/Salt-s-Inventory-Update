@@ -145,6 +145,7 @@ import org.siu.fixture.RechiseledFixture;
 import org.siu.fixture.PowahFixture;
 import org.siu.fixture.RefinedFixture;
 import org.siu.fixture.RefinedAnalytics;
+import org.siu.fixture.RefinedCrafterName;
 import org.siu.fixture.RefinedBurst;
 import org.siu.fixture.RefinedRadio;
 import org.siu.fixture.RefinedStickJob;
@@ -10307,6 +10308,7 @@ final class NativeReference {
         if (name.equals("rs-grid") || name.equals("rs-classic-grid")) refinedGrid(id, null);
         if (name.equals("rs-pattern_grid")) refinedPatterns(id);
         if (name.equals("rs-flow_grid")) flowSnapshots(id);
+        if (RefinedCrafterName.applies(name)) autocrafterName(name, id);
         if (name.equals("rs-network_energizer")) networkEnergizer(id);
         if (name.startsWith("rs-chemical-") || name.startsWith("rs-type-")) steps.add(new Step(name + "-gauge",
                 () -> Client.hover(mc, containerScreen(), 88, 89), () -> true, 8, () -> {
@@ -10862,6 +10864,26 @@ final class NativeReference {
         var dialog = Client.screen(mc);
         var widget = RefinedFixture.tagControl(dialog, confirm);
         Client.clickAbsolute(dialog, widget.getX() + 4, widget.getY() + 4);
+    }
+
+    private void autocrafterName(String label, String id) {
+        var probe = new RefinedCrafterName();
+        for (boolean save : new boolean[]{false, true}) {
+            var name = label + (save ? "-saved" : "-cancel");
+            steps.add(new Step(name + "-edit", () -> {
+                var button = probe.edit(containerScreen());
+                Client.clickAbsolute(containerScreen(), button.getX() + button.getWidth() / 2, button.getY() + button.getHeight() / 2);
+            }, () -> probe.editing(containerScreen()), 5, () -> {}));
+            steps.add(new Step(name + "-type", () -> probe.type(containerScreen(), containerScreen(), plan.minecraft, save),
+                    () -> probe.editing(containerScreen()), 5, () -> {
+                        if (!save) capture(label + "-draft", id);
+                    }));
+            steps.add(new Step(name, () -> probe.finish(containerScreen(), plan.minecraft, save),
+                    () -> probe.displayed(containerScreen(), save), 8, () -> capture(name, id)));
+            steps.add(new Step(name + "-server", () -> server(p -> require(
+                    probe.authoritative(Client.level(p).getBlockEntity(origin), save) && p.containerMenu.getCarried().isEmpty(),
+                    "Autocrafter name or cursor mismatch at " + name)), () -> pending.isDone(), 4, () -> {}));
+        }
     }
 
     private void stepName(String id) {

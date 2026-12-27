@@ -124,6 +124,8 @@ TIER_PRIORITIES = {label + "-priority": label for label in EXTRA_BLOCKS | DISKS 
                    and "-infinite" not in label}
 ADVANCED_FILTERS = {label + suffix: label for label in EXTRA_BLOCKS | CLASSIC_EXTRA
                     if label.endswith(("advanced_importer", "advanced_exporter")) for suffix in ("-filter", "-clear")}
+CRAFTER_NAMES = {label + suffix: label for label in ("rs-autocrafter", "rs-cable-elite_autocrafter", "rs-extra-gold_crafter")
+                 for suffix in ("-draft", "-cancel", "-saved")}
 CLASSIC_MODES = {"rs-classic-universal-" + mode for mode in ("crafting", "fluid", "normal")}
 CLASSIC_RADIO = {"rs-classic-radio-deposit", "rs-classic-radio-reconnect"}
 CLASSIC_TIER_ITEMS = {"rs-classic-wireless_universal_grid": "universalgrid:creative_wireless_universal_grid",

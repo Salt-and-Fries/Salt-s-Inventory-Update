@@ -2107,6 +2107,12 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         required.update({"pack-jei-provider", "pack-jei-default-tab", "pack-jei-filter", "pack-jei-restore",
                          "tabs-type-g", "tabs-type-h", "tabs-input-isolated",
                          "tabs-button-close", "tabs-independent", "tabs-hide-only", "tabs-show-only"})
+    if scenario in ("refined", "rstiers"):
+        for probe, label in refined.CRAFTER_NAMES.items():
+            if label in menus:
+                frames.add(probe)
+                if not probe.endswith("-draft"):
+                    required.add(probe + "-server")
     if scenario in DUNGEON_STORAGE or scenario == "uncraft":
         chests = uncraft.storage(mc) if scenario == "uncraft" else DUNGEON_STORAGE[scenario]
         frames.update(chests)
