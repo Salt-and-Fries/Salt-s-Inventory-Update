@@ -1776,6 +1776,8 @@ class FrameReview {
         }
         // Locate the panel on its engraved corner, then keep the same translation for every control.
         boolean gem = label.contains("gem_case");
+        // The empty case and the configured case show different gem lists.
+        boolean flames = gem && (label.endsWith("-loaded") || label.endsWith("-selected"));
         var panel = align(b, a.getRGB(464, 220, 48, 40, null, 0, 48), 464, 220, 48, 40,
                 gem ? -320 : -464, 464, 2, 614);
         int changed = 0, checked = 0, attachment = 0, animation = 0;
@@ -1797,7 +1799,7 @@ class FrameReview {
                 // their complete silhouettes, including every cutout in the artwork.
                 boolean animated = gem && x >= 506 && x < 718 && (x - 506) % 36 < 32
                     && (y >= 358 && y < 390 || x >= 650 && y >= 320 && y < 352);
-                if (animated && (x >= 650 && y >= 358 || gemInk(original) && gemInk(desktop))) animation++;
+                if (animated && (flames && x >= 650 && y >= 358 || gemInk(original) && gemInk(desktop))) animation++;
                 else changed++;
             }
             checked++;
@@ -1805,8 +1807,10 @@ class FrameReview {
         if (gem) {
             // These two animated fire effects also change shape. Require each
             // complete 16x16 silhouette to occur on the release's sprite sheet.
-            requireFlame("inferno", 650, label, a, b, panel);
-            requireFlame("molten_breach", 686, label, a, b, panel);
+            if (flames) {
+                requireFlame("inferno", 650, label, a, b, panel);
+                requireFlame("molten_breach", 686, label, a, b, panel);
+            }
             // Six upgrade wells attach outside the 7 GUI-pixel frame.
             for (int y = 252; y < 438; y++) for (int x = 334; x < 464; x++) {
                 if (a.getRGB(x, y) != b.getRGB(x + panel.dx - 14, y + panel.dy)) attachment++;
