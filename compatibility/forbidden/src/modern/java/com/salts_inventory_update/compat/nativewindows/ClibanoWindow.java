@@ -26,13 +26,9 @@ final class ClibanoWindow implements DesktopNativeTemplate<AbstractContainerMenu
         if (!(context.model() instanceof ClibanoMenu menu) || context.minecraft().level == null) return;
         var registries = context.minecraft().level.registryAccess();
         if (channel.equals(MaterialSync.MATERIALS)) {
-            var storage = menu.getStoredMaterials();
             // Both the menu and the scrolling list retain this object.
-            // The original storage is append-only and clamps signed deltas.
-            for (var material : DesktopPayloadCodecs.decode(registries, MaterialStorage.STREAM_CODEC, data).getAll()) {
-                int delta = material.amount() - storage.getAmount(material.type());
-                if (delta != 0) storage.insert(material.type(), delta);
-            }
+            ForbiddenSelection.refreshChoices(menu.getStoredMaterials(),
+                    DesktopPayloadCodecs.decode(registries, MaterialStorage.STREAM_CODEC, data));
             refresh = true;
         } else if (channel.equals(MaterialSync.SELECTION)) {
             var selected = DesktopPayloadCodecs.decode(registries, SelectedSlotState.STREAM_CODEC, data).getSelected();

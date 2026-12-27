@@ -27504,6 +27504,13 @@ public final class InWorldGameplayHarness {
 
         private static void alloys() {
             var alloy = new ForbiddenFixture.Alloy[1];
+            add("fa-deplete", () -> server(() -> {
+                ForbiddenFixture.deplete(serverLevel(), origin, VERSION);
+                return ForbiddenFixture.depleted(serverMenu());
+            }), () -> taskDone() && ForbiddenFixture.depleted(currentSession().menu()), () -> {
+                check("fa-depleted-server", Boolean.TRUE.equals(task.join()));
+                capture("fa-depleted");
+            }, 12);
             add("fa-browser-close", InWorldGameplayHarness::closeWindows,
                     () -> sessions().isEmpty() && nativeScreen() == null, () -> {}, 7);
             add("fa-browser-fill", () -> server(() -> {

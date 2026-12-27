@@ -106,6 +106,25 @@ public final class ForbiddenFixture {
         insert(world, origin, mc, amount, "IRON");
     }
 
+    /** A new entry may be fully consumed between two visible snapshots.
+     * The publisher keeps that zero balance in the material list. */
+    public static void deplete(ServerLevel world, BlockPos origin, String mc) {
+        insert(world, origin, mc, 1, "ARCANE_CRYSTAL");
+        insert(world, origin, mc, -1, "ARCANE_CRYSTAL");
+    }
+
+    public static boolean depleted(AbstractContainerMenu menu) {
+        try {
+            var data = menu.getClass().getMethod("getStoredMaterials").invoke(menu);
+            var rows = (List<?>) data.getClass().getMethod("getAll").invoke(data);
+            if (rows.size() != 2) return false;
+            var amount = rows.get(0).getClass().getMethod("amount");
+            return (int) amount.invoke(rows.get(0)) == 4 && (int) amount.invoke(rows.get(1)) == 0;
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot read the depleted material", failure);
+        }
+    }
+
     /** The original eleven materials and three alloys need four rows. Keep
      * the amounts below every crafting threshold while exercising selection. */
     public static void fillBrowser(ServerLevel world, BlockPos origin, String mc) {
