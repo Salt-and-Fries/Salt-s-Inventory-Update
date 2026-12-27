@@ -5689,17 +5689,12 @@ public final class InWorldGameplayHarness {
             if (label.startsWith("neural-")) addNeuralControls(label, blockId);
             if (label.equals("xy-proto") && VersionInfo.MINECRAFT_VERSION.equals("1.21.1")) xyPreview();
             if (XyTank.LABEL.equals(label)) xyTank();
+            if (label.equals("xy-search-fabricator")) XySearch.controls();
             if (label.equals("xy-fabricator")) {
                 for (int mode : new int[]{1, 2, 0}) {
                     String shot = "xy-mode-" + mode;
-                    add(shot, () -> {
-                        var rail = machineLayout().regions().stream().filter(r -> r.exterior()
-                                && r.id().equals("modes")).findFirst().orElseThrow();
-                        int x = XyFixture.modeX(VersionInfo.MINECRAFT_VERSION);
-                        int y = XyFixture.modeY(VersionInfo.MINECRAFT_VERSION, mode);
-                        clickAt(number(activeWindow, "x") + rail.x() + x - rail.source().x(),
-                                number(activeWindow, "y") + rail.y() + y - rail.source().y());
-                    }, () -> XyFixture.mode(currentSession().menu()) == mode, () -> capture(shot), 6);
+                    add(shot, () -> XySearch.selectMode(mode),
+                            () -> XyFixture.mode(currentSession().menu()) == mode, () -> capture(shot), 6);
                     add(shot + "-verify", () -> server(() -> XyFixture.mode(serverMenu()) == mode),
                             InWorldGameplayHarness::taskDone, () -> check(shot + "-server", Boolean.TRUE.equals(task.join())), 4);
                 }
@@ -12453,6 +12448,7 @@ public final class InWorldGameplayHarness {
                         BlockScenarios.addContainer(label, block, 0, block + "_menu");
                     }
                 }
+                if (!preview && VersionInfo.MINECRAFT_VERSION.equals("1.21.1")) XySearch.schedule();
                 return;
             }
             if (SCENARIO.equals("lantern")) {
@@ -19914,6 +19910,62 @@ public final class InWorldGameplayHarness {
             add("fc-pack-preserved", () -> server(() -> ForceCraftFixture.packRows(serverMenu(), player(), true)),
                     InWorldGameplayHarness::taskDone, () -> check("fc-pack-preserved", Boolean.TRUE.equals(task.join())
                             && ForceCraftFixture.packRows(currentSession().menu(), mc.player, true)), 5);
+        }
+    }
+
+    private static final class XySearch {
+        private static void schedule() {
+            add("xy-search-create", () -> server(() -> { command("gamemode creative @a"); return null; }),
+                    () -> taskDone() && infiniteItems(), () -> {}, 8);
+            BlockScenarios.addContainer("xy-search-fabricator", "xycraft_machines:fabricator", 0,
+                    "xycraft_machines:fabricator_menu");
+            add("xy-search-survival", () -> server(() -> { command("gamemode survival @a"); return null; }),
+                    () -> taskDone() && !infiniteItems() && nativeScreen() == null, () -> {}, 8);
+        }
+
+        private static void selectMode(int mode) {
+            var rail = machineLayout().regions().stream().filter(r -> r.exterior()
+                    && r.id().equals("modes")).findFirst().orElseThrow();
+            int x = XyFixture.modeX(VersionInfo.MINECRAFT_VERSION);
+            int y = XyFixture.modeY(VersionInfo.MINECRAFT_VERSION, mode);
+            clickAt(number(activeWindow, "x") + rail.x() + x - rail.source().x(),
+                    number(activeWindow, "y") + rail.y() + y - rail.source().y());
+        }
+
+        private static void edit() {
+            var rect = call(screen(), "creativeSearchRect", windowKind("CREATIVE"));
+            clickAt(number(rect, "x") + 5, number(rect, "y") + 4);
+        }
+
+        private static void controls() {
+            add("xy-search-place", () -> moveQaWindow(activeWindow, 85, 130), () -> true, () -> {}, 5);
+            add("xy-search-open", () -> {
+                if (windowKind("CREATIVE") == null) InventoryDesktopScreen.openOrToggleCreative(mc);
+            }, () -> windowKind("CREATIVE") != null, () -> moveQaWindow(windowKind("CREATIVE"), 335, 130), 8);
+            addCreativeTabCheck("Search");
+            add("xy-search-type", () -> {
+                check("xy-search-manual", field(screen(), "editingCreativeSearchWindow") == null);
+                edit();
+                CreativeInput.type(screen(), "iron", true);
+            }, () -> "iron".equals(field(windowKind("CREATIVE"), "creativeSearch")), () -> capture("xy-search-type"), 9);
+            add("xy-search-transfer", () -> selectMode(1), () -> XyFixture.mode(currentSession().menu()) == 1, () -> {
+                CreativeInput.type(screen(), "zz", true);
+                check("xy-search-blur", field(screen(), "editingCreativeSearchWindow") == null
+                        && "iron".equals(field(windowKind("CREATIVE"), "creativeSearch")));
+                capture("xy-search-transfer");
+            }, 8);
+            add("xy-search-authority", () -> server(() -> XyFixture.mode(serverMenu()) == 1
+                            && player().inventoryMenu.getCarried().isEmpty()),
+                    InWorldGameplayHarness::taskDone, () -> check("xy-search-server", Boolean.TRUE.equals(task.join())), 5);
+            add("xy-search-return", () -> {
+                edit();
+                CreativeInput.type(screen(), " ingot", true);
+            }, () -> true, () -> {
+                var window = windowKind("CREATIVE");
+                check("xy-search-refocus", field(screen(), "editingCreativeSearchWindow") == window
+                        && "iron ingot".equals(field(window, "creativeSearch")) && carried() == 0);
+                capture("xy-search-return");
+            }, 8);
         }
     }
 

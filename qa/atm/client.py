@@ -1688,6 +1688,13 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
                 frames.update(xyexperimental.PREVIEWS)
             gated = xycraft.experimental(mc) if scenario == "xycraft" else set()
             required.update(label + "-disabled" for label in gated)
+            if scenario == "xycraft" and mc == "1.21.1":
+                frames.update(("xy-search-fabricator", "creative-tab-search", "xy-search-type",
+                               "xy-search-transfer", "xy-search-return"))
+                required.update(("xy-search-manual", "xy-search-blur", "xy-search-server", "xy-search-refocus",
+                                 "creative-tab-search-matches-hit", "xy-search-fabricator-menu-type",
+                                 "xy-search-fabricator-api-definition", "xy-search-fabricator-captured-session",
+                                 "xy-search-fabricator-session-closed"))
             for label in fixture.blocks(mc).keys() - gated:
                 frames.add(label)
                 required.update(label + "-" + phase for phase in (

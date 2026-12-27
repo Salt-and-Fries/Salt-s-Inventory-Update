@@ -77,6 +77,51 @@ The [initial 26.1.2 check](https://github.com/Salt-and-Fries/Salt-s-Inventory-Up
 mistook the distinct labels for duplicates. The corrected check requires
 the extra owner line on 26.1.2 and rejects any additional blue lines.
 
+## Alt, tag details and component overrides
+
+The 26.1.2 [first desktop](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52067158646)
+lost the item hover when Alt activated camera control. The
+[original](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52067161603)
+retained the item and displayed its default components. Compatibility
+now reserves Alt over an item when advanced tooltips and BAT's
+`componentTooltip` setting are both enabled. Holding Shift shows tags.
+Adding Alt keeps the pointer over the oak log and shows the component
+list. With component hints turned off, advanced mode disabled, or the
+pointer over empty space, the same input still controls the camera.
+
+On NeoForge 26.3, BAT 2603.1.1-build.13 failed on an unmodified stack in
+both the [original](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52067908518)
+and [desktop](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52067905465).
+The publisher iterates defaults and calls NeoForge's `getPatch` on a
+component that was never modified. That method throws on an absent
+entry and returns null for an explicit removal. The
+[26.3 client guard](../versions/26.3/fabric/src/main/java/com/salts_inventory_update/compat/nativewindows/mixin/NativeWindowsMixinPlugin.java)
+changes only the membership test after `ItemStack.getPrototype` to
+`isPatched`. The earlier loop still reads the actual patch values.
+The repair requires the publisher's two-read pattern and a public
+membership method. It leaves a handler already testing membership
+alone. An unmodified original cannot supply a successful Shift+Alt
+frame on this release. Its Shift-only frame shows the same extended
+list of tags, down to the sulfur cube tag. The desktop fits all the
+text at scale 2 with the last line near the bottom edge. The 26.3
+release has a cooking fuel component where the pack releases display
+a distinct yellow fuel row under Shift.
+
+## HUD visibility while browsing
+
+The two pack versions open inventory over the same chest, switch Jade's
+hide-in-GUIs setting, restore it and close the inventory. When the
+overlay is hidden NeoForge can skip Jade's draw callback. Its last
+`shown` field then still describes the preceding world frame, as in
+[52067895638](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52067895638) and [52067902267](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52067902267). The observer checks the publisher's
+GUI visibility policy, the active chest icon when shown and the pixels
+of the Minecraft owner label in both states. On the original client
+the vanilla inventory backdrop dims the HUD. The 416 foreground pixels
+at the same coordinates change from RGB 84, 84, 252 to 32, 32, 73 or
+33, 33, 74. The initial bright-only comparison therefore failed on
+[52069235606](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52069235606) and [52069242431](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52069242431). SIU's desktop keeps the world and
+HUD bright. Neither hidden frame may contain the owner glyphs.
+
 ## Verified comparisons
 
 Each row identifies hosted original and SIU clients. `jade` uses the
@@ -98,3 +143,6 @@ barriers and recipe bindings use the separate `ftb` profile.
 | NeoForge 26.2 | jade | [52067211780](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52067211780) | [52067208470](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52067208470) | 55 checks at `423158f62`. The advanced owner precedes the ID. Both chest counts and native config controls agree. |
 | Fabric 26.2 | jade | [52067218525](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52067218525) | [52067215045](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52067215045) | 55 checks at `423158f62`. The icon, counts and catalog label order agree with the original. |
 | Fabric 26.3 | jade | [52064525987](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52064525987) | [52065432781](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52065432781) | Corrected tab and owner order in the 55-check desktop at `c24179873`. The chest overlay, pin and config match the original. |
+| NeoForge 1.21.1 | tooltips | [52070064222](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52070064222) | [52069232267](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52069232267) | 74 desktop checks and 19 captures at `0c68f79a2`. The dimmed and undimmed chest panels agree. Both oak log tooltips show 300 fuel ticks under Shift and six default components under Shift+Alt. |
+| NeoForge 26.1.2 | tooltips | [52070067267](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52070067267) | [52069239146](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52069239146) | 80 desktop checks and 20 captures at `0c68f79a2`. The chest counts match when switched on. Changed ordering of tags and defaults between processes preserves the same entries. The original GUI pixel check for both pack releases ran at `b8e61a050`. |
+| NeoForge 26.3 | tooltips | [51904575586](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51904575586) | [52069215011](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52069215011) | Earlier native category, search, hidden and advanced states match. The later original fails under Shift+Alt as documented above. 72 desktop checks and 18 captures at `0c68f79a2` include real defaults and the Alt camera controls. |
