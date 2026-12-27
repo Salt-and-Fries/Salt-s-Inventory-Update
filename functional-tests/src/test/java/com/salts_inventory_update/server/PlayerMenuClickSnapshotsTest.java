@@ -1,5 +1,6 @@
 package com.salts_inventory_update.server;
 
+import com.salts_inventory_update.api.desktop.DesktopMenuBindings;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.SharedConstants;
@@ -114,6 +115,86 @@ final class PlayerMenuClickSnapshotsTest {
         menu.incrementStateId();
         assertFalse(history.needsCursorUpdate(menu, menu, false), "idle unrelated slots need no publication");
         assertTrue(history.needsCursorUpdate(menu, menu, true), "a detached menu needs the revised player state");
+    }
+
+    @Test void exactPassiveTickMayOnlyExplainAnotherSlotsPickup() {
+        var source = slots.get(0).getItem();
+        try (var rule = DesktopMenuBindings.registerPassiveMetadata(Items.DIRT, (published, live) -> {
+            var expected = new ItemStack(Items.DIRT);
+            mark(expected, 4);
+            if (!ItemStack.matches(expected, published)) return false;
+            mark(published, 5);
+            boolean match = ItemStack.matches(published, live);
+            live.shrink(1);
+            return match;
+        })) {
+            mark(source, 5);
+            assertFalse(history.permits(10, 0, slots, cursor, cursor, s -> false, NOW + 1));
+            assertFalse(history.permits(10, 1, slots, cursor, ItemStack.EMPTY, s -> false, NOW + 1));
+            assertFalse(history.permits(10, 1, slots, ItemStack.EMPTY, cursor, s -> false, NOW + 1));
+            assertTrue(history.permits(10, 1, slots, cursor, cursor, s -> false, NOW + 1));
+            assertEquals(1, source.getCount(), "the delegate mutated the live stack");
+            assertTrue(history.permits(10, 1, slots, cursor, cursor, s -> false, NOW + 1),
+                    "the delegate mutated the immutable publication");
+            assertFalse(history.permits(10, 1, slots, cursor, cursor, s -> false, NOW + 2_000_000_001L));
+            mark(source, 6);
+            assertFalse(history.permits(10, 1, slots, cursor, cursor, s -> false, NOW + 2));
+            mark(source, 5);
+            slots.get(2).set(new ItemStack(Items.STONE));
+            assertFalse(history.permits(10, 1, slots, cursor, cursor, s -> false, NOW + 2));
+            slots.get(2).set(ItemStack.EMPTY);
+        }
+        assertFalse(history.permits(10, 1, slots, cursor, cursor, s -> false, NOW + 3), "removed registration");
+    }
+
+    @Test void passiveRuleCannotApproveSourceCountOrReplacementOrQuickTransfer() {
+        try (var rule = DesktopMenuBindings.registerPassiveMetadata(Items.DIRT, (old, live) -> true)) {
+            cursor = ItemStack.EMPTY;
+            remember(11);
+            mark(slots.get(0).getItem(), 5);
+            assertFalse(history.permitsQuickMove(11, 1, true, slots, cursor, s -> false, NOW + 1));
+            slots.get(0).getItem().setCount(2);
+            assertFalse(history.permits(11, 1, slots, cursor, cursor, s -> false, NOW + 1));
+            slots.get(0).set(new ItemStack(Items.SAND));
+            assertFalse(history.permits(11, 1, slots, cursor, cursor, s -> false, NOW + 1));
+        }
+    }
+
+    @Test void idleInventoryScansOnlyNewRevisionsAndOnlyStoresRelevantProof() {
+        int[] reads = {0};
+        var menu = new net.minecraft.world.inventory.AbstractContainerMenu(null, 0) {
+            {
+                addSlot(new Slot(new SimpleContainer(1), 0, 0, 0) {
+                    @Override public ItemStack getItem() { reads[0]++; return super.getItem(); }
+                });
+                addSlot(PlayerMenuClickSnapshotsTest.this.slots.get(1));
+            }
+            @Override public boolean stillValid(net.minecraft.world.entity.player.Player player) { return true; }
+            @Override public ItemStack quickMoveStack(net.minecraft.world.entity.player.Player player, int slot) {
+                return ItemStack.EMPTY;
+            }
+        };
+        var idle = new PlayerMenuClickSnapshots();
+        try (var rule = DesktopMenuBindings.registerPassiveMetadata(Items.DIRT, (old, live) -> true)) {
+            var slot = menu.getSlot(0);
+            slot.set(new ItemStack(Items.SAND));
+            assertFalse(idle.needsCursorUpdate(menu, menu, false));
+            int prior = reads[0];
+            for (int i = 0; i < 40; i++) assertFalse(idle.needsCursorUpdate(menu, menu, false));
+            assertEquals(prior, reads[0]);
+            slot.set(new ItemStack(Items.DIRT));
+            menu.incrementStateId();
+            assertFalse(idle.needsCursorUpdate(menu, menu, false));
+            int revision = menu.getStateId();
+            assertFalse(idle.permits(revision, 1, menu.slots, ItemStack.EMPTY, ItemStack.EMPTY, s -> false, System.nanoTime()));
+            mark(slot.getItem(), 8);
+            menu.incrementStateId();
+            assertFalse(idle.needsCursorUpdate(menu, menu, false));
+            assertTrue(idle.permits(revision, 1, menu.slots, ItemStack.EMPTY, ItemStack.EMPTY, s -> false, System.nanoTime()));
+            assertFalse(idle.permitsQuickMove(revision, 1, true, menu.slots, ItemStack.EMPTY, s -> true, System.nanoTime()));
+            idle.clear();
+            assertFalse(idle.permits(revision, 1, menu.slots, ItemStack.EMPTY, ItemStack.EMPTY, s -> false, System.nanoTime()));
+        }
     }
 
     @ParameterizedTest @ValueSource(booleans={true,false})

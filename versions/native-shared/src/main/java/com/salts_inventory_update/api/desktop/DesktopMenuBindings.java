@@ -9,6 +9,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import org.jspecify.annotations.Nullable;
 
 import com.salts_inventory_update.api.integration.DesktopSubscription;
+import com.salts_inventory_update.internal.desktop.DesktopPassiveMetadata;
 import com.salts_inventory_update.internal.desktop.DesktopResultSlots;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
@@ -18,6 +19,7 @@ import net.minecraft.world.inventory.DataSlot;
 import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.inventory.ResultSlot;
 import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
 
@@ -32,6 +34,19 @@ public final class DesktopMenuBindings {
      */
     public static DesktopSubscription registerCraftingResultSlot(Class<? extends ResultSlot> type) {
         return DesktopResultSlots.crafting(type);
+    }
+
+    /**
+     * Recognize an exact, passive bookkeeping tick on a registered player item.
+     * The server may honor an ordinary pickup of another slot if the old and live
+     * inventory differ only in such metadata or locked sources. The predicate
+     * receives copies (published, current) with identical item and count. It must
+     * check the complete change, including any nested inventory, and reject any
+     * other edit. Never used for the clicked stack, cursor or quick transfers.
+     */
+    public static DesktopSubscription registerPassiveMetadata(Item item,
+            java.util.function.BiPredicate<ItemStack, ItemStack> passiveTick) {
+        return DesktopPassiveMetadata.register(item, passiveTick);
     }
 
     /**

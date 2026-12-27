@@ -1,5 +1,6 @@
 package com.salts_inventory_update.server;
 
+import com.salts_inventory_update.internal.desktop.DesktopPassiveMetadata;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -17,12 +18,23 @@ final class PlayerMenuClickSnapshots {
     // Native cursor packets update the inventory menu but not the desktop. A mod can
     // move an item through its own packet even when no detached menu is present.
     private int cursorRevision = -1;
+    private int observedRevision = -1;
     private ItemStack publishedCursor = ItemStack.EMPTY;
 
     boolean needsCursorUpdate(AbstractContainerMenu inventory, AbstractContainerMenu active, boolean hasSessions) {
         boolean changed = active == inventory && !ItemStack.matches(publishedCursor, inventory.getCarried());
         if (!hasSessions && !changed) {
             expireIdle();
+            // Inventory-only workspaces receive normal vanilla slot revisions.
+            // A stable revision must never rescan the inventory or refresh a proof.
+            if (active == inventory && inventory.getStateId() != observedRevision) {
+                observedRevision = inventory.getStateId();
+                if (!snapshots.containsKey(observedRevision) && DesktopPassiveMetadata.applicable(inventory.slots)) {
+                    inventory.broadcastChanges();
+                    observedRevision = inventory.getStateId();
+                    remember(observedRevision, inventory.slots, inventory.getCarried(), System.nanoTime(), true);
+                }
+            }
             return false;
         }
         // Publish passive host changes before comparing revisions. Vanilla may assign a
@@ -49,22 +61,26 @@ final class PlayerMenuClickSnapshots {
                 && !previous.matches(menu.slots, menu.getCarried())) {
             menu.incrementStateId();
         }
-        if (previous != null && now - previous.publishedAt > MAX_AGE_NANOS) {
+        if (previous != null && (previous.passiveOnly || now - previous.publishedAt > MAX_AGE_NANOS)) {
             // An unchanged, freshly published revision can reuse the immutable stacks.
             snapshots.remove(menu.getStateId());
-            snapshots.put(menu.getStateId(), new Snapshot(previous.slots, previous.contents, previous.carried, now));
+            snapshots.put(menu.getStateId(), new Snapshot(previous.slots, previous.contents, previous.carried, now, false));
         }
         remember(menu.getStateId(), menu.slots, menu.getCarried(), now);
     }
 
     void remember(int revision, List<Slot> slots, ItemStack carried, long now) {
+        remember(revision, slots, carried, now, false);
+    }
+
+    private void remember(int revision, List<Slot> slots, ItemStack carried, long now, boolean passiveOnly) {
         expire(now);
         // A revision identifies one immutable published state, even if an
         // upstream item has changed again before its next native broadcast.
         if (snapshots.containsKey(revision)) return;
         List<ItemStack> contents = new ArrayList<>(slots.size());
         for (Slot slot : slots) contents.add(slot.getItem().copy());
-        snapshots.put(revision, new Snapshot(List.copyOf(slots), List.copyOf(contents), carried.copy(), now));
+        snapshots.put(revision, new Snapshot(List.copyOf(slots), List.copyOf(contents), carried.copy(), now, passiveOnly));
         while (snapshots.size() > LIMIT) snapshots.remove(snapshots.keySet().iterator().next());
     }
 
@@ -87,23 +103,25 @@ final class PlayerMenuClickSnapshots {
                                      boolean requireLockedChange) {
         Snapshot snapshot = snapshots.get(revision);
         if (snapshot == null || now - snapshot.publishedAt < 0 || now - snapshot.publishedAt > MAX_AGE_NANOS
+                || snapshot.passiveOnly && requireLockedChange
                 || clicked >= slots.size() || slots.size() != snapshot.slots.size()
                 || !ItemStack.matches(snapshot.carried, carried)
                 || !ItemStack.matches(snapshot.carried, clientCarried)) return false;
         boolean lockedChange = false;
+        boolean passiveChange = false;
         for (int i = 0; i < slots.size(); i++) {
             Slot slot = slots.get(i);
             if (slot != snapshot.slots.get(i)) return false;
             ItemStack before = snapshot.contents.get(i), current = slot.getItem();
             if (ItemStack.matches(before, current)) continue;
-            // Only a different, currently locked source may update metadata.
-            // The clicked item, source identity/count, every editable item and
-            // the complete cursor must still match the client's published view.
-            if (i == clicked || !lockedSource.test(slot) || before.isEmpty() || current.isEmpty()
+            if (i == clicked || before.isEmpty() || current.isEmpty()
                     || before.getItem() != current.getItem() || before.getCount() != current.getCount()) return false;
-            lockedChange = true;
+            if (lockedSource.test(slot)) lockedChange = true;
+            else if (!requireLockedChange && DesktopPassiveMetadata.matches(before, current)) passiveChange = true;
+            else return false;
         }
-        return !requireLockedChange || lockedChange;
+        // An idle snapshot is evidence only of a passive update to another stack.
+        return requireLockedChange ? lockedChange : !snapshot.passiveOnly || passiveChange;
     }
 
     void expireIdle() {
@@ -122,10 +140,11 @@ final class PlayerMenuClickSnapshots {
     void clear() {
         snapshots.clear();
         cursorRevision = -1;
+        observedRevision = -1;
         publishedCursor = ItemStack.EMPTY;
     }
 
-    private record Snapshot(List<Slot> slots, List<ItemStack> contents, ItemStack carried, long publishedAt) {
+    private record Snapshot(List<Slot> slots, List<ItemStack> contents, ItemStack carried, long publishedAt, boolean passiveOnly) {
         boolean matches(List<Slot> current, ItemStack cursor) {
             if (current.size() != slots.size() || !ItemStack.matches(carried, cursor)) return false;
             for (int i = 0; i < current.size(); i++) {
