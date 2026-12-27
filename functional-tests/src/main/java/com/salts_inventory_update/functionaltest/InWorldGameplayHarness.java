@@ -120,6 +120,7 @@ import org.siu.fixture.LootrFixture;
 import org.siu.fixture.ScanFixture;
 import org.siu.fixture.ThaumFixture;
 import org.siu.fixture.ThaumGear;
+import org.siu.fixture.ThaumConstruct;
 import org.siu.fixture.MovingStorageFixture;
 import org.siu.fixture.StorageTankFixture;
 import org.siu.fixture.MekanismStructures;
@@ -13172,6 +13173,10 @@ public final class InWorldGameplayHarness {
             }
             if (SCENARIO.equals("thaumcodex")) {
                 ThaumRoute.codex();
+                return;
+            }
+            if (SCENARIO.equals("thaumconstruct")) {
+                for (var route : ThaumConstruct.values()) ThaumDevices.visit(route);
                 return;
             }
             if (SCENARIO.equals("relics")) {
@@ -32850,6 +32855,45 @@ public final class InWorldGameplayHarness {
     }
 
     private static final class ThaumDevices {
+        static void visit(ThaumConstruct route) {
+            String label = route.label;
+            route.place(origin, InWorldGameplayHarness::add, ThaumDevices::item,
+                    action -> server(() -> { action.accept(player()); return null; }), InWorldGameplayHarness::taskDone);
+            add(label + "-use", () -> route.open(VersionInfo.MINECRAFT_VERSION, origin),
+                () -> sessions().size() == 1, () -> {
+                    activeSession = sessions().get(0);
+                    activeWindow = windowSession(activeSession.sessionId());
+                    ThaumRoute.layout(label, route.menu);
+                    check(label + "-owner", route.exact(mc.player, currentSession().menu(), origin, false, ThaumDevices::item));
+                    capture(label);
+                }, 12);
+            if (route == ThaumConstruct.ADVANCED)
+                ThaumConstruct.edit(VersionInfo.MINECRAFT_VERSION, InWorldGameplayHarness::add,
+                    () -> currentSession().menu(), action -> server(() -> { action.accept(serverMenu()); return null; }),
+                    InWorldGameplayHarness::taskDone,
+                    (x, y) -> clickProjected(new DesktopWindowBounds(x - 1, y - 1, 2, 2), -1),
+                    InWorldGameplayHarness::capture);
+            addTankInventory(label);
+            for (boolean insert : new boolean[] {true, false}) {
+                String name = label + (insert ? "-loaded" : "-empty");
+                add(name + "-pick", () -> {
+                    if (insert) pickPlayer(9); else clickSlot(0, left());
+                }, () -> carried() == 1 && !DesktopContainerClient.hasPendingSlotMutations(), () -> {}, 6);
+                add(name, () -> {
+                    if (insert) clickSlot(0, left()); else pickPlayer(9);
+                }, () -> !DesktopContainerClient.hasPendingSlotMutations()
+                        && route.exact(mc.player, currentSession().menu(), origin, insert, ThaumDevices::item),
+                        () -> { if (insert) capture(name); }, 9);
+                add(name + "-server", () -> server(() -> route.exact(player(), serverMenu(), origin, insert, ThaumDevices::item)),
+                    InWorldGameplayHarness::taskDone, () -> check(label + (insert ? "-authority" : "-returned"),
+                            Boolean.TRUE.equals(task.join())), 5);
+            }
+            add(label + "-close", InWorldGameplayHarness::closeWindows,
+                () -> sessions().isEmpty() && nativeScreen() == null, () -> {}, 8);
+            add(label + "-retired", () -> server(() -> { route.retire(serverLevel(), origin); return null; }),
+                InWorldGameplayHarness::taskDone, () -> {}, 6);
+        }
+
         private static net.minecraft.world.item.Item item(String id) {
             return (net.minecraft.world.item.Item) registryValue("ITEM", id);
         }

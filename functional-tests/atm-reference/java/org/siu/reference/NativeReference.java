@@ -130,6 +130,7 @@ import org.siu.fixture.LootrFixture;
 import org.siu.fixture.ScanFixture;
 import org.siu.fixture.ThaumFixture;
 import org.siu.fixture.ThaumGear;
+import org.siu.fixture.ThaumConstruct;
 import org.siu.fixture.MovingStorageFixture;
 import org.siu.fixture.StorageTankFixture;
 import org.siu.fixture.MekanismStructures;
@@ -493,6 +494,7 @@ final class NativeReference {
         if (plan.scenario.equals("thaumaturge")) new ThaumRoute().gate();
         if (plan.scenario.equals("thaumgear")) new ThaumRoute().gear();
         if (plan.scenario.equals("thaumcodex")) new ThaumRoute().codex();
+        if (plan.scenario.equals("thaumconstruct")) new ThaumRoute().constructs();
         if (plan.scenario.equals("tooltips") || plan.scenario.equals("jade")) new TooltipsProbe().schedule();
         if (plan.scenario.equals("derivatives") || plan.scenario.equals("packdata")) generatedItems(GeneratedItem.pair(plan.scenario, plan.minecraft));
         if (plan.scenario.equals("modonomicon")) modonomicon();
@@ -924,6 +926,35 @@ final class NativeReference {
     }
 
     private final class ThaumRoute {
+        void constructs() {
+            org.siu.fixture.ThaumControls.Steps add = (label, start, ready, verify, delay) ->
+                    steps.add(new Step(label, start, ready, delay, verify));
+            for (var route : ThaumConstruct.values()) {
+                var label = route.label;
+                route.place(origin, add, Client::item, action -> server(p -> action.accept(p)), () -> pending.isDone());
+                add.add(label + "-open", () -> route.open(plan.minecraft, origin),
+                    () -> Client.screen(mc) instanceof AbstractContainerScreen<?>
+                            && route.exact(mc.player, mc.player.containerMenu, origin, false, Client::item),
+                    () -> capture(label, ""), 12);
+                if (route == ThaumConstruct.ADVANCED) ThaumConstruct.edit(plan.minecraft, add,
+                    () -> mc.player.containerMenu, action -> server(p -> action.accept(p.containerMenu)), () -> pending.isDone(),
+                    (x, y) -> Client.click(containerScreen(), x, y), name -> capture(name, ""));
+                for (boolean insert : new boolean[] {true, false}) {
+                    String name = label + (insert ? "-loaded" : "-empty");
+                    add.add(name + "-pick", () -> Client.click(containerScreen(),
+                            insert ? playerSource(9) : mc.player.containerMenu.getSlot(0)),
+                            () -> mc.player.containerMenu.getCarried().is(Client.item(route.sample)), () -> {}, 6);
+                    add.add(name, () -> Client.click(containerScreen(), insert ? mc.player.containerMenu.getSlot(0) : playerSource(9)),
+                            () -> route.exact(mc.player, mc.player.containerMenu, origin, insert, Client::item),
+                            () -> { if (insert) capture(name, ""); }, 9);
+                    add.add(name + "-server", () -> server(p -> require(route.exact(p, p.containerMenu, origin, insert, Client::item),
+                            "Unbalanced menu " + name)), () -> pending.isDone(), () -> {}, 5);
+                }
+                close(label, false);
+                add.add(label + "-retired", () -> server(p -> route.retire(Client.level(p), origin)), () -> pending.isDone(), () -> {}, 6);
+            }
+        }
+
         void codex() {
             new org.siu.fixture.ThaumCodex(plan.minecraft,
                 (label, start, ready, verify, delay) -> steps.add(new Step(label, start, ready, delay, verify)),

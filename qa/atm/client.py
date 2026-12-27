@@ -24,6 +24,7 @@ PANELS["apothlatest"] = apothlatest
 PANELS["thaumaturge"] = thaumaturge
 PANELS["thaumgear"] = thaumaturge.Gear
 PANELS["thaumcodex"] = thaumaturge.Codex
+PANELS["thaumconstruct"] = thaumaturge.Constructs
 PANELS["crashslots"] = crashui.Slots
 PANELS["modbeesplain"] = modbees.Plain
 PANELS["sushiunpaid"] = sushi.Unpaid

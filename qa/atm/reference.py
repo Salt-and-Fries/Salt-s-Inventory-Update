@@ -14,7 +14,8 @@ from . import ae2, aearcane, aeflux, dank, drawers, industrial, aekeys, aeemc, a
 PROFILES = tuple(profile for profile in client.PROFILES if profile.startswith(("atm", "decor-", "biblio-", "biblionext-", "biblioforms-", "bibliowood-", "tweaks-", "mekanism-", "mekjei-", "mekdevices-", "refined-", "rsclassic-", "rsroutes-", "rsaddons-", "pocket-", "villagers-", "mystical-", "gadgets-", "laserio-", "dire-", "classicpipes-", "labels-", "logistics-", "pnc-", "pnctools-", "pncwork-", "silent-", "productive-", "modbees-", "modbeesplain-", "mgu-", "theurgy-", "forcecraft-", "security-", "keypads-", "sushi-", "agritech-", "equipment-", "quarry-", "farming-", "cookbook-", "kitchen-", "neural-", "rsgear-", "rstypes-", "rstiers-", "powah-", "tanks-", "aeaddons-", "aearmor-", "aeflow-", "aetree-", "aerequests-", "aeemc-", "aeworn-", "aenet-", "steps-", "dank-", "drawers-", "industrial-", "dyson-", "infinity-", "aeflux-", "enderdrives-", "aekeys-", "aearcane-", "cc-", "ccnext-", "evil-", "fieldnet-", "fieldchem-", "colony-", "engineering-", "iefactory-", "iejobs-", "railcraft-", "railvoid-", "railedit-", "railfleet-", "railworks-", "steves-", "oritech-", "oriparts-", "circuitry-", "automation-", "factory-", "idnet-", "dynamics-", "modular-", "aether-", "aetherii-", "enderio-", "endfilter-", "energized-", "overlays-", "transmog-", "relics-", "scans-", "lights-", "witchery-", "lootr-", "fastbench-", "darkmode-", "stations-", "jade-", "tooltips-", "patchouli-", "modonomicon-", "derivatives-", "packdata-", "sections-", "categories-", "starlight-", "mahou-", "appliances-", "workshop-", "refurbished-", "occultism-", "satchels-", "occnet-", "toolbelt-", "spirits-", "boats-", "apotheosis-", "apothlatest-", "bhearts-", "jewelry-", "artifice-", "spells-", "ars-", "magica-", "vest-", "astral-", "aura-", "reliq-", "fa-", "fapreview-", "draconic-", "actual-", "enviro-", "reactors-", "fluxgrid-", "stellaris-", "stellarcraft-", "myths-", "tamed-", "galore-", "furnaces-", "disposal-", "hosted-", "pantry-", "workbenches-", "cataclysm-", "landmarks-", "discoveries-", "villages-", "villagesdata-", "villagesprod-", "hamlets-", "living-", "compasses-", "compasssaved-", "elevators-", "colorwheel-", "cloudglass-", "yungs-", "disenchant-", "amendments-", "fts-", "magnets-", "coils-", "chisel-", "corelib-", "collectors-", "trainingdummy-", "dummysolo-", "pylons-", "meter-", "pipez-", "framing-", "framingae-", "uncraft-", "extcraft-", "shell-", "epitaphs-", "enderlinks-", "compactrooms-", "witchtrades-", "witchmagic-", "waystones-", "crashui-", "crashcurios-", "crashslots-", "arsenal-", "arsenalnext-", "vitae-", "fishing-", "tempad-", "tombstone-", "miaddons-", "mijei-", "coven-", "fly-", "flyjei-", "flycolor-", "create-", "flow-", "adastra-", "rftools-", "rfstorage-", "xycraft-", "xyexperimental-", "niard-", "xytank-", "xynegative-", "xyore-", "lantern-", "tabfocus-", "tabmanual-", "macaw-", "building-", "catalogitems-", "itemtabs-", "variants-", "bindings-", "configured-", "settinglibs-", "fzzy-", "frontmenu-", "enchants-", "nutrition-", "fuel-", "reborn-", "teamchisel-", "sticks-")))
 PROFILES += tuple(profile for profile in client.PROFILES if profile.startswith(("advancements-", "attributes-", "inherited-", "vessels-", "wearables-", "cloudcurios-")))
 PROFILES += tuple(profile for profile in client.PROFILES if profile.startswith("bumblezone-"))
-PROFILES += tuple(profile for profile in client.PROFILES if profile.startswith(("thaumaturge-", "thaumgear-", "thaumcodex-")))
+PROFILES += tuple(profile for profile in client.PROFILES if profile.startswith(
+    ("thaumaturge-", "thaumgear-", "thaumcodex-", "thaumconstruct-")))
 PROFILES += tuple(profile for profile in client.PROFILES if profile.startswith("cosmetic-"))
 # On these two releases an upstream sea boat cast crashes the original server on open.
 # Keep the full security scenario as a reproducer and independently compare every other device.
@@ -416,7 +417,7 @@ def blocks(scenario, minecraft, cable_boundary=False, loader=None):
         return client.pylons.blocks(minecraft)
     if scenario == "thaumaturge":
         return client.thaumaturge.BLOCKS
-    if scenario in ("thaumgear", "thaumcodex"):
+    if scenario in ("thaumgear", "thaumcodex", "thaumconstruct"):
         return {}
     if scenario in ("tabfocus", "tabmanual", "macaw", "building", "catalogitems", "itemtabs", "variants"):
         return {}
@@ -772,6 +773,16 @@ def verify(plan, expected, output):
                 raise RuntimeError(f"Incorrect jewelcrafting original {label}: {frame}")
             required[label] = client.jewelry.STATION
         required.update(dict.fromkeys(client.jewelry.READ, client.jewelry.GUIDE))
+    if plan["scenario"] == "thaumconstruct":
+        fixture = client.thaumaturge
+        for label in fixture.Constructs.FRAMES:
+            name = "construct-advanced" if label in fixture.TARGETS else label.removesuffix("-loaded")
+            menu, owner = fixture.MACHINES[name]
+            frame = report["frames"][label]
+            screen = fixture.PREFIX + owner + "Screen"
+            if (frame["screen"], frame["menu"], frame["slots"]) != (screen, "thaumaturge:" + menu, 41 if menu == "pech" else 37):
+                raise RuntimeError(f"Wrong owner for {label}: {frame}")
+            required[label] = screen
     if plan["scenario"] == "thaumcodex":
         fixture = client.thaumaturge.Codex
         required.update(fixture.VIEWERS)

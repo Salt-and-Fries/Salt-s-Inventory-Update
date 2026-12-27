@@ -60,6 +60,25 @@ class Gear:
     CHECKS.add("gear-mirror-bind")
 
 
+MACHINES = {
+    "construct-turret": ("turret_basic", "construct.TurretBasic"),
+    "construct-advanced": ("turret_advanced", "construct.TurretAdvanced"),
+    "construct-block": ("arcane_bore", "construct.ArcaneBore"),
+    "construct-rail": ("arcane_bore", "construct.ArcaneBore"),
+    "construct-pech": ("pech", "Pech"),
+}
+TARGETS = {f"construct-target-{row}" for row in range(4)}
+
+
+class Constructs:
+    PROFILES = scans.PROFILES
+    stage = staticmethod(scans.stage)
+    FRAMES = set(MACHINES) | {name + "-loaded" for name in MACHINES} | TARGETS
+    CHECKS = {name + "-" + suffix for name in MACHINES for suffix in
+              ("menu-type", "api-definition", "tray", "owner", "authority", "returned", "retired")}
+    CHECKS.update(name + "-server" for name in TARGETS)
+
+
 class Codex:
     PROFILES = scans.PROFILES
     BROWSER = PREFIX + "research.ThaumonomiconBrowserScreen"

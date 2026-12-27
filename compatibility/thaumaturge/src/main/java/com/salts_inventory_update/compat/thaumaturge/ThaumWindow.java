@@ -44,12 +44,21 @@ final class ThaumWindow implements DesktopNativeTemplate<AbstractContainerMenu, 
             for (var caption : VIS) label = Math.max(label, context.fontWidth(caption));
             visRight = Math.max(190, 168 + (label + 3) / 4 + 2);
             span = visRight - station.x;
+        } else if (station == ThaumStation.ADVANCED) {
+            for (var target : TARGETS) span = Math.max(span, 102 + context.fontWidth(target) + 3 - station.x);
         }
         var panel = new DesktopWindowBounds(station.x, station.y, span, station.height);
         int width = Math.max(panel.width(), context.fontWidth(context.originalTitle()) + 36);
         return DesktopNativeLayout.builder().canvas(width, panel.height())
                 .keep("station", panel, (width - panel.width()) / 2, 0).build();
     }
+
+    private static final Component[] TARGETS = {
+        Component.translatable("gui.thaumaturge.turret.target.1"),
+        Component.translatable("gui.thaumaturge.turret.target.2"),
+        Component.translatable("gui.thaumaturge.turret.target.3"),
+        Component.translatable("gui.thaumaturge.turret.target.4")
+    };
 
     private static final Component[] VIS = {
         Component.translatable("gui.thaumaturge.arcane_workbench.vis_available", 999),
@@ -59,17 +68,18 @@ final class ThaumWindow implements DesktopNativeTemplate<AbstractContainerMenu, 
     };
 
     @Override public void renderNativeUnderlay(DesktopRenderContext<AbstractContainerMenu, Void> context) {
-        if (station != ThaumStation.WORKBENCH || !(context instanceof DesktopNativeContext<?, ?> nativeView)) return;
+        boolean turret = station == ThaumStation.ADVANCED;
+        if (!turret && station != ThaumStation.WORKBENCH || !(context instanceof DesktopNativeContext<?, ?> nativeView)) return;
         int x = context.contentX(), y = context.contentY();
         int w = context.contentWidth(), h = context.contentHeight();
         int centerX = x + w / 2, centerY = y + h / 2;
         var center = nativeView.nativeSourceAt(centerX, centerY).orElse(null);
         if (center == null) return;
-        // Native blue and cream lettering expects a dark backdrop. Preserve the
+        // Native lettering expects the world's dark backdrop. Preserve the
         // original text and hover geometry, including when the template scrolls.
         int left = centerX - (int) center.x(), top = centerY - (int) center.y();
-        int x1 = Math.max(x, left + 142), x2 = Math.min(x + w, left + visRight);
-        int y1 = Math.max(y, top + 35), y2 = Math.min(y + h, top + 53);
+        int x1 = Math.max(x, left + (turret ? 87 : 142)), x2 = turret ? x + w : Math.min(x + w, left + visRight);
+        int y1 = Math.max(y, top + (turret ? 10 : 35)), y2 = Math.min(y + h, top + (turret ? 66 : 53));
         if (x1 < x2 && y1 < y2) context.fill(x1, y1, x2, y2, 0xFF100D0C);
     }
 }

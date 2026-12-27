@@ -1,15 +1,21 @@
 package com.salts_inventory_update.compat.thaumaturge;
 
 import com.leclowndu93150.thaumaturge.content.device.mirror.MenuHandMirror;
+import com.leclowndu93150.thaumaturge.content.device.bore.MenuArcaneBore;
+import com.leclowndu93150.thaumaturge.content.entity.construct.EntityOwnedConstruct;
+import com.leclowndu93150.thaumaturge.content.entity.construct.MenuTurretBasic;
 import com.leclowndu93150.thaumaturge.content.menu.AbstractHeldItemMenu;
 import com.leclowndu93150.thaumaturge.registry.TTItems;
 import com.leclowndu93150.thaumaturge.registry.TTMenus;
+import com.salts_inventory_update.api.desktop.DesktopExternalItemSources;
 import com.salts_inventory_update.api.desktop.DesktopItemSources;
 import com.salts_inventory_update.api.desktop.DesktopMenuBindings;
 import com.salts_inventory_update.compat.nativewindows.NativeMenuSupport;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.Container;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.MenuType;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import net.neoforged.neoforge.registries.DeferredHolder;
 
 /** Original panels, including the border and shadow, above the separate player tray. */
@@ -26,7 +32,11 @@ enum ThaumStation {
     GOLEM(TTMenus.GOLEM_BUILDER, 4, 0, 200, 136),
     POUCH(TTMenus.FOCUS_POUCH, 28, 39, 125, 74),
     HARNESS(TTMenus.THAUMOSTATIC_HARNESS, 47, 4, 82, 72),
-    MIRROR(TTMenus.HAND_MIRROR, 54, 1, 62, 76);
+    MIRROR(TTMenus.HAND_MIRROR, 54, 1, 62, 76),
+    TURRET(TTMenus.TURRET_BASIC, 66, 16, 43, 51),
+    ADVANCED(TTMenus.TURRET_ADVANCED, 28, 10, 147, 57),
+    BORE(TTMenus.ARCANE_BORE, 66, 16, 43, 51),
+    PECH(TTMenus.PECH, 28, 12, 120, 50);
 
     final DeferredHolder<MenuType<?>, ? extends MenuType<?>> type;
     final int x, y, width, height;
@@ -42,10 +52,15 @@ enum ThaumStation {
     static void bind() {
         for (var station : values()) {
             var menu = station.type.get();
-            // Block positions (including the double table) or the actual held
-            // hand. Only the grindstone and main-hand mirror send no extra data.
+            // Retain native opening data, including the Bore's entity/block discriminator.
             NativeMenuSupport.bindNative(menu, station != GRINDSTONE && station != MIRROR);
             DesktopMenuBindings.registerStorage(menu, (owner, slot) -> false);
+            if (station == TURRET || station == ADVANCED || station == BORE)
+                DesktopExternalItemSources.register(menu, (player, owner) -> {
+                    if (!(player instanceof ServerPlayer server)) return null;
+                    Object source = owner instanceof MenuTurretBasic turret ? turret.turret() : ((MenuArcaneBore) owner).bore();
+                    return new Construct(server, source);
+                });
             if (station == POUCH || station == HARNESS || station == MIRROR)
                 DesktopItemSources.register(menu, (player, owner) -> {
                     int index = owner instanceof MenuHandMirror mirror ? mirror.mirrorHotbarSlot
@@ -68,5 +83,20 @@ enum ThaumStation {
                 });
         }
         ThaumActions.bind();
+    }
+
+    // Unlike the Pech, these local menus only test whether the machine is alive.
+    // A detached desktop can walk away. Keep the publisher's entity interaction
+    // margin and recheck ownership on every use, including after a pause.
+    private record Construct(ServerPlayer owner, Object source) implements DesktopExternalItemSources.Lease {
+        @Override public boolean isValid() {
+            if (source instanceof BlockEntity block)
+                return block.getLevel() == owner.level() && owner.level().hasChunkAt(block.getBlockPos())
+                        && Container.stillValidBlockEntity(block, owner);
+            double reach = owner.entityInteractionRange() + 4.0;
+            return source instanceof EntityOwnedConstruct mob && mob.isAlive() && mob.level() == owner.level()
+                    && mob.isOwner(owner) && mob.getBoundingBox().distanceToSqr(owner.getEyePosition()) <= reach * reach;
+        }
+        @Override public void close() {} // No reserve or mutation of the host.
     }
 }
