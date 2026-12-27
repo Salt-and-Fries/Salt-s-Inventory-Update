@@ -12918,7 +12918,8 @@ public final class InWorldGameplayHarness {
                 return;
             }
             if (SCENARIO.equals("bindings")) {
-                BindingsProbe.run();
+                // Fabric registers the harness before Options and its key mappings exist.
+                add("bindings-ready", BindingsProbe::run, () -> true, () -> {}, 1);
                 return;
             }
             if (SCENARIO.equals("enchants")) {
@@ -31735,12 +31736,15 @@ public final class InWorldGameplayHarness {
 
     private static final class BindingsProbe {
         static void run() {
+            var planned = new ArrayDeque<Step>();
+            org.siu.fixture.KeyBindings.Steps enqueue = (label, start, ready, verify, ticks) ->
+                    planned.addLast(new Step(label, start, ready, verify, ticks));
             var bindings = new org.siu.fixture.KeyBindings(VersionInfo.MINECRAFT_VERSION,
                     InWorldGameplayHarness::nativeScreen, InWorldGameplayHarness::setNativeScreen, name -> {
                         check(name + "-native", sessions().isEmpty() && carried() == 0
                                 && mc.player.containerMenu == mc.player.inventoryMenu);
                         capture(name);
-                    }, InWorldGameplayHarness::add);
+                    }, enqueue);
             var mods = loadedMods();
             bindings.schedule(mods,
                     com.salts_inventory_update.client.WindowedInventoryClient.mouseFocusKey(),
@@ -31756,11 +31760,12 @@ public final class InWorldGameplayHarness {
                         () -> InventoryDesktopScreen.openOrToggleInventory(mc), () -> windowKind("INVENTORY") != null,
                         InWorldGameplayHarness::closeWindows);
                 new org.siu.fixture.CreativeHotbar(InWorldGameplayHarness::nativeScreen, submit, InWorldGameplayHarness::taskDone,
-                        InWorldGameplayHarness::capture, InWorldGameplayHarness::add)
+                        InWorldGameplayHarness::capture, enqueue)
                         .run(com.salts_inventory_update.client.WindowedInventoryClient.characterWindowKey(),
                                 () -> windowKind("CHARACTER") != null, InWorldGameplayHarness::closeWindows);
                 bindings.modifiedBundle();
             }
+            while (!planned.isEmpty()) STEPS.addFirst(planned.removeLast());
         }
     }
 

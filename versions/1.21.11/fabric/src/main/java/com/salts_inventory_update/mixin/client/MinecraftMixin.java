@@ -13,6 +13,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import com.salts_inventory_update.client.InventoryDesktopScreen;
 import com.salts_inventory_update.debug.DesktopDebug;
 import com.salts_inventory_update.SaltsInventoryRuntime;
+import com.salts_inventory_update.client.CreativeHotbarShortcut;
 
 @Mixin(Minecraft.class)
 public abstract class MinecraftMixin {
@@ -38,12 +39,20 @@ public abstract class MinecraftMixin {
         }
     }
 
+    @Inject(method = "handleKeybinds", at = @At(value = "INVOKE",
+        target = "Lnet/minecraft/client/gui/screens/inventory/CreativeModeInventoryScreen;handleHotbarLoadOrSave(Lnet/minecraft/client/Minecraft;IZZ)V"))
+    private void salts_inventory_update$usedHotbarPreset(CallbackInfo ci) {
+        CreativeHotbarShortcut.usedWorldPreset();
+    }
+
     @Inject(method = "handleKeybinds", at = @At("HEAD"))
     private void salts_inventory_update$openWindowedInventory(CallbackInfo ci) {
         if (!SaltsInventoryRuntime.isEnabled()) {
             return;
         }
 
+        Minecraft minecraft = (Minecraft) (Object) this;
+        CreativeHotbarShortcut.beforeWorldInput(minecraft, minecraft.screen == null);
         while (this.options.keyInventory.consumeClick()) {
             DesktopDebug.trace("client consumed legacy inventory key click; release/hold controller owns E");
         }

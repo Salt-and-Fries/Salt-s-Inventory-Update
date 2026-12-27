@@ -10,6 +10,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 import com.salts_inventory_update.SaltsInventoryRuntime;
+import com.salts_inventory_update.client.CreativeHotbarShortcut;
 import com.salts_inventory_update.client.DesktopMouseHandoff;
 import com.salts_inventory_update.client.InventoryDesktopScreen;
 import com.salts_inventory_update.debug.DesktopDebug;
@@ -53,6 +54,12 @@ public abstract class MinecraftMixin {
         }
     }
 
+    @Inject(method = "handleKeybinds", at = @At(value = "INVOKE",
+        target = "Lnet/minecraft/client/gui/screens/inventory/CreativeModeInventoryScreen;handleHotbarLoadOrSave(Lnet/minecraft/client/Minecraft;IZZ)V"))
+    private void salts_inventory_update$usedHotbarPreset(CallbackInfo ci) {
+        CreativeHotbarShortcut.usedWorldPreset();
+    }
+
     @Inject(method = "handleKeybinds", at = @At("HEAD"))
     private void salts_inventory_update$openWindowedInventory(CallbackInfo ci) {
         if (!SaltsInventoryRuntime.isEnabled()) {
@@ -60,6 +67,7 @@ public abstract class MinecraftMixin {
         }
 
         Minecraft minecraft = (Minecraft) (Object) this;
+        CreativeHotbarShortcut.beforeWorldInput(minecraft, minecraft.screen == null);
         int consumed = 0;
         while (minecraft.options.keyInventory.consumeClick()) {
             consumed++;

@@ -924,6 +924,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
     private @Nullable LocalPlayer owner;
     private @Nullable UUID pendingMountedVehicleId;
     private boolean hotbarOnly;
+    private final CreativeHotbarShortcut hotbarShortcut = new CreativeHotbarShortcut();
     private boolean cameraControl;
 
     private @Nullable InventoryWindow movingWindow;
@@ -3096,10 +3097,12 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
     }
 
     private boolean maximizeModifierHeld() {
-        if (this.minecraft == null) return false;
-        var mapping = this.minecraft.options.keyShift;
+        return this.minecraft != null && this.modifierHeld(this.minecraft.options.keyShift);
+    }
+
+    private boolean modifierHeld(net.minecraft.client.KeyMapping mapping) {
+        if (mapping.isUnbound() || !com.salts_inventory_update.platform.fabric.api.client.keymapping.v1.KeyMappingHelper.isKeyModifierActive(mapping)) return false;
         var binding = com.salts_inventory_update.platform.fabric.api.client.keymapping.v1.KeyMappingHelper.getBoundKeyOf(mapping);
-        if (!com.salts_inventory_update.platform.fabric.api.client.keymapping.v1.KeyMappingHelper.isKeyModifierActive(mapping)) return false;
         if (binding.getType() == InputConstants.Type.MOUSE)
             return org.lwjgl.glfw.GLFW.glfwGetMouseButton(this.minecraft.getWindow().handle(), binding.getValue()) == org.lwjgl.glfw.GLFW.GLFW_PRESS;
         return InputConstants.isKeyDown(this.minecraft.getWindow(), binding.getValue());
@@ -3123,6 +3126,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
 
     @Override
     public void removed() {
+        this.hotbarShortcut.cancel();
         this.cancelIngredientDrag();
         this.updateSearchOverlay(null);
         if (this.mouseTweaksState != null) this.mouseTweaksState.clear();
@@ -3163,6 +3167,8 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
 
     @Override
     public void tick() {
+        if (this.hotbarShortcut.pending() && (!this.minecraft.isWindowActive() || this.isTextInputActive()
+                || !isCreativePlayer(this.minecraft))) this.hotbarShortcut.cancel();
         this.refreshAttachedWindows();
         this.tickSearchOverlay();
         this.updateCursorWorldTarget();
@@ -5518,7 +5524,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
         }
 
         if (WindowedInventoryClient.characterWindowKey().matches(event)) {
-            openOrToggleCharacter(this.minecraft);
+            if (!this.hotbarShortcut.defer(this.minecraft)) openOrToggleCharacter(this.minecraft);
             return true;
         }
 
@@ -5805,14 +5811,13 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
             return false;
         }
 
-        boolean loadPressed = this.minecraft.options.keyLoadHotbarActivator.isDown();
-        boolean savePressed = this.minecraft.options.keySaveHotbarActivator.isDown();
-        if (!loadPressed && !savePressed) {
-            return false;
-        }
-
+        if (this.isTextInputActive()) return false;
         for (int i = 0; i < this.minecraft.options.keyHotbarSlots.length && i < HOTBAR_SLOT_COUNT; i++) {
             if (this.minecraft.options.keyHotbarSlots[i].matches(event)) {
+                boolean loadPressed = this.modifierHeld(this.minecraft.options.keyLoadHotbarActivator);
+                boolean savePressed = this.modifierHeld(this.minecraft.options.keySaveHotbarActivator);
+                if (!loadPressed && !savePressed) return false;
+                this.hotbarShortcut.usedPreset();
                 if (this.minecraft.player != null && DesktopItemSourceLocks.isInventorySlotLocked(this.minecraft.player, i)) {
                     return true;
                 }
@@ -5991,7 +5996,14 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
     public boolean keyReleased(KeyEvent event) {
         this.enforceApiModal();
         this.syncMovementKey(event, false);
+        boolean release = this.hotbarShortcut.pending() && WindowedInventoryClient.characterWindowKey().matches(event);
+        boolean tap = release && this.hotbarShortcut.finish();
         if (this.apiKeyReleased(event) || this.apiModalWindow() != null || this.apiWantsTextInput()) return true;
+        if (release) {
+            if (tap && this.minecraft.isWindowActive() && isCreativePlayer(this.minecraft) && !this.isTextInputActive())
+                openOrToggleCharacter(this.minecraft);
+            return true;
+        }
         if (this.isLinkModeActive()) {
             if (this.minecraft.options.keyInventory.matches(event)) {
                 return InventoryKeyHoldController.handleInventoryKeyAction(this.minecraft, org.lwjgl.glfw.GLFW.GLFW_RELEASE, event);

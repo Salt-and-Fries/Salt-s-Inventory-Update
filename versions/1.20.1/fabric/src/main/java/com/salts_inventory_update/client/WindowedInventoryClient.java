@@ -258,6 +258,7 @@ public final class WindowedInventoryClient {
     }
 
     private static void onClientTick(Minecraft minecraft) {
+        CreativeHotbarShortcut.afterWorldInput(minecraft, minecraft.screen == null);
         DesktopContainerClient.tick(minecraft);
         NativeContainerView.tick(minecraft);
         if(pendingNativeInspectorTicks>0&&--pendingNativeInspectorTicks==0&&minecraft.player!=null){
