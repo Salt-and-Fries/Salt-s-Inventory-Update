@@ -424,6 +424,12 @@ def furniture(minecraft):
     return routes
 
 
+def config_file_query(scenario, mc):
+    return ((scenario == "dank" and mc == "1.20.1")
+            or (scenario == "elevators" and mc in ("1.21.1", "1.21.11"))
+            or (scenario == "building" and mc.startswith("26.")))
+
+
 def gameplay_checks(scenario, mc, loader, expected, report, output, game):
     if (report["scenario"] != scenario or report["minecraft"] != mc or report["loader"] != loader
             or report["failures"] or any(r["status"] == "FAIL" for r in report["results"])):
@@ -452,6 +458,9 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
     required = {"integrated-server-connected", "authenticated-desktop-ready", "extension-present",
                 "desktop-ready-after-resource-reload", "inventory-after-resource-reload", "final-state-and-save"}
     frames = {"inventory-after-resource-reload"}
+    if loader == "fabric" and config_file_query(scenario, mc):
+        frames.update({"config-file-query", "config-file-feedback"})
+        required.update("config-file-" + action for action in ("open", "query", "submit", "feedback", "close"))
     if scenario in pack.LOCKS or (scenario == "villagers" and mc in villagers.MOUSE_TWEAKS):
         frames.add("villager-auto_trader-sold-out")
         required.update(villagers.MOUSE_CHECKS)

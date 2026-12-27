@@ -1,11 +1,14 @@
 package org.siu.fixture;
 
 import com.mojang.blaze3d.platform.InputConstants;
+import java.nio.file.Path;
+import java.util.Optional;
 import java.util.function.Predicate;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.Style;
 
 /** Commands submitted through the configured chat key and actual edit field. */
 public final class PackChat {
@@ -15,6 +18,39 @@ public final class PackChat {
     private final String version;
     private final Predicate<Component> expected;
     private Object previous;
+
+    /** Ask the Fabric config port about a real registered file. Never activate the file link. */
+    public static Optional<PackChat> configFile(String scenario, String version) {
+        String mod = switch (version) {
+            case "1.20.1" -> scenario.equals("dank") ? "dankstorage" : null;
+            case "1.21.1", "1.21.11" -> scenario.equals("elevators") ? "elevatorid" : null;
+            default -> scenario.equals("building") ? "measurements" : null;
+        };
+        if (mod == null) return Optional.empty();
+        String kind = mod.equals("elevatorid") ? "server" : "client";
+        String file = mod + "-" + kind + ".toml";
+        String command = version.equals("1.21.1") ? "/config " : "/config showfile ";
+        // Newer ports serialize ModConfig.Type by enum name. The file still uses its lower-case extension.
+        if (!CreativeInput.classic(version)) kind = kind.toUpperCase(java.util.Locale.ROOT);
+        return Optional.of(new PackChat(version, "config-file", "forgeconfigapiport", command + mod + " " + kind,
+                message -> fileLink(message, file, CreativeInput.classic(version))));
+    }
+
+    private static boolean fileLink(Component message, String file, boolean classic) {
+        return message.<Boolean>visit((style, text) -> {
+            var click = style.getClickEvent();
+            if (click == null || !file.equals(text)) return Optional.empty();
+            try {
+                var type = click.getClass();
+                var action = (Enum<?>) type.getMethod(classic ? "getAction" : "action").invoke(click);
+                if (!action.name().equals("OPEN_FILE")) return Optional.empty();
+                String target = (String) type.getMethod(classic ? "getValue" : "path").invoke(click);
+                return Optional.of(Path.of(target).getFileName().toString().equals(file));
+            } catch (ReflectiveOperationException failure) {
+                throw new IllegalStateException("Unable to inspect the configuration link", failure);
+            }
+        }, Style.EMPTY).orElse(false);
+    }
 
     public PackChat(String version, boolean wits) {
         // Placing a template does not register a structure start in the flat world.

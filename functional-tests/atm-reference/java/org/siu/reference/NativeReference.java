@@ -359,6 +359,7 @@ final class NativeReference {
             if (!plan.scenario.equals("atm11")) creativeSearch();
         }
         if (plan.scenario.equals("macaw")) new CreativeSearch().catalog("macaw", CatalogProbe.macaw());
+        if (ReferenceLoader.FABRIC) PackChat.configFile(plan.scenario, plan.minecraft).ifPresent(this::query);
         if (plan.scenario.equals("building")) new CreativeSearch().catalog("building", CatalogProbe.building(loaded));
         if (plan.scenario.equals("catalogitems")) new CreativeSearch().catalog("catalogitems", CatalogProbe.catalogItems(loaded));
         if (plan.scenario.equals("itemtabs")) new CreativeSearch().catalog("itemtabs", CatalogProbe.itemTabs(loaded));

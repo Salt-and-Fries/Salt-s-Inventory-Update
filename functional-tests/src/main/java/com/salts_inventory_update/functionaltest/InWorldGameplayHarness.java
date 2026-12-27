@@ -13115,6 +13115,8 @@ public final class InWorldGameplayHarness {
                 addCatalog("macaw", CatalogProbe.macaw());
                 return;
             }
+            if (loadedMods().containsKey("fabricloader"))
+                PackChat.configFile(SCENARIO, VersionInfo.MINECRAFT_VERSION).ifPresent(DiscoveryProbe::query);
             if (SCENARIO.equals("building")) {
                 addCatalog("building", CatalogProbe.building(loadedMods()));
                 ItemCatalogProbe.building();

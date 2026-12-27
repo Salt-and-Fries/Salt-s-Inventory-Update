@@ -2572,6 +2572,8 @@ def verify(plan, expected, output):
         required["ep-restored"] = "net.minecraft.client.gui.screens.inventory.InventoryScreen"
         if plan["minecraft"] == "26.1.2":
             required["ep-preview"] = client.epitaphs.PREVIEW
+    if "fabricloader" in expected and client.config_file_query(plan["scenario"], plan["minecraft"]):
+        required.update(dict.fromkeys(("config-file-query", "config-file-feedback"), "net.minecraft.client.gui.screens.ChatScreen"))
     required["inventory-after-resource-reload"] = "net.minecraft.client.gui.screens.inventory.InventoryScreen"
     if report.get("gatedBlocks", []) != [name for name in plan["blocks"] if name in gated]:
         raise RuntimeError("Incomplete native feature-gate coverage")
