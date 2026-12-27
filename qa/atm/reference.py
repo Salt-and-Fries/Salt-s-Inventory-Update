@@ -1817,6 +1817,7 @@ def verify(plan, expected, output):
     if plan["scenario"] == "rsaddons":
         required.update(dict.fromkeys(refined.PATTERNS, SCREEN_PACKAGES["refinedstorage"]))
         required.update(dict.fromkeys(refined.FLOW_FRAMES, SCREEN_PACKAGES["refinedflowanalytics"] + "FlowGridScreen"))
+        required.update(dict.fromkeys(refined.QUARTZ_FRAMES, SCREEN_PACKAGES["refinedstorage"]))
         if "rs-network_energizer" in plan["blocks"]:
             required.update(dict.fromkeys(refined.ENERGY_FRAMES, SCREEN_PACKAGES["refinedtypes"] + "NetworkEnergizerScreen"))
         required["rs-fluid-pattern"] = SCREEN_PACKAGES["refinedstorage"] + "autocrafting.patterngrid.PatternGridScreen"
@@ -2604,7 +2605,10 @@ def verify(plan, expected, output):
             expected_item_menu = client.PANELS[plan["scenario"]].ROUTES[label][0]
         if plan["scenario"] == "endfilter" and item:
             expected_item_menu = enderio.filter_menu(item)
-        if plan["scenario"] == "rsaddons" and label in refined.UPGRADE_MENUS:
+        if plan["scenario"] == "rsaddons" and label in refined.QUARTZ_FRAMES:
+            item = refined.ADDON_ITEMS[refined.QUARTZ_POWERED]
+            expected_item_menu = refined.WIRELESS_MENU
+        elif plan["scenario"] == "rsaddons" and label in refined.UPGRADE_MENUS:
             item = refined.ADDON_ITEMS["rs-wireless_crafting_grid"]
             expected_item_menu = refined.UPGRADE_MENUS[label]
         elif plan["scenario"] == "rsaddons" and item:

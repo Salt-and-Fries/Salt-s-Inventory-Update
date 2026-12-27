@@ -55,7 +55,10 @@ FRAMES = {**PATTERNS, **GRID_GESTURES, "rs-grid-deposit": "grid", "rs-grid-extra
           "rs-priority-edit": "1k_storage_block"}
 
 
-ADDON_ITEMS = {"rs-wireless_crafting_grid": "refinedstorage_quartz_arsenal:creative_wireless_crafting_grid"}
+QUARTZ_POWERED = "rs-wireless_crafting_grid-powered"
+QUARTZ_FRAMES = {"rs-quartz-recipe", "rs-quartz-store"}
+ADDON_ITEMS = {"rs-wireless_crafting_grid": "refinedstorage_quartz_arsenal:creative_wireless_crafting_grid",
+               QUARTZ_POWERED: "refinedstorage_quartz_arsenal:wireless_crafting_grid"}
 UPGRADE_ACTIONS = ("rs-upgrade", "rs-export", "rs-magnet")
 WIRELESS_MENU = "refinedstorage_quartz_arsenal:wireless_crafting_grid"
 UPGRADE_MENUS = {**{action + "-installed": WIRELESS_MENU for action in UPGRADE_ACTIONS},

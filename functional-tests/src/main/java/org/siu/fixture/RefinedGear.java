@@ -8,6 +8,8 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -19,6 +21,10 @@ public final class RefinedGear {
     public static final String GROUP = "refinedstorage_curios_integration";
     public static final String EMPTY_GRID = "rs-worn-empty-wireless_grid";
     public static final int INDEX = 1;
+    public static final String QUARTZ = "rs-wireless_crafting_grid-powered";
+    public static final int QUARTZ_SLOT = 12;
+    private static final String COMMON = "com.refinedmods.refinedstorage.common.";
+    private static final String ARSENAL = "com.refinedmods.refinedstorage.quartzarsenal.common.";
     private static final CurioGear GEAR = new CurioGear(GROUP, INDEX);
 
     private RefinedGear() {}
@@ -37,18 +43,18 @@ public final class RefinedGear {
 
     public static String kind(String name) {
         if (name.equals(EMPTY_GRID)) return "wireless_grid";
+        if (name.equals(QUARTZ)) return "wireless_crafting_grid";
         return name.substring(name.startsWith("rs-worn-powered-") ? "rs-worn-powered-".length() : "rs-worn-".length());
     }
 
     public static Power power(String name, String version) {
-        return name.startsWith("rs-worn-powered-") || name.equals(EMPTY_GRID)
+        return name.startsWith("rs-worn-powered-") || name.equals(EMPTY_GRID) || name.equals(QUARTZ)
                 ? new Power(name, version.equals("26.1.2")) : null;
     }
 
     /** Seed one ordinary device through the publisher's energy API before binding.
      * Opening must charge that same device exactly once, even when the hotbar is empty. */
     public static final class Power {
-        private static final String COMMON = "com.refinedmods.refinedstorage.common.";
         private final String name;
         private final boolean modern;
         private BlockPos observer;
@@ -78,13 +84,16 @@ public final class RefinedGear {
             String entry = switch (kind(name)) {
                 case "portable_grid_item" -> "PortableGrid";
                 case "wireless_grid" -> "WirelessGrid";
+                case "wireless_crafting_grid" -> "WirelessCraftingGrid";
                 case "wireless_autocrafting_monitor" -> "WirelessAutocraftingMonitor";
                 default -> throw new IllegalArgumentException(name);
             };
-            var platform = Class.forName(COMMON + "Platform");
-            Object config = platform.getMethod("getConfig").invoke(platform.getField("INSTANCE").get(null));
-            Object limits = Class.forName(COMMON + "Config").getMethod("get" + entry).invoke(config);
-            return (long) Class.forName(COMMON + "Config$" + entry + "Entry")
+            String owner = name.equals(QUARTZ) ? ARSENAL : COMMON;
+            var platform = Class.forName(owner + "Platform");
+            Object config = platform.getMethod("getConfig").invoke(name.equals(QUARTZ)
+                    ? null : platform.getField("INSTANCE").get(null));
+            Object limits = Class.forName(owner + "Config").getMethod("get" + entry).invoke(config);
+            return (long) Class.forName(owner + "Config$" + entry + "Entry")
                     .getMethod("get" + action + "EnergyUsage").invoke(limits);
         }
 
@@ -137,12 +146,22 @@ public final class RefinedGear {
             }
         }
 
+        public void crafted(ServerPlayer player) {
+            debit("Crafting");
+            verify(player.getInventory().getItem(QUARTZ_SLOT));
+        }
+
         public void reopened(ServerPlayer player) {
             debit("Open");
             verify(equipped(player));
         }
 
         public boolean retained(ServerPlayer player, ServerLevel level) {
+            if (name.equals(QUARTZ)) {
+                verify(player.getInventory().getItem(QUARTZ_SLOT));
+                return player.getMainHandItem().isEmpty() && player.getInventory().countItem(Items.OAK_LOG) == 0
+                        && player.getInventory().countItem(Items.OAK_PLANKS) == 4;
+            }
             verify(player.getMainHandItem());
             return !grid() || player.getInventory().getItem(9).is(Items.STONE)
                     && player.getInventory().getItem(9).getCount() == 32
@@ -161,19 +180,52 @@ public final class RefinedGear {
         }
     }
 
+    /** Remove the device from both hands. Only the published keybind may open it. */
+    public static void stowQuartz(ServerPlayer player) {
+        ItemStack source = player.getMainHandItem();
+        if (source.isEmpty() || !RefinedFixture.bound(source) || !player.getInventory().getItem(QUARTZ_SLOT).isEmpty())
+            throw new IllegalStateException("Expected bound Quartz Arsenal grid and empty destination");
+        player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+        player.getInventory().setItem(QUARTZ_SLOT, source);
+        player.getInventory().setItem(9, new ItemStack(Items.OAK_LOG));
+        player.inventoryMenu.broadcastFullState();
+    }
+
+    public static boolean quartzReady(Player player, Item device) {
+        return player.getMainHandItem().isEmpty() && player.getInventory().getItem(9).is(Items.OAK_LOG)
+                && player.getInventory().getItem(QUARTZ_SLOT).is(device);
+    }
+
+    public static Slot matrix(AbstractContainerMenu menu) {
+        int top = result(menu).y - 18;
+        return menu.slots.stream().filter(slot -> slot.x == 26 && slot.y == top)
+                .findFirst().orElseThrow();
+    }
+
+    public static Slot result(AbstractContainerMenu menu) {
+        return menu.slots.stream().filter(slot -> slot.getClass().getSimpleName().equals("CraftingGridResultSlot"))
+                .findFirst().orElseThrow();
+    }
+
+    public static boolean planks(ItemStack stack) {
+        return stack.is(Items.OAK_PLANKS) && stack.getCount() == 4;
+    }
+
     public static void open(String name) {
         try {
-            var mappings = Class.forName("com.refinedmods.refinedstorage.common.content.KeyMappings");
+            String owner = name.equals(QUARTZ) ? ARSENAL : COMMON;
+            var mappings = Class.forName(owner + (name.equals(QUARTZ) ? "KeyMappings" : "content.KeyMappings"));
             var getter = switch (kind(name)) {
                 case "portable_grid_item" -> "getOpenPortableGrid";
                 case "wireless_grid" -> "getOpenWirelessGrid";
+                case "wireless_crafting_grid" -> "getOpenWirelessCraftingGrid";
                 case "wireless_autocrafting_monitor" -> "getOpenWirelessAutocraftingMonitor";
                 default -> throw new IllegalArgumentException(name);
             };
             var mapping = (KeyMapping) mappings.getMethod(getter).invoke(mappings.getField("INSTANCE").get(null));
             // NeoForge consumes these bindings during InputEvent.Key, never on a tick.
             // Run that same handler before the fixture restores the original binding.
-            var input = Class.forName("com.refinedmods.refinedstorage.common.AbstractClientModInitializer")
+            var input = Class.forName(owner + "AbstractClientModInitializer")
                     .getDeclaredMethod("handleInputEvents");
             input.setAccessible(true);
             HostedInput.click(mapping, () -> input.invoke(null));

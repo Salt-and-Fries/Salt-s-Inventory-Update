@@ -12434,6 +12434,7 @@ public final class InWorldGameplayHarness {
             for (var block : List.of("flow_grid", "flow_monitor", "flow_detector"))
                 addContainer("rs-" + block, "refinedflowanalytics:" + block, 0);
             addRefinedItem("rs-wireless_crafting_grid", "refinedstorage_quartz_arsenal:creative_wireless_crafting_grid");
+            addRefinedItem(RefinedGear.QUARTZ, "refinedstorage_quartz_arsenal:wireless_crafting_grid");
             return;
         }
         if (SCENARIO.equals("rsclassic")) {
@@ -13404,6 +13405,7 @@ public final class InWorldGameplayHarness {
 
     private static void addRefinedItem(String label, String id) {
         boolean equipped = label.startsWith("rs-worn-");
+        boolean quartz = label.equals(RefinedGear.QUARTZ);
         var power = RefinedGear.power(label, VersionInfo.MINECRAFT_VERSION);
         add(label + "-fixture", () -> server(() -> {
             RefinedFixture.prepareHeld(player(), serverLevel(player()), origin,
@@ -13428,13 +13430,18 @@ public final class InWorldGameplayHarness {
                     () -> RefinedFixture.bound(mc.player.getMainHandItem()), () -> mc.options.keyShift.setDown(false), 6);
             add(label + "-release", () -> {}, () -> !mc.player.isShiftKeyDown(), () -> {}, 5);
         }
+        if (quartz) add("rs-quartz-stow", () -> server(() -> {
+            RefinedGear.stowQuartz(player());
+            return null;
+        }), () -> taskDone() && RefinedGear.quartzReady(mc.player, (net.minecraft.world.item.Item) registryValue("ITEM", id)),
+                () -> {}, 8);
         if (equipped) add(label + "-equipped", () -> server(() -> {
             RefinedGear.exchange(player());
             return null;
         }), () -> taskDone() && mc.player.getMainHandItem().isEmpty()
                 && RefinedGear.equipped(mc.player).is((net.minecraft.world.item.Item) registryValue("ITEM", id)), () -> {}, 8);
         add("open-" + label, () -> {
-            if (equipped) RefinedGear.open(label);
+            if (equipped || quartz) RefinedGear.open(label);
             else mc.gameMode.useItem(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND);
         },
                 () -> sessions().size() == 1 && windowSession(sessions().get(0).sessionId()) != null, () -> {
@@ -13453,11 +13460,16 @@ public final class InWorldGameplayHarness {
                         && (label.endsWith("_monitor") || gearLocked(mc.player, RefinedGear.INDEX))
                         && !gearLocked(mc.player, 0)), 4);
         if (power != null) add(label + "-power", () -> server(() -> {
+            if (quartz) {
+                power.verify(player().getInventory().getItem(RefinedGear.QUARTZ_SLOT));
+                return QuartzCraft.locked(player()) && serverMenu().getCarried().isEmpty();
+            }
             power.verify(RefinedGear.equipped(player()));
             return gearLocked(player(), RefinedGear.INDEX) && serverMenu().getCarried().isEmpty();
         }), InWorldGameplayHarness::taskDone, () -> check(label + (power.empty() ? "-uncharged" : "-debited"),
                 Boolean.TRUE.equals(task.join())), 3);
         if (power != null && power.grid()) addRefinedGrid(power);
+        if (quartz) QuartzCraft.addAll(power);
         if (label.startsWith("rs-classic-")) add(label + "-lock", () -> server(() ->
                 com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(player())),
                 InWorldGameplayHarness::taskDone, () -> check(label + "-locked", Boolean.TRUE.equals(task.join())), 3);
@@ -13492,11 +13504,13 @@ public final class InWorldGameplayHarness {
                 && mc.player.getMainHandItem().is((net.minecraft.world.item.Item) registryValue("ITEM", id)),
                 () -> check(label + "-released", Boolean.TRUE.equals(task.join()) && RefinedGear.equipped(mc.player).isEmpty()), 8);
         add(label + "-retention", () -> server(() -> {
-            var hand = player().getMainHandItem();
-            return hand.is((net.minecraft.world.item.Item) registryValue("ITEM", id))
+            var source = quartz ? player().getInventory().getItem(RefinedGear.QUARTZ_SLOT) : player().getMainHandItem();
+            return source.is((net.minecraft.world.item.Item) registryValue("ITEM", id))
                     && (power == null || power.retained(player(), serverLevel(player())))
-                    && (!RefinedFixture.wireless(label) || RefinedFixture.bound(hand))
-                    && (!RefinedFixture.classicUpgrade(label) || RefinedFixture.classicSelected(hand))
+                    && (!RefinedFixture.wireless(label) || RefinedFixture.bound(source))
+                    && (!RefinedFixture.classicUpgrade(label) || RefinedFixture.classicSelected(source))
+                    && (!quartz || !com.salts_inventory_update.api.desktop.DesktopItemSources
+                            .isInventorySlotLocked(player(), RefinedGear.QUARTZ_SLOT))
                     && !com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(player())
                     && player().containerMenu == player().inventoryMenu && player().inventoryMenu.getCarried().isEmpty();
         }), InWorldGameplayHarness::taskDone, () -> check(label + "-retained", Boolean.TRUE.equals(task.join())), 3);
@@ -16385,6 +16399,47 @@ public final class InWorldGameplayHarness {
         }, () -> carried() == 0 && mc.player.getInventory().getItem(9).getCount() == 32
                 && !DesktopContainerClient.hasPendingSlotMutations(), () -> {}, 5);
         if (SCENARIO.equals("refined")) GridGestures.load();
+    }
+
+    private static final class QuartzCraft {
+        static boolean locked(net.minecraft.world.entity.player.Player owner) {
+            return com.salts_inventory_update.api.desktop.DesktopItemSources.isInventorySlotLocked(owner, RefinedGear.QUARTZ_SLOT)
+                    && !com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(owner);
+        }
+
+        static void addAll(RefinedGear.Power power) {
+            add("rs-quartz-inventory", () -> {
+                if (windowKind("INVENTORY") == null) InventoryDesktopScreen.openOrToggleInventory(mc);
+            }, () -> windowKind("INVENTORY") != null && locked(mc.player), () -> {}, 5);
+            add("rs-quartz-pickup", () -> {
+                focusRefinedInventory();
+                var point = slotPoint(0, 9, windowKind("INVENTORY"));
+                clickAt(point[0], point[1]);
+            }, () -> ((ItemStack) field(screen(), "sharedCarried")).is(Items.OAK_LOG)
+                    && !DesktopContainerClient.hasPendingSlotMutations(), () -> {}, 6);
+            add("rs-quartz-recipe", () -> clickSlot(RefinedGear.matrix(currentSession().menu()).index, left()),
+                    () -> carried() == 0 && !DesktopContainerClient.hasPendingSlotMutations()
+                            && RefinedGear.matrix(currentSession().menu()).getItem().is(Items.OAK_LOG)
+                            && RefinedGear.planks(RefinedGear.result(currentSession().menu()).getItem()),
+                    () -> capture("rs-quartz-recipe"), 8);
+            add("rs-quartz-take", () -> clickSlot(RefinedGear.result(currentSession().menu()).index, left()),
+                    () -> RefinedGear.planks((ItemStack) field(screen(), "sharedCarried"))
+                            && !DesktopContainerClient.hasPendingSlotMutations()
+                            && !RefinedGear.matrix(currentSession().menu()).hasItem()
+                            && !RefinedGear.result(currentSession().menu()).hasItem(), () -> {}, 6);
+            add("rs-quartz-store", () -> {
+                focusRefinedInventory();
+                storeInPlayer();
+            }, () -> carried() == 0 && RefinedGear.planks(mc.player.getInventory().getItem(9))
+                    && !DesktopContainerClient.hasPendingSlotMutations(), () -> capture("rs-quartz-store"), 6);
+            add("rs-quartz-debit", () -> server(() -> {
+                power.crafted(player());
+                return locked(player()) && power.retained(player(), serverLevel(player()))
+                        && RefinedGear.planks(player().getInventory().getItem(9)) && serverMenu().getCarried().isEmpty()
+                        && !RefinedGear.matrix(serverMenu()).hasItem() && !RefinedGear.result(serverMenu()).hasItem();
+            }), InWorldGameplayHarness::taskDone, () -> check("rs-quartz-server", locked(mc.player)
+                    && Boolean.TRUE.equals(task.join())), 4);
+        }
     }
 
     private static final class UniversalRadio {

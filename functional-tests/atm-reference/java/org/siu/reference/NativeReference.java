@@ -3523,6 +3523,7 @@ final class NativeReference {
 
     private void refinedItem(String name, String id) {
         boolean equipped = name.startsWith("rs-worn-");
+        boolean quartz = name.equals(RefinedGear.QUARTZ);
         var power = RefinedGear.power(name, plan.minecraft);
         steps.add(new Step("seed-" + name, () -> server(p -> {
             RefinedFixture.prepareHeld(p, Client.level(p), origin, Client.item(id), Client::block);
@@ -3542,22 +3543,27 @@ final class NativeReference {
                     () -> mc.options.keyShift.setDown(false)));
             steps.add(new Step("release-" + name, () -> {}, () -> !mc.player.isShiftKeyDown(), 5, () -> {}));
         }
+        if (quartz) steps.add(new Step("rs-quartz-stow", () -> server(RefinedGear::stowQuartz),
+                () -> RefinedGear.quartzReady(mc.player, Client.item(id)), 8, () -> {}));
         if (equipped) steps.add(new Step("equip-" + name, () -> server(RefinedGear::exchange),
                 () -> mc.player.getMainHandItem().isEmpty() && RefinedGear.equipped(mc.player).is(Client.item(id)), 8, () -> {}));
         steps.add(new Step("open-" + name, () -> {
-            if (equipped) RefinedGear.open(name);
+            if (equipped || quartz) RefinedGear.open(name);
             else mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND);
         },
                 () -> Client.screen(mc) instanceof AbstractContainerScreen<?> view
                         && mc.player.containerMenu != mc.player.inventoryMenu && view.getMenu() == mc.player.containerMenu,
                 12, () -> {
-                    var source = equipped ? RefinedGear.equipped(mc.player) : mc.player.getMainHandItem();
+                    var source = quartz ? mc.player.getInventory().getItem(RefinedGear.QUARTZ_SLOT)
+                            : equipped ? RefinedGear.equipped(mc.player) : mc.player.getMainHandItem();
                     require(source.is(Client.item(id)), "Item source changed at " + name);
                     capture(name, id);
                 }));
         if (power != null) {
             steps.add(new Step(name + (power.empty() ? "-uncharged" : "-debited"),
-                    () -> server(p -> power.verify(RefinedGear.equipped(p))), () -> pending.isDone(), 3, () -> {}));
+                    () -> server(p -> power.verify(quartz ? p.getInventory().getItem(RefinedGear.QUARTZ_SLOT)
+                            : RefinedGear.equipped(p))), () -> pending.isDone(), 3, () -> {}));
+            if (quartz) quartzCraft(id, power);
             if (power.grid()) refinedGrid(id, power);
         }
         if (RefinedFixture.classicUpgrade(name)) {
@@ -3581,8 +3587,12 @@ final class NativeReference {
         }),
                 () -> RefinedGear.equipped(mc.player).isEmpty() && mc.player.getMainHandItem().is(Client.item(id)), 8, () -> {}));
         steps.add(new Step("retained-" + name, () -> server(p -> require(
-                p.getMainHandItem().is(Client.item(id)) && p.containerMenu == p.inventoryMenu
-                        && (!RefinedFixture.wireless(name) || RefinedFixture.bound(p.getMainHandItem()))
+                p.containerMenu == p.inventoryMenu && p.inventoryMenu.getCarried().isEmpty()
+                        && (quartz ? p.getInventory().getItem(RefinedGear.QUARTZ_SLOT).is(Client.item(id))
+                                && RefinedFixture.bound(p.getInventory().getItem(RefinedGear.QUARTZ_SLOT))
+                                && power.retained(p, Client.level(p))
+                            : p.getMainHandItem().is(Client.item(id))
+                                && (!RefinedFixture.wireless(name) || RefinedFixture.bound(p.getMainHandItem())))
                         && (!RefinedFixture.classicUpgrade(name) || RefinedFixture.classicSelected(p.getMainHandItem())),
                 "Refined Storage item was not retained after " + name)), () -> true, 3, () -> {}));
         if (name.equals(RefinedRadio.SOURCE)) universalRadio(id);
@@ -3602,6 +3612,24 @@ final class NativeReference {
                         server(p -> require(mode.active(p.containerMenu, p), "Wrong Universal Grid mode " + mode));
                     }));
         }
+    }
+
+    private void quartzCraft(String id, RefinedGear.Power power) {
+        steps.add(new Step("rs-quartz-pickup", () -> Client.click(containerScreen(), playerSource(9)),
+                () -> mc.player.containerMenu.getCarried().is(Items.OAK_LOG), 5, () -> {}));
+        steps.add(new Step("rs-quartz-recipe", () -> Client.click(containerScreen(), RefinedGear.matrix(mc.player.containerMenu)),
+                () -> mc.player.containerMenu.getCarried().isEmpty()
+                        && RefinedGear.matrix(mc.player.containerMenu).getItem().is(Items.OAK_LOG)
+                        && RefinedGear.planks(RefinedGear.result(mc.player.containerMenu).getItem()),
+                8, () -> capture("rs-quartz-recipe", id)));
+        steps.add(new Step("rs-quartz-take", () -> Client.click(containerScreen(), RefinedGear.result(mc.player.containerMenu)),
+                () -> RefinedGear.planks(mc.player.containerMenu.getCarried())
+                        && !RefinedGear.matrix(mc.player.containerMenu).hasItem()
+                        && !RefinedGear.result(mc.player.containerMenu).hasItem(), 6, () -> {}));
+        steps.add(new Step("rs-quartz-store", () -> Client.click(containerScreen(), playerSource(9)),
+                () -> mc.player.containerMenu.getCarried().isEmpty() && RefinedGear.planks(playerSource(9).getItem()),
+                6, () -> capture("rs-quartz-store", id)));
+        steps.add(new Step("rs-quartz-debit", () -> server(power::crafted), () -> pending.isDone(), 3, () -> {}));
     }
 
     private void universalRadio(String id) {

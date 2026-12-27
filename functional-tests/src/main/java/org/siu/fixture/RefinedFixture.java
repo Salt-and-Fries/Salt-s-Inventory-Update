@@ -49,7 +49,7 @@ public final class RefinedFixture {
                 default -> block;
             };
         }
-        if (label.equals("rs-wireless_crafting_grid")) return "refinedstorage_quartz_arsenal:wireless_crafting_grid";
+        if (label.equals(CRAFTING) || label.equals(RefinedGear.QUARTZ)) return "refinedstorage_quartz_arsenal:wireless_crafting_grid";
         if (label.equals("rs-network_energizer")) return "refinedtypes:network_energizer";
         if (label.startsWith("rs-flow_")) return "refinedflowanalytics:" + label.substring(3);
         return "refinedstorage:" + switch (label) {
