@@ -562,8 +562,18 @@ class FrameReview {
         boolean fluid = label.startsWith("tl-fluidstack-");
         int fixed = body.pixels + differences(a, b, 490, 306, 60, 36, body.dx, body.dy)
                 + differences(a, b, 586, 306, 204, 36, body.dx, body.dy);
-        if (!fluid) fixed += differences(a, b, 550, 306, 36, 36, body.dx, body.dy);
-        String result = "controls, filters and upgrades=" + fixed;
+        int width = fluid ? 12 : 6;
+        var original = labelCount(a, width, 0, 0);
+        var desktop = labelCount(b, width, body.dx, body.dy);
+        // In 0.2.0 the original count is transparent. Restrict the restored
+        // glyph and shadow to the exact text rectangle, including on coal.
+        if (!fluid) {
+            fixed += differences(a, b, 550, 306, 36, 36, body.dx, body.dy);
+            if (original.isEmpty()) fixed -= differences(a, b, 578, 332, 6, 8, body.dx, body.dy);
+        }
+        String result = "controls + filters + upgrades=" + fixed + " count ink=" + original + "/" + desktop;
+        if (desktop.isEmpty() || (!original.isEmpty() && !original.equals(desktop)))
+            missing.add(label + " missing or changed filter amount " + result);
         if (fixed != 0) missing.add(label + " " + result + describeChange(a, b, 490, 306, 300, 144, body.dx, body.dy));
         if (fluid) {
             int water = waterDifference(a, b, body, 552, 308, 32, 20);
@@ -571,6 +581,16 @@ class FrameReview {
             if (water > 12) missing.add(label + " " + result + describeChange(a, b, 552, 308, 32, 20, body.dx, body.dy));
         }
         return result;
+    }
+
+    private static String labelCount(BufferedImage image, int width, int dx, int dy) {
+        var mask = java.math.BigInteger.ZERO;
+        for (int y = 332; y < 340; y++) for (int x = 584 - width; x < 584; x++) {
+            int rgb = image.getRGB(x + dx, y + dy);
+            mask = mask.shiftLeft(1);
+            if ((rgb & 0xf8f8f8) == 0xf8f8f8) mask = mask.setBit(0);
+        }
+        return mask.signum() == 0 ? "" : mask.toString(16);
     }
 
     private static String compareIndustrial(String label, BufferedImage a, BufferedImage b,

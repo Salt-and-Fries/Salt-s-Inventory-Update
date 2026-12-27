@@ -7,6 +7,6 @@
     "SushiBarrelMixin", "SushiCookerMixin", "SushiRollerMixin"
   ],
   "compatibilityLevel": "JAVA_21",
-  "client": ["AddonOwnerMixin", "AddonInputMixin", "DonationInputMixin", "AddonHoverMixin", "TankBucketMixin"],
+  "client": ["AddonOwnerMixin", "AddonInputMixin", "DonationInputMixin", "AddonHoverMixin", "TankBucketMixin", "LabelTextMixin"],
   "injectors": { "defaultRequire": 1 }
 }
