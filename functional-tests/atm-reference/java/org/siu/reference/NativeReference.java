@@ -1115,12 +1115,20 @@ final class NativeReference {
         }
 
         void enchants() {
-            new org.siu.fixture.EnchantedItems(plan.minecraft, NativeReference.this::server,
-                    () -> pending.isDone(), name -> capture(name, ""),
-                    (name, start, ready, verify, ticks) -> steps.add(new Step(name, start, ready, ticks, verify)))
-                    .schedule(loaded, () -> Client.screen(mc, new InventoryScreen(mc.player)),
-                            () -> Client.screen(mc) instanceof InventoryScreen, this::point,
-                            () -> Client.screen(mc).onClose(), () -> Client.screen(mc) == null);
+            var fixture = new org.siu.fixture.EnchantedItems(plan.minecraft, NativeReference.this::server,
+                    () -> pending.isDone(), name -> capture(name, name.equals("ench-chest") ? "minecraft:chest" : ""),
+                    (name, start, ready, verify, ticks) -> steps.add(new Step(name, start, ready, ticks, verify)));
+            fixture.schedule(loaded, () -> Client.screen(mc, new InventoryScreen(mc.player)),
+                    () -> Client.screen(mc) instanceof InventoryScreen, this::point,
+                    () -> Client.screen(mc).onClose(), () -> Client.screen(mc) == null);
+            if (fixture.needsChest(loaded)) fixture.chest(() -> origin, () -> mc.player.containerMenu,
+                    () -> point(0), () -> {
+                        var view = containerScreen();
+                        var slot = view.getMenu().getSlot(0);
+                        HostedInput.shiftClick(view, plan.minecraft, (int) screenField(view, "leftPos") + slot.x + 8,
+                                (int) screenField(view, "topPos") + slot.y + 8);
+                    }, () -> Client.screen(mc).onClose(), () -> Client.screen(mc) == null);
+            if (loaded.containsKey("bookshelf")) query(fixture.handCommand());
         }
 
         void nutrition() {

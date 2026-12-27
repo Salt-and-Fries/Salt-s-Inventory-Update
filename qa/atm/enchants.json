@@ -275,6 +275,15 @@
       "sha512": "5126585b729b48d8657d44228bb45d21ce1bd2dd9f661aee600706a18b07767cfcb02f26617db962db43da1eead8d0da518f2e3641d69700c84ca652d24a5dc9",
       "release": "1.1.1"
     },
+    "bookshelf": {
+      "project_id": "228525",
+      "version_id": "8551661",
+      "filename": "Bookshelf-fabric-MC26.1.2-26.1.2.15.jar",
+      "size": 313169,
+      "curseforge": true,
+      "sha512": "c4a9ac025391e01d1cc148592025627eb150eb0afc0b86019c2a4ec3e48b8d1b5cda6d026d65f501f056ff025bff8453f6707515871d9195b2fd45e93e23374e",
+      "release": "26.1.2.15"
+    },
     "prickle": {
       "project_id": "1023259",
       "version_id": "8397190",
@@ -312,6 +321,15 @@
       "curseforge": true,
       "sha512": "c7cbb95be8ecf837aa7128c32ecc706a6120a4b4cef1e77db07638eced4c199b51f49584076e96bb983fcceb0a3aa21de37ac2b2964895a6900fb48f00393d72",
       "release": "1.1.1"
+    },
+    "bookshelf": {
+      "project_id": "228525",
+      "version_id": "8551659",
+      "filename": "Bookshelf-neoforge-MC26.1.2-26.1.2.15.jar",
+      "size": 314563,
+      "curseforge": true,
+      "sha512": "08ae64304d953f78acfd0317b04e4470107222e85fdce20a56a26653971b4b0819449b380bf9b2b4c35ac43737b2675ad59f48fa0df943e7e285966feb2745f7",
+      "release": "26.1.2.15"
     },
     "prickle": {
       "project_id": "1023259",
@@ -356,6 +374,15 @@
       "sha512": "00edae61c04990cc55efa58ef909d5ea52fce78bb714ec715122920ec897ceadb35b5bb27a4dccd6d0a448ffa63cbecad743702ea5df300cce6af060bfa0e839",
       "release": "1.1.2"
     },
+    "bookshelf": {
+      "project_id": "228525",
+      "version_id": "8391389",
+      "filename": "Bookshelf-fabric-MC26.2-26.2.0.4.jar",
+      "size": 307849,
+      "curseforge": true,
+      "sha512": "b3550394be80b54fe58c3fafd26f7e2b36c34368fa70fb8f44d32b828ff4dcc559fad6479269ad878277cd4e17ed3a0826e0c67a3d540914f96d4b7c1ee00ac3",
+      "release": "26.2.0.4"
+    },
     "prickle": {
       "project_id": "1023259",
       "version_id": "8397204",
@@ -393,6 +420,15 @@
       "curseforge": true,
       "sha512": "dc51befd36a763b226a5d77f12be1613be223bca08697b87fe72542d8fa1bab45af1cf76908feaf624e380abef5bd0999ab0ddd8a80d35c7f2d9a5ea3ddbe801",
       "release": "1.1.2"
+    },
+    "bookshelf": {
+      "project_id": "228525",
+      "version_id": "8391388",
+      "filename": "Bookshelf-neoforge-MC26.2-26.2.0.4.jar",
+      "size": 309208,
+      "curseforge": true,
+      "sha512": "d60e069b2750cad1a8328670475284f74d9bea6a0ea129a493e552abd407c10b434ae66b045c25df46e1bd40c7dfb28850b8b8864eb45c3b18758ccb2be5cd15",
+      "release": "26.2.0.4"
     },
     "prickle": {
       "project_id": "1023259",
@@ -437,6 +473,15 @@
       "sha512": "fe6c9760c85ca6157e3219b1d61004ab8b2190a5ae9ccd1475a4ed2eec121dcf6c02883bb7575b4a31667c4f2d477d92081656c582f5274ee85a262fa9fb874f",
       "release": "1.1.3"
     },
+    "bookshelf": {
+      "project_id": "228525",
+      "version_id": "9011793",
+      "filename": "Bookshelf-fabric-MC26.3-26.3.0.4.jar",
+      "size": 297692,
+      "curseforge": true,
+      "sha512": "fc310ef717dea5320461e7832995fa1a0744dcc6621a133fd44a318a4a8e4b19928f2ae8ec7c5daa2cbc454af81b6879d3cdc1247a6b045c765b560682055f6c",
+      "release": "26.3.0.4"
+    },
     "prickle": {
       "project_id": "1023259",
       "version_id": "8960729",
@@ -474,6 +519,15 @@
       "curseforge": true,
       "sha512": "cbffa48e228f64f7c183e0c1ea9cc085fc1b0f55891505ecbcacbb04358c73ab0a8b60a68fa72227178d15f7a3143803a8e5db1d1c3882acff69cd720d40d145",
       "release": "1.1.3"
+    },
+    "bookshelf": {
+      "project_id": "228525",
+      "version_id": "9011795",
+      "filename": "Bookshelf-neoforge-MC26.3-26.3.0.4.jar",
+      "size": 297057,
+      "curseforge": true,
+      "sha512": "cf721b12b6f1aa10f18f4ed8ca3099c7c79788312f79819dd21726721d8b6de419bf1c7fe7ca598bf020775cabf462cd7124efebe457eb8065f49cb5e8c75b3b",
+      "release": "26.3.0.4"
     },
     "prickle": {
       "project_id": "1023259",

@@ -1520,9 +1520,15 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         menus = set()
         fixture = villages if scenario == "villagesprod" else PANELS[scenario]
         frames.update(fixture.FRAMES)
+        if scenario == "enchants" and enchants.chest(mc, expected):
+            frames.add("ench-chest")
+            required.update(("ench-chest-owned", "ench-move", "ench-authority"))
         if scenario == "enchants" and "libtooltips" in expected:
             frames.update(enchants.LIBRARY)
             required.update(name + "-owned" for name in enchants.LIBRARY)
+        if scenario == "enchants" and "bookshelf" in expected:
+            frames.update(enchants.COMMAND)
+            required.update(("ench-equip", "ench-hand-submit"))
         if scenario == "nutrition":
             extra = set()
             if "solcarrot" in expected:

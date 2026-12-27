@@ -2087,8 +2087,12 @@ def verify(plan, expected, output):
         required.update(dict.fromkeys(client.colorwheel.FRAMES, "net.minecraft.client.gui.screens.ChatScreen"))
     elif plan["scenario"] == "enchants":
         labels = client.enchants.FRAMES
+        if client.enchants.chest(plan["minecraft"], expected):
+            required["ench-chest"] = "net.minecraft.client.gui.screens.inventory.ContainerScreen"
         if "libtooltips" in expected:
             labels = labels | client.enchants.LIBRARY
+        if "bookshelf" in expected:
+            required.update(dict.fromkeys(client.enchants.COMMAND, "net.minecraft.client.gui.screens.ChatScreen"))
         required.update(dict.fromkeys(labels, "net.minecraft.client.gui.screens.inventory.InventoryScreen"))
     elif plan["scenario"] == "nutrition":
         required.update(dict.fromkeys(client.nutrition.WORLD, ""))

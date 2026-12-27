@@ -461,7 +461,7 @@ class FabricFixtureTests(unittest.TestCase):
                     self.assertEqual("jade-pin" in client.jade.screens(mc), mc not in ("1.20.1", "1.21.1"))
                 elif profile.startswith("enchants-"):
                     components = {"fabric-api", "fabricloader", "enchdesc", "prism", "iceberg"}
-                    if mc in ("1.20.1", "1.21.1"):
+                    if mc != "1.21.11":
                         components.add("bookshelf")
                     if mc != "1.20.1":
                         components.add("prickle")

@@ -9,7 +9,12 @@ PINS = json.loads(Path(__file__).with_suffix(".json").read_bytes())
 PROFILES = landmarks.PROFILES
 FRAMES = {"ench-book", "ench-sword", "ench-plain", "ench-return"}
 LIBRARY = {"ench-hint", "ench-expanded", "ench-collapsed"}
+COMMAND = {"ench-hand-query", "ench-hand-feedback"}
 CHECKS = {name + "-owned" for name in FRAMES}
+
+
+def chest(version, mods):
+    return version == "1.21.11" or ("neoforge" in mods and version in ("1.21.1", "26.1.2"))
 
 
 def stage(version, game):

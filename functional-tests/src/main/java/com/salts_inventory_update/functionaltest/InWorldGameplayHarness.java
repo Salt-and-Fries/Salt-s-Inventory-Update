@@ -31602,18 +31602,32 @@ public final class InWorldGameplayHarness {
         }
 
         static void enchants() {
-            new org.siu.fixture.EnchantedItems(VersionInfo.MINECRAFT_VERSION,
+            var fixture = new org.siu.fixture.EnchantedItems(VersionInfo.MINECRAFT_VERSION,
                     action -> server(() -> { action.accept(player()); return null; }), InWorldGameplayHarness::taskDone,
                     name -> {
-                        check(name + "-owned", sessions().isEmpty() && mc.player.containerMenu == mc.player.inventoryMenu
-                                && mc.player.inventoryMenu.getCarried().isEmpty());
+                        check(name + "-owned", sessions().size() == (name.equals("ench-chest") ? 1 : 0)
+                                && mc.player.containerMenu == mc.player.inventoryMenu
+                                && mc.player.inventoryMenu.getCarried().isEmpty() && carried() == 0);
                         capture(name);
-                    }, InWorldGameplayHarness::add)
-                    .schedule(loadedMods(), () -> InventoryDesktopScreen.openOrToggleInventory(mc),
-                            () -> windowKind("INVENTORY") != null, index -> {
-                                var slot = slotPoint(0, index, windowKind("INVENTORY"));
-                                hudPointerAt(slot[0], slot[1]);
-                            }, InWorldGameplayHarness::closeWindows, () -> nativeScreen() == null);
+                    }, InWorldGameplayHarness::add);
+            var mods = loadedMods();
+            fixture.schedule(mods, () -> InventoryDesktopScreen.openOrToggleInventory(mc),
+                    () -> windowKind("INVENTORY") != null, index -> {
+                        var slot = slotPoint(0, index, windowKind("INVENTORY"));
+                        hudPointerAt(slot[0], slot[1]);
+                    }, InWorldGameplayHarness::closeWindows, () -> nativeScreen() == null);
+            if (fixture.needsChest(mods)) fixture.chest(() -> origin,
+                    () -> sessions().size() == 1 ? sessions().get(0).menu() : null,
+                    () -> chestPoint(false), () -> chestPoint(true), InWorldGameplayHarness::closeWindows,
+                    () -> sessions().isEmpty() && nativeScreen() == null);
+            if (mods.containsKey("bookshelf")) DiscoveryProbe.query(fixture.handCommand());
+        }
+
+        private static void chestPoint(boolean move) {
+            var id = sessions().get(0).sessionId();
+            var slot = slotPoint(id, 0, windowSession(id));
+            if (move) HostedInput.shiftClick(screen(), VersionInfo.MINECRAFT_VERSION, slot[0], slot[1]);
+            else hudPointerAt(slot[0], slot[1]);
         }
 
         static void nutrition() {

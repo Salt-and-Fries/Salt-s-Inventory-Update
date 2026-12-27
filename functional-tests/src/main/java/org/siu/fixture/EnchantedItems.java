@@ -6,13 +6,23 @@ import java.util.Map;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 import java.util.function.IntConsumer;
+import java.util.function.Supplier;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.Container;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.ChestMenu;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
 
 /** Compare native tooltip events on the actual hovered stack and its neighbors. */
 public record EnchantedItems(String version, Consumer<Consumer<ServerPlayer>> server, BooleanSupplier done,
@@ -51,6 +61,61 @@ public record EnchantedItems(String version, Consumer<Consumer<ServerPlayer>> se
         }
         point("ench-return", 9, true, false, inventory, hover);
         steps.add("ench-close", close, closed, () -> {}, 5);
+    }
+
+    public boolean needsChest(Map<String, ?> mods) {
+        return version.equals("1.21.11") || mods.containsKey("neoforge")
+                && (version.equals("1.21.1") || version.equals("26.1.2"));
+    }
+
+    public PackChat handCommand() {
+        steps.add("ench-equip", () -> server.accept(p -> {
+            var inventory = p.getInventory();
+            var sword = inventory.removeItem(10, 1);
+            if (!sword.is(Items.DIAMOND_SWORD)) throw new IllegalStateException("Missing enchanted sword");
+            inventory.setItem(10, p.getMainHandItem());
+            p.setItemInHand(InteractionHand.MAIN_HAND, sword);
+            p.inventoryMenu.broadcastChanges();
+        }), () -> done.getAsBoolean() && Minecraft.getInstance().player.getMainHandItem().is(Items.DIAMOND_SWORD),
+                () -> {}, 6);
+        // Legacy EnumArgument keeps the enum name verbatim. HandCommand uses lower case.
+        String format = version.equals("1.20.1") ? "ID" : "id";
+        return new PackChat(version, "ench-hand", "bookshelf", "/bookshelf hand " + format,
+                Component.literal("minecraft:diamond_sword"));
+    }
+
+    public void chest(Supplier<BlockPos> at, Supplier<AbstractContainerMenu> menu, Runnable hover,
+                      Runnable quickMove, Runnable close, BooleanSupplier closed) {
+        var mc = Minecraft.getInstance();
+        steps.add("ench-store", () -> server.accept(p -> {
+            var level = p.level();
+            level.setBlockAndUpdate(at.get(), Blocks.CHEST.defaultBlockState());
+            var chest = (Container) level.getBlockEntity(at.get());
+            var book = p.getInventory().removeItem(9, 1);
+            if (!book.is(Items.ENCHANTED_BOOK)) throw new IllegalStateException("Missing Arcana");
+            chest.setItem(0, book);
+            p.inventoryMenu.broadcastChanges();
+        }), () -> done.getAsBoolean() && mc.level.getBlockState(at.get()).is(Blocks.CHEST)
+                && mc.player.getInventory().getItem(9).isEmpty(), () -> {}, 7);
+        steps.add("ench-open-chest", () -> mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND,
+                new BlockHitResult(Vec3.atCenterOf(at.get()), Direction.UP, at.get(), false)),
+                () -> menu.get() instanceof ChestMenu view && view.getSlot(0).getItem().is(Items.ENCHANTED_BOOK),
+                () -> {}, 7);
+        steps.add("ench-chest", () -> { drawn = null; hover.run(); },
+                () -> menu.get() instanceof ChestMenu, () -> capture.accept("ench-chest"), 9);
+        steps.add("ench-move", () -> {
+            var book = menu.get().getSlot(0).getItem();
+            verify("ench-chest", book, true);
+            quickMove.run();
+        }, () -> !menu.get().getSlot(0).hasItem() && mc.player.getInventory().countItem(Items.ENCHANTED_BOOK) == 1,
+                () -> {}, 7);
+        steps.add("ench-close-chest", close, closed, () -> {}, 6);
+        steps.add("ench-authority", () -> server.accept(p -> {
+            var chest = (Container) p.level().getBlockEntity(at.get());
+            if (!chest.isEmpty() || p.getInventory().countItem(Items.ENCHANTED_BOOK) != 1
+                    || !p.inventoryMenu.getCarried().isEmpty())
+                throw new IllegalStateException("Quick transfer did not conserve Arcana");
+        }), done, () -> {}, 5);
     }
 
     private void item(ServerPlayer p, int index, String item, String name) {
@@ -95,18 +160,7 @@ public record EnchantedItems(String version, Consumer<Consumer<ServerPlayer>> se
             try {
                 var mc = Minecraft.getInstance();
                 var stack = mc.player.getInventory().getItem(index);
-                if (!key(stack).equals(drawn)) throw new IllegalStateException(label + " Iceberg saw " + drawn);
-                var lines = Screen.getTooltipFromItem(mc, stack);
-                var sharp = Component.translatable("enchantment.minecraft.sharpness.desc").getString();
-                long descriptions = lines.stream().filter(line -> line.getString().contains(sharp)).count();
-                if (descriptions != (description ? 1 : 0))
-                    throw new IllegalStateException(label + " Sharpness descriptions " + descriptions + " " + lines);
-                if (index == 9) {
-                    var title = stack.getHoverName();
-                    var color = title.getStyle().getColor();
-                    if (!title.getString().equals("Arcana") || color == null || (color.getValue() & 0xffffff) != 0x36cbcf)
-                        throw new IllegalStateException("Item lost custom name or Prism color " + title);
-                }
+                var lines = verify(label, stack, description);
                 if (index == 12) {
                     var text = lines.stream().map(Component::getString).toList().toString();
                     if (!text.contains("This tooltip will always show!") || text.contains("rgb rainbow text") != expand
@@ -117,6 +171,22 @@ public record EnchantedItems(String version, Consumer<Consumer<ServerPlayer>> se
                 if (expand) HostedInput.shift(false);
             }
         }, 2);
+    }
+
+    private static List<Component> verify(String label, ItemStack stack, boolean description) {
+        if (!key(stack).equals(drawn)) throw new IllegalStateException(label + " Iceberg saw " + drawn);
+        var lines = Screen.getTooltipFromItem(Minecraft.getInstance(), stack);
+        var sharp = Component.translatable("enchantment.minecraft.sharpness.desc").getString();
+        long descriptions = lines.stream().filter(line -> line.getString().contains(sharp)).count();
+        if (descriptions != (description ? 1 : 0))
+            throw new IllegalStateException(label + " Sharpness descriptions " + descriptions + " " + lines);
+        if (stack.is(Items.ENCHANTED_BOOK)) {
+            var title = stack.getHoverName();
+            var color = title.getStyle().getColor();
+            if (!title.getString().equals("Arcana") || color == null || (color.getValue() & 0xffffff) != 0x36cbcf)
+                throw new IllegalStateException("Item lost custom name or Prism color " + title);
+        }
+        return lines;
     }
 
     private static String key(ItemStack stack) {
