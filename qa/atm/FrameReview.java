@@ -440,13 +440,37 @@ class FrameReview {
         // Keep the older classic grid and the worn wireless grid out of this measurement.
         return label.matches("rs-grid-(search|clear|stow|wheel-send|wheel-take)")
                 || label.matches("rs-radio-(deposit|offline|reconnect)") || label.matches("rs-flow-(details|forward)")
-                || label.matches("rs-universal-(grid|crafting|monitor)");
+                || label.matches("rs-universal-(grid|crafting|monitor)")
+                || label.matches("rs-type-(energy|soul|source|essentia)(-gauge)?");
     }
 
     static String compareRefinedGrid(String label, BufferedImage a, BufferedImage b,
                                      java.util.List<String> missing) throws IOException {
         if (a.getWidth() != 1280 || a.getHeight() != 900)
             throw new IOException("Refined Storage requires the hosted scale-2 capture");
+        if (label.startsWith("rs-type-")) {
+            // Align on all nine filter slots. The 50% gauge must keep the
+            // publisher's position relative to the slots, even on hover.
+            var slots = align(b, a.getRGB(478, 264, 324, 36, null, 0, 324), 478, 264, 324, 36, -24, 24, 2, 218);
+            // The original tooltip covers the rightmost two pixels on hover.
+            int width = label.endsWith("-gauge") ? 34 : 36;
+            int gauge = differences(a, b, 622, 332, width, 144, slots.dx, slots.dy);
+            int upper = 0, lower = 0;
+            for (int y = 334; y < 474; y++) {
+                int rgb = a.getRGB(640, y);
+                int red = rgb >> 16 & 255;
+                if ((rgb >> 8 & 255) > red + 32 && (rgb & 255) > red + 32) {
+                    if (y < 404) upper++;
+                    else lower++;
+                }
+            }
+            String summary = "filter slots=" + slots.pixels + "/11664 gauge=" + gauge + "/" + width * 144
+                    + " original fill upper=" + upper + "/70 lower=" + lower + "/70"
+                    + " shift (" + slots.dx + " " + slots.dy + ")";
+            if (upper != 0 || lower != 70 || slots.pixels + gauge != 0)
+                missing.add(label + " changed provider storage " + summary);
+            return summary;
+        }
         if (label.startsWith("rs-radio-") || label.startsWith("rs-universal-")) {
             // Anchor the whole strip at the first of the three tabs. Comparing the
             // following two at fixed offsets catches a detached or clipped tab.

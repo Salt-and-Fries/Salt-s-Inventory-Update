@@ -5733,7 +5733,7 @@ public final class InWorldGameplayHarness {
         if (label.equals("rs-interdimensional")) addRefinedTransmitter();
         if (label.startsWith("rs-chemical-") || label.startsWith("rs-type-")) {
             boolean chemical = label.startsWith("rs-chemical-");
-            if (chemical) addTitleHover(label, !label.equals("rs-chemical-64b"));
+            addTitleHover(label, chemical && !label.equals("rs-chemical-64b"));
             add(label + "-gauge", () -> {
                 double x = number(activeWindow, "x") + number(activeWindow, "width") / 2.0;
                 double y = number(activeWindow, "y") + 107;
