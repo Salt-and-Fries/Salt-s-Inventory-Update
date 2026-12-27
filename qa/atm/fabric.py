@@ -465,6 +465,9 @@ def selection(mc, scenario):
     elif scenario == "editors":
         from . import editors
         files = editors.inputs(mc, "fabric")
+    elif scenario == "libhooks":
+        from . import libhooks
+        files = libhooks.inputs(mc, "fabric")
     elif scenario == "bindings":
         from . import bindings
         files = bindings.fabric_pins(mc)

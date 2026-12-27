@@ -108,6 +108,12 @@ editors-1.21.11-fabric
 editors-26.1.2-fabric
 editors-26.2-fabric
 editors-26.3-fabric
+libhooks-1.20.1-fabric
+libhooks-1.21.1-fabric
+libhooks-1.21.11-fabric
+libhooks-26.1.2-fabric
+libhooks-26.2-fabric
+libhooks-26.3-fabric
 settinglibs-1.20.1-fabric
 settinglibs-1.21.1-fabric
 settinglibs-1.21.11-fabric
