@@ -31919,6 +31919,41 @@ public final class InWorldGameplayHarness {
                 return true;
             }), InWorldGameplayHarness::taskDone, () -> check(action + "-balance", Boolean.TRUE.equals(task.join())), 4);
         }
+        if (fixture.process()) StarlightRoute.process(fixture);
+    }
+
+    private static final class StarlightRoute {
+        private static void process(StarlightFixture fixture) {
+            String label = fixture.label;
+            addTankInventory(label);
+            add(label + "-process", () -> server(() -> {
+                fixture.prepare(player(), serverLevel(), origin, serverMenu(),
+                        key -> (net.minecraft.world.item.Item) registryValue("ITEM", key));
+                return null;
+            }), () -> taskDone() && !mc.player.getInventory().getItem(9).isEmpty(), () -> {}, 7);
+            add(label + "-power", () -> {
+                var point = slotPoint(0, 9, windowKind("INVENTORY"));
+                HostedInput.shiftClick(screen(), VersionInfo.MINECRAFT_VERSION, point[0], point[1]);
+            }, () -> !DesktopContainerClient.hasPendingSlotMutations() && fixture.running(currentSession().menu()), () -> {
+                check(label + "-fuel", mc.player.getInventory().getItem(9).isEmpty() && carried() == 0);
+                capture(label + "-running");
+            }, 3);
+            add(label + "-complete", () -> {}, () -> fixture.complete(currentSession().menu()), () -> {
+                if (fixture == StarlightFixture.FURNACE) capture(label + "-result");
+            }, 5);
+            if (fixture == StarlightFixture.FURNACE) {
+                add(label + "-collect", () -> {
+                    var point = slotPoint(11);
+                    HostedInput.shiftClick(screen(), VersionInfo.MINECRAFT_VERSION, point[0], point[1]);
+                }, () -> !DesktopContainerClient.hasPendingSlotMutations() && !currentSession().menu().getSlot(11).hasItem()
+                        && mc.player.getInventory().countItem(Items.IRON_INGOT) == 3, () -> {}, 7);
+            }
+            add(label + "-end", () -> server(() -> {
+                fixture.verify(player(), serverLevel(), origin, serverMenu(), player().inventoryMenu.getCarried());
+                return true;
+            }), InWorldGameplayHarness::taskDone, () -> check(label + "-authority", Boolean.TRUE.equals(task.join())
+                    && carried() == 0), 6);
+        }
     }
 
     private static final class CategoriesProbe {

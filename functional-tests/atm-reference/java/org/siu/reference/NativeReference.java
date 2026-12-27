@@ -10653,6 +10653,36 @@ final class NativeReference {
         new ContainerReference().open(name, id);
     }
 
+    private final class StarlightRoute {
+        void process(StarlightFixture fixture, String id) {
+            String label = fixture.label;
+            steps.add(new Step(label + "-process", () -> server(p -> fixture.prepare(p, Client.level(p), origin,
+                    p.containerMenu, Client::item)), () -> !mc.player.getInventory().getItem(9).isEmpty(), 7, () -> {}));
+            steps.add(new Step(label + "-power", () -> transfer(playerSource(9)),
+                    () -> fixture.running(mc.player.containerMenu), 3, () -> {
+                require(mc.player.getInventory().getItem(9).isEmpty() && mc.player.containerMenu.getCarried().isEmpty(),
+                        "Starlight fuel transfer did not settle");
+                capture(label + "-running", id);
+            }));
+            steps.add(new Step(label + "-complete", () -> {}, () -> fixture.complete(mc.player.containerMenu), 5, () -> {
+                if (fixture == StarlightFixture.FURNACE) capture(label + "-result", id);
+            }));
+            if (fixture == StarlightFixture.FURNACE) {
+                steps.add(new Step(label + "-collect", () -> transfer(mc.player.containerMenu.getSlot(11)),
+                        () -> !mc.player.containerMenu.getSlot(11).hasItem()
+                                && mc.player.getInventory().countItem(Items.IRON_INGOT) == 3, 7, () -> {}));
+            }
+            steps.add(new Step(label + "-end", () -> server(p -> fixture.verify(p, Client.level(p), origin,
+                    p.containerMenu, p.containerMenu.getCarried())), () -> true, 6, () -> {}));
+        }
+
+        private void transfer(Slot slot) {
+            var screen = containerScreen();
+            HostedInput.shiftClick(screen, plan.minecraft, (int) screenField(screen, "leftPos") + slot.x + 8,
+                    (int) screenField(screen, "topPos") + slot.y + 8);
+        }
+    }
+
     // Keep the block scenarios' lambda constants out of the main driver's
     // class file. Early-return routes schedule their own closing steps.
     private final class ContainerReference {
@@ -11704,6 +11734,7 @@ final class NativeReference {
                             require(StorageOpeners.count(Client.level(p), origin) == 1, "Crate closed while in use");
                     }), () -> true, 4, () -> {}));
                 }
+                if (fixture.process()) new StarlightRoute().process(fixture, id);
             }
             if (id.equals("transmog:transmogrification_table")) transmogTable(id);
             if (id.equals("ae2:sky_stone_chest")) {

@@ -12,10 +12,13 @@ FABRIC = {
 BLOCKS = {"starlight-" + label: "eternal_starlight:" + block for label, block in (
     ("crate", "golem_steel_crate"), ("catalyst", "crystalborn_catalyst"), ("alloy", "alloy_furnace"),
     ("waxed", "waxed_alloy_furnace"), ("oxidized", "oxidized_alloy_furnace"))}
-FRAMES = set(BLOCKS)
+PROCESS = {"starlight-catalyst-running": "starlight-catalyst", "starlight-alloy-running": "starlight-alloy",
+           "starlight-alloy-result": "starlight-alloy"}
+FRAMES = set(BLOCKS) | set(PROCESS)
 CHECKS = {name + "-" + action for name in BLOCKS for action in
           ("captured-session", "route", "all-slots", "pickup-balance", "return-balance", "session-closed")}
 CHECKS.update(("starlight-crate-recount", "starlight-crate-released"))
+CHECKS.update(name + "-" + state for name in set(PROCESS.values()) for state in ("fuel", "authority"))
 
 
 def stage(version, game):

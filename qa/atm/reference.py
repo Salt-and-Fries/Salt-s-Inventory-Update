@@ -778,6 +778,7 @@ def verify(plan, expected, output):
         for label in required:
             required[label] += {"starlight-crate": "CrateScreen", "starlight-catalyst": "CrystalbornCatalystScreen"}.get(
                 label, "AlloyFurnaceScreen")
+        required.update({name: required[owner] for name, owner in client.starlight.PROCESS.items()})
     if plan["scenario"] == "mekanism":
         pages = mekanism.pages(plan["minecraft"]) | mekanism.wireless_frames(plan["minecraft"])
         required.update({label: SCREEN_PACKAGES[menu_id.split(":")[0]] for label, menu_id in pages.items()})
