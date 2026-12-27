@@ -21587,6 +21587,45 @@ public final class InWorldGameplayHarness {
             add("fish-payout", () -> server(() -> SellingFixture.sold(serverMenu())
                     && player().getInventory().getItem(9).isEmpty()), InWorldGameplayHarness::taskDone,
                     () -> check("fish-sale-authority", Boolean.TRUE.equals(task.join()) && carried() == 0), 6);
+            var pearl = (net.minecraft.world.item.Item) registryValue("ITEM", SellingFixture.PEARL);
+            var currency = new DesktopWindowBounds(131, 41, 1, 1);
+            var automatic = new DesktopWindowBounds(63, 12, 1, 1);
+            add("fish-denomination", () -> clickProjected(currency, -1),
+                    () -> SellingFixture.emerald(currentSession().menu()), () -> {}, 8);
+            add("fish-block-credit", () -> clickProjected(currency, -1),
+                    () -> SellingFixture.credit(currentSession().menu(), false), () -> capture("fish-block-credit"), 8);
+            add("fish-restock", () -> server(() -> {
+                SellingFixture.restock(player(), pearl);
+                return SellingFixture.credit(serverMenu(), false);
+            }), () -> taskDone() && mc.player.getInventory().countItem(pearl) == 16,
+                    () -> check("fish-credit-authority", Boolean.TRUE.equals(task.join())), 6);
+            add("fish-instant", () -> clickProjected(automatic, -1),
+                    () -> SellingFixture.credit(currentSession().menu(), true), () -> {}, 6);
+            // Shift+Sort must never be a sale, even if a client includes the active bin in its target list.
+            add("fish-sort", () -> {
+                int bin = currentSession().sessionId();
+                check("fish-sort-excluded", Boolean.FALSE.equals(call(screen(), "sortIntoOpenWindows", windowKind("INVENTORY"), true)));
+                check("fish-sort-sent", DesktopContainerClient.sortWindows(DesktopPackets.PLAYER_MENU_SESSION, List.of(bin), bin, true));
+            }, () -> !DesktopContainerClient.hasPendingSlotMutations(), () -> {}, 6);
+            add("fish-protected", () -> server(() -> SellingFixture.credit(serverMenu(), true)
+                    && player().getInventory().countItem(pearl) == 16), InWorldGameplayHarness::taskDone,
+                    () -> check("fish-sort-protected", Boolean.TRUE.equals(task.join())
+                            && mc.player.getInventory().countItem(pearl) == 16 && carried() == 0), 6);
+            add("fish-block-sale", () -> {
+                var point = slotPoint(0, 9, windowKind("INVENTORY"));
+                HostedInput.shiftClick(screen(), VersionInfo.MINECRAFT_VERSION, point[0], point[1]);
+            }, () -> SellingFixture.blockPaid(currentSession().menu(), true, false), () -> capture("fish-block-sale"), 10);
+            add("fish-manual", () -> clickProjected(automatic, -1),
+                    () -> SellingFixture.blockPaid(currentSession().menu(), false, false), () -> {}, 6);
+            add("fish-best", () -> clickProjected(currency, -1),
+                    () -> SellingFixture.blockPaid(currentSession().menu(), false, true), () -> {}, 6);
+            add("fish-collect", () -> {
+                var point = slotPoint(1);
+                HostedInput.shiftClick(screen(), VersionInfo.MINECRAFT_VERSION, point[0], point[1]);
+            }, () -> !DesktopContainerClient.hasPendingSlotMutations()
+                    && SellingFixture.collected(mc.player, currentSession().menu(), pearl), () -> {}, 8);
+            add("fish-collected", () -> server(() -> SellingFixture.collected(player(), serverMenu(), pearl)),
+                    InWorldGameplayHarness::taskDone, () -> check("fish-block-authority", Boolean.TRUE.equals(task.join()) && carried() == 0), 6);
         }
     }
 

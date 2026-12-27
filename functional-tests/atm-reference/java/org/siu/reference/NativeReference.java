@@ -8808,6 +8808,32 @@ final class NativeReference {
                     () -> SellingFixture.halfPaid(mc.player.containerMenu), 10, () -> capture("fish-credit", id)));
             steps.add(new Step("fish-sale", () -> Client.click(containerScreen(), 100, 12),
                     () -> SellingFixture.sold(mc.player.containerMenu), 10, () -> capture("fish-sale", id)));
+            var pearl = Client.item(SellingFixture.PEARL);
+            steps.add(new Step("fish-denomination", () -> Client.click(containerScreen(), 131, 41),
+                    () -> SellingFixture.emerald(mc.player.containerMenu), 8, () -> {}));
+            steps.add(new Step("fish-block-credit", () -> Client.click(containerScreen(), 131, 41),
+                    () -> SellingFixture.credit(mc.player.containerMenu, false), 8, () -> capture("fish-block-credit", id)));
+            steps.add(new Step("fish-restock", () -> server(p -> {
+                require(SellingFixture.credit(p.containerMenu, false), "Block credit changed");
+                SellingFixture.restock(p, pearl);
+            }), () -> pending.isDone() && mc.player.getInventory().countItem(pearl) == 16, 6, () -> {}));
+            steps.add(new Step("fish-instant", () -> Client.click(containerScreen(), 63, 12),
+                    () -> SellingFixture.credit(mc.player.containerMenu, true), 6, () -> {}));
+            steps.add(new Step("fish-take-stack", () -> Client.click(containerScreen(), playerSource(9)),
+                    () -> mc.player.containerMenu.getCarried().getCount() == 16, 6, () -> {}));
+            steps.add(new Step("fish-block-sale", () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(0)),
+                    () -> SellingFixture.blockPaid(mc.player.containerMenu, true, false), 10, () -> capture("fish-block-sale", id)));
+            steps.add(new Step("fish-manual", () -> Client.click(containerScreen(), 63, 12),
+                    () -> SellingFixture.blockPaid(mc.player.containerMenu, false, false), 6, () -> {}));
+            steps.add(new Step("fish-best", () -> Client.click(containerScreen(), 131, 41),
+                    () -> SellingFixture.blockPaid(mc.player.containerMenu, false, true), 6, () -> {}));
+            steps.add(new Step("fish-lift", () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(1)),
+                    () -> mc.player.containerMenu.getCarried().is(Items.EMERALD_BLOCK), 6, () -> {}));
+            steps.add(new Step("fish-collect", () -> Client.click(containerScreen(), playerSource(9)),
+                    () -> SellingFixture.collected(mc.player, mc.player.containerMenu, pearl), 8, () -> {}));
+            steps.add(new Step("fish-collected", () -> server(p ->
+                    require(SellingFixture.collected(p, p.containerMenu, pearl), "Wrong Selling Bin payout")),
+                    () -> pending.isDone(), 6, () -> {}));
         }
         if (name.equals("ht-classic")) {
             for (var choice : ArsenalFixture.CHOICES) {

@@ -11,12 +11,15 @@ BOX = ("starcatcher:tackle_box.png", "com.wdiscute.starcatcher.blocks.tacklebox.
 ROUTES = {"fish-box": BOX, "fish-held": BOX,
           "fish-bin": ("selling_bin:selling_bin_menu", "com.wdiscute.sellingbin.bin.SellingBinScreen", 38),
           "fish-stand": ("starcatcher:stand_menu", "com.wdiscute.starcatcher.tournament.StandScreen", 0)}
-FRAMES = set(ROUTES) | {"fish-equipped", "fish-sound", "fish-stock", "fish-credit", "fish-sale"}
+SALES = {"fish-sound", "fish-stock", "fish-credit", "fish-sale", "fish-block-credit", "fish-block-sale"}
+FRAMES = set(ROUTES) | {"fish-equipped"} | SALES
 CHECKS = {label + "-" + suffix for label in ("fish-box", "fish-bin", "fish-held")
           for suffix in ("menu-type", "session-closed", "layout")}
 CHECKS.update({"fish-stand-native", "fish-stand-closed", "fish-held-client-lock",
                "fish-held-server-lock", "fish-held-released", "fish-wing", "fish-folded",
                "fish-rod-authority", "fish-return-authority", "fish-sound-authority", "fish-sale-authority"})
+CHECKS.update({"fish-credit-authority", "fish-sort-excluded", "fish-sort-sent", "fish-sort-protected",
+               "fish-block-authority", "fish-manual", "fish-best", "fish-instant"})
 
 # Filenames match each mod's declared version. Use the exact four ATM11 pins.
 FILES = {
