@@ -37105,7 +37105,7 @@ public final class InWorldGameplayHarness {
         add(label + "-return", sample, () -> carried() == 0, () -> {}, 5);
         add(label + "-deny", () -> {
             var first = slotPoint(0);
-            if (edit.legacy()) clickAt(first[0] + 98, first[1] + 10);
+            if (edit.legacy()) clickAt(first[0] + 98, first[1] + 20);
             else clickAt(first[0] + edit.toggleX() - 22, first[1] + 18 * edit.rows() + 1);
         }, () -> edit.saved(currentSession().menu()), () -> {}, 8);
         add(label + "-save", InWorldGameplayHarness::closeWindows,
