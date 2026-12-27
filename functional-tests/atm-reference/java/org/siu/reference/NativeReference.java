@@ -7786,6 +7786,23 @@ final class NativeReference {
                 "Wrong contents or opener count for " + stage)), () -> pending.isDone(), 4, () -> {}));
     }
 
+    private void voidStorage(String name, String id) {
+        boolean disposal = id.equals(RailFixture.VOID);
+        steps.add(new Step(name + "-stock", () -> server(p -> {
+            p.getInventory().setItem(11, new ItemStack(Items.COBBLESTONE, 3));
+            p.containerMenu.broadcastFullState();
+        }), () -> playerSource(11).getItem().getCount() == 3, 5, () -> {}));
+        steps.add(new Step(name + "-take", () -> Client.click(containerScreen(), playerSource(11)),
+                () -> mc.player.containerMenu.getCarried().getCount() == 3, 4, () -> {}));
+        steps.add(new Step(name + "-discard", () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(26)),
+                () -> mc.player.containerMenu.getCarried().isEmpty(), 18, () -> {}));
+        steps.add(new Step(name + "-verify", () -> server(p -> require(
+                RailFixture.manualBalance(p, p.containerMenu, disposal) && StorageOpeners.count(Client.level(p), origin) == 1,
+                "Unexpected manual transfer or open count for " + name)),
+                () -> pending.isDone() && RailFixture.manualBalance(mc.player, mc.player.containerMenu, disposal)
+                        && (!disposal || StorageOpeners.lid(mc.level, origin, true)), 4, () -> {}));
+    }
+
     private void uncraft(String id) {
         int[] cost = new int[1];
         steps.add(new Step("tf-take", () -> Client.click(containerScreen(), playerSource(9)),
@@ -9245,6 +9262,7 @@ final class NativeReference {
                     "Unconfirmed " + control.name())), () -> true, 5, () -> {}));
         }
         if (name.equals("tf-uncraft")) uncraft(id);
+        if (plan.scenario.equals("railvoid")) voidStorage(name, id);
         if (UncraftingFixture.storage(name)) {
             steps.add(new Step(name + "-pickup", () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(44)),
                     () -> mc.player.containerMenu.getCarried().getCount() == 5
@@ -9709,6 +9727,9 @@ final class NativeReference {
         else close(name, true);
         if (name.equals("ae2-sky_stone_chest")) skyOpeners(false);
         if (name.equals("sfm-tunnel")) factoryLabel();
+        if (id.equals(RailFixture.VOID)) steps.add(new Step("void-chest-closed", () -> server(p -> require(
+                StorageOpeners.count(Client.level(p), origin) == 0, "Void Chest remained open")),
+                () -> pending.isDone() && StorageOpeners.lid(mc.level, origin, false), 5, () -> {}));
         if (UncraftingFixture.storage(name)) twilightOpeners(name, false);
         if (id.startsWith("storagedelight:")) storageDelight(name, false);
         if (ConnectedKitchen.applies(name, plan.minecraft)) collectConnectedOven();
@@ -11820,6 +11841,7 @@ final class NativeReference {
         if (entity instanceof Container container) {
             container.clearContent();
             // These machines are loaded through their input slots after opening.
+            if (plan.scenario.equals("railvoid")) return;
             if (plan.scenario.equals("hosted") || plan.scenario.equals("atm10")) {
                 for (var target : HostFixture.values()) if (id.equals(plan.blocks.get(target.label))) return;
             }

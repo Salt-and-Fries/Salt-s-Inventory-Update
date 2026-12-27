@@ -4799,6 +4799,7 @@ public final class InWorldGameplayHarness {
                 if (label.equals("recipe-furnace-named")) nameFurnace(entity);
                 if(entity instanceof Container container && !SCENARIO.equals("bumblezone")) {
                     container.clearContent();
+                    if (SCENARIO.equals("railvoid")) return null;
                     if (aetherCycle != null) {
                         aetherCycle.seed(p, AetherProbe::item);
                     } else if (SCENARIO.equals("adastra")) {
@@ -5970,6 +5971,7 @@ public final class InWorldGameplayHarness {
         if (label.equals("colony-cutter")) ColonyProbe.cutter();
         if (SCENARIO.equals("railfilters") && label.equals("rail-item_loader"))
             addCatalogSample("rail-sample", Items.CRAFTING_TABLE, "crafting table", 0);
+        if (SCENARIO.equals("railvoid")) voidStorage(label, blockId);
         if (label.equals("rail-fluid_loader"))
             add("rail-water", () -> server(() -> RailFixture.fill(serverMenu())),
                     () -> taskDone() && RailFixture.filled(currentSession().menu()), () -> {
@@ -6183,6 +6185,10 @@ public final class InWorldGameplayHarness {
         if (label.equals("host-supp-cannon")) add("cannon-verify",
                 () -> server(() -> HostFixture.cannonPower(serverLevel(), position.get())),
                 InWorldGameplayHarness::taskDone, () -> check("cannon-saved", task.join().equals(3)), 6);
+        if (blockId.equals(RailFixture.VOID)) add(label + "-closed",
+                () -> server(() -> StorageOpeners.count(serverLevel(), origin) == 0),
+                () -> taskDone() && StorageOpeners.lid(mc.level, origin, false),
+                () -> check(label + "-released", Boolean.TRUE.equals(task.join())), 4);
         if (animatedCreate) CreateProbe.openers(label, position, false);
         if (label.equals("fly-frog") || label.equals("fly-post")) add(label + "-persisted",
                 () -> server(() -> "Harbor".equals(field(serverLevel().getBlockEntity(position.get()), "addressFilter"))),
@@ -11293,6 +11299,11 @@ public final class InWorldGameplayHarness {
             addEnergyGuide();
             return;
         }
+        if (SCENARIO.equals("railvoid")) {
+            addContainer("void-control", "minecraft:barrel", 0);
+            addContainer("void-chest", RailFixture.VOID, 0);
+            return;
+        }
         if (SCENARIO.equals("railfleet")) {
             for (var cart : RailFixture.Cart.values())
                 if (cart.supported(VersionInfo.MINECRAFT_VERSION))
@@ -13669,6 +13680,57 @@ public final class InWorldGameplayHarness {
         add(stage + "-count", () -> server(() -> player().containerMenu == player().inventoryMenu
                         && UncraftingFixture.stored(serverLevel(), origin, player(), open, VersionInfo.MINECRAFT_VERSION)),
                 InWorldGameplayHarness::taskDone, () -> check(stage + "-server", Boolean.TRUE.equals(task.join())), 4);
+    }
+
+    private static void voidStorage(String label, String blockId) {
+        boolean disposal = blockId.equals(RailFixture.VOID);
+        addTankInventory(label);
+        addTransferFocus(label);
+        for (boolean request : List.of(false, true)) {
+            var item = request ? Items.DIAMOND : Items.EMERALD;
+            String step = label + (request ? "-request" : "-sort");
+            add(step + "-seed", () -> server(() -> {
+                player().getInventory().setItem(request ? 10 : 9, new ItemStack(item, 5));
+                player().inventoryMenu.broadcastFullState();
+                return null;
+            }), () -> taskDone() && mc.player.getInventory().countItem(item) == 5, () -> {}, 5);
+            add(step, () -> {
+                if (request) {
+                    // A stale client may still include the disposal window as a sort destination.
+                    int id = activeSession.sessionId();
+                    check(step + "-sent", DesktopContainerClient.sortWindows(DesktopPackets.PLAYER_MENU_SESSION,
+                            List.of(id), id, true));
+                } else {
+                    var menu = currentSession().menu();
+                    check(label + "-menu-type", menu.getType() == registryValue("MENU", "minecraft:generic_9x3")
+                            && menu.slots.size() == 63);
+                    var layout = call(screen(), "titleBarLayout", windowKind("INVENTORY"));
+                    var sort = ((List<?>) call(layout, "controls")).stream()
+                            .filter(rect -> call(rect, "control").toString().equals("SORT_WINDOWS")).findFirst().orElseThrow();
+                    HostedInput.shiftClick(screen(), VersionInfo.MINECRAFT_VERSION,
+                            number(sort, "x") + 4, number(sort, "y") + 4);
+                }
+            }, () -> !DesktopContainerClient.hasPendingSlotMutations(), () -> {}, 18);
+            add(step + "-verify", () -> server(() -> RailFixture.sortBalance(player(), serverMenu(), disposal, item)
+                    && StorageOpeners.count(serverLevel(), origin) == 1),
+                    InWorldGameplayHarness::taskDone, () -> {
+                        check(step + "-client", RailFixture.sortBalance(mc.player, currentSession().menu(), disposal, item));
+                        check(step + "-server", Boolean.TRUE.equals(task.join()));
+                    }, 4);
+        }
+        add(label + "-manual-seed", () -> server(() -> {
+            player().getInventory().setItem(11, new ItemStack(Items.COBBLESTONE, 3));
+            player().inventoryMenu.broadcastFullState();
+            return null;
+        }), () -> taskDone() && mc.player.getInventory().getItem(11).getCount() == 3, () -> {}, 5);
+        add(label + "-take", () -> pickPlayer(11), () -> carried() == 3, () -> {}, 5);
+        add(label + "-discard", () -> clickSlot(26, left()),
+                () -> !DesktopContainerClient.hasPendingSlotMutations() && carried() == 0, () -> {}, 18);
+        add(label + "-manual", () -> server(() -> RailFixture.manualBalance(player(), serverMenu(), disposal)
+                        && StorageOpeners.count(serverLevel(), origin) == 1),
+                () -> taskDone() && RailFixture.manualBalance(mc.player, currentSession().menu(), disposal),
+                () -> check(label + "-manual-server", Boolean.TRUE.equals(task.join())), 4);
+        if (disposal) add(label + "-lid", () -> {}, () -> StorageOpeners.lid(mc.level, origin, true), () -> {}, 3);
     }
 
     private static void uncrafting() {

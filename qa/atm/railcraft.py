@@ -57,3 +57,10 @@ def stage(mc, game):
         pin, = (entry for entry in lock["files"] if entry["project"] == FORGE["project"])
     pack.download(pin, game)
     return loader, {MOD: VERSIONS[mc]}, {"source": source, "files": [pin]}
+
+
+class VoidChest:
+    """Only the 1.21.1 and 26.1.2 releases register this auto-emptying 27-cell block."""
+    PROFILES = ("1.21.1", "26.1.2")
+    BLOCKS = {"void-control": "minecraft:barrel", "void-chest": "railcraft:void_chest"}
+    stage = staticmethod(stage)
