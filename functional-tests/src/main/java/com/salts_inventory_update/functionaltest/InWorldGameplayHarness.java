@@ -30439,8 +30439,8 @@ public final class InWorldGameplayHarness {
     }
 
     private static final class VestProbe {
-        private static net.minecraft.world.item.Item vest(boolean filter) {
-            return (net.minecraft.world.item.Item) registryValue("ITEM", filter ? VestFixture.SMALL : VestFixture.LARGE);
+        private static net.minecraft.world.item.Item vest(VestFixture.Route route) {
+            return (net.minecraft.world.item.Item) registryValue("ITEM", route.item());
         }
 
         private static boolean locked() {
@@ -30453,14 +30453,15 @@ public final class InWorldGameplayHarness {
         }
 
         static void run() {
-            held(false);
+            VestFixture.otherRoutes(VestProbe::held);
+            held(VestFixture.BANKS);
             add("vest-equip", () -> server(() -> {
                 VestFixture.BODY.exchange(player());
                 return null;
-            }), () -> taskDone() && VestFixture.BODY.equipped(mc.player).is(vest(false))
+            }), () -> taskDone() && VestFixture.BODY.equipped(mc.player).is(vest(VestFixture.BANKS))
                     && mc.player.getMainHandItem().isEmpty(), () -> {}, 9);
             add("vest-worn-open", VestFixture::worn,
-                    () -> sessions().size() == 1 && VestFixture.contents(sessions().get(0).menu(), false, true),
+                    () -> sessions().size() == 1 && VestFixture.BANKS.contents(sessions().get(0).menu(), true),
                     () -> {
                         activeSession = sessions().get(0);
                         activeWindow = windowSession(activeSession.sessionId());
@@ -30468,7 +30469,7 @@ public final class InWorldGameplayHarness {
                     }, 12);
             add("vest-worn-lock", () -> server(() -> locked()
                     && !com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(player())
-                    && VestFixture.stored(player(), serverMenu(), false, true)), InWorldGameplayHarness::taskDone,
+                    && VestFixture.BANKS.stored(player(), serverMenu(), true)), InWorldGameplayHarness::taskDone,
                     () -> check("vest-worn-source", Boolean.TRUE.equals(task.join())), 6);
             add("vest-close-worn", InWorldGameplayHarness::closeWindows, () -> sessions().isEmpty()
                     && nativeScreen() == null, () -> {}, 7);
@@ -30480,67 +30481,73 @@ public final class InWorldGameplayHarness {
                     () -> capture("vest-next"), 7);
             add("vest-release", () -> VestFixture.wheel(false), () -> nativeScreen() == null,
                     () -> check("vest-wheel-return", sessions().isEmpty()), 6);
-            held(true);
+            held(VestFixture.FILTER);
         }
 
-        private static void held(boolean filter) {
-            String name = filter ? "vest-filter" : "vest-banks";
-            String type = filter ? VestFixture.FILTER : VestFixture.BANKS;
-            add(name + "-seed", () -> server(() -> {
-                VestFixture.seed(player(), vest(filter));
-                return null;
-            }), () -> taskDone() && mc.player.getMainHandItem().is(vest(filter)), () -> {}, 9);
-            if (filter) add("vest-crouch", () -> mc.options.keyShift.setDown(true),
+        private static void open(VestFixture.Route route, boolean loaded) {
+            String name = route.label() + (loaded ? "-reopen" : "");
+            if (route.filter()) add(name + "-crouch", () -> mc.options.keyShift.setDown(true),
                     () -> mc.player.isShiftKeyDown(), () -> {}, 8);
             add(name + "-open", () -> mc.gameMode.useItem(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND),
-                    () -> sessions().size() == 1 && VestFixture.contents(sessions().get(0).menu(), filter, false), () -> {
+                    () -> singleNativeWindow() && route.contents(currentSession().menu(), loaded), () -> {
                 mc.options.keyShift.setDown(false);
-                activeSession = sessions().get(0);
-                activeWindow = windowSession(activeSession.sessionId());
                 var menu = currentSession().menu();
-                check(name + "-source", activeWindow != null && menu.getType() == registryValue("MENU", type)
+                check(name + "-source", menu.getType() == registryValue("MENU", route.menu())
                         && com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(mc.player)
                         && com.salts_inventory_update.api.desktop.DesktopMenuBindings.isPlayerInventorySlot(
                                 menu, menu.getSlot(menu.slots.size() - 36), mc.player.getInventory())
                         && !com.salts_inventory_update.api.desktop.DesktopMenuBindings.isPlayerInventorySlot(
-                                menu, menu.getSlot(0), mc.player.getInventory())
-                        && com.salts_inventory_update.api.desktop.DesktopMenuBindings.isVirtualSlot(menu, menu.getSlot(0)) == filter);
+                                menu, menu.getSlot(route.target()), mc.player.getInventory())
+                        && com.salts_inventory_update.api.desktop.DesktopMenuBindings.isVirtualSlot(
+                                menu, menu.getSlot(route.target())) == route.filter());
                 for (int i = 0; i < menu.slots.size() - 36; i++) slotPoint(i);
-                capture(name);
+                if (!loaded) capture(name);
             }, 12);
+        }
+
+        private static void held(VestFixture.Route route) {
+            String name = route.label(), loaded = route.loaded();
+            add(name + "-seed", () -> server(() -> {
+                VestFixture.seed(player(), vest(route));
+                return null;
+            }), () -> taskDone() && mc.player.getMainHandItem().is(vest(route))
+                    && VestFixture.three(mc.player.getInventory().getItem(9)), () -> {}, 9);
+            open(route, false);
             addTankInventory(name);
             add(name + "-pick", () -> pickPlayer(9),
                     () -> carried() == 3 && !DesktopContainerClient.hasPendingSlotMutations(), () -> {}, 7);
-            add(name + "-insert", () -> clickSlot(0, left()),
-                    () -> carried() == (filter ? 3 : 0) && !DesktopContainerClient.hasPendingSlotMutations()
-                            && VestFixture.contents(currentSession().menu(), filter, true), () -> {}, 7);
-            if (filter) add(name + "-put-back", () -> pickPlayer(9), () -> carried() == 0
+            add(name + "-insert", () -> clickSlot(route.target(), left()),
+                    () -> carried() == (route.filter() ? 3 : 0) && !DesktopContainerClient.hasPendingSlotMutations()
+                            && route.contents(currentSession().menu(), true), () -> {}, 7);
+            if (route.filter()) add(name + "-put-back", () -> pickPlayer(9), () -> carried() == 0
                     && !DesktopContainerClient.hasPendingSlotMutations(), () -> {}, 7);
-            String loaded = filter ? "vest-template" : "vest-stored";
-            add(name + "-verify", () -> server(() -> VestFixture.stored(player(), serverMenu(), filter, true)
+            add(name + "-verify", () -> server(() -> route.stored(player(), serverMenu(), true)
                         && com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(player())),
                     InWorldGameplayHarness::taskDone, () -> {
                         check(loaded + "-server", Boolean.TRUE.equals(task.join()));
                         capture(loaded);
                     }, 6);
-            if (filter) {
-                add("vest-clear", () -> clickSlot(0, left()), () -> carried() == 0
+            add(name + "-save", InWorldGameplayHarness::closeWindows, () -> nativeScreen() == null && sessions().isEmpty()
+                    && !com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(mc.player), () -> {}, 7);
+            open(route, true);
+            add(name + "-restored", () -> server(() -> route.stored(player(), serverMenu(), true)),
+                    InWorldGameplayHarness::taskDone, () -> check(name + "-persistent", Boolean.TRUE.equals(task.join())), 5);
+            if (route.filter()) {
+                String clear = route.equals(VestFixture.FILTER) ? "vest-clear" : name + "-clear";
+                add(clear, () -> clickSlot(route.target(), left()), () -> carried() == 0
                         && !DesktopContainerClient.hasPendingSlotMutations()
-                        && VestFixture.contents(currentSession().menu(), true, false), () -> {}, 7);
-                add("vest-clear-verify", () -> server(() -> VestFixture.stored(player(), serverMenu(), true, false)),
-                        InWorldGameplayHarness::taskDone, () -> check("vest-clear-server", Boolean.TRUE.equals(task.join())), 5);
+                        && route.contents(currentSession().menu(), false), () -> {}, 7);
+                add(clear + "-verify", () -> server(() -> route.stored(player(), serverMenu(), false)),
+                        InWorldGameplayHarness::taskDone, () -> check(clear + "-server", Boolean.TRUE.equals(task.join())), 5);
             }
             add(name + "-close", InWorldGameplayHarness::closeWindows,
                     () -> nativeScreen() == null && sessions().isEmpty(), () -> {
-                        if (filter) check("vest-return", !com.salts_inventory_update.api.desktop.DesktopItemSources
-                                .isSelectedSlotLocked(mc.player) && VestFixture.three(mc.player.getInventory().getItem(9))
+                        if (route.filter()) check(route.equals(VestFixture.FILTER) ? "vest-return" : name + "-return",
+                                !com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(mc.player)
+                                && VestFixture.three(mc.player.getInventory().getItem(9))
                                 && mc.player.inventoryMenu.getCarried().isEmpty());
                     }, 7);
         }
-    }
-
-    private static boolean storageSortAvailable(AbstractContainerMenu menu) {
-        return (boolean) call(ClassFor("com.salts_inventory_update.internal.desktop.DesktopSortSlots"), "isStorage", menu);
     }
 
     private static final class MagicaProbe {

@@ -423,7 +423,7 @@ final class NativeReference {
         if (plan.scenario.equals("jewelry")) jewelryGuide();
         if (plan.scenario.equals("spells")) spellResearch();
         if (plan.scenario.equals("astral")) astral();
-        if (plan.scenario.equals("vest")) vest();
+        if (plan.scenario.equals("vest")) new VestProbe().run();
         if (plan.scenario.equals("reliq")) reliquary();
         if (plan.scenario.equals("amendments")) amendments();
         if (plan.scenario.equals("ftb")) ftbSidebar();
@@ -3720,63 +3720,76 @@ final class NativeReference {
         close("reliq-dense", false);
     }
 
-    private void vest() {
-        vestHeld(false);
-        steps.add(new Step("vest-equip", () -> server(VestFixture.BODY::exchange),
-                () -> VestFixture.BODY.equipped(mc.player).is(Client.item(VestFixture.LARGE))
-                        && mc.player.getMainHandItem().isEmpty(), 8, () -> {}));
-        steps.add(new Step("vest-open-worn", VestFixture::worn, () ->
-                Client.screen(mc) instanceof AbstractContainerScreen<?> screen
-                        && screen.getMenu() == mc.player.containerMenu
-                        && VestFixture.contents(mc.player.containerMenu, false, true), 10,
-                () -> capture("vest-worn", VestFixture.LARGE)));
-        close("vest-worn", false);
-        steps.add(new Step("vest-hold", () -> VestFixture.wheel(true),
-                () -> VestFixture.row(Client.screen(mc), true), 9, () -> captureStandalone("vest-wheel", VestFixture.LARGE)));
-        steps.add(new Step("vest-next", () -> VestFixture.scroll(Client.screen(mc)),
-                () -> VestFixture.row(Client.screen(mc), false), 7, () -> captureStandalone("vest-next", VestFixture.LARGE)));
-        steps.add(new Step("vest-release", () -> VestFixture.wheel(false),
-                () -> Client.screen(mc) == null, 7, () -> {}));
-        vestHeld(true);
-    }
+    private final class VestProbe {
+        void run() {
+            VestFixture.otherRoutes(this::held);
+            held(VestFixture.BANKS);
+            steps.add(new Step("vest-equip", () -> server(VestFixture.BODY::exchange),
+                    () -> VestFixture.BODY.equipped(mc.player).is(Client.item(VestFixture.BANKS.item()))
+                            && mc.player.getMainHandItem().isEmpty(), 8, () -> {}));
+            steps.add(new Step("vest-open-worn", VestFixture::worn, () ->
+                    Client.screen(mc) instanceof AbstractContainerScreen<?> screen
+                            && screen.getMenu() == mc.player.containerMenu
+                            && VestFixture.BANKS.contents(mc.player.containerMenu, true), 10,
+                    () -> capture("vest-worn", VestFixture.BANKS.item())));
+            close("vest-worn", false);
+            steps.add(new Step("vest-hold", () -> VestFixture.wheel(true),
+                    () -> VestFixture.row(Client.screen(mc), true), 9, () -> captureStandalone("vest-wheel", VestFixture.BANKS.item())));
+            steps.add(new Step("vest-next", () -> VestFixture.scroll(Client.screen(mc)),
+                    () -> VestFixture.row(Client.screen(mc), false), 7, () -> captureStandalone("vest-next", VestFixture.BANKS.item())));
+            steps.add(new Step("vest-release", () -> VestFixture.wheel(false),
+                    () -> Client.screen(mc) == null, 7, () -> {}));
+            held(VestFixture.FILTER);
+        }
 
-    // Vest player slots are SlotItemHandlers over an InvWrapper. Their container
-    // field is NeoForge's placeholder, and the first main slot follows the banks.
-    private Slot vestPlayerSlot() {
-        var menu = containerScreen().getMenu();
-        return menu.getSlot(menu.slots.size() - 36);
-    }
+        // Vest player slots are SlotItemHandlers over an InvWrapper. Their container
+        // field is NeoForge's placeholder, and the first main slot follows the banks.
+        private Slot vestPlayerSlot() {
+            var menu = containerScreen().getMenu();
+            return menu.getSlot(menu.slots.size() - 36);
+        }
 
-    private void vestHeld(boolean filter) {
-        String label = filter ? "vest-filter" : "vest-banks";
-        String item = filter ? VestFixture.SMALL : VestFixture.LARGE;
-        steps.add(new Step(label + "-seed", () -> server(p -> VestFixture.seed(p, Client.item(item))),
-                () -> mc.player.getMainHandItem().is(Client.item(item)), 10, () -> {}));
-        if (filter) steps.add(new Step("vest-crouch", () -> mc.options.keyShift.setDown(true),
-                () -> mc.player.isShiftKeyDown(), 8, () -> {}));
-        steps.add(new Step(label + "-open", () -> mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND),
-                () -> Client.screen(mc) instanceof AbstractContainerScreen<?> screen
-                        && screen.getMenu() == mc.player.containerMenu
-                        && VestFixture.contents(mc.player.containerMenu, filter, false), 12, () -> {
-                    mc.options.keyShift.setDown(false);
-                    capture(label, item);
-                }));
-        steps.add(new Step(label + "-pick", () -> Client.click(containerScreen(), vestPlayerSlot()),
-                () -> VestFixture.three(mc.player.containerMenu.getCarried()), 6, () -> {}));
-        steps.add(new Step(label + "-insert", () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(0)),
-                () -> mc.player.containerMenu.getCarried().getCount() == (filter ? 3 : 0)
-                        && VestFixture.contents(mc.player.containerMenu, filter, true), 7, () -> {}));
-        if (filter) steps.add(new Step(label + "-put-back", () -> Client.click(containerScreen(), vestPlayerSlot()),
-                () -> mc.player.containerMenu.getCarried().isEmpty(), 8, () -> {}));
-        steps.add(new Step(label + "-server", () -> server(p -> require(
-                VestFixture.stored(p, p.containerMenu, filter, true), "Unexpected vest state")), () -> true,
-                6, () -> capture(filter ? "vest-template" : "vest-stored", item)));
-        if (filter) steps.add(new Step("vest-clear",
-                () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(0)),
-                () -> VestFixture.contents(mc.player.containerMenu, true, false)
-                        && VestFixture.three(mc.player.getInventory().getItem(9))
-                        && mc.player.containerMenu.getCarried().isEmpty(), 7, () -> {}));
-        close(label, false);
+        private void open(VestFixture.Route route, boolean loaded) {
+            String name = route.label() + (loaded ? "-reopen" : "");
+            if (route.filter()) steps.add(new Step(name + "-crouch", () -> mc.options.keyShift.setDown(true),
+                    () -> mc.player.isShiftKeyDown(), 8, () -> {}));
+            steps.add(new Step(name + "-open", () -> mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND),
+                    () -> Client.screen(mc) instanceof AbstractContainerScreen<?> screen
+                            && screen.getMenu() == mc.player.containerMenu
+                            && route.contents(mc.player.containerMenu, loaded), 12, () -> {
+                        mc.options.keyShift.setDown(false);
+                        if (!loaded) capture(name, route.item());
+                    }));
+        }
+
+        private void held(VestFixture.Route route) {
+            String name = route.label();
+            steps.add(new Step(name + "-seed", () -> server(p -> VestFixture.seed(p, Client.item(route.item()))),
+                    () -> mc.player.getMainHandItem().is(Client.item(route.item()))
+                            && VestFixture.three(mc.player.getInventory().getItem(9)), 10, () -> {}));
+            open(route, false);
+            steps.add(new Step(name + "-pick", () -> Client.click(containerScreen(), vestPlayerSlot()),
+                    () -> VestFixture.three(mc.player.containerMenu.getCarried()), 6, () -> {}));
+            steps.add(new Step(name + "-insert", () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(route.target())),
+                    () -> mc.player.containerMenu.getCarried().getCount() == (route.filter() ? 3 : 0)
+                            && route.contents(mc.player.containerMenu, true), 7, () -> {}));
+            if (route.filter()) steps.add(new Step(name + "-put-back", () -> Client.click(containerScreen(), vestPlayerSlot()),
+                    () -> mc.player.containerMenu.getCarried().isEmpty(), 8, () -> {}));
+            steps.add(new Step(name + "-server", () -> server(p -> require(
+                    route.stored(p, p.containerMenu, true), "Unexpected vest state")), () -> true,
+                    6, () -> capture(route.loaded(), route.item())));
+            close(name, false);
+            open(route, true);
+            steps.add(new Step(name + "-persistent", () -> server(p -> require(
+                    route.stored(p, p.containerMenu, true), "Lost vest state on reopen")), () -> true, 6, () -> {}));
+            if (route.filter()) steps.add(new Step(name + "-clear",
+                    () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(route.target())),
+                    () -> route.contents(mc.player.containerMenu, false)
+                            && VestFixture.three(mc.player.getInventory().getItem(9))
+                            && mc.player.containerMenu.getCarried().isEmpty(), 7,
+                    () -> server(p -> require(route.stored(p, p.containerMenu, false), "Uncleared filter"))));
+            close(name + "-reopen", false);
+        }
     }
 
     private final class MagicaProbe {

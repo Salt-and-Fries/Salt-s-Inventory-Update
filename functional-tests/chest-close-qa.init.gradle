@@ -89,8 +89,6 @@ gradle.projectsEvaluated {
     if (stagedClient && fullScenario == 'cloudcurios')
         qa.resources.srcDir(root.file('functional-tests/accessory-resources/curios-legacy'))
     // Utility Vest defines a body slot and tag but no player entity assignment.
-    if (stagedClient && fullScenario == 'vest')
-        qa.resources.srcDir(root.file('functional-tests/atm-vest/resources'))
     if (stagedClient && fullScenario == 'rsaddons')
         qa.resources.srcDir(root.file("functional-tests/atm-refined/resources-${mc}"))
     if (stagedClient && fullScenario == 'modonomicon' && loader != 'forge')

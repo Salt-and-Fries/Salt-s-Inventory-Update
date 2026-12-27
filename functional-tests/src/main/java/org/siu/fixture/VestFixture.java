@@ -9,12 +9,10 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
-/** Use the two extremes of the five positional hotbar tiers. */
+/** The first bank can be assigned to the hotbar. Templates are ghost copies. */
 public final class VestFixture {
-    public static final String LARGE = "utilityvest:netherite_utility_vest";
-    public static final String SMALL = "utilityvest:leather_utility_vest";
-    public static final String BANKS = "utilityvest:inventory_menu_five";
-    public static final String FILTER = "utilityvest:filter_menu_one";
+    public static final Route BANKS = new Route(5, false);
+    public static final Route FILTER = new Route(1, true);
     public static final CurioGear BODY = new CurioGear("body", 0);
     private static final String CLIENT = "dev.satherov.utilityvest.client.";
 
@@ -31,16 +29,42 @@ public final class VestFixture {
         return stack.is(Items.DIAMOND) && stack.getCount() == 3;
     }
 
-    public static boolean contents(AbstractContainerMenu menu, boolean filter, boolean filled) {
-        var slot = menu.getSlot(0).getItem();
-        return menu.slots.size() == (filter ? 45 : 81)
-                && (filled ? three(slot) : slot.isEmpty());
+    public record Route(int rows, boolean filter) {
+        private static final String[] MATERIALS = {"leather", "iron", "gold", "diamond", "netherite"};
+        private static final String[] COUNTS = {"one", "two", "three", "four", "five"};
+
+        public String item() { return "utilityvest:" + MATERIALS[rows - 1] + "_utility_vest"; }
+        public String menu() { return "utilityvest:" + (filter ? "filter" : "inventory") + "_menu_" + COUNTS[rows - 1]; }
+        public String label() {
+            String name = filter ? "vest-filter" : "vest-banks";
+            return firstCell() ? name : name + "-" + rows;
+        }
+        private boolean firstCell() { return equals(BANKS) || equals(FILTER); }
+        public String loaded() { return firstCell() ? (filter ? "vest-template" : "vest-stored") : label() + "-stored"; }
+        public int target() { return firstCell() ? 0 : rows * 9 - 1; }
+
+        public boolean contents(AbstractContainerMenu menu, boolean filled) {
+            if (menu.slots.size() != rows * 9 + 36) return false;
+            for (int i = 0; i < rows * 9; i++) {
+                var stack = menu.getSlot(i).getItem();
+                if (filled && i == target() ? !three(stack) : !stack.isEmpty()) return false;
+            }
+            return true;
+        }
+
+        public boolean stored(ServerPlayer player, AbstractContainerMenu menu, boolean filled) {
+            var inventory = player.getInventory();
+            return contents(menu, filled) && (filter ? three(inventory.getItem(9)) : inventory.getItem(9).isEmpty())
+                    && inventory.countItem(Items.DIAMOND) == (filter ? 3 : 0)
+                    && player.inventoryMenu.getCarried().isEmpty() && menu.getCarried().isEmpty();
+        }
     }
 
-    public static boolean stored(ServerPlayer player, AbstractContainerMenu menu, boolean filter, boolean filled) {
-        ItemStack source = player.getInventory().getItem(9);
-        return contents(menu, filter, filled) && (filter ? three(source) : source.isEmpty())
-                && player.inventoryMenu.getCarried().isEmpty() && menu.getCarried().isEmpty();
+    public static void otherRoutes(java.util.function.Consumer<Route> visit) {
+        for (int i = 1; i <= 5; i++) {
+            if (i != BANKS.rows) visit.accept(new Route(i, false));
+            if (i != FILTER.rows) visit.accept(new Route(i, true));
+        }
     }
 
     private static KeyMapping key(String field) throws ReflectiveOperationException {
