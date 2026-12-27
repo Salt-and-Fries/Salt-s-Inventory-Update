@@ -36992,6 +36992,7 @@ public final class InWorldGameplayHarness {
         }, () -> Bundle.inserting(currentSession().menu()), () -> {}, 8);
         if (VersionInfo.MINECRAFT_VERSION.equals("1.20.1")) {
             addTankInventory("eio-conduit");
+            focusTransferTarget("eio-conduit");
             var filter = (net.minecraft.world.item.Item) registryValue("ITEM", Bundle.FILTER);
             add("eio-bundle-install", () -> {
                 var point = slotPoint(0, 9, windowKind("INVENTORY"));

@@ -44,6 +44,11 @@ for mc in versions:
       row['checks'].append('strict resource-pack JSON')
      else:row['checks'].append('loader-synthesized pack metadata')
      configs=sorted(n for n in entries if n.endswith('.mixins.json'))
+     if loader=='forge' and family=='compatibility':
+      manifest=archive.read('META-INF/MANIFEST.MF').decode().replace('\r\n','\n').replace('\n ','')
+      active=next(line[14:].split(',') for line in manifest.splitlines() if line.startswith('MixinConfigs: '))
+      assert sorted(active)==configs,f'Forge mixin manifest differs from packaged configs: {set(configs)^set(active)}'
+      row['checks'].append('Forge activates each packaged mixin configuration exactly once')
      for config in configs:
       parsed=json.loads(archive.read(config));package=parsed.get('package','')
       classes=[*parsed.get('mixins',[]),*parsed.get('client',[]),*parsed.get('server',[])]
