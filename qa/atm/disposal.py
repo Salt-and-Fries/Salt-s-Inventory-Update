@@ -19,7 +19,7 @@ CHECKS.update(name + "-" + action for name in CHARGERS for action in ("controls"
 FRAMES.update(name + "-active" for name in CHARGERS)
 for panel in ("bin-item", "bin-ultimate"):
     FRAMES.update(panel + "-" + state for state in ("items", "sample", "stored", "history"))
-    CHECKS.update(panel + "-" + state for state in ("items-server", "denied", "conserved"))
+    CHECKS.update(panel + "-" + state for state in ("items-server", "denied", "history-protected", "conserved"))
 for panels, actions in ((("bin-liquid", "bin-ultimate"), ("liquids", "water")),
                         (("bin-energy", "bin-ultimate"), ("limit", "more", "less"))):
     for name in panels:

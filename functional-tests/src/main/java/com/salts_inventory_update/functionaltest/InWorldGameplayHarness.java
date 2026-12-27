@@ -13782,6 +13782,25 @@ public final class InWorldGameplayHarness {
         }
     }
 
+    /** Probe the pools while a real partially filled sale or disposal slot is still occupied. */
+    private static boolean reservedFromRecipes(net.minecraft.world.entity.player.Player owner,
+                                               AbstractContainerMenu menu, int slot) {
+        var input = menu.getSlot(slot);
+        if (!input.hasItem() || !com.salts_inventory_update.internal.desktop.DesktopSortSlots.manualOnly(menu))
+            return false;
+        var ingredients = new com.salts_inventory_update.internal.desktop.RecipeSourcePool(owner, Set.of());
+        ingredients.collect(menu);
+        if (ingredients.slots().contains(input)) return false;
+        if (owner instanceof net.minecraft.server.level.ServerPlayer player) {
+            var type = ClassFor("com.salts_inventory_update.server.DesktopContainerSessions");
+            boolean legacy = VersionInfo.MINECRAFT_VERSION.equals("1.20.1");
+            var sources = (List<?>) call(type, legacy ? "contextualSources" : "contextualRecipeSourceSlots",
+                    player, call(type, "sessions", player), player.inventoryMenu, legacy ? List.of() : Set.of());
+            return !sources.contains(input);
+        }
+        return true;
+    }
+
     private static void voidStorage(String label, String blockId) {
         boolean disposal = blockId.equals(RailFixture.VOID);
         automaticDeposit(label, disposal, 3, true);
@@ -22035,21 +22054,10 @@ public final class InWorldGameplayHarness {
 
         private static boolean partialSaleProtected(net.minecraft.world.entity.player.Player owner,
                                                     AbstractContainerMenu menu) {
-            if (!SellingFixture.halfPaid(menu)) return false;
             var input = menu.getSlot(0);
-            var ingredients = new com.salts_inventory_update.internal.desktop.RecipeSourcePool(owner, Set.of());
-            ingredients.collect(menu);
-            if (ingredients.slots().contains(input)) return false;
-            if (owner instanceof net.minecraft.server.level.ServerPlayer player) {
-                // A real, partially stocked slot can receive a matching stack. The recipe hover
-                // fallback must never offer it when the player's inventory is full.
-                var type = ClassFor("com.salts_inventory_update.server.DesktopContainerSessions");
-                boolean legacy = VersionInfo.MINECRAFT_VERSION.equals("1.20.1");
-                var sources = (List<?>) call(type, legacy ? "contextualSources" : "contextualRecipeSourceSlots",
-                        player, call(type, "sessions", player), player.inventoryMenu, legacy ? List.of() : Set.of());
-                return input.mayPlace(input.getItem()) && !sources.contains(input);
-            }
-            return true;
+            return SellingFixture.halfPaid(menu)
+                    && (!(owner instanceof net.minecraft.server.level.ServerPlayer) || input.mayPlace(input.getItem()))
+                    && reservedFromRecipes(owner, menu, 0);
         }
 
         static void sell(String label) {
@@ -22623,6 +22631,9 @@ public final class InWorldGameplayHarness {
                 if (!currentSession().menu().getSlot(history).isActive())
                     clickProjected(new DesktopWindowBounds(204, 7, 2, 2), -1);
             }, () -> currentSession().menu().getSlot(history).isActive(), () -> capture(label + "-history"), 12);
+            add(label + "-reserve", () -> server(() -> reservedFromRecipes(player(), serverMenu(), history)),
+                    InWorldGameplayHarness::taskDone, () -> check(label + "-history-protected", Boolean.TRUE.equals(task.join())
+                            && reservedFromRecipes(mc.player, currentSession().menu(), history)), 4);
             add(label + "-retrieve", () -> {
                 var cell = currentSession().menu().getSlot(history);
                 var point = projectedPoint(new DesktopWindowBounds(cell.x, cell.y, 16, 16), history);
