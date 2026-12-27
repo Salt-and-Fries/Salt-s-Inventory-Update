@@ -8846,7 +8846,7 @@ public final class InWorldGameplayHarness {
                     }
                     var point = change.playerSlot >= 0
                             ? slotPoint(DesktopPackets.PLAYER_MENU_SESSION, change.playerSlot, windowKind("INVENTORY"))
-                            : slotPoint(AeCardFixture.Capacity.installedSlot(currentSession().menu(), item(AeCardFixture.CAPACITY)));
+                            : slotPoint(AeCardFixture.Capacity.installedSlot(currentSession().menu(), AeNetworkProbe.item(AeCardFixture.CAPACITY)));
                     HostedInput.shiftClick(screen(), VersionInfo.MINECRAFT_VERSION, point[0], point[1]);
                 }, () -> change.visible(content(), currentSession().menu()), () -> {
                     check(change.label + "-single-session", sessions().size() == 1 && carried() == 0);
@@ -8855,7 +8855,7 @@ public final class InWorldGameplayHarness {
                     capture(change.label);
                 }, 10);
                 add(change.label + "-server", () -> server(() ->
-                                change.stored(serverMenu(), player(), item(AeCardFixture.CAPACITY))),
+                                change.stored(serverMenu(), player(), AeNetworkProbe.item(AeCardFixture.CAPACITY))),
                         InWorldGameplayHarness::taskDone,
                         () -> check(change.label + "-authority", Boolean.TRUE.equals(task.join())), 3);
             }
