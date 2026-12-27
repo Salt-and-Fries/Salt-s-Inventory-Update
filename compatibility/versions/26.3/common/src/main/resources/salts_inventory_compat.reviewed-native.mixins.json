@@ -104,6 +104,7 @@
     "CoreLibPictureMixin",
     "ScanPreviewMixin",
     "CarvingPictureMixin",
+    "BatPatchGuardMixin",
     "JadeCatalogMixin",
     "StationRepliesMixin",
     "StationRequestsMixin",
