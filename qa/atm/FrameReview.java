@@ -50,6 +50,7 @@ class FrameReview {
                     || label.equals("regions_unexplored-search") || label.equals("deeperdarker-search");
             boolean scoped = label.equals("baobab-filter");
             boolean fluxName = label.equals("fn-gargantuan_flux_storage");
+            boolean chargingPort = label.equals("er-charging") || label.equals("er-ejected");
             boolean pipe = label.matches("pipe-(item|controls|route)|mi-(solar|bronze-fill|bronze-drain|reactor-filled|tank-filled)|mi-pipe-(item|fluid)(-configured|-reopen|-cleared)?");
             boolean laserPage = label.matches("laser-filter_(tag|nbt)(-(selected|next|removed|reopen))?");
             boolean shelf = label.matches("occnet-(listed|rows|tail)");
@@ -90,7 +91,7 @@ class FrameReview {
             boolean frequency = label.matches("ender-(item|fluid)(-(personal-|team-)?(edit|reopen)|-handoff)?");
             if (!Files.isRegularFile(left) || !Files.isRegularFile(right)) {
                 notes.append(label).append(Files.isRegularFile(left) ? ",original only\n" : ",desktop only\n");
-                if (catalog || scoped || attachment || water || xyTank || foundry || drawer || furnace || transferLabel || industrial || sushi || mystical || pipe || fluxName || requester || frequency || enderRows || ioScene || miner || moddedConduit || label.startsWith("cloud-") || create != null || label.equals("crashed-ship")
+                if (catalog || scoped || attachment || water || xyTank || foundry || drawer || furnace || transferLabel || industrial || sushi || mystical || pipe || fluxName || chargingPort || requester || frequency || enderRows || ioScene || miner || moddedConduit || label.startsWith("cloud-") || create != null || label.equals("crashed-ship")
                         || label.startsWith("energy-") || label.startsWith("collector-")
                         || label.startsWith("rf-") || refinedGrid(label) || belt || laserPage || label.startsWith("laser-node")
                         || shelf || colony || ars || magica || relicHint || jewelry || astral || vest || aura || station || boat || meter || torch || room || pylon || pocket || starlight || coven || label.startsWith("occnet-order")
@@ -133,6 +134,7 @@ class FrameReview {
             if (mystical) observation = compareMystical(label, a, b, missing);
             if (pipe) observation = comparePipe(label, a, b, missing);
             if (fluxName) observation = compareFluxName(a, b, missing);
+            if (chargingPort) observation = compareChargingPort(label, a, b, missing);
             if (create != null) observation = compareCreate(label, create, a, b);
             if (label.startsWith("ada-") || label.startsWith("gis-")) observation = compareAstra(label, a, b);
             if (label.matches("transmog-(table|preview|used|reopen|strip|shift)")) observation = compareTransmog(a, b);
@@ -1034,6 +1036,23 @@ class FrameReview {
         if (grid != 0 || changes != 0 || (ink > 0) != label.equals("mi-pipe-item"))
             missing.add(label + " MI filter artwork differs " + result);
         return result;
+    }
+
+    private static String compareChargingPort(String label, BufferedImage a, BufferedImage b,
+                                              java.util.List<String> missing) throws IOException {
+        if (a.getWidth() != 1280 || a.getHeight() != 900)
+            throw new IOException("Reactor indicators require the hosted scale-2 capture");
+        // Status leaves ZeroCore's title strip. Eject remains on the translated machine body.
+        // Ignore the animated charging rings and the changing battery bar.
+        int lamp = differences(a, b, 432, 300, 16, 16, 2, -80);
+        int eject = differences(a, b, 768, 332, 32, 32, 0, -116);
+        int center = a.getRGB(440, 308);
+        int red = center >> 16 & 255, green = center >> 8 & 255, blue = center & 255;
+        boolean yellow = green > blue;
+        String note = "ZeroCore lamp=" + lamp + " eject=" + eject + " color=" + Integer.toHexString(center);
+        if (red <= blue || yellow != label.equals("er-charging") || lamp != 0 || eject != 0)
+            missing.add(label + " " + note);
+        return note;
     }
 
     private static String compareFluxName(BufferedImage a, BufferedImage b, java.util.List<String> missing)
