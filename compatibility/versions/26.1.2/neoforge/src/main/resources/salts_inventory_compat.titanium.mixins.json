@@ -1,7 +1,11 @@
 {
   "required": true,
   "package": "com.salts_inventory_update.compat.titanium.mixin",
-  "mixins": ["ItemHarnessMixin", "AddonSourceMixin", "TransferLabelValidityMixin", "TransporterSyncMixin"],
+  "plugin": "com.salts_inventory_update.compat.titanium.mixin.TitaniumMixinPlugin",
+  "mixins": [
+    "ItemHarnessMixin", "AddonSourceMixin", "TransferLabelValidityMixin", "TransporterSyncMixin",
+    "SushiBarrelMixin", "SushiCookerMixin", "SushiRollerMixin"
+  ],
   "compatibilityLevel": "JAVA_21",
   "client": ["AddonOwnerMixin", "AddonInputMixin", "DonationInputMixin", "AddonHoverMixin", "TankBucketMixin"],
   "injectors": { "defaultRequire": 1 }

@@ -20,6 +20,7 @@ ROOT = Path(__file__).resolve().parents[2]
 EVIDENCE = ROOT / "build/ci-reports"
 PANELS = {"adastra": adastra, "trainingdummy": trainingdummy, "dummysolo": dummysolo, "hosted": hosted, "pantry": pantry, "workbenches": workbenches, "energized": energized, "biblio": biblio.DEFAULT, "biblionext": biblio.LATEST, "biblioforms": biblio.EDITORS, "bibliowood": biblio.VARIANTS, "decor": decor, "aether": aether, "evil": evil, "fieldnet": fieldnet, "fieldchem": fieldchem, "colony": colony, "engineering": engineering, "iefactory": engineering, "iejobs": engineering, "railcraft": railcraft, "railfleet": railcraft, "railworks": railcraft, "railfilters": railcraft, "steves": steves, "oritech": oritech, "oriparts": oritech, "circuitry": circuitry, "automation": automation, "idnet": idnet, "dynamics": dynamics, "modular": modular, "pocket": pocket, "villagers": villagers, "mystical": mystical, "gadgets": gadgets, "laserio": laserio, "dire": dire, "classicpipes": classicpipes, "labels": labels, "logistics": logistics, "pnc": pnc, "pnctools": pnctools, "pncwork": pncwork, "silent": silent, "productive": productive, "modbees": modbees, "mgu": mgu, "theurgy": theurgy, "forcecraft": forcecraft, "security": security, "keypads": security, "sushi": sushi, "agritech": agritech, "equipment": equipment, "quarry": quarry, "farming": farming, "cookbook": kitchen, "kitchen": kitchen, "neural": neural, "tweaks": craftingtweaks, "advancements": advancements, "attributes": attributes, "darkmode": darkmode, "refoxed": refoxed, "fuel": fuel, "overlays": overlays, "transmog": transmog, "relics": relics, "scans": scans, "lights": lights, "witchery": witchery, "coven": witchery, "lootr": lootr, "fastbench": fastbench, "stations": stations, "tooltips": tooltips, "patchouli": patchouli, "modonomicon": modonomicon, "derivatives": derivatives, "packdata": packdata, "essentials": essentials, "sections": sections, "categories": categories, "starlight": starlight, "mahou": mahou, "appliances": appliances, "workshop": workshop, "refurbished": refurbished, "occultism": occultism, "satchels": satchels, "occnet": occnet, "spirits": spirits, "boats": boats, "apotheosis": apotheosis, "bhearts": bhearts, "jewelry": jewelry, "artifice": artifice, "spells": spells, "ars": ars, "magica": magica, "vest": vest, "astral": astral, "aura": aura, "reliq": reliq, "fa": fa, "fapreview": fapreview, "draconic": draconic, "actual": actual, "enviro": enviro, "reactors": reactors, "fluxgrid": fluxgrid, "stellaris": stellaris, "stellarcraft": stellarcraft, "myths": myths, "tamed": tamed, "galore": galore, "furnaces": furnaces, "disposal": disposal, "disenchant": disenchant, "amendments": amendments, "fts": fts, "magnets": magnets, "coils": coils, "chisel": chisel, "corelib": corelib, "collectors": collectors, "pylons": pylons, "meter": meter, "pipez": pipez, "framing": framing, "framingae": framingae, "uncraft": uncraft, "extcraft": extcraft, "shell": shell, "epitaphs": epitaphs, "enderlinks": enderlinks, "compactrooms": compactrooms, "witchtrades": witchtrades, "witchmagic": witchmagic, "crashui": crashui, "arsenal": arsenal, "arsenalnext": arsenalnext, "vitae": vitae, "fishing": fishing, "tempad": tempad, "tombstone": tombstone, "miaddons": miaddons, "flow": flow, "rftools": rftools, "xycraft": xycraft, "xyexperimental": xyexperimental, "xytank": xytank, "xynegative": xynegative, "xyore": xyore, "lantern": lantern, "tabfocus": tabfocus, "tabmanual": tabfocus.Manual, "reborn": carving.REBORN, "teamchisel": carving.TEAM, "toolbelt": toolbelt, "beltslot": beltslot, "esm": esm, "trashslot": trashslot, "sticks": sticks}
 PANELS["modbeesplain"] = modbees.Plain
+PANELS["sushiunpaid"] = sushi.Unpaid
 PANELS["factory"] = automation.Factory
 PANELS["railvoid"] = railcraft.VoidChest
 PANELS["railedit"] = railcraft
@@ -591,10 +592,11 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         required.update(name + "-menu-type" for name in villagers.blocks(mc))
         required.update(villagers.TRADER + "-" + suffix for suffix in
                         ("captured-session", "window-size-positive", "merchant", "session-closed"))
-    elif scenario == "sushi":
+    elif scenario in ("sushi", "sushiunpaid"):
         menus = set(sushi.BLOCKS)
-        frames.update(sushi.frames(mc))
-        required.update(frame + "-server" for frame in sushi.frames(mc))
+        cycles = sushi.unpaid_frames(mc) if scenario == "sushiunpaid" else sushi.frames(mc)
+        frames.update(cycles)
+        required.update(frame + "-server" for frame in cycles)
         required.update(label + "-" + suffix for label in sushi.BLOCKS
                         for suffix in ("menu-type", "api-definition", "session-closed"))
     elif scenario == "equipment":
@@ -2732,7 +2734,7 @@ def launch(profile):
     if scenario == "theurgy":
         os.environ["SIU_QA_STATIONS"] = ",".join(
             f"{label}={subject}={theurgy.menu(subject, mc)}" for label, subject in theurgy.ITEMS.items())
-    if scenario == "sushi":
+    if scenario in ("sushi", "sushiunpaid"):
         os.environ["SIU_QA_STATIONS"] = ",".join(
             f"{label}={block}={drawers.TITANIUM}" for label, block in sushi.BLOCKS.items())
     if scenario == "equipment":

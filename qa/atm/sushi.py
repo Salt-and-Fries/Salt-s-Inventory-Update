@@ -23,16 +23,21 @@ def frames(version):
         owner + "-reloaded": owner for owner in BLOCKS if owner != "sushi-cooler_box"}
 
 
-def reference_frames(version):
-    if version != "26.1.2":
-        return FRAMES
+def unpaid_frames(version):
     # 4.0.19 returns a stack snapshot. Unmodified Sushi leaves its consumed
     # count in the snapshot, so record the persisted discrepancy explicitly.
     names = frames(version)
     return {name + "-unpaid" if name.endswith(("-fermented", "-cooked", "-crafted", "-reloaded",
                                                 "barrel-combined")) else name: owner
-            for name, owner in names.items()} | {
-        name + "-rejected": owner for name, owner in names.items() if name.endswith(("-filled", "-topped"))}
+            for name, owner in names.items()}
+
+
+def reference_frames(version):
+    if version != "26.1.2":
+        return FRAMES
+    names = unpaid_frames(version)
+    return names | {name + "-rejected": owner for name, owner in names.items()
+                    if name.endswith(("-filled", "-topped"))}
 
 
 FORGE = {"project": PROJECT, "file": 5638169, "path": "mods/sushigocrafting-1.20.1-0.5.3.jar", "size": 707425,
@@ -58,3 +63,10 @@ def stage(version, game):
     for pin in files:
         pack.download(pin, game)
     return runtime, expected, {"files": files}
+
+
+class Unpaid:
+    """Same hosted screens, with the server-side accounting correction explicitly disabled."""
+
+    PROFILES = ("26.1.2",)
+    stage = staticmethod(stage)

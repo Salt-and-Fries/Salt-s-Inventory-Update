@@ -5379,7 +5379,7 @@ public final class InWorldGameplayHarness {
                 if (label.startsWith("quarry-") || label.startsWith("gadget-") || label.equals("laser-node")
                         || label.startsWith("dire-") || label.startsWith("classic-") || label.startsWith("tl-")
                         || label.startsWith("ln-") || label.startsWith("pnc-") || label.startsWith("silent-")
-                        || SCENARIO.equals("forcecraft") || SCENARIO.equals("security") || SCENARIO.equals("sushi") || SCENARIO.equals("agritech") || SCENARIO.equals("equipment")
+                        || SCENARIO.equals("forcecraft") || SCENARIO.equals("security") || SCENARIO.startsWith("sushi") || SCENARIO.equals("agritech") || SCENARIO.equals("equipment")
                     || SCENARIO.equals("productive") || SCENARIO.startsWith("modbees") || SCENARIO.equals("mgu")) {
                     check(label + "-menu-type", currentSession().menu().getType() == registryValue("MENU", expectedMenu));
                     check(label + "-api-definition", field(activeWindow, "apiDefinition") != null);
@@ -5726,7 +5726,8 @@ public final class InWorldGameplayHarness {
                             InWorldGameplayHarness::taskDone, () -> check(frame + "-server", Boolean.TRUE.equals(task.join())), 5);
                 }
             }
-            if (label.startsWith("sushi-")) TitaniumProbe.schedule(label, position, RollerFixture.actions(label, VersionInfo.MINECRAFT_VERSION, false));
+            if (label.startsWith("sushi-")) TitaniumProbe.schedule(label, position, RollerFixture.actions(label,
+                    VersionInfo.MINECRAFT_VERSION, SCENARIO.equals("sushiunpaid")));
             if (SCENARIO.equals("security") || SCENARIO.equals("agritech")
                     || SCENARIO.equals("equipment") || SCENARIO.equals("coven"))
                 MachineProbe.controls(label, blockId);
@@ -13446,7 +13447,7 @@ public final class InWorldGameplayHarness {
                 return;
             }
             if (SCENARIO.equals("pnc") || SCENARIO.equals("pnctools") || SCENARIO.equals("silent")
-                    || SCENARIO.equals("theurgy") || SCENARIO.equals("forcecraft") || SCENARIO.equals("security") || SCENARIO.equals("sushi") || SCENARIO.equals("agritech") || SCENARIO.equals("equipment")
+                    || SCENARIO.equals("theurgy") || SCENARIO.equals("forcecraft") || SCENARIO.equals("security") || SCENARIO.startsWith("sushi") || SCENARIO.equals("agritech") || SCENARIO.equals("equipment")
                     || SCENARIO.equals("productive") || SCENARIO.startsWith("modbees") || SCENARIO.equals("mgu")
                     || SCENARIO.equals("hosted") || SCENARIO.equals("pantry") || SCENARIO.equals("workbenches")) {
                 for (var route : Objects.requireNonNull(System.getenv("SIU_QA_STATIONS")).split(",")) {
@@ -15893,7 +15894,7 @@ public final class InWorldGameplayHarness {
                 if (action.capture()) add(name + "-verify", () -> server(() ->
                         action.matches(serverMenu(), player(), player().inventoryMenu.getCarried())),
                         InWorldGameplayHarness::taskDone, () -> check(name + "-server", Boolean.TRUE.equals(task.join())), 4);
-                if (action.name().equals("reloaded") && !label.equals("sushi-roller")) addTankInventory(name);
+                if (action.name().startsWith("reloaded") && !label.equals("sushi-roller")) addTankInventory(name);
             }
         }
     }

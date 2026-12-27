@@ -195,9 +195,9 @@ public final class RollerFixture {
         return unpaid ? name + "-unpaid" : name;
     }
 
-    public static List<TitaniumAction> actions(String label, String version, boolean original) {
+    public static List<TitaniumAction> actions(String label, String version, boolean originalAccounting) {
         boolean pair = version.equals("26.1.2");
-        boolean unpaid = original && pair;
+        boolean unpaid = originalAccounting && pair;
         return switch (label) {
             case "sushi-cooler_box" -> List.of(
                     take("stone", 11, "minecraft:stone", 1),
