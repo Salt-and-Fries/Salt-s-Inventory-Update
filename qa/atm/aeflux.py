@@ -67,12 +67,13 @@ def stage(version, game, *, teams=False):
     source, pins = ae2.PINS[version]
     expected = {"ae2": pins["ae2"], "guideme": pins["guideme"], "enderdrives": "1.5.23"}
     projects = (223794, 1173950)
+    team_projects = ()
     if teams:
         ftb_projects = {"architectury": 419699, "ftblibrary": 404465, "ftbteams": 404468}
         for key, release in ftb.PROFILES[version][1].items():
             if key in ftb_projects:
                 expected[key] = release
-                projects += (ftb_projects[key],)
+                team_projects += (ftb_projects[key],)
     else:
         expected.update(appflux=VERSIONS[version], glodium=pins["glodium"])
         projects += (957920,)
@@ -81,14 +82,14 @@ def stage(version, game, *, teams=False):
         selected = [dict(project=project, file=file, path="mods/" + name, size=size, sha512=digest)
                     for project, file, name, size, digest in ae2.FORGE_FILES if project in projects]
         if teams:
-            selected.extend(pin for pin in ftb.pins(version) if pin["project"] in projects)
+            selected.extend(pin for pin in ftb.pins(version) if pin["project"] in team_projects)
     else:
         lock = pack.read_lock(source)
         runtime = lock["neoforge"]
         files = {entry["project"]: entry for entry in lock["files"]}
         if source == "atm10":
             projects += (ENDER,) if teams else (FLUX, ENDER)
-        selected = [files[key] for key in projects]
+        selected = [files[key] for key in projects + team_projects]
     selected.extend(dict(project=project, file=file, path="mods/" + name, size=size, sha512=digest)
                     for project, file, name, size, digest in EXTRA.get(version, ()) if not teams or project == ENDER)
     for item in selected:

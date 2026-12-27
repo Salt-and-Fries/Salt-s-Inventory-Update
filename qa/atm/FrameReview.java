@@ -670,6 +670,34 @@ class FrameReview {
         return count;
     }
 
+    // The publisher pulses the next available pin at alpha 0.4 + 0.1 * sin(t).
+    // Subtract the identical blank cell to its right. The exact silhouette
+    // must remain, with one alpha ratio fitting every channel of every pixel.
+    private static int pinPulse(BufferedImage a, BufferedImage b, Shift shift) {
+        double low = 0.3 / 0.5, high = 0.5 / 0.3;
+        int changed = 0;
+        for (int y = 102; y < 134; y++) for (int x = 498; x < 530; x++) {
+            int source = a.getRGB(x, y), target = b.getRGB(x + shift.dx, y + shift.dy);
+            int background = a.getRGB(x + 36, y);
+            if ((source == background) != (target == background)) return -1;
+            if (source != target) changed++;
+            for (int channel = 0; channel <= 16; channel += 8) {
+                int base = (background >> channel) & 255;
+                int original = ((source >> channel) & 255) - base;
+                int desktop = ((target >> channel) & 255) - base;
+                // Both blends round to 8-bit channels.
+                if (original == 0) {
+                    if (Math.abs(desktop) > 2) return -1;
+                    continue;
+                }
+                double ratio = (double) desktop / original, rounding = 2.0 / Math.abs(original);
+                low = Math.max(low, ratio - rounding);
+                high = Math.min(high, ratio + rounding);
+            }
+        }
+        return low <= high ? changed : -1;
+    }
+
     static String compareRefinedGrid(String label, BufferedImage a, BufferedImage b,
                                      java.util.List<String> missing) throws IOException {
         if (a.getWidth() != 1280 || a.getHeight() != 900)
@@ -872,17 +900,19 @@ class FrameReview {
             buttons += differences(a, b, 408, 76 + row * 40, 32, 32, body.dx - 4, body.dy - 4);
         String summary = "cells and scroll=" + body.pixels + "/194400 shift (" + body.dx + " " + body.dy
                 + ") first=" + first + "/1296 buttons=" + buttons + "/7168";
-        if (body.pixels != 0 || buttons != 0) missing.add(label + " changed grid artwork " + summary);
+        int pulse = 0;
         if (label.startsWith("rs-pin-")) {
             // With a pin the first row holds its copy and storage starts one row
             // lower. Both become one visible stack again after each removal.
             boolean pinned = label.equals("rs-pin-automatic") || label.equals("rs-pin-manual");
             int top = woodPixels(a, 462, 102), next = woodPixels(a, 462, 138);
             int pin = differences(a, a, 498, 102, 32, 32, 36, 0);
-            summary += " oak pixels=" + top + "/" + next + " pin pixels=" + pin;
+            if (pinned) pulse = pinPulse(a, b, body);
+            summary += " oak pixels=" + top + "/" + next + " pin pixels=" + pin + " animated=" + pulse;
             if (top < 100 || (pinned ? next < 100 || pin < 40 : next != 0 || pin != 0))
                 missing.add(label + " unexpected Grid pin or stored stack " + summary);
         }
+        if (body.pixels != pulse || buttons != 0) missing.add(label + " changed grid artwork " + summary);
         if (label.equals("rs-grid-search")) {
             // Ignore the blinking insertion caret at the end of the query.
             int query = differences(a, b, 636, 76, 74, 18, body.dx, body.dy);
