@@ -45,7 +45,7 @@ class AtmLedgerTest(unittest.TestCase):
         from zipfile import ZipFile
 
         control = client.villages.Data
-        for mc in ("1.20.1", "1.21.11", "1.21.11-fabric"):
+        for mc in ("1.20.1", "1.21.11", "1.21.11-fabric", "26.1.2-fabric", "26.2-fabric", "26.3-fabric"):
             self.assertIn("villages-" + mc, reference.PROFILES)
             self.assertIn("villagesdata-" + mc, reference.PROFILES)
         self.assertEqual(control.FRAMES, client.villages.FRAMES)
@@ -165,7 +165,7 @@ class AtmLedgerTest(unittest.TestCase):
             (("esm", "trashslot", "tweaks", "advancements", "lootr", "overlays", "transmog"), all_versions),
             (("amendments", "workbenches"), fabric.amendments.PROFILES),
             (("pantry", "landmarks", "discoveries", "villages", "hamlets", "living"), all_versions),
-            (("villagesdata",), ("1.21.11",)),
+            (("villagesdata",), ("1.21.11", "26.1.2", "26.2", "26.3")),
             (("yungs",), ("1.20.1", "1.21.1", "26.1.2")),
             (("uncraft",), fabric.uncraft.FABRIC),
             (("classicpipes",), fabric.classicpipes.FABRIC),

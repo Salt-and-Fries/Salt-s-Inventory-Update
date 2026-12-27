@@ -443,8 +443,10 @@ class FabricFixtureTests(unittest.TestCase):
                         mods.add("dungeons_arise")
                     self.assertEqual(set(expected), mods)
                 elif profile.startswith("villagesdata-"):
-                    self.assertEqual(set(expected), {"fabric-api", "fabricloader", "t_and_t", "cristellib",
-                                                     "villagesandpillages"})
+                    mods = {"fabric-api", "fabricloader", "t_and_t", "cristellib", "villagesandpillages"}
+                    if mc == "26.1.2":
+                        mods.update({"yungsapi", "yungsextras", "cloth-config", "hellish_trials"})
+                    self.assertEqual(set(expected), mods)
                     self.assertEqual(len(data["resources"]), 3)
                     for entry in data["resources"]:
                         self.assertEqual((root / "game/village-data" / entry["path"]).read_text(), entry["file"])

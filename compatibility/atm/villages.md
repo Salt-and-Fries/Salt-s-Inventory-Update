@@ -93,6 +93,18 @@ under Gradle's development client leaves the editor hooks active.
 Both template controls retained the journals' page lengths, four
 diamonds around the beach book, all 27 barrel slots and the edited sign.
 
+On Fabric 26.1.2 the [original](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52052000643)
+and [desktop](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52051997317)
+fail in the two add-ons' `registerGenerators()` methods. The shared
+files 8897484 and 8858626 use the old Fabric intermediary
+`net/minecraft/class_1935` in their generator code. That class name
+is absent on 26.x. Both `onInitialize` methods call these generators
+only when Core Lib is loaded in a development environment. The
+development mixins need Core Lib for the editor. The separate 26.x
+Fabric template controls exercise the two huts without any of the
+three Formations libraries. The original `villages` profiles keep
+the three jars and Core Lib. Installed production play remains unverified.
+
 The first pack-target attempts failed before a world opened on `482a4123c`
 ([52038885105](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52038885105), [52038888216](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52038888216),
 [52038891503](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52038891503), [52038894903](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52038894903)).

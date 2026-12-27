@@ -450,12 +450,13 @@ def selection(mc, scenario):
         if mc == "26.3":
             # Mo' Structures bundles Omega Config 1.5.4, which requires Fabric API >= 0.169.4.
             target["qa_runtime"].update(fabric_loader="0.20.1", fabric_api="0.170.0+26.3")
-    elif scenario == "villagesdata":
-        from . import villages
-        files = villages.Data.pins(mc, fabric_port=True)
-    elif scenario in ("villages", "yungs"):
+    elif scenario in ("villages", "villagesdata", "yungs"):
         from . import villages, yungs
-        files = yungs.pins(mc, "fabric") if scenario == "yungs" else villages.pins(mc, fabric_port=True)
+        if scenario == "yungs":
+            files = yungs.pins(mc, "fabric")
+        else:
+            module = villages.Data if scenario == "villagesdata" else villages
+            files = module.pins(mc, fabric_port=True)
         if mc in villages.TRIALS:
             # YUNG's Fabric releases require Cloth.
             cloth = CLOTH_CONFIG if mc == "1.20.1" else next(pin for pin in REFINED_ADDONS[mc] if pin[0] == "9s6osm5g")
