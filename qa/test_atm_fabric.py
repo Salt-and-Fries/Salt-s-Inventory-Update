@@ -592,6 +592,9 @@ class FabricFixtureTests(unittest.TestCase):
                         modules.add("architectury")
                     self.assertEqual(set(expected), modules)
                     self.assertEqual(reference.blocks("catalogitems", mc, loader="fabric"), {})
+                    pack = root / "game/resourcepacks/siu-fusion-check/pack.mcmeta"
+                    self.assertEqual(json.loads(pack.read_bytes()), data["packMetadata"])
+                    self.assertEqual(data["packMetadata"]["fusion"], {"minimum_version": "99.0.0"})
                 elif profile.startswith("macaw-"):
                     self.assertEqual(set(expected), {"fabric-api", "fabricloader", *client.macaw.PROJECTS.values()})
                     self.assertEqual(len(data["artifacts"]), 10)

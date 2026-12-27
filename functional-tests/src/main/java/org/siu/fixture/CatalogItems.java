@@ -16,12 +16,17 @@ public final class CatalogItems {
     private CatalogItems() {}
 
     public static void reveal(CatalogProbe sample, IntFunction<ItemStack> cell, Runnable scroll) {
-        // Laser sources append to Redstone, often below the fold.
-        int rows = (sample.category().getDisplayItems().size() + 8) / 9;
-        for (int row = 0; row < rows; row++) {
-            for (int i = 0; i < 45; i++) if (sample.belongs(cell.apply(i))) return;
-            scroll.run();
+        // Building Blocks and Redstone have many vanilla rows before these items.
+        // Show as many variants as fit while retaining the publisher's first entry.
+        var entries = sample.category().getDisplayItems();
+        int index = 0;
+        for (var item : entries) {
+            if (sample.belongs(item)) break;
+            index++;
         }
+        int firstRow = Math.min(index / 9, Math.max(0, (entries.size() + 8) / 9 - 5));
+        for (int row = 0; row < firstRow; row++) scroll.run();
+        for (int i = 0; i < 45; i++) if (sample.belongs(cell.apply(i))) return;
         throw new IllegalStateException("No " + sample.mod + " visible in " + sample.id());
     }
 

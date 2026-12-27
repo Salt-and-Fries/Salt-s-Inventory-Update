@@ -12968,6 +12968,7 @@ public final class InWorldGameplayHarness {
             }
             if (SCENARIO.equals("catalogitems")) {
                 addCatalog("catalogitems", CatalogProbe.catalogItems());
+                ItemCatalogProbe.settings();
                 return;
             }
             if (SCENARIO.equals("tabfocus") || SCENARIO.equals("tabmanual")) {
@@ -31608,6 +31609,12 @@ public final class InWorldGameplayHarness {
     }
 
     private static final class ItemCatalogProbe {
+        static void settings() {
+            new org.siu.fixture.CatalogSettings(VersionInfo.MINECRAFT_VERSION, InWorldGameplayHarness::nativeScreen,
+                    InWorldGameplayHarness::setNativeScreen, InWorldGameplayHarness::capture)
+                    .schedule(InWorldGameplayHarness::add);
+        }
+
         private static int x() { return (int) call(screen(), "creativePanelX", windowKind("CREATIVE")) + 12; }
         private static int y() { return (int) call(screen(), "creativePanelY", windowKind("CREATIVE")) + 12; }
 

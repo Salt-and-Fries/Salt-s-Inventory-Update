@@ -4289,6 +4289,12 @@ final class NativeReference {
             close(label, false);
             steps.add(new Step(label + "-reset", () -> server(p -> p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL)),
                     () -> !mc.player.isCreative() && mc.player.inventoryMenu.getCarried().isEmpty(), 8, () -> {}));
+            if (label.equals("catalogitems")) {
+                new org.siu.fixture.CatalogSettings(plan.minecraft, () -> Client.screen(mc),
+                        screen -> Client.screen(mc, screen), name -> captureStandalone(name, ""))
+                        .schedule((name, start, ready, verify, ticks) ->
+                                steps.add(new Step(name, start, ready, ticks, verify)));
+            }
         }
 
         private void categoryFilter(CatalogProbe sample) {
@@ -7826,8 +7832,28 @@ final class NativeReference {
             }));
             if (TransferLabelFixture.fluid(name)) {
                 aimAmount(name + "-amount-source", false, item);
-                steps.add(new Step(name + "-amount-take", () -> Client.click(containerScreen(), playerSource(11)),
-                        () -> mc.player.containerMenu.getCarried().getCount() == TransferLabelFixture.AMOUNT_UPGRADES, 4, () -> {}));
+                boolean overlap = plan.minecraft.equals("26.1.2");
+                if (overlap) {
+                    // Beta 0.2.0 adds its y origin to the last filter's absolute y a second time.
+                    // Vanilla consumes a hit on that child even when its own click handler declines.
+                    steps.add(new Step(name + "-native-filter-overlap", () -> {
+                        var page = containerScreen();
+                        var slot = playerSource(11);
+                        var child = page.getChildAt((int) screenField(page, "leftPos") + slot.x + 8,
+                                (int) screenField(page, "topPos") + slot.y + 8).orElseThrow();
+                        require(child.getClass().getName().equals("com.buuz135.transfer_labels.gui.filter.FluidFilterScreenAddon"),
+                                "Unexpected click owner " + child);
+                        Client.click(page, slot);
+                    }, () -> mc.player.containerMenu.getCarried().isEmpty()
+                            && playerSource(11).getItem().getCount() == TransferLabelFixture.AMOUNT_UPGRADES, 7,
+                            () -> server(p -> require(p.containerMenu.getCarried().isEmpty()
+                                    && p.getInventory().getItem(11).getCount() == TransferLabelFixture.AMOUNT_UPGRADES,
+                                    "Native center click consumed or moved a label"))));
+                }
+                steps.add(new Step(name + "-amount-take", () -> {
+                    var slot = playerSource(11);
+                    Client.click(containerScreen(), slot.x + 8, slot.y + (overlap ? 13 : 8));
+                }, () -> mc.player.containerMenu.getCarried().getCount() == TransferLabelFixture.AMOUNT_UPGRADES, 4, () -> {}));
                 aimAmount(name + "-amount-target", true, item);
                 steps.add(new Step(name + "-amount", () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(0)),
                         () -> TransferLabelFixture.fullRate(mc.player.containerMenu, item.get()), 8, () -> {}));

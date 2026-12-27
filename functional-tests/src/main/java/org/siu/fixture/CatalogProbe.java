@@ -32,7 +32,7 @@ public final class CatalogProbe {
 
     public static List<CatalogProbe> catalogItems() {
         return List.of(new CatalogProbe("connectedglass", null, null, false),
-                new CatalogProbe("factory_blocks", null, null, false),
+                new CatalogProbe("factory_blocks", "minecraft:building_blocks", null, false),
                 new CatalogProbe("laserbridges", "minecraft:redstone_blocks", null, false));
     }
 

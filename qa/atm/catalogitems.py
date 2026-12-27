@@ -1,4 +1,5 @@
 """Integrated or dedicated Creative tabs, variant text and player inventory handoff."""
+import json
 from pathlib import Path
 
 from . import carving, catalogfiles, corelib, fabric
@@ -8,8 +9,33 @@ PROJECTS = {"connected-glass": "connectedglass", "factory-blocks": "factory_bloc
             "laser-bridges-doors": "laserbridges"}
 LIBRARIES = {"deimos-lib": "deimos", "fusion-connected-textures": "fusion"}
 FRAMES = {mod + "-" + phase for mod in PROJECTS.values() for phase in ("category", "search", "placed")}
+SETTINGS = {
+    "deimos-length": "com.mars.deimos.config.DeimosConfig$DeimosConfigScreen",
+    "deimos-edit": "com.mars.deimos.config.DeimosConfig$DeimosConfigScreen",
+    "fusion-packs": "net.minecraft.client.gui.screens.packs.PackSelectionScreen",
+    "fusion-warning": "com.supermartijn642.fusion.resources.MinimumVersionWarningScreen",
+    "fusion-confirm": "net.minecraft.client.gui.screens.packs.PackSelectionScreen",
+}
+FRAMES.update(SETTINGS)
 CHECKS = {mod + "-" + phase for mod in PROJECTS.values()
           for phase in ("contents", "item", "label", "pickup", "authority")}
+CHECKS.update(("deimos-cancel", "deimos-reopen", "deimos-save", "deimos-saved", "deimos-restore",
+               "fusion-cancel", "fusion-reselect", "fusion-remove", "fusion-close"))
+
+
+def configure(mc, game):
+    # Match the installed game's *resource* pack format. Only Fusion should warn.
+    version = {"1.20.1": 15, "1.21.1": 34, "1.21.11": 75, "26.1.2": 84, "26.2": 88, "26.3": 97}[mc]
+    pack = {"description": "Test of Fusion's minimum version"}
+    if version < 65:
+        pack["pack_format"] = version
+    else:
+        pack.update(min_format=version, max_format=version)
+    root = game / "resourcepacks/siu-fusion-check"
+    root.mkdir(parents=True)
+    metadata = {"pack": pack, "fusion": {"minimum_version": "99.0.0"}}
+    (root / "pack.mcmeta").write_text(json.dumps(metadata), encoding="utf8")
+    return metadata
 
 
 def inputs(mc, loader):

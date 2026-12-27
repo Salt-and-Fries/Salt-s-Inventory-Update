@@ -159,6 +159,8 @@ def prepare(profile, directory, *, reference=False):
         ftb.configure(version, game)
     if loader == "fabric":
         data, expected = fabric.stage(version, scenario, directory)
+        if scenario == "catalogitems":
+            data["packMetadata"] = catalogitems.configure(version, game)
         if scenario == "bindings":
             data["configuredKeys"] = bindings.configure(game)
             data["frontLayout"] = frontmenu.configure_port(version, game)
@@ -200,6 +202,8 @@ def prepare(profile, directory, *, reference=False):
             runtime, expected, receipt = fixture.stage(version, destination)
         if scenario == "refoxed" and version != "1.21.1":
             receipt["config"] = refoxed.configure_overrides(game)
+        if scenario == "catalogitems":
+            receipt["packMetadata"] = catalogitems.configure(version, game)
         if scenario == "bindings":
             receipt["configuredKeys"] = bindings.configure(game)
             if "keybindbundles" in expected:

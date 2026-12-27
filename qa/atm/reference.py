@@ -2359,6 +2359,8 @@ def verify(plan, expected, output):
     elif plan["scenario"] in ("tabfocus", "tabmanual", "macaw", "catalogitems"):
         for name in client.PANELS[plan["scenario"]].FRAMES:
             required[name] = "net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen"
+        if plan["scenario"] == "catalogitems":
+            required.update(client.catalogitems.SETTINGS)
     elif plan["scenario"] == "fuel":
         for name, block in client.fuel.blocks(plan["minecraft"]).items():
             if name == "fuel-iron":
