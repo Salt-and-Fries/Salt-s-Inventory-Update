@@ -38,6 +38,7 @@ class FrameReview {
             boolean water = label.matches("pipe-md-fluid-(sample|refilled)");
             boolean pipe = label.matches("pipe-(item|controls|route)");
             boolean laserPage = label.matches("laser-filter_(tag|nbt)(-(selected|next|removed|reopen))?");
+            boolean shelf = label.matches("occnet-(listed|rows|tail)");
             boolean belt = label.matches("toolbelt-(storage|reopened|radial)");
             boolean requester = label.matches("ae2-request-(tail-disabled|tail-restored|return)");
             boolean frequency = label.matches("ender-(item|fluid)(-(personal-|team-)?(edit|reopen)|-handoff)?");
@@ -46,6 +47,7 @@ class FrameReview {
                 if (attachment || water || pipe || requester || frequency || label.startsWith("cloud-") || create != null || label.equals("crashed-ship")
                         || label.startsWith("energy-") || label.startsWith("collector-")
                         || label.startsWith("rf-") || refinedGrid(label) || belt || laserPage || label.startsWith("laser-node")
+                        || shelf || label.startsWith("occnet-order")
                         || label.startsWith("classic-request") || scriptEditor(label)
                         || label.matches("idnet-(focus|search|rename|delete)")
                         || label.startsWith("transmog-") || label.matches("overlays-(filter|off)")
@@ -87,6 +89,7 @@ class FrameReview {
             if (label.equals("laser-node") || label.matches("laser-node-(east|north|installed|return|copy|paste)"))
                 observation = compareNode(a, b);
             if (laserPage) observation = compareLaserPage(label, a, b, missing);
+            if (shelf) observation = compareShelf(label, a, b, !files.contains("occnet-rows.png"), missing);
             if (belt) observation = compareBelt(label, a, b);
             if (label.matches("laser-node-(holder|removed|restored)")) observation = compareLaserHolder(label, a, b);
             if (label.matches("overlays-(filter|off)")) observation = compareOverlay(a, b);
@@ -1007,6 +1010,66 @@ class FrameReview {
         var editor = align(b, a.getRGB(564, 222, 324, 296, null, 0, 324), 626, 222, 324, 296, -24);
         return "strip=" + list.pixels + "/" + 326 * 454 + " shift (" + (62 + list.dx) + " " + list.dy + ")"
                 + " editor=" + editor.pixels + "/" + 324 * 296 + " shift (" + (62 + editor.dx) + " " + editor.dy + ")";
+    }
+
+    private static String compareShelf(String label, BufferedImage a, BufferedImage b, boolean fixed,
+                                       java.util.List<String> missing) throws IOException {
+        if (a.getWidth() != 1280 || a.getHeight() != 900)
+            throw new IOException("Occultism requires the hosted scale-2 capture");
+        // Resizing adds one row, moving the centered toolbar and footer in opposite directions.
+        int offset = fixed || label.endsWith("-listed") ? 0 : 18;
+        int panel = a.getRGB(432, 210 - offset);
+        boolean dark = (panel >> 16 & 255) > 80 && (panel & 255) > 60 && (panel >> 8 & 255) < 50;
+        int x = dark ? 642 : 614, y = (dark ? 208 : fixed ? 204 : 212) - offset;
+        var anchor = align(b, a.getRGB(x, y, 84, 20, null, 0, 84), x, y, 84, 20, -380, 380, 2, 500);
+        // Legacy desktop text uses the publisher's intended dark ink. The upper
+        // 1.21.1 label also moves a GUI pixel right to clear its adjacent X.
+        int ink = dark ? 0xffffff : 0x404040;
+        int changed = capacityGlyphs(a, b, anchor, ink, fixed ? 650 : dark ? 686 : 626,
+                (fixed ? 424 : dark ? 402 : 416) + offset, fixed ? 84 : 132, fixed || dark ? 0 : 2);
+        if (!fixed) changed += capacityGlyphs(a, b, anchor, ink, dark ? 690 : 608,
+                (dark ? 484 : 496) + offset, 142, 0);
+        // Equal quantity ties have no stable item ordering. Intersect the original
+        // glyphs to isolate '7' from the icon underneath, then verify each cell.
+        int columns = dark ? 11 : 9, slots = columns * (offset == 0 ? 4 : 5);
+        int occupied = dark && label.endsWith("-tail") ? 45 : slots;
+        int startX = dark ? 470 : 458, startY = (dark ? 270 : fixed ? 266 : 274) - offset;
+        long seven = -1L;
+        for (int i = 0; i < occupied; i++)
+            seven &= shelfInk(a, startX + 36 * (i % columns), startY + 36 * (i / columns));
+        int misplaced = 0;
+        for (int i = 0; i < slots; i++) {
+            int px = startX + 36 * (i % columns), py = startY + 36 * (i / columns);
+            if (((shelfInk(b, px + anchor.dx, py + anchor.dy) & seven) == seven) != (i < occupied)
+                    || i >= occupied && (shelfInk(a, px, py) & seven) == seven) misplaced++;
+        }
+        var result = "shift (" + anchor.dx + " " + anchor.dy + ") toolbar=" + anchor.pixels
+                + " changed label pixels=" + changed + " count ink=" + Long.bitCount(seven)
+                + " misplaced counts=" + misplaced + "/" + slots;
+        if (anchor.pixels != 0 || changed != 0 || Long.bitCount(seven) < 8 || misplaced != 0)
+            missing.add(label + " changed actuator display " + result);
+        return result;
+    }
+
+    private static int capacityGlyphs(BufferedImage a, BufferedImage b, Shift anchor, int ink,
+                                      int x, int y, int width, int shift) throws IOException {
+        int count = 0, changed = 0;
+        for (int py = y; py < y + 14; py++)
+            for (int px = x; px < x + width; px++) {
+                boolean original = (a.getRGB(px, py) & 0xffffff) == 0xffffff;
+                if (original) count++;
+                if (original != ((b.getRGB(px + anchor.dx + shift, py + anchor.dy) & 0xffffff) == ink)) changed++;
+            }
+        if (count < 70) throw new IOException("Missing original Occultism capacity label at " + x + "/" + y);
+        return changed;
+    }
+
+    private static long shelfInk(BufferedImage image, int x, int y) {
+        long bits = 0;
+        for (int py = y; py < y + 9; py++)
+            for (int px = x; px < x + 7; px++)
+                bits = bits << 1 | ((image.getRGB(px, py) & 0xffffff) == 0xffffff ? 1 : 0);
+        return bits;
     }
 
     private static String compareLaserPage(String label, BufferedImage a, BufferedImage b, java.util.List<String> missing)
