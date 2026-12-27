@@ -12,6 +12,7 @@ import net.minecraft.world.inventory.ChestMenu;
 import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.inventory.PlayerEnderChestContainer;
 import net.minecraft.world.level.block.entity.EnderChestBlockEntity;
+import net.minecraft.world.level.block.entity.LidBlockEntity;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
@@ -78,7 +79,7 @@ public abstract class ChestMenuEnderChestMixin implements DesktopEnderChestMenu,
     }
 
     @Override
-    public boolean ownsEnderChest(EnderChestBlockEntity chest) {
+    public boolean ownsEnderChest(LidBlockEntity chest) {
         return !this.salts_inventory_update$enderClosed && this.salts_inventory_update$enderChest == chest;
     }
 }

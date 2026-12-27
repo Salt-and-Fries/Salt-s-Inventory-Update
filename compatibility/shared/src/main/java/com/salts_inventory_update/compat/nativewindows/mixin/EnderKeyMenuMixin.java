@@ -9,6 +9,7 @@ import java.util.UUID;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.block.entity.EnderChestBlockEntity;
+import net.minecraft.world.level.block.entity.LidBlockEntity;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Pseudo;
 import org.spongepowered.asm.mixin.Unique;
@@ -48,8 +49,10 @@ public abstract class EnderKeyMenuMixin implements DesktopEnderChestMenu, EnderK
         salts$chest = chest;
     }
 
-    @Override public boolean ownsEnderChest(EnderChestBlockEntity chest) {
-        return salts$viewer != null && salts$chest == chest;
+    @Override public boolean ownsEnderChest(LidBlockEntity chest) {
+        // On a Key Chest the tile itself handles viewing. On a vanilla Ender
+        // Chest the mod uses an adapter, so compare the constructor argument.
+        return salts$viewer != null && (salts$chest == chest || salts$viewer == chest);
     }
 
     // Every route delegates to the five-argument constructor. Its inventory type

@@ -1,9 +1,9 @@
 package com.salts_inventory_update.api.server.desktop;
 
-import net.minecraft.world.level.block.entity.EnderChestBlockEntity;
+import net.minecraft.world.level.block.entity.LidBlockEntity;
 
 /**
- * Physical lid ownership for a menu opened through a vanilla Ender Chest.
+ * Physical lid ownership for a menu opened through a vanilla or keyed Ender Chest.
  * Compare the exact captured block entity by identity until the menu closes,
  * even while hidden. The server separately checks visibility for viewer
  * recounts and validates the source before resuming a hidden menu. Item,
@@ -11,5 +11,5 @@ import net.minecraft.world.level.block.entity.EnderChestBlockEntity;
  */
 @FunctionalInterface
 public interface DesktopEnderChestMenu {
-    boolean ownsEnderChest(EnderChestBlockEntity chest);
+    boolean ownsEnderChest(LidBlockEntity chest);
 }

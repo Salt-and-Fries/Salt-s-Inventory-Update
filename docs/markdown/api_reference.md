@@ -2509,7 +2509,9 @@ public interface DesktopServerSessionContext<T extends AbstractContainerMenu, S>
 
 The server asks this [optional menu interface](../../versions/native-shared/src/main/java/com/salts_inventory_update/api/server/desktop/DesktopEnderChestMenu.java)
 during vanilla Ender Chest viewer recounts and before restoring a retained
-menu. Return true only for the exact chest that opened the menu, including
+vanilla or keyed Ender Chest menu. The shared server-side `LidBlockEntity`
+type allows a modded chest with its own block entity to participate.
+Return true only for the exact chest that opened the menu, including
 while the window is hidden, and false after removal. Only visible sessions
 count as viewers. A retained menu also needs a valid, reachable source and
 an unobstructed lid. Handheld items and other chests can share the same
@@ -2520,10 +2522,10 @@ and closing, including any transitions in `DesktopServerWindowHandler.visibility
 ```java
 package com.salts_inventory_update.api.server.desktop;
 
-import net.minecraft.world.level.block.entity.EnderChestBlockEntity;
+import net.minecraft.world.level.block.entity.LidBlockEntity;
 
 public interface DesktopEnderChestMenu {
-    boolean ownsEnderChest(EnderChestBlockEntity chest);
+    boolean ownsEnderChest(LidBlockEntity chest);
 }
 ```
 
