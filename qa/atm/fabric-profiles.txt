@@ -96,6 +96,12 @@ fzzy-1.21.11-fabric
 fzzy-26.1.2-fabric
 fzzy-26.2-fabric
 fzzy-26.3-fabric
+terrain-1.20.1-fabric
+terrain-1.21.1-fabric
+terrain-1.21.11-fabric
+terrain-26.1.2-fabric
+terrain-26.2-fabric
+terrain-26.3-fabric
 editors-1.20.1-fabric
 editors-1.21.1-fabric
 editors-1.21.11-fabric

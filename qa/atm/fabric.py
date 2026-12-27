@@ -459,6 +459,9 @@ def selection(mc, scenario):
     elif scenario == "fzzy":
         from . import fzzy
         files = fzzy.inputs(mc, "fabric") + [fzzy.FABRIC_KOTLIN]
+    elif scenario == "terrain":
+        from . import terrain
+        files = terrain.inputs(mc, "fabric")
     elif scenario == "editors":
         from . import editors
         files = editors.inputs(mc, "fabric")

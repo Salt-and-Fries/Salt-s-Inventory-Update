@@ -161,7 +161,7 @@ class FabricFixtureTests(unittest.TestCase):
                                       "227639": "twilightforest", "1294777": "exoconfig"})
                     if profile.startswith(("compasses-", "compasssaved-")):
                         names.update({"252848": "naturescompass", "491794": "explorerscompass", "419699": "architectury"})
-                    if profile.startswith(("macaw-", "building-", "catalogitems-", "configured-", "settinglibs-", "fzzy-", "editors-")):
+                    if profile.startswith(("macaw-", "building-", "catalogitems-", "configured-", "settinglibs-", "fzzy-", "terrain-", "editors-")):
                         mod = pin["mod"]
                     if profile.startswith("bindings-"):
                         names.update({"250398": "controlling", "858542": "searchables",
@@ -481,6 +481,16 @@ class FabricFixtureTests(unittest.TestCase):
                     self.assertEqual("jade-pin" in client.jade.screens(mc), mc not in ("1.20.1", "1.21.1"))
                 elif profile.startswith("fzzy-"):
                     self.assertEqual(set(expected), {"fabric-api", "fabricloader", "fzzy_config", "fabric-language-kotlin"})
+                elif profile.startswith("terrain-"):
+                    components = {"fabric-api", "fabricloader", "tectonic", "terralith", "lithostitched",
+                                  "underground_villages", "modmenu",
+                                  "cloth-config" if mc.startswith("1.") else "forgeconfigapiport"}
+                    if mc in ("26.1.2", "26.3"):
+                        components.add("underwater_village")
+                    if mc in ("1.21.1", "26.1.2", "26.2"):
+                        components.add("apollib")
+                    self.assertEqual(set(expected), components)
+                    self.assertEqual(set(reference.blocks("terrain", mc, loader="fabric")), set())
                 elif profile.startswith("editors-"):
                     components = {"fabric-api", "fabricloader", "cristellib", "t_and_t", "modmenu"}
                     if mc != "1.20.1":
