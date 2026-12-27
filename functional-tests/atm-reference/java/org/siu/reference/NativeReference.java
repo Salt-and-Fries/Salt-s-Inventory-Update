@@ -8411,7 +8411,8 @@ final class NativeReference {
                     () -> pending.isDone() && Elevators.arrived(mc.player, origin, false), 8, () -> {}));
             for (boolean up : new boolean[]{true, false}) {
                 var label = up ? "lift-up" : "lift-down";
-                steps.add(new Step(label, () -> Elevators.travel(mc, up, true), () -> Elevators.landed(mc, origin, up),
+                steps.add(new Step(label, () -> Elevators.travel(mc, plan.minecraft, up, true),
+                        () -> Elevators.landed(mc, plan.minecraft, origin, up),
                         8, () -> {
                             worldFrame(label);
                             server(p -> require(Elevators.arrived(p, origin, up), "Server did not confirm " + label));

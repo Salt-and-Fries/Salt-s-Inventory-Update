@@ -192,12 +192,47 @@ public final class Elevators {
         return player.blockPosition().equals(pos.above(up ? HEIGHT + 1 : 1)) && player.onGround();
     }
 
-    public static void travel(Minecraft client, boolean up, boolean down) {
-        (up ? client.options.keyJump : client.options.keyShift).setDown(down);
+    // Newer NeoForge releases listen to InputEvent.Key, reading the last
+    // sampled movement input. Send a press and release it after the game
+    // has processed the key. The earlier releases listen to client ticks.
+    public static void travel(Minecraft client, String version, boolean up, boolean down) {
+        var mapping = up ? client.options.keyJump : client.options.keyShift;
+        if (CreativeInput.classic(version)) {
+            mapping.setDown(down);
+            return;
+        }
+        try {
+            var type = Class.forName("net.minecraft.client.input.KeyEvent");
+            var keyboard = client.keyboardHandler;
+            var send = keyboard.getClass().getDeclaredMethod("keyPress", long.class, int.class, type);
+            send.setAccessible(true);
+            var window = client.getWindow().getClass().getMethod("handle").invoke(client.getWindow());
+            int key = HostedInput.key(mapping).getValue();
+            int code = CreativeInput.sdlKeys() ? CreativeInput.sdlCode(key) : 0;
+            var event = type.getConstructor(int.class, int.class, int.class).newInstance(key, code, 0);
+            int action = InputConstants.class.getField(down ? "PRESS" : "RELEASE").getInt(null);
+            send.invoke(keyboard, window, action, event);
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot send elevator key", failure);
+        }
     }
 
-    public static boolean landed(Minecraft client, BlockPos pos, boolean up) {
-        if (client.player.blockPosition().equals(pos.above(up ? HEIGHT + 1 : 1))) travel(client, up, false);
+    public static boolean landed(Minecraft client, String version, BlockPos pos, boolean up) {
+        var mapping = up ? client.options.keyJump : client.options.keyShift;
+        if (mapping.isDown()) {
+            var input = client.player.input;
+            try {
+                if (CreativeInput.classic(version)) {
+                    if (!client.player.blockPosition().equals(pos.above(up ? HEIGHT + 1 : 1))) return false;
+                } else {
+                    var keys = input.getClass().getField("keyPresses").get(input);
+                    if (!(boolean) keys.getClass().getMethod(up ? "jump" : "shift").invoke(keys)) return false;
+                }
+                travel(client, version, up, false);
+            } catch (ReflectiveOperationException failure) {
+                throw new IllegalStateException("Cannot read elevator input", failure);
+            }
+        }
         return arrived(client.player, pos, up);
     }
 

@@ -32787,7 +32787,7 @@ public final class InWorldGameplayHarness {
             }), () -> taskDone() && Elevators.arrived(mc.player, origin, false), () -> {}, 8);
             for (boolean up : new boolean[]{true, false}) {
                 var label = up ? "lift-up" : "lift-down";
-                add(label, () -> Elevators.travel(mc, up, true), () -> Elevators.landed(mc, origin, up),
+                add(label, () -> Elevators.travel(mc, VERSION, up, true), () -> Elevators.landed(mc, VERSION, origin, up),
                         () -> capture(label), 8);
                 add(label + "-verify", () -> server(() -> Elevators.arrived(player(), origin, up)),
                         InWorldGameplayHarness::taskDone, () -> check(label + "-server", Boolean.TRUE.equals(task.join())), 4);
