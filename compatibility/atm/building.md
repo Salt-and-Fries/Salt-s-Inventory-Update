@@ -52,7 +52,7 @@ These five library releases do not register a player-facing screen in a normal i
 | 26.2 | [8292028](https://www.curseforge.com/minecraft/mc-mods/forge-config-api-port/files/8292028) | Same environment check. |
 | 26.3 | [8938806](https://www.curseforge.com/minecraft/mc-mods/forge-config-api-port/files/8938806) | Same environment check. |
 
-The later versions check `NeoForgeCommonAbstractions.isDevelopmentEnvironment` before registering an `IConfigScreenFactory`. That check reads `FMLEnvironment.isProduction()`. Other mods can still offer their own configuration screens through NeoForge. The Fabric releases have distinct client code and need their own evidence.
+The later versions check `NeoForgeCommonAbstractions.isDevelopmentEnvironment` before registering an `IConfigScreenFactory`. Both a non-production loader and the explicit `forgeconfigapiport.isDevelopmentEnvironment` system property are required. The hosted development clients leave the property unset. The [1.21.11 probe](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52110277919) first assumed the loader alone would enable the sample. The [26.3 probe](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52110300323) also assumed a `SERVER` category, renamed to `SYNCED` in this loader. The new check loads the real port registry, inspects every runtime category for its sample file and independently checks the loader for its screen factory. Other mods can still offer their own configuration screens through NeoForge. The Fabric releases have distinct client code and need their own evidence.
 
 ## Paired GitHub runs
 
@@ -71,6 +71,12 @@ The later versions check `NeoForgeCommonAbstractions.isDevelopmentEnvironment` b
 | 26.2 Fabric, Cloth and file link | [52107746447](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52107746447) | [52107669855](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52107669855) | `8d2471ba7 / 504d437ec` | 30 | 93 / 33 |
 | 26.3 NeoForge, Cloth | [52107654770](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52107654770) | [52107650591](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52107650591) | `504d437ec` | 28 | 83 / 30 |
 | 26.3 Fabric, settings first | [52108445458](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52108445458) | [52108441891](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52108441891) | `fe72936c2` | 30 | 95 / 33 |
+| 1.20.1 Fabric | [52109813401](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52109813401) | [52109809988](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52109809988) | `d0460ac20` | 17 | 56 / 20 |
+| 1.21.1 Fabric | [52109820405](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52109820405) | [52109816909](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52109816909) | `d0460ac20` | 21 | 68 / 24 |
+| 1.21.11 Fabric | [52109827171](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52109827171) | [52109823983](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52109823983) | `d0460ac20` | 22 | 70 / 25 |
+| 1.21.1 NeoForge, Config API Port | [52110270351](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52110270351) | [52110266839](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52110266839) | `7bc6ce71a` | 22 | 69 / 24 |
+
+The older Fabric pairs show the same expanded Cloth list, Measurements editor and bridge controls within each version. The 1.20.1 screens use the brown background. The two 1.21 versions dim the game behind them. Both clients finish with one block placed in the gap.
 
 Earlier 26.1.2 NeoForge [52104647310](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52104647310) and [52103900842](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52103900842) show the original and SIU order buttons and the world, with 62 desktop checks and 23 desktop frames. These pilots preceded the mod-list controls and do not establish their behavior.
 

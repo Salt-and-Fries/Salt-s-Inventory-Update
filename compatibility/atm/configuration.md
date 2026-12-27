@@ -28,6 +28,11 @@ The initial pack-version pairs both show a client and server file, a search box,
 | 1.21.1 NeoForge | `e41ad21dc` | [52109009546](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52109009546) | [52109005785](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52109005785) | 30 / 8 |
 | 26.1.2 NeoForge | `e41ad21dc` | [52109016876](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52109016876) | [52109013350](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52109013350) | 30 / 8 |
 
+| 1.21.1 NeoForge, discard and server | `00b425646` | [52110448045](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52110448045) | [52110444639](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52110444639) | 41 / 11 |
+| 26.1.2 NeoForge, discard and server | `00b425646` | [52110455085](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52110455085) | [52110451535](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52110451535) | 41 / 11 |
+
+The additional runs move the pointer off the help text before changing the switch. Both clients show the unsaved-change prompt and its separate Yes and No controls. After confirming discard, the value in Framework and the reopened editor must match the original. Opening the server file displays the grouped editor. The test exits without writing any server value, then returns to the same pause screen. The file selector, prompt and editor match the reference on both pack versions.
+
 ## Framework 26.3
 
 The audit has no matching Configured or Refurbished Furniture build for this release. The [enchantment inventory pairs](enchants.md) exercise the shared screen hooks in Framework 0.13.27 directly. Both receipts in each pair match the release hash for NeoForge file 9054859 or Fabric file 9054852.
