@@ -32146,6 +32146,37 @@ public final class InWorldGameplayHarness {
             }
             add("tree-close", () -> ((net.minecraft.client.gui.screens.Screen) nativeScreen()).onClose(),
                     () -> nativeScreen() == null && sessions().isEmpty(), () -> {}, 8);
+            if (yungs) dragon();
+        }
+
+        private static void dragon() {
+            var encounter = new YungSites.Dragon();
+            add("dragon-enter", () -> server(() -> {
+                encounter.enter(player(), serverLevel(), InWorldGameplayHarness::command);
+                return null;
+            }), () -> taskDone() && nativeScreen() == null && overlay() == null && encounter.outside(mc),
+                    () -> capture("dragon-before"), 10);
+            add("dragon-summoning", () -> server(() -> {
+                encounter.approach(player(), serverLevel(), InWorldGameplayHarness::command);
+                return null;
+            }), () -> taskDone() && encounter.summoning(mc), () -> capture("dragon-summoning"), 8);
+            add("dragon-visible", () -> {}, () -> encounter.visible(mc), () -> {}, 10);
+            add("dragon-authority", () -> server(() -> {
+                encounter.verify(player(), serverLevel());
+                return null;
+            }), () -> taskDone() && encounter.visible(mc), () -> capture("dragon-hud"), 5);
+            add("dragon-gear", () -> InventoryDesktopScreen.openOrToggleCharacter(mc),
+                    () -> windowKind("CHARACTER") != null && encounter.visible(mc),
+                    () -> capture("dragon-gear"), 10);
+            add("dragon-resume", InWorldGameplayHarness::closeWindows,
+                    () -> nativeScreen() == null && sessions().isEmpty() && carried() == 0 && encounter.visible(mc),
+                    () -> {}, 6);
+            add("dragon-return", () -> server(() -> {
+                encounter.leave(InWorldGameplayHarness::command);
+                return null;
+            }), () -> taskDone() && nativeScreen() == null && overlay() == null && encounter.returned(mc)
+                    && sessions().isEmpty() && DesktopContainerClient.canUseServerSessions(),
+                    () -> capture("dragon-clear"), 12);
         }
     }
 

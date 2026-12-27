@@ -2002,6 +2002,11 @@ def verify(plan, expected, output):
                                       "net.minecraft.client.gui.screens.advancements.AdvancementsScreen"))
         if yungs:
             sites = {**fixture.SITES, **dict.fromkeys(fixture.TURNS, "lectern")}
+            required["dragon-gear"] = "net.minecraft.client.gui.screens.inventory.InventoryScreen"
+            for label in fixture.HUD:
+                required[label] = ""
+                if report["frames"][label]["screen"]:
+                    raise RuntimeError("Expected unobstructed dragon HUD for " + label)
             if "fabricloader" in expected:
                 for label in fixture.settings(plan["minecraft"]):
                     screen = report["frames"][label]["screen"]

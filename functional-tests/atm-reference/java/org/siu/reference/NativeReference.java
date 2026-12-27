@@ -8195,6 +8195,27 @@ final class NativeReference {
         }
         steps.add(new Step("tree-close", () -> Client.screen(mc).onClose(),
                 () -> Client.screen(mc) == null, 8, () -> {}));
+        if (yungs) dragon();
+    }
+
+    private void dragon() {
+        var encounter = new YungSites.Dragon();
+        steps.add(new Step("dragon-enter", () -> server(p -> encounter.enter(p, Client.level(p), this::placeStructure)),
+                () -> Client.screen(mc) == null && !Client.overlay(mc) && encounter.outside(mc), 10,
+                () -> worldFrame("dragon-before")));
+        steps.add(new Step("dragon-summoning", () -> server(p -> encounter.approach(p, Client.level(p), this::placeStructure)),
+                () -> encounter.summoning(mc), 8, () -> worldFrame("dragon-summoning")));
+        steps.add(new Step("dragon-visible", () -> {}, () -> encounter.visible(mc), 10, () -> {}));
+        steps.add(new Step("dragon-authority", () -> server(p -> encounter.verify(p, Client.level(p))),
+                () -> encounter.visible(mc), 5, () -> worldFrame("dragon-hud")));
+        steps.add(new Step("dragon-gear", () -> Client.screen(mc, new InventoryScreen(mc.player)),
+                () -> Client.screen(mc) instanceof InventoryScreen && encounter.visible(mc), 10,
+                () -> capture("dragon-gear", "")));
+        close("dragon-gear", false);
+        steps.add(new Step("dragon-resume", () -> {}, () -> Client.screen(mc) == null && encounter.visible(mc), 6, () -> {}));
+        steps.add(new Step("dragon-return", () -> server(p -> encounter.leave(this::placeStructure)),
+                () -> Client.screen(mc) == null && !Client.overlay(mc) && encounter.returned(mc), 12,
+                () -> worldFrame("dragon-clear")));
     }
 
     private void placeStructure(String text) {

@@ -13,8 +13,10 @@ SITES = {"desert-puzzle": "lectern", "stronghold-library": "lectern", "dungeon-c
          "monument-chest": "chest", "mineshaft-cart": "chest_minecart"}
 TREES = {"tree-betterdeserttemples", "tree-betterdungeons", "tree-fortress", "tree-stronghold"}
 TURNS = {"desert-puzzle-next", "desert-puzzle-back"}
-FRAMES = set(SITES) | TREES | TURNS
+HUD = {"dragon-before", "dragon-summoning", "dragon-hud", "dragon-clear"}
+FRAMES = set(SITES) | TREES | TURNS | HUD | {"dragon-gear"}
 CHECKS = {"tree-open", "tree-close", "mineshaft-cart-remove"} | {name + "-selected" for name in TREES}
+CHECKS.update("dragon-" + phase for phase in ("enter", "summoning", "visible", "authority", "gear", "resume", "return"))
 CHECKS.update(name + suffix for name in TURNS for suffix in ("", "-server"))
 for label, block in SITES.items():
     steps = ("take",) if block == "lectern" else ("pick", "return", "close")
