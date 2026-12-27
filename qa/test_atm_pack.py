@@ -55,15 +55,30 @@ class ClientPreparation(unittest.TestCase):
                 root.mkdir(parents=True, exist_ok=True)
                 (root / record["path"]).write_bytes(data.getvalue())
 
-        with (tempfile.TemporaryDirectory() as root, patch.object(pack, "hosted_paths"),
-              patch.object(pack, "read_lock", return_value=lock), patch.object(pack, "download", download),
-              patch.object(client, "EVIDENCE", Path(root))):
-            _, _, expected = client.prepare("ftb-1.21.1", Path(root))
-            self.assertEqual(expected["ftbranks"], "2101.1.5")
-            self.assertEqual(downloads, [lock["export"]])
-            self.assertTrue({"darkmodeeverywhere", "invtweaks", "ftblibrary", "fastbench"} <= expected.keys())
-            for name, payload in configs.items():
-                self.assertEqual((Path(root) / "game" / "config" / name).read_bytes(), payload)
+        pins = []
+        for original in (False, True):
+            downloads.clear()
+            with (tempfile.TemporaryDirectory() as root, patch.object(pack, "hosted_paths"),
+                  patch.object(pack, "read_lock", return_value=lock), patch.object(pack, "download", download),
+                  patch.object(client, "EVIDENCE", Path(root))):
+                _, _, expected = client.prepare("ftb-1.21.1", Path(root), reference=original)
+                self.assertEqual(expected["ftbranks"], "2101.1.5")
+                self.assertEqual(downloads, [lock["export"]])
+                self.assertTrue({"darkmodeeverywhere", "invtweaks", "ftblibrary", "fastbench"} <= expected.keys())
+                for name, payload in configs.items():
+                    self.assertEqual((Path(root) / "game" / "config" / name).read_bytes(), payload)
+                pins.append(expected)
+        self.assertEqual(pins[0], pins[1])
+
+    def test_ftb_atm11_sidebar_control_uses_same_pack_files(self):
+        pins = []
+        for original in (False, True):
+            with (tempfile.TemporaryDirectory() as root, patch.object(pack, "hosted_paths"),
+                  patch.object(pack, "download") as download, patch.object(client, "EVIDENCE", Path(root))):
+                _, _, expected = client.prepare("ftb-26.1.2", Path(root), reference=original)
+                self.assertTrue({"ftbranks", "ftblibrary", "fastbench", "refurbished_furniture"} <= expected.keys())
+                pins.append((expected, [call.args[0]["file"] for call in download.call_args_list]))
+        self.assertEqual(pins[0], pins[1])
 
     def test_theurgy_catalog_only_on_desktops_with_filter_ghost_handlers(self):
         releases = {"26.1.2": {9751901, 10459384}, "26.3": {9885462, 10459388}}

@@ -259,9 +259,9 @@ def prepare(profile, directory, *, reference=False):
         mc = version
         destination = directory / "forge-inputs" if loader == "forge" else game
         runtime, expected, receipt = ftb.stage(version, destination, ranks=True)
-        if loader == "neoforge" and version in appliances.PROFILES and not reference:
-            # Exercise the sidebar on a detached machine, including the pack's
-            # recipe-button policy and the ATM10 viewport shader button.
+        if loader == "neoforge" and version in appliances.PROFILES:
+            # Match the machine and inventory widgets in both control and desktop
+            # captures. Different mod sets invalidate the sidebar comparison.
             expected = expected.copy()
             for module in [appliances, fastbench] + ([darkmode, refoxed] if version == "1.21.1" else []):
                 target, mods, staged = module.stage(version, destination)
