@@ -1,0 +1,22 @@
+{
+  "8374812": {
+    "project_id": "915115",
+    "version_id": "8374812",
+    "filename": "formations-1.0.4-neoforge-mc26.1.jar",
+    "size": 290760,
+    "curseforge": true,
+    "sha512": "bafa2f33f72626f6ec07b313da488ae49c26fab86a49aa2849f5aeef914ada9780f36de3f96f51e166d1daf469f2c8c84045f5618c033b906766b3db653fcff6"
+  },
+  "nxaj9k0R": {
+    "project_id": "ZYgyPyfq",
+    "version_id": "nxaj9k0R",
+    "filename": "YungsExtras-26.1.2-NeoForge-6.1.0.jar",
+    "sha512": "cca70df46c3cb455601cf0fb55076a5e9be01dbe58f88a418a54b8c0c570ea254d746eec28dd4886daa212a2eecc061a3d2a77118070dafd6ada28adeebf9222"
+  },
+  "jPWeixDa": {
+    "project_id": "Ua7DFN59",
+    "version_id": "jPWeixDa",
+    "filename": "YungsApi-26.1.2-NeoForge-6.1.3.jar",
+    "sha512": "ed1a6f619667dd542db3d340c2a98b82cf69fc7e6f9b5d71f10e3469a683815ca997bd1f43c31f8d1d0cb5c223c5ec94a51b78c8f79dd6b6afc44d1ae9247ce3"
+  }
+}

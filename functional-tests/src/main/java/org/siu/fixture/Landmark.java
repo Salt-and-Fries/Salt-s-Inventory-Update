@@ -31,7 +31,13 @@ public enum Landmark {
     SPIRE("ender-spire", "mes:decoration/ender_spire", 3, 4, 3),
     WARPED("warped-tower", "mvs:houses/large_warped_tower", 13, 27, 14),
     ARENA("sky-arena", "mss:arena/arena_1", 24, 19, 44),
-    BREWER("crashed-ship", "nullscape:crashed_ship/loot/brewing_stand_1", 0, 0, 0);
+    BREWER("crashed-ship", "nullscape:crashed_ship/loot/brewing_stand_1", 0, 0, 0),
+    BEACH("beach-cache", "kaisyn:outpost/camps/beach/base_plate", 11, 0, 25),
+    WITCH("witch-house", "villagesandpillages:village_witch/house/medium/medium_house_01", 7, 2, 7),
+    OASIS("desert-oasis", "yungsextras:desert/misc/chillzone", 0, 0, 2),
+    BASALT("basalt-cache", "formationsnether:basalt_hut1", 2, 2, 4),
+    TRAP("trial-trap", "hellish_trials:nether_trial/nether_trial_corridor_2_trap", 12, 6, 12),
+    CRAWL("crawl-treasure", "dungeoncrawl:chests/stage_1", 0, 0, 0);
 
     public static final java.util.List<Landmark> ORIGINALS = java.util.List.of(HUT, MANOR, TREASURE, MANSION, TOWER, WARSHIP);
 
@@ -54,17 +60,26 @@ public enum Landmark {
     }
 
     public boolean lectern() {
-        return switch (this) {
-            case TREASURE, TOWER, SPIRE, ARENA, BREWER -> false;
-            default -> true;
-        };
+        return block().equals("minecraft:lectern");
     }
 
     public String block() {
-        return lectern() ? "minecraft:lectern" : this == BREWER ? "minecraft:brewing_stand" : "minecraft:barrel";
+        return switch (this) {
+            case TREASURE, TOWER, SPIRE, ARENA, WITCH, BASALT -> "minecraft:barrel";
+            case BREWER -> "minecraft:brewing_stand";
+            case BEACH, OASIS, CRAWL -> "minecraft:chest";
+            case TRAP -> "minecraft:dispenser";
+            default -> "minecraft:lectern";
+        };
     }
 
-    public String menu() { return this == BREWER ? "minecraft:brewing_stand" : "minecraft:generic_9x3"; }
+    public String menu() {
+        return switch (this) {
+            case BREWER -> "minecraft:brewing_stand";
+            case TRAP -> "minecraft:generic_3x3";
+            default -> "minecraft:generic_9x3";
+        };
+    }
 
     private net.minecraft.world.item.Item book() {
         return this == HALL || this == SHIP ? Items.WRITTEN_BOOK : Items.WRITABLE_BOOK;
@@ -73,7 +88,7 @@ public enum Landmark {
     // The release-specific template pool redirects to these subdirectories.
     private String template(String version, boolean legacyShip) {
         if (this == WARSHIP && !legacyShip) return "illagerwarship:warshipfix";
-        if (this == BREWER || ORIGINALS.contains(this)) return template;
+        if (this != HALL && this != WARPED && this != SHIP && this != SPIRE && this != ARENA) return template;
         String folder;
         if (version.equals("1.20.1")) folder = "1_20_0";
         else if (this == ARENA || version.equals("1.21.1")) folder = "1_21_0";
@@ -82,7 +97,7 @@ public enum Landmark {
         return template.replace(":", ":" + folder + "/");
     }
 
-    private static String coord(BlockPos pos) {
+    static String coord(BlockPos pos) {
         return pos.getX() + " " + pos.getY() + " " + pos.getZ();
     }
 
@@ -103,7 +118,17 @@ public enum Landmark {
             case WARPED -> 111;
             case ARENA -> 168;
             case BREWER -> 232;
+            case BEACH -> 32;
+            case WITCH -> VillageSites.WITCH_HEIGHT;
+            case OASIS -> 112;
+            case BASALT -> 142;
+            case TRAP -> 170;
+            case CRAWL -> 0;
         };
+        if (this == CRAWL) {
+            VillageSites.dungeon(level, target, template);
+            return;
+        }
         var anchor = target.offset(-16, height, -16);
         // Only the 1.20.1 Fabric pool still generates illager-warship. Newer jars
         // can contain both templates but reference warshipfix in the actual pool.
@@ -119,8 +144,8 @@ public enum Landmark {
     }
 
     public boolean matches(Level level, BlockPos pos) {
-        if (this == BREWER) return level.getBlockState(pos).is(Blocks.BREWING_STAND);
-        if (!lectern()) return level.getBlockState(pos).is(Blocks.BARREL);
+        if (!lectern()) return block().equals(net.minecraft.core.registries.BuiltInRegistries.BLOCK
+                .getKey(level.getBlockState(pos).getBlock()).toString());
         // The client receives HAS_BOOK. The actual stack is sent when the menu opens.
         return hasBook(level, pos, true) && (!(level instanceof ServerLevel)
                 || level.getBlockEntity(pos) instanceof LecternBlockEntity stand && stand.getBook().is(book()));
@@ -159,7 +184,9 @@ public enum Landmark {
 
     public int lootSlot(AbstractContainerMenu menu) {
         if (this == BREWER) return menu.slots.size() == 41 && menu.getSlot(0).getItem().is(Items.POTION) ? 0 : -1;
+        if (this == TRAP) return menu.slots.size() == 45 && menu.getSlot(0).getItem().is(Items.BUCKET) ? 0 : -1;
         if (menu.slots.size() != 63) return -1;
+        if (this == BEACH) return menu.getSlot(13).getItem().is(Items.WRITABLE_BOOK) ? 13 : -1;
         for (int slot = 0; slot < 27; slot++) if (menu.getSlot(slot).hasItem()) return slot;
         return -1;
     }

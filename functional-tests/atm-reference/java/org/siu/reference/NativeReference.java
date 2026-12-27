@@ -48,6 +48,7 @@ import org.siu.fixture.HostFixture;
 import org.siu.fixture.Workbenches;
 import org.siu.fixture.CataclysmFixture;
 import org.siu.fixture.Landmark;
+import org.siu.fixture.VillageSites;
 import org.siu.fixture.DiscoveryTabs;
 import org.siu.fixture.HostRecipeBook;
 import org.siu.fixture.DungeonStorage;
@@ -325,6 +326,7 @@ final class NativeReference {
         }
         if (plan.scenario.equals("stellarcraft")) for (var vehicle : StellarVehicle.values())
             mount(vehicle.label, p -> vehicle.spawn(p, Client.level(p), origin, plan.minecraft), vehicle::open);
+        if (plan.scenario.equals("villages")) villages();
         if (plan.scenario.equals("discoveries")) discoveries();
         if (plan.scenario.equals("landmarks")) {
             for (var site : Landmark.ORIGINALS) visitLandmark(site);
@@ -1723,8 +1725,11 @@ final class NativeReference {
     }
 
     private void nativeSign(InheritedMenus.Sign sign) {
-        steps.add(new Step(sign.label() + "-place", () -> server(p ->
-                sign.place(p, Client.level(p), origin, Client.block(sign.block()))),
+        nativeSign(sign, p -> sign.place(p, Client.level(p), origin, Client.block(sign.block())));
+    }
+
+    private void nativeSign(InheritedMenus.Sign sign, Consumer<ServerPlayer> place) {
+        steps.add(new Step(sign.label() + "-place", () -> server(place),
                 () -> pending.isDone() && mc.level.getBlockState(origin).getBlock() == Client.block(sign.block())
                         && mc.player.getMainHandItem().isEmpty(), 6, () -> {}));
         steps.add(new Step(sign.label() + "-open", () -> mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND,
@@ -8029,14 +8034,41 @@ final class NativeReference {
                 () -> Client.screen(mc) == null, 8, () -> {}));
     }
 
+    private void placeStructure(String text) {
+        var integrated = mc.getSingleplayerServer();
+        integrated.getCommands().performPrefixedCommand(integrated.createCommandSourceStack().withSuppressedOutput(), text);
+    }
+
+    private void villages() {
+        for (var site : VillageSites.sites(plan.minecraft, ReferenceLoader.FABRIC)) visitLandmark(site);
+        for (var journal : VillageSites.Journal.journals(plan.minecraft)) {
+            String name = journal.label;
+            steps.add(new Step(name + "-prepare", () -> server(p ->
+                    journal.prepare(p, Client.level(p), origin, this::placeStructure)),
+                    () -> pending.isDone() && (journal.framed() ? journal.reachable(mc) : journal.held(mc.player)), 7, () -> {}));
+            if (journal.framed()) {
+                steps.add(new Step(name + "-recover", () -> journal.attack(mc), () -> journal.detached(mc), 6, () -> {}));
+                steps.add(new Step(name + "-collect", () -> server(p -> journal.approachDrop(p, Client.level(p))),
+                        () -> pending.isDone() && journal.held(mc.player), 7, () -> {}));
+            }
+            steps.add(new Step(name + "-open", () -> mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND),
+                    () -> journal.page(Client.screen(mc), 0), 7, () -> captureStandalone(name, "minecraft:writable_book")));
+            if (journal.pages > 1) steps.add(new Step(name + "-next", () ->
+                    VillageSites.Journal.next(Client.screen(mc), plan.minecraft), () -> journal.page(Client.screen(mc), 1),
+                    7, () -> captureStandalone(name + "-next", "minecraft:writable_book")));
+            steps.add(new Step(name + "-close", () -> Client.screen(mc).onClose(),
+                    () -> Client.screen(mc) == null && journal.held(mc.player), 6,
+                    () -> server(p -> require(journal.finish(p), "Changed " + name))));
+        }
+        nativeSign(VillageSites.sign(plan.minecraft), p ->
+                VillageSites.sign(p, Client.level(p), origin, this::placeStructure));
+    }
+
     private void visitLandmark(Landmark site) {
         String name = site.label;
         steps.add(new Step(name + "-place", () -> server(p -> site.prepare(p, Client.level(p), origin, plan.minecraft,
-                ReferenceLoader.FABRIC && plan.minecraft.equals("1.20.1"), text -> {
-            var integrated = mc.getSingleplayerServer();
-            integrated.getCommands().performPrefixedCommand(
-                    integrated.createCommandSourceStack().withSuppressedOutput(), text);
-        })), () -> pending.isDone() && site.matches(mc.level, origin), 10, () -> {}));
+                ReferenceLoader.FABRIC && plan.minecraft.equals("1.20.1"), this::placeStructure)),
+                () -> pending.isDone() && site.matches(mc.level, origin), 10, () -> {}));
         if (site.lectern()) {
             steps.add(new Step(name + "-open", () -> Landmark.use(mc, origin),
                     () -> Landmark.reader(Client.screen(mc), mc.player.containerMenu), 10,
@@ -8049,6 +8081,19 @@ final class NativeReference {
         steps.add(new Step(name + "-open", () -> Landmark.use(mc, origin),
                 () -> Client.screen(mc) instanceof AbstractContainerScreen<?> && site.lootSlot(mc.player.containerMenu) >= 0,
                 10, () -> capture(name, site.block())));
+        if (site == Landmark.BEACH) {
+            ItemStack[] book = {ItemStack.EMPTY};
+            steps.add(new Step(name + "-pick", () -> {
+                var slot = mc.player.containerMenu.getSlot(13);
+                book[0] = slot.getItem().copy();
+                Client.click(containerScreen(), slot);
+            }, () -> ItemStack.matches(book[0], mc.player.containerMenu.getCarried()), 6, () -> {}));
+            steps.add(new Step(name + "-store", () -> Client.click(containerScreen(), playerSource(9)),
+                    () -> mc.player.containerMenu.getCarried().isEmpty()
+                            && ItemStack.matches(book[0], mc.player.getInventory().getItem(9)), 6,
+                    () -> server(p -> require(p.containerMenu.getSlot(13).getItem().isEmpty()
+                            && ItemStack.matches(book[0], p.getInventory().getItem(9)), "Missing beach journal"))));
+        }
         close(name, false);
     }
 

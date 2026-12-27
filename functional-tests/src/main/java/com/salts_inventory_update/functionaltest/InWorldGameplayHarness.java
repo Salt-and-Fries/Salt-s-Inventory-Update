@@ -37,6 +37,7 @@ import org.siu.fixture.HostFixture;
 import org.siu.fixture.Workbenches;
 import org.siu.fixture.CataclysmFixture;
 import org.siu.fixture.Landmark;
+import org.siu.fixture.VillageSites;
 import org.siu.fixture.DiscoveryTabs;
 import org.siu.fixture.HostRecipeBook;
 import org.siu.fixture.DungeonStorage;
@@ -11890,6 +11891,10 @@ public final class InWorldGameplayHarness {
             if (SCENARIO.equals("corelib")) addItemIntegration("chisel", "rechiseled:chisel");
             return;
         }
+        if (SCENARIO.equals("villages")) {
+            VillageProbe.run();
+            return;
+        }
         if (SCENARIO.equals("discoveries")) {
             DiscoveryProbe.run();
             return;
@@ -20714,8 +20719,13 @@ public final class InWorldGameplayHarness {
     }
 
     private static void nativeSign(InheritedMenus.Sign sign) {
+        nativeSign(sign, () -> sign.place(player(), serverLevel(), origin,
+                (net.minecraft.world.level.block.Block) registryValue("BLOCK", sign.block())));
+    }
+
+    private static void nativeSign(InheritedMenus.Sign sign, Runnable place) {
         add(sign.label() + "-place", () -> server(() -> {
-            sign.place(player(), serverLevel(), origin, (net.minecraft.world.level.block.Block) registryValue("BLOCK", sign.block()));
+            place.run();
             return null;
         }), () -> taskDone() && mc.level.getBlockState(origin).getBlock() == registryValue("BLOCK", sign.block())
                 && mc.player.getMainHandItem().isEmpty(), () -> {}, 6);
@@ -31808,6 +31818,54 @@ public final class InWorldGameplayHarness {
         }
     }
 
+    private static final class VillageProbe {
+        private static final String VERSION = VersionInfo.MINECRAFT_VERSION;
+
+        static void run() {
+            boolean fabric = "fabric".equals(System.getenv("SIU_FUNCTIONAL_TEST_LOADER"));
+            for (var site : VillageSites.sites(VERSION, fabric)) visitLandmark(site);
+            for (var journal : VillageSites.Journal.journals(VERSION)) read(journal);
+            nativeSign(VillageSites.sign(VERSION), () ->
+                    VillageSites.sign(player(), serverLevel(), origin, InWorldGameplayHarness::command));
+        }
+
+        private static void read(VillageSites.Journal journal) {
+            String name = journal.label;
+            add(name + "-prepare", () -> server(() -> {
+                journal.prepare(player(), serverLevel(), origin, InWorldGameplayHarness::command);
+                return true;
+            }), () -> taskDone() && (journal.framed() ? journal.reachable(mc) : journal.held(mc.player)), () -> {}, 7);
+            if (journal.framed()) {
+                add(name + "-recover", () -> journal.attack(mc), () -> journal.detached(mc), () -> {}, 6);
+                add(name + "-collect", () -> server(() -> {
+                    journal.approachDrop(player(), serverLevel());
+                    return true;
+                }), () -> taskDone() && journal.held(mc.player), () -> {}, 7);
+            }
+            add(name + "-open", () -> mc.gameMode.useItem(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND),
+                    () -> sessions().isEmpty() && journal.page(nativeScreen(), 0), () -> capture(name), 7);
+            if (journal.pages > 1) add(name + "-next", () ->
+                    VillageSites.Journal.next((net.minecraft.client.gui.screens.Screen) nativeScreen(), VERSION),
+                    () -> journal.page(nativeScreen(), 1), () -> capture(name + "-next"), 7);
+            add(name + "-close", () -> ((net.minecraft.client.gui.screens.Screen) nativeScreen()).onClose(),
+                    () -> nativeScreen() == null && journal.held(mc.player), () -> {}, 6);
+            add(name + "-verify", () -> server(() -> journal.finish(player())), InWorldGameplayHarness::taskDone,
+                    () -> check(name + "-saved", Boolean.TRUE.equals(task.join())), 7);
+        }
+
+        static void store(String name, ItemStack[] original) {
+            add(name + "-store", InWorldGameplayHarness::storeInPlayer,
+                    () -> carried() == 0 && !DesktopContainerClient.hasPendingSlotMutations()
+                            && ItemStack.matches(original[0], mc.player.getInventory().getItem(9)), () -> {}, 7);
+            add(name + "-close", InWorldGameplayHarness::closeWindows, () -> sessions().isEmpty() && nativeScreen() == null,
+                    () -> {}, 8);
+            add(name + "-verify", () -> server(() -> player().inventoryMenu.getCarried().isEmpty()
+                    && serverLevel().getBlockEntity(origin) instanceof Container chest && chest.getItem(13).isEmpty()
+                    && ItemStack.matches(original[0], player().getInventory().getItem(9))),
+                    InWorldGameplayHarness::taskDone, () -> check(name + "-server", Boolean.TRUE.equals(task.join())), 3);
+        }
+    }
+
     private static void visitLandmark(Landmark site) {
         String name = site.label;
         add(name + "-place", () -> server(() -> {
@@ -31845,6 +31903,10 @@ public final class InWorldGameplayHarness {
         }, () -> System.nanoTime() - pickup[0] >= 300_000_000L && !DesktopContainerClient.hasPendingSlotMutations()
                 && ItemStack.matches(original[0], (ItemStack) field(screen(), "sharedCarried"))
                 && !currentSession().menu().getSlot(slot[0]).hasItem(), () -> {}, 5);
+        if (site == Landmark.BEACH) {
+            VillageProbe.store(name, original);
+            return;
+        }
         add(name + "-return", () -> clickSlot(slot[0], left()), () -> !DesktopContainerClient.hasPendingSlotMutations()
                 && carried() == 0 && ItemStack.matches(original[0], currentSession().menu().getSlot(slot[0]).getItem()),
                 () -> {}, 6);
