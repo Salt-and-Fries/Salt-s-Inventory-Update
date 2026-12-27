@@ -146,6 +146,7 @@
     "ClassicQuarryMoverScreenMixin",
     "XyFabricatorInput",
     "XyLayerBlend",
+    "XyTankFluid",
     "DankFrequencyMixin",
     "DankScreenMixin",
     "OccultMenuMixin",
