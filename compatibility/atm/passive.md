@@ -99,3 +99,35 @@ apparent candidates resolves two further projects.
   event classes are never used by those callers. Releases 10400162
   and 10400326 (the latter in ATM11) omit the embedded library.
   The mods that actually call UI libraries retain their own entries.
+
+## Libraries originally marked for inspection
+
+The [recursive inspection](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51936221307)
+and [release records](route-files.csv) cover all 36 loader and version
+targets here plus a different MezzConfig build in ATM10. Compare each
+outer SHA-512 with [the archive list](inspection.csv). The hosted
+`inspect-routes-inspect` profile also opens the nested JARs.
+
+* **Melody** has a platform helper that returns the bound key for a
+  supplied mapping. The only references to `getKeyMappingKey` in the
+  twelve files are its declarations. The 26.x accessor mixins read the
+  same field. The apparent container is a loader's `ModContainer`.
+  Minecraft client references in the older Fabric audio code retrieve
+  sound settings. The bundled MixinExtras string utility has a method
+  named `overlay`. None of these register a binding or draw a window.
+* **MezzConfig** 0.7.6 supplies schemas and synchronization. The NeoForge
+  distributions contain the implementation in a nested JAR, including
+  ATM11's 10459384. ATM10 installs 10413293 with 0.7.5. In all thirteen
+  files the translation keys for names, descriptions, value ranges and
+  restart hints belong to `ConfigSerializer`, which writes localized
+  file comments. Client references resolve world paths and handle login,
+  sync and disconnect. The consuming mod owns any settings editor.
+* **SuperMartijn642's Config Lib** registers connection, configuration
+  and network callbacks. The Fabric references to `class_310` in 4785838,
+  5546988 and 7376955 appear in `ConfigLibClient` connection or packet
+  handlers. This remains a configuration backend on all twelve targets.
+  Inventory screens provided by downstream projects still need their own
+  checks.
+
+These decisions concern the absence of a player interface. They make no
+claim about playback quality, configuration parsing or network reliability.
