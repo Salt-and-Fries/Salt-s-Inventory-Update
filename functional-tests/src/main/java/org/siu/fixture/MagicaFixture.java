@@ -7,6 +7,7 @@ import java.util.function.Supplier;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
@@ -20,6 +21,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 
 /** The fixture unlocks magic on the logical server through each release's own API. */
 public final class MagicaFixture {
@@ -120,10 +122,12 @@ public final class MagicaFixture {
         if (TABLE.equals(id)) learn(player, version);
         player.inventoryMenu.broadcastFullState();
         var state = block.defaultBlockState();
-        // A right half is the controller. Its onPlace creates the left half.
+        // Face the player west of the controller. Facing north puts the
+        // left half directly in the ray to the right half when reopening.
         if (TABLE.equals(id)) state = block.getStateDefinition().getPossibleStates().stream()
                 .filter(s -> s.getProperties().stream().anyMatch(p -> p.getName().equals("half")
-                        && s.getValue(p).toString().equalsIgnoreCase("right"))).findFirst().orElseThrow();
+                        && s.getValue(p).toString().equalsIgnoreCase("right"))).findFirst().orElseThrow()
+                .setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.WEST);
         level.setBlock(pos, state, 3);
         block.setPlacedBy(level, pos, state, player, new ItemStack(block.asItem()));
     }
