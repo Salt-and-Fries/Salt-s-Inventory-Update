@@ -30206,6 +30206,73 @@ public final class InWorldGameplayHarness {
             return ArsFixture.stored(serverLevel(), ArsFixture.hub(origin), 7, false)
                     && player().inventoryMenu.getCarried().isEmpty();
         }), InWorldGameplayHarness::taskDone, () -> check("ars-linked-restored", Boolean.TRUE.equals(task.join())), 7);
+        new ArsOverflow().schedule();
+    }
+
+    private static final class ArsOverflow {
+        private final ArsFixture.Shelf shelf = new ArsFixture.Shelf();
+
+        private Object terminal() { return field(field(activeWindow, "apiState"), "screen"); }
+
+        private void scroll(boolean expanded) {
+            String label = expanded ? "ars-deep" : "ars-tail";
+            add(label, () -> {
+                var at = arsPoint(21, 29);
+                hudPointerAt(at[0], at[1]);
+                for (int i = 0; i < 9; i++)
+                    HostedInput.scroll(screen(), VersionInfo.MINECRAFT_VERSION, at[0], at[1], -1);
+            }, () -> shelf.page(terminal(), currentSession().menu(), expanded, true), () -> capture(label), 8);
+        }
+
+        private void balance(boolean taken) {
+            String name = taken ? "ars-deep-debit" : "ars-deep-credit";
+            add(name, () -> server(() -> shelf.balanced(serverLevel(), origin, player().inventoryMenu.getCarried(), taken)
+                    && player().getInventory().isEmpty()), InWorldGameplayHarness::taskDone,
+                    () -> check(name + "-server", Boolean.TRUE.equals(task.join())), 5);
+        }
+
+        void schedule() {
+            add("ars-overflow-fill", () -> {
+                closeWindows();
+                server(() -> {
+                    shelf.fill(player(), serverLevel(), origin, id -> (net.minecraft.world.item.Item) registryValue("ITEM", id));
+                    return null;
+                });
+            }, () -> taskDone() && sessions().isEmpty(), () -> {}, 6);
+            add("ars-overflow-open", () -> ArsFixture.openLink(mc, origin), () -> {
+                if (sessions().size() != 1) return false;
+                activeSession = sessions().get(0);
+                activeWindow = windowSession(activeSession.sessionId());
+                return activeWindow != null && shelf.page(terminal(), currentSession().menu(), false, false);
+            }, () -> capture("ars-overflow"), 12);
+            add("ars-overflow-expand", () -> arsControl(93, 79),
+                    () -> shelf.page(terminal(), currentSession().menu(), true, false)
+                        && !DesktopContainerClient.hasPendingSlotMutations(),
+                    () -> capture("ars-seven"), 9);
+            scroll(true);
+            add("ars-deep-point", () -> {
+                var at = arsPoint(39, 137);
+                hudPointerAt(at[0], at[1]);
+            }, () -> shelf.pointed(terminal()), () -> capture("ars-deep-tooltip"), 7);
+            add("ars-deep-pull", () -> arsControl(39, 137),
+                    () -> shelf.held((ItemStack) field(screen(), "sharedCarried"))
+                        && ArsFixture.catalog(currentSession().menu(), ArsFixture.Shelf.SIZE - 1)
+                        && !DesktopContainerClient.hasPendingSlotMutations(), () -> {}, 12);
+            balance(true);
+            add("ars-deep-return", () -> arsControl(39, 137), () -> carried() == 0
+                    && ArsFixture.catalog(currentSession().menu(), ArsFixture.Shelf.SIZE)
+                    && !DesktopContainerClient.hasPendingSlotMutations(), () -> {}, 12);
+            balance(false);
+            add("ars-overflow-collapse", () -> arsControl(93, 148), () -> currentSession().menu().getSlot(0).isActive()
+                    && !DesktopContainerClient.hasPendingSlotMutations(), () -> {}, 9);
+            scroll(false);
+            add("ars-overflow-focus", () -> arsControl(145, 10), () -> true, () -> {}, 4);
+            add("ars-overflow-search", () -> CreativeInput.type(screen(), "amethyst", true),
+                    () -> shelf.filteredHead(terminal(), currentSession().menu()),
+                    () -> { check("ars-offset-reset", true); capture("ars-reset"); }, 8);
+            add("ars-overflow-close", InWorldGameplayHarness::closeWindows,
+                    () -> sessions().isEmpty() && mc.player.inventoryMenu.getCarried().isEmpty(), () -> {}, 6);
+        }
     }
 
     private static boolean arsListing() {
@@ -30267,11 +30334,16 @@ public final class InWorldGameplayHarness {
     }
 
     private static void arsControl(int x, int y) {
+        var at = arsPoint(x, y);
+        clickAt(at[0], at[1]);
+    }
+
+    private static int[] arsPoint(int x, int y) {
         var region = machineLayout().regions().stream().filter(r -> r.id().equals("ledger")).findFirst().orElseThrow();
         if (!region.contains(x, y)) throw new IllegalStateException("Clipped lectern control " + x + "," + y);
         var context = call(screen(), "apiContext", activeWindow, null, 0, 0);
-        clickAt((int) call(context, "contentX") + region.x() + x - region.source().x(),
-                (int) call(context, "contentY") + region.y() + y - region.source().y());
+        return new int[] {(int) call(context, "contentX") + region.x() + x - region.source().x(),
+                (int) call(context, "contentY") + region.y() + y - region.source().y()};
     }
 
     private static void arsStored(String name, java.util.function.Supplier<BlockPos> position, int count, boolean expanded) {

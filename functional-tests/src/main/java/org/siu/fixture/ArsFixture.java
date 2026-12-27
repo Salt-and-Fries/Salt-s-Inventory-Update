@@ -1,6 +1,9 @@
 package org.siu.fixture;
 
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.function.Function;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.core.BlockPos;
@@ -258,9 +261,13 @@ public final class ArsFixture {
         storage.setItem(0, new ItemStack(Items.AMETHYST_SHARD, 7));
         storage.setItem(1, new ItemStack(Items.IRON_INGOT, 3));
         storage.setChanged();
+        attach(player, level, pos, barrel, true);
+    }
+
+    private static void attach(ServerPlayer player, Level level, BlockPos pos, BlockPos barrel, boolean first) {
         var tile = level.getBlockEntity(pos);
         try {
-            tile.getClass().getMethod("addBookwyrm").invoke(tile);
+            if (first) tile.getClass().getMethod("addBookwyrm").invoke(tile);
             tile.getClass().getMethod("onFinishedConnectionLast", BlockPos.class, Direction.class,
                     LivingEntity.class, Player.class).invoke(tile, barrel, Direction.UP, null, player);
             tile.getClass().getMethod("updateItems").invoke(tile);
@@ -278,25 +285,108 @@ public final class ArsFixture {
         return displayed(screen, menu, "amethyst", 1);
     }
 
-    private static boolean displayed(Object screen, AbstractContainerMenu menu, String query, int size) {
-        if (screen == null) return false;
-        try {
-            var type = screen.getClass();
+    private static Object field(Object target, String name) {
+        for (Class<?> type = target.getClass(); type != null; type = type.getSuperclass()) {
             try {
-                var sorted = type.getDeclaredField("itemsSorted");
-                sorted.setAccessible(true);
-                var search = type.getDeclaredField("searchField");
-                search.setAccessible(true);
-                return ((List<?>) sorted.get(screen)).size() == size &&
-                        ((EditBox) search.get(screen)).getValue().equals(query);
-            } catch (NoSuchFieldException legacy) {
-                var search = type.getSuperclass().getDeclaredField("searchField");
-                search.setAccessible(true);
-                return ((List<?>) menu.getClass().getField("itemListClientSorted").get(menu)).size() == size &&
-                        ((EditBox) search.get(screen)).getValue().equals(query);
+                var field = type.getDeclaredField(name);
+                field.setAccessible(true);
+                return field.get(target);
+            } catch (NoSuchFieldException inherited) {
+                // Forge keeps the storage list and hover on the base classes.
+            } catch (IllegalAccessException failure) {
+                throw new IllegalStateException(name, failure);
             }
-        } catch (ReflectiveOperationException failure) {
-            throw new IllegalStateException("Cannot inspect the lectern filter", failure);
+        }
+        throw new IllegalStateException("Missing lectern field " + name);
+    }
+
+    private static List<?> sorted(Object screen, AbstractContainerMenu menu) {
+        try {
+            return (List<?>) menu.getClass().getField("itemListClientSorted").get(menu);
+        } catch (NoSuchFieldException modern) {
+            return (List<?>) field(screen, "itemsSorted");
+        } catch (IllegalAccessException failure) {
+            throw new IllegalStateException("Cannot inspect the lectern list", failure);
+        }
+    }
+
+    private static boolean displayed(Object screen, AbstractContainerMenu menu, String query, int size) {
+        return screen != null && sorted(screen, menu).size() == size &&
+                ((EditBox) field(screen, "searchField")).getValue().equals(query);
+    }
+
+    /** Reopen the satellite after adding 72 entries to the two already present.
+     * Nine rows overflow both the three-row and expanded seven-row view. */
+    public static final class Shelf {
+        public static final int SIZE = 74;
+        private final Map<Item, Integer> initial = new HashMap<>();
+        private Item target;
+
+        public void fill(ServerPlayer player, Level level, BlockPos base, Function<String, Item> items) {
+            var hub = hub(base);
+            initial.put(Items.AMETHYST_SHARD, 7);
+            initial.put(Items.IRON_INGOT, 3);
+            String[] kinds = {"wool", "concrete", "carpet", "terracotta", "dye"};
+            var colors = net.minecraft.world.item.DyeColor.values();
+            for (int n = 0; n < 3; n++) {
+                var barrel = hub.below(n + 2);
+                level.setBlock(barrel, Blocks.BARREL.defaultBlockState(), 3);
+                var storage = (Container) level.getBlockEntity(barrel);
+                for (int slot = 0; slot < 24; slot++) {
+                    int index = n * 24 + slot;
+                    var item = items.apply("minecraft:" + colors[index % 16].getSerializedName() + "_" + kinds[index / 16]);
+                    if (item == Items.AIR || initial.put(item, 4) != null) throw new IllegalStateException("Invalid stock " + index);
+                    storage.setItem(slot, new ItemStack(item, 4));
+                }
+                storage.setChanged();
+                attach(player, level, hub, barrel, false);
+            }
+        }
+
+        private Object entry(AbstractContainerMenu menu, int index) {
+            return field(((List<?>) field(menu, "storageSlotList")).get(index), "stack");
+        }
+
+        public boolean page(Object screen, AbstractContainerMenu menu, boolean expanded, boolean end) {
+            if (!catalog(menu, SIZE) || !displayed(screen, menu, "", SIZE) || menu.getSlot(0).isActive() == expanded)
+                return false;
+            var list = sorted(screen, menu);
+            int size = expanded ? 63 : 27;
+            int start = end ? (SIZE + 8) / 9 * 9 - size : 0;
+            for (int index = 0; index < size; index++) {
+                var item = start + index < SIZE ? list.get(start + index) : null;
+                if (entry(menu, index) != item) return false;
+            }
+            if (end) target = ((ItemStack) field(list.get(SIZE - 1), "stack")).getItem();
+            return true;
+        }
+
+        public boolean pointed(Object screen) {
+            return (int) field(screen, "slotIDUnderMouse") == 55;
+        }
+
+        public boolean held(ItemStack stack) {
+            return target != null && stack.is(target) && stack.getCount() == initial.get(target);
+        }
+
+        public boolean balanced(Level level, BlockPos base, ItemStack cursor, boolean taken) {
+            if (taken ? !held(cursor) : !cursor.isEmpty()) return false;
+            var totals = new HashMap<Item, Integer>();
+            if (taken) totals.put(cursor.getItem(), cursor.getCount());
+            for (int n = 1; n <= 4; n++) {
+                var storage = (Container) level.getBlockEntity(hub(base).below(n));
+                for (int slot = 0; slot < storage.getContainerSize(); slot++) {
+                    var stack = storage.getItem(slot);
+                    if (!stack.isEmpty()) totals.merge(stack.getItem(), stack.getCount(), Integer::sum);
+                }
+            }
+            return totals.equals(initial);
+        }
+
+        public boolean filteredHead(Object screen, AbstractContainerMenu menu) {
+            return filtered(screen, menu) && entry(menu, 0) == sorted(screen, menu).get(0)
+                    && ((ItemStack) field(entry(menu, 0), "stack")).is(Items.AMETHYST_SHARD)
+                    && entry(menu, 1) == null;
         }
     }
 
