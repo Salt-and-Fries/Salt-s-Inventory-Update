@@ -45,6 +45,7 @@ ROUTE_BLOCKS = {"rs-preview-grid": "refinedstorage:grid", **{"rs-" + block: "ref
 )}}
 GRID_PREVIEW = {"rs-preview-" + label for label in ("list", "tree", "full", "back", "list-restored")}
 GRID_JOB = {"rs-job-ready", "rs-job-output", "rs-job-delivered"}
+GRID_PINS = {"rs-pin-automatic", "rs-pin-remove", "rs-pin-manual", "rs-pin-clear"}
 CARD_FRAMES = {source + suffix: source for source in ("rs-security_card", "rs-fallback_security_card")
                for suffix in ("-edited", "-saved", "-reset", "-restored")}
 ITEMS = {"rs-" + menu: "refinedstorage:" + item for menu, item in (

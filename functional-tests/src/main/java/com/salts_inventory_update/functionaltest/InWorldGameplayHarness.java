@@ -17698,6 +17698,10 @@ public final class InWorldGameplayHarness {
                             && RefinedGridPreview.slot(activeSession.menu(), true) == 0,
                     () -> capture("rs-job-output"), 8);
             jobState(false);
+            preview.pins(InWorldGameplayHarness::add, RefinedPanels::owner, () -> projectedPoint(cell, -1), over -> {
+                var p = projectedPoint(over ? cell : new DesktopWindowBounds(78, 81, 16, 16), -1);
+                hudPointerAt(p[0], p[1]);
+            }, InWorldGameplayHarness::capture);
             add("rs-job-inventory", () -> {
                 if (windowKind("INVENTORY") == null) InventoryDesktopScreen.openOrToggleInventory(mc);
             }, () -> windowKind("INVENTORY") != null && carried() == 0, () -> {}, 5);

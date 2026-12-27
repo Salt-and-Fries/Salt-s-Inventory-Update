@@ -132,6 +132,72 @@ public final class RefinedGridPreview {
                 && player.inventoryMenu.getCarried().isEmpty() && player.containerMenu.getCarried().isEmpty();
     }
 
+    /** RS 3 pins a submitted job automatically. Remove that pin, pin the
+     * actual stored resource by hand, then remove it before withdrawing. */
+    public void pins(Steps steps, Supplier<AbstractContainerScreen<?>> source, Supplier<double[]> point,
+                     Consumer<Boolean> hover, Consumer<String> capture) {
+        if (!version.equals("26.1.2")) return;
+        steps.add("rs-pin-automatic", () -> hover.accept(false), () -> true, () -> {
+            checkPin(source.get(), true, false);
+            capture.accept("rs-pin-automatic");
+        }, 6);
+        for (var stage : List.of("rs-pin-remove", "rs-pin-manual", "rs-pin-clear")) {
+            boolean add = stage.equals("rs-pin-manual");
+            steps.add(stage + "-point", () -> hover.accept(true),
+                    () -> (int) field(source.get(), add ? "currentGridSlotIndex" : "currentPinSlotIndex") == 0,
+                    () -> {}, 5);
+            steps.add(stage, () -> {
+                dragPin(point.get(), add);
+                hover.accept(false);
+            }, () -> true, () -> {
+                checkPin(source.get(), add, add);
+                capture.accept(stage);
+            }, 6);
+        }
+    }
+
+    private void checkPin(AbstractContainerScreen<?> view, boolean expected, boolean manual) {
+        try {
+            var pins = (List<?>) grid.getClass().getMethod("getPins").invoke(grid);
+            int rows = (int) field(view, "pinRows");
+            int count = expected ? 1 : 0;
+            if (view.getMenu() != grid || !grid.getCarried().isEmpty() || slot(grid, true) != 0
+                    || rows != count || pins.size() != count || field(view, "draggedPin") != null)
+                throw new IllegalStateException("Grid pin state expected=" + count + " pins=" + pins.size()
+                        + " rows=" + rows + " carried=" + grid.getCarried());
+            if (expected) {
+                var resource = field(pins.get(0), "gridResource");
+                if ((boolean) field(pins.get(0), "manual") != manual
+                        || !((ItemStack) resource.getClass().getMethod("getItemStack").invoke(resource)).is(Items.OAK_PLANKS))
+                    throw new IllegalStateException("Wrong planks pin, expected manual=" + manual);
+            }
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot inspect Grid pins", failure);
+        }
+    }
+
+    private void dragPin(double[] point, boolean add) {
+        var target = screen.get();
+        double x = point[0], y = point[1], end = add ? y : y + 36;
+        try {
+            var info = Class.forName("net.minecraft.client.input.MouseButtonInfo");
+            var button = info.getConstructor(int.class, int.class).newInstance(0, 0);
+            var event = Class.forName("net.minecraft.client.input.MouseButtonEvent");
+            var at = event.getConstructor(double.class, double.class, info);
+            var drag = Screen.class.getMethod("mouseDragged", event, double.class, double.class);
+            HostedInput.transition(target, version, x, y, 0, 0, true);
+            try {
+                // The first movement starts dragging. The next selects an insertion point.
+                drag.invoke(target, at.newInstance(x + 2, y, button), 2D, 0D);
+                drag.invoke(target, at.newInstance(x, end, button), -2D, end - y);
+            } finally {
+                HostedInput.transition(target, version, x, end, 0, 0, false);
+            }
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot drag a Grid pin", failure);
+        }
+    }
+
     /** Observe the wireless network independently through a wired grid on the same controller. */
     public static final class Wireless {
         private ItemStack source;

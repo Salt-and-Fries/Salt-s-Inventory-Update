@@ -1040,6 +1040,8 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         frames.add("rs-monitor-preview")
         frames.update(refined.GRID_PREVIEW | refined.GRID_JOB)
         frames.add("rs-job-adjacent")
+        if mc == "26.1.2":
+            frames.update(refined.GRID_PINS)
         required.update(("rs-preview-server", "rs-job-output-server", "rs-job-delivered-server"))
         frames.update(refined.CARD_FRAMES)
         required.update(name + "-server" for name in refined.CARD_FRAMES)

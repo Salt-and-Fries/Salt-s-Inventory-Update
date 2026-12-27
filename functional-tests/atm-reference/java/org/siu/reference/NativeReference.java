@@ -11647,6 +11647,11 @@ final class NativeReference {
                 && view.getMenu() == mc.player.containerMenu && RefinedGridPreview.slot(view.getMenu(), true) == 0,
                 8, () -> capture("rs-job-output", id)));
         refinedJobState(false);
+        preview.pins((label, start, ready, verify, ticks) -> steps.add(new Step(label, start, ready, ticks, verify)),
+                this::containerScreen, () -> new double[]{(int) screenField(containerScreen(), "leftPos") + 15,
+                        (int) screenField(containerScreen(), "topPos") + 27},
+                over -> Client.hover(mc, containerScreen(), over ? 15 : 86, over ? 27 : 89),
+                label -> capture(label, id));
         steps.add(new Step("rs-job-take-point", () -> Client.hover(mc, containerScreen(), 15, 27), () -> true, 6, () -> {}));
         steps.add(new Step("rs-job-take", () -> Client.click(containerScreen(), 15, 27),
                 () -> mc.player.containerMenu.getCarried().is(Items.OAK_PLANKS)
