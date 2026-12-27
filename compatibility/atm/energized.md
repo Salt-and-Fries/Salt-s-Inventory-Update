@@ -147,3 +147,38 @@ frame and full bucket on the cursor align. The cleared state, completed
 smelt body and guide page match in those three comparisons. Fabric
 26.1.2 differs in 2,880 of the 34,992 selected-water pixels. Its cleared
 state and all five 144,480-pixel guide and lectern comparisons match.
+
+### Other publisher releases
+
+The same processing, guide and selector scenarios exercise the remaining
+eight publisher targets. The frame counts below refer to complete runs.
+All twelve desktop targets passed the selector and smelting checks.
+
+| Target | Desktop checkout | Original | Desktop | Desktop checks / frames | Comparison |
+| --- | --- | --- | --- | --- | --- |
+| 1.20.1 Fabric | `fccb54ae7` | [52030054268](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52030054268) | [52030051130](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52030051130) | 838 / 114 | [52032054888](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52032054888) |
+| 1.21.1 Fabric | `fccb54ae7` | [52030060824](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52030060824) | [52030057612](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52030057612) | 1,083 / 154 | [52032058708](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52032058708) |
+| 1.21.11 NeoForge | `fccb54ae7` | [52030067328](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52030067328) | [52030064107](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52030064107) | 855 / 118 | [52032062020](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52032062020) |
+| 1.21.11 Fabric | `fccb54ae7` | [52030074109](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52030074109) | [52030070529](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52030070529) | 838 / 114 | [52032065607](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52032065607) |
+| 26.2 NeoForge | `dd23e020e` | [52030262210](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52030262210) | [52030258761](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52030258761) | 1,083 / 154 | [52032068746](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52032068746) |
+| 26.2 Fabric | `dd23e020e` | [52030268947](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52030268947) | [52030265819](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52030265819) | 1,083 / 154 | [52032072319](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52032072319) |
+| 26.3 NeoForge | `dd23e020e` | [52032040624](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52032040624) at `ff104faee` | [52030272705](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52030272705) | 1,083 / 154 | Pending |
+| 26.3 Fabric | `dd23e020e` | [52032044258](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52032044258) at `ff104faee` | [52030280080](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52030280080) | 1,083 / 154 | Pending |
+
+All six comparisons at `ff104faee` matched the five guide and lectern
+frames and the cleared tank. The completed smelting panel matched
+exactly except for 16 of 34,992 sampled pixels on Fabric 26.2.
+Fabric 1.20.1 shows the same lighter desktop water tint as the earlier
+Forge-family comparison. Both captures show the red reference lines,
+full-height water and full bucket on the cursor. On NeoForge 26.2
+the fourth pump well moves from lower right to far right. The four
+sets of tick marks, controller strip, relative target and missing material
+warning stay legible. Empty wells also have a blue background, so
+the scripted checks read all four amounts from both menus and verify
+that only the selected well changes by 1,000 mB.
+
+The first 26.3 originals [52030276055](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52030276055) and [52030283522](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52030283522) stopped at
+the first pump fill after 41 frames. They sent the older numeric mouse
+button codes. After switching the reference fixture to Minecraft's
+left and right button constants in `ff104faee`, both originals completed
+all 153 frames.

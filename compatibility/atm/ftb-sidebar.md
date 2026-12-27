@@ -132,3 +132,33 @@ The piston injector and its call site refer to different methods. Each
 gets its own mapping, with the original signature retained. The mapper
 checks a byte-identical inverse and records the artifact hashes.
 Released mods and player installations need no changes for this issue.
+
+## Protecting the disposable Essentials menu
+
+The 2001 release builds the four-row chest in the `trashcan` method
+on `dev.ftb.mods.ftbessentials.command.MiscCommands`. Later releases
+move it to `commands.groups.MiscCommands`. The server
+[identifies the menu provider](../shared/src/main/java/com/salts_inventory_update/compat/nativewindows/FtbTrash.java)
+by its enclosing command. This avoids comparing the literal 2001 title,
+translated modern labels or an anonymous class number. The condition
+applies only to the disposable provider's vanilla four-row menu.
+If Essentials changes its provider implementation, recheck the actual
+sidebar route before accepting a new release.
+
+Protocol 7 sends the instance's manual-only role alongside visibility.
+Visibility and storage are independent even for hidden windows. A
+[block-backed disposal chest](railcraft.md#void-chest-and-accidental-disposal)
+uses the same role. An ordinary four-row container deliberately titled
+**Trash Can** remains sortable. In these hosted clients Shift+Sort deposits
+five emeralds and a direct bulk request deposits five diamonds in the
+ordinary chest, with both stacks still present after closure. The same
+requests leave those stacks with the player at the Essentials menu.
+The poppies and four apples sent by directed transfer disappear after
+closing. Opening the same icon again returns a fresh empty menu.
+
+| Target | Checkout | Desktop | Checks / frames |
+| --- | --- | --- | --- |
+| 1.20.1 Forge | `26939f17e` | [52032650646](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52032650646) | 157 / 14 |
+| 1.21.1 NeoForge | `bd600ece6` | [52033309746](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52033309746) | 176 / 20 |
+| 26.1.2 NeoForge | `bd600ece6` | [52033316558](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52033316558) | 203 / 20 |
+| 26.1.2 Fabric | `bd600ece6` | [52033313115](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52033313115) | 150 / 17 |

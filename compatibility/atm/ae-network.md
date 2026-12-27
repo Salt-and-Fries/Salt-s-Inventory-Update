@@ -90,3 +90,26 @@ WTLib 15 cycles modes with a button. Version 19 opens a selector and the
 26 series exposes a permanent rail. The shipped 15 and 19 archives include
 a WUTSelectScreen class with no callers in either archive. The 26 releases
 omit it. The checks use the reachable controls in each release.
+
+### Equipped mode changes
+
+At `a136c7f9a` the player also changes modes through the real controls.
+Open from the equipment slot, visit encoding and pattern access, then
+return to crafting. Check the selected mode and the same bound device
+after each switch. Retain the withdrawal, replacement and offline tests
+above. The 26.2 original still needs its documented handheld comparison.
+
+| Target | Original | Desktop | Paired frames | Desktop checks / captures |
+| --- | --- | --- | --- | --- |
+| 1.20.1 Forge | [52029002843](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52029002843) | [52028999176](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52028999176) | [52031093611](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52031093611) | 45 / 8 |
+| 1.20.1 Fabric | [52028995820](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52028995820) | [52028992362](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52028992362) | [52031097040](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52031097040) | 45 / 8 |
+| 1.21.1 NeoForge | [52029009895](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52029009895) | [52029006472](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52029006472) | [52031100670](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52031100670) | 55 / 12 |
+| 26.1.2 NeoForge | [52029018294](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52029018294) | [52029013819](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52029013819) | [52031104766](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52031104766) | 55 / 9 |
+| 26.2 NeoForge | [52029026670](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52029026670) | [52029022637](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52029022637) | [52031108320](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52031108320) | 55 / 9 |
+| 26.3 NeoForge | [52029034632](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52029034632) | [52029030410](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52029030410) | [52031112083](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52031112083) | 55 / 9 |
+
+On 1.21.1 the three popups open beside the new left edge. Their buttons
+remain outside the encoding inputs and the highlighted choice follows
+the active terminal. On 26.2 the mode rail remains available with the
+network disconnected. The two-line warning stays inside the storage
+area and the crafting controls retain their space below it.

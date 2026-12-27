@@ -36,3 +36,40 @@ Station desktops at `e2a1c667` (Forge and ATM10) and `701909ab` (ATM11) passed 2
 2. The turbine fails while rendering the assembled machine before the original menu can open. In [51362991829](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51362991829) and [51365033357](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51365033357) the renderer requires an unbound Sampler0. The 26.1.2 fix uses the position/color/lightmap pipeline matching the supplied vertices and texture bindings. The last original run retained the other nine structured cases. For the turbine, the two earlier releases supply the working original references. All three desktop runs reached the rotor slot, output and usage gauges.
 
 The original failures remain failures. Equivalent original screenshots are unavailable for those two routes. These are focused integrated-world checks. They do not establish long-running train behavior, all recipes, full-pack resource overrides or dedicated-server performance.
+
+## Void Chest and accidental disposal
+
+Railcraft Reborn 1.2.19 and 1.4.15 register `railcraft:void_chest`.
+The 1.20.1 Forge release 1.1.11 has no such block. The block exposes
+a vanilla 27-slot chest menu and clears deposited items every eight
+ticks. SIU previously treated it like an ordinary barrel. The initial
+26.1.2 desktop pilot [52029164922](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52029164922) reported both client and server
+balance failures after Shift+Sort. The first attempts also exposed
+a setup issue. Breaking the control barrel could spill its contents
+into the next case ([52029157795](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52029157795), [52029168782](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52029168782)). The fixture now
+checks the closed barrel's exact stock, then clears it before replacement.
+
+The [registration](../railcraft/src/main/java/com/salts_inventory_update/compat/railcraft/RailMenus.java)
+uses the actual registered block and the server menu's backing block
+entity. The [shared chest policy](../../docs/markdown/desktop_window_api.md)
+sends the resulting role with the opening snapshot. No client-side
+world lookup, title or menu-size test identifies a disposal menu.
+The original lid counter also examines open SIU sessions belonging
+to this player during periodic rechecks.
+
+| NeoForge target | Original | SIU at `bd600ece6` |
+| --- | --- | --- |
+| 1.21.1 | [52029161458](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52029161458) at `fd434a748` | [52033340649](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52033340649) |
+| 26.1.2 | [52030619455](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52030619455) at `8affcfad6` | [52033343905](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52033343905) |
+
+Both originals captured three frames. Both desktops passed 76 checks
+and captured four frames. The two `void-chest` comparisons retain
+three complete rows of nine slots and the original title. The desktop
+omits storage controls and opens the player inventory separately.
+Shift+Sort leaves five emeralds with the player. A direct bulk request
+listing the same destination leaves five diamonds with the player.
+Both operations deposit their stacks into a same-size ordinary barrel.
+A directed transfer of four apples and a pointer deposit of three
+cobblestone in the last cell still dispose of them. The barrel retains
+all four stacks. The lid stays open with one viewer through multiple
+recounts and closes with zero viewers.

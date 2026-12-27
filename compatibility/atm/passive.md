@@ -64,3 +64,13 @@ unrelated host's interactions, rule out dynamically loaded behavior, or
 establish frame times or gameplay compatibility. Reopen a decision when a
 release or bundled provider changes, or new runtime evidence identifies an
 interaction.
+
+### Open Loader
+
+The [hosted archive inventory](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51916655643)
+found no UI references in 1.20.1 Forge 7613218 or Fabric 7613220.
+In 1.21.1 Fabric 6546291 and NeoForge 6546293 (ATM10), the only candidate
+is `net/darkhax/openloader/common/impl/unused/PackContainer.class`.
+It describes a resource pack. The loader registers data and resource pack
+repositories and owns no player inventory, menu or input surface.
+Resources loaded through it still apply during pack testing.

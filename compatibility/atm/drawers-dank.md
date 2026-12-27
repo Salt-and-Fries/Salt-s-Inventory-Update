@@ -196,6 +196,12 @@ writes the snapshot back. At `79e45ab74`, both
 [52025960422](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52025960422) (Forge) and [52025963639](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52025963639) (Fabric) passed all
 134 checks. The reopened dock retained both the count and the reservation.
 
+After the protocol 7 opening change, [26.1.2 NeoForge at `bd600ece6`](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52033334322)
+passed 151 checks and captured 20 frames. Both client and server accepted
+the reopened bag. The dock retained the stock and reservation, returned
+the cursor stack and saved Auto Sort. All seven tiers released their
+inventory locks on closure.
+
 ## Remaining acceptance
 
 The focused restart scenario covers one integrated-server player. Full

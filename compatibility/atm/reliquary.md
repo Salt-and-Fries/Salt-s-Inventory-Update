@@ -58,3 +58,18 @@ covered slot is unreachable. Moving the tome away restores the same target.
 A real click removes the charm to player inventory. The server confirms the
 remaining order and exact item, and closing and reopening checks the new
 geometry, source lock and eventual release.
+
+Additional pairs at `84276ff46` each passed the same 65 desktop checks and
+ten captures. On 1.21.11 the original [52031076202](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52031076202) had 38 charms and
+the desktop [52031072904](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52031072904) displayed the full set and then 37 after
+removal. On 26.2 the original [52031082669](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52031082669) had 39 charms and the
+desktop [52031079370](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52031079370) displayed all 39 and then 38. Both comparisons
+show the unchanged two-charm ring, side columns in the dense case, correct
+tome layering and clear space around the moved player's inventory.
+
+The 26.3 original [52031089756](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52031089756) and desktop
+[52031086095](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52031086095) at the same revision also passed. The original
+packed 39 charms into the single ring. The desktop kept the two-charm
+silhouette, separated all 39 targets, then reflowed to 38 after removal.
+The tome covered the right side of the moved belt without exposing its
+underlying slots to clicks. All 65 desktop checks passed with ten frames.
