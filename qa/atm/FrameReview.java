@@ -58,6 +58,7 @@ class FrameReview {
                     + "|(binder|curio|caster|jar|carrier)-loaded|(repository|altar)(-stored)?)");
             boolean magica = label.startsWith("magica-");
             boolean relicHint = label.matches("relics-(hint|hold|remap)");
+            boolean apoth = label.matches("apoth-((ender_)?(library|gem_case)(-.+)?|(vanilla|table|raven)-fuel)");
             boolean jewelry = label.startsWith("jewelry-") && !label.matches("jewelry-(guide|page)");
             boolean astral = label.startsWith("astral-") && !label.matches("astral-(tome|paper)");
             boolean vest = label.startsWith("vest-");
@@ -81,7 +82,7 @@ class FrameReview {
                         || label.startsWith("energy-") || label.startsWith("collector-")
                         || label.startsWith("rf-") || refinedGrid(label) || belt || laserPage || label.startsWith("laser-node")
                         || shelf || colony || ars || magica || relicHint || jewelry || astral || vest || aura || station || boat || meter || torch || room || pylon || pocket || starlight || coven || label.startsWith("occnet-order")
-                        || label.startsWith("classic-request") || scriptEditor(label)
+                        || apoth || label.startsWith("classic-request") || scriptEditor(label)
                         || label.matches("idnet-(focus|search|rename|delete)")
                         || label.startsWith("transmog-") || label.matches("overlays-(filter|off)")
                         || label.startsWith("ada-") || (label.startsWith("gis-") && !label.matches("gis-(face|reset)"))
@@ -145,6 +146,7 @@ class FrameReview {
             if (ars) observation = compareArs(label, a, b, files.contains("ars-altar.png"), missing);
             if (magica) observation = compareMagica(label, a, b, skills, missing);
             if (relicHint) observation = compareResearchHint(label, a, b, files.contains("relics-open.png"), missing);
+            if (apoth) observation = compareApoth(label, a, b, missing);
             if (jewelry) observation = compareJewelry(label, a, b, missing);
             if (astral) observation = compareAstral(label, a, b, missing);
             if (vest || aura) observation = comparePortableStorage(label, a, b, missing);
@@ -1755,6 +1757,47 @@ class FrameReview {
             default -> -1;
         };
         return rgb != -1 && source == (0xff000000 | rgb) && desktop == source + 0x020202 ? 1 : 0;
+    }
+
+    private static String compareApoth(String label, BufferedImage a, BufferedImage b,
+            java.util.List<String> missing) throws IOException {
+        if (a.getWidth() != 1280 || a.getHeight() != 900)
+            throw new IOException("Apotheosis requires the hosted scale-2 capture");
+        if (label.endsWith("-fuel")) {
+            // Both sockets, the live lapis count, the stat icons and all three labels.
+            // Generated runes, rolling book and the native tooltip vary with the seed and cursor.
+            var slots = align(b, a.getRGB(478, 344, 96, 112, null, 0, 96), 478, 344, 96, 112,
+                    -420, 456, 2, 640);
+            if (slots.pixels != 0) missing.add(label + " sockets and stats " + slots);
+            return "sockets and stats " + slots;
+        }
+        // Locate the panel on its engraved corner, then keep the same translation for every control.
+        boolean gem = label.contains("gem_case");
+        var panel = align(b, a.getRGB(464, 220, 48, 40, null, 0, 48), 464, 220, 48, 40,
+                gem ? -320 : -464, 464, 2, 614);
+        int changed = 0, checked = 0, attachment = 0;
+        int caret = label.endsWith("-empty") ? 534 : label.endsWith("-match") || label.contains("-level-") ? 558 : 496;
+        // In the original Gem Case the cursor rests on an upgrade hammer. Its hover
+        // covers the lower-right corner. Compare the full selector above the hammers.
+        for (int y = 220; y < (gem ? 398 : 506); y++) for (int x = 464; x < 816; x++) {
+            if (!gem) {
+                // Only the blinking underline and the animated foil on a purchased book vary.
+                if (y >= 266 && y < 268 && x >= caret && x < caret + 10) continue;
+                if (label.contains("-level-") && x >= 748 && x < 780 && y >= 432 && y < 464) continue;
+            }
+            if (a.getRGB(x, y) != b.getRGB(x + panel.dx, y + panel.dy)) changed++;
+            checked++;
+        }
+        if (gem) {
+            // Six upgrade wells attach outside the 7 GUI-pixel frame.
+            for (int y = 252; y < 438; y++) for (int x = 334; x < 464; x++) {
+                if (a.getRGB(x, y) != b.getRGB(x + panel.dx - 14, y + panel.dy)) attachment++;
+            }
+        }
+        var note = "work area=" + changed + "/" + checked + " shift (" + panel.dx + " " + panel.dy + ")"
+            + (gem ? " material panel=" + attachment + "/24180" : "");
+        if (changed != 0 || attachment != 0) missing.add(label + " " + note);
+        return note;
     }
 
     private static String compareResearchHint(String label, BufferedImage a, BufferedImage b, boolean satchel,
