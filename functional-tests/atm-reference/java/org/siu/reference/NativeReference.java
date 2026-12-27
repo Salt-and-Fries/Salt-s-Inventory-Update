@@ -3886,11 +3886,22 @@ final class NativeReference {
     }
 
     private void noteBoard() {
+        steps.add(new Step("logic-note-seed", () -> server(p -> LogicFixture.seedNote(p,
+                new ItemStack(Client.item(LogicFixture.NOTE)))),
+                () -> LogicFixture.note(mc.player.getInventory().getItem(9)), 4, () -> {}));
         steps.add(new Step("logic-notes", LogicFixture::openNotes,
                 () -> Client.screen(mc) instanceof AbstractContainerScreen<?> view
                         && mc.player.containerMenu != mc.player.inventoryMenu && view.getMenu() == mc.player.containerMenu
                         && LogicFixture.NOTES.equals(String.valueOf(BuiltInRegistries.MENU.getKey(view.getMenu().getType()))),
                 12, () -> capture("logic-notes", LogicFixture.NOTES)));
+        for (var step : LogicFixture.Note.values()) {
+            var label = step.label();
+            if (step == LogicFixture.Note.REOPEN) close("logic-note-dismiss", false);
+            steps.add(new Step(label, () -> step.apply((net.minecraft.client.gui.screens.Screen) Client.screen(mc), plan.minecraft),
+                    () -> step.ready(Client.screen(mc), mc.player), 7, () -> capture(label, LogicFixture.NOTES)));
+            steps.add(new Step(label + "-server", () -> server(p -> require(step.installed(p),
+                    "Unexpected note board or inventory after " + label)), () -> true, 4, () -> {}));
+        }
         close("logic-notes", false);
     }
 

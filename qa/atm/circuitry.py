@@ -19,6 +19,9 @@ TOOLS = {MOD + "white_logic_array": MOD + "logic_array", MOD + "sequencer": MOD 
 LOGIC_FRAMES = {"logic-table-loaded": MOD + "microchip", "logic-array-loaded": MOD + "logic_array",
                 "logic-mode": MOD + "logic_config", "logic-restored": MOD + "logic_config",
                 "logic-notes": MOD + "note_board"}
+NOTE_FRAMES = tuple(f"logic-note-{step}" for step in
+                    ("grab", "place", "enlarge", "lift", "move", "reopen", "take", "return"))
+LOGIC_FRAMES.update(dict.fromkeys(NOTE_FRAMES, MOD + "note_board"))
 MENUS = {PEN: "redstonepen:ct_control_box", TABLE: MOD + "microchip", **TOOLS}
 
 

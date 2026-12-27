@@ -7871,6 +7871,10 @@ public final class InWorldGameplayHarness {
 
     private static final class FieldProbe {
         static void notes() {
+            add("logic-note-seed", () -> server(() -> {
+                LogicFixture.seedNote(player(), PeripheralProbe.stack(LogicFixture.NOTE));
+                return true;
+            }), () -> taskDone() && LogicFixture.note(mc.player.getInventory().getItem(9)), () -> {}, 4);
             add("logic-open-notes", LogicFixture::openNotes,
                     () -> nativeScreen() instanceof net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?> view
                             && view.getMenu() == mc.player.containerMenu && mc.player.containerMenu != mc.player.inventoryMenu
@@ -7883,7 +7887,19 @@ public final class InWorldGameplayHarness {
             add("logic-own-notes", () -> server(() -> player().containerMenu != player().inventoryMenu
                             && player().containerMenu.getType() == registryValue("MENU", LogicFixture.NOTES)),
                     InWorldGameplayHarness::taskDone, () -> check("logic-notes-server", Boolean.TRUE.equals(task.join())), 4);
-            add("logic-close-notes", () -> call(nativeScreen(), "onClose"),
+            for (var step : LogicFixture.Note.values()) {
+                var label = step.label();
+                if (step == LogicFixture.Note.REOPEN) closeNotes("logic-note-dismiss");
+                add(label, () -> step.apply((net.minecraft.client.gui.screens.Screen) nativeScreen(), VersionInfo.MINECRAFT_VERSION),
+                        () -> sessions().isEmpty() && step.ready(nativeScreen(), mc.player), () -> capture(label), 7);
+                add(label + "-read", () -> server(() -> step.installed(player())), InWorldGameplayHarness::taskDone,
+                        () -> check(label + "-server", Boolean.TRUE.equals(task.join())), 4);
+            }
+            closeNotes("logic-close-notes");
+        }
+
+        private static void closeNotes(String label) {
+            add(label, () -> call(nativeScreen(), "onClose"),
                     () -> nativeScreen() == null && mc.player.containerMenu == mc.player.inventoryMenu && sessions().isEmpty(),
                     () -> {}, 8);
         }

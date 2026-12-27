@@ -1091,6 +1091,7 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
             required.update(name + "-server" for name in circuitry.PEN_FRAMES)
         if "logic-table" in menus:
             frames.update(circuitry.LOGIC_FRAMES)
+            required.update(name + "-server" for name in circuitry.NOTE_FRAMES)
             required.update({"logic-array-restored", "logic-array-server-restored", "logic-board-server",
                              "logic-saved-mode", "logic-mode-server", "logic-native-notes", "logic-notes-server",
                              "logic-close-notes"})
