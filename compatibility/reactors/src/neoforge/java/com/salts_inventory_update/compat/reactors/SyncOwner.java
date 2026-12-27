@@ -22,6 +22,11 @@ public final class SyncOwner {
 
     private SyncOwner() {}
 
+    public interface Schema {
+        int siu$containerId();
+        void siu$publish();
+    }
+
     /** Implemented by the publisher's private SyncSet. Keep the decoder identity with this update. */
     public interface Decoded {
         int containerId();
@@ -32,12 +37,19 @@ public final class SyncOwner {
     static Runnable publish(ModTileContainer<?> menu) {
         var id = menu.containerId;
         var handler = menu.getContainerDataHandler();
+        ((Schema) handler).siu$publish();
         SCHEMAS.put(id, handler);
         return () -> SCHEMAS.remove(id, handler);
     }
 
     public static ContainerDataHandler schema(int id) {
         return SCHEMAS.get(id);
+    }
+
+    /** Prefer an exact vanilla owner. A different open vanilla menu has an unrelated data layout. */
+    public static ContainerDataHandler select(int id, ContainerDataHandler vanilla, int vanillaId) {
+        if (vanilla != null && id == vanillaId) return vanilla;
+        return SCHEMAS.getOrDefault(id, vanilla);
     }
 
     /** Called by ZeroCore's main-thread handler after the network thread decoded this packet. */

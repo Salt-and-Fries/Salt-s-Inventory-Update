@@ -138,7 +138,11 @@ public final class ReactorFixture {
             portId = menu.containerId;
             decoder = base.getMethod("getContainerDataHandler").invoke(menu);
             var other = handler.getConstructor(base).newInstance(menu);
-            return current.invoke(null, portId, decoder) == decoder && current.invoke(null, portId, other) == null;
+            var select = routes.getMethod("select", int.class, handler, int.class);
+            return current.invoke(null, portId, decoder) == decoder && current.invoke(null, portId, other) == null
+                    && select.invoke(null, portId, other, portId) == other
+                    && select.invoke(null, portId, other, portId + 1) == decoder
+                    && select.invoke(null, -1, other, portId) == other;
         } catch (ReflectiveOperationException failure) {
             throw new IllegalStateException("Cannot inspect ZeroCore decode ownership", failure);
         }
