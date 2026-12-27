@@ -175,6 +175,7 @@ def prepare(profile, directory, *, reference=False):
         theurgy_catalog = not reference and scenario == "theurgy" and version in theurgy.CATALOG
         if (scenario in ("colony", "iejobs", "oriparts", "laserio") or disposal_catalog or desktop_catalog or theurgy_catalog
                 or (scenario == "agritech" and version in agritech.JEI)
+                or (scenario == "lights" and version in ("1.21.1", "26.1.2"))
                 or (not reference and scenario in ("dire", "railfilters"))):
             catalog.stage(version, destination, expected, receipt)
         if loader == "forge":
@@ -1322,6 +1323,9 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         menus = set()
         fixture = PANELS[scenario]
         frames.update(fixture.FRAMES)
+        if scenario == "lights" and mc in ("1.21.1", "26.1.2"):
+            frames.update(("lights-jei", "lights-jei-cycle"))
+            required.update(("lights-jei-colour", "lights-jei-held", "lights-jei-restored"))
         if scenario == "uncraft":
             frames.update(uncraft.states(mc))
             required.update(uncraft.GRID_CHECKS if mc == "1.20.1" else uncraft.BOOK_CHECKS)

@@ -1336,6 +1336,23 @@ final class NativeReference {
         close("lights-creative", false);
         steps.add(new Step("lights-survival", () -> server(p -> p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL)),
             () -> !mc.player.isCreative(), 8, () -> {}));
+        if (!LightsFixture.browser(plan.minecraft)) return;
+        steps.add(new Step("lights-lamp", () -> server(p -> LightsFixture.prepare(p, Client.item(LightsFixture.LAMP))),
+                () -> light.lamp(mc.player.getInventory().getItem(9)), 6, () -> {}));
+        steps.add(new Step("lights-inventory", () -> Client.screen(mc, new InventoryScreen(mc.player)),
+                () -> Client.screen(mc) instanceof InventoryScreen, 10, () -> {}));
+        steps.add(new Step("lights-jei", () -> NativeJei.filter(LightsFixture.QUERY),
+                () -> NativeJei.visible(LightsFixture.LAMP), 9, () -> {
+                    light.sample();
+                    capture("lights-jei", "");
+                }));
+        steps.add(new Step("lights-jei-cycle", () -> {}, light::changed, 6, () -> {
+            require(light.outside() && NativeJei.visible(LightsFixture.LAMP)
+                    && light.lamp(mc.player.getInventory().getItem(9)), "JEI lamp preview escaped the catalogue");
+            capture("lights-jei-cycle", "");
+        }));
+        steps.add(new Step("lights-jei-clear", () -> NativeJei.filter(""), () -> light.outside(), 4, () -> {}));
+        close("lights-jei", false);
     }
 
     private void trainingDummy() {

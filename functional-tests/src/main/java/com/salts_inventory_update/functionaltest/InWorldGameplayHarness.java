@@ -20277,6 +20277,11 @@ public final class InWorldGameplayHarness {
     }
 
     private static void verifyCellChange(Path path, String baseline, String check, int x0, int y0, int screenWidth) {
+        int changed = changedCellPixels(path, baseline, x0, y0, screenWidth);
+        record(check, changed > 3 ? "PASS" : "FAIL", changed + " changed cell pixels");
+    }
+
+    private static int changedCellPixels(Path path, String baseline, int x0, int y0, int screenWidth) {
         try {
             var before = javax.imageio.ImageIO.read(path.resolveSibling(baseline + ".png").toFile());
             var after = javax.imageio.ImageIO.read(path.toFile());
@@ -20285,7 +20290,7 @@ public final class InWorldGameplayHarness {
             for (int y = (int) (y0 * scale); y < (y0 + 16) * scale; y++)
                 for (int x = (int) (x0 * scale); x < (x0 + 16) * scale; x++)
                     if (before.getRGB(x, y) != after.getRGB(x, y)) changed++;
-            record(check, changed > 3 ? "PASS" : "FAIL", changed + " changed cell pixels");
+            return changed;
         } catch (java.io.IOException failure) { throw new IllegalStateException(failure); }
     }
 
@@ -27329,6 +27334,55 @@ public final class InWorldGameplayHarness {
                 server(() -> { command("gamemode survival @a"); return null; });
             }, () -> taskDone() && !infiniteItems() && nativeScreen() == null, () ->
                 check("lights-clean", light.outside() && mc.player.inventoryMenu.getCarried().isEmpty()), 8);
+            if (LightsFixture.browser(VersionInfo.MINECRAFT_VERSION)) browser();
+        }
+
+        private boolean firstLamp() {
+            var access = com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserBridge.access();
+            if (!"jei".equals(access.source().id()) || !LightsFixture.QUERY.equals(access.filterText())) return false;
+            var entries = (List<?>) call(screen(), "jeiVisibleEntries", windowKind("JEI"));
+            if (entries.isEmpty()) return false;
+            var item = searchItem((com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserEntry) entries.get(0));
+            return item != null && light.lamp(item);
+        }
+
+        private void browser() {
+            add("lights-lamp", () -> server(() -> {
+                LightsFixture.prepare(player(), (net.minecraft.world.item.Item) registryValue("ITEM", LightsFixture.LAMP));
+                return true;
+            }), () -> taskDone() && light.lamp(mc.player.getInventory().getItem(9)), () -> {}, 6);
+            add("lights-inventory", () -> InventoryDesktopScreen.openOrToggleInventory(mc),
+                    () -> windowKind("INVENTORY") != null, () -> moveQaWindow(windowKind("INVENTORY"), 32, 110), 8);
+            add("lights-browser", () -> {
+                if (windowKind("JEI") == null) InventoryDesktopScreen.openOrToggleJei(mc);
+            }, () -> windowKind("JEI") != null && !"".equals(field(windowKind("JEI"), "jeiSelectedTabUid")), () -> {
+                var browser = windowKind("JEI");
+                moveQaWindow(browser, mc.getWindow().getGuiScaledWidth() - number(browser, "width") - 32, 50);
+                hudPointerAt(4, 4);
+            }, 10);
+            add("lights-jei", () -> call(screen(), "setJeiSearchText", windowKind("JEI"), LightsFixture.QUERY),
+                    this::firstLamp, () -> {
+                var browser = windowKind("JEI");
+                int x = (int) call(screen(), "jeiGridX", browser);
+                int y = (int) call(screen(), "jeiGridY", browser);
+                int width = mc.getWindow().getGuiScaledWidth();
+                var point = slotPoint(0, 9, windowKind("INVENTORY"));
+                CAPTURE_CHECKS.put("lights-jei-cycle", path -> {
+                    verifyCellChange(path, "lights-jei", "lights-jei-colour", x, y, width);
+                    int changed = changedCellPixels(path, "lights-jei", (int) point[0] - 8, (int) point[1] - 8, width);
+                    record("lights-jei-held", changed == 0 ? "PASS" : "FAIL", changed + " inventory lamp pixels changed");
+                });
+                light.sample();
+                capture("lights-jei");
+            }, 10);
+            add("lights-jei-cycle", () -> {}, light::changed, () -> {
+                check("lights-jei-restored", firstLamp() && light.outside() && carried() == 0
+                        && light.lamp(mc.player.getInventory().getItem(9)));
+                capture("lights-jei-cycle");
+            }, 6);
+            add("lights-jei-clear", () -> call(screen(), "setJeiSearchText", windowKind("JEI"), ""),
+                    () -> com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserBridge.access().filterText().isEmpty(),
+                    InWorldGameplayHarness::closeWindows, 4);
         }
     }
 

@@ -11,6 +11,34 @@ final class NativeJei {
 
     private NativeJei() {}
 
+    static void filter(String text) {
+        try {
+            Object runtime = Class.forName("mezz.jei.common.Internal").getMethod("getJeiRuntime").invoke(null);
+            var api = Class.forName("mezz.jei.api.runtime.IJeiRuntime");
+            Object filter = api.getMethod("getIngredientFilter").invoke(runtime);
+            Class.forName("mezz.jei.api.runtime.IIngredientFilter").getMethod("setFilterText", String.class)
+                    .invoke(filter, text);
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot set native JEI filter", failure);
+        }
+    }
+
+    static boolean visible(String itemId) {
+        try {
+            Object runtime = Class.forName("mezz.jei.common.Internal").getMethod("getJeiRuntime").invoke(null);
+            var api = Class.forName("mezz.jei.api.runtime.IJeiRuntime");
+            var overlay = api.getMethod("getIngredientListOverlay").invoke(runtime);
+            var list = Class.forName("mezz.jei.api.runtime.IIngredientListOverlay");
+            if (!(boolean) list.getMethod("isListDisplayed").invoke(overlay)) return false;
+            var type = Class.forName("mezz.jei.api.ingredients.IIngredientType");
+            var items = Class.forName("mezz.jei.api.constants.VanillaTypes").getField("ITEM_STACK").get(null);
+            var visible = (List<?>) list.getMethod("getVisibleIngredients", type).invoke(overlay, items);
+            return visible.stream().anyMatch(value -> value instanceof ItemStack stack && stack.is(Client.item(itemId)));
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot query native JEI catalogue", failure);
+        }
+    }
+
     static void show(ItemStack result) {
         try {
             Object runtime = Class.forName("mezz.jei.common.Internal").getMethod("getJeiRuntime").invoke(null);
