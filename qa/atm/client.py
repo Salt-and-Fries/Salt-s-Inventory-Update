@@ -1817,6 +1817,7 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
                 required.update(name + "-" + suffix for suffix in ("menu-type", "captured-session", "session-closed"))
             if mc == "1.20.1":
                 frames.add("meter-interval")
+                required.add("meter-connect")
                 required.update("meter-" + control + "-server" for control in
                                 ("long", "short", "interval", "exact", "left", "right", "bottom",
                                  "back-off", "bottom-off", "right-off", "disarm"))

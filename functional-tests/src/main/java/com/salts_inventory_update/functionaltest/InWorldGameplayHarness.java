@@ -37124,6 +37124,10 @@ public final class InWorldGameplayHarness {
 
         void actions() {
             MeterFixture.configure(legacy).forEach(this::control);
+            if (legacy) add("meter-connect", () -> server(() -> {
+                MeterFixture.connect(serverMenu());
+                return null;
+            }), () -> taskDone() && MeterFixture.connected(currentSession().menu()), () -> {}, 5);
             add("meter-power", () -> server(() -> MeterFixture.power(serverMenu(), version)),
                     () -> taskDone() && MeterFixture.reading(currentSession().menu(), legacy, false, false), () -> {
                         check("meter-power-server", Boolean.TRUE.equals(task.join()));

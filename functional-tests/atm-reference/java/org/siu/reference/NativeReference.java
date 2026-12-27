@@ -6402,9 +6402,24 @@ final class NativeReference {
             if (drop) {
                 steps.add(new Step("pocket-drop-hover", () -> Client.hover(mc, containerScreen(), 61, 37),
                         () -> true, 6, () -> {}));
-                steps.add(new Step("pocket-drop", () -> CreativeInput.tap(containerScreen(), com.mojang.blaze3d.platform.InputConstants.KEY_Q, true),
-                        () -> PocketFixture.stack(mc.player.containerMenu, 1).getCount() == 127
-                                && mc.player.containerMenu.getCarried().isEmpty(), 7, () -> {}));
+                steps.add(new Step("pocket-drop", () -> {
+                    var editor = containerScreen();
+                    var hovered = editor.children().stream().filter(c -> c instanceof net.minecraft.client.gui.components.Button b
+                            && b.isHovered()).findFirst().orElseThrow(() -> new IllegalStateException("Missing Pocket Storage hover"));
+                    System.out.println("POCKET_DROP hovered=" + hovered.getClass().getName()
+                            + " focused=" + (hovered == editor.getFocused()));
+                    CreativeInput.tap(editor, com.mojang.blaze3d.platform.InputConstants.KEY_Q, true);
+                }, () -> true, 7, () -> {
+                    var menu = mc.player.containerMenu;
+                    int count = PocketFixture.stack(menu, 1).getCount();
+                    boolean empty = menu.getCarried().isEmpty();
+                    server(p -> {
+                        int actual = PocketFixture.stack(p.containerMenu, 1).getCount();
+                        System.out.println("POCKET_DROP copper client=" + count + " server=" + actual);
+                        require(count == 127 && actual == 127 && empty && p.containerMenu.getCarried().isEmpty(),
+                                "Expected exactly one dropped copper from 128, client=" + count + ", server=" + actual);
+                    });
+                }));
             }
             close("pocket-inspect", false);
             open(id, true);
@@ -11050,6 +11065,8 @@ final class NativeReference {
 
         void actions() {
             MeterFixture.configure(legacy).forEach(this::control);
+            if (legacy) steps.add(new Step("meter-connect", () -> server(p -> MeterFixture.connect(p.containerMenu)),
+                    () -> MeterFixture.connected(mc.player.containerMenu), 5, () -> {}));
             steps.add(new Step("meter-power", () -> server(p -> require(MeterFixture.power(p.containerMenu, plan.minecraft),
                     "Rejected meter pulse")), () -> MeterFixture.reading(mc.player.containerMenu, legacy, false, false),
                     legacy ? 0 : 5, () -> capture("meter-powered", "energymeter:meter")));

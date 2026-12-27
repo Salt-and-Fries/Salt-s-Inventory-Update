@@ -160,21 +160,44 @@ public final class MeterFixture {
         return ((Enum<?>) (legacy ? setting : get(setting, "setting"))).name();
     }
 
+    /** Forge discards rate samples from the tick on which it first enters Connected. */
+    public static void connect(AbstractContainerMenu menu) {
+        try {
+            var entity = (BlockEntity) get(menu, "getEntity");
+            var blocks = BuiltInRegistries.BLOCK;
+            var pipe = blocks.stream().filter(b -> blocks.getKey(b).toString().equals("pipez:energy_pipe"))
+                    .findFirst().orElseThrow();
+            for (var side : Direction.values()) {
+                if (setting(entity, side, true, true).equals("IN")) {
+                    entity.getLevel().setBlockAndUpdate(entity.getBlockPos().relative(side), pipe.defaultBlockState());
+                    return;
+                }
+            }
+            throw new IllegalStateException("No configured input on the Energy Meter");
+        } catch (ReflectiveOperationException error) {
+            throw new IllegalStateException("Cannot connect Energy Meter input", error);
+        }
+    }
+
+    public static boolean connected(AbstractContainerMenu menu) {
+        try {
+            var entity = get(menu, "getEntity");
+            return ((Enum<?>) get(entity, "getStatus")).name().equals("CONNECTED")
+                    && (double) get(entity, "getTransferRate") == 0;
+        } catch (ReflectiveOperationException error) {
+            throw new IllegalStateException("Cannot inspect Energy Meter connection", error);
+        }
+    }
+
     /** One simulated and one committed pulse per input. No power can enter the front, disabled sides or outputs. */
     public static boolean power(AbstractContainerMenu menu, String version) {
         boolean legacy = version.equals("1.20.1");
         try {
             var entity = (BlockEntity) get(menu, legacy ? "getEntity" : "getBlockEntity");
+            if (legacy && !connected(menu)) throw new IllegalStateException("Missing server-side idle connection");
             int total = 0;
             for (var side : Direction.values()) {
                 boolean input = setting(entity, side, legacy, true).equals("IN");
-                if (input && legacy) {
-                    // Forge only samples the rate with a recognized neighboring connection.
-                    var blocks = BuiltInRegistries.BLOCK;
-                    var pipe = blocks.stream().filter(b -> blocks.getKey(b).toString().equals("pipez:energy_pipe"))
-                            .findFirst().orElseThrow();
-                    entity.getLevel().setBlockAndUpdate(entity.getBlockPos().relative(side), pipe.defaultBlockState());
-                }
                 Object port;
                 if (legacy) {
                     var energy = Class.forName("net.minecraftforge.common.capabilities.ForgeCapabilities").getField("ENERGY");
@@ -215,7 +238,11 @@ public final class MeterFixture {
 
     public static boolean reading(AbstractContainerMenu menu, boolean legacy, boolean server, boolean cleared) {
         try {
-            if (legacy) return (double) get(get(menu, "getEntity"), "getTransferRate") > 0;
+            if (legacy) {
+                var entity = get(menu, "getEntity");
+                return (double) get(entity, "getTransferRate") == PULSE / 5.0
+                        && ((Enum<?>) get(entity, "getStatus")).name().equals("CONSUMING");
+            }
             return (long) get(server ? get(menu, "getBlockEntity") : menu, "getTotalEnergy") == (cleared ? 0 : 5 * PULSE);
         } catch (ReflectiveOperationException error) {
             throw new IllegalStateException("Cannot read meter", error);
