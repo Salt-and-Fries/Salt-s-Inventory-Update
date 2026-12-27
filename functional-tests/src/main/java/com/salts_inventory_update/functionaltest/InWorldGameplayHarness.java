@@ -15543,6 +15543,9 @@ public final class InWorldGameplayHarness {
         add("mb-verify", () -> server(() -> ModularBeeFixture.conserved(player(), serverMenu(),
                         player().inventoryMenu.getCarried())),
                 InWorldGameplayHarness::taskDone, () -> check("mb-clear-server", Boolean.TRUE.equals(task.join())), 5);
+        add("mb-focus-export", () -> {
+            if (call(screen(), "focusedWindow") != activeWindow) clickControl("FOCUS");
+        }, () -> call(screen(), "focusedWindow") == activeWindow, () -> {}, 5);
     }
 
     private static final class ProductiveProbe {
