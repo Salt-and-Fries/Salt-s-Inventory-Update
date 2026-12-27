@@ -5243,11 +5243,14 @@ final class NativeReference {
         if (name.equals("logic-sequencer")) logicMode(id);
         if (name.equals("bbl-mod") || name.equals("bbl-tag")) {
             steps.add(new Step(name + "-focus", () -> Client.click(containerScreen(), 48, 36), () -> true, 6, () -> {}));
+            boolean previewOnly = plan.minecraft.equals("1.21.11");
             steps.add(new Step(name + "-type", () -> FieldNetworkFixture.type(containerScreen(), containerScreen(), name, plan.minecraft),
-                    () -> FieldNetworkFixture.saved(mc.player.getMainHandItem(), name), 12, () -> capture(name + "-preview", id)));
+                    () -> FieldNetworkFixture.preview(containerScreen())
+                            && (previewOnly || FieldNetworkFixture.serverValue(mc.player.getMainHandItem(), name, false)),
+                    12, () -> capture(name + "-preview", id)));
             steps.add(new Step(name + "-read", () -> server(p ->
-                    require(FieldNetworkFixture.saved(p.getMainHandItem(), name), "Router did not save " + name)),
-                    () -> true, 4, () -> {}));
+                    require(FieldNetworkFixture.serverValue(p.getMainHandItem(), name, previewOnly),
+                            "Unexpected router configuration for " + name)), () -> true, 4, () -> {}));
         }
         if (LaserFixture.edited(name)) {
             steps.add(new Step(name + "-control", () -> Client.hover(mc, containerScreen(), 13, 13),

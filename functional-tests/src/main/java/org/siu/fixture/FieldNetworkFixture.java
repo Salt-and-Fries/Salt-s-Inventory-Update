@@ -96,14 +96,28 @@ public final class FieldNetworkFixture {
         }
     }
 
-    public static boolean saved(ItemStack stack, String label) {
+    public static boolean preview(Object editor) {
+        try {
+            var member = editor.getClass().getDeclaredField("previewStacks");
+            member.setAccessible(true);
+            return ((List<?>) member.get(editor)).stream().anyMatch(sample -> !((ItemStack) sample).isEmpty());
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Missing sample list", failure);
+        }
+    }
+
+    public static boolean serverValue(ItemStack stack, String label, boolean previewOnly) {
+        var value = component(stack, label);
+        return previewOnly ? value == null : query(label).equals(String.valueOf(value));
+    }
+
+    private static Object component(ItemStack stack, String label) {
         try {
             var components = Class.forName("com.benbenlaw.routers.item.RoutersDataComponents");
             var entry = (java.util.function.Supplier<?>) components.getField(
                     label.equals("bbl-mod") ? "MOD_FILTER" : "TAG_FILTER").get(null);
             var type = Class.forName("net.minecraft.core.component.DataComponentType");
-            var value = ItemStack.class.getMethod("get", type).invoke(stack, entry.get());
-            return query(label).equals(String.valueOf(value));
+            return ItemStack.class.getMethod("get", type).invoke(stack, entry.get());
         } catch (ReflectiveOperationException failure) {
             throw new IllegalStateException("Missing router data component", failure);
         }

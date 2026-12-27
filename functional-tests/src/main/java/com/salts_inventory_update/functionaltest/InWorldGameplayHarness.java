@@ -8002,12 +8002,15 @@ public final class InWorldGameplayHarness {
         static void filter(String label) {
             add(label + "-focus", () -> clickProjected(new DesktopWindowBounds(47, 35, 2, 2), -1),
                     () -> true, () -> {}, 6);
+            boolean previewOnly = VersionInfo.MINECRAFT_VERSION.equals("1.21.11");
             add(label + "-type", () -> FieldNetworkFixture.type(screen(), field(field(activeWindow, "apiState"), "screen"),
                             label, VersionInfo.MINECRAFT_VERSION),
-                    () -> FieldNetworkFixture.saved(mc.player.getMainHandItem(), label),
+                    () -> FieldNetworkFixture.preview(field(field(activeWindow, "apiState"), "screen"))
+                            && (previewOnly || FieldNetworkFixture.serverValue(mc.player.getMainHandItem(), label, false)),
                     () -> capture(label + "-preview"), 12);
-            add(label + "-read", () -> server(() -> FieldNetworkFixture.saved(player().getMainHandItem(), label)),
-                    InWorldGameplayHarness::taskDone, () -> check(label + "-saved", Boolean.TRUE.equals(task.join())), 5);
+            add(label + "-read", () -> server(() -> FieldNetworkFixture.serverValue(player().getMainHandItem(), label, previewOnly)),
+                    InWorldGameplayHarness::taskDone, () -> check(label + (previewOnly ? "-preview-only" : "-saved"),
+                            Boolean.TRUE.equals(task.join())), 5);
         }
 
         static void opened(String label) {

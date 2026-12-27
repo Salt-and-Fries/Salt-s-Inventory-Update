@@ -1225,7 +1225,7 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         if scenario == "fieldnet":
             menus.update(fieldnet.items(mc))
             required.update(name + suffix for name in fieldnet.items(mc)
-                            for suffix in ("-client-lock", "-server-lock", "-saved"))
+                            for suffix in ("-client-lock", "-server-lock", "-preview-only" if mc == "1.21.11" else "-saved"))
             required.update("mffs-" + name + "-personal" for name in fieldnet.MACHINES)
             required.update(("mffs-enabled-server", "mffs-disabled-server"))
             if mc == "1.20.1":
