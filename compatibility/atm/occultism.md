@@ -316,3 +316,19 @@ the shorter Forge name. Alternate scales and multiplayer still need checks.
 | 1.20.1 Forge, 4962737 | [51250253113](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51250253113) | [602b91fd](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51252303829) |
 | 1.21.1 NeoForge, 6426055 | [51250257606](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51250257606) | [01e91147](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51251936166) |
 | 26.1.2 NeoForge, 9143580 | [51250262317](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51250262317) | [602b91fd](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51252298532) |
+
+At `4adcde36f` a second crimson chest boat has the same title and menu type
+as the first but holds three diamonds. The server checks the exact entity
+backing the open menu and both cargoes. Moving only the second boat beyond
+reach closes its session while the first remains nearby. Returning it,
+reopening, then riding the first boat preserves each load. All three
+desktops passed 50 checks with seven frames. The five paired storage
+views per release have zero changed pixels across the entire 324 × 108
+grid, including the item counts. All title glyphs match in the themed
+title bar at GUI scale two.
+
+| Game | Original | SIU | Comparison at `e6277bc13` |
+| --- | --- | --- | --- |
+| 1.20.1 Forge | [52067737032](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52067737032) | [52067734011](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52067734011) | [52068721070](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52068721070) |
+| 1.21.1 NeoForge | [52067743204](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52067743204) | [52067740315](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52067740315) | [52068724004](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52068724004) |
+| 26.1.2 NeoForge | [52067749857](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52067749857) | [52067746550](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52067746550) | [52068726804](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52068726804) |
