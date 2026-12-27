@@ -2194,6 +2194,8 @@ def verify(plan, expected, output):
     if plan["scenario"] == "shell":
         required.update({name: required[owner] for name, owner in client.shell.STATES.items()})
     if plan["scenario"] == "waystones":
+        if plan["minecraft"].startswith("26."):
+            required.update(dict.fromkeys(client.waystones.SHOGI_FRAMES, "net.minecraft.client.gui.screens.ChatScreen"))
         menu = "waystones:waystone_selection" if plan["minecraft"] == "1.20.1" else "waystones:inventory_selection"
         for name, expected in (("waystones-native", "minecraft:inventory"), ("waystones-selection", menu)):
             if report["frames"][name]["menu"] != expected:

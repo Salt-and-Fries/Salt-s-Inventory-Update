@@ -5,19 +5,28 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
 
-/** Read-only commands submitted through the configured chat key and actual edit field. */
+/** Commands submitted through the configured chat key and actual edit field. */
 public final class PackChat {
     public final String name;
     public final String mod;
     private final String query;
     private final String version;
+    private final String expected;
     private Object previous;
 
     public PackChat(String version, boolean wits) {
+        // Placing a template does not register a structure start in the flat world.
+        this(version, wits ? "wits" : "pack-chat", wits ? "wits" : "colorwheel",
+                wits ? "/wits" : "/colorwheel alertIncompatiblePack",
+                wits ? "There's no structures at your location." : null);
+    }
+
+    PackChat(String version, String label, String mod, String command, String expected) {
         this.version = version;
-        name = wits ? "wits" : "pack-chat";
-        mod = wits ? "wits" : "colorwheel";
-        query = wits ? "/wits" : "/colorwheel alertIncompatiblePack";
+        this.name = label;
+        this.mod = mod;
+        this.query = command;
+        this.expected = expected;
     }
 
     public static void open(Minecraft mc) {
@@ -42,14 +51,12 @@ public final class PackChat {
 
     public void submit(Minecraft mc, Object screen) {
         if (!ready(screen, true)) throw new IllegalStateException("Unexpected chat contents");
-        if (mod.equals("wits")) previous = HudEvidence.latest(HudEvidence.hud(mc, version));
+        if (expected != null) previous = HudEvidence.latest(HudEvidence.hud(mc, version));
         CreativeInput.tap((Screen) screen, InputConstants.KEY_RETURN, CreativeInput.classic(version));
     }
 
     public boolean answered(Minecraft mc) {
         // Colorwheel logs the value, checked separately in the pack launcher.
-        if (!mod.equals("wits")) return true;
-        // Placing a template does not register a structure start in the flat world.
-        return HudEvidence.received(HudEvidence.hud(mc, version), previous, "There's no structures at your location.");
+        return expected == null || HudEvidence.received(HudEvidence.hud(mc, version), previous, expected);
     }
 }

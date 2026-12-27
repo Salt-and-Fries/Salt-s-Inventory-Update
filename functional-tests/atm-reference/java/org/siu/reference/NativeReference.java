@@ -132,6 +132,7 @@ import org.siu.fixture.CrashUtilitiesFixture;
 import org.siu.fixture.EnderLink;
 import org.siu.fixture.CompactRoom;
 import org.siu.fixture.WaystoneJourney;
+import org.siu.fixture.ShogiCooldown;
 import org.siu.fixture.HostedMerchant;
 import org.siu.fixture.WitchTrade;
 import org.siu.fixture.WitchMagic;
@@ -1489,6 +1490,11 @@ final class NativeReference {
     }
 
     private void waystones() {
+        if (plan.minecraft.startsWith("26.")) for (var action : ShogiCooldown.values()) {
+            var chat = action.chat(plan.minecraft);
+            query(chat);
+            steps.add(new Step(chat.name + "-server", () -> server(action::verify), () -> pending.isDone(), 3, () -> {}));
+        }
         steps.add(new Step("waystones-activate", () -> server(p ->
                 require(WaystoneJourney.activate(plan.minecraft, p, Client.level(p), origin), "Waystone not activated")),
                 () -> pending.isDone() && WaystoneJourney.activated(mc.player), 5, () -> {}));

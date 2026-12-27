@@ -5,6 +5,8 @@ from pathlib import Path
 from . import fabric, kitchen, pack
 
 PINS = json.loads(Path(__file__).with_suffix(".json").read_bytes())
+SHOGI = ("shogi-set", "shogi-add", "shogi-reset")
+SHOGI_FRAMES = {label + suffix for label in SHOGI for suffix in ("-query", "-feedback")}
 PACKS = {
     "1.21.1": ("atm10", {"waystones": "21.1.48", "balm": "21.0.68"}),
     "26.1.2": ("atm11", {"waystones": "26.1.2.19", "balm": "26.1.2.16", "shogi": "26.1.2.12"}),

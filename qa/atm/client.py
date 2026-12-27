@@ -2015,6 +2015,10 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
             required.update(vehicle_checks)
     elif scenario == "waystones":
         menus = set()
+        if mc.startswith("26."):
+            frames.update(waystones.SHOGI_FRAMES)
+            required.update(f"{label}-{step}" for label in waystones.SHOGI
+                            for step in ("open", "query", "submit", "feedback", "close", "server"))
         frames.update({"waystones-native", "waystones-character", "waystones-selection", "waystones-creative",
                        "waystones-named", "waystones-nearest", "waystones-cooldown"})
         required.update({"waystones-activated", "waystones-destination", "waystones-reopen-after-cancel",
