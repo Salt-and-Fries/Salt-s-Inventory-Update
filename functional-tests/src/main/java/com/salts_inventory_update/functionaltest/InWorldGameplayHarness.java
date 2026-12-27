@@ -6368,7 +6368,10 @@ public final class InWorldGameplayHarness {
                 }, () -> true, () -> {}, 5);
                 add("magica-type", () -> CreativeInput.type(screen(), "Arcana", VersionInfo.MINECRAFT_VERSION.equals("1.20.1")),
                         () -> true, () -> capture("magica-name"), 8);
+                MagicaProbe.arrange("self");
+                MagicaProbe.arrange("rift");
             }
+            if (label.equals("magica-obelisk")) MagicaProbe.obelisk();
             if (label.startsWith("spells-")) spellcraft(label);
             if (label.startsWith("astral-")) AstralProbe.grid(label);
             if (label.equals("aura-crate")) AuraProbe.stock();
@@ -6512,6 +6515,7 @@ public final class InWorldGameplayHarness {
             if (label.equals("magica-table")) add("magica-saved", () -> server(() ->
                     MagicaFixture.named(serverLevel(), position.get(), VersionInfo.MINECRAFT_VERSION)),
                     InWorldGameplayHarness::taskDone, () -> check("magica-name-server", Boolean.TRUE.equals(task.join())), 5);
+            if (label.equals("magica-table")) MagicaProbe.reopen(position);
             if (label.equals("ars-nexus")) {
                 add("ars-reopen", () -> mc.gameMode.useItemOn(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND,
                             HostedInput.hit(mc, position.get())),
@@ -30382,6 +30386,59 @@ public final class InWorldGameplayHarness {
 
     private static boolean storageSortAvailable(AbstractContainerMenu menu) {
         return (boolean) call(ClassFor("com.salts_inventory_update.internal.desktop.DesktopSortSlots"), "isStorage", menu);
+    }
+
+    private static final class MagicaProbe {
+        private static final String VERSION = VersionInfo.MINECRAFT_VERSION;
+
+        private static Object table() { return field(field(activeWindow, "apiState"), "screen"); }
+
+        static void arrange(String skill) {
+            boolean self = skill.equals("self");
+            var name = "magica-" + skill;
+            add(name + "-focus", () -> {
+                var context = call(screen(), "apiContext", activeWindow, null, 0, 0);
+                clickAt((int) call(context, "contentX") + 90, (int) call(context, "contentY") + 65);
+            }, () -> true, () -> {}, 4);
+            add(name + "-search", () -> MagicaFixture.filter(screen(), table(), VERSION, skill),
+                    () -> MagicaFixture.found(table(), VERSION, skill), () -> capture(name + "-search"), 6);
+            add(name + "-drag", () -> {
+                var context = call(screen(), "apiContext", activeWindow, null, 0, 0);
+                MagicaFixture.drag(screen(), VERSION, (int) call(context, "contentX"), (int) call(context, "contentY"), self);
+            }, () -> MagicaFixture.arranged(table(), VERSION, !self) && carried() == 0,
+                    () -> capture(name + "-placed"), 8);
+        }
+
+        static void reopen(java.util.function.Supplier<BlockPos> position) {
+            add("magica-recipe", () -> server(() -> MagicaFixture.saved(serverLevel(), position.get(), VERSION)),
+                    InWorldGameplayHarness::taskDone, () -> check("magica-recipe-server", Boolean.TRUE.equals(task.join())), 6);
+            add("magica-reopen", () -> mc.gameMode.useItemOn(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND,
+                        HostedInput.hit(mc, position.get())),
+                    () -> singleNativeWindow() && MagicaFixture.arranged(table(), VERSION, true),
+                    () -> capture("magica-reopened"), 9);
+            add("magica-dismiss", InWorldGameplayHarness::closeWindows, () -> sessions().isEmpty(), () -> {}, 6);
+        }
+
+        static void obelisk() {
+            var fuel = (net.minecraft.world.item.Item) registryValue("ITEM", MagicaFixture.FUEL);
+            add("magica-fuel", () -> server(() -> {
+                MagicaFixture.fuel(player(), serverMenu(), fuel);
+                return null;
+            }), () -> taskDone() && mc.player.getInventory().countItem(fuel) == 2, () -> {}, 6);
+            addTankInventory("magica-fuel");
+            add("magica-stone", () -> pickPlayer(9), () -> carried() == 1, () -> {}, 5);
+            add("magica-reject", () -> clickSlot(0, left()), () -> carried() == 1 && !currentSession().menu().getSlot(0).hasItem()
+                    && !DesktopContainerClient.hasPendingSlotMutations(), () -> {}, 5);
+            add("magica-return", () -> pickPlayer(9), () -> carried() == 0, () -> {}, 5);
+            add("magica-dust", () -> pickPlayer(10), () -> carried() == 2, () -> {}, 5);
+            add("magica-feed", () -> clickSlot(0, left()),
+                    () -> !DesktopContainerClient.hasPendingSlotMutations() && MagicaFixture.burning(mc.player,
+                        currentSession().menu(), fuel, (ItemStack) field(screen(), "sharedCarried")),
+                    () -> capture("magica-lit"), 7);
+            add("magica-heat", () -> server(() -> MagicaFixture.burning(player(), serverMenu(), fuel,
+                        player().inventoryMenu.getCarried())), InWorldGameplayHarness::taskDone,
+                    () -> check("magica-fuel-server", Boolean.TRUE.equals(task.join())), 5);
+        }
     }
 
     private static void magicaRift() {

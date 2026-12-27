@@ -1584,8 +1584,11 @@ def verify(plan, expected, output):
             if (frame["block"], frame["menu"], frame["slots"]) != ("arsmagicalegacy:spell", "arsmagicalegacy:rift", 45):
                 raise RuntimeError(f"Incorrect Rift menu {name}: {frame}")
         machines = client.magica.blocks(plan["minecraft"])
-        for name, owner in {**machines, "magica-name": machines["magica-table"]}.items():
-            role = "magica-table" if name == "magica-name" else name
+        roles = {name: "magica-table" for name in client.magica.TABLE}
+        if "magica-obelisk" in machines:
+            roles.update({"magica-obelisk": "magica-obelisk", "magica-lit": "magica-obelisk"})
+        for name, role in roles.items():
+            owner = machines[role]
             required[name] = client.magica.screen(plan["minecraft"], role)
             frame = report["frames"][name]
             if (frame["block"], frame["menu"], frame["slots"]) != (owner, owner, 37):

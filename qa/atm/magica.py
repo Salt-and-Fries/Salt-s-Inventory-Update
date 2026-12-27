@@ -46,8 +46,10 @@ def stage(version, game):
 
 
 RIFT = {"magica-rift", "magica-rift-loaded"}
-FRAMES = {"magica-table", "magica-name"} | RIFT
-CHECKS = {"magica-table-api-definition", "magica-name-server", "magica-rift-session",
+TABLE = {"magica-table", "magica-name", "magica-reopened", "magica-self-search", "magica-self-placed",
+         "magica-rift-search", "magica-rift-placed"}
+FRAMES = TABLE | RIFT
+CHECKS = {"magica-table-api-definition", "magica-name-server", "magica-recipe-server", "magica-rift-session",
           "magica-rift-server", "magica-rift-return"}
 ITEM_PHASES = ("captured-session", "client-lock", "server-lock", "released", "menu-type", "api-definition",
                "slots", "restored", "server-restored", "session-closed")

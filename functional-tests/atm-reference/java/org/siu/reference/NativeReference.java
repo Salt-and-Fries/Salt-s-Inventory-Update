@@ -3684,6 +3684,52 @@ final class NativeReference {
         close(label, false);
     }
 
+    private final class MagicaProbe {
+        void arrange(String skill) {
+            boolean self = skill.equals("self");
+            var name = "magica-" + skill;
+            steps.add(new Step(name + "-focus", () -> Client.click(containerScreen(), 90, 65), () -> true, 4, () -> {}));
+            steps.add(new Step(name + "-search", () -> MagicaFixture.filter(containerScreen(), containerScreen(), plan.minecraft, skill),
+                    () -> MagicaFixture.found(containerScreen(), plan.minecraft, skill), 6,
+                    () -> capture(name + "-search", MagicaFixture.TABLE)));
+            steps.add(new Step(name + "-drag", () -> {
+                var gui = containerScreen();
+                MagicaFixture.drag(gui, plan.minecraft, (int) screenField(gui, "leftPos"), (int) screenField(gui, "topPos"), self);
+            }, () -> MagicaFixture.arranged(containerScreen(), plan.minecraft, !self)
+                    && mc.player.containerMenu.getCarried().isEmpty(), 8, () -> capture(name + "-placed", MagicaFixture.TABLE)));
+        }
+
+        void reopen() {
+            steps.add(new Step("magica-recipe", () -> server(p -> require(MagicaFixture.saved(Client.level(p), origin, plan.minecraft),
+                    "Missing Self and Rift inscription")), () -> true, 6, () -> {}));
+            steps.add(new Step("magica-reopen", () -> mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND,
+                        HostedInput.hit(mc, origin)),
+                    () -> Client.screen(mc) instanceof AbstractContainerScreen<?> table
+                        && MagicaFixture.arranged(table, plan.minecraft, true), 9, () -> capture("magica-reopened", MagicaFixture.TABLE)));
+            close("magica-reopened", false);
+        }
+
+        void obelisk() {
+            var fuel = Client.item(MagicaFixture.FUEL);
+            steps.add(new Step("magica-fuel", () -> server(p -> MagicaFixture.fuel(p, p.containerMenu, fuel)),
+                    () -> mc.player.getInventory().countItem(fuel) == 2, 6, () -> {}));
+            steps.add(new Step("magica-stone", () -> Client.click(containerScreen(), playerSource(9)),
+                    () -> mc.player.containerMenu.getCarried().is(Items.STONE), 5, () -> {}));
+            steps.add(new Step("magica-reject", () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(0)),
+                    () -> mc.player.containerMenu.getCarried().is(Items.STONE) && !mc.player.containerMenu.getSlot(0).hasItem(),
+                    5, () -> {}));
+            steps.add(new Step("magica-return", () -> Client.click(containerScreen(), playerSource(9)),
+                    () -> mc.player.containerMenu.getCarried().isEmpty(), 5, () -> {}));
+            steps.add(new Step("magica-dust", () -> Client.click(containerScreen(), playerSource(10)),
+                    () -> mc.player.containerMenu.getCarried().getCount() == 2, 5, () -> {}));
+            steps.add(new Step("magica-feed", () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(0)),
+                    () -> MagicaFixture.burning(mc.player, mc.player.containerMenu, fuel, mc.player.containerMenu.getCarried()),
+                    7, () -> capture("magica-lit", MagicaFixture.OBELISK)));
+            steps.add(new Step("magica-heat", () -> server(p -> require(MagicaFixture.burning(p, p.containerMenu, fuel,
+                    p.containerMenu.getCarried()), "Incorrect obelisk fuel balance")), () -> true, 5, () -> {}));
+        }
+    }
+
     private void magicaRift() {
         steps.add(new Step("rift-seed", () -> server(p ->
                 MagicaFixture.rift(p, plan.minecraft, Client.item(MagicaFixture.SPELL))),
@@ -12953,7 +12999,11 @@ final class NativeReference {
                         () -> true, 5, () -> {}));
                 steps.add(new Step("magica-type", () -> CreativeInput.type(containerScreen(), "Arcana",
                         plan.minecraft.equals("1.20.1")), () -> true, 8, () -> capture("magica-name", id)));
+                var inscription = new MagicaProbe();
+                inscription.arrange("self");
+                inscription.arrange("rift");
             }
+            if (name.equals("magica-obelisk")) new MagicaProbe().obelisk();
             if (name.startsWith("astral-")) astralAltar(name, id);
             if (name.equals("aura-crate")) auraStock(id);
             if (name.equals("ars-lectern")) arsTerminal(id);
@@ -13854,6 +13904,7 @@ final class NativeReference {
             if (name.equals("magica-table")) steps.add(new Step("magica-saved",
                     () -> server(p -> require(MagicaFixture.named(Client.level(p), origin, plan.minecraft),
                             "Inscription name not retained")), () -> true, 5, () -> {}));
+            if (name.equals("magica-table")) new MagicaProbe().reopen();
             if (name.equals("aura-crate")) auraRemote();
             if (name.equals("ars-lectern")) arsRemote(id);
             if (name.equals("ars-nexus")) {

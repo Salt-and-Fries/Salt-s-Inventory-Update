@@ -2198,6 +2198,9 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
             if mc == "1.20.1":
                 required.add("table-refill-reopened-server")
         if scenario == "magica":
+            if mc == "1.20.1":
+                frames.add("magica-lit")
+                required.update(("magica-reject", "magica-fuel-server"))
             for label in magica.items(mc):
                 frames.update((label, label + "-loaded"))
                 required.update(label + "-" + phase for phase in magica.ITEM_PHASES)

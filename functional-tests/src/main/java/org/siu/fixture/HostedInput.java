@@ -182,20 +182,31 @@ public final class HostedInput {
 
     /** One continuous primary-button gesture, including release when a movement handler fails. */
     public static void drag(Screen screen, String version, double x, double y, double endX, double endY) {
+        drag(screen, version, x, y, endX, endY, false);
+    }
+
+    /** Some editors acquire the piece under the first drag event, not under the press. */
+    public static void dragFromItem(Screen screen, String version, double x, double y, double endX, double endY) {
+        drag(screen, version, x, y, endX, endY, true);
+    }
+
+    private static void drag(Screen screen, String version, double x, double y, double endX, double endY, boolean pick) {
         int left = InputConstants.MOUSE_BUTTON_LEFT;
         try {
             transition(screen, version, x, y, left, 0, true);
             try {
                 if (version.equals("1.20.1") || version.equals("1.21.1")) {
-                    Screen.class.getMethod("mouseDragged", double.class, double.class, int.class, double.class, double.class)
-                            .invoke(screen, endX, endY, left, endX - x, endY - y);
+                    var move = Screen.class.getMethod("mouseDragged", double.class, double.class, int.class, double.class, double.class);
+                    if (pick) move.invoke(screen, ++x, y, left, 1d, 0d);
+                    move.invoke(screen, endX, endY, left, endX - x, endY - y);
                 } else {
                     var info = Class.forName("net.minecraft.client.input.MouseButtonInfo");
                     var button = info.getConstructor(int.class, int.class).newInstance(left, 0);
                     var event = Class.forName("net.minecraft.client.input.MouseButtonEvent");
-                    var end = event.getConstructor(double.class, double.class, info).newInstance(endX, endY, button);
-                    Screen.class.getMethod("mouseDragged", event, double.class, double.class)
-                            .invoke(screen, end, endX - x, endY - y);
+                    var point = event.getConstructor(double.class, double.class, info);
+                    var move = Screen.class.getMethod("mouseDragged", event, double.class, double.class);
+                    if (pick) move.invoke(screen, point.newInstance(++x, y, button), 1d, 0d);
+                    move.invoke(screen, point.newInstance(endX, endY, button), endX - x, endY - y);
                 }
             } finally {
                 transition(screen, version, endX, endY, left, 0, false);

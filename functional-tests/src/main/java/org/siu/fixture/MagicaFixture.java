@@ -4,7 +4,10 @@ import java.util.List;
 import java.util.Optional;
 import java.util.function.Function;
 import java.util.function.Supplier;
+import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.RegistryAccess;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
@@ -12,6 +15,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -24,6 +28,7 @@ public final class MagicaFixture {
     public static final String ARCANE = "arsmagicalegacy:arcane_spell_book";
     public static final String TABLE = "arsmagicalegacy:inscription_table";
     public static final String OBELISK = "arsmagicalegacy:obelisk";
+    public static final String FUEL = "arsmagicalegacy:vinteum_dust";
 
     public static final String RIFT = "arsmagicalegacy:rift";
     public static final String SPELL = "arsmagicalegacy:spell";
@@ -112,6 +117,7 @@ public final class MagicaFixture {
                              String id, String version) {
         unlock(player, version);
         player.getInventory().clearContent();
+        if (TABLE.equals(id)) learn(player, version);
         player.inventoryMenu.broadcastFullState();
         var state = block.defaultBlockState();
         // A right half is the controller. Its onPlace creates the left half.
@@ -120,6 +126,105 @@ public final class MagicaFixture {
                         && s.getValue(p).toString().equalsIgnoreCase("right"))).findFirst().orElseThrow();
         level.setBlock(pos, state, 3);
         block.setPlacedBy(level, pos, state, player, new ItemStack(block.asItem()));
+    }
+
+    private static void learn(ServerPlayer player, String version) {
+        try {
+            if (version.equals("1.20.1")) {
+                var type = Class.forName(LEGACY + "common.skill.SkillHelper");
+                type.getMethod("learnAll", Player.class, RegistryAccess.class)
+                        .invoke(type.getMethod("instance").invoke(null), player, player.level().registryAccess());
+            } else {
+                var helper = Class.forName(MODERN + "api.ArsMagicaApi").getMethod("magicHelper");
+                helper.getReturnType().getMethod("learnAll", Player.class).invoke(helper.invoke(null), player);
+            }
+        } catch (ReflectiveOperationException ex) {
+            throw new IllegalStateException("Cannot grant the inscription skills", ex);
+        }
+    }
+
+    private static Object read(Object owner, String method) {
+        try {
+            return owner.getClass().getMethod(method).invoke(owner);
+        } catch (ReflectiveOperationException ex) {
+            throw new IllegalStateException("Missing " + method + " on " + owner, ex);
+        }
+    }
+
+    private static Object field(Object owner, String name) {
+        try {
+            var field = owner.getClass().getDeclaredField(name);
+            field.setAccessible(true);
+            return field.get(owner);
+        } catch (ReflectiveOperationException ex) {
+            throw new IllegalStateException("Missing inscription area " + name, ex);
+        }
+    }
+
+    public static void filter(Screen target, Object table, String version, String term) {
+        try {
+            CreativeInput.replace(target, (EditBox) field(table, "searchBar"), term, version.equals("1.20.1"));
+        } catch (ReflectiveOperationException ex) {
+            throw new IllegalStateException("Cannot filter inscription skills", ex);
+        }
+    }
+
+    public static void drag(Screen target, String version, int left, int top, boolean self) {
+        HostedInput.dragFromItem(target, version, left + 50, top + 14, left + (self ? 28 : 50), top + (self ? 115 : 152));
+    }
+
+    private static boolean id(Object part, boolean legacy, String expected) {
+        Object key = legacy ? read(part, "getId") : read(read(part, "getKey"), "identifier");
+        return key.toString().equals("arsmagicalegacy:" + expected);
+    }
+
+    private static boolean piece(Object area, boolean legacy, String expected) {
+        var entries = (List<?>) read(area, "getVisible");
+        return entries.size() == 1 && id(read(entries.get(0), legacy ? "getPart" : "getSkill"), legacy, expected);
+    }
+
+    public static boolean found(Object table, String version, String term) {
+        return piece(field(table, "sourceArea"), version.equals("1.20.1"), term);
+    }
+
+    public static boolean arranged(Object table, String version, boolean complete) {
+        boolean legacy = version.equals("1.20.1");
+        var groups = legacy ? read(field(table, "shapeGroupArea"), "getShapeGroups") : read(table, "getShapeGroupAreas");
+        var grammar = field(table, legacy ? "spellGrammarArea" : "grammarArea");
+        return field(table, "dragged") == null && piece(((List<?>) groups).get(0), legacy, "self")
+                && (complete ? piece(grammar, legacy, "rift") : ((List<?>) read(grammar, "getVisible")).isEmpty())
+                && ((EditBox) field(table, "nameBar")).getValue().equals("Arcana");
+    }
+
+    public static boolean saved(ServerLevel level, BlockPos pos, String version) {
+        var table = level.getBlockEntity(pos);
+        if (table == null || !named(level, pos, version)) return false;
+        boolean legacy = version.equals("1.20.1");
+        var recipe = read(table, legacy ? "getSpellRecipe" : "getMenuData");
+        if (recipe == null) return false;
+        var groups = (List<?>) read(recipe, "shapeGroups");
+        if (groups.isEmpty()) return false;
+        for (int i = 0; i < groups.size(); i++) {
+            var entries = (List<?>) (legacy ? read(groups.get(i), "parts") : groups.get(i));
+            if (i == 0 ? entries.size() != 1 || !id(entries.get(0), legacy, "self") : !entries.isEmpty()) return false;
+        }
+        var grammar = (List<?>) (legacy ? read(read(recipe, "spellStack"), "parts") : read(recipe, "grammar"));
+        return grammar.size() == 1 && id(grammar.get(0), legacy, "rift");
+    }
+
+    public static void fuel(ServerPlayer player, AbstractContainerMenu menu, Item fuel) {
+        player.getInventory().setItem(9, new ItemStack(Items.STONE));
+        player.getInventory().setItem(10, new ItemStack(fuel, 2));
+        player.inventoryMenu.broadcastFullState();
+        menu.broadcastChanges();
+    }
+
+    public static boolean burning(Player player, AbstractContainerMenu menu, Item fuel, ItemStack cursor) {
+        var slot = menu.getSlot(0);
+        return cursor.isEmpty() && slot.getItem().is(fuel) && slot.getItem().getCount() == 1
+                && !slot.mayPlace(new ItemStack(Items.STONE)) && player.getInventory().countItem(Items.STONE) == 1
+                && player.getInventory().countItem(fuel) == 0 && (boolean) read(menu, "isLit")
+                && (int) read(menu, "getLitProgress") > 0;
     }
 
     public static boolean named(ServerLevel level, BlockPos pos, String version) {
