@@ -27,7 +27,13 @@ public final class CrashUtilitiesFixture {
 
     private CrashUtilitiesFixture() {}
 
-    public static void prepare(Player player) {
+    public static void prepare(Player player, boolean expectCurios) {
+        try {
+            if (Class.forName(ROOT + "CrashUtils").getField("curiosLoaded").getBoolean(null) != expectCurios)
+                throw new IllegalStateException("Unexpected Crash Utilities Curios integration state");
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Unable to inspect Crash Utilities startup", failure);
+        }
         player.getInventory().clearContent();
         player.getInventory().setItem(9, new ItemStack(Items.GOLD_INGOT, 19));
         player.setItemSlot(EquipmentSlot.FEET, new ItemStack(Items.IRON_BOOTS));

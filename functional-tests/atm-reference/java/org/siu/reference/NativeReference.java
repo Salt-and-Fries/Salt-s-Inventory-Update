@@ -592,8 +592,8 @@ final class NativeReference {
             blockUi();
             settlement();
         }
-        if (plan.scenario.equals("crashui")) {
-            steps.add(new Step("cu-prepare", () -> server(CrashUtilitiesFixture::prepare),
+        if (plan.scenario.equals("crashui") || plan.scenario.equals("crashcurios")) {
+            steps.add(new Step("cu-prepare", () -> server(p -> CrashUtilitiesFixture.prepare(p, plan.scenario.equals("crashcurios"))),
                     () -> pending.isDone() && CrashUtilitiesFixture.conserved(mc.player), 7, () -> {}));
             steps.add(new Step("cu-dashboard", () -> CrashUtilitiesFixture.open(mc),
                     () -> Client.screen(mc) != null && Client.screen(mc).getClass().getName().equals(CrashUtilitiesFixture.DASHBOARD),

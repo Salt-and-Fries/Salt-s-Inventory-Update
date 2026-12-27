@@ -12863,9 +12863,9 @@ public final class InWorldGameplayHarness {
                 EnderLinkProbe.schedule();
                 return;
             }
-            if (SCENARIO.equals("crashui")) {
+            if (SCENARIO.equals("crashui") || SCENARIO.equals("crashcurios")) {
                 add("cu-prepare", () -> server(() -> {
-                    CrashUtilitiesFixture.prepare(player());
+                    CrashUtilitiesFixture.prepare(player(), SCENARIO.equals("crashcurios"));
                     return true;
                 }), () -> taskDone() && CrashUtilitiesFixture.conserved(mc.player), () -> {}, 7);
                 add("cu-dashboard", () -> CrashUtilitiesFixture.open(mc),

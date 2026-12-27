@@ -33,3 +33,20 @@ def stage(version, game):
     pack.download(pin, game)
     runtime = "47.4.0" if version == "1.20.1" else pack.read_lock("atm10" if version == "1.21.1" else "atm11")["neoforge"]
     return runtime, {"crashutilities": VERSIONS[version]}, {"files": [pin]}
+
+
+class Curios:
+    PROFILES = ("1.21.1", "26.1.2")
+    BLOCKS = BLOCKS
+    FRAMES = FRAMES
+    CHECKS = CHECKS
+
+    @staticmethod
+    def stage(version, game):
+        runtime, expected, receipt = stage(version, game)
+        lock = pack.read_lock("atm10" if version == "1.21.1" else "atm11")
+        pin = next(row for row in lock["files"] if row["project"] == 309927)
+        pack.download(pin, game)
+        expected["curios"] = "9.6.1+1.21.1" if version == "1.21.1" else "15.0.1+26.1.2"
+        receipt["files"].append(pin)
+        return runtime, expected, receipt
