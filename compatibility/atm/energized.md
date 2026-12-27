@@ -66,7 +66,7 @@ The NeoForge 26.1.2 side panel explains the repeated difference of 2,592 body an
 
 The same 26.1.2 original's back capture showed page one while the desktop correctly showed the cover. Both clients observed the new page number. Each original navigation frame still showed the previous page, consistent with delayed rendering on the runner. The second-pattern comparison matched all three pages on NeoForge 26.1.2 even with the original six-tick settling interval. Later fixtures wait 14 stable ticks to reduce the chance of capturing a previous frame. The NeoForge 1.21.11 pair exercised that longer delay. Both second-pattern comparisons matched all 72,576 pixels of the Advanced Auto Crafter body after transfer.
 
-A cross-check against the publisher's 3.0 classes found 18 distinct screens using the menu-relative fluid handler across 20 machine IDs. Tank count bounds match the four pump wells, two on each of the advanced crusher, advanced pulverizer, filtration plant and stone solidifier, and one on every other interactive route. Creative Fluid Tank uses its own position-based selection message. Only the small tank and advanced pump have live fill and drain assertions. Nonempty machine progression, custom recipe sets, lectern use and multiple players editing one machine remain outside these comparisons.
+A cross-check against the publisher's 3.0 classes found 18 distinct screens using the menu-relative fluid handler across 20 machine IDs. Tank count bounds match the four pump wells, two on each of the advanced crusher, advanced pulverizer, filtration plant and stone solidifier, and one on every other interactive route. Creative Fluid Tank uses its own position-based selection message. The later checks below exercise a tank, a two-gauge solidifier, the four-gauge pump, powered smelting and lectern use. These comparisons do not exercise custom recipe sets or simultaneous edits by multiple players.
 
 At `8b6b7157d`, guide navigation passed in NeoForge 1.21.1 original [51885433775](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51885433775) (143 frames) and Fabric 26.2 desktop [51885440570](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51885440570) (1,035 checks and 144 captures). Both screens show the native page-one links, arrows and Done button. The original image has a highlighted forward arrow under the pointer. These are different targets, so they provide navigation evidence only. Fabric 26.2 original attempt [51886412021](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51886412021) failed on an HTTP 403 from Gradle's distribution host before Minecraft started. Attempt 2 completed on the same revision, including the three matching guide frames above.
 
@@ -78,6 +78,70 @@ For this Forge pair, comparison [51886937041](https://github.com/Salt-and-Fries/
 
 The first NeoForge 1.21.11 JEI build [51885846443](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51885846443) failed during compilation. The runtime bridge had gained the delegation method without opting into `RecipeBrowserNativeTransfer`. Revision `0e026286d` corrects that provider declaration. In [51887376875](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51887376875) the basic crafter passed, but the two advanced actions each failed client and server state checks. The original split registration used `Class.getResource` on the compatibility module to test for an optional class in a different module. Revision `46354c71d` uses the actual mod class loader without running the class initializer.
 
-The 26.1.2 NeoForge [earlier focused run](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51168336520) at `ea903893` recorded 1,098 checks. At `bdb8ab01`, original [51176272812](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51176272812) and desktop [51176280141](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51176280141) filled and drained each advanced pump gauge while requiring exactly 1,000 mB to change in only the selected tank. The Fabric fixture reads EP's own millibucket conversion from its droplet wrapper. The 2.15 screens predate interactive fluid gauges and side I/O.
+The 26.1.2 NeoForge [earlier focused run](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51168336520) at `ea903893` recorded 1,098 checks. At `bdb8ab01`, original [51176272812](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51176272812) and desktop [51176280141](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51176280141) filled and drained each advanced pump gauge while requiring exactly 1,000 mB to change in only the selected tank. The Fabric fixture reads EP's own millibucket conversion from its droplet wrapper. The 2.15 screens predate bucket transfer through meters and side I/O. The Creative Fluid Tank already had a separate fluid selector.
 
 The [paired artifact](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51179623957) compared 135 states. In `pairs-001.png` the Advanced Auto Crafter has one bright native hovered slot on the bottom row. At 2× scale that accounts for 1,024 differing pixels, the same count reported for the other two crafters. In `pairs-028.png` the solar charge levels differ at the top of the red fill. The measured 64–192 pixels on tiers I–V correspond to one to three UI rows across a 16-unit meter. Tiers VI and VII matched. Those captures do not show a displaced grid or missing artwork. A moving fill level cannot establish timing equivalence.
+
+## Processing and lectern use
+
+At `9e9c57c03` Forge 1.20.1 ran [52023484705](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52023484705) original
+(115 captures) and [52023480699](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52023480699) desktop (845 checks and 116 captures).
+NeoForge 26.1.2 ran [52023492556](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52023492556) original (157 captures) and
+[52023488633](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52023488633) desktop (1,104 checks and 158 captures).
+
+* Start with an empty Powered Furnace. Precharge its actual server energy
+  store and put two cobblestone in the player's first inventory cell.
+  Transfer them through the UI. The server must spend power to cook them.
+  Check the active process, visible progress and two stone in the output.
+  Move both back to the player and verify the server balance, empty furnace
+  slots and cursor. The charge step supplies test power and does not
+  exercise a generator or cable network.
+* Place the guide on an empty lectern, use it empty-handed, turn from the
+  cover to the first page and take it back with the book's own button.
+  Require the book back in the player's possession, an empty lectern and
+  no stale window. The Forge captures preserve the full page, navigation
+  arrows and take button.
+* On 3.0, insert a water bucket into the Stone Solidifier's left meter and
+  lava into the right one in separate transactions. Check 1,000 mB in the
+  selected tank, zero in the other and the corresponding bucket on the
+  cursor. Drain each with a right click. Read both client and server
+  values. The 26.1.2 lava comparison retains the full orange fill at the
+  right edge. These use the same source-coordinate projection as the
+  single tank and the pump's relocated second row.
+
+The paired reviews [52026010893](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52026010893) and [52026014527](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52026014527) used
+`79e45ab74` to compare these two sets of game captures. Both lectern
+pages matched in all 144,480 sampled pixels per frame. Both completed
+furnace bodies matched in all 34,992 sampled pixels, as did the buttons
+on their left. The running furnace differed by 0 pixels on 1.20.1 and
+16 on 26.1.2. The solidifier differed by 180 pixels for water and 396 for
+lava, returning to an exact match after each drain. The sampler compares
+the translated working area. Animated contents and process timing can
+change pixels within that area.
+
+The Creative Fluid Tank uses a separate fluid-type selector on 2.15
+and 3.0. Left-click the same meter first with water, then with the cursor
+empty. The first click must leave a full bucket. Return it to its source
+before clearing. Both sides must confirm the selected water and then
+an empty type. In the Fabric 26.1.2 original [52026543073](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52026543073) and
+desktop [52026539675](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52026539675), the first probe incorrectly expected an
+initial quantity of zero. EP's `InfinityFluidStorage` retains
+`Long.MAX_VALUE` droplets even while its fluid variant is blank.
+Use the publisher's `isEmpty()` predicate for this infinite store.
+Regular reservoirs still require exact millibucket quantities.
+
+The selector passed on the following hosted clients.
+
+| Target | Checkout | Original | Desktop | Checks / frames | Comparison |
+| --- | --- | --- | --- | --- | --- |
+| 1.20.1 Forge | `4da328d96` | [52026528924](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52026528924) | [52026525078](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52026525078) | 855 / 118 | [52027650235](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52027650235) |
+| 1.21.1 NeoForge | `4da328d96` | [52026536133](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52026536133) | [52026532645](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52026532645) | 1114 / 160 | [52027646662](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52027646662) |
+| 26.1.2 NeoForge | `4da328d96` | [52026550199](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52026550199) | [52026546684](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52026546684) | 1114 / 160 | [52027643099](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52027643099) |
+| 26.1.2 Fabric | `91b865d8d` | [52027600497](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52027600497) | [52027597063](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52027597063) | 1083 / 154 | Direct frames |
+
+In the Forge and NeoForge comparisons the cleared tank matched all
+34,992 sampled body pixels. The filled-state difference was 15,600
+pixels for 1.20.1 and 1.21.1 and 2,060 for 26.1.2. In the 1.21.1 pair,
+the desktop water appears brighter blue. The liquid height, gauge ticks,
+frame and full bucket on the cursor align. The cleared state, completed
+smelt body and guide page match in those three comparisons.

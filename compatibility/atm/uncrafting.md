@@ -67,7 +67,8 @@ the output for an absent book. The Forge layout now keeps a single
 162 × 54 region starting at (7, 16). The compact desktop at `79e45ab74`
 [passed 84 checks](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52025966916),
 including the retained height and origin, the six buttons and both wheel
-directions for each selector.
+directions for each selector. The paired review [52027003710](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52027003710) includes
+the crafted output and preview at the compact size.
 
 Review `tf-preview` against `tf-rebuilt` for ghost and live ingredient
 contrast and verify the red cost is legible. In `tf-placed`, check the
@@ -101,3 +102,12 @@ nothing carried, a fully open client lid and one server opener after
 several five-tick recount intervals. Close and require the stored diamonds,
 a closed lid and zero openers. These checks do not create a death cache or
 override the owner's access restrictions.
+
+At `5fa1b9f64`, the 1.20.1 Forge original [52028484993](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52028484993) and desktop
+[52028481277](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52028481277) (99 checks, 7 frames) cover the direct casket count.
+The 1.21.1 NeoForge desktop [52028464279](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52028464279) and the 26.1.2 Fabric
+desktop [52028472843](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52028472843) passed 113 checks with ten frames each. The
+26.1.2 Fabric original [52028477496](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52028477496) and desktop casket frames show
+all five rows, five diamonds in the bottom-right cell and the same
+title. The desktop moves the player slots to their own window and
+keeps controls clear of the first row.

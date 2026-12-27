@@ -91,6 +91,20 @@ renamed sword, the pristine anvil chips and the damaged anvil remains
 locked until its own close. Curios runs repeat this with an equipped
 source. This deterministic server probe supplements the ordinary Shift-click.
 
+The remaining modern pairs at `0bcdf60e1` preserved the wheel and native
+loom and anvil controls. Both NeoForge desktops passed 179 checks with
+22 captures including the equipped anvil pair. Both Fabric desktops passed
+147 checks with 18 captures, including the paired handheld anvils. In each
+desktop pair the second anvil stays clear of the first result and the
+player inventory.
+
+| Release | Original | Desktop |
+| --- | --- | --- |
+| 26.2 NeoForge | [52027350151](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52027350151) | [52027346928](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52027346928) |
+| 26.2 Fabric | [52027356483](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52027356483) | [52027353353](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52027353353) |
+| 26.3 NeoForge | [52027362544](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52027362544) | [52027359469](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52027359469) |
+| 26.3 Fabric | [52027370140](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52027370140) | [52027366356](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52027366356) |
+
 The tests use isolated clients with an integrated server. They do not cover
 every vanilla recipe and enchantment, remote latency or all possible
 third-party equipment providers. The [release audit](verification.md)

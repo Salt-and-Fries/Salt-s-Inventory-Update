@@ -166,6 +166,12 @@ the top left of the empty bag. In the 26.1.2 comparison, Auto Sort changes
 from OFF to ON and the direction from Descending to Ascending. The lock
 tooltip clears the two settings buttons on the left.
 
+The refreshed comparisons for 1.20.1 Forge [52027007208](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52027007208), 1.21.1
+NeoForge [52027013739](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52027013739) and 26.1.2 NeoForge [52027373911](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52027373911) each pair the
+`dank-dock` and `dank-cursor` frames. A paired capture documents the
+bag and cursor state. The save and reconnect assertions run separately
+in the desktop session.
+
 ### Save and reconnect
 
 The standalone desktop first closes normally and verifies the source is

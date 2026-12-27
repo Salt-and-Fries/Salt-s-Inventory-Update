@@ -40,3 +40,53 @@ At `c6220b314`, click **Start** and verify a job exists on the integrated server
 | --- | --- | --- | --- | ---: |
 | 1.21.1 | [51946536983](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51946536983) | [51946533429](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51946533429) | [51947300721](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51947300721) | 108 / 20 |
 | 26.1.2 | [51946544112](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51946544112) | [51946540529](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51946540529) | [51947304223](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51947304223) | 107 / 20 |
+
+## Universal terminals in equipment slots
+
+The crafting hotkey and right-click can open the same screen with different
+sources of authority. In [51956026894](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51956026894) and [51956034088](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51956034088) the desktop lost the
+equipped source. The opening stack must stay in its actual Curios slot or
+Trinkets belt. Looking for an equal stack in the hotbar would let a player
+replace the device, or make the wrong item unavailable.
+
+- With WTLib 15, the equipped route has no vanilla slot index. Use the
+  Curios or Trinkets source and keep the selected hand free.
+- On newer versions the equipment provider owns the slot. Bind the live
+  stack before accepting desktop actions. Exercise the real crafting hotkey
+  with the terminal equipped, withdraw and redeposit iron, replace the
+  device with a component-identical copy while connected, and reopen from
+  the new source. Remove the access point without dropping a block into
+  the player's empty hand. AE2 15 closes automatically. Later releases keep
+  the red disconnected message and refuse another withdrawal. Count all
+  17 ingots on the server and verify that the equipment slot unlocks.
+- On 26.2 only, WTLib 26.2.0-beta searches vanilla slots and AE2
+  26.2.1-alpha reconstructs a copy in its Curios locator. Both clients
+  missed the equipped hotkey in [52025645553](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52025645553) and [52025648989](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52025648989).
+  Keep a vanilla match first. For an equipped fallback, check WTLib's
+  active cards and resolve AE2's flat index through Curios' functional
+  slots, checking the item and components against the snapshot. Selection
+  and charge must apply to the live device. The comparison client confirms
+  the miss for 20 ticks before moving the device to the hand. Only its
+  screen artwork and in-menu actions provide a baseline for that release.
+  SIU must open from equipment. See also [52027632531](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52027632531) without WTLib
+  and [52027636033](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52027636033) without Curios.
+
+The 1.20.1 desktops recorded 33 checks and five captures each. The later
+desktops recorded 37 checks and six captures each. The detached grid,
+crafting area, selector and upgrade slots retain the native artwork.
+On 26.2 the two-line red message fits above the crafting area and the
+selector rail stays clear of the grid.
+
+| Target | Original | Desktop | Comparison | Handheld modes |
+| --- | --- | --- | --- | --- |
+| 1.20.1 Forge | [52027324047](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52027324047) | [52027320632](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52027320632) | [52028603168](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52028603168) | [51206118755](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51206118755) |
+| 1.20.1 Fabric | [52026760122](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52026760122) | [52026757049](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52026757049) | [52027639426](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52027639426) | [51192993969](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51192993969) |
+| 1.21.1 NeoForge | [52023806106](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52023806106) | [52026790344](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52026790344) | [52028607080](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52028607080) | [51195544617](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51195544617) |
+| 26.1.2 NeoForge | [52023813446](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52023813446) | [52026794030](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52026794030) | [52028610805](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52028610805) | [51205554692](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51205554692) |
+| 26.2 NeoForge | [52027593147](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52027593147) | [52027589053](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52027589053) | [52028599049](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52028599049) | [51200148153](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51200148153) |
+| 26.3 NeoForge | [52025655940](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52025655940) | [52026797287](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52026797287) | [52028614874](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52028614874) | [51200154286](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51200154286) |
+
+WTLib 15 cycles modes with a button. Version 19 opens a selector and the
+26 series exposes a permanent rail. The shipped 15 and 19 archives include
+a WUTSelectScreen class with no callers in either archive. The 26 releases
+omit it. The checks use the reachable controls in each release.

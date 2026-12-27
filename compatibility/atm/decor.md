@@ -51,3 +51,22 @@ The first 26.2 [NeoForge](https://github.com/Salt-and-Fries/Salt-s-Inventory-Upd
 In the extended 1.20.1 Fabric pair the Drawer with Books keeps the full translated title and 27 wells. The desktop moves secondary actions into the overflow button to leave room for that long title. The 26.3 Fabric pale oak Cabinet has enough header space to show the individual actions without crowding. Both desktop captures have aligned long and short edges and a single 32-item stack in the first cell.
 
 In ATM10 8.8 the [original](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51932205327) and [desktop](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51932201421) at `342b0230b` include the three projects together. Sheet 5 of the [paired review](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51934211573) shows Glass Cabinet, Drawer, Oak Drawer and Furniture Inventory. Each retains the title and 27 cells with the matching stack at top left. The side buttons clear the rightmost column, and long titles use the overflow button. The [ATM11 desktop](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51932209537) at the same checkout includes Macaw’s Furniture.
+
+## Storage Delight door state
+
+Storage Delight periodically asks whether the visible inventory belongs to
+a player. With a detached desktop session its six block counters only saw
+the player's inventory menu, so a door could close under an open window.
+`StorageOpenersMixin` lets the publisher apply its own identity check to
+each of that player's open sessions. The original menu is restored as soon
+as the check returns.
+
+At `5fa1b9f64`, the 1.21.1 NeoForge original [52028508231](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52028508231) and desktop
+[52028504412](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52028504412) (280 checks, 19 frames) and the 26.1.2 Fabric original
+[52028516490](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52028516490) and desktop [52028512309](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52028512309) (262 checks, 17 frames) checked
+each door on the client and server. The server must count one opener
+while the drawer or cabinet is in use and zero after closing. Contents
+must survive closing, except for the explicit transfer that empties the
+first Glass Cabinet. The 1.21.1 Drawer with Books comparison shows 32
+dirt in the upper-left cell in both views. The desktop retains the full
+title and puts secondary controls in the overflow menu.
