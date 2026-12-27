@@ -80,6 +80,7 @@ class FrameReview {
             boolean belt = label.matches("toolbelt-(storage|reopened|radial)");
             boolean requester = label.matches("ae2-request-(tail-disabled|tail-restored|return)");
             boolean moddedConduit = label.matches("eio-conduit-(heat|chemical)(-changed|-return|-filter)?");
+            boolean miner = label.startsWith("etech-miner-");
             boolean ioScene = label.equals("eio-control-io");
             boolean forgeFilters = files.contains("eio-entity_filter.png");
             boolean enderRows = forgeFilters
@@ -89,7 +90,7 @@ class FrameReview {
             boolean frequency = label.matches("ender-(item|fluid)(-(personal-|team-)?(edit|reopen)|-handoff)?");
             if (!Files.isRegularFile(left) || !Files.isRegularFile(right)) {
                 notes.append(label).append(Files.isRegularFile(left) ? ",original only\n" : ",desktop only\n");
-                if (catalog || scoped || attachment || water || xyTank || foundry || drawer || furnace || transferLabel || industrial || sushi || mystical || pipe || fluxName || requester || frequency || enderRows || ioScene || moddedConduit || label.startsWith("cloud-") || create != null || label.equals("crashed-ship")
+                if (catalog || scoped || attachment || water || xyTank || foundry || drawer || furnace || transferLabel || industrial || sushi || mystical || pipe || fluxName || requester || frequency || enderRows || ioScene || miner || moddedConduit || label.startsWith("cloud-") || create != null || label.equals("crashed-ship")
                         || label.startsWith("energy-") || label.startsWith("collector-")
                         || label.startsWith("rf-") || refinedGrid(label) || belt || laserPage || label.startsWith("laser-node")
                         || shelf || colony || ars || magica || relicHint || jewelry || astral || vest || aura || station || boat || meter || torch || room || pylon || pocket || starlight || coven || label.startsWith("occnet-order")
@@ -108,6 +109,7 @@ class FrameReview {
             var observation = "paired";
             if (attachment) observation = compareAttachment(label, a, b, files.contains("pipe-md-fluid-upgrades.png"), missing);
             if (water) observation = compareWater(label, a, b, missing);
+            if (miner) observation = compareMiner(label, a, b, missing);
             if (moddedConduit) observation = compareModdedConduit(label, a, b, missing);
             if (ioScene) observation = compareEnderScene(a, b, files.contains("eio-primitive_alloy_smelter.png"), missing);
             if (enderRows) observation = compareEnderRows(label, a, b, forgeFilters, missing);
@@ -3266,6 +3268,28 @@ class FrameReview {
             for (int i = x; i < x + w; i++)
                 if (a.getRGB(i, j) != b.getRGB(i + dx, j + dy)) diff++;
         return diff;
+    }
+
+    private static String compareMiner(String label, BufferedImage a, BufferedImage b,
+                                       java.util.List<String> missing) throws IOException {
+        if (a.getWidth() != 1280 || a.getHeight() != 900 || b.getWidth() != 1280 || b.getHeight() != 900)
+            throw new IOException("Expected scale-2 Void Miner captures for " + label);
+        int panel, tabs;
+        if (label.endsWith("-auto") || label.endsWith("-drops")) {
+            // Full-size native dialog including the entire list and its scrollbar.
+            panel = differences(a, b, 468, 286, 344, 326, 0, 0);
+            tabs = differences(a, b, 440, 292, 24, 24, 0, 0);
+        } else {
+            // The machine keeps the dark well and gauges. Its two tabs move
+            // together to the outside edge of the SIU frame below the title.
+            var art = a.getRGB(480, 314, 320, 112, null, 0, 320);
+            var shift = align(b, art, 480, 314, 320, 112, -24);
+            panel = shift.pixels;
+            tabs = differences(a, b, 440, 290, 24, 24, shift.dx - 8, shift.dy + 8)
+                    + differences(a, b, 440, 318, 24, 24, shift.dx - 8, shift.dy + 8);
+        }
+        if (panel != 0 || tabs != 0) missing.add(label + " changed pixels in panel=" + panel + " tabs=" + tabs);
+        return "panel=" + panel + " tabs=" + tabs;
     }
 
     private static String compareModdedConduit(String label, BufferedImage a, BufferedImage b,
