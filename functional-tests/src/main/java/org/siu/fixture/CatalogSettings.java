@@ -40,8 +40,9 @@ public final class CatalogSettings {
         }, () -> showing(DEIMOS) && length().getValue().equals(String.valueOf(original)),
                 () -> capture.accept("deimos-length"), 8);
         String changed = "12";
+        // Deimos previews the field on tick. Cancel reloads the saved file.
         steps.add("deimos-edit", () -> edit(changed), () -> length().getValue().equals(changed)
-                && value() == original && original != 12, () -> capture.accept("deimos-edit"), 6);
+                && value() == 12 && original != 12, () -> capture.accept("deimos-edit"), 6);
         steps.add("deimos-cancel", () -> press(CommonComponents.GUI_CANCEL),
                 () -> active.get() == null && value() == original, () -> {}, 6);
         steps.add("deimos-reopen", this::config, () -> showing(DEIMOS) && length().getValue().equals(String.valueOf(original)),

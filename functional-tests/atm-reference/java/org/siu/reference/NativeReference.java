@@ -353,7 +353,7 @@ final class NativeReference {
             if (!plan.scenario.equals("atm11")) creativeSearch();
         }
         if (plan.scenario.equals("macaw")) new CreativeSearch().catalog("macaw", CatalogProbe.macaw());
-        if (plan.scenario.equals("catalogitems")) new CreativeSearch().catalog("catalogitems", CatalogProbe.catalogItems());
+        if (plan.scenario.equals("catalogitems")) new CreativeSearch().catalog("catalogitems", CatalogProbe.catalogItems(loaded));
         if (plan.scenario.equals("tabfocus") || plan.scenario.equals("tabmanual")) creativeSearch();
         if (plan.scenario.equals("sticks")) {
             if (loaded.containsKey("curios")) equippedStation();
@@ -4267,7 +4267,7 @@ final class NativeReference {
         private void catalog(String label, List<CatalogProbe> probes) {
             new TooltipsProbe().openCreative();
             for (var sample : probes) {
-                var mod = sample.mod;
+                var mod = sample.label;
                 steps.add(new Step(mod + (sample.sharedTab() ? "-tab-start" : "-category"),
                         () -> selectPagedCategory(sample.category()),
                         () -> sample.first(containerScreen().getMenu().getSlot(0).getItem()), 9, () -> {
@@ -4302,8 +4302,8 @@ final class NativeReference {
                     Client.hover(mc, containerScreen(), slot.x + 8, slot.y + 8);
                 }, () -> screenField(containerScreen(), "hoveredSlot") == containerScreen().getMenu().getSlot(0),
                         10, () -> capture(mod + "-search", "")));
-                if (label.equals("catalogitems")) {
-                    int slot = 6 + probes.indexOf(sample);
+                if (label.equals("catalogitems") && !mod.equals("factory-subtype")) {
+                    int slot = probes.indexOf(sample);
                     org.siu.fixture.CatalogItems.transfer(sample, slot,
                             (name, start, ready, verify, ticks) -> steps.add(new Step(name, start, ready, ticks, verify)),
                             () -> containerScreen().getMenu().getSlot(0).getItem(),

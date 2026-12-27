@@ -2366,6 +2366,8 @@ def verify(plan, expected, output):
         for name in client.PANELS[plan["scenario"]].FRAMES:
             required[name] = "net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen"
         if plan["scenario"] == "catalogitems":
+            frames, _ = client.catalogitems.additional(expected)
+            required.update(dict.fromkeys(frames, "net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen"))
             required.update(client.catalogitems.SETTINGS)
     elif plan["scenario"] == "fuel":
         for name, block in client.fuel.blocks(plan["minecraft"]).items():

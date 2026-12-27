@@ -12976,7 +12976,7 @@ public final class InWorldGameplayHarness {
                 return;
             }
             if (SCENARIO.equals("catalogitems")) {
-                addCatalog("catalogitems", CatalogProbe.catalogItems());
+                addCatalog("catalogitems", CatalogProbe.catalogItems(loadedMods()));
                 ItemCatalogProbe.settings();
                 return;
             }
@@ -31641,7 +31641,7 @@ public final class InWorldGameplayHarness {
         add(label + "-open", () -> InventoryDesktopScreen.openOrToggleCreative(mc),
                 () -> windowKind("CREATIVE") != null, () -> {}, 10);
         for (var sample : probes) {
-            var mod = sample.mod;
+            var mod = sample.label;
             add(mod + (sample.sharedTab() ? "-tab-start" : "-category"), () -> selectCreativeCategory(sample.id()),
                     () -> call(screen(), "selectedCreativeTab", windowKind("CREATIVE")) == sample.category(), () -> {
                 var actual = ((Collection<?>) call(screen(), "creativeVisibleItems", windowKind("CREATIVE")))
@@ -31684,7 +31684,8 @@ public final class InWorldGameplayHarness {
                 }
                 capture(mod + "-search");
             }, 10);
-            if (label.equals("catalogitems")) ItemCatalogProbe.transfer(sample, 6 + probes.indexOf(sample));
+            if (label.equals("catalogitems") && !mod.equals("factory-subtype"))
+                ItemCatalogProbe.transfer(sample, probes.indexOf(sample));
         }
         add(label + "-close", InWorldGameplayHarness::closeWindows, () -> nativeScreen() == null, () -> {}, 6);
         add(label + "-reset", () -> server(() -> { command("gamemode survival @a"); return null; }),
@@ -31702,7 +31703,7 @@ public final class InWorldGameplayHarness {
         private static int y() { return (int) call(screen(), "creativePanelY", windowKind("CREATIVE")) + 12; }
 
         static void scroll(CatalogProbe sample) {
-            add(sample.mod + "-category", () -> {
+            add(sample.label + "-category", () -> {
                 var context = TooltipsProbe.context();
                 int x = x(), y = y();
                 org.siu.fixture.CatalogItems.reveal(sample, cell -> {
@@ -31710,7 +31711,7 @@ public final class InWorldGameplayHarness {
                     return hit == null ? ItemStack.EMPTY : hit.stack();
                 }, () -> HostedInput.scroll(screen(), VersionInfo.MINECRAFT_VERSION, x, y, -1));
                 hudPointerAt(4, 4);
-            }, () -> true, () -> capture(sample.mod + "-category"), 8);
+            }, () -> true, () -> capture(sample.label + "-category"), 8);
         }
 
         static void transfer(CatalogProbe sample, int slot) {

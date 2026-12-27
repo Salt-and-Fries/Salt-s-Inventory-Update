@@ -1563,6 +1563,10 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         menus = set()
         fixture = villages if scenario == "villagesprod" else PANELS[scenario]
         frames.update(fixture.FRAMES)
+        if scenario == "catalogitems":
+            extra_frames, extra_checks = catalogitems.additional(expected)
+            frames.update(extra_frames)
+            required.update(extra_checks)
         if scenario == "bindings":
             frames.update(bindings.DESKTOP)
             required.update(bindings.DESKTOP)

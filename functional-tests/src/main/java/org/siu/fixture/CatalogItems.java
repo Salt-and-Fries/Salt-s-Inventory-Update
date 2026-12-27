@@ -21,33 +21,43 @@ public final class CatalogItems {
         var entries = sample.category().getDisplayItems();
         int index = 0;
         for (var item : entries) {
-            if (sample.belongs(item)) break;
+            if (sample.matches(item)) break;
             index++;
         }
         int firstRow = Math.min(index / 9, Math.max(0, (entries.size() + 8) / 9 - 5));
         for (int row = 0; row < firstRow; row++) scroll.run();
-        for (int i = 0; i < 45; i++) if (sample.belongs(cell.apply(i))) return;
+        for (int i = 0; i < 45; i++) if (sample.matches(cell.apply(i))) return;
         throw new IllegalStateException("No " + sample.mod + " visible in " + sample.id());
     }
 
     public static void transfer(CatalogProbe sample, int slot, KeyBindings.Steps steps,
                                 Supplier<ItemStack> first, Runnable take, Runnable place, Supplier<ItemStack> cursor,
                                 Consumer<Consumer<ServerPlayer>> server, BooleanSupplier done, Consumer<String> capture) {
-        String mod = sample.mod;
+        String mod = sample.label;
         var selected = new ItemStack[1];
         var mc = Minecraft.getInstance();
         steps.add(mod + "-pickup", () -> {
             var stack = first.get();
             if (!sample.found(stack) || !cursor.get().isEmpty() || !mc.player.getInventory().getItem(slot).isEmpty())
                 throw new IllegalStateException("Invalid Creative source or occupied destination for " + mod);
-            if (BuiltInRegistries.MENU.keySet().stream().anyMatch(id -> id.getNamespace().equals(mod)))
+            String owner = sample.mod.equals("minecraft") ? "repeatable_trial_vaults" : sample.mod;
+            if (BuiltInRegistries.MENU.keySet().stream().anyMatch(id -> id.getNamespace().equals(owner)))
                 throw new IllegalStateException("Review newly registered menu for " + mod);
+            var lines = Screen.getTooltipFromItem(mc, stack);
+            String reset = Component.translatable("tooltip.rtv.can_reset_vaults").getString();
+            long resetHints = lines.stream().filter(line -> reset.equals(line.getString())).count();
+            if (resetHints != (owner.equals("repeatable_trial_vaults") ? 1 : 0))
+                throw new IllegalStateException("Wrong Trial Vault hint count on " + mod + ": " + resetHints);
+            if (owner.equals("allthecompressed")) {
+                String quantity = Component.translatable("tooltip.allthecompressed.quantity", "9").getString();
+                if (lines.stream().noneMatch(line -> quantity.equals(line.getString())))
+                    throw new IllegalStateException("Missing compressed block count, observed " + lines);
+            }
             if (mod.equals("factory_blocks")) {
                 var id = BuiltInRegistries.ITEM.getKey(stack.getItem()).getPath();
                 String key = "item.factory_blocks." + id + ".tooltip";
                 String variant = Component.translatable(key).getString();
-                if (variant.equals(key) || Screen.getTooltipFromItem(mc, stack).stream()
-                        .noneMatch(line -> variant.equals(line.getString())))
+                if (variant.equals(key) || lines.stream().noneMatch(line -> variant.equals(line.getString())))
                     throw new IllegalStateException("Missing Factory Block variant " + id + " / " + variant);
             }
             selected[0] = stack.copy();

@@ -1,8 +1,10 @@
 package org.siu.fixture;
 
+import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.ItemStack;
@@ -13,6 +15,7 @@ public final class CatalogProbe {
             "mcwlights", "mcwpaths", "mcwroofs", "mcwstairs", "mcwtrpdoors", "mcwwindows");
 
     public final String mod;
+    public final String label;
     public final boolean searchableCategory;
     private final String tabId;
     private final String itemId;
@@ -20,9 +23,15 @@ public final class CatalogProbe {
     private String query;
 
     private CatalogProbe(String mod, String tab, String item, boolean searchableCategory) {
+        this(mod, mod, tab, item, null, searchableCategory);
+    }
+
+    private CatalogProbe(String label, String mod, String tab, String item, String query, boolean searchableCategory) {
+        this.label = label;
         this.mod = mod;
         this.tabId = tab;
         this.itemId = item;
+        this.query = query;
         this.searchableCategory = searchableCategory;
     }
 
@@ -30,10 +39,31 @@ public final class CatalogProbe {
         return MACAW_MODS.stream().map(mod -> new CatalogProbe(mod, null, null, false)).toList();
     }
 
-    public static List<CatalogProbe> catalogItems() {
-        return List.of(new CatalogProbe("connectedglass", null, null, false),
-                new CatalogProbe("factory_blocks", "minecraft:building_blocks", null, false),
-                new CatalogProbe("laserbridges", "minecraft:redstone_blocks", null, false));
+    public static List<CatalogProbe> catalogItems(Map<String, ?> mods) {
+        var probes = new ArrayList<CatalogProbe>();
+        probes.add(new CatalogProbe("connectedglass", null, null, false));
+        probes.add(new CatalogProbe("factory_blocks", "minecraft:building_blocks", null, false));
+        probes.add(new CatalogProbe("laserbridges", "minecraft:redstone_blocks", null, false));
+        if (mods.containsKey("wstweaks")) {
+            probes.add(new CatalogProbe("wstweaks", "minecraft:combat", null, false));
+            probes.add(new CatalogProbe("wstweaks-fragment", "wstweaks", "minecraft:ingredients",
+                    "wstweaks:fragment", "wither skull fragment", false));
+        }
+        if (mods.containsKey("rangedpumps"))
+            probes.add(new CatalogProbe("rangedpumps", "rangedpumps", null, "rangedpumps:pump", "rangedpumps:pump", false));
+        if (mods.containsKey("allthecompressed"))
+            probes.add(new CatalogProbe("allthecompressed", "allthecompressed", null,
+                    "allthecompressed:acacia_log_1x", "acacia log 1x", false));
+        if (mods.containsKey("repeatable_trial_vaults")) {
+            probes.add(new CatalogProbe("trial-key", "minecraft", "minecraft:ingredients",
+                    "minecraft:trial_key", "trial key", false));
+            probes.add(new CatalogProbe("ominous-trial-key", "minecraft", "minecraft:ingredients",
+                    "minecraft:ominous_trial_key", "ominous trial key", false));
+        }
+        // Search the tooltip independently of the common name, after all pickups.
+        probes.add(new CatalogProbe("factory-subtype", "factory_blocks", "minecraft:building_blocks",
+                "factory_blocks:factory", "dotted rusty plate", false));
+        return probes;
     }
 
     public boolean sharedTab() { return tabId != null && tabId.startsWith("minecraft:"); }
@@ -80,11 +110,13 @@ public final class CatalogProbe {
         return query;
     }
 
-    private boolean matches(ItemStack stack) {
+    boolean matches(ItemStack stack) {
         return belongs(stack) && (itemId == null || itemId.equals(String.valueOf(BuiltInRegistries.ITEM.getKey(stack.getItem()))));
     }
 
-    public boolean found(ItemStack stack) { return matches(stack) && name(stack).contains(query()); }
+    public boolean found(ItemStack stack) {
+        return matches(stack) && (query().equals(itemId) || label.equals("factory-subtype") || name(stack).contains(query()));
+    }
 
     private static String name(ItemStack stack) {
         return stack.getHoverName().getString().toLowerCase(Locale.ROOT);
