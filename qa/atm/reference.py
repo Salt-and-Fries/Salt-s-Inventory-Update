@@ -738,7 +738,7 @@ def verify(plan, expected, output):
     if plan["scenario"] == "spells":
         required["spells-research"] = client.spells.RESEARCH
         for label in client.spells.STATIONS:
-            owner = label.removesuffix("-crafted").removesuffix("-preview")
+            owner = "spells-forge" if label in client.spells.FORGE_PAGES else label.removesuffix("-crafted").removesuffix("-preview")
             block = client.spells.BLOCKS[owner]
             frame = report["frames"][label]
             screen = client.spells.PACKAGE + block.split(":")[1] + "." + client.spells.SCREENS[owner]

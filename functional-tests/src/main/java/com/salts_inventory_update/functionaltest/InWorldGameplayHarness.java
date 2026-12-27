@@ -30832,6 +30832,35 @@ public final class InWorldGameplayHarness {
                 InWorldGameplayHarness::taskDone, () -> check(name + "-authority", Boolean.TRUE.equals(task.join())), 4);
     }
 
+    private static final class ScrollForgeProbe {
+        private static Object panel() { return field(field(activeWindow, "apiState"), "screen"); }
+
+        static void schedule(SpellbookFixture.Cards cards) {
+            add("spells-forge-first", () -> {}, () -> cards.selected(panel(), currentSession().menu(), 0), () -> {}, 5);
+            add("spells-forge-wheel", () -> {
+                var anchor = slotPoint(37);
+                HostedInput.scroll(screen(), VersionInfo.MINECRAFT_VERSION, anchor[0] + 93, anchor[1], -1);
+            }, () -> cards.page(panel(), 1), () -> {}, 6);
+            add("spells-forge-next", () -> {
+                var anchor = slotPoint(37);
+                clickAt(anchor[0] + 93, anchor[1]);
+            }, () -> cards.selected(panel(), currentSession().menu(), 1),
+                    () -> capture("spells-forge-next"), 9);
+            add("spells-forge-identity", () -> server(() -> cards.matches(serverMenu().getSlot(39).getItem())),
+                    InWorldGameplayHarness::taskDone, () -> check("spells-forge-card-server", Boolean.TRUE.equals(task.join())), 6);
+            for (boolean down : new boolean[]{true, false}) {
+                var label = down ? "spells-forge-end" : "spells-forge-top";
+                add(label, () -> {
+                    // Scroll Forge's paper center is (43,25). The rail spans (199,15)..(211,71).
+                    var anchor = slotPoint(37);
+                    int x = anchor[0] + 162, top = anchor[1] - 3, bottom = anchor[1] + 41;
+                    HostedInput.drag(screen(), VersionInfo.MINECRAFT_VERSION, x, down ? top : bottom, x, down ? bottom : top);
+                }, () -> cards.page(panel(), down ? -1 : 0) && cards.matches(currentSession().menu().getSlot(39).getItem()),
+                        () -> capture(label), 8);
+            }
+        }
+    }
+
     private static void spellcraft(String label) {
         addTankInventory(label);
         var inputs = SpellbookFixture.inputs(label);
@@ -30860,7 +30889,9 @@ public final class InWorldGameplayHarness {
         add(label + "-preview", () -> {},
             () -> SpellbookFixture.scroll(label, currentSession().menu().getSlot(output).getItem()),
             () -> capture(label + "-preview"), 9);
-        if (SpellbookFixture.FORGE.equals(label)) add("spells-forge-handoff", () -> server(() -> {
+        var cards = SpellbookFixture.FORGE.equals(label) ? new SpellbookFixture.Cards() : null;
+        if (cards != null) ScrollForgeProbe.schedule(cards);
+        if (cards != null) add("spells-forge-handoff", () -> server(() -> {
             // Two real publisher menus on one tile. A second network client isn't needed
             // to check the owner pointer and recompute the remaining viewer's preview.
             var owner = serverMenu();
@@ -30872,7 +30903,7 @@ public final class InWorldGameplayHarness {
             call(handler, "releaseViewer", later);
             later.removed(player());
             return preserved && field(tile, "menu") == owner
-                    && SpellbookFixture.scroll(label, owner.getSlot(output).getItem());
+                    && cards.matches(owner.getSlot(output).getItem());
         }), InWorldGameplayHarness::taskDone,
                 () -> check("spells-forge-handoff-safe", Boolean.TRUE.equals(task.join())), 5);
         add(label + "-extract", () -> {
@@ -30881,8 +30912,10 @@ public final class InWorldGameplayHarness {
             else clickSlot(output, left());
         }, () -> carried() == 1 && !DesktopContainerClient.hasPendingSlotMutations(), () -> {}, 8);
         add(label + "-keep", () -> pickPlayer(9), () -> carried() == 0 && !DesktopContainerClient.hasPendingSlotMutations()
-                && SpellbookFixture.complete(label, mc.player, currentSession().menu()), () -> capture(label + "-crafted"), 9);
+                && SpellbookFixture.complete(label, mc.player, currentSession().menu())
+                && (cards == null || cards.matches(mc.player.getInventory().getItem(9))), () -> capture(label + "-crafted"), 9);
         add(label + "-server", () -> server(() -> SpellbookFixture.complete(label, player(), serverMenu())
+                && (cards == null || cards.matches(player().getInventory().getItem(9)))
                 && (!book || SpellbookFixture.equipped(player(), true))),
             InWorldGameplayHarness::taskDone, () -> check(label + "-balance", Boolean.TRUE.equals(task.join())), 5);
     }

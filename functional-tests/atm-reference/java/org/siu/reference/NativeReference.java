@@ -3958,6 +3958,32 @@ final class NativeReference {
                 () -> true, 6, () -> {}));
     }
 
+    private final class ScrollForgeProbe {
+        void schedule(SpellbookFixture.Cards cards, String block) {
+            steps.add(new Step("spells-forge-first", () -> {},
+                    () -> cards.selected(containerScreen(), mc.player.containerMenu, 0), 5, () -> {}));
+            steps.add(new Step("spells-forge-wheel", () -> {
+                var gui = containerScreen();
+                HostedInput.scroll(gui, plan.minecraft, (int) screenField(gui, "leftPos") + 136,
+                        (int) screenField(gui, "topPos") + 25, -1);
+            }, () -> cards.page(containerScreen(), 1), 6, () -> {}));
+            steps.add(new Step("spells-forge-next", () -> Client.click(containerScreen(), 136, 25),
+                    () -> cards.selected(containerScreen(), mc.player.containerMenu, 1),
+                    9, () -> capture("spells-forge-next", block)));
+            steps.add(new Step("spells-forge-identity", () -> server(p -> require(cards.matches(p.containerMenu.getSlot(39).getItem()),
+                    "Scroll Forge preview differs from selected card")), () -> true, 6, () -> {}));
+            for (boolean down : new boolean[]{true, false}) {
+                var label = down ? "spells-forge-end" : "spells-forge-top";
+                steps.add(new Step(label, () -> {
+                    var gui = containerScreen();
+                    int x = (int) screenField(gui, "leftPos") + 205, top = (int) screenField(gui, "topPos") + 22;
+                    HostedInput.drag(gui, plan.minecraft, x, down ? top : top + 44, x, down ? top + 44 : top);
+                }, () -> cards.page(containerScreen(), down ? -1 : 0) && cards.matches(mc.player.containerMenu.getSlot(39).getItem()),
+                        8, () -> capture(label, block)));
+            }
+        }
+    }
+
     private void spellcraft(String label, String block) {
         var inputs = SpellbookFixture.inputs(label);
         for (int i = 0; i < inputs.length; i++) {
@@ -3983,11 +4009,16 @@ final class NativeReference {
         steps.add(new Step(label + "-preview", () -> {},
             () -> SpellbookFixture.scroll(label, mc.player.containerMenu.getSlot(output).getItem()),
             9, () -> capture(label + "-preview", block)));
+        var cards = SpellbookFixture.FORGE.equals(label) ? new SpellbookFixture.Cards() : null;
+        if (cards != null) new ScrollForgeProbe().schedule(cards, block);
         steps.add(new Step(label + "-extract", () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(output)),
-            () -> SpellbookFixture.scroll(label, mc.player.containerMenu.getCarried()), 8, () -> {}));
+            () -> SpellbookFixture.scroll(label, mc.player.containerMenu.getCarried())
+                    && (cards == null || cards.matches(mc.player.containerMenu.getCarried())), 8, () -> {}));
         steps.add(new Step(label + "-keep", () -> Client.click(containerScreen(), playerSource(9)),
-            () -> SpellbookFixture.complete(label, mc.player, mc.player.containerMenu), 9, () -> {
-                server(p -> require(SpellbookFixture.complete(label, p, p.containerMenu), "Unbalanced " + label));
+            () -> SpellbookFixture.complete(label, mc.player, mc.player.containerMenu)
+                    && (cards == null || cards.matches(mc.player.getInventory().getItem(9))), 9, () -> {
+                server(p -> require(SpellbookFixture.complete(label, p, p.containerMenu)
+                        && (cards == null || cards.matches(p.getInventory().getItem(9))), "Unbalanced " + label));
                 capture(label + "-crafted", block);
             }));
     }
