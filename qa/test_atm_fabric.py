@@ -161,7 +161,8 @@ class FabricFixtureTests(unittest.TestCase):
                                       "561885": "justzoom", "410295": "konkrete", "J81TRJWm": "konkrete",
                                       "232131": "defaultoptions", "1099143": "keybindspurger"})
                     if profile.startswith("enchants-"):
-                        names.update({"250419": "enchdesc", "5faXoLqX": "iceberg", "1OE8wbN0": "prism"})
+                        names.update({"250419": "enchdesc", "5faXoLqX": "iceberg", "1OE8wbN0": "prism",
+                                      "549225": "framework"})
                     write_jar(path, names.get(pin["project_id"], mod))
                     if profile.startswith("villagesdata-") and pin["version_id"] in client.villages.Data.RESOURCES:
                         with ZipFile(path, "a") as jar:
@@ -490,6 +491,8 @@ class FabricFixtureTests(unittest.TestCase):
                         components.add("bookshelf")
                     if mc != "1.20.1":
                         components.add("prickle")
+                    if mc == "26.3":
+                        components.add("framework")
                     self.assertEqual(set(expected), components)
                 elif profile.startswith("nutrition-"):
                     components = {"fabric-api", "fabricloader", "appleskin"}

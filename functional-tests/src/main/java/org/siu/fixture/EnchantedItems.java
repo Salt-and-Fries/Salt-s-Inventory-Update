@@ -1,6 +1,7 @@
 package org.siu.fixture;
 
 import java.io.IOException;
+import java.lang.ref.WeakReference;
 import java.lang.reflect.Proxy;
 import java.nio.file.Path;
 import java.util.List;
@@ -33,8 +34,9 @@ public record EnchantedItems(String version, Consumer<Consumer<ServerPlayer>> se
         void add(String label, Runnable start, BooleanSupplier ready, Runnable verify, int ticks);
     }
 
-    public void schedule(Map<String, ?> mods, Runnable open, BooleanSupplier inventory,
+    public void schedule(Map<String, ?> mods, Supplier<?> active, Runnable open, BooleanSupplier inventory,
                          IntConsumer hover, Runnable close, BooleanSupplier closed) {
+        var events = mods.containsKey("framework") ? new FrameworkScreens() : null;
         boolean debug = mods.containsKey("libtooltips");
         boolean booksOnly = version.equals("1.21.1") && mods.containsKey("neoforge");
         var mc = Minecraft.getInstance();
@@ -52,7 +54,10 @@ public record EnchantedItems(String version, Consumer<Consumer<ServerPlayer>> se
                 && mc.player.getInventory().getItem(10).is(Items.DIAMOND_SWORD)
                 && mc.player.getInventory().getItem(11).is(Items.BOOK)
                 && (!debug || key(mc.player.getInventory().getItem(12)).equals("libtooltips:debug")), () -> {}, 6);
-        steps.add("ench-open", open, inventory, () -> {}, 8);
+        steps.add("ench-open", () -> {
+            if (events != null) events.observe();
+            open.run();
+        }, inventory, () -> {}, 8);
         point("ench-book", 9, true, false, inventory, hover);
         point("ench-sword", 10, !booksOnly, false, inventory, hover);
         point("ench-plain", 11, false, false, inventory, hover);
@@ -62,7 +67,56 @@ public record EnchantedItems(String version, Consumer<Consumer<ServerPlayer>> se
             point("ench-collapsed", 12, false, false, inventory, hover);
         }
         point("ench-return", 9, true, false, inventory, hover);
+        if (events != null) steps.add("ench-framework-render", () -> {},
+                () -> events.drew(active.get()), () -> {}, 3);
         steps.add("ench-close", close, closed, this::checkClosed, 5);
+        if (events != null) steps.add("ench-framework-close", () -> {},
+                () -> events.closed && active.get() == null, () -> {}, 3);
+    }
+
+    /** Observe the publisher's real callbacks from Gui (Fabric) or ScreenEvent (NeoForge). */
+    private static final class FrameworkScreens {
+        // Framework has no unregister method. Never let a listener keep a closed world alive.
+        private WeakReference<Screen> owner = new WeakReference<>(null);
+        private int opens;
+        private int frames;
+        private boolean closed;
+
+        void observe() {
+            listen("OPENED", "Opened", view -> {
+                if (view != null && !closed) {
+                    owner = new WeakReference<>(view);
+                    opens++;
+                }
+            });
+            listen("AFTER_EXTRACT", "AfterExtract", view -> {
+                if (view != null && owner.refersTo(view)) frames++;
+            });
+            listen("CLOSED", "Closed", view -> {
+                if (view != null && owner.refersTo(view)) {
+                    owner.clear();
+                    closed = true;
+                }
+            });
+        }
+
+        boolean drew(Object screen) { return owner.get() == screen && screen != null && opens == 1 && frames > 1 && !closed; }
+
+        private static void listen(String field, String type, Consumer<Screen> listener) {
+            try {
+                var events = Class.forName("com.mrcrayfish.framework.api.event.client.FrameworkScreenEvents");
+                var callback = Class.forName(events.getName() + "$" + type);
+                var registration = events.getField(field).get(null);
+                var proxy = Proxy.newProxyInstance(callback.getClassLoader(), new Class<?>[]{callback},
+                        (self, method, args) -> {
+                            if (method.getName().equals("handle")) listener.accept((Screen) args[0]);
+                            return null;
+                        });
+                registration.getClass().getMethod("register", Object.class).invoke(registration, proxy);
+            } catch (ReflectiveOperationException failure) {
+                throw new IllegalStateException("Missing Framework callback " + field, failure);
+            }
+        }
     }
 
     public boolean needsChest(Map<String, ?> mods) {

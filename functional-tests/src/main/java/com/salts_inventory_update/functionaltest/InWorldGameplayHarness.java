@@ -33568,7 +33568,7 @@ public final class InWorldGameplayHarness {
                         capture(name);
                     }, InWorldGameplayHarness::add);
             var mods = loadedMods();
-            fixture.schedule(mods, () -> InventoryDesktopScreen.openOrToggleInventory(mc),
+            fixture.schedule(mods, InWorldGameplayHarness::nativeScreen, () -> InventoryDesktopScreen.openOrToggleInventory(mc),
                     () -> windowKind("INVENTORY") != null, index -> {
                         var slot = slotPoint(0, index, windowKind("INVENTORY"));
                         hudPointerAt(slot[0], slot[1]);

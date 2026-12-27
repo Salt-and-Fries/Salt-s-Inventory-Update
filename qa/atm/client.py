@@ -1673,6 +1673,8 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
             required.update(("ench-chest-owned", "ench-move", "ench-authority"))
         if scenario == "enchants" and mc == "1.21.11":
             required.add("ench-rendered")
+        if scenario == "enchants" and mc == "26.3":
+            required.update(("ench-framework-render", "ench-framework-close"))
         if scenario == "enchants" and "libtooltips" in expected:
             frames.update(enchants.LIBRARY)
             required.update(name + "-owned" for name in enchants.LIBRARY)

@@ -3,7 +3,7 @@
 import json
 from pathlib import Path
 
-from . import fabric, landmarks
+from . import catalogfiles, fabric, landmarks
 
 PINS = json.loads(Path(__file__).with_suffix(".json").read_bytes())
 PROFILES = landmarks.PROFILES
@@ -17,8 +17,18 @@ def chest(version, mods):
     return version == "1.21.11" or ("neoforge" in mods and version in ("1.21.1", "26.1.2"))
 
 
+def inputs(version, loader):
+    files = PINS[version + ("-fabric" if loader == "fabric" else "")]
+    if version == "26.3":
+        # No matching Configured/Furniture releases. Observe Framework's screen
+        # callbacks around the same real inventory and tooltips on both loaders.
+        framework, = catalogfiles.inputs(version, loader, {"framework": "framework"}, {})
+        files = files | {"framework": dict(framework, release=framework["filename"][:-4].rsplit("-", 1)[1])}
+    return files
+
+
 def stage(version, game):
-    files = PINS[version]
+    files = inputs(version, "forge" if version == "1.20.1" else "neoforge")
     artifacts = [fabric.artifact(file, game) for file in files.values()]
     expected = {mod: file["release"] for mod, file in files.items()}
     receipt = {"artifacts": artifacts}

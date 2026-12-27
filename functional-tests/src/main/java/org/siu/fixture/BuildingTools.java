@@ -58,9 +58,6 @@ public final class BuildingTools {
     public void schedule(KeyBindings.Steps steps, Consumer<Consumer<ServerPlayer>> server, BooleanSupplier done,
                          Consumer<String> capture, Consumer<String> world, Runnable open, BooleanSupplier inventory,
                          Runnable close) {
-        // An upstream render failure in the 26.3 Fabric original stops the client at the first preview.
-        // Exercise its independent settings before starting the tape, on both sides of every comparison.
-        new BuildingSettings(version, fabric, desktop, active, show).schedule(steps, capture, BuildingTools::enabled);
         steps.add("measure-ready", () -> {
             // Two reference points beside the edge of a real gap. The eye ray must miss
             // every block before Bridging Mod can offer a horizontal placement.
@@ -117,6 +114,9 @@ public final class BuildingTools {
                     || !player.getInventory().getItem(2).isEmpty() || !player.inventoryMenu.getCarried().isEmpty())
                 throw new IllegalStateException("Server did not confirm single-block bridge");
         }), done, () -> {}, 5);
+        // Keep settings last. Rendering their numeric fields first warms the font atlas and
+        // masks the first-use Measurements crash on the unmodified 26.3 Fabric client.
+        new BuildingSettings(version, fabric, desktop, active, show).schedule(steps, capture, BuildingTools::enabled);
     }
 
     private void aim(BlockPos pos) { HostedInput.aim(mc, Vec3.atBottomCenterOf(pos.above())); }

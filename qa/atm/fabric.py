@@ -458,7 +458,7 @@ def selection(mc, scenario):
         files = bindings.fabric_pins(mc)
     elif scenario == "enchants":
         from . import enchants
-        files = list(enchants.PINS[mc + "-fabric"].values())
+        files = list(enchants.inputs(mc, "fabric").values())
     elif scenario == "nutrition":
         from . import nutrition
         files = nutrition.fabric_pins(mc)
