@@ -16,6 +16,32 @@ public final class RefinedRadio {
     public static final String SOURCE = "rs-wireless_universal_grid";
     public static final String CLASSIC_SOURCE = "rs-classic-wireless_universal_grid";
 
+    /** Open the second of two equally valid grids. A hotkey search would choose the first. */
+    public static final class ClassicPair {
+        private ItemStack first;
+        private ItemStack snapshot;
+
+        public void prepare(ServerPlayer player) {
+            var inventory = player.getInventory();
+            first = inventory.getItem(0);
+            if (first != player.getMainHandItem() || !RefinedFixture.bound(first) || !inventory.getItem(1).isEmpty())
+                throw new IllegalStateException("Expected one bound Universal Grid in hotbar slot 1");
+            snapshot = first.copy();
+            inventory.setItem(1, first.copy());
+            player.inventoryMenu.broadcastFullState();
+        }
+
+        public boolean unchanged(ServerPlayer player) {
+            return first == player.getInventory().getItem(0) && ItemStack.matches(snapshot, first)
+                    && player.getMainHandItem() == player.getInventory().getItem(1)
+                    && first != player.getMainHandItem() && RefinedFixture.bound(player.getMainHandItem());
+        }
+
+        public static void select(int number) {
+            net.minecraft.client.KeyMapping.click(com.mojang.blaze3d.platform.InputConstants.getKey("key.keyboard." + number));
+        }
+    }
+
     public enum ClassicMode {
         CRAFTING, FLUID, NORMAL;
 

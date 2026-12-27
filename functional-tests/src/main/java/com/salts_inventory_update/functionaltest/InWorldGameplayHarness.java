@@ -13444,6 +13444,8 @@ public final class InWorldGameplayHarness {
                     () -> RefinedFixture.bound(mc.player.getMainHandItem()), () -> mc.options.keyShift.setDown(false), 6);
             add(label + "-release", () -> {}, () -> !mc.player.isShiftKeyDown(), () -> {}, 5);
         }
+        var pair = label.equals(RefinedRadio.CLASSIC_SOURCE) ? new RefinedRadio.ClassicPair() : null;
+        if (pair != null) UniversalRadio.preparePair(pair);
         if (quartz) add("rs-quartz-stow", () -> server(() -> {
             RefinedGear.stowQuartz(player());
             return null;
@@ -13487,7 +13489,7 @@ public final class InWorldGameplayHarness {
         if (label.startsWith("rs-classic-")) add(label + "-lock", () -> server(() ->
                 com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(player())),
                 InWorldGameplayHarness::taskDone, () -> check(label + "-locked", Boolean.TRUE.equals(task.join())), 3);
-        if (label.equals(RefinedRadio.CLASSIC_SOURCE)) UniversalRadio.classicModes();
+        if (pair != null) UniversalRadio.classicModes(pair);
         if (RefinedFixture.classicUpgrade(label)) {
             // The publisher ignores releases during the first 20 renders.
             add(label + "-ready", () -> {}, () -> carried() == 0, () -> {}, 25);
@@ -13523,11 +13525,13 @@ public final class InWorldGameplayHarness {
                     && (power == null || power.retained(player(), serverLevel(player())))
                     && (!RefinedFixture.wireless(label) || RefinedFixture.bound(source))
                     && (!RefinedFixture.classicUpgrade(label) || RefinedFixture.classicSelected(source))
+                    && (pair == null || pair.unchanged(player()))
                     && (!quartz || !com.salts_inventory_update.api.desktop.DesktopItemSources
                             .isInventorySlotLocked(player(), RefinedGear.QUARTZ_SLOT))
                     && !com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(player())
                     && player().containerMenu == player().inventoryMenu && player().inventoryMenu.getCarried().isEmpty();
         }), InWorldGameplayHarness::taskDone, () -> check(label + "-retained", Boolean.TRUE.equals(task.join())), 3);
+        if (pair != null) UniversalRadio.select(1);
         if (label.equals(RefinedRadio.SOURCE)) UniversalRadio.addAll();
         if (power != null && power.grid() && !power.empty()) {
             add("rs-rewear", () -> server(() -> {
@@ -16519,7 +16523,22 @@ public final class InWorldGameplayHarness {
     }
 
     private static final class UniversalRadio {
-        static void classicModes() {
+        static void select(int number) {
+            add("rs-classic-select-" + number, () -> RefinedRadio.ClassicPair.select(number),
+                    () -> hudSelected(mc.player.getInventory()) == number - 1,
+                    () -> hudServerSelected("rs-classic-select-" + number, number - 1), 6);
+        }
+
+        static void preparePair(RefinedRadio.ClassicPair pair) {
+            add("rs-classic-pair", () -> server(() -> {
+                pair.prepare(player());
+                return null;
+            }), () -> taskDone() && ItemStack.matches(mc.player.getMainHandItem(), mc.player.getInventory().getItem(1)),
+                    () -> {}, 4);
+            select(2);
+        }
+
+        static void classicModes(RefinedRadio.ClassicPair pair) {
             for (var mode : RefinedRadio.ClassicMode.values()) {
                 add(mode.label + "-switch", () -> {
                     var owner = (net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?>)
@@ -16532,6 +16551,8 @@ public final class InWorldGameplayHarness {
                 add(mode.label, () -> hudPointerAt(number(activeWindow, "x") + 48, number(activeWindow, "y") + 22),
                         () -> carried() == 0 && mode.active(activeSession.menu(), mc.player), () -> capture(mode.label), 6);
                 add(mode.label + "-authority", () -> server(() -> mode.active(serverMenu(), player())
+                        && pair.unchanged(player())
+                        && !com.salts_inventory_update.api.desktop.DesktopItemSources.isInventorySlotLocked(player(), 0)
                         && com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(player())
                         && player().inventoryMenu.getCarried().isEmpty()), InWorldGameplayHarness::taskDone,
                         () -> check(mode.label + "-server", Boolean.TRUE.equals(task.join())), 4);

@@ -910,6 +910,8 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
                 required.update((probe + "-owned", probe + "-edit-server"))
         if loader == "forge":
             required.add("rs-classic-wireless_universal_grid-bound")
+            required.update(("rs-classic-pair", "hud-server-rs-classic-select-2", "hud-server-rs-classic-select-1",
+                             "rs-classic-wireless_universal_grid-retained"))
             frames.update(refined.CLASSIC_MODES)
             required.update(label + "-server" for label in refined.CLASSIC_MODES)
             frames.update({"rs-amount-edit", "rs-amount-confirm"})
