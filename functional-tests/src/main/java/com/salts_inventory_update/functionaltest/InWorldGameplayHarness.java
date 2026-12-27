@@ -4960,12 +4960,20 @@ public final class InWorldGameplayHarness {
                             && mc.level.getBlockEntity(position.get()) != null && mc.player.getMainHandItem().isEmpty()),
                     () -> {}, label.equals("toms-inventory_cable_connector")?100:8);
             if (label.startsWith("tl-")) {
+                if (!TransferLabelFixture.fluid(label)) add(label + "-attach-crouch", () -> mc.options.keyShift.setDown(true),
+                        () -> mc.player.isCrouching(), () -> {}, 6);
                 add(label + "-equip", () -> HostedInput.aim(mc, TransferLabelFixture.hit(origin, label).getLocation()),
                         () -> mc.player.getMainHandItem().getCount() == 2
                         && mc.level.getBlockState(TransferLabelFixture.position(origin, label)).getBlock() == registryValue("BLOCK", blockId),
                         () -> {}, 6);
                 add(label + "-mounted", () -> TransferLabelFixture.attach(mc, origin, label),
                         () -> mc.player.getMainHandItem().getCount() == 1 && nativeScreen() == null, () -> {}, 9);
+                if (!TransferLabelFixture.fluid(label)) {
+                    add(label + "-attach-release", () -> mc.options.keyShift.setDown(false),
+                            () -> !mc.player.isCrouching(), () -> {}, 6);
+                    add(label + "-aim", () -> HostedInput.aim(mc, TransferLabelFixture.hit(origin, label).getLocation()),
+                            () -> true, () -> {}, 6);
+                }
             }
             if (extreme != null) {
                 add(label + "-assemble", () -> HostedInput.aim(mc, net.minecraft.world.phys.Vec3.atCenterOf(position.get())),
@@ -5696,7 +5704,7 @@ public final class InWorldGameplayHarness {
             var pipeRecipe = pipeCatalog && label.equals("classic-recipe")
                     ? new com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserNativeTransfer.Action[1] : null;
             if (pipeRecipe != null) ironPattern("classic-jei", ClassicPipeFixture::ironPattern, pipeRecipe);
-            if (label.startsWith("tl-") && TransferLabelFixture.edits(label)) transferLabelControls(label);
+            if (label.startsWith("tl-")) transferLabelControls(label);
             if (label.equals(PneumaticWork.PUZZLE)) pneumaticBoard();
             if (label.equals("sushi-roller")) {
                 for (int choice = 1; choice <= 6; choice++) {
@@ -13469,7 +13477,8 @@ public final class InWorldGameplayHarness {
             }
             if (SCENARIO.equals("labels")) {
                 for (String name : TransferLabelFixture.ROUTES)
-                    BlockScenarios.addContainer(name, "minecraft:stone", 0, TransferLabelFixture.MENU);
+                    BlockScenarios.addContainer(name, TransferLabelFixture.fluid(name) ? "minecraft:stone" : "minecraft:barrel",
+                            0, TransferLabelFixture.MENU);
                 return;
             }
             if (SCENARIO.equals("classicpipes")) {
@@ -16299,6 +16308,45 @@ public final class InWorldGameplayHarness {
                 () -> capture(name + "-configured"), 9);
         add(name + "-verify", () -> server(() -> TransferLabelFixture.configured(player(), serverMenu(), name, item)),
                 InWorldGameplayHarness::taskDone, () -> check(name + "-server", Boolean.TRUE.equals(task.join())), 4);
+        var previous = new int[1];
+        add(name + "-save", () -> {
+            previous[0] = currentSession().sessionId();
+            closeWindows();
+        }, () -> sessions().isEmpty() && nativeScreen() == null, () -> {}, 6);
+        add(name + "-reload", () -> TransferLabelFixture.attach(mc, origin, name),
+                () -> sessions().size() == 1 && TransferLabelFixture.configured(mc.player, sessions().get(0).menu(), name, item),
+                () -> {
+                    activeSession = sessions().get(0);
+                    activeWindow = windowSession(activeSession.sessionId());
+                    check(name + "-persisted", activeSession.sessionId() != previous[0] && carried() == 0);
+                    capture(name + "-reopened");
+                }, 8);
+        add(name + "-reload-verify", () -> server(() -> {
+            if (!TransferLabelFixture.configured(player(), serverMenu(), name, item)) return false;
+            if (!TransferLabelFixture.fluid(name)) TransferLabelFixture.stock(serverLevel(), origin, name);
+            return true;
+        }), InWorldGameplayHarness::taskDone,
+                () -> check(name + "-persisted-server", Boolean.TRUE.equals(task.join())), 4);
+        if (!TransferLabelFixture.fluid(name)) {
+            add(name + "-transfer-ticks", () -> {}, () -> true, () -> {}, 65);
+            add(name + "-transfer", () -> server(() -> {
+                TransferLabelFixture.transferred(serverLevel(), origin, name);
+                return TransferLabelFixture.configured(player(), serverMenu(), name, item);
+            }), InWorldGameplayHarness::taskDone,
+                    () -> check(name + "-regulated", Boolean.TRUE.equals(task.join())), 4);
+        }
+        if (name.equals("tl-fluidstack-extract")) {
+            add(name + "-replace", () -> server(() -> {
+                TransferLabelFixture.replace(player(), serverLevel(), origin, name, item);
+                return true;
+            }), () -> taskDone() && sessions().isEmpty() && mc.player.getInventory().countItem(item) == 2,
+                    () -> check(name + "-invalidated", Boolean.TRUE.equals(task.join())), 9);
+            add(name + "-ownership", () -> server(() -> {
+                var state = call(ClassFor("com.salts_inventory_update.server.DesktopContainerSessions"), "sessions", player());
+                return ((Map<?, ?>) field(state, "sessions")).isEmpty() && player().inventoryMenu.getCarried().isEmpty()
+                        && player().getInventory().countItem(item) == 2;
+            }), InWorldGameplayHarness::taskDone, () -> check(name + "-returned", Boolean.TRUE.equals(task.join())), 4);
+        }
     }
 
     private static void classicProvider() {

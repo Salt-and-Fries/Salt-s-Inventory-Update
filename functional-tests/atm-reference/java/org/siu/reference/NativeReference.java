@@ -7517,54 +7517,91 @@ final class NativeReference {
         if (clipboard) logisticsSettings(name, id);
     }
 
-    private void transferLabelControls(String name, String id) {
-        // The plan is scheduled before mod item registration completes.
-        java.util.function.Supplier<net.minecraft.world.item.Item> item = () -> Client.item(TransferLabelFixture.item(name));
-        int count = TransferLabelFixture.count(name);
-        steps.add(new Step(name + "-rule", () -> Client.click(containerScreen(), 22, 73),
-                () -> TransferLabelFixture.whitelist(mc.player.containerMenu), 8, () -> {}));
-        steps.add(new Step(name + "-mode", () -> {
-            var screen = containerScreen();
-            int x = (int) screenField(screen, "leftPos") + 23, y = (int) screenField(screen, "topPos") + 38;
-            pointer(mc, screen, x, y);
-            try {
-                screen.getClass().getMethod("mouseScrolled", double.class, double.class, double.class, double.class)
-                        .invoke(screen, (double) x, (double) y, 0d, -1d);
-            } catch (ReflectiveOperationException failure) {
-                throw new IllegalStateException("Cannot scroll Transfer Labels", failure);
+    private final class LabelProbe {
+        void attach(String name) {
+            boolean barrel = !TransferLabelFixture.fluid(name);
+            if (barrel) steps.add(new Step(name + "-attach-crouch", () -> mc.options.keyShift.setDown(true),
+                    () -> mc.player.isCrouching(), 6, () -> {}));
+            // Deliver rotation before interaction so the server can pick the correct decal.
+            aim(name + "-attach", name);
+            steps.add(new Step(name + "-mounted", () -> TransferLabelFixture.attach(mc, origin, name),
+                    () -> mc.player.getMainHandItem().getCount() == 1 && Client.screen(mc) == null, 9, () -> {}));
+            if (barrel) {
+                steps.add(new Step(name + "-attach-release", () -> mc.options.keyShift.setDown(false),
+                        () -> !mc.player.isCrouching(), 6, () -> {}));
+                aim(name, name);
             }
-        }, () -> TransferLabelFixture.regulating(mc.player.containerMenu), 8, () -> {}));
-        steps.add(new Step(name + "-pick", () -> Client.click(containerScreen(), playerSource(9)),
-                () -> mc.player.containerMenu.getCarried().getCount() == count, 4, () -> {}));
-        steps.add(new Step(name + "-sample", () -> Client.click(containerScreen(), 52, 29),
-                () -> mc.player.containerMenu.getCarried().getCount() == count
-                        && TransferLabelFixture.sampled(mc.player.containerMenu, name), 8, () -> {}));
-        steps.add(new Step(name + "-restore", () -> Client.click(containerScreen(), playerSource(9)),
-                () -> mc.player.containerMenu.getCarried().isEmpty(), 4, () -> {}));
-        steps.add(new Step(name + "-take-label", () -> Client.click(containerScreen(), playerSource(10)),
-                () -> mc.player.containerMenu.getCarried().getCount() == 1, 4, () -> {}));
-        steps.add(new Step(name + "-upgrade-aim", () -> {
-            var slot = mc.player.containerMenu.getSlot(TransferLabelFixture.upgrade(name));
-            Client.hover(mc, containerScreen(), slot.x + 8, slot.y + 8);
-        }, () -> screenField(containerScreen(), "hoveredSlot")
-                == mc.player.containerMenu.getSlot(TransferLabelFixture.upgrade(name)), 6, () -> {
-            var menu = mc.player.containerMenu;
-            var slot = menu.getSlot(TransferLabelFixture.upgrade(name));
-            require(menu.getCarried().is(item.get()), "Unexpected spare label " + menu.getCarried());
-            require(slot.mayPlace(menu.getCarried()),
-                    "Label refused by upgrade slot " + slot.index + " at " + slot.x + "," + slot.y
-                            + ", carried " + menu.getCarried());
-        }));
-        steps.add(new Step(name + "-upgrade", () -> {
-            var menu = mc.player.containerMenu;
-            var slot = menu.getSlot(TransferLabelFixture.upgrade(name));
-            Client.click(containerScreen(), slot);
-        }, () -> mc.player.containerMenu.getCarried().isEmpty()
-                        && TransferLabelFixture.upgraded(mc.player.containerMenu, name, item.get()), 9, () -> {
-            capture(name + "-configured", id);
-            server(p -> require(TransferLabelFixture.configured(p, p.containerMenu, name, item.get()),
-                    "Failed to save label settings or return the sample"));
-        }));
+        }
+
+        private void aim(String stage, String name) {
+            steps.add(new Step(stage + "-aim", () -> HostedInput.aim(mc, TransferLabelFixture.hit(origin, name).getLocation()),
+                    () -> true, 6, () -> {}));
+        }
+
+        void controls(String name, String id) {
+            // The plan is scheduled before mod item registration completes.
+            java.util.function.Supplier<net.minecraft.world.item.Item> item = () -> Client.item(TransferLabelFixture.item(name));
+            int count = TransferLabelFixture.count(name);
+            steps.add(new Step(name + "-rule", () -> Client.click(containerScreen(), 22, 73),
+                    () -> TransferLabelFixture.whitelist(mc.player.containerMenu), 8, () -> {}));
+            steps.add(new Step(name + "-mode", () -> {
+                var screen = containerScreen();
+                int x = (int) screenField(screen, "leftPos") + 23, y = (int) screenField(screen, "topPos") + 38;
+                pointer(mc, screen, x, y);
+                try {
+                    screen.getClass().getMethod("mouseScrolled", double.class, double.class, double.class, double.class)
+                            .invoke(screen, (double) x, (double) y, 0d, -1d);
+                } catch (ReflectiveOperationException failure) {
+                    throw new IllegalStateException("Cannot scroll Transfer Labels", failure);
+                }
+            }, () -> TransferLabelFixture.regulating(mc.player.containerMenu), 8, () -> {}));
+            steps.add(new Step(name + "-pick", () -> Client.click(containerScreen(), playerSource(9)),
+                    () -> mc.player.containerMenu.getCarried().getCount() == count, 4, () -> {}));
+            steps.add(new Step(name + "-sample", () -> Client.click(containerScreen(), 52, 29),
+                    () -> mc.player.containerMenu.getCarried().getCount() == count
+                            && TransferLabelFixture.sampled(mc.player.containerMenu, name), 8, () -> {}));
+            steps.add(new Step(name + "-restore", () -> Client.click(containerScreen(), playerSource(9)),
+                    () -> mc.player.containerMenu.getCarried().isEmpty(), 4, () -> {}));
+            steps.add(new Step(name + "-take-label", () -> Client.click(containerScreen(), playerSource(10)),
+                    () -> mc.player.containerMenu.getCarried().getCount() == 1, 4, () -> {}));
+            steps.add(new Step(name + "-upgrade-aim", () -> {
+                var slot = mc.player.containerMenu.getSlot(TransferLabelFixture.upgrade(name));
+                Client.hover(mc, containerScreen(), slot.x + 8, slot.y + 8);
+            }, () -> screenField(containerScreen(), "hoveredSlot")
+                    == mc.player.containerMenu.getSlot(TransferLabelFixture.upgrade(name)), 6, () -> {
+                var menu = mc.player.containerMenu;
+                var slot = menu.getSlot(TransferLabelFixture.upgrade(name));
+                require(menu.getCarried().is(item.get()), "Unexpected spare label " + menu.getCarried());
+                require(slot.mayPlace(menu.getCarried()),
+                        "Label refused by upgrade slot " + slot.index + " at " + slot.x + "," + slot.y
+                                + ", carried " + menu.getCarried());
+            }));
+            steps.add(new Step(name + "-upgrade", () -> {
+                var menu = mc.player.containerMenu;
+                var slot = menu.getSlot(TransferLabelFixture.upgrade(name));
+                Client.click(containerScreen(), slot);
+            }, () -> mc.player.containerMenu.getCarried().isEmpty()
+                            && TransferLabelFixture.upgraded(mc.player.containerMenu, name, item.get()), 9, () -> {
+                capture(name + "-configured", id);
+                server(p -> require(TransferLabelFixture.configured(p, p.containerMenu, name, item.get()),
+                        "Failed to save label settings or return the sample"));
+            }));
+            close(name + "-configured", false);
+            steps.add(new Step(name + "-reload", () -> TransferLabelFixture.attach(mc, origin, name),
+                    () -> Client.screen(mc) instanceof AbstractContainerScreen<?> && mc.player.containerMenu != mc.player.inventoryMenu
+                            && TransferLabelFixture.configured(mc.player, mc.player.containerMenu, name, item.get()), 8, () -> {
+                capture(name + "-reopened", id);
+                server(p -> {
+                    require(TransferLabelFixture.configured(p, p.containerMenu, name, item.get()), "Lost label settings on reopen");
+                    if (!TransferLabelFixture.fluid(name)) TransferLabelFixture.stock(Client.level(p), origin, name);
+                });
+            }));
+            if (!TransferLabelFixture.fluid(name)) steps.add(new Step(name + "-transfer", () -> {}, () -> true, 65, () ->
+                    server(p -> {
+                        TransferLabelFixture.transferred(Client.level(p), origin, name);
+                        require(TransferLabelFixture.configured(p, p.containerMenu, name, item.get()), "Transfer changed the editor");
+                    })));
+        }
     }
 
     private void classicProvider(String id) {
@@ -11671,13 +11708,7 @@ final class NativeReference {
                                     && mc.level.getBlockState(TransferLabelFixture.position(origin, name)).getBlock() == Client.block(id)
                             : name.startsWith("rf-") ? McJtyFixture.ready(mc.level, McJtyFixture.position(origin, name), Client.block(id))
                             : mc.level.getBlockState(origin).getBlock() == Client.block(id), 8, () -> {}));
-            if (name.startsWith("tl-")) {
-                // Deliver the rotation before the interaction, otherwise the server can reopen the previous label.
-                steps.add(new Step(name + "-aim", () -> HostedInput.aim(mc, TransferLabelFixture.hit(origin, name).getLocation()),
-                        () -> true, 6, () -> {}));
-                steps.add(new Step(name + "-mounted", () -> TransferLabelFixture.attach(mc, origin, name),
-                        () -> mc.player.getMainHandItem().getCount() == 1 && Client.screen(mc) == null, 9, () -> {}));
-            }
+            if (name.startsWith("tl-")) new LabelProbe().attach(name);
             if (extreme != null) steps.add(new Step(name + "-formed", () -> HostedInput.aim(mc, Vec3.atCenterOf(origin)),
                     () -> mc.level.getBlockState(origin).getBlock() == Client.block(id) && ReactorFixture.formed(mc.level, origin),
                     12, () -> server(p -> require(ReactorFixture.formed(Client.level(p), origin), "Unformed " + name))));
@@ -12030,7 +12061,7 @@ final class NativeReference {
             if (name.startsWith("gadget-")) gadgetControls(name, id);
             if (name.equals(LaserFixture.NODE)) laserNode(id);
             if (name.equals(ClassicPipeFixture.PROVIDER)) classicProvider(id);
-            if (name.startsWith("tl-") && TransferLabelFixture.edits(name)) transferLabelControls(name, id);
+            if (name.startsWith("tl-")) new LabelProbe().controls(name, id);
             if (plan.scenario.equals("pncwork")) pneumaticPages(name, id);
             if (name.equals(ArsenalFixture.STORAGE)) {
                 for (int i = 0; i <= ArsenalFixture.PARTS.length; i++) {

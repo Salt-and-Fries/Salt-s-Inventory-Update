@@ -2798,7 +2798,8 @@ def verify(plan, expected, output):
             if (frame["block"], frame["menu"], frame["slots"], frame["screen"]) != (source, expected_item_menu, count, screen):
                 raise RuntimeError(f"Wrong Logistics Networks editor {label}: {frame}")
         if label.startswith("tl-"):
-            if (frame["block"], frame["menu"], frame["slots"]) != ("minecraft:stone", client.labels.MENU, 38):
+            owner = client.labels.FRAMES.get(label, label)
+            if (frame["block"], frame["menu"], frame["slots"]) != (plan["blocks"][owner], client.labels.MENU, 38):
                 raise RuntimeError(f"Wrong Transfer Label {label}: {frame}")
         if label.startswith("classic-"):
             owner = client.classicpipes.FRAMES.get(label, label)

@@ -5,10 +5,9 @@ from . import pack
 PROFILES = ("1.21.1", "26.1.2")
 SCREEN = "com.buuz135.transfer_labels.screen.LabelAddonScreen"
 MENU = "transfer_labels:label_addon_container"
-BLOCKS = {f"tl-{kind}-{mode}": "minecraft:stone"
+BLOCKS = {f"tl-{kind}-{mode}": "minecraft:barrel" if kind == "itemstack" else "minecraft:stone"
           for kind in ("itemstack", "fluidstack") for mode in ("insert", "extract")}
-EDITORS = tuple(name for name in BLOCKS if name.endswith("-insert"))
-FRAMES = tuple(name + "-configured" for name in EDITORS)
+FRAMES = {name + suffix: name for name in BLOCKS for suffix in ("-configured", "-reopened")}
 BETA = {"project": 1184406, "file": 9816236, "path": "mods/transfer_labels-0.2.0.jar", "size": 159914,
         "sha512": "1ffbdabf62ceb96377016486fdf2618610b3e59ca3de5c18a050f025f0dc35b57"
                   "c700d145fae96234c0f6c314295dc3664581f0ad89736fbbeced96f0f7fb62e"}
