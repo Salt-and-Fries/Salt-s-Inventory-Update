@@ -5843,7 +5843,7 @@ public final class InWorldGameplayHarness {
                     .anyMatch(r -> r.id().equals("redstone") && r.source().width() == 112), () -> {}, 9);
             add(io + "-signal", () -> clickProjected(new DesktopWindowBounds(251, 33, 2, 2), -1),
                     () -> PipeFixture.high(currentSession().menu()), () -> {
-                        if (fluid) checkFluidSample(io + "-signal");
+                        checkFlowSignal(io + "-signal", fluid);
                         capture(io + "-signal");
                     }, 8);
             add(io + "-folded", tab, () -> machineLayout().regions().stream()
@@ -32846,13 +32846,25 @@ public final class InWorldGameplayHarness {
                 InWorldGameplayHarness::taskDone, () -> check("mek-upgrade-untracked", Boolean.TRUE.equals(task.join())), 4);
     }
 
-    private static void checkFluidSample(String frame) {
+    private static void checkFlowSignal(String frame, boolean fluid) {
         var center = projectedPoint(new DesktopWindowBounds(44, 20, 16, 16), 40);
+        var panel = projectedPoint(new DesktopWindowBounds(184, 10, 96, 84), -1);
         int width = mc.getWindow().getGuiScaledWidth();
         CAPTURE_CHECKS.merge(frame, path -> {
             try {
                 var image = javax.imageio.ImageIO.read(path.toFile());
                 double scale = (double) image.getWidth() / width;
+                int title = 0, controls = 0;
+                for (int x = 0; x < 96; x++) for (int y = 0; y < 84; y++) {
+                    int rgb = image.getRGB((int) ((panel[0] - 48 + x + .5) * scale),
+                            (int) ((panel[1] - 42 + y + .5) * scale));
+                    int r = rgb >> 16 & 255, g = rgb >> 8 & 255, b = rgb & 255;
+                    if (y < 14 && r > 160 && g > 120 && b < 100) title++;
+                    if (y >= 14 && r > 110 && g > 110 && b > 110) controls++;
+                }
+                record(frame + "-content", title >= 30 && controls >= 100 ? "PASS" : "FAIL",
+                        title + " gold title pixels, " + controls + " light controls and text pixels");
+                if (!fluid) return;
                 int water = 0;
                 for (int x = -6; x < 6; x++) for (int y = -6; y < 6; y++) {
                     int rgb = image.getRGB((int) ((center[0] + x + .5) * scale),
@@ -32862,7 +32874,7 @@ public final class InWorldGameplayHarness {
                 }
                 record("pipe-md-fluid-water", water >= 100 ? "PASS" : "FAIL", water + "/144 water pixels");
             } catch (java.io.IOException failure) {
-                throw new IllegalStateException("Cannot read fluid sample", failure);
+                throw new IllegalStateException("Cannot read attachment controls", failure);
             }
         }, Consumer::andThen);
     }

@@ -121,6 +121,7 @@
     "ClassicPipePageMixin",
     "PipeFilterInput",
     "PipeFilterSampleMixin",
+    "FlowScissorMixin",
     "ControlBoxEditorMixin",
     "ControlBoxPollingMixin",
     "ClassicPipeSendMixin",
