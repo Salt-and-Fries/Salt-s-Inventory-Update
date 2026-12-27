@@ -33,6 +33,16 @@ final class AddonHeader {
         return title;
     }
 
+    /** Leave room for the native graph banner or terminal search field. */
+    static int controlGap(AEBaseScreen<?> screen) {
+        return switch (screen.getClass().getName()) {
+            case "com.ultramega.appliedflowanalytics.screen.FlowTerminalScreen",
+                 "com.almostreliable.merequester.client.RequesterTerminalScreen",
+                 "com.almostreliable.merequester.compat.wtlib.ReqWirelessTerminalScreen" -> 1;
+            default -> 3;
+        };
+    }
+
     static int controlTop(AEBaseScreen<?> screen, int right, int left, int titleY, int original) {
         switch (screen.getClass().getName()) {
             case "net.pedroksl.advanced_ae.client.gui.AdvPatternProviderScreen",

@@ -29,11 +29,6 @@ public final class FlowAnalytics {
 
     private FlowAnalytics() {}
 
-    /** Leave the authored 190-pixel resource banner clear on the graph page. */
-    static int controlGap(Object screen) {
-        return SCREEN.equals(screen.getClass().getName()) ? 1 : 3;
-    }
-
     /** AbstractFlowPartMenu sends client changes directly to NeoForge.
      * Replies already go through AE2's matching sendPacketToClient path. */
     public static boolean routeConfig(CustomPacketPayload payload) {

@@ -41,9 +41,14 @@ public final class AENativeWidgets {
         // Make room for the two desktop controls without moving any request row. Keep
         // its right edge inside the 176 px panel even when filtering hides the rail.
         var search = styles.get("search");
-        if (search != null && widgets.get("search") instanceof AETextField) {
-            search.setLeft(129);
-            search.setWidth(44);
+        if (search != null && widgets.get("search") instanceof AETextField box) {
+            int width = AddonFields.optionalField(screen, "texture") == null ? 48 : 60;
+            search.setLeft(125);
+            search.setWidth(width);
+            // AE2 repositions existing fields using the style but retains their initial width.
+            // Resize the native field too, including its border and reserved cursor space.
+            var boxArea = box.getTooltipArea();
+            if (boxArea.getWidth() != width) box.resize(width, boxArea.getHeight());
         }
         for (var entry : widgets.entrySet()) {
             if (!styles.containsKey(entry.getKey())) styles.put(entry.getKey(), geometry(screen, entry.getValue()));

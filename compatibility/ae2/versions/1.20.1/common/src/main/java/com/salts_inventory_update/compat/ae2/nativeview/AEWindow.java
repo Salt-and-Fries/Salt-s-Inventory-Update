@@ -480,7 +480,7 @@ public final class AEWindow implements DesktopWindowDefinition<AEBaseMenu, AEWin
             right = widgetBoundary(content, title.getX(), right, top, true);
         }
         return new DesktopChromeMetrics(Math.max(19, top + 11), Math.max(0, title.getX()), titleY,
-                11, 11, 3, context.windowWidth() - right + 2, top, 3);
+                11, 11, AddonHeader.controlGap(content), context.windowWidth() - right + 2, top, 3);
     }
 
     @Override

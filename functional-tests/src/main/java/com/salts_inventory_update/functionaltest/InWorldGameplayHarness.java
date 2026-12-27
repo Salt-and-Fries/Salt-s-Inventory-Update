@@ -9272,6 +9272,14 @@ public final class InWorldGameplayHarness {
                     check(label + "-title-clearance", !controls.isEmpty() && controls.stream()
                             .map(DesktopControlState.class::cast).map(DesktopControlState::bounds)
                             .allMatch(rect -> rect.y() >= bottom || rect.x() >= right));
+                    if (label.endsWith("requester_terminal")) {
+                        var area = (net.minecraft.client.renderer.Rect2i) call(field(content, "searchField"), "getTooltipArea");
+                        int panel = VersionInfo.MINECRAFT_VERSION.equals("1.20.1") ? 195 : 176;
+                        check(label + "-search-clearance", area.getWidth() >= 48
+                                && area.getX() + area.getWidth() <= (int) call(content, "getGuiLeft") + panel - 3
+                                && controls.stream().map(DesktopControlState.class::cast).map(DesktopControlState::bounds)
+                                .allMatch(rect -> rect.y() >= bottom || rect.x() + rect.width() <= area.getX()));
+                    }
                     if (VersionInfo.MINECRAFT_VERSION.equals("1.20.1") && (label.equals("ae2-wireless_ex_pat")
                             || label.equals("ae2-part-ex_pattern_access_part"))) {
                         // The original 1.20.1 skin draws two filter icons left of the search widgets.
