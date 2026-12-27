@@ -121,24 +121,39 @@ public final class AeCardFixture {
                     .mapToInt(slot -> slot.index).max().orElseThrow();
         }
 
-        public boolean visible(Screen view, AbstractContainerMenu menu) {
+        public boolean ready(Screen view, AbstractContainerMenu menu) {
             try {
-                return (int) Edit.get(view, "displayedCapacityCardCount") == count
-                        && selected((int[]) Edit.get(view, "selectedInventorySlots"))
-                        && rows(menu);
+                return (int) Edit.get(view, "displayedCapacityCardCount") == count && rows(menu);
             } catch (ReflectiveOperationException failure) {
                 throw new IllegalStateException("Cannot read the displayed filter capacity", failure);
             }
         }
 
+        public boolean visible(Screen view, AbstractContainerMenu menu) {
+            try {
+                return ready(view, menu) && selected((int[]) Edit.get(view, "selectedInventorySlots"));
+            } catch (ReflectiveOperationException failure) {
+                throw new IllegalStateException("Cannot read the displayed card selection", failure);
+            }
+        }
+
         public boolean stored(AbstractContainerMenu menu, net.minecraft.world.entity.player.Player player, Item card) {
+            return inspect(menu, player, card).selected();
+        }
+
+        public record Inspection(boolean selected, String selection) {}
+
+        public Inspection inspect(AbstractContainerMenu menu, net.minecraft.world.entity.player.Player player, Item card) {
             try {
                 var host = menu.getClass().getMethod("getUpgradeHost").invoke(menu);
                 int active = (int) host.getClass().getMethod("getActiveFilterSlotCount").invoke(host);
                 int[] values = (int[]) host.getClass().getMethod("getSelectedInventorySlots").invoke(host);
                 int free = player.getInventory().countItem(card);
-                return rows(menu) && active == 18 + 9 * count && selected(values) && free == 3 - count
-                        && player.inventoryMenu.getCarried().isEmpty() && menu.getCarried().isEmpty();
+                if (!rows(menu) || active != 18 + 9 * count || free != 3 - count
+                        || !player.inventoryMenu.getCarried().isEmpty() || !menu.getCarried().isEmpty())
+                    throw new IllegalStateException("Unbalanced card movement at " + label
+                            + ", active filters " + active + ", spare cards " + free);
+                return new Inspection(selected(values), java.util.Arrays.toString(values));
             } catch (ReflectiveOperationException failure) {
                 throw new IllegalStateException("Cannot read the installed capacity cards", failure);
             }

@@ -8018,18 +8018,29 @@ final class NativeReference {
             requesterToggle("ae2-request-wireless-disabled", id, RequestState.ACTIVE, RequestState.EDITED);
         if (id.equals(AeCardFixture.ITEM)) {
             boolean legacy = plan.minecraft.equals("1.20.1");
+            // The publisher can lose selected positions on a socket change. Keep
+            // the entire sequence as evidence and fail on every such discrepancy
+            // together after reopening. A broken transfer still stops immediately.
+            var mismatches = new ArrayList<String>();
             for (var action : AeCardFixture.steps(label, legacy)) {
                 steps.add(new Step(action.label, () -> action.press(containerScreen(),
                         (x, y) -> Client.clickAbsolute(containerScreen(), x, y)),
                         () -> Client.screen(mc) instanceof AbstractContainerScreen<?> view
                                 && view.getMenu() == mc.player.containerMenu && action.ready(view)
                                 && (action != AeCardFixture.Step.REOPEN ||
-                                    AeCardFixture.Capacity.REMOVE.visible(view, view.getMenu())),
-                        12, () -> capture(action.label, id)));
+                                    AeCardFixture.Capacity.REMOVE.ready(view, view.getMenu())),
+                        12, () -> {
+                            if (action == AeCardFixture.Step.REOPEN
+                                    && !AeCardFixture.Capacity.REMOVE.visible(containerScreen(), mc.player.containerMenu))
+                                mismatches.add(action.label + " client");
+                            capture(action.label, id);
+                        }));
                 if (action == AeCardFixture.Step.REOPEN) {
-                    steps.add(new Step(action.label + "-server", () -> server(p -> require(
-                            AeCardFixture.Capacity.REMOVE.stored(p.containerMenu, p, Client.item(AeCardFixture.CAPACITY)),
-                            "Reopened card lost filters or capacity")), () -> true, 3, () -> {}));
+                    steps.add(new Step(action.label + "-server", () -> server(p -> {
+                        var state = AeCardFixture.Capacity.REMOVE.inspect(p.containerMenu, p, Client.item(AeCardFixture.CAPACITY));
+                        if (!state.selected()) mismatches.add(action.label + " server " + state.selection());
+                        require(mismatches.isEmpty(), "Card selection mismatches " + mismatches);
+                    }), () -> true, 3, () -> {}));
                 }
                 for (var edit : AeCardFixture.edits(action, legacy)) {
                     if (edit == AeCardFixture.Edit.LIMIT) cycleCard(AeCardFixture.Cycle.BASE, legacy);
@@ -8053,11 +8064,14 @@ final class NativeReference {
                                             view.getMenu(), Client.item(AeCardFixture.CAPACITY)));
                             HostedInput.shiftClick(view, plan.minecraft, (int) screenField(view, "leftPos") + slot.x + 8,
                                     (int) screenField(view, "topPos") + slot.y + 8);
-                        }, () -> change.visible(containerScreen(), mc.player.containerMenu),
-                                10, () -> capture(change.label, id)));
-                        steps.add(new Step(change.label + "-server", () -> server(p -> require(
-                                change.stored(p.containerMenu, p, Client.item(AeCardFixture.CAPACITY)),
-                                "Card count or filter mismatch at " + change.label)), () -> true, 3, () -> {}));
+                        }, () -> change.ready(containerScreen(), mc.player.containerMenu), 10, () -> {
+                            if (!change.visible(containerScreen(), mc.player.containerMenu)) mismatches.add(change.label + " client");
+                            capture(change.label, id);
+                        }));
+                        steps.add(new Step(change.label + "-server", () -> server(p -> {
+                            var state = change.inspect(p.containerMenu, p, Client.item(AeCardFixture.CAPACITY));
+                            if (!state.selected()) mismatches.add(change.label + " server " + state.selection());
+                        }), () -> true, 3, () -> {}));
                     }
                 }
             }
