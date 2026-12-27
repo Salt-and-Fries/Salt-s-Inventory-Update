@@ -845,8 +845,7 @@ def verify(plan, expected, output):
         "megacells:portable_cell_workbench": "gripe._90.megacells.client.screen.PortableCellWorkbenchScreen",
     }
     if plan["scenario"] == "endfilter":
-        if plan["minecraft"] != "1.20.1":
-            required["eio-coordinate"] = required["eio-printout"] = "com.enderio."
+        required["eio-coordinate"] = required["eio-printout"] = "com.enderio."
         required.update(dict.fromkeys(enderio.SIGNALS, "com.enderio."))
         required.update({name + "-loaded": item_screens[enderio.FILTERS[name]] for name in enderio.EDITED_FILTERS})
     if plan["scenario"] == "aeemc":

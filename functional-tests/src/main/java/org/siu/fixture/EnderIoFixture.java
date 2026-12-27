@@ -70,6 +70,47 @@ public final class EnderIoFixture {
         return "Home".equals(read(menu, "getName")) && origin.below().equals(read(read(menu, "getSelection"), "pos"));
     }
 
+    /** 6.2.18-beta serializes a location only when its sheet already has one.
+     * Assert the actual output, even on the original where a fresh sheet is blank. */
+    public static boolean forgeLocation(net.minecraft.world.entity.player.Player player,
+                                        net.minecraft.world.item.Item printout, net.minecraft.core.BlockPos origin,
+                                        boolean original) {
+        try {
+            var type = Class.forName("com.enderio.base.common.item.misc.LocationPrintoutItem");
+            var selection = type.getMethod("getSelection", net.minecraft.world.item.ItemStack.class);
+            for (int i = 0; i < 36; i++) {
+                var stack = player.getInventory().getItem(i);
+                if (!stack.is(printout)) continue;
+                var location = (java.util.Optional<?>) selection.invoke(null, stack);
+                if (original) return location.isEmpty();
+                return location.isPresent() && origin.below().equals(read(location.get(), "pos"))
+                        && "minecraft:overworld".equals(read(location.get(), "level").toString());
+            }
+            return false;
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot read Ender IO 6 printout", failure);
+        }
+    }
+
+    /** Separate input for the original rename path. A blank printout cannot open it. */
+    public static void existingForgeSheet(net.minecraft.world.entity.player.Player player,
+                                           net.minecraft.world.item.Item printout, net.minecraft.core.BlockPos origin) {
+        try {
+            var sheet = new net.minecraft.world.item.ItemStack(printout);
+            var tag = (net.minecraft.nbt.CompoundTag) sheet.getClass()
+                    .getMethod("getOrCreateTagElement", String.class).invoke(sheet, "CoordinateSelection");
+            tag.putString("Level", "minecraft:overworld");
+            tag.put("BlockPos", (net.minecraft.nbt.CompoundTag) net.minecraft.nbt.NbtUtils.class
+                    .getMethod("writeBlockPos", net.minecraft.core.BlockPos.class).invoke(null, origin.below()));
+            sheet.getClass().getMethod("setHoverName", net.minecraft.network.chat.Component.class)
+                    .invoke(sheet, net.minecraft.network.chat.Component.literal("Home"));
+            player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, sheet);
+            player.inventoryMenu.broadcastFullState();
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot prepare the existing Ender IO 6 sheet", failure);
+        }
+    }
+
     public static boolean printed(net.minecraft.world.entity.player.Player player, net.minecraft.world.item.Item printout) {
         int sheets = 0;
         int printed = 0;

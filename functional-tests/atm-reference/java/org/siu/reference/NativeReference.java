@@ -658,7 +658,7 @@ final class NativeReference {
         }
         if (plan.scenario.equals("aeflux") || plan.scenario.equals("enderdrives"))
             for (var disk : AeFluxFixture.disks()) enderDisk(disk);
-        if (plan.scenario.equals("endfilter") && !plan.minecraft.equals("1.20.1")) enderCoordinates();
+        if (plan.scenario.equals("endfilter")) enderCoordinates();
         if (plan.scenario.equals("enderio") && !plan.minecraft.equals("1.20.1")) enderBundle();
         if (plan.scenario.startsWith("mobile") || plan.scenario.startsWith("mounted")) new MobileReference().schedule();
         if (plan.scenario.equals("backpack")) new MobileReference().portableBackpack();
@@ -9321,8 +9321,15 @@ final class NativeReference {
                 () -> Client.screen(mc) == null && EnderIoFixture.printed(mc.player, Client.item(EnderIoFixture.PRINTOUT)), 10, () -> {}));
         steps.add(new Step("eio-consumed", () -> server(p -> require(EnderIoFixture.printed(p, Client.item(EnderIoFixture.PRINTOUT)),
                 "Incorrect printout or paper count")), () -> true, 5, () -> {}));
-        steps.add(new Step("eio-sheet", () -> server(p ->
-                EnderIoFixture.holdPrintout(p, Client.item(EnderIoFixture.PRINTOUT), false)),
+        if (plan.minecraft.equals("1.20.1"))
+            steps.add(new Step("eio-original-blank", () -> server(p -> require(
+                    EnderIoFixture.forgeLocation(p, Client.item(EnderIoFixture.PRINTOUT), origin, true),
+                    "Unexpected 6.2.18-beta printout data")), () -> true, 3, () -> {}));
+        steps.add(new Step("eio-sheet", () -> server(p -> {
+                    if (plan.minecraft.equals("1.20.1"))
+                        EnderIoFixture.existingForgeSheet(p, Client.item(EnderIoFixture.PRINTOUT), origin);
+                    else EnderIoFixture.holdPrintout(p, Client.item(EnderIoFixture.PRINTOUT), false);
+                }),
                 () -> mc.player.getMainHandItem().is(Client.item(EnderIoFixture.PRINTOUT)), 8, () -> {}));
         steps.add(new Step("eio-crouch", () -> mc.options.keyShift.setDown(true),
                 () -> mc.player.isShiftKeyDown(), 6, () -> {}));

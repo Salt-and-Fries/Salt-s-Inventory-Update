@@ -1191,10 +1191,11 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         required.update(name + suffix for name in POWAH_FRAMES for suffix in ("-initial", "-authority", "-server"))
     elif scenario == "endfilter":
         menus = set(enderio.filters(mc))
-        if mc != "1.20.1":
-            frames.update({"eio-coordinate", "eio-printout"})
-            required.update({"eio-sheet-source", "eio-sheet-release", "eio-sheet-balance"})
-            required.update({"eio-coordinate-source", "eio-coordinate-server", "eio-coordinate-balance", "eio-coordinate-release"})
+        frames.update({"eio-coordinate", "eio-printout"})
+        required.update({"eio-sheet-source", "eio-sheet-release", "eio-sheet-balance"})
+        required.update({"eio-coordinate-source", "eio-coordinate-server", "eio-coordinate-balance", "eio-coordinate-release"})
+        if mc == "1.20.1":
+            required.add("eio-location-server")
         frames.update(enderio.SIGNALS)
         required.update(name + "-server" for name in enderio.SIGNALS)
         frames.update(name + "-loaded" for name in enderio.EDITED_FILTERS)

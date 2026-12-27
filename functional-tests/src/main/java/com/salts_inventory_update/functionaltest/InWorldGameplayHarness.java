@@ -12578,7 +12578,7 @@ public final class InWorldGameplayHarness {
                     addRobit();
                 }
                 if (SCENARIO.equals("mekanism")) BlockScenarios.addContainer("mek-qio-linked", "mekanism:qio_dashboard", 1, "mekanism:qio_dashboard");
-                if (SCENARIO.equals("endfilter") && !VersionInfo.MINECRAFT_VERSION.equals("1.20.1")) enderCoordinates();
+                if (SCENARIO.equals("endfilter")) enderCoordinates();
                 if (SCENARIO.equals("enderio") && !VersionInfo.MINECRAFT_VERSION.equals("1.20.1")) enderBundle();
                 if (!SCENARIO.equals("energized")) return;
                 for (var cart : EnergizedFixture.Cart.routes(VersionInfo.MINECRAFT_VERSION))
@@ -36791,6 +36791,9 @@ public final class InWorldGameplayHarness {
                         && !com.salts_inventory_update.api.desktop.DesktopItemSources.isHandLocked(mc.player, hand)), 10);
         add("eio-coordinate-consume", () -> server(() -> EnderIoFixture.printed(player(), printout)),
                 InWorldGameplayHarness::taskDone, () -> check("eio-coordinate-balance", Boolean.TRUE.equals(task.join())), 5);
+        if (VersionInfo.MINECRAFT_VERSION.equals("1.20.1")) add("eio-location",
+                () -> server(() -> EnderIoFixture.forgeLocation(player(), printout, origin, false)),
+                InWorldGameplayHarness::taskDone, () -> check("eio-location-server", Boolean.TRUE.equals(task.join())), 4);
         add("eio-coordinate-close", InWorldGameplayHarness::closeWindows, () -> nativeScreen() == null, () -> {}, 4);
         add("eio-sheet", () -> server(() -> {
             EnderIoFixture.holdPrintout(player(), printout, true);

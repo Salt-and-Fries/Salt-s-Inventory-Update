@@ -6,7 +6,6 @@ import com.enderio.enderio.api.attachment.CoordinateSelection;
 import com.enderio.enderio.content.conduits.menu.ConduitMenu;
 import com.enderio.enderio.content.tools.coordinate_selector.CoordinateMenu;
 import com.enderio.enderio.init.EIOItems;
-import com.salts_inventory_update.api.client.desktop.DesktopWindowBounds;
 import com.salts_inventory_update.compat.enderio.mixin.CoordinateAccess;
 import com.salts_inventory_update.api.client.desktop.DesktopClientApi;
 import com.salts_inventory_update.api.client.desktop.DesktopMenuFactories;
@@ -83,9 +82,7 @@ public final class EnderClient {
 
     private static final class Coordinates extends PickerTemplate {
         Coordinates() {
-            super(view -> DesktopNativeLayout.builder()
-                    .keep("sheet", new DesktopWindowBounds(4, 4, 168, 108), 0, 0)
-                    .move("confirm", new DesktopWindowBounds(146, 86, 20, 20), 142, 82).build());
+            super(view -> EnderStationLayout.coordinates());
         }
 
         @Override public Component title(DesktopWindowContext<AbstractContainerMenu, PickerPopup> context) {

@@ -10,6 +10,7 @@ import com.salts_inventory_update.api.client.desktop.DesktopWindowContext;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import com.salts_inventory_update.compat.CompatibilityRegistrations;
+import com.salts_inventory_update.compat.enderio.mixin.CoordinateAccess;
 import com.salts_inventory_update.compat.ResourceIds;
 import com.salts_inventory_update.compat.nativewindows.EnderStationLayout;
 import io.netty.buffer.Unpooled;
@@ -23,10 +24,15 @@ public final class ForgeEnderClient {
         DesktopClientApi.onClientStarted(client -> CompatibilityRegistrations.register("enderio", () -> {
             var types = ForgeMachines.bind();
             for (var type : types) {
+                // Filter factories read the held stack and have no opening payload.
+                if (ForgeMachines.FILTERS.contains(BuiltInRegistries.MENU.getKey(type).getPath())) continue;
                 DesktopMenuFactories.register(type, (minecraft, player, id, data) -> {
                     var buffer = new FriendlyByteBuf(Unpooled.wrappedBuffer(data));
                     try {
-                        return type.create(id, player.getInventory(), buffer);
+                        var menu = type.create(id, player.getInventory(), buffer);
+                        // Both 6.x callers write false. Printouts supply their visible item name.
+                        if (menu instanceof CoordinateAccess editor) editor.siu$setPrintout(!editor.siu$name().isEmpty());
+                        return menu;
                     } finally {
                         buffer.release();
                     }
@@ -36,9 +42,18 @@ public final class ForgeEnderClient {
                     100, types, lookup -> true, lookup -> {
                         var menu = lookup.menu();
                         String path = BuiltInRegistries.MENU.getKey(menu.getType()).getPath();
+                        if (menu instanceof CoordinateAccess) return new Coordinates();
                         return ForgeMachines.FILTERS.contains(path) ? new Filter(path) : new Station(menu);
                     });
         }));
+    }
+
+    private static final class Coordinates extends PickerTemplate {
+        Coordinates() { super(view -> EnderStationLayout.coordinates()); }
+
+        @Override public Component title(DesktopWindowContext<AbstractContainerMenu, PickerPopup> context) {
+            return ForgeCoordinates.sourceItem((CoordinateAccess) context.model()).getDefaultInstance().getHoverName();
+        }
     }
 
     private static final class Filter extends PickerTemplate {

@@ -12,7 +12,7 @@ final class PickerActions {
 
     static boolean handle(AbstractContainerScreen<?> screen, DesktopNativeContext<?, ?> context,
                           DesktopNativeLayout.Point source, int button) {
-        if (button != 0 || !source.regionId().equals("back")) return false;
+        if (button != 0 || !(source.regionId().equals("back") || source.regionId().equals("confirm"))) return false;
         context.windowHandle().close();
         return true;
     }

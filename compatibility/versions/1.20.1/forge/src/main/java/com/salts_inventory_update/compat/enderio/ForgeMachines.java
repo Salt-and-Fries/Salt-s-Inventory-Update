@@ -68,6 +68,11 @@ public final class ForgeMachines {
             });
             bindTransfers(type);
         }
+        var coordinate = NativeMenuSupport.type(ForgeCoordinates.MENU);
+        if (coordinate != null) {
+            types.add(coordinate);
+            if (BOUND.add(coordinate)) ForgeCoordinates.bind(coordinate);
+        }
         return types;
     }
 

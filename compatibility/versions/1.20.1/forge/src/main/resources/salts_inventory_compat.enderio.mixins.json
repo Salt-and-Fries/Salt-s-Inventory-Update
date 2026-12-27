@@ -4,6 +4,7 @@
   "refmap": "salts_inventory_compat.refmap.json",
   "package": "com.salts_inventory_update.compat.enderio.mixin",
   "compatibilityLevel": "JAVA_17",
-  "client": ["PickerAccess", "PickerScreenMixin"],
+  "mixins": ["CoordinateAccess", "PrintoutMixin"],
+  "client": ["CoordinateScreenMixin", "PickerAccess", "PickerScreenMixin"],
   "injectors": { "defaultRequire": 1 }
 }

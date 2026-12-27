@@ -11,6 +11,12 @@ import org.jspecify.annotations.Nullable;
 public final class EnderStationLayout {
     private EnderStationLayout() {}
 
+    public static DesktopNativeLayout coordinates() {
+        return DesktopNativeLayout.builder()
+                .keep("sheet", new DesktopWindowBounds(4, 4, 168, 108), 0, 0)
+                .move("confirm", new DesktopWindowBounds(146, 86, 20, 20), 142, 82).build();
+    }
+
     /** Split the native nine-tab strip into columns no taller than the detached body.
      * The selected tab overlaps its frame by three pixels. Keep those pixels behind the frame. */
     public static DesktopNativeLayout conduit(int tabs) {
