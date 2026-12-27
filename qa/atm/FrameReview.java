@@ -75,10 +75,12 @@ class FrameReview {
             boolean coven = label.matches("cov-(wheel|distillery)-(processing|finished)");
             boolean belt = label.matches("toolbelt-(storage|reopened|radial)");
             boolean requester = label.matches("ae2-request-(tail-disabled|tail-restored|return)");
+            boolean enderRows = files.contains("eio-big_item_filter.png")
+                    && label.matches("eio-(basic|advanced|big|big_advanced|limited)_(item|fluid|chemical|soul)_filter(-loaded)?");
             boolean frequency = label.matches("ender-(item|fluid)(-(personal-|team-)?(edit|reopen)|-handoff)?");
             if (!Files.isRegularFile(left) || !Files.isRegularFile(right)) {
                 notes.append(label).append(Files.isRegularFile(left) ? ",original only\n" : ",desktop only\n");
-                if (catalog || scoped || attachment || water || xyTank || foundry || drawer || furnace || transferLabel || industrial || sushi || mystical || pipe || requester || frequency || label.startsWith("cloud-") || create != null || label.equals("crashed-ship")
+                if (catalog || scoped || attachment || water || xyTank || foundry || drawer || furnace || transferLabel || industrial || sushi || mystical || pipe || requester || frequency || enderRows || label.startsWith("cloud-") || create != null || label.equals("crashed-ship")
                         || label.startsWith("energy-") || label.startsWith("collector-")
                         || label.startsWith("rf-") || refinedGrid(label) || belt || laserPage || label.startsWith("laser-node")
                         || shelf || colony || ars || magica || relicHint || jewelry || astral || vest || aura || station || boat || meter || torch || room || pylon || pocket || starlight || coven || label.startsWith("occnet-order")
@@ -97,6 +99,7 @@ class FrameReview {
             var observation = "paired";
             if (attachment) observation = compareAttachment(label, a, b, files.contains("pipe-md-fluid-upgrades.png"), missing);
             if (water) observation = compareWater(label, a, b, missing);
+            if (enderRows) observation = compareEnderRows(label, a, b, missing);
             if (catalog || scoped) {
                 var original = catalogLabel(a);
                 var desktop = catalogLabel(b);
@@ -2862,6 +2865,31 @@ class FrameReview {
             for (int i = x; i < x + w; i++)
                 if (a.getRGB(i, j) != b.getRGB(i + dx, j + dy)) diff++;
         return diff;
+    }
+
+    private static String compareEnderRows(String label, BufferedImage a, BufferedImage b,
+                                           java.util.List<String> missing) throws IOException {
+        if (a.getWidth() != 1280 || a.getHeight() != 900)
+            throw new IOException("Ender IO requires the hosted scale-2 capture");
+        int rows = label.startsWith("eio-big") ? 4 : label.startsWith("eio-basic") ? 1 : 2;
+        int top = 374 - 18 * rows;
+        int height = 36 * rows;
+        // Locate the empty columns, then use that same displacement for the live sample.
+        var grid = align(b, a.getRGB(518, top, 288, height, null, 0, 288),
+                518, top, 288, height, -4, -4, 2, 550);
+        int dx = grid.dx, dy = grid.dy;
+        int pixels = grid.pixels + differences(a, b, 482, top, 36, height, dx, dy);
+        int water = 0;
+        if (label.equals("eio-basic_fluid_filter-loaded")) {
+            // Only the animated fluid inside the well may differ at capture time.
+            pixels -= differences(a, b, 484, top + 2, 32, 32, dx, dy);
+            water = waterDifference(a, b, grid, 484, top + 2, 32, 32);
+        }
+        int options = differences(a, b, 698, top + height, 108, 36, dx, dy + 2);
+        int back = differences(a, b, 462, top - 46, 32, 32, dx + 20, dy + height + 50);
+        String result = "grid=" + pixels + " options=" + options + " back=" + back + " water mean change=" + water;
+        if (pixels + options + back != 0 || water > 12) missing.add(label + " " + result);
+        return result;
     }
 
     // One pixel per GUI unit. Cropping to a centered chest misses the top
