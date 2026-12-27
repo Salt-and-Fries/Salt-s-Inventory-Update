@@ -31,6 +31,7 @@ import com.salts_inventory_update.api.server.desktop.DesktopTransferDecision;
 import com.salts_inventory_update.api.server.desktop.DesktopTransferHandler;
 import com.salts_inventory_update.internal.desktop.DesktopResultSnapshots;
 import com.salts_inventory_update.internal.desktop.DesktopResultSlots;
+import com.salts_inventory_update.internal.desktop.PhysicalPlayerInventory;
 import com.salts_inventory_update.api.server.desktop.DesktopServerWindowHandler;
 import com.salts_inventory_update.integration.DesktopRegistrationScope;
 import com.salts_inventory_update.internal.desktop.DesktopSortSlots;
@@ -561,6 +562,49 @@ final class DesktopApiContractTest {
             throw new IllegalStateException("Provider failed after registration");
         }));
         assertFalse(DesktopClientApi.supportedMenuIds().contains(id));
+    }
+
+    @Test void oneNativeQuickMoveOwnsBothSamplesAndPhysicalTransfers() throws Exception {
+        var owner = HeadlessFixtures.playerWithInventory();
+        var inventory = owner.getInventory();
+        class SamplingMenu extends AbstractContainerMenu {
+            int calls;
+            boolean consume;
+            SamplingMenu(MenuType<?> type) {
+                super(type, 1);
+                addSlot(new Slot(new SimpleContainer(10), 9, 0, 0));
+                addSlot(new Slot(inventory, 9, 20, 0));
+            }
+            @Override public boolean stillValid(Player player) { return true; }
+            @Override public ItemStack quickMoveStack(Player player, int index) {
+                assertEquals(1, index);
+                calls++;
+                if (consume) getSlot(index).set(ItemStack.EMPTY);
+                return ItemStack.EMPTY;
+            }
+        }
+        MenuType<SamplingMenu> type = HeadlessFixtures.registerMenuType("api_fixture:native_inventory_move");
+        var menu = new SamplingMenu(type);
+        inventory.setItem(9, new ItemStack(net.minecraft.world.item.Items.OAK_PLANKS, 4));
+        java.util.function.IntConsumer move = index -> menu.quickMoveStack(owner, index);
+        assertFalse(PhysicalPlayerInventory.dispatchQuickMove(menu, inventory, 9, move));
+        var enabled = new AtomicBoolean();
+        DesktopServerApi.registerWindow(type, new DesktopServerWindowHandler<SamplingMenu, Void>() {
+            @Override public boolean usesNativePlayerInventoryQuickMove(SamplingMenu candidate) {
+                return candidate == menu && enabled.get();
+            }
+        });
+        assertFalse(PhysicalPlayerInventory.dispatchQuickMove(menu, inventory, 9, move));
+        enabled.set(true);
+        assertFalse(PhysicalPlayerInventory.dispatchQuickMove(menu, inventory, 10, move));
+        assertEquals(0, menu.calls);
+        assertTrue(PhysicalPlayerInventory.dispatchQuickMove(menu, inventory, 9, move));
+        assertEquals(1, menu.calls);
+        assertEquals(4, inventory.getItem(9).getCount());
+        menu.consume = true;
+        assertTrue(PhysicalPlayerInventory.dispatchQuickMove(menu, inventory, 9, move));
+        assertEquals(2, menu.calls);
+        assertTrue(inventory.getItem(9).isEmpty());
     }
 
     @Test void customOwnershipClassifiesInventoryWrappersWithoutCoordinateAssumptions() throws Exception {

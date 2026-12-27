@@ -16,7 +16,12 @@ public interface DesktopServerWindowHandler<T extends AbstractContainerMenu, S> 
      */
     default boolean usesNativeOpening() { return false; }
 
-    /** Route player inventory quick-move through this menu (e.g. virtual storage). */
+    /**
+     * Opt in to one native quickMoveStack call for a matching player inventory slot.
+     * That call owns the gesture even if the stack does not change, for example
+     * when sampling a filter or rejecting an upgrade. Return false to leave
+     * routing to the menu's regular gesture and transfer policies.
+     */
     default boolean usesNativePlayerInventoryQuickMove(T menu) { return false; }
 
     default @Nullable S createState(DesktopServerSessionContext<T, S> context) {

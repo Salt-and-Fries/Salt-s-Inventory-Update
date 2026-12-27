@@ -2137,6 +2137,13 @@ public interface DesktopServerWindowHandler<T extends AbstractContainerMenu, S> 
 }
 ```
 
+When `usesNativePlayerInventoryQuickMove` returns true, a directed player inventory
+transfer calls the target menu's `quickMoveStack` once for the matching physical
+slot. Sampling a filter or rejecting a transfer may leave the stack unchanged.
+SIU still synchronizes the menu and never retries that gesture through a second
+transfer policy. Return false to leave routing to the ordinary menu policy.
+A missing slot match also leaves normal routing in charge.
+
 ## DesktopStorageAction
 
 `com.salts_inventory_update.api.server.desktop`. Native 26.3; available with the version-specific types described above. [Source](../../versions/native-shared/src/main/java/com/salts_inventory_update/api/server/desktop/DesktopStorageAction.java).

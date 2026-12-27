@@ -135,6 +135,7 @@ import com.salts_inventory_update.internal.desktop.InventorySortPlan;
 import com.salts_inventory_update.internal.desktop.SmartInventoryOrder;
 import com.salts_inventory_update.internal.desktop.DesktopSortSlots;
 import com.salts_inventory_update.internal.desktop.DesktopResultSlots;
+import com.salts_inventory_update.internal.desktop.PhysicalPlayerInventory;
 import com.salts_inventory_update.network.DesktopPackets.DesktopSessionReference;
 import com.salts_inventory_update.network.DesktopPackets.DesktopSlotReference;
 import com.salts_inventory_update.network.DesktopPackets.DesktopHelloPayload;
@@ -2673,7 +2674,7 @@ public final class DesktopContainerSessions {
 
         if (payload.targetKind() == DesktopPackets.QUICK_TARGET_SESSION && payload.targetSessionId() != source.sessionId) {
             Session targetSession = sessions.sessions.get(payload.targetSessionId());
-            if (quickMoveIntoNativeInventory(player, sessions, source, targetSession)) {
+            if (quickMoveIntoNativeInventory(player, sessions, source, targetSession, carriedBeforeQuickMove)) {
                 return;
             }
         }
@@ -2852,77 +2853,22 @@ public final class DesktopContainerSessions {
         InventoryExpansion.tryPurchase(player);
     }
 
-    private static boolean usesNativeInventoryQuickMove(AbstractContainerMenu menu) {
-        var handler = DesktopServerApi.findWindowHandler(menu.getType());
-        return handler != null && handler.usesNativePlayerInventoryQuickMove(menu);
-    }
+    private static boolean quickMoveIntoNativeInventory(ServerPlayer player, PlayerSessions sessions, SlotSource source,
+                                                        @Nullable Session target, ItemStack carried) {
+        if (target == null || !target.visibleToClient || !sessions.validForAction(player, target)
+                || target.menuType() == null || !source.slot.hasItem()
+                || !DesktopMenuBindings.isPlayerInventorySlot(source.menu, source.slot, player.getInventory())) return false;
 
-    private static boolean quickMoveIntoNativeInventory(ServerPlayer player, PlayerSessions sessions, SlotSource source, @Nullable Session targetSession) {
-        @Nullable MenuType<?> targetMenuType = targetSession == null ? null : targetSession.menuType();
-        if (targetSession == null
-            || !targetSession.visibleToClient
-            || !sessions.validForAction(player, targetSession)
-            || targetMenuType == null
-            || !usesNativeInventoryQuickMove(targetSession.menu)
-            || !DesktopMenuBindings.isPlayerInventorySlot(source.menu, source.slot, player.getInventory())
-            || !source.slot.hasItem()) {
-            return false;
-        }
-
-        int sourceContainerSlot = source.physicalIndex();
-        int targetSlotIndex = -1;
-        for (int i = 0; i < targetSession.menu.slots.size(); i++) {
-            net.minecraft.world.inventory.Slot slot = targetSession.menu.slots.get(i);
-            if (DesktopMenuBindings.isPlayerInventorySlot(targetSession.menu, slot, player.getInventory())
-                    && DesktopMenuBindings.physicalIndex(targetSession.menu, slot) == sourceContainerSlot) {
-                targetSlotIndex = i;
-                break;
-            }
-        }
-        if (targetSlotIndex < 0) {
-            DesktopDebug.trace(
-                "server quick move native inventory dropped player={} sourceSlot={} targetSession={} reason=no-matching-player-slot",
-                player.getName().getString(),
-                sourceContainerSlot,
-                targetSession.sessionId
-            );
-            return false;
-        }
-
-        ItemStack carriedBeforeQuickMove = player.inventoryMenu.getCarried().copy();
-        if (!carriedBeforeQuickMove.isEmpty()) {
-            setSharedCarried(player, sessions, ItemStack.EMPTY);
-        }
-        ItemStack before = targetSession.menu.slots.get(targetSlotIndex).getItem().copy();
-        try {
-            targetSession.menu.quickMoveStack(player, targetSlotIndex);
-        } finally {
-            if (!carriedBeforeQuickMove.isEmpty()) {
-                setSharedCarried(player, sessions, carriedBeforeQuickMove);
-            }
-        }
-        ItemStack after = targetSession.menu.slots.get(targetSlotIndex).getItem();
-        boolean moved = !ItemStack.matches(before, after);
-        DesktopDebug.trace(
-            "server quick move native inventory player={} sourceSession={} sourceSlot={} targetSession={} targetSlot={} moved={} before={} after={}",
-            player.getName().getString(),
-            source.sessionId,
-            source.slot.getContainerSlot(),
-            targetSession.sessionId,
-            targetSlotIndex,
-            moved,
-            before,
-            after
-        );
-        if (!moved) {
-            return false;
-        }
-
-        withNetworkSession(player, targetSession, targetSession.menu::broadcastChanges);
-        player.inventoryMenu.broadcastChanges();
-        sessions.broadcastAll(player);
-        syncCarried(player, sessions);
-        return true;
+        return PhysicalPlayerInventory.dispatchQuickMove(target.menu, player.getInventory(), source.physicalIndex(),
+                index -> runGestureMutation(player, sessions, "quick-move-native-inventory", () -> {
+                    try {
+                        if (!carried.isEmpty()) setSharedCarried(player, sessions, ItemStack.EMPTY);
+                        withNetworkSession(player, target, () -> target.menu.quickMoveStack(player, index));
+                    } finally {
+                        if (!carried.isEmpty()) setSharedCarried(player, sessions, carried);
+                    }
+                    broadcastGesture(player, sessions);
+                }));
     }
 
     private static boolean isVanillaResultSource(SlotSource source, int slotIndex) {
