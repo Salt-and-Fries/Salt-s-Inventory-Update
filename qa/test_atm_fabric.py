@@ -588,6 +588,8 @@ class FabricFixtureTests(unittest.TestCase):
                 elif profile.startswith("catalogitems-"):
                     modules = {"fabric-api", "fabricloader", "supermartijn642corelib", "deimos", "fusion",
                                "connectedglass", "factory_blocks", "laserbridges"}
+                    if mc == "26.2":
+                        self.assertEqual(expected["fabricloader"], "0.20.1")
                     if mc not in ("1.20.1", "1.21.11"):
                         modules.add("repeatable_trial_vaults")
                     if mc in ("1.20.1", "1.21.1"):

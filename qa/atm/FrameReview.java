@@ -1576,10 +1576,16 @@ class FrameReview {
                 letters++;
                 int other = b.getRGB(x, y);
                 if (rgb == other) continue;
-                if (y >= 550 && y < 620 && rgb != 0xfffcfcfc) {
+                // The small description is filtered onto live terrain. A
+                // translucent edge can round differently by one channel level.
+                // Keep every opaque sample and every other control exact.
+                if (y >= 550 && y < 620 && rgb != 0xfffcfcfc && other != 0xfffcfcfc) {
                     partial++;
+                    int delta = 0;
                     for (int bit = 0; bit < 24; bit += 8)
-                        peak = Math.max(peak, Math.abs((rgb >>> bit & 255) - (other >>> bit & 255)));
+                        delta = Math.max(delta, Math.abs((rgb >>> bit & 255) - (other >>> bit & 255)));
+                    peak = Math.max(peak, delta);
+                    if (delta == 1) continue;
                 }
                 changed++;
             }

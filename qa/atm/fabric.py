@@ -534,6 +534,9 @@ def selection(mc, scenario):
     elif scenario == "catalogitems":
         from . import catalogitems
         files = catalogitems.inputs(mc, "fabric")
+        if mc == "26.2":
+            # Deimos 2.9 file 10042925 declares >=0.20.1 only for this release.
+            target["qa_runtime"]["fabric_loader"] = "0.20.1"
     elif scenario == "inherited":
         from . import inherited
         files = inherited.PINS[mc]["fabric"]
