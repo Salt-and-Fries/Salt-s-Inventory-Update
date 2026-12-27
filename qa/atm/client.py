@@ -723,7 +723,7 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         menus = set(productive.blocks(mc)) - productive.inactive(mc)
         required.update(label + "-inactive" for label in productive.inactive(mc))
         frames.update(productive.states(mc))
-        required.add("pb-simulation-server")
+        required.update(("pb-simulation-server", "pb-recover-simulator-server", "pt-recover-axe-server"))
         if mc == "1.20.1":
             required.update(("pb-cryo_stasis-reject-server", "pb-frozen-server"))
         if mc == "1.21.1":

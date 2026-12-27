@@ -34,6 +34,7 @@ def blocks(version):
         bees.append("bee_squisher")
     cases = {"pb-" + name: BEES + ":" + name for name in bees}
     cases["pb-expansion_box_oak"] = BEES + ":expansion_box_oak"
+    cases["pb-feeder-double"] = BEES + ":feeder"
     cases.update({"pt-" + name: TREES + ":" + name for name in ("sawmill", "stripper", "wood_worker", "pollen_sifter")})
     if version != "1.20.1":
         cases["pm-foundry"] = METALS + ":black_foundry_controller"
@@ -47,7 +48,7 @@ def inactive(version):
 
 
 def transfers(version):
-    common = ("pb-gene_indexer", "pt-stripper")
+    common = ("pb-gene_indexer", "pb-feeder-double", "pt-stripper")
     return common + (("pb-cryo_stasis",) if version == "1.20.1" else ("pf-farm_controller", "pm-large"))
 
 

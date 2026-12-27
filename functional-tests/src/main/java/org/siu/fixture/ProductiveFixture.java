@@ -33,6 +33,7 @@ public final class ProductiveFixture {
     /** Exercise the outermost interactive cells and a real inventory-changing mill cycle. */
     public enum Work {
         GENE("pb-gene_indexer", 103, 103, "productivebees:gene", 1),
+        SLAB("pb-feeder-double", 5, 5, "minecraft:dandelion", 1),
         CAGE("pb-cryo_stasis", 1, 1, "productivebees:bee_cage", 1),
         MELT("pm-large", 24, 24, "minecraft:iron_ingot", 1),
         FARM("pf-farm_controller", 26, 26, "minecraft:wheat", 3),
@@ -95,6 +96,7 @@ public final class ProductiveFixture {
         public boolean prepared(AbstractContainerMenu menu, Player player, String version) {
             var stack = player.getInventory().getItem(9);
             return is(stack, item, count) && menu.getSlot(input).mayPlace(stack) != outputOnly(version)
+                    && (this != SLAB || menu.slots.size() == 42 && menu.getSlot(input).x == 98 && menu.getSlot(input).y == 44)
                     && (this != STRIP || menu.getSlot(1).mayPlace(player.getInventory().getItem(10)));
         }
 
@@ -106,7 +108,7 @@ public final class ProductiveFixture {
             if (carried != 0) return false;
             var inv = player.getInventory();
             // Trees 1.3.1 applies wear only to a detached ItemResource copy.
-            int damage = version.equals("26.1.2") ? 0 : 1;
+            int damage = axeDamage(version);
             if (this == STRIP && (!axe(menu) || menu.getSlot(1).getItem().getDamageValue() != damage
                     || menu.getSlot(input).hasItem() || menu.getSlot(3).hasItem() || !inv.getItem(10).isEmpty())) return false;
             String result = this == STRIP ? "minecraft:stripped_oak_log" : item;
@@ -131,6 +133,30 @@ public final class ProductiveFixture {
         private static boolean is(ItemStack stack, String id, int count) {
             return stack.getCount() == count && id.equals(String.valueOf(BuiltInRegistries.ITEM.getKey(stack.getItem())));
         }
+    }
+
+    private static int axeDamage(String version) {
+        return version.equals("26.1.2") ? 0 : 1;
+    }
+
+    // Return every installed item before tearing the machine down. The large foundry
+    // otherwise vacuums up drops from earlier fixtures at this same block position.
+    public static boolean recovered(AbstractContainerMenu menu, Player player, int carried, String version, boolean axe) {
+        if (carried != 0 || !menu.getCarried().isEmpty()) return false;
+        for (int i = 0; i < menu.slots.size() - 36; i++)
+            if (menu.getSlot(i).hasItem()) return false;
+        int results = 0;
+        for (int i = 0; i < 36; i++) {
+            var slot = player.getInventory().getItem(i);
+            if (i == (axe ? 10 : 9)) {
+                if (!Work.is(slot, axe ? "minecraft:iron_axe" : simulator(version), 1)
+                        || axe && slot.getDamageValue() != axeDamage(version)) return false;
+            } else if (!slot.isEmpty()) {
+                if (!axe || !Work.is(slot, "minecraft:stripped_oak_log", 1)) return false;
+                ++results;
+            }
+        }
+        return results == (axe ? 1 : 0);
     }
 
     /** Visible foundry cells move, disabled cells cannot keep stale hit targets. */
@@ -225,6 +251,17 @@ public final class ProductiveFixture {
             player.getInventory().setItem(9, work.sample(items));
             if (work == Work.STRIP) player.getInventory().setItem(10, new ItemStack(items.apply("minecraft:iron_axe")));
         }
+        player.inventoryMenu.broadcastFullState();
+    }
+
+    public static void doubleSlab(ServerPlayer player, ServerLevel level, BlockPos pos, Block block,
+                                  Function<String, Item> items) {
+        // The publisher sizes the handler in the block entity constructor.
+        var slab = block.defaultBlockState().setValue(BlockStateProperties.SLAB_TYPE,
+                net.minecraft.world.level.block.state.properties.SlabType.DOUBLE);
+        level.setBlockAndUpdate(pos, slab);
+        player.getInventory().clearContent();
+        player.getInventory().setItem(9, Work.SLAB.sample(items));
         player.inventoryMenu.broadcastFullState();
     }
 

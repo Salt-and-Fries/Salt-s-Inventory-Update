@@ -72,6 +72,12 @@ class ProductiveWindowTest {
         assertEquals(104, feeder.minimumWidth());
         assertEquals(25, feeder.regions().get(0).x());
         assertEquals(54, feeder.regions().get(0).source().width());
+        var last = slot(5, 97, 43, false);
+        var player = slot(6, 7, 83, true);
+        var stacked = ProductiveWindow.layout("feeder", view(slot(0, 61, 25, false), last, player));
+        assertEquals(new DesktopWindowBounds(61, 25, 54, 36), stacked.regions().get(0).source());
+        assertEquals(new DesktopWindowBounds(61, 18, 18, 18), stacked.placements(last.bounds()).get(0).bounds());
+        assertTrue(stacked.placements(player.bounds()).isEmpty());
     }
 
     @Test void indexerIncludesItsThirteenthColumnAndEighthRow() {

@@ -4760,6 +4760,11 @@ public final class InWorldGameplayHarness {
                     if (powah && PowahFixture.prepare(label, level, pos, p, (net.minecraft.world.level.block.Block) block,
                             id -> (net.minecraft.world.item.Item) registryValue("ITEM", id),
                             id -> (net.minecraft.world.level.block.Block) registryValue("BLOCK", id), VersionInfo.MINECRAFT_VERSION)) return null;
+                    if (ProductiveFixture.Work.SLAB.label.equals(label)) {
+                        ProductiveFixture.doubleSlab(p, level, pos, (net.minecraft.world.level.block.Block) block,
+                                id -> (net.minecraft.world.item.Item) registryValue("ITEM", id));
+                        return null;
+                    }
                     if (SCENARIO.equals("productive"))
                         ProductiveFixture.prepare(p, level, pos, blockId,
                                 id -> (net.minecraft.world.level.block.Block) registryValue("BLOCK", id),
@@ -15541,6 +15546,18 @@ public final class InWorldGameplayHarness {
     }
 
     private static final class ProductiveProbe {
+        static void recover(boolean axe) {
+            var name = axe ? "pt-recover-axe" : "pb-recover-simulator";
+            var version = VersionInfo.MINECRAFT_VERSION;
+            add(name + "-pick", () -> clickSlot(axe ? 1 : ProductiveFixture.upgrade(currentSession().menu()).index, left()),
+                    () -> carried() == 1, () -> {}, 5);
+            add(name, () -> pickPlayer(axe ? 10 : 9), () -> !DesktopContainerClient.hasPendingSlotMutations()
+                    && ProductiveFixture.recovered(currentSession().menu(), mc.player, carried(), version, axe), () -> {}, 5);
+            add(name + "-verify", () -> server(() -> ProductiveFixture.recovered(serverMenu(), player(),
+                            player().inventoryMenu.getCarried().getCount(), version, axe)),
+                    InWorldGameplayHarness::taskDone, () -> check(name + "-server", Boolean.TRUE.equals(task.join())), 5);
+        }
+
         static void schedule(String label) {
             String version = VersionInfo.MINECRAFT_VERSION;
             var work = ProductiveFixture.Work.at(label);
@@ -15597,6 +15614,7 @@ public final class InWorldGameplayHarness {
                                 player().inventoryMenu.getCarried().getCount(), collected, version) && serverMenu().getCarried().isEmpty()),
                         InWorldGameplayHarness::taskDone, () -> check(phase + "-server", Boolean.TRUE.equals(task.join())), 5);
             }
+            if (work == ProductiveFixture.Work.STRIP) recover(true);
             if (work == ProductiveFixture.Work.CAGE) {
                 add("pb-cage-bee", () -> server(() -> {
                     ProductiveFixture.cageBee(player(), serverLevel());
@@ -15637,6 +15655,7 @@ public final class InWorldGameplayHarness {
         add("pb-check", () -> server(() -> ProductiveFixture.installed(serverMenu(), simulator.get())
                         && player().getInventory().getItem(9).isEmpty() && player().inventoryMenu.getCarried().isEmpty()),
                 InWorldGameplayHarness::taskDone, () -> check("pb-simulation-server", Boolean.TRUE.equals(task.join())), 5);
+        ProductiveProbe.recover(false);
     }
 
     private static void productiveTanks() {

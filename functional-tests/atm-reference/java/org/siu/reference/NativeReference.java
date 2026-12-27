@@ -9409,6 +9409,18 @@ final class NativeReference {
     }
 
     private final class ProductiveProbe {
+        void recover(boolean axe) {
+            var label = axe ? "pt-recover-axe" : "pb-recover-simulator";
+            steps.add(new Step(label + "-pick", () -> Client.click(containerScreen(), axe ? mc.player.containerMenu.getSlot(1)
+                            : ProductiveFixture.upgrade(mc.player.containerMenu)),
+                    () -> mc.player.containerMenu.getCarried().getCount() == 1, 5, () -> {}));
+            steps.add(new Step(label, () -> Client.click(containerScreen(), playerSource(axe ? 10 : 9)),
+                    () -> ProductiveFixture.recovered(mc.player.containerMenu, mc.player,
+                            mc.player.containerMenu.getCarried().getCount(), plan.minecraft, axe), 5, () ->
+                    server(p -> require(ProductiveFixture.recovered(p.containerMenu, p, p.containerMenu.getCarried().getCount(),
+                            plan.minecraft, axe), "Wrong inventory after " + label))));
+        }
+
         void schedule(String label, String id) {
             var work = ProductiveFixture.Work.at(label);
             if (work == null) return;
@@ -9463,6 +9475,7 @@ final class NativeReference {
                                 p.containerMenu.getCarried().getCount(), collected, plan.minecraft), "Wrong server balance at " + phase)),
                         () -> true, 5, () -> {}));
             }
+            if (work == ProductiveFixture.Work.STRIP) recover(true);
             if (work == ProductiveFixture.Work.CAGE) {
                 steps.add(new Step("pb-cage-bee", () -> server(p -> ProductiveFixture.cageBee(p, Client.level(p))),
                         () -> mc.player.containerMenu.getSlot(0).mayPlace(mc.player.getInventory().getItem(9)), 6, () -> {}));
@@ -11069,6 +11082,10 @@ final class NativeReference {
                     MythMachine.assemble(Client.level(p), origin, Client::block);
                     return;
                 }
+                if (ProductiveFixture.Work.SLAB.label.equals(name)) {
+                    ProductiveFixture.doubleSlab(p, Client.level(p), origin, Client.block(id), Client::item);
+                    return;
+                }
                 place(p, id);
                 if (OwnedDeviceFixture.storage(name))
                     OwnedDeviceFixture.fitStorage(name, p, Client.level(p), origin, plan.minecraft, Client::item);
@@ -11657,6 +11674,7 @@ final class NativeReference {
                 steps.add(new Step("pb-check", () -> server(p -> require(
                         ProductiveFixture.installed(p.containerMenu, Client.item(simulator)) && p.getInventory().getItem(9).isEmpty()
                                 && p.containerMenu.getCarried().isEmpty(), "Simulator upgrade diverged")), () -> true, 5, () -> {}));
+                new ProductiveProbe().recover(false);
             }
             if (name.equals(ProductiveFixture.FOUNDRY)) {
                 steps.add(new Step("pm-fill", () -> server(p -> ProductiveFixture.fill(Client.level(p), origin, plan.minecraft)),
