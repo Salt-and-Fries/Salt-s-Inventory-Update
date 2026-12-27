@@ -4,6 +4,7 @@ import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.network.chat.Component;
 
 /** Commands submitted through the configured chat key and actual edit field. */
 public final class PackChat {
@@ -11,17 +12,17 @@ public final class PackChat {
     public final String mod;
     private final String query;
     private final String version;
-    private final String expected;
+    private final Component expected;
     private Object previous;
 
     public PackChat(String version, boolean wits) {
         // Placing a template does not register a structure start in the flat world.
         this(version, wits ? "wits" : "pack-chat", wits ? "wits" : "colorwheel",
                 wits ? "/wits" : "/colorwheel alertIncompatiblePack",
-                wits ? "There's no structures at your location." : null);
+                wits ? Component.literal("There's no structures at your location.") : null);
     }
 
-    PackChat(String version, String label, String mod, String command, String expected) {
+    PackChat(String version, String label, String mod, String command, Component expected) {
         this.version = version;
         this.name = label;
         this.mod = mod;
@@ -57,6 +58,7 @@ public final class PackChat {
 
     public boolean answered(Minecraft mc) {
         // Colorwheel logs the value, checked separately in the pack launcher.
-        return expected == null || HudEvidence.received(HudEvidence.hud(mc, version), previous, expected);
+        // The desktop schedules these stages before the mod language packs have loaded.
+        return expected == null || HudEvidence.received(HudEvidence.hud(mc, version), previous, expected.getString());
     }
 }

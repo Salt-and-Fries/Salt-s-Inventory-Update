@@ -123,6 +123,7 @@ import org.siu.fixture.EnderLink;
 import org.siu.fixture.CompactRoom;
 import org.siu.fixture.WaystoneJourney;
 import org.siu.fixture.ShogiCooldown;
+import org.siu.fixture.ShogiEditor;
 import org.siu.fixture.HostedMerchant;
 import org.siu.fixture.WitchTrade;
 import org.siu.fixture.WitchMagic;
@@ -31432,6 +31433,12 @@ public final class InWorldGameplayHarness {
                     action.verify(player());
                     return null;
                 }), InWorldGameplayHarness::taskDone, () -> {}, 3);
+            }
+            if (ShogiEditor.available(VersionInfo.MINECRAFT_VERSION)) for (var step : ShogiEditor.values()) {
+                add(step.label, () -> step.perform(VersionInfo.MINECRAFT_VERSION, nativeScreen(),
+                        InWorldGameplayHarness::setNativeScreen), () -> step.ready(nativeScreen()), () -> {
+                    if (step.capture()) capture(step.label);
+                }, 8);
             }
             add("waystones-activate", () -> server(() ->
                         WaystoneJourney.activate(VersionInfo.MINECRAFT_VERSION, player(), serverLevel(), origin)),

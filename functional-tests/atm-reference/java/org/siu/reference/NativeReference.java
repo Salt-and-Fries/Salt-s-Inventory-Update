@@ -133,6 +133,7 @@ import org.siu.fixture.EnderLink;
 import org.siu.fixture.CompactRoom;
 import org.siu.fixture.WaystoneJourney;
 import org.siu.fixture.ShogiCooldown;
+import org.siu.fixture.ShogiEditor;
 import org.siu.fixture.HostedMerchant;
 import org.siu.fixture.WitchTrade;
 import org.siu.fixture.WitchMagic;
@@ -1494,6 +1495,12 @@ final class NativeReference {
             var chat = action.chat(plan.minecraft);
             query(chat);
             steps.add(new Step(chat.name + "-server", () -> server(action::verify), () -> pending.isDone(), 3, () -> {}));
+        }
+        if (ShogiEditor.available(plan.minecraft)) for (var step : ShogiEditor.values()) {
+            steps.add(new Step(step.label, () -> step.perform(plan.minecraft, Client.screen(mc),
+                    screen -> Client.screen(mc, screen)), () -> step.ready(Client.screen(mc)), 8, () -> {
+                if (step.capture()) captureStandalone(step.label, "waystones");
+            }));
         }
         steps.add(new Step("waystones-activate", () -> server(p ->
                 require(WaystoneJourney.activate(plan.minecraft, p, Client.level(p), origin), "Waystone not activated")),

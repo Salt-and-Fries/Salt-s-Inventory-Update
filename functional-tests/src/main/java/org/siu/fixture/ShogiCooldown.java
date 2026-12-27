@@ -23,7 +23,7 @@ public enum ShogiCooldown {
             case ADD -> Component.translatable(key, SECONDS, ID, 1);
             case RESET -> Component.translatable(key, ID, 1);
         };
-        return new PackChat(version, "shogi-" + operation, "shogi", command, response.getString());
+        return new PackChat(version, "shogi-" + operation, "shogi", command, response);
     }
 
     public void verify(ServerPlayer player) {

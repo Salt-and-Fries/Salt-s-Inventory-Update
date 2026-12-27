@@ -2198,6 +2198,8 @@ def verify(plan, expected, output):
     if plan["scenario"] == "waystones":
         if plan["minecraft"].startswith("26."):
             required.update(dict.fromkeys(client.waystones.SHOGI_FRAMES, "net.minecraft.client.gui.screens.ChatScreen"))
+        if plan["minecraft"] in ("26.2", "26.3"):
+            required.update(client.waystones.EDITOR)
         menu = "waystones:waystone_selection" if plan["minecraft"] == "1.20.1" else "waystones:inventory_selection"
         for name, expected in (("waystones-native", "minecraft:inventory"), ("waystones-selection", menu)):
             if report["frames"][name]["menu"] != expected:

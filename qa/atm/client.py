@@ -2037,6 +2037,9 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
             frames.update(waystones.SHOGI_FRAMES)
             required.update(f"{label}-{step}" for label in waystones.SHOGI
                             for step in ("open", "query", "submit", "feedback", "close", "server"))
+        if mc in ("26.2", "26.3"):
+            frames.update(waystones.EDITOR)
+            required.update(waystones.EDITOR_CHECKS)
         frames.update({"waystones-native", "waystones-character", "waystones-selection", "waystones-creative",
                        "waystones-named", "waystones-nearest", "waystones-cooldown"})
         required.update({"waystones-activated", "waystones-destination", "waystones-reopen-after-cancel",

@@ -7,6 +7,13 @@ from . import fabric, kitchen, pack
 PINS = json.loads(Path(__file__).with_suffix(".json").read_bytes())
 SHOGI = ("shogi-set", "shogi-add", "shogi-reset")
 SHOGI_FRAMES = {label + suffix for label in SHOGI for suffix in ("-query", "-feedback")}
+EDITOR = {
+    "shogi-search": "net.blay09.mods.balm.client.platform.config.screen.BalmConfigScreen",
+    "shogi-list": "net.blay09.mods.balm.client.platform.config.screen.list.BalmConfigListEditorScreen",
+    **dict.fromkeys(("shogi-suggest", "shogi-parameters", "shogi-reopen"),
+                    "net.blay09.mods.waystones.client.config.WarpRequirementRuleEditScreen"),
+}
+EDITOR_CHECKS = set(EDITOR) | {"shogi-" + step for step in ("config", "rule", "complete", "cancel", "return", "back", "close")}
 PACKS = {
     "1.21.1": ("atm10", {"waystones": "21.1.48", "balm": "21.0.68"}),
     "26.1.2": ("atm11", {"waystones": "26.1.2.19", "balm": "26.1.2.16", "shogi": "26.1.2.12"}),
