@@ -59,6 +59,24 @@ final class RouterLinks {
         return false;
     }
 
+    static MFLocator filter(ModuleMenu menu, int index) {
+        if (!ghost(menu, index)) return null;
+        var current = menu.getLocator();
+        var pos = RouterMenus.position(menu);
+        if (pos != null) {
+            for (int slot = 0; slot < 9; slot++)
+                if (sameSocket(current, pos, slot)) return MFLocator.filterInInstalledModule(pos, slot, index);
+        } else {
+            for (var hand : InteractionHand.values()) {
+                if (RouterControls.same(current, MFLocator.heldModule(hand))) return MFLocator.filterInHeldModule(hand, index);
+                for (int slot = 0; slot < 9; slot++)
+                    if (RouterControls.same(current, MFLocator.filterInHeldModule(hand, slot)))
+                        return MFLocator.filterInHeldModule(hand, index);
+            }
+        }
+        return null;
+    }
+
     private static boolean sameSocket(MFLocator current, BlockPos pos, int installed) {
         // Resource handlers on 26.x materialize new stacks on every read. Compare
         // the exact socket instead. Back can leave the filter locator on its parent.

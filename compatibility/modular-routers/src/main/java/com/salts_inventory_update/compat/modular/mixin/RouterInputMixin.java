@@ -3,6 +3,7 @@ package com.salts_inventory_update.compat.modular.mixin;
 import com.salts_inventory_update.api.client.desktop.DesktopNativeContext;
 import com.salts_inventory_update.api.client.desktop.DesktopNativeRegion;
 import com.salts_inventory_update.api.client.desktop.DesktopNativeWidgetInput;
+import com.salts_inventory_update.compat.modular.RouterClient;
 import com.salts_inventory_update.compat.nativewindows.NativePointer;
 import me.desht.modularrouters.container.ModuleMenu;
 import me.desht.modularrouters.container.RouterMenu;
@@ -39,6 +40,7 @@ abstract class RouterInputMixin extends AbstractContainerScreen<AbstractContaine
             if (!(menu instanceof RouterMenu && index >= 37 && index <= 45 && target.getItem().getItem() instanceof ModuleItem)
                     && !(menu instanceof ModuleMenu && index < 9 && target.getItem().getItem() instanceof SmartFilterItem))
                 return false;
+            if (menu instanceof ModuleMenu module && RouterClient.openDialog(context, module, index)) return true;
             var previous = hoveredSlot;
             hoveredSlot = target;
             try {

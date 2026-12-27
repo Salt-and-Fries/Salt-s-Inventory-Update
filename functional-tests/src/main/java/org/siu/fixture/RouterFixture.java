@@ -98,11 +98,15 @@ public final class RouterFixture {
             var edit = input(active);
             if (this == INSPECT) {
                 // The first two buttons on the entry row cycle None to Durability and >.
-                for (var control : screen.children())
-                    if (control instanceof AbstractWidget button && button.visible && button.active
-                            && button.getClass().getSimpleName().equals("ExtendedButton")
-                            && Math.abs(button.getY() - edit.getY()) < 6 && button.getX() < edit.getX())
-                        HostedInput.click(screen, version, button.getX() + 6, button.getY() + 6);
+                int centerY = edit.getY() + edit.getHeight() / 2;
+                var selectors = screen.children().stream().filter(AbstractWidget.class::isInstance)
+                        .map(AbstractWidget.class::cast).filter(button -> button.visible && button.active
+                                && button.getClass().getSimpleName().equals("ExtendedButton")
+                                && button.getY() <= centerY && centerY < button.getY() + button.getHeight()
+                                && button.getX() < edit.getX()).toList();
+                if (selectors.size() != 2) throw new IllegalStateException("Missing inspection selectors");
+                for (var button : selectors)
+                    HostedInput.click(screen, version, button.getX() + button.getWidth() / 2, centerY);
             }
             HostedInput.click(screen, version, edit.getX() + 3, edit.getY() + 3);
             try {

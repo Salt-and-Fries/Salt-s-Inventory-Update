@@ -10451,7 +10451,7 @@ public final class InWorldGameplayHarness {
                 if (locked && !handle.request(DesktopWindowAction.LOCK))
                     throw new IllegalStateException("Cannot relock " + label);
                 clickSlot(dialog.slot, 2);
-            }, () -> dialog.open(nativeScreen())
+            }, () -> sessions().isEmpty() && dialog.open(nativeScreen())
                     && (dialog != RouterFixture.Dialog.APPEND || RouterFixture.Dialog.REGEX.displayed(nativeScreen())),
                     () -> {}, 8);
             add(label + "-type", () -> dialog.type(nativeScreen(), version), () -> true, () -> capture(label + "-entered"), 4);

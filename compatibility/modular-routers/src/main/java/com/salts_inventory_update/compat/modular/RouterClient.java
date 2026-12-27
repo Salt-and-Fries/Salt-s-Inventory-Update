@@ -1,6 +1,7 @@
 package com.salts_inventory_update.compat.modular;
 
 import com.salts_inventory_update.api.client.desktop.DesktopClientApi;
+import com.salts_inventory_update.api.client.desktop.DesktopNativeContext;
 import com.salts_inventory_update.api.client.desktop.DesktopNativeLayout;
 import com.salts_inventory_update.api.client.desktop.DesktopNativeView;
 import com.salts_inventory_update.api.client.desktop.DesktopRenderContext;
@@ -8,6 +9,13 @@ import com.salts_inventory_update.api.client.desktop.DesktopWindowBounds;
 import com.salts_inventory_update.api.client.desktop.DesktopWindowContext;
 import com.salts_inventory_update.compat.nativewindows.CompactNativeTemplate;
 import com.salts_inventory_update.compat.nativewindows.NativeWindowPolish;
+import me.desht.modularrouters.client.gui.filter.InspectionFilterScreen;
+import me.desht.modularrouters.client.gui.filter.RegexFilterScreen;
+import me.desht.modularrouters.container.ModuleMenu;
+import me.desht.modularrouters.item.smartfilter.InspectionFilter;
+import me.desht.modularrouters.item.smartfilter.RegexFilter;
+import me.desht.modularrouters.item.smartfilter.SmartFilterItem;
+import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 
@@ -22,6 +30,21 @@ public final class RouterClient {
             NativeWindowPolish.installTemplate(id.substring(0, id.indexOf(':')), id, ModuleWindow::new);
         for (String id : RouterMenus.FILTERS)
             NativeWindowPolish.installTemplate("modularrouters", id, FilterWindow::new);
+    }
+
+    /** The no-menu editors normally reread the router's client block entity.
+     * With resource handlers only the menu slot has the latest filter.
+     * Back asks the server to open a fresh module, so release its old lifetime. */
+    public static boolean openDialog(DesktopNativeContext<?, ?> context, ModuleMenu menu, int index) {
+        var sample = menu.getSlot(index).getItem();
+        if (!(sample.getItem() instanceof SmartFilterItem filter) || filter.hasMenu()
+                || !(filter instanceof RegexFilter || filter instanceof InspectionFilter)) return false;
+        var locator = RouterLinks.filter(menu, index);
+        if (locator == null) return false;
+        Screen editor = filter instanceof RegexFilter ? new RegexFilterScreen(sample.copy(), locator)
+                : new InspectionFilterScreen(sample.copy(), locator);
+        if (context.windowHandle().close()) context.minecraft().setScreen(editor);
+        return true;
     }
 
     private static final class ModuleWindow extends CompactNativeTemplate<Void> {
