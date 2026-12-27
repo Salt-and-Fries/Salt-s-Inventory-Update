@@ -104,6 +104,8 @@ jobs:
             python -B -m qa.atm.inspect_ui --scope "${PROFILE#inspect-routes-}"
           elif [[ "$PROFILE" == inspect-ui ]]; then
             python -B -m qa.atm.inspect_ui
+          elif [[ "$PROFILE" == atlas-* ]]; then
+            bash .github/ci/with-display.sh python -B -m qa.atm.atlas "$PROFILE"
           elif [[ "$PROFILE" == timing-* ]]; then
             bash .github/ci/with-display.sh python -B -m qa.atm.paired "$PROFILE"
           elif [[ "$PROFILE" == reference-* ]]; then

@@ -20,6 +20,13 @@ class SelectionTests(unittest.TestCase):
     def setUpClass(cls):
         cls.cases = catalog()
 
+    def test_capture_profiles_run_only_complete_packaged_ae2_atlases(self):
+        from qa.atm.atlas import profiles
+        cases = profiles()
+        self.assertEqual(cases["atlas-1.21.1-neoforge"], "1.21.1:neoforge:ae2-atlas")
+        self.assertEqual(cases["atlas-1.20.1-fabric"], "1.20.1:fabric:ae2-atlas")
+        self.assertCountEqual(cases.values(), [key for key in self.cases if key.endswith(":ae2-atlas")])
+
     def test_git_includes_staged_deleted_untracked_and_both_sides_of_rename(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
