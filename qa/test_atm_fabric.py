@@ -474,8 +474,11 @@ class FabricFixtureTests(unittest.TestCase):
                 elif profile.startswith("fzzy-"):
                     self.assertEqual(set(expected), {"fabric-api", "fabricloader", "fzzy_config", "fabric-language-kotlin"})
                 elif profile.startswith("settinglibs-"):
-                    self.assertEqual(set(expected), {"fabric-api", "fabricloader", "resourcefullib", "resourcefulconfig",
-                                                     "cupboard", "modmenu", "tempad" if mc == "1.20.1" else "exoconfig"})
+                    components = {"fabric-api", "fabricloader", "resourcefullib", "resourcefulconfig",
+                                  "cupboard", "modmenu", "tempad" if mc == "1.20.1" else "exoconfig"}
+                    if mc != "1.21.11":
+                        components.add("clickadv")
+                    self.assertEqual(set(expected), components)
                 elif profile.startswith("configured-"):
                     self.assertEqual(set(expected), {"fabric-api", "fabricloader", "configured", "framework",
                                                      "refurbished_furniture", "modmenu"})

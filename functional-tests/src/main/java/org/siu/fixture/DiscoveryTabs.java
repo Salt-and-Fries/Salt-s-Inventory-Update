@@ -31,6 +31,7 @@ public final class DiscoveryTabs {
             case "betterdungeons" -> "betterdungeons:small_nether_dungeon";
             case "fortress" -> "minecraft:nether/find_fortress";
             case "stronghold" -> "minecraft:story/follow_ender_eye";
+            case "diamonds" -> "minecraft:story/mine_diamond";
             case "greenwood" -> "dungeons_arise:find_greenwood_pub";
             case "dungeons_arise" -> "dungeons_arise:find_lighthouse";
             default -> mod + ":root";
@@ -104,6 +105,19 @@ public final class DiscoveryTabs {
         if (!(screen instanceof AdvancementsScreen tree)) return false;
         var current = field(tree, "selectedTab");
         return current != null && current == tab(tree, mod);
+    }
+
+    static net.minecraft.advancements.AdvancementProgress selectedProgress(Object screen, String mod) {
+        if (!(screen instanceof AdvancementsScreen tree)) return null;
+        var current = field(tree, "selectedTab");
+        if (current == null) return null;
+        var widgets = (Map<?, ?>) field(current, "widgets");
+        for (var entry : widgets.entrySet()) {
+            if (owns(entry.getKey(), mod)) {
+                return (net.minecraft.advancements.AdvancementProgress) field(entry.getValue(), "progress");
+            }
+        }
+        return null;
     }
 
     /** Check the texture already requested by the visible tree, without loading one in the probe. */

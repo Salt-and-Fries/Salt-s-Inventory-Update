@@ -75,6 +75,7 @@ public final class SettingsLibraries {
                     () -> {}, 6);
         }
         steps.add("settings-exit", this::escape, () -> active.get() == null, () -> {}, 6);
+        if (!version.equals("1.21.11")) new AdvancementLinks(version, active).schedule(steps, capture);
     }
 
     private void reloadCupboard(boolean expected) {

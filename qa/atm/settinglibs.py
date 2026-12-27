@@ -16,6 +16,9 @@ def screens(mc, fabric_loader):
         expected["settings-exo"] = EXO + "ConfigScreen"
         if mc.startswith("26."):
             expected["settings-picker"] = EXO + "MultiplesConfigScreen"
+    if mc != "1.21.11":
+        expected["settings-announcement"] = "net.minecraft.client.gui.screens.ChatScreen"
+        expected["settings-advancement"] = "net.minecraft.client.gui.screens.advancements.AdvancementsScreen"
     return expected
 
 
@@ -26,6 +29,8 @@ def checks(mc, fabric_loader):
         required.add("settings-exo-return")
     elif mc == "1.21.1":
         required.add("settings-exo-data")
+    if "settings-announcement" in views:
+        required.update(("settings-award", "settings-flash", "settings-tree-close"))
     return required
 
 
@@ -35,6 +40,8 @@ def inputs(mc, loader):
     if mc != "1.20.1":
         projects["exoconfig"] = "exoconfig"
     files = catalogfiles.inputs(mc, loader, projects, {})
+    if mc != "1.21.11":
+        files.extend(catalogfiles.inputs(mc, loader, {"clickable-advancements": "clickadv"}, {}, scopes=("Native",)))
     if mc == "1.20.1":
         # The old ConfigScreen is only exposed to consumers through the library API.
         release = 5515065 if loader == "fabric" else 5515064
@@ -52,4 +59,5 @@ def stage(mc, game):
     expected = {pin["mod"]: pin["filename"][:-4].rsplit("-", 1)[1] for pin in files}
     if loader == "forge":
         expected["cupboard"] = "1.20.1-4.4"  # Implementation-Version in file 10474012
+        expected["clickadv"] = "1.20.1-3.9"  # Implementation-Version in file 7886729
     return catalogfiles.runtime(mc, loader), expected, {"artifacts": [fabric.artifact(pin, game) for pin in files]}
