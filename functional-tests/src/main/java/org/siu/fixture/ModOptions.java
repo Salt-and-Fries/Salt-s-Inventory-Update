@@ -150,6 +150,7 @@ public final class ModOptions {
         if (fabric && desktop) {
             steps.add("display-model", () -> open("modelfix"), this::inEditor, () -> {
                 if (!search().getValue().isEmpty()) throw new IllegalStateException("Previous model search leaked");
+                if (version.equals("1.20.1")) checkModelFields();
                 capture.accept("display-model");
             }, 12);
             steps.add("display-model-search", () -> {
@@ -195,6 +196,37 @@ public final class ModOptions {
             steps.add("display-reset", this::cancel, this::atParent, () -> {}, 8);
         }
         steps.add("display-world", () -> parent.onClose(), () -> current.get() == null, () -> {}, 6);
+    }
+
+    private void checkModelFields() {
+        try {
+            String api = "dev.isxander.yacl3.api.";
+            var config = WorkshopFixture.member(editor, "config");
+            var tabs = (java.util.List<?>) Class.forName(api + "YetAnotherConfigLib").getMethod("categories").invoke(config);
+            int checked = 0;
+            var number = java.text.NumberFormat.getNumberInstance();
+            for (var tab : tabs) {
+                var groups = (java.util.List<?>) Class.forName(api + "ConfigCategory").getMethod("groups").invoke(tab);
+                for (var group : groups) {
+                    var fields = (java.util.List<?>) Class.forName(api + "OptionGroup").getMethod("options").invoke(group);
+                    for (var field : fields) {
+                        var option = Class.forName(api + "Option");
+                        var controller = option.getMethod("controller").invoke(field);
+                        double expected = (double) option.getMethod("pendingValue").invoke(field);
+                        var display = (net.minecraft.network.chat.Component)
+                                Class.forName(api + "Controller").getMethod("formatValue").invoke(controller);
+                        var input = (String) Class.forName("dev.isxander.yacl3.gui.controllers.string.IStringController")
+                                .getMethod("getString").invoke(controller);
+                        if (number.parse(display.getString()).doubleValue() != expected || !input.equals(display.getString()))
+                            throw new IllegalStateException("Rounded Model Fix field " + display.getString() + " / " + input);
+                        checked++;
+                    }
+                }
+            }
+            if (checked != 5 || tabs.size() != 2) throw new IllegalStateException("Incomplete Model Fix options");
+        } catch (ReflectiveOperationException | java.text.ParseException failure) {
+            throw new IllegalStateException("Cannot check the Model Fix values", failure);
+        }
     }
 
     private boolean changed() { return inEditor() && !enabledLabel.equals(toggle().getMessage().getString()); }
