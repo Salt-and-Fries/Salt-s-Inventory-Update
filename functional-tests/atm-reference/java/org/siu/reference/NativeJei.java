@@ -113,6 +113,24 @@ final class NativeJei {
         }
     }
 
+    static void hoverShare(Minecraft mc) {
+        var screen = Client.screen(mc);
+        try {
+            var rows = (List<?>) field(field(screen, "layouts"), "recipeLayoutsWithButtons");
+            var buttons = (List<?>) field(rows.get(0), "buttons");
+            for (Object button : buttons) {
+                if (!field(button, "controller").getClass().getSimpleName().equals("RecipeShareButtonController")) continue;
+                var area = button.getClass().getMethod("getArea").invoke(button);
+                NativeReference.pointer(mc, screen, coordinate(area, "X") + coordinate(area, "Width") / 2,
+                        coordinate(area, "Y") + coordinate(area, "Height") / 2);
+                return;
+            }
+            throw new IllegalStateException("Sharing plugin provided no crafting button");
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot locate JEI share button", failure);
+        }
+    }
+
     static void hover(Minecraft mc) {
         var screen = Client.screen(mc);
         try {

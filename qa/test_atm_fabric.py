@@ -163,6 +163,8 @@ class FabricFixtureTests(unittest.TestCase):
                         names.update({"252848": "naturescompass", "491794": "explorerscompass", "419699": "architectury"})
                     if profile.startswith(("macaw-", "building-", "catalogitems-", "configured-", "settinglibs-", "fzzy-", "terrain-", "editors-", "libhooks-", "modoptions-")):
                         mod = pin["mod"]
+                    if profile.startswith("jeitabs-") and "mod" in pin:
+                        mod = pin["mod"]
                     if profile.startswith("bindings-"):
                         names.update({"250398": "controlling", "858542": "searchables",
                                       "367706": "fancymenu", "511770": "drippyloadingscreen", "938643": "melody",
@@ -499,6 +501,13 @@ class FabricFixtureTests(unittest.TestCase):
                         modules.add("forgeconfigapiport")
                     self.assertEqual(set(expected), modules)
                     self.assertEqual(reference.blocks("modoptions", mc, loader="fabric"), {})
+                elif profile.startswith("jeitabs-"):
+                    components = {"fabric-api", "fabricloader", "jei", "mezz_config", "justenoughprofessions",
+                                  "justenoughbreeding"}
+                    if mc in ("1.21.1", "26.1.2", "26.2"):
+                        components.add("justenoughrecipesharing")
+                    self.assertEqual(set(expected), components)
+                    self.assertEqual(reference.blocks("jeitabs", mc, loader="fabric"), {})
                 elif profile.startswith("libhooks-"):
                     components = {"fabric-api", "fabricloader", "polylib",
                                   "octolib" if mc in ("1.20.1", "1.21.1") else "shatterlib"}

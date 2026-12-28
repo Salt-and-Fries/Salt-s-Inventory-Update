@@ -105,6 +105,7 @@ import org.siu.fixture.FishingBoat;
 import org.siu.fixture.FishingTournament;
 import org.siu.fixture.InheritedMenus;
 import org.siu.fixture.JeiLookup;
+import org.siu.fixture.JeiTabs;
 import org.siu.fixture.StellarVehicle;
 import org.siu.fixture.TamedMount;
 import org.siu.fixture.StellarStation;
@@ -410,6 +411,12 @@ final class NativeReference {
         if (plan.scenario.equals("fzzy")) new ConfiguredProbe().fzzy();
         if (plan.scenario.equals("terrain") || plan.scenario.equals("terrainpack")) new ConfiguredProbe().terrain();
         if (plan.scenario.equals("editors")) new ConfiguredProbe().editors();
+        if (plan.scenario.equals("jeitabs")) {
+            for (var page : JeiTabs.pages(loaded)) pluginRecipe(page);
+            if (loaded.containsKey("justenoughrecipesharing"))
+                steps.add(new Step("tabs-sent", () -> {}, () -> Client.screen(mc) == null && JeiTabs.shared() == 1,
+                        8, () -> worldFrame("tabs-sent")));
+        }
         if (plan.scenario.equals("modoptions"))
             new org.siu.fixture.ModOptions(plan.minecraft, ReferenceLoader.FABRIC,
                     () -> Client.screen(mc), view -> Client.screen(mc, view)).schedule(
@@ -900,6 +907,29 @@ final class NativeReference {
         frames.put(label, new Frame("create_enchantment_industry:grindstone_drain", "", "minecraft:inventory",
                 mc.player.inventoryMenu.slots.size(), mc.getWindow().getGuiScale(), System.currentTimeMillis() - started));
         saveFrame(label);
+    }
+
+    private void pluginRecipe(JeiTabs page) {
+        var label = page.label;
+        var sample = new FtbRecipe.Sample(page.item);
+        steps.add(new Step(label + "-seed", () -> server(sample::seed), () -> pending.isDone() && sample.retained(mc.player), 6, () -> {}));
+        steps.add(new Step(label + "-inventory", () -> Client.screen(mc, new InventoryScreen(mc.player)),
+                () -> Client.screen(mc) instanceof InventoryScreen, 6, () -> {}));
+        steps.add(new Step(label + "-hover", () -> {
+            var slot = playerSource(FtbRecipe.SLOT);
+            Client.hover(mc, containerScreen(), slot.x + 8, slot.y + 8);
+        }, () -> screenField(containerScreen(), "hoveredSlot") == playerSource(FtbRecipe.SLOT), 5, () -> {}));
+        steps.add(new Step(label + "-lookup", page::lookup, () -> NativeJei.open(Client.screen(mc)), 7,
+                () -> JeiLookup.selectCategory(Client.screen(mc), page.owner)));
+        steps.add(new Step(label, () -> {
+            if (page == JeiTabs.SHARE) NativeJei.hoverShare(mc);
+        }, () -> JeiLookup.selected(Client.screen(mc), page.owner), 10, () -> captureStandalone(label, "")));
+        if (page == JeiTabs.SHARE)
+            steps.add(new Step(label + "-send", () -> NativeJei.click(mc), () -> JeiTabs.shared() == 1, 6, () -> {}));
+        steps.add(new Step(label + "-return", () -> Client.screen(mc).onClose(),
+                () -> Client.screen(mc) instanceof InventoryScreen && sample.retained(mc.player), 5,
+                () -> server(p -> require(sample.restore(p), "Lost recipe subject " + page.item))));
+        close(label, false);
     }
 
     private void flyRecipe(FlyRecipe recipe) {

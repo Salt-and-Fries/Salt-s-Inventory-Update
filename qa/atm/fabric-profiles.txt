@@ -120,6 +120,12 @@ libhooks-1.21.11-fabric
 libhooks-26.1.2-fabric
 libhooks-26.2-fabric
 libhooks-26.3-fabric
+jeitabs-1.20.1-fabric
+jeitabs-1.21.1-fabric
+jeitabs-1.21.11-fabric
+jeitabs-26.1.2-fabric
+jeitabs-26.2-fabric
+jeitabs-26.3-fabric
 modoptions-1.20.1-fabric
 modoptions-1.21.1-fabric
 modoptions-1.21.11-fabric

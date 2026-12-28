@@ -179,6 +179,7 @@ import com.salts_inventory_update.api.client.desktop.widget.DesktopWidgets;
 import com.salts_inventory_update.api.desktop.DesktopPayloadCodecs;
 import com.salts_inventory_update.api.client.desktop.DesktopClientApi;
 import com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserAccess;
+import com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserAccess.RecipeButton;
 import com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserSearchOverlay;
 import com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserBridge;
 import com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserEntry;
@@ -958,7 +959,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
     private @Nullable InventoryWindow scrollingJeiWindow;
     private @Nullable InventoryWindow draggingJeiRecipeLayoutWindow;
     private @Nullable RecipeBrowserRecipe draggingJeiRecipeLayoutEntry;
-    private @Nullable RecipeBrowserAccess.RecipeButton pressedRecipeButton;
+    private @Nullable RecipeButton pressedRecipeButton;
     private @Nullable InventoryWindow draggingRecipeBrowserViewWindow;
     private @Nullable RecipeBrowserEntry pressedRecipeBrowserViewEntry;
     private @Nullable NativeIngredientDrag<InventoryWindow> ingredientDrag;
@@ -13995,7 +13996,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
         return null;
     }
 
-    private @Nullable RecipeBrowserAccess.RecipeButton jeiPluginButtonAt(InventoryWindow window, double x, double y) {
+    private @Nullable RecipeButton jeiPluginButtonAt(InventoryWindow window, double x, double y) {
         if (window.jeiRecipeEntries.isEmpty()) return null;
         var category = this.selectedRecipeBrowserCategory(window);
         if (category == null) return null;

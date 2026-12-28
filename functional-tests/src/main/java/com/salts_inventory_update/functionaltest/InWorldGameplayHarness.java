@@ -94,6 +94,7 @@ import org.siu.fixture.FishingBoat;
 import org.siu.fixture.FishingTournament;
 import org.siu.fixture.InheritedMenus;
 import org.siu.fixture.JeiLookup;
+import org.siu.fixture.JeiTabs;
 import org.siu.fixture.StellarVehicle;
 import org.siu.fixture.TamedMount;
 import org.siu.fixture.StellarStation;
@@ -10715,6 +10716,64 @@ public final class InWorldGameplayHarness {
             () -> check("fly-goggles-server", Boolean.TRUE.equals(task.join()) && sessions().isEmpty()), 5);
     }
 
+    private static void pluginRecipe(JeiTabs page) {
+        String label = page.label;
+        var sample = new FtbRecipe.Sample(page.item);
+        var point = new double[2];
+        add(label + "-seed", () -> server(() -> { sample.seed(player()); return null; }),
+                () -> taskDone() && sample.retained(mc.player), () -> {}, 6);
+        add(label + "-hover", () -> {
+            var pos = slotPoint(DesktopPackets.PLAYER_MENU_SESSION, FtbRecipe.SLOT, windowKind("INVENTORY"));
+            hudPointerAt(pos[0], pos[1]);
+        }, () -> true, () -> {}, 6);
+        add(label + "-lookup", page::lookup, () -> windowKind("JEI") != null, () -> {
+            var window = windowKind("JEI");
+            var categories = (List<?>) field(window, "jeiRecipeCategories");
+            var category = categories.stream().filter(c -> page.owner.equals(call(c, "category").getClass().getName()))
+                    .findFirst().orElseThrow(() -> new IllegalStateException("Missing " + page.owner + " in " + categories));
+            call(screen(), "selectRecipeBrowserCategory", window, category);
+        }, 8);
+        add(label + "-layout", () -> hudPointerAt(12, 12), () -> true, () -> {
+            var window = windowKind("JEI");
+            var category = call(screen(), "selectedRecipeBrowserCategory", window);
+            var rows = (List<?>) call(screen(), "visibleJeiRecipePlacements", window, category);
+            check(label + "-recipe", page.owner.equals(call(category, "category").getClass().getName()) && !rows.isEmpty());
+            browserClearance(label, windowKind("INVENTORY"));
+            if (page != JeiTabs.SHARE) capture(label);
+            else {
+                var row = rows.get(0);
+                var recipe = (com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserRecipe) call(row, "recipe");
+                for (int i = 0; i < recipe.buttons().size(); i++) {
+                    var button = recipe.buttons().get(i);
+                    if (!button.active() || button.tooltip().stream().noneMatch(t -> t.getString().equals("Share this recipe.")))
+                        continue;
+                    var rect = call(row, "sideButton", i + 2);
+                    point[0] = number(rect, "x") + number(rect, "width") / 2.;
+                    point[1] = number(rect, "y") + number(rect, "height") / 2.;
+                    if (call(screen(), "windowAt", point[0], point[1]) != window)
+                        throw new IllegalStateException("Occluded JEI share button");
+                    hudPointerAt(point[0], point[1]);
+                    return;
+                }
+                throw new IllegalStateException("Missing desktop recipe sharing control");
+            }
+        }, 8);
+        if (page == JeiTabs.SHARE) {
+            add(label, () -> {}, () -> JeiTabs.shared() == 0, () -> capture(label), 10);
+            add("tabs-cancel", () -> {
+                mouse("mouseClicked", point[0], point[1], left(), 0, 0);
+                mouse("mouseReleased", point[0] - 25, point[1], left(), 0, 0);
+            }, () -> true, () -> check("tabs-cancel", JeiTabs.shared() == 0 && windowKind("JEI") != null), 10);
+            add("tabs-delivered", () -> clickAt(point[0], point[1]), () -> JeiTabs.shared() == 1,
+                    () -> check("tabs-delivered", JeiTabs.shared() == 1 && sample.retained(mc.player)), 8);
+        }
+        add(label + "-back", () -> InventoryDesktopScreen.openOrToggleJei(mc),
+                () -> windowKind("JEI") == null && windowKind("INVENTORY") != null && sample.retained(mc.player),
+                () -> {}, 6);
+        add(label + "-check", () -> server(() -> sample.restore(player())), InWorldGameplayHarness::taskDone,
+                () -> check(label + "-server", Boolean.TRUE.equals(task.join()) && carried() == 0 && sessions().isEmpty()), 5);
+    }
+
     private static void flyRecipe(FlyRecipe recipe) {
         String label = recipe.label;
         var item = (net.minecraft.world.item.Item) registryValue("ITEM", recipe.source);
@@ -13336,6 +13395,16 @@ public final class InWorldGameplayHarness {
             }
             if (SCENARIO.equals("living")) {
                 LivingProbe.run();
+                return;
+            }
+            if (SCENARIO.equals("jeitabs")) {
+                add("tabs-open", () -> InventoryDesktopScreen.openOrToggleInventory(mc),
+                        () -> windowKind("INVENTORY") != null, () -> {}, 10);
+                for (var page : JeiTabs.pages(loadedMods())) pluginRecipe(page);
+                add("tabs-close", InWorldGameplayHarness::closeWindows, () -> nativeScreen() == null,
+                        () -> check("tabs-close", carried() == 0 && sessions().isEmpty()), 5);
+                if (loadedMods().containsKey("justenoughrecipesharing"))
+                    add("tabs-sent", () -> {}, () -> JeiTabs.shared() == 1, () -> capture("tabs-sent"), 8);
                 return;
             }
             if (SCENARIO.equals("frontmenu")) {
