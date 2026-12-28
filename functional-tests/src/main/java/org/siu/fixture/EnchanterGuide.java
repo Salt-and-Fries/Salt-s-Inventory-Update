@@ -57,7 +57,13 @@ public final class EnchanterGuide {
         steps.add("blaze-burner", () -> server.accept(player -> {
             burner = player.blockPosition().south(2);
             if (!player.level().getBlockState(burner).isAir()) throw new IllegalStateException("Blocked burner site");
-            player.level().setBlockAndUpdate(burner, blocks.apply("create:blaze_burner").defaultBlockState());
+            // An empty burner has no block entity. Installing a guide requires a captured Blaze.
+            var host = player.level().getServer();
+            host.getCommands().performPrefixedCommand(host.createCommandSourceStack().withSuppressedOutput(),
+                    "setblock " + burner.getX() + " " + burner.getY() + " " + burner.getZ()
+                            + " create:blaze_burner[blaze=smouldering]");
+            if (player.level().getBlockEntity(burner) == null)
+                throw new IllegalStateException("Missing captured Blaze in the burner");
         }), () -> done.getAsBoolean() && mc.level.getBlockEntity(burner) != null, () -> {}, 20);
         steps.add("blaze-sneak", () -> HostedInput.shift(true), () -> mc.player.isShiftKeyDown(), () -> {}, 5);
         aim(steps, "burner");
