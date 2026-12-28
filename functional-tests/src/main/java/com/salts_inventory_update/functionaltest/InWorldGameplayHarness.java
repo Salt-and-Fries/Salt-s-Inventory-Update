@@ -13318,6 +13318,16 @@ public final class InWorldGameplayHarness {
                 ItemCatalogProbe.building();
                 return;
             }
+            if (SCENARIO.equals("glassbrush")) {
+                boolean fabric = loadedMods().containsKey("fabricloader");
+                addCatalog("glassbrush", CatalogProbe.glass(fabric));
+                if (!fabric)
+                    new org.siu.fixture.GlassBrush(VersionInfo.MINECRAFT_VERSION,
+                            () -> (net.minecraft.client.gui.screens.Screen) nativeScreen()).schedule(
+                            InWorldGameplayHarness::add, action -> server(() -> { action.accept(player()); return null; }),
+                            InWorldGameplayHarness::taskDone, InWorldGameplayHarness::capture, InWorldGameplayHarness::capture);
+                return;
+            }
             if (SCENARIO.equals("catalogitems")) {
                 addCatalog("catalogitems", CatalogProbe.catalogItems(loadedMods()));
                 ItemCatalogProbe.settings();
@@ -33049,7 +33059,8 @@ public final class InWorldGameplayHarness {
     }
 
     private static void addCatalog(String label, List<CatalogProbe> probes) {
-        boolean transfer = label.equals("building") || label.equals("catalogitems") || label.equals("itemtabs") || label.equals("variants");
+        boolean transfer = label.equals("building") || label.equals("catalogitems") || label.equals("glassbrush")
+                || label.equals("itemtabs") || label.equals("variants");
         boolean paged = label.equals("building") && org.siu.fixture.LightCategory.paged(VersionInfo.MINECRAFT_VERSION);
         var operators = label.equals("itemtabs") || paged ? new org.siu.fixture.CatalogItems.OperatorOption() : null;
         add(label + "-mode", () -> server(() -> { command("gamemode creative @a"); return null; }),

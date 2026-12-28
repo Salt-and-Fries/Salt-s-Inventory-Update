@@ -126,6 +126,7 @@ journey-1.21.11-fabric
 journey-26.1.2-fabric
 journey-26.2-fabric
 journey-26.3-fabric
+glassbrush-1.21.1-fabric
 drawlayers-1.20.1-fabric
 drawlayers-1.21.1-fabric
 drawlayers-1.21.11-fabric

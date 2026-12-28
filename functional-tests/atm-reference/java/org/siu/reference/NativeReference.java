@@ -370,6 +370,13 @@ final class NativeReference {
         if (plan.scenario.equals("macaw")) new CreativeSearch().catalog("macaw", CatalogProbe.macaw());
         if (ReferenceLoader.FABRIC) PackChat.configFile(plan.scenario, plan.minecraft).ifPresent(this::query);
         if (plan.scenario.equals("building")) new CreativeSearch().catalog("building", CatalogProbe.building(loaded));
+        if (plan.scenario.equals("glassbrush")) {
+            new CreativeSearch().catalog("glassbrush", CatalogProbe.glass(ReferenceLoader.FABRIC));
+            if (!ReferenceLoader.FABRIC)
+                new org.siu.fixture.GlassBrush(plan.minecraft, () -> Client.screen(mc)).schedule(
+                        (name, start, ready, verify, ticks) -> steps.add(new Step(name, start, ready, ticks, verify)),
+                        this::server, () -> pending.isDone(), name -> captureStandalone(name, ""), this::worldFrame);
+        }
         if (plan.scenario.equals("catalogitems")) new CreativeSearch().catalog("catalogitems", CatalogProbe.catalogItems(loaded));
         if (plan.scenario.equals("itemtabs")) new CreativeSearch().catalog("itemtabs", CatalogProbe.itemTabs(loaded));
         if (plan.scenario.equals("variants")) new CreativeSearch().catalog("variants", CatalogProbe.variants(loaded));
@@ -5126,7 +5133,8 @@ final class NativeReference {
 
     private final class CreativeSearch {
         private void catalog(String label, List<CatalogProbe> probes) {
-            boolean transfer = label.equals("building") || label.equals("catalogitems") || label.equals("itemtabs") || label.equals("variants");
+            boolean transfer = label.equals("building") || label.equals("catalogitems") || label.equals("glassbrush")
+                    || label.equals("itemtabs") || label.equals("variants");
             boolean paged = label.equals("building") && org.siu.fixture.LightCategory.paged(plan.minecraft);
             var operators = label.equals("itemtabs") || paged ? new org.siu.fixture.CatalogItems.OperatorOption() : null;
             if (operators != null) steps.add(new Step(paged ? "lights-extra-tab" : "operator-disable",

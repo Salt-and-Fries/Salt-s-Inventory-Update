@@ -78,6 +78,17 @@ public final class CatalogProbe {
                 : List.of(item("betterblockz", "agon_blockz_0", "agon white"));
     }
 
+    public static List<CatalogProbe> glass(boolean fabric) {
+        if (fabric) return List.of(new CatalogProbe("glass-block", "glassential", null,
+                "glassential:glass_dark_ethereal", "tinted ethereal glass", false));
+        String tab = "glassential:glassential_tab";
+        return List.of(new CatalogProbe("glass-block", "glassential", tab,
+                        "glassential:colorable_glass", "colorable glass", false),
+                new CatalogProbe("glass-brush", "glassential", tab,
+                        "glassential:glass_painter", "glassential brush", false),
+                new CatalogProbe("glass-decor", "glassential", tab + "_misc", null, null, false));
+    }
+
     public static List<CatalogProbe> catalogItems(Map<String, ?> mods) {
         var probes = new ArrayList<CatalogProbe>();
         probes.add(new CatalogProbe("connectedglass", null, null, false));
