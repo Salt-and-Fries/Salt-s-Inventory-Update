@@ -552,6 +552,10 @@ class FabricFixtureTests(unittest.TestCase):
                                                      "create_aquatic_ambitions"})
                     self.assertIn("h2HgGyvA", {pin["version_id"] for pin in fabric.selection(mc, "tidetabs")[1]})
                     self.assertEqual(reference.blocks("tidetabs", mc, loader="fabric"), {})
+                elif profile.startswith("dragonworks-"):
+                    self.assertEqual(set(expected), {"fabric-api", "fabricloader", "create", "jei", "mezz_config",
+                                                     "create_dragons_plus", "create_enchantment_industry"})
+                    self.assertEqual(reference.blocks("dragonworks", mc, loader="fabric"), {})
                 elif profile.startswith("kinetic-"):
                     self.assertEqual(set(expected), {"fabric-api", "fabricloader", "create", "jei", "mezz_config",
                                                      "supermartijn642corelib", "supermartijn642configlib", "fusion",

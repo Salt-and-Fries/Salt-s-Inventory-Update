@@ -14094,10 +14094,12 @@ public final class InWorldGameplayHarness {
             }
             if (SCENARIO.equals("kinetic"))
                 addCatalog("kinetic", CatalogProbe.kinetic(loadedMods().containsKey("create_hypertube")));
-            if (SCENARIO.equals("jeitabs") || SCENARIO.equals("jeistuff") || SCENARIO.equals("worldtabs") || SCENARIO.equals("harvesttabs") || SCENARIO.equals("glyphtabs") || SCENARIO.equals("milltabs") || SCENARIO.equals("kinetic") || SCENARIO.equals("tidetabs") || SCENARIO.equals("mekplans") || SCENARIO.equals("unified") || SCENARIO.equals("unifiedpack")) {
+            if (SCENARIO.equals("jeitabs") || SCENARIO.equals("jeistuff") || SCENARIO.equals("worldtabs") || SCENARIO.equals("harvesttabs") || SCENARIO.equals("glyphtabs") || SCENARIO.equals("dragonworks") || SCENARIO.equals("dragonpack") || SCENARIO.equals("milltabs") || SCENARIO.equals("kinetic") || SCENARIO.equals("tidetabs") || SCENARIO.equals("mekplans") || SCENARIO.equals("unified") || SCENARIO.equals("unifiedpack")) {
                 add("tabs-open", () -> InventoryDesktopScreen.openOrToggleInventory(mc),
                         () -> windowKind("INVENTORY") != null, () -> {}, 10);
                 if (SCENARIO.equals("jeitabs")) pluginRecipe(JeiTabs.CRAFT);
+                if (SCENARIO.equals("dragonworks") || SCENARIO.equals("dragonpack"))
+                    for (var scene : FlyPonder.industries(loadedMods().containsKey("forge"))) flyPonder(scene);
                 if (SCENARIO.equals("kinetic") && loadedMods().containsKey("create_hypertube"))
                     flyPonder(FlyPonder.TUBE);
                 for (var page : JeiTabs.pages(loadedMods(), VersionInfo.MINECRAFT_VERSION)) pluginRecipe(page);

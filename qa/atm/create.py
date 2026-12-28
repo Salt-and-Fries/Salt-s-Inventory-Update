@@ -21,6 +21,17 @@ AQUATIC_FABRIC = {
 }
 
 
+def with_browser(version, game):
+    from . import forge, jeitabs
+    runtime, expected, receipt = jeitabs.browser_inputs(version, game)
+    _, kinetic, sources = stage(version, game)
+    expected.update(kinetic)
+    receipt.setdefault("files", []).extend(sources["files"])
+    if version == "1.20.1":
+        receipt["artifacts"].extend(forge.artifacts(game, sources["files"]))
+    return runtime, expected, receipt
+
+
 def stage(version, game):
     if version == "1.20.1":
         release, file_id, size, digest = tanks.FORGE_MOUNTED["create"]

@@ -15,6 +15,13 @@ PONDER = {"fly-breath": "minecraft:dragon_breath", "fly-grind": "create_enchantm
 
 
 def ponder_scenes(scenario, mc, loader=None):
+    if scenario in ("dragonworks", "dragonpack"):
+        scenes = {"dragon-breath": "minecraft:dragon_breath"}
+        if loader == "forge":
+            scenes["dragon-guide"] = "create_enchantment_industry:enchanting_guide"
+        else:
+            scenes["dragon-grind"] = "create_enchantment_industry:mechanical_grindstone"
+        return scenes
     if scenario == "kinetic":
         return {} if loader == "fabric" else {"kinetic-ponder": "create_hypertube:hypertube"}
     if scenario == "technica":

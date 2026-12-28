@@ -364,6 +364,7 @@ flow-1.20.1-fabric
 create-1.20.1-fabric
 milltabs-1.20.1-fabric
 kinetic-1.20.1-fabric
+dragonworks-1.20.1-fabric
 tidetabs-1.20.1-fabric
 fly-1.21.11-fabric
 fly-26.1.2-fabric

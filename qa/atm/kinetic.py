@@ -1,5 +1,5 @@
 """Create building blocks, the Hypertube lesson and the Mechanical Chisel's JEI catalyst."""
-from . import catalogfiles, catalogitems, corelib, create, fabric, forge, jeitabs
+from . import catalogfiles, catalogitems, corelib, create, fabric
 
 PROFILES = create.PROFILES
 FRAMES = {"tabs-chiseling", "tabs-chiseling-tip"}
@@ -28,17 +28,12 @@ def addons(mc, loader):
 
 def stage(mc, game):
     loader = "forge" if mc == "1.20.1" else "neoforge"
-    runtime, expected, receipt = jeitabs.browser_inputs(mc, game)
-    _, kinetic, sources = create.stage(mc, game)
+    runtime, expected, receipt = create.with_browser(mc, game)
     _, tooling, lib = corelib.stage_widgets(mc, loader, game, libraries(mc, loader))
-    expected.update(kinetic)
     expected.update(tooling)
     expected.update(bellsandwhistles="0.4.3-1.20.x" if loader == "forge" else "0.4.7-1.21.1",
                     copycats="3.0.10+mc.1.20.1-forge" if loader == "forge" else "3.0.11+mc.1.21.1-neoforge",
                     create_hypertube="0.6.1", rechiseledcreate="1.1.1")
-    receipt.setdefault("files", []).extend(sources["files"])
-    if loader == "forge":
-        receipt["artifacts"].extend(forge.artifacts(game, sources["files"]))
     receipt["artifacts"].extend(lib["artifacts"])
     receipt["artifacts"].extend(fabric.artifact(pin, game) for pin in addons(mc, loader))
     return runtime, expected, receipt

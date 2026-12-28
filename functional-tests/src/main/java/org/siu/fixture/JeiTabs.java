@@ -27,6 +27,14 @@ public enum JeiTabs {
     SNIFF(Items.TORCHFLOWER_SEEDS, false, "cy.jdkdigital.jearchaeology.jei.SniffRecipeCategory"),
     TEMPLATE(Items.COAST_ARMOR_TRIM_SMITHING_TEMPLATE, true,
             "com.buuz135.smithingtemplateviewer.jei.JEISmithingViewerCategory"),
+    ENDING(Items.CHORUS_FRUIT, false, "plus.dragons.createdragonsplus.integration.jei.category.FanEndingCategory"),
+    FREEZING(Items.BLUE_ICE, false, "plus.dragons.createdragonsplus.integration.jei.category.FanFreezingCategory"),
+    SANDING(Items.POLISHED_ANDESITE, false, "plus.dragons.createdragonsplus.integration.jei.category.FanSandingCategory"),
+    DYEFAN(Items.RED_WOOL, false, "plus.dragons.createdragonsplus.integration.jei.category.FanColoringCategory"),
+    AUTODYE(Items.RED_WOOL, false, "plus.dragons.createdragonsplus.integration.jei.category.AutomatedColoringCategory"),
+    DISENCHANTING("create:experience_nugget", true, "plus.dragons.createenchantmentindustry.compat.jei.category.DisenchantingCategory"),
+    GRINDING("create:experience_nugget", true, "plus.dragons.createenchantmentindustry.integration.jei.category.grinding.GrindingCategory"),
+    PRINTING(Items.WRITTEN_BOOK, false, "plus.dragons.createenchantmentindustry.integration.jei.category.printing.PrintingCategory"),
     CHISELING("rechiseledcreate:mechanical_chisel", true,
             "com.supermartijn642.rechiseled.compat.jei.ChiselingRecipeCategory"),
     ROLLING("createaddition:copper_wire", false, "com.mrh0.createaddition.compat.jei.RollingMillCategory"),
@@ -101,6 +109,11 @@ public enum JeiTabs {
     }
 
     public static List<JeiTabs> pages(Map<String, ?> mods, String version) {
+        if (mods.containsKey("create_dragons_plus")) {
+            var pages = new ArrayList<>(List.of(ENDING, FREEZING, SANDING, DYEFAN, AUTODYE));
+            pages.addAll(mods.containsKey("forge") ? List.of(DISENCHANTING) : List.of(GRINDING, PRINTING));
+            return pages;
+        }
         if (mods.containsKey("rechiseledcreate")) return List.of(CHISELING);
         if (mods.containsKey("createaddition")) {
             var pages = new ArrayList<>(List.of(ROLLING, CHARGING, BURNING));
@@ -154,6 +167,11 @@ public enum JeiTabs {
             // Hover the source, result or rich info field in the plugin's own layout.
             record Point(int x, int y) {}
             Point target = switch (this) {
+                case GRINDING -> new Point(35, 40);
+                case PRINTING -> new Point(35, 59);
+                case DISENCHANTING -> new Point(35, 33);
+                case AUTODYE -> new Point(35, 40);
+                case DYEFAN, ENDING, FREEZING, SANDING -> new Point(29, 56);
                 case CHISELING -> new Point(13, 36);
                 case ROLLING, CHARGING -> new Point(23, 17);
                 case BURNING -> new Point(39, 11);

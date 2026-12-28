@@ -1,5 +1,5 @@
 """Exercise Create Crafts & Additions and the compatible Aquatic Ambitions releases through JEI."""
-from . import catalogfiles, create, fabric, forge, jeitabs
+from . import catalogfiles, create, fabric
 
 PROFILES = create.PROFILES
 FRAMES = set()
@@ -23,14 +23,9 @@ def inputs(mc, loader):
 
 
 def stage(mc, game):
-    runtime, expected, receipt = jeitabs.browser_inputs(mc, game)
-    _, kinetic, sources = create.stage(mc, game)
-    expected.update(kinetic)
+    runtime, expected, receipt = create.with_browser(mc, game)
     classic = mc == "1.20.1"
     expected.update(createaddition="1.20.1-1.3.3" if classic else "1.7.2",
                     create_aquatic_ambitions="1.20.1-2.0.2" if classic else "2.0.4")
-    receipt.setdefault("files", []).extend(sources["files"])
-    if classic:
-        receipt["artifacts"].extend(forge.artifacts(game, sources["files"]))
     receipt["artifacts"].extend(fabric.artifact(pin, game) for pin in inputs(mc, "forge" if classic else "neoforge"))
     return runtime, expected, receipt
