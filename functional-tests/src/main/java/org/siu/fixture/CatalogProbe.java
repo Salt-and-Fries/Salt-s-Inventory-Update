@@ -76,8 +76,8 @@ public final class CatalogProbe {
         var probes = new ArrayList<CatalogProbe>();
         probes.add(item("alltheores", "copper_ore_hammer", "copper ore hammer"));
         probes.add(item("allthemodium", "allthemodium_ingot", "allthemodium ingot"));
-        probes.add(item("xycraft_world", "xychorium_gem_blue", "xycraft_world:xychorium_gem_blue"));
-        probes.add(item("xycraft_override", "bricks_blue", "xycraft_override:bricks_blue"));
+        probes.add(item("xycraft_world", "xychorium_gem_blue", "blue xychorium gem"));
+        probes.add(item("xycraft_override", "bricks_blue", "blue bricks"));
         if (!version.equals("1.20.1")) {
             String tab = version.equals("1.21.1") ? "functional_blocks" : "tools_and_utilities";
             probes.add(new CatalogProbe("camol", "camol", "minecraft:" + tab, "camol:solid_camo_item",
@@ -181,6 +181,28 @@ public final class CatalogProbe {
 
     boolean matches(ItemStack stack) {
         return belongs(stack) && (itemId == null || itemId.equals(String.valueOf(BuiltInRegistries.ITEM.getKey(stack.getItem()))));
+    }
+
+    private int resultIndex;
+
+    public int resultIndex() { return resultIndex; }
+
+    /** The gem shares a name with its storage block and Blue Bricks also matches Matte Blue Bricks. */
+    public boolean locate(java.util.function.IntFunction<ItemStack> result) {
+        if (!label.equals("xycraft_world") && !label.equals("xycraft_override")) return found(result.apply(0));
+        var visible = new ArrayList<String>();
+        int selected = -1;
+        for (int i = 0; i < 45; i++) {
+            var stack = result.apply(i);
+            if (stack.isEmpty()) break;
+            visible.add(BuiltInRegistries.ITEM.getKey(stack.getItem()).toString());
+            if (!found(stack)) continue;
+            if (selected != -1) throw new IllegalStateException("Duplicate search entry for " + itemId);
+            selected = i;
+        }
+        if (selected < 0) throw new IllegalStateException("Missing " + itemId + " among " + visible);
+        resultIndex = selected;
+        return true;
     }
 
     public boolean found(ItemStack stack) {

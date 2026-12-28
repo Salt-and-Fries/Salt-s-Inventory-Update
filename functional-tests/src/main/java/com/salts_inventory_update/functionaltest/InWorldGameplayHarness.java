@@ -33332,10 +33332,17 @@ public final class InWorldGameplayHarness {
                 }
                 CreativeInput.type(screen(), sample.query(), classic);
             }, () -> sample.query().equals(field(windowKind("CREATIVE"), "creativeSearch")), () -> {}, 8);
-            add(mod + "-search", () -> check(mod + "-item", sample.found(TooltipsProbe.hoverFirst())),
-                    () -> true, () -> {
+            add(mod + "-search", () -> {
+                var api = TooltipsProbe.context();
+                int x = ItemCatalogProbe.x(), y = ItemCatalogProbe.y();
+                boolean found = sample.locate(i -> {
+                    var hit = api.creativeItemAt(x + 18 * (i % 9), y + 18 * (i / 9));
+                    return hit == null ? ItemStack.EMPTY : hit.stack();
+                });
+                check(mod + "-item", found && sample.found(TooltipsProbe.hoverResult(sample.resultIndex(), false)));
+            }, () -> true, () -> {
                 if (label.equals("macaw") || transfer) {
-                    var area = TooltipsProbe.creativeArea();
+                    var area = TooltipsProbe.creativeArea(sample.resultIndex());
                     // Forge's native search omits owner labels for categories with their own search bar.
                     // Fabric's scoped search is a publisher injection and retains the owner.
                     boolean ownerLabel = !mod.equals("additional_lights") || loadedMods().containsKey("fabricloader");
@@ -33542,8 +33549,10 @@ public final class InWorldGameplayHarness {
         }
 
         static void transfer(CatalogProbe sample, int slot) {
-            org.siu.fixture.CatalogItems.transfer(sample, slot, InWorldGameplayHarness::add, TooltipsProbe::hoverFirst,
-                    () -> clickAt(x(), y()), () -> clickHud(slot), () -> (ItemStack) field(screen(), "sharedCarried"),
+            org.siu.fixture.CatalogItems.transfer(sample, slot, InWorldGameplayHarness::add,
+                    () -> TooltipsProbe.hoverResult(sample.resultIndex(), false),
+                    () -> clickAt(x() + 18 * (sample.resultIndex() % 9), y() + 18 * (sample.resultIndex() / 9)),
+                    () -> clickHud(slot), () -> (ItemStack) field(screen(), "sharedCarried"),
                     action -> server(() -> { action.accept(player()); return null; }), InWorldGameplayHarness::taskDone,
                     InWorldGameplayHarness::capture);
             if (VersionInfo.MINECRAFT_VERSION.equals("1.20.1") && sample.label.equals("connectedglass"))
@@ -34612,10 +34621,11 @@ public final class InWorldGameplayHarness {
 
         // The framebuffer callback can arrive after the Creative window closes.
         // Keep its coordinates, without retaining or querying a live screen.
-        private static TooltipArea creativeArea() {
-            var window = windowKind("CREATIVE");
-            return new TooltipArea((int) call(screen(), "creativePanelX", window) + 24,
-                    (int) call(screen(), "creativePanelY", window) + 12, mc.getWindow().getGuiScaledWidth());
+        private static TooltipArea creativeArea() { return creativeArea(0); }
+
+        private static TooltipArea creativeArea(int cell) {
+            return new TooltipArea(ItemCatalogProbe.x() + 12 + 18 * (cell % 9), ItemCatalogProbe.y() + 18 * (cell / 9),
+                    mc.getWindow().getGuiScaledWidth());
         }
 
         private record TooltipArea(int x, int y, int guiWidth) {
@@ -34672,10 +34682,12 @@ public final class InWorldGameplayHarness {
             }, 10);
         }
 
-        private static ItemStack hoverFirst(boolean checkSnapshot) {
+        private static ItemStack hoverFirst(boolean checkSnapshot) { return hoverResult(0, checkSnapshot); }
+
+        private static ItemStack hoverResult(int cell, boolean checkSnapshot) {
             var owner = windowKind("CREATIVE");
-            int x = (int) call(screen(), "creativePanelX", owner) + 12;
-            int y = (int) call(screen(), "creativePanelY", owner) + 12;
+            int x = ItemCatalogProbe.x() + 18 * (cell % 9);
+            int y = ItemCatalogProbe.y() + 18 * (cell / 9);
             var api = context();
             var hit = api.creativeItemAt(x, y);
             if (hit == null || hit.tab() != call(screen(), "selectedCreativeTab", owner))

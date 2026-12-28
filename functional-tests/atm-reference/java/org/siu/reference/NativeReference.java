@@ -5330,11 +5330,11 @@ final class NativeReference {
                     if (!search().isFocused()) CreativeInput.clickSearch(containerScreen(), plan.minecraft, search(), false);
                     CreativeInput.type(containerScreen(), sample.query(), CreativeInput.classic(plan.minecraft));
                 }, () -> sample.query().equals(search().getValue())
-                        && sample.found(containerScreen().getMenu().getSlot(0).getItem()), 8, () -> {}));
+                        && sample.locate(i -> containerScreen().getMenu().getSlot(i).getItem()), 8, () -> {}));
                 steps.add(new Step(mod + "-search", () -> {
-                    var slot = containerScreen().getMenu().getSlot(0);
+                    var slot = containerScreen().getMenu().getSlot(sample.resultIndex());
                     Client.hover(mc, containerScreen(), slot.x + 8, slot.y + 8);
-                }, () -> screenField(containerScreen(), "hoveredSlot") == containerScreen().getMenu().getSlot(0),
+                }, () -> screenField(containerScreen(), "hoveredSlot") == containerScreen().getMenu().getSlot(sample.resultIndex()),
                         10, () -> capture(mod + "-search", "")));
                 if (mod.equals("additional_lights"))
                     org.siu.fixture.BuildingTools.wand(
@@ -5344,8 +5344,8 @@ final class NativeReference {
                     int slot = probes.indexOf(sample);
                     org.siu.fixture.CatalogItems.transfer(sample, slot,
                             (name, start, ready, verify, ticks) -> steps.add(new Step(name, start, ready, ticks, verify)),
-                            () -> containerScreen().getMenu().getSlot(0).getItem(),
-                            () -> Client.click(containerScreen(), containerScreen().getMenu().getSlot(0)),
+                            () -> containerScreen().getMenu().getSlot(sample.resultIndex()).getItem(),
+                            () -> Client.click(containerScreen(), containerScreen().getMenu().getSlot(sample.resultIndex())),
                             () -> Client.click(containerScreen(), containerScreen().getMenu().getSlot(45 + slot)),
                             () -> containerScreen().getMenu().getCarried(), NativeReference.this::server,
                             () -> pending.isDone(), name -> capture(name, ""));
