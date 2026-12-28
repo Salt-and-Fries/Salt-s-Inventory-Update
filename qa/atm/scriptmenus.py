@@ -4,8 +4,9 @@ from . import catalogfiles, forge, fts, kubejs, pack
 PROFILES = ("1.20.1", "1.21.1", "26.1.2")
 BUTTONS = {"script-buttons", "script-choose-0", "script-choose-1"}
 INVENTORY = {"script-stock", "script-tip", "script-transfer", "script-reopen"}
-FRAMES = BUTTONS | INVENTORY
-CHECKS = FRAMES | {"script-close", "script-store", "script-exit", "script-done"}
+REPORT = {"script-errors", "script-warnings"}
+FRAMES = BUTTONS | INVENTORY | REPORT
+CHECKS = FRAMES | {"script-close", "script-store", "script-exit", "script-done", "script-report-close"}
 
 
 def fabric_pins(mc):
@@ -40,8 +41,8 @@ class Cells:
 
 class Groovy:
     PROFILES = ("26.1.2",)
-    FRAMES = FRAMES
-    CHECKS = CHECKS
+    FRAMES = FRAMES | {"script-typings"}
+    CHECKS = CHECKS | {"script-typings", "script-typings-close"}
 
     @staticmethod
     def stage(mc, game):
@@ -57,10 +58,12 @@ def original(scenario, frames):
     groovy = scenario == "groovymenus"
     namespace, screen = (("kubegroovy", "dev.uncandango.kubegroovy.gui.KubeGroovyScreen") if groovy
                          else ("kubejs", "dev.latvian.mods.kubejs.gui.KubeJSScreen"))
-    for label in FRAMES:
+    for label in BUTTONS | INVENTORY:
         frame = frames[label]
         expected = ("minecraft:generic_9x1", 45) if label in BUTTONS else (namespace + ":menu", 63)
         if (frame["menu"], frame["slots"]) != expected:
             raise RuntimeError("Wrong script menu for " + label)
     return {**dict.fromkeys(BUTTONS, "net.minecraft.client.gui.screens.inventory.ContainerScreen"),
-            **dict.fromkeys(INVENTORY, screen)}
+            **dict.fromkeys(INVENTORY, screen),
+            **dict.fromkeys(REPORT, screen.replace(".gui.", ".client.").replace("Screen", "ErrorScreen")),
+            **({"script-typings": "dev.uncandango.kubegroovy.client.GenerateTypingsScreen"} if groovy else {})}

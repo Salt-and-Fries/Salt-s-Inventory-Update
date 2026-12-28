@@ -2,6 +2,9 @@ package org.siu.fixture;
 
 import java.lang.reflect.Proxy;
 import java.util.Arrays;
+import java.util.List;
+import net.minecraft.client.gui.components.Button;
+import net.minecraft.commands.CommandSourceStack;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 import net.minecraft.client.Minecraft;
@@ -17,6 +20,8 @@ import net.minecraft.world.item.Items;
 public abstract class ScriptMenus {
     private final Minecraft client = Minecraft.getInstance();
     private final String prefix;
+    private final String root;
+    private final String owner;
     private final String version;
     private final String id;
     private final boolean direct;
@@ -28,6 +33,8 @@ public abstract class ScriptMenus {
         boolean groovy = scenario.equals("groovymenus");
         direct = scenario.equals("scriptcells");
         this.version = version;
+        root = groovy ? "dev.uncandango.kubegroovy." : "dev.latvian.mods.kubejs.";
+        owner = groovy ? "KubeGroovy" : "KubeJS";
         id = groovy ? "kubegroovy" : "kubejs";
         prefix = groovy ? "kgy$" : "kjs$";
     }
@@ -88,6 +95,69 @@ public abstract class ScriptMenus {
         }
     }
 
+    private Object proxy() throws ReflectiveOperationException {
+        return Class.forName(root + owner).getField("PROXY").get(null);
+    }
+
+    private void typings(CommandSourceStack source) {
+        try {
+            var clientProxy = proxy();
+            clientProxy.getClass().getMethod("generateTypings", CommandSourceStack.class).invoke(clientProxy, source);
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot open KubeGroovy typing options", failure);
+        }
+    }
+
+    private Object line(Object console, String severity, String message) throws ReflectiveOperationException {
+        var type = Class.forName(root + "script.ConsoleLine");
+        var line = type.getConstructor(type.getField("console").getType(), long.class, String.class)
+                .newInstance(console, System.currentTimeMillis(), message);
+        var level = type.getField("type");
+        level.set(line, level.getType().getField(severity).get(null));
+        return line;
+    }
+
+    // The client report entry point also accepts remote diagnostics. Supply examples
+    // without installing a broken script or changing the live console's error list.
+    private void report() {
+        try {
+            var clientProxy = proxy();
+            var type = Class.forName(root + "script.ScriptType");
+            var kind = type.getField("CLIENT").get(null);
+            var console = type.getField("console").get(kind);
+            var errors = List.of(line(console, "ERROR", "Sample recipe is missing an ingredient"));
+            var warnings = List.of(line(console, "WARN", "Sample recipe has an unused tag"));
+            clientProxy.getClass().getMethod("openErrors", type, List.class, List.class)
+                    .invoke(clientProxy, kind, errors, warnings);
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot open script diagnostics", failure);
+        }
+    }
+
+    private boolean returned() {
+        return mcScreen() == null && client.player.containerMenu == client.player.inventoryMenu
+                && client.player.inventoryMenu.getCarried().isEmpty();
+    }
+
+    private boolean viewing(String page) {
+        var view = mcScreen();
+        if (view == null || !view.getClass().getName().equals(root + "client." + owner + "ErrorScreen")) return false;
+        try {
+            var type = view.getClass();
+            return type.getField("viewing").get(view) == type.getField(page).get(view);
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot identify active script report", failure);
+        }
+    }
+
+    private void click(String label) {
+        var view = mcScreen();
+        var button = view.children().stream().filter(Button.class::isInstance).map(Button.class::cast)
+                .filter(b -> b.active && b.visible && b.getMessage().getString().startsWith(label))
+                .findFirst().orElseThrow(() -> new IllegalStateException("Missing report control " + label));
+        HostedInput.click(view, version, button.getX() + 5, button.getY() + 5);
+    }
+
     private boolean restored() {
         var player = client.player;
         var apples = player.getInventory().getItem(9);
@@ -96,6 +166,17 @@ public abstract class ScriptMenus {
     }
 
     public final void schedule(HostedSteps steps, Consumer<Consumer<ServerPlayer>> server, BooleanSupplier done) {
+        steps.add("script-errors", this::report, () -> viewing("errors"), () -> capture("script-errors"), 10);
+        steps.add("script-warnings", () -> click("View Warnings"), () -> viewing("warnings"),
+                () -> capture("script-warnings"), 8);
+        steps.add("script-report-close", () -> click("Close"), this::returned, () -> {}, 6);
+        if (id.equals("kubegroovy")) {
+            steps.add("script-typings", () -> server.accept(p -> typings(client.getSingleplayerServer().createCommandSourceStack())),
+                    () -> done.getAsBoolean() && mcScreen() != null
+                            && mcScreen().getClass().getName().equals(root + "client.GenerateTypingsScreen"),
+                    () -> capture("script-typings"), 10);
+            steps.add("script-typings-close", () -> mcScreen().onClose(), this::returned, () -> {}, 6);
+        }
         steps.add("script-buttons", () -> server.accept(p -> open(p, true)), () -> done.getAsBoolean()
                 && closes == 0 && client.player.containerMenu != client.player.inventoryMenu && client.player.containerMenu.slots.size() == 45
                 && client.player.containerMenu.getSlot(4).getItem().is(Items.EMERALD)

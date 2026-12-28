@@ -497,7 +497,10 @@ final class NativeReference {
                             (int) screenField(view, "topPos") + slot.y + 8);
                 }
                 protected void closeStorage() { containerScreen().onClose(); }
-                protected void capture(String label) { NativeReference.this.capture(label, ""); }
+                protected void capture(String label) {
+                    if (Client.screen(mc) instanceof AbstractContainerScreen<?>) NativeReference.this.capture(label, "");
+                    else captureStandalone(label, "");
+                }
             }.schedule((name, start, ready, verify, ticks) -> steps.add(new Step(name, start, ready, ticks, verify)),
                     this::server, () -> pending.isDone());
         }
