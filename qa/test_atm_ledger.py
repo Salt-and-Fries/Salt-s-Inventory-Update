@@ -62,6 +62,21 @@ class AtmLedgerTest(unittest.TestCase):
                         self.assertEqual(link in views, mc == "1.21.1")
                     self.assertEqual("editor-widgets-close" in checks, "editor-widgets" in views)
 
+    def test_connector_preserves_both_atm11_and_audited_releases(self):
+        from unittest.mock import patch
+        from qa.atm import connector, pack, fabric
+
+        with patch.object(pack, "download") as download, patch.object(fabric, "artifact") as artifact:
+            _, shipped, _ = connector.stage("26.1.2", Path("unused"))
+            download.assert_called_once()
+            artifact.assert_not_called()
+            self.assertEqual(download.call_args.args[0]["file"], 9731547)
+            self.assertEqual(shipped, {"pipe_connector": "0.6.12"})
+            _, audited, _ = connector.stage("26.1.2", Path("unused"), audited=True)
+            artifact.assert_called_once()
+            self.assertEqual(artifact.call_args.args[0]["version_id"], "10474487")
+            self.assertEqual(audited, {"pipe_connector": "0.6.13"})
+
     def test_standalone_library_profiles_use_exact_audit_releases(self):
         from unittest.mock import patch
         from qa.atm import idnet, pack, theurgy
@@ -260,6 +275,7 @@ class AtmLedgerTest(unittest.TestCase):
             self.assertEqual({p: route for p, route in routed.items() if route != p.partition("-")[0]},
                              {"mekjei-1.20.1": "mekanism", "compasssaved-1.21.11-fabric": "compasses",
                               "aearcanestable-26.1.2": "aearcane",
+                              "connectoraudit-26.1.2": "connector",
                               "idnetlibs-1.21.1": "idnet", "idnetlibs-26.1.2": "idnet",
                               "theurgygui-26.1.2": "theurgy", "theurgygui-26.3": "theurgy"}, script)
             self.assertEqual(set(re.findall(r"'([^']+)'", scenarios[1])), set(routed.values()), script)

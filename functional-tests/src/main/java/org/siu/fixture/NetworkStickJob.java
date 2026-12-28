@@ -76,8 +76,7 @@ public record NetworkStickJob(StickFixture network) {
                 () -> world.accept("construction-preview"), 9);
         for (boolean undo : List.of(false, true)) {
             String label = undo ? "construction-undo" : "construction-place";
-            steps.add(label, () -> use(mc, origin.get(), undo), () -> changed(mc.player, mc.level, origin.get(), undo),
-                    () -> world.accept(label), 8);
+            scheduleUse(steps, label, origin, undo, world);
             steps.add(label + "-server", () -> server.accept(player -> {
                 Level level = player.level();
                 BlockPos base = support(origin.get());
@@ -151,38 +150,65 @@ public record NetworkStickJob(StickFixture network) {
         }
     }
 
-    public static void use(Minecraft mc, BlockPos origin, boolean undo) {
-        var pos = undo ? support(origin).west() : support(origin);
+    public static void place(Minecraft mc, BlockPos origin) {
+        useBlock(mc, support(origin));
+    }
+
+    private static void useBlock(Minecraft mc, BlockPos pos) {
         var hit = new BlockHitResult(Vec3.atCenterOf(pos).add(-0.5, 0, 0), Direction.WEST, pos, false);
-        if (!undo) {
-            mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND, hit);
-            return;
-        }
-        // Undo is unbound by default. Its key event asks the server to undo on the next stick use.
-        try {
-            var handler = Class.forName("mrbysco.constructionstick.client.KeybindHandler");
-            var binding = (KeyMapping) handler.getField("KEY_UNDO").get(null);
-            var previous = HostedInput.key(binding);
-            try {
-                binding.setKey(InputConstants.getKey("key.keyboard.f7"));
-                KeyMapping.resetMapping();
-                try {
-                    HostedInput.hold(binding, true);
-                    if (!binding.isDown()) throw new IllegalStateException("Stick Undo key not held");
-                    mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND, hit);
-                } finally {
-                    HostedInput.hold(binding, false);
-                }
-            } finally {
-                binding.setKey(previous);
-                KeyMapping.resetMapping();
+        mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND, hit);
+    }
+
+    public static void scheduleUse(HostedSteps steps, String label, Supplier<BlockPos> origin, boolean undo,
+                                   Consumer<String> capture) {
+        Minecraft mc = Minecraft.getInstance();
+        var key = undo ? new UndoKey() : null;
+        // SDL delivers the key change on a later event loop turn. Let the mod's real
+        // input listener tell the server before the use packet, then wait for release.
+        if (undo) steps.add(label + "-press", key::press, key::down, () -> {}, 3);
+        steps.add(label, () -> {
+            if (!undo) {
+                place(mc, origin.get());
+                return;
             }
-        } catch (ReflectiveOperationException failure) {
-            throw new IllegalStateException("Cannot invoke stick Undo", failure);
+            try {
+                if (!key.down()) throw new IllegalStateException("Stick Undo key not held");
+                useBlock(mc, support(origin.get()).west());
+            } finally {
+                KeyBindings.hold(key.binding, false);
+            }
+        }, () -> (!undo || !key.down()) && changed(mc.player, mc.level, origin.get(), undo), () -> {
+            if (undo) key.restore();
+            capture.accept(label);
+        }, 8);
+    }
+
+    private static final class UndoKey {
+        private KeyMapping binding;
+        private InputConstants.Key previous;
+
+        void press() {
+            try {
+                var handler = Class.forName("mrbysco.constructionstick.client.KeybindHandler");
+                binding = (KeyMapping) handler.getField("KEY_UNDO").get(null);
+                previous = HostedInput.key(binding);
+            } catch (ReflectiveOperationException failure) {
+                throw new IllegalStateException("Cannot read Undo binding", failure);
+            }
+            binding.setKey(InputConstants.getKey("key.keyboard.f7"));
+            KeyMapping.resetMapping();
+            KeyBindings.hold(binding, true);
+        }
+
+        boolean down() { return binding.isDown(); }
+
+        void restore() {
+            binding.setKey(previous);
+            KeyMapping.resetMapping();
         }
     }
 
-    public static boolean changed(Player player, Level level, BlockPos origin, boolean undo) {
+    private static boolean changed(Player player, Level level, BlockPos origin, boolean undo) {
         var target = support(origin).west();
         var state = undo ? Blocks.AIR : Blocks.COBBLESTONE;
         return level.getBlockState(target).is(state) && level.getBlockState(target.north()).is(state)

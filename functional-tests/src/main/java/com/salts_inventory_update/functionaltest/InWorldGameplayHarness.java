@@ -15046,7 +15046,7 @@ public final class InWorldGameplayHarness {
         add("ae2-stick-upgrade-close", () -> call(nativeScreen(), "onClose"), () -> nativeScreen() == null, () -> {}, 5);
         add("ae2-stick-targets", () -> NetworkStickJob.aim(mc, origin),
                 () -> NetworkStickJob.targets(origin, version), () -> capture("ae2-stick-targets"), 10);
-        add("ae2-stick-replace", () -> NetworkStickJob.use(mc, origin, false),
+        add("ae2-stick-replace", () -> NetworkStickJob.place(mc, origin),
                 () -> NetworkStickJob.replaced(mc.player, mc.level, origin), () -> capture("ae2-stick-replace"), 8);
         add("ae2-stick-balance", () -> server(() -> NetworkStickJob.replacementsBalanced(player(), serverLevel(), origin)),
                 InWorldGameplayHarness::taskDone, () -> check("ae2-stick-replace-server", Boolean.TRUE.equals(task.join())), 4);
@@ -15092,8 +15092,7 @@ public final class InWorldGameplayHarness {
                 () -> nativeScreen() == null && job.preview(origin), () -> capture(preview), 8);
         for (boolean undo : List.of(false, true)) {
             var label = network.label + (undo ? "-undo" : "-place");
-            add(label, () -> NetworkStickJob.use(mc, origin, undo),
-                    () -> NetworkStickJob.changed(mc.player, mc.level, origin, undo), () -> capture(label), 8);
+            NetworkStickJob.scheduleUse(InWorldGameplayHarness::add, label, () -> origin, undo, name -> capture(name));
             add(label + "-authority", () -> server(() -> job.balanced(player(), serverLevel(), origin, undo)),
                     InWorldGameplayHarness::taskDone, () -> check(label + "-server", Boolean.TRUE.equals(task.join())), 4);
         }

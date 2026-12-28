@@ -544,7 +544,7 @@ final class NativeReference {
         if (plan.scenario.equals("connector")) {
             new PipeConnector(plan.minecraft, () -> Client.screen(mc), Client.item(PipeConnector.ITEM)).schedule(
                     (name, start, ready, verify, ticks) -> steps.add(new Step(name, start, ready, ticks, verify)),
-                    action -> server(action), () -> pending.isDone(), name -> captureStandalone(name, PipeConnector.ITEM));
+                    this::server, () -> pending.isDone(), name -> captureStandalone(name, PipeConnector.ITEM));
         }
         if (plan.scenario.equals("roots")) {
             var tablet = Client.item(RunicTablet.ITEM);
@@ -15498,8 +15498,8 @@ final class NativeReference {
                 () -> Client.screen(mc) == null && job.preview(origin), 8, () -> worldFrame(preview)));
         for (boolean undo : List.of(false, true)) {
             var label = network.label + (undo ? "-undo" : "-place");
-            steps.add(new Step(label, () -> NetworkStickJob.use(mc, origin, undo),
-                    () -> NetworkStickJob.changed(mc.player, mc.level, origin, undo), 8, () -> worldFrame(label)));
+            NetworkStickJob.scheduleUse((name, start, ready, verify, ticks) ->
+                    steps.add(new Step(name, start, ready, ticks, verify)), label, () -> origin, undo, this::worldFrame);
             steps.add(new Step(label + "-server", () -> server(p -> require(
                     job.balanced(p, Client.level(p), origin, undo), "Unbalanced stick job at " + label)),
                     () -> true, 4, () -> {}));
@@ -15524,7 +15524,7 @@ final class NativeReference {
                 () -> Client.screen(mc) == null, 5, () -> {}));
         steps.add(new Step("ae2-stick-targets", () -> NetworkStickJob.aim(mc, origin),
                 () -> NetworkStickJob.targets(origin, plan.minecraft), 10, () -> worldFrame("ae2-stick-targets")));
-        steps.add(new Step("ae2-stick-replace", () -> NetworkStickJob.use(mc, origin, false),
+        steps.add(new Step("ae2-stick-replace", () -> NetworkStickJob.place(mc, origin),
                 () -> NetworkStickJob.replaced(mc.player, mc.level, origin), 8, () -> worldFrame("ae2-stick-replace")));
         steps.add(new Step("ae2-stick-balance", () -> server(p -> require(
                 NetworkStickJob.replacementsBalanced(p, Client.level(p), origin), "Incorrect replacement balance")),
