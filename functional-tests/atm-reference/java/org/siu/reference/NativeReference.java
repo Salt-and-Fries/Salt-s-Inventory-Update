@@ -442,7 +442,7 @@ final class NativeReference {
                         require(screenField(containerScreen(), "hoveredSlot") == containerScreen().getMenu().getSlot(9),
                                 "Expected cursor over ability item");
                         capture(name, sequel ? "aether_ii:ambrosium_shard" : "aether:skyroot_axe");
-                    }).ability(sequel, this::server, () -> pending.isDone(),
+                    }).ability(sequel, () -> !Client.overlay(mc), this::server, () -> pending.isDone(),
                             () -> Client.screen(mc, new InventoryScreen(mc.player)), () -> Client.screen(mc) instanceof InventoryScreen,
                             () -> point(9), () -> Client.screen(mc).onClose(), () -> Client.screen(mc) == null);
         }

@@ -12947,7 +12947,8 @@ public final class InWorldGameplayHarness {
                     check(name + "-owned", sessions().isEmpty() && mc.player.containerMenu == mc.player.inventoryMenu
                             && mc.player.inventoryMenu.getCarried().isEmpty());
                     capture(name);
-                }).ability(SCENARIO.equals("aetherii"), action -> server(() -> { action.accept(player()); return null; }),
+                }).ability(SCENARIO.equals("aetherii"), () -> overlay() == null,
+                        action -> server(() -> { action.accept(player()); return null; }),
                         InWorldGameplayHarness::taskDone, () -> InventoryDesktopScreen.openOrToggleInventory(mc),
                         () -> windowKind("INVENTORY") != null, () -> {
                             var slot = slotPoint(0, 9, windowKind("INVENTORY"));

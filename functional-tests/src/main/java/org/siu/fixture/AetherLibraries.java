@@ -86,12 +86,12 @@ public final class AetherLibraries {
         HostedInput.click(screen, version, control.getX() + control.getWidth() / 2., control.getY() + control.getHeight() / 2.);
     }
 
-    public void ability(boolean sequel, Consumer<Consumer<ServerPlayer>> server, BooleanSupplier done,
+    public void ability(boolean sequel, BooleanSupplier visible, Consumer<Consumer<ServerPlayer>> server, BooleanSupplier done,
                         Runnable open, BooleanSupplier ready, Runnable hover, Runnable close, BooleanSupplier closed) {
         var mc = Minecraft.getInstance();
         String id = sequel ? "aether_ii:ambrosium_shard" : "aether:skyroot_axe";
         String translation = "item." + id.replace(':', '.') + ".nitrogen_internals.ability.tooltip.1";
-        if (!sequel) pack(mc, true);
+        if (!sequel) pack(mc, true, visible);
         steps.add("nitrogen-sample", () -> server.accept(p -> {
             var items = BuiltInRegistries.ITEM;
             var item = items.stream().filter(i -> id.equals(String.valueOf(items.getKey(i)))).findFirst().orElseThrow();
@@ -118,11 +118,11 @@ public final class AetherLibraries {
             p.getInventory().setItem(9, ItemStack.EMPTY);
             p.inventoryMenu.broadcastFullState();
         }), () -> done.getAsBoolean() && mc.player.getInventory().getItem(9).isEmpty(), () -> {}, 6);
-        if (!sequel) pack(mc, false);
+        if (!sequel) pack(mc, false, visible);
     }
 
     // Aether I ships ability translations in a separate built-in pack. Preserve the initial selection.
-    private void pack(Minecraft mc, boolean enable) {
+    private void pack(Minecraft mc, boolean enable, BooleanSupplier visible) {
         steps.add(enable ? "nitrogen-pack" : "nitrogen-restore", () -> {
             var repo = mc.getResourcePackRepository();
             if (enable) {
@@ -135,7 +135,7 @@ public final class AetherLibraries {
             if (!(enable ? repo.addPack(packId) : repo.removePack(packId)))
                 throw new IllegalStateException("Cannot change Aether tooltips in " + repo.getAvailableIds());
             reload = mc.reloadResourcePacks();
-        }, () -> !added || reload.isDone(), () -> {
+        }, () -> (!added || reload.isDone()) && visible.getAsBoolean(), () -> {
             if (added) reload.join();
         }, 12);
     }
