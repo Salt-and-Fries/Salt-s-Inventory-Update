@@ -1471,6 +1471,9 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         if "ie-formed-shelf" in menus:
             required.add("ie-crate-visible")
         if scenario == "iejobs":
+            if mc == "1.20.1":
+                required.update(jeitabs.PREFERENCES)
+                frames.add("desktop-saved-recipe")
             required.update(("ie-jei-target", "ie-jei-server", "ie-jei-stale", "ie-ghost-cancelled", "ie-ghost-server", "ie-ghost-click"))
             frames.update(("ie-jei", "ie-jei-preview", "ie-ghost-drag", "ie-ghost-applied"))
         required.update(name + suffix for name in menus for suffix in ("-menu-type", "-api-definition", "-layout", "-formed"))

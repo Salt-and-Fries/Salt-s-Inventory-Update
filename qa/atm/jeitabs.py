@@ -7,8 +7,9 @@ PROFESSIONS = {"1.20.1": "3.0.1", "1.21.1": "4.0.5", "1.21.11": "10.0.0",
                "26.1.2": "11.0.2", "26.2": "12.0.0", "26.3": "13.0.0"}
 ARCHAEOLOGY = {"1.20.1": "1.20.1-1.0.4", "1.21.1": "1.21.1-1.2.0", "26.1.2": "26.1.2-1.3.0"}
 FRAMES = {"tabs-" + name for name in ("profession", "breed", "tame", "trust", "temper", "duplicate", "transform")}
-CHECKS = {"tabs-preferences", "tabs-save", "tabs-unsave", "tabs-order-bookmarked", "tabs-order-craftable",
-          "tabs-order-bookmarked-restore", "tabs-order-craftable-restore", "tabs-close", "tabs-adjust", "tabs-grow", "tabs-shrink", "tabs-left", "tabs-right", "tabs-collapse"}
+PREFERENCES = {"tabs-preferences", "tabs-save", "tabs-unsave", "tabs-order-bookmarked", "tabs-order-craftable",
+               "tabs-order-bookmarked-restore", "tabs-order-craftable-restore"}
+CHECKS = PREFERENCES | {"tabs-close", "tabs-adjust", "tabs-grow", "tabs-shrink", "tabs-left", "tabs-right", "tabs-collapse"}
 
 
 def views(mc, loader):

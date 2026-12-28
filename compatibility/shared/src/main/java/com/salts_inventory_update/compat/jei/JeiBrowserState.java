@@ -11,6 +11,9 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.WeakHashMap;
+import java.util.function.Consumer;
+import java.util.function.Function;
+import java.util.function.Predicate;
 import mezz.jei.api.gui.IRecipeLayoutDrawable;
 import mezz.jei.api.ingredients.ITypedIngredient;
 import mezz.jei.api.recipe.transfer.IRecipeTransferManager;
@@ -24,10 +27,13 @@ import org.jspecify.annotations.Nullable;
  */
 final class JeiBrowserState {
     private final IIngredientManager ingredients;
-    private final Object bookmarks, history, transfer, config;
+    private final Object bookmarks, history;
     private final @Nullable Object factory;
-    private final Method makeRecipe, makeIngredient, contains, toggle, addHistory;
-    private final Method favorites, recent, typedIngredient, bookmark, enabled, setEnabled;
+    private final Function<Object, Object> makeRecipe;
+    private final Predicate<Object> enabled;
+    private final Consumer<Object> toggleStage;
+    private final Method makeIngredient, contains, toggle, addHistory;
+    private final Method favorites, recent, typedIngredient, bookmark;
     private final Map<RecipeBrowserSortStage, Object> stages = new EnumMap<>(RecipeBrowserSortStage.class);
     // A bookmark contains the recipe, not its GUI layout. Dropping a layout frees this entry.
     private final Map<Object, Optional<Object>> byLayout = new WeakHashMap<>();
@@ -47,14 +53,38 @@ final class JeiBrowserState {
     private JeiBrowserState(IJeiRuntime runtime, Object overlay, boolean legacyIngredients)
             throws ReflectiveOperationException {
         ingredients = runtime.getIngredientManager();
-        bookmarks = overlay.getClass().getMethod("getBookmarkList").invoke(overlay);
+        // JEI 15.20 already has recipe bookmarks and sorting. The list accessor
+        // and transfer-service overload were added later in the 1.20.1 line.
+        var recipe = Class.forName("mezz.jei.gui.bookmarks.RecipeBookmark");
+        var settings = Class.forName("mezz.jei.common.config.IClientConfig");
+        var stage = Class.forName("mezz.jei.common.config.RecipeSorterStage");
+        if (legacyIngredients && java.util.Arrays.stream(overlay.getClass().getMethods())
+                .noneMatch(method -> method.getName().equals("getBookmarkList"))) {
+            bookmarks = field(overlay, "bookmarkList");
+            var create = recipe.getMethod("create", IRecipeLayoutDrawable.class, IIngredientManager.class);
+            makeRecipe = layout -> invoke(create, null, layout, ingredients);
+            var config = field(overlay, "clientConfig");
+            var selected = settings.getMethod("getRecipeSorterStages");
+            var enable = settings.getMethod("enableRecipeSorterStage", stage);
+            var disable = settings.getMethod("disableRecipeSorterStage", stage);
+            enabled = key -> ((java.util.Set<?>) invoke(selected, config)).contains(key);
+            toggleStage = key -> invoke(enabled.test(key) ? disable : enable, config, key);
+        } else {
+            bookmarks = overlay.getClass().getMethod("getBookmarkList").invoke(overlay);
+            var service = Class.forName("mezz.jei.common.transfer.RecipeTransferService");
+            var transfer = service.getConstructor(IRecipeTransferManager.class).newInstance(runtime.getRecipeTransferManager());
+            var create = recipe.getMethod("create", IRecipeLayoutDrawable.class, IIngredientManager.class, service);
+            makeRecipe = layout -> invoke(create, null, layout, ingredients, transfer);
+            var configs = Class.forName("mezz.jei.common.Internal").getMethod("getClientConfigs").invoke(null);
+            var config = Class.forName("mezz.jei.common.config.IClientConfigs").getMethod("getClientConfig").invoke(configs);
+            var read = stage.getMethod("isEnabled", settings);
+            var write = stage.getMethod("setEnabled", settings, boolean.class);
+            enabled = key -> (boolean) invoke(read, key, config);
+            toggleStage = key -> invoke(write, key, config, !enabled.test(key));
+        }
         Object historyOverlay = field(overlay, "lookupHistoryOverlay");
         history = historyOverlay.getClass().getMethod("getLookupHistory").invoke(historyOverlay);
         Class<?> mark = Class.forName("mezz.jei.gui.bookmarks.IBookmark");
-        Class<?> service = Class.forName("mezz.jei.common.transfer.RecipeTransferService");
-        transfer = service.getConstructor(IRecipeTransferManager.class).newInstance(runtime.getRecipeTransferManager());
-        makeRecipe = Class.forName("mezz.jei.gui.bookmarks.RecipeBookmark")
-                .getMethod("create", IRecipeLayoutDrawable.class, IIngredientManager.class, service);
         if (legacyIngredients) {
             factory = null;
             makeIngredient = Class.forName("mezz.jei.gui.bookmarks.IngredientBookmark")
@@ -72,12 +102,6 @@ final class JeiBrowserState {
         typedIngredient = element.getMethod("getTypedIngredient");
         bookmark = element.getMethod("getBookmark");
 
-        Object configs = Class.forName("mezz.jei.common.Internal").getMethod("getClientConfigs").invoke(null);
-        config = Class.forName("mezz.jei.common.config.IClientConfigs").getMethod("getClientConfig").invoke(configs);
-        Class<?> settings = Class.forName("mezz.jei.common.config.IClientConfig");
-        Class<?> stage = Class.forName("mezz.jei.common.config.RecipeSorterStage");
-        enabled = stage.getMethod("isEnabled", settings);
-        setEnabled = stage.getMethod("setEnabled", settings, boolean.class);
         for (var key : RecipeBrowserSortStage.values()) {
             stages.put(key, stage.getField(key.name()).get(null));
         }
@@ -99,7 +123,7 @@ final class JeiBrowserState {
 
     private @Nullable Object recipeBookmark(RecipeBrowserRecipe recipe) {
         return byLayout.computeIfAbsent(recipe.layout(), layout ->
-                Optional.ofNullable(invoke(makeRecipe, null, layout, ingredients, transfer))).orElse(null);
+                Optional.ofNullable(makeRecipe.apply(layout))).orElse(null);
     }
 
     boolean canBookmark(RecipeBrowserRecipe recipe) {
@@ -117,11 +141,11 @@ final class JeiBrowserState {
     }
 
     boolean enabled(RecipeBrowserSortStage stage) {
-        return (boolean) invoke(enabled, stages.get(stage), config);
+        return enabled.test(stages.get(stage));
     }
 
     void toggleSort(RecipeBrowserSortStage stage) {
-        invoke(setEnabled, stages.get(stage), config, !enabled(stage));
+        toggleStage.accept(stages.get(stage));
     }
 
     void addHistory(ITypedIngredient<?> ingredient) {

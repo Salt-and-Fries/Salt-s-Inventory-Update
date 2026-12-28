@@ -39,9 +39,12 @@ final class JeiIngredientOptions<G> {
             Function<G, Object> unwrap, Consumer<G> nextLayer, Function<ITypedIngredient<?>, RecipeBrowserEntry> wrap) {
         if (!runtime.getRecipesGui().getClass().getName().equals("mezz.jei.gui.recipes.RecipesGui")) return null;
         try {
+            // JEI 15.20 has no cycling shortcut or pin UI. Preserve normal ingredient tooltips.
+            var keys = Class.forName("mezz.jei.common.input.IInternalKeyMappings");
+            if (java.util.Arrays.stream(keys.getMethods()).noneMatch(key -> key.getName().equals("getPauseRecipeCycling")))
+                return null;
             return new JeiIngredientOptions<>(runtime, graphics, unwrap, nextLayer, wrap);
         } catch (ReflectiveOperationException failure) {
-            // Older JEI builds predate pinnable slot hints.
             CompatibilityLog.warn("JEI ingredient pinning unavailable on this browser version: {}", failure.toString());
             return null;
         }

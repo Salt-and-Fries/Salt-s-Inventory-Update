@@ -6437,7 +6437,9 @@ public final class InWorldGameplayHarness {
             }
             if (assembler != null) {
                 addTankInventory("ie-jei");
-                var point = nativeCraftingButton("ie-jei", Items.IRON_BLOCK, true, assembler);
+                var point = nativeCraftingButton("ie-jei", Items.IRON_BLOCK, true, assembler, () -> {
+                    if (VersionInfo.MINECRAFT_VERSION.equals("1.20.1")) RecipePreferences.schedule(Items.IRON_BLOCK, true);
+                });
                 add("ie-jei-fill", () -> clickAt(point[0], point[1]),
                         () -> EngineeringStructure.pattern(currentSession().menu()) && !DesktopContainerClient.hasPendingSlotMutations(),
                         () -> capture("ie-jei-preview"), 12);
@@ -10850,29 +10852,31 @@ public final class InWorldGameplayHarness {
                     && !(boolean) call(pin(), "active") && carried() == 0, () -> capture(name + "-select"), 6);
         }
 
-        private static boolean tabHasTable(String kind) {
+        private static boolean tabContains(String kind, net.minecraft.world.item.Item result) {
             var provider = com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserBridge.access();
             var tab = provider.tabs().stream().filter(t -> t.kind().name().equals(kind)).findFirst().orElseThrow();
             return provider.filteredEntries(tab).stream().anyMatch(e -> e.ingredient() instanceof ItemStack item
-                    && item.is(Items.CRAFTING_TABLE) && e.opaque() != null);
+                    && item.is(result) && e.opaque() != null);
         }
 
-        private static boolean saved(boolean expected) {
+        private static boolean saved(net.minecraft.world.item.Item result, boolean expected) {
             var access = com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserBridge.access();
             var recipe = (com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserRecipe) call(first(), "recipe");
             return access.canBookmarkRecipe(recipe) && access.isRecipeBookmarked(recipe) == expected
-                    && tabHasTable("FAVORITES") == expected && tabHasTable("RECENT");
+                    && tabContains("FAVORITES", result) == expected && tabContains("RECENT", result);
         }
 
-        private static boolean nativeSort(String stage) {
-            Object configs = call(ClassFor("mezz.jei.common.Internal"), "getClientConfigs");
+        private static boolean nativeSort(String stage, boolean jei1520) {
+            Object configs = call(ClassFor("mezz.jei.common.Internal"), jei1520 ? "getJeiClientConfigs" : "getClientConfigs");
+            var config = call(configs, "getClientConfig");
             var option = enumValue("mezz.jei.common.config.RecipeSorterStage", stage);
-            return (boolean) call(option, "isEnabled", call(configs, "getClientConfig"));
+            if (jei1520) return ((java.util.Set<?>) call(config, "getRecipeSorterStages")).contains(option);
+            return (boolean) call(option, "isEnabled", config);
         }
 
-        static void schedule() {
-            add("tabs-preferences", () -> {}, () -> saved(false), () -> {}, 4);
-            add("tabs-save", () -> press(call(first(), "sideButton", 1)), () -> saved(true),
+        static void schedule(net.minecraft.world.item.Item result, boolean jei1520) {
+            add("tabs-preferences", () -> {}, () -> saved(result, false), () -> {}, 4);
+            add("tabs-save", () -> press(call(first(), "sideButton", 1)), () -> saved(result, true),
                     () -> capture("desktop-saved-recipe"), 7);
             for (String stage : List.of("BOOKMARKED", "CRAFTABLE")) {
                 boolean[] initial = new boolean[1];
@@ -10880,12 +10884,12 @@ public final class InWorldGameplayHarness {
                 Runnable toggle = () -> press(call(screen(), "jeiRecipeOptionButtonRect", windowKind("JEI"),
                         enumValue(InventoryDesktopScreen.class.getName() + "$JeiRecipeOptionButton", stage)));
                 add(label, () -> {
-                    initial[0] = nativeSort(stage);
+                    initial[0] = nativeSort(stage, jei1520);
                     toggle.run();
-                }, () -> nativeSort(stage) != initial[0] && saved(true), () -> {}, 6);
-                add(label + "-restore", toggle, () -> nativeSort(stage) == initial[0] && saved(true), () -> {}, 6);
+                }, () -> nativeSort(stage, jei1520) != initial[0] && saved(result, true), () -> {}, 6);
+                add(label + "-restore", toggle, () -> nativeSort(stage, jei1520) == initial[0] && saved(result, true), () -> {}, 6);
             }
-            add("tabs-unsave", () -> press(call(first(), "sideButton", 1)), () -> saved(false),
+            add("tabs-unsave", () -> press(call(first(), "sideButton", 1)), () -> saved(result, false),
                     () -> check("tabs-unsave", carried() == 0), 7);
         }
     }
@@ -10971,7 +10975,7 @@ public final class InWorldGameplayHarness {
         page.hover(InWorldGameplayHarness::add, VersionInfo.MINECRAFT_VERSION, layout,
                 () -> (net.minecraft.client.gui.screens.Screen) nativeScreen(),
                 InWorldGameplayHarness::hudPointerAt, InWorldGameplayHarness::capture);
-        if (page == JeiTabs.CRAFT) RecipePreferences.schedule();
+        if (page == JeiTabs.CRAFT) RecipePreferences.schedule(Items.CRAFTING_TABLE, false);
         if (page == JeiTabs.CRAFT || page == JeiTabs.FIREWORK) RecipePreferences.choices(page);
         if (page == JeiTabs.BREED || page == JeiTabs.TEMPLATE) {
             page.controls(InWorldGameplayHarness::add, layout, (x, y) -> {
