@@ -7711,6 +7711,18 @@ final class NativeReference {
                     require(mc.player.getMainHandItem().is(Client.item(id)), "Held item changed at " + name);
                     capture(name, id);
                 }));
+        if (name.equals("blaze-guide")) {
+            var guide = new org.siu.fixture.EnchanterGuide();
+            guide.edit((label, start, ready, verify, ticks) -> steps.add(new Step(label, start, ready, ticks, verify)),
+                    this::server, () -> pending.isDone(), () -> mc.player.containerMenu,
+                    () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(0)),
+                    () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(36)),
+                    this::containerScreen, () -> org.siu.fixture.EnchanterGuide.scrollNative(containerScreen()),
+                    label -> capture(label, id));
+            close(name, false);
+            steps.add(new Step("blaze-saved", () -> server(guide::saved), () -> pending.isDone(), 5, () -> {}));
+            return;
+        }
         if (id.equals(AutomationFixture.GLASSES)) glasses(id);
         if (name.equals("iaf-bestiary")) {
             for (var turn : MythMachine.Turn.values()) {
