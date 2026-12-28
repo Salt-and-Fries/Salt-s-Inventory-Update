@@ -41749,7 +41749,7 @@ public final class InWorldGameplayHarness {
 
     private static void createWorld() {
         mc.options.pauseOnLostFocus=false;
-        mc.options.renderDistance().set(2);
+        mc.options.renderDistance().set(org.siu.fixture.HostedWorld.renderDistance(SCENARIO));
         mc.options.simulationDistance().set(5);
         try {call(mc.getWindow(),"setWindowed",1280,SCENARIO.equals("ae2-atlas") ? 960 : 900);} catch(Throwable ignored){}
         mc.options.guiScale().set(2);

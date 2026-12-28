@@ -10,6 +10,12 @@ import net.minecraft.world.level.levelgen.WorldOptions;
 public final class HostedWorld {
     private HostedWorld() {}
 
+    public static int renderDistance(String scenario) {
+        // Dyson's half-built sun is a quad 310 blocks away. At two chunks
+        // the projection clips it even when the normal sun is in view.
+        return "dyson".equals(scenario) ? 8 : 2;
+    }
+
     public static WorldOptions options(String scenario) {
         // Explorer's Compass stops its village worker immediately when structures are disabled.
         return new WorldOptions(424242L, scenario.equals("compasses"), false);

@@ -17301,7 +17301,7 @@ final class NativeReference {
         // The loader inventory must be available before those decisions.
         schedule();
         mc.options.pauseOnLostFocus = false;
-        mc.options.renderDistance().set(2);
+        mc.options.renderDistance().set(org.siu.fixture.HostedWorld.renderDistance(plan.scenario));
         mc.options.simulationDistance().set(5);
         mc.getWindow().setWindowed(1280, 900);
         mc.options.guiScale().set(2);
