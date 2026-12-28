@@ -174,7 +174,7 @@ lacks that type. The `153b89eea` Forge runs [52040428115](https://github.com/Sal
 and [52040424426](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52040424426) and Fabric runs [52040435540](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52040435540)
 and [52040431592](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52040431592) stopped during world creation. The publisher's
 `FormationsMixinPlugin` excludes those developer hooks in production.
-**Production play on 1.20.1 with Formations 1.0.4 remains unverified.**
+Production play on Forge 1.20.1 with Formations 1.0.4 remains unverified. See below for the installed Fabric results.
 The focused profiles use the publisher's unmodified 1.0.2 builds
 ([Forge](https://www.curseforge.com/minecraft/mc-mods/formations/files/4862060),
 [Fabric](https://www.curseforge.com/minecraft/mc-mods/formations/files/4862075))
@@ -232,4 +232,16 @@ The full `villages-1.21.11` runs at `4a52dcfc3` use the pinned 21.11.44 installe
 | Minecraft | Loader | Original | Packaged SIU | Paired frames |
 | --- | --- | --- | --- | --- |
 | 1.21.11 | NeoForge | [52362034597](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52362034597) | [52362028292](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52362028292) | [52363353471](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52363353471) |
+
+
+## Installed Fabric
+
+The `villagesprod` pairs at `4f82e5b20` load the unchanged Formations releases 6789355 and 7359600 with the production intermediary client and remapped observer. Both runs recorded development mode off. The earlier 1.20.1 development failure did not recur on this client. The observer resolves names for its own reflective lookups from the matching Loom mappings. Its world setup uses the registry directly to keep the flat test site below the build limit.
+
+The 75 checks and twelve frames on 1.20.1 and 53 checks and eight frames on 1.21.11 cover the basalt barrel, witch-house sign, chest journal and mushroom diary. The older version also includes the trial trap and diary page change. Random barrel contents varied across launches. The side-by-side images showed the original slots and journal positions with a separate player inventory on the desktop. World generation and the four loot pools mentioned above remain outside these comparisons.
+
+| Minecraft | Loader | Original | Packaged SIU | Paired frames |
+| --- | --- | --- | --- | --- |
+| 1.20.1 | Fabric | [52365209762](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52365209762) | [52365204256](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52365204256) | [52366260585](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52366260585) |
+| 1.21.11 | Fabric | [52365196793](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52365196793) | [52365190321](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52365190321) | [52366266787](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52366266787) |
 

@@ -1,5 +1,6 @@
 package com.salts_inventory_update.compat.nativewindows;
 
+import com.salts_inventory_update.api.desktop.DesktopMenuBindings;
 import com.salts_inventory_update.api.integration.DesktopEnvironment;
 import com.salts_inventory_update.api.server.desktop.DesktopServerApi;
 import com.salts_inventory_update.api.server.desktop.DesktopServerWindowHandler;
@@ -28,6 +29,12 @@ final class NativeOnlyMenus {
         for (String mod : SCRIPT_MODS) {
             if (!DesktopEnvironment.isModLoaded(mod)) continue;
             selectors = true;
+            // The three-argument openChestGUI captures the inventory before openMenu.
+            // Even discarding a probe fires the script's closed callback. Only the
+            // second provider builds CustomChestMenu in the audited releases.
+            DesktopMenuBindings.excludeProvider(mod.equals("kubejs")
+                    ? "dev.latvian.mods.kubejs.core.ServerPlayerKJS$2"
+                    : "dev.uncandango.kubegroovy.core.ServerPlayerKGY$2");
             // The separate inventory API uses a real container and sends the grid
             // dimensions in the opening buffer. Keep the publisher's quick move.
             CompatibilityRegistrations.register(mod, () ->

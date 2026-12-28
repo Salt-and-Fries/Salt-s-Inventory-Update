@@ -2078,6 +2078,8 @@ public final class DesktopMenuBindings {
     public static int itemSourceSlot(AbstractContainerMenu menu);
     public static java.util.function.Predicate<ItemStack> itemSourceFilter( AbstractContainerMenu menu, java.util.function.Predicate<ItemStack> filter);
     public static int maxMenuSlots();
+    public static void excludeProvider(String binaryName);
+    public static boolean isExcludedProvider(net.minecraft.world.MenuProvider provider);
     public static void registerStorage(MenuType<?> type, java.util.function.BiPredicate<AbstractContainerMenu, Slot> slots);
     public static void registerManualStorage(MenuType<?> type);
     public static void excludeChestStorage(Block block);

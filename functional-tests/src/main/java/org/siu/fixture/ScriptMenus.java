@@ -21,7 +21,7 @@ public abstract class ScriptMenus {
     private final String id;
     private SimpleContainer stock;
     private volatile int clicks;
-    private int closes;
+    private volatile int closes;
 
     protected ScriptMenus(String version, boolean groovy) {
         this.version = version;
@@ -88,7 +88,7 @@ public abstract class ScriptMenus {
 
     public final void schedule(HostedSteps steps, Consumer<Consumer<ServerPlayer>> server, BooleanSupplier done) {
         steps.add("script-buttons", () -> server.accept(p -> open(p, true)), () -> done.getAsBoolean()
-                && client.player.containerMenu != client.player.inventoryMenu && client.player.containerMenu.slots.size() == 45
+                && closes == 0 && client.player.containerMenu != client.player.inventoryMenu && client.player.containerMenu.slots.size() == 45
                 && client.player.containerMenu.getSlot(4).getItem().is(Items.EMERALD)
                 && client.player.containerMenu.getSlot(9).getItem().is(Items.GOLD_INGOT),
                 () -> capture("script-buttons"), 10);
@@ -105,7 +105,8 @@ public abstract class ScriptMenus {
             var apples = p.getInventory().getItem(9);
             if (clicks != 2 || closes != 1 || !apples.is(Items.APPLE) || apples.getCount() != 3
                     || p.containerMenu != p.inventoryMenu || p.getInventory().countItem(Items.GOLD_INGOT) != 0)
-                throw new IllegalStateException("Selector did not restore the server inventory");
+                throw new IllegalStateException("Selector did not restore the server inventory, clicks=" + clicks
+                        + " closes=" + closes + " slot9=" + apples + " gold=" + p.getInventory().countItem(Items.GOLD_INGOT));
             stock = new SimpleContainer(27);
             stock.setItem(26, new ItemStack(Items.DIAMOND, 7));
             open(p, false);

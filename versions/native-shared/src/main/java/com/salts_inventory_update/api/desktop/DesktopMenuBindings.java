@@ -80,6 +80,24 @@ public final class DesktopMenuBindings {
     // lock across getType() or an adapter call, including during slot traversal.
     private static final Map<MenuType<?>, Access> ACCESS = new ConcurrentHashMap<>();
 
+    private static final java.util.Set<String> NATIVE_PROVIDERS = ConcurrentHashMap.newKeySet();
+
+    /**
+     * Leave this exact MenuProvider implementation to Minecraft. Use its binary class name so an
+     * optional provider need not be loaded during registration. Unlike rejecting a constructed
+     * menu, this never calls createMenu or removed on a disposable copy. Register on the server.
+     */
+    public static void excludeProvider(String binaryName) {
+        if (binaryName.isBlank()) throw new IllegalArgumentException("Missing menu provider class");
+        if (NATIVE_PROVIDERS.add(binaryName))
+            com.salts_inventory_update.integration.DesktopRegistrationScope.onRollback(() -> NATIVE_PROVIDERS.remove(binaryName));
+    }
+
+    /** Whether the provider must be opened directly, before any desktop probe. */
+    public static boolean isExcludedProvider(net.minecraft.world.MenuProvider provider) {
+        return !NATIVE_PROVIDERS.isEmpty() && NATIVE_PROVIDERS.contains(provider.getClass().getName());
+    }
+
     /** Declares slots eligible for storage sorting on both client and server. */
     public static void registerStorage(MenuType<?> type, java.util.function.BiPredicate<AbstractContainerMenu, Slot> slots) {
         com.salts_inventory_update.internal.desktop.DesktopSortSlots.registerStorage(type, slots);

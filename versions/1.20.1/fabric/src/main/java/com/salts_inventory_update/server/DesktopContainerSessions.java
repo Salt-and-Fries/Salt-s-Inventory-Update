@@ -766,6 +766,7 @@ public final class DesktopContainerSessions {
         } else {
             transition = null;
         }
+        if (constructed == null && DesktopMenuBindings.isExcludedProvider(provider)) return null;
         String sourceKey = forcedSourceKey == null ? sourceKeyForProvider(player, provider) : forcedSourceKey;
         if (sourceKey == null) {
             sourceKey = PENDING_USE_TARGETS.get(player.connection);

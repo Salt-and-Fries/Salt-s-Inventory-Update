@@ -27,7 +27,8 @@ def stage(mc, game):
         pack.download(pin, game)
     if mc == "1.20.1":
         return "47.4.0", expected, {"artifacts": forge.artifacts(game, inputs)}
-    return catalogfiles.runtime(mc, "neoforge"), expected, {"files": inputs}
+    runtime = pack.read_lock("atm11")["neoforge"] if mc == "26.1.2" else catalogfiles.runtime(mc, "neoforge")
+    return runtime, expected, {"files": inputs}
 
 
 class Groovy:
