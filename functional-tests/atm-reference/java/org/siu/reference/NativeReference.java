@@ -764,6 +764,15 @@ final class NativeReference {
                 steps.add(new Step("tabs-chat-expired", () -> require(JeiTabs.inChat(), "No recipe hit target"),
                         () -> !JeiTabs.inChat() && JeiTabs.shared() == 1, 3, () -> {}));
         }
+        if (plan.scenario.equals("kinetic")) {
+            new org.siu.fixture.KineticControls(plan.minecraft, () -> Client.screen(mc)).schedule(
+                    (name, start, ready, verify, ticks) -> steps.add(new Step(name, start, ready, ticks, verify)),
+                    this::server, () -> pending.isDone(), view -> Client.screen(mc, view), Client::item, Client::block,
+                    loaded.containsKey("create_hypertube"), name -> {
+                        if (Client.screen(mc) == null) worldFrame(name);
+                        else captureStandalone(name, "");
+                    });
+        }
         if (plan.scenario.equals("connector")) {
             new PipeConnector(plan.minecraft, () -> Client.screen(mc), Client.item(PipeConnector.ITEM)).schedule(
                     (name, start, ready, verify, ticks) -> steps.add(new Step(name, start, ready, ticks, verify)),

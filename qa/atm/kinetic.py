@@ -10,7 +10,18 @@ def catalog(tubes):
     labels = ["rails", "beam", "cog", "chisel"]
     if tubes:
         labels.append("tube")
-    return catalogitems.transfers(["kinetic-" + label for label in labels])
+    samples, checks = catalogitems.transfers(["kinetic-" + label for label in labels])
+    views = dict.fromkeys(samples, "net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen")
+    config = "net.createmod.catnip.config.ui."
+    views.update({"kinetic-query": config + "ConfigModListScreen", "kinetic-settings": config + "BaseConfigScreen",
+                  "kinetic-common": config + "SubMenuConfigScreen"})
+    checks.update(("kinetic-mods", "kinetic-query", "kinetic-settings", "kinetic-common", "kinetic-up",
+                   "kinetic-back", "kinetic-return", "kinetic-resume"))
+    if tubes:
+        for label in ("tube-manual", "tube-automatic"):
+            views[label] = ""
+            checks.update((label, label + "-server"))
+    return views, checks
 
 
 def libraries(mc, loader):

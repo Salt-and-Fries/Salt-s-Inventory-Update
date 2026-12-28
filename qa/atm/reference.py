@@ -2426,7 +2426,7 @@ def verify(plan, expected, output):
     elif plan["scenario"] == "kinetic":
         required.update(dict.fromkeys(client.kinetic.FRAMES, "mezz.jei.gui.recipes.RecipesGui"))
         samples, _ = client.kinetic.catalog("create_hypertube" in expected)
-        required.update(dict.fromkeys(samples, "net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen"))
+        required.update(samples)
     elif plan["scenario"] in ("milltabs", "tidetabs"):
         loader = "fabric" if "fabricloader" in expected else client.loader_for(plan["minecraft"])
         frames = client.milltabs.views(plan["minecraft"], loader, plan["scenario"])

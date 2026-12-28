@@ -14105,6 +14105,14 @@ public final class InWorldGameplayHarness {
                 for (var page : JeiTabs.pages(loadedMods(), VersionInfo.MINECRAFT_VERSION)) pluginRecipe(page);
                 add("tabs-close", InWorldGameplayHarness::closeWindows, () -> nativeScreen() == null,
                         () -> check("tabs-close", carried() == 0 && sessions().isEmpty()), 5);
+                if (SCENARIO.equals("kinetic"))
+                    new org.siu.fixture.KineticControls(VersionInfo.MINECRAFT_VERSION,
+                            () -> (net.minecraft.client.gui.screens.Screen) nativeScreen()).schedule(
+                            InWorldGameplayHarness::add, action -> server(() -> { action.accept(player()); return null; }),
+                            InWorldGameplayHarness::taskDone, InWorldGameplayHarness::setNativeScreen,
+                            id -> (net.minecraft.world.item.Item) registryValue("ITEM", id),
+                            id -> (net.minecraft.world.level.block.Block) registryValue("BLOCK", id),
+                            loadedMods().containsKey("create_hypertube"), InWorldGameplayHarness::capture);
                 if (loadedMods().containsKey("justenoughrecipesharing")) {
                     add("tabs-sent", () -> {}, () -> JeiTabs.shared() == 1 && JeiTabs.inChat(), () -> capture("tabs-sent"), 8);
                     JeiTabs.chat(InWorldGameplayHarness::add, VersionInfo.MINECRAFT_VERSION,
