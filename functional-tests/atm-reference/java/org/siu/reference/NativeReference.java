@@ -381,6 +381,14 @@ final class NativeReference {
                         this::server, () -> pending.isDone(), name -> captureStandalone(name, ""), this::worldFrame);
         }
         if (plan.scenario.equals("catalogitems")) new CreativeSearch().catalog("catalogitems", CatalogProbe.catalogItems(loaded));
+        if (plan.scenario.equals("pearls") || plan.scenario.equals("pearlpack")) {
+            var pearls = new org.siu.fixture.GatePearls(plan.minecraft);
+            new CreativeSearch().catalog("pearls", pearls.items());
+            pearls.schedule((name, start, ready, verify, ticks) -> steps.add(new Step(name, start, ready, ticks, verify)),
+                    () -> Client.screen(mc, new InventoryScreen(mc.player)), () -> Client.screen(mc) instanceof InventoryScreen,
+                    i -> point(36 + i), () -> containerScreen().onClose(), () -> Client.screen(mc) == null,
+                    name -> capture(name, "gateways:gate_pearl"));
+        }
         if (plan.scenario.equals("glassgear")) {
             var gear = new org.siu.fixture.GlassGear(plan.minecraft, false);
             new CreativeSearch().catalog("glassgear", gear.items());
@@ -5458,7 +5466,7 @@ final class NativeReference {
 
         private void catalog(String label, List<CatalogProbe> probes) {
             boolean transfer = label.equals("building") || label.equals("catalogitems") || label.equals("glassbrush")
-                    || label.equals("itemtabs") || label.equals("minerals") || label.equals("essences") || label.equals("jetpacks") || label.equals("edgelights") || label.equals("glasswands") || label.equals("artifactgear") || label.equals("mobgear") || label.equals("utilitarian") || label.equals("glassgear") || label.equals("variants");
+                    || label.equals("itemtabs") || label.equals("minerals") || label.equals("essences") || label.equals("jetpacks") || label.equals("edgelights") || label.equals("glasswands") || label.equals("artifactgear") || label.equals("mobgear") || label.equals("utilitarian") || label.equals("pearls") || label.equals("glassgear") || label.equals("variants");
             boolean paged = label.equals("building") && org.siu.fixture.LightCategory.paged(plan.minecraft);
             var operators = label.equals("itemtabs") || paged ? new org.siu.fixture.CatalogItems.OperatorOption() : null;
             if (operators != null) steps.add(new Step(paged ? "lights-extra-tab" : "operator-disable",

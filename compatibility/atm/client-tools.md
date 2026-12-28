@@ -40,3 +40,14 @@ For 26.1.2 the server grants 44 health, 12 absorption and 28 armor. The clients 
 | 1.20.1 | Forge | [52322134751](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52322134751) | [52322124405](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52322124405) | [52323743024](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52323743024) |
 | 1.21.1 | NeoForge | [52322159748](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52322159748) | [52322153625](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52322153625) | [52323750665](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52323750665) |
 | 26.1.2 | NeoForge | [52322147288](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52322147288) | [52322141350](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52322141350) | [52323757379](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52323757379) |
+
+## AllTheLeaks
+
+The default clients without BetterF3 append to the loader's debug text event after vanilla builds its lists. Calling vanilla's getter alone misses the summary. The `leakcycle` observer enables the opt-in summary, sees the mod's own prefix at the end of that event, captures the actual overlay, unregisters and restores the setting. The screen and memory diagnostics remain native.
+
+On `11158be90` a real server-side death interrupts a crafting table lookup. With keepInventory enabled the hosted client clicks Respawn, checks the new live player and the retained stack, opens the same recipe again and closes it. Both desktop runs passed 25 checks and captured seven frames. Paired views show the debug summary, the same death controls and recipe output, with the ingredient cycling normally. SIU also checks for stranded sessions. This is one replacement per client in an integrated world, without a long-running heap or reclamation test.
+
+| Minecraft | Loader | Original | Packaged SIU | Paired frames |
+| --- | --- | --- | --- | --- |
+| 1.20.1 | Forge | [52324136502](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52324136502) | [52324130012](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52324130012) | [52325473628](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52325473628) |
+| 1.21.1 | NeoForge | [52324148485](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52324148485) | [52324142677](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52324142677) | [52325015930](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52325015930) |
