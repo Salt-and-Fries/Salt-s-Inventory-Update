@@ -11,7 +11,7 @@ import time
 
 from . import adastra, apothlatest, biblio, cataclysm, catalog, coils, collectors, create, createfly, decor, dummysolo, fabric, hosted, pantry, workbenches, performance, trainingdummy, waystones, thaumaturge
 
-from . import advancements, ae2, aearcane, aeflux, dank, drawers, industrial, aekeys, aeemc, aenet, aeworn, evil, fieldnet, fieldchem, colony, engineering, railcraft, steves, oritech, circuitry, automation, idnet, dynamics, modular, aether, aetherii, attributes, beltslot, cc, cosmetic, craftingtweaks, darkmode, enderio, energized, esm, forge, ftb, fuel, bindings, configured, settinglibs, fzzy, observable, terrain, editors, libhooks, drawlayers, statuslayers, notices, spawnstats, tome, craters, leakcycle, journey, glassbrush, camp, modreports, shrink, carrytools, lobby, memoryprompt, skyedit, oracle, cropguide, moddiff, videopack, worldflow, unified, jeitabs, jeistuff, xpcatalog, worldtabs, harvesttabs, glyphtabs, mekplans, modoptions, displaymods, visualsettings, moonoptions, construction, roots, connector, otherside, frontmenu, enchants, nutrition, essentials, overlays, pack, patchouli, modonomicon, derivatives, packdata, tooltips, jade, transmog, relics, scans, lights, witchery, lootr, fastbench, stations, refoxed, mekanism, villagers, mystical, gadgets, laserio, dire, classicpipes, labels, logistics, pnc, pnctools, pncwork, silent, productive, modbees, mgu, theurgy, forcecraft, security, sushi, agritech, equipment, quarry, farming, kitchen, pocket, neural, refined, sections, categories, starlight, mahou, magnets, chisel, corelib, carving, pylons, meter, pipez, framing, framingae, uncraft, extcraft, shell, epitaphs, enderlinks, compactrooms, witchtrades, witchmagic, crashui, arsenal, arsenalnext, vitae, fishing, tempad, tombstone, miaddons, flow, rftools, xycraft, xyexperimental, niard, xytank, xynegative, xyore, lantern, tabfocus, appliances, workshop, refurbished, occultism, satchels, occnet, spirits, boats, apotheosis, bhearts, jewelry, irontable, artifice, spells, ars, magica, vest, astral, aura, reliq, fa, fapreview, draconic, actual, enviro, reactors, fluxgrid, stellaris, stellarcraft, myths, tamed, galore, furnaces, disposal, disenchant, amendments, fts, stick_links, sticks, tanks, toolbelt, trashslot
+from . import advancements, ae2, aearcane, aeflux, dank, drawers, industrial, aekeys, aeemc, aenet, aeworn, evil, fieldnet, fieldchem, colony, engineering, railcraft, steves, oritech, circuitry, automation, idnet, dynamics, modular, aether, aetherii, attributes, beltslot, cc, cosmetic, craftingtweaks, darkmode, enderio, energized, esm, forge, ftb, fuel, bindings, configured, settinglibs, fzzy, observable, terrain, editors, libhooks, drawlayers, statuslayers, notices, spawnstats, tome, craters, leakcycle, journey, glassbrush, camp, modreports, shrink, carrytools, lobby, memoryprompt, skyedit, oracle, cropguide, moddiff, videopack, worldflow, unified, jeitabs, jeistuff, xpcatalog, worldtabs, harvesttabs, glyphtabs, milltabs, mekplans, modoptions, displaymods, visualsettings, moonoptions, construction, roots, connector, otherside, frontmenu, enchants, nutrition, essentials, overlays, pack, patchouli, modonomicon, derivatives, packdata, tooltips, jade, transmog, relics, scans, lights, witchery, lootr, fastbench, stations, refoxed, mekanism, villagers, mystical, gadgets, laserio, dire, classicpipes, labels, logistics, pnc, pnctools, pncwork, silent, productive, modbees, mgu, theurgy, forcecraft, security, sushi, agritech, equipment, quarry, farming, kitchen, pocket, neural, refined, sections, categories, starlight, mahou, magnets, chisel, corelib, carving, pylons, meter, pipez, framing, framingae, uncraft, extcraft, shell, epitaphs, enderlinks, compactrooms, witchtrades, witchmagic, crashui, arsenal, arsenalnext, vitae, fishing, tempad, tombstone, miaddons, flow, rftools, xycraft, xyexperimental, niard, xytank, xynegative, xyore, lantern, tabfocus, appliances, workshop, refurbished, occultism, satchels, occnet, spirits, boats, apotheosis, bhearts, jewelry, irontable, artifice, spells, ars, magica, vest, astral, aura, reliq, fa, fapreview, draconic, actual, enviro, reactors, fluxgrid, stellaris, stellarcraft, myths, tamed, galore, furnaces, disposal, disenchant, amendments, fts, stick_links, sticks, tanks, toolbelt, trashslot
 
 
 from . import bumblezone, cloudglass, entangled, colorwheel, compasses, discoveries, elevators, hamlets, inherited, landmarks, living, macaw, building, catalogitems, itemtabs, minerals, essences, jetpacks, edgelights, glasswands, artifactgear, mobgear, utilitarian, spellgear, pearls, glassgear, harvestgear, spiritjar, glyphgear, technica, variants, vessels, villages, wearables, yungs
@@ -84,6 +84,7 @@ PANELS["xpcatalog"] = xpcatalog
 PANELS["worldtabs"] = worldtabs
 PANELS["harvesttabs"] = harvesttabs
 PANELS["glyphtabs"] = glyphtabs
+PANELS["milltabs"] = milltabs
 PANELS["jeitabs"] = jeitabs
 PANELS["worldflow"] = worldflow
 PANELS["drawlayers"] = drawlayers
@@ -1750,6 +1751,11 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         menus = set()
         fixture = villages if scenario == "villagesprod" else PANELS[scenario]
         frames.update(fixture.FRAMES)
+        if scenario == "milltabs":
+            views = milltabs.views(mc, loader)
+            frames.update(views)
+            required.update(page + suffix for page in views if not page.endswith("-tip")
+                            for suffix in ("-recipe", "-clearance", "-server"))
         if scenario in ("worldtabs", "harvesttabs", "glyphtabs"):
             frames.update(fixture.views(mc))
             required.update(fixture.checks(mc))

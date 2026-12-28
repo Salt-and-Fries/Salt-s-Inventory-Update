@@ -27,6 +27,11 @@ public enum JeiTabs {
     SNIFF(Items.TORCHFLOWER_SEEDS, false, "cy.jdkdigital.jearchaeology.jei.SniffRecipeCategory"),
     TEMPLATE(Items.COAST_ARMOR_TRIM_SMITHING_TEMPLATE, true,
             "com.buuz135.smithingtemplateviewer.jei.JEISmithingViewerCategory"),
+    ROLLING("createaddition:copper_wire", false, "com.mrh0.createaddition.compat.jei.RollingMillCategory"),
+    CHARGING(Items.BOOK, true, "com.mrh0.createaddition.compat.jei.ChargingCategory"),
+    BURNING("create:blaze_burner", true, "com.mrh0.createaddition.compat.jei.LiquidBurningCategory"),
+    CHANNELING(Items.BRAIN_CORAL_BLOCK, false, "net.davio.aquaticambitions.compat.jei.category.FanChannelingCategory"),
+    REVIVAL(Items.BRAIN_CORAL_BLOCK, false, "net.davio.aquaticambitions.compat.JEI.category.FanChannelingCategory"),
     SOURCELINK("starbunclemania:fluid_sourcelink", true, "alexthw.starbunclemania.jei.FluidLinkRecipeCategory"),
     ELEMANCY("ars_elemancy:cinder_boots", false, "com.alexthw.sauce.common.recipe.jei.ElementalUpgradeRecipeCategory"),
     CUTTING(Items.BEEF, true, "dev.qther.ars_unification.client.jei.CutRecipeCategory"),
@@ -93,6 +98,12 @@ public enum JeiTabs {
     }
 
     public static List<JeiTabs> pages(Map<String, ?> mods, String version) {
+        if (mods.containsKey("createaddition")) {
+            var pages = new ArrayList<>(List.of(ROLLING, CHARGING, BURNING));
+            if (mods.containsKey("create_aquatic_ambitions"))
+                pages.add(version.equals("1.20.1") ? CHANNELING : REVIVAL);
+            return pages;
+        }
         if (mods.containsKey("starbunclemania"))
             return mods.containsKey("ars_unification") ? List.of(SOURCELINK, CUTTING, FLATTEN, ELEMANCY) : List.of(SOURCELINK);
         if (mods.containsKey("treetap") || mods.containsKey("cobblegengalore")) {
@@ -138,6 +149,9 @@ public enum JeiTabs {
             // Hover the source, result or rich info field in the plugin's own layout.
             record Point(int x, int y) {}
             Point target = switch (this) {
+                case ROLLING, CHARGING -> new Point(23, 17);
+                case BURNING -> new Point(39, 11);
+                case CHANNELING, REVIVAL -> new Point(29, 56);
                 case ELEMANCY -> new Point(98, 18);
                 case SOURCELINK, CUTTING, FLATTEN -> new Point(14, 13);
                 case CAMPFIRE -> new Point(9, 9);

@@ -742,7 +742,7 @@ final class NativeReference {
                     (name, start, ready, verify, ticks) -> steps.add(new Step(name, start, ready, ticks, verify)),
                     plan.minecraft, () -> Client.screen(mc), name -> captureStandalone(name, "lmft"));
         }
-        if (plan.scenario.equals("jeitabs") || plan.scenario.equals("jeistuff") || plan.scenario.equals("worldtabs") || plan.scenario.equals("harvesttabs") || plan.scenario.equals("glyphtabs") || plan.scenario.equals("mekplans")
+        if (plan.scenario.equals("jeitabs") || plan.scenario.equals("jeistuff") || plan.scenario.equals("worldtabs") || plan.scenario.equals("harvesttabs") || plan.scenario.equals("glyphtabs") || plan.scenario.equals("milltabs") || plan.scenario.equals("mekplans")
                 || plan.scenario.equals("unified") || plan.scenario.equals("unifiedpack")) {
             for (var page : JeiTabs.pages(loaded, plan.minecraft)) pluginRecipe(page);
             if (loaded.containsKey("justenoughrecipesharing")) {

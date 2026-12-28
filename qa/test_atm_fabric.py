@@ -161,7 +161,7 @@ class FabricFixtureTests(unittest.TestCase):
                         names.update({"252848": "naturescompass", "491794": "explorerscompass", "419699": "architectury"})
                     if profile.startswith(("macaw-", "building-", "catalogitems-", "configured-", "settinglibs-", "fzzy-", "terrain-", "editors-", "libhooks-", "worldflow-", "drawlayers-", "statuslayers-", "journey-", "glassbrush-", "camp-", "modreports-", "shrink-", "carrytools-", "lobby-", "memoryprompt-", "skyedit-", "cropguide-", "cropfood-", "moddiff-", "videomods-", "sodiumonly-", "oracle-", "displaymods-", "visualsettings-", "moonoptions-", "modoptions-")):
                         mod = pin["mod"]
-                    if profile.startswith(("unified-", "jeitabs-", "artifactgear-", "mobgear-", "observable-", "jetpacks-", "edgelights-")) and "mod" in pin:
+                    if profile.startswith(("unified-", "jeitabs-", "milltabs-", "artifactgear-", "mobgear-", "observable-", "jetpacks-", "edgelights-")) and "mod" in pin:
                         mod = pin["mod"]
                     if profile.startswith("bindings-"):
                         names.update({"250398": "controlling", "858542": "searchables",
@@ -547,6 +547,10 @@ class FabricFixtureTests(unittest.TestCase):
                 elif profile.startswith("unified-"):
                     self.assertEqual(set(expected), {"fabric-api", "fabricloader", "jei", "mezz_config", "almostunified"})
                     self.assertEqual(reference.blocks("unified", mc, loader="fabric"), {})
+                elif profile.startswith("milltabs-"):
+                    self.assertEqual(set(expected), {"fabric-api", "fabricloader", "create", "jei", "mezz_config",
+                                                     "createaddition"})
+                    self.assertEqual(reference.blocks("milltabs", mc, loader="fabric"), {})
                 elif profile.startswith("jeitabs-"):
                     components = {"fabric-api", "fabricloader", "jei", "mezz_config", "justenoughprofessions",
                                   "justenoughbreeding"}
