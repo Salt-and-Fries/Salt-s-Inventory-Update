@@ -600,7 +600,7 @@ final class NativeReference {
                     (name, start, ready, verify, ticks) -> steps.add(new Step(name, start, ready, ticks, verify)),
                     plan.minecraft, () -> Client.screen(mc), name -> captureStandalone(name, "lmft"));
         }
-        if (plan.scenario.equals("jeitabs") || plan.scenario.equals("jeistuff")
+        if (plan.scenario.equals("jeitabs") || plan.scenario.equals("jeistuff") || plan.scenario.equals("mekplans")
                 || plan.scenario.equals("unified") || plan.scenario.equals("unifiedpack")) {
             for (var page : JeiTabs.pages(loaded)) pluginRecipe(page);
             if (loaded.containsKey("justenoughrecipesharing")) {
@@ -1180,7 +1180,7 @@ final class NativeReference {
 
     private void pluginRecipe(JeiTabs page) {
         var label = page.label;
-        var sample = new FtbRecipe.Sample(page.item);
+        var sample = new FtbRecipe.Sample(Client.item(page.item));
         steps.add(new Step(label + "-seed", () -> server(sample::seed), () -> pending.isDone() && sample.retained(mc.player), 6, () -> {}));
         steps.add(new Step(label + "-inventory", () -> Client.screen(mc, new InventoryScreen(mc.player)),
                 () -> Client.screen(mc) instanceof InventoryScreen, 6, () -> {}));
@@ -1194,7 +1194,7 @@ final class NativeReference {
             if (page == JeiTabs.SHARE) NativeJei.hoverShare(mc);
         }, () -> JeiLookup.selected(Client.screen(mc), page.owner), 10, () -> captureStandalone(label, "")));
         page.hover((name, start, ready, verify, ticks) -> steps.add(new Step(name, start, ready, ticks, verify)),
-                plan.minecraft, () -> NativeJei.firstLayout(mc), (x, y) -> pointer(mc, Client.screen(mc), x, y),
+                plan.minecraft, () -> NativeJei.firstLayout(mc), () -> Client.screen(mc), (x, y) -> pointer(mc, Client.screen(mc), x, y),
                 name -> captureStandalone(name, ""));
         if (page == JeiTabs.BREED && (plan.minecraft.equals("1.20.1")
                 || (plan.minecraft.equals("1.21.1") && ReferenceLoader.FABRIC))) {
@@ -1215,7 +1215,7 @@ final class NativeReference {
             steps.add(new Step(label + "-send", () -> NativeJei.click(mc), () -> JeiTabs.shared() == 1, 6, () -> {}));
         steps.add(new Step(label + "-return", () -> Client.screen(mc).onClose(),
                 () -> Client.screen(mc) instanceof InventoryScreen && sample.retained(mc.player), 5,
-                () -> server(p -> require(sample.restore(p), "Lost recipe subject " + page.item))));
+                () -> server(p -> require(sample.restore(p), "Lost recipe subject " + page.label))));
         close(label, false);
     }
 

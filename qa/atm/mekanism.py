@@ -144,13 +144,16 @@ DEVICE_PAGES = {"mek-portable-frequency": "mekanism:qio_frequency_select_item",
 CRAFTING = "mek-portable-crafting"
 
 
+FORGE_GENERATORS = (268566, 6552914, "MekanismGenerators-1.20.1-10.4.16.80.jar", 1054586,
+                     "f377ddd719cc5df6b09c81b16467da5ca6645237270c6f81556304585ebaee79"
+                     "030613783418a7b100ed6695857d17ce2d83ecfd123abf309e78ea3c0c2d1d12")
+
+
 def stage_forge(directory, devices, *, include_jei):
     pins = [forge.MEKANISM]
     expected = {"mekanism": "10.4.16"}
     if not devices:
-        pins.append((268566, 6552914, "MekanismGenerators-1.20.1-10.4.16.80.jar", 1054586,
-                     "f377ddd719cc5df6b09c81b16467da5ca6645237270c6f81556304585ebaee79"
-                     "030613783418a7b100ed6695857d17ce2d83ecfd123abf309e78ea3c0c2d1d12"))
+        pins.append(FORGE_GENERATORS)
         expected.update(mekanismgenerators="10.4.16", mekmm="1.1.2")
     files = [dict(project=project, file=file, path="mods/" + name, size=size, sha512=sha)
              for project, file, name, size, sha in pins]

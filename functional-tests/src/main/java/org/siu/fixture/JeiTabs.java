@@ -27,6 +27,15 @@ public enum JeiTabs {
     SNIFF(Items.TORCHFLOWER_SEEDS, false, "cy.jdkdigital.jearchaeology.jei.SniffRecipeCategory"),
     TEMPLATE(Items.COAST_ARMOR_TRIM_SMITHING_TEMPLATE, true,
             "com.buuz135.smithingtemplateviewer.jei.JEISmithingViewerCategory"),
+    TANK("dynamic_tank", "DynamicTank"),
+    MATRIX("induction_casing", "Matrix"),
+    BOILER("boiler_casing", "Boiler"),
+    EVAPORATION("thermal_evaporation_controller", "EvaporationPlant"),
+    SPS("sps_casing", "SPS"),
+    LASERS("laser", "Lasers"),
+    TURBINE("mekanismgenerators:turbine_casing", "Turbine"),
+    FISSION("mekanismgenerators:fission_reactor_casing", "FissionReactor"),
+    FUSION("mekanismgenerators:fusion_reactor_controller", "FusionReactor"),
     LOOT(Items.ROTTEN_FLESH, false, "cy.jdkdigital.jeistuff.jei.LootCategory"),
     TRADE(Items.EMERALD, false, "cy.jdkdigital.jeistuff.jei.TradeCategory"),
     FIREWORK(Items.PAPER, true, "cy.jdkdigital.jeistuff.jei.FireworkCategory"),
@@ -37,7 +46,7 @@ public enum JeiTabs {
     SHARE(Items.CRAFTING_TABLE, false, "mezz.jei.library.plugins.vanilla.crafting.CraftingRecipeCategory");
 
     public final String label;
-    public final Item item;
+    public final String item;
     public final String owner;
     private final boolean uses;
 
@@ -46,13 +55,22 @@ public enum JeiTabs {
     }
 
     JeiTabs(Item item, boolean uses, String owner) {
-        this.item = item;
+        this.item = net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(item).toString();
         this.uses = uses;
         this.owner = owner;
         label = "tabs-" + name().toLowerCase(Locale.ROOT);
     }
 
+    JeiTabs(String item, String category) {
+        this.item = item.contains(":") ? item : "mekanism:" + item;
+        this.uses = true;
+        this.owner = "giselle.jei_mekanism_multiblocks.client.jei.category." + category + "Category";
+        label = "tabs-" + name().toLowerCase(Locale.ROOT);
+    }
+
     public static List<JeiTabs> pages(Map<String, ?> mods) {
+        if (mods.containsKey("jei_mekanism_multiblocks"))
+            return List.of(TANK, MATRIX, BOILER, EVAPORATION, SPS, LASERS, TURBINE, FISSION, FUSION);
         if (mods.containsKey("jeistuff")) return List.of(LOOT, TRADE, FIREWORK, FLUID, ORE);
         if (mods.containsKey("almostunified")) return List.of(UNIFIED);
         var pages = new ArrayList<>(List.of(PROFESSION, BREED, TAME, TRUST, TEMPER, DUPLICATE, TRANSFORM));
@@ -73,7 +91,11 @@ public enum JeiTabs {
     }
 
     public void hover(HostedSteps steps, String version, Supplier<Object> layout,
-                      BiConsumer<Integer, Integer> pointer, Consumer<String> capture) {
+                      Supplier<Screen> screen, BiConsumer<Integer, Integer> pointer, Consumer<String> capture) {
+        if (this == TANK) {
+            new MekPlanner(version, layout, screen).schedule(steps, capture);
+            return;
+        }
         if (this != UNIFIED) {
             if (!owner.startsWith("cy.jdkdigital.jeistuff.")) return;
             // First drop, trade result, rocket, fluid source and ore output in the plugin's local coordinates.

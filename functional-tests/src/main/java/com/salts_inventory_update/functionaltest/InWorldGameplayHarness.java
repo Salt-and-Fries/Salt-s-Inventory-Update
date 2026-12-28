@@ -10827,7 +10827,7 @@ public final class InWorldGameplayHarness {
 
     private static void pluginRecipe(JeiTabs page) {
         String label = page.label;
-        var sample = new FtbRecipe.Sample(page.item);
+        var sample = new FtbRecipe.Sample((net.minecraft.world.item.Item) registryValue("ITEM", page.item));
         var point = new double[2];
         add(label + "-seed", () -> server(() -> { sample.seed(player()); return null; }),
                 () -> taskDone() && sample.retained(mc.player), () -> {}, 6);
@@ -10876,6 +10876,7 @@ public final class InWorldGameplayHarness {
             return call(call(rows.get(0), "recipe"), "layout");
         };
         page.hover(InWorldGameplayHarness::add, VersionInfo.MINECRAFT_VERSION, layout,
+                () -> (net.minecraft.client.gui.screens.Screen) nativeScreen(),
                 InWorldGameplayHarness::hudPointerAt, InWorldGameplayHarness::capture);
         if (page == JeiTabs.CRAFT) RecipePreferences.schedule();
         if (page == JeiTabs.BREED || page == JeiTabs.TEMPLATE) {
@@ -13825,7 +13826,7 @@ public final class InWorldGameplayHarness {
                         () -> (net.minecraft.client.gui.screens.Screen) nativeScreen(), InWorldGameplayHarness::capture);
                 return;
             }
-            if (SCENARIO.equals("jeitabs") || SCENARIO.equals("jeistuff") || SCENARIO.equals("unified") || SCENARIO.equals("unifiedpack")) {
+            if (SCENARIO.equals("jeitabs") || SCENARIO.equals("jeistuff") || SCENARIO.equals("mekplans") || SCENARIO.equals("unified") || SCENARIO.equals("unifiedpack")) {
                 add("tabs-open", () -> InventoryDesktopScreen.openOrToggleInventory(mc),
                         () -> windowKind("INVENTORY") != null, () -> {}, 10);
                 if (SCENARIO.equals("jeitabs")) pluginRecipe(JeiTabs.CRAFT);
