@@ -24,25 +24,6 @@ public final class NativeWindowsMixinPlugin implements IMixinConfigPlugin {
                 return false;
             } catch (ClassNotFoundException | IOException absent) { return false; }
         }
-        if (mixin.endsWith(".ModelFixMenuMixin")) {
-            var loader = net.fabricmc.loader.api.FabricLoader.getInstance();
-            return loader.isModLoaded("modmenu") && loader.isModLoaded("yet_another_config_lib_v3")
-                    && !loader.isModLoaded("yet-another-config-lib") && loader.getModContainer("modelfix")
-                    .map(mod -> mod.getMetadata().getVersion().getFriendlyString().equals("1.15")).orElse(false);
-        }
-        if (mixin.endsWith(".IrisPackListMixin")) {
-            var loader = net.fabricmc.loader.api.FabricLoader.getInstance();
-            return loader.getModContainer("iris_search")
-                    .map(mod -> mod.getMetadata().getVersion().getFriendlyString().equals("1.9.0-fabric"))
-                    .orElse(false) && loader.getModContainer("iris")
-                    .map(mod -> mod.getMetadata().getVersion().getFriendlyString().equals("1.7.6+mc1.20.1"))
-                    .orElse(false) && present(target);
-        }
-        if (mixin.endsWith(".MemorySettingsReloadMixin")) {
-            return net.fabricmc.loader.api.FabricLoader.getInstance().getModContainer("memorysettings")
-                    .map(mod -> mod.getMetadata().getVersion().getFriendlyString().equals("1.20.1-6.0"))
-                    .orElse(false);
-        }
         if (mixin.endsWith(".SculkMenuMixin") || mixin.endsWith(".SculkTransmitterMixin"))
             return com.salts_inventory_update.compat.nativewindows.TransmitterRelease.affected()
                     && present("com.kyanite.deeperdarker.content.items.SculkTransmitterItem");

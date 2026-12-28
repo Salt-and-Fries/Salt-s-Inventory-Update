@@ -3,7 +3,7 @@
   "minVersion": "0.8",
   "package": "com.salts_inventory_update.compat.modelfix.mixin",
   "compatibilityLevel": "JAVA_17",
-  "plugin": "com.salts_inventory_update.compat.nativewindows.mixin.NativeWindowsMixinPlugin",
+  "plugin": "com.salts_inventory_update.compat.nativewindows.fabric.FabricWindowPlugin",
   "client": ["ModelFixMenuMixin"],
   "injectors": { "defaultRequire": 1 }
 }

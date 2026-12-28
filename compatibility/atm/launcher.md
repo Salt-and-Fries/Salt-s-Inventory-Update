@@ -63,7 +63,7 @@ Only Fabric 1.20.1 release `1.20.1-6.0` hooks font reload instead of just
 startup. In [52246982540](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52246982540) its warning displaced inventory after Proceed.
 The first registration attempt [52248794060](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52248794060) also ran under an unrelated
 mixin package because the loader plugin serves multiple configurations.
-[The final client hook](../../compatibility/versions/1.20.1/fabric/src/main/java/com/salts_inventory_update/compat/nativewindows/mixin/MemorySettingsReloadMixin.java) has an explicit registration,
+[The final client hook](../../compatibility/versions/1.20.1/fabric/src/main/java/com/salts_inventory_update/compat/nativewindows/fabric/MemorySettingsReloadMixin.java) has an explicit registration,
 checks the exact release, and leaves an active world screen in place if
 the warning is requested during the loading overlay. The normal launch
 decision stays with Memory Settings. The affected release passed at

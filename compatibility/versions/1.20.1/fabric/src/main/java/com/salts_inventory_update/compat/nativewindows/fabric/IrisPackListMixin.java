@@ -1,4 +1,4 @@
-package com.salts_inventory_update.compat.nativewindows.mixin;
+package com.salts_inventory_update.compat.nativewindows.fabric;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.AbstractSelectionList;
