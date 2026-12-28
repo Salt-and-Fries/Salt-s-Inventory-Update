@@ -33388,7 +33388,11 @@ public final class InWorldGameplayHarness {
                     var area = TooltipsProbe.creativeArea(sample.resultIndex());
                     // Forge's native search omits owner labels for categories with their own search bar.
                     // Fabric's scoped search is a publisher injection and retains the owner.
-                    boolean ownerLabel = !mod.equals("additional_lights") || loadedMods().containsKey("fabricloader");
+                    // In the original Forge 1.20.1 jetpack tooltip, Infinite FE is directly
+                    // under the title. The adjacent engine row is red. NeoForge adds a tab row.
+                    boolean forgeJet = mod.equals("jet") && VersionInfo.MINECRAFT_VERSION.equals("1.20.1")
+                            && !loadedMods().containsKey("fabricloader");
+                    boolean ownerLabel = !forgeJet && (!mod.equals("additional_lights") || loadedMods().containsKey("fabricloader"));
                     CAPTURE_CHECKS.put(mod + "-search", path -> {
                         try {
                             var image = area.read(path);
@@ -33396,10 +33400,14 @@ public final class InWorldGameplayHarness {
                             // The matched tag occupies the line below the blue category.
                             boolean tag = sample.query().startsWith("#");
                             int purple = tag ? image.color(0xaa00aa, 10, 9) : 0;
-                            boolean visible = (ownerLabel ? blue > 120 : blue == 0) && (!tag || purple > 120);
+                            int fuel = forgeJet ? image.color(0xaaaaaa, 0, 9) : 0;
+                            int engine = forgeJet ? image.color(0xff5555, 10, 9) : 0;
+                            boolean visible = (ownerLabel ? blue > 120 : blue == 0) && (!tag || purple > 120)
+                                    && (!forgeJet || fuel > 120 && engine > 120);
                             record(mod + "-label", visible ? "PASS" : "FAIL",
                                     sample.id() + " / " + sample.query() + " / expected owner " + ownerLabel
-                                            + " / " + blue + " blue, " + purple + " purple pixels");
+                                            + " / " + blue + " blue, " + purple + " purple pixels"
+                                            + (forgeJet ? " / " + fuel + " fuel, " + engine + " engine pixels" : ""));
                         } catch (java.io.IOException failure) { throw new IllegalStateException(failure); }
                     });
                 }
@@ -34685,6 +34693,8 @@ public final class InWorldGameplayHarness {
                     case 0x5555ff -> 0x5454fc;
                     case 0xaa00aa -> 0xa800a8;
                     case 0x555555 -> 0x545454;
+                    case 0xaaaaaa -> 0xa8a8a8;
+                    case 0xff5555 -> 0xfc5454;
                     default -> throw new IllegalArgumentException("Unknown tooltip color " + color);
                 };
                 int y0 = top + offset;
