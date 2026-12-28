@@ -13338,7 +13338,8 @@ public final class InWorldGameplayHarness {
                 return;
             }
             if (SCENARIO.equals("settinglibs") || SCENARIO.equals("editors")
-                    || SCENARIO.equals("terrain") || SCENARIO.equals("terrainpack") || SCENARIO.equals("libhooks")) {
+                    || SCENARIO.equals("terrain") || SCENARIO.equals("terrainpack") || SCENARIO.equals("libhooks")
+                    || SCENARIO.equals("modoptions")) {
                 Consumer<String> verify = name -> {
                     check(name + "-native", sessions().isEmpty() && carried() == 0
                             && mc.player.containerMenu == mc.player.inventoryMenu);
@@ -13347,6 +13348,10 @@ public final class InWorldGameplayHarness {
                 boolean fabric = loadedMods().containsKey("fabricloader");
                 if (SCENARIO.equals("terrain") || SCENARIO.equals("terrainpack")) {
                     new org.siu.fixture.TerrainSettings(VersionInfo.MINECRAFT_VERSION, fabric,
+                            InWorldGameplayHarness::nativeScreen, InWorldGameplayHarness::setNativeScreen)
+                            .schedule(InWorldGameplayHarness::add, verify);
+                } else if (SCENARIO.equals("modoptions")) {
+                    new org.siu.fixture.ModOptions(VersionInfo.MINECRAFT_VERSION, fabric,
                             InWorldGameplayHarness::nativeScreen, InWorldGameplayHarness::setNativeScreen)
                             .schedule(InWorldGameplayHarness::add, verify);
                 } else if (SCENARIO.equals("libhooks")) {

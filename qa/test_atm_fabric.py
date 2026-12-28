@@ -161,7 +161,7 @@ class FabricFixtureTests(unittest.TestCase):
                                       "227639": "twilightforest", "1294777": "exoconfig"})
                     if profile.startswith(("compasses-", "compasssaved-")):
                         names.update({"252848": "naturescompass", "491794": "explorerscompass", "419699": "architectury"})
-                    if profile.startswith(("macaw-", "building-", "catalogitems-", "configured-", "settinglibs-", "fzzy-", "terrain-", "editors-", "libhooks-")):
+                    if profile.startswith(("macaw-", "building-", "catalogitems-", "configured-", "settinglibs-", "fzzy-", "terrain-", "editors-", "libhooks-", "modoptions-")):
                         mod = pin["mod"]
                     if profile.startswith("bindings-"):
                         names.update({"250398": "controlling", "858542": "searchables",
@@ -490,6 +490,11 @@ class FabricFixtureTests(unittest.TestCase):
                     self.assertEqual(mapped, ["fzzy_config"] if mc.startswith("1.") else [])
                     self.assertEqual(fabric.launch_args(profile),
                                      ["-Pkotlin.stdlib.default.dependency=false"] if mapped else [])
+                elif profile.startswith("modoptions-"):
+                    self.assertEqual(set(expected), {"fabric-api", "fabricloader", "modmenu", "getittogetherdrops",
+                                                     "variantsandventures", "yet_another_config_lib_v3",
+                                                     "cloth-config" if mc.startswith("1.") else "forgeconfigapiport"})
+                    self.assertEqual(reference.blocks("modoptions", mc, loader="fabric"), {})
                 elif profile.startswith("libhooks-"):
                     components = {"fabric-api", "fabricloader", "polylib"}
                     if mc.startswith("1."):
