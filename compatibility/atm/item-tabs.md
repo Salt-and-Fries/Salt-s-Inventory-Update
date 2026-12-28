@@ -89,3 +89,26 @@ named Forge remap reports Food Extended as `0.0NONE` in
 for version 1.0.1 before accepting that runtime value. Xtones file
 5907303 appends `-F` to its filename but declares 1.0.4 in
 `META-INF/mods.toml`, as seen in [52097803595](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52097803595).
+
+## GeOre
+
+The mod supplies a creative category and searchable items. Both clients
+show the same coal, copper, diamond, emerald and gold families in order.
+Searching for `budding diamond geore` leaves one turquoise block with
+the GeOre attribution. Check the selected hotbar stack on the server,
+then return to survival and reload resources. The smaller SIU search
+box scrolls to the caret and the hotbar stays on the HUD. No GeOre
+container needs a separate adapter. The 26.2 profile in this batch is
+for BBL Core, outside GeOre's release coverage.
+
+Forge identified the installed file as 2.5.0 in [52276295173](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52276295173) and
+[52276300852](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52276300852). Unlike some development remaps, it retains the published
+manifest version. Both new launches require the exact release.
+
+| Minecraft | Loader | Original | Packaged SIU | Paired frames |
+| --- | --- | --- | --- | --- |
+| 1.20.1 | Forge | [52277953676](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52277953676) | [52277948231](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52277948231) | [52279059273](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52279059273) |
+| 1.21.1 | NeoForge | [52276312355](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52276312355) | [52276306533](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52276306533) | [52277149365](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52277149365) |
+| 1.21.11 | NeoForge | [52276324009](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52276324009) | [52276318182](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52276318182) | [52277154810](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52277154810) |
+| 26.1.2 | NeoForge | [52276335092](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52276335092) | [52276329581](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52276329581) | [52277381696](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52277381696) |
+| 26.3 | NeoForge | [52276358245](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52276358245) | [52276351622](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52276351622) | [52277160056](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52277160056) |

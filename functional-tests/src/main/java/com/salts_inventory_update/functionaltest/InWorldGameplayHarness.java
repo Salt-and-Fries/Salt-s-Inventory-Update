@@ -288,6 +288,7 @@ import org.siu.fixture.AePanelFixture;
 import org.siu.fixture.AeConnectorFixture;
 import org.siu.fixture.AeRequesterFixture;
 import org.siu.fixture.AeRequesterFixture.RequestState;
+import org.siu.fixture.PipeConnector;
 import org.siu.fixture.RunicTablet;
 import org.siu.fixture.StickFixture;
 import org.siu.fixture.AeFluxFixture;
@@ -12853,6 +12854,17 @@ public final class InWorldGameplayHarness {
                     ItemScenarios.addItemIntegration("mr-mod-capacity", RouterFixture.MOD_FILTER, RouterFixture.MOD_FILTER);
                     RouterProbe.fullRegex();
                 }
+                return;
+            }
+            if (SCENARIO.equals("connector")) {
+                new PipeConnector(VersionInfo.MINECRAFT_VERSION, InWorldGameplayHarness::nativeScreen,
+                        (net.minecraft.world.item.Item) registryValue("ITEM", PipeConnector.ITEM)).schedule(
+                        InWorldGameplayHarness::add, action -> server(() -> { action.accept(player()); return null; }),
+                        InWorldGameplayHarness::taskDone, name -> {
+                            check(name + "-native", sessions().isEmpty() && !DesktopContainerClient.isDesktopVisible(mc)
+                                    && mc.player.inventoryMenu == mc.player.containerMenu);
+                            capture(name);
+                        });
                 return;
             }
             if (SCENARIO.equals("roots")) {

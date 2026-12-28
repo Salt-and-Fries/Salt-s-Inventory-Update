@@ -299,6 +299,7 @@ import org.siu.fixture.AePanelFixture;
 import org.siu.fixture.AeConnectorFixture;
 import org.siu.fixture.AeRequesterFixture;
 import org.siu.fixture.AeRequesterFixture.RequestState;
+import org.siu.fixture.PipeConnector;
 import org.siu.fixture.RunicTablet;
 import org.siu.fixture.StickFixture;
 import org.siu.fixture.AeFluxFixture;
@@ -539,6 +540,11 @@ final class NativeReference {
             if (plan.minecraft.equals("1.21.1") && loaded.containsKey("justenoughrecipesharing"))
                 steps.add(new Step("tabs-chat-expired", () -> require(JeiTabs.inChat(), "No recipe hit target"),
                         () -> !JeiTabs.inChat() && JeiTabs.shared() == 1, 3, () -> {}));
+        }
+        if (plan.scenario.equals("connector")) {
+            new PipeConnector(plan.minecraft, () -> Client.screen(mc), Client.item(PipeConnector.ITEM)).schedule(
+                    (name, start, ready, verify, ticks) -> steps.add(new Step(name, start, ready, ticks, verify)),
+                    action -> server(action), () -> pending.isDone(), name -> captureStandalone(name, PipeConnector.ITEM));
         }
         if (plan.scenario.equals("roots")) {
             var tablet = Client.item(RunicTablet.ITEM);
