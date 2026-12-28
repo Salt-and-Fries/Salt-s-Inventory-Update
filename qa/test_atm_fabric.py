@@ -893,7 +893,7 @@ class FabricFixtureTests(unittest.TestCase):
                     self.assertEqual(json.loads(entry.read_bytes())["extra_recipe_mappings"], {"minecraft:crafting_table": 0})
                 elif profile.startswith("overlays-"):
                     mods = {"fabric-api", "fabricloader", "jei", "mezz_config", "moreoverlays"}
-                    if mc in ("1.20.1", "1.21.1", "1.21.11", "26.1.2"):
+                    if mc in ("1.20.1", "1.21.1", "1.21.11", "26.1.2", "26.2"):
                         mods.add("owo")
                     self.assertEqual(set(expected), mods)
                 elif profile.startswith("lootr-"):

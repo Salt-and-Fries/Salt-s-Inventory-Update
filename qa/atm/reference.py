@@ -2225,6 +2225,8 @@ def verify(plan, expected, output):
         required["advancements-native"] = "net.minecraft.client.gui.screens.inventory.InventoryScreen"
         required["advancements-tree"] = "betteradvancements.common.gui.BetterAdvancementsScreen"
     elif plan["scenario"] == "overlays":
+        if "owo" in expected:
+            required["overlays-disabled"] = "net.minecraft.client.gui.screens.inventory.InventoryScreen"
         for name in overlays.NATIVE_FRAMES:
             required[name] = "net.minecraft.client.gui.screens.inventory.InventoryScreen"
     elif plan["scenario"] == "enderio":

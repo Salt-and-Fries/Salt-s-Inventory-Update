@@ -1705,6 +1705,9 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         menus = set()
         fixture = villages if scenario == "villagesprod" else PANELS[scenario]
         frames.update(fixture.FRAMES)
+        if scenario == "overlays" and loader == "fabric" and mc != "26.3":
+            frames.add("overlays-disabled")
+            required.update(("overlays-disabled", "overlays-inactive", "overlays-restored"))
         if scenario == "shell" and mc == "26.1.2":
             frames.update(shell.MODERN)
             required.update(shell.MODERN)

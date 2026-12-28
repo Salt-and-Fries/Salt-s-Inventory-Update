@@ -674,6 +674,9 @@ def selection(mc, scenario):
         files = [*overlays.PINS[mc]["fabric"], target["integrations"]["jei"]]
         if mc == "1.21.1":
             files.append(OWO)
+        if mc == "26.2":
+            from . import catalogfiles
+            files.extend(catalogfiles.inputs(mc, "fabric", {"owo-lib": "owo"}, {}))
     elif scenario == "lootr":
         from . import lootr
         files = [lootr.PINS[mc]["fabric"]]

@@ -1938,6 +1938,14 @@ final class NativeReference {
         }), () -> mc.player.getInventory().getItem(10).is(Items.CRAFTING_TABLE), 6, () -> {}));
         steps.add(new Step("overlays-open", () -> Client.screen(mc, new InventoryScreen(mc.player)),
             () -> Client.screen(mc) instanceof InventoryScreen, 25, () -> {}));
+        if (loaded.containsKey("owo")) {
+            steps.add(new Step("overlays-disabled", () -> HostedInput.disableFirstSlot(mc, true),
+                    () -> !mc.player.inventoryMenu.getSlot(9).isActive(), 8, () -> capture("overlays-disabled", "")));
+            steps.add(new Step("overlays-inactive", () -> Client.click(containerScreen(), mc.player.inventoryMenu.getSlot(9)),
+                    () -> mc.player.inventoryMenu.getCarried().isEmpty()
+                            && mc.player.inventoryMenu.getSlot(9).getItem().getCount() == 3, 7,
+                    () -> HostedInput.disableFirstSlot(mc, false)));
+        }
         steps.add(new Step("overlays-filter", () -> toggleSearch("crafting table"), () -> true, 14,
             () -> capture("overlays-filter", "")));
         steps.add(new Step("overlays-off", () -> toggleSearch("crafting table"), () -> true, 10,

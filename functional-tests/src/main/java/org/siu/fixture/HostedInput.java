@@ -295,6 +295,18 @@ public final class HostedInput {
         }
     }
 
+    /** An oωo component can temporarily hide a slot without changing its item or index. */
+    public static void disableFirstSlot(Minecraft client, boolean disabled) {
+        var slot = client.player.inventoryMenu.getSlot(9);
+        try {
+            Class.forName("io.wispforest.owo.util.pond.OwoSlotExtension")
+                    .getMethod("owo$setDisabledOverride", boolean.class).invoke(slot, disabled);
+        } catch (ReflectiveOperationException error) {
+            throw new IllegalStateException("Cannot change oωo slot state", error);
+        }
+        if (slot.isActive() == disabled) throw new IllegalStateException("Slot override did not take effect");
+    }
+
     static void requireHostedDisplay() {
         if (!"github-hosted".equals(System.getenv("RUNNER_ENVIRONMENT"))
                 || !"true".equals(System.getenv("GITHUB_ACTIONS"))

@@ -141,3 +141,9 @@ dedicated multiplayer. In the matching pack, charge valid materials with a
 formed structure and compare the completed readouts. Open two identical
 books in turn and confirm Ctrl-click only changes the original source.
 Check the Metalworks recipe and translated labels after a resource reload.
+
+## Silent Lib's entity viewer
+
+On Forge 1.20.1 the library registers `sl_nbt`. The hosted world runs `execute as @p run sl_nbt entity @s` to target the fixture player using the real command and clientbound packet. The [original and SIU review](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52270832573) shows the same centered header, colored fields, scrollbar movement and Export to JSON button. SIU also displays its own saved extra inventory field. No data was exported. Escape returns to the player inventory menu with an empty cursor.
+
+Original [52269421706](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52269421706) and SIU [52269416430](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52269416430) ran at `a2d56ab50` with file 4585754. SIU recorded 202 checks and 29 frames including the machine and portable item routes. The five audited NeoForge releases still contain the viewer class but have neither the command nor its packet. The debug overlay is an abstract base. Use the paired Gear and Gems profiles above for those releases. Each profile's Silent Lib digest matches the audit.

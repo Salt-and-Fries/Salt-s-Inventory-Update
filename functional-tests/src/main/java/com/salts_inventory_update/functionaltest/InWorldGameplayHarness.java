@@ -35108,6 +35108,21 @@ public final class InWorldGameplayHarness {
             }), () -> taskDone() && mc.player.getInventory().getItem(10).is(Items.CRAFTING_TABLE), () -> {}, 8);
             add("overlays-inventory", () -> InventoryDesktopScreen.openOrToggleInventory(mc),
                 () -> windowKind("INVENTORY") != null, () -> {}, 6);
+            if (loadedMods().containsKey("owo")) {
+                double[][] point = new double[1][];
+                add("overlays-disabled", () -> {
+                    point[0] = slotPoint(DesktopPackets.PLAYER_MENU_SESSION, 9, windowKind("INVENTORY"));
+                    HostedInput.disableFirstSlot(mc, true);
+                }, () -> !mc.player.inventoryMenu.getSlot(9).isActive(), () -> capture("overlays-disabled"), 8);
+                add("overlays-disabled-click", () -> clickAt(point[0][0], point[0][1]),
+                        () -> !DesktopContainerClient.hasPendingSlotMutations(), () -> {
+                    check("overlays-inactive", carried() == 0 && mc.player.inventoryMenu.getSlot(9).getItem().getCount() == 3
+                            && call(screen(), "slotAt", point[0][0], point[0][1]) == null);
+                    HostedInput.disableFirstSlot(mc, false);
+                }, 8);
+                add("overlays-restored", () -> {}, () -> mc.player.inventoryMenu.getSlot(9).isActive()
+                        && call(screen(), "slotAt", point[0][0], point[0][1]) != null, () -> {}, 6);
+            }
             open("overlays");
             defaults();
             add("overlays-activate", () -> {
