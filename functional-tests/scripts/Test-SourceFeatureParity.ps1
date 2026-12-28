@@ -274,7 +274,7 @@ foreach ($version in $versions) {
     Assert-Contains -Path $client -Text 'return this.window.kind == WindowKind.CHARACTER ? characterContentY(this.window)' -Label "$version Character attachment input and drawing share the same origin"
     Assert-Contains -Path $client -Text 'this.clampWindowIntoDesktop(this.movingWindow, 0);' -Label "$version drag keeps the full visual window inside all four edges"
     Assert-NotContains -Path $client -Text 'this.desktopHeight() - TOP_BAR_HEIGHT));' -Label "$version no title-only bottom boundary"
-    Assert-Matches -Path $client -Pattern '(?s)protected void init\(\).{0,400}clampInitialWindowSize\(window\).{0,700}clampWindowIntoDesktop\(window, 0\)' -Label "$version viewport changes recover full window bounds"
+    Assert-JavaMethodMatches -Path $client -SignaturePattern 'protected void init\(\)' -Pattern '(?s)clampInitialWindowSize\(window\);.*?apiResized\(window\);.*?clampWindowIntoDesktop\(window, 0\);.*?apiMoved\(window\);' -Label "$version viewport changes recover full window bounds"
     $server = Join-Path $fabricRoot 'server\DesktopContainerSessions.java'
     $packets = Join-Path $fabricRoot 'network\DesktopPackets.java'
     $windowedClient = Join-Path $fabricRoot 'client\WindowedInventoryClient.java'
@@ -325,7 +325,9 @@ $tomsPayloads = Join-Path $RepoRoot "compatibility\versions\$version\fabric\src\
     Assert-Contains -Path $windowedClient -Text $mouseFocusDefault -Label "$version mouse focus default key"
     Assert-Contains -Path $windowedClient -Text 'getBoundKeyOf(mouseFocusKey)' -Label "$version configurable mouse focus polling"
     Assert-Contains -Path $windowedClient -Text 'isKeyModifierActive(mouseFocusKey)' -Label "$version mouse focus modifier polling"
-    Assert-Contains -Path $windowedClient -Text 'mouseFocusKey.isDefault() && isAltDown(minecraft)' -Label "$version default right Alt compatibility"
+    $leftAlt = if ($version -eq '26.3') { 'InputConstants\.KEY_LALT' } else { 'GLFW\.GLFW_KEY_LEFT_ALT' }
+    $rightAlt = if ($version -eq '26.3') { 'InputConstants\.KEY_RALT' } else { 'GLFW\.GLFW_KEY_RIGHT_ALT' }
+    Assert-JavaMethodMatches -Path $windowedClient -SignaturePattern 'public static boolean isMouseFocusKeyDown\(Minecraft minecraft\)' -Pattern "if \(mouseFocusKey\.isDefault\(\)\) \{\s*return focusKeyDown\(minecraft, $leftAlt\) \|\| focusKeyDown\(minecraft, $rightAlt\);" -Label "$version default right Alt compatibility"
     Assert-Contains -Path $windowedClient -Text 'screen == null && isMouseFocusKeyDown(minecraft)' -Label "$version hotbar-only custom focus key"
     Assert-Contains -Path $windowedClient -Text 'isHotbarOnly() && !mouseFocusDown' -Label "$version hotbar-only custom focus release"
     $instructions = Join-Path $RepoRoot 'versions\native-shared\src\main\java\com\salts_inventory_update\client\InstructionsPage.java'
@@ -367,13 +369,18 @@ $tomsPayloads = Join-Path $RepoRoot "compatibility\versions\$version\fabric\src\
     Assert-Matches -Path $packets -Pattern 'public static final int QUICK_TARGET_PLAYER_EQUIPMENT\s*=\s*3\s*;' -Label "$version quick-move equipment destination discriminator"
     Assert-Matches -Path $packets -Pattern 'public static final int QUICK_TARGET_PLAYER_STORAGE\s*=\s*4\s*;' -Label "$version quick-move storage destination discriminator"
     Assert-JavaMethodMatches -Path $server -SignaturePattern 'private static void quickMove\(ServerPlayer player, DesktopQuickMovePayload payload\)' -Pattern 'if\s*\(\s*payload\.targetKind\(\)\s*<\s*DesktopPackets\.QUICK_TARGET_DEFAULT\s*\|\|\s*payload\.targetKind\(\)\s*>\s*DesktopPackets\.QUICK_TARGET_PLAYER_STORAGE\b' -Label "$version quick-move target discriminator upper bound"
-    $craftingResultExclusion = switch ($version) {
-        '1.20.1' { '' }
-        '1.21.1' { '\s*&&\s*!\(source\.menu instanceof CraftingMenu\s*\|\|\s*source\.menu instanceof InventoryMenu\)' }
-        default { '\s*&&\s*!\(source\.menu instanceof AbstractCraftingMenu\)' }
+    if ($version -eq '1.20.1') {
+        Assert-JavaMethodMatches -Path $server -SignaturePattern 'static boolean usesNativeQuickMove\(int targetKind, AbstractContainerMenu menu, int slotIndex\)' -Pattern '^\s*if \(targetKind == DesktopPackets\.QUICK_TARGET_DEFAULT && DesktopMenuBindings\.useNativeQuickMove\(menu\)\)\s*return true;\s*return \(targetKind == DesktopPackets\.QUICK_TARGET_DEFAULT \|\| targetKind == DesktopPackets\.QUICK_TARGET_PLAYER_STORAGE\)\s*&& isVanillaResultSlot\(menu, slotIndex\);' -Label "$version explicit session target bypasses vanilla result routing"
+        Assert-JavaMethodMatches -Path $server -SignaturePattern 'static boolean permitsVirtualAction\([^)]*\)' -Pattern '^\s*return targetKind == DesktopPackets\.QUICK_TARGET_DEFAULT\s*&& DesktopMenuBindings\.isVirtualSlot\(menu, slot\) && DesktopMenuBindings\.useNativeQuickMove\(menu\);' -Label "$version virtual slots require native default routing"
+        Assert-JavaMethodMatches -Path $server -SignaturePattern 'private static void quickMove\(ServerPlayer player, DesktopQuickMovePayload payload\)' -Pattern 'boolean nativeMove = mayPickup\s*\? usesNativeQuickMove\(payload\.targetKind\(\), source\.menu, payload\.sourceSlotIndex\(\)\)\s*: permitsVirtualAction\(payload\.targetKind\(\), source\.menu, source\.slot\);\s*if \(!mayPickup && !nativeMove\) return;\s*if \(nativeMove\) \{' -Label "$version quick-move applies the native result destination gate"
+    } else {
+        $craftingResultExclusion = switch ($version) {
+            '1.21.1' { '\s*&&\s*!\(source\.menu instanceof CraftingMenu\s*\|\|\s*source\.menu instanceof InventoryMenu\)' }
+            default { '\s*&&\s*!\(source\.menu instanceof AbstractCraftingMenu\)' }
+        }
+        Assert-JavaMethodMatches -Path $server -SignaturePattern 'private static boolean usesNativeResultQuickMove\(int targetKind, SlotSource source, int slotIndex\)' -Pattern "return\s+\(targetKind\s*==\s*DesktopPackets\.QUICK_TARGET_DEFAULT\s*\|\|\s*targetKind\s*==\s*DesktopPackets\.QUICK_TARGET_PLAYER_STORAGE$craftingResultExclusion\)\s*&&\s*isVanillaResultSource\(source,\s*slotIndex\)\s*;" -Label "$version explicit session target bypasses vanilla result routing"
+        Assert-JavaMethodMatches -Path $server -SignaturePattern 'private static void quickMove\(ServerPlayer player, DesktopQuickMovePayload payload\)' -Pattern 'if\s*\(usesNativeResultQuickMove\(payload\.targetKind\(\),\s*source,\s*payload\.sourceSlotIndex\(\)\)\)\s*\{' -Label "$version quick-move applies the native result destination gate"
     }
-    Assert-JavaMethodMatches -Path $server -SignaturePattern 'private static boolean usesNativeResultQuickMove\(int targetKind, SlotSource source, int slotIndex\)' -Pattern "return\s+\(targetKind\s*==\s*DesktopPackets\.QUICK_TARGET_DEFAULT\s*\|\|\s*targetKind\s*==\s*DesktopPackets\.QUICK_TARGET_PLAYER_STORAGE$craftingResultExclusion\)\s*&&\s*isVanillaResultSource\(source,\s*slotIndex\)\s*;" -Label "$version explicit session target bypasses vanilla result routing"
-    Assert-JavaMethodMatches -Path $server -SignaturePattern 'private static void quickMove\(ServerPlayer player, DesktopQuickMovePayload payload\)' -Pattern 'if\s*\(usesNativeResultQuickMove\(payload\.targetKind\(\),\s*source,\s*payload\.sourceSlotIndex\(\)\)\)\s*\{' -Label "$version quick-move applies the native result destination gate"
     Assert-Contains -Path $server -Text 'public static void syncCraftingResult' -Label "$version detached crafting result custom sync"
     Assert-Contains -Path $craftingMenuMixin -Text 'DesktopContainerSessions.syncCraftingResult' -Label "$version crafting result recalculation bridge"
     Assert-Contains -Path $mixinConfig -Text 'server.CraftingMenuMixin' -Label "$version crafting result mixin registration"
@@ -466,10 +473,11 @@ if ($version -in @('1.20.1', '1.21.1')) {
     Assert-Contains -Path $hotbarClient -Text 'RecipeBookMenuScope.initialize(this.minecraft, recipeBook, syntheticWidth, syntheticHeight, recipeMenu);' -Label "$version detached recipe book restores the prior menu"
 }
 if ($version -in @('1.20.1', '1.21.1', '26.3')) {
-    Assert-Contains -Path $hotbarClient -Text 'return this.window.kind == WindowKind.CHARACTER ? DesktopPackets.PLAYER_MENU_SESSION : this.window.sessionId();' -Label "$version Character attachments use the player menu session"
+    Assert-JavaMethodMatches -Path $hotbarClient -SignaturePattern 'private boolean playerView\(\)' -Pattern 'return this\.window\.kind == WindowKind\.CHARACTER \|\| this\.window\.kind == WindowKind\.INVENTORY\s*\|\| this\.window\.kind == WindowKind\.CREATIVE;' -Label "$version includes Character, Inventory and Creative in player views"
+    Assert-Contains -Path $hotbarClient -Text 'return this.playerView() ? DesktopPackets.PLAYER_MENU_SESSION : this.window.sessionId();' -Label "$version Character attachments use the player menu session"
     $characterAttachments = 'this\.builtinAttachments\(window\)'
     Assert-JavaMethodMatches -Path $hotbarClient -SignaturePattern 'private boolean characterShowsOffhand\([^)]*\)' -Pattern "return\s+workspaceInventoryHud\(\)\s*\|\|\s*$characterAttachments\.stream\(\)\.anyMatch\(a -> a\.requestsBuiltinSlot\(45\)\);" -Label "$version character offhand allows the active public attachment request alongside the config"
-    Assert-JavaMethodMatches -Path $hotbarClient -SignaturePattern 'private List<DesktopBuiltinAttachment> builtinAttachments\([^)]*\)' -Pattern 'return\s+window\.builtinAttachments\.stream\(\)\.filter\(DesktopBuiltinAttachment::isolatesContent\)\s*\.findFirst\(\)\.map\(List::of\)\.orElse\(window\.builtinAttachments\);' -Label "$version exclusive character page isolates its builtin attachments"
+    Assert-JavaMethodMatches -Path $hotbarClient -SignaturePattern 'private List<DesktopBuiltinAttachment> builtinAttachments\([^)]*\)' -Pattern 'for \(var attachment : window\.builtinAttachments\) \{\s*if \(attachment\.isolatesContent\(\)\) return List\.of\(attachment\);\s*\}\s*return window\.builtinAttachments;' -Label "$version exclusive character page isolates its builtin attachments"
     $characterOffhandGate = 'this\.characterShowsOffhand\(window\)'
 } else {
     $characterOffhandGate = 'workspaceInventoryHud\(\)'
@@ -531,7 +539,8 @@ $sophisticatedTargets = @(
     @{ Version = '1.21.1'; Loader = 'neoforge'; Metadata = 'neoforge.mods.toml'; OptionalMarker = 'type = "optional"' },
     @{ Version = '1.21.11'; Loader = 'neoforge'; Metadata = 'neoforge.mods.toml'; OptionalMarker = 'type = "optional"' },
     @{ Version = '26.1.2'; Loader = 'neoforge'; Metadata = 'neoforge.mods.toml'; OptionalMarker = 'type = "optional"' },
-    @{ Version = '26.2'; Loader = 'neoforge'; Metadata = 'neoforge.mods.toml'; OptionalMarker = 'type = "optional"' }
+    @{ Version = '26.2'; Loader = 'neoforge'; Metadata = 'neoforge.mods.toml'; OptionalMarker = 'type = "optional"' },
+    @{ Version = '26.3'; Loader = 'neoforge'; Metadata = 'neoforge.mods.toml'; OptionalMarker = 'type = "optional"' }
 )
 
 foreach ($target in $sophisticatedTargets) {
@@ -568,11 +577,30 @@ foreach ($target in $sophisticatedTargets) {
     if ((Test-Path -LiteralPath $mixinConfigPath -PathType Leaf) -and (Test-Path -LiteralPath $mixinRoot -PathType Container)) {
         $targetMixinConfig = Get-Content -LiteralPath $mixinConfigPath -Raw | ConvertFrom-Json
         $registered = @($targetMixinConfig.mixins) + @($targetMixinConfig.client) + @($targetMixinConfig.server)
-        $declared = Get-ChildItem -LiteralPath $mixinRoot -Recurse -Filter '*.java' -File |
-            Where-Object { (Get-Content -LiteralPath $_.FullName -Raw).Contains('@Mixin') } |
-            ForEach-Object {
-                Get-MixinClassName -Root $mixinRoot -Source $_.FullName
+        # Include the shared mixins compiled by gradle/compatibility.gradle for this target.
+        $sharedRoots = @('sophisticated-decoration/src/main')
+        if ($version -notin @('1.20.1', '1.21.1')) {
+            $sharedRoots += 'sophisticated-decoration/src/named'
+            $rotation = if ($version -in @('1.21.11', '26.1.2')) { 'parentRotation' } else { 'manualRotation' }
+            $sharedRoots += "sophisticated-decoration/src/$rotation"
+        }
+        if ($version -in @('26.1.2', '26.2', '26.3')) { $sharedRoots += 'sophisticated-mobile/src/modern' }
+        $roots = @($mixinRoot)
+        foreach ($shared in $sharedRoots) {
+            $roots += Join-Path $RepoRoot "compatibility/$shared/java/com/salts_inventory_update/compat/sophisticated/mixin"
+        }
+        $declared = foreach ($root in $roots) {
+            if (-not (Test-Path -LiteralPath $root -PathType Container)) {
+                Add-Failure "$label missing mixin source directory $root"
+                continue
             }
+            Get-ChildItem -LiteralPath $root -Recurse -Filter '*.java' -File |
+                Where-Object { (Get-Content -LiteralPath $_.FullName -Raw).Contains('@Mixin') } |
+                ForEach-Object { Get-MixinClassName -Root $root -Source $_.FullName }
+        }
+        foreach ($duplicate in ($declared | Group-Object | Where-Object { $_.Count -gt 1 })) {
+            Add-Failure "$label duplicate Sophisticated mixin source $($duplicate.Name)"
+        }
         $missing = @($declared | Where-Object { $_ -notin $registered })
         $stale = @($registered | Where-Object { $_ -notin $declared })
         $duplicates = @($registered | Group-Object | Where-Object { $_.Count -ne 1 } | ForEach-Object { $_.Name })
@@ -622,7 +650,8 @@ Assert-NotContains -Path $sophisticatedFabricMetadata -Text 'sophisticated' -Lab
 Assert-Matches -Path $rootBuildScript -Pattern '(?s)if \(compatibilityModule && minecraftVersion != null && name in setOf\("forge", "neoforge"\)\).{0,1800}compileOnly' -Label 'Sophisticated dependencies are scoped to every Forge and NeoForge target'
 Assert-Matches -Path $rootBuildScript -Pattern '(?s)name == "forge" && minecraftVersion == "1\.20\.1".{0,1800}sophisticatedForgeRuntimeNamed.{0,900}attribute\(mappingsAttribute, namedMappings\).{0,1200}classpath \+= files\(sophisticatedForgeRuntimeNamed\)' -Label '1.20.1 Forge development runtime remaps Sophisticated production jars to named mappings'
 Assert-Matches -Path $rootBuildScript -Pattern '(?s)runTask\.workingDir.{0,200}resolve\("mods"\).{0,500}file\.name\.startsWith\("jei-"\).{0,600}project\.delete\(staleJeiJars\).{0,500}managed by -PincludeJeiRuntime' -Label 'development runs remove stale JEI jars before applying the managed JEI runtime option'
-Assert-Matches -Path $rootBuildScript -Pattern '(?s)neoForgeJeiVersions = mapOf\(.{0,500}"26\.2" to "30\.7\.0\.39".{0,500}"1\.21\.11" to "27\.13\.0\.43".{0,500}"1\.21\.1" to "19\.32\.0\.359"' -Label 'NeoForge JEI pins satisfy the selected Sophisticated Core versions'
+Assert-Matches -Path $rootBuildScript -Pattern '(?s)jeiVersions = mapOf\([^)]*"1\.21\.1" to "19\.69\.0\.457"' -Label 'Sophisticated 1.21.1 uses the updated shared JEI pin'
+Assert-Matches -Path $rootBuildScript -Pattern '(?s)neoForgeJeiVersions = mapOf\([^)]*"26\.3" to "31\.7\.0\.40"[^)]*"26\.2" to "30\.7\.0\.39"[^)]*"1\.21\.11" to "27\.13\.0\.43"\s*\).*?neoForgeJeiVersions\[minecraftVersion\] \?: jeiVersions\[minecraftVersion\]' -Label 'NeoForge JEI pins and fallback satisfy the selected Sophisticated Core versions'
 Assert-Matches -Path $rootBuildScript -Pattern '(?s)val jeiVersion = if \(name == "neoforge"\).{0,250}neoForgeJeiVersions\[minecraftVersion\] \?: jeiVersions\[minecraftVersion\].{0,150}else \{\s*jeiVersions\[minecraftVersion\]' -Label 'Fabric retains its independent JEI version pins'
 Assert-Matches -Path $legacyDesktopContainerSessions -Pattern '(?s)SessionSynchronizer synchronizer = new SessionSynchronizer\(player, session\).{0,400}DesktopSynchronizerOverride\.run\(\s*synchronizer,.{0,250}session\.menu\.setSynchronizer\(synchronizer\)' -Label '1.20.1 preserves the detached Salt synchronizer while Sophisticated initializes high-stack synchronization'
 Assert-Contains -Path $legacyDesktopContainerSessions -Text 'SessionSynchronizer implements ContainerSynchronizer, DesktopSessionSynchronizer' -Label '1.20.1 detached synchronizer carries the preservation marker consumed by Sophisticated mixins'
@@ -633,7 +662,7 @@ Assert-Matches -Path $sophisticatedHostedDefinition -Pattern '(?s)tab instanceof
 Assert-Matches -Path $sophisticatedCraftingTabMixin -Pattern '(?s)resultListPositionDimensions = Pair\.of\(.{0,300}topLeft\.x\(\) \+ dx, topLeft\.y\(\) \+ dy.{0,500}resultChoicePositions\.set\(index, new Position\(choice\.x\(\) \+ dx, choice\.y\(\) \+ dy\)\)' -Label 'Sophisticated crafting result-choice geometry follows its hosted tab'
 Assert-Matches -Path $sophisticatedBlockConverterMixin -Pattern 'browseButton\.setPosition\(new Position\(browseButton\.getX\(\) \+ dx, browseButton\.getY\(\) \+ dy\)\)' -Label 'Sophisticated block-converter browse button follows its hosted control'
 Assert-Matches -Path $sophisticatedSearchBoxMixin -Pattern '(?s)@Invoker\("isExpandedOrFocused"\).{0,300}salts_inventory_update\$isExpandedOrFocused\(\).{0,1200}@ModifyArg\(.{0,900}new Position\(this\.salts_inventory_update\$hostedX, nativePosition\.y\(\)\)' -Label 'Sophisticated hosted search uses native expansion state while expanding right from Salt content'
-Assert-Matches -Path $sophisticatedHostedDefinition -Pattern '(?s)WidgetBase\[\] controls = \{\s*components\.sortMode\(\),\s*components\.sort\(\),\s*components\.transferToStorage\(\),\s*components\.transferToInventory\(\).{0,700}widget\.setVisible\(!searchExpanded\).{0,300}setWidgetPosition\(state, widget, HIDDEN_SLOT, HIDDEN_SLOT\)' -Label 'Sophisticated standard toolbar is compact and hides non-search controls for the full native search expansion'
+Assert-Matches -Path $sophisticatedHostedDefinition -Pattern '(?s)WidgetBase\[\] controls = \{\s*components\.sortMode\(\),\s*components\.sort\(\),\s*components\.transferToStorage\(\),\s*components\.transferToInventory\(\).{0,700}widget\.setVisible\(!searchExpanded\).{0,300}setWidgetPosition\(widget, HIDDEN_SLOT, HIDDEN_SLOT\)' -Label 'Sophisticated standard toolbar is compact and hides non-search controls for the full native search expansion'
 Assert-Matches -Path $sophisticatedHostedDefinition -Pattern '(?s)gridY = standardToolbarY\(context\) \+ TOOLBAR_HEIGHT \+ TOOLBAR_GAP.{0,300}context\.contentHeight\(\) \+ STANDARD_HEADER_RAISE' -Label 'Sophisticated standard toolbar and grid consume Salt top padding'
 Assert-Matches -Path $sophisticatedHostedDefinition -Pattern '(?s)standardToolbarY\(DesktopWindowContext<\?, \?> context\).{0,200}context\.contentY\(\) - STANDARD_HEADER_RAISE.{0,300}standardContentHeight\(int rows\).{0,200}rows \* SLOT - STANDARD_HEADER_RAISE' -Label 'Sophisticated standard snap sizing preserves row counts after raising the body'
 Assert-Matches -Path $sophisticatedHostedDefinition -Pattern '(?s)visibleRows = defaultVisibleRows\(context, rows\).{0,300}standardContentWidth\(columns, rows > visibleRows, inventoryControlWidth\)' -Label 'Sophisticated standard windows initially expose every row that fits on the desktop'
@@ -654,7 +683,12 @@ Assert-Matches -Path $sophisticatedHostedDefinition -Pattern '(?s)PlacedSlot pla
 Assert-Matches -Path $sophisticatedHostedDefinition -Pattern '(?s)private static @Nullable PlacedSlot interactiveSlotAt\(.{0,500}components\.modal\(\) != null.{0,500}!tabs\.slotIsNotCoveredAt\(placed\.slot, mouseX, mouseY\)' -Label 'Sophisticated native overlays retain input ownership over hosted panel slots'
 Assert-NotContains -Path $sophisticatedHostedDefinition -Text 'placed.group != SlotGroup.PANEL' -Label 'Sophisticated panel slots are not intercepted by native screen pointer capture'
 Assert-Matches -Path $sophisticatedHostedDefinition -Pattern '(?s)renderBehindFrame\(DesktopRenderContext<\?, \?> context\).{0,1000}upgradeRailFrame\(.{0,500}context\.windowNineSlice\(\s*SALT_WINDOW_TEXTURE' -Label 'Sophisticated upgrade rail reuses the Salt window texture below the main frame'
-Assert-Matches -Path $sophisticatedHostedDefinition -Pattern '(?s)rail\.translateY\(original\.itemY\).{0,7000}itemY = railY \+ 1 \+ index \* \(SLOT \+ UPGRADE_RAIL_SLOT_GAP\).{0,200}new RailRowTranslation\(original\.itemY, itemY - original\.itemY\)' -Label 'Sophisticated upgrade slots and enable switches share the spaced rail-row translation'
+$sharedBackpacks = Join-Path $RepoRoot 'compatibility/sophisticated-backpacks/src/main/java/com/salts_inventory_update/compat/sophisticated'
+$rail = Join-Path $sharedBackpacks 'client/SophisticatedUpgradeRail.java'
+Assert-Contains -Path $rail -Text 'return top + row * (SLOT + GAP);' -Label 'Sophisticated rail includes the gap in every row stride'
+Assert-Contains -Path $rail -Text 'return rowY(top, row) + (SLOT - height) / 2;' -Label 'Sophisticated enable switches are centered on the shared rail row'
+Assert-Contains -Path $sophisticatedHostedDefinition -Text 'SophisticatedUpgradeRail.rowY(top, index) + 1, SlotGroup.UPGRADE' -Label 'Sophisticated upgrade slots use the spaced rail row'
+Assert-Matches -Path $sophisticatedHostedDefinition -Pattern '(?s)SophisticatedUpgradeRail\.nativeRow\(state\.screen\.getTopPos\(\), widget\.getY\(\)\).*?SophisticatedUpgradeRail\.switchY\(toolbarY, row, upgradeSwitch\.getHeight\(\)\)' -Label 'Sophisticated enable switches map native indices to the spaced rail row'
 Assert-Matches -Path $sophisticatedHostedDefinition -Pattern '(?s)upgradeRailFrame\(context, placed, components\.upgradeSwitches\(\)\).{0,200}result\.add\(leftRail\).{0,3000}frameRight = context\.windowX\(\) \+ UPGRADE_RAIL_FRAME_OVERLAP' -Label 'Sophisticated upgrade rail shell tucks beneath the main frame and participates in external-region clamping'
 Assert-Contains -Path $sophisticatedHostedDefinition -Text 'context.windowX() - template.getWidth(),' -Label 'Sophisticated native template controls move to the left of the Salt window'
 Assert-Matches -Path $sophisticatedHostedDefinition -Pattern '(?s)settingsTemplateRailFrame\(.{0,1200}frameRight = context\.windowX\(\) \+ UPGRADE_RAIL_FRAME_OVERLAP' -Label 'Sophisticated settings template shell tucks beneath the main frame'
@@ -676,7 +710,7 @@ Assert-Matches -Path $sophisticatedHostedDefinition -Pattern '(?s)updateTooltipS
 Assert-Matches -Path $sophisticatedHostedDefinition -Pattern '(?s)dismissTemplateInputs\(State state\).{0,900}textBox\.setVisible\(false\).{0,150}textBox\.setFocused\(false\).{0,700}state\.screen\.setFocused\(null\)' -Label 'Sophisticated transient template inputs are hidden and unfocused together'
 Assert-Contains -Path $internalDesktopWindowDefinition -Text 'default void updateTooltipState(' -Label '26.2 internal hosted definitions receive tooltip activity state'
 Assert-Contains -Path $internalDesktopWindowRegion -Text 'boolean constrainsWindow' -Label '26.2 internal external regions distinguish stable and transient footprints'
-Assert-Matches -Path $desktopInventoryScreen -Pattern '(?s)boolean tooltipEligible = this\.sharedCarried\.isEmpty\(\);.{0,300}apiUpdateTooltipState\(window, mouseX, mouseY, tooltipEligible && window == hoveredWindow\);.{0,300}extractWindowControlTooltip' -Label '26.2 desktop clears skipped hosted tooltip state before other tooltip early returns'
+Assert-JavaMethodMatches -Path $desktopInventoryScreen -SignaturePattern 'private void extractHoveredTooltip\([^)]*\)' -Pattern '^\s*InventoryWindow hoveredWindow = this\.windowAt\(mouseX, mouseY\);\s*boolean tooltipEligible = this\.sharedCarried\.isEmpty\(\);\s*for \(InventoryWindow window : List\.copyOf\(this\.windows\)\) \{\s*this\.apiUpdateTooltipState\(window, mouseX, mouseY, tooltipEligible && window == hoveredWindow\);\s*\}\s*if \(this\.recipePin\.draw\(' -Label '26.2 desktop clears skipped hosted tooltip state before other tooltip early returns'
 Assert-Count -Path $desktopInventoryScreen -Text '!region.constrainsWindow()' -Expected 2 -Label '26.2 transient regions do not affect placement or visible clamping bounds'
 Assert-Contains -Path $desktopInventoryScreen -Text '&& region.constrainsWindow()' -Label '26.2 desktop clamps only stable hosted external regions'
 Assert-Matches -Path $desktopContainerSession -Pattern '(?s)DesktopMenuBindings\.prepareSnapshot\(menu, items\);.{0,1500}menu\.initializeContents\(payload\.stateId\(\), items, payload\.carried\(\)\);.{0,500}DesktopMenuBindings\.size\(menu\).{0,700}snapshot mismatch after initialization' -Label '26.2 desktop sessions revalidate logical slot count after menu initialization'
@@ -721,10 +755,13 @@ foreach ($mutationPayload in $serializedMutationPayloads) {
 }
 Assert-Matches -Path $desktopContainerClient -Pattern '(?s)private static boolean queueMutation\(.{0,1500}inFlightMutation != null.{0,1800}queued\.factory\(\)\.create\(mutationId\).{0,1500}nextMutationId = mutationId' -Label '26.2 client serializes shared-cursor mutations with dispatch-time packet construction'
 Assert-Matches -Path $desktopContainerClient -Pattern '(?s)queueMutation\("click".{0,500}SessionAuth auth = sessionAuth\(sessionId\);.{0,250}ItemStack carried = currentClientCarried\(\);.{0,500}auth\.stateId\(\)' -Label '26.2 queued clicks resolve current authentication, state, and carried stack at dispatch'
-# Hover uses a computed label. Bundle select and deferred deselect share one wire payload.
+# Hover and custom payloads compute their labels. Bundle select and delayed deselect share one wire payload.
 Assert-Contains -Path $desktopContainerClient -Text 'queueMutation("bundle-deselect", Set.of(sessionId)' -Label '26.2 queues bundle hover exit while selection is in flight'
 Assert-Contains -Path $desktopContainerClient -Text 'ItemStack.matches(expected, slot.getItem())' -Label '26.2 verifies the queued bundle still occupies its slot'
-Assert-Count -Path $desktopContainerClient -Text 'queueMutation("' -Expected $serializedMutationPayloads.Count -Label '26.2 routes item, menu, crafting, and cooking mutations through one global client lane'
+Assert-Count -Path $desktopContainerClient -Text 'queueMutation("' -Expected ($serializedMutationPayloads.Count - 1) -Label '26.2 fixed-label mutation intents include both bundle paths'
+Assert-Count -Path $desktopContainerClient -Text 'queueMutation(label,' -Expected 2 -Label '26.2 only hover and custom mutations use computed labels'
+Assert-JavaMethodMatches -Path $desktopContainerClient -SignaturePattern 'private static boolean queueRecipeHover\([^)]*\)' -Pattern '(?s)return queueMutation\(label, Set\.of\(session\), mutationId -> \{.*?return new DesktopPackets\.DesktopRecipeHoverPayload\(CONNECTION\.connectionNonce\(\), mutationId,' -Label '26.2 hover dispatches through the global mutation lane'
+Assert-JavaMethodMatches -Path $desktopContainerClient -SignaturePattern 'public static boolean sendCustomPayload\([^)]*\)' -Pattern '(?s)MutationPacketFactory intent = mutationId -> \{.*?return new DesktopCustomPayload\(\s*CONNECTION\.connectionNonce\(\), mutationId,.*?boolean queued = queueMutation\(label, Set\.of\(sessionId\), intent\);' -Label '26.2 custom payloads dispatch through the global mutation lane'
 Assert-JavaMethodMatches -Path $desktopContainerClient -SignaturePattern 'private static boolean queueRecipeHover\(int session, long epoch, int action, int recipeIndex\)' -Pattern '(?s)return queueMutation\(label, Set\.of\(session\), mutationId ->\s*\{.*new DesktopPackets\.DesktopRecipeHoverPayload\(CONNECTION\.connectionNonce\(\), mutationId, playerSessionToken,' -Label '26.2 recipe hover mutations share the authenticated global client lane'
 Assert-JavaMethodMatches -Path $desktopInventoryScreen -SignaturePattern 'private QuickMoveTarget quickMoveTarget\(SlotHit hit\)' -Pattern 'if\s*\(focusedWindow\s*!=\s*null\s*&&\s*focusedWindow\.kind\s*==\s*WindowKind\.CONTAINER\s*&&\s*focusedWindow\.session\s*!=\s*null\s*&&\s*this\.sessions\.contains\(focusedWindow\.session\)\s*&&\s*!focusedWindow\.persistentHidden\s*&&\s*focusedWindow\.session\.sessionId\(\)\s*!=\s*hit\.sessionId\(\)\)\s*\{\s*targetKind\s*=\s*DesktopPackets\.QUICK_TARGET_SESSION;\s*targetSessionId\s*=\s*focusedWindow\.session\.sessionId\(\);' -Label '26.2 cross-window quick moves target only registered visible focused sessions'
 Assert-Matches -Path $desktopInventoryScreen -Pattern '(?s)private void applyDragDistribution\((?:(?!\r?\n    private).)*List<DesktopContainerClient\.SlotTarget> targets = slots\.stream\(\)(?:(?!\r?\n    private).)*DesktopContainerClient\.dragSlots\(drag\.quickCraftType\(\), targets\)' -Label '26.2 non-legacy mixed-window drags use one authenticated cross-session batch'
@@ -735,7 +772,7 @@ Assert-Matches -Path $desktopInventoryScreen -Pattern '(?s)private List<Integer>
 Assert-Matches -Path $desktopInventoryScreen -Pattern '(?s)private boolean handleBundleScroll\(.{0,700}DesktopItemSourceLocks\.isSlotLocked.{0,500}return true;.{0,300}BundleItem\.getNumberOfItemsToShow' -Label '26.2 locked Backpack bundles consume wheel input without changing selection'
 Assert-Matches -Path $desktopContainerClient -Pattern '(?s)public static boolean selectBundleItem\(.{0,900}!canDispatchOptimisticMutationNow\(\).{0,500}boolean queued = queueMutation\("bundle-select".{0,1000}return immediateMutationDispatched\("bundle-select", queued\);' -Label '26.2 bundle selection reports only an immediately dispatched optimistic mutation'
 Assert-Matches -Path $desktopContainerClient -Pattern '(?s)public static boolean canAcceptMutationIntent\(\).{0,300}!mutationQueueBlocked.{0,300}MUTATION_QUEUE\.size\(\) < MAX_QUEUED_MUTATIONS' -Label '26.2 optimistic menu actions share the bounded mutation-intent admission gate'
-Assert-Matches -Path $desktopInventoryScreen -Pattern '(?s)private void selectBundleItem\(.{0,900}if \(!sent\).{0,700}else \{.{0,300}BundleItem\.toggleSelectedItem' -Label '26.2 optimistic bundle selection occurs only after its mutation intent is accepted'
+Assert-JavaMethodMatches -Path $desktopInventoryScreen -SignaturePattern 'private void selectBundleItem\([^)]*\)' -Pattern '(?s)sent = DesktopContainerClient\.queueBundleDeselect\([^;]*;\s*if \(sent\) return;\s*\} else \{\s*sent = DesktopContainerClient\.selectBundleItem\([^;]*;\s*\}\s*if \(!sent\) \{[^}]*\} else \{\s*var adapter = [^;]*;\s*if \(adapter == null\) net\.minecraft\.world\.item\.BundleItem\.toggleSelectedItem\(stack, selectedItemIndex\);\s*else adapter\.select\(' -Label '26.2 optimistic bundle and adapter selection occur only after mutation acceptance'
 Assert-Matches -Path $desktopContainerClient -Pattern '(?s)acceptMutationAck\(DesktopMutationAckPayload payload\).{0,500}CAP_MULTI_MENU_GESTURES.{0,300}payload\.playerSessionToken\(\) != playerSessionToken.{0,1200}payload\.mutationId\(\) != inFlight\.mutationId\(\).{0,900}dispatchNextMutation\(\)' -Label '26.2 client validates mutation acknowledgement nonce, token, id, and ordering'
 Assert-Matches -Path $desktopContainerClient -Pattern '(?s)MUTATION_TIMEOUT_NANOS.{0,40000}markTimedOut\(\);.{0,200}discardPendingMutations\("ack-timeout"\);.{0,200}mutationQueueBlocked = true' -Label '26.2 mutation timeout fails closed while allowing a late acknowledgement to recover'
 Assert-Count -Path $desktopContainerSessions -Text 'context.player(), payload.connectionNonce(), payload.playerSessionToken(), payload.mutationId()' -Expected ($serializedMutationPayloads.Count - 1) -Label '26.2 wraps direct item, menu, crafting, and cooking receivers in the serialized server lane'
@@ -776,10 +813,15 @@ Assert-Matches -Path $recovery -Pattern '(?s)private void restoreGestureCursor\(
 Assert-Matches -Path $desktopContainerSessions -Pattern '(?s)private static void pickupAll\((?:(?!\r?\n    private static).)*new SlotMutationPlan\((?:(?!\r?\n    private static).)*safeTake\((?:(?!\r?\n    private static).)*verifyPickupSources\(plans\)(?:(?!\r?\n    private static).)*rollbackPickupAll\(' -Label '26.2 pickup-all snapshots and verifies every physical source transactionally'
 Assert-Matches -Path $recovery -Pattern '(?s)void rollbackPickupAll\(.{0,180}restoreTargets\(.{0,100}restoreGestureCursor\(plans, carriedBefore, true, false, bound\)' -Label 'pickup-all restores before crediting verified losses'
 Assert-Matches -Path $recovery -Pattern '(?s)private Balance measure\(.{0,600}plan\.stillBound\(\).{0,240}rememberPhysicalSlot\(.{0,950}observedSourceLoss\(.{0,200}observedTargetGain\(' -Label 'rollback measures each physical slot once and tracks both losses and gains'
-Assert-Count -Path $desktopContainerSessions -Text 'new QuickMoveWorkBudget(MAX_QUICK_MOVE_TRANSACTION_WORK)' -Expected 4 -Label '26.2 single, batch, sort, and crafting moves allocate hard work budgets'
+$budgetedMoves = @('quickMove', 'quickMoveAll', 'executeSortTransfers', 'storageAction', 'craftToWindow')
+Assert-Count -Path $desktopContainerSessions -Text 'new QuickMoveWorkBudget(MAX_QUICK_MOVE_TRANSACTION_WORK)' -Expected $budgetedMoves.Count -Label '26.2 single, batch, sort, storage and crafting moves allocate hard work budgets'
+foreach ($move in $budgetedMoves) {
+    $arguments = if ($move -eq 'craftToWindow') { '[^)]*boolean stack' } else { '[^)]*' }
+    Assert-JavaMethodMatches -Path $desktopContainerSessions -SignaturePattern "private static void $move\($arguments\)" -Pattern 'new QuickMoveWorkBudget\(MAX_QUICK_MOVE_TRANSACTION_WORK\)' -Label "26.2 $move has its own transaction budget"
+}
 Assert-Matches -Path $desktopContainerSessions -Pattern '(?s)private static void quickMoveAll\((?:(?!\r?\n    private static).)*QuickMoveWorkBudget quickMoveWork = new QuickMoveWorkBudget\(MAX_QUICK_MOVE_TRANSACTION_WORK\)(?:(?!\r?\n    private static).)*for \(QuickMoveSourceSnapshot source : sourceSnapshots\)(?:(?!\r?\n    private static).)*moveSlotStack\((?:(?!\r?\n    private static).)*quickMoveWork' -Label '26.2 batch quick move shares one bounded validation budget across every source'
 Assert-Matches -Path $desktopContainerSessions -Pattern '(?s)private static boolean moveSlotStack\((?:(?!\r?\n    private static).)*workBudget\.consume\((?:(?!\r?\n    private static).)*try \{(?:(?!\r?\n    private static).)*insertIntoMatchingSlots\(' -Label '26.2 quick move reserves worst-case validation work before slot callbacks'
-Assert-Matches -Path $desktopContainerSessions -Pattern '(?s)private static int insertQuickMoveTarget\(.{0,1400}ItemStack attempt = sourceBefore\.copy\(\).{0,900}returnedRemainder\[0\] = target\.safeInsert\(attempt\)' -Label '26.2 generic quick moves use the target callback returned remainder'
+Assert-JavaMethodMatches -Path $desktopContainerSessions -SignaturePattern 'private static int insertQuickMoveTarget\([^)]*int offered\s*\)' -Pattern '(?s)ItemStack attempt = sourceBefore\.copyWithCount\(offered\);.*?returnedRemainder\[0\] = target\.safeInsert\(attempt\).*?ItemStack remainder = returnedRemainder\[0\];.*?remainder\.getCount\(\) > offered' -Label '26.2 generic quick moves use the target callback returned remainder and enforce the offered count'
 Assert-Matches -Path $desktopContainerSessions -Pattern '(?s)private static int insertQuickMoveTarget\(.{0,3200}ItemStack\.matches\(expectedTarget, target\.getItem\(\)\).{0,700}ItemStack\.matches\(sourceBefore, source\.slot\.getItem\(\)\)' -Label '26.2 generic quick moves verify their exact target gain and unchanged source'
 Assert-Matches -Path $desktopContainerSessions -Pattern '(?s)private static int insertQuickMoveTarget\(.{0,4200}setByPlayer\(sourceAfter\.copy\(\), sourceBefore\.copy\(\)\).{0,800}moving\.setCount\(sourceAfter\.getCount\(\)\)' -Label '26.2 generic quick moves advance their shared remainder only after verified source consumption'
 Assert-Matches -Path $desktopContainerSessions -Pattern '(?s)rollback\(player, sessions\)\.rollbackQuickMoveTransaction\(.{0,200}source\.physicalOwner, source\.physicalIndex, sourceBefore' -Label 'quick move retains the original physical source binding for recovery'
@@ -794,10 +836,12 @@ Assert-Matches -Path $desktopContainerSessions -Pattern '(?s)private static void
 Assert-Matches -Path $desktopItemSourceLocks -Pattern '(?s)type = menuType\(menu\);.{0,150}resolver = RESOLVERS\.get\(type\);\s*external = EXTERNAL\.get\(type\);.{0,200}if \(resolver == null && external == null\)\s*return NOOP_LEASE;' -Label 'explicit leases remain optional when no inventory or external resolver is registered'
 Assert-Contains -Path $desktopItemSourceLocks -Text 'AutomaticContainerSources.locksInRange(' -Label 'inferred native hosts participate in slot and range checks'
 Assert-Contains -Path $desktopItemSourceLocks -Text 'AutomaticContainerSources.anyLockedSourceMatches(player, predicate)' -Label 'inferred native hosts participate in recipe matching'
-Assert-Matches -Path $desktopItemSourceLocks -Pattern '(?s)new SourceKey\(source\.inventorySlot\(\), source\.identity\(\)\).{0,500}new ActiveLock\(source\.identityMatcher\(\)\).{0,300}active\.references\+\+.{0,400}return new ActiveLease\(inventory, key\)' -Label 'item-source locks are identity-keyed and reference counted across sessions'
-Assert-Matches -Path $desktopItemSourceLocks -Pattern '(?s)isCurrentSource\(Player player, SourceKey key, ActiveLock active\).{0,500}active\.matches\(current\).{0,1400}if \(--active\.references <= 0\).{0,200}playerLocks\.remove\(key\)' -Label 'item-source validity uses its stable matcher and releases only after the last lease'
+Assert-JavaMethodMatches -Path $desktopItemSourceLocks -SignaturePattern 'static Lease acquireSources\([^)]*\)' -Pattern '(?s)int slot = source\.inventorySlot\(\);.*?keys\[i\] = new SourceKey\(slot, source\.identity\(\)\);.*?updated\.put\(keys\[i\], new ActiveLock\(sources\.get\(i\)\.identityMatcher\(\)\)\);.*?active\.references\+\+;.*?return new ActiveLease\(inventory, keys\);' -Label 'item-source locks are identity-keyed and reference counted across sessions'
+Assert-JavaMethodMatches -Path $desktopItemSourceLocks -SignaturePattern 'private static boolean isCurrentSource\(Player player, SourceKey key, ActiveLock active\)' -Pattern 'return !current\.isEmpty\(\) && active\.matches\(current\);' -Label 'item-source validity uses its stable matcher'
+Assert-JavaMethodMatches -Path $desktopItemSourceLocks -SignaturePattern 'private static void release\(Inventory inventory, SourceKey\[\] keys\)' -Pattern '(?s)for \(var key : keys\).*?if \(active != null && --active\.references == 0\) \{[^}]*updated\.remove\(key\);.*?if \(updated\.isEmpty\(\)\) ACTIVE\.remove\(inventory\);\s*else ACTIVE\.put\(inventory, Map\.copyOf\(updated\)\);' -Label 'each item-source entry releases only after its last lease'
 Assert-Matches -Path $desktopItemSourceLocks -Pattern '(?s)hasLockedSourceInRange\((?:(?!\r?\n    public static).)*inventorySlot >= fromInclusive(?:(?!\r?\n    public static).)*inventorySlot < toExclusive(?:(?!\r?\n    public static).)*isCurrentSource\(' -Label 'item-source range checks accept only current identity-matched locks'
-Assert-Matches -Path $sophisticatedBackpackItemLocks -Pattern '(?s)ContextType\.ITEM_BACKPACK.{0,500}saltsInventoryUpdate\$getHandlerName\(\).{0,500}switch \(handlerName\).{0,700}MAIN_INVENTORY.{0,300}OFFHAND_INVENTORY.{0,300}ARMOR_INVENTORY.{0,1000}getPlayerInventoryHandler\(handlerName\).{0,800}getStackInSlot\(player, itemContext\.saltsInventoryUpdate\$getIdentifier\(\), handlerSlot\).{0,800}getContentsUuid\(\).{0,600}matchesContentsUuid\(stack, contentsUuid\)' -Label 'Sophisticated source resolver locks the exact top-level held or worn item Backpack'
+Assert-JavaMethodMatches -Path (Join-Path $sharedBackpacks 'BackpackInventorySlots.java') -SignaturePattern 'static int physical\(String handler, int slot\)' -Pattern '(?s)switch \(handler\).*?MAIN_INVENTORY -> slot >= 0 && slot < Inventory\.INVENTORY_SIZE \? slot : -1;.*?OFFHAND_INVENTORY -> slot == 0 \? Inventory\.SLOT_OFFHAND : -1;.*?ARMOR_INVENTORY ->\s*slot == 0 \|\| slot == chestSlot\(\) - Inventory\.INVENTORY_SIZE \? chestSlot\(\) : -1;\s*default -> -1;' -Label 'Sophisticated resolver maps main, offhand and worn slots and rejects unknown handlers'
+Assert-JavaMethodMatches -Path $sophisticatedBackpackItemLocks -SignaturePattern 'private static DesktopItemSources\.Source resolve\([^)]*\)' -Pattern '(?s)ContextType\.ITEM_BACKPACK.*?saltsInventoryUpdate\$getHandlerName\(\).*?int inventorySlot = BackpackInventorySlots\.physical\(handlerName, handlerSlot\);.*?getPlayerInventoryHandler\(handlerName\).*?getStackInSlot\(player, itemContext\.saltsInventoryUpdate\$getIdentifier\(\), handlerSlot\).*?getContentsUuid\(\).*?new DesktopItemSources\.Source\(\s*inventorySlot,.*?matchesContentsUuid\(stack, contentsUuid\)' -Label 'Sophisticated source resolver locks the exact top-level held or worn item Backpack'
 Assert-Matches -Path $sophisticatedBackpackItemLocks -Pattern '(?s)matchesContentsUuid\(ItemStack stack, UUID contentsUuid\).{0,300}BackpackWrapper\.fromStack\(stack\)\.getContentsUuid\(\)\.filter\(contentsUuid::equals\)' -Label 'Sophisticated source identity survives mutable Backpack component updates via contents UUID'
 Assert-Contains -Path $sophisticatedBackpacksCompat -Text 'SophisticatedBackpackItemLocks.register(backpack, settings);' -Label '26.2 NeoForge registers item Backpack locks for main and settings menus'
 Assert-Matches -Path $sophisticatedCoreCompat -Pattern '(?s)TransferItemsPayload\.TYPE\.id\(\)(?:(?!\r?\n        register).)*!payload\.transferToInventory\(\)(?:(?!\r?\n        register).)*DesktopItemSources\.hasLockedSourceInRange\(context\.player\(\), 9, Inventory\.INVENTORY_SIZE\)(?:(?!\r?\n        register).)*context\.broadcastChanges\(\);\s*return;' -Label 'Sophisticated bulk transfer-to-storage cannot move an open item Backpack into itself'
@@ -806,10 +850,10 @@ Assert-Matches -Path $sophisticatedCoreCompat -Pattern '(?s)private static void 
 Assert-Matches -Path $sophisticatedMixinPlugin -Pattern '(?s)mixinClassName\.endsWith\("\.BackpackContextItemAccessor"\).{0,200}mixinClassName\.endsWith\("\.ServerGamePacketListenerItemLockMixin"\).{0,200}return this\.backpacksEnabled;' -Label 'item-lock mixins remain guarded by Sophisticated Backpacks presence'
 Assert-Matches -Path $desktopContainerSessions -Pattern '(?s)hasOpenSessionMatching\(Player player, Predicate<AbstractContainerMenu> menuPredicate\).{0,800}menuPredicate\.test\(session\.menu\)' -Label 'detached menu ownership can be checked without exposing session state'
 Assert-Matches -Path $sophisticatedStorageOpenersMixin -Pattern '(?s)counter instanceof SophisticatedOpenersCounter.{0,500}hasOpenSessionMatching.{0,900}player\.containerMenu = desktopMenu;.{0,500}counter\.isOwnContainer\(player\).{0,300}finally \{\s*player\.containerMenu = previousMenu;' -Label 'Sophisticated physical storage opener checks use official ownership semantics for detached menus'
-Assert-Matches -Path $sophisticatedMixinPlugin -Pattern '(?s)mixinClassName\.endsWith\("\.SophisticatedStorageOpenersMixin"\).{0,150}return this\.storageEnabled;' -Label 'storage opener mixin remains guarded by Sophisticated Storage presence'
+Assert-Matches -Path $sophisticatedMixinPlugin -Pattern 'if \(mixinClassName\.endsWith\("\.SophisticatedStorageOpenersMixin"\)(?:\s*\|\| mixinClassName\.endsWith\("\.\w+Mixin"\))*\) \{\s*return this\.storageEnabled;\s*\}' -Label 'storage opener mixin remains guarded by Sophisticated Storage presence'
 Assert-Contains -Path $desktopContainerSession -Text 'this.sourceLock = DesktopItemSourceLocks.acquire(player, menu);' -Label 'client detached sessions acquire their registered item-source lease'
 Assert-JavaMethodMatches -Path $desktopContainerSession -SignaturePattern '(?m)^    public void close\(\)' -Pattern '(?s)if \(this\.closed\) \{\s*return;\s*\}\s*this\.closed = true;.*this\.sourceLock\.close\(\)' -Label 'client detached sessions release their item-source lease exactly once'
-Assert-Matches -Path $desktopContainerClient -Pattern '(?s)DesktopContainerSession session = null;\s*boolean sessionHandedOff = false;(?:(?!ClientPlayNetworking\.registerGlobalReceiver).)*openOrAddSession\(context\.client\(\), session, payload\.visible\(\)\);\s*sessionHandedOff = true;(?:(?!ClientPlayNetworking\.registerGlobalReceiver).)*catch \(RuntimeException exception\) \{\s*if \(!sessionHandedOff && session != null\) \{\s*session\.close\(\);' -Label 'failed client reconstruction releases its provisional item-source lease'
+Assert-Matches -Path $desktopContainerClient -Pattern '(?s)DesktopContainerSession session = null;\s*boolean sessionHandedOff = false;(?:(?!ClientPlayNetworking\.registerGlobalReceiver).)*openOrAddSession\(context\.client\(\), session, payload\.display\(\)\.visible\(\)\);\s*sessionHandedOff = true;(?:(?!ClientPlayNetworking\.registerGlobalReceiver).)*catch \(RuntimeException exception\) \{\s*if \(!sessionHandedOff && session != null\) \{\s*session\.close\(\);' -Label 'failed client reconstruction releases its provisional item-source lease'
 Assert-Matches -Path $desktopInventoryScreen -Pattern '(?s)this\.sessions\.remove\(transitionReplacedSession\);\s*transitionReplacedSession\.close\(\)' -Label 'client atomic session transitions release the replaced item-source lease'
 Assert-Matches -Path $desktopInventoryScreen -Pattern '(?s)private void clearForOwnerChange\(String reason\).{0,1200}for \(DesktopContainerSession session : this\.sessions\) \{\s*session\.close\(\);\s*\}\s*this\.sessions\.clear\(\)' -Label 'client disconnect and owner teardown release every item-source lease'
 Assert-Matches -Path $desktopInventoryScreen -Pattern '(?s)canDragDistributeTo\(SlotHit hit\).{0,500}DesktopItemSourceLocks\.isSlotLocked' -Label 'client drag distribution rejects the locked Backpack source'
@@ -817,7 +861,8 @@ Assert-Matches -Path $desktopInventoryScreen -Pattern '(?s)private void slotClic
 Assert-Matches -Path $desktopInventoryScreen -Pattern '(?s)private void quickMoveSlot\(SlotHit hit\).{0,500}DesktopItemSourceLocks\.isSlotLocked' -Label 'client quick moves reject the locked Backpack source'
 Assert-Matches -Path $desktopInventoryScreen -Pattern '(?s)private void handleWorldClick\(MouseButtonEvent event\).{0,500}DesktopItemSources\.isSelectedSlotLocked.{0,1200}private void handleGameplayClick\(MouseButtonEvent event\).{0,500}DesktopItemSources\.isSelectedSlotLocked' -Label 'client cursor and crosshair world input cannot use the selected locked Backpack source'
 Assert-Matches -Path $desktopInventoryScreen -Pattern '(?s)handleSlotKeyPressed\(SlotHit hit, KeyEvent event\).{0,600}boolean lockedHit = .{0,200}DesktopItemSourceLocks\.isSlotLocked.{0,1600}DesktopItemSources\.isSelectedSlotLocked.{0,1600}DesktopItemSourceLocks\.isInventorySlotLocked' -Label 'client drop, swap, pick, and hotbar keys cannot mutate the locked Backpack source'
-Assert-Matches -Path $desktopContainerSessions -Pattern '(?s)session\.sourceLock = DesktopItemSourceLocks\.acquire\(player, session\.menu\).{0,6000}private void close\(ServerPlayer player, int sessionId, boolean notifyClient\)(?:(?!\n        private ).)*?if \(cleared\) cleanup\.removeMenu\(session\.menu, player\);\s*} finally \{\s*cleanup\.attempt\(session::releaseSourceLock\);' -Label 'server detached sessions hold item-source leases through close and transition cleanup'
+Assert-JavaMethodMatches -Path $desktopContainerSessions -SignaturePattern 'private void initialize\(ServerPlayer player, Session session\)' -Pattern '(?s)session\.sourceLock = DesktopItemSourceLocks\.acquire\(player, session\.menu\);\s*this\.sessions\.put\(session\.sessionId, session\);\s*registered = true;.*?if \(!registered\).*?finally \{\s*session\.releaseSourceLock\(\);' -Label 'server acquires source locks before registration and releases on registration failure'
+Assert-JavaMethodMatches -Path $desktopContainerSessions -SignaturePattern 'private void close\(ServerPlayer player, int sessionId, boolean notifyClient, boolean individualClose\)' -Pattern 'if \(cleared\) cleanup\.removeMenu\(session\.menu, player\);\s*\} finally \{\s*cleanup\.attempt\(session::releaseSourceLock\);' -Label 'server detached sessions hold item-source leases through close and transition cleanup'
 Assert-Matches -Path $desktopContainerSessions -Pattern '(?s)private static void quickMove\(.{0,4500}DesktopItemSourceLocks\.isSlotLocked\(player, source\.slot\)' -Label 'authenticated Salt quick moves reject locked Backpack sources'
 Assert-Matches -Path $desktopContainerSessions -Pattern '(?s)private static void quickMove\(.{0,11000}targets\.removeIf\(slot -> DesktopItemSourceLocks\.isSlotLocked\(player, slot\)\)' -Label 'authenticated Salt quick moves reject locked Backpack destinations'
 Assert-Contains -Path $desktopContainerSessions -Text 'DesktopItemSources.shouldRejectClick(player, menu, slotIndex, button, input, effectiveCarried)' -Label 'authenticated Salt clicks reject the locked Backpack source'
@@ -833,27 +878,7 @@ if ($fabricSourceLockRegistrations.Count -ne 0) {
     Write-Host 'PASS 26.2 Fabric registers no item-source locking behavior' -ForegroundColor Green
 }
 
-if ((Test-Path -LiteralPath $sophisticatedMixinConfig -PathType Leaf) -and (Test-Path -LiteralPath $sophisticatedMixinRoot -PathType Container)) {
-    $mixinConfig = Get-Content -LiteralPath $sophisticatedMixinConfig -Raw | ConvertFrom-Json
-    $registeredMixins = @($mixinConfig.mixins) + @($mixinConfig.client) + @($mixinConfig.server)
-    $declaredMixins = Get-ChildItem -LiteralPath $sophisticatedMixinRoot -Recurse -Filter '*.java' -File |
-        Where-Object { (Get-Content -LiteralPath $_.FullName -Raw).Contains('@Mixin') } |
-        ForEach-Object {
-            Get-MixinClassName -Root $sophisticatedMixinRoot -Source $_.FullName
-        }
-    $missingMixins = @($declaredMixins | Where-Object { $_ -notin $registeredMixins })
-    $staleMixins = @($registeredMixins | Where-Object { $_ -notin $declaredMixins })
-    $duplicateMixins = @($registeredMixins | Group-Object | Where-Object { $_.Count -ne 1 } | ForEach-Object { $_.Name })
-    if ($missingMixins.Count -gt 0) {
-        Add-Failure "26.2 NeoForge Sophisticated mixin classes are not registered: $($missingMixins -join ', ')"
-    } elseif ($staleMixins.Count -gt 0) {
-        Add-Failure "26.2 NeoForge Sophisticated mixin config has missing classes: $($staleMixins -join ', ')"
-    } elseif ($duplicateMixins.Count -gt 0) {
-        Add-Failure "26.2 NeoForge Sophisticated mixin classes are registered more than once: $($duplicateMixins -join ', ')"
-    } else {
-        Write-Host 'PASS 26.2 NeoForge every Sophisticated mixin class is registered exactly once' -ForegroundColor Green
-    }
-}
+# Registration parity for 26.2 is covered by the shared target loop above.
 
 foreach ($version in $versions) {
     if ($version -eq '26.3') {
