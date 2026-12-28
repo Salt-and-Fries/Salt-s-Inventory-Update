@@ -18,6 +18,10 @@ Chisel 3 in ATM11 despite their common `chisel` namespace.
 | [ATM10 8.8](atm10-menus.csv) | [52384872137](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52384872137) | 1,259 / 1,237 | 1,127 | 93 | 21 | 1 | 21 |
 | [ATM11 1.0.0](atm11-menus.csv) | [52388697509](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52388697509) | 1,038 / 1,024 | 944 | 59 | 21 | 1 | 14 |
 
+The later runs after the recipe fixes, ATM10 [52393529172](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52393529172) and ATM11 [52394036110](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52394036110),
+returned the same counts in each of the five SIU routing columns. The rows
+above still identify the precise captures used for the CSV files.
+
 Since the [earlier ATM10 comparison](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51886162330),
 15 automatic candidates acquired explicit API support. Examples include the
 Botany Pots menus, the Soldering Table and XyCraft's tank. On ATM11,

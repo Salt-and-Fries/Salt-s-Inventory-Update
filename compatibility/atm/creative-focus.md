@@ -80,3 +80,13 @@ in [52072037703](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actio
 [52071640666](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52071640666). The manual pack runs above are isolated mod fixtures,
 including the exact versions of the focus hooks. Combined play uses
 the separate full-pack profiles.
+
+## Capture timing in the full packs
+
+The ATM11 comparison [52399749634](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52399749634) caught a stale frame in `creative-tab-search` from [52397525304](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52397525304). The bottom Ingredients tab was still visible even though the selection and field checks had already advanced. The later `pack-creative-filter` correctly showed the query results. The analogous ATM10 pair [52399854055](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52399854055) already showed the empty Search field.
+
+Minecraft can process several ticks between rendered frames. The harness now records the frame time before the physical tab click and waits for a new frame as well as the selected tab. It keeps the state intact until the asynchronous screenshot finishes before typing. The original hit, focus, search result and secondary click checks still run. This change affects capture ordering only.
+
+The 1.20.1 Forge run [52400238001](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52400238001) on `a530193ea` passed 24 checks with five captures. The empty field and spruce door hover are visible before input. The next capture shows the `atm star` query and three results, with the star still visible on its own bottom tab.
+
+At `b1b88791b`, ATM10 [52400573935](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52400573935) and ATM11 [52400578876](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52400578876) both completed the new readback stage. In [52403386124](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52403386124) and [52402974304](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52402974304) the empty field and selected compass now match the corresponding state in the original. Filtering then produces the crafting table results. In ATM10 Dark Mode remains below the lower tabs. In ATM11 the Guidebook occupies that position.

@@ -193,7 +193,7 @@ Two later pairs per pack record frame interval median / p95 in ms, frame count a
 
 The previous ATM10 gap reversed, including in the world sample. ATM11 inventory p95 increased in the last pair with a concurrent increase in GC time. Its prior pair was faster with SIU. These comparisons show substantial variance. They do not establish that SIU speeds up ATM10 or causes a sustained ATM11 regression.
 
-## Delivery revision on independent machines
+## Earlier full-pack checks on independent machines
 
 The four full gameplay clients at `34c944929` sampled ten seconds per scene at 1280 × 900 and GUI scale 2. Each pair below lists original and SIU in that order. The machines differed.
 
@@ -222,3 +222,55 @@ ATM10 [52384872137](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/ac
 | ATM11 | SIU | Inventory | 357 | 53.73 | 67.93 | 17.85 | 1,652.49 | 174 | 4,788 → 3,791 |
 
 ATM11 [52388697509](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52388697509) at `ccc5c748f` passed 612 desktop checks with 99 captures. The first attempt [52384046900](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52384046900) stopped during gameplay at the [FTB picker](ftb-filter.md#waiting-for-the-item-picker). Its incomplete comparison is excluded above. The completed run showed lower frame intervals and render-thread CPU and allocation per frame in both scenes. Inventory GC time was higher with SIU. Neither the heap decrease during collection nor the short samples establish long-term memory behavior.
+
+## Repeat with the repaired recipe views
+
+The repeat used the same order and duration. ATM10 [52393529172](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52393529172) at `4e7adf8ce` includes the [Undergarden Infuser](hosted.md#atm10-infuser-recipes-in-jei) and passed 818 checks with 134 captures. ATM11 [52394036110](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52394036110) at `9774de10e` includes the [Pollen Sieve lookup](productive.md#the-big-book-of-trees-in-atm11) and passed 626 checks with 102 captures. Both runs precede the AE2 translation reference update. The ATM11 run also precedes the book model repair. Use the [client runs](coverage.md#what-ran-in-the-packs) to identify the distributed bytes.
+
+| Pack | Client | Scene | Frames | Median ms | p95 ms | CPU ms/frame | KiB/frame | GC ms | Heap MiB start → end |
+| --- | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| ATM10 | Original | World | 256 | 68.82 | 130.43 | 19.92 | 1,519.89 | 146 | 5,746 → 5,205 |
+| ATM10 | SIU | World | 281 | 65.07 | 121.41 | 16.38 | 1,178.42 | 117 | 4,517 → 5,154 |
+| ATM10 | Original | Inventory | 299 | 65.55 | 82.09 | 17.56 | 1,749.61 | 0 | 4,962 → 5,826 |
+| ATM10 | SIU | Inventory | 319 | 60.49 | 78.32 | 14.33 | 1,217.30 | 0 | 4,857 → 5,621 |
+| ATM11 | Original | World | 370 | 52.00 | 65.71 | 20.23 | 1,952.58 | 0 | 3,121 → 4,102 |
+| ATM11 | SIU | World | 370 | 52.56 | 66.00 | 17.65 | 1,885.71 | 43 | 3,138 → 4,090 |
+| ATM11 | Original | Inventory | 335 | 56.85 | 74.98 | 21.64 | 2,166.90 | 58 | 4,822 → 3,689 |
+| ATM11 | SIU | Inventory | 361 | 52.73 | 67.62 | 17.50 | 1,681.65 | 119 | 4,682 → 3,730 |
+
+Inventory p95 and median frame times fell again in both packs. The render thread allocated about 532 KiB less per inventory frame in ATM10 and 485 KiB less in ATM11. World p95 varied in both directions across runs. ATM11 spent 61 ms longer collecting garbage in the inventory sample despite the lower allocations per render frame. JVM-wide GC depends on the starting heap and other threads too. These short runs cannot distinguish a persistent memory issue from collection timing.
+
+## Full clients on separate runners
+
+The ATM10 delivery and the ATM11 build before the BiblioCraft metadata correction recorded the following ten-second samples at `b1b88791b`. The comparisons reuse the same original runs from `34c944929` as the earlier independent-machine table. Each pair lists original followed by SIU.
+
+| Review | Scene | Frames | Median ms | p95 ms | GC ms |
+| --- | --- | ---: | ---: | ---: | ---: |
+| ATM10 [52403386124](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52403386124) | World | 154 / 97 | 59.97 / 100.49 | 92.18 / 140.05 | 48 / 50 |
+| ATM10 [52403386124](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52403386124) | Inventory | 130 / 115 | 72.60 / 84.90 | 112.29 / 111.87 | 43 / 0 |
+| ATM11 [52402974304](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52402974304) | World | 223 / 169 | 43.78 / 55.88 | 52.45 / 81.42 | 0 / 43 |
+| ATM11 [52402974304](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52402974304) | Inventory | 174 / 159 | 55.54 / 59.22 | 70.49 / 82.23 | 157 / 0 |
+
+Both SIU clients had longer median intervals in these runs. The largest differences appeared in the world scene before opening the inventory. A comparison between machines cannot isolate the effect of the mod.
+
+## Same-runner comparison for the pack builds
+
+At `b1b88791b` the two comparison jobs repeated the original-first order with separate installations and at least 20 seconds per scene. Both checks include the new creative tab readback. The ATM11 download has one subsequent BiblioCraft metadata change. It was separately played in [52404149316](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52404149316). The [installation guide](installation.md) links the exact downloads.
+
+| Pack | Hosted pair | SIU checks | SIU captures |
+| --- | --- | ---: | ---: |
+| ATM10 | [52403675049](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52403675049) | 819 | 134 |
+| ATM11 | [52403680274](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52403680274) | 627 | 102 |
+
+| Pack | Client | Scene | Frames | Median ms | p95 ms | CPU ms/frame | KiB/frame | GC ms | Heap MiB start → end |
+| --- | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| ATM10 | Original | World | 243 | 76.54 | 124.05 | 21.42 | 1,526.40 | 117 | 5,635 → 5,076 |
+| ATM10 | SIU | World | 244 | 77.35 | 123.69 | 19.97 | 1,314.38 | 118 | 5,756 → 5,171 |
+| ATM10 | Original | Inventory | 293 | 66.64 | 83.18 | 20.55 | 1,787.98 | 0 | 4,828 → 5,664 |
+| ATM10 | SIU | Inventory | 294 | 66.36 | 84.20 | 16.63 | 1,273.36 | 0 | 4,899 → 5,584 |
+| ATM11 | Original | World | 412 | 46.89 | 62.48 | 15.56 | 1,665.00 | 52 | 3,619 → 3,511 |
+| ATM11 | SIU | World | 400 | 48.27 | 59.57 | 16.95 | 1,673.81 | 0 | 3,243 → 4,156 |
+| ATM11 | Original | Inventory | 402 | 48.64 | 59.47 | 15.80 | 1,822.01 | 0 | 4,219 → 5,339 |
+| ATM11 | SIU | Inventory | 405 | 46.46 | 60.91 | 15.32 | 1,446.40 | 165 | 4,711 → 3,623 |
+
+The inventory render thread allocated about 29% less per frame in ATM10 and 21% less in ATM11. Median inventory frame intervals were 0.28 ms and 2.18 ms shorter. Inventory p95 intervals were 1.02 ms and 1.44 ms longer. World median intervals rose by 0.81 and 1.38 ms, while world p95 fell in both packs. The large world-time differences observed across independent runners did not recur here. The repeated reduction in inventory render allocation is more consistent than changes in frame intervals. Collection timing, machine variation, order and software rendering limit extrapolation to a player's machine.

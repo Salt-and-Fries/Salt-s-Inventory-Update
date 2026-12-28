@@ -9,12 +9,23 @@ Choose the row that matches your instance. Each GitHub Actions download contains
 
 ## Tested downloads
 
-The builds below were played at [`34c944929`](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/commit/34c9449292f79093fc47cdadfb291d54ed749c08). GitHub may require sign-in. Artifacts expire on January 11, 2027. These are working-branch builds. They contain no pack dependencies.
+The ATM10 build ran at [`b1b88791b`](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/commit/b1b88791b85a8db10845085e98d93963db2c77f0) and the ATM11 build at [`1d7c373ba`](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/commit/1d7c373ba6cd42e924e44cfd1439f610ee202346). The only change between these commits is a Mixin version declaration for ATM11. Use the downloads below in place of earlier builds with identical JAR names. GitHub may require sign-in. Artifacts expire on January 11, 2027. These are working-branch builds. They contain no pack dependencies.
 
 | Pack | Two JARs and SHA256SUMS | Full client result |
 | --- | --- | --- |
-| ATM10 8.8 | [Download for 1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52384877632/artifacts/18088816946) | [814 checks](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52384877632) |
-| ATM11 1.0.0 | [Download for 26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52384883443/artifacts/18089470515) | [612 checks](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52384883443) |
+| ATM10 8.8 | [Download for 1.21.1](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52400573935/artifacts/18096205552) | [819 checks](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52400573935) |
+| ATM11 1.0.0 | [Download for 26.1.2](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52404149316/artifacts/18097281232) | [627 checks](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52404149316) |
+
+### SHA-256 fingerprints
+
+These are the hashes recorded by the two hosted clients. Each download includes its own two lines. The hashes here remain available after the hosted links expire.
+
+```text
+6c89dd0057e0127c821f508b125e3e0ac325a0d50de68f09a08fcb8355777d3c  salts_inventory_update-1.21.1-NeoForge-0.1.7.jar
+263264c34f96f54270bb6b5b653d72efd42b50afe26362ee26019e3b3e77b682  salts_inventory_compat-1.21.1-NeoForge-0.1.4.jar
+77bbf809d95883463940335977cc3b5ebe1aebc65e90b0deb0eca1c3d0a5015f  salts_inventory_update-26.1.2-NeoForge-0.1.7.jar
+bc13e4c5219d02a9cb029e74742c877d5a6750cd31ec5c0016e167ed5ca74b2a  salts_inventory_compat-26.1.2-NeoForge-0.1.4.jar
+```
 
 ## Installation
 

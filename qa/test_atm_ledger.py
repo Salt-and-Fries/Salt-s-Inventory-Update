@@ -522,6 +522,9 @@ class AtmLedgerTest(unittest.TestCase):
                 self.assertEqual(record["conclusion"], "success")
                 self.assertEqual(record["suite"], "packaged")
                 self.assertTrue(record["profile"].strip())
+                if record["profile"].startswith("review-"):
+                    _, original, desktop = record["profile"].split("-")
+                    self.assertEqual(runs[original]["profile"], "reference-" + runs[desktop]["profile"])
 
         for row in rows("progress"):
             if row["status"] not in {"verified", "no-surface"}:
@@ -529,10 +532,25 @@ class AtmLedgerTest(unittest.TestCase):
             with self.subTest(target=key(row)):
                 run = row["evidence"].rsplit("/", 1)[1]
                 self.assertIn(run, runs)
-                profile = runs[run]["profile"]
-                if profile.startswith("review-"):
-                    _, original, desktop = profile.split("-")
-                    self.assertEqual(runs[original]["profile"], "reference-" + runs[desktop]["profile"])
+
+    def test_installation_links_use_the_reviewed_client_for_each_pack(self):
+        # Local receipts remain useful after the hosted artifacts expire.
+        runs = {r["run"]: r for r in rows("evidence")}
+        guide = (LEDGER / "installation.md").read_text(encoding="utf8")
+        report = (LEDGER / "coverage.md").read_text(encoding="utf8")
+        for name in ("atm10", "atm11"):
+            lock = client.pack.read_lock(name)
+            prefix = f"| {name.upper()} {lock['version']} |"
+            with self.subTest(pack=name):
+                download, = (line for line in guide.splitlines() if line.startswith(prefix) and "/artifacts/" in line)
+                self.assertIn(lock["minecraft"], download)
+                run, = re.findall(r"/actions/runs/(\d+)/artifacts/\d+", download)
+                self.assertEqual(runs[run]["profile"], name + "-client")
+                self.assertIn(runs[run]["sha"], guide)
+                summary, = (line for line in report.splitlines() if line.startswith(prefix) and "/actions/runs/" in line)
+                original, desktop, review = re.findall(r"/actions/runs/(\d+)", summary)
+                self.assertEqual(desktop, run)
+                self.assertEqual(runs[review]["profile"], f"review-{original}-{run}")
 
     def test_both_pack_installations_have_a_decision_for_every_project(self):
         decisions = {key(row): row["status"] for row in rows("progress")}
