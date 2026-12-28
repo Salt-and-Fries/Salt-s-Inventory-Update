@@ -826,7 +826,8 @@ final class RuntimeRecipeBrowserAccess implements RecipeBrowserNativeTransfer, R
                 rect.getWidth(),
                 rect.getHeight(),
                 recipe,
-                layout.get()
+                layout.get(),
+                NativeRecipeButton.create(this.recipeManager(), layout.get(), PluginButton::new)
             ));
         }
         RecipeOrder.sort(entries, this, this::itemInputs);
@@ -1161,6 +1162,23 @@ final class RuntimeRecipeBrowserAccess implements RecipeBrowserNativeTransfer, R
     }
 
     private record TransferSlotMapping(int inputIndex, Slot targetSlot) {
+    }
+
+    private static final class PluginButton extends NativeRecipeButton {
+        PluginButton(java.util.function.Supplier<mezz.jei.api.gui.buttons.IIconButtonController> factory) {
+            super(factory);
+        }
+
+        @Override
+        public void render(GuiGraphicsExtractor graphics, int x, int y, int size, int mouseX, int mouseY) {
+            if (icon != null) icon.draw(graphics.unwrap(), x + (size - icon.getWidth()) / 2, y + (size - icon.getHeight()) / 2);
+            controller.drawExtras(graphics.unwrap(), new Rect2i(x, y, size, size), mouseX, mouseY, 0f);
+        }
+
+        @Override
+        public boolean press(MouseButtonEvent event, boolean simulate) {
+            return active() && controller.onPress(new RecipeMouseInput(event, simulate));
+        }
     }
 
     private record RecipeMouseInput(MouseButtonEvent event, boolean simulate) implements IJeiUserInput {

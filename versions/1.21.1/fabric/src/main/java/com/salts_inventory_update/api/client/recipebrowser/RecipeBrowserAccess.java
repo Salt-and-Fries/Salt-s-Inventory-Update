@@ -74,6 +74,18 @@ public interface RecipeBrowserAccess {
         void render(GuiGraphicsExtractor graphics, int x, int y, int mouseX, int mouseY);
     }
 
+    /** A provider-owned action for one recipe. The desktop owns its frame, placement and pointer capture. */
+    interface RecipeButton {
+        /** Refresh state when the recipe is visible. Return false to hide the button. */
+        boolean update();
+        boolean active();
+        boolean pressed();
+        void render(GuiGraphicsExtractor graphics, int x, int y, int size, int mouseX, int mouseY);
+        List<Component> tooltip();
+        /** Simulate on press. Only commit on a matching release over the same button. */
+        boolean press(MouseButtonEvent event, boolean simulate);
+    }
+
     void tickRecipe(RecipeBrowserRecipe recipe);
 
     boolean canBookmarkRecipe(RecipeBrowserRecipe recipe);
