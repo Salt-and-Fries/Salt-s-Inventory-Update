@@ -13475,6 +13475,20 @@ public final class InWorldGameplayHarness {
                 LivingProbe.run();
                 return;
             }
+            if (SCENARIO.equals("journey")) {
+                add("journey-hud", () -> {}, () -> nativeScreen() == null, () -> capture("journey-hud"), 65);
+                add("journey-character", () -> InventoryDesktopScreen.openOrToggleCharacter(mc),
+                        () -> windowKind("CHARACTER") != null, () -> capture("journey-character"), 10);
+                add("journey-dismiss", InWorldGameplayHarness::closeWindows, () -> nativeScreen() == null, () -> {}, 8);
+                new org.siu.fixture.JourneyMapFlow(VersionInfo.MINECRAFT_VERSION,
+                        () -> (net.minecraft.client.gui.screens.Screen) nativeScreen(), name -> {
+                            check(name + "-native", sessions().isEmpty() && mc.player.containerMenu == mc.player.inventoryMenu);
+                            capture(name);
+                        }).schedule(InWorldGameplayHarness::add);
+                add("journey-return", () -> {}, () -> nativeScreen() == null && sessions().isEmpty()
+                        && mc.player.inventoryMenu.getCarried().isEmpty(), () -> capture("journey-return"), 15);
+                return;
+            }
             if (SCENARIO.equals("statuslayers")) {
                 var effects = new org.siu.fixture.StatusLayers(VersionInfo.MINECRAFT_VERSION,
                         loadedMods().containsKey("fabricloader"));

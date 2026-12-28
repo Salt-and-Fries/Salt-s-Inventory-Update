@@ -411,6 +411,17 @@ final class NativeReference {
         if (plan.scenario.equals("fzzy")) new ConfiguredProbe().fzzy();
         if (plan.scenario.equals("terrain") || plan.scenario.equals("terrainpack")) new ConfiguredProbe().terrain();
         if (plan.scenario.equals("editors")) new ConfiguredProbe().editors();
+        if (plan.scenario.equals("journey")) {
+            steps.add(new Step("journey-hud", () -> {}, () -> Client.screen(mc) == null, 65,
+                    () -> worldFrame("journey-hud")));
+            inventory("journey-character", 10);
+            new org.siu.fixture.JourneyMapFlow(plan.minecraft, () -> Client.screen(mc),
+                    name -> captureStandalone(name, "")).schedule((name, start, ready, verify, ticks) ->
+                            steps.add(new Step(name, start, ready, ticks, verify)));
+            steps.add(new Step("journey-return", () -> {}, () -> Client.screen(mc) == null
+                    && mc.player.containerMenu == mc.player.inventoryMenu && mc.player.inventoryMenu.getCarried().isEmpty(),
+                    15, () -> worldFrame("journey-return")));
+        }
         if (plan.scenario.equals("statuslayers")) {
             var effects = new org.siu.fixture.StatusLayers(plan.minecraft, ReferenceLoader.FABRIC);
             effects.settings((name, start, ready, verify, ticks) -> steps.add(new Step(name, start, ready, ticks, verify)),

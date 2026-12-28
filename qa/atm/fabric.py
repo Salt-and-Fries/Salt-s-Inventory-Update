@@ -477,6 +477,9 @@ def selection(mc, scenario):
     elif scenario == "modoptions":
         from . import modoptions
         files = modoptions.inputs(mc, "fabric")
+    elif scenario == "journey":
+        from . import journey
+        files = journey.inputs(mc, "fabric")
     elif scenario == "statuslayers":
         from . import statuslayers
         if mc == "26.3":
