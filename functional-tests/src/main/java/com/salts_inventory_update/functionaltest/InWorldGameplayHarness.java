@@ -13677,7 +13677,7 @@ public final class InWorldGameplayHarness {
                                         () -> nativeScreen() == null && sessions().isEmpty(), () -> {}, 8);
                             });
                 } else if (SCENARIO.equals("skyedit")) {
-                    new org.siu.fixture.SkyEditor(VersionInfo.MINECRAFT_VERSION, fabric,
+                    new org.siu.fixture.SkyEditor(VersionInfo.MINECRAFT_VERSION, fabric, false,
                             InWorldGameplayHarness::nativeScreen, InWorldGameplayHarness::setNativeScreen)
                             .schedule(InWorldGameplayHarness::add, verify, InWorldGameplayHarness::capture, () -> {
                                 add("sky-inventory", () -> InventoryDesktopScreen.openOrToggleInventory(mc),

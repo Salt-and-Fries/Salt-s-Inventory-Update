@@ -13,15 +13,16 @@ import net.minecraft.network.chat.Component;
 public final class SkyEditor {
     private static final String CLIENT = "fr.tathan.sky_aesthetics.client.";
     private final String version;
-    private final boolean fabric;
+    private final boolean fabric, reference;
     private final Supplier<Object> current;
     private final Consumer<Screen> open;
     private Screen parent, editor;
     private Object config;
 
-    public SkyEditor(String version, boolean fabric, Supplier<Object> current, Consumer<Screen> open) {
+    public SkyEditor(String version, boolean fabric, boolean reference, Supplier<Object> current, Consumer<Screen> open) {
         this.version = version;
         this.fabric = fabric;
+        this.reference = reference;
         this.current = current;
         this.open = open;
     }
@@ -39,7 +40,7 @@ public final class SkyEditor {
         if (!version.equals("1.21.1")) {
             steps.add("sky-pause", () -> open.accept(parent = new PauseScreen(true)),
                     () -> current.get() == parent, () -> {}, 6);
-            steps.add("sky-config", () -> open.accept(BuildingSettings.factory(version, fabric, "sky_aesthetics", parent)),
+            steps.add("sky-config", () -> open.accept(settings()),
                     () -> is("ConfigScreen") && WorkshopFixture.member(screen(), "configInstance") == config,
                     () -> capture.accept("sky-config"), 12);
             steps.add("sky-parent", this::escape, () -> current.get() == parent, () -> {}, 6);
@@ -68,6 +69,22 @@ public final class SkyEditor {
         inventory.run();
         steps.add("sky-resume", () -> {}, () -> current.get() == null && (editor == null || !preview()),
                 () -> world.accept("sky-resume"), 8);
+    }
+
+    private Screen settings() {
+        if (reference && fabric && version.equals("1.21.11")) {
+            // ExoConfig 0.3.0 discards the registration. Assert the upstream gap before
+            // capturing its own settings layout as a visual reference.
+            if (BuildingSettings.lookup(version, true, "sky_aesthetics", parent).isPresent())
+                throw new IllegalStateException("Sky Aesthetics now supplies a Mod Menu entry");
+            try {
+                return (Screen) Class.forName("fr.tathan.exoconfig.client.screen.ConfigScreen")
+                        .getConstructor(Screen.class, Object.class).newInstance(parent, config);
+            } catch (ReflectiveOperationException failure) {
+                throw new IllegalStateException("Cannot open the native Sky Aesthetics reference", failure);
+            }
+        }
+        return BuildingSettings.factory(version, fabric, "sky_aesthetics", parent);
     }
 
     private boolean is(String simple) {
