@@ -18,9 +18,11 @@ import net.minecraft.world.item.ItemStack;
 public final class GlyphGear {
     private final Minecraft mc = Minecraft.getInstance();
     private final String version;
+    private final boolean desktop;
     private final List<CatalogProbe> items;
 
-    public GlyphGear(String version) {
+    public GlyphGear(String version, boolean desktop) {
+        this.desktop = desktop;
         this.version = version;
         var remote = sample("remote", "ars_controle", "remote", "remote");
         var scroll = sample("scroll", "starbunclemania", "fluid_scroll_allow", "fluid scroll");
@@ -86,11 +88,23 @@ public final class GlyphGear {
         steps.add("glyph-pause", () -> show.accept(parent), () -> current.get() == parent, () -> {}, 6);
         steps.add("glyph-config", () -> show.accept(BuildingSettings.lookup(version, false, "ars_controle", parent)
                 .orElseThrow()), () -> sectionButton(current.get()) != null, () -> capture.accept("glyph-config"), 9);
+        steps.add("glyph-labels", () -> {}, () -> sectionButton(current.get()) != null, () -> {
+            var sections = BuildingSettings.widgets(current.get()).stream().filter(Button.class::isInstance)
+                    .filter(b -> b.visible && b.getY() > 0 && b.getY() < current.get().height - 34)
+                    .map(b -> b.getMessage().getString()).toList();
+            if (sections.size() != 11 || desktop && sections.stream().distinct().count() != sections.size())
+                throw new IllegalStateException("Indistinguishable Ars Controle configuration entries " + sections);
+        }, 3);
         steps.add("glyph-section", () -> {
             var button = sectionButton(current.get());
             HostedInput.click(current.get(), version, button.getX() + 6, button.getY() + 6);
         }, () -> current.get() != null && current.get().getClass().getName().equals(BuildingSettings.SECTION),
-                () -> capture.accept("glyph-section"), 10);
+                () -> {
+                    if (desktop && !BuildingSettings.widgets(current.get()).stream()
+                            .anyMatch(w -> w.getMessage().getString().contains("General")))
+                        throw new IllegalStateException("Missing General section in Precise Delay");
+                    capture.accept("glyph-section");
+                }, 10);
         steps.add("glyph-settings-return", () -> current.get().onClose(),
                 () -> sectionButton(current.get()) != null, () -> {}, 7);
         steps.add("glyph-settings-closed", () -> current.get().onClose(), () -> current.get() == parent, () -> {}, 6);
@@ -103,7 +117,11 @@ public final class GlyphGear {
             return null;
         return BuildingSettings.widgets(screen).stream().filter(Button.class::isInstance).map(Button.class::cast)
                 .filter(b -> b.visible && b.active && b.getY() > 0 && b.getY() < screen.height - 34)
-                .filter(b -> b.getMessage().getString().toLowerCase(java.util.Locale.ROOT).contains("server"))
+                .filter(b -> {
+                    var tooltip = WorkshopFixture.read(b, "getTooltip");
+                    return tooltip != null && ((Component) WorkshopFixture.member(tooltip, "message"))
+                            .getString().contains("glyph_precise_delay.toml");
+                })
                 .findFirst().orElse(null);
     }
 

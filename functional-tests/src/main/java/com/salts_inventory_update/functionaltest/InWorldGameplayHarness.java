@@ -13551,7 +13551,7 @@ public final class InWorldGameplayHarness {
                 return;
             }
             if (SCENARIO.equals("glyphgear")) {
-                var gear = new org.siu.fixture.GlyphGear(VersionInfo.MINECRAFT_VERSION);
+                var gear = new org.siu.fixture.GlyphGear(VersionInfo.MINECRAFT_VERSION, true);
                 addCatalog("glyphgear", gear.items());
                 gear.schedule(InWorldGameplayHarness::add,
                         action -> server(() -> { action.accept(player()); return null; }), InWorldGameplayHarness::taskDone,

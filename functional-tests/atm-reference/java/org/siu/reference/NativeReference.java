@@ -402,7 +402,7 @@ final class NativeReference {
                     name -> capture(name, "gateways:gate_pearl"));
         }
         if (plan.scenario.equals("glyphgear")) {
-            var gear = new org.siu.fixture.GlyphGear(plan.minecraft);
+            var gear = new org.siu.fixture.GlyphGear(plan.minecraft, false);
             new CreativeSearch().catalog("glyphgear", gear.items());
             gear.schedule((name, start, ready, verify, ticks) -> steps.add(new Step(name, start, ready, ticks, verify)),
                     this::server, () -> pending.isDone(),
