@@ -83,6 +83,7 @@ class FrameReview {
             boolean pocket = label.matches("pocket-([1-4](-(up|down|load|return))?|offhand|inspect|saved)");
             boolean starlight = label.matches("starlight-(crate|catalyst(-running)?|alloy(-(coolant|running|result))?|waxed|oxidized)");
             boolean coven = label.matches("cov-(wheel|distillery)-(processing|finished)");
+            boolean dyson = label.matches("dyson-((ejector|receiver)-preview|working|launched|charged)");
             boolean shellWheel = label.matches("shell-(cancel|depart|return)-wheel");
             boolean belt = label.matches("toolbelt-(storage|reopened|radial)");
             boolean requester = label.matches("ae2-request-(tail-disabled|tail-restored|return)");
@@ -99,7 +100,7 @@ class FrameReview {
                 notes.append(label).append(Files.isRegularFile(left) ? ",original only\n" : ",desktop only\n");
                 if (catalog || scoped || attachment || solidifier || coffee || water || xyTank || foundry || drawer || furnace || transferLabel || industrial || sushi || mystical || pipe || fluxName || chargingPort || requester || frequency || enderRows || ioScene || miner || moddedConduit || label.startsWith("cloud-") || create != null || label.equals("crashed-ship")
                         || label.startsWith("energy-") || label.startsWith("collector-")
-                        || label.startsWith("rf-") || refinedGrid(label) || belt || shellWheel || laserPage || label.startsWith("laser-node")
+                        || label.startsWith("rf-") || refinedGrid(label) || belt || shellWheel || dyson || laserPage || label.startsWith("laser-node")
                         || shelf || colony || ars || magica || relicHint || jewelry || astral || vest || aura || station || boat || meter || torch || room || pylon || pocket || starlight || coven || label.startsWith("occnet-order")
                         || apoth || thaum || device || bell || arcane || assembler || label.startsWith("classic-request") || scriptEditor(label)
                         || label.matches("idnet-(focus|search|rename|delete)")
@@ -191,6 +192,7 @@ class FrameReview {
             if (pocket) observation = comparePocket(label, a, b, missing);
             if (starlight) observation = compareStarlight(label, a, b, missing);
             if (coven) observation = compareCoven(label, a, b, missing);
+            if (dyson) observation = compareDyson(label, a, b);
             if (shellWheel) observation = compareShellPreview(label, a, b);
             if (belt) observation = compareBelt(label, a, b);
             if (label.matches("laser-node-(holder|removed|restored)")) observation = compareLaserHolder(label, a, b);
@@ -3359,6 +3361,40 @@ class FrameReview {
         if (page.pixels != 0 || displaced != 0 || sample != 0 || search != 0 || changed != ties
                 || !opening && (page.dx != 0 || page.dy != 0)) missing.add(label + " " + result);
         return result;
+    }
+
+    private static String compareDyson(String label, BufferedImage a, BufferedImage b) throws IOException {
+        if (a.getWidth() != 1280 || a.getHeight() != 900)
+            throw new IOException("Dyson requires the hosted scale-2 capture");
+        if (label.endsWith("-preview")) {
+            // Animation changes the grid phase. Sample the central footprint for
+            // the valid placement tint, away from the controller in the hand.
+            int original = hologram(a), desktop = hologram(b);
+            if (original < 18000 || desktop < 18000)
+                throw new IOException(label + " missing hologram " + original + "/" + desktop);
+            return "cyan preview pixels=" + original + "/" + desktop;
+        }
+        // Both layouts center the same Titanium surface. Only the title and
+        // player rows move independently. The launch progress bar animates.
+        boolean receiver = label.equals("dyson-charged");
+        int x = receiver ? 568 : 580;
+        int text = differences(a, b, x, 306, 226, 118, 0, -134);
+        int buttons = differences(a, b, 482, 434, 64, 28, 0, -134);
+        int gauge = differences(a, b, receiver ? 502 : 516, 310, 36, 110, 0, -134);
+        int slot = receiver ? 0 : differences(a, b, 474, 346, 40, 40, 0, -134);
+        String message = "info=" + text + " buttons=" + buttons + " gauge=" + gauge + " input=" + slot;
+        if (text + buttons + gauge + slot != 0) throw new IOException(label + " " + message);
+        return message;
+    }
+
+    private static int hologram(BufferedImage image) {
+        int cyan = 0;
+        for (int y = 230; y < 430; y++) for (int x = 540; x < 740; x++) {
+            int rgb = image.getRGB(x, y);
+            int red = rgb >> 16 & 255;
+            if ((rgb >> 8 & 255) > red + 90 && (rgb & 255) > red + 90) cyan++;
+        }
+        return cyan;
     }
 
     private static String compareShellPreview(String label, BufferedImage a, BufferedImage b) throws IOException {
