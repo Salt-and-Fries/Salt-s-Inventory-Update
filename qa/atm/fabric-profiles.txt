@@ -158,6 +158,11 @@ memoryprompt-1.21.1-fabric
 memoryprompt-26.1.2-fabric
 memoryprompt-26.2-fabric
 memoryprompt-26.3-fabric
+videomods-1.21.1-fabric
+videomods-1.21.11-fabric
+videomods-26.1.2-fabric
+videomods-26.2-fabric
+videomods-26.3-fabric
 skyedit-1.21.1-fabric
 skyedit-1.21.11-fabric
 skyedit-26.1.2-fabric

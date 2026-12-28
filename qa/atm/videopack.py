@@ -1,5 +1,5 @@
 """Video controls with the exact renderer and shader pack files in each ATM release."""
-from . import fabric, pack
+from . import catalogfiles, fabric, pack
 
 
 PROFILES = ("1.21.1", "26.1.2")
@@ -32,3 +32,36 @@ def stage(mc, game):
     if len(artifacts) != len(expected) or len(shaders) != (4 if legacy else 6):
         raise ValueError("Incomplete ATM graphics profile")
     return lock["neoforge"], expected, {"artifacts": artifacts, "shaderpacks": shaders}
+
+
+def inputs(mc, loader):
+    projects = {"sodium": "sodium", "sodium-extra": "sodium-extra" if loader == "fabric" else "sodium_extra",
+                "irisshaders": "iris", "iris-search": "iris_search", "euphoria-patches": "euphoria_patcher"}
+    return catalogfiles.inputs(mc, loader, projects, {}, ("Native",))
+
+
+def shaders(game):
+    # The newer pack supplies six original entries, enough to expose the
+    # search field even before Euphoria generates the two patched versions.
+    files = [pin for pin in pack.read_lock("atm11")["files"] if pin["path"].startswith("shaderpacks/")]
+    for pin in files:
+        pack.download(pin, game)
+    return files
+
+
+class Standalone:
+    PROFILES = ("1.21.1", "1.21.11", "26.1.2", "26.2", "26.3")
+    CHECKS = CHECKS
+    FRAMES = FRAMES
+
+    @staticmethod
+    def stage(mc, game):
+        files = inputs(mc, "neoforge")
+        iris = {"1.21.1": "1.8.14-beta.1", "1.21.11": "1.10.8", "26.1.2": "1.11.4",
+                "26.2": "1.11.4", "26.3": "1.12.3"}
+        expected = {"sodium": ("0.8.15" if mc.startswith("1.") else "0.9.4") + "+mc" + mc,
+                    "sodium_extra": ("0.9.7" if mc in ("1.21.1", "26.3") else "0.9.6") + "+mc" + mc,
+                    "iris": iris[mc] + "+mc" + mc, "iris_search": "1.9.0-neoforge",
+                    "euphoria_patcher": "1.11.8-r5.10.1-neoforge"}
+        return catalogfiles.runtime(mc, "neoforge"), expected, {
+            "artifacts": [fabric.artifact(pin, game) for pin in files], "shaderpacks": shaders(game)}

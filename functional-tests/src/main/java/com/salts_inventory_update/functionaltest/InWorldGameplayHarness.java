@@ -13658,7 +13658,7 @@ public final class InWorldGameplayHarness {
                         }, () -> overlay() == null);
                 return;
             }
-            if (SCENARIO.equals("settinglibs") || SCENARIO.equals("editors") || SCENARIO.equals("skyedit") || SCENARIO.equals("oracle") || SCENARIO.equals("videopack")
+            if (SCENARIO.equals("settinglibs") || SCENARIO.equals("editors") || SCENARIO.equals("skyedit") || SCENARIO.equals("oracle") || (SCENARIO.equals("videopack") || SCENARIO.equals("videomods"))
                     || SCENARIO.equals("terrain") || SCENARIO.equals("terrainpack") || SCENARIO.equals("libhooks")
                     || SCENARIO.equals("modoptions")) {
                 Consumer<String> verify = name -> {
@@ -13667,8 +13667,8 @@ public final class InWorldGameplayHarness {
                     capture(name);
                 };
                 boolean fabric = loadedMods().containsKey("fabricloader");
-                if (SCENARIO.equals("oracle") || SCENARIO.equals("videopack")) {
-                    boolean video = SCENARIO.equals("videopack");
+                if (SCENARIO.equals("oracle") || (SCENARIO.equals("videopack") || SCENARIO.equals("videomods"))) {
+                    boolean video = (SCENARIO.equals("videopack") || SCENARIO.equals("videomods"));
                     String prefix = video ? "video" : "oracle";
                     Runnable inventory = () -> {
                         add(prefix + "-inventory", () -> InventoryDesktopScreen.openOrToggleInventory(mc),

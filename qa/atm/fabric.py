@@ -483,6 +483,9 @@ def selection(mc, scenario):
     elif scenario == "oracle":
         from . import oracle
         files = oracle.inputs(mc, "fabric")
+    elif scenario == "videomods":
+        from . import videopack
+        files = videopack.inputs(mc, "fabric")
     elif scenario == "skyedit":
         from . import skyedit
         files = skyedit.inputs(mc, "fabric")

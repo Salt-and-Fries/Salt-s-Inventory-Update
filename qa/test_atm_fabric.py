@@ -161,7 +161,7 @@ class FabricFixtureTests(unittest.TestCase):
                                       "227639": "twilightforest", "1294777": "exoconfig"})
                     if profile.startswith(("compasses-", "compasssaved-")):
                         names.update({"252848": "naturescompass", "491794": "explorerscompass", "419699": "architectury"})
-                    if profile.startswith(("macaw-", "building-", "catalogitems-", "configured-", "settinglibs-", "fzzy-", "terrain-", "editors-", "libhooks-", "worldflow-", "drawlayers-", "statuslayers-", "journey-", "glassbrush-", "camp-", "modreports-", "shrink-", "carrytools-", "lobby-", "memoryprompt-", "skyedit-", "oracle-", "modoptions-")):
+                    if profile.startswith(("macaw-", "building-", "catalogitems-", "configured-", "settinglibs-", "fzzy-", "terrain-", "editors-", "libhooks-", "worldflow-", "drawlayers-", "statuslayers-", "journey-", "glassbrush-", "camp-", "modreports-", "shrink-", "carrytools-", "lobby-", "memoryprompt-", "skyedit-", "videomods-", "oracle-", "modoptions-")):
                         mod = pin["mod"]
                     if profile.startswith("jeitabs-") and "mod" in pin:
                         mod = pin["mod"]
@@ -514,6 +514,10 @@ class FabricFixtureTests(unittest.TestCase):
                 elif profile.startswith("oracle-"):
                     self.assertEqual(set(expected), {"fabric-api", "fabricloader", "oracle_index", "architectury"})
                     self.assertEqual(reference.blocks("oracle", mc, loader="fabric"), {})
+                elif profile.startswith("videomods-"):
+                    self.assertEqual(set(expected), {"fabric-api", "fabricloader", "sodium", "sodium-extra",
+                                                     "iris", "iris_search", "euphoria_patcher"})
+                    self.assertEqual(reference.blocks("videomods", mc, loader="fabric"), {})
                 elif profile.startswith("skyedit-"):
                     modules = {"fabric-api", "fabricloader", "sky_aesthetics"}
                     if mc != "1.21.1":

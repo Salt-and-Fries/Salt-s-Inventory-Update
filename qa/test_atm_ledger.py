@@ -278,7 +278,7 @@ class AtmLedgerTest(unittest.TestCase):
             (("oracle",), ("1.21.1", "26.1.2")),
             (("carrytools",), ("1.21.1", "26.1.2", "26.2", "26.3")),
             (("shrink",), ("1.21.1", "1.21.11", "26.1.2", "26.3")),
-            (("elevators", "skyedit"), all_versions[1:]),
+            (("elevators", "skyedit", "videomods"), all_versions[1:]),
             (("villagesdata",), ("1.21.11", "26.1.2", "26.2", "26.3")),
             (("villagesprod",), ("26.1.2", "26.2", "26.3")),
             (("yungs",), ("1.20.1", "1.21.1", "26.1.2")),

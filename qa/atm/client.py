@@ -75,6 +75,7 @@ PANELS["memoryprompt"] = memoryprompt
 PANELS["skyedit"] = skyedit
 PANELS["oracle"] = oracle
 PANELS["videopack"] = videopack
+PANELS["videomods"] = videopack.Standalone
 PANELS["modoptions"] = modoptions
 PANELS["frontmenu"] = frontmenu
 PANELS["enchants"] = enchants
@@ -206,6 +207,8 @@ def prepare(profile, directory, *, reference=False):
         ftb.configure(version, game)
     if loader == "fabric":
         data, expected = fabric.stage(version, scenario, directory)
+        if scenario == "videomods":
+            data["shaderpacks"] = videopack.shaders(game)
         if scenario == "catalogitems":
             data["packMetadata"] = catalogitems.configure(version, game)
         if scenario == "bindings":
@@ -1715,7 +1718,7 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
                 required.add("options-drops-absent")
         if scenario == "journey" and loader == "fabric" and mc in ("1.20.1", "1.21.1"):
             required.update(("journey-distinct", "journey-custom", "journey-custom-cancel"))
-        if scenario == "videopack":
+        if scenario in ("videopack", "videomods"):
             required.update(name + "-native" for name in videopack.FRAMES if name != "video-inventory")
         if scenario == "oracle":
             required.update(name + "-native" for name in oracle.FRAMES if name != "oracle-inventory")
