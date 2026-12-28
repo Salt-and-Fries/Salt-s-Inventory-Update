@@ -1,4 +1,10 @@
 """Open Oracle Index and navigate a search result from its own bundled book."""
+import hashlib
+import io
+import os
+from urllib.request import urlopen
+from zipfile import ZipFile
+
 from . import catalogfiles, fabric
 
 PROFILES = ("1.21.1", "26.1.2")
@@ -7,6 +13,28 @@ SCREENS.update(dict.fromkeys(("oracle-search", "oracle-results", "oracle-back"),
 SCREENS["oracle-inventory"] = "net.minecraft.client.gui.screens.inventory.InventoryScreen"
 FRAMES = set(SCREENS)
 CHECKS = FRAMES | {"oracle-dismiss", "oracle-exit", "oracle-return"}
+
+
+def configure(directory):
+    # Both publishers' loader builds include ONNX Runtime 1.20.0 for Windows only.
+    # Keep the pack jar and Java classes intact. Give both isolated Linux captures
+    # the matching JNI libraries using ONNX Runtime's own native path property.
+    url = "https://repo.maven.apache.org/maven2/com/microsoft/onnxruntime/onnxruntime/1.20.0/onnxruntime-1.20.0.jar"
+    with urlopen(url, timeout=120) as response:
+        archive = response.read(128 * 1024 * 1024)
+    if hashlib.sha512(archive).hexdigest() != (
+        "611fc496b9022ae200a2795ec764a6ec4972f50e76d5ffc6121f6c3c9bb6a3e4"
+        "1bbd525815d0da9e04924ad24ee5f83f8f15deccbc466d0eccc6b5e1b319e619"
+    ):
+        raise RuntimeError("Unexpected ONNX Runtime archive")
+    natives = directory / "onnx"
+    natives.mkdir()
+    with ZipFile(io.BytesIO(archive)) as jar:
+        for name in ("libonnxruntime.so", "libonnxruntime4j_jni.so"):
+            (natives / name).write_bytes(jar.read("ai/onnxruntime/native/linux-x64/" + name))
+    os.environ["JAVA_TOOL_OPTIONS"] = (os.environ.get("JAVA_TOOL_OPTIONS", "")
+                                        + f" -Donnxruntime.native.path={natives}").strip()
+    print("Oracle Index search fixture uses isolated ONNX Runtime 1.20.0 Linux libraries")
 
 
 def inputs(mc, loader):

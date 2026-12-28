@@ -197,6 +197,8 @@ def prepare(profile, directory, *, reference=False):
         PANELS[scenario].configure(version, game)
     if scenario == "memoryprompt":
         memoryprompt.configure(game)
+    if scenario == "oracle":
+        oracle.configure(directory)
     if scenario == "waystones":
         mode = waystones.configure(version, loader, game)
     if scenario == "ftb":
