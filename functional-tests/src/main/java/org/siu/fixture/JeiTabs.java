@@ -27,6 +27,9 @@ public enum JeiTabs {
     SNIFF(Items.TORCHFLOWER_SEEDS, false, "cy.jdkdigital.jearchaeology.jei.SniffRecipeCategory"),
     TEMPLATE(Items.COAST_ARMOR_TRIM_SMITHING_TEMPLATE, true,
             "com.buuz135.smithingtemplateviewer.jei.JEISmithingViewerCategory"),
+    SOURCELINK("starbunclemania:fluid_sourcelink", true, "alexthw.starbunclemania.jei.FluidLinkRecipeCategory"),
+    CUTTING(Items.BEEF, true, "dev.qther.ars_unification.client.jei.CutRecipeCategory"),
+    FLATTEN(Items.GOLD_INGOT, true, "dev.qther.ars_unification.client.jei.PressRecipeCategory"),
     TAP(Items.CRYING_OBSIDIAN, true, "cy.jdkdigital.treetap.compat.jei.TapExtractRecipeCategory"),
     COBBLE(Items.COBBLESTONE, false, "cy.jdkdigital.cobblegengalore.compat.jei.BlockGenRecipeCategory"),
     SCUTE("minecraft:armadillo_scute", true, "mezz.jei.library.plugins.jei.info.IngredientInfoRecipeCategory"),
@@ -88,9 +91,13 @@ public enum JeiTabs {
     }
 
     public static List<JeiTabs> pages(Map<String, ?> mods, String version) {
+        if (mods.containsKey("starbunclemania"))
+            return mods.containsKey("ars_unification") ? List.of(SOURCELINK, CUTTING, FLATTEN) : List.of(SOURCELINK);
         if (mods.containsKey("treetap") || mods.containsKey("cobblegengalore")) {
             var pages = new ArrayList<JeiTabs>();
-            if (mods.containsKey("treetap")) pages.add(TAP);
+            if (mods.containsKey("starbunclemania"))
+            return mods.containsKey("ars_unification") ? List.of(SOURCELINK, CUTTING, FLATTEN) : List.of(SOURCELINK);
+        if (mods.containsKey("treetap")) pages.add(TAP);
             if (mods.containsKey("cobblegengalore")) pages.add(COBBLE);
             if (mods.containsKey("hardenedarmadillos")) pages.add(SCUTE);
             return pages;
@@ -130,6 +137,7 @@ public enum JeiTabs {
             // Hover the source, result or rich info field in the plugin's own layout.
             record Point(int x, int y) {}
             Point target = switch (this) {
+                case SOURCELINK, CUTTING, FLATTEN -> new Point(14, 13);
                 case TAP -> new Point(26, 35);
                 case COBBLE -> new Point(63, 35);
                 case SCUTE -> new Point(85, 9);

@@ -126,3 +126,25 @@ def stage(version, game):
                     occultism="1.158.0", modonomicon="1.79.3", curios="5.14.1+1.20.1",
                     geckolib="4.8.6", smartbrainlib="1.15")
     return PROFILES[version], expected, {"source": "forge", "artifacts": artifacts}
+
+
+def library(mc, game, *, extra=()):
+    """Stage Ars without the full terminal, summoning and storage addon family."""
+    classic = mc == "1.20.1"
+    if classic:
+        runtime = PROFILES[mc]
+        gecko, = (pin for pin in ae2.FORGE_FILES if pin[0] == 388172)
+        files = [next(pin for pin in relics.FORGE if pin["project"] == 309927)]
+        files.extend({"project": project, "file": file, "path": "mods/" + name, "size": size, "sha512": digest}
+                     for project, file, name, size, digest in (*FORGE, gecko) if project in (401955, 306770, 388172))
+        expected = dict(ars_nouveau="4.12.7", curios="5.14.1+1.20.1", patchouli="1.20.1-85-FORGE",
+                        geckolib="4.8.6")
+    else:
+        lock = pack.read_lock("atm10")
+        runtime = lock["neoforge"]
+        files = [pin for pin in lock["files"] if pin["project"] in (401955, 388172, 309927, *extra)]
+        expected = dict(ars_nouveau="5.14.0", curios="9.6.1+1.21.1", geckolib="4.9.6")
+    for pin in files:
+        pack.download(pin, game)
+    artifacts = forge.artifacts(game, files) if classic else []
+    return runtime, expected, {"source": "forge" if classic else "atm10", "files": files, "artifacts": artifacts}
