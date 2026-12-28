@@ -8,6 +8,7 @@
     "RecipeMenuMixin",
     "CraftingFeedbackMixin",
     "EncodingFeedbackMixin",
+    "ArcaneAssemblerInkMixin",
     "ArcaneAssemblerTooltipMixin",
     "ArcaneTermMenuMixin",
     "ArcaneVisInkMixin",

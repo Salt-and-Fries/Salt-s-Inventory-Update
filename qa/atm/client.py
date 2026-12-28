@@ -87,7 +87,7 @@ PROFILES = (*fabric.PROFILES, "atm10-client", "atm11-client", "mekanism-1.20.1",
             "infinity-1.20.1", "infinity-1.21.1", "infinity-26.1.2",
             "aeflux-1.20.1", "aeflux-1.21.1", "aeflux-26.1.2", "aekeys-1.20.1", "aekeys-1.21.1", "aekeys-26.1.2",
             "enderdrives-1.20.1", "enderdrives-1.21.1", "enderdrives-26.1.2",
-            "aearcane-1.21.1", "aearcane-26.1.2",
+            "aearcane-1.21.1", "aearcane-26.1.2", aearcane.AUDIT_PROFILE,
             *(f"waystones-{mc}" for mc in waystones.PINS), "tanks-1.20.1", "tanks-1.21.1", "tanks-26.1.2", "mounted-1.21.1",
             "mounted-1.20.1", "mountedpack-1.20.1", "mountedpack-1.21.1", *(f"mobile-{mc}" for mc in tanks.PACK_PROFILES | tanks.PORT_PROFILES),
             "backpack-1.20.1", "backpack-1.21.1", "backpack-1.21.11", "backpack-26.1.2", "backpack-26.2", "backpack-26.3",
@@ -152,6 +152,8 @@ def loader_for(version):
 def scenario_for(profile):
     if profile == compasses.SAVED:
         return "compasses"
+    if profile == aearcane.AUDIT_PROFILE:
+        return "aearcane"
     # Same routes, independent receipts for the Forge machines with and without JEI.
     return "mekanism" if profile == "mekjei-1.20.1" else profile.partition("-")[0]
 
@@ -305,7 +307,7 @@ def prepare(profile, directory, *, reference=False):
             if scenario == "aeflux":
                 receipt["energyImport"] = aeflux.enable_import(version, game)
         elif scenario == "aearcane":
-            runtime, expected, receipt = aearcane.stage(version, destination)
+            runtime, expected, receipt = aearcane.stage(version, destination, stable=profile == aearcane.AUDIT_PROFILE)
         elif scenario == "aekeys":
             runtime, expected, receipt = aekeys.stage(version, destination)
         else:

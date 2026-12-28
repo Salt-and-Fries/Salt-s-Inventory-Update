@@ -148,6 +148,17 @@ class AeNetworkFixtures(unittest.TestCase):
         for mc in ("26.2", "26.3"):
             self.assertNotIn("merequester", ae2.PINS[mc][1])
 
+    def test_arcane_stable_profile_keeps_the_pack_dependencies(self):
+        self.assertIn(aearcane.AUDIT_PROFILE, reference.PROFILES)
+        self.assertEqual(client.scenario_for(aearcane.AUDIT_PROFILE), "aearcane")
+        with patch.object(pack, "download"):
+            runtime, mods, receipt = aearcane.stage("26.1.2", Path("fixtures"), stable=True)
+            pack_runtime, pack_mods, pinned = aearcane.stage("26.1.2", Path("fixtures"))
+        self.assertEqual(runtime, pack_runtime)
+        self.assertEqual(mods, {**pack_mods, "appliedthaumaturge": "1.0.0"})
+        self.assertEqual([entry["file"] for entry in receipt["files"]],
+                         [9090736 if entry["project"] == 1718689 else entry["file"] for entry in pinned["files"]])
+
     def test_arcane_and_essentia_profiles_include_both_terminal_parents(self):
         for version, release in (("1.21.1", 9979840), ("26.1.2", 9979852)):
             with self.subTest(version=version), patch.object(pack, "download") as download:

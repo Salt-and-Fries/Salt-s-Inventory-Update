@@ -62,6 +62,7 @@ class FrameReview {
             boolean relicHint = label.matches("relics-(hint|hold|remap)");
             boolean apoth = label.matches("apoth-((ender_)?(library|gem_case)(-.+)?|(vanilla|table|raven)-fuel)");
             boolean thaum = label.startsWith("thaum-");
+            boolean assembler = label.equals("ae2-arcane_assembler");
             boolean arcane = label.matches("ae2-(arcane|wireless)-vis(-low|-craft)?");
             boolean bell = files.contains("bell-seal.png") && label.startsWith("bell-");
             boolean device = label.matches("gear-(pouch|harness|mirror)(-left)?(-used)?"
@@ -97,7 +98,7 @@ class FrameReview {
                         || label.startsWith("energy-") || label.startsWith("collector-")
                         || label.startsWith("rf-") || refinedGrid(label) || belt || laserPage || label.startsWith("laser-node")
                         || shelf || colony || ars || magica || relicHint || jewelry || astral || vest || aura || station || boat || meter || torch || room || pylon || pocket || starlight || coven || label.startsWith("occnet-order")
-                        || apoth || thaum || device || bell || arcane || label.startsWith("classic-request") || scriptEditor(label)
+                        || apoth || thaum || device || bell || arcane || assembler || label.startsWith("classic-request") || scriptEditor(label)
                         || label.matches("idnet-(focus|search|rename|delete)")
                         || label.startsWith("transmog-") || label.matches("overlays-(filter|off)")
                         || label.startsWith("ada-") || (label.startsWith("gis-") && !label.matches("gis-(face|reset)"))
@@ -169,6 +170,7 @@ class FrameReview {
             if (relicHint) observation = compareResearchHint(label, a, b, files.contains("relics-open.png"), missing);
             if (apoth) observation = compareApoth(label, a, b, missing);
             if (thaum) observation = compareThaum(label, a, b, missing);
+            if (assembler) observation = compareAssemblerVis(a, b, missing);
             if (arcane) observation = compareArcaneVis(label, a, b, missing);
             if (device) observation = compareThaumDevice(label, a, b, missing);
             if (bell) observation = compareThaumBell(label, a, b, missing);
@@ -1854,6 +1856,49 @@ class FrameReview {
     // Native backgrounds leave the corners and the spaces around each health
     // pip transparent. Use the publisher's alpha channel, never a screenshot diff,
     // to identify every opaque texel, including the slots and their live content.
+    private static String compareAssemblerVis(BufferedImage a, BufferedImage b, java.util.List<String> missing)
+            throws IOException {
+        if (a.getWidth() != 1280 || a.getHeight() != 900)
+            throw new IOException("Expected scale-2 Arcane Assembler captures");
+        var shift = align(b, a.getRGB(480, 262, 180, 14, null, 0, 180), 480, 262, 180, 14, -240, 240, 2, 480);
+        int body = differences(a, b, 472, 280, 324, 164, shift.dx, shift.dy)
+                - differences(a, b, 682, 322, 100, 14, shift.dx, shift.dy);
+        // Only the balance varies between world seeds. The publisher centers the entire line.
+        int oldEnd = 0, newEnd = 0, original = 0, color = 0, digits = 0, previous = 0;
+        for (int y = 322; y < 336; y++) for (int x = 682; x < 782; x++) {
+            int left = a.getRGB(x, y) & 0xffffff;
+            int right = b.getRGB(x + shift.dx, y + shift.dy) & 0xffffff;
+            if (left != 0xcbccd4) {
+                if (original != 0 && original != left) throw new IOException("Mixed original assembler label colors");
+                original = left;
+                oldEnd = Math.max(oldEnd, x);
+                previous++;
+            }
+            if (right != 0xcbccd4) {
+                if (color != 0 && color != right) throw new IOException("Mixed desktop assembler label colors");
+                color = right;
+                newEnd = Math.max(newEnd, x);
+                digits++;
+            }
+        }
+        if (oldEnd < 740 || newEnd < 740) throw new IOException("Missing assembler Vis balance");
+        int suffix = 0, changed = 0;
+        for (int y = 322; y < 336; y++) for (int offset = 0; offset < 43; offset++) {
+            boolean before = (a.getRGB(oldEnd - offset, y) & 0xffffff) == original;
+            boolean after = (b.getRGB(newEnd - offset + shift.dx, y + shift.dy) & 0xffffff) == color;
+            if (before) suffix++;
+            if (before != after) changed++;
+        }
+        double contrast = (luminance(0xcbccd4) + .05) / (luminance(color) + .05);
+        String result = "title=" + shift.pixels + " body=" + body + " suffix=" + suffix + " changed=" + changed
+                + " digits=" + (previous - suffix) + "/" + (digits - suffix)
+                + " contrast=" + Math.round(contrast * 100) / 100.0;
+        if (shift.pixels != 0 || body != 0 || changed != 0 || suffix < 75 || Math.min(previous, digits) - suffix < 8
+                || !(original == 0x6d6deb && color == 0x293585 || original == 0x6e6eee && color == 0x293687)
+                || contrast < 4.5) missing.add("Arcane Assembler balance or panel changed " + result);
+        return result;
+    }
+
     private static String compareArcaneVis(String label, BufferedImage a, BufferedImage b,
             java.util.List<String> missing) throws IOException {
         if (a.getWidth() != 1280 || a.getHeight() != 900 || b.getWidth() != 1280 || b.getHeight() != 900)

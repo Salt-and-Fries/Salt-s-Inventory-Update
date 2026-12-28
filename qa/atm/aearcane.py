@@ -6,6 +6,11 @@ from . import ae2, aekeys, pack, scans
 PORT = {"project": 1718689, "file": 9979840, "path": "mods/appliedthaumaturge-1.21.1-1.1.1-BETA.jar",
         "size": 1476301, "sha512": "4a393e9b93273f2de17804dc396300bf2e5c1461e685c5df05235b45afcc0f0b"
                                  "55dae5d50d558075a7349883a4695db418bde3b03cb321c520da00ed1c00c94e"}
+# The audit selected the stable 26.1.2 release. ATM11 separately pins a newer beta.
+AUDIT_PROFILE = "aearcanestable-26.1.2"
+STABLE = {"project": 1718689, "file": 9090736, "path": "mods/appliedthaumaturge-1.0.0.jar",
+          "size": 1469452, "sha512": "2132a9581e887de2825d32896be2fac07b580331bdc8119d38934499b1ad8a42"
+                                    "95d5ce259e0e61363cac1ae2c3bf81a58d14e854c709bb49dd324eef478d052a"}
 NS = "appliedthaumaturge:"
 CLIENT = "com.traverse.appliedthaumaturge.client."
 WIRELESS = "com.traverse.appliedthaumaturge.integration.wtlib.client."
@@ -46,13 +51,19 @@ for bus in ("import", "export", "storage"):
     CHECKS.update((label + "-filtered", label + "-authority"))
 
 
-def stage(version, game):
+def stage(version, game, *, stable=False):
+    if stable and version != "26.1.2":
+        raise ValueError("The stable audit release is for NeoForge 26.1.2")
     source, pins = ae2.PINS[version]
     runtime, expected, receipt = scans.stage(version, game)
     expected.update({key: pins[key] for key in ("ae2", "guideme", "ae2wtlib", "ae2wtlib_api")})
     expected["appliedthaumaturge"] = "1.21.1-1.1.1-BETA" if version == "1.21.1" else "1.2.1-BETA"
     files = {entry["project"]: entry for entry in pack.read_lock(source)["files"]}
-    additions = [files[223794], files[1173950], files[459929], PORT if version == "1.21.1" else files[1718689]]
+    target = PORT if version == "1.21.1" else files[1718689]
+    if stable:
+        target = STABLE
+        expected["appliedthaumaturge"] = "1.0.0"
+    additions = [files[223794], files[1173950], files[459929], target]
     for pin in additions:
         pack.download(pin, game)
     receipt["files"].extend(additions)
