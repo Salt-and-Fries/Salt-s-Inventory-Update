@@ -541,6 +541,16 @@ final class NativeReference {
                     && mc.player.containerMenu == mc.player.inventoryMenu && mc.player.inventoryMenu.getCarried().isEmpty(),
                     15, () -> worldFrame("journey-return")));
         }
+        if (plan.scenario.equals("notices") || plan.scenario.equals("noticecatalog")) {
+            new org.siu.fixture.ToastLayers(plan.minecraft).schedule(
+                    (name, start, ready, verify, ticks) -> steps.add(new Step(name, start, ready, ticks, verify)),
+                    () -> Client.screen(mc, new InventoryScreen(mc.player)), () -> Client.screen(mc) instanceof InventoryScreen,
+                    () -> Client.screen(mc).onClose(), () -> Client.screen(mc) == null && mc.player.inventoryMenu.getCarried().isEmpty(),
+                    name -> {
+                        if (Client.screen(mc) == null) worldFrame(name);
+                        else capture(name, "");
+                    });
+        }
         if (plan.scenario.equals("statuslayers")) {
             var effects = new org.siu.fixture.StatusLayers(plan.minecraft, ReferenceLoader.FABRIC);
             effects.settings((name, start, ready, verify, ticks) -> steps.add(new Step(name, start, ready, ticks, verify)),
@@ -18127,7 +18137,7 @@ final class NativeReference {
         if (finished || ++ticks < 15) return;
         mc = Minecraft.getInstance();
         try {
-            Client.clearToasts(mc);
+            if (!plan.scenario.equals("notices") && !plan.scenario.equals("noticecatalog")) Client.clearToasts(mc);
             if (step == null && mc.player == null && Client.overlay(mc)) return;
             if (!pending.isDone()) {
                 checkDeadline();

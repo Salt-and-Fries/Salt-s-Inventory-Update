@@ -13790,6 +13790,15 @@ public final class InWorldGameplayHarness {
                         && mc.player.inventoryMenu.getCarried().isEmpty(), () -> capture("journey-return"), 15);
                 return;
             }
+            if (SCENARIO.equals("notices") || SCENARIO.equals("noticecatalog")) {
+                new org.siu.fixture.ToastLayers(VersionInfo.MINECRAFT_VERSION).schedule(InWorldGameplayHarness::add,
+                        () -> InventoryDesktopScreen.openOrToggleInventory(mc), () -> windowKind("INVENTORY") != null
+                                && sessions().isEmpty() && mc.player.containerMenu == mc.player.inventoryMenu,
+                        InWorldGameplayHarness::closeWindows,
+                        () -> nativeScreen() == null && mc.player.inventoryMenu.getCarried().isEmpty(),
+                        InWorldGameplayHarness::capture);
+                return;
+            }
             if (SCENARIO.equals("statuslayers")) {
                 var effects = new org.siu.fixture.StatusLayers(VersionInfo.MINECRAFT_VERSION,
                         loadedMods().containsKey("fabricloader"));
@@ -42363,7 +42372,7 @@ public final class InWorldGameplayHarness {
             wallsTransitionSamples.add(((Number)call(ClassFor("com.salts_inventory_update.spatial.SpatialMovementTransition"),"blend")).doubleValue());
             wallsCameraSamples.add(((net.minecraft.world.phys.Vec3)spatialCameraPosition()).distanceTo(mc.player.getEyePosition()));
         }
-        clearQaToasts.run();
+        if (!SCENARIO.equals("notices") && !SCENARIO.equals("noticecatalog")) clearQaToasts.run();
         if(Files.exists(output.resolve("abort.request"))){record("suite-aborted","FAIL","Explicit QA abort requested");finish();return;}
         if(elapsedTicks<15) return;
         // Creating a world while the initial splash overlay is still present leaves
