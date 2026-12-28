@@ -15016,7 +15016,7 @@ public final class InWorldGameplayHarness {
                 return;
             }
             add("pack-menus", () -> {
-                org.siu.fixture.PackMenus.record(output);
+                org.siu.fixture.PackMenus.record(output, VersionInfo.MINECRAFT_VERSION);
                 var api = com.salts_inventory_update.api.client.desktop.DesktopClientApi.supportedMenuIds();
                 var advertised = com.salts_inventory_update.client.automatic.AutomaticNativeWindow.advertisedMenuIds(api);
                 try {

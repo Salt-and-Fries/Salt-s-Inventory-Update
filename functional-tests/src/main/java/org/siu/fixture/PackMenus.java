@@ -18,11 +18,16 @@ import net.minecraft.world.inventory.MenuType;
 public final class PackMenus {
     private PackMenus() { }
 
-    public static void record(Path directory) {
+    public static void record(Path directory, String version) {
         var menus = new TreeMap<String, String>();
         for (var menu : BuiltInRegistries.MENU)
             menus.put(BuiltInRegistries.MENU.getKey(menu).toString(), "");
         try {
+            var environment = Class.forName("net.neoforged.fml.loading.FMLEnvironment");
+            boolean production = version.equals("1.21.1") ? environment.getField("production").getBoolean(null)
+                    : (boolean) environment.getMethod("isProduction").invoke(null);
+            if (!production) throw new IllegalStateException("Full packs require the production NeoForge client");
+            System.out.println("SIU_PACK NeoForge production=true");
             for (var field : MenuScreens.class.getDeclaredFields()) {
                 if (!Modifier.isStatic(field.getModifiers()) || !Map.class.isAssignableFrom(field.getType())) continue;
                 field.setAccessible(true);
@@ -39,7 +44,7 @@ public final class PackMenus {
                 throw new IllegalStateException("No vanilla furnace screen in menu registry");
             Files.createDirectories(directory);
             Files.writeString(directory.resolve("pack-menus.json"), new GsonBuilder().setPrettyPrinting().create().toJson(menus));
-        } catch (IllegalAccessException failure) {
+        } catch (ReflectiveOperationException failure) {
             throw new IllegalStateException("Cannot read Minecraft menu registry", failure);
         } catch (IOException failure) {
             throw new UncheckedIOException(failure);

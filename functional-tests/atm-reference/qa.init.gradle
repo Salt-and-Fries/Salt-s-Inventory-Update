@@ -22,7 +22,7 @@ gradle.projectsEvaluated {
             target.configurations.detachedConfiguration(target.dependencies.create('org.ow2.asm:asm:9.8')) : null
     def productionFabric = scenario == 'villagesprod'
     if (productionFabric) target.apply(from: root.file('functional-tests/atm-reference/fabric-production.gradle'))
-    def productionNeo = neo && ((scenario == 'thaumgear' && mc == '1.21.1') ||
+    def productionNeo = neo && (scenario in ['atm10', 'atm11'] || (scenario == 'thaumgear' && mc == '1.21.1') ||
             (scenario in ['videomods', 'villages'] && mc == '1.21.11') ||
             (scenario == 'theurgy' && mc in ['26.1.2', '26.2']))
     if (productionNeo) target.apply(from: root.file('functional-tests/atm-reference/neoforge-production.gradle'))

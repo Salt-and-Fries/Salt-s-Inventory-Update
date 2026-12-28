@@ -52,7 +52,7 @@ gradle.projectsEvaluated {
     def productionFabric = stagedClient && fullScenario == 'villagesprod'
     if (productionFabric) target.apply(from: root.file('functional-tests/atm-reference/fabric-production.gradle'))
     // Iris casts the graphics device to GlDevice. NeoForge development runs wrap it.
-    def productionNeo = stagedClient && loader == 'neoforge' && ((fullScenario == 'thaumgear' && mc == '1.21.1') ||
+    def productionNeo = stagedClient && loader == 'neoforge' && (fullScenario in ['atm10', 'atm11'] || (fullScenario == 'thaumgear' && mc == '1.21.1') ||
             (fullScenario in ['videomods', 'villages'] && mc == '1.21.11'))
     if (productionNeo) target.apply(from: root.file('functional-tests/atm-reference/neoforge-production.gradle'))
     def production = target.tasks.named(target.tasks.findByName('remapJar') != null ? 'remapJar' :

@@ -355,7 +355,7 @@ final class NativeReference {
                 () -> Client.screen(mc) == null, 15, () -> {}));
         steps.add(new Step("world-fixture", () -> server(this::platform), () -> origin != null, 10, () -> {}));
         if (plan.scenario.startsWith("atm")) {
-            steps.add(new Step("pack-menus", () -> org.siu.fixture.PackMenus.record(output), () -> true, 1, () -> {}));
+            steps.add(new Step("pack-menus", () -> org.siu.fixture.PackMenus.record(output, plan.minecraft), () -> true, 1, () -> {}));
             steps.add(new Step("pack-recipes-ready", () -> {}, org.siu.fixture.PackFrames::recipesReady,
                     20, () -> {}));
             var packFrames = new org.siu.fixture.PackFrames();
