@@ -43,7 +43,7 @@ CHECKS = {label + "-formed" for label in ROUTES}
 CHECKS.update(("er-start-server", "er-stop-server", "er-cyanite-server", "er-cyanite-conserved"))
 CHECKS.update(("er-fueled", "er-generated", "er-charged-return",
                "er-fuel-inside", "er-waste-separate", "er-fuel-conserved", "er-waste-inside",
-               "er-waste-conserved", "er-sustained"))
+               "er-waste-manual", "er-waste-conserved", "er-sustained"))
 for label, (_, _, count) in ROUTES.items():
     checks = ("layout", "conserved", "captured-session", "session-closed") if count else ("dashboard", "return")
     CHECKS.update(label + "-" + name for name in checks)

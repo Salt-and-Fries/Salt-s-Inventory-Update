@@ -781,7 +781,7 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         menus = set(mgu.blocks(mc))
         frames.update(mgu.STATES)
         required.update(("mgu-xpsolidifier-pour", "mgu-output-reject", "mgu-jelly-server",
-                         "mgu-exported-server", "mgu-reject-baby", "mgu-loaded-server"))
+                         "mgu-blade-returned", "mgu-exported-server", "mgu-reject-baby", "mgu-loaded-server"))
         frames.update(label + "-active" for label in menus)
         required.update(label + "-" + suffix for label in menus
                         for suffix in ("menu-type", "api-definition", "session-closed", "server"))
@@ -890,7 +890,7 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         required.update(name + "-standalone" for name in dire.COPIER)
         required.update(name + "-server" for name in dire.FRAMES)
         required.update(name + suffix for name in dire.PORTABLE for suffix in ("-held", "-gauge"))
-        required.update(("dire-fuel-accounted", "dire-fuel-quick-accounted"))
+        required.update(("dire-fuel-accounted", "dire-fuel-focus", "dire-fuel-quick-accounted"))
         required.add("dire-sensor-properties")
         required.update(name + "-menu-type" for name in menus)
         required.update(name + "-" + suffix for name in dire.ITEMS

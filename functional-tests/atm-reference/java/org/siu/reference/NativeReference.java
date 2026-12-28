@@ -13676,6 +13676,17 @@ final class NativeReference {
                             require(control.changed(p.containerMenu), "Unsynced machine setting " + control.property()))));
                 }
                 steps.add(new Step(name + "-active", () -> {}, () -> true, 5, () -> capture(name + "-active", id)));
+                if (name.equals(GrindingFixture.SAW)) {
+                    var blade = Client.item(GrindingFixture.BLADE);
+                    GrindingFixture.removeBlade((key, start, ready, verify, ticks) ->
+                                    steps.add(new Step(key, start, ready, ticks, verify)),
+                            () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(0)),
+                            () -> Client.click(containerScreen(), playerSource(9)),
+                            () -> mc.player.containerMenu.getCarried(),
+                            () -> GrindingFixture.bladeRestored(mc.player.containerMenu, mc.player, blade),
+                            () -> server(p -> require(GrindingFixture.bladeRestored(p.containerMenu, p, blade)
+                                    && p.containerMenu.getCarried().isEmpty(), "Mob Masher blade not recovered")));
+                }
                 if (name.equals(GrindingFixture.HOPPER)) {
                     steps.add(new Step("mgu-exported", () -> {}, () -> hopper.contains(mc.player.containerMenu, 0),
                             8, () -> server(p -> require(hopper.exported(p.containerMenu, p), "Missing Down output"))));
@@ -14738,6 +14749,11 @@ final class NativeReference {
             steps.add(new Step("er-waste-convert", () -> server(p -> require(
                     ReactorFixture.prepareWaste(Client.level(p), origin, p.containerMenu, loaded.get()),
                     "Failed to convert the one reloaded ingot")), () -> pending.isDone(), 5, () -> {}));
+            steps.add(new Step("er-waste-output", () -> Client.click(containerScreen(), 60, 46),
+                    () -> !ReactorFixture.input(mc.player.containerMenu), 12, () -> server(p -> require(
+                            !ReactorFixture.input(p.containerMenu) && !p.containerMenu.getSlot(37).hasItem()
+                                    && ReactorFixture.waste(Client.level(p), origin) == loaded.get(),
+                            "Expected manual waste to stay in the reactor until ejection"))));
             steps.add(new Step("er-waste-eject", () -> Client.click(containerScreen(), 60, 66),
                     () -> ReactorFixture.inSlot(mc.player.containerMenu, 37, waste),
                     8, () -> capture("er-waste-return", id)));

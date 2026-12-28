@@ -16170,6 +16170,9 @@ public final class InWorldGameplayHarness {
                     InWorldGameplayHarness::taskDone, () -> check("dire-fuel-accounted",
                             Boolean.TRUE.equals(task.join()) && can.fuelCount(mc.player, currentSession().menu(), false)
                                     && can.displayed(field(field(activeWindow, "apiState"), "screen")) == 3200), 5);
+            add("dire-fuel-focus", () -> {
+                if (call(screen(), "focusedWindow") != activeWindow) clickControl("FOCUS");
+            }, () -> call(screen(), "focusedWindow") == activeWindow, () -> {}, 5);
             add("dire-fuel-shift", () -> {
                 var p = slotPoint(DesktopPackets.PLAYER_MENU_SESSION, 13, windowKind("INVENTORY"));
                 HostedInput.shiftClick(screen(), VersionInfo.MINECRAFT_VERSION, p[0], p[1]);
@@ -16391,6 +16394,16 @@ public final class InWorldGameplayHarness {
             }
         }
         add(label + "-active", () -> {}, () -> true, () -> capture(label + "-active"), 5);
+        if (label.equals(GrindingFixture.SAW)) {
+            var blade = (net.minecraft.world.item.Item) registryValue("ITEM", GrindingFixture.BLADE);
+            GrindingFixture.removeBlade(InWorldGameplayHarness::add, () -> clickSlot(0, left()), () -> pickPlayer(9),
+                    () -> (ItemStack) field(screen(), "sharedCarried"),
+                    () -> !DesktopContainerClient.hasPendingSlotMutations()
+                            && GrindingFixture.bladeRestored(currentSession().menu(), mc.player, blade), () -> {});
+            add("mgu-blade-check", () -> server(() -> GrindingFixture.bladeRestored(serverMenu(), player(), blade)
+                            && player().inventoryMenu.getCarried().isEmpty() && serverMenu().getCarried().isEmpty()),
+                    InWorldGameplayHarness::taskDone, () -> check("mgu-blade-returned", Boolean.TRUE.equals(task.join())), 5);
+        }
         if (label.equals(GrindingFixture.SPAWNER)) {
             addTankInventory(label);
             GrindingFixture.stock(InWorldGameplayHarness::add, () -> currentSession().menu(),
@@ -29059,10 +29072,6 @@ public final class InWorldGameplayHarness {
                     && plan.regions().stream().map(r -> r.id()).toList().equals(List.of("machine", "status", "guide")));
         }
 
-        private static boolean input(AbstractContainerMenu menu) {
-            return (boolean) call(call(call(menu, "getTileEntity"), "getIoDirection"), "isInput");
-        }
-
         static void controls(String label, ReactorFixture fixture) {
             if (label.equals("er-reactor-accessport")) {
                 for (boolean inlet : new boolean[]{false, true}) {
@@ -29072,14 +29081,14 @@ public final class InWorldGameplayHarness {
                         var point = projectedPoint(button, -1);
                         hudPointerAt(point[0], point[1]);
                     }, () -> !DesktopContainerClient.hasPendingSlotMutations()
-                            && input(currentSession().menu()) != inlet, () -> {}, 6);
+                            && ReactorFixture.input(currentSession().menu()) != inlet, () -> {}, 6);
                     add(operation, () -> clickProjected(button, -1),
-                            () -> !DesktopContainerClient.hasPendingSlotMutations() && input(currentSession().menu()) == inlet,
+                            () -> !DesktopContainerClient.hasPendingSlotMutations() && ReactorFixture.input(currentSession().menu()) == inlet,
                             () -> {
                                 hudPointerAt(2, 2);
                                 capture(operation);
                             }, 12);
-                    add(operation + "-verify", () -> server(() -> input(serverMenu()) == inlet),
+                    add(operation + "-verify", () -> server(() -> ReactorFixture.input(serverMenu()) == inlet),
                             InWorldGameplayHarness::taskDone, () -> check(operation + "-server", Boolean.TRUE.equals(task.join())), 6);
                 }
             }
@@ -29153,6 +29162,13 @@ public final class InWorldGameplayHarness {
             add("er-waste-convert", () -> server(() ->
                             ReactorFixture.prepareWaste(serverLevel(), origin, serverMenu(), loaded.get())),
                     InWorldGameplayHarness::taskDone, () -> check("er-waste-inside", Boolean.TRUE.equals(task.join())), 5);
+            // The loaded port is the only solid port. Waste routes to outputs, while fuel returns to inputs.
+            add("er-waste-output", () -> clickProjected(new DesktopWindowBounds(59, 45, 2, 2), -1),
+                    () -> !DesktopContainerClient.hasPendingSlotMutations() && !ReactorFixture.input(currentSession().menu()),
+                    () -> {}, 12);
+            add("er-waste-ready", () -> server(() -> !ReactorFixture.input(serverMenu())
+                            && ReactorFixture.waste(serverLevel(), origin) == loaded.get() && !serverMenu().getSlot(37).hasItem()),
+                    InWorldGameplayHarness::taskDone, () -> check("er-waste-manual", Boolean.TRUE.equals(task.join())), 5);
             add("er-waste-eject", () -> clickProjected(new DesktopWindowBounds(59, 65, 2, 2), -1),
                     () -> ReactorFixture.inSlot(currentSession().menu(), 37, waste()),
                     () -> capture("er-waste-return"), 8);

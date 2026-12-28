@@ -217,6 +217,16 @@ public final class ReactorFixture {
         }
     }
 
+    public static boolean input(AbstractContainerMenu menu) {
+        try {
+            var port = menu.getClass().getMethod("getTileEntity").invoke(menu);
+            var direction = port.getClass().getMethod("getIoDirection").invoke(port);
+            return (boolean) direction.getClass().getMethod("isInput").invoke(direction);
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot read solid access port direction", failure);
+        }
+    }
+
     public static int waste(ServerLevel level, BlockPos port) {
         try {
             var reactor = controller(level, port);

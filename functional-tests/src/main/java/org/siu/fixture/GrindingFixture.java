@@ -169,6 +169,19 @@ public final class GrindingFixture {
         }
     }
 
+    /** Recover the blade before breaking the masher so the next hopper only sees its own sample. */
+    public static void removeBlade(HostedSteps steps, Runnable take, Runnable store,
+                                   java.util.function.Supplier<ItemStack> cursor,
+                                   java.util.function.BooleanSupplier restored, Runnable verify) {
+        steps.add("mgu-blade-take", take, () -> cursor.get().getCount() == 1, () -> {}, 5);
+        steps.add("mgu-blade-store", store, () -> cursor.get().isEmpty() && restored.getAsBoolean(), verify, 6);
+    }
+
+    public static boolean bladeRestored(AbstractContainerMenu menu, Player player, Item upgrade) {
+        var inventory = player.getInventory();
+        return !menu.getSlot(0).hasItem() && inventory.getItem(9).is(upgrade) && inventory.countItem(upgrade) == 1;
+    }
+
     public static boolean upgraded(AbstractContainerMenu menu, Item upgrade) {
         var stack = menu.getSlot(0).getItem();
         return stack.is(upgrade) && stack.getCount() == 1;
