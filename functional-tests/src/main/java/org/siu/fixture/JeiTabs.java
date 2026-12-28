@@ -35,6 +35,8 @@ public enum JeiTabs {
     DISENCHANTING("create:experience_nugget", true, "plus.dragons.createenchantmentindustry.compat.jei.category.DisenchantingCategory"),
     GRINDING("create:experience_nugget", true, "plus.dragons.createenchantmentindustry.integration.jei.category.grinding.GrindingCategory"),
     PRINTING(Items.WRITTEN_BOOK, false, "plus.dragons.createenchantmentindustry.integration.jei.category.printing.PrintingCategory"),
+    PAXEL("mekanismtools:osmium_paxel", false, "mezz.jei.library.plugins.vanilla.crafting.CraftingRecipeCategory"),
+    REPAIR("mekanismtools:osmium_paxel", true, "mezz.jei.library.plugins.vanilla.anvil.AnvilRecipeCategory"),
     CHISELING("rechiseledcreate:mechanical_chisel", true,
             "com.supermartijn642.rechiseled.compat.jei.ChiselingRecipeCategory"),
     ROLLING("createaddition:copper_wire", false, "com.mrh0.createaddition.compat.jei.RollingMillCategory"),
@@ -114,6 +116,7 @@ public enum JeiTabs {
             pages.addAll(mods.containsKey("forge") ? List.of(DISENCHANTING) : List.of(GRINDING, PRINTING));
             return pages;
         }
+        if (mods.containsKey("mekanismtools")) return List.of(PAXEL, REPAIR);
         if (mods.containsKey("rechiseledcreate")) return List.of(CHISELING);
         if (mods.containsKey("createaddition")) {
             var pages = new ArrayList<>(List.of(ROLLING, CHARGING, BURNING));
@@ -172,6 +175,8 @@ public enum JeiTabs {
                 case DISENCHANTING -> new Point(35, 33);
                 case AUTODYE -> new Point(35, 57);
                 case DYEFAN, ENDING, FREEZING, SANDING -> new Point(29, 56);
+                case PAXEL -> new Point(102, 27);
+                case REPAIR -> new Point(9, 9);
                 case CHISELING -> new Point(13, 36);
                 case ROLLING, CHARGING -> new Point(23, 17);
                 case BURNING -> new Point(39, 11);

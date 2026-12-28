@@ -14097,7 +14097,7 @@ public final class InWorldGameplayHarness {
             }
             if (SCENARIO.equals("kinetic"))
                 addCatalog("kinetic", CatalogProbe.kinetic(loadedMods().containsKey("create_hypertube")));
-            if (SCENARIO.equals("jeitabs") || SCENARIO.equals("jeistuff") || SCENARIO.equals("worldtabs") || SCENARIO.equals("harvesttabs") || SCENARIO.equals("glyphtabs") || SCENARIO.equals("dragonworks") || SCENARIO.equals("dragonpack") || SCENARIO.equals("milltabs") || SCENARIO.equals("kinetic") || SCENARIO.equals("tidetabs") || SCENARIO.equals("mekplans") || SCENARIO.equals("unified") || SCENARIO.equals("unifiedpack")) {
+            if (SCENARIO.equals("jeitabs") || SCENARIO.equals("jeistuff") || SCENARIO.equals("worldtabs") || SCENARIO.equals("harvesttabs") || SCENARIO.equals("glyphtabs") || SCENARIO.equals("dragonworks") || SCENARIO.equals("dragonpack") || SCENARIO.equals("milltabs") || SCENARIO.equals("kinetic") || SCENARIO.equals("tidetabs") || SCENARIO.startsWith("mekgear") || SCENARIO.equals("mekplans") || SCENARIO.equals("unified") || SCENARIO.equals("unifiedpack")) {
                 add("tabs-open", () -> InventoryDesktopScreen.openOrToggleInventory(mc),
                         () -> windowKind("INVENTORY") != null, () -> {}, 10);
                 if (SCENARIO.equals("jeitabs")) pluginRecipe(JeiTabs.CRAFT);
@@ -14108,6 +14108,7 @@ public final class InWorldGameplayHarness {
                 for (var page : JeiTabs.pages(loadedMods(), VersionInfo.MINECRAFT_VERSION)) pluginRecipe(page);
                 add("tabs-close", InWorldGameplayHarness::closeWindows, () -> nativeScreen() == null,
                         () -> check("tabs-close", carried() == 0 && sessions().isEmpty()), 5);
+                if (SCENARIO.startsWith("mekgear")) mekGear();
                 if (SCENARIO.equals("kinetic"))
                     new org.siu.fixture.KineticControls(VersionInfo.MINECRAFT_VERSION,
                             () -> (net.minecraft.client.gui.screens.Screen) nativeScreen()).schedule(
@@ -41381,6 +41382,44 @@ public final class InWorldGameplayHarness {
         add(label + "-verify-clear", () -> server(() -> !serverMenu().getSlot(0).hasItem()
                 && player().getInventory().getItem(9).getCount() == 13), InWorldGameplayHarness::taskDone,
                 () -> check(label + "-filter-clear", Boolean.TRUE.equals(task.join()) && carried() == 0), 5);
+    }
+
+    private static void mekGear() {
+        var gear = new org.siu.fixture.MekGear();
+        add("cover-open", InWorldGameplayHarness::accessoryOpen,
+                () -> windowKind("CHARACTER") != null && windowKind("INVENTORY") != null, () -> {}, 7);
+        gear.covers(InWorldGameplayHarness::add, action -> server(() -> { action.accept(player()); return null; }),
+                InWorldGameplayHarness::taskDone, (net.minecraft.world.item.Item) registryValue("ITEM", "mekanismcovers:cover"),
+                slot -> {
+                    if (slot < 5) equipmentClick(slot);
+                    else pickPlayer(slot);
+                }, slot -> {
+                    var point = slotPoint(0, slot, windowKind(slot < 5 ? "CHARACTER" : "INVENTORY"));
+                    hudPointerAt(point[0], point[1]);
+                }, InWorldGameplayHarness::capture);
+        add("cover-close", InWorldGameplayHarness::closeWindows, () -> nativeScreen() == null, () -> {}, 5);
+        add("gravity-binding", gear::binding, () -> true, () -> {}, 3);
+        var tool = (net.minecraft.world.item.Item) registryValue("ITEM", "mekanism:meka_tool");
+        var chest = (net.minecraft.world.item.Item) registryValue("ITEM", "mekanism:mekasuit_bodyarmor");
+        add("gravity-equip", () -> server(() -> {
+            gear.equip(player(), tool, chest, VersionInfo.MINECRAFT_VERSION.equals("1.20.1"));
+            return null;
+        }), () -> taskDone() && MekanismDevices.equipped(mc.player, tool, chest), () -> {}, 8);
+        add("gravity-open", MekanismDevices::moduleKey, () -> sessions().size() == 1, () -> {
+            activeSession = sessions().get(0);
+            activeWindow = windowSession(activeSession.sessionId());
+            check("gravity-menu", activeWindow != null && mc.player.containerMenu == mc.player.inventoryMenu
+                    && activeSession.menu().getType() == registryValue("MENU", "mekanism:module_tweaker"));
+        }, 10);
+        add("gravity-modules", () -> {
+            var selector = MekanismDevices.helmet(activeSession.menu());
+            machineClick(selector.x + 8, selector.y + 8);
+        }, () -> true, () -> capture("gravity-modules"), 10);
+        add("gravity-options", () -> machineClick(68, 40),
+                () -> gear.selected(field(field(activeWindow, "apiState"), "screen")),
+                () -> capture("gravity-options"), 10);
+        add("gravity-close", InWorldGameplayHarness::closeWindows, () -> sessions().isEmpty() && nativeScreen() == null,
+                () -> check("gravity-preserved", MekanismDevices.equipped(mc.player, tool, chest) && carried() == 0), 6);
     }
 
     private static void addModuleTweaker() {

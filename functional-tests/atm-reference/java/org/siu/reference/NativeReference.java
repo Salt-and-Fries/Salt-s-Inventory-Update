@@ -747,7 +747,7 @@ final class NativeReference {
                     (name, start, ready, verify, ticks) -> steps.add(new Step(name, start, ready, ticks, verify)),
                     plan.minecraft, () -> Client.screen(mc), name -> captureStandalone(name, "lmft"));
         }
-        if (plan.scenario.equals("jeitabs") || plan.scenario.equals("jeistuff") || plan.scenario.equals("worldtabs") || plan.scenario.equals("harvesttabs") || plan.scenario.equals("glyphtabs") || plan.scenario.equals("dragonworks") || plan.scenario.equals("dragonpack") || plan.scenario.equals("milltabs") || plan.scenario.equals("kinetic") || plan.scenario.equals("tidetabs") || plan.scenario.equals("mekplans")
+        if (plan.scenario.equals("jeitabs") || plan.scenario.equals("jeistuff") || plan.scenario.equals("worldtabs") || plan.scenario.equals("harvesttabs") || plan.scenario.equals("glyphtabs") || plan.scenario.equals("dragonworks") || plan.scenario.equals("dragonpack") || plan.scenario.equals("milltabs") || plan.scenario.equals("kinetic") || plan.scenario.equals("tidetabs") || plan.scenario.startsWith("mekgear") || plan.scenario.equals("mekplans")
                 || plan.scenario.equals("unified") || plan.scenario.equals("unifiedpack")) {
             if (plan.scenario.equals("dragonworks") || plan.scenario.equals("dragonpack"))
                 for (var scene : FlyPonder.industries(loaded.containsKey("forge"))) ponder(scene);
@@ -764,6 +764,7 @@ final class NativeReference {
                 steps.add(new Step("tabs-chat-expired", () -> require(JeiTabs.inChat(), "No recipe hit target"),
                         () -> !JeiTabs.inChat() && JeiTabs.shared() == 1, 3, () -> {}));
         }
+        if (plan.scenario.startsWith("mekgear")) mekGear();
         if (plan.scenario.equals("kinetic")) {
             new org.siu.fixture.KineticControls(plan.minecraft, () -> Client.screen(mc)).schedule(
                     (name, start, ready, verify, ticks) -> steps.add(new Step(name, start, ready, ticks, verify)),
@@ -5861,6 +5862,31 @@ final class NativeReference {
         steps.add(new Step(name + "-clear", filter, () -> !mc.player.containerMenu.getSlot(0).hasItem(), 6, () ->
                 server(p -> require(p.getInventory().getItem(9).getCount() == 13 && !p.containerMenu.getSlot(0).hasItem(),
                         "Filter did not clear cleanly"))));
+    }
+
+    private void mekGear() {
+        var gear = new org.siu.fixture.MekGear();
+        steps.add(new Step("cover-open", () -> Client.screen(mc, new InventoryScreen(mc.player)),
+                () -> Client.screen(mc) instanceof InventoryScreen, 7, () -> {}));
+        gear.covers((label, start, ready, verify, ticks) -> steps.add(new Step(label, start, ready, ticks, verify)),
+                this::server, () -> pending.isDone(), Client.item("mekanismcovers:cover"),
+                slot -> Client.click(containerScreen(), mc.player.inventoryMenu.getSlot(slot)), this::point,
+                label -> capture(label, ""));
+        close("cover", false);
+        var tool = Client.item("mekanism:meka_tool");
+        var chest = Client.item("mekanism:mekasuit_bodyarmor");
+        steps.add(new Step("gravity-binding", gear::binding, () -> true, 3, () -> {}));
+        steps.add(new Step("gravity-equip", () -> server(p -> gear.equip(p, tool, chest, plan.minecraft.equals("1.20.1"))),
+                () -> pending.isDone() && MekanismDevices.equipped(mc.player, tool, chest), 8, () -> {}));
+        steps.add(new Step("gravity-open", MekanismDevices::moduleKey,
+                () -> mc.player.containerMenu != mc.player.inventoryMenu, 10, () -> {}));
+        steps.add(new Step("gravity-modules", () -> {
+            var selector = MekanismDevices.helmet(mc.player.containerMenu);
+            Client.click(containerScreen(), selector.x + 8, selector.y + 8);
+        }, () -> true, 10, () -> capture("gravity-modules", "")));
+        steps.add(new Step("gravity-options", () -> Client.click(containerScreen(), 68, 40),
+                () -> gear.selected(containerScreen()), 10, () -> capture("gravity-options", "")));
+        close("gravity", false);
     }
 
     private void moduleTweaker() {

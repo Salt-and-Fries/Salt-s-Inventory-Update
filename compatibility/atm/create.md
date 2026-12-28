@@ -211,3 +211,45 @@ The `milltabs` profiles at `51b7c132e` combine JEI and Create with Crafts & Addi
 The original and SIU captures show rolling a Copper Sheet into wire, charging a Book and using the Blaze Burner to find liquid fuels. Reviewed the sheet, book and straw tooltips, animated machine areas, heat labels, fluid slots, durations and separate inventory. Both non-Fabric profiles include the dead Brain Coral Block, fan, revival output and tooltip. Each desktop recorded 55 checks and ten captures on Forge and NeoForge, 45 and eight on Fabric. Browser checks use keyboard input and verify the plugin category, inventory clearance and server stack.
 
 Aquatic Ambitions 1.1.2+1.20.1 on Fabric (5410303) requires exactly [Create 0.5.1-f build 1417](https://modrinth.com/mod/Xbc0uyRg/version/h2HgGyvA). Crafts & Additions 1.3.4 requires 6.0.7.0 or newer. The separate `tidetabs` pair at `b54535a8e` leaves both dependency constraints intact. Original [52347510535](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52347510535) and SIU [52347505097](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52347505097) show the older Conduit Channeling layout and input hover in [52348450723](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52348450723). The desktop recorded 25 passing checks and four captures. This establishes the recipe route on the older dependency, without extending that result to all historical Create machines.
+
+## Bells & Whistles, Copycats+, Rechiseled Create and Hypertubes
+
+The `kinetic` client profiles exercise the publishers' own creative categories, global search and hotbar delivery to the integrated server. The first pass at `3dd57db50` (Forge desktop retry at `9912e13fc`) also covers the Mechanical Chisel as a JEI catalyst and the Hypertube lesson.
+
+| Minecraft | Loader | Original | Packaged SIU | Paired frames |
+| --- | --- | --- | --- | --- |
+| 1.20.1 | Forge | [52348752392](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52348752392) | [52350714568](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52350714568) | [52352319106](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52352319106) |
+| 1.21.1 | NeoForge | [52348740756](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52348740756) | [52348732684](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52348732684) | [52349915917](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52349915917) |
+| 1.20.1 | Fabric | [52348768676](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52348768676) | [52348758373](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52348758373) | [52349923373](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52349923373) |
+
+
+The extension at `cc5766127` repeats those routes with the configuration browser and entrance controls. Both Forge and NeoForge recorded 106 checks and 26 captures each. Fabric recorded 77 and 19 without Hypertubes.
+
+| Minecraft | Loader | Original | Packaged SIU | Paired frames |
+| --- | --- | --- | --- | --- |
+| 1.20.1 | Forge | [52353456884](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52353456884) | [52353448998](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52353448998) | [52355365720](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52355365720) |
+| 1.21.1 | NeoForge | [52353443311](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52353443311) | [52353437000](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52353437000) | [52354939980](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52354939980) |
+| 1.20.1 | Fabric | [52353468448](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52353468448) | [52353463125](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52353463125) | [52354945847](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52354945847) |
+
+
+* Bells & Whistles supplies Andesite Grab Bars. The original tab and search results both place the same block in the hotbar. Fabric uses the separate [0.4.5 port](https://modrinth.com/mod/gJ5afkVv/version/m0GUubvz).
+* Copycats+ supplies a Beam from its decorative group and a Cogwheel from its functional group. The settings check opens Create's own mod list with the pause screen as parent, searches for Copycats, clicks the result and opens Common Config. Reviewed the three feature rows, search field and return controls. Back navigation reaches the same pause screen and resumes play. The test also checks the translated Fill Copycat binding. The mod's JEI integration refreshes item visibility. It has no independent recipe panel.
+* Rechiseled Create 1.1.1 registers the Mechanical Chisel with Rechiseled's chiseling category. U from the inventory reaches that plugin. Compared the rows of variants and Acacia Planks hover with the original. The separated player inventory stays clear of the recipe.
+* Hypertubes uses the native W lesson and action bar. Holding W reaches Creating a Hypertube and returns. The wrench changes a placed entrance to automatic and back to manual. The green and orange prompts agree with each server-side lock state, the wrench remains held and no menu opens. The escape binding has a translated label. This covers the entrance feedback and tutorial, not the physics of a long tube network.
+
+## Dragons Plus and Enchantment Industry
+
+The `dragonworks` pair uses Dragons Plus 1.11.9 with Enchantment Industry 1.4.1 for Create 6.0.8 on Forge, 2.4.2 on NeoForge and 2.5.4 on Fabric. Forge and Fabric ran at `b4f5e5f5f`, NeoForge at `de1c81181`.
+
+| Minecraft | Loader | Original | Packaged SIU | Paired frames |
+| --- | --- | --- | --- | --- |
+| 1.20.1 | Forge | [52353014280](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52353014280) | [52353008998](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52353008998) | [52354544347](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52354544347) |
+| 1.21.1 | NeoForge | [52354526473](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52354526473) | [52354520689](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52354520689) | [52355518787](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52355518787) |
+| 1.20.1 | Fabric | [52353024939](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52353024939) | [52353019725](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52353019725) | [52354550388](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52354550388) |
+
+
+A second NeoForge pair at `de1c81181` uses ATM10's exact 2.5.4b file 9104664. See original [52354538043](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52354538043), desktop [52354532354](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52354532354) and comparison [52355680854](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52355680854). These are isolated profiles. Each 2.x desktop recorded 111 checks and 20 captures. Forge recorded 101 and 18.
+
+* W on Dragon's Breath enters the publisher's fluid lesson. The second lesson shows the Enchanting Guide on Forge or the Mechanical Grindstone on the 2.x releases. Reviewed both the presentation and return to inventory.
+* R on Chorus Fruit, Blue Ice, Polished Rose Quartz and Red Wool reaches Bulk Ending, Freezing, Sanding and both Coloring routes. The two wool tooltips display the native cycling inputs. U on a Nugget of Experience reaches Disenchanting on Forge or Grinding on 2.x. A Written Book also reaches Printing in 2.x. Checked native process illustrations, ingredient hovers, inventory clearance and the server stack.
+* The NeoForge publisher hides sanding when there is no catalyst. Both stock observers showed this with the shipped Rose Quartz recipe ([52352623992](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52352623992), [52352617970](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52352617970), [52352635393](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52352635393), [52352629862](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52352629862)). In file 8900055, `FanSandingCategory.isHandled` requires a nonempty catalyst tag or an integration contribution. Its sanding tag includes only the optional `#c:quicksands`. The 1.20.1 jars instead supply sand. Both 1.21.1 test observers add sand to the common tag to exercise the populated layout. No pack, player recipe, production tag or visibility rule changes. The populated screenshots do not imply that a stock pack has an eligible catalyst.
