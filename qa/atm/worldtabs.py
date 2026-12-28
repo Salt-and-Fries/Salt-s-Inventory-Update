@@ -4,7 +4,7 @@ from . import catalogfiles, fabric, jeitabs
 PROFILES = ("1.21.1", "26.1.2")
 FRAMES = {"tabs-spawner", "tabs-spawner-tip"}
 CHECKS = {"tabs-close", "tabs-spawner-recipe", "tabs-spawner-clearance", "tabs-spawner-server"}
-LEGACY = ("convert", "interact", "immersion", "liquid", "lightning", "transform", "grind", "entity")
+LEGACY = ("convert", "interact", "immersion", "liquid", "lightning", "transmute", "grind", "entity")
 
 
 def views(mc):

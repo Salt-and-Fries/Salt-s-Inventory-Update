@@ -34,7 +34,7 @@ public enum JeiTabs {
     IMMERSION("DropItemInFluid", Items.BRICK, false),
     LIQUID("DropItemInFluidConvertsFluid", Items.MAGMA_CREAM, true),
     LIGHTNING("Lightning", Items.AMETHYST_SHARD, false),
-    TRANSFORM("RightClickOnBlockTransformsBlock", Items.GRANITE, false),
+    TRANSMUTE("RightClickOnBlockTransformsBlock", Items.GRANITE, false),
     GRIND("RightClickOnBlockTransformsItem", Items.FLINT, false),
     ENTITY("RightClickOnEntityTransformsItem", Items.STRING, false),
     TANK("dynamic_tank", "DynamicTank"),
@@ -85,7 +85,7 @@ public enum JeiTabs {
     public static List<JeiTabs> pages(Map<String, ?> mods, String version) {
         if (mods.containsKey("inworldrecipes"))
             return version.equals("1.21.1")
-                    ? List.of(SPAWNER, CONVERT, INTERACT, IMMERSION, LIQUID, LIGHTNING, TRANSFORM, GRIND, ENTITY)
+                    ? List.of(SPAWNER, CONVERT, INTERACT, IMMERSION, LIQUID, LIGHTNING, TRANSMUTE, GRIND, ENTITY)
                     : List.of(SPAWNER, MUD);
         if (mods.containsKey("jei_mekanism_multiblocks"))
             return List.of(TANK, MATRIX, BOILER, EVAPORATION, SPS, LASERS, TURBINE, FISSION, FUSION);
@@ -122,7 +122,7 @@ public enum JeiTabs {
                 case SPAWNER -> 19;
                 case MUD -> 107; // Rich trigger, condition and result details.
                 case CONVERT -> 48;
-                case INTERACT, IMMERSION, LIQUID, LIGHTNING, TRANSFORM, GRIND, ENTITY -> 12;
+                case INTERACT, IMMERSION, LIQUID, LIGHTNING, TRANSMUTE, GRIND, ENTITY -> 12;
                 case TRADE -> 138;
                 case FIREWORK -> 95;
                 case FLUID -> 14;
@@ -130,7 +130,7 @@ public enum JeiTabs {
             };
             int y = switch (this) {
                 case SPAWNER -> 19;
-                case MUD, CONVERT, INTERACT, IMMERSION, LIQUID, LIGHTNING, TRANSFORM, GRIND, ENTITY -> 10;
+                case MUD, CONVERT, INTERACT, IMMERSION, LIQUID, LIGHTNING, TRANSMUTE, GRIND, ENTITY -> 10;
                 case LOOT -> 22;
                 case TRADE, FLUID -> 28;
                 default -> 20;
