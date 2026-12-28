@@ -1,0 +1,9 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "compatibilityLevel": "JAVA_17",
+  "package": "com.salts_inventory_update.compat.ironslib.mixin",
+  "plugin": "com.salts_inventory_update.compat.nativewindows.mixin.NativeWindowsMixinPlugin",
+  "client": ["IronArmorMixin"],
+  "injectors": { "defaultRequire": 1 }
+}

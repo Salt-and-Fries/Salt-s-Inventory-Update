@@ -29,6 +29,8 @@ config = "${mod_id}.dimstorage.mixins.json"
 [[mixins]]
 config = "${mod_id}.enderio.mixins.json"
 [[mixins]]
+config = "${mod_id}.irons-lib.mixins.json"
+[[mixins]]
 config = "${mod_id}.xycraft.mixins.json"
 
 [[mixins]]

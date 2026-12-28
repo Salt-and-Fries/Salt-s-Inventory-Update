@@ -262,6 +262,8 @@ config="salts_inventory_compat.draconic.mixins.json"
 [[mixins]]
 config="salts_inventory_compat.jewelry.mixins.json"
 [[mixins]]
+config="salts_inventory_compat.irons-lib.mixins.json"
+[[mixins]]
 config="salts_inventory_compat.thaumaturge.mixins.json"
 [[mixins]]
 config="salts_inventory_compat.enderio.mixins.json"

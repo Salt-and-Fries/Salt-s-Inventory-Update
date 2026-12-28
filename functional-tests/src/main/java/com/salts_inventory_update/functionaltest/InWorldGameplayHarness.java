@@ -5403,6 +5403,10 @@ public final class InWorldGameplayHarness {
                     check(label + "-layout", definition != null && "".equals(field(definition, "layoutError"))
                             && Boolean.FALSE.equals(field(definition, "failed"))
                             && field(definition, "template").getClass().getName().equals("com.salts_inventory_update.compat.ironslib.IronWindow"));
+                    check(label + "-armor-icons", field(field(activeWindow, "apiState"), "screen")
+                            instanceof com.salts_inventory_update.api.client.desktop.DesktopNativeSlotDecorations icons
+                            && java.util.stream.IntStream.range(0, 41)
+                                    .allMatch(i -> icons.desktopDecorateEmptySlot(i) == (i >= 36 && i < 40)));
                 }
                 if (label.startsWith("thaum-")) ThaumRoute.layout(label, expectedMenu);
                 if (label.startsWith("magica-") || label.startsWith("spells-") || label.equals("jewelry-station") || label.startsWith("apoth-") || label.startsWith("drawer-") || label.startsWith("dyson-") || label.startsWith("industrial-") || TransportFixture.matches(label)) {

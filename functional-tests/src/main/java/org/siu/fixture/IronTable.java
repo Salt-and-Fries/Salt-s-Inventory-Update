@@ -8,7 +8,9 @@ import java.util.function.IntConsumer;
 import java.util.function.IntSupplier;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
+import net.minecraft.client.gui.components.Button;
 import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
 /** The first 36 slots are ordinary player storage. The next four are functional armor slots. */
@@ -60,10 +62,49 @@ public final class IronTable {
                 () -> capture.accept("iron-dye"), 7);
         steps.add("iron-reset", () -> point.accept(-61, 31), () -> color(screen.get(), true),
                 () -> capture.accept("iron-reset"), 7);
+        steps.add("iron-recolor", () -> point.accept(-64, 78), () -> color(screen.get(), false), () -> {}, 5);
+        var expected = new int[1];
+        steps.add("iron-apply", () -> {
+            expected[0] = (int) field(screen.get(), "dyeColor");
+            apply(screen.get(), point);
+        }, () -> applied(menu.get(), expected[0]), () -> capture.accept("iron-apply"), 10);
+        verify.accept("iron-apply-server", live -> applied(live, expected[0]));
         steps.add("iron-clear", () -> point.accept(130, 24),
                 () -> selected(menu.get(), 0) && field(screen.get(), "popupScreen") == null,
                 () -> capture.accept("iron-clear"), 8);
-        verify.accept("iron-clear-server", live -> selected(live, 0));
+        verify.accept("iron-clear-server", live -> selected(live, 0) && applied(live, expected[0]));
+        steps.add("iron-remove", () -> apply(screen.get(), point), () -> removed(menu.get()),
+                () -> capture.accept("iron-remove"), 10);
+        verify.accept("iron-remove-server", IronTable::removed);
+    }
+
+    private static void apply(Object screen, BiConsumer<Integer, Integer> point) {
+        if (!((Button) field(screen, "transmogForgeButton")).active)
+            throw new IllegalStateException("Publisher disallowed applying the selected style");
+        point.accept(41, 87);
+    }
+
+    private static boolean applied(AbstractContainerMenu menu, int dye) {
+        if (!at(menu, INPUT)) return false;
+        Object data = transmog(menu);
+        var actions = (java.util.List<?>) field(menu, "transmogActions");
+        return data != null && field(data, "transmog").equals(field(actions.get(1), "holder"))
+                && ((int) field(data, "dyeColor") & 0xffffff) == (dye & 0xffffff);
+    }
+
+    private static boolean removed(AbstractContainerMenu menu) {
+        return at(menu, INPUT) && transmog(menu) == null;
+    }
+
+    private static Object transmog(AbstractContainerMenu menu) {
+        var stack = menu.getSlot(INPUT).getItem();
+        try {
+            var type = Class.forName("io.redspace.ironslib.transmog.TransmogItemData");
+            return (boolean) type.getMethod("has", ItemStack.class).invoke(null, stack)
+                    ? type.getMethod("get", ItemStack.class).invoke(null, stack) : null;
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot inspect transmog component", failure);
+        }
     }
 
     private static boolean selected(AbstractContainerMenu menu, int index) {

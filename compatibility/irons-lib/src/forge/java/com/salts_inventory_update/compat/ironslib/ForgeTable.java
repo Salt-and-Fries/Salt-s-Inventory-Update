@@ -6,9 +6,8 @@ import com.salts_inventory_update.api.server.desktop.DesktopServerPayloadContext
 import com.salts_inventory_update.api.server.desktop.DesktopServerPayloadHandler;
 import com.salts_inventory_update.api.server.desktop.DesktopSessions;
 import com.salts_inventory_update.compat.ResourceIds;
-import io.netty.buffer.Unpooled;
+import java.nio.ByteBuffer;
 import io.redspace.ironslib.transmog.block.transmog_table.TransmogTableMenu;
-import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 
 /** Iron's Lib 1.20.1 uses a SimpleChannel for Apply. Newer releases use ordinary menu buttons. */
@@ -33,16 +32,20 @@ public final class ForgeTable {
         if (!(context.menu() instanceof TransmogTableMenu table) || !context.visible() || player.isSpectator()
                 || table.containerId != context.sessionId() || DesktopSessions.activeNetworkMenu(player).orElse(null) != table
                 || !table.stillValid(player)) return;
-        var data = new FriendlyByteBuf(Unpooled.wrappedBuffer(context.data()));
-        try {
-            // Discriminator 1 is ApplyTransmogPacket. Never dispatch unrelated statue or attribute messages.
-            if (data.readVarInt() != 1 || data.readVarInt() != table.containerId || data.readableBytes() != 4) {
-                context.reject("Invalid Iron's Lib transmog request");
-                return;
-            }
-            if (table.applySelectedTransmog(player, data.readInt())) context.broadcastChanges();
-        } finally {
-            data.release();
+        var data = ByteBuffer.wrap(context.data());
+        // Only ApplyTransmogPacket (discriminator 1), this menu's VarInt id and a single color.
+        if (data.remaining() < 6 || data.get() != 1 || !matchesMenu(data, table.containerId)) {
+            context.reject("Invalid Iron's Lib transmog request");
+            return;
         }
+        if (table.applySelectedTransmog(player, data.getInt())) context.broadcastChanges();
+    }
+
+    private static boolean matchesMenu(ByteBuffer data, int id) {
+        while ((id & ~127) != 0) {
+            if (!data.hasRemaining() || data.get() != (byte) (id | 128)) return false;
+            id >>>= 7;
+        }
+        return data.remaining() == 5 && data.get() == id;
     }
 }

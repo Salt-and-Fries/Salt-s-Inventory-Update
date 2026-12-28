@@ -5,9 +5,9 @@ PROFILES = {"1.20.1": "4.8.6", "1.21.1": "4.9.6", "26.1.2": "5.5.3"}
 BLOCKS = {"iron-table": "irons_lib:transmog_table"}
 SCREEN = "io.redspace.ironslib.transmog.block.transmog_table.TransmogTableScreen"
 STATES = {"iron-input", "iron-worn", "iron-returned"}
-SELECTIONS = {"iron-style", "iron-clear"}
+SELECTIONS = {"iron-style", "iron-apply", "iron-clear", "iron-remove"}
 FRAMES = set(BLOCKS) | STATES | SELECTIONS | {"iron-scroll", "iron-dye", "iron-reset"}
-CHECKS = {"iron-table-layout", "iron-table-menu-type", "iron-table-captured-session", "iron-table-session-closed"}
+CHECKS = {"iron-table-layout", "iron-table-armor-icons", "iron-recolor", "iron-table-menu-type", "iron-table-captured-session", "iron-table-session-closed"}
 CHECKS.update(name + "-server" for name in STATES | SELECTIONS)
 CHECKS.update({"iron-scroll", "iron-top", "iron-dye", "iron-reset"})
 
