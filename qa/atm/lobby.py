@@ -17,6 +17,9 @@ def screens(mc, loader):
         package = "impl.gui" if mc == "1.20.1" else "api.gui.screen"
         views["lobby-auth"] = f"me.axieum.mcmod.authme.{package}.AuthMethodScreen"
         views["lobby-cancel"] = views["lobby-match"]
+        views["lobby-disconnected"] = "net.minecraft.client.gui.screens.DisconnectedScreen"
+        views["lobby-relogin"] = views["lobby-auth"]
+        views["lobby-restored"] = views["lobby-match"]
     return views
 
 

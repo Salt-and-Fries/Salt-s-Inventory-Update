@@ -5,6 +5,7 @@ import java.util.function.Consumer;
 import java.util.function.Supplier;
 import net.minecraft.client.gui.components.AbstractSelectionList;
 import net.minecraft.client.gui.components.AbstractWidget;
+import net.minecraft.client.gui.screens.DisconnectedScreen;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.client.gui.screens.multiplayer.JoinMultiplayerScreen;
@@ -38,25 +39,39 @@ public final class ServerLobby {
         hover(steps, "lobby-match", 0, pointer);
         hover(steps, "lobby-mismatch", 1, pointer);
         if (fabric || !version.equals("1.20.1")) {
-            steps.add("lobby-auth", () -> {
-                var widget = lobby.children().stream().filter(c -> c.getClass().getSimpleName().equals("AuthButtonWidget"))
-                        .map(AbstractWidget.class::cast).findFirst().orElseThrow();
-                HostedInput.click(lobby, version, widget.getX() + widget.getWidth() / 2., widget.getY() + widget.getHeight() / 2.);
-            }, () -> current.get() instanceof Screen s && s.getClass().getSimpleName().equals("AuthMethodScreen"),
-                    () -> capture.accept("lobby-auth", (Screen) current.get()), 12);
-            steps.add("lobby-cancel", () -> {
-                ((Screen) current.get()).onClose();
-                // Newer Auth Me returns a fresh list, so require the saved entries to
-                // reload before supplying the same offline ping responses.
-                if (current.get() instanceof JoinMultiplayerScreen returned && returned != lobby) {
-                    lobby = returned;
-                    populate(true);
-                }
-            }, () -> current.get() == lobby && lobby.getServers().size() == 2,
-                    () -> capture.accept("lobby-cancel", lobby), 10);
+            chooser(steps, "lobby-auth", "lobby-cancel", false);
+            steps.add("lobby-disconnected", () -> open.accept(new DisconnectedScreen(lobby,
+                    Component.translatable("connect.failed"), Component.translatable("multiplayer.disconnect.duplicate_login"))),
+                    () -> current.get() instanceof DisconnectedScreen,
+                    () -> capture.accept("lobby-disconnected", (Screen) current.get()), 12);
+            chooser(steps, "lobby-relogin", "lobby-restored", true);
         }
         steps.add("lobby-return", () -> lobby.onClose(), () -> current.get() instanceof TitleScreen,
                 () -> capture.accept("lobby-return", (Screen) current.get()), 12);
+    }
+
+    private void chooser(HostedSteps steps, String name, String back, boolean disconnected) {
+        steps.add(name, () -> {
+            Screen screen = (Screen) current.get();
+            String label = Component.translatable("gui.authme.button.relogin").getString();
+            var widget = screen.children().stream().filter(AbstractWidget.class::isInstance)
+                    .map(AbstractWidget.class::cast).filter(w -> w.visible && w.active)
+                    .filter(w -> disconnected ? w.getMessage().getString().equals(label)
+                            : w.getClass().getSimpleName().equals("AuthButtonWidget"))
+                    .findFirst().orElseThrow(() -> new IllegalStateException("No Auth Me control on " + screen));
+            HostedInput.click(screen, version, widget.getX() + widget.getWidth() / 2., widget.getY() + widget.getHeight() / 2.);
+        }, () -> current.get() instanceof Screen s && s.getClass().getSimpleName().equals("AuthMethodScreen"),
+                () -> capture.accept(name, (Screen) current.get()), 12);
+        steps.add(back, () -> {
+            ((Screen) current.get()).onClose();
+            // Newer Auth Me returns a fresh list, so require the saved entries to
+            // reload before supplying the same offline ping responses.
+            if (current.get() instanceof JoinMultiplayerScreen returned && returned != lobby) {
+                lobby = returned;
+                populate(true);
+            }
+        }, () -> current.get() == lobby && lobby.getServers().size() == 2,
+                () -> capture.accept(back, lobby), 10);
     }
 
     private void hover(HostedSteps steps, String name, int row, BiConsumer<Integer, Integer> pointer) {
