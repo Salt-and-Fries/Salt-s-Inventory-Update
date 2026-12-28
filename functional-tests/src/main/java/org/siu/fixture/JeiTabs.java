@@ -35,6 +35,12 @@ public enum JeiTabs {
     DISENCHANTING("create:experience_nugget", true, "plus.dragons.createenchantmentindustry.compat.jei.category.DisenchantingCategory"),
     GRINDING("create:experience_nugget", true, "plus.dragons.createenchantmentindustry.integration.jei.category.grinding.GrindingCategory"),
     PRINTING(Items.WRITTEN_BOOK, false, "plus.dragons.createenchantmentindustry.integration.jei.category.printing.PrintingCategory"),
+    ATMCAP("allthemodium:allthemodium_capacitor", false, "mezz.jei.library.plugins.vanilla.crafting.CraftingRecipeCategory"),
+    SOURCEJAR("allthemodium:allthemodium_source_jar", false, "com.hollingsworth.arsnouveau.client.jei.EnchantingApparatusRecipeCategory"),
+    SILENTPLATE("allthemodium:silent_allthemodium_plate", false, "mezz.jei.library.plugins.vanilla.anvil.SmithingRecipeCategory"),
+    SAGDUST("allthemodium:allthemodium_dust", false, "com.enderio.enderio.compat.jei_machines_to_merge.category.SagMillCategory"),
+    PULVERDUST("allthemodium:allthemodium_dust", false, "me.jddev0.ep.integration.jei.PulverizerCategory"),
+    ARCANEALLOY("allthemodium:alloyed_arcane_stone", false, "com.leclowndu93150.thaumaturge.compat.jei.category.ArcaneWorkbenchCategory"),
     GEARCAST("productivemetalworks:casting_table", true, "cy.jdkdigital.sgearmetalworks.integration.jei.SilentGearCastingRecipeCategory"),
     PARTCAST("productivemetalworks:casting_table", true, "cy.jdkdigital.hephaestusmetalworks.integration.jei.PartCastingRecipeCategory"),
     COIL("immeng:wirecoil_me", false, "mezz.jei.library.plugins.vanilla.crafting.CraftingRecipeCategory"),
@@ -120,12 +126,15 @@ public enum JeiTabs {
         return switch (scenario) {
             case "jeitabs", "jeistuff", "worldtabs", "harvesttabs", "glyphtabs", "dragonworks", "dragonpack",
                     "milltabs", "kinetic", "tidetabs", "mekgear", "mekgearpack", "mekplans", "casting",
-                    "castingpack", "mewires", "unified", "unifiedpack" -> true;
+                    "castingpack", "mewires", "packlinks", "unified", "unifiedpack" -> true;
             default -> false;
         };
     }
 
     public static List<JeiTabs> pages(Map<String, ?> mods, String version) {
+        if (mods.containsKey("atmcompat"))
+            return version.equals("1.21.1") ? List.of(ATMCAP, SOURCEJAR)
+                    : List.of(ATMCAP, SILENTPLATE, SAGDUST, PULVERDUST, ARCANEALLOY);
         if (mods.containsKey("immeng")) return List.of(COIL, DENSECOIL, CONNECTOR, RELAY);
         if (mods.containsKey("sgearmetalworks"))
             return mods.containsKey("hephaestusmetalworks") ? List.of(GEARCAST, PARTCAST) : List.of(GEARCAST);
@@ -194,7 +203,12 @@ public enum JeiTabs {
                 case AUTODYE -> new Point(35, 57);
                 case DYEFAN, ENDING, FREEZING, SANDING -> new Point(29, 56);
                 case GEARCAST, PARTCAST -> new Point(34, 34);
-                case COIL, DENSECOIL, CONNECTOR, RELAY, PAXEL -> new Point(102, 27);
+                case SOURCEJAR -> new Point(94, 18);
+                case SILENTPLATE -> new Point(99, 14);
+                case SAGDUST -> new Point(40, 9);
+                case PULVERDUST -> new Point(9, 13);
+                case ARCANEALLOY -> new Point(81, 15);
+                case ATMCAP, COIL, DENSECOIL, CONNECTOR, RELAY, PAXEL -> new Point(102, 27);
                 case REPAIR -> new Point(9, 9);
                 case CHISELING -> new Point(13, 36);
                 case ROLLING, CHARGING -> new Point(23, 17);
