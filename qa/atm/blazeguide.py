@@ -5,10 +5,12 @@ PROFILES = ("1.20.1",)
 ITEM = "create_enchantment_industry:enchanting_guide"
 MENU = ITEM + "_for_blaze"
 SCREEN = "plus.dragons.createenchantmentindustry.content.contraptions.enchanting.enchanter.EnchantingGuideScreen"
-FRAMES = {"blaze-guide", "blaze-filled", "blaze-selected"}
+MACHINE = {"blaze-placed", "blaze-changed"}
+FRAMES = {"blaze-guide", "blaze-filled", "blaze-selected"} | MACHINE
 CHECKS = {"blaze-guide-" + k for k in ("captured-session", "client-lock", "server-lock",
                                      "session-closed", "released", "menu-type")}
-CHECKS.update(("blaze-copy", "blaze-filled", "blaze-selected", "blaze-saved"))
+CHECKS.update(("blaze-copy", "blaze-filled", "blaze-selected", "blaze-saved", "blaze-install", "blaze-placed",
+               "blaze-changed", "blaze-done", "blaze-machine"))
 
 
 def stage(mc, game):

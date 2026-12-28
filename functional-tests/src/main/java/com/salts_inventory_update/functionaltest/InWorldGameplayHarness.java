@@ -42004,8 +42004,21 @@ public final class InWorldGameplayHarness {
                         && !com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(mc.player));
                 if (compact) RebornFixture.compact(false);
             },5);
-            if (guide != null) add("blaze-saved", () -> server(() -> { guide.saved(player()); return null; }),
-                    InWorldGameplayHarness::taskDone, () -> {}, 6);
+            if (guide != null) {
+                add("blaze-saved", () -> server(() -> { guide.saved(player()); return null; }),
+                        InWorldGameplayHarness::taskDone, () -> {}, 6);
+                guide.place(InWorldGameplayHarness::add,
+                        action -> server(() -> { action.accept(player()); return null; }), InWorldGameplayHarness::taskDone,
+                        id -> (net.minecraft.world.level.block.Block) registryValue("BLOCK", id), () -> {
+                            if (sessions().isEmpty()) return false;
+                            activeSession = sessions().get(sessions().size() - 1);
+                            activeWindow = windowSession(activeSession.sessionId());
+                            return activeWindow != null && currentSession().menu().getType() == registryValue("MENU", heldMenu);
+                        }, () -> field(field(activeWindow, "apiState"), "screen"), () -> {
+                            var point = projectedPoint(new DesktopWindowBounds(75, 22, 120, 16), -1);
+                            scroll(point[0], point[1], 1);
+                        }, InWorldGameplayHarness::closeWindows, () -> sessions().isEmpty(), InWorldGameplayHarness::capture);
+            }
             if (label.equals("chisel")) {
                 chiselKey(false);
                 if (SCENARIO.equals("chisel") || loadedMods().containsKey("trinkets")

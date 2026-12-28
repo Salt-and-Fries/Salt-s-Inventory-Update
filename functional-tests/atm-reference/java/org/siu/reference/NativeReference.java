@@ -7717,10 +7717,17 @@ final class NativeReference {
                     this::server, () -> pending.isDone(), () -> mc.player.containerMenu,
                     () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(0)),
                     () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(36)),
-                    this::containerScreen, () -> org.siu.fixture.EnchanterGuide.scrollNative(containerScreen()),
+                    this::containerScreen, () -> org.siu.fixture.EnchanterGuide.scrollNative(containerScreen(), -1),
                     label -> capture(label, id));
             close(name, false);
             steps.add(new Step("blaze-saved", () -> server(guide::saved), () -> pending.isDone(), 5, () -> {}));
+            guide.place((label, start, ready, verify, ticks) -> steps.add(new Step(label, start, ready, ticks, verify)),
+                    this::server, () -> pending.isDone(), Client::block,
+                    () -> Client.screen(mc) instanceof AbstractContainerScreen<?> view
+                            && view.getMenu() == mc.player.containerMenu && mc.player.containerMenu != mc.player.inventoryMenu,
+                    this::containerScreen, () -> org.siu.fixture.EnchanterGuide.scrollNative(containerScreen(), 1),
+                    () -> containerScreen().onClose(), () -> Client.screen(mc) == null,
+                    label -> capture(label, "create_enchantment_industry:blaze_enchanter"));
             return;
         }
         if (id.equals(AutomationFixture.GLASSES)) glasses(id);

@@ -1520,7 +1520,8 @@ def verify(plan, expected, output):
         for label in guide.FRAMES:
             frame = report["frames"][label]
             required[label] = guide.SCREEN
-            if (frame["block"], frame["menu"], frame["slots"]) != (guide.ITEM, guide.MENU, 37):
+            source = "create_enchantment_industry:blaze_enchanter" if label in guide.MACHINE else guide.ITEM
+            if (frame["block"], frame["menu"], frame["slots"]) != (source, guide.MENU, 37):
                 raise RuntimeError("Unexpected enchantment guide " + str(frame))
     if plan["scenario"] in ("create", "fly"):
         root = client.create.ROOT if plan["scenario"] == "create" else createfly.ROOT
