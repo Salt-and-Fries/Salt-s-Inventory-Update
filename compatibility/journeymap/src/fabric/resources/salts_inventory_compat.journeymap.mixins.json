@@ -1,0 +1,8 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "com.salts_inventory_update.compat.journeymap",
+  "compatibilityLevel": "JAVA_17",
+  "client": ["WaypointClickMixin"],
+  "injectors": { "defaultRequire": 1 }
+}

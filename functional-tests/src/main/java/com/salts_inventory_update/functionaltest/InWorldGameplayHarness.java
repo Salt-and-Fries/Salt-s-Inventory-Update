@@ -13497,7 +13497,7 @@ public final class InWorldGameplayHarness {
                         () -> (net.minecraft.client.gui.screens.Screen) nativeScreen(), name -> {
                             check(name + "-native", sessions().isEmpty() && mc.player.containerMenu == mc.player.inventoryMenu);
                             capture(name);
-                        }).schedule(InWorldGameplayHarness::add);
+                        }).schedule(InWorldGameplayHarness::add, loadedMods().containsKey("fabricloader"), true);
                 add("journey-return", () -> {}, () -> nativeScreen() == null && sessions().isEmpty()
                         && mc.player.inventoryMenu.getCarried().isEmpty(), () -> capture("journey-return"), 15);
                 return;

@@ -511,6 +511,10 @@ gradle.projectsEvaluated {
             extension.sourceSets.main.java.srcDir(root.file("compatibility/corgilib/src/${extension.name}/java"))
         }
         if (extension.parent.name in ['1.20.1', '1.21.1']) {
+            if (extension.name == 'fabric') {
+                extension.sourceSets.main.java.srcDir(root.file('compatibility/journeymap/src/fabric/java'))
+                extension.sourceSets.main.resources.srcDir(root.file('compatibility/journeymap/src/fabric/resources'))
+            }
             extension.sourceSets.main.java.srcDir(root.file('compatibility/transmitter/src/shared/java'))
             extension.sourceSets.main.java.srcDir(root.file("compatibility/transmitter/src/${extension.name}/java"))
             if (extension.name != 'fabric')

@@ -18,6 +18,7 @@ public final class JourneyMapFlow {
     private Screen map;
     private int zoom;
     private int initial;
+    private InputConstants.Key previous;
 
     public JourneyMapFlow(String version, Supplier<Screen> current, Consumer<String> capture) {
         this.version = version;
@@ -25,7 +26,8 @@ public final class JourneyMapFlow {
         this.capture = capture;
     }
 
-    public void schedule(HostedSteps steps) {
+    public void schedule(HostedSteps steps, boolean fabric, boolean desktop) {
+        boolean singleOwner = fabric && CreativeInput.classic(version);
         steps.add("journey-about", () -> press("kbFullscreenToggle"), () -> showing("AboutScreen"),
                 () -> capture.accept("journey-about"), 15);
         steps.add("journey-map", () -> button("jm.common.close"), () -> showing("Fullscreen"), () -> {
@@ -43,6 +45,17 @@ public final class JourneyMapFlow {
         steps.add("journey-exit", this::escape, () -> current.get() == null, () -> {}, 8);
         steps.add("journey-reopen", () -> press("kbFullscreenToggle"), () -> showing("Fullscreen"), () -> {}, 10);
         steps.add("journey-release", this::escape, () -> current.get() == null, () -> {}, 7);
+        if (singleOwner && !desktop) {
+            // Retain the original failure as a positive ownership check. The stock map
+            // does not use its GUI binding in the world. Rebind only for its reference frames.
+            steps.add("journey-collision", () -> press("kbCreateWaypoint"), () -> true, () -> {
+                KeyMapping world = binding("kbCreateWaypoint");
+                KeyMapping gui = binding("kbFullscreenCreateWaypoint");
+                if (current.get() != null || !gui.saveString().equals(world.saveString()) || !gui.consumeClick())
+                    throw new IllegalStateException("Expected the map-only key to own the world click");
+                remap();
+            }, 8);
+        }
         steps.add("journey-editor", () -> {
             initial = waypoints().size();
             press("kbCreateWaypoint");
@@ -60,7 +73,34 @@ public final class JourneyMapFlow {
                 () -> current.get() == null && saved(), () -> {}, 10);
         steps.add("journey-manager", () -> press("kbWaypointManager"), () -> showing("WaypointManager") && saved(),
                 () -> capture.accept("journey-manager"), 12);
-        steps.add("journey-close", this::escape, () -> current.get() == null && saved(), () -> {}, 8);
+        steps.add("journey-close", this::escape, () -> current.get() == null && saved(), () -> {
+            if (singleOwner && !desktop) restore();
+        }, 8);
+        if (singleOwner && desktop) {
+            // A custom world binding must not also open a second editor on the old key.
+            steps.add("journey-distinct", () -> {
+                remap();
+                press("kbFullscreenCreateWaypoint");
+            }, () -> true, () -> {
+                if (current.get() != null || !binding("kbFullscreenCreateWaypoint").consumeClick())
+                    throw new IllegalStateException("Inactive fullscreen binding opened a world editor");
+            }, 8);
+            steps.add("journey-custom", () -> press("kbCreateWaypoint"), () -> showing("WaypointEditor"), () -> {}, 8);
+            steps.add("journey-custom-cancel", () -> button("jm.common.cancel"),
+                    () -> current.get() == null && saved(), this::restore, 8);
+        }
+    }
+
+    private void remap() {
+        var key = binding("kbCreateWaypoint");
+        previous = InputConstants.getKey(key.saveString());
+        key.setKey(InputConstants.getKey("key.keyboard.u"));
+        KeyMapping.resetMapping();
+    }
+
+    private void restore() {
+        binding("kbCreateWaypoint").setKey(previous);
+        KeyMapping.resetMapping();
     }
 
     private void button(String key) {
@@ -100,9 +140,13 @@ public final class JourneyMapFlow {
     }
 
     private static void press(String key) {
+        KeyBindings.press(binding(key));
+    }
+
+    private static KeyMapping binding(String key) {
         Object handler = instance("client.event.handlers.KeybindingHandler");
         Object wrapper = WorkshopFixture.member(handler, key);
-        KeyBindings.press((KeyMapping) WorkshopFixture.read(wrapper, "getKeyBinding"));
+        return (KeyMapping) WorkshopFixture.read(wrapper, "getKeyBinding");
     }
 
     private static Collection<?> waypoints() {
