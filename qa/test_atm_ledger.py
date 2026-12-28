@@ -277,6 +277,7 @@ class AtmLedgerTest(unittest.TestCase):
                               "aearcanestable-26.1.2": "aearcane",
                               "connectoraudit-26.1.2": "connector",
                               "idnetlibs-1.21.1": "idnet", "idnetlibs-26.1.2": "idnet",
+                              "relicgear-1.20.1": "relics", "relicgear-1.21.1": "relics", "relicpack-1.21.1": "relics",
                               "theurgygui-26.1.2": "theurgy", "theurgygui-26.3": "theurgy"}, script)
             self.assertEqual(set(re.findall(r"'([^']+)'", scenarios[1])), set(routed.values()), script)
             catalog = "qa/atm/fabric-profiles.txt"

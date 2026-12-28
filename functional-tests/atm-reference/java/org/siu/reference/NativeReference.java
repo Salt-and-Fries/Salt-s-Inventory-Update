@@ -1480,9 +1480,10 @@ final class NativeReference {
     }
 
     private void researchRelic() {
-        steps.add(new Step("relics-necklace", () -> server(p ->
-            RelicsFixture.researchItem(p, Client.item(RelicsFixture.NECKLACE))),
-            () -> mc.player.getInventory().getItem(10).is(Client.item(RelicsFixture.NECKLACE)), 8, () -> {}));
+        var sample = RelicsFixture.sample(loaded);
+        steps.add(new Step("relics-item", () -> server(p ->
+            RelicsFixture.researchItem(p, sample)),
+            () -> mc.player.getInventory().getItem(10).is(sample), 8, () -> {}));
         steps.add(new Step("relics-research-inventory", () -> Client.screen(mc, new InventoryScreen(mc.player)),
             () -> Client.screen(mc) instanceof InventoryScreen, 10, () -> {}));
         steps.add(new Step("relics-hint", () -> {

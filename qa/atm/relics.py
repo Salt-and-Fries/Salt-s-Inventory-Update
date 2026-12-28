@@ -1,6 +1,6 @@
 """Check real Relics research on both supported releases and the ATM10 Astral Satchel."""
 
-from . import pack
+from . import catalogfiles, forge, pack
 
 
 PROFILES = {"1.21.1": "atm10", "1.20.1": "forge"}
@@ -20,7 +20,7 @@ FORGE = (
 )
 FRAMES = {"relics-hint", "relics-hold", "relics-research", "relics-remap"}
 CHECKS = {"relics-research-prompt", "relics-research-interrupted", "relics-research-opened",
-          "relics-research-returned", "relics-shift-released", "relics-research-remapped", "relics-necklace-server"}
+          "relics-research-returned", "relics-shift-released", "relics-research-remapped", "relics-item-server"}
 SATCHEL_FRAMES = {"relics-open", "relics-filled", "relics-hovered", "relics-dragged",
                   "relics-preview", "relics-distributed", "relics-diamonds", "relics-stone"}
 SATCHEL_CHECKS = {"relics-astral-one", "relics-astral-outside", "relics-astral-server",
@@ -29,6 +29,35 @@ SATCHEL_CHECKS = {"relics-astral-one", "relics-astral-outside", "relics-astral-s
           "relics-drag-release", "relics-withdrawn-server", "relics-quick-server",
           "relics-preview-only", "relics-preview-pixels", "relics-distribution-counts", "relics-distribution-server",
           "relics-cancelled", "relics-clean", "relics-final-server"}
+
+
+ADDONS = {"relicgear-1.20.1", "relicgear-1.21.1", "relicpack-1.21.1"}
+
+
+def addon(profile, game):
+    _, version = profile.split("-")
+    runtime, expected, receipt = stage(version, game)
+    legacy = version == "1.20.1"
+    published = profile.startswith("relicgear-")
+    pins = catalogfiles.inputs(version, "forge" if legacy else "neoforge",
+                               {"artifacts": "artifacts", "reliquified-artifacts": "rarcompat"} if published
+                               else {"artifacts": "artifacts"}, {}, ("Native", "Shared"))
+    files = [dict(project=int(pin["project_id"]), file=int(pin["version_id"]), path="mods/" + pin["filename"],
+                  sha512=pin["sha512"], size=pin["size"]) for pin in pins]
+    expected["artifacts"] = "9.5.20" if legacy else "13.2.5"
+    if legacy:
+        project, file, name, size, digest = forge.CLOTH_CONFIG
+        files.append(dict(project=project, file=file, path="mods/" + name, sha512=digest, size=size))
+        expected["cloth_config"] = "11.1.165"
+    if published:
+        expected["rarcompat"] = "0.5" if legacy else "0.9.7"
+    else:
+        files.append(next(row for row in pack.read_lock("atm10")["files"] if row["project"] == 1100379))
+        expected["reliquified_artifacts"] = "1.0.13"
+    for pin in files:
+        pack.download(pin, game)
+    receipt["files"] = [*receipt["files"], *files]
+    return runtime, expected, receipt
 
 
 def stage(version, game):

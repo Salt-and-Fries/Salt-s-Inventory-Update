@@ -34306,15 +34306,12 @@ public final class InWorldGameplayHarness {
                 InWorldGameplayHarness::taskDone, () -> check("relics-astral-server", Boolean.TRUE.equals(task.join())), 5);
         }
 
-        private static net.minecraft.world.item.Item necklace() {
-            return (net.minecraft.world.item.Item) registryValue("ITEM", RelicsFixture.NECKLACE);
-        }
-
         private void research() {
-            add("relics-necklace", () -> server(() -> {
-                RelicsFixture.researchItem(player(), necklace());
+            var sample = RelicsFixture.sample(loadedMods());
+            add("relics-item", () -> server(() -> {
+                RelicsFixture.researchItem(player(), sample);
                 return null;
-            }), () -> taskDone() && mc.player.getInventory().getItem(10).is(necklace()), () -> {}, 8);
+            }), () -> taskDone() && mc.player.getInventory().getItem(10).is(sample), () -> {}, 8);
             add("relics-research-inventory", () -> InventoryDesktopScreen.openOrToggleInventory(mc),
                 () -> windowKind("INVENTORY") != null, () -> {
                     handle = ((DesktopWindowContext<?, ?>) call(screen(), "apiContext", windowKind("INVENTORY"), null, 0, 0)).windowHandle();
@@ -34346,7 +34343,7 @@ public final class InWorldGameplayHarness {
             }, 14);
             add("relics-return", () -> call(nativeScreen(), "onClose"),
                 () -> nativeScreen() == screen() && windowKind("INVENTORY") != null, () ->
-                    check("relics-research-returned", noCursor() && handle.isOpen() && mc.player.getInventory().getItem(10).is(necklace())), 9);
+                    check("relics-research-returned", noCursor() && handle.isOpen() && mc.player.getInventory().getItem(10).is(sample)), 9);
             add("relics-old-binding", () -> {
                 alternative = RelicsFixture.rebind(VersionInfo.MINECRAFT_VERSION, true);
                 point(slot(10));
@@ -34363,11 +34360,11 @@ public final class InWorldGameplayHarness {
                 call(nativeScreen(), "onClose");
             }, 8);
             add("relics-restored", () -> {}, () -> nativeScreen() == screen() && windowKind("INVENTORY") != null,
-                () -> check("relics-research-remapped", noCursor() && mc.player.getInventory().getItem(10).is(necklace())), 6);
+                () -> check("relics-research-remapped", noCursor() && mc.player.getInventory().getItem(10).is(sample)), 6);
             add("relics-research-cleanup", InWorldGameplayHarness::closeWindows, () -> nativeScreen() == null, () -> {}, 6);
-            add("relics-necklace-sync", () -> server(() -> player().getInventory().getItem(10).is(necklace())
+            add("relics-item-sync", () -> server(() -> player().getInventory().getItem(10).is(sample)
                 && player().containerMenu == player().inventoryMenu && player().inventoryMenu.getCarried().isEmpty()),
-                InWorldGameplayHarness::taskDone, () -> check("relics-necklace-server", Boolean.TRUE.equals(task.join())), 5);
+                InWorldGameplayHarness::taskDone, () -> check("relics-item-server", Boolean.TRUE.equals(task.join())), 5);
         }
 
         void schedule() {

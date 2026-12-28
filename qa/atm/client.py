@@ -112,6 +112,7 @@ PANELS["wearables"] = wearables
 PANELS["cloudcurios"] = wearables.Embedded
 PANELS["bumblezone"] = bumblezone
 LIBRARY_PROFILES = {"connectoraudit-26.1.2": "connector",
+                    **dict.fromkeys(sorted(relics.ADDONS), "relics"),
                     **{f"idnetlibs-{mc}": "idnet" for mc in idnet.cyclops.AUDITED},
                     **{f"theurgygui-{mc}": "theurgy" for mc in theurgy.STANDALONE}}
 PROFILES = (*fabric.PROFILES, *LIBRARY_PROFILES, "atm10-client", "atm11-client", "mekanism-1.20.1", "mekjei-1.20.1", "mekdevices-1.20.1",
@@ -264,7 +265,9 @@ def prepare(profile, directory, *, reference=False):
         mc = version
         fixture = PANELS[scenario]
         destination = directory / "forge-inputs" if loader == "forge" else game
-        if profile in LIBRARY_PROFILES:
+        if profile in relics.ADDONS:
+            runtime, expected, receipt = relics.addon(profile, destination)
+        elif profile in LIBRARY_PROFILES:
             runtime, expected, receipt = fixture.stage(version, destination, audited=True)
         elif scenario == "villagers":
             runtime, expected, receipt = fixture.stage(version, destination, reference=reference)

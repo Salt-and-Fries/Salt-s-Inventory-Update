@@ -16,7 +16,6 @@ import net.minecraft.world.item.Items;
 public final class RelicsFixture {
     private static final String OVERLAY = "it.hurts.sskirillss.relics.client.astral.AstralStorageOverlay";
     public static final int BAG = 9, SOURCE = 27, SECOND = 17, DIAMONDS = 30;
-    public static final String NECKLACE = "relics:jellyfish_necklace";
     public static int researchKey = -1;
     private RelicsFixture() {}
 
@@ -48,8 +47,23 @@ public final class RelicsFixture {
         } catch (ReflectiveOperationException failure) { throw new IllegalStateException(failure); }
     }
 
-    public static void researchItem(Player player, Item necklace) {
-        player.getInventory().setItem(10, new ItemStack(necklace));
+    public static Item sample(java.util.Map<String, String> mods) {
+        boolean modern = mods.containsKey("reliquified_artifacts");
+        boolean addon = modern || mods.containsKey("rarcompat");
+        String id = addon ? "artifacts:night_vision_goggles" : "relics:jellyfish_necklace";
+        var items = net.minecraft.core.registries.BuiltInRegistries.ITEM;
+        var item = items.stream().filter(candidate -> id.equals(String.valueOf(items.getKey(candidate))))
+                .findFirst().orElseThrow();
+        if (addon) {
+            String owner = modern ? "it.hurts.shatterbyte.reliquified_artifacts." : "it.hurts.octostudios.rarcompat.";
+            if (!item.getClass().getName().equals(owner + "items.hat.NightVisionGogglesItem"))
+                throw new IllegalStateException("Expected Reliquified Artifacts replacement, got " + item.getClass());
+        }
+        return item;
+    }
+
+    public static void researchItem(Player player, Item sample) {
+        player.getInventory().setItem(10, new ItemStack(sample));
         player.inventoryMenu.broadcastFullState();
     }
 
