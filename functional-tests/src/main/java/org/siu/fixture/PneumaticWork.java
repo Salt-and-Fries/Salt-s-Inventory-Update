@@ -107,8 +107,8 @@ public final class PneumaticWork {
     private static int[] position(Object screen, boolean offers, int dx, int dy) {
         try {
             Object origin = offers ? tab(screen).getClass().getMethod("getBounds").invoke(tab(screen)) : screen;
-            int left = (Integer) origin.getClass().getMethod(offers ? "getX" : "getGuiLeft").invoke(origin);
-            int top = (Integer) origin.getClass().getMethod(offers ? "getY" : "getGuiTop").invoke(origin);
+            int left = (Integer) ObserverNames.method(origin.getClass(), offers ? "getX" : "getGuiLeft").invoke(origin);
+            int top = (Integer) ObserverNames.method(origin.getClass(), offers ? "getY" : "getGuiTop").invoke(origin);
             return new int[]{left + dx, top + dy};
         } catch (ReflectiveOperationException failure) {
             throw new IllegalStateException("Cannot inspect native control", failure);

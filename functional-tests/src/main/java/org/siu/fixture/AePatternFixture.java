@@ -151,8 +151,8 @@ public enum AePatternFixture {
             var method = button.getClass().getMethod("getArea");
             method.setAccessible(true);
             Object bounds = method.invoke(button);
-            int x = (int) bounds.getClass().getMethod("getX").invoke(bounds);
-            int y = (int) bounds.getClass().getMethod("getY").invoke(bounds);
+            int x = (int) ObserverNames.method(bounds.getClass(), "getX").invoke(bounds);
+            int y = (int) ObserverNames.method(bounds.getClass(), "getY").invoke(bounds);
             return new int[] {x + 5, y + 5};
         } catch (ReflectiveOperationException error) {
             throw new IllegalStateException("Cannot locate JEI transfer button", error);

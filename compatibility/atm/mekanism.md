@@ -113,7 +113,7 @@ It does not alter those recipes.
 
 ## Follow-up
 
-Verify production Forge, multiplayer on a dedicated server, chunk unload,
+Verify multiplayer on a dedicated server, chunk unload,
 shutdown and resumption of multiple dashboards, powered production lines,
 occupied equipment and translated labels in a full pack. No isolated run
 establishes sustained frame times or memory behavior under pack load.
@@ -170,3 +170,25 @@ ATM10 file pair
 | --- | --- | --- | --- | --- |
 | 1.21.1 | NeoForge | [52359362791](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52359362791) | [52359356654](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52359356654) | [52360165601](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52360165601) |
 
+
+## Installed Forge and pack-version comparisons
+
+The 1.20.1 runs below use installed Forge 47.4.0. The observer is remapped and the installed mods retain their shipping bytes. The 1.21.1 runs use ATM10 releases. Each row pairs matching machine states, with separate player inventory and independent side controls on the desktop.
+
+### Storage, generators and machine extensions
+
+| Minecraft | Loader | Original | Packaged SIU | Paired frames |
+| --- | --- | --- | --- | --- |
+| 1.20.1 | Forge | [52375642878](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52375642878) | [52375637936](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52375637936) | [52377810805](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52377810805) |
+| 1.21.1 | NeoForge | [52374698422](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52374698422) | [52374692286](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52374692286) | [52376120534](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52376120534) |
+
+The Forge desktop passed 1,033 checks with 118 frames at `56bd2f528`. The [same profile without JEI](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52375632141) also passed. NeoForge passed 1,088 checks with 134 frames at `35cd8893b`. Compare the Energized Smelter's expanded upgrade panel and redstone controls, the visible selected row of the fission logic adapter, the heat page's exterior tabs and the CNC Lathe's input and output wells. The QIO display retains the four-digit copper count after shrinking. The machine body and the detached player window have separate boundaries.
+
+### Portable devices and Robit
+
+| Minecraft | Loader | Original | Packaged SIU | Paired frames |
+| --- | --- | --- | --- | --- |
+| 1.20.1 | Forge | [52375654278](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52375654278) | [52377218874](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52377218874) | [52378973462](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52378973462) |
+| 1.21.1 | NeoForge | [52374686507](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52374686507) | [52374680867](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52374680867) | [52375938425](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52375938425) |
+
+Both desktops passed 158 checks with 22 frames. The first Forge observer [52375648523](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52375648523) could not place the real cursor using development field names. The rerun at `a9f6fabc3` used the mapped mouse fields. NeoForge used `35cd8893b`. The portable crafting panel shows the nine emeralds, the JEI transfer stays accessible and the attached controls clear on close. The Robit repair panel retains its two wells, right-facing arrow, result and vertical tab strip. These captures cover UI state and transfer under an integrated server.

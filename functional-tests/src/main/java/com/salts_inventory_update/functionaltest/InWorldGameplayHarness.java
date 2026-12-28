@@ -17352,9 +17352,25 @@ public final class InWorldGameplayHarness {
             home.set(here);
             if (!board.stillValid(user)) return false;
             user.teleportTo(here.x() - 12, here.y(), here.z());
-            return !board.stillValid(user);
+            // The station explicitly overrides the normal eight-block distance rule.
+            return board.stillValid(user);
+        }), () -> taskDone() && mc.player.position().distanceToSqr(home.get()) > 100,
+                () -> check("pnc-range-retained", Boolean.TRUE.equals(task.join()) && sessions().size() == 1
+                        && currentSession().menu().slots.size() == 35
+                        && PneumaticWork.playing(mc.level.getBlockEntity(origin), true)), 12);
+        add("pnc-replace", () -> server(() -> {
+            var board = serverMenu();
+            var level = serverLevel();
+            if (!board.stillValid(player()) || !PneumaticWork.playing(level.getBlockEntity(origin), true)) return false;
+            var previous = level.getBlockEntity(origin);
+            level.removeBlock(origin, false);
+            PneumaticFixture.place(player(), level, origin, "pneumaticcraft:security_station",
+                    id -> (net.minecraft.world.level.block.Block) registryValue("BLOCK", id));
+            PneumaticWork.prepare(player(), level, origin, PneumaticWork.PUZZLE, VersionInfo.MINECRAFT_VERSION,
+                    id -> (net.minecraft.world.item.Item) registryValue("ITEM", id));
+            return previous != level.getBlockEntity(origin) && !board.stillValid(player());
         }), () -> taskDone() && sessions().isEmpty(),
-                () -> check("pnc-range-invalid", Boolean.TRUE.equals(task.join())), 12);
+                () -> check("pnc-replacement-invalid", Boolean.TRUE.equals(task.join())), 12);
         // Observe cleanup before closing the empty workspace or moving back into range.
         add("pnc-range-end", () -> server(() -> PneumaticWork.playing(serverLevel().getBlockEntity(origin), false)
                         && !com.salts_inventory_update.api.server.desktop.DesktopSessions.hasOpenSessionMatching(

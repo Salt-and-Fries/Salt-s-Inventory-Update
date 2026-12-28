@@ -9304,6 +9304,25 @@ final class NativeReference {
                 server(p -> require(PneumaticWork.playing(Client.level(p).getBlockEntity(origin), true),
                         "Missing server practice board"));
             }));
+            // Security stations override the ordinary machine distance check. Verify that
+            // the live publisher board survives leaving normal block interaction range.
+            var home = new java.util.concurrent.atomic.AtomicReference<net.minecraft.world.phys.Vec3>();
+            steps.add(new Step("pnc-station-distance", () -> server(p -> {
+                var here = p.position();
+                home.set(here);
+                p.teleportTo(here.x() - 12, here.y(), here.z());
+            }), () -> mc.player.position().distanceToSqr(home.get()) > 100, 12, () -> {
+                require(containerScreen().getMenu().slots.size() == 35, "Original station closed at distance");
+                server(p -> {
+                    require(p.containerMenu.slots.size() == 35 && p.containerMenu.stillValid(p)
+                            && PneumaticWork.playing(Client.level(p).getBlockEntity(origin), true),
+                            "Original server board stopped at distance");
+                    var here = home.get();
+                    p.teleportTo(here.x(), here.y(), here.z());
+                });
+            }));
+            steps.add(new Step("pnc-station-approach", () -> {},
+                    () -> mc.player.position().distanceToSqr(home.get()) < 1, 6, () -> {}));
             // Closing the practice puzzle schedules a fresh security-station menu on the server.
             steps.add(new Step(PneumaticWork.RETURN, () -> containerScreen().onClose(),
                     () -> Client.screen(mc) instanceof AbstractContainerScreen<?> screen

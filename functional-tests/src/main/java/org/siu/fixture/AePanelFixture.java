@@ -117,7 +117,7 @@ public final class AePanelFixture {
             // specimen a persistent name before copying so full NBT equality survives
             // that first read and detects any replacement with an unnamed empty cell.
             var name = net.minecraft.network.chat.Component.literal(dock() ? "Dock" : index == 0 ? "Left bank" : "Right bank");
-            ItemStack.class.getMethod("setHoverName", net.minecraft.network.chat.Component.class).invoke(cell, name);
+            ObserverNames.method(ItemStack.class, "setHoverName", net.minecraft.network.chat.Component.class).invoke(cell, name);
         }
         return cell;
     }

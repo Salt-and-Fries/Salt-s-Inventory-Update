@@ -962,7 +962,7 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         required.update(name + "-" + suffix for name in pncwork.NATIVE for suffix in ("server", "released"))
         required.update(name + "-menu-type" for name in pncwork.PAGES)
         required.update(("pnc-programmer-returned", "pnc-board-server", "pnc-board-cleared",
-                         "pnc-practice-repeat", "pnc-workspace-closed", "pnc-range-invalid",
+                         "pnc-practice-repeat", "pnc-workspace-closed", "pnc-range-retained", "pnc-replacement-invalid",
                          "pnc-range-release", "pnc-no-late-return", "pnc-station-reusable"))
     elif scenario == "pnctools":
         menus = set(pnctools.BLOCKS) | set(pnctools.ITEMS)
