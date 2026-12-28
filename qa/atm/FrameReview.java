@@ -71,7 +71,8 @@ class FrameReview {
             boolean device = label.matches("gear-(pouch|harness|mirror)(-left)?(-used)?"
                     + "|construct-((turret|advanced|rail|block|pech)(-loaded)?|target-[0-3])");
             boolean jewelry = label.startsWith("jewelry-") && !label.matches("jewelry-(guide|page)");
-            boolean astral = label.startsWith("astral-") && !label.matches("astral-(tome|paper)");
+            boolean astralPreview = label.matches("astral-(inventory|preview|return-preview|clear-preview)");
+            boolean astral = label.startsWith("astral-") && !astralPreview && !label.matches("astral-(tome|paper)");
             boolean vest = label.startsWith("vest-");
             boolean aura = label.matches("aura-(crate|stock|eye|emptied)");
             boolean station = label.matches("spells-(anvil|forge|inscription)(-(preview|crafted|next|end|top))?");
@@ -108,10 +109,10 @@ class FrameReview {
                         || options || catalog || scoped || attachment || solidifier || coffee || water || xyTank || foundry || drawer || furnace || transferLabel || industrial || sushi || mystical || pipe || fluxName || chargingPort || requester || frequency || enderRows || ioScene || miner || moddedConduit || label.startsWith("cloud-") || create != null || label.equals("crashed-ship")
                         || label.startsWith("energy-") || label.startsWith("collector-")
                         || label.startsWith("rf-") || refinedGrid(label) || belt || shellWheel || dyson || laserPage || label.startsWith("laser-node")
-                        || shelf || colony || ars || magica || relicHint || jewelry || astral || vest || aura || station || boat || meter || torch || room || pylon || pocket || starlight || coven || label.startsWith("occnet-order")
+                        || shelf || colony || ars || magica || relicHint || jewelry || astral || astralPreview || vest || aura || station || boat || meter || torch || room || pylon || pocket || starlight || coven || label.startsWith("occnet-order")
                         || apoth || thaum || device || bell || arcane || assembler || label.startsWith("classic-request") || scriptEditor(label)
                         || label.matches("idnet-(focus|search|rename|delete)")
-                        || label.startsWith("transmog-") || label.matches("overlays-(filter|off)")
+                        || label.startsWith("transmog-") || label.matches("overlays-(filter|off|disabled)")
                         || label.startsWith("ada-") || (label.startsWith("gis-") && !label.matches("gis-(face|reset)"))
                         || (label.startsWith("magnet-") && !label.equals("magnet-basic-pair")))
                     missing.add(label + " is missing its paired capture");
@@ -265,6 +266,7 @@ class FrameReview {
             if (bell) observation = compareThaumBell(label, a, b, missing);
             if (jewelry) observation = compareJewelry(label, a, b, missing);
             if (astral) observation = compareAstral(label, a, b, missing);
+            if (astralPreview) observation = compareAstralPreview(label, a, b, missing);
             if (vest || aura) observation = comparePortableStorage(label, a, b, missing);
             if (station) observation = compareSpellbooks(label, a, b, missing);
             if (boat) observation = compareBoat(label, a, b, missing);
@@ -280,6 +282,7 @@ class FrameReview {
             if (belt) observation = compareBelt(label, a, b);
             if (label.matches("laser-node-(holder|removed|restored)")) observation = compareLaserHolder(label, a, b);
             if (label.matches("overlays-(filter|off)")) observation = compareOverlay(a, b);
+            if (label.equals("overlays-disabled")) observation = comparePlayerGrid(label, a, b, missing);
             if (label.startsWith("collector-")) observation = compareCollector(label, a, b);
             if (label.startsWith("magnet-")) observation = compareMagnet(label, a, b,
                     files.contains("magnet-basic-filter.png"));
@@ -598,6 +601,45 @@ class FrameReview {
             if (Math.max(Math.abs(r - g), Math.abs(g - b)) >= 10) colors.add(pixel);
         }
         return colors;
+    }
+
+    private static String comparePlayerGrid(String label, BufferedImage a, BufferedImage b,
+                                            java.util.List<String> missing) throws IOException {
+        if (a.getWidth() != 1280 || a.getHeight() != 900)
+            throw new IOException("Expected a scale-2 inventory for " + label);
+        var grid = align(b, a.getRGB(478, 450, 324, 108, null, 0, 324), 478, 450, 324, 108, -64);
+        if (grid.pixels != 0) missing.add(label + " player grid " + grid);
+        return "grid=" + grid.pixels + "/34992 shift (" + grid.dx + " " + grid.dy + ")";
+    }
+
+    private static String compareAstralPreview(String label, BufferedImage a, BufferedImage b,
+                                               java.util.List<String> missing) throws IOException {
+        if (a.getWidth() != 1280 || a.getHeight() != 900)
+            throw new IOException("Expected a scale-2 HUD for " + label);
+        boolean inventory = label.equals("astral-inventory");
+        boolean visible = !label.equals("astral-clear-preview");
+        // Vanilla dims the world and HUD together under the inventory. Measure
+        // the bar against the sky on each side instead of equating brightness.
+        int original = 0, desktop = 0;
+        for (int x = 460; x < 820; x++) {
+            if ((a.getRGB(x, 28) & 255) < (inventory ? 40 : 110)) original++;
+            if ((b.getRGB(x, 28) & 255) < 110) desktop++;
+        }
+        int expected = visible ? 360 : 0;
+        if (original != expected || desktop != expected)
+            missing.add(label + " expected " + expected + " bar pixels, saw " + original + "/" + desktop);
+        String result = "bar=" + original + "/" + desktop;
+        if (inventory) return result + " " + comparePlayerGrid(label, a, b, missing);
+        // Only compare the opaque glyphs. The mod's sky particles move independently.
+        int glyphs = 0, mismatch = 0;
+        for (int y = 6; y < 22; y++) for (int x = 458; x < 822; x++) {
+            boolean white = a.getRGB(x, y) == 0xffffffff;
+            if (white) glyphs++;
+            if (white != (b.getRGB(x, y) == 0xffffffff)) mismatch++;
+        }
+        if (mismatch != 0 || (visible ? glyphs < 200 : glyphs != 0))
+            missing.add(label + " title pixels=" + glyphs + " changed=" + mismatch);
+        return result + " title pixels=" + glyphs + " changed=" + mismatch;
     }
 
     static String compareOverlay(BufferedImage a, BufferedImage b) throws IOException {
