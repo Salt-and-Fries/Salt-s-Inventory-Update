@@ -128,10 +128,19 @@ public final class AeArmorFixture {
         click.accept(button.getX() + button.getWidth() / 2, button.getY() + button.getHeight() / 2);
     }
 
-    private static AbstractWidget button(Screen source, String name) {
-        var buttons = source.children().stream().filter(AbstractWidget.class::isInstance)
+    private static java.util.stream.Stream<AbstractWidget> controls(Screen source, String name) {
+        return source.children().stream().filter(AbstractWidget.class::isInstance)
                 .map(AbstractWidget.class::cast).filter(w -> w.visible && w.active
-                        && w.getClass().getSimpleName().equals(name)).toList();
+                        && w.getClass().getSimpleName().equals(name));
+    }
+
+    // The server can open the config menu before its equipped upgrades populate the panel.
+    public static boolean checkboxReady(Screen source) {
+        return controls(source, "AECheckbox").findAny().isPresent();
+    }
+
+    private static AbstractWidget button(Screen source, String name) {
+        var buttons = controls(source, name).toList();
         if (buttons.size() != 1) throw new IllegalStateException("Expected one visible armor " + name);
         return buttons.get(0);
     }

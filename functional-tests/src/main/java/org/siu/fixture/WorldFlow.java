@@ -6,7 +6,7 @@ import java.util.function.Supplier;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.worldselection.CreateWorldScreen;
-import net.minecraft.world.item.ItemStack;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.item.Items;
 
 /** Exercise the transformed vanilla gate before the hosted fixture creates its disposable world. */
@@ -31,14 +31,15 @@ public final class WorldFlow {
         }
     }
 
-    public static void schedule(HostedSteps steps, Minecraft mc, String mcVersion, Supplier<Screen> screen,
+    public static void schedule(HostedSteps steps, String mcVersion, Supplier<Screen> screen,
                                 Consumer<String> capture) {
         steps.add("world-tag-retained", () -> {}, () -> screen.get() == null
-                && new ItemStack(Items.APPLE).getTags().anyMatch(tag -> tag.toString().contains("siu_fixture:partial"))
-                && HudEvidence.received(HudEvidence.hud(mc, mcVersion), null, message ->
+                && BuiltInRegistries.ITEM.wrapAsHolder(Items.APPLE).tags()
+                    .anyMatch(tag -> tag.location().toString().equals("siu_fixture:partial"))
+                && HudEvidence.received(HudEvidence.hud(Minecraft.getInstance(), mcVersion), null, message ->
                     message.getString().contains("It seems that some tags are a bit")
                     && message.getString().contains("cooked")), () -> {}, 5);
-        steps.add("world-partial-tag", () -> PackChat.open(mc),
+        steps.add("world-partial-tag", () -> PackChat.open(Minecraft.getInstance()),
                 () -> screen.get() != null && screen.get().getClass().getName().equals("net.minecraft.client.gui.screens.ChatScreen"),
                 () -> capture.accept("world-partial-tag"), 8);
         steps.add("world-tag-close", () -> screen.get().onClose(), () -> screen.get() == null, () -> {}, 5);

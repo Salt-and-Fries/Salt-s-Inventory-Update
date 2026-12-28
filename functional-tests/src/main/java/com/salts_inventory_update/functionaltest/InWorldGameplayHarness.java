@@ -10104,7 +10104,8 @@ public final class InWorldGameplayHarness {
 
             add("ae2-armor-equipped", () -> AeArmorFixture.open(AeArmorFixture.CONFIG),
                     () -> showingContent() && content().getClass().getSimpleName().equals("QuantumArmorConfigScreen")
-                            && AeArmorFixture.selected(content()) && AeArmorFixture.helmetColor(mc.player) == tint[1],
+                            && AeArmorFixture.checkboxReady(content()) && AeArmorFixture.selected(content())
+                            && AeArmorFixture.helmetColor(mc.player) == tint[1],
                     () -> {}, 12);
             add("ae2-armor-reopen", () -> AeArmorFixture.palette(content(), (x, y) -> clickAt(x, y)),
                     () -> showingContent() && content().getClass().getSimpleName().equals("QuantumArmorStyleConfigScreen"),
@@ -13471,7 +13472,7 @@ public final class InWorldGameplayHarness {
                 return;
             }
             if (SCENARIO.equals("worldflow")) {
-                org.siu.fixture.WorldFlow.schedule(InWorldGameplayHarness::add, mc, VersionInfo.MINECRAFT_VERSION,
+                org.siu.fixture.WorldFlow.schedule(InWorldGameplayHarness::add, VersionInfo.MINECRAFT_VERSION,
                         () -> (net.minecraft.client.gui.screens.Screen) nativeScreen(), InWorldGameplayHarness::capture);
                 return;
             }

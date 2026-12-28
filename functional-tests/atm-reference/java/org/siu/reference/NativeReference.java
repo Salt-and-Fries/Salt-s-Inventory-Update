@@ -414,7 +414,7 @@ final class NativeReference {
         if (plan.scenario.equals("worldflow")) {
             org.siu.fixture.WorldFlow.schedule(
                     (name, start, ready, verify, ticks) -> steps.add(new Step(name, start, ready, ticks, verify)),
-                    mc, plan.minecraft, () -> Client.screen(mc), name -> captureStandalone(name, "lmft"));
+                    plan.minecraft, () -> Client.screen(mc), name -> captureStandalone(name, "lmft"));
         }
         if (plan.scenario.equals("jeitabs")) {
             for (var page : JeiTabs.pages(loaded)) pluginRecipe(page);
