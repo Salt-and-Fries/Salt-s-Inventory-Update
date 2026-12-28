@@ -43,6 +43,11 @@ final class RecipeOptionPin<G> {
         // Still consume a matching release when the modifier was released first.
     }
 
+    void reset() {
+        clear();
+        pressed = -1;
+    }
+
     boolean active() {
         if (options != null && !options.held()) clear();
         return options != null;

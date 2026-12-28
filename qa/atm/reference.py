@@ -2403,6 +2403,8 @@ def verify(plan, expected, output):
     elif plan["scenario"] in ("unified", "unifiedpack", "jeistuff"):
         fixture = client.PANELS[plan["scenario"]]
         required.update(dict.fromkeys(fixture.FRAMES, "mezz.jei.gui.recipes.RecipesGui"))
+        if plan["scenario"] == "jeistuff":
+            required["tabs-firework-pin"] = "mezz.jei.gui.recipes.RecipesGui"
     elif plan["scenario"] == "jeitabs":
         pages = client.jeitabs.views(plan["minecraft"], "fabric" if "fabricloader" in expected else "native")
         rejected = plan["minecraft"] == "1.20.1" or (plan["minecraft"] == "1.21.1" and "fabricloader" in expected)

@@ -10,6 +10,7 @@ import java.util.Optional;
 import java.util.function.Function;
 import mezz.jei.api.gui.IRecipeLayoutDrawable;
 import mezz.jei.api.gui.builder.ITooltipBuilder;
+import mezz.jei.api.gui.ingredient.IRecipeSlotView;
 import mezz.jei.api.helpers.IGuiHelper;
 import mezz.jei.api.ingredients.ITypedIngredient;
 import mezz.jei.api.runtime.IJeiRuntime;
@@ -24,7 +25,7 @@ final class JeiIngredientOptions<G> {
     private final Function<ITypedIngredient<?>, RecipeBrowserEntry> wrap;
     private final Object key;
     private final Constructor<?> grid, renderer, tooltip;
-    private final Method down, replace, draw, contains, move, ingredient, scroll, start, drag, stop;
+    private final Method down, displayed, replace, draw, contains, move, ingredient, scroll, start, drag, stop;
 
     static <G> @Nullable JeiIngredientOptions<G> connect(IJeiRuntime runtime, Class<?> graphics,
             Function<G, Object> unwrap, Function<ITypedIngredient<?>, RecipeBrowserEntry> wrap) {
@@ -46,6 +47,8 @@ final class JeiIngredientOptions<G> {
         key = Class.forName("mezz.jei.common.input.IInternalKeyMappings")
                 .getMethod("getPauseRecipeCycling").invoke(runtime.getKeyMappings());
         down = Class.forName("mezz.jei.common.input.keys.IJeiKeyMappingInternal").getMethod("isDown");
+        // The compile-time JEI APIs for several releases predate this pin-specific method.
+        displayed = IRecipeSlotView.class.getMethod("getDisplayedIngredients");
         var recipes = "mezz.jei.gui.recipes.";
         var options = Class.forName(recipes + "InteractiveIngredientGridTooltipComponent");
         var background = Class.forName(recipes + "PinnedTooltipRenderer");
@@ -71,7 +74,7 @@ final class JeiIngredientOptions<G> {
         var under = layout.getSlotUnderMouse(x, y);
         if (under.isEmpty()) return null;
         var slot = under.get().slot();
-        var choices = slot.getDisplayedIngredients().toList();
+        var choices = ((java.util.stream.Stream<?>) call(displayed, slot)).toList();
         if (choices.size() < 2) return null;
         try {
             var options = grid.newInstance(helper, choices);

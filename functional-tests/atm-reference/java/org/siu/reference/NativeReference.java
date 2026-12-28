@@ -1196,6 +1196,13 @@ final class NativeReference {
         page.hover((name, start, ready, verify, ticks) -> steps.add(new Step(name, start, ready, ticks, verify)),
                 plan.minecraft, () -> NativeJei.firstLayout(mc), () -> Client.screen(mc), (x, y) -> pointer(mc, Client.screen(mc), x, y),
                 name -> captureStandalone(name, ""));
+        if (page == JeiTabs.FIREWORK) {
+            java.util.function.BooleanSupplier pinned = () -> WorkshopFixture.member(
+                    WorkshopFixture.member(Client.screen(mc), "interactiveIngredientTooltipController"), "activeTooltip") != null;
+            steps.add(new Step(label + "-pin", () -> HostedInput.shift(true), pinned::getAsBoolean, 8,
+                    () -> captureStandalone(label + "-pin", "")));
+            steps.add(new Step(label + "-release", () -> HostedInput.shift(false), () -> !pinned.getAsBoolean(), 5, () -> {}));
+        }
         if (page == JeiTabs.BREED && (plan.minecraft.equals("1.20.1")
                 || (plan.minecraft.equals("1.21.1") && ReferenceLoader.FABRIC))) {
             var preview = new org.siu.fixture.BreedingControls();

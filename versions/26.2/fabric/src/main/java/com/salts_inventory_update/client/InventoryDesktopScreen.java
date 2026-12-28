@@ -3126,6 +3126,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
 
     @Override
     public void removed() {
+        this.recipePin.reset();
         this.hotbarShortcut.cancel();
         this.cancelIngredientDrag();
         this.updateSearchOverlay(null);
