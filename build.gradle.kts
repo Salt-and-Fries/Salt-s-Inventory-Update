@@ -908,14 +908,13 @@ subprojects {
         "26.2" to "30.3.0.24",
         "26.1.2" to "29.5.0.28",
         "1.21.11" to "27.4.0.22",
-        "1.21.1" to "19.25.1.332",
+        "1.21.1" to "19.69.0.457",
         "1.20.1" to "15.20.0.127"
     )
     val neoForgeJeiVersions = mapOf(
         "26.3" to "31.7.0.40",
         "26.2" to "30.7.0.39",
-        "1.21.11" to "27.13.0.43",
-        "1.21.1" to "19.32.0.359"
+        "1.21.11" to "27.13.0.43"
     )
     if (compatibilityModule && minecraftVersion != null && (name == "fabric" || name == "neoforge" || name == "forge")) {
         afterEvaluate {
