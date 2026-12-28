@@ -306,7 +306,7 @@ class AtmLedgerTest(unittest.TestCase):
             (("inherited",), ("1.20.1", "1.21.1", "1.21.11")),
             (("vessels",), ("1.20.1", "1.21.1", "26.1.2", "26.2")),
             (("stations",), ("1.20.1", "1.21.1", "26.1.2", "26.3")),
-            (("patchouli", "cropguide"), ("1.20.1", "1.21.1", "26.1.2")),
+            (("patchouli", "cropguide", "moonoptions"), ("1.20.1", "1.21.1", "26.1.2")),
             (("myths", "tamed", "hosted"), ("1.20.1", "1.21.1")),
             (("stellaris", "stellarcraft", "darkmode"), ("1.21.1", "26.1.2")),
             (("disenchant",), ("1.20.1", "1.21.1", "26.1.2", "26.3")),

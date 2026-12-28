@@ -87,6 +87,50 @@ public final class ModOptions {
         new TinyPreview().schedule(steps, world);
     }
 
+    public void moonlight(HostedSteps steps, Consumer<String> capture) {
+        steps.add("moon-parent", () -> show.accept(parent = new PauseScreen(true)), this::atParent,
+                () -> capture.accept("moon-parent"), 8);
+        if (fabric && version.startsWith("1.")) {
+            for (String name : java.util.List.of("moon-echo", "moon-echo-reopen")) {
+                steps.add(name, () -> open("deeperdarker"), this::inEditor, () -> capture.accept(name), 14);
+                steps.add(name.endsWith("reopen") ? "moon-echo-close" : "moon-echo-return",
+                        () -> key(InputConstants.KEY_ESCAPE), this::atParent, () -> {}, 8);
+            }
+        }
+        boolean files = !fabric || !version.equals("1.20.1");
+        if (files) steps.add("moon-files", () -> open("moonlight"), this::inEditor,
+                () -> capture.accept("moon-files"), 14);
+        for (String name : java.util.List.of("moon-settings", "moon-reopen")) {
+            steps.add(name, () -> {
+                if (files) click(moonFile());
+                else open("moonlight");
+            }, () -> files ? current.get() instanceof Screen view && view != editor && view != parent
+                    && !view.children().isEmpty() : inEditor(), () -> capture.accept(name), 12);
+            steps.add(name.endsWith("reopen") ? "moon-close" : "moon-return",
+                    () -> key(InputConstants.KEY_ESCAPE), () -> files ? inEditor() : atParent(), () -> {}, 7);
+        }
+        if (files) steps.add("moon-files-return", () -> key(InputConstants.KEY_ESCAPE), this::atParent, () -> {}, 8);
+        steps.add("moon-world", () -> parent.onClose(), () -> current.get() == null, () -> {}, 5);
+    }
+
+    private Button moonFile() {
+        for (var child : editor.children()) {
+            if (!(child instanceof net.minecraft.client.gui.components.AbstractSelectionList<?> list)) continue;
+            for (var row : list.children()) {
+                if (row.getClass().getSimpleName().equals("ConfigHolderRow")) {
+                    var button = (Button) ConfiguredMenu.field(row, "button");
+                    if (button.active && button.visible) return button;
+                }
+                if (row.getClass().getSimpleName().equals("FileItem")) {
+                    var config = ConfiguredMenu.field(row, "config");
+                    if (((Enum<?>) WorkshopFixture.read(config, "getType")).name().equals("CLIENT"))
+                        return (Button) ConfiguredMenu.field(row, "modifyButton");
+                }
+            }
+        }
+        throw new IllegalStateException("No editable Moonlight file in " + editor);
+    }
+
     public void visual(HostedSteps steps, Consumer<String> capture) {
         steps.add("visual-parent", () -> show.accept(parent = new PauseScreen(true)), this::atParent,
                 () -> capture.accept("visual-parent"), 10);

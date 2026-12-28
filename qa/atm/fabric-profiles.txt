@@ -201,6 +201,9 @@ displaymods-1.20.1-fabric
 displaymods-1.21.1-fabric
 visualsettings-1.20.1-fabric
 visualsettings-1.21.1-fabric
+moonoptions-1.20.1-fabric
+moonoptions-1.21.1-fabric
+moonoptions-26.1.2-fabric
 modoptions-1.20.1-fabric
 modoptions-1.21.1-fabric
 modoptions-1.21.11-fabric

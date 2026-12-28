@@ -474,6 +474,13 @@ def selection(mc, scenario):
         if mc in ("26.2", "26.3"):
             # Valhelsia Core files 9795441 and 9817279 require the newer loader.
             target["qa_runtime"]["fabric_loader"] = "0.20.1"
+    elif scenario == "moonoptions":
+        from . import moonoptions
+        files = moonoptions.inputs(mc, "fabric")
+        if mc == "1.21.1":
+            target["qa_runtime"].update(fabric_loader="0.20.1", fabric_api="0.116.6+1.21.1")
+        if mc == "26.1.2":
+            target["qa_runtime"]["fabric_api"] = MCJTY_API[mc]
     elif scenario == "visualsettings":
         from . import visualsettings
         files = visualsettings.inputs(mc, "fabric")

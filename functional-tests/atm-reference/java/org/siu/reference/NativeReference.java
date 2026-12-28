@@ -550,6 +550,11 @@ final class NativeReference {
                     (name, start, ready, verify, ticks) -> steps.add(new Step(name, start, ready, ticks, verify)),
                     name -> inventory(name, 10));
         }
+        if (plan.scenario.equals("moonoptions"))
+            new org.siu.fixture.ModOptions(plan.minecraft, ReferenceLoader.FABRIC,
+                    () -> Client.screen(mc), view -> Client.screen(mc, view)).moonlight(
+                    (name, start, ready, verify, ticks) -> steps.add(new Step(name, start, ready, ticks, verify)),
+                    name -> captureStandalone(name, plan.scenario));
         if (plan.scenario.equals("visualsettings"))
             new org.siu.fixture.ModOptions(plan.minecraft, ReferenceLoader.FABRIC,
                     () -> Client.screen(mc), view -> Client.screen(mc, view)).visual(
