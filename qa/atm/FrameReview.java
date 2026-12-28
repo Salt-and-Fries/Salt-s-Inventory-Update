@@ -124,8 +124,14 @@ class FrameReview {
                 boolean expected = !legacyPanel && !label.equals("particle-expired");
                 var original = diamondParticle(a);
                 var desktop = diamondParticle(b);
-                if (!original.equals(desktop) || (expected ? original.cardinality() < 80 : !original.isEmpty()))
+                if (label.equals("particle-screen") && Files.exists(REPORT.resolve("shatter-missing-hook.txt"))) {
+                    // This release only draws the HUD layer. The repaired screen must have the same sprite footprint.
+                    var hud = diamondParticle(ImageIO.read(left.resolveSibling("particle-hud.png").toFile()));
+                    if (!original.isEmpty() || hud.cardinality() < 80 || !hud.equals(desktop))
+                        missing.add("Expected the missing Fabric screen particle to match the original HUD diamond");
+                } else if (!original.equals(desktop) || (expected ? original.cardinality() < 80 : !original.isEmpty())) {
                     missing.add(label + " particle footprint or lifetime incorrect");
+                }
                 observation = "diamond pixels " + original.cardinality() + " / " + desktop.cardinality();
             }
             if (label.startsWith("shatter-")) {
@@ -610,7 +616,11 @@ class FrameReview {
         var pixels = new java.util.BitSet(32 * 32);
         for (int y = 104; y < 136; y++) for (int x = 80; x < 112; x++) {
             int rgb = frame.getRGB(x, y);
-            if ((rgb >> 8 & 255) > 220 && (rgb & 255) > 210) pixels.set((y - 104) * 32 + x - 80);
+            // Vignetting and clouds change the absolute brightness at the top left.
+            // Keep the turquoise body and white glint, excluding the blue sky.
+            int r = rgb >> 16 & 255, g = rgb >> 8 & 255, b = rgb & 255;
+            if ((g - r > 52 && b - r > 25) || (r > 176 && g > 210 && b > 205))
+                pixels.set((y - 104) * 32 + x - 80);
         }
         return pixels;
     }
