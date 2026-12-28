@@ -3358,6 +3358,11 @@ def launch(profile):
             for line in stream:
                 if error := ERRORS.search(line):
                     raise RuntimeError("Optional integration failed, see launch.log for " + error[0])
+                if scenario == "atm11" and ("Missing item model for location productivetrees:book" in line
+                                            or "Error loading and compiling book productivetrees:guide" in line):
+                    raise RuntimeError("The Big Book of Trees failed to load its model or entries")
+                if scenario == "atm10" and "Caught an error from mod plugin:" in line and "undergarden:jei" in line:
+                    raise RuntimeError("JEI rejected the Undergarden plugin")
                 if profile == "glyphtabs-1.20.1" and "jei:textures/jei/gui/gui_vanilla.png" in line:
                     raise RuntimeError("Fluid Sourcelink still requests JEI's retired arrow sheet")
                 complete |= "SIU_GAMEPLAY_SUMMARY status=PASS" in line

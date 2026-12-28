@@ -19,8 +19,8 @@ public final class ReviewedReleasePlugin implements IMixinConfigPlugin {
     @Override public boolean shouldApplyMixin(String target, String mixin) {
         if (mixin.endsWith(".DireFuelGaugeMixin") || mixin.endsWith(".DirePotionGaugeMixin")
                 || mixin.endsWith(".DireFuelSlotMixin")) return release("justdirethings", "1.6.11");
-        if (mixin.endsWith(".PollenSieveEntryMixin")) return release("productivetrees", "26.1.2-1.3.1")
-                && release("patchouli", "26.1-94");
+        if (mixin.endsWith(".PollenSieveEntryMixin") || mixin.endsWith(".TreeGuideModelMixin"))
+            return release("productivetrees", "26.1.2-1.3.1") && release("patchouli", "26.1-94");
         if (mixin.endsWith(".KubeStackMixin")) return release("kubejs", "26.1.2-8.0.9");
         if (mixin.endsWith(".LabelTextMixin")) return release("transfer_labels", "0.2.0");
         if (mixin.endsWith(".TankBucketMixin")) return release("titanium", "4.0.19");
