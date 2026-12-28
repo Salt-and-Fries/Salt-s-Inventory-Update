@@ -64,13 +64,17 @@ public final class OverhaulGear {
         steps.add("ender-spawn", () -> server.accept(this::spawn),
                 () -> done.getAsBoolean() && !mc.player.level().getEntitiesOfClass(Mob.class,
                         mc.player.getBoundingBox().inflate(5), OverhaulGear::endEnderman).isEmpty(), () -> {}, 12);
+        // The attack packet can arrive before this frame's HUD render. Capture after
+        // a client tick while the teleport and damage conditions still overlap.
         steps.add("ender-flash", () -> server.accept(player -> attack(player, 1)),
                 () -> done.getAsBoolean() && flash() && mc.player.hurtTime > 5, () -> {
                     if (current.get() != null) throw new IllegalStateException("HUD occluded during teleport");
                     capture.accept("ender-flash");
-                }, 0);
-        steps.add("ender-clear", () -> {}, () -> !flash() && mc.player.hurtTime == 0,
-                () -> capture.accept("ender-clear"), 7);
+                }, 1);
+        steps.add("ender-clear", () -> {}, () -> mc.player.hurtTime == 0, () -> {
+            capture.accept("ender-clear");
+            if (flash()) throw new IllegalStateException("Enderman flash still armed seven ticks after damage ended");
+        }, 7);
         steps.add("ender-sync", () -> {
             ItemStack pearl = mc.player.inventoryMenu.getSlot(37).getItem().copy();
             server.accept(player -> {
@@ -165,7 +169,7 @@ public final class OverhaulGear {
                 () -> done.getAsBoolean() && mc.player.hurtTime > 5, () -> {
                     if (flash()) throw new IllegalStateException("Stray flash from a previous teleport");
                     capture.accept("ender-ordinary");
-                }, 0);
+                }, 1);
         steps.add("ender-remove", () -> server.accept(player -> attacker.discard()), done, () -> {}, 6);
     }
 
