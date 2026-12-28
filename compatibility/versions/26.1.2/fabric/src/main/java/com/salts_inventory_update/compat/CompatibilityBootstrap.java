@@ -20,6 +20,7 @@ public final class CompatibilityBootstrap {
         }
         if (DesktopEnvironment.isModLoaded("neoforge")) {
             initialize("apotheosis", "com.salts_inventory_update.compat.apotheosis.ApothMenus", "initializeCommon");
+            initialize("irons_lib", "com.salts_inventory_update.compat.ironslib.IronMenus", "initializeCommon");
             initialize("irons_jewelry", "com.salts_inventory_update.compat.jewelry.JewelryMenu", "initializeCommon");
             initialize("apothic_enchanting", "com.salts_inventory_update.compat.apotheosis.ApothMenus", "initializeEnchanting");
         }
@@ -85,6 +86,7 @@ public final class CompatibilityBootstrap {
         }
         if (DesktopEnvironment.isModLoaded("neoforge")) {
             initialize("apotheosis", "com.salts_inventory_update.compat.apotheosis.ApothWindows", "initializeClient");
+            initialize("irons_lib", "com.salts_inventory_update.compat.ironslib.IronWindow", "initializeClient");
             initialize("irons_jewelry", "com.salts_inventory_update.compat.jewelry.JewelryWindow", "initializeClient");
             initialize("apothic_enchanting", "com.salts_inventory_update.compat.apotheosis.ApothWindows", "initializeEnchanting");
         }

@@ -649,6 +649,17 @@ gradle.projectsEvaluated {
             extension.sourceSets.main.java.srcDir(root.file('compatibility/myths/src/main/java'))
             extension.sourceSets.main.java.srcDir(root.file('compatibility/galore/src/main/java'))
         }
+        def ironsLib = ['1.20.1:forge': 10346675, '1.21.1:neoforge': 10346678, '26.1.2:neoforge': 10346683][extension.parent.name + ':' + extension.name]
+        if (ironsLib) {
+            extension.sourceSets.main.java.srcDir(root.file('compatibility/irons-lib/src/main/java'))
+            if (extension.name == 'forge')
+                extension.sourceSets.main.java.srcDir(root.file('compatibility/irons-lib/src/forge/java'))
+            extension.repositories.maven {
+                url = 'https://www.cursemaven.com'
+                content { includeModule('curse.maven', 'irons-lib-1492763') }
+            }
+            extension.dependencies.add('compileOnly', "curse.maven:irons-lib-1492763:${ironsLib}") { transitive = false }
+        }
         def ironFurnaces = ['1.20.1:forge': 7888952, '1.21.1:neoforge': 7034259, '26.1.2:neoforge': 8321123][extension.parent.name + ':' + extension.name]
         if (ironFurnaces) {
             extension.sourceSets.main.java.srcDir(root.file('compatibility/iron-furnaces/src/main/java'))

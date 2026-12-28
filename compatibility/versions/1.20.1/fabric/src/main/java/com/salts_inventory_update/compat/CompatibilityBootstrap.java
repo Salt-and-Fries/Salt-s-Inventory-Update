@@ -18,6 +18,7 @@ public final class CompatibilityBootstrap {
         }
         if (DesktopEnvironment.isModLoaded("forge")) {
             initialize("apotheosis", "com.salts_inventory_update.compat.apotheosis.ApothMenus", "initializeCommon");
+            initialize("irons_lib", "com.salts_inventory_update.compat.ironslib.ForgeTable", "initializeCommon");
         }
         initialize("techreborn", "com.salts_inventory_update.compat.techreborn.TechRebornWindows", "initializeCommon");
         initialize("ad_astra", "com.salts_inventory_update.compat.adastra.AdAstraWindows", "initializeCommon");
@@ -110,6 +111,7 @@ public final class CompatibilityBootstrap {
         }
         if (DesktopEnvironment.isModLoaded("forge")) {
             initialize("apotheosis", "com.salts_inventory_update.compat.apotheosis.ApothWindows", "initializeClient");
+            initialize("irons_lib", "com.salts_inventory_update.compat.ironslib.ForgeTable", "initializeClient");
         }
         if (DesktopEnvironment.isModLoaded("forge")) initialize("relics", "com.salts_inventory_update.compat.nativewindows.RelicResearchClient", "initialize");
         initialize("techreborn", "com.salts_inventory_update.compat.techreborn.TechRebornClient", "initializeClient");

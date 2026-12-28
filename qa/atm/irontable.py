@@ -6,7 +6,7 @@ BLOCKS = {"iron-table": "irons_lib:transmog_table"}
 SCREEN = "io.redspace.ironslib.transmog.block.transmog_table.TransmogTableScreen"
 STATES = {"iron-input", "iron-worn", "iron-returned"}
 FRAMES = set(BLOCKS) | STATES
-CHECKS = {"iron-table-menu-type", "iron-table-captured-session", "iron-table-session-closed"}
+CHECKS = {"iron-table-layout", "iron-table-menu-type", "iron-table-captured-session", "iron-table-session-closed"}
 CHECKS.update(name + "-server" for name in STATES)
 
 

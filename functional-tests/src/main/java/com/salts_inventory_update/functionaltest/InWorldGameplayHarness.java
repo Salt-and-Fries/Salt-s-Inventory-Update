@@ -5397,8 +5397,11 @@ public final class InWorldGameplayHarness {
                 }
                 if (label.startsWith("ars-"))
                     check(label + "-menu-type", currentSession().menu().getType() == registryValue("MENU", expectedMenu));
-                if (label.equals(IronTable.TABLE))
+                if (label.equals(IronTable.TABLE)) {
                     check(label + "-menu-type", currentSession().menu().getType() == registryValue("MENU", expectedMenu));
+                    var definition = field(activeWindow, "apiDefinition");
+                    check(label + "-layout", definition != null && definition.getClass().getName().endsWith(".ironslib.IronWindow"));
+                }
                 if (label.startsWith("thaum-")) ThaumRoute.layout(label, expectedMenu);
                 if (label.startsWith("magica-") || label.startsWith("spells-") || label.equals("jewelry-station") || label.startsWith("apoth-") || label.startsWith("drawer-") || label.startsWith("dyson-") || label.startsWith("industrial-") || TransportFixture.matches(label)) {
                     check(label + "-menu-type", currentSession().menu().getType() == registryValue("MENU", expectedMenu));
