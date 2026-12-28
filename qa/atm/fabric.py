@@ -536,6 +536,9 @@ def selection(mc, scenario):
     elif scenario == "bindings":
         from . import bindings
         files = bindings.fabric_pins(mc)
+        if mc == "1.21.1":
+            # McJtyLib 9.0.23 requires this patch for its standalone Fabric build.
+            target["qa_runtime"]["fabric_api"] = "0.116.6+1.21.1"
     elif scenario == "enchants":
         from . import enchants
         files = list(enchants.inputs(mc, "fabric").values())

@@ -679,6 +679,7 @@ class FabricFixtureTests(unittest.TestCase):
                         components.add("keybindspurger")
                     if mc == "1.21.1":
                         components.update(("mcjtylib", "forgeconfigapiport"))
+                        self.assertEqual(expected["fabric-api"], "0.116.6+1.21.1")
                     if mc in ("1.20.1", "1.21.1", "1.21.11", "26.1.2"):
                         components.add("rebind_narrator")
                     self.assertEqual(set(expected), components)
