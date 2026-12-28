@@ -69,13 +69,14 @@ public final class IronStatue {
         var blocks = BuiltInRegistries.BLOCK;
         var block = blocks.stream().filter(b -> ID.equals(blocks.getKey(b).toString())).findFirst().orElseThrow();
         var y = (IntegerProperty) block.getStateDefinition().getProperty("y_offset");
-        pos = p.blockPosition().east(2);
+        // The transmog table remains on the eastern station after the menu closes.
+        pos = p.blockPosition().south(2);
         var level = p.level();
         if (!level.isEmptyBlock(pos) || !level.isEmptyBlock(pos.above())) throw new IllegalStateException("Occupied statue");
         var bottom = block.defaultBlockState().setValue(y, 0);
         level.setBlockAndUpdate(pos, bottom);
         level.setBlockAndUpdate(pos.above(), bottom.setValue(y, 1));
-        // A pre-existing statue of the test player. No external profile lookup or entitlement change.
+        // Seed an existing statue of the test player. This does not change any permission.
         var statue = level.getBlockEntity(pos);
         try {
             statue.getClass().getMethod("setPlayerUuid", java.util.UUID.class).invoke(statue, p.getUUID());
