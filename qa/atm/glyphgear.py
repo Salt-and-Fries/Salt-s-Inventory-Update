@@ -24,6 +24,10 @@ def coverage(mc):
             label = "glyph-" + section
             views[label] = views["glyph-config"] + "$ConfigurationSectionScreen"
             checks.update((label, label + "-return"))
+            for row in range(3 if section == "ars-controle-server" else 1):
+                editor = f"{label}-edit-{row}"
+                views[editor] = views[label]
+                checks.update((editor, editor + "-back"))
         for mode in ("multiple", "last"):
             label = "glyph-" + mode
             views[label] = ars.PAGES["ars-radial"]

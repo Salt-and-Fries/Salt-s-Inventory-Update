@@ -110,12 +110,46 @@ public final class GlyphGear {
                             throw new IllegalStateException("Missing General section in Precise Delay");
                         capture.accept(label);
                     }, 10);
+            editors(steps, section, current, capture);
             steps.add(label + "-return", () -> current.get().onClose(),
                     () -> buttonFor(current.get(), section) != null, () -> {}, 7);
         }
         steps.add("glyph-settings-closed", () -> current.get().onClose(), () -> current.get() == parent, () -> {}, 6);
         steps.add("glyph-world", parent::onClose, () -> current.get() == null &&
                 mc.player.containerMenu == mc.player.inventoryMenu, () -> checkModes("Last", "Multiple"), 6);
+    }
+
+    private void editors(HostedSteps steps, Section section, Supplier<Screen> current, Consumer<String> capture) {
+        int count = section.file().equals("ars_controle-server") ? 3 : 1;
+        for (int index = 0; index < count; index++) {
+            int row = index;
+            var label = section.label() + "-edit-" + row;
+            Screen[] parent = new Screen[1];
+            steps.add(label, () -> {
+                parent[0] = current.get();
+                var controls = BuildingSettings.widgets(parent[0]);
+                if (desktop) requireLabels(controls, label);
+                var buttons = controls.stream().filter(Button.class::isInstance)
+                        .filter(b -> b.visible && b.active && b.getY() > 0 && b.getY() < parent[0].height - 34)
+                        .sorted(java.util.Comparator.comparingInt(b -> b.getY())).toList();
+                if (buttons.size() != count) throw new IllegalStateException("Unexpected editors in " + label + " " + buttons);
+                var button = buttons.get(row);
+                HostedInput.click(parent[0], version, button.getX() + 6, button.getY() + 6);
+            }, () -> current.get() != null && current.get() != parent[0]
+                    && current.get().getClass().getName().equals(BuildingSettings.SECTION), () -> {
+                if (desktop) requireLabels(BuildingSettings.widgets(current.get()), label);
+                capture.accept(label);
+            }, 9);
+            steps.add(label + "-back", () -> current.get().onClose(), () -> current.get() == parent[0], () -> {}, 8);
+        }
+    }
+
+    private static void requireLabels(List<net.minecraft.client.gui.components.AbstractWidget> controls, String label) {
+        for (var control : controls) {
+            String name = control.getMessage().getString();
+            if (control.visible && name.contains("ars_controle.config"))
+                throw new IllegalStateException("Untranslated field on " + label + " " + name);
+        }
     }
 
     private record Section(String file, String title) {

@@ -1,4 +1,11 @@
 {
+  "ars_controle.configuration.title": "Ars Controle Configuration",
+  "ars_controle.config.scroll_holder": "Warp Scroll Holder",
+  "ars_controle.config.scroll_holder.cost": "Portal Source Cost",
+  "ars_controle.config.scryers_linkage": "Scryer's Linkage",
+  "ars_controle.config.scryers_linkage.load_time": "Chunk Load Time",
+  "ars_controle.config.scryers_linkage.blacklisted_capabilities": "Blocked Capabilities",
+  "ars_controle.config.warping_spell_prism.allow_linking_other_players": "Allow Linking Other Players",
   "ars_controle.configuration.general": "General",
   "ars_controle.configuration.section.ars.controle.server.toml": "Server Settings",
   "ars_controle.configuration.section.ars.controle.server.toml.title": "%s - Server Settings",
