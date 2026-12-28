@@ -87,7 +87,13 @@ def sources():
         verify_native_activation(json.loads(manifest.read_text()), manifest.relative_to(ROOT))
     failures = []
     count = 0
-    for p in (p for p in source_files(ROOT/'compatibility') if p.suffix=='.java'):
+    for p in source_files(ROOT/'compatibility'):
+        # Report all omissions together before the per-JAR release audit.
+        if p.name.endswith('.mixins.json') and 'resources' in p.parts:
+            if not json.loads(p.read_bytes()).get('minVersion'):
+                failures.append(f'{p.relative_to(ROOT)}: missing minVersion')
+        if p.suffix != '.java':
+            continue
         count += 1
         for name in forbidden_references(p.read_text(encoding='utf-8')):
             if name == 'com.salts_inventory_update.compat': continue  # package declaration
