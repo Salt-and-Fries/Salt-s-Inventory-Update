@@ -19,9 +19,9 @@ import net.minecraft.network.chat.Component;
 
 /** Exercise the registered Mods-list factories, including their return screen, with the world still loaded. */
 final class BuildingSettings {
-    private static final String CLOTH = "me.shedaniel.clothconfig2.gui.ClothConfigScreen";
+    static final String CLOTH = "me.shedaniel.clothconfig2.gui.ClothConfigScreen";
     private static final String CLOTH_DEMO = "me.shedaniel.clothconfig2.gui.GlobalizedClothConfigScreen";
-    private static final String SECTION = "net.neoforged.neoforge.client.gui.ConfigurationScreen$ConfigurationSectionScreen";
+    static final String SECTION = "net.neoforged.neoforge.client.gui.ConfigurationScreen$ConfigurationSectionScreen";
     private static final String LIGHTS = "com.mgen256.al.client.gui.AdditionalLightsConfigScreen";
     private static final String SALT = "com.salts_inventory_update.client.SaltsInventoryConfigScreen";
     private final String version;

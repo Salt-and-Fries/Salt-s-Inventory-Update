@@ -54,7 +54,12 @@ public final class ModOptions {
                     throw new IllegalStateException("Unexpected Forge drop settings factory");
             }, this::atParent, () -> {}, 4);
         } else {
-            steps.add("options-drops", () -> open(DROPS), this::inEditor, () -> capture.accept("options-drops"), 10);
+            // NeoForge and Config API Port auto-open the sole editable section during init.
+            // The factory's parent screen is no longer the active editor by the time it renders.
+            boolean cloth = fabric && version.startsWith("1.");
+            steps.add("options-drops", () -> open(DROPS), () -> current.get() instanceof Screen view
+                    && view.getClass().getName().equals(cloth ? BuildingSettings.CLOTH : BuildingSettings.SECTION)
+                    && (!cloth || view == editor) && !view.children().isEmpty(), () -> capture.accept("options-drops"), 10);
             steps.add("options-drops-return", () -> key(InputConstants.KEY_ESCAPE), this::atParent, () -> {}, 6);
         }
         steps.add("options-reopen", () -> open(CREATURES), () -> inEditor() && search().getValue().isEmpty(),
