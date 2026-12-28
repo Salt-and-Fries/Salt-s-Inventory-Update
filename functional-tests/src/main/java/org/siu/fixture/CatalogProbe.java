@@ -215,7 +215,8 @@ public final class CatalogProbe {
     /** Names and tooltip text can match several entries, including blocks that mention the wand. */
     public boolean locate(java.util.function.IntFunction<ItemStack> result) {
         if (!label.equals("xycraft_world") && !label.equals("xycraft_override")
-                && !label.equals("luminax") && !label.equals("crystalix"))
+                && !label.equals("luminax") && !label.equals("crystalix")
+                && !label.equals("mage-volume") && !label.equals("arcanist-volume"))
             return found(result.apply(0));
         var visible = new ArrayList<String>();
         int selected = -1;
