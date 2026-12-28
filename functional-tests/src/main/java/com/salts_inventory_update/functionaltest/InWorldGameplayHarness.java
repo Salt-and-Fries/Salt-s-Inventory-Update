@@ -6415,6 +6415,7 @@ public final class InWorldGameplayHarness {
             if (label.equals(EngineeringFixture.BATCHER)) itemBatcher();
             var assembler = SCENARIO.equals("iejobs") && label.equals("ie-formed-assembler")
                     ? new com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserNativeTransfer.Action[1] : null;
+            if (label.equals(EngineeringStructure.SMELTER)) alloySmelter();
             var ieToggle = EngineeringStructure.toggle(label);
             if (label.equals(EngineeringStructure.SHELF))
                 add("ie-shelf-front", () -> server(() -> EngineeringStructure.activeCells(serverMenu())),
@@ -27259,6 +27260,24 @@ public final class InWorldGameplayHarness {
                             .name().equals(expected)), InWorldGameplayHarness::taskDone,
                     () -> check(action + "-server", Boolean.TRUE.equals(task.join())), 6);
         }
+    }
+
+    private static void alloySmelter() {
+        var job = new EngineeringStructure.Alloy(
+                (net.minecraft.world.item.Item) registryValue("ITEM", "immersiveengineering:ingot_silver"),
+                (net.minecraft.world.item.Item) registryValue("ITEM", "immersiveengineering:ingot_electrum"));
+        addTankInventory("ie-alloy");
+        addTransferFocus("ie-alloy");
+        add("ie-alloy-supply", () -> server(() -> {
+            job.supply(player(), serverMenu());
+            return null;
+        }), () -> taskDone() && job.supplied(mc.player), () -> {}, 6);
+        job.operate(InWorldGameplayHarness::add, () -> mc.player, () -> currentSession().menu(),
+                () -> (ItemStack) field(screen(), "sharedCarried"), InWorldGameplayHarness::pickPlayer,
+                index -> clickSlot(index, left()), InWorldGameplayHarness::capture);
+        add("ie-alloy-server", () -> server(() -> job.stored(player(), serverMenu(),
+                player().inventoryMenu.getCarried()) && serverMenu().getCarried().isEmpty()),
+                InWorldGameplayHarness::taskDone, () -> check("ie-alloy-authority", Boolean.TRUE.equals(task.join())), 6);
     }
 
     private static void arsenalBuild() {

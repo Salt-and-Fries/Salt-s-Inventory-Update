@@ -1459,6 +1459,9 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         menus = set(engineering.machines(mc, scenario))
         frames.update(engineering.toggles(mc, scenario))
         required.update(name + "-server" for name in engineering.toggles(mc, scenario))
+        if "ie-formed-alloy_smelter" in menus:
+            frames.update(engineering.ALLOY)
+            required.add("ie-alloy-authority")
         if "ie-formed-shelf" in menus:
             required.add("ie-crate-visible")
         if scenario == "iejobs":

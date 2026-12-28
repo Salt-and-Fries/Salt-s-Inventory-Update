@@ -1055,6 +1055,11 @@ def verify(plan, expected, output):
             required[label] = client.engineering.SCREEN + block.title() + "Screen"
             if report["frames"][label]["menu"] != "immersiveengineering:" + block:
                 raise RuntimeError(f"Wrong multiblock for {label}")
+        if plan["scenario"] == "iefactory":
+            for name in client.engineering.ALLOY:
+                required[name] = client.engineering.SCREEN + "AlloySmelterScreen"
+                if report["frames"][name]["menu"] != "immersiveengineering:alloysmelter":
+                    raise RuntimeError(f"Wrong active alloy smelter for {name}")
         if plan["scenario"] == "iejobs":
             required["ie-jei"] = "mezz.jei.gui.recipes.RecipesGui"
             required["ie-jei-preview"] = client.engineering.SCREEN + "AssemblerScreen"

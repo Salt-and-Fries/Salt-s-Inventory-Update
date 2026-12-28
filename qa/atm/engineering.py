@@ -50,6 +50,7 @@ MACHINES = {
     "auto_workbench": "autoworkbench",
     "mixer": "mixer",
 }
+ALLOY = ("ie-alloy-running", "ie-alloy-finished", "ie-alloy-stored")
 NEO_MACHINES = {"shelf": "shelf", "radio_tower": "radiotower", "chunk_loader": "chunkloader"}
 
 

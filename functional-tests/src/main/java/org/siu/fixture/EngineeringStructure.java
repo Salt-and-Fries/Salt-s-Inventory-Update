@@ -6,11 +6,18 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.function.Consumer;
+import java.util.function.IntConsumer;
+import java.util.function.Supplier;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.ContainerData;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -41,6 +48,64 @@ public final class EngineeringStructure {
             case "ie-formed-shelf" -> new Toggle("ie-side", "backside", 266, 138, 16);
             default -> null;
         };
+    }
+
+    public static final String SMELTER = "ie-formed-alloy_smelter";
+
+    /** One gold and one silver, fueled through the real smelter. No change to the machine timer. */
+    public record Alloy(Item silver, Item electrum) {
+        public void supply(ServerPlayer owner, AbstractContainerMenu menu) {
+            var inventory = owner.getInventory();
+            inventory.setItem(9, new ItemStack(Items.GOLD_INGOT));
+            inventory.setItem(10, new ItemStack(silver));
+            inventory.setItem(11, new ItemStack(Items.COAL));
+            menu.broadcastChanges();
+            owner.inventoryMenu.broadcastChanges();
+        }
+
+        public boolean supplied(Player player) {
+            var bag = player.getInventory();
+            return bag.getItem(9).is(Items.GOLD_INGOT) && bag.getItem(10).is(silver) && bag.getItem(11).is(Items.COAL);
+        }
+
+        private boolean running(AbstractContainerMenu menu) {
+            try {
+                // These are the same four synced values IE uses to draw the flame and arrow.
+                var data = (ContainerData) menu.getClass().getMethod("getStateView").invoke(menu);
+                return data.get(0) > 0 && data.get(1) > 0 && data.get(3) > 0 && data.get(3) * 2 <= data.get(2);
+            } catch (ReflectiveOperationException failure) {
+                throw new IllegalStateException("Cannot read the alloy smelter state", failure);
+            }
+        }
+
+        private boolean pair(ItemStack stack) {
+            return stack.is(electrum) && stack.getCount() == 2;
+        }
+
+        public boolean stored(Player owner, AbstractContainerMenu menu, ItemStack cursor) {
+            var bag = owner.getInventory();
+            if (!cursor.isEmpty() || !pair(bag.getItem(9)) || bag.countItem(electrum) != 2) return false;
+            for (int i = 0; i < 4; i++) if (menu.getSlot(i).hasItem()) return false;
+            return bag.countItem(Items.GOLD_INGOT) == 0 && bag.countItem(silver) == 0 && bag.countItem(Items.COAL) == 0;
+        }
+
+        public void operate(HostedSteps steps, Supplier<Player> player, Supplier<AbstractContainerMenu> menu,
+                            Supplier<ItemStack> cursor, IntConsumer playerSlot, IntConsumer station, Consumer<String> capture) {
+            for (int i = 0; i < 3; i++) {
+                int index = i;
+                var item = List.of(Items.GOLD_INGOT, silver, Items.COAL).get(i);
+                steps.add("ie-alloy-pick-" + i, () -> playerSlot.accept(9 + index),
+                        () -> cursor.get().is(item) && cursor.get().getCount() == 1, () -> {}, 5);
+                steps.add("ie-alloy-insert-" + i, () -> station.accept(index), () -> cursor.get().isEmpty()
+                        && (index == 2 || menu.get().getSlot(index).getItem().is(item)), () -> {}, 5);
+            }
+            steps.add("ie-alloy-running", () -> {}, () -> running(menu.get()), () -> capture.accept("ie-alloy-running"), 6);
+            steps.add("ie-alloy-finished", () -> {}, () -> pair(menu.get().getSlot(3).getItem()),
+                    () -> capture.accept("ie-alloy-finished"), 8);
+            steps.add("ie-alloy-collect", () -> station.accept(3), () -> pair(cursor.get()), () -> {}, 6);
+            steps.add("ie-alloy-store", () -> playerSlot.accept(9), () -> stored(player.get(), menu.get(), cursor.get()),
+                    () -> capture.accept("ie-alloy-stored"), 8);
+        }
     }
 
     public static boolean pattern(AbstractContainerMenu menu) {

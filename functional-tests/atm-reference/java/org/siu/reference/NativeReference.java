@@ -1506,6 +1506,20 @@ final class NativeReference {
         throw new IllegalStateException("Patchouli did not replace the native inventory recipe button");
     }
 
+    private void alloySmelter(String id) {
+        var job = new EngineeringStructure.Alloy(Client.item("immersiveengineering:ingot_silver"),
+                Client.item("immersiveengineering:ingot_electrum"));
+        steps.add(new Step("ie-alloy-supply", () -> server(p -> job.supply(p, p.containerMenu)),
+                () -> pending.isDone() && job.supplied(mc.player), 6, () -> {}));
+        job.operate((label, start, ready, verify, ticks) -> steps.add(new Step(label, start, ready, ticks, verify)),
+                () -> mc.player, () -> mc.player.containerMenu, () -> mc.player.containerMenu.getCarried(),
+                index -> Client.click(containerScreen(), playerSource(index)),
+                index -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(index)), label -> capture(label, id));
+        steps.add(new Step("ie-alloy-server", () -> server(p -> require(
+                job.stored(p, p.containerMenu, p.containerMenu.getCarried()), "Wrong alloy yield or remaining materials")),
+                () -> pending.isDone(), 6, () -> {}));
+    }
+
     private void arsenalBuild(String id) {
         var build = new ArsenalFixture.Build();
         var tool = ArsenalFixture.CHOICES.get(0);
@@ -15366,6 +15380,7 @@ final class NativeReference {
                         RailFixture.filtered(p.containerMenu), "Unchanged item detector")), () -> true, 5, () -> {}));
             }
             if (name.equals(EngineeringFixture.BATCHER)) itemBatcher(id);
+            if (name.equals(EngineeringStructure.SMELTER)) alloySmelter(id);
             var ieToggle = EngineeringStructure.toggle(name);
             if (name.equals(EngineeringStructure.SHELF))
                 steps.add(new Step("ie-shelf-front", () -> {}, () -> EngineeringStructure.activeCells(mc.player.containerMenu) == 27,
