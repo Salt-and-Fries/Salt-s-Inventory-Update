@@ -19,7 +19,7 @@ import net.minecraft.client.gui.screens.packs.PackSelectionScreen;
 import net.minecraft.client.gui.screens.packs.TransferableSelectionList;
 import net.minecraft.network.chat.Component;
 
-/** Reach both library editors via the real loader factories and inspect the live settings. */
+/** Open library editors through their real loader factories and inspect the live settings. */
 public final class LibraryEditors {
     private final Minecraft mc = Minecraft.getInstance();
     private final String version;
@@ -52,6 +52,22 @@ public final class LibraryEditors {
             cloth(steps, capture, "editor-towns", "t_and_t");
         }
         if (!version.equals("1.21.11")) jupiter(steps, capture);
+        if (!fabric && version.startsWith("26.")) {
+            steps.add("editor-particles", () -> {
+                // NeoForge ignores the empty spec but the publisher still exposes its factory.
+                try {
+                    var spec = Class.forName("com.klikli_dev.magicparticleslib.Config").getField("SPEC").get(null);
+                    if (!(boolean) spec.getClass().getMethod("isEmpty").invoke(spec))
+                        throw new IllegalStateException("Magic Particles now has editable settings");
+                } catch (ReflectiveOperationException failure) {
+                    throw new IllegalStateException("Cannot inspect the particle config", failure);
+                }
+                show.accept(BuildingSettings.factory(version, false, "magicparticleslib", parent));
+            }, () -> active.get() instanceof Screen screen
+                    && screen.getClass().getName().equals("net.neoforged.neoforge.client.gui.ConfigurationScreen")
+                    && !screen.children().isEmpty(), () -> capture.accept("editor-particles"), 9);
+            steps.add("editor-particles-close", this::escape, this::atParent, () -> {}, 6);
+        }
         new LibraryControls(version, fabric, () -> show.accept(parent))
                 .schedule(steps, version, active, show, this::atParent, capture);
         steps.add("editor-packs", () -> {

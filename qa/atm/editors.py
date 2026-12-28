@@ -10,6 +10,8 @@ def screens(mc, fabric_loader):
     result = {"editor-packs": "net.minecraft.client.gui.screens.packs.PackSelectionScreen"}
     if mc.startswith("26."):
         result["editor-refresh"] = result["editor-packs"]
+        if not fabric_loader:
+            result["editor-particles"] = "net.neoforged.neoforge.client.gui.ConfigurationScreen"
     if mc in ("1.20.1", "1.21.1") or fabric_loader:
         result["editor-widgets"] = "org.siu.fixture.LibraryControls"
     if mc == "1.21.1":
@@ -27,6 +29,8 @@ def screens(mc, fabric_loader):
 def checks(mc, fabric_loader):
     views = screens(mc, fabric_loader)
     result = set(views) | {name + "-native" for name in views}
+    if "editor-particles" in views:
+        result.add("editor-particles-close")
     if "editor-widgets" in views:
         result.add("editor-widgets-close")
     if "editor-scroll" in views:
@@ -50,6 +54,8 @@ def inputs(mc, loader):
         projects["cloth-config"] = "cloth-config" if loader == "fabric" else "cloth_config"
     if mc != "1.21.11":
         projects["jupiter"] = "jupiter"
+    if loader == "neoforge" and mc.startswith("26."):
+        projects["magic-particles-lib"] = "magicparticleslib"
     files = catalogfiles.inputs(mc, loader, projects, {})
     # The same universal files are used by the village interactions on both loaders.
     files.append(dict(villages.PINS[villages.FABRIC[mc][1]], mod="t_and_t"))
@@ -71,7 +77,9 @@ def stage(mc, game):
         expected["epherolib"] = {"1.20.1": "0.1.2", "1.21.1": "1.2.0"}.get(mc, "1.3.0")
     for pin in files:
         name = pin["filename"][:-4]
-        if pin["mod"] == "jupiter":
+        if pin["mod"] == "magicparticleslib":
+            expected["magicparticleslib"] = name.rsplit("-", 1)[1]
+        elif pin["mod"] == "jupiter":
             expected["jupiter"] = name.split("-")[1]
         elif pin["mod"] == "cloth_config":
             expected["cloth_config"] = name.removesuffix("-" + loader).rsplit("-", 1)[1]
