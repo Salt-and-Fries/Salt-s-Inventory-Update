@@ -144,9 +144,11 @@ public final class ShellFixture {
         steps.add("shell-empty", () -> {}, () -> matches(menu.get(), "CREATE"),
                 () -> capture.accept("shell-empty"), 5);
         steps.add("shell-cleared", () -> server.accept(m -> {
-            if (!matches(m, "CREATE") || !m.getCarried().isEmpty() || m.getSlot(0).hasItem()
-                    || m.getSlot(1).hasItem())
+            if (!matches(m, "CREATE") || !m.getCarried().isEmpty() || m.getSlot(0).hasItem())
                 throw new IllegalStateException("Shell or DNA remained after extermination");
+            // Slot 1 is the first player row, not a second forge slot.
+            if (!ShellTrip.marker(m.getSlot(1).getItem()))
+                throw new IllegalStateException("Retiring the other body changed the returned inventory");
         }), completed, () -> {}, 4);
     }
 

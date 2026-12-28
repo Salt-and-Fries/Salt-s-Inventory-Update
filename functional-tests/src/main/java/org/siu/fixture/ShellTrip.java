@@ -88,7 +88,9 @@ public final class ShellTrip {
         if (player.containerMenu != player.inventoryMenu || !player.getInventory().getItem(9).isEmpty())
             throw new IllegalStateException("Expected the closed forge and an empty sample slot");
         var block = level.getBlockState(away);
-        var empty = block.getBlock().defaultBlockState().setValue(BlockStateProperties.HORIZONTAL_FACING, front);
+        // The 1.21.1 port's raw default is the upper half. Match getStateForPlacement.
+        var empty = block.getBlock().defaultBlockState().setValue(BlockStateProperties.HORIZONTAL_FACING, front)
+                .setValue(BlockStateProperties.DOUBLE_BLOCK_HALF, DoubleBlockHalf.LOWER);
         // Both halves are needed for real ray hits and chamber animation.
         for (var pos : List.of(home, away)) {
             for (int d = 0; d <= 2; d++) {
@@ -155,11 +157,14 @@ public final class ShellTrip {
 
     private static boolean hasMarker(Player player) { return markerMatches(player, true); }
 
+    static boolean marker(ItemStack stack) {
+        return stack.is(Items.PRISMARINE_CRYSTALS) && stack.getCount() == 7;
+    }
+
     private static boolean markerMatches(Player player, boolean original) {
         var inventory = player.getInventory();
-        var stack = inventory.getItem(9);
         return inventory.countItem(Items.PRISMARINE_CRYSTALS) == (original ? 7 : 0)
-                && (!original || stack.is(Items.PRISMARINE_CRYSTALS) && stack.getCount() == 7);
+                && (!original || marker(inventory.getItem(9)));
     }
 
     private static boolean state(BlockEntity forge, String expected) {
