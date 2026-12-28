@@ -69,6 +69,14 @@ versionRange = "[${legacy_core_version}]"
 ordering = "AFTER"
 side = "BOTH"
 
+# Load the Glass Boots language corrections after the original English strings.
+[[dependencies.${mod_id}]]
+modId = "restrictions"
+mandatory = false
+versionRange = "[0,)"
+ordering = "AFTER"
+side = "CLIENT"
+
 [[dependencies.${mod_id}]]
 modId = "jei"
 mandatory = false
