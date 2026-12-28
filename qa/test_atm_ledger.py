@@ -22,6 +22,16 @@ def key(row):
 
 
 class AtmLedgerTest(unittest.TestCase):
+    def test_monolib_minimum_loader_on_26_3(self):
+        from unittest.mock import patch
+        from qa.atm import libhooks
+
+        with patch.object(libhooks.fabric, "artifact", side_effect=lambda pin, _: pin):
+            runtime, expected, receipt = libhooks.stage("26.3", Path("unused"))
+        self.assertEqual(expected["monolib"], "4.1.2")
+        self.assertIn("monolib", {entry["mod"] for entry in receipt["artifacts"]})
+        self.assertGreaterEqual(tuple(map(int, runtime.split("."))), (26, 3, 0, 99))
+
     def test_patchouli_consumers_stage_the_matching_pack_book(self):
         from unittest.mock import patch
         from qa.atm import actual, apotheosis, apothlatest, pack, patchouli

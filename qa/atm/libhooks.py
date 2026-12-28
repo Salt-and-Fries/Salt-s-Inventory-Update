@@ -73,4 +73,6 @@ def stage(mc, game):
     if mc.startswith("1."):
         expected["corgilib"] = {"1.20.1": "4.0.3.6", "1.21.1": "5.0.0.10", "1.21.11": "9.0.0.1"}[mc]
         expected["architectury"] = fts.PROFILES[mc][1]["architectury"]
-    return catalogfiles.runtime(mc, loader), expected, {"artifacts": [fabric.artifact(pin, game) for pin in files]}
+    # MonoLib 4.1.2 for 26.3 requires NeoForge >= 26.3.0.99, as in the Dis-Enchanting Table profile.
+    runtime = "26.3.0.100" if mc == "26.3" else catalogfiles.runtime(mc, loader)
+    return runtime, expected, {"artifacts": [fabric.artifact(pin, game) for pin in files]}
