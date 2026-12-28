@@ -142,6 +142,10 @@ OWO = {"project_id": "ccKDOlHs", "version_id": "JB1fLQnc",
        "filename": "owo-lib-0.12.15.4+1.21.jar",
        "sha512": "b9c79035c912ef043722f2a1f0bc0166e0ca047ea5237a86f23198dea487289e"
                  "0a0f92a96e46bd683ffc39e4190b95450d13456b14f6280587635b51c9393a1b"}
+TRINKETS = (
+            "5aaWibi9", "AHxQGtuC", "trinkets-3.7.2.jar",
+            "bedf97c87c5e556416410267108ad358b32806448be24ef8ae1a79ac63b78b48"
+            "b9c851c00c845b8aedfc7805601385420716b9e65326fdab21340e8ba3cc4274")
 CLOTH_CONFIG = ("9s6osm5g", "2xQdCMyG", "cloth-config-11.1.136-fabric.jar",
      "2da85c071c854223cc30c8e46794391b77e53f28ecdbbde59dc83b3dbbdfc74b"
      "e9e68da9ed464e7f98b4361033899ba4f681ebff1f35edc2c60e599a59796f1c")
@@ -629,6 +633,9 @@ def selection(mc, scenario):
     elif scenario == "building":
         from . import building
         files = building.inputs(mc, "fabric")
+    elif scenario == "artifactgear":
+        from . import artifactgear
+        files = artifactgear.inputs(mc, "fabric")
     elif scenario == "edgelights":
         from . import edgelights
         files = edgelights.inputs(mc, "fabric")
@@ -707,10 +714,7 @@ def selection(mc, scenario):
                 raise ValueError("Powah Fabric requires Minecraft 1.20.1")
             raise ValueError("AE2 Fabric requires the 1.20.1 port")
         releases = {"aefabric": AE_RELEASES, "aerequests": AE_REQUESTERS, "aenet": AE_NETWORK, "powah": POWAH_RELEASES,
-                    "aeworn": (AE_BASE, CLOTH_CONFIG, (
-                        "5aaWibi9", "AHxQGtuC", "trinkets-3.7.2.jar",
-                        "bedf97c87c5e556416410267108ad358b32806448be24ef8ae1a79ac63b78b48"
-                        "b9c851c00c845b8aedfc7805601385420716b9e65326fdab21340e8ba3cc4274"))}
+                    "aeworn": (AE_BASE, CLOTH_CONFIG, TRINKETS)}
         files = [{"project_id": project, "version_id": release, "filename": filename, "sha512": digest}
                  for project, release, filename, digest in releases[scenario]]
         if scenario in ("aefabric", "aeworn"):
