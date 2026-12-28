@@ -8,10 +8,14 @@ import net.minecraft.client.gui.screens.DeathScreen;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
@@ -20,6 +24,20 @@ import net.minecraft.world.phys.Vec3;
 /** Real modifier state on the hosted display and temporary bindings for unbound controls. */
 public final class HostedInput {
     private HostedInput() {}
+
+    public static void holdForPlacement(ServerPlayer player, BlockPos pos, Item controller) {
+        player.level().setBlockAndUpdate(pos.below(), Blocks.STONE.defaultBlockState());
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(controller));
+        player.inventoryMenu.broadcastFullState();
+    }
+
+    public static boolean aimedForPlacement(BlockPos pos, Item controller) {
+        var mc = Minecraft.getInstance();
+        if (!mc.player.getMainHandItem().is(controller)) return false;
+        aim(mc, Vec3.atBottomCenterOf(pos).add(0, -0.05, 0));
+        return mc.hitResult instanceof BlockHitResult hit && hit.getBlockPos().equals(pos.below())
+                && hit.getBlockPos().relative(hit.getDirection()).equals(pos);
+    }
 
     public static Button respawn(Object screen) {
         if (!(screen instanceof DeathScreen death)) return null;

@@ -7,15 +7,11 @@ import java.util.function.Supplier;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.InteractionHand;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
-import net.minecraft.world.phys.Vec3;
 
 /** A partial Dyson sphere and one additional launch through the real Titanium inventory. */
 public final class DysonCycle {
@@ -24,20 +20,6 @@ public final class DysonCycle {
     public static final String SAIL = "dysoncubeproject:solar_sail";
 
     private DysonCycle() {}
-
-    public static void preview(ServerPlayer player, BlockPos pos, Item controller) {
-        player.level().setBlockAndUpdate(pos.below(), Blocks.STONE.defaultBlockState());
-        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(controller));
-        player.inventoryMenu.broadcastFullState();
-    }
-
-    public static boolean aimed(BlockPos pos, Item controller) {
-        var mc = Minecraft.getInstance();
-        if (!mc.player.getMainHandItem().is(controller)) return false;
-        HostedInput.aim(mc, Vec3.atBottomCenterOf(pos).add(0, -0.05, 0));
-        return mc.hitResult instanceof BlockHitResult hit && hit.getBlockPos().equals(pos.below())
-                && hit.getBlockPos().relative(hit.getDirection()).equals(pos);
-    }
 
     private static Object read(Object target, String name) throws ReflectiveOperationException {
         return target.getClass().getMethod(name).invoke(target);

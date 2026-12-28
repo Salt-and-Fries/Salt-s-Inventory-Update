@@ -4524,9 +4524,9 @@ public final class InWorldGameplayHarness {
             }), () -> taskDone() && mc.level.isEmptyBlock(position.get()) && mc.level.getBlockEntity(position.get()) == null,
                     () -> {}, 5);
             if (label.startsWith("dyson-")) add(label + "-preview", () -> server(() -> {
-                DysonCycle.preview(player(), position.get(), (net.minecraft.world.item.Item) registryValue("ITEM", blockId));
+                HostedInput.holdForPlacement(player(), position.get(), (net.minecraft.world.item.Item) registryValue("ITEM", blockId));
                 return null;
-            }), () -> taskDone() && DysonCycle.aimed(position.get(), (net.minecraft.world.item.Item) registryValue("ITEM", blockId)),
+            }), () -> taskDone() && HostedInput.aimedForPlacement(position.get(), (net.minecraft.world.item.Item) registryValue("ITEM", blockId)),
                     () -> capture(label + "-preview"), 10);
             if (TransportFixture.matches(label)) add(label + "-clear", () -> server(() -> {
                 TransportFixture.clear(serverLevel(), position.get());
@@ -13377,7 +13377,7 @@ public final class InWorldGameplayHarness {
                                     check("options-drops-title", screen.getTitle().getString().equals("Get It Together, Drops!"));
                                 }
                                 verify.accept(name);
-                            });
+                            }, InWorldGameplayHarness::capture);
                 } else if (SCENARIO.equals("libhooks")) {
                     new org.siu.fixture.LibraryHooks(VersionInfo.MINECRAFT_VERSION, fabric,
                             InWorldGameplayHarness::noticePriority,

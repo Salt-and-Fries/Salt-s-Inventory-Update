@@ -2300,6 +2300,7 @@ def verify(plan, expected, output):
         required.update(client.editors.screens(plan["minecraft"], "fabricloader" in expected))
     elif plan["scenario"] == "modoptions":
         required.update(client.modoptions.screens(plan["minecraft"], "fabricloader" in expected))
+        required.update(dict.fromkeys(client.modoptions.PREVIEWS, ""))
     elif plan["scenario"] == "libhooks":
         required.update(client.libhooks.screens(plan["minecraft"], "fabricloader" in expected))
     elif plan["scenario"] == "frontmenu":

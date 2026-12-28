@@ -414,7 +414,7 @@ final class NativeReference {
             new org.siu.fixture.ModOptions(plan.minecraft, ReferenceLoader.FABRIC,
                     () -> Client.screen(mc), view -> Client.screen(mc, view)).schedule(
                     (name, start, ready, verify, ticks) -> steps.add(new Step(name, start, ready, ticks, verify)),
-                    name -> captureStandalone(name, plan.scenario));
+                    name -> captureStandalone(name, plan.scenario), this::worldFrame);
         if (plan.scenario.equals("libhooks")) new ConfiguredProbe().libraryHooks();
         if (plan.scenario.equals("enchants")) new TooltipsProbe().enchants();
         if (plan.scenario.equals("nutrition")) new TooltipsProbe().nutrition();
@@ -12960,8 +12960,8 @@ final class NativeReference {
                     () -> server(p -> Client.level(p).removeBlock(origin, false)),
                     () -> mc.level.isEmptyBlock(origin) && mc.level.getBlockEntity(origin) == null, 5, () -> {}));
             if (name.startsWith("dyson-")) steps.add(new Step(name + "-preview",
-                    () -> server(p -> DysonCycle.preview(p, origin, Client.item(id))),
-                    () -> DysonCycle.aimed(origin, Client.item(id)), 10, () -> worldFrame(name + "-preview")));
+                    () -> server(p -> HostedInput.holdForPlacement(p, origin, Client.item(id))),
+                    () -> HostedInput.aimedForPlacement(origin, Client.item(id)), 10, () -> worldFrame(name + "-preview")));
             if (TransportFixture.matches(name)) steps.add(new Step(name + "-clear",
                     () -> server(p -> TransportFixture.clear(Client.level(p), origin)),
                     () -> mc.level.isEmptyBlock(origin) && mc.level.getBlockEntity(origin) == null, 4, () -> {}));

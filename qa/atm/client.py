@@ -1678,6 +1678,12 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
             frames.update(fixture.screens(mc, loader == "fabric"))
             required.update(fixture.checks(mc, loader == "fabric"))
         if scenario == "modoptions":
+            frames.update(modoptions.PREVIEWS)
+            if modoptions.has_tiny_screen(mc, loader == "fabric"):
+                frames.add("options-tiny")
+                required.update(("options-tiny", "options-tiny-native", "options-tiny-return"))
+            else:
+                required.add("options-tiny-absent")
             if "options-drops" in modoptions.screens(mc, loader == "fabric"):
                 frames.add("options-drops")
                 required.update(("options-drops", "options-drops-native", "options-drops-return"))

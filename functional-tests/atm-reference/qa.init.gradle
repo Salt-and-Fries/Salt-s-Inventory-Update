@@ -57,6 +57,8 @@ gradle.projectsEvaluated {
         observer.resources.srcDir(root.file("functional-tests/atm-modonomicon/${mc.startsWith('26.') ? 'modern' : 'classic'}"))
     if (scenario in ['flyjei', 'flycolor'])
         observer.resources.srcDir(root.file('functional-tests/atm-flyjei'))
+    if (scenario == 'modoptions')
+        observer.resources.srcDir(root.file("functional-tests/atm-preview/${mc == '1.20.1' ? 'legacy' : 'modern'}"))
     if (scenario == 'energized')
         observer.resources.srcDir(root.file("functional-tests/atm-energized/${mc in ['1.20.1','1.21.1'] ? mc : 'modern'}"))
     observer.java.srcDir(new File(sources, mc.startsWith('1.') ? "java-${mc}" : 'java-26'))

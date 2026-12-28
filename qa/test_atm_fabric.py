@@ -491,9 +491,13 @@ class FabricFixtureTests(unittest.TestCase):
                     self.assertEqual(fabric.launch_args(profile),
                                      ["-Pkotlin.stdlib.default.dependency=false"] if mapped else [])
                 elif profile.startswith("modoptions-"):
-                    self.assertEqual(set(expected), {"fabric-api", "fabricloader", "modmenu", "getittogetherdrops",
-                                                     "variantsandventures", "yet_another_config_lib_v3",
-                                                     "cloth-config" if mc.startswith("1.") else "forgeconfigapiport"})
+                    modules = {"fabric-api", "fabricloader", "modmenu", "getittogetherdrops",
+                               "variantsandventures", "yet_another_config_lib_v3", "tinymultiblocklib"}
+                    if mc.startswith("1."):
+                        modules.add("cloth-config")
+                    if mc != "1.21.11":
+                        modules.add("forgeconfigapiport")
+                    self.assertEqual(set(expected), modules)
                     self.assertEqual(reference.blocks("modoptions", mc, loader="fabric"), {})
                 elif profile.startswith("libhooks-"):
                     components = {"fabric-api", "fabricloader", "polylib"}

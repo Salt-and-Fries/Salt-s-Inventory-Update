@@ -26,7 +26,7 @@ public final class ModOptions {
         this.show = show;
     }
 
-    public void schedule(HostedSteps steps, Consumer<String> capture) {
+    public void schedule(HostedSteps steps, Consumer<String> capture, Consumer<String> world) {
         steps.add("options-parent", () -> {
             parent = new PauseScreen(true);
             show.accept(parent);
@@ -62,6 +62,17 @@ public final class ModOptions {
                     && (!cloth || view == editor) && !view.children().isEmpty(), () -> capture.accept("options-drops"), 10);
             steps.add("options-drops-return", () -> key(InputConstants.KEY_ESCAPE), this::atParent, () -> {}, 6);
         }
+        if (version.equals("1.20.1") || (fabric && version.equals("1.21.11"))) {
+            steps.add("options-tiny-absent", () -> {
+                if (BuildingSettings.lookup(version, fabric, "tinymultiblocklib", parent).isPresent())
+                    throw new IllegalStateException("Unexpected preview options factory");
+            }, this::atParent, () -> {}, 4);
+        } else {
+            steps.add("options-tiny", () -> open("tinymultiblocklib"), () -> current.get() instanceof Screen view
+                    && view.getClass().getName().equals(BuildingSettings.SECTION) && !view.children().isEmpty(),
+                    () -> capture.accept("options-tiny"), 10);
+            steps.add("options-tiny-return", () -> key(InputConstants.KEY_ESCAPE), this::atParent, () -> {}, 6);
+        }
         steps.add("options-reopen", () -> open(CREATURES), () -> inEditor() && search().getValue().isEmpty(),
                 () -> capture.accept("options-reopen"), 8);
         steps.add("options-close", () -> key(InputConstants.KEY_ESCAPE), this::atParent, () -> {}, 5);
@@ -70,6 +81,7 @@ public final class ModOptions {
             return current.get() == null && player.containerMenu == player.inventoryMenu
                     && player.inventoryMenu.getCarried().isEmpty();
         }, () -> {}, 5);
+        new TinyPreview().schedule(steps, world);
     }
 
     private boolean atParent() { return current.get() == parent; }
