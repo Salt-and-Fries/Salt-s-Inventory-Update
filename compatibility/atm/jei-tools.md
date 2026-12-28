@@ -112,3 +112,17 @@ The original JEI overlay shows the Experience ingredient with a blue italic Expe
 | 1.21.1 | NeoForge | [52337902709](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52337902709) | [52337896785](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52337896785) | [52338847613](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52338847613) |
 | 26.1.2 | NeoForge | [52337914383](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52337914383) | [52337909062](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52337909062) | [52338854602](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52338854602) |
 
+
+## JEI catalyst navigation
+
+Pressing U over a Fluid Sourcelink exposed a gap in the desktop's JEI query. The original looked up both ingredients and the blocks used to run recipes. The desktop requested only inputs and offered block tags in [52338652696](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52338652696) and [52338664620](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52338664620). The client now builds one focus group using JEI's own role selection for category discovery, recipe lookup and layout. Uses includes INPUT and CATALYST through 1.21.1, then INPUT and CRAFTING_STATION. Recipes still uses OUTPUT alone. This preserves JEI's matching rules and ordering.
+
+The desktop runs at `19436fee3` exercised StarbuncleMania on the two older versions and vanilla campfire cooking on 26.1.2. The two original Sourcelink runs used `28cd4b322`.
+
+| Minecraft | Loader | Original | Packaged SIU | Paired frames |
+| --- | --- | --- | --- | --- |
+| 1.20.1 | Forge | [52338658642](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52338658642) | [52340278997](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52340278997) | [52341784798](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52341784798) |
+| 1.21.1 | NeoForge | [52338669266](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52338669266) | [52340286707](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52340286707) | [52341468542](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52341468542) |
+| 26.1.2 | NeoForge | [52340326757](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52340326757) | [52340320266](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52340320266) | [52341462555](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52341462555) |
+
+The fluid views show all three conversions and their tooltips. The campfire case includes the potato, workstation hover and cobblestone generation across 35 checks and six frames. The paired captures verify navigation in Minecraft. Separate ingredient tests [52340334515](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52340334515) and [52340341187](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52340341187) covered immutable projections, limits and owner lines across six targets apiece, each with 24 executed cases and zero skips or failures. The latter includes the minimum NeoForge 26.1.2 loader. See [Ars recipes](ars.md#recipe-viewer) for additional categories and [the arrow repair](ars.md#fluid-sourcelink-arrows) for a rendering defect independent of focus selection.

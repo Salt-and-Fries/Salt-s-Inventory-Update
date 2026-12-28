@@ -18,8 +18,12 @@ def coverage(mc):
         checks.add(name + "-inspect")
     if mc == "1.21.1":
         views["glyph-config"] = "net.neoforged.neoforge.client.gui.ConfigurationScreen"
-        views["glyph-section"] = views["glyph-config"] + "$ConfigurationSectionScreen"
-        checks.update(("glyph-config", "glyph-labels", "glyph-section", "glyph-settings-return", "glyph-world"))
+        checks.update(("glyph-config", "glyph-labels", "glyph-world"))
+        filters = ("above", "below", "level", "or", "xor", "xnor", "not", "random")
+        for section in ("section", "ars-controle-server", "ars-controle-startup", *("glyph-filter-" + f for f in filters)):
+            label = "glyph-" + section
+            views[label] = views["glyph-config"] + "$ConfigurationSectionScreen"
+            checks.update((label, label + "-return"))
         for mode in ("multiple", "last"):
             label = "glyph-" + mode
             views[label] = ars.PAGES["ars-radial"]

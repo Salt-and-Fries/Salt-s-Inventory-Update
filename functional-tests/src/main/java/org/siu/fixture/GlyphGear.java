@@ -87,32 +87,57 @@ public final class GlyphGear {
         var parent = new PauseScreen(true);
         steps.add("glyph-pause", () -> show.accept(parent), () -> current.get() == parent, () -> {}, 6);
         steps.add("glyph-config", () -> show.accept(BuildingSettings.lookup(version, false, "ars_controle", parent)
-                .orElseThrow()), () -> sectionButton(current.get()) != null, () -> capture.accept("glyph-config"), 9);
-        steps.add("glyph-labels", () -> {}, () -> sectionButton(current.get()) != null, () -> {
-            var sections = BuildingSettings.widgets(current.get()).stream().filter(Button.class::isInstance)
-                    .filter(b -> b.visible && b.getY() > 0 && b.getY() < current.get().height - 34)
-                    .map(b -> b.getMessage().getString()).toList();
-            if (sections.size() != 11 || desktop && sections.stream().distinct().count() != sections.size())
-                throw new IllegalStateException("Indistinguishable Ars Controle configuration entries " + sections);
+                .orElseThrow()), () -> buttonFor(current.get(), SECTIONS.get(0)) != null, () -> capture.accept("glyph-config"), 9);
+        steps.add("glyph-labels", () -> {}, () -> current.get() != null, () -> {
+            for (var section : SECTIONS) {
+                var button = buttonFor(current.get(), section);
+                if (button == null || desktop && !button.getMessage().getString().startsWith(section.title()))
+                    throw new IllegalStateException("Missing or mislabeled Ars Controle button " + section);
+            }
         }, 3);
-        steps.add("glyph-section", () -> {
-            var button = sectionButton(current.get());
-            HostedInput.click(current.get(), version, button.getX() + 6, button.getY() + 6);
-        }, () -> current.get() != null && current.get().getClass().getName().equals(BuildingSettings.SECTION),
-                () -> {
-                    if (desktop && !BuildingSettings.widgets(current.get()).stream()
-                            .anyMatch(w -> w.getMessage().getString().contains("General")))
-                        throw new IllegalStateException("Missing General section in Precise Delay");
-                    capture.accept("glyph-section");
-                }, 10);
-        steps.add("glyph-settings-return", () -> current.get().onClose(),
-                () -> sectionButton(current.get()) != null, () -> {}, 7);
+        for (var section : SECTIONS) {
+            var label = section.label();
+            steps.add(label, () -> {
+                var button = buttonFor(current.get(), section);
+                HostedInput.click(current.get(), version, button.getX() + 6, button.getY() + 6);
+            }, () -> current.get() != null && current.get().getClass().getName().equals(BuildingSettings.SECTION),
+                    () -> {
+                        var title = current.get().getTitle().getString();
+                        if (desktop && !title.endsWith(section.title()))
+                            throw new IllegalStateException("Opened " + title + " for " + section);
+                        if (section == SECTIONS.get(0) && desktop && !BuildingSettings.widgets(current.get()).stream()
+                                .anyMatch(w -> w.getMessage().getString().contains("General")))
+                            throw new IllegalStateException("Missing General section in Precise Delay");
+                        capture.accept(label);
+                    }, 10);
+            steps.add(label + "-return", () -> current.get().onClose(),
+                    () -> buttonFor(current.get(), section) != null, () -> {}, 7);
+        }
         steps.add("glyph-settings-closed", () -> current.get().onClose(), () -> current.get() == parent, () -> {}, 6);
         steps.add("glyph-world", parent::onClose, () -> current.get() == null &&
                 mc.player.containerMenu == mc.player.inventoryMenu, () -> checkModes("Last", "Multiple"), 6);
     }
 
-    private static Button sectionButton(Screen screen) {
+    private record Section(String file, String title) {
+        String label() {
+            return file.equals("glyph_precise_delay") ? "glyph-section" : "glyph-" + file.replace('_', '-');
+        }
+    }
+
+    private static final List<Section> SECTIONS = List.of(
+            new Section("glyph_precise_delay", "Precise Delay"),
+            new Section("glyph_filter_above", "Filter: Above"),
+            new Section("glyph_filter_below", "Filter: Below"),
+            new Section("glyph_filter_level", "Filter: Level"),
+            new Section("glyph_filter_or", "Filter: OR"),
+            new Section("glyph_filter_xor", "Filter: XOR"),
+            new Section("glyph_filter_xnor", "Filter: XNOR"),
+            new Section("glyph_filter_not", "Filter: NOT"),
+            new Section("glyph_filter_random", "Filter: Random"),
+            new Section("ars_controle-server", "Server Settings"),
+            new Section("ars_controle-startup", "Startup Settings"));
+
+    private static Button buttonFor(Screen screen, Section section) {
         if (screen == null || !screen.getClass().getName().equals("net.neoforged.neoforge.client.gui.ConfigurationScreen"))
             return null;
         return BuildingSettings.widgets(screen).stream().filter(Button.class::isInstance).map(Button.class::cast)
@@ -120,7 +145,7 @@ public final class GlyphGear {
                 .filter(b -> {
                     var tooltip = WorkshopFixture.read(b, "getTooltip");
                     return tooltip != null && ((Component) WorkshopFixture.member(tooltip, "message"))
-                            .getString().contains("glyph_precise_delay.toml");
+                            .getString().contains(section.file() + ".toml");
                 })
                 .findFirst().orElse(null);
     }

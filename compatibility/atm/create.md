@@ -193,3 +193,7 @@ ran on [1.20.1 Forge](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/
 [26.3 NeoForge](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51938617318), with 118, 118, 118 and
 129 records respectively.
 
+
+## Ponder in the ATM10 Create build
+
+Create 6.0.10 includes Ponder 1.0.82+mc1.21.1 on NeoForge 21.1.268. Compare original [51935818955](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51935818955) at `4db11cc77` with desktop [51937361416](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51937361416) at `e70ddfa48` in [52344702437](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52344702437). The desktop run recorded 381 checks and 48 frames across its scenes. The Mechanical Press hover shows the W hint and stress information in both the original inventory and the SIU desktop with the toolbox open. Holding W reaches the same native playback view. Backspace restores the desktop. Away from Ponder items, W over an apple moves the player and release stops movement. This verifies the embedded provider through a real Create item on the pack loader. The comparison uses the existing hosted captures from the two listed revisions.
