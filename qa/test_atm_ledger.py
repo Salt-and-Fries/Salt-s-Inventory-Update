@@ -493,14 +493,28 @@ class AtmLedgerTest(unittest.TestCase):
     def test_progress_identifies_a_real_target_and_evidence(self):
         targets = set(map(key, rows("targets") + rows("ports")))
         progress = rows("progress")
-        self.assertEqual(len(set(map(key, progress))), len(progress))
+        decisions = set(map(key, progress))
+        self.assertEqual(len(decisions), len(progress))
+        self.assertSetEqual(decisions, targets)
         for row in progress:
             with self.subTest(target=key(row)):
-                self.assertIn(key(row), targets)
                 self.assertIn(row["status"], {"implemented", "verified", "unavailable", "no-surface"})
                 self.assertTrue(row["notes"].strip())
-                if row["status"] != "unavailable":
-                    source = (ROOT / row["source"]).resolve()
-                    self.assertTrue(source.is_relative_to(ROOT) and source.is_file(), source)
-                if row["status"] != "implemented":
-                    self.assertTrue(row["evidence"].strip())
+                source = (ROOT / row["source"]).resolve()
+                self.assertTrue(source.is_relative_to(ROOT) and source.is_file(), source)
+                if row["status"] in ("verified", "no-surface"):
+                    self.assertRegex(row["evidence"],
+                                     r"^https://github\.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/\d+$")
+                elif row["status"] == "unavailable":
+                    self.assertRegex(row["evidence"], r"^https://\S+$")
+
+    def test_both_pack_installations_have_a_decision_for_every_project(self):
+        decisions = {key(row): row["status"] for row in rows("progress")}
+        projects = rows("projects")
+        for name in ("atm10", "atm11"):
+            version = client.pack.read_lock(name)["minecraft"]
+            for project in projects:
+                if name.upper() in project["packs"]:
+                    with self.subTest(pack=name, project=project["project"]):
+                        self.assertIn(decisions.get((project["project"], version, "neoforge")),
+                                      {"verified", "no-surface"})
