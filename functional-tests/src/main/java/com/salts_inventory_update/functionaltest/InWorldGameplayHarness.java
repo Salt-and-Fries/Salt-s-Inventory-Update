@@ -12855,7 +12855,7 @@ public final class InWorldGameplayHarness {
                 return;
             }
             if (SCENARIO.equals("otherside")) {
-                new org.siu.fixture.OthersideTrip(mc, InWorldGameplayHarness::nativeScreen, enter -> server(() -> {
+                new org.siu.fixture.OthersideTrip(InWorldGameplayHarness::nativeScreen, enter -> server(() -> {
                     org.siu.fixture.OthersideTrip.crossPortal(player(), serverLevel(player()), enter);
                     return null;
                 }), InWorldGameplayHarness::taskDone, name -> capture(name), name -> {

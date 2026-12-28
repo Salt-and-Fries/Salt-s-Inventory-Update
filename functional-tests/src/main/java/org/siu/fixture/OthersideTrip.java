@@ -13,16 +13,15 @@ import net.minecraft.world.level.block.Blocks;
 /** Deeper and Darker 1.4.1 registers a native loading screen in both directions. */
 public final class OthersideTrip {
     public static final String LOADING = "com.kyanite.deeperdarker.client.OthersideReceivingLevelScreen";
-    private final Minecraft client;
+    private final Minecraft client = Minecraft.getInstance();
     private final Supplier<Object> screen;
     private final Consumer<Boolean> travel;
     private final BooleanSupplier ready;
     private final Consumer<String> loading;
     private final Consumer<String> world;
 
-    public OthersideTrip(Minecraft client, Supplier<Object> screen, Consumer<Boolean> travel, BooleanSupplier ready,
+    public OthersideTrip(Supplier<Object> screen, Consumer<Boolean> travel, BooleanSupplier ready,
                          Consumer<String> loading, Consumer<String> world) {
-        this.client = client;
         this.screen = screen;
         this.travel = travel;
         this.ready = ready;

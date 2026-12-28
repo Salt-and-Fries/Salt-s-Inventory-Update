@@ -540,7 +540,7 @@ final class NativeReference {
                         () -> !JeiTabs.inChat() && JeiTabs.shared() == 1, 3, () -> {}));
         }
         if (plan.scenario.equals("otherside")) {
-            new org.siu.fixture.OthersideTrip(mc, () -> Client.screen(mc),
+            new org.siu.fixture.OthersideTrip(() -> Client.screen(mc),
                     enter -> server(p -> org.siu.fixture.OthersideTrip.crossPortal(p, Client.level(p), enter)),
                     () -> true, name -> {
                         frames.put(name, new Frame("", org.siu.fixture.OthersideTrip.LOADING, "", 0,
