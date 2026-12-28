@@ -25271,7 +25271,8 @@ public final class InWorldGameplayHarness {
             var access = com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserBridge.access();
             access.setFilterText("");
             var item = new ItemStack(result);
-            call(screen(), "enterJeiRecipeView", windowKind("JEI"), access.entryForItemStack(item),
+            // Use the same navigation path as a player lookup so JEI records the entry in Recent.
+            call(screen(), "navigateToJeiRecipeView", windowKind("JEI"), access.entryForItemStack(item),
                 com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserMode.RECIPES);
         }, () -> windowKind("JEI") != null && !DesktopContainerClient.hasPendingSlotMutations(), () -> {}, 8);
         selectCategory.run();

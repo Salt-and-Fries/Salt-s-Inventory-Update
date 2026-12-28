@@ -49,9 +49,20 @@ public final class LibraryEditors {
         var to = center.add(right.scale(2));
         try {
             var streams = Class.forName("com.klikli_dev.magicparticleslib.premade.particle.essentiastream.EssentiaStreams");
-            streams.getMethod("spawn", net.minecraft.client.multiplayer.ClientLevel.class, Vec3.class, Vec3.class,
-                    int.class, float.class, int.class, int.class, float.class)
-                    .invoke(null, mc.level, from, to, 0xff22ee, 0.18f, 30, 28, 0.5f);
+            // The speed is in blocks per second. Keep the tail anchored and use the same
+            // initial direction and seed on OpenGL and Vulkan so the ribbon crosses the sky.
+            var options = Class.forName("com.klikli_dev.magicparticleslib.premade.particle.essentiastream.EssentiaStreamParticleOptions");
+            var builder = options.getMethod("builder", int.class).invoke(null, 0xff22ee);
+            var type = builder.getClass();
+            type.getMethod("from", Vec3.class).invoke(builder, from);
+            type.getMethod("to", Vec3.class).invoke(builder, to);
+            type.getMethod("launchDirection", Vec3.class).invoke(builder, right);
+            type.getMethod("seed", int.class).invoke(builder, 47);
+            type.getMethod("anchorTail", boolean.class).invoke(builder, true);
+            type.getMethod("length", int.class).invoke(builder, 40);
+            type.getMethod("speed", float.class).invoke(builder, 4.0f);
+            streams.getMethod("spawn", net.minecraft.client.multiplayer.ClientLevel.class, options)
+                    .invoke(null, mc.level, type.getMethod("build").invoke(builder));
         } catch (ReflectiveOperationException failure) {
             throw new IllegalStateException("Cannot display the publisher's essentia stream", failure);
         }
@@ -60,7 +71,7 @@ public final class LibraryEditors {
     public void schedule(HostedSteps steps, Consumer<String> capture) {
         if (!fabric && version.equals("26.3")) {
             steps.add("editor-stream", this::stream, () -> active.get() == null,
-                    () -> capture.accept("editor-stream"), 12);
+                    () -> capture.accept("editor-stream"), 17);
         }
         steps.add("editor-parent", () -> {
             parent = new PauseScreen(true);

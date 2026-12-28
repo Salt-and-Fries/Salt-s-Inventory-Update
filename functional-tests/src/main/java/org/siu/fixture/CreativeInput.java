@@ -53,7 +53,7 @@ public final class CreativeInput {
     }
 
     private static void sendKey(Screen screen, int key, boolean classic, String method, int modifiers) throws ReflectiveOperationException {
-        if (classic) Screen.class.getMethod(method, int.class, int.class, int.class).invoke(screen, key, 0, modifiers);
+        if (classic) ObserverNames.method(Screen.class, method, int.class, int.class, int.class).invoke(screen, key, 0, modifiers);
         else {
             var type = Class.forName("net.minecraft.client.input.KeyEvent");
             // 26.3 uses SDL scancodes for bindings but reads the translated keycode for editing.
