@@ -633,6 +633,9 @@ def selection(mc, scenario):
     elif scenario == "building":
         from . import building
         files = building.inputs(mc, "fabric")
+    elif scenario == "mobgear":
+        from . import mobgear
+        files = mobgear.inputs(mc, "fabric")
     elif scenario == "artifactgear":
         from . import artifactgear
         files = artifactgear.inputs(mc, "fabric")

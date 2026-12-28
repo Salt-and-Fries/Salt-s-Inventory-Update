@@ -17,6 +17,8 @@ artifactgear-1.20.1-fabric
 artifactgear-1.21.1-fabric
 artifactgear-1.21.11-fabric
 artifactgear-26.1.2-fabric
+mobgear-1.20.1-fabric
+mobgear-1.21.1-fabric
 backpack-1.20.1-fabric
 backpack-1.21.1-fabric
 bumblezone-1.20.1-fabric
