@@ -65,10 +65,10 @@ def checks(mc, woods, loader=None):
     cargo = storage(mc, woods)
     special = {f"boats-{wood}-{state}" for wood in set(woods) - cargo for state in ("plain", "removed")}
     transmitter = ({"transmitter-linked", "transmitter-transfer", "transmitter-owner", "transmitter-revoked",
-                    "transmitter-distance"}
+                    "transmitter-distance", "transmitter-shortcut-owner", "transmitter-shortcut-close"}
                    if "echo" in woods else set())
     if transmitter and (mc, loader) == ("1.21.1", "neoforge"):
-        transmitter.update(("transmitter-close-released", "transmitter-revoked-released"))
+        transmitter.update(("transmitter-close-released", "transmitter-shortcut-released", "transmitter-revoked-released"))
     if transmitter and (mc == "1.21.1" or loader == "forge"):
         transmitter.update(("transmitter-replaced", "transmitter-new-owner", "transmitter-independent"))
     if mc == "26.3" and "aurum" in woods:

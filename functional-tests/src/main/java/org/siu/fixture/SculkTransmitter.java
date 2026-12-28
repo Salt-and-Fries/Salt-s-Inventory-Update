@@ -58,6 +58,16 @@ public final class SculkTransmitter {
         mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND, HostedInput.hit(mc, origin));
     }
 
+    public static void shortcut() {
+        try {
+            var keys = Class.forName("com.kyanite.deeperdarker.client.Keybinds");
+            var binding = (net.minecraft.client.KeyMapping) keys.getField("TRANSMIT").get(null);
+            HostedInput.press(binding);
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot press the configured Sculk Transmitter shortcut", failure);
+        }
+    }
+
     public static void open(Minecraft mc) {
         mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND);
     }

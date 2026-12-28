@@ -24979,6 +24979,13 @@ public final class InWorldGameplayHarness {
                 () -> sessions().isEmpty() && nativeScreen() == null, () -> {}, 9);
             boolean attachment = "1.4.1".equals(loadedMods().get("deeperdarker"));
             if (attachment) released("transmitter-close-released");
+            add("transmitter-shortcut", SculkTransmitter::shortcut, () -> boatOpen(0, 0), () -> {}, 8);
+            add("transmitter-shortcut-server", () -> server(() -> SculkTransmitter.conserved(player(), serverLevel(), origin,
+                    serverMenu())), InWorldGameplayHarness::taskDone, () -> check("transmitter-shortcut-owner",
+                    Boolean.TRUE.equals(task.join()) && sessions().size() == 1 && carried() == 0), 6);
+            add("transmitter-shortcut-close", InWorldGameplayHarness::closeWindows,
+                    () -> sessions().isEmpty() && nativeScreen() == null, () -> {}, 9);
+            if (attachment) released("transmitter-shortcut-released");
             add("transmitter-return", () -> SculkTransmitter.open(mc), () -> boatOpen(0, 0),
                 () -> capture("transmitter-return"), 8);
             add("transmitter-server", () -> server(() -> SculkTransmitter.conserved(player(), serverLevel(), origin,
