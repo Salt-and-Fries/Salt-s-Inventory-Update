@@ -41430,7 +41430,8 @@ public final class InWorldGameplayHarness {
             var selector = MekanismDevices.helmet(activeSession.menu());
             machineClick(selector.x + 8, selector.y + 8);
         }, () -> true, () -> capture("gravity-modules"), 10);
-        add("gravity-options", () -> machineClick(68, 40),
+        add("gravity-options", () -> machineClick(68, gear.additionalRowY(
+                        field(field(activeWindow, "apiState"), "screen"), VersionInfo.MINECRAFT_VERSION.equals("1.20.1"))),
                 () -> gear.selected(field(field(activeWindow, "apiState"), "screen")),
                 () -> capture("gravity-options"), 10);
         gear.toggle(InWorldGameplayHarness::add, VersionInfo.MINECRAFT_VERSION.equals("1.20.1"),

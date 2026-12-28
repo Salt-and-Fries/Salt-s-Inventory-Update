@@ -5895,7 +5895,8 @@ final class NativeReference {
             var selector = MekanismDevices.helmet(mc.player.containerMenu);
             Client.click(containerScreen(), selector.x + 8, selector.y + 8);
         }, () -> true, 10, () -> capture("gravity-modules", "")));
-        steps.add(new Step("gravity-options", () -> Client.click(containerScreen(), 68, 40),
+        steps.add(new Step("gravity-options", () -> Client.click(containerScreen(), 68,
+                gear.additionalRowY(containerScreen(), plan.minecraft.equals("1.20.1"))),
                 () -> gear.selected(containerScreen()), 10, () -> capture("gravity-options", "")));
         gear.toggle((label, start, ready, verify, ticks) -> steps.add(new Step(label, start, ready, ticks, verify)),
                 plan.minecraft.equals("1.20.1"), (x, y) -> Client.click(containerScreen(), x, y),

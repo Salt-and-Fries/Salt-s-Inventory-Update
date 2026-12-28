@@ -119,6 +119,22 @@ public final class MekGear {
         }
     }
 
+    public int additionalRowY(Object view, boolean classic) {
+        // Forge populates the list from a map. Both orders occur in the same release.
+        if (!classic) return 40;
+        var list = WorkshopFixture.member(view, "scrollList");
+        var rows = (List<?>) WorkshopFixture.member(list, "currentList");
+        try {
+            var extra = Class.forName("giselle.gmut.common.registries.GMUTModules")
+                    .getField("GRAVITATIONAL_MODULATING_ADDITIONAL_UNIT").get(null);
+            int index = rows.indexOf(WorkshopFixture.read(extra, "getModuleData"));
+            if (rows.size() != 2 || index < 0) throw new IllegalStateException("Unexpected module rows " + rows);
+            return 28 + 12 * index;
+        } catch (ReflectiveOperationException error) {
+            throw new IllegalStateException("Missing additional gravitational unit", error);
+        }
+    }
+
     public boolean selected(Object view) {
         var module = WorkshopFixture.read(WorkshopFixture.member(view, "moduleScreen"), "getCurrentModule");
         return module != null && WorkshopFixture.read(module, "getCustomInstance").getClass().getSimpleName()
