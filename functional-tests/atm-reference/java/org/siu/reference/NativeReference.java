@@ -864,7 +864,7 @@ final class NativeReference {
         if (plan.scenario.equals("atm10")) amendments();
         if (plan.scenario.equals("atm10") || plan.scenario.equals("atm11")) publisherGuide(PatchouliFixture.LASER);
         if (plan.scenario.equals("lantern")) for (var light : TorchVolume.values()) new TorchRoute().controls(light);
-        if (plan.scenario.equals("entangled") || plan.scenario.equals("carrytools") || plan.scenario.equals("carrypack")) {
+        if (plan.scenario.equals("cropfood") || plan.scenario.equals("entangled") || plan.scenario.equals("carrytools") || plan.scenario.equals("carrypack")) {
             org.siu.fixture.HostedSteps driver = (name, start, ready, verify, ticks) -> steps.add(new Step(name, start, ready, ticks, verify));
             java.util.function.BiConsumer<String, Runnable> tooltip = (name, check) -> {
                 steps.add(new Step(name + "-open", () -> Client.screen(mc, new InventoryScreen(mc.player)),
@@ -878,7 +878,11 @@ final class NativeReference {
                 }));
                 close(name, false);
             };
-            if (plan.scenario.equals("entangled")) {
+            if (plan.scenario.equals("cropfood")) {
+                PatchouliFixture.noReader(driver, mc, plan.minecraft,
+                        Client.item(PatchouliFixture.CROPS.item()), Client.item(PatchouliFixture.CROPS.sample()),
+                        () -> Client.screen(mc) == null, tooltip, false);
+            } else if (plan.scenario.equals("entangled")) {
                 var binder = new org.siu.fixture.EntangledFixture();
                 binder.schedule(driver, this::worldFrame, name ->
                         tooltip.accept(name, () -> binder.tooltip(name.equals("binder-target"))));

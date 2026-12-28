@@ -75,6 +75,7 @@ PANELS["memoryprompt"] = memoryprompt
 PANELS["skyedit"] = skyedit
 PANELS["oracle"] = oracle
 PANELS["cropguide"] = cropguide
+PANELS["cropfood"] = cropguide.NoReader
 PANELS["videopack"] = videopack
 PANELS["videomods"] = videopack.Standalone
 PANELS["sodiumonly"] = videopack.Sodium

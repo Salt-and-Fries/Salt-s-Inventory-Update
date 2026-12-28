@@ -11,9 +11,25 @@ FRAMES = set(SCREENS)
 CHECKS = {"crop-guide-default", "crop-guide-entry-id", "crop-guide-return", "crop-guide-server"}
 
 
-def inputs(mc, loader):
+def food(mc, loader):
     projects = {"croptopia": "croptopia", "epherolib": "epherolib"}
-    files = catalogfiles.inputs(mc, loader, projects, {}, ("Native", "Shared"))
+    return catalogfiles.inputs(mc, loader, projects, {}, ("Native", "Shared"))
+
+
+class NoReader:
+    PROFILES = ("26.2", "26.3")
+    FRAMES = {"crop-reader"}
+    CHECKS = {"crop-reader", "crop-reader-use", "crop-reader-server"}
+
+    @staticmethod
+    def stage(mc, game):
+        files = food(mc, "neoforge")
+        expected = {"croptopia": "4.3.3" if mc == "26.3" else "4.3.2", "epherolib": "1.3.0"}
+        return catalogfiles.runtime(mc, "neoforge"), expected, {"artifacts": [fabric.artifact(pin, game) for pin in files]}
+
+
+def inputs(mc, loader):
+    files = food(mc, loader)
     if loader == "neoforge":
         book, = (pin for pin in pack.read_lock(patchouli.PACKS[mc][0])["files"] if pin["project"] == 306770)
         files.append(dict(project_id=str(book["project"]), version_id=str(book["file"]), mod="patchouli",

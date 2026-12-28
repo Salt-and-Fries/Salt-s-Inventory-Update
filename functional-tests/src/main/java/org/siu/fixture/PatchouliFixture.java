@@ -1,6 +1,11 @@
 package org.siu.fixture;
 
 import com.mojang.blaze3d.platform.InputConstants;
+import java.util.concurrent.CompletableFuture;
+import java.util.function.BiConsumer;
+import java.util.function.BooleanSupplier;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.player.Player;
@@ -69,6 +74,34 @@ public final class PatchouliFixture {
         } catch (ReflectiveOperationException failure) {
             throw new IllegalStateException("Cannot read the current Patchouli entry", failure);
         }
+    }
+
+    public static void noReader(HostedSteps steps, Minecraft mc, String version, Item guide, Item food,
+                                BooleanSupplier world, BiConsumer<String, Runnable> tooltip, boolean desktop) {
+        var server = mc.getSingleplayerServer();
+        var id = mc.player.getUUID();
+        var pending = new java.util.concurrent.atomic.AtomicReference<CompletableFuture<Boolean>>();
+        steps.add("crop-reader-seed", () -> pending.set(CompletableFuture.supplyAsync(() -> {
+            var player = server.getPlayerList().getPlayer(id);
+            CROPS.seed(player, version, guide, food);
+            return ready(player, guide, food);
+        }, server)), () -> pending.get().isDone() && pending.get().join() && ready(mc.player, guide, food), () -> {}, 8);
+        steps.add("crop-reader-use", () -> mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND),
+                () -> world.getAsBoolean() && ready(mc.player, guide, food), () -> {}, 12);
+        tooltip.accept("crop-reader", () -> {
+            String hint = "Guide unavailable without Patchouli";
+            var lines = Screen.getTooltipFromItem(mc, mc.player.getMainHandItem());
+            if (lines.stream().filter(line -> hint.equals(line.getString())).count() != (desktop ? 1 : 0)
+                    || Screen.getTooltipFromItem(mc, mc.player.getInventory().getItem(9)).stream()
+                    .anyMatch(line -> hint.equals(line.getString())))
+                throw new IllegalStateException("Wrong Croptopia tooltip " + lines);
+        });
+        steps.add("crop-reader-server", () -> pending.set(CompletableFuture.supplyAsync(() ->
+                        ready(server.getPlayerList().getPlayer(id), guide, food), server)),
+                () -> pending.get().isDone(), () -> {
+                    if (!pending.get().join() || !ready(mc.player, guide, food))
+                        throw new IllegalStateException("Guide use changed inventory");
+                }, 6);
     }
 
     public static void control(boolean down) {

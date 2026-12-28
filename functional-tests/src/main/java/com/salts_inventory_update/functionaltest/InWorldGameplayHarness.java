@@ -13445,7 +13445,7 @@ public final class InWorldGameplayHarness {
                 }
                 return;
             }
-            if (SCENARIO.equals("entangled") || SCENARIO.equals("carrytools") || SCENARIO.equals("carrypack")) {
+            if (SCENARIO.equals("cropfood") || SCENARIO.equals("entangled") || SCENARIO.equals("carrytools") || SCENARIO.equals("carrypack")) {
                 org.siu.fixture.HostedSteps driver = InWorldGameplayHarness::add;
                 java.util.function.BiConsumer<String, Runnable> tooltip = (name, check) -> {
                     add(name + "-open", () -> InventoryDesktopScreen.openOrToggleInventory(mc),
@@ -13461,7 +13461,11 @@ public final class InWorldGameplayHarness {
                     add(name + "-close", InWorldGameplayHarness::closeWindows,
                             () -> nativeScreen() == null && sessions().isEmpty(), () -> {}, 6);
                 };
-                if (SCENARIO.equals("entangled")) {
+                if (SCENARIO.equals("cropfood")) {
+                    PatchouliFixture.noReader(driver, mc, VersionInfo.MINECRAFT_VERSION,
+                            item(PatchouliFixture.CROPS.item()), item(PatchouliFixture.CROPS.sample()),
+                            () -> nativeScreen() == null, tooltip, true);
+                } else if (SCENARIO.equals("entangled")) {
                     var binder = new org.siu.fixture.EntangledFixture();
                     binder.schedule(driver, InWorldGameplayHarness::capture, name ->
                             tooltip.accept(name, () -> binder.tooltip(name.equals("binder-target"))));
