@@ -4400,7 +4400,7 @@ public final class DesktopContainerSessions {
         private final int sessionId;
         private final long sessionToken = nextNonce();
         private final AbstractContainerMenu menu;
-        private final Component title;
+        private Component title;
         private final int specialKind;
         private final int entityId;
         private final int columns;
@@ -4505,6 +4505,7 @@ public final class DesktopContainerSessions {
             DesktopServerWindowHandler<AbstractContainerMenu, Object> handler = this.serverHandler;
             try {
                 sessions.invokeServerHandlerCallback(player, () -> {
+                    this.title = java.util.Objects.requireNonNull(handler.openingTitle(this.menu, this.title));
                     this.serverState = withCanonicalCarried(
                         player,
                         sessions,

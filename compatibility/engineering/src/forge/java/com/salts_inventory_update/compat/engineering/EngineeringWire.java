@@ -16,6 +16,7 @@ import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraftforge.event.entity.player.PlayerContainerEvent;
 
 public final class EngineeringWire {
+    static final boolean EDITABLE_CRATES = false;
     static final net.minecraft.resources.ResourceLocation KIT = EngineeringMenus.UPDATE;
     private EngineeringWire() {}
 

@@ -1488,7 +1488,7 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         required.update(("ie-server-settings", "ie-addressed-only"))
         if mc == "1.21.1":
             frames.update(("ie-rename", "ie-cart-edit", "ie-cart-reopen"))
-            required.update(("ie-rename-server", "ie-cart-rename-server", "ie-cart-retained"))
+            required.update(("ie-rename-server", "ie-cart-no-initial-write", "ie-cart-rename-server", "ie-cart-retained"))
         required.update(name + suffix for name in menus for suffix in ("-menu-type", "-api-definition", "-layout"))
     elif scenario == "colony":
         menus = set(colony.MENUS) | set(colony.SETTLEMENT)

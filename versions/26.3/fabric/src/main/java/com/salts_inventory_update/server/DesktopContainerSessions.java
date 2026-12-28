@@ -5258,7 +5258,7 @@ public final class DesktopContainerSessions {
         private final int sessionId;
         private final long sessionToken;
         private final AbstractContainerMenu menu;
-        private final Component title;
+        private Component title;
         private final int specialKind;
         private final int entityId;
         private final int columns;
@@ -5352,6 +5352,7 @@ public final class DesktopContainerSessions {
 
             sessions.beginHandlerCallback();
             try {
+                this.title = java.util.Objects.requireNonNull(this.serverHandler.openingTitle(this.menu, this.title));
                 this.serverState = this.serverHandler.createState(new ServerSessionContext(player, sessions, this));
             } catch (RuntimeException exception) {
                 this.quarantineServerHandler(player, "create-state", exception);

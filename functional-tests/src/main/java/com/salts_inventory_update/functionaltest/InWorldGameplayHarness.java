@@ -7941,6 +7941,9 @@ public final class InWorldGameplayHarness {
             capture("ie-cart");
         }, 10);
         if (VersionInfo.MINECRAFT_VERSION.equals("1.21.1")) {
+            add("ie-cart-unedited", () -> server(() -> serverMenu().getSlot(0).container
+                            instanceof net.minecraft.world.Nameable crate && !crate.hasCustomName()),
+                    InWorldGameplayHarness::taskDone, () -> check("ie-cart-no-initial-write", Boolean.TRUE.equals(task.join())), 4);
             add("ie-cart-focus", () -> machineClick(24, 10), () -> true, () -> {}, 4);
             add("ie-cart-edit", () -> EngineeringFixture.renameCart(screen()),
                     () -> !DesktopContainerClient.hasPendingSlotMutations(), () -> capture("ie-cart-edit"), 10);

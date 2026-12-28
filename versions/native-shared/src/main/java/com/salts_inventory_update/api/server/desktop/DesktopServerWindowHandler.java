@@ -2,6 +2,7 @@ package com.salts_inventory_update.api.server.desktop;
 
 import org.jspecify.annotations.Nullable;
 
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 
 public interface DesktopServerWindowHandler<T extends AbstractContainerMenu, S> {
@@ -23,6 +24,13 @@ public interface DesktopServerWindowHandler<T extends AbstractContainerMenu, S> 
      * routing to the menu's regular gesture and transfer policies.
      */
     default boolean usesNativePlayerInventoryQuickMove(T menu) { return false; }
+
+    /**
+     * Resolve the initial screen title when a provider opens another object's menu.
+     * Called on the server before the first snapshot. Keep this pure and preserve
+     * the provider title unless the screen needs a different value for its controls.
+     */
+    default Component openingTitle(T menu, Component providerTitle) { return providerTitle; }
 
     default @Nullable S createState(DesktopServerSessionContext<T, S> context) {
         return null;

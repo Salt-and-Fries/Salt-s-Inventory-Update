@@ -2311,13 +2311,20 @@ SIU still synchronizes the menu and never retries that gesture through a second
 transfer policy. Return false to leave routing to the ordinary menu policy.
 A missing slot match also leaves normal routing in charge.
 
+`openingTitle` defaults to the provider's title. When a vehicle opens the menu
+of a different object, an editor may need the name of that object instead.
+Read it from the authoritative menu without changing either owner. The
+server resolves the title before state creation and the initial snapshot.
+
 ```java
 import org.jspecify.annotations.Nullable;
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 public interface DesktopServerWindowHandler<T extends AbstractContainerMenu, S> {
     default boolean supports(net.minecraft.server.level.ServerPlayer player, T menu);
     default boolean usesNativeOpening();
     default boolean usesNativePlayerInventoryQuickMove(T menu);
+    default Component openingTitle(T menu, Component providerTitle);
     default @Nullable S createState(DesktopServerSessionContext<T, S> context);
     default void opened(DesktopServerSessionContext<T, S> context);
     default void tick(DesktopServerSessionContext<T, S> context);

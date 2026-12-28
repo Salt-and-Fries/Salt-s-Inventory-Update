@@ -1,5 +1,6 @@
 package com.salts_inventory_update.compat.engineering;
 
+import blusunrize.immersiveengineering.common.gui.CrateEntityContainer;
 import blusunrize.immersiveengineering.common.gui.CrateMenu;
 import blusunrize.immersiveengineering.common.gui.AssemblerMenu;
 import blusunrize.immersiveengineering.common.gui.IEContainerMenu;
@@ -26,7 +27,9 @@ import com.salts_inventory_update.compat.SessionFragments;
 import com.salts_inventory_update.compat.nativewindows.NativeMenuSupport;
 import java.util.List;
 import java.util.function.Consumer;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.Nameable;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.player.Inventory;
@@ -119,6 +122,15 @@ public final class EngineeringMenus implements DesktopServerWindowHandler<Abstra
     @Override public boolean supports(ServerPlayer player, AbstractContainerMenu menu) {
         return menu instanceof CrateMenu || menu instanceof IEContainerMenu
                 || menu instanceof MaintenanceKitContainer || menu instanceof RevolverContainer;
+    }
+
+    @Override public Component openingTitle(AbstractContainerMenu menu, Component providerTitle) {
+        // IE opens this menu through a vehicle, but its editor reads the title and
+        // writes back to the contained crate. A long vehicle name even triggers a
+        // write during init when the 30-character field truncates it.
+        if (EngineeringWire.EDITABLE_CRATES && menu instanceof CrateEntityContainer
+                && menu.getSlot(0).container instanceof Nameable crate) return crate.getDisplayName();
+        return providerTitle;
     }
 
     @Override public boolean usesNativeOpening() { return true; }
