@@ -596,16 +596,20 @@ class FrameReview {
         var tank = new Shift(0, 48, -128);
         // Compare both rails, excluding transparent corners that show the world.
         int frame = differences(a, b, 404, 280, 10, 170, tank.dx, tank.dy);
+        int ink = 0;
         if (label.endsWith("-stalled")) {
             // The translucent tooltip covers the right rail at y=358..389.
             // Compare its text mask there and all exposed pixels of both rails.
             frame += differences(a, b, 446, 280, 10, 78, tank.dx, tank.dy)
                     + differences(a, b, 446, 390, 10, 60, tank.dx, tank.dy);
-            int ink = 0;
             for (int y = 364; y < 384; y++) for (int x = 450; x < 670; x++) {
-                boolean white = (a.getRGB(x, y) & 0xffffff) == 0xffffff;
-                if (white) ink++;
-                if (white != ((b.getRGB(x + tank.dx, y + tank.dy) & 0xffffff) == 0xffffff)) frame++;
+                int source = a.getRGB(x, y);
+                int target = b.getRGB(x + tank.dx, y + tank.dy);
+                // Count the font's off-white as well as pure white, but require
+                // every glyph pixel to match its exact original color.
+                if ((source & 0xf8f8f8) == 0xf8f8f8) ink++;
+                if (((source & 0xf8f8f8) == 0xf8f8f8 || (target & 0xf8f8f8) == 0xf8f8f8)
+                        && source != target) frame++;
             }
             if (ink < 400) missing.add(label + " missing original tank tooltip");
         } else frame += differences(a, b, 446, 280, 10, 170, tank.dx, tank.dy);
@@ -616,7 +620,7 @@ class FrameReview {
             if (coffeeWater(a, 414, y)) originalRows++;
             if (coffeeWater(b, 414 + tank.dx, y + tank.dy)) capturedRows++;
         }
-        String result = "frame=" + frame + " water rows=" + originalRows + "/" + capturedRows
+        String result = "frame=" + frame + " tooltip ink=" + ink + " water rows=" + originalRows + "/" + capturedRows
                 + " mean channel change=" + change;
         if (frame != 0 || Math.abs(originalRows - height) > 1 || capturedRows != originalRows || change > 12)
             missing.add(label + " " + result);
