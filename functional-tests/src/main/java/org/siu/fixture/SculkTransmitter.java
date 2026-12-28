@@ -58,13 +58,15 @@ public final class SculkTransmitter {
         mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND, HostedInput.hit(mc, origin));
     }
 
-    public static void shortcut() {
+    // Fabric reads isDown during its client tick. A complete press and release
+    // between two ticks only reaches the (Neo)Forge consumeClick handlers.
+    public static void shortcut(boolean down) {
         try {
             var keys = Class.forName("com.kyanite.deeperdarker.client.Keybinds");
             var binding = (net.minecraft.client.KeyMapping) keys.getField("TRANSMIT").get(null);
-            HostedInput.press(binding);
+            HostedInput.hold(binding, down);
         } catch (ReflectiveOperationException failure) {
-            throw new IllegalStateException("Cannot press the configured Sculk Transmitter shortcut", failure);
+            throw new IllegalStateException("Cannot change the configured Sculk Transmitter shortcut", failure);
         }
     }
 

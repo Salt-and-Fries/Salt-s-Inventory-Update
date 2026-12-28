@@ -3107,7 +3107,9 @@ final class NativeReference {
             boolean attachment = "1.4.1".equals(loaded.get("deeperdarker"));
             if (attachment) steps.add(new Step("transmitter-closed", () -> server(p -> require(
                     !SculkTransmitter.active(p), "Transmitter remained active after close")), () -> pending.isDone(), 5, () -> {}));
-            steps.add(new Step("transmitter-shortcut", SculkTransmitter::shortcut,
+            steps.add(new Step("transmitter-key", () -> SculkTransmitter.shortcut(true), () -> true, 1,
+                    () -> SculkTransmitter.shortcut(false)));
+            steps.add(new Step("transmitter-shortcut", () -> {},
                 () -> Client.screen(mc) instanceof AbstractContainerScreen<?> && FireproofBoat.contents(mc.player.containerMenu, 0, 0),
                 8, () -> server(player -> require(SculkTransmitter.conserved(player, Client.level(player), origin,
                     player.containerMenu), "Wrong remote barrel after shortcut"))));
