@@ -40,7 +40,6 @@ import mezz.jei.api.gui.ingredient.IRecipeSlotView;
 import mezz.jei.api.ingredients.ITypedIngredient;
 import mezz.jei.api.ingredients.IIngredientRenderer;
 import mezz.jei.api.ingredients.IIngredientType;
-import mezz.jei.api.recipe.IFocus;
 import mezz.jei.api.recipe.IFocusGroup;
 import mezz.jei.api.recipe.IRecipeManager;
 import mezz.jei.api.recipe.RecipeIngredientRole;
@@ -219,13 +218,13 @@ final class RuntimeRecipeBrowserAccess implements RecipeBrowserNativeTransfer, R
 
     @Override
     public List<RecipeBrowserCategory> recipeCategories(RecipeBrowserEntry entry, RecipeBrowserMode mode) {
-        IFocus<?> focus = this.focus(entry, mode);
-        if (focus == null) {
+        IFocusGroup focusGroup = this.focusGroup(entry, mode);
+        if (focusGroup == null) {
             return List.of();
         }
         return this.recipeManager()
             .createRecipeCategoryLookup()
-            .limitFocus(List.of(focus))
+            .limitFocus(focusGroup.getAllFocuses())
             .get()
             .map(this::wrapCategory)
             .toList();
@@ -233,12 +232,11 @@ final class RuntimeRecipeBrowserAccess implements RecipeBrowserNativeTransfer, R
 
     @Override
     public List<RecipeBrowserRecipe> recipes(RecipeBrowserEntry entry, RecipeBrowserMode mode, RecipeBrowserCategory category) {
-        IFocus<?> focus = this.focus(entry, mode);
-        if (focus == null) {
+        IFocusGroup focusGroup = this.focusGroup(entry, mode);
+        if (focusGroup == null) {
             return List.of();
         }
-        IFocusGroup focusGroup = this.runtime.getJeiHelpers().getFocusFactory().createFocusGroup(List.of(focus));
-        return this.recipesUnchecked(focus, focusGroup, category);
+        return this.recipesUnchecked(focusGroup, category);
     }
 
     @Override
@@ -741,11 +739,11 @@ final class RuntimeRecipeBrowserAccess implements RecipeBrowserNativeTransfer, R
         );
     }
 
-    private <R> List<RecipeBrowserRecipe> recipesUnchecked(IFocus<?> focus, IFocusGroup focusGroup, RecipeBrowserCategory category) {
+    private <R> List<RecipeBrowserRecipe> recipesUnchecked(IFocusGroup focusGroup, RecipeBrowserCategory category) {
         IRecipeCategory<R> recipeCategory = this.castCategory(category.category());
         List<R> recipes = this.recipeManager()
             .createRecipeLookup(recipeCategory.getRecipeType())
-            .limitFocus(List.of(focus))
+            .limitFocus(focusGroup.getAllFocuses())
             .get()
             .toList();
         List<RecipeBrowserRecipe> entries = new ArrayList<>(recipes.size());
@@ -808,14 +806,20 @@ final class RuntimeRecipeBrowserAccess implements RecipeBrowserNativeTransfer, R
         return JeiIngredients.withOwner(lines, owner);
     }
 
-    private <T> IFocus<T> focus(RecipeBrowserEntry entry, RecipeBrowserMode mode) {
+    private <T> IFocusGroup focusGroup(RecipeBrowserEntry entry, RecipeBrowserMode mode) {
         if (entry == null || mode == null || mode == RecipeBrowserMode.INGREDIENTS) {
             return null;
         }
         IIngredientType<T> type = this.castType(entry.type());
         T ingredient = this.castIngredient(entry.ingredient());
-        RecipeIngredientRole role = mode == RecipeBrowserMode.RECIPES ? RecipeIngredientRole.OUTPUT : RecipeIngredientRole.INPUT;
-        return this.runtime.getJeiHelpers().getFocusFactory().createFocus(role, type, ingredient);
+        var factory = this.runtime.getJeiHelpers().getFocusFactory();
+        if (mode == RecipeBrowserMode.RECIPES) {
+            return factory.createFocusGroup(List.of(factory.createFocus(RecipeIngredientRole.OUTPUT, type, ingredient)));
+        }
+        // JEI's Uses key includes stations, even when the recipe consumes only other ingredients.
+        return factory.createFocusGroup(List.of(
+            factory.createFocus(RecipeIngredientRole.INPUT, type, ingredient),
+            factory.createFocus(RecipeIngredientRole.CRAFTING_STATION, type, ingredient)));
     }
 
     private <T> Optional<ITypedIngredient<T>> typedIngredient(RecipeBrowserEntry entry) {

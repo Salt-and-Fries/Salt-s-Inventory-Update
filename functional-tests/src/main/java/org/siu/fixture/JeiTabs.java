@@ -30,6 +30,7 @@ public enum JeiTabs {
     SOURCELINK("starbunclemania:fluid_sourcelink", true, "alexthw.starbunclemania.jei.FluidLinkRecipeCategory"),
     CUTTING(Items.BEEF, true, "dev.qther.ars_unification.client.jei.CutRecipeCategory"),
     FLATTEN(Items.GOLD_INGOT, true, "dev.qther.ars_unification.client.jei.PressRecipeCategory"),
+    CAMPFIRE(Items.CAMPFIRE, true, "mezz.jei.library.plugins.vanilla.cooking.CampfireCookingCategory"),
     TAP(Items.CRYING_OBSIDIAN, true, "cy.jdkdigital.treetap.compat.jei.TapExtractRecipeCategory"),
     COBBLE(Items.COBBLESTONE, false, "cy.jdkdigital.cobblegengalore.compat.jei.BlockGenRecipeCategory"),
     SCUTE("minecraft:armadillo_scute", true, "mezz.jei.library.plugins.jei.info.IngredientInfoRecipeCategory"),
@@ -95,6 +96,7 @@ public enum JeiTabs {
             return mods.containsKey("ars_unification") ? List.of(SOURCELINK, CUTTING, FLATTEN) : List.of(SOURCELINK);
         if (mods.containsKey("treetap") || mods.containsKey("cobblegengalore")) {
             var pages = new ArrayList<JeiTabs>();
+            pages.add(CAMPFIRE);
             if (mods.containsKey("treetap")) pages.add(TAP);
             if (mods.containsKey("cobblegengalore")) pages.add(COBBLE);
             if (mods.containsKey("hardenedarmadillos")) pages.add(SCUTE);
@@ -136,6 +138,7 @@ public enum JeiTabs {
             record Point(int x, int y) {}
             Point target = switch (this) {
                 case SOURCELINK, CUTTING, FLATTEN -> new Point(14, 13);
+                case CAMPFIRE -> new Point(9, 9);
                 case TAP -> new Point(26, 35);
                 case COBBLE -> new Point(63, 35);
                 case SCUTE -> new Point(85, 9);

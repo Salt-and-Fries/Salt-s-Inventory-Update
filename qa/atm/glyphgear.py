@@ -34,6 +34,6 @@ def stage(mc, game):
     if not classic:
         projects["ars-elemancy"] = "ars_elemancy"
         expected.update(ars_elemancy="1.18.3", ars_elemental="0.7.12.4")
-    inputs = catalogfiles.inputs(mc, "forge" if classic else "neoforge", projects, {})
+    inputs = catalogfiles.inputs(mc, "forge" if classic else "neoforge", projects, {}, ("Shared", "Native"))
     receipt["artifacts"].extend(fabric.artifact(pin, game) for pin in inputs)
     return runtime, expected, receipt

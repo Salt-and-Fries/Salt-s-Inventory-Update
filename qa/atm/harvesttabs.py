@@ -8,7 +8,7 @@ CHECKS = {"tabs-close"}
 
 def views(mc):
     pages = {"1.20.1": ("tap",), "1.21.1": ("tap", "cobble", "scute"), "26.1.2": ("cobble",)}
-    return {"tabs-" + page + suffix for page in pages[mc] for suffix in ("", "-tip")}
+    return {"tabs-" + page + suffix for page in ("campfire", *pages[mc]) for suffix in ("", "-tip")}
 
 
 def checks(mc):
