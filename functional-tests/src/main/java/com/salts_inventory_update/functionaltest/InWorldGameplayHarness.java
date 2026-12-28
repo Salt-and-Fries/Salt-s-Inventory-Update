@@ -15555,7 +15555,7 @@ public final class InWorldGameplayHarness {
                 () -> currentSession().menu(), (x, y) -> clickProjected(new DesktopWindowBounds(x, y, 1, 1), -1),
                 value -> CreativeInput.type(screen(), value, false), InWorldGameplayHarness::capture,
                 action -> server(() -> { action.accept(serverMenu()); return null; }), InWorldGameplayHarness::taskDone,
-                () -> new ShellTrip(mc, VersionInfo.MINECRAFT_VERSION, InWorldGameplayHarness::add,
+                () -> new ShellTrip(VersionInfo.MINECRAFT_VERSION, InWorldGameplayHarness::add,
                         action -> server(() -> { action.accept(player()); return null; }), InWorldGameplayHarness::taskDone,
                         InWorldGameplayHarness::capture, () -> nativeScreen() == null && sessions().isEmpty())
                         .add(() -> currentSession().menu(), InWorldGameplayHarness::closeWindows, () -> {

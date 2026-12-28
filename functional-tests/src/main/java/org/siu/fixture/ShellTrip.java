@@ -23,7 +23,7 @@ import net.minecraft.world.phys.Vec3;
 /** Switch bodies using the native in-world overlay. The occupied forge comes
  * from the regular DNA creation sequence, which resumes after the return trip. */
 public final class ShellTrip {
-    private final Minecraft mc;
+    private Minecraft mc;
     private final String version;
     private final HostedSteps steps;
     private final Consumer<Consumer<ServerPlayer>> server;
@@ -34,10 +34,9 @@ public final class ShellTrip {
     private BlockPos away;
     private Direction front;
 
-    public ShellTrip(Minecraft mc, String version, HostedSteps steps,
+    public ShellTrip(String version, HostedSteps steps,
                      Consumer<Consumer<ServerPlayer>> server, BooleanSupplier done,
                      Consumer<String> frame, BooleanSupplier clear) {
-        this.mc = mc;
         this.version = version;
         this.steps = steps;
         this.server = server;
@@ -48,6 +47,8 @@ public final class ShellTrip {
 
     public void add(Supplier<AbstractContainerMenu> menu, Runnable close, BooleanSupplier reopened) {
         steps.add("shell-leave-menu", () -> {
+            // The desktop harness plans its steps before the first client tick.
+            mc = Minecraft.getInstance();
             var forge = ShellFixture.host(menu.get());
             away = forge.getBlockPos().immutable();
             front = forge.getBlockState().getValue(BlockStateProperties.HORIZONTAL_FACING);
