@@ -94,6 +94,8 @@ PANELS["shrink"] = shrink
 PANELS["carrytools"] = carrytools
 PANELS["carrypack"] = carrytools.Pack
 PANELS["lobby"] = lobby
+PANELS["accounts"] = lobby.Accounts
+PANELS["accountpack"] = lobby.PackAccounts
 PANELS["memoryprompt"] = memoryprompt
 PANELS["skyedit"] = skyedit
 PANELS["oracle"] = oracle
@@ -1823,9 +1825,10 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
                 required.update(("sky-pause", "sky-parent", "sky-back"))
             if mc.startswith("26."):
                 required.add("sky-exit")
-        if scenario == "lobby":
-            frames.update(lobby.screens(mc, loader))
-            required.update(lobby.screens(mc, loader))
+        if scenario in ("lobby", "accounts", "accountpack"):
+            views = lobby.screens(mc, loader, scenario != "lobby")
+            frames.update(views)
+            required.update(views)
         if scenario in ("carrytools", "carrypack"):
             screens, checks = carrytools.coverage(mc, loader)
             frames.update(screens)

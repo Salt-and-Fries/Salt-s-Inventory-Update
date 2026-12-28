@@ -13989,7 +13989,7 @@ public final class InWorldGameplayHarness {
                 }
                 return;
             }
-            if (SCENARIO.equals("frontmenu") || SCENARIO.equals("lobby") || SCENARIO.equals("memoryprompt") || SCENARIO.equals("shaderoptions")) {
+            if (SCENARIO.equals("frontmenu") || SCENARIO.equals("lobby") || SCENARIO.equals("accounts") || SCENARIO.equals("accountpack") || SCENARIO.equals("memoryprompt") || SCENARIO.equals("shaderoptions")) {
                 add("front-joined", () -> InventoryDesktopScreen.openOrToggleInventory(mc),
                         () -> windowKind("INVENTORY") != null && overlay() == null,
                         InWorldGameplayHarness::closeWindows, 10);

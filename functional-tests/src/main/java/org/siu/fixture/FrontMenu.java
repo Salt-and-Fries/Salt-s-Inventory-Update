@@ -30,7 +30,7 @@ public final class FrontMenu {
 
     public static boolean enabled(String scenario, String version) {
         if (scenario.equals("aether") || scenario.equals("aetherii") || titleOnly(scenario, version)) return true;
-        if (!scenario.equals("bindings")) return scenario.equals("frontmenu") || scenario.equals("lobby") || scenario.equals("memoryprompt") || scenario.equals("shaderoptions");
+        if (!scenario.equals("bindings")) return scenario.equals("frontmenu") || scenario.equals("lobby") || scenario.equals("accounts") || scenario.equals("accountpack") || scenario.equals("memoryprompt") || scenario.equals("shaderoptions");
         // Class.getResource searches just the calling module on NeoForge.
         // Resolve across modules without initializing the renderer during bootstrap.
         try {
@@ -97,8 +97,8 @@ public final class FrontMenu {
             return;
         }
         if (titleOnly(scenario, version)) return;
-        if (scenario.equals("lobby")) {
-            new ServerLobby(version, fabric, active, capture).schedule(steps, open, pointer);
+        if (scenario.equals("lobby") || scenario.equals("accounts") || scenario.equals("accountpack")) {
+            new ServerLobby(version, fabric, !scenario.equals("lobby"), active, capture).schedule(steps, open, pointer);
             return;
         }
         steps.add("front-title", () -> pointer.accept(10, 10), this::title, () -> {

@@ -17,19 +17,26 @@ import net.minecraft.network.chat.Component;
 public final class ServerLobby {
     private final String version;
     private final boolean fabric;
+    private final boolean accounts;
+    private final boolean neoAuth;
+    private Screen title;
+    private Screen settings;
     private final Supplier<Object> current;
     private final BiConsumer<String, Screen> capture;
     private JoinMultiplayerScreen lobby;
     private ServerSelectionList list;
 
-    public ServerLobby(String version, boolean fabric, Supplier<Object> current, BiConsumer<String, Screen> capture) {
+    public ServerLobby(String version, boolean fabric, boolean accounts, Supplier<Object> current, BiConsumer<String, Screen> capture) {
         this.version = version;
         this.fabric = fabric;
+        this.accounts = accounts;
+        this.neoAuth = accounts && !version.equals("26.1.2");
         this.current = current;
         this.capture = capture;
     }
 
     public void schedule(HostedSteps steps, Consumer<Screen> open, BiConsumer<Integer, Integer> pointer) {
+        if (accounts) accountSettings(steps, open);
         steps.add("lobby-list", () -> {
             lobby = new JoinMultiplayerScreen((TitleScreen) current.get());
             open.accept(lobby);
@@ -38,7 +45,7 @@ public final class ServerLobby {
         }, () -> current.get() == lobby && lobby.getServers().size() == 2, () -> {}, 12);
         hover(steps, "lobby-match", 0, pointer);
         hover(steps, "lobby-mismatch", 1, pointer);
-        if (fabric || !version.equals("1.20.1")) {
+        if (neoAuth || fabric || !version.equals("1.20.1")) {
             chooser(steps, "lobby-auth", "lobby-cancel", false);
             steps.add("lobby-disconnected", () -> open.accept(new DisconnectedScreen(lobby,
                     Component.translatable("connect.failed"), Component.translatable("multiplayer.disconnect.duplicate_login"))),
@@ -50,15 +57,56 @@ public final class ServerLobby {
                 () -> capture.accept("lobby-return", (Screen) current.get()), 12);
     }
 
+    private void accountSettings(HostedSteps steps, Consumer<Screen> open) {
+        steps.add("lobby-title", () -> title = (Screen) current.get(), () -> title instanceof TitleScreen,
+                () -> capture.accept("lobby-title", title), 10);
+        if (version.equals("1.20.1")) {
+            steps.add("lobby-settings-return", () -> {
+                if (BuildingSettings.registration(version, "unrestricted").isPresent())
+                    throw new IllegalStateException("Review the new Forge Unrestricted settings screen");
+            }, () -> current.get() == title, () -> {}, 4);
+            return;
+        }
+        steps.add("lobby-options", () -> open.accept(settings =
+                BuildingSettings.factory(version, false, "unrestricted", title)),
+                () -> current.get() == settings, () -> {}, 10);
+        steps.add("lobby-client", () -> {
+            if (section()) return;
+            var label = Component.translatable("unrestricted.configuration.section.unrestricted.client.toml").getString();
+            var controls = BuildingSettings.widgets(settings).stream()
+                    .filter(w -> w.visible && w.active && w.getMessage().getString().contains(label)).toList();
+            if (controls.size() != 1) throw new IllegalStateException("Expected one client settings button on "
+                    + settings + " in " + BuildingSettings.widgets(settings).stream()
+                    .map(w -> w.getMessage().getString()).toList());
+            var button = controls.get(0);
+            HostedInput.click(settings, version, button.getX() + button.getWidth() / 2., button.getY() + 6);
+        }, this::section, () -> {
+            var section = (Screen) current.get();
+            if (BuildingSettings.widgets(section).stream().noneMatch(w -> w.visible && w.active
+                    && w instanceof net.minecraft.client.gui.components.CycleButton<?>))
+                throw new IllegalStateException("No client options");
+            capture.accept("lobby-client", section);
+        }, 10);
+        steps.add("lobby-back", () -> ((Screen) current.get()).onClose(),
+                () -> current.get() == settings || current.get() == title, () -> {}, 7);
+        steps.add("lobby-settings-return", () -> {
+            if (current.get() == settings) settings.onClose();
+        }, () -> current.get() == title, () -> {}, 7);
+    }
+
+    private boolean section() {
+        return current.get() instanceof Screen screen && screen.getClass().getName().equals(BuildingSettings.SECTION);
+    }
+
     private void chooser(HostedSteps steps, String name, String back, boolean disconnected) {
         steps.add(name, () -> {
             Screen screen = (Screen) current.get();
-            String label = Component.translatable("gui.authme.button.relogin").getString();
+            String label = Component.translatable(neoAuth ? "gui.neo_auth.button.relogin" : "gui.authme.button.relogin").getString();
             var widget = screen.children().stream().filter(AbstractWidget.class::isInstance)
                     .map(AbstractWidget.class::cast).filter(w -> w.visible && w.active)
                     .filter(w -> disconnected ? w.getMessage().getString().equals(label)
                             : w.getClass().getSimpleName().equals("AuthButtonWidget"))
-                    .findFirst().orElseThrow(() -> new IllegalStateException("No Auth Me control on " + screen));
+                    .findFirst().orElseThrow(() -> new IllegalStateException("No account control on " + screen));
             HostedInput.click(screen, version, widget.getX() + widget.getWidth() / 2., widget.getY() + widget.getHeight() / 2.);
         }, () -> current.get() instanceof Screen s && s.getClass().getSimpleName().equals("AuthMethodScreen"),
                 () -> capture.accept(name, (Screen) current.get()), 12);
