@@ -13296,7 +13296,8 @@ public final class InWorldGameplayHarness {
                 binder.schedule(InWorldGameplayHarness::add, InWorldGameplayHarness::capture, name -> {
                     add(name + "-open", () -> InventoryDesktopScreen.openOrToggleInventory(mc),
                             () -> windowKind("INVENTORY") != null, () -> {
-                                var point = slotPoint(0, 36, windowKind("INVENTORY"));
+                                var point = screen().usesInventoryWindowHotbar()
+                                        ? slotPoint(0, 36, windowKind("INVENTORY")) : hudPoint(0);
                                 hudPointerAt(point[0], point[1]);
                             }, 8);
                     add(name, () -> {}, () -> windowKind("INVENTORY") != null, () -> {
