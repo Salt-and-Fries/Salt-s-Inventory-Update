@@ -18,7 +18,7 @@ public final class NativeWindowsMixinPlugin implements IMixinConfigPlugin {
                     if (!method.name.equals("<clinit>")) continue;
                     for (var op : method.instructions) {
                         if (op instanceof org.objectweb.asm.tree.LdcInsnNode value
-                                && "gui_vanilla.png".equals(value.cst)) return true;
+                                && "textures/jei/gui/gui_vanilla.png".equals(value.cst)) return true;
                     }
                 }
                 return false;

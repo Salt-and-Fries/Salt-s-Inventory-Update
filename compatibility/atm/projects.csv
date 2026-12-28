@@ -391,7 +391,7 @@ no-villager-death-messages,No Villager Death Messages,Manifest,ATM10,novillagerd
 nomorecraters,NoMoreCraters,Manifest,ATM11,nomorecraters,Client settings entry,,,
 not-enough-animations,Not Enough Animations,Manifest,ATM10,notenoughanimations,Configuration provider and bundled recipe book mixin through Transition,,,
 not-enough-glyphs,Not Enough Glyphs,Manifest,ATM10,not_enough_glyphs,"Spell binder, spell selection and equipment interactions",Iron's Spells 'n Spellbooks,,
-nuggets,Nuggets,Embedded,ATM10,nuggets,Schematic capture and placement screens and overlays,Ars Nouveau,,
+nuggets,Nuggets,Embedded,ATM10,nuggets,Shared Ars guide buttons and terminal controls. No pack caller of schematic tools found,Ars Nouveau,,
 nullscape,Nullscape,Manifest,ATM10 + ATM11,nullscape,"No clear menu, HUD or other UI identified in this project’s own classes and assets",,,
 observable,Observable,Manifest,ATM10,observable,Profiling screen and performance overlays,,,
 observerlib,ObserverLib,Manifest,ATM10,observerlib,Shared boss information display,,,
