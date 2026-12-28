@@ -161,7 +161,7 @@ class FabricFixtureTests(unittest.TestCase):
                         names.update({"252848": "naturescompass", "491794": "explorerscompass", "419699": "architectury"})
                     if profile.startswith(("macaw-", "building-", "catalogitems-", "configured-", "settinglibs-", "fzzy-", "terrain-", "editors-", "libhooks-", "worldflow-", "drawlayers-", "statuslayers-", "journey-", "glassbrush-", "camp-", "modreports-", "shrink-", "carrytools-", "lobby-", "memoryprompt-", "skyedit-", "cropguide-", "cropfood-", "moddiff-", "videomods-", "sodiumonly-", "oracle-", "displaymods-", "visualsettings-", "moonoptions-", "modoptions-")):
                         mod = pin["mod"]
-                    if profile.startswith("jeitabs-") and "mod" in pin:
+                    if profile.startswith(("jeitabs-", "artifactgear-", "mobgear-", "jetpacks-", "edgelights-")) and "mod" in pin:
                         mod = pin["mod"]
                     if profile.startswith("bindings-"):
                         names.update({"250398": "controlling", "858542": "searchables",
@@ -499,8 +499,26 @@ class FabricFixtureTests(unittest.TestCase):
                     self.assertEqual(mapped, ["fzzy_config"] if mc.startswith("1.") else [])
                     self.assertEqual(fabric.launch_args(profile),
                                      ["-Pkotlin.stdlib.default.dependency=false"] if mapped else [])
+                elif profile.startswith("artifactgear-"):
+                    modules = {"fabric-api", "fabricloader", "modmenu", "artifacts", "cloth-config"}
+                    if mc == "1.20.1":
+                        modules.update(("trinkets", "architectury"))
+                    elif mc == "1.21.1":
+                        modules.update(("accessories", "owo"))
+                    self.assertEqual(set(expected), modules)
+                elif profile.startswith("mobgear-"):
+                    modules = {"fabric-api", "fabricloader", "modmenu", "creeperoverhaul",
+                               "geckolib", "resourcefulconfig", "resourcefullib"}
+                    if mc == "1.20.1":
+                        modules.add("endermanoverhaul")
+                    self.assertEqual(set(expected), modules)
+                elif profile.startswith("jetpacks-"):
+                    self.assertEqual(set(expected), {"fabric-api", "fabricloader", "iron-jetpacks",
+                                                     "architectury", "autoconfig1u", "cloth-config"})
+                elif profile.startswith("edgelights-"):
+                    self.assertEqual(set(expected), {"fabric-api", "fabricloader", "simplylight"})
                 elif profile.startswith("moonoptions-"):
-                    modules = {"fabric-api", "fabricloader", "modmenu", "moonlight"}
+                    modules = {"fabric-api", "fabricloader", "modmenu", "moonlight", "dummmmmmy"}
                     if mc.startswith("1."):
                         modules.update(("deeperdarker", "owo"))
                     if mc == "1.20.1":
