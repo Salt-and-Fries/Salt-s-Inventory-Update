@@ -873,6 +873,14 @@ final class NativeReference {
             for (var recipe : FlyRecipe.pages(plan.scenario)) flyRecipe(recipe);
             if (plan.scenario.equals("flyjei")) flyGoggles();
         }
+        if (plan.scenario.equals("silent") && plan.minecraft.equals("1.20.1")) {
+            SilentFixture.nbt((name, start, ready, verify, ticks) -> steps.add(new Step(name, start, ready, ticks, verify)),
+                    () -> server(p -> {
+                        var integrated = mc.getSingleplayerServer();
+                        integrated.getCommands().performPrefixedCommand(integrated.createCommandSourceStack(),
+                                "execute as @p run sl_nbt entity @s");
+                    }), () -> Client.screen(mc), name -> captureStandalone(name, ""));
+        }
         if (plan.scenario.equals("silent") && !plan.minecraft.equals("1.20.1")) {
             steps.add(new Step("gems-seed", () -> server(p -> SilentFixture.seedFlavor(p, Client.item(SilentFixture.MEAL))),
                     () -> mc.player.getInventory().getItem(9).is(Client.item(SilentFixture.MEAL)), 6, () -> {}));

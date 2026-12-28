@@ -116,7 +116,7 @@ public final class ModOptions {
     private Button moonFile() {
         for (var child : editor.children()) {
             if (!(child instanceof net.minecraft.client.gui.components.AbstractSelectionList<?> list)) continue;
-            for (var row : list.children()) {
+            for (Object row : list.children()) {
                 if (row.getClass().getSimpleName().equals("ConfigHolderRow")) {
                     var button = (Button) ConfiguredMenu.field(row, "button");
                     if (button.active && button.visible) return button;

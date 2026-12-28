@@ -14246,7 +14246,17 @@ public final class InWorldGameplayHarness {
                     theurgyHud();
                     theurgyCreative();
                 }
-                if (SCENARIO.equals("silent") && !VersionInfo.MINECRAFT_VERSION.equals("1.20.1")) silentFlavor();
+                if (SCENARIO.equals("silent")) {
+                    if (VersionInfo.MINECRAFT_VERSION.equals("1.20.1")) {
+                        SilentFixture.nbt(InWorldGameplayHarness::add, () -> server(() -> {
+                            command("execute as @p run sl_nbt entity @s");
+                            return null;
+                        }), InWorldGameplayHarness::nativeScreen, name -> {
+                            check(name + "-native", sessions().isEmpty() && carried() == 0);
+                            capture(name);
+                        });
+                    } else silentFlavor();
+                }
                 if (SCENARIO.equals("pantry") && System.getenv("SIU_QA_STATIONS").contains("host-rice=")) {
                     for (var sign : InheritedMenus.Sign.canvas(VersionInfo.MINECRAFT_VERSION)) nativeSign(sign);
                     hostEffects(HostEffects.DELIGHT);

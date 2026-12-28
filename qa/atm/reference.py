@@ -1855,6 +1855,8 @@ def verify(plan, expected, output):
                          for label, owner in silent_states.items()})
         if plan["minecraft"] != "1.20.1":
             required["gems-flavor"] = "net.minecraft.client.gui.screens.inventory.InventoryScreen"
+        else:
+            required["nbt-entity"] = required["nbt-scroll"] = "net.silentchaos512.lib.client.gui.nbt.DisplayNBTScreen"
     if plan["scenario"] == "pncwork":
         fixture = client.pncwork
         required[fixture.ARMOR] = client.pnc.PKG + "pneumatic_armor.ArmorMainScreen"

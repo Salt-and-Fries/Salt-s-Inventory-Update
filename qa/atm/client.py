@@ -879,6 +879,8 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
             for label in silent.items(mc).keys() - {silent.BOOK}:
                 required.update((label + "-restored", label + "-server-restored"))
             required.update(("silent-material_grader-title", "silent-salvager-title"))
+            frames.update(("nbt-entity", "nbt-scroll"))
+            required.update(("nbt-entity", "nbt-entity-native", "nbt-scroll", "nbt-scroll-native", "nbt-close"))
         required.update(label + "-" + action + "-authority" for label in silent.controls(mc)
                         for action in ("off", "restore"))
         required.update(label + "-menu-type" for label in menus)
