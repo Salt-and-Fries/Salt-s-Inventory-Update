@@ -33,6 +33,7 @@ def checks(mc):
 
 CRAFTING = {"mi-hammer-loaded", "mi-hammer-selected", "mi-furnace-loaded", "mi-furnace-stalled",
             "mi-furnace-smelted", "mi-furnace-extract", "mi-furnace-input", "mi-furnace-all", "mi-furnace-lower55"}
+COIL = {"mi-tesla-" + name: "mi-tesla" for name in ("expanded", "color", "restored", "folded")}
 CONTROL_CHECKS = {"mi-furnace-" + key + "-server" for key in
                   ("extract", "off", "mode", "input", "done", "all", "unlocked", "lower63", "lower55", "raise63", "raise64")}
 PIPES = {f"mi-pipe-{kind}{suffix}": kind for kind in ("item", "fluid")

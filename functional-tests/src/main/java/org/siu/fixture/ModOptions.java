@@ -107,10 +107,19 @@ public final class ModOptions {
             }, () -> files ? current.get() instanceof Screen view && view != editor && view != parent
                     && !view.children().isEmpty() : inEditor(), () -> capture.accept(name), 12);
             steps.add(name.endsWith("reopen") ? "moon-close" : "moon-return",
-                    () -> key(InputConstants.KEY_ESCAPE), () -> files ? inEditor() : atParent(), () -> {}, 7);
+                    () -> moonBack(CommonComponents.GUI_CANCEL), () -> files ? inEditor() : atParent(), () -> {}, 7);
         }
-        if (files) steps.add("moon-files-return", () -> key(InputConstants.KEY_ESCAPE), this::atParent, () -> {}, 8);
+        if (files) steps.add("moon-files-return", () -> moonBack(CommonComponents.GUI_BACK), this::atParent, () -> {}, 8);
         steps.add("moon-world", () -> parent.onClose(), () -> current.get() == null, () -> {}, 5);
+    }
+
+    private void moonBack(net.minecraft.network.chat.Component label) {
+        // Configured 2.2.3 closes to the world on Escape. Its footer navigates back one page.
+        if (!fabric && version.equals("1.20.1")) {
+            click(((Screen) current.get()).children().stream().filter(Button.class::isInstance).map(Button.class::cast)
+                    .filter(button -> button.active && button.visible
+                            && button.getMessage().getString().equals(label.getString())).findFirst().orElseThrow());
+        } else key(InputConstants.KEY_ESCAPE);
     }
 
     private Button moonFile() {

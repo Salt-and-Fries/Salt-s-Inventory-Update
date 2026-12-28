@@ -1689,6 +1689,10 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
                          "mi-bronze-fill-server", "mi-bronze-drain-server"))
         if mc == "1.21.1":
             required.update(("mi-array-paid", "mi-beacon-charge", "mi-beacon-paid", "mi-multi-rejected", "mi-multi-paid"))
+            frames.update(miaddons.COIL)
+            required.update(miaddons.COIL)
+            required.update(key + suffix for key in miaddons.COIL for suffix in ("-layout", "-inventory"))
+            required.update(f"mi-tesla-{action}-{index}" for action in ("color", "restored") for index in range(3))
             frames.update(miaddons.EDITOR_FRAMES)
             required.update(key + "-owner" for key in miaddons.EDITOR_FRAMES)
             required.update(key + suffix for key in miaddons.EDITORS for suffix in ("-initialized", "-server"))

@@ -1542,6 +1542,7 @@ def verify(plan, expected, output):
         shapes = client.miaddons.REACTOR | client.miaddons.WATER
         if plan["minecraft"] == "1.21.1":
             shapes.update(client.miaddons.SHAPE_FRAMES)
+            shapes.update(client.miaddons.COIL)
         for label, base in shapes.items():
             required[label] = client.miaddons.screen(base, plan["minecraft"])
             frame = report["frames"][label]

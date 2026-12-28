@@ -2606,6 +2606,7 @@ final class NativeReference {
                 case "mi-bronze" -> "modern_industrialization:bronze_fluid_input_hatch";
                 case "mi-array" -> "extended_industrialization:processing_array";
                 case "mi-beacon" -> "extended_industrialization:electric_beacon";
+                case "mi-tesla" -> "extended_industrialization:tesla_coil";
                 case "mi-multi" -> "industrialization_overdrive:multi_processing_array";
                 case "mi-hammer" -> "modern_industrialization:forge_hammer";
                 case "mi-furnace" -> "modern_industrialization:electric_furnace";

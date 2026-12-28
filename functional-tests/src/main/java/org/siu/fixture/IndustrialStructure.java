@@ -42,12 +42,16 @@ public final class IndustrialStructure {
     }
 
     public static boolean supports(String label) {
-        return label.equals("mi-reactor") || label.equals("mi-beacon") || label.equals("mi-array")
+        return label.equals("mi-tesla") || label.equals("mi-reactor") || label.equals("mi-beacon") || label.equals("mi-array")
                 || label.equals("mi-multi") || label.equals("mi-tank") || label.equals("mi-bronze");
     }
 
     public static void visit(IndustrialRoute route, String label, Supplier<BlockPos> origin, Function<String, Block> blocks,
                              Function<String, Item> items, String version, boolean liveCoolant) {
+        if (label.equals("mi-tesla")) {
+            coil(route, origin);
+            return;
+        }
         if (label.equals("mi-bronze")) {
             IndustrialWater.hatch(route, version.equals("1.20.1"));
             return;
@@ -81,6 +85,39 @@ public final class IndustrialStructure {
             structure.assertShape(true);
             structure.previous.forEach(p.level()::setBlockAndUpdate);
         }), () -> route.done() && (structure.tank || !structure.valid(route.active())), () -> {});
+    }
+
+    private static void coil(IndustrialRoute route, Supplier<BlockPos> origin) {
+        route.playerInventory("mi-tesla");
+        Supplier<Object> panel = () -> IndustrialRoute.component(route.active(), "ConfigurationPanelClient");
+        Supplier<Object> renderer = () -> field(panel.get(), "renderer");
+        Supplier<List<?>> indexes = () -> (List<?>) field(field(panel.get(), "data"), "selectedIndexes");
+        route.step("mi-tesla-expanded", () -> route.click(-14, 27, false),
+                () -> (boolean) field(renderer.get(), "isPanelOpen") && indexes.get().size() >= 3,
+                () -> route.capture("mi-tesla-expanded"));
+        for (boolean reset : new boolean[]{false, true}) {
+            String action = reset ? "mi-tesla-restored" : "mi-tesla-color";
+            int expected = reset ? 17 : 16;
+            for (int channel = 0; channel < 3; channel++) {
+                int index = channel;
+                route.step(action + "-" + index, () -> {
+                    int row = indexes.get().size() - 3 + index;
+                    int x = reset ? -11 : 14 - (int) field(renderer.get(), "panelWidth");
+                    route.click(x, 52 + row * 16, false);
+                }, () -> {
+                    var values = indexes.get();
+                    return values.get(values.size() - 3 + index).equals(expected);
+                }, () -> {});
+            }
+            route.step(action, () -> route.server(player -> {
+                var model = field(player.level().getBlockEntity(origin.get()), "aesthetic");
+                for (String key : List.of("red", "green", "blue"))
+                    if (Math.round((float) field(model, key) * 255) != expected * 15)
+                        throw new IllegalStateException("Tesla Coil " + key + " was not synchronized");
+            }), route::done, () -> route.capture(action));
+        }
+        route.step("mi-tesla-folded", () -> route.click(-14, 27, false),
+                () -> !(boolean) field(renderer.get(), "isPanelOpen"), () -> route.capture("mi-tesla-folded"));
     }
 
     private void build(ServerPlayer player, BlockPos origin, Function<String, Block> blocks) {
