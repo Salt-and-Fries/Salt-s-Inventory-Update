@@ -18320,11 +18320,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
             this.apiUpdateTooltipState(window, mouseX, mouseY, tooltipEligible && window == hoveredWindow);
         }
 
-        if (this.recipePin.draw(graphics, mouseX, mouseY)) {
-            var choice = this.recipePin.ingredient(mouseX, mouseY);
-            if (choice != null) graphics.setComponentTooltipForNextFrame(this.font, this.jeiAccess().tooltip(choice), mouseX, mouseY);
-            return;
-        }
+        if (this.recipePin.draw(graphics, mouseX, mouseY)) return;
         if (this.extractWindowControlTooltip(graphics, mouseX, mouseY)) {
             return;
         }

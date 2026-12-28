@@ -94,7 +94,7 @@ final class RuntimeRecipeBrowserAccess implements RecipeBrowserNativeTransfer, R
 
     RuntimeRecipeBrowserAccess(IJeiRuntime runtime) {
         this.runtime = runtime;
-        this.options = JeiIngredientOptions.connect(runtime, net.minecraft.client.gui.GuiGraphics.class, GuiGraphicsExtractor::unwrap, this::wrapTypedIngredient);
+        this.options = JeiIngredientOptions.connect(runtime, net.minecraft.client.gui.GuiGraphics.class, GuiGraphicsExtractor::unwrap, GuiGraphicsExtractor::nextStratum, this::wrapTypedIngredient);
         this.browser = JeiBrowserState.connect(runtime, false);
     }
 

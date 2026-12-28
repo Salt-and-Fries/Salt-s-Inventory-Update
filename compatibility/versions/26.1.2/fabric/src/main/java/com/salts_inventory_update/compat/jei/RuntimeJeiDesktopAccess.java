@@ -92,7 +92,7 @@ final class RuntimeRecipeBrowserAccess implements RecipeBrowserNativeTransfer, R
 
     RuntimeRecipeBrowserAccess(IJeiRuntime runtime) {
         this.runtime = runtime;
-        this.options = JeiIngredientOptions.connect(runtime, GuiGraphicsExtractor.class, graphics -> graphics, this::wrapTypedIngredient);
+        this.options = JeiIngredientOptions.connect(runtime, GuiGraphicsExtractor.class, graphics -> graphics, GuiGraphicsExtractor::nextStratum, this::wrapTypedIngredient);
         this.browser = JeiBrowserState.connect(runtime, false);
     }
 
