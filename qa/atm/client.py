@@ -1661,6 +1661,9 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         if scenario == "libhooks":
             frames.update(libhooks.screens(mc, loader == "fabric"))
             required.update(libhooks.checks(mc, loader == "fabric"))
+            if "corgi-inventory" in frames:
+                frames.add("corgi-covered")
+                required.update(("corgi-covered-click", "corgi-carry", "corgi-conserved"))
         if scenario == "building":
             extra_frames, extra_checks = building.additional(expected)
             frames.update(extra_frames)

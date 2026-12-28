@@ -13331,7 +13331,8 @@ public final class InWorldGameplayHarness {
                             InWorldGameplayHarness::nativeScreen, InWorldGameplayHarness::setNativeScreen)
                             .schedule(InWorldGameplayHarness::add, verify);
                 } else if (SCENARIO.equals("libhooks")) {
-                    new org.siu.fixture.LibraryHooks(VersionInfo.MINECRAFT_VERSION, fabric, true,
+                    new org.siu.fixture.LibraryHooks(VersionInfo.MINECRAFT_VERSION, fabric,
+                            InWorldGameplayHarness::noticePriority,
                             InWorldGameplayHarness::nativeScreen, InWorldGameplayHarness::setNativeScreen)
                             .schedule(InWorldGameplayHarness::add, verify, (x, y) -> {
                                 hudPointerAt(x, y);
@@ -23630,6 +23631,50 @@ public final class InWorldGameplayHarness {
                 server(() -> { lease.close(); return !com.salts_inventory_update.api.desktop.DesktopItemSources.isInventorySlotLocked(player(), 12); });
             }, InWorldGameplayHarness::taskDone, () -> check("trashslot-lease-released", Boolean.TRUE.equals(task.join())), 5);
         }
+    }
+
+    private static void noticePriority(java.util.function.Supplier<net.minecraft.client.gui.components.AbstractWidget> button) {
+        int[] home = new int[2];
+        Runnable press = () -> {
+            var view = button.get();
+            HostedInput.clickWindow(mc, VersionInfo.MINECRAFT_VERSION, view.getX() + view.getWidth() / 2.,
+                    view.getY() + view.getHeight() / 2.);
+        };
+        add("corgi-stock", () -> server(() -> {
+            var inventory = player().getInventory();
+            if (!inventory.getItem(35).isEmpty()) throw new IllegalStateException("Occupied notice test slot");
+            inventory.setItem(35, new ItemStack(Items.EMERALD));
+            player().inventoryMenu.broadcastFullState();
+            return null;
+        }), () -> taskDone() && mc.player.getInventory().getItem(35).is(Items.EMERALD), () -> {}, 5);
+        add("corgi-cover", () -> {
+            var inventory = windowKind("INVENTORY");
+            home[0] = number(inventory, "x");
+            home[1] = number(inventory, "y");
+            var slot = slotPoint(DesktopPackets.PLAYER_MENU_SESSION, 35, inventory);
+            var view = button.get();
+            moveQaWindow(inventory, home[0] + view.getX() + view.getWidth() / 2 - (int) slot[0],
+                    home[1] + view.getY() + view.getHeight() / 2 - (int) slot[1]);
+        }, () -> {
+            var slot = slotPoint(DesktopPackets.PLAYER_MENU_SESSION, 35, windowKind("INVENTORY"));
+            return button.get().isMouseOver(slot[0], slot[1]);
+        }, () -> capture("corgi-covered"), 6);
+        add("corgi-covered-click", press, () -> carried() == 1 && !DesktopContainerClient.hasPendingSlotMutations()
+                && mc.player.getInventory().getItem(35).isEmpty(), () -> {}, 6);
+        add("corgi-put-back", () -> pickPlayer(35), () -> carried() == 0 && !DesktopContainerClient.hasPendingSlotMutations(),
+                () -> {}, 5);
+        add("corgi-uncover", () -> moveQaWindow(windowKind("INVENTORY"), home[0], home[1]),
+                () -> number(windowKind("INVENTORY"), "x") == home[0] && number(windowKind("INVENTORY"), "y") == home[1],
+                () -> {}, 5);
+        add("corgi-pick", () -> pickPlayer(35), () -> carried() == 1 && !DesktopContainerClient.hasPendingSlotMutations(),
+                () -> {}, 5);
+        add("corgi-carry", press, () -> windowKind("INVENTORY") != null && carried() == 1
+                && !DesktopContainerClient.hasPendingSlotMutations(), () -> {}, 8);
+        add("corgi-store", () -> pickPlayer(35), () -> carried() == 0 && !DesktopContainerClient.hasPendingSlotMutations()
+                && mc.player.getInventory().getItem(35).is(Items.EMERALD), () -> {}, 6);
+        add("corgi-balance", () -> server(() -> player().getInventory().countItem(Items.EMERALD) == 1
+                        && player().getInventory().getItem(35).is(Items.EMERALD) && player().inventoryMenu.getCarried().isEmpty()),
+                InWorldGameplayHarness::taskDone, () -> check("corgi-conserved", Boolean.TRUE.equals(task.join())), 5);
     }
 
     private static void pickPlayer(int slot) {

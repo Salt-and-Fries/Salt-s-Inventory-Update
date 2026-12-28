@@ -1380,7 +1380,7 @@ final class NativeReference {
 
     private final class ConfiguredProbe {
         void libraryHooks() {
-            new org.siu.fixture.LibraryHooks(plan.minecraft, ReferenceLoader.FABRIC, false,
+            new org.siu.fixture.LibraryHooks(plan.minecraft, ReferenceLoader.FABRIC, null,
                     () -> Client.screen(mc), view -> Client.screen(mc, view)).schedule(
                     (name, start, ready, verify, ticks) -> steps.add(new Step(name, start, ready, ticks, verify)),
                     name -> {

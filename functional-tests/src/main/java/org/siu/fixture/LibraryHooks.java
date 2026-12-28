@@ -23,14 +23,16 @@ import net.minecraft.network.chat.Style;
 public final class LibraryHooks {
     private final Minecraft mc = Minecraft.getInstance();
     private final String version;
-    private final boolean fabric, desktop;
+    private final boolean fabric;
+    private final Consumer<Supplier<AbstractWidget>> desktopProbe;
     private final Supplier<?> active;
     private final Consumer<Screen> show;
 
-    public LibraryHooks(String version, boolean fabric, boolean desktop, Supplier<?> active, Consumer<Screen> show) {
+    public LibraryHooks(String version, boolean fabric, Consumer<Supplier<AbstractWidget>> desktopProbe,
+                        Supplier<?> active, Consumer<Screen> show) {
         this.version = version;
         this.fabric = fabric;
-        this.desktop = desktop;
+        this.desktopProbe = desktopProbe;
         this.active = active;
         this.show = show;
     }
@@ -188,6 +190,7 @@ public final class LibraryHooks {
                 }, () -> screen() != null && (screen().getClass().getSimpleName().equals("InventoryDesktopScreen")
                         || screen() instanceof net.minecraft.client.gui.screens.inventory.InventoryScreen)
                         && widget() != null, () -> capture.accept("corgi-inventory"), 10);
+                if (desktopProbe != null) desktopProbe.accept(() -> legacy ? dismissButton() : widget());
                 if (legacy) {
                     steps.add("corgi-dismiss", this::dismiss, () -> !widget().visible && current() == null
                             && mc.player.inventoryMenu.getCarried().isEmpty(), () -> {}, 6);
@@ -234,16 +237,20 @@ public final class LibraryHooks {
             if (back.getX() != link.getX() || right != link.getX() + link.getWidth()
                     || back.getY() != dismiss.getY() || back.getY() < link.getY() + link.getHeight()
                     || (scale == 1 && (back.getWidth() != 150 || dismiss.getWidth() != 150))
-                    || (desktop && overlap)) throw new IllegalStateException("Invalid announcement controls at " + scale);
+                    || (desktopProbe != null && overlap)) throw new IllegalStateException("Invalid announcement controls at " + scale);
             System.out.println("CorgiLib scale " + scale + " overlap=" + overlap);
         }
 
         private void dismiss() {
             if (current() != sample || !Files.notExists(store))
                 throw new IllegalStateException("Dismiss only a local sample in an empty hosted game");
+            click(dismissButton());
+        }
+
+        private AbstractWidget dismissButton() {
             var children = (List<?>) ConfiguredMenu.field(widget(), "children");
-            click(children.stream().filter(AbstractWidget.class::isInstance).map(AbstractWidget.class::cast)
-                    .filter(w -> w.getMessage().getString().equals("Dismiss")).findFirst().orElseThrow());
+            return children.stream().filter(AbstractWidget.class::isInstance).map(AbstractWidget.class::cast)
+                    .filter(w -> w.getMessage().getString().equals("Dismiss")).findFirst().orElseThrow();
         }
 
         private Object current() {
@@ -291,7 +298,7 @@ public final class LibraryHooks {
                 int end = back.getX() + back.getWidth();
                 // Upstream's overlapping 150px controls route the center of Back to permanent dismissal.
                 // Exercise the exposed edge there and require the corrected center on the desktop.
-                if (!desktop) end = Math.min(end, button("Don't Show Again").getX());
+                if (desktopProbe == null) end = Math.min(end, button("Don't Show Again").getX());
                 if (end <= back.getX()) throw new IllegalStateException("No clickable Back action");
                 HostedInput.clickWindow(mc, version, (back.getX() + end) / 2., back.getY() + back.getHeight() / 2.);
                 if (current() != sample) throw new IllegalStateException("Back permanently dismissed the announcement");
