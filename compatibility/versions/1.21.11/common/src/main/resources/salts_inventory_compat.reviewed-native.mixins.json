@@ -53,6 +53,7 @@
     "UniversalGravesMenuMixin"
   ],
   "client": [
+    "ShrinkScaleMixin",
     "JadeCatalogMixin",
     "EnchantmentTooltipMixin",
     "EnchantmentHoverMixin",

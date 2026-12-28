@@ -419,7 +419,7 @@ final class NativeReference {
         if (plan.scenario.equals("terrain") || plan.scenario.equals("terrainpack")) new ConfiguredProbe().terrain();
         if (plan.scenario.equals("editors")) new ConfiguredProbe().editors();
         if (plan.scenario.equals("shrink")) {
-            new org.siu.fixture.ShrinkDevice(plan.minecraft, () -> Client.screen(mc)).schedule(
+            new org.siu.fixture.ShrinkDevice(plan.minecraft, () -> Client.screen(mc), false).schedule(
                     (name, start, ready, verify, ticks) -> steps.add(new Step(name, start, ready, ticks, verify)),
                     this::server, () -> pending.isDone(), () -> Client.item(org.siu.fixture.ShrinkDevice.ITEM),
                     name -> capture(name, org.siu.fixture.ShrinkDevice.ITEM),

@@ -25,9 +25,37 @@ public final class NativeWindowsMixinPlugin implements IMixinConfigPlugin {
             return types != null && types.fields.stream().anyMatch(f -> f.name.equals(field) && f.desc.equals(TYPE)
                     && (f.access & (Opcodes.ACC_PUBLIC | Opcodes.ACC_STATIC)) == (Opcodes.ACC_PUBLIC | Opcodes.ACC_STATIC));
         }
+        if (mixin.endsWith(".ShrinkScaleMixin"))
+            return present("net.gigabit101.shrink.network.packets.PacketShrinkUpdate") && localScaleOnly(inspect(target));
         if (mixin.endsWith(".TrinketChiselMixin") && !present("com.supermartijn642.rechiseled.screen.ChiselContainer"))
             return false;
         return present(target);
+    }
+
+    // Both affected files report a placeholder version. Their button handler calls
+    // only Minecraft.getInstance and hasShiftDown, then writes SCALE. A fixed build
+    // that sends or delegates the update must keep sole ownership of that click.
+    private static boolean localScaleOnly(ClassNode screen) {
+        if (screen == null) return false;
+        for (var method : screen.methods) {
+            if (!method.name.equals("onButtonPress") || !method.desc.equals("(Z)V")) continue;
+            boolean writesScale = false;
+            String client = null;
+            boolean checkedShift = false;
+            for (var instruction : method.instructions) {
+                if (instruction.getOpcode() == Opcodes.INVOKEDYNAMIC) return false;
+                if (instruction instanceof MethodInsnNode call) {
+                    if (call.getOpcode() == Opcodes.INVOKESTATIC && call.desc.equals("()L" + call.owner + ";"))
+                        client = call.owner;
+                    else if (call.owner.equals(client) && call.desc.equals("()Z")) checkedShift = true;
+                    else return false;
+                }
+                if (instruction instanceof FieldInsnNode field && field.getOpcode() == Opcodes.PUTFIELD
+                        && field.name.equals("SCALE") && field.desc.equals("D")) writesScale = true;
+            }
+            return writesScale && checkedShift;
+        }
+        return false;
     }
 
     static boolean usesContainerHover(ClassNode provider) {

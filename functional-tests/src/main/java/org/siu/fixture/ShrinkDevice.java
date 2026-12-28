@@ -23,13 +23,16 @@ public final class ShrinkDevice {
     private final String version;
     private final Supplier<Screen> current;
     private final boolean legacy;
+    private final boolean localOnly;
     private double initial;
     private int x, y;
 
-    public ShrinkDevice(String version, Supplier<Screen> current) {
+    public ShrinkDevice(String version, Supplier<Screen> current, boolean desktop) {
         this.version = version;
         this.current = current;
         legacy = version.equals("1.20.1");
+        // Assert the stock 1.21.11 loss explicitly. The desktop always requires the saved value.
+        localOnly = !desktop && version.equals("1.21.11");
     }
 
     public void schedule(HostedSteps steps, Consumer<Consumer<ServerPlayer>> server, BooleanSupplier done,
@@ -46,8 +49,8 @@ public final class ShrinkDevice {
         }, 12);
         arrow(steps, true, pointer, capture);
         steps.add("scale-close", this::escape, this::free, () -> {}, 8);
-        steps.add("scale-server", () -> server.accept(p -> verify(p, initial + .1)), done, () -> {}, 6);
-        steps.add("scale-reopen", use, () -> changed(.1), () -> capture.accept("scale-reopen"), 12);
+        steps.add("scale-server", () -> server.accept(p -> verify(p, localOnly ? initial : initial + .1)), done, () -> {}, 6);
+        steps.add("scale-reopen", use, () -> changed(localOnly ? 0 : .1), () -> capture.accept("scale-reopen"), 12);
         arrow(steps, false, pointer, capture);
         steps.add("scale-done", this::escape, this::free, () -> {}, 8);
         steps.add("scale-restored", () -> server.accept(p -> verify(p, initial)), done, () -> {}, 6);
@@ -79,7 +82,7 @@ public final class ShrinkDevice {
             pointer.accept(x, y);
         }, this::shown, () -> {}, 6);
         steps.add(label, () -> HostedInput.click(current.get(), version, x, y),
-                () -> changed(increase ? .1 : 0), () -> capture.accept(label), 10);
+                () -> changed(increase ? .1 : localOnly ? -.1 : 0), () -> capture.accept(label), 10);
     }
 
     private void locate(boolean increase) {

@@ -13490,7 +13490,7 @@ public final class InWorldGameplayHarness {
             }
             if (SCENARIO.equals("shrink")) {
                 new org.siu.fixture.ShrinkDevice(VersionInfo.MINECRAFT_VERSION,
-                        () -> (net.minecraft.client.gui.screens.Screen) nativeScreen()).schedule(
+                        () -> (net.minecraft.client.gui.screens.Screen) nativeScreen(), true).schedule(
                         InWorldGameplayHarness::add, action -> server(() -> { action.accept(player()); return null; }),
                         InWorldGameplayHarness::taskDone,
                         () -> (net.minecraft.world.item.Item) registryValue("ITEM", org.siu.fixture.ShrinkDevice.ITEM),

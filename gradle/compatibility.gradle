@@ -24,6 +24,15 @@ subprojects { target ->
         target.sourceSets.main.java.srcDir(rootProject.file('compatibility/create/src/art/java'))
         target.sourceSets.main.java.srcDir(rootProject.file('compatibility/epherolib/src/main/java'))
     }
+    if (target.parent.name == '1.21.11' && target.name in ['fabric', 'neoforge']) target.afterEvaluate {
+        target.repositories.maven {
+            url = 'https://www.cursemaven.com'
+            content { includeModule('curse.maven', 'shrink-426386') }
+        }
+        def mapped = target.name == 'fabric'
+        target.dependencies.add(mapped ? 'modCompileOnly' : 'compileOnly',
+                "curse.maven:shrink-426386:${mapped ? 7819925 : 7819917}") { transitive = false }
+    }
     def createFly = target.name == 'fabric' ? ['1.21.11': 'fn0H9rSj', '26.1.2': 'wV5IQLKg',
             '26.2': 'e32XSeJW', '26.3': 'uVANN3XY'][target.parent.name] : null
     if (createFly) target.afterEvaluate {
