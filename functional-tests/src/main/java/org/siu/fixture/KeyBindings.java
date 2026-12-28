@@ -70,6 +70,15 @@ public record KeyBindings(String version, Supplier<Object> active, Consumer<Scre
                 () -> filtered(jump), () -> {}, 4);
         frame("bind-reset", () -> click(rowButton(jump, "getBtnResetKeyBinding")),
                 () -> filtered(jump) && configured(jump));
+        if (mods.containsKey("mcjtylib")) {
+            var manual = java.util.Arrays.stream(options.keyMappings)
+                    .filter(key -> key.getName().equals("key.openManual")).findFirst().orElseThrow();
+            frame("bind-manual", () -> search("open manual"), () -> filtered(manual) && manual.isDefault());
+            frame("bind-manual-changed", () -> rebind(manual, InputConstants.KEY_K),
+                    () -> filtered(manual) && manual.saveString().equals("key.keyboard.k") && !manual.isDefault());
+            frame("bind-manual-reset", () -> click(rowButton(manual, "getBtnResetKeyBinding")),
+                    () -> filtered(manual) && manual.isDefault() && options.keyInventory.isDefault());
+        }
         if (mods.containsKey("rebind_narrator")) narrator(options, desktop);
         frame("bind-return", this::done, this::inControls);
         if (mods.containsKey("rebind_narrator")) {

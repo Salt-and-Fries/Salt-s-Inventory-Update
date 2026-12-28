@@ -1,0 +1,28 @@
+# Display settings
+
+The [display profiles](../../qa/atm/displaymods.py) enter the registered settings factories from an in-world pause screen. These are full-screen editors with no inventory slots. The [controls](../../functional-tests/src/main/java/org/siu/fixture/ModOptions.java) check the original parent, close to the world, then exercise inventory and resource reload.
+
+## Borderless Window
+
+The native **Cancel** callback resets the saved values but leaves the three static `OptionInstance` fields on the previous draft. Its callback takes a new baseline on resize. All three original runs failed the reopen check. On ATM10 the disabled state hides the display-mode row and shows the red explanation. After cancel, the corrected client shows Enabled and the original mode again. It retains the original button positions, native warning below Apply and Cancel, and conditional mode controls.
+
+[The correction](../borderless/src/main/java/com/salts_inventory_update/compat/borderless/mixin/BorderlessScreenMixin.java) captures the configuration once per editor and reconciles the controls with the live values. Apply keeps the publisher's change and window handling. Removing the screen by other routes restores the initial options and configuration, even if the controls were rebuilt after an edit. It only runs on the releases below. The fixed clients exercise Cancel, resize and Cancel, Escape, Apply, reopening after each and a second Apply restoring the initial setting. These are checks of the editor and in-session persistence. They do not test a physical monitor changing modes.
+
+| Version | Mod | Original failing reopen | SIU | Checks and stages | Captures |
+| --- | --- | --- | --- | ---: | ---: |
+| Forge 1.20.1 | 1.20-1.6.0 | [52260805382](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52260805382) | [52262540621](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52262540621) | 34 | 6 |
+| NeoForge 1.21.1 | 1.21.1-1.7.5_1 | [52260795039](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52260795039) | [52262530265](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52262530265) | 34 | 6 |
+| NeoForge 1.21.11 | 1.21.11-1.7.6 | [52260816189](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52260816189) | [52262535477](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52262535477) | 33 | 6 |
+
+## Model Gap Fix
+
+The Forge and NeoForge releases in the first two rows register configuration data but no dedicated screen with the loader. These checks verify the missing factory in a client with the real mod. Third-party configuration browsers can still provide their own routes.
+
+The two Fabric checks include Mod Menu and YACL 3. Both original clients return no editor. Each corrected client passed 20 checks and stages with five frames, including opening the editor, finding `indent` in the search field, returning to the caller and opening the inventory after reload. The original has no matching editor image. Tests without Model Gap Fix use other mods' settings, search, reopening and world previews.
+
+| Fabric | Mod | Original | SIU | Without Model Gap Fix |
+| --- | --- | --- | --- | --- |
+| 1.20.1 | 1.15 | [52263107559](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52263107559) | [52264255706](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52264255706) | [52263112654](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52263112654) |
+| 1.21.1 | 1.21-1.6 | [52260784144](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52260784144) | [52260778802](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52260778802) | [52261275542](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52261275542) |
+
+On 1.20.1 the existing Mod Menu entry asks for the legacy YACL 2 interface. The [YACL 3 editor](../model-gap-fix/src/main/java/com/salts_inventory_update/compat/modelfix/ModelFixEditor.java) fills the empty result with both platforms' original defaults, limits, value bindings and save callback. The first run [52263102293](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52263102293) passed search but rendered the 0.0001 indent as 0.00. Now the label and editable text preserve the same precision. The hosted check verifies all five fields on two tabs. On 1.21.1 the mod omits its Mod Menu registration and checks the older library ID even though it ships a YACL 3 implementation. [The provided factory](../fabric-modmenu/src/main/java/com/salts_inventory_update/compat/modmenu/SaltsInventoryModMenu.java) opens the publisher's own screen, including its original field names. These tests do not measure changes to individual rendered item models.

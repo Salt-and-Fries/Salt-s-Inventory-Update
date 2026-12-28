@@ -677,6 +677,8 @@ class FabricFixtureTests(unittest.TestCase):
                     self.assertEqual(data["frontLayout"], lock["export"])
                     if mc in ("1.20.1", "1.21.1", "26.1.2"):
                         components.add("keybindspurger")
+                    if mc == "1.21.1":
+                        components.update(("mcjtylib", "forgeconfigapiport"))
                     if mc in ("1.20.1", "1.21.1", "1.21.11", "26.1.2"):
                         components.add("rebind_narrator")
                     self.assertEqual(set(expected), components)

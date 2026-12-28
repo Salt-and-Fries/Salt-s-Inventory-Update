@@ -156,3 +156,9 @@ The [ATM11 JEI review](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update
 
 The published NeoForge storage JARs `9753952`, `9753997` and `9754058` for 26.1.2, 26.2 and 26.3 contain identical JEI plugin, packet and handler class files. Their SHA-256 prefixes are `a2a015ea808393` (plugin), `32b199cf807eea` (packet), `61fe3674eb715c` (modular), `761c68aa6ed3c7` (placed scanner) and `abcc75ce456c44` (remote scanner). The 26.1.2 transfer evidence covers this adapter implementation. It does not establish JEI runtime parity for 26.2 or 26.3.
 
+
+## McJtyLib ownership
+
+The shared library supplies GenericContainer, GenericGuiContainer, BaseScreen, GuiItemScreen, widgets, input and tooltips. The RFTools and XNet runs above exercise those controls inside actual machine and held-item screens. There is no additional inventory to extract from a library superclass. The downloaded run receipts match the audited SHA-512 digests in [route-files.csv](route-files.csv) for Forge file 9809093, NeoForge files 9752889, 9752903, 9752920 and 9752941, and Fabric files 10197007, 10197013 and 10197027.
+
+Fabric 1.21.1 file 9752893 is distinct. The project listings for Base, Storage, Builder, Utility, Power and XNet have no corresponding Fabric 1.21.1 build. The loader initializes key and tooltip handlers. ClientManualHelper only requests a manual when a provider supplies a tooltip item and a manual ID. There is no such item in the library itself. The machine runs above do not cover this file.

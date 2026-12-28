@@ -14,6 +14,7 @@ ZOOM_WORLD = {"zoom-normal", "zoom-in", "zoom-wheel", "zoom-release"}
 ZOOM_OPTIONS = {"zoom-general", "zoom-advanced", "zoom-controls"}
 FRAMES = CONTROLS | LIST | ZOOM_WORLD | ZOOM_OPTIONS | {"zoom-inventory"}
 PURGE = {"bind-purge", "bind-restore"}
+MANUAL = {"bind-manual", "bind-manual-changed", "bind-manual-reset"}
 NARRATOR = {"bind-narrator", "bind-narrator-changed", "bind-narrator-reset"}
 DESKTOP = {"bind-toggle", "bind-shortcut"}
 WORLD = {"bind-radial", "bind-radial-restored", "bind-store", "bind-load", "bind-bookmark", "bind-alt-radial"}
@@ -55,7 +56,11 @@ def narrator(mc, loader):
 
 def fabric_pins(mc):
     key = mc + "-fabric"
-    return [*PINS[key].values(), *frontmenu.PINS[key].values(), kitchen.balm(mc, "fabric"), *narrator(mc, "fabric")]
+    files = [*PINS[key].values(), *frontmenu.PINS[key].values(), kitchen.balm(mc, "fabric"), *narrator(mc, "fabric")]
+    if mc == "1.21.1":
+        files.extend(catalogfiles.inputs(mc, "fabric", {"mcjtylib": "mcjtylib",
+                                                        "forge-config-api-port": "forgeconfigapiport"}, {}))
+    return files
 
 
 def stage(version, game):
@@ -84,6 +89,8 @@ def stage(version, game):
 def screens(mc, mods):
     folder = "controls" if mc == "1.20.1" else "options.controls"
     entries = LIST | (PURGE if "keybindspurger" in mods else set())
+    if "mcjtylib" in mods:
+        entries.update(MANUAL)
     if "rebind_narrator" in mods:
         entries.update(NARRATOR)
     result = dict.fromkeys(CONTROLS, f"net.minecraft.client.gui.screens.{folder}.ControlsScreen")
