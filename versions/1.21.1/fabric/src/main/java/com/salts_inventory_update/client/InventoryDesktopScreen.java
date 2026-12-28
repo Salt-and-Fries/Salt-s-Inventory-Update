@@ -1104,6 +1104,25 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
             }
             @Override public boolean isValid() { return current(Minecraft.getInstance()) == InventoryDesktopScreen.this; }
             @Override public boolean isNativeScreenActive() { return Minecraft.getInstance().screen == InventoryDesktopScreen.this; }
+            @Override public BackgroundHit backgroundHit(double x, double y) {
+                var screen = InventoryDesktopScreen.this;
+                if (!isNativeScreenActive() || !isValid() || !(x >= 0 && x < screen.width && y >= 0 && y < screen.height)
+                        || screen.cameraControl || screen.isLinkModeActive() || screen.isHotbarOnly()
+                        || screen.apiModalWindow() != null || screen.popupWindow != null
+                        || screen.isPointOverInteractiveUi(x, y)) return BackgroundHit.DESKTOP;
+                for (var window : screen.windows) {
+                    if (window.apiPopups != null && !window.apiPopups.isEmpty() && interactive(window))
+                        return BackgroundHit.DESKTOP;
+                }
+                if (!screen.minecraft.isWindowActive() || screen.minecraft.getOverlay() != null
+                        || !screen.sharedCarried.isEmpty() || screen.apiGestureId != 0 || screen.pendingSlotClick != null
+                        || screen.apiPointerCaptureWindow != null || screen.pressedControlWindow != null
+                        || screen.movingWindow != null || screen.resizingWindow != null || screen.ingredientDrag != null
+                        || screen.scrollingCreativeWindow != null || screen.scrollingJeiWindow != null
+                        || screen.scrollingStorageWindow != null || screen.draggingJeiRecipeLayoutWindow != null
+                        || screen.draggingRecipeBrowserViewWindow != null) return BackgroundHit.BLOCKED;
+                return BackgroundHit.AVAILABLE;
+            }
             @Override public java.util.Optional<DesktopInspection> inspectionAt(double x, double y) {
                 var screen = InventoryDesktopScreen.this;
                 if (!isNativeScreenActive() || !Double.isFinite(x) || !Double.isFinite(y)

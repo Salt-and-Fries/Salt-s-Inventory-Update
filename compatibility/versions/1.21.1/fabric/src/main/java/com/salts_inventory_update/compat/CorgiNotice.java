@@ -4,6 +4,7 @@ import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.components.SpriteIconButton;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.Screen;
 
@@ -14,6 +15,8 @@ final class CorgiNotice {
         if (FabricLoader.getInstance().getModContainer("corgilib")
                 .filter(mod -> mod.getMetadata().getVersion().getFriendlyString().equals("5.0.0.10")).isPresent()) {
             ScreenEvents.AFTER_INIT.register((client, screen, width, height) -> layoutNotice(screen, client.font));
+            com.salts_inventory_update.compat.corgi.CorgiWidgets.register(widget ->
+                    widget instanceof SpriteIconButton && widget.getMessage().getString().equals("Help Corgi Taco"));
         }
     }
 

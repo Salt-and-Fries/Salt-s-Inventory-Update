@@ -37,6 +37,8 @@ public final class SaltsInventoryCompatibilityForge {
                 CompatibilityBootstrap.initialize("ae2", "com.salts_inventory_update.compat.ae2.AE2Bootstrap", "initializeCommon")));
         bus.addListener((FMLClientSetupEvent event) -> event.enqueueWork(CompatibilityBootstrap::initializeClient));
         bus.addListener((FMLClientSetupEvent event) -> event.enqueueWork(
+                com.salts_inventory_update.compat.corgi.CorgiWidgets::register));
+        bus.addListener((FMLClientSetupEvent event) -> event.enqueueWork(
                 com.salts_inventory_update.compat.betterblockz.BetterBlockVariants::installClient));
         bus.addListener((FMLClientSetupEvent event) -> event.enqueueWork(() ->
                 com.salts_inventory_update.compat.nativewindows.IronFurnaceWindow.install(false)));

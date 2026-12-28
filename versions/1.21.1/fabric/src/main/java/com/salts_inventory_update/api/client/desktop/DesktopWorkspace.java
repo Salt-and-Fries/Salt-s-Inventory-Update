@@ -120,5 +120,10 @@ public interface DesktopWorkspace {
     void closeClosableWindows();
     boolean isValid();
     boolean isNativeScreenActive();
+    /** Native loader widget under the windows. Query at the current pointer on each event.
+     * DESKTOP passes input to the covering UI, BLOCKED consumes it without activation
+     * and AVAILABLE allows the widget to handle it. Never dispatch from a cached result. */
+    BackgroundHit backgroundHit(double x, double y);
+    enum BackgroundHit { DESKTOP, BLOCKED, AVAILABLE }
     enum PointerAction { PRESS, RELEASE, MOVE, DRAG, SCROLL }
 }

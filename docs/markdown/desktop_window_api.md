@@ -62,6 +62,16 @@ provide access without importing Core implementation classes. `isNativeScreenAct
 identifies an already visible native workspace, and `openPlayerWorkspace` opens the
 ordinary inventory lifetime through the installed host.
 
+On 1.20.1 and 1.21.1, a loader may add a native screen button behind Salt’s
+windows. Only forward input to that button after checking its own bounds and
+`DesktopWorkspace.backgroundHit(x, y)` at the current GUI coordinates.
+`DESKTOP` leaves the event with the existing desktop owner, including windows,
+the detached hotbar, camera and modal input. `BLOCKED` reserves the visible
+button without activating it during cursor, drag or focus transitions. Consume
+the event there to prevent a world drop. `AVAILABLE` lets the button handle
+the press. Render it before the desktop windows and enable hover only while
+available. Recheck on every event, including scroll. The query retains no state.
+
 As of Core 0.1.5, registering an alternative workspace host also suppresses the
 automatic regular-window tutorial, even while that presentation is not currently
 active. Core does not mark the tutorial as seen when it skips the popup. Explicit
