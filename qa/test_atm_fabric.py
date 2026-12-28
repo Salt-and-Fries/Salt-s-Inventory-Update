@@ -704,9 +704,9 @@ class FabricFixtureTests(unittest.TestCase):
                     if mc != "1.21.11":
                         components.add("epherolib")
                     if mc != "1.20.1":
-                        components.add("cyclopscore")
-                    if mc != "1.20.1":
-                        components.add("cloth-config")
+                        components.update(("cyclopscore", "cloth-config"))
+                    else:
+                        components.add("valkyrielib")
                     if mc != "1.21.11":
                         components.add("jupiter")
                     self.assertEqual(set(expected), components)

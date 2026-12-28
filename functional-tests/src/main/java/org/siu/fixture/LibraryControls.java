@@ -33,7 +33,12 @@ final class LibraryControls extends Screen {
     }
 
     static void verifyOwners(String version, boolean fabric) {
-        var owners = Set.of("cobweb", "epherolib", "valhelsia_core", "cyclopscore");
+        var owners = Set.of("cobweb", "epherolib", "valhelsia_core", "cyclopscore", "valkyrielib");
+        if (fabric && version.equals("1.20.1")) {
+            // This Fabric release ships tablet art but has no content module of its own.
+            var items = BuiltInRegistries.ITEM.keySet().stream().filter(id -> id.getNamespace().equals("valkyrielib")).toList();
+            if (!items.isEmpty()) throw new IllegalStateException("Unexpected ValkyrieLib items " + items);
+        }
         var menus = BuiltInRegistries.MENU.keySet().stream().filter(id -> owners.contains(id.getNamespace())).toList();
         if (!menus.isEmpty()) throw new IllegalStateException("Unexpected shared library menus " + menus);
         var tabs = BuiltInRegistries.CREATIVE_MODE_TAB;

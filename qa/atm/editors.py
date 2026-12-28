@@ -56,7 +56,9 @@ def inputs(mc, loader):
         projects["jupiter"] = "jupiter"
     if loader == "neoforge" and mc.startswith("26."):
         projects["magic-particles-lib"] = "magicparticleslib"
-    files = catalogfiles.inputs(mc, loader, projects, {})
+    if loader == "fabric" and mc == "1.20.1":
+        projects["valkyrielib"] = "valkyrielib"
+    files = catalogfiles.inputs(mc, loader, projects, {"DeN9TEO5": "valkyrielib-fabric-1.20.1-4.0.4.0.jar"})
     # The same universal files are used by the village interactions on both loaders.
     files.append(dict(villages.PINS[villages.FABRIC[mc][1]], mod="t_and_t"))
     if loader == "fabric":
