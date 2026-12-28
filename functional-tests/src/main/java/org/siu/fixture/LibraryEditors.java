@@ -91,7 +91,7 @@ public final class LibraryEditors {
     }
 
     public void schedule(HostedSteps steps, Consumer<String> capture) {
-        if (!fabric && version.equals("26.3")) {
+        if (!fabric && (version.equals("26.1.2") || version.equals("26.3"))) {
             steps.add("editor-stream", this::stream, () -> active.get() == null,
                     () -> capture.accept("editor-stream"), 17);
         }

@@ -19,7 +19,7 @@ def screens(mc, fabric_loader):
     result = {"editor-packs": "net.minecraft.client.gui.screens.packs.PackSelectionScreen"}
     if mc.startswith("26."):
         result["editor-refresh"] = result["editor-packs"]
-        if not fabric_loader and mc == "26.3":
+        if not fabric_loader and mc in ("26.1.2", "26.3"):
             result["editor-stream"] = ""
         if not fabric_loader:
             result["editor-particles"] = "net.neoforged.neoforge.client.gui.ConfigurationScreen"
