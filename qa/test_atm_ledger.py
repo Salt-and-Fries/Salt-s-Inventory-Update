@@ -22,6 +22,18 @@ def key(row):
 
 
 class AtmLedgerTest(unittest.TestCase):
+    def test_video_controls_use_the_pack_graphics_files(self):
+        for name, mc in (("atm10", "1.21.1"), ("atm11", "26.1.2")):
+            profile = "videopack-" + mc
+            self.assertIn(profile, client.PROFILES)
+            self.assertIn(profile, reference.PROFILES)
+            files = client.pack.read_lock(name)["files"]
+            self.assertCountEqual([pin["project"] for pin in files if pin["project"] in client.videopack.PROJECTS],
+                                  client.videopack.PROJECTS.keys())
+            self.assertTrue(any(pin["path"].startswith("shaderpacks/BSL_") for pin in files))
+            self.assertEqual(sum(pin["path"].startswith("shaderpacks/Complementary") for pin in files), 2)
+
+
     def test_shared_editor_actions_match_the_selected_loader_and_controls(self):
         for mc in client.editors.PROFILES:
             for fabric in (False, True):

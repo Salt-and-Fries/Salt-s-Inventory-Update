@@ -13658,7 +13658,7 @@ public final class InWorldGameplayHarness {
                         }, () -> overlay() == null);
                 return;
             }
-            if (SCENARIO.equals("settinglibs") || SCENARIO.equals("editors") || SCENARIO.equals("skyedit") || SCENARIO.equals("oracle")
+            if (SCENARIO.equals("settinglibs") || SCENARIO.equals("editors") || SCENARIO.equals("skyedit") || SCENARIO.equals("oracle") || SCENARIO.equals("videopack")
                     || SCENARIO.equals("terrain") || SCENARIO.equals("terrainpack") || SCENARIO.equals("libhooks")
                     || SCENARIO.equals("modoptions")) {
                 Consumer<String> verify = name -> {
@@ -13667,15 +13667,21 @@ public final class InWorldGameplayHarness {
                     capture(name);
                 };
                 boolean fabric = loadedMods().containsKey("fabricloader");
-                if (SCENARIO.equals("oracle")) {
-                    new org.siu.fixture.OracleGuide(VersionInfo.MINECRAFT_VERSION,
-                            () -> (net.minecraft.client.gui.screens.Screen) nativeScreen())
-                            .schedule(InWorldGameplayHarness::add, verify, () -> {
-                                add("oracle-inventory", () -> InventoryDesktopScreen.openOrToggleInventory(mc),
-                                        () -> windowKind("INVENTORY") != null, () -> capture("oracle-inventory"), 10);
-                                add("oracle-return", InWorldGameplayHarness::closeWindows,
-                                        () -> nativeScreen() == null && sessions().isEmpty(), () -> {}, 8);
-                            });
+                if (SCENARIO.equals("oracle") || SCENARIO.equals("videopack")) {
+                    boolean video = SCENARIO.equals("videopack");
+                    String prefix = video ? "video" : "oracle";
+                    Runnable inventory = () -> {
+                        add(prefix + "-inventory", () -> InventoryDesktopScreen.openOrToggleInventory(mc),
+                                () -> windowKind("INVENTORY") != null, () -> capture(prefix + "-inventory"), 10);
+                        add(prefix + "-return", InWorldGameplayHarness::closeWindows,
+                                () -> nativeScreen() == null && sessions().isEmpty(), () -> {}, 8);
+                    };
+                    java.util.function.Supplier<net.minecraft.client.gui.screens.Screen> current =
+                            () -> (net.minecraft.client.gui.screens.Screen) nativeScreen();
+                    if (video) new org.siu.fixture.VideoControls(VersionInfo.MINECRAFT_VERSION, current)
+                            .schedule(InWorldGameplayHarness::add, InWorldGameplayHarness::setNativeScreen, verify, inventory);
+                    else new org.siu.fixture.OracleGuide(VersionInfo.MINECRAFT_VERSION, current)
+                            .schedule(InWorldGameplayHarness::add, verify, inventory);
                 } else if (SCENARIO.equals("skyedit")) {
                     new org.siu.fixture.SkyEditor(VersionInfo.MINECRAFT_VERSION, fabric, false,
                             InWorldGameplayHarness::nativeScreen, InWorldGameplayHarness::setNativeScreen)
