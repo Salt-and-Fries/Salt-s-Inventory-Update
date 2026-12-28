@@ -30,6 +30,7 @@ public enum JeiTabs {
     ROLLING("createaddition:copper_wire", false, "com.mrh0.createaddition.compat.jei.RollingMillCategory"),
     CHARGING(Items.BOOK, true, "com.mrh0.createaddition.compat.jei.ChargingCategory"),
     BURNING("create:blaze_burner", true, "com.mrh0.createaddition.compat.jei.LiquidBurningCategory"),
+    TIDE(Items.BRAIN_CORAL_BLOCK, false, "net.davio.create_aquatic_ambitions.compat.jei.category.FanChannelingCategory"),
     CHANNELING(Items.BRAIN_CORAL_BLOCK, false, "net.davio.aquaticambitions.compat.jei.category.FanChannelingCategory"),
     REVIVAL(Items.BRAIN_CORAL_BLOCK, false, "net.davio.aquaticambitions.compat.JEI.category.FanChannelingCategory"),
     SOURCELINK("starbunclemania:fluid_sourcelink", true, "alexthw.starbunclemania.jei.FluidLinkRecipeCategory"),
@@ -104,6 +105,7 @@ public enum JeiTabs {
                 pages.add(version.equals("1.20.1") ? CHANNELING : REVIVAL);
             return pages;
         }
+        if (mods.containsKey("create_aquatic_ambitions")) return List.of(TIDE);
         if (mods.containsKey("starbunclemania"))
             return mods.containsKey("ars_unification") ? List.of(SOURCELINK, CUTTING, FLATTEN, ELEMANCY) : List.of(SOURCELINK);
         if (mods.containsKey("treetap") || mods.containsKey("cobblegengalore")) {
@@ -151,7 +153,7 @@ public enum JeiTabs {
             Point target = switch (this) {
                 case ROLLING, CHARGING -> new Point(23, 17);
                 case BURNING -> new Point(39, 11);
-                case CHANNELING, REVIVAL -> new Point(29, 56);
+                case TIDE, CHANNELING, REVIVAL -> new Point(29, 56);
                 case ELEMANCY -> new Point(98, 18);
                 case SOURCELINK, CUTTING, FLATTEN -> new Point(14, 13);
                 case CAMPFIRE -> new Point(9, 9);

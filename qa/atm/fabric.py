@@ -689,6 +689,10 @@ def selection(mc, scenario):
     elif scenario == "unified":
         from . import unified, overlays
         files = [*unified.inputs(mc, "fabric"), overlays.mezz_config(mc, "fabric"), target["integrations"]["jei"]]
+    elif scenario == "tidetabs":
+        from . import catalogfiles, create, overlays
+        aquatic = catalogfiles.inputs(mc, "fabric", {"create-aquatic-ambitions": "create_aquatic_ambitions"}, {})
+        files = [create.AQUATIC_FABRIC, *aquatic, overlays.mezz_config(mc, "fabric"), target["integrations"]["jei"]]
     elif scenario == "milltabs":
         from . import create, milltabs, overlays
         files = [create.FABRIC, *milltabs.inputs(mc, "fabric"), overlays.mezz_config(mc, "fabric"),

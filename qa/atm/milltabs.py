@@ -6,7 +6,9 @@ FRAMES = set()
 CHECKS = {"tabs-close"}
 
 
-def views(mc, loader):
+def views(mc, loader, scenario):
+    if scenario == "tidetabs":
+        return {"tabs-tide", "tabs-tide-tip"}
     pages = ["rolling", "charging", "burning"]
     if loader != "fabric":
         pages.append("channeling" if mc == "1.20.1" else "revival")

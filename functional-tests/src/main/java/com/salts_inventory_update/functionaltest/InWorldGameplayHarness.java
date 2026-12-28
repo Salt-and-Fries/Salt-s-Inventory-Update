@@ -14087,7 +14087,7 @@ public final class InWorldGameplayHarness {
                         () -> (net.minecraft.client.gui.screens.Screen) nativeScreen(), InWorldGameplayHarness::capture);
                 return;
             }
-            if (SCENARIO.equals("jeitabs") || SCENARIO.equals("jeistuff") || SCENARIO.equals("worldtabs") || SCENARIO.equals("harvesttabs") || SCENARIO.equals("glyphtabs") || SCENARIO.equals("milltabs") || SCENARIO.equals("mekplans") || SCENARIO.equals("unified") || SCENARIO.equals("unifiedpack")) {
+            if (SCENARIO.equals("jeitabs") || SCENARIO.equals("jeistuff") || SCENARIO.equals("worldtabs") || SCENARIO.equals("harvesttabs") || SCENARIO.equals("glyphtabs") || SCENARIO.equals("milltabs") || SCENARIO.equals("tidetabs") || SCENARIO.equals("mekplans") || SCENARIO.equals("unified") || SCENARIO.equals("unifiedpack")) {
                 add("tabs-open", () -> InventoryDesktopScreen.openOrToggleInventory(mc),
                         () -> windowKind("INVENTORY") != null, () -> {}, 10);
                 if (SCENARIO.equals("jeitabs")) pluginRecipe(JeiTabs.CRAFT);

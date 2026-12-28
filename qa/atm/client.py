@@ -1747,12 +1747,12 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
                 frames.add(name + "-configured")
                 required.update((name + "-sized", name + "-cleared"))
             required.update(label + suffix for label in miaddons.HATCHES for suffix in ("-priority", "-server"))
-    elif scenario in PANELS or scenario == "villagesprod":
+    elif scenario in PANELS or scenario in ("villagesprod", "tidetabs"):
         menus = set()
-        fixture = villages if scenario == "villagesprod" else PANELS[scenario]
+        fixture = villages if scenario == "villagesprod" else milltabs if scenario == "tidetabs" else PANELS[scenario]
         frames.update(fixture.FRAMES)
-        if scenario == "milltabs":
-            views = milltabs.views(mc, loader)
+        if scenario in ("milltabs", "tidetabs"):
+            views = milltabs.views(mc, loader, scenario)
             frames.update(views)
             required.update(page + suffix for page in views if not page.endswith("-tip")
                             for suffix in ("-recipe", "-clearance", "-server"))

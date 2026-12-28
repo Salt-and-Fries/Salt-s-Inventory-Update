@@ -12,6 +12,15 @@ FABRIC = {
 }
 
 
+# Aquatic Ambitions 1.1.2 on Fabric requires this exact version of Create.
+AQUATIC_FABRIC = {
+    "project_id": "Xbc0uyRg", "version_id": "h2HgGyvA",
+    "filename": "create-fabric-0.5.1-f-build.1417+mc1.20.1.jar",
+    "sha512": "bc8e3afc219ecf9d475f4b56f421024f76fc20bce941a2c956ecca1e8905b39d"
+              "946a124aca48cb391a0a60314d68fd5413c8c12d0ad1f605159b10611595878f",
+}
+
+
 def stage(version, game):
     if version == "1.20.1":
         release, file_id, size, digest = tanks.FORGE_MOUNTED["create"]
