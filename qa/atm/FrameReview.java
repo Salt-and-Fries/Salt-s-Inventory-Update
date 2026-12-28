@@ -83,7 +83,7 @@ class FrameReview {
             boolean pocket = label.matches("pocket-([1-4](-(up|down|load|return))?|offhand|inspect|saved)");
             boolean starlight = label.matches("starlight-(crate|catalyst(-running)?|alloy(-(coolant|running|result))?|waxed|oxidized)");
             boolean coven = label.matches("cov-(wheel|distillery)-(processing|finished)");
-            boolean dyson = label.matches("dyson-((ejector|receiver)-preview|working|launched|charged)");
+            boolean dyson = label.matches("dyson-((ejector|receiver)-preview|working|launched|charged|sky)");
             boolean shellWheel = label.matches("shell-(cancel|depart|return)-wheel");
             boolean belt = label.matches("toolbelt-(storage|reopened|radial)");
             boolean requester = label.matches("ae2-request-(tail-disabled|tail-restored|return)");
@@ -3366,6 +3366,11 @@ class FrameReview {
     private static String compareDyson(String label, BufferedImage a, BufferedImage b) throws IOException {
         if (a.getWidth() != 1280 || a.getHeight() != 900)
             throw new IOException("Dyson requires the hosted scale-2 capture");
+        if (label.equals("dyson-sky")) {
+            // The half-built sphere covers the right half of the sun. Compare
+            // the two sides within each view since clouds and shader phase vary.
+            return "solar tint original=" + solarTint(a) + " desktop=" + solarTint(b);
+        }
         if (label.endsWith("-preview")) {
             // Animation changes the grid phase. Sample the central footprint for
             // the valid placement tint, away from the controller in the hand.
@@ -3385,6 +3390,17 @@ class FrameReview {
         String message = "info=" + text + " buttons=" + buttons + " gauge=" + gauge + " input=" + slot;
         if (text + buttons + gauge + slot != 0) throw new IOException(label + " " + message);
         return message;
+    }
+
+    private static int solarTint(BufferedImage image) throws IOException {
+        int tinted = 0;
+        for (int y = 410; y < 490; y++) for (int x = 650; x < 680; x++) {
+            int left = image.getRGB(1279 - x, y), right = image.getRGB(x, y);
+            int red = right >> 16 & 255;
+            if ((left >> 16 & 255) > red + 35 && (right >> 8 & 255) > red + 20) tinted++;
+        }
+        if (tinted < 600) throw new IOException("No half-built solar overlay, tinted samples=" + tinted);
+        return tinted;
     }
 
     private static int hologram(BufferedImage image) {
