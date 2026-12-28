@@ -11,6 +11,9 @@ import org.spongepowered.asm.mixin.extensibility.IMixinInfo;
 public final class PinnedFixesPlugin implements IMixinConfigPlugin {
     @Override public boolean shouldApplyMixin(String target, String mixin) {
         var mods = LoadingModList.get();
+        if (mixin.endsWith(".GlassBootsTextMixin")) return mods != null
+                && mods.getMods().stream().anyMatch(mod -> "restrictions".equals(mod.getModId())
+                && "1.20-6.0.3".equals(mod.getVersion().toString()));
         if (mixin.endsWith(".BorderlessScreenMixin"))
             return target.equals("de.nekeras.borderless.client.gui.ConfigScreen") && mods != null
                     && mods.getMods().stream().anyMatch(mod -> "borderlesswindow".equals(mod.getModId())

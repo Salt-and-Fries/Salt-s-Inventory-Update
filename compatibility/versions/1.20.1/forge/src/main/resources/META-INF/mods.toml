@@ -19,6 +19,8 @@ config = "${mod_id}.cupboard.mixins.json"
 config = "${mod_id}.reviewed-native.mixins.json"
 [[mixins]]
 config = "${mod_id}.fluxnetworks.mixins.json"
+[[mixins]]
+config="salts_inventory_compat.restrictions.mixins.json"
 
 [[mixins]]
 config = "${mod_id}.security-craft.mixins.json"
@@ -68,14 +70,6 @@ mandatory = true
 versionRange = "[${legacy_core_version}]"
 ordering = "AFTER"
 side = "BOTH"
-
-# Load the Glass Boots language corrections after the original English strings.
-[[dependencies.${mod_id}]]
-modId = "restrictions"
-mandatory = false
-versionRange = "[0,)"
-ordering = "AFTER"
-side = "CLIENT"
 
 [[dependencies.${mod_id}]]
 modId = "jei"

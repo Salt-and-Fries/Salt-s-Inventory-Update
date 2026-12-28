@@ -10,6 +10,7 @@ import org.spongepowered.asm.mixin.extensibility.IMixinInfo;
 /** Apply upstream corrections only on releases that reproduce the defect. */
 public final class PinnedFixesPlugin implements IMixinConfigPlugin {
     @Override public boolean shouldApplyMixin(String target, String mixin) {
+        if (mixin.endsWith(".GlassBootsTextMixin")) return installed("restrictions", "1.21-7.0.3");
         if (mixin.endsWith(".BorderlessScreenMixin"))
             return target.equals("de.nekeras.borderless.neoforge.client.gui.ConfigScreen")
                     && installed("borderlesswindow", "1.21.1-1.7.5_1");

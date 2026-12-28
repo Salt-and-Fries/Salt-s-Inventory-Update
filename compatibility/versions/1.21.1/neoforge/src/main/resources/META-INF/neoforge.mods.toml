@@ -45,14 +45,6 @@ versionRange = "[${core_version}]"
 ordering = "AFTER"
 side = "BOTH"
 
-# Load the Glass Boots language corrections after the original English strings.
-[[dependencies.${mod_id}]]
-modId = "restrictions"
-type = "optional"
-versionRange = "[0,)"
-ordering = "AFTER"
-side = "CLIENT"
-
 [[dependencies.${mod_id}]]
 modId = "jei"
 type = "optional"
@@ -215,6 +207,8 @@ config="salts_inventory_compat.crashutilities.mixins.json"
 config="salts_inventory_compat.modernindustrialization.mixins.json"
 [[mixins]]
 config="salts_inventory_compat.fluxnetworks.mixins.json"
+[[mixins]]
+config="salts_inventory_compat.restrictions.mixins.json"
 [[mixins]]
 config="salts_inventory_compat.aquaculture.mixins.json"
 [[mixins]]

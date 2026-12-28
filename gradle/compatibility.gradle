@@ -41,6 +41,7 @@ subprojects { target ->
     // Glass Boots asks McJtyLib for a gold line missing from both published English bundles.
     if ((target.name == 'forge' && target.parent.name == '1.20.1') ||
             (target.name == 'neoforge' && target.parent.name == '1.21.1')) target.afterEvaluate {
+        target.sourceSets.main.java.srcDir(rootProject.file('compatibility/restrictions/src/main/java'))
         target.sourceSets.main.resources.srcDir(rootProject.file('compatibility/restrictions/src/main/resources'))
     }
     // Only these Fabric releases use Cloth AutoConfig and lack the config title.
