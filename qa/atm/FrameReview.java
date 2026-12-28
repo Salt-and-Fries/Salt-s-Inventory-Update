@@ -117,6 +117,32 @@ class FrameReview {
             if (a == null || b == null || a.getWidth() != b.getWidth() || a.getHeight() != b.getHeight())
                 throw new IOException("Incomparable captures for " + label);
             var observation = "paired";
+            if (label.equals("editor-packs") || label.equals("editor-refresh")) {
+                // The number of mod files in the gray description changes when SIU is present.
+                // Compare the white title, list headings, actual pack names and bottom controls.
+                var ink = packLabels(a);
+                var actual = packLabels(b);
+                observation = "pack selection ink " + ink.cardinality() + " / " + actual.cardinality();
+                if (ink.cardinality() < 1000 || !ink.equals(actual)) missing.add(label + " changed pack labels or controls");
+            }
+            if (label.matches("editor-(widgets|scroll|discord|patreon)")) {
+                if (Files.exists(REPORT.resolve("epherolib-file.txt"))) {
+                    observation = compareEphero(label, a, b);
+                } else if (!files.contains("editor-scroll.png")) {
+                    // 1.20.1 already draws both icons correctly from its elements sheet.
+                    int changed = differences(a, b, 596, 430, 10, 10, 0, 0)
+                            + differences(a, b, 596, 478, 10, 10, 0, 0);
+                    if (changed != 0) missing.add("EpheroLib legacy arrow pixels changed " + changed);
+                    observation = "changed legacy arrows " + changed;
+                }
+                if (files.contains("editor-scroll.png")) {
+                    int y = label.equals("editor-scroll") ? 396 : 378;
+                    int diff = differences(a, b, 672, y, 24, 30, 0, 0);
+                    if (diff != 0 || a.getRGB(672, y) == a.getRGB(694, y + 28))
+                        missing.add(label + " changed or missing Cyclops thumb at " + y);
+                    observation += " scrollbar y " + y + " changed pixels " + diff;
+                }
+            }
             if (options) {
                 boolean drops = label.equals("options-drops");
                 var original = optionLabels(a, drops);
@@ -554,6 +580,58 @@ class FrameReview {
                 + differences(a, b, 652, 854, 370, 28, 0, 0);      // save
         if (changes != 0) throw new IOException("Cloth control pixels changed " + changes);
         return " title " + key.cardinality() + " to " + title.cardinality() + " changed control pixels " + changes;
+    }
+
+    private static java.util.BitSet packLabels(BufferedImage frame) {
+        var labels = new java.util.BitSet();
+        for (int y = 0; y < frame.getHeight(); y++) {
+            for (int x = 210; x < 1070; x++) {
+                if ((frame.getRGB(x, y) & 0xf8f8f8) == 0xf8f8f8) labels.set(y * frame.getWidth() + x);
+            }
+        }
+        return labels;
+    }
+
+    private static String compareEphero(String label, BufferedImage nativeFrame, BufferedImage desktop) throws IOException {
+        int originalMissing = 0;
+        int matched = 0;
+        for (String sprite : new String[]{"disc_logo", "pat_logo", "arrow_up", "arrow_down"}) {
+            boolean arrow = sprite.startsWith("arrow");
+            boolean highlighted = sprite.equals("disc_logo") && label.equals("editor-discord")
+                    || sprite.equals("pat_logo") && label.equals("editor-patreon");
+            int left = arrow ? 592 : 510;
+            int top = switch (sprite) {
+                case "disc_logo" -> 414;
+                case "pat_logo" -> 458;
+                case "arrow_up" -> 426;
+                default -> 474;
+            };
+            var art = ImageIO.read(ROOT.resolve(sprite + (highlighted ? "_highlight" : "") + ".png").toFile());
+            if (arrow) {
+                var button = ImageIO.read(ROOT.resolve("small_button.png").toFile());
+                var g = button.createGraphics();
+                g.drawImage(art, 2, 2, null);
+                g.dispose();
+                art = button;
+            }
+            int missing = 0;
+            for (int y = 0; y < art.getHeight() * 2; y++) {
+                for (int x = 0; x < art.getWidth() * 2; x++) {
+                    int expected = art.getRGB(x / 2, y / 2);
+                    int actual = desktop.getRGB(left + x, top + y);
+                    if (colorError(nativeFrame.getRGB(left + x, top + y), 0xf800f8) < 10) missing++;
+                    if (colorError(actual, 0xf800f8) < 10) throw new IOException("Missing desktop texture " + sprite);
+                    if ((expected >>> 24) != 255) continue;
+                    if (colorError(expected, actual) > 1)
+                        throw new IOException(label + " " + sprite + " at " + x + "/" + y + " expected "
+                                + Integer.toHexString(expected) + " got " + Integer.toHexString(actual));
+                    matched++;
+                }
+            }
+            if (missing == 0) throw new IOException("Original sprite is no longer missing, review " + sprite);
+            originalMissing += missing;
+        }
+        return "native missing pixels " + originalMissing + " matched publisher pixels " + matched;
     }
 
     private static java.util.BitSet optionLabels(BufferedImage frame, boolean drops) {

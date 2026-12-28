@@ -38,6 +38,32 @@ def load(run, reference):
     return {"run": run, "sha": sha, "profile": receipt["profile"], "expected": receipt["expected"]}
 
 
+def ephero_artwork(profile, report):
+    from zipfile import ZipFile
+    from . import catalogfiles, fabric
+
+    loader = "fabric" if profile.endswith("-fabric") else "neoforge"
+    pin, = catalogfiles.inputs("1.21.1", loader, {"epherolib": "epherolib"}, {})
+    name = "fabric" if loader == "fabric" else "editors"
+    for side in ("native", "desktop"):
+        receipt = json.loads((ROOT / side / f"{name}-fixtures.json").read_bytes())
+        selected, = (item for item in receipt["artifacts"] if item["coordinate"] == fabric.coordinate(pin))
+        if selected["sha512"] != pin["sha512"]:
+            raise ValueError(f"Unexpected EpheroLib artifact on {side}")
+        for button in ("widgets", "discord", "patreon"):
+            if not (ROOT / side / f"editor-{button}.png").is_file():
+                raise ValueError(f"Missing {side} EpheroLib frame for {button}")
+    archive = ROOT / pin["filename"]
+    fabric.download(pin, archive)
+    with ZipFile(archive) as jar:
+        for folder, sprites in (("links", ("disc_logo", "pat_logo")), ("widgets", ("small_button", "arrow_up", "arrow_down"))):
+            for sprite in sprites:
+                for suffix in ("", "_highlight") if not sprite.startswith("arrow_") else ("",):
+                    file = sprite + suffix + ".png"
+                    (ROOT / file).write_bytes(jar.read(f"assets/epherolib/textures/gui/{folder}/{file}"))
+    (report / "epherolib-file.txt").write_text(pin["version_id"] + "\n", encoding="ascii")
+
+
 def foundry_sprite(profile, report):
     from zipfile import ZipFile
     from . import pack, productive
@@ -180,6 +206,8 @@ def main(profile):
         raise ValueError("Game profile or mod pins differ")
     report = ROOT / "report"
     report.mkdir()
+    if original["profile"] in ("editors-1.21.1", "editors-1.21.1-fabric"):
+        ephero_artwork(original["profile"], report)
     if original["profile"].startswith("modoptions-") and "cloth-config" in original["expected"]:
         checks = json.loads((ROOT / "desktop" / "results.json").read_bytes())["results"]
         if not any(r["name"] == "options-drops-title" and r["status"] == "PASS" for r in checks):
