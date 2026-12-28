@@ -577,12 +577,13 @@ def selection(mc, scenario):
             files = yungs.pins(mc, "fabric")
         else:
             module = villages.Data if scenario == "villagesdata" else villages
-            files = module.pins(mc, fabric_port=True)
+            files = (villages.pins(mc, fabric_port=True, production=True) if scenario == "villagesprod"
+                     else module.pins(mc, fabric_port=True))
         if mc in villages.TRIALS:
             # YUNG's Fabric releases require Cloth.
             cloth = CLOTH_CONFIG if mc == "1.20.1" else next(pin for pin in REFINED_ADDONS[mc] if pin[0] == "9s6osm5g")
             files.append(dict(zip(("project_id", "version_id", "filename", "sha512"), cloth)))
-        if scenario == "villages" and mc == "1.20.1":
+        if scenario in ("villages", "villagesprod") and mc == "1.20.1":
             # Hellish Trials 1.0.7.1 requires Fabric Loader 0.20.1 or newer.
             target["qa_runtime"]["fabric_loader"] = "0.20.1"
     elif scenario == "discoveries":

@@ -787,7 +787,14 @@ class FabricFixtureTests(unittest.TestCase):
                         self.assertEqual((root / "game/village-data" / entry["path"]).read_text(), entry["file"])
                 elif profile.startswith(("villages-", "villagesprod-")):
                     if profile.startswith("villagesprod-"):
-                        self.assertEqual(fabric.selection(mc, "villagesprod"), fabric.selection(mc, "villages"))
+                        runtime, release = fabric.selection(mc, "villagesprod")
+                        baseline, dev = fabric.selection(mc, "villages")
+                        self.assertEqual(runtime, baseline)
+                        if mc == "1.20.1":
+                            self.assertIn(client.villages.PINS["4862075"], dev)
+                            dev = [client.villages.PINS["6789355"] if pin["version_id"] == "4862075" else pin
+                                   for pin in dev]
+                        self.assertEqual(release, dev)
                     mods = {"fabric-api", "fabricloader", "t_and_t", "cristellib", "formations",
                             "formationsoverworld", "formationsnether", "villagesandpillages", "supermartijn642corelib"}
                     if mc in ("1.20.1", "1.21.1", "26.1.2"):

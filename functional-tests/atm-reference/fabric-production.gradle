@@ -5,8 +5,8 @@ import groovy.json.JsonSlurper
 // environment, isolated worlds, jar checks, timeouts and evidence tasks.
 def fixture = new JsonSlurper().parse(rootProject.file(providers.gradleProperty('compatibilityQaManifest').get()))
 if (System.getenv('RUNNER_ENVIRONMENT') != 'github-hosted' || fixture.loader != 'fabric' ||
-        !(fixture.minecraft in ['26.1.2', '26.2', '26.3']) || fixture.scenario != 'villagesprod')
-    throw new GradleException('Fabric production observation requires a hosted, unobfuscated village fixture')
+        !(fixture.minecraft in ['1.20.1', '1.21.11', '26.1.2', '26.2', '26.3']) || fixture.scenario != 'villagesprod')
+    throw new GradleException('Fabric production observation requires a hosted village fixture')
 
 def platform = extensions.getByName('loom')
 def minecraft = platform.minecraftProvider
@@ -19,15 +19,35 @@ def api = configurations.detachedConfiguration(
 api.transitive = false
 def runtime = files(minecraft.minecraftClientJar, loader, configurations.named('minecraftTestClientRuntimeLibraries'))
 
+// Pre-26 game jars are obfuscated. Loader needs official -> intermediary
+// mappings and the observer must use the same namespace as the released mods.
+def mapped = fixture.minecraft.startsWith('1.')
+if (mapped) {
+    runtime.from(configurations.detachedConfiguration(
+            dependencies.create("net.fabricmc:intermediary:${fixture.minecraft}")))
+    def remap = tasks.named('remapJar').get()
+    def taskType = remap.class.classLoader.loadClass('net.fabricmc.loom.task.RemapJarTask')
+    def source = objects.fileProperty()
+    ext.villageObserverSource = source
+    ext.remapVillageObserver = tasks.register('remapVillageObserver', taskType) {
+        inputFile.set(source)
+        addNestedDependencies.set(false)
+        archiveFileName.set('villages-observer-intermediary.jar')
+        destinationDirectory.set(layout.buildDirectory.dir('atm-reference'))
+    }
+}
+
 ext.configureQaFabricProduction = { JavaExec launch, observer ->
-    launch.dependsOn(observer, 'downloadAssets')
+    if (mapped) project.ext.villageObserverSource.set(observer.flatMap { it.archiveFile })
+    def packaged = mapped ? project.ext.remapVillageObserver : observer
+    launch.dependsOn(packaged, 'downloadAssets')
     launch.mainClass.set('net.fabricmc.loader.impl.launch.knot.KnotClient')
     launch.classpath = runtime
     launch.args('--assetIndex', minecraft.versionInfo.assetIndex().fabricId(fixture.minecraft),
             '--assetsDir', assets.absolutePath, '--gameDir', launch.workingDir.absolutePath,
             '--version', fixture.minecraft, '--accessToken', '0')
     launch.doFirst {
-        def jar = observer.get().archiveFile.get().asFile
+        def jar = packaged.get().archiveFile.get().asFile
         if (!jar.isFile()) throw new GradleException("Missing packaged observer ${jar.name}")
         launch.systemProperty('fabric.addMods', [jar, api.singleFile]*.absolutePath.join(File.pathSeparator))
         println "SIU_FABRIC_PRODUCTION ${minecraft.minecraftClientJar.name} ${api.singleFile.name} ${jar.name}"

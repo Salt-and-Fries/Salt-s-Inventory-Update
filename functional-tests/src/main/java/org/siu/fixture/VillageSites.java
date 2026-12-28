@@ -203,6 +203,15 @@ public final class VillageSites {
 
         private static Object field(String name, Object editor) {
             try {
+                // The production Fabric observer runs against intermediary names.
+                if (BookEditScreen.class.getName().equals("net.minecraft.class_473")) {
+                    name = switch (name) {
+                        case "currentPage" -> "field_2840";
+                        case "pages" -> "field_17116";
+                        case "forwardButton" -> "field_2843";
+                        default -> throw new IllegalArgumentException(name);
+                    };
+                }
                 var field = BookEditScreen.class.getDeclaredField(name);
                 field.setAccessible(true);
                 return field.get(editor);

@@ -44,10 +44,12 @@ def templates(version):
     return ("6792379", "5550420") if version == "1.20.1" else ("8897484", "8858626")
 
 
-def pins(version, fabric_port):
+def pins(version, fabric_port, production=False):
     from . import corelib
 
     releases = (FABRIC if fabric_port else PORTS)[version]
+    if production and version == "1.20.1":
+        releases = (*releases[:2], "6789355" if fabric_port else "6789339", *releases[3:])
     # Formations references Core Lib from its development-only template editor mixins.
     loader = "fabric" if fabric_port else "forge" if version == "1.20.1" else "neoforge"
     library, = [pin for pin in corelib.PINS[version][loader] if pin["project_id"] == "rOUBggPv"]

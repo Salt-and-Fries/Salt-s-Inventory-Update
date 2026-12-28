@@ -318,7 +318,7 @@ class AtmLedgerTest(unittest.TestCase):
             (("elevators", "skyedit"), all_versions[1:]),
             (("videomods", "moddiff"), all_versions),
             (("villagesdata",), ("1.21.11", "26.1.2", "26.2", "26.3")),
-            (("villagesprod",), ("26.1.2", "26.2", "26.3")),
+            (("villagesprod",), ("1.20.1", "1.21.11", "26.1.2", "26.2", "26.3")),
             (("yungs",), ("1.20.1", "1.21.1", "26.1.2")),
             (("uncraft",), fabric.uncraft.FABRIC),
             (("classicpipes",), fabric.classicpipes.FABRIC),
