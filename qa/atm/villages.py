@@ -97,8 +97,8 @@ class Data:
     def stage(version, game):
         files = [fabric.artifact(pin, game) for pin in Data.pins(version, False)]
         resources = Data.extract(version, game)
-        # Forge's named remap of file 4923828 loses the manifest version. The
-        # exact upstream Towns and Towers archive is checked by the normal lineage verifier.
+        # Forge reports 0.0NONE for Towns and Towers even with the original archive.
+        # The lineage verifier also checks the exact upstream file.
         if version == "1.20.1":
             expected = {"t_and_t": "0.0NONE", "villagesandpillages": "2.0.1", "cristellib": "1.1.6",
                         "dungeoncrawl": "2.3.15", "hellish_trials": "1.0.7.1",
@@ -120,7 +120,15 @@ class Production:
 
     @staticmethod
     def stage(version, game):
-        return stage(version, game, production=True)
+        profile, expected, evidence = stage(version, game, production=True)
+        # File 4923828 uses ${file.jarVersion}. Forge 47.4.0 reports 0.0NONE
+        # in production even though the archive declares Implementation-Version 1.10.2.
+        with zipfile.ZipFile(game / "mods" / PINS["4923828"]["filename"]) as archive:
+            manifest = archive.read("META-INF/MANIFEST.MF").splitlines()
+            if b"Implementation-Version: 1.10.2" not in manifest:
+                raise RuntimeError("Incorrect Towns and Towers release manifest")
+        expected["t_and_t"] = "0.0NONE"
+        return profile, expected, evidence
 
 
 def stage(version, game, *, production=False):
