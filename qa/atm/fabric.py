@@ -790,6 +790,8 @@ def stage(mc, scenario, directory):
                           "filename": name, "path": str(path), "sha512": pin["sha512"]})
         # The v2 class tweaker extends both cooking book enums. Let Loom remap
         # this dependency once, while Loader still remaps the distributed SIU JARs.
+        if (mc, scenario, mod) == ("1.21.1", "videomods", "iris"):
+            artifacts[-1]["loomMod"] = mod
         if mc in COOKING_ENUMS and (scenario, mod) == ("pantry", "farmersdelight"):
             artifacts[-1]["loomMod"] = mod
         if mc in KOTLIN_NAMED and (scenario, mod) == ("fzzy", "fzzy_config"):
@@ -830,6 +832,10 @@ def verify_named_archive(mod, mc, runtime):
             if (b"kotlin/Metadata" not in config or b"net/minecraft/server/level/ServerPlayer" not in config
                     or b"net/minecraft/class_3222" in config):
                 raise RuntimeError("Missing named Fzzy server player metadata")
+        elif mod == "iris" and mc == "1.21.1":
+            hook = jar.read("net/irisshaders/iris/mixin/MixinLevelRenderer.class")
+            if b"renderSnowAndRain" not in hook or b"method_22714" in hook:
+                raise RuntimeError("Missing named Iris rain and snow selector")
         elif mod == "farmersdelight" and mc in COOKING_ENUMS:
             lines = jar.read("farmersdelight.classtweaker").decode().splitlines()
             enums = [line.split() for line in lines if line.startswith("transitive-extend-enum")]

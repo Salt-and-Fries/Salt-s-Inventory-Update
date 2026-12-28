@@ -475,18 +475,20 @@ subprojects {
         }
     }
 
-    // The Refabricated cooking book extends Minecraft enums. Loader's development
-    // remapper cannot analyze their class tweaker, so use Loom's normal named
-    // runtime dependency for the pinned fixture. Published builds never see it.
+    // Let Loom map the enum extensions in the Refabricated cooking book and
+    // Iris' static 1.21.1 selectors before the hosted launch. Loader's runtime
+    // remapper cannot handle these two inputs in the named development client.
     if (coreModule && minecraftVersion in setOf("1.21.1", "1.21.11") && name == "fabric") {
         compatibilityQaManifest?.takeIf {
-            it["minecraft"] == minecraftVersion && it["loader"] == name && it["scenario"] == "pantry"
+            it["minecraft"] == minecraftVersion && it["loader"] == name &&
+                (it["scenario"] == "pantry" || (minecraftVersion == "1.21.1" && it["scenario"] == "videomods"))
         }?.let { snapshot ->
             val inputs = snapshot["artifacts"] as List<*>
-            val mod = inputs.filterIsInstance<Map<*, *>>().single { it["loomMod"] == "farmersdelight" }
+            val expected = if (snapshot["scenario"] == "pantry") "farmersdelight" else "iris"
+            val mod = inputs.filterIsInstance<Map<*, *>>().single { it["loomMod"] == expected }
             val archive = rootProject.file(mod["path"] as String)
             val hash = MessageDigest.getInstance("SHA-512").digest(archive.readBytes()).joinToString("") { "%02x".format(it) }
-            check(hash == mod["sha512"]) { "Changed Refabricated class tweaker input" }
+            check(hash == mod["sha512"]) { "Changed $expected runtime input" }
             afterEvaluate { dependencies.add("modLocalRuntime", files(archive)) }
         }
     }

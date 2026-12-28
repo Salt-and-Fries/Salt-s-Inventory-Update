@@ -357,7 +357,7 @@ public final class ChestCloseQaMod { public ChestCloseQaMod() {} }
                     def entry = [file: file, filename: upstream.filename, family: 'upstream']
                     if (upstream.loomMod) {
                         // Already mapped by Loom. A second copy under mods would
-                        // send the same enum extensions through Loader again.
+                        // send the same classes through Loader again.
                         def mapped = classpath.files.findAll { candidate ->
                             if (!candidate.isFile() || !candidate.name.endsWith('.jar')) return false
                             new java.util.zip.ZipFile(candidate).withCloseable { zip ->
