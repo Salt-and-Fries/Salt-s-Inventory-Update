@@ -21,7 +21,7 @@ class FrameReview {
         for (var group : new String[] {"native", "desktop"}) {
             try (var stream = Files.list(ROOT.resolve(group))) {
                 stream.map(path -> path.getFileName().toString())
-                        .filter(name -> name.endsWith(".png")).forEach(files::add);
+                        .filter(name -> name.endsWith(".png") && !name.equals("harness-glow.png")).forEach(files::add);
             }
         }
         var notes = new StringBuilder("frame,observation\n");

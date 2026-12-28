@@ -802,6 +802,10 @@ def verify(plan, expected, output):
                 raise RuntimeError(f"Expected Thaumaturge HUD outside any screen for {name}: {frame}")
             required[name] = ""
     if plan["scenario"] == "thaumgear":
+        sample = (output / "harness-glow.png").read_bytes()
+        if sample[:8] != b"\x89PNG\r\n\x1a\n" or struct.unpack(">II", sample[16:24]) != (16, 1280):
+            raise RuntimeError("Missing Thaumaturge harness animation samples")
+        (client.EVIDENCE / "harness-glow.png").write_bytes(sample)
         for name in client.thaumaturge.Gear.FRAMES:
             menu, screen, slots = client.thaumaturge.DEVICES[name.removesuffix("-used")]
             frame = report["frames"][name]

@@ -954,7 +954,32 @@ final class NativeReference {
             .findFirst().orElseThrow();
     }
 
+    private com.mojang.blaze3d.platform.NativeImage harnessFrames;
+
     private final class ThaumRoute {
+        private int sample;
+
+        // Sample the unmodified renderer for longer than the 38 x 3 tick glow cycle.
+        // Only the 16 x 10 area containing the 37-unit fill is needed for comparison.
+        private boolean sampleHarness() {
+            if (sample == 128) return true;
+            if (harnessFrames == null)
+                harnessFrames = new com.mojang.blaze3d.platform.NativeImage(16, 10 * 128, false);
+            var saved = new CompletableFuture<Void>();
+            pending = saved;
+            Client.capture(mc, image -> {
+                try (image) {
+                    require(image.getWidth() == 1280 && image.getHeight() == 900, "Expected hosted scale-2 capture");
+                    image.copyRect(harnessFrames, 630, 362, 0, 10 * sample, 16, 10, false, false);
+                    sample++;
+                    saved.complete(null);
+                } catch (Exception failure) {
+                    saved.completeExceptionally(failure);
+                }
+            });
+            return false;
+        }
+
         void bell() {
             new org.siu.fixture.ThaumBell(plan.minecraft,
                     (label, start, ready, verify, delay) -> steps.add(new Step(label, start, ready, delay, verify)),
@@ -1049,6 +1074,8 @@ final class NativeReference {
                             && mc.player.containerMenu != mc.player.inventoryMenu
                             && mc.player.containerMenu.getSlot(gear.cell).hasItem() == off,
                     11, () -> capture(label, "")));
+            if (off && gear == ThaumGear.HARNESS)
+                steps.add(new Step("sample-harness-glow", () -> {}, this::sampleHarness, 0, () -> {}));
             steps.add(new Step(label + "-pick", () -> Client.click(containerScreen(),
                     off ? mc.player.containerMenu.getSlot(gear.cell) : playerSource(9)),
                     () -> mc.player.containerMenu.getCarried().is(Client.item(gear.sample)), 7, () -> {}));
@@ -17680,7 +17707,8 @@ final class NativeReference {
 
     private void finish(String status) {
         finished = true;
-        try {
+        try (var glow = harnessFrames) {
+            if (glow != null && status.equals("passed")) glow.writeToFile(output.resolve("harness-glow.png"));
             var report = Map.of("plan", plan, "status", status, "loadedMods", loaded, "frames", frames,
                     "closedBlocks", closed, "gatedBlocks", gated, "elapsedMs", System.currentTimeMillis() - started,
                     "ccCodeSource", List.of("cc", "ccnext", "atm10").contains(plan.scenario) && loaded.containsKey("computercraft")
