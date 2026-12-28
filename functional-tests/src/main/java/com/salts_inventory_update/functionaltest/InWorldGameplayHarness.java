@@ -4990,6 +4990,9 @@ public final class InWorldGameplayHarness {
                             && mc.player.getOffhandItem().isEmpty())
                     && (!blockId.equals(WorkshopFixture.TABLE) || WorkshopFixture.powered(mc.level, position.get(), WorkshopProbe.block(blockId)))
                     && (!reactor || mc.player.getMainHandItem().getCount() == 36 && mc.level.isEmptyBlock(origin))
+                    && (!blockId.startsWith("stevescarts:") || mc.level.getBlockState(position.get()).getBlock() == registryValue("BLOCK", blockId)
+                            && mc.level.getBlockEntity(position.get()) != null && mc.player.getMainHandItem().isEmpty()
+                            && !mc.player.isCrouching())
                     && (!SCENARIO.equals("tanks") || mc.level.getBlockState(position.get()).getBlock() == registryValue("BLOCK", blockId)
                             && mc.level.getBlockEntity(position.get()) != null && mc.player.getMainHandItem().isEmpty()),
                     () -> {}, label.equals("toms-inventory_cable_connector")?100:8);
@@ -5276,7 +5279,7 @@ public final class InWorldGameplayHarness {
                     if (connectedCable) check(label+"-arm-hit", hit.getType() == net.minecraft.world.phys.HitResult.Type.BLOCK
                             && hit.getBlockPos().equals(pos));
                     var result = mc.gameMode.useItemOn(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND, hit);
-                    if (label.equals(HostFixture.INFERIUM.label))
+                    if (label.equals(HostFixture.INFERIUM.label) || blockId.startsWith("stevescarts:upgrade_"))
                         check(label + "-accepted", result.consumesAction());
                     return;
                 }
