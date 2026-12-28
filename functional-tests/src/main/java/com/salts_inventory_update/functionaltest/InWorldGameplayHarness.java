@@ -17323,6 +17323,55 @@ public final class InWorldGameplayHarness {
                     check("pnc-board-cleared", Boolean.TRUE.equals(task.join()));
                     check("pnc-workspace-closed", sessions().isEmpty() && mc.player.containerMenu == mc.player.inventoryMenu);
                 }, 12);
+        pneumaticRange();
+    }
+
+    private static void openPracticeStation(String label) {
+        add(label, () -> mc.gameMode.useItemOn(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND,
+                        HostedInput.hit(mc, origin)),
+                () -> sessions().size() == 1 && sessions().get(0).menu().getType()
+                        == registryValue("MENU", "pneumaticcraft:security_station_main"), () -> {
+                    activeSession = sessions().get(0);
+                    activeWindow = windowSession(activeSession.sessionId());
+                    check(label, activeWindow != null && PneumaticWork.playing(mc.level.getBlockEntity(origin), false));
+                }, 12);
+    }
+
+    private static void pneumaticRange() {
+        var home = new java.util.concurrent.atomic.AtomicReference<net.minecraft.world.phys.Vec3>();
+        openPracticeStation("pnc-station-after-close");
+        add("pnc-range-start", () -> clickProjected(new DesktopWindowBounds(110, 107, 60, 20), -1),
+                () -> sessions().size() == 1 && sessions().get(0).menu().getType()
+                        == registryValue("MENU", "pneumaticcraft:security_station_hacking")
+                        && PneumaticWork.playing(mc.level.getBlockEntity(origin), true),
+                () -> activeSession = sessions().get(0), 10);
+        add("pnc-range-leave", () -> server(() -> {
+            var user = player();
+            var board = serverMenu();
+            var here = user.position();
+            home.set(here);
+            if (!board.stillValid(user)) return false;
+            user.teleportTo(here.x() - 12, here.y(), here.z());
+            return !board.stillValid(user);
+        }), () -> taskDone() && sessions().isEmpty(),
+                () -> check("pnc-range-invalid", Boolean.TRUE.equals(task.join())), 12);
+        // Observe cleanup before closing the empty workspace or moving back into range.
+        add("pnc-range-end", () -> server(() -> PneumaticWork.playing(serverLevel().getBlockEntity(origin), false)
+                        && !com.salts_inventory_update.api.server.desktop.DesktopSessions.hasOpenSessionMatching(
+                                player(), menu -> true)),
+                InWorldGameplayHarness::taskDone, () -> check("pnc-range-release", Boolean.TRUE.equals(task.join())), 8);
+        add("pnc-range-approach", () -> {
+            closeWindows();
+            var here = home.get();
+            server(() -> {
+                player().teleportTo(here.x(), here.y(), here.z());
+                return player().containerMenu == player().inventoryMenu;
+            });
+        }, () -> taskDone() && mc.player.position().distanceToSqr(home.get()) < 1,
+                () -> check("pnc-no-late-return", Boolean.TRUE.equals(task.join()) && nativeScreen() == null
+                        && sessions().isEmpty()), 14);
+        openPracticeStation("pnc-station-reusable");
+        add("pnc-range-close", InWorldGameplayHarness::closeWindows, () -> sessions().isEmpty(), () -> {}, 6);
     }
 
     private static void pneumaticHelmet() {
