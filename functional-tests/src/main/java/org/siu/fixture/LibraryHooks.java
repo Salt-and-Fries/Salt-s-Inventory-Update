@@ -40,6 +40,7 @@ public final class LibraryHooks {
     public void schedule(HostedSteps steps, Consumer<String> capture, BiConsumer<Integer, Integer> pointer, Runnable resize) {
         if (!version.equals("26.2")) mono(steps, capture);
         new Panel().schedule(steps, capture, pointer);
+        if (version.startsWith("26.")) new ShatterSettings(version, this::screen, show).schedule(steps, capture);
         if (version.startsWith("1.")) new Announcements().schedule(steps, capture, resize);
     }
 
@@ -105,6 +106,11 @@ public final class LibraryHooks {
                 pointer.accept(14, 14);
             }, () -> button != null && screen() != null && screen().getClass().getName().equals(GUI + "ModularGuiScreen"),
                     () -> capture.accept("poly-editor"), 10);
+            UiParticles particles = new UiParticles(version);
+            if (!version.equals("1.20.1")) {
+                steps.add("particle-screen", () -> particles.emit(screen()), particles::rendering,
+                        () -> capture.accept("particle-screen"), 6);
+            }
             steps.add("poly-hover", () -> {
                 x = ((Number) WorkshopFixture.read(button, "xCenter")).intValue();
                 y = ((Number) WorkshopFixture.read(button, "yCenter")).intValue();
@@ -116,6 +122,12 @@ public final class LibraryHooks {
             steps.add("poly-pressed", () -> HostedInput.click(screen(), version, x, y),
                     () -> clicks == 1, () -> capture.accept("poly-pressed"), 5);
             steps.add("poly-close", LibraryHooks.this::escape, () -> active.get() == null && clicks == 1, () -> {}, 6);
+            if (!version.equals("1.20.1")) {
+                steps.add("particle-hud", () -> particles.emit(null), () -> active.get() == null && particles.rendering(),
+                        () -> capture.accept("particle-hud"), 6);
+                steps.add("particle-expired", () -> {}, () -> active.get() == null && particles.expired(),
+                        () -> capture.accept("particle-expired"), 5);
+            }
         }
 
         private Screen create() {

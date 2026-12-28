@@ -1454,6 +1454,7 @@ final class NativeReference {
                     (name, start, ready, verify, ticks) -> steps.add(new Step(name, start, ready, ticks, verify)),
                     name -> {
                         if (name.equals("corgi-inventory")) capture(name, "");
+                        else if (name.equals("particle-hud") || name.equals("particle-expired")) worldFrame(name);
                         else captureStandalone(name, "libhooks");
                     },
                     (x, y) -> pointer(mc, Client.screen(mc), x, y), () -> Client.resize(mc));

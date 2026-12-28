@@ -9,10 +9,21 @@ PAUSE = "net.minecraft.client.gui.screens.PauseScreen"
 CHAT = "net.minecraft.client.gui.screens.ChatScreen"
 FRAMES = {"poly-editor", "poly-hover", "poly-pressed"}
 CHECKS = {"poly-close"}
+SHATTER = "it.hurts.shatterbyte.shatterlib.client.config."
+RELEASES = {
+    "1.20.1": ("octolib", "0.5.0.2"), "1.21.1": ("octolib", "0.6.3.3"),
+    "1.21.11": ("shatterlib", "0.6.0.9"), "26.1.2": ("shatterlib", "0.7.0.2+26.1.2"),
+    "26.2": ("shatterlib", "0.7.0-beta.1+26.2"), "26.3": ("shatterlib", "0.7.0-beta.6+26.3"),
+}
 
 
 def screens(mc, fabric_loader):
     result = dict.fromkeys(FRAMES, POLY)
+    if mc != "1.20.1":
+        result.update({"particle-screen": POLY, "particle-hud": "", "particle-expired": ""})
+    if mc.startswith("26."):
+        result.update({"shatter-settings": SHATTER + "ConfigScreen", "shatter-search": SHATTER + "ConfigScreen",
+                       "shatter-sidebar": SHATTER + "MultipleConfigScreen"})
     if mc != "26.2":
         result.update({"mono-query": CHAT, "mono-reply": CHAT})
         if mc != "1.21.11":
@@ -32,6 +43,8 @@ def screens(mc, fabric_loader):
 def checks(mc, fabric_loader):
     views = screens(mc, fabric_loader)
     result = set(views) | {name + "-native" for name in views}
+    if "shatter-settings" in views:
+        result.update(("shatter-parent", "shatter-next", "shatter-clear", "shatter-back", "shatter-return", "shatter-world"))
     if "mono-query" in views:
         result.update(("mono-held", "mono-chat", "mono-copy", "mono-close"))
     if "mono-setting" in views:
@@ -48,7 +61,7 @@ def checks(mc, fabric_loader):
 
 
 def inputs(mc, loader):
-    projects = {"polylib": "polylib"}
+    projects = {"polylib": "polylib", "shatterbyte-lib": RELEASES[mc][0]}
     if mc != "26.2":
         projects["monolib"] = "monolib"
     if mc.startswith("1."):
@@ -68,6 +81,8 @@ def stage(mc, game):
     files = inputs(mc, loader)
     expected = {"polylib": {"1.20.1": "2000.0.3-build.143", "1.21.1": "2100.1.0-build.183",
                             "1.21.11": "2111.1.2", "26.3": "2.0.17"}.get(mc, "2.0.11")}
+    mod, release = RELEASES[mc]
+    expected[mod] = release
     if mc != "26.2":
         expected["monolib"] = "3.2.0" if mc == "1.21.11" else "4.1.2"
     if mc.startswith("1."):

@@ -500,7 +500,8 @@ class FabricFixtureTests(unittest.TestCase):
                     self.assertEqual(set(expected), modules)
                     self.assertEqual(reference.blocks("modoptions", mc, loader="fabric"), {})
                 elif profile.startswith("libhooks-"):
-                    components = {"fabric-api", "fabricloader", "polylib"}
+                    components = {"fabric-api", "fabricloader", "polylib",
+                                  "octolib" if mc in ("1.20.1", "1.21.1") else "shatterlib"}
                     if mc.startswith("1."):
                         components.update(("architectury", "corgilib"))
                     if mc != "26.2":
