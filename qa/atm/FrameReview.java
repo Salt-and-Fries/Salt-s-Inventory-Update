@@ -30,6 +30,7 @@ class FrameReview {
         var skills = files.contains("magica-obelisk.png") ? LegacySkills.load() : null;
         var missing = new java.util.ArrayList<String>();
         int count = 0;
+        java.util.BitSet initialOptions = null;
         for (var file : files) {
             Path left = ROOT.resolve("native").resolve(file);
             Path right = ROOT.resolve("desktop").resolve(file);
@@ -89,6 +90,7 @@ class FrameReview {
             boolean requester = label.matches("ae2-request-(tail-disabled|tail-restored|return)");
             boolean moddedConduit = label.matches("eio-conduit-(heat|chemical)(-changed|-return|-filter)?");
             boolean miner = label.startsWith("etech-miner-");
+            boolean options = label.matches("options-(mobs|search|drops|reopen)");
             boolean ioScene = label.equals("eio-control-io");
             boolean forgeFilters = files.contains("eio-entity_filter.png");
             boolean enderRows = forgeFilters
@@ -98,7 +100,7 @@ class FrameReview {
             boolean frequency = label.matches("ender-(item|fluid)(-(personal-|team-)?(edit|reopen)|-handoff)?");
             if (!Files.isRegularFile(left) || !Files.isRegularFile(right)) {
                 notes.append(label).append(Files.isRegularFile(left) ? ",original only\n" : ",desktop only\n");
-                if (catalog || scoped || attachment || solidifier || coffee || water || xyTank || foundry || drawer || furnace || transferLabel || industrial || sushi || mystical || pipe || fluxName || chargingPort || requester || frequency || enderRows || ioScene || miner || moddedConduit || label.startsWith("cloud-") || create != null || label.equals("crashed-ship")
+                if (options || catalog || scoped || attachment || solidifier || coffee || water || xyTank || foundry || drawer || furnace || transferLabel || industrial || sushi || mystical || pipe || fluxName || chargingPort || requester || frequency || enderRows || ioScene || miner || moddedConduit || label.startsWith("cloud-") || create != null || label.equals("crashed-ship")
                         || label.startsWith("energy-") || label.startsWith("collector-")
                         || label.startsWith("rf-") || refinedGrid(label) || belt || shellWheel || dyson || laserPage || label.startsWith("laser-node")
                         || shelf || colony || ars || magica || relicHint || jewelry || astral || vest || aura || station || boat || meter || torch || room || pylon || pocket || starlight || coven || label.startsWith("occnet-order")
@@ -115,6 +117,21 @@ class FrameReview {
             if (a == null || b == null || a.getWidth() != b.getWidth() || a.getHeight() != b.getHeight())
                 throw new IOException("Incomparable captures for " + label);
             var observation = "paired";
+            if (options) {
+                boolean drops = label.equals("options-drops");
+                var original = optionLabels(a, drops);
+                var desktop = optionLabels(b, drops);
+                observation = "option pixels " + original.cardinality() + " / " + desktop.cardinality();
+                if (original.cardinality() < 300 || !original.equals(desktop))
+                    missing.add(label + " changed labels, controls or coordinates");
+                // Files are sorted. Both editors must show the same initial list before and after Escape.
+                if (label.equals("options-mobs")) initialOptions = original;
+                if (label.equals("options-reopen") && !original.equals(initialOptions))
+                    missing.add("Reopening the editor did not restore the full mob list");
+                if (label.equals("options-search") && (initialOptions == null
+                        || original.cardinality() >= initialOptions.cardinality() * 3 / 4))
+                    missing.add("Typing gelid did not narrow the visible mob list");
+            }
             if (attachment) observation = compareAttachment(label, a, b, files.contains("pipe-md-fluid-upgrades.png"), missing);
             if (solidifier) observation = compareSolidifier(label, a, b, missing);
             if (coffee) observation = compareCoffee(label, a, b, missing);
@@ -507,6 +524,21 @@ class FrameReview {
                 + " grid=" + differences(a, b, 478, 298, 324, 288, dx, dy) + "/" + 324 * 288
                 + " page=" + differences(a, b, 526, 588, 228, 26, dx, dy) + "/" + 228 * 26
                 + " shift (" + dx + " " + dy + ")";
+    }
+
+    private static java.util.BitSet optionLabels(BufferedImage frame, boolean drops) {
+        // Compare the solid foreground. The blurred world, hover description and YACL's
+        // blinking search caret vary independently of the list in the left two thirds.
+        int width = drops ? frame.getWidth() : frame.getWidth() * 2 / 3;
+        var labels = new java.util.BitSet();
+        for (int y = 0; y < frame.getHeight(); y++) {
+            for (int x = 0; x < width; x++) {
+                int color = frame.getRGB(x, y) & 0xffffff;
+                if (color == 0xffffff || color == 0x55ff55 || color == 0xff5555)
+                    labels.set(y * width + x);
+            }
+        }
+        return labels;
     }
 
     private static boolean scriptEditor(String label) {
