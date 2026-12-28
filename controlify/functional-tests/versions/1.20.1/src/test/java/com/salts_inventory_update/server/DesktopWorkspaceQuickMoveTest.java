@@ -284,7 +284,7 @@ final class DesktopWorkspaceQuickMoveTest {
     private boolean transfer(AbstractContainerMenu source, int kind) throws Exception {
         Object slotSource = construct("SlotSource", 11, source, resultSourceSlot(source), null);
         var budget = new QuickMoveWorkBudget(100_000);
-        return (Boolean) invoke("moveSlotStack", player, sessions, slotSource, player.inventoryMenu, targets(source, kind), budget, false);
+        return (Boolean) invoke("moveSlotStack", player, sessions, slotSource, player.inventoryMenu, targets(source, kind), budget, false, false);
     }
 
     private static Slot resultSourceSlot(AbstractContainerMenu source) {
@@ -326,7 +326,7 @@ final class DesktopWorkspaceQuickMoveTest {
     private static Object invoke(String name, Object... args) throws Exception {
         Method method = List.of(DesktopContainerSessions.class.getDeclaredMethods()).stream()
                 .filter(candidate -> candidate.getName().equals(name) && candidate.getParameterCount() == args.length)
-                .findFirst().orElseThrow();
+                .findFirst().orElseThrow(() -> new NoSuchMethodException(name + " with " + args.length + " arguments"));
         method.setAccessible(true); return method.invoke(null, args);
     }
     private static void set(Object target, String name, Object value) throws Exception {
