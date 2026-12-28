@@ -6,6 +6,7 @@ import java.security.MessageDigest
 def json = new JsonSlurper()
 def fixture = json.parse(rootProject.file(providers.gradleProperty('compatibilityQaManifest').get()))
 def pins = [
+        'videomods-1.21.11': ['21.11.44', 'b8ae291c1ebdf4d92e5f699e2323ec5493f10e7793452256b3682aebab3eb54f'],
         'thaumgear-1.21.1': ['21.1.268', '6e9da1f350ab34b303ebdec2d446389bd176632d84b61f7ba52eb5a80086c8ff'],
         'theurgy-26.1.2': ['26.1.2.130', '69f726f2cb88755cb2a3d1dfb1cd36639594e511af00e5e242ed79122a29723f'],
         'theurgy-26.2': ['26.2.0.93', '7618883b9d87186281da2bd2a5e9a11af042ed15112bb63ccfc62bb0230ca699']

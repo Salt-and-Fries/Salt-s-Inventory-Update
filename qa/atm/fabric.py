@@ -485,6 +485,7 @@ def selection(mc, scenario):
         files = oracle.inputs(mc, "fabric")
     elif scenario == "videomods":
         from . import videopack
+        target["qa_runtime"]["fabric_loader"] = "0.20.1"
         files = videopack.inputs(mc, "fabric")
     elif scenario == "skyedit":
         from . import skyedit

@@ -51,7 +51,9 @@ gradle.projectsEvaluated {
             target.configurations.detachedConfiguration(target.dependencies.create('org.ow2.asm:asm:9.8')) : null
     def productionFabric = stagedClient && fullScenario == 'villagesprod'
     if (productionFabric) target.apply(from: root.file('functional-tests/atm-reference/fabric-production.gradle'))
-    def productionNeo = stagedClient && fullScenario == 'thaumgear' && mc == '1.21.1'
+    // Iris casts the graphics device to GlDevice. NeoForge development runs wrap it.
+    def productionNeo = stagedClient && loader == 'neoforge' && ((fullScenario == 'thaumgear' && mc == '1.21.1') ||
+            (fullScenario == 'videomods' && mc == '1.21.11'))
     if (productionNeo) target.apply(from: root.file('functional-tests/atm-reference/neoforge-production.gradle'))
     def production = target.tasks.named(target.tasks.findByName('remapJar') != null ? 'remapJar' :
             target.tasks.findByName('reobfJar') != null ? 'reobfJar' : 'jar', AbstractArchiveTask)

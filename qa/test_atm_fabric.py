@@ -515,6 +515,7 @@ class FabricFixtureTests(unittest.TestCase):
                     self.assertEqual(set(expected), {"fabric-api", "fabricloader", "oracle_index", "architectury"})
                     self.assertEqual(reference.blocks("oracle", mc, loader="fabric"), {})
                 elif profile.startswith("videomods-"):
+                    self.assertEqual(expected["fabricloader"], "0.20.1")
                     self.assertEqual(set(expected), {"fabric-api", "fabricloader", "sodium", "sodium-extra",
                                                      "iris", "iris_search", "euphoria_patcher"})
                     self.assertEqual(reference.blocks("videomods", mc, loader="fabric"), {})
