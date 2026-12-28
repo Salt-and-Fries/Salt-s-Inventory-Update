@@ -411,6 +411,33 @@ final class NativeReference {
         if (plan.scenario.equals("fzzy")) new ConfiguredProbe().fzzy();
         if (plan.scenario.equals("terrain") || plan.scenario.equals("terrainpack")) new ConfiguredProbe().terrain();
         if (plan.scenario.equals("editors")) new ConfiguredProbe().editors();
+        if (plan.scenario.equals("drawlayers")) {
+            var layers = new org.siu.fixture.DrawLayers(plan.minecraft, ReferenceLoader.FABRIC);
+            layers.options((name, start, ready, verify, ticks) -> steps.add(new Step(name, start, ready, ticks, verify)),
+                    () -> Client.screen(mc), view -> Client.screen(mc, view), name -> captureStandalone(name, ""));
+            steps.add(new Step("layers-source", () -> server(p -> layers.seed(p, Client.level(p), origin)),
+                    () -> pending.isDone() && mc.player.isCreative()
+                            && mc.level.getBlockEntity(origin) instanceof net.minecraft.world.Container, 8, () -> {}));
+            steps.add(new Step("layers-barrel", () -> org.siu.fixture.DrawLayers.open(mc, origin),
+                    () -> Client.screen(mc) instanceof AbstractContainerScreen<?> view
+                            && layers.original(view.getMenu().getSlot(0).getItem()), 10, () -> capture("layers-barrel", "")));
+            steps.add(new Step("layers-copy", () -> {
+                var slot = mc.player.containerMenu.getSlot(0);
+                Client.click(containerScreen(), slot.x + 8, slot.y + 8, 2);
+            }, () -> mc.player.containerMenu.getCarried().getCount() == 64, 8, () -> {
+                layers.check(mc.player.containerMenu.getSlot(0).getItem(), mc.player.containerMenu.getCarried());
+                capture("layers-copy", "");
+            }));
+            steps.add(new Step("layers-stored", () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(1)),
+                    () -> mc.player.containerMenu.getCarried().isEmpty() && mc.player.containerMenu.getSlot(1).getItem().getCount() == 64,
+                    9, () -> {
+                        layers.check(mc.player.containerMenu.getSlot(0).getItem(), mc.player.containerMenu.getSlot(1).getItem());
+                        capture("layers-stored", "");
+                    }));
+            close("layers", false);
+            steps.add(new Step("layers-authority", () -> server(p -> layers.finish(p, Client.level(p), origin)),
+                    () -> pending.isDone() && !mc.player.isCreative(), 8, () -> {}));
+        }
         if (plan.scenario.equals("worldflow")) {
             org.siu.fixture.WorldFlow.schedule(
                     (name, start, ready, verify, ticks) -> steps.add(new Step(name, start, ready, ticks, verify)),

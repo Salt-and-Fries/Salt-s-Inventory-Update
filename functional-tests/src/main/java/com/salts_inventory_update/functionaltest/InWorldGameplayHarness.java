@@ -13471,6 +13471,42 @@ public final class InWorldGameplayHarness {
                 LivingProbe.run();
                 return;
             }
+            if (SCENARIO.equals("drawlayers")) {
+                var layers = new org.siu.fixture.DrawLayers(VersionInfo.MINECRAFT_VERSION,
+                        loadedMods().containsKey("fabricloader"));
+                layers.options(InWorldGameplayHarness::add, InWorldGameplayHarness::nativeScreen,
+                        InWorldGameplayHarness::setNativeScreen, name -> {
+                            check("layers-settings-native", sessions().isEmpty() && mc.player.containerMenu == mc.player.inventoryMenu);
+                            capture(name);
+                        });
+                add("layers-source", () -> server(() -> {
+                    layers.seed(player(), serverLevel(), origin);
+                    return null;
+                }), () -> taskDone() && mc.player.isCreative() && mc.level.getBlockEntity(origin) instanceof Container,
+                        () -> {}, 8);
+                add("layers-barrel", () -> org.siu.fixture.DrawLayers.open(mc, origin),
+                        () -> sessions().size() == 1 && windowSession(sessions().get(0).sessionId()) != null
+                                && layers.original(sessions().get(0).menu().getSlot(0).getItem()), () -> {
+                            activeSession = sessions().get(0);
+                            capture("layers-barrel");
+                        }, 10);
+                add("layers-copy", () -> clickSlot(0, 2), () -> carried() == 64, () -> {
+                    layers.check(activeSession.menu().getSlot(0).getItem(), (ItemStack) field(screen(), "sharedCarried"));
+                    capture("layers-copy");
+                }, 8);
+                add("layers-stored", () -> clickSlot(1, left()),
+                        () -> carried() == 0 && activeSession.menu().getSlot(1).getItem().getCount() == 64, () -> {
+                            layers.check(activeSession.menu().getSlot(0).getItem(), activeSession.menu().getSlot(1).getItem());
+                            capture("layers-stored");
+                        }, 9);
+                add("layers-closed", InWorldGameplayHarness::closeWindows, () -> sessions().isEmpty() && nativeScreen() == null,
+                        () -> {}, 6);
+                add("layers-authority", () -> server(() -> {
+                    layers.finish(player(), serverLevel(), origin);
+                    return null;
+                }), () -> taskDone() && !mc.player.isCreative(), () -> {}, 8);
+                return;
+            }
             if (SCENARIO.equals("worldflow")) {
                 org.siu.fixture.WorldFlow.schedule(InWorldGameplayHarness::add, VersionInfo.MINECRAFT_VERSION,
                         () -> (net.minecraft.client.gui.screens.Screen) nativeScreen(), InWorldGameplayHarness::capture);
