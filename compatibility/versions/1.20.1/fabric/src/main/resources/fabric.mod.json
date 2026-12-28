@@ -23,6 +23,7 @@
     "salts_inventory_compat.ftb-jei.mixins.json",
     "salts_inventory_compat.cupboard.mixins.json",
     "salts_inventory_compat.memorysettings.mixins.json",
+    "salts_inventory_compat.model-gap-fix.mixins.json",
     "salts_inventory_compat.iris-search.mixins.json",
     "salts_inventory_compat.journeymap.mixins.json",
     "salts_inventory_compat.reviewed-native.mixins.json",

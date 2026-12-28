@@ -1,0 +1,9 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "com.salts_inventory_update.compat.modelfix.mixin",
+  "compatibilityLevel": "JAVA_17",
+  "plugin": "com.salts_inventory_update.compat.nativewindows.mixin.NativeWindowsMixinPlugin",
+  "client": ["ModelFixMenuMixin"],
+  "injectors": { "defaultRequire": 1 }
+}

@@ -25,6 +25,19 @@ subprojects { target ->
         target.sourceSets.main.java.srcDir(rootProject.file('compatibility/croptopia/src/main/java'))
         target.sourceSets.main.resources.srcDir(rootProject.file('compatibility/croptopia/src/main/resources'))
     }
+    if (target.name == 'fabric' && target.parent.name == '1.20.1') target.afterEvaluate {
+        target.sourceSets.main.java.srcDir(rootProject.file('compatibility/model-gap-fix/src/main/java'))
+        target.sourceSets.main.resources.srcDir(rootProject.file('compatibility/model-gap-fix/src/main/resources'))
+        target.repositories.maven {
+            url = 'https://www.cursemaven.com'
+            content {
+                includeModule('curse.maven', 'model-gap-fix-676136')
+                includeModule('curse.maven', 'yacl-667299')
+            }
+        }
+        target.dependencies.add('modCompileOnly', 'curse.maven:model-gap-fix-676136:5200948') { transitive = false }
+        target.dependencies.add('modCompileOnly', 'curse.maven:yacl-667299:6336639') { transitive = false }
+    }
     // Only these Fabric releases use Cloth AutoConfig and lack the config title.
     if (target.name == 'fabric' && target.parent.name in ['1.20.1', '1.21.1', '1.21.11']) target.afterEvaluate {
         target.sourceSets.main.resources.srcDir(rootProject.file('compatibility/get-it-together-drops/src/main/resources'))

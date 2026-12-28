@@ -1,0 +1,10 @@
+{
+  "salts_inventory_compat.modelfix.default": "Default",
+  "salts_inventory_compat.modelfix.mac_os": "macOS",
+  "salts_inventory_compat.modelfix.item_quads_expansion": "Item quad expansion",
+  "salts_inventory_compat.modelfix.item_quads_expansion.description": "Enlarge each face to cover gaps. Keep this close to zero, especially with high-resolution textures.",
+  "salts_inventory_compat.modelfix.item_quads_indent": "Item quad indent",
+  "salts_inventory_compat.modelfix.item_quads_indent.description": "Move faces toward the center of the item to hide gaps.",
+  "salts_inventory_compat.modelfix.shrink_ratio_multiplier": "Shrink ratio multiplier",
+  "salts_inventory_compat.modelfix.shrink_ratio_multiplier.description": "Use 1 for vanilla texture bleed prevention or 0 to match the other platforms."
+}
