@@ -29,7 +29,7 @@ public enum JeiTabs {
             "com.buuz135.smithingtemplateviewer.jei.JEISmithingViewerCategory"),
     ENDING(Items.CHORUS_FRUIT, false, "plus.dragons.createdragonsplus.integration.jei.category.FanEndingCategory"),
     FREEZING(Items.BLUE_ICE, false, "plus.dragons.createdragonsplus.integration.jei.category.FanFreezingCategory"),
-    SANDING(Items.POLISHED_ANDESITE, false, "plus.dragons.createdragonsplus.integration.jei.category.FanSandingCategory"),
+    SANDING("create:polished_rose_quartz", false, "plus.dragons.createdragonsplus.integration.jei.category.FanSandingCategory"),
     DYEFAN(Items.RED_WOOL, false, "plus.dragons.createdragonsplus.integration.jei.category.FanColoringCategory"),
     AUTODYE(Items.RED_WOOL, false, "plus.dragons.createdragonsplus.integration.jei.category.AutomatedColoringCategory"),
     DISENCHANTING("create:experience_nugget", true, "plus.dragons.createenchantmentindustry.compat.jei.category.DisenchantingCategory"),
@@ -170,7 +170,7 @@ public enum JeiTabs {
                 case GRINDING -> new Point(35, 40);
                 case PRINTING -> new Point(35, 59);
                 case DISENCHANTING -> new Point(35, 33);
-                case AUTODYE -> new Point(35, 40);
+                case AUTODYE -> new Point(35, 57);
                 case DYEFAN, ENDING, FREEZING, SANDING -> new Point(29, 56);
                 case CHISELING -> new Point(13, 36);
                 case ROLLING, CHARGING -> new Point(23, 17);

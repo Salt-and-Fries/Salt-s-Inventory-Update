@@ -107,8 +107,6 @@ gradle.projectsEvaluated {
         qa.resources.srcDir(root.file("functional-tests/atm-modonomicon/${mc.startsWith('26.') ? 'modern' : 'classic'}"))
     if (stagedClient && fullScenario in ['flyjei', 'flycolor'])
         qa.resources.srcDir(root.file('functional-tests/atm-flyjei'))
-    if (stagedClient && fullScenario in ['dragonworks', 'dragonpack'])
-        qa.resources.srcDir(root.file("functional-tests/atm-dragons/${mc}"))
     if (stagedClient && fullScenario == 'modoptions')
         qa.resources.srcDir(root.file("functional-tests/atm-preview/${mc == '1.20.1' ? 'legacy' : 'modern'}"))
     if (stagedClient && fullScenario == 'energized')

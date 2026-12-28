@@ -66,8 +66,6 @@ gradle.projectsEvaluated {
         observer.resources.srcDir(root.file("functional-tests/atm-modonomicon/${mc.startsWith('26.') ? 'modern' : 'classic'}"))
     if (scenario in ['flyjei', 'flycolor'])
         observer.resources.srcDir(root.file('functional-tests/atm-flyjei'))
-    if (scenario in ['dragonworks', 'dragonpack'])
-        observer.resources.srcDir(root.file("functional-tests/atm-dragons/${mc}"))
     if (scenario == 'modoptions')
         observer.resources.srcDir(root.file("functional-tests/atm-preview/${mc == '1.20.1' ? 'legacy' : 'modern'}"))
     if (scenario == 'modoptions' && fabric && mc.startsWith('26.')) {
