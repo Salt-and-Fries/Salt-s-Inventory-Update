@@ -30,18 +30,23 @@ def archive(pin, mod):
                 filename=pin["path"].removeprefix("mods/"), size=pin["size"], sha512=pin["sha512"])
 
 
+def kotlin(mc, loader):
+    if loader == "fabric":
+        return FABRIC_KOTLIN
+    if loader == "forge":
+        return dict(project_id="351264", version_id="9695363", mod="kotlinforforge", curseforge=True,
+                    filename="kotlinforforge-4.13.0-all.jar", size=8131545,
+                    sha512="1a49bac34deb37bb21f8238deb121ab0bcd3dd03c4232da7fb49d7f9e14823c6"
+                           "22f70c782d32069b85528371c534ae81dbdc17be5a578a8fcc635709e1792f90")
+    lock = pack.read_lock("atm10" if mc == "1.21.1" else "atm11")
+    pin, = (file for file in lock["files"] if file["project"] == 351264)
+    return archive(pin, "kotlinforforge")
+
+
 def stage(mc, game):
     loader = "forge" if mc == "1.20.1" else "neoforge"
     files = inputs(mc, loader)
-    if loader == "forge":
-        files.append(dict(project_id="351264", version_id="9695363", mod="kotlinforforge", curseforge=True,
-                          filename="kotlinforforge-4.13.0-all.jar", size=8131545,
-                          sha512="1a49bac34deb37bb21f8238deb121ab0bcd3dd03c4232da7fb49d7f9e14823c6"
-                                 "22f70c782d32069b85528371c534ae81dbdc17be5a578a8fcc635709e1792f90"))
-    else:
-        lock = pack.read_lock("atm10" if mc == "1.21.1" else "atm11")
-        pin, = (file for file in lock["files"] if file["project"] == 351264)
-        files.append(archive(pin, "kotlinforforge"))
+    files.append(kotlin(mc, loader))
     expected = {"fzzy_config": files[0]["filename"].removeprefix("fzzy_config-").removesuffix(".jar"),
                 "kotlinforforge": files[1]["filename"].split("-")[1]}
     return catalogfiles.runtime(mc, loader), expected, {"artifacts": [fabric.artifact(pin, game) for pin in files]}

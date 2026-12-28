@@ -97,6 +97,7 @@
     "GallerySourceMixin"
   ],
   "client": [
+    "ObservableNormalizationMixin",
     "ReliquaryBeltMixin",
     "TrophyEditorMixin",
     "TrophySubjectMixin",

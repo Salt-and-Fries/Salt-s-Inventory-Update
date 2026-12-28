@@ -161,7 +161,7 @@ class FabricFixtureTests(unittest.TestCase):
                         names.update({"252848": "naturescompass", "491794": "explorerscompass", "419699": "architectury"})
                     if profile.startswith(("macaw-", "building-", "catalogitems-", "configured-", "settinglibs-", "fzzy-", "terrain-", "editors-", "libhooks-", "worldflow-", "drawlayers-", "statuslayers-", "journey-", "glassbrush-", "camp-", "modreports-", "shrink-", "carrytools-", "lobby-", "memoryprompt-", "skyedit-", "cropguide-", "cropfood-", "moddiff-", "videomods-", "sodiumonly-", "oracle-", "displaymods-", "visualsettings-", "moonoptions-", "modoptions-")):
                         mod = pin["mod"]
-                    if profile.startswith(("jeitabs-", "artifactgear-", "mobgear-", "jetpacks-", "edgelights-")) and "mod" in pin:
+                    if profile.startswith(("jeitabs-", "artifactgear-", "mobgear-", "observable-", "jetpacks-", "edgelights-")) and "mod" in pin:
                         mod = pin["mod"]
                     if profile.startswith("bindings-"):
                         names.update({"250398": "controlling", "858542": "searchables",
@@ -506,6 +506,9 @@ class FabricFixtureTests(unittest.TestCase):
                     elif mc == "1.21.1":
                         modules.update(("accessories", "owo"))
                     self.assertEqual(set(expected), modules)
+                elif profile.startswith("observable-"):
+                    self.assertEqual(set(expected), {"fabric-api", "fabricloader", "architectury", "observable",
+                                                     "fabric-language-kotlin"})
                 elif profile.startswith("mobgear-"):
                     modules = {"fabric-api", "fabricloader", "modmenu", "creeperoverhaul",
                                "geckolib", "resourcefulconfig", "resourcefullib"}

@@ -503,6 +503,11 @@ final class NativeReference {
                     () -> inventory("sky-inventory", 10));
         }
         if (plan.scenario.equals("settinglibs")) new ConfiguredProbe().libraries();
+        if (plan.scenario.equals("observable")) {
+            new org.siu.fixture.ProfilerSettings(plan.minecraft, () -> Client.screen(mc), false).schedule(
+                    (name, start, ready, verify, ticks) -> steps.add(new Step(name, start, ready, ticks, verify)),
+                    name -> captureStandalone(name, "observable"));
+        }
         if (plan.scenario.equals("fzzy")) new ConfiguredProbe().fzzy();
         if (plan.scenario.equals("terrain") || plan.scenario.equals("terrainpack")) new ConfiguredProbe().terrain();
         if (plan.scenario.equals("editors")) new ConfiguredProbe().editors();

@@ -236,7 +236,7 @@ KOTLIN_NAMED = ("1.20.1", "1.21.1", "1.21.11")
 
 
 def launch_args(profile):
-    if profile in {f"fzzy-{mc}-fabric" for mc in KOTLIN_NAMED}:
+    if profile in {f"{scene}-{mc}-fabric" for mc in KOTLIN_NAMED for scene in ("fzzy", "observable")}:
         # Fabric Language Kotlin already supplies the exact language runtime.
         return ["-Pkotlin.stdlib.default.dependency=false"]
     if profile in ("aether-1.20.1-fabric", "colorwheel-1.20.1-fabric", "videomods-1.20.1-fabric"):
@@ -633,6 +633,9 @@ def selection(mc, scenario):
     elif scenario == "building":
         from . import building
         files = building.inputs(mc, "fabric")
+    elif scenario == "observable":
+        from . import observable
+        files = observable.inputs(mc, "fabric")
     elif scenario == "mobgear":
         from . import mobgear
         files = mobgear.inputs(mc, "fabric")

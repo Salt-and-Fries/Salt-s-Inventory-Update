@@ -303,7 +303,7 @@ class AtmLedgerTest(unittest.TestCase):
             (("bindings", "building", "catalogitems", "enchants", "jade"), all_versions),
             (("jetpacks", "edgelights"), ("1.20.1",)),
             (("artifactgear",), all_versions[:4]),
-            (("mobgear",), all_versions[:2]),
+            (("mobgear", "observable"), all_versions[:2]),
             (("glassbrush",), ("1.21.1",)),
             (("displaymods", "visualsettings"), ("1.20.1", "1.21.1")),
             (("compasssaved",), ("1.21.11",)),

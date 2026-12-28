@@ -117,6 +117,7 @@
     "GallerySourceMixin"
   ],
   "client": [
+    "ObservableNormalizationMixin",
     "EpheroArrowMixin",
     "EpheroLinkMixin",
     "ReliquaryBeltMixin",
