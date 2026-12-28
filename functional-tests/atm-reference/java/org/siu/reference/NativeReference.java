@@ -1851,7 +1851,7 @@ final class NativeReference {
                     () -> pending.isDone(), name -> capture(name, name.equals("ench-chest") ? "minecraft:chest" : ""),
                     (name, start, ready, verify, ticks) -> steps.add(new Step(name, start, ready, ticks, verify)));
             fixture.schedule(loaded, () -> Client.screen(mc), () -> Client.screen(mc, new InventoryScreen(mc.player)),
-                    () -> Client.screen(mc) instanceof InventoryScreen, this::point,
+                    () -> Client.screen(mc) instanceof InventoryScreen, NativeReference.this::point,
                     () -> Client.screen(mc).onClose(), () -> Client.screen(mc) == null);
             if (fixture.needsChest(loaded)) fixture.chest(() -> origin, () -> mc.player.containerMenu,
                     () -> point(0), () -> {

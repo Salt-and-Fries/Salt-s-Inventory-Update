@@ -18,7 +18,8 @@ import net.minecraft.world.item.ItemStack;
 public final class AetherLibraries {
     private static final String LIST = "gui.cumulus_menus.button.menu_list";
     private static final String LAUNCH = "gui.cumulus_menus.button.menu_launch";
-    private static final String PACK = "aether_tooltips";
+    private static final String THEME = "gui.aether.menu.button.theme";
+    private String packId;
     private final HostedSteps steps;
     private final Consumer<String> capture;
     private CompletableFuture<Void> reload;
@@ -33,9 +34,22 @@ public final class AetherLibraries {
     public void menus(String version, Supplier<Screen> current, BooleanSupplier title) {
         steps.add("cumulus-title", () -> {}, title, () -> {
             parent = current.get();
-            button(parent, LIST);
+            button(parent, version.equals("1.20.1") ? THEME : LIST);
             capture.accept("cumulus-title");
         }, 12);
+        if (version.equals("1.20.1")) {
+            // AetherClient.disableCumulusButton replaces Menu List with its own theme switch.
+            steps.add("cumulus-theme", () -> click(version, parent, THEME),
+                    () -> title.getAsBoolean() && current.get().getClass().getSimpleName().equals("AetherTitleScreen"),
+                    () -> capture.accept("cumulus-theme"), 35);
+            steps.add("cumulus-return", () -> click(version, current.get(), THEME),
+                    () -> title.getAsBoolean() && current.get().getClass() == parent.getClass(), () -> {
+                        button(current.get(), THEME);
+                        capture.accept("cumulus-return");
+                        parent = null;
+                    }, 35);
+            return;
+        }
         steps.add("cumulus-list", () -> click(version, parent, LIST),
                 () -> current.get() != null && current.get().getClass().getSimpleName().equals("MenuSelectionScreen"),
                 () -> capture.accept("cumulus-list"), 10);
@@ -111,9 +125,14 @@ public final class AetherLibraries {
     private void pack(Minecraft mc, boolean enable) {
         steps.add(enable ? "nitrogen-pack" : "nitrogen-restore", () -> {
             var repo = mc.getResourcePackRepository();
-            if (enable) added = !repo.getSelectedIds().contains(PACK);
+            if (enable) {
+                packId = repo.getAvailableIds().stream()
+                        .filter(id -> id.equals("aether_tooltips") || id.equals("builtin/aether_tooltips"))
+                        .findFirst().orElseThrow(() -> new IllegalStateException("No tooltips in " + repo.getAvailableIds()));
+                added = !repo.getSelectedIds().contains(packId);
+            }
             if (!added) return;
-            if (!(enable ? repo.addPack(PACK) : repo.removePack(PACK)))
+            if (!(enable ? repo.addPack(packId) : repo.removePack(packId)))
                 throw new IllegalStateException("Cannot change Aether tooltips in " + repo.getAvailableIds());
             reload = mc.reloadResourcePacks();
         }, () -> !added || reload.isDone(), () -> {

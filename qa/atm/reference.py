@@ -1233,7 +1233,7 @@ def verify(plan, expected, output):
         required.update(dict.fromkeys(client.DUNGEON_STORAGE[plan["scenario"]],
                                       "net.minecraft.client.gui.screens.inventory.ContainerScreen"))
     if plan["scenario"] in ("aether", "aetherii"):
-        required.update(client.aether.LIBRARIES)
+        required.update(client.aether.libraries(plan["minecraft"]))
         expected = "aether_ii:ambrosium_shard" if plan["scenario"] == "aetherii" else "aether:skyroot_axe"
         ability = report["frames"]["nitrogen-ability"]
         if (ability["block"], ability["menu"], ability["slots"]) != (expected, "minecraft:inventory", 46):

@@ -8,8 +8,6 @@ CYCLES = {label + "-" + state: block for label, block in BLOCKS.items()
 TITLE = ("net.minecraft.client.gui.screens.TitleScreen", "com.aetherteam.aether.client.gui.screen.menu.",
          "com.aetherteam.aetherii.client.gui.screen.menu.")
 CHOOSER = "com.aetherteam.cumulus.client.gui.screen.MenuSelectionScreen"
-LIBRARIES = {"cumulus-title": TITLE, "cumulus-list": CHOOSER, "cumulus-select": CHOOSER, "cumulus-return": TITLE,
-             "nitrogen-ability": "net.minecraft.client.gui.screens.inventory.InventoryScreen"}
 BOOK = "aether:book_of_lore"
 ITEMS = {"aether-lore": BOOK}
 PAGES = ("aether-lore-loaded", "aether-lore-next", "aether-lore-back")
@@ -34,6 +32,16 @@ def stage_forge(directory):
                                        "70c8af8264ee6290bc24ef9981802f791c0ee0cb9b710b07d1d99bf360f48131"}
     pack.download(pin, directory)
     return "47.4.0", {"aether": "1.20.1-1.5.2-neoforge", "curios": "5.6.1+1.20.1"}, {"source": "forge", "files": [pin]}
+
+
+def libraries(mc):
+    frames = {"cumulus-title": TITLE, "cumulus-return": TITLE,
+              "nitrogen-ability": "net.minecraft.client.gui.screens.inventory.InventoryScreen"}
+    if mc == "1.20.1":
+        frames["cumulus-theme"] = "com.aetherteam.aether.client.gui.screen.menu.AetherTitleScreen"
+    else:
+        frames.update({"cumulus-list": CHOOSER, "cumulus-select": CHOOSER})
+    return frames
 
 
 def stage(mc, game):
