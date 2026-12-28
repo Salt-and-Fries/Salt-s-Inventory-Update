@@ -175,3 +175,20 @@ appeared once in inventory and runs on periodic advertisement refresh. ATM11
 had zero of 305 world and 25 of 304 inventory samples in SIU, mostly drawing
 attachments. The samples do not isolate a causal slowdown or establish
 hardware GPU performance. Repeat on later pack builds before closing this risk.
+
+## Script and selector comparisons
+
+Two later pairs per pack record frame interval median / p95 in ms, frame count and total GC time in ms for each ten-second sample. See [the pack evidence](scripting.md#full-packs-with-the-updated-selector-handling) for the interactions. All are software-rendered hosted clients. These short samples include GC, startup work and different runner speeds.
+
+| Pack and comparison | View | Original ms | Frames | GC | SIU ms | Frames | GC |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| ATM10 [52369391866](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52369391866) | World | 74.1 / 111.2 | 130 | 41 | 68.0 / 117.7 | 138 | 1 |
+| ATM10 [52369391866](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52369391866) | Inventory | 83.8 / 116.4 | 116 | 107 | 69.0 / 111.9 | 138 | 44 |
+| ATM10 [52372911897](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52372911897) | World | 121.4 / 189.8 | 79 | 38 | 59.1 / 88.0 | 160 | 49 |
+| ATM10 [52372911897](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52372911897) | Inventory | 124.5 / 165.0 | 79 | 96 | 61.4 / 94.3 | 150 | 76 |
+| ATM11 [52369435472](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52369435472) | World | 42.1 / 67.1 | 220 | 102 | 50.7 / 69.6 | 189 | 158 |
+| ATM11 [52369435472](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52369435472) | Inventory | 53.4 / 85.3 | 167 | 131 | 50.1 / 63.4 | 196 | 0 |
+| ATM11 [52372692035](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52372692035) | World | 53.7 / 70.2 | 177 | 174 | 55.2 / 70.6 | 176 | 0 |
+| ATM11 [52372692035](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52372692035) | Inventory | 57.3 / 70.2 | 170 | 0 | 63.4 / 108.4 | 144 | 191 |
+
+The previous ATM10 gap reversed, including in the world sample. ATM11 inventory p95 increased in the last pair with a concurrent increase in GC time. Its prior pair was faster with SIU. These comparisons show substantial variance. They do not establish that SIU speeds up ATM10 or causes a sustained ATM11 regression.

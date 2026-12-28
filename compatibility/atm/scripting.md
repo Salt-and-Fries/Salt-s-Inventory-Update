@@ -56,3 +56,34 @@ The `05a05385e` production comparisons passed on both original clients and both 
 | 1.21.1 | NeoForge | [52366624659](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52366624659) | [52366618398](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52366618398) | [52369391866](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52369391866) |
 | 26.1.2 | NeoForge | [52366636915](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52366636915) | [52366630703](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52366630703) | [52369435472](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52369435472) |
 
+
+## Diagnostics and menu regression checks
+
+The report exercise uses the publisher's client proxy with two sample console records. It switches from errors to warnings, closes to gameplay and verifies inventory restoration. KubeGroovy also opens its typing preferences and returns without exporting files. These checks cover the visible reports and controls. They do not deliberately break a pack script or open an external editor. The older KubeGroovy comparison [52372388118](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52372388118) had a stale red error frame on the original warnings page. The capture now settles for 20 ticks and the comparison requires visible message pixels of the correct color on **both** clients. The replacement shows the yellow warning, red error, page switches and folder hint in the same places.
+
+KubeJS at `6ba5dc670` passed 26 SIU checks and 11 captures per target. The paired reviews at `0925ad0cc` check message colors. On 26.1.2 the pair exercises direct slots. The additional named-button path [52371497521](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52371497521) passed the same 26 checks, including both button names.
+
+| Minecraft | Loader | Original | Packaged SIU | Paired frames |
+| --- | --- | --- | --- | --- |
+| 1.20.1 | Forge | [52371467344](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52371467344) | [52371461328](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52371461328) | [52372889240](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52372889240) |
+| 1.21.1 | NeoForge | [52371444526](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52371444526) | [52371438490](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52371438490) | [52372895036](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52372895036) |
+| 26.1.2 | NeoForge | [52371479746](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52371479746) | [52371473971](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52371473971) | [52372900625](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52372900625) |
+| 1.20.1 | Fabric | [52371455897](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52371455897) | [52371450483](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52371450483) | [52372906242](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52372906242) |
+
+
+KubeGroovy at `0925ad0cc` passed 28 checks and 12 captures, reviewed at `e6fe44d86`. The selector retains its two action rows. The diamond stack and hover description occupy the same last grid cell in both storage views, with player slots separated in SIU.
+
+| Minecraft | Loader | Original | Packaged SIU | Paired frames |
+| --- | --- | --- | --- | --- |
+| 26.1.2 | NeoForge | [52372883594](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52372883594) | [52372877816](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52372877816) | [52373713062](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52373713062) |
+
+
+### Full packs with the updated selector handling
+
+Both production pairs at `dbf252ff9` passed again, with 814 checks and 132 captures on ATM10 and 612 and 99 on ATM11. The pack-authored gold mining instructions remain legible in both. On ATM10 the fission tooltip leads to the same animated construction lesson, with timing differences between frames. KubeJS Tweaks 1.0.7 (file 9360127) contributes to existing consumers. Both clients confirmed the exact JEI runtime object in the KubeJS global and the AE2 tooltip provider from the service loader. This does not test the administrative recipe dump against intentionally broken recipes.
+
+| Minecraft | Loader | Original | Packaged SIU | Paired frames |
+| --- | --- | --- | --- | --- |
+| 1.21.1 | NeoForge | [52370024472](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52370024472) | [52370034811](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52370034811) | [52372911897](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52372911897) |
+| 26.1.2 | NeoForge | [52370047301](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52370047301) | [52370041429](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52370041429) | [52372692035](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52372692035) |
+
