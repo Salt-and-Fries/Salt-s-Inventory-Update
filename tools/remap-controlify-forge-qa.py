@@ -111,6 +111,8 @@ def annotation_selectors(value):
         yield value
 
 
+COLORFUL_HEARTS_SHA512 = ("4f0c9400669b36b6504b495856d8b3f3ae6885ef41ba596f41a94ef7f39e88e9"
+                          "76e91e2d49312ce9b155abdbbaf19acaf9ac0530e3557486b969dab79438734c")
 IMMEDIATELYFAST_SHA512 = ("7fe3a5a42c72c220e4aad0f7e525d491fbc3efd90365c69dee45fe3bd68c84d3"
                           "f12293200850aa919b599faf780d811c72b11b329aef1c1e9a6808bcf789a1a9")
 TECTONIC_SHA512 = ("96840393db8e50645d80ee1a04fdecf11b8e9ce5aa807fc1be626429d874fd5b"
@@ -118,6 +120,8 @@ TECTONIC_SHA512 = ("96840393db8e50645d80ee1a04fdecf11b8e9ce5aa807fc1be626429d874
 # These providers put SRG selectors directly into annotations without a refmap.
 # Pin the full reviewed annotation manifests independently of InstallerTools.
 ANNOTATION_MANIFESTS = {
+    COLORFUL_HEARTS_SHA512: ("terrails/colorfulhearts/mixin/",
+                             "0b5473044d2e1a94e1f80bbc30fd15c9a3a41088410fc13dab1fa8c2d5126004"),
     IMMEDIATELYFAST_SHA512: ("net/raphimc/immediatelyfast/",
                              "cb2aeb78a3589dd259318caa033e5385e196d03359430009cbb773a36848257f"),
     BUMBLEZONE_SHA512: ("com/telepathicgrunt/the_bumblezone/mixin/",

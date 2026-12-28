@@ -1696,7 +1696,7 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
             else:
                 required.add("options-drops-absent")
         if scenario == "statuslayers":
-            pages = statuslayers.screens(mc, loader == "fabric")
+            pages = statuslayers.screens(mc)
             frames.update(pages)
             required.update(pages)
             required.update({"effects-applied", "effects-removed"})

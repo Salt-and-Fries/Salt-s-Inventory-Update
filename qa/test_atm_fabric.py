@@ -509,7 +509,14 @@ class FabricFixtureTests(unittest.TestCase):
                     self.assertEqual(set(expected), components)
                     self.assertEqual(reference.blocks("jeitabs", mc, loader="fabric"), {})
                 elif profile.startswith("statuslayers-"):
-                    components = {"fabric-api", "fabricloader", "modmenu", "spider-overhaul", "cloth-config"}
+                    components = {"fabric-api", "fabricloader", "modmenu"}
+                    if mc == "1.21.11":
+                        # Require re-evaluation on any new publisher release.
+                        broken, = client.statuslayers.catalogfiles.inputs(mc, "fabric", {"spider-overhaul": "spider-overhaul"},
+                                                             {"1Utnq2NN": "SpiderOverhaul-0.1.0-Fabric-v1.21.jar"}, ("Native",))
+                        self.assertEqual(broken["version_id"], "1Utnq2NN")
+                    else:
+                        components.update(("spider-overhaul", "cloth-config"))
                     if mc != "26.3":
                         components.add("colorfulhearts")
                     self.assertEqual(set(expected), components)

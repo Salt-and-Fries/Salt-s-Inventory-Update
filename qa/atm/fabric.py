@@ -479,6 +479,8 @@ def selection(mc, scenario):
         files = modoptions.inputs(mc, "fabric")
     elif scenario == "statuslayers":
         from . import statuslayers
+        if mc == "26.3":
+            target["qa_runtime"]["fabric_loader"] = "0.20.1"
         files = statuslayers.inputs(mc, "fabric")
     elif scenario == "drawlayers":
         from . import drawlayers

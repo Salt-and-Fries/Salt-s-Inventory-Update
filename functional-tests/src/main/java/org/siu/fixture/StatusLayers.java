@@ -25,7 +25,7 @@ public final class StatusLayers {
     public StatusLayers(String version, boolean fabric) {
         this.version = version;
         this.fabric = fabric;
-        spider = fabric ? "spider-overhaul" : version.equals("1.21.11") ? null : "spider_overhaul";
+        spider = version.equals("1.21.11") ? null : fabric ? "spider-overhaul" : "spider_overhaul";
         hearts = !version.equals("26.3");
     }
 
@@ -36,7 +36,8 @@ public final class StatusLayers {
         }, () -> current.get() == parent, () -> {}, 6);
         if (spider != null) {
             page(steps, spider, "effects-spiders", current, show, capture);
-            steps.add("effects-spider-close", () -> config.onClose(), () -> current.get() == parent, () -> {}, 6);
+            steps.add("effects-spider-close", () -> CreativeInput.tap(config, InputConstants.KEY_ESCAPE,
+                    CreativeInput.classic(version)), () -> current.get() == parent, () -> {}, 6);
         }
         if (hearts) {
             page(steps, "colorfulhearts", "effects-colors", current, show, capture);

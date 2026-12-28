@@ -6,12 +6,11 @@ FRAMES = {"effects-clear", "effects-active", "effects-character", "effects-expir
 CHECKS = {"effects-clear", "effects-active", "effects-character", "effects-expired", "effects-return"}
 HEARTS = {"1.20.1": "4.3.16", "1.21.1": "10.5.9", "1.21.11": "21.11.0",
           "26.1.2": "26.1.2.0", "26.2": "26.2.0.0"}
-PORT = {"1Utnq2NN": "SpiderOverhaul-0.1.0-Fabric-v1.21.jar"}
 
 
-def screens(mc, is_fabric):
+def screens(mc):
     pages = {}
-    if is_fabric or mc != "1.21.11":
+    if mc != "1.21.11":
         pages["effects-spiders"] = "me.shedaniel.clothconfig2.gui.ClothConfigScreen"
     if mc != "26.3":
         config = "terrails.colorfulhearts.config.screen."
@@ -25,10 +24,12 @@ def inputs(mc, loader):
     projects = {}
     if mc != "26.3":
         projects["colorful-hearts"] = "colorfulhearts"
-    if loader == "fabric" or mc != "1.21.11":
+    # Fabric 1Utnq2NN crashes in LivingEntity even without SIU (52230405399).
+    # Keep testing the independent Colorful Hearts release on both 1.21.11 loaders.
+    if mc != "1.21.11":
         projects["spider-overhaul"] = "spider-overhaul" if loader == "fabric" else "spider_overhaul"
         projects["cloth-config"] = "cloth-config" if loader == "fabric" else "cloth_config"
-    files = catalogfiles.inputs(mc, loader, projects, PORT, ("Shared", "Native"))
+    files = catalogfiles.inputs(mc, loader, projects, {}, ("Shared", "Native"))
     if loader == "fabric":
         files.append(building.mod_menu(mc))
     return files

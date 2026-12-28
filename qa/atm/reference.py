@@ -2301,7 +2301,7 @@ def verify(plan, expected, output):
     elif plan["scenario"] == "statuslayers":
         required.update(dict.fromkeys(client.statuslayers.FRAMES, ""))
         required["effects-character"] = "net.minecraft.client.gui.screens.inventory.InventoryScreen"
-        required.update(client.statuslayers.screens(plan["minecraft"], "fabricloader" in expected))
+        required.update(client.statuslayers.screens(plan["minecraft"]))
     elif plan["scenario"] == "drawlayers":
         required.update(dict.fromkeys(client.drawlayers.BARREL, "net.minecraft.client.gui.screens.inventory.ContainerScreen"))
         required.update(dict.fromkeys(client.drawlayers.PAGES, "dev.tr7zw."))
