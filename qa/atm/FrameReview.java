@@ -102,7 +102,9 @@ class FrameReview {
                         && label.matches("eio-(basic|advanced|big|big_advanced|limited)_(item|fluid|chemical|soul)_filter(-loaded)?");
             boolean frequency = label.matches("ender-(item|fluid)(-(personal-|team-)?(edit|reopen)|-handoff)?");
             boolean jeiTab = files.contains("tabs-profession.png") && label.startsWith("tabs-") && !label.equals("tabs-craft");
+            boolean diagnostics = label.equals("script-errors") || label.equals("script-warnings");
             if (!Files.isRegularFile(left) || !Files.isRegularFile(right)) {
+                if (diagnostics) missing.add(label + " is missing a report page");
                 if (jeiTab && !(label.equals("tabs-grow") && Files.isRegularFile(right)
                         && Files.exists(REPORT.resolve("breeding-legacy.txt"))))
                     missing.add(label + " is missing its paired recipe capture");
@@ -125,6 +127,11 @@ class FrameReview {
             if (a == null || b == null || a.getWidth() != b.getWidth() || a.getHeight() != b.getHeight())
                 throw new IOException("Incomparable captures for " + label);
             var observation = "paired";
+            if (diagnostics) {
+                int original = diagnosticInk(a, label), desktop = diagnosticInk(b, label);
+                observation = "report text pixels " + original + " / " + desktop;
+                if (original < 96 || desktop < 96) missing.add(label + " missing its colored message: " + observation);
+            }
             if (jeiTab) observation = compareJeiTab(label, a, b, missing);
             if (label.startsWith("binder-")) observation = compareBinder(label, a, b);
             if (label.startsWith("particle-")) {
@@ -344,6 +351,21 @@ class FrameReview {
             if (field) return y;
         }
         throw new IOException("Could not locate the Rechiseled search field");
+    }
+
+    // A delayed frame can still show the previous report after the list has
+    // switched. Check the first message line below the controls, away from the clock.
+    private static int diagnosticInk(BufferedImage image, String label) {
+        boolean warning = label.equals("script-warnings");
+        int ink = 0;
+        for (int y = 40; y < Math.min(112, image.getHeight()); y++) {
+            for (int x = 16; x < image.getWidth() / 3; x++) {
+                int rgb = image.getRGB(x, y);
+                int r = rgb >> 16 & 255, g = rgb >> 8 & 255, b = rgb & 255;
+                if (r > 205 && b < 135 && (warning ? g > 145 : g < 125)) ink++;
+            }
+        }
+        return ink;
     }
 
     // Compare the inside of the 26-pixel input well independently from the moving

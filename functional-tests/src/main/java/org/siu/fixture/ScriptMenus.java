@@ -166,9 +166,9 @@ public abstract class ScriptMenus {
     }
 
     public final void schedule(HostedSteps steps, Consumer<Consumer<ServerPlayer>> server, BooleanSupplier done) {
-        steps.add("script-errors", this::report, () -> viewing("errors"), () -> capture("script-errors"), 10);
+        steps.add("script-errors", this::report, () -> viewing("errors"), () -> capture("script-errors"), 20);
         steps.add("script-warnings", () -> click("View Warnings"), () -> viewing("warnings"),
-                () -> capture("script-warnings"), 8);
+                () -> capture("script-warnings"), 20);
         steps.add("script-report-close", () -> click("Close"), this::returned, () -> {}, 6);
         if (id.equals("kubegroovy")) {
             steps.add("script-typings", () -> server.accept(p -> typings(client.getSingleplayerServer().createCommandSourceStack())),
