@@ -83,3 +83,23 @@ Each desktop passed 46 checks and recorded 12 frames at `123a881a9`. The reviewe
 | 26.1.2 | [52120904926](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52120904926) | [52120900612](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52120900612) | [52121974303](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52121974303) |
 
 Both versions matched all 65,048 measured opaque seal pixels at rest, including the priority slider and the empty and populated wells. Hovering Blacklist put its tooltip below the pointer in the original and above it on the desktop. All 396 tooltip glyph pixels matched after aligning the two labels, as did the 59,504 unobscured panel pixels. The idle capture covers the two areas obscured by those tooltips. Stock and selected rows matched all 158,784 measured pixels in each frame. The logistics masks exclude the native pointer highlight and the blinking search caret.
+
+## Applied Thaumaturge
+
+The [AE2 profile](../../qa/atm/aearcane.py) exercises eleven routes per build. They cover the Arcane Assembler, the Arcane Terminal and Inscriber, both wireless terminals, the Essentia Terminal, the portable cell, three bus filters and the level emitter. Each desktop run passed 202 checks with 34 frames. The two 26.1.2 rows intentionally use different upstream files. ATM11 selects a beta and the release audit selected the stable build.
+
+| NeoForge target and upstream file | Original | SIU | Paired review |
+|---|---|---|---|
+| 1.21.1 port 1.1.1-BETA, 9979840 | [52197156592](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52197156592) | [52199567647](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52199567647) | [52200337443](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52200337443) |
+| 26.1.2 ATM11 1.2.1-BETA, 9979852 | [52197166808](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52197166808) | [52199563820](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52199563820) | [52200341583](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52200341583) |
+| 26.1.2 release 1.0.0, 9090736 | [52199560040](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52199560040) | [52199556110](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52199556110) | [52200345745](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52200345745) |
+
+### Server authority
+
+The publisher checks the current menu both when quoting a recipe and when charging Vis. During detached wireless crafting, the player's ordinary inventory can occupy that field. [ArcaneAuraMixin](../../compatibility/ae2/modern-neoforge/src/main/java/com/salts_inventory_update/compat/ae2/mixin/ArcaneAuraMixin.java) consults the active network menu only inside the publisher's supply method and falls back to the original field. The publisher still owns validity, permissions, grid checks and payment.
+
+With the initial research granted, try the rail recipe below its 10 Vis price, restore sufficient Vis and craft once. The refusal must leave the input intact and give no output. Both stationary and wireless crafting must debit exactly once after accounting for changes from the normal aura tick. Separate cases check substitution, the 17 Aer tooltip, emitter threshold, applying and clearing filters with a Warded Jar and ME cell, and an interrupted scan followed by a completed wireless catalog scan. These observations cover menu actions. They do not measure unattended automation throughput.
+
+### Visual comparison
+
+All three desktop clients used `afedd446e`. The comparison jobs and the [action ownership checks](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52200100028) ran at `cea94d517`. For both terminals the normal, low and post-craft states retain the title, grid and six crystal wells. The price occupies 59 pixels before crafting. The fixed balance suffix keeps 102 pixels even when generated worlds have different balances. The Assembler title and body have zero differing pixels. Its balance uses the same adaptive contrast as the terminals on the stock palette. The measured contrast ratios for price, available balance and low balance are 6.29, 6.76 and 5.70 on the port and 6.20, 6.66 and 5.62 on 26.1.2. These measurements cover the packaged default artwork.

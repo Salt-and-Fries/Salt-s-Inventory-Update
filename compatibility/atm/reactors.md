@@ -33,4 +33,15 @@ The corrected NeoForge client [52119737941](https://github.com/Salt-and-Fries/Sa
 
 The matched NeoForge review [52120909091](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52120909091) (original [52118793366](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52118793366), desktop [52119737941](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52119737941)) and Forge review [52120912962](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52120912962) (original [52118801881](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52118801881), desktop [52118985022](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52118985022)) at `123a881a9` found zero changed pixels in both lamp and eject regions. Both charging frames show `#e2d204` at the lamp sample. Both ejected frames return to `#c90e24`.
 
-These focused fixtures leave sustained production, deliberately voiding materials and competing networked players untested. `qa/atm/reactors.py` lists the exact IDs and screen names for manual rechecks.
+These focused fixtures leave extended fuel cycles, deliberately voiding materials and competing networked players untested. `qa/atm/reactors.py` lists the exact IDs and screen names for manual rechecks.
+
+## Charge over time and manual waste removal
+
+At `25d4b0fed` the server records the installed battery twice during production. At least 20 normal server ticks must pass, the generator must stay active and charge must increase. After shutdown the test ejects the battery and verifies the returned charge. The paired lamp and eject regions again match exactly.
+
+The waste check uses an idle reactor. The fixture converts a measured reload through the fuel container's `onIrradiation` and sets manual ejection. This isolates the port from a long burn. An initial run [52122293566](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52122293566) left the port on Input, which cannot receive ejected waste. The test now selects Output with the port control, verifies the waste remains in the reactor and the slot is empty, then clicks the waste button and retrieves the result by shift-click. Both controls stay available to the player.
+
+| Release | Original | SIU | Paired review | SIU checks / frames |
+|---|---|---|---|---|
+| 1.20.1 Forge | [52197795042](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52197795042) | [52197790791](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52197790791) | [52199005315](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52199005315) | 319 / 30 |
+| 1.21.1 NeoForge | [52197786466](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52197786466) | [52197782183](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52197782183) | [52199001078](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52199001078) | 323 / 30 |

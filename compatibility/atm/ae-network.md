@@ -118,8 +118,10 @@ area and the crafting controls retain their space below it.
 
 The narrow `aerequests` launches select the same published requester
 and AE2 versions as the broad addon profiles. They avoid an unrelated
-crash in the original Forge 1.20.1 Omni Cells screen ([52047452544](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52047452544)).
-That failure remains part of the full addon suite.
+timeout opening the original Forge 1.20.1 Omni Cells screen ([52047452544](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52047452544)).
+That failure remains part of the full addon suite. The [portable cell comparison](../../functional-tests/atm-reference/README.md#portable-omni-cells)
+documents the missing client inventory, the exact publisher files and the successful
+SIU transfers. A timeout with no screen supplies no original frame.
 
 Start with four adjacent requesters powered by a creative energy cell.
 The direct block receives an oak log template and a disabled request
