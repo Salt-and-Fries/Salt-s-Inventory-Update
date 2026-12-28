@@ -67,7 +67,7 @@ def stage(mc, game):
             with ZipFile(game / "mods" / pin["filename"]) as jar:
                 if f"Implementation-Version: {release}".encode() not in jar.read("META-INF/MANIFEST.MF").splitlines():
                     raise RuntimeError("Unexpected GeOre release in " + name)
-            expected["geore"] = "0.0NONE" if loader == "forge" else release
+            expected["geore"] = release
         elif mc == "1.20.1" and pin["version_id"] == "5147171":
             # Forge's named remap omits the manifest version behind ${file.jarVersion}.
             with ZipFile(game / "mods" / pin["filename"]) as jar:
