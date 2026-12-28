@@ -161,7 +161,7 @@ class FabricFixtureTests(unittest.TestCase):
                                       "227639": "twilightforest", "1294777": "exoconfig"})
                     if profile.startswith(("compasses-", "compasssaved-")):
                         names.update({"252848": "naturescompass", "491794": "explorerscompass", "419699": "architectury"})
-                    if profile.startswith(("macaw-", "building-", "catalogitems-", "configured-", "settinglibs-", "fzzy-", "terrain-", "editors-", "libhooks-", "worldflow-", "drawlayers-", "statuslayers-", "journey-", "glassbrush-", "camp-", "modreports-", "shrink-", "carrytools-", "lobby-", "memoryprompt-", "skyedit-", "cropguide-", "cropfood-", "moddiff-", "videomods-", "sodiumonly-", "oracle-", "displaymods-", "modoptions-")):
+                    if profile.startswith(("macaw-", "building-", "catalogitems-", "configured-", "settinglibs-", "fzzy-", "terrain-", "editors-", "libhooks-", "worldflow-", "drawlayers-", "statuslayers-", "journey-", "glassbrush-", "camp-", "modreports-", "shrink-", "carrytools-", "lobby-", "memoryprompt-", "skyedit-", "cropguide-", "cropfood-", "moddiff-", "videomods-", "sodiumonly-", "oracle-", "displaymods-", "visualsettings-", "modoptions-")):
                         mod = pin["mod"]
                     if profile.startswith("jeitabs-") and "mod" in pin:
                         mod = pin["mod"]
@@ -501,6 +501,9 @@ class FabricFixtureTests(unittest.TestCase):
                     self.assertEqual(mapped, ["fzzy_config"] if mc.startswith("1.") else [])
                     self.assertEqual(fabric.launch_args(profile),
                                      ["-Pkotlin.stdlib.default.dependency=false"] if mapped else [])
+                elif profile.startswith("visualsettings-"):
+                    self.assertEqual(set(expected), {"fabric-api", "fabricloader", "modernfix", "modmenu"})
+                    self.assertEqual(reference.blocks("visualsettings", mc, loader="fabric"), {})
                 elif profile.startswith("displaymods-"):
                     self.assertEqual(set(expected), {"fabric-api", "fabricloader", "modelfix", "modmenu",
                                                      "yet_another_config_lib_v3"})

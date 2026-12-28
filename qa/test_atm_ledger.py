@@ -285,7 +285,7 @@ class AtmLedgerTest(unittest.TestCase):
             (("pantry", "landmarks", "discoveries", "villages", "hamlets", "living", "nutrition", "compasses"), all_versions),
             (("bindings", "building", "catalogitems", "enchants", "jade"), all_versions),
             (("glassbrush",), ("1.21.1",)),
-            (("displaymods",), ("1.20.1", "1.21.1")),
+            (("displaymods", "visualsettings"), ("1.20.1", "1.21.1")),
             (("compasssaved",), ("1.21.11",)),
             (("configured",), all_versions[:-1]),
             (("settinglibs", "fzzy", "terrain", "editors", "libhooks", "worldflow", "drawlayers", "statuslayers", "journey", "camp", "modreports", "lobby", "jeitabs", "modoptions"), all_versions),

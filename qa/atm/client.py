@@ -11,7 +11,7 @@ import time
 
 from . import adastra, apothlatest, biblio, cataclysm, catalog, coils, collectors, create, createfly, decor, dummysolo, fabric, hosted, pantry, workbenches, performance, trainingdummy, waystones, thaumaturge
 
-from . import advancements, ae2, aearcane, aeflux, dank, drawers, industrial, aekeys, aeemc, aenet, aeworn, evil, fieldnet, fieldchem, colony, engineering, railcraft, steves, oritech, circuitry, automation, idnet, dynamics, modular, aether, aetherii, attributes, beltslot, cc, cosmetic, craftingtweaks, darkmode, enderio, energized, esm, forge, ftb, fuel, bindings, configured, settinglibs, fzzy, terrain, editors, libhooks, drawlayers, statuslayers, journey, glassbrush, camp, modreports, shrink, carrytools, lobby, memoryprompt, skyedit, oracle, cropguide, moddiff, videopack, worldflow, jeitabs, modoptions, displaymods, frontmenu, enchants, nutrition, essentials, overlays, pack, patchouli, modonomicon, derivatives, packdata, tooltips, jade, transmog, relics, scans, lights, witchery, lootr, fastbench, stations, refoxed, mekanism, villagers, mystical, gadgets, laserio, dire, classicpipes, labels, logistics, pnc, pnctools, pncwork, silent, productive, modbees, mgu, theurgy, forcecraft, security, sushi, agritech, equipment, quarry, farming, kitchen, pocket, neural, refined, sections, categories, starlight, mahou, magnets, chisel, corelib, carving, pylons, meter, pipez, framing, framingae, uncraft, extcraft, shell, epitaphs, enderlinks, compactrooms, witchtrades, witchmagic, crashui, arsenal, arsenalnext, vitae, fishing, tempad, tombstone, miaddons, flow, rftools, xycraft, xyexperimental, niard, xytank, xynegative, xyore, lantern, tabfocus, appliances, workshop, refurbished, occultism, satchels, occnet, spirits, boats, apotheosis, bhearts, jewelry, artifice, spells, ars, magica, vest, astral, aura, reliq, fa, fapreview, draconic, actual, enviro, reactors, fluxgrid, stellaris, stellarcraft, myths, tamed, galore, furnaces, disposal, disenchant, amendments, fts, stick_links, sticks, tanks, toolbelt, trashslot
+from . import advancements, ae2, aearcane, aeflux, dank, drawers, industrial, aekeys, aeemc, aenet, aeworn, evil, fieldnet, fieldchem, colony, engineering, railcraft, steves, oritech, circuitry, automation, idnet, dynamics, modular, aether, aetherii, attributes, beltslot, cc, cosmetic, craftingtweaks, darkmode, enderio, energized, esm, forge, ftb, fuel, bindings, configured, settinglibs, fzzy, terrain, editors, libhooks, drawlayers, statuslayers, journey, glassbrush, camp, modreports, shrink, carrytools, lobby, memoryprompt, skyedit, oracle, cropguide, moddiff, videopack, worldflow, jeitabs, modoptions, displaymods, visualsettings, frontmenu, enchants, nutrition, essentials, overlays, pack, patchouli, modonomicon, derivatives, packdata, tooltips, jade, transmog, relics, scans, lights, witchery, lootr, fastbench, stations, refoxed, mekanism, villagers, mystical, gadgets, laserio, dire, classicpipes, labels, logistics, pnc, pnctools, pncwork, silent, productive, modbees, mgu, theurgy, forcecraft, security, sushi, agritech, equipment, quarry, farming, kitchen, pocket, neural, refined, sections, categories, starlight, mahou, magnets, chisel, corelib, carving, pylons, meter, pipez, framing, framingae, uncraft, extcraft, shell, epitaphs, enderlinks, compactrooms, witchtrades, witchmagic, crashui, arsenal, arsenalnext, vitae, fishing, tempad, tombstone, miaddons, flow, rftools, xycraft, xyexperimental, niard, xytank, xynegative, xyore, lantern, tabfocus, appliances, workshop, refurbished, occultism, satchels, occnet, spirits, boats, apotheosis, bhearts, jewelry, artifice, spells, ars, magica, vest, astral, aura, reliq, fa, fapreview, draconic, actual, enviro, reactors, fluxgrid, stellaris, stellarcraft, myths, tamed, galore, furnaces, disposal, disenchant, amendments, fts, stick_links, sticks, tanks, toolbelt, trashslot
 
 
 from . import bumblezone, cloudglass, entangled, colorwheel, compasses, discoveries, elevators, hamlets, inherited, landmarks, living, macaw, building, catalogitems, itemtabs, variants, vessels, villages, wearables, yungs
@@ -84,6 +84,7 @@ PANELS["oculus"] = videopack.Oculus
 PANELS["sodiumonly"] = videopack.Sodium
 PANELS["modoptions"] = modoptions
 PANELS["displaymods"] = displaymods
+PANELS["visualsettings"] = visualsettings
 PANELS["frontmenu"] = frontmenu
 PANELS["enchants"] = enchants
 PANELS["nutrition"] = nutrition
@@ -1712,6 +1713,17 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         if scenario == "editors":
             frames.update(fixture.screens(mc, loader == "fabric"))
             required.update(fixture.checks(mc, loader == "fabric"))
+        if scenario == "visualsettings":
+            views = visualsettings.screens(mc, loader == "fabric")
+            frames.update(views)
+            required.update(views)
+            required.update(name + "-native" for name in views)
+            if "visual-modern" in views:
+                required.update(("visual-back", "visual-done"))
+            if "visual-weather" in views:
+                required.add("visual-return")
+            if "visual-files" in views:
+                required.add("visual-files-return")
         if scenario == "displaymods":
             views = displaymods.screens(mc, loader == "fabric", True)
             frames.update(views)

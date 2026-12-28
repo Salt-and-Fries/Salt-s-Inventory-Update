@@ -474,6 +474,9 @@ def selection(mc, scenario):
         if mc in ("26.2", "26.3"):
             # Valhelsia Core files 9795441 and 9817279 require the newer loader.
             target["qa_runtime"]["fabric_loader"] = "0.20.1"
+    elif scenario == "visualsettings":
+        from . import visualsettings
+        files = visualsettings.inputs(mc, "fabric")
     elif scenario == "displaymods":
         from . import displaymods
         files = displaymods.inputs(mc, "fabric")

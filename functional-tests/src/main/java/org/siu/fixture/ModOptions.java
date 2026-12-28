@@ -86,6 +86,62 @@ public final class ModOptions {
         new TinyPreview().schedule(steps, world);
     }
 
+    public void visual(HostedSteps steps, Consumer<String> capture) {
+        steps.add("visual-parent", () -> show.accept(parent = new PauseScreen(true)), this::atParent,
+                () -> capture.accept("visual-parent"), 10);
+        if (!version.equals("1.21.11")) {
+            steps.add("visual-modern", () -> open("modernfix"), this::inEditor,
+                    () -> capture.accept("visual-modern"), 12);
+            steps.add("visual-help", () -> click(help()), () -> viewing("org.embeddedt.modernfix.screen.ModernFixOptionInfoScreen"),
+                    () -> capture.accept("visual-help"), 10);
+            steps.add("visual-back", () -> key(InputConstants.KEY_ESCAPE), this::inEditor, () -> {
+                if ((boolean) WorkshopFixture.member(editor, "madeChanges"))
+                    throw new IllegalStateException("Help changed a ModernFix setting");
+            }, 9);
+            steps.add("visual-done", () -> key(InputConstants.KEY_ESCAPE), this::atParent, () -> {}, 9);
+        }
+        if (!fabric && !version.equals("1.20.1")) {
+            boolean files = !version.equals("1.21.1");
+            if (files) {
+                steps.add("visual-files", () -> open("simple_weather"), this::inEditor,
+                        () -> capture.accept("visual-files"), 10);
+            }
+            steps.add("visual-weather", () -> {
+                if (files) click(named("client"));
+                else open("simple_weather");
+            }, () -> viewing(BuildingSettings.SECTION), () -> {
+                if (named("rain") == null || named("snow") == null)
+                    throw new IllegalStateException("Missing weather categories");
+                capture.accept("visual-weather");
+            }, 10);
+            steps.add("visual-return", () -> key(InputConstants.KEY_ESCAPE),
+                    () -> files ? inEditor() : atParent(), () -> {}, 8);
+            if (files) steps.add("visual-files-return", () -> key(InputConstants.KEY_ESCAPE), this::atParent, () -> {}, 9);
+        }
+        steps.add("visual-world", () -> parent.onClose(), () -> current.get() == null, () -> {}, 5);
+    }
+
+    private boolean viewing(String type) {
+        return current.get() instanceof Screen view && view.getClass().getName().equals(type) && !view.children().isEmpty();
+    }
+
+    private AbstractWidget named(String token) {
+        return BuildingSettings.widgets((Screen) current.get()).stream().filter(w -> w.active && w.visible
+                && w.getMessage().getString().toLowerCase(java.util.Locale.ROOT).contains(token))
+                .findFirst().orElse(null);
+    }
+
+    private AbstractWidget help() {
+        var rows = (net.minecraft.client.gui.components.AbstractSelectionList<?>) WorkshopFixture.member(editor, "optionList");
+        for (Object entry : rows.children()) {
+            if (entry.getClass().getSimpleName().equals("OptionEntry")
+                    && WorkshopFixture.member(entry, "helpButton") instanceof AbstractWidget button
+                    && button.visible && button.active && button.getY() > 20 && button.getY() + button.getHeight() < editor.height - 30)
+                return button;
+        }
+        throw new IllegalStateException("No visible ModernFix help button");
+    }
+
     private String enabledLabel;
 
     public void display(HostedSteps steps, Consumer<String> capture, boolean desktop) {
