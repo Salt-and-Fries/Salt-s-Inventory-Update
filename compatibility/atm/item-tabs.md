@@ -153,3 +153,38 @@ player menu and cursor alone. These tests do not teleport the player.
 | --- | --- | --- | --- | --- |
 | 1.21.1 | NeoForge | [52286150741](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52286150741) | [52286145512](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52286145512) | [52287045623](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52287045623) |
 | 26.1.2 | NeoForge | [52286140304](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52286140304) | [52286135179](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52286135179) | [52287050568](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52287050568) |
+
+### Potions Master and the Cucumber addons
+
+The `essences` profiles use the pinned Forge releases at `ff75e8238`
+and NeoForge releases at `dcc71a4d3`. The 26.3 profile contains only Potions
+Master. Each earlier profile includes Mystical Agriculture, Mystical
+Agradditions, Tiered Crystals, Iron Jetpacks and Cucumber. No additional
+container menu was registered by these four item contributors.
+
+The native and desktop clients open the actual category, compare visible
+entries against the publisher's order, type the query, hover the result
+and move it to the hotbar. SIU checks the blue category line and verifies
+the server received that variant. In the 1.21.1 search captures both clients
+show Insanium Essence under Mystical Agradditions and Activated Charcoal
+under Potions Master. The cursor rests over different cells on the initial
+category page, so use the search frames for tooltip comparisons.
+
+* Potions Master still ships the Charcoal Powder translation on NeoForge.
+  The item is registered on Forge only. The NeoForge runs instead request
+  Activated Charcoal and verify its registry ID.
+* Tiered Crystals uses Inferium Infusion Crystal on Forge and Inferium
+  Crystal on NeoForge. Both resolve to `matc:inferium_crystal`.
+* The Basic Coil verifies the Iron Jetpacks category here. The wearable
+  jetpack has separate input, state and HUD checks.
+* The Mystical Agriculture runs [52083036423](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52083036423) and [52083063847](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52083063847) also cover
+  the parent machine integration with the pack versions of Agradditions.
+  Item transfers alone do not verify recipe balance or in-world effects.
+
+| Minecraft | Loader | Original | Packaged SIU | Paired frames |
+| --- | --- | --- | --- | --- |
+| 1.20.1 | Forge | [52287409674](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52287409674) | [52287404677](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52287404677) | [52288611426](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52288611426) |
+| 1.21.1 | NeoForge | [52288376971](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52288376971) | [52288372122](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52288372122) | [52289754936](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52289754936) |
+| 26.1.2 | NeoForge | [52288386899](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52288386899) | [52288381954](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52288381954) | [52289759693](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52289759693) |
+| 26.3 | NeoForge | [52288367129](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52288367129) | [52288361661](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52288361661) | [52289764520](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52289764520) |
+
