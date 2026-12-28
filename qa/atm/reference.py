@@ -2308,7 +2308,7 @@ def verify(plan, expected, output):
     elif plan["scenario"] == "memoryprompt":
         required.update(client.memoryprompt.SCREENS)
     elif plan["scenario"] in ("videopack", "videomods", "oculus", "sodiumonly"):
-        screens = client.videopack.screens(plan["minecraft"])
+        screens = client.videopack.screens(plan["minecraft"], plan["scenario"])
         required.update({key: screens[key] for key in client.PANELS[plan["scenario"]].FRAMES})
     elif plan["scenario"] == "oracle":
         required.update(client.oracle.SCREENS)

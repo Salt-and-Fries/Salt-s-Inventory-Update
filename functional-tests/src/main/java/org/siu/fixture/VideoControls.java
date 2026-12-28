@@ -31,7 +31,8 @@ public final class VideoControls {
             options = current.get();
             capture.accept("video-options");
         }, 14);
-        steps.add("video-sodium", () -> button("options.video"), () -> is(version.equals("1.20.1") ? "SodiumOptionsGUI" : "VideoSettingsScreen"), () -> {
+        steps.add("video-sodium", () -> button("options.video"), () -> is(scenario.equals("oculus")
+                ? "EmbeddiumVideoOptionsScreen" : version.equals("1.20.1") ? "SodiumOptionsGUI" : "VideoSettingsScreen"), () -> {
             video = current.get();
             capture.accept("video-sodium");
         }, 18);

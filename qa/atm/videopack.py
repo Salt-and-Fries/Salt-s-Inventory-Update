@@ -16,12 +16,13 @@ CHECKS = FRAMES | {"video-return", "video-pause", "video-exit", "video-close", "
 PROJECTS = {394468: "sodium", 447673: "sodium_extra", 455508: "iris", 915902: "euphoria_patcher", 1583035: "iris_search"}
 
 
-def screens(mc):
+def screens(mc, scenario):
     if mc != "1.20.1":
         return SCREENS
-    legacy = "me.jellysquid.mods.sodium.client.gui.SodiumOptionsGUI"
-    return dict(SCREENS, **{"video-sodium": legacy, "video-extra": legacy,
-                            "video-options": "net.minecraft.client.gui.screens.OptionsScreen"})
+    legacy = ("org.embeddedt.embeddium.gui.EmbeddiumVideoOptionsScreen" if scenario == "oculus"
+              else "me.jellysquid.mods.sodium.client.gui.SodiumOptionsGUI")
+    return {**SCREENS, "video-sodium": legacy, "video-extra": legacy,
+            "video-options": "net.minecraft.client.gui.screens.OptionsScreen"}
 
 
 def stage(mc, game):
