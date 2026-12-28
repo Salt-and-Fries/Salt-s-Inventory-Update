@@ -90,7 +90,7 @@ class FrameReview {
             boolean requester = label.matches("ae2-request-(tail-disabled|tail-restored|return)");
             boolean moddedConduit = label.matches("eio-conduit-(heat|chemical)(-changed|-return|-filter)?");
             boolean miner = label.startsWith("etech-miner-");
-            boolean options = label.matches("options-(mobs|search|drops|reopen)");
+            boolean options = label.matches("options-(mobs|search|drops|reopen|tiny)");
             boolean ioScene = label.equals("eio-control-io");
             boolean forgeFilters = files.contains("eio-entity_filter.png");
             boolean enderRows = forgeFilters
@@ -118,6 +118,12 @@ class FrameReview {
                 throw new IOException("Incomparable captures for " + label);
             var observation = "paired";
             if (label.startsWith("binder-")) observation = compareBinder(label, a, b);
+            if (label.startsWith("tiny-")) {
+                int original = goldFace(a, label);
+                int desktop = goldFace(b, label);
+                if (Math.abs(original - desktop) > 3) missing.add(label + " preview opacity differs from native");
+                observation = "gold face mean red minus blue " + original + " / " + desktop;
+            }
             if (label.equals("editor-packs") || label.equals("editor-refresh")) {
                 // The number of mod files in the gray description changes when SIU is present.
                 // Compare the white title, list headings, actual pack names and bottom controls.
@@ -146,8 +152,9 @@ class FrameReview {
             }
             if (options) {
                 boolean drops = label.equals("options-drops");
-                var original = optionLabels(a, drops);
-                var desktop = optionLabels(b, drops);
+                boolean fullWidth = drops || label.equals("options-tiny");
+                var original = optionLabels(a, fullWidth);
+                var desktop = optionLabels(b, fullWidth);
                 observation = "option pixels " + original.cardinality() + " / " + desktop.cardinality();
                 if (drops && Files.exists(REPORT.resolve("drops-title.txt"))) {
                     // Cloth's untranslated key is replaced with the mod name. Require the
@@ -583,6 +590,26 @@ class FrameReview {
         return " title " + key.cardinality() + " to " + title.cardinality() + " changed control pixels " + changes;
     }
 
+    private static int goldFace(BufferedImage frame, String label) throws IOException {
+        // The same stone backing is visible through a translucent block and
+        // disappears after placement. Sample inside the front face, above the crosshair.
+        int total = 0;
+        for (int y = 300; y < 400; y++)
+            for (int x = 550; x < 730; x++) {
+                int rgb = frame.getRGB(x, y);
+                total += (rgb >> 16 & 255) - (rgb & 255);
+            }
+        int mean = Math.round(total / 18000f);
+        boolean correct = switch (label) {
+            case "tiny-plain", "tiny-away" -> Math.abs(mean) < 5;
+            case "tiny-ghost", "tiny-return" -> mean > 15 && mean < 80;
+            case "tiny-place" -> mean >= 80;
+            default -> throw new IOException("Unexpected preview state " + label);
+        };
+        if (!correct) throw new IOException(label + " wrong block preview color " + mean);
+        return mean;
+    }
+
     private static String compareBinder(String label, BufferedImage original, BufferedImage desktop) throws IOException {
         if (label.equals("binder-target") || label.equals("binder-tooltip-reset")) {
             // The desktop hotbar and the original inventory have different origins.
@@ -689,10 +716,10 @@ class FrameReview {
         return "native missing pixels " + originalMissing + " matched publisher pixels " + matched;
     }
 
-    private static java.util.BitSet optionLabels(BufferedImage frame, boolean drops) {
+    private static java.util.BitSet optionLabels(BufferedImage frame, boolean fullWidth) {
         // Compare the solid foreground. The blurred world, hover description and YACL's
         // blinking search caret vary independently of the list in the left two thirds.
-        int width = drops ? frame.getWidth() : frame.getWidth() * 2 / 3;
+        int width = fullWidth ? frame.getWidth() : frame.getWidth() * 2 / 3;
         var labels = new java.util.BitSet();
         for (int y = 0; y < frame.getHeight(); y++) {
             for (int x = 0; x < width; x++) {
