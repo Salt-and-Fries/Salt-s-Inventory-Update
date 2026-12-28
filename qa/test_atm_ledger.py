@@ -33,6 +33,20 @@ class AtmLedgerTest(unittest.TestCase):
             self.assertTrue(any(pin["path"].startswith("shaderpacks/BSL_") for pin in files))
             self.assertEqual(sum(pin["path"].startswith("shaderpacks/Complementary") for pin in files), 2)
 
+    def test_shader_search_and_standalone_sodium_use_compatible_pairs(self):
+        for mc in ("26.1.2", "26.2"):
+            for loader in ("fabric", "neoforge"):
+                with self.subTest(mc=mc, loader=loader):
+                    renderer = client.videopack.inputs(mc, loader, sodium_only=True)
+                    iris = client.videopack.inputs(mc, loader)
+                    self.assertEqual({f["mod"].replace("-", "_") for f in renderer}, {"sodium", "sodium_extra"})
+                    self.assertEqual({f["mod"].replace("-", "_") for f in iris},
+                                     {"sodium", "sodium_extra", "iris", "euphoria_patcher", "iris_search"})
+                    for files, version, extra in ((renderer, "0.9.4", "0.9.6"), (iris, "0.9.2", "0.9.5")):
+                        names = {f["mod"].replace("-", "_"): f["filename"] for f in files}
+                        self.assertIn(version, names["sodium"])
+                        self.assertIn(extra, names["sodium_extra"])
+
     def test_shared_editor_actions_match_the_selected_loader_and_controls(self):
         for mc in client.editors.PROFILES:
             for fabric in (False, True):

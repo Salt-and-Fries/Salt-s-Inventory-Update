@@ -92,5 +92,7 @@ class Sodium:
     def stage(mc, game):
         files = inputs(mc, "neoforge", sodium_only=True)
         expected = {"sodium": "0.9.4+mc" + mc, "sodium_extra": "0.9.6+mc" + mc}
-        return catalogfiles.runtime(mc, "neoforge"), expected, {
-            "artifacts": [fabric.artifact(pin, game) for pin in files]}
+        # 26.1.2.99 embeds MixinExtras 0.5.4, which breaks on a published
+        # redirect before title. ATM11's 26.1.2.130 supplies 0.5.5.
+        runtime = pack.read_lock("atm11")["neoforge"] if mc == "26.1.2" else catalogfiles.runtime(mc, "neoforge")
+        return runtime, expected, {"artifacts": [fabric.artifact(pin, game) for pin in files]}
