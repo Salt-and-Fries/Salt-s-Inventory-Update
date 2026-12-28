@@ -97,20 +97,35 @@ public final class ModOptions {
                         () -> key(InputConstants.KEY_ESCAPE), this::atParent, () -> {}, 8);
             }
         }
+        moonFiles(steps, capture, "moonlight", "moon");
+        moonFiles(steps, capture, "dummmmmmy", "moon-dummy");
+        steps.add("moon-world", () -> parent.onClose(), () -> current.get() == null, () -> {}, 5);
+    }
+
+    private void moonFiles(HostedSteps steps, Consumer<String> capture, String mod, String label) {
         boolean files = !fabric || !version.equals("1.20.1");
-        if (files) steps.add("moon-files", () -> open("moonlight"), this::inEditor,
-                () -> capture.accept("moon-files"), 14);
-        for (String name : java.util.List.of("moon-settings", "moon-reopen")) {
+        if (files) steps.add(label + "-files", () -> open(mod), this::inEditor,
+                () -> capture.accept(label + "-files"), 14);
+        if (mod.equals("dummmmmmy") && !version.equals("1.20.1")) {
+            steps.add(label + "-swing", () -> {
+                var dummy = editor.children().stream().filter(widget -> widget.getClass().getSimpleName().equals("DummyShowcaseWidget"))
+                        .map(AbstractWidget.class::cast).findFirst().orElseThrow();
+                float before = (float) ConfiguredMenu.field(dummy, "swing");
+                click(dummy);
+                if ((float) ConfiguredMenu.field(dummy, "swing") <= before)
+                    throw new IllegalStateException("Click did not reach the dummy preview");
+            }, this::inEditor, () -> capture.accept(label + "-swing"), 2);
+        }
+        for (String name : java.util.List.of(label + "-settings", label + "-reopen")) {
             steps.add(name, () -> {
-                if (files) click(moonFile());
-                else open("moonlight");
+                if (files) click(moonFile(mod));
+                else open(mod);
             }, () -> files ? current.get() instanceof Screen view && view != editor && view != parent
                     && !view.children().isEmpty() : inEditor(), () -> capture.accept(name), 12);
-            steps.add(name.endsWith("reopen") ? "moon-close" : "moon-return",
+            steps.add(label + (name.endsWith("reopen") ? "-close" : "-return"),
                     () -> moonBack(CommonComponents.GUI_CANCEL), () -> files ? inEditor() : atParent(), () -> {}, 7);
         }
-        if (files) steps.add("moon-files-return", () -> moonBack(CommonComponents.GUI_BACK), this::atParent, () -> {}, 8);
-        steps.add("moon-world", () -> parent.onClose(), () -> current.get() == null, () -> {}, 5);
+        if (files) steps.add(label + "-files-return", () -> moonBack(CommonComponents.GUI_BACK), this::atParent, () -> {}, 8);
     }
 
     private void moonBack(net.minecraft.network.chat.Component label) {
@@ -122,7 +137,7 @@ public final class ModOptions {
         } else key(InputConstants.KEY_ESCAPE);
     }
 
-    private Button moonFile() {
+    private Button moonFile(String mod) {
         for (var child : editor.children()) {
             if (!(child instanceof net.minecraft.client.gui.components.AbstractSelectionList<?> list)) continue;
             for (Object row : list.children()) {
@@ -130,7 +145,7 @@ public final class ModOptions {
                     var button = (Button) ConfiguredMenu.field(row, "button");
                     // The development runtime also registers a Test file before Common and Client.
                     var file = (net.minecraft.network.chat.Component) ConfiguredMenu.field(row, "subtitle");
-                    if (button.active && button.visible && file.getString().startsWith("moonlight-client."))
+                    if (button.active && button.visible && file.getString().startsWith(mod + "-client."))
                         return button;
                 }
                 if (row.getClass().getSimpleName().equals("FileItem")) {

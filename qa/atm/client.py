@@ -1729,8 +1729,9 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
             frames.update(views)
             required.update(views)
             required.update(name + "-native" for name in views)
+            required.update(("moon-dummy-return", "moon-dummy-close"))
             if "moon-files" in views:
-                required.add("moon-files-return")
+                required.update(("moon-files-return", "moon-dummy-files-return"))
             if "moon-echo" in views:
                 required.update(("moon-echo-return", "moon-echo-close"))
         if scenario == "visualsettings":
