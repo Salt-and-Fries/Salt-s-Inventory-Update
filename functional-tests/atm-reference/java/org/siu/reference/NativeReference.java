@@ -381,6 +381,13 @@ final class NativeReference {
                         this::server, () -> pending.isDone(), name -> captureStandalone(name, ""), this::worldFrame);
         }
         if (plan.scenario.equals("catalogitems")) new CreativeSearch().catalog("catalogitems", CatalogProbe.catalogItems(loaded));
+        if (plan.scenario.equals("edgelights")) {
+            new CreativeSearch().catalog("edgelights", CatalogProbe.edgeLights(ReferenceLoader.FABRIC));
+            if (plan.minecraft.equals("1.21.1"))
+                new org.siu.fixture.EdgeEditor(() -> Client.screen(mc)).schedule(
+                        (name, start, ready, verify, ticks) -> steps.add(new Step(name, start, ready, ticks, verify)),
+                        this::server, () -> pending.isDone(), name -> captureStandalone(name, ""));
+        }
         if (plan.scenario.equals("jetpacks")) {
             var catalog = new CreativeSearch();
             if (ReferenceLoader.FABRIC) catalog.unregisteredJetpackTab();
@@ -5330,7 +5337,7 @@ final class NativeReference {
 
         private void catalog(String label, List<CatalogProbe> probes) {
             boolean transfer = label.equals("building") || label.equals("catalogitems") || label.equals("glassbrush")
-                    || label.equals("itemtabs") || label.equals("minerals") || label.equals("essences") || label.equals("jetpacks") || label.equals("variants");
+                    || label.equals("itemtabs") || label.equals("minerals") || label.equals("essences") || label.equals("jetpacks") || label.equals("edgelights") || label.equals("variants");
             boolean paged = label.equals("building") && org.siu.fixture.LightCategory.paged(plan.minecraft);
             var operators = label.equals("itemtabs") || paged ? new org.siu.fixture.CatalogItems.OperatorOption() : null;
             if (operators != null) steps.add(new Step(paged ? "lights-extra-tab" : "operator-disable",

@@ -72,6 +72,11 @@ public final class CatalogProbe {
         return new CatalogProbe(mod, mod, null, mod + ":" + item, query, false);
     }
 
+    public static List<CatalogProbe> edgeLights(boolean fabric) {
+        var edge = item("simplylight", "edge_light", "dynamic edge light (bottom)");
+        return fabric ? List.of(edge) : List.of(edge, item("luminax", "black_luminax_block", "black luminax block"));
+    }
+
     public static List<CatalogProbe> essences(String version) {
         // The NeoForge jars retain the old powder translation, but no longer register the item.
         var powders = version.equals("1.20.1") ? item("potionsmaster", "charcoal_powder", "charcoal powder")
@@ -204,7 +209,8 @@ public final class CatalogProbe {
 
     /** The gem shares a name with its storage block and Blue Bricks also matches Matte Blue Bricks. */
     public boolean locate(java.util.function.IntFunction<ItemStack> result) {
-        if (!label.equals("xycraft_world") && !label.equals("xycraft_override")) return found(result.apply(0));
+        if (!label.equals("xycraft_world") && !label.equals("xycraft_override") && !label.equals("luminax"))
+            return found(result.apply(0));
         var visible = new ArrayList<String>();
         int selected = -1;
         for (int i = 0; i < 45; i++) {

@@ -629,6 +629,9 @@ def selection(mc, scenario):
     elif scenario == "building":
         from . import building
         files = building.inputs(mc, "fabric")
+    elif scenario == "edgelights":
+        from . import edgelights
+        files = edgelights.inputs(mc, "fabric")
     elif scenario == "jetpacks":
         from . import jetpacks
         files = jetpacks.port(mc)

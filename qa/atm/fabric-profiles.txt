@@ -299,6 +299,7 @@ catalogitems-26.1.2-fabric
 catalogitems-26.2-fabric
 catalogitems-26.3-fabric
 jetpacks-1.20.1-fabric
+edgelights-1.20.1-fabric
 enchants-1.20.1-fabric
 enchants-1.21.1-fabric
 enchants-1.21.11-fabric
