@@ -1,5 +1,5 @@
 """Artifacts on each published loader, before Reliquified Artifacts replaces its items."""
-from . import building, catalogfiles, catalogitems, fabric, forge, relics
+from . import building, catalogfiles, catalogitems, curios, fabric, forge, wearables
 
 PROFILES = ("1.20.1", "1.21.1", "1.21.11", "26.1.2")
 FRAMES, CHECKS = catalogitems.transfers(("artifacts",))
@@ -16,6 +16,8 @@ def inputs(mc, loader):
         if mc == "1.20.1":
             files.extend(dict(project_id=project, version_id=release, filename=name, sha512=digest)
                          for project, release, name, digest in (fabric.ARCHITECTURY, fabric.TRINKETS))
+        elif mc == "1.21.1":
+            files.extend(wearables.fabric_inputs(mc))
     return files
 
 
@@ -23,13 +25,14 @@ def stage(mc, game):
     loader = "forge" if mc == "1.20.1" else "neoforge"
     files = inputs(mc, loader)
     expected = {file["mod"]: file["filename"][:-4].removesuffix("-" + loader).rsplit("-", 1)[1] for file in files}
+    runtime, release, receipt = curios.resolve(mc)
+    expected["curios"] = release
+    files.extend(dict(project_id=str(pin["project"]), version_id=str(pin["file"]),
+                      filename=pin["path"].split("/")[-1], sha512=pin["sha512"], size=pin["size"],
+                      curseforge=True) for pin in receipt["files"])
     if loader == "forge":
         project, file, name, size, digest = forge.ARCHITECTURY
-        curios, = (pin for pin in relics.FORGE if pin["project"] == 309927)
-        files.extend([dict(project_id=str(project), version_id=str(file), filename=name, sha512=digest,
-                           size=size, curseforge=True),
-                      dict(project_id=str(curios["project"]), version_id=str(curios["file"]),
-                           filename=curios["path"].split("/")[-1], sha512=curios["sha512"],
-                           size=curios["size"], curseforge=True)])
-        expected.update(architectury="9.2.14", curios="5.14.1+1.20.1")
-    return catalogfiles.runtime(mc, loader), expected, {"artifacts": [fabric.artifact(pin, game) for pin in files]}
+        files.append(dict(project_id=str(project), version_id=str(file), filename=name, sha512=digest,
+                          size=size, curseforge=True))
+        expected["architectury"] = "9.2.14"
+    return runtime, expected, {"artifacts": [fabric.artifact(pin, game) for pin in files]}

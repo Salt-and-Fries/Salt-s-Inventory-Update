@@ -60,7 +60,8 @@ public final class ArtifactGear {
                 () -> current.get() == parent, () -> {}, 5);
         steps.add("artifact-config", () -> show.accept(BuildingSettings.factory(version, fabric, "artifacts", parent)),
                 () -> DiscoveryTabs.settingsOpen(current.get(), true), () -> capture.accept("artifact-config"), 10);
-        steps.add("artifact-return", () -> ((Screen) current.get()).onClose(), () -> current.get() == parent, () -> {}, 5);
+        steps.add("artifact-return", () -> DiscoveryTabs.dismissSettings(current.get(), true, version),
+                () -> current.get() == parent, () -> {}, 5);
         steps.add("artifact-resume", () -> parent.onClose(), () -> current.get() == null, () -> {}, 6);
         steps.add("artifact-server", () -> {
             var stack = mc.player.inventoryMenu.getSlot(36).getItem().copy();
