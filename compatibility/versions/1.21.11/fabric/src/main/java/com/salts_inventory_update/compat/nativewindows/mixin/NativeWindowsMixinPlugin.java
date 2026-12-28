@@ -26,7 +26,8 @@ public final class NativeWindowsMixinPlugin implements IMixinConfigPlugin {
                     && (f.access & (Opcodes.ACC_PUBLIC | Opcodes.ACC_STATIC)) == (Opcodes.ACC_PUBLIC | Opcodes.ACC_STATIC));
         }
         if (mixin.endsWith(".ShrinkScaleMixin"))
-            return present("net.gigabit101.shrink.network.packets.PacketShrinkUpdate") && localScaleOnly(inspect(target));
+            return present("net.gigabit101.shrink.network.packets.PacketShrinkUpdate")
+                    && present("dev.architectury.networking.NetworkManager") && localScaleOnly(inspect(target));
         if (mixin.endsWith(".TrinketChiselMixin") && !present("com.supermartijn642.rechiseled.screen.ChiselContainer"))
             return false;
         return present(target);
