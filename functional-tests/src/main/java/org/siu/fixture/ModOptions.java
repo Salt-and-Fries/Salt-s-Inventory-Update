@@ -5,6 +5,7 @@ import java.util.function.Consumer;
 import java.util.function.Supplier;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.AbstractWidget;
+import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.client.gui.screens.PauseScreen;
@@ -107,13 +108,16 @@ public final class ModOptions {
                         () -> capture.accept("visual-files"), 10);
             }
             steps.add("visual-weather", () -> {
-                if (files) click(named("client"));
+                if (files) click(controlFor("client"));
                 else open("simple_weather");
-            }, () -> viewing(BuildingSettings.SECTION), () -> {
-                if (named("rain") == null || named("snow") == null)
-                    throw new IllegalStateException("Missing weather categories");
-                capture.accept("visual-weather");
-            }, 10);
+            }, this::weatherPage, () -> capture.accept("visual-weather"), 12);
+            for (var section : java.util.List.of("rain", "snow")) {
+                steps.add("visual-" + section, () -> click(controlFor(section)),
+                        () -> viewing(BuildingSettings.SECTION) && !weatherPage(),
+                        () -> capture.accept("visual-" + section), 10);
+                steps.add("visual-" + section + "-back", () -> key(InputConstants.KEY_ESCAPE),
+                        this::weatherPage, () -> {}, 9);
+            }
             steps.add("visual-return", () -> key(InputConstants.KEY_ESCAPE),
                     () -> files ? inEditor() : atParent(), () -> {}, 8);
             if (files) steps.add("visual-files-return", () -> key(InputConstants.KEY_ESCAPE), this::atParent, () -> {}, 9);
@@ -125,10 +129,23 @@ public final class ModOptions {
         return current.get() instanceof Screen view && view.getClass().getName().equals(type) && !view.children().isEmpty();
     }
 
-    private AbstractWidget named(String token) {
-        return BuildingSettings.widgets((Screen) current.get()).stream().filter(w -> w.active && w.visible
-                && w.getMessage().getString().toLowerCase(java.util.Locale.ROOT).contains(token))
-                .findFirst().orElse(null);
+    private boolean weatherPage() {
+        return viewing(BuildingSettings.SECTION) && controlFor("rain") != null && controlFor("snow") != null;
+    }
+
+    private AbstractWidget controlFor(String token) {
+        var widgets = BuildingSettings.widgets((Screen) current.get());
+        for (var label : widgets) {
+            if (!label.visible || label.getY() <= 0
+                    || !label.getMessage().getString().toLowerCase(java.util.Locale.ROOT).contains(token)) continue;
+            if (label instanceof Button && label.active) return label;
+            int center = label.getY() + label.getHeight() / 2;
+            for (var widget : widgets) {
+                if (widget instanceof Button && widget.active && widget.visible && widget.getX() > label.getX()
+                        && center >= widget.getY() && center < widget.getY() + widget.getHeight()) return widget;
+            }
+        }
+        return null;
     }
 
     private AbstractWidget help() {

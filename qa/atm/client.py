@@ -1721,7 +1721,7 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
             if "visual-modern" in views:
                 required.update(("visual-back", "visual-done"))
             if "visual-weather" in views:
-                required.add("visual-return")
+                required.update(("visual-return", "visual-rain-back", "visual-snow-back"))
             if "visual-files" in views:
                 required.add("visual-files-return")
         if scenario == "displaymods":
