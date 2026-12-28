@@ -12,9 +12,10 @@ public final class EnchantedPick {
         var pick = new ItemStack(Items.DIAMOND_PICKAXE);
         try {
             var enchantments = net.minecraft.world.item.enchantment.Enchantments.class;
-            var efficiency = enchantments.getField(version.equals("1.20.1") ? "BLOCK_EFFICIENCY" : "EFFICIENCY").get(null);
+            var name = version.equals("1.20.1") ? "BLOCK_EFFICIENCY" : "EFFICIENCY";
+            var efficiency = enchantments.getField(ObserverNames.field(enchantments, name)).get(null);
             if (version.equals("1.20.1")) {
-                ItemStack.class.getMethod("enchant", net.minecraft.world.item.enchantment.Enchantment.class, int.class)
+                ObserverNames.method(ItemStack.class, "enchant", net.minecraft.world.item.enchantment.Enchantment.class, int.class)
                         .invoke(pick, efficiency, 1);
             } else {
                 var key = net.minecraft.resources.ResourceKey.class;
@@ -23,7 +24,7 @@ public final class EnchantedPick {
                         .invoke(player.level().registryAccess(), net.minecraft.core.registries.Registries.ENCHANTMENT);
                 var holder = net.minecraft.core.Registry.class.getMethod(early ? "getHolderOrThrow" : "getOrThrow", key)
                         .invoke(registry, efficiency);
-                ItemStack.class.getMethod("enchant", net.minecraft.core.Holder.class, int.class).invoke(pick, holder, 1);
+                ObserverNames.method(ItemStack.class, "enchant", net.minecraft.core.Holder.class, int.class).invoke(pick, holder, 1);
             }
         } catch (ReflectiveOperationException error) {
             throw new IllegalStateException("Seeding Efficiency on a diamond pickaxe", error);
