@@ -20,7 +20,7 @@ gh run watch RUN_ID --exit-status
 | Suite | Scope |
 | --- | --- |
 | `validate` | Planner, API reference, source parity, 26.3 Fabric JUnit and both 26.3 Core JAR tasks |
-| `compatibility` | 26.3 Fabric Compatibility JUnit and NeoForge verification, including Curios layout and native AE2 symbols |
+| `compatibility` | 26.3 Fabric Compatibility JUnit and NeoForge verification, including Curios layout and native AE2 symbols. Use `jei-ingredients-1` or `jei-ingredients-26` to compile each loader and run the ingredient tests for the corresponding Minecraft series. |
 | `unit` | One Gradle test class or method, or one tracked Python test file. Supply `common:AutomaticContainerLayoutTest`, `controlify:model:WorkspaceSortGestureTest` or a target as shown above. |
 | `startup` | Launch the functional startup harness for one Minecraft and loader pair. A successful compiler exit alone cannot pass the job. |
 | `gameplay` | One exact source profile in Minecraft using Xvfb and software rendering |

@@ -13907,6 +13907,15 @@ public final class InWorldGameplayHarness {
                             return Math.abs(point[0] - x) < 1 && Math.abs(point[1] - y) < 1
                                     && call(screen(), "windowAt", x, y) == windowKind("JEI");
                         }, () -> hudPointerAt(4, 4), InWorldGameplayHarness::capture);
+                add("xp-owner", () -> {}, () -> xp.get() != null, () -> {
+                    var point = xp.get();
+                    var hit = call(screen(), "jeiEntryAt", windowKind("JEI"), point[0], point[1]);
+                    var entry = (com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserEntry) call(hit, "entry");
+                    var lines = com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserBridge.access()
+                            .tooltip(entry).stream().map(net.minecraft.network.chat.Component::getString).toList();
+                    check("xp-owner-once", lines.contains("Experience")
+                            && lines.stream().filter("ExperienceLib"::equals).count() == 1);
+                }, 5);
                 add("xp-close", InWorldGameplayHarness::closeWindows,
                         () -> nativeScreen() == null && sessions().isEmpty() && carried() == 0, () -> {}, 6);
                 add("xp-server", () -> server(() -> {

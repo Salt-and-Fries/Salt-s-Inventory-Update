@@ -3,7 +3,7 @@ from . import catalogfiles, fabric, jeitabs
 
 PROFILES = ("1.21.1", "26.1.2")
 FRAMES = {"xp-result", "xp-hover", "xp-reset"}
-CHECKS = FRAMES | {"xp-tab-selected", "xp-miss", "xp-return", "xp-close", "xp-server"}
+CHECKS = FRAMES | {"xp-tab-selected", "xp-owner-once", "xp-miss", "xp-return", "xp-close", "xp-server"}
 
 
 def stage(mc, game):

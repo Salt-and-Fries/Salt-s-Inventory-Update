@@ -5,11 +5,25 @@ import java.util.AbstractList;
 import java.util.LinkedList;
 import java.util.List;
 import java.util.RandomAccess;
+import java.util.Optional;
+import net.minecraft.network.chat.Component;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 class JeiIngredientsTest {
+    @Test void ownerRespectsProviderSettingsAndLeavesRendererLinesIntact() {
+        var owner = Component.literal("ExperienceLib").withStyle(net.minecraft.ChatFormatting.BLUE);
+        List<Component> lines = List.of(Component.literal("Experience"));
+        assertSame(lines, JeiIngredients.withOwner(lines, Optional.empty()));
+        var result = JeiIngredients.withOwner(lines, Optional.of(owner));
+        assertEquals(1, lines.size());
+        assertEquals(2, result.size());
+        assertSame(lines.get(0), result.get(0));
+        assertSame(owner, result.get(1));
+        assertSame(result, JeiIngredients.withOwner(result, Optional.of(Component.literal("ExperienceLib"))));
+    }
+
     private static final class Snapshot extends AbstractList<Integer> implements RandomAccess {
         int reads;
         @Override public int size() { return 10_000; }

@@ -1,6 +1,21 @@
 #!/usr/bin/env bash
 set -euo pipefail
 profile=$(jq -r '.inputs.profile // ""' "$GITHUB_EVENT_PATH")
+if [[ $profile == jei-ingredients-1 || $profile == jei-ingredients-26 ]]; then
+  # Keep each Gradle workspace to three Minecraft versions on the hosted runner.
+  if [[ $profile == jei-ingredients-1 ]]; then
+    targets=(1.20.1:{forge,fabric} {1.21.1,1.21.11}:{neoforge,fabric})
+  else
+    targets=({26.1.2,26.2,26.3}:{neoforge,fabric})
+  fi
+  args=()
+  for target in "${targets[@]}"; do
+    args+=(":compatibility:$target:test" --tests '*JeiIngredientsTest')
+  done
+  ./gradlew --no-daemon --max-workers=2 --continue "${args[@]}"
+  python .github/ci/junit-summary.py
+  exit 0
+fi
 if [[ $profile == ftb-sidebar ]]; then
   # Exercise the shared geometry and compile each native widget/input bridge.
   ./gradlew --no-daemon --max-workers=2 --continue \

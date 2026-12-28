@@ -792,7 +792,9 @@ final class RuntimeRecipeBrowserAccess implements RecipeBrowserNativeTransfer, R
         TooltipFlag flag = Minecraft.getInstance().options.advancedItemTooltips ? TooltipFlag.Default.ADVANCED : TooltipFlag.Default.NORMAL;
         // JEI 15.20 exposes no builder factory. Its builder overload delegates to this text
         // method, and a custom builder would require two additional removal-marked methods.
-        return renderer.getTooltip(ingredient, flag);
+        var lines = renderer.getTooltip(ingredient, flag);
+        var owner = this.<T>typedIngredient(entry).flatMap(this.runtime.getJeiHelpers().getModIdHelper()::getModNameForTooltip);
+        return JeiIngredients.withOwner(lines, owner);
     }
 
     private <T> IFocus<T> focus(RecipeBrowserEntry entry, RecipeBrowserMode mode) {

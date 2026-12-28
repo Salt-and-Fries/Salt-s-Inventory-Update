@@ -805,7 +805,9 @@ final class RuntimeRecipeBrowserAccess implements RecipeBrowserNativeTransfer, R
         IIngredientRenderer<T> renderer = this.manager().getIngredientRenderer(type);
         Minecraft minecraft = Minecraft.getInstance();
         TooltipFlag flag = minecraft.options.advancedItemTooltips ? TooltipFlag.Default.ADVANCED : TooltipFlag.Default.NORMAL;
-        return renderer.getTooltip(ingredient, Item.TooltipContext.of(minecraft.level), minecraft.player, flag);
+        var lines = renderer.getTooltip(ingredient, Item.TooltipContext.of(minecraft.level), minecraft.player, flag);
+        var owner = this.<T>typedIngredient(entry).flatMap(this.runtime.getJeiHelpers().getModIdHelper()::getModNameForTooltip);
+        return JeiIngredients.withOwner(lines, owner);
     }
 
     private <T> IFocus<T> focus(RecipeBrowserEntry entry, RecipeBrowserMode mode) {
