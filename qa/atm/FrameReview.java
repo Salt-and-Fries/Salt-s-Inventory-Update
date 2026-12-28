@@ -534,7 +534,10 @@ class FrameReview {
         for (int y = 0; y < frame.getHeight(); y++) {
             for (int x = 0; x < width; x++) {
                 int color = frame.getRGB(x, y) & 0xffffff;
-                if (color == 0xffffff || color == 0x55ff55 || color == 0xff5555)
+                // Legacy font shaders darken solid white to near-white (see labelCount).
+                // Keep the exact pixel positions, including the green and red toggle states.
+                if ((color & 0xf8f8f8) == 0xf8f8f8 || (color & 0xf8f8f8) == 0x50f850
+                        || (color & 0xf8f8f8) == 0xf85050)
                     labels.set(y * width + x);
             }
         }
