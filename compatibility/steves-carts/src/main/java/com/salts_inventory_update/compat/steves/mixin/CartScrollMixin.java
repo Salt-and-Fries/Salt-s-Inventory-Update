@@ -13,6 +13,20 @@ import vswe.stevescarts.entities.EntityMinecartModular;
 abstract class CartScrollMixin {
     @Shadow private EntityMinecartModular cart;
 
+    @Shadow private boolean isScrolling;
+    @Shadow protected abstract void scrollToMouse(double y);
+
+    // Vanilla consumes container drags before the publisher can update its scrollbar.
+    // Only take a gesture the native track already claimed on mouseDown.
+    @Inject(method = {"mouseDragged", "m_7979_"}, at = @At("HEAD"), cancellable = true)
+    private void siu$dragThumb(double x, double y, int button, double dx, double dy,
+                               CallbackInfoReturnable<Boolean> result) {
+        if (isScrolling) {
+            scrollToMouse(y);
+            result.setReturnValue(true);
+        }
+    }
+
     // The publisher divides by (content height - viewport height) even for an exact fit.
     @Inject(method = {"mouseScrolled", "m_6050_"}, at = @At("HEAD"), cancellable = true)
     private void siu$fixedViewport(CallbackInfoReturnable<Boolean> result) {

@@ -86,7 +86,9 @@ public final class SteveWindows extends CompactNativeTemplate<Void> {
             // Module coordinates and the draggable scrollbar are computed
             // against the full cart body, independent of installed modules.
             case "minecart" -> DesktopNativeLayout.builder()
-                    .keep("machine", new DesktopWindowBounds(5, 5, 468, 246), 0, 0)
+                    // ModuleBase.handleScroll exposes a full item starting at Y=4.
+                    // Its 18-pixel slot frame therefore reaches Y=3.
+                    .keep("machine", new DesktopWindowBounds(5, 3, 468, 248), 0, 0)
                     .hide(new DesktopWindowBounds(5, 169, 153, 12))
                     .hide(new DesktopWindowBounds(158, 173, 162, 76)).build();
             default -> throw new IllegalArgumentException(name);

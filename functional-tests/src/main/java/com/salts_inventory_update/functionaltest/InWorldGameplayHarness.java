@@ -40778,7 +40778,7 @@ public final class InWorldGameplayHarness {
             SteveCartFixture.freight(InWorldGameplayHarness::add, VersionInfo.MINECRAFT_VERSION, InWorldGameplayHarness::screen,
                     () -> currentSession().menu(),
                     (x, y) -> projectedPoint(new DesktopWindowBounds(x - 1, y - 1, 2, 2), -1),
-                    InWorldGameplayHarness::capture);
+                    InWorldGameplayHarness::capture, true);
             add("sc-delivered", () -> server(() -> SteveCartFixture.unloaded(serverLevel().getEntity(entity.get()), player())),
                     InWorldGameplayHarness::taskDone, () -> check("sc-freight-server", Boolean.TRUE.equals(task.join())), 5);
             // Discard below while this cart's session is still open.

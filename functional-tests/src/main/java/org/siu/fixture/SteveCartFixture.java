@@ -92,10 +92,19 @@ public final class SteveCartFixture {
 
     public static void freight(HostedSteps steps, String version, Supplier<Screen> current,
                                Supplier<AbstractContainerMenu> menu, BiFunction<Integer, Integer, double[]> point,
-                               Consumer<String> capture) {
+                               Consumer<String> capture, boolean desktop) {
         int[] source = {-1};
         Supplier<Object> cart = () -> WorkshopFixture.member(menu.get(), "cart");
         Supplier<Integer> scroll = () -> (int) WorkshopFixture.read(cart.get(), "getScrollY");
+        java.util.function.BiConsumer<Integer, Integer> seek = (from, to) -> {
+            var start = point.apply(458, from);
+            var end = point.apply(458, to);
+            HostedInput.drag(current.get(), version, start[0], start[1], end[0], end[1]);
+            // Stock container input may consume the drag. Use the publisher's track click
+            // for the original frame, while the desktop must land by drag alone.
+            if (!desktop && scroll.get() != (to > from ? 198 : 0))
+                HostedInput.click(current.get(), version, end[0], end[1]);
+        };
         steps.add("sc-hidden", () -> {
             source[0] = menu.get().slots.stream().filter(slot -> slot.getItem().is(Items.DIAMOND))
                     .findFirst().orElseThrow().index;
@@ -106,22 +115,16 @@ public final class SteveCartFixture {
             var pos = point.apply(220, 94);
             HostedInput.scroll(current.get(), version, pos[0], pos[1], -1);
         }, () -> scroll.get() > 0, () -> capture.accept("sc-wheel"), 6);
-        steps.add("sc-bottom", () -> {
-            var start = point.apply(458, 34);
-            var end = point.apply(458, 229);
-            HostedInput.drag(current.get(), version, start[0], start[1], end[0], end[1]);
-        }, () -> scroll.get() == 198 && menu.get().getSlot(source[0]).y > 0, () -> capture.accept("sc-bottom"), 10);
+        steps.add("sc-bottom", () -> seek.accept(34, 229),
+                () -> scroll.get() == 198 && menu.get().getSlot(source[0]).y > 0, () -> capture.accept("sc-bottom"), 10);
         steps.add("sc-freight-move", () -> {
             var slot = menu.get().getSlot(source[0]);
             var pos = point.apply(slot.x + 8, slot.y + 8);
             HostedInput.shiftClick(current.get(), version, pos[0], pos[1]);
         }, () -> menu.get().getSlot(source[0]).getItem().isEmpty() && delivered(Minecraft.getInstance().player),
                 () -> capture.accept("sc-freight-move"), 9);
-        steps.add("sc-top", () -> {
-            var start = point.apply(458, 227);
-            var end = point.apply(458, 20);
-            HostedInput.drag(current.get(), version, start[0], start[1], end[0], end[1]);
-        }, () -> scroll.get() == 0 && menu.get().getSlot(source[0]).y < 0, () -> capture.accept("sc-top"), 8);
+        steps.add("sc-top", () -> seek.accept(227, 20),
+                () -> scroll.get() == 0 && menu.get().getSlot(source[0]).y < 0, () -> capture.accept("sc-top"), 8);
     }
 
     public static void use(Minecraft mc, Entity entity) {

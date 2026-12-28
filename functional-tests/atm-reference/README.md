@@ -484,6 +484,21 @@ separate left buttons and a framed six-slot rail. The filled bucket,
 17 ingots and detached player inventory are visible together. The
 upstream opening failure still prevents a stock Forge visual comparison.
 
+For a narrower artwork comparison, Forge Omni Cells file `8050975`
+registers `MEStorageScreen` with the AE2 screen resource
+`terminals/portable_universal_cell.json`. Its fields match
+`terminals/portable_fluid_cell.json` from AE2 file `9357405`, including
+the portable cell title, three rows, fluid mode, base terminal, disabled
+autocrafting and tooltips while carrying an item. The
+[original portable fluid template](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52082618646)
+appears in `ae2-source` for Ars Énergistique. Compare it to
+`ae2-portable_omni_cell_256k` in the desktop run above. Both keep the
+cell spacing and controls left of the grid. The desktop has five rows,
+six sockets, an additional help control and search below the title.
+The original sample has three rows, three sockets and four buttons.
+This comparison covers the shared template only. The live Omni opening
+failure remains reproducible on the original client.
+
 ### Expanded AE naming and Forge teardown
 
 The [Forge original](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51193231992)

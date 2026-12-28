@@ -5459,7 +5459,7 @@ final class NativeReference {
             SteveCartFixture.freight((name, start, ready, verify, ticks) -> steps.add(new Step(name, start, ready, ticks, verify)),
                     plan.minecraft, () -> Client.screen(mc), () -> mc.player.containerMenu,
                     (x, y) -> new double[] {(int) screenField(containerScreen(), "leftPos") + x,
-                            (int) screenField(containerScreen(), "topPos") + y}, name -> capture(name, menu));
+                            (int) screenField(containerScreen(), "topPos") + y}, name -> capture(name, menu), false);
             steps.add(new Step("sc-delivered", () -> server(p -> require(
                     SteveCartFixture.unloaded(Client.level(p).getEntity(entity.get()), p), "Cart delivery mismatch")),
                     () -> pending.isDone(), 6, () -> {}));
