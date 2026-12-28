@@ -1,0 +1,108 @@
+package org.siu.fixture;
+
+import java.util.List;
+import java.util.function.BooleanSupplier;
+import java.util.function.Consumer;
+import java.util.function.IntConsumer;
+import java.util.function.Supplier;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.item.ItemStack;
+
+/** Follow the real Ars radial binding into both remote settings and read the saved modes back from the item. */
+public final class GlyphGear {
+    private final Minecraft mc = Minecraft.getInstance();
+    private final String version;
+    private final List<CatalogProbe> items;
+
+    public GlyphGear(String version) {
+        this.version = version;
+        var remote = sample("remote", "ars_controle", "remote", "remote");
+        var scroll = sample("scroll", "starbunclemania", "fluid_scroll_allow", "fluid scroll: allow");
+        items = version.equals("1.20.1") ? List.of(remote, scroll) : List.of(remote, scroll,
+                sample("focus", "ars_elemancy", "cinder_focus", "focus of cinder"),
+                sample("relay", "ars_controle", "portable_brazier_relay", "portable brazier relay"));
+    }
+
+    private static CatalogProbe sample(String name, String mod, String id, String query) {
+        return new CatalogProbe("glyph-" + name, mod, null, mod + ":" + id, query, false);
+    }
+
+    public List<CatalogProbe> items() { return items; }
+
+    public void schedule(HostedSteps steps, Consumer<Consumer<ServerPlayer>> server, BooleanSupplier done,
+                         Runnable open, BooleanSupplier ready, IntConsumer hover, Runnable close,
+                         Supplier<Screen> current, Consumer<String> capture) {
+        steps.add("glyph-open", open, ready, () -> {}, 8);
+        for (int i = 0; i < items.size(); i++) {
+            int index = i;
+            String label = items.get(i).label + "-inspect";
+            steps.add(label, () -> hover.accept(index), ready, () -> {
+                var stack = mc.player.inventoryMenu.getSlot(36 + index).getItem();
+                if (!items.get(index).matches(stack) || stack.getCount() != 1)
+                    throw new IllegalStateException("Unexpected stack at " + label);
+                if (index == 0 && !version.equals("1.20.1")) checkModes("First", "Single");
+                capture.accept(label);
+            }, 10);
+        }
+        steps.add("glyph-stowed", close, () -> current.get() == null, () -> {}, 8);
+        checkServer(steps, "glyph-server", server, done);
+        if (version.equals("1.20.1")) return;
+        var page = ArsFixture.Page.RADIAL;
+        for (boolean shift : new boolean[]{false, true}) {
+            String label = shift ? "glyph-last" : "glyph-multiple";
+            if (shift) steps.add(label + "-sneak", () -> HostedInput.shift(true),
+                    () -> mc.player.isShiftKeyDown(), () -> {}, 4);
+            steps.add(label + "-open", () -> page.open(mc, BlockPos.ZERO),
+                    () -> OccultGuide.displayed(mc, current.get(), page.type(version)), () -> {
+                        if (shift) HostedInput.shift(false);
+                    }, 11);
+            // The two sectors face down and up, with an inner radius of 45 and outer radius of 90.
+            steps.add(label, () -> {
+                var wheel = current.get();
+                HostedInput.moveWindow(mc, version, wheel.width / 2., wheel.height / 2. - 65);
+            }, () -> Integer.valueOf(1).equals(WorkshopFixture.member(current.get(), "selectedItem")),
+                    () -> capture.accept(label), 9);
+            var before = new ItemStack[1];
+            steps.add(label + "-apply", () -> {
+                before[0] = mc.player.getMainHandItem().copy();
+                var wheel = current.get();
+                HostedInput.clickWindow(mc, version, wheel.width / 2., wheel.height / 2. - 65);
+            }, () -> current.get() == null && !ItemStack.matches(before[0], mc.player.getMainHandItem()), () -> {}, 7);
+            steps.add(label + "-reopen", open, ready, () -> {}, 8);
+            steps.add(label + "-saved", () -> hover.accept(0), ready, () -> {
+                checkModes(shift ? "Last" : "First", "Multiple");
+                capture.accept(label + "-saved");
+            }, 10);
+            steps.add(label + "-close", close, () -> current.get() == null, () -> {}, 7);
+            checkServer(steps, label + "-server", server, done);
+        }
+    }
+
+    private void checkModes(String lock, String selection) {
+        var lines = Screen.getTooltipFromItem(mc, mc.player.getMainHandItem()).stream().map(Component::getString).toList();
+        if (!lines.contains("Locking " + lock) || !lines.contains(selection + " Selection"))
+            throw new IllegalStateException("Unexpected remote modes " + lines);
+    }
+
+    private void checkServer(HostedSteps steps, String label, Consumer<Consumer<ServerPlayer>> server, BooleanSupplier done) {
+        steps.add(label, () -> {
+            var menu = mc.player.inventoryMenu;
+            var copies = java.util.stream.IntStream.range(0, items.size())
+                    .mapToObj(i -> menu.getSlot(36 + i).getItem().copy()).toList();
+            server.accept(player -> {
+                var inventory = player.inventoryMenu;
+                if (player.containerMenu != inventory || !inventory.getCarried().isEmpty())
+                    throw new IllegalStateException("Open menu or carried item after " + label);
+                for (int i = 0; i < items.size(); i++) {
+                    var stack = inventory.getSlot(36 + i).getItem();
+                    if (!items.get(i).matches(stack) || stack.getCount() != 1 || !ItemStack.matches(stack, copies.get(i)))
+                        throw new IllegalStateException("Server mismatch at glyph slot " + i);
+                }
+            });
+        }, done, () -> {}, 6);
+    }
+}

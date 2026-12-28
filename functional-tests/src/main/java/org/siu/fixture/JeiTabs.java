@@ -95,9 +95,7 @@ public enum JeiTabs {
             return mods.containsKey("ars_unification") ? List.of(SOURCELINK, CUTTING, FLATTEN) : List.of(SOURCELINK);
         if (mods.containsKey("treetap") || mods.containsKey("cobblegengalore")) {
             var pages = new ArrayList<JeiTabs>();
-            if (mods.containsKey("starbunclemania"))
-            return mods.containsKey("ars_unification") ? List.of(SOURCELINK, CUTTING, FLATTEN) : List.of(SOURCELINK);
-        if (mods.containsKey("treetap")) pages.add(TAP);
+            if (mods.containsKey("treetap")) pages.add(TAP);
             if (mods.containsKey("cobblegengalore")) pages.add(COBBLE);
             if (mods.containsKey("hardenedarmadillos")) pages.add(SCUTE);
             return pages;
