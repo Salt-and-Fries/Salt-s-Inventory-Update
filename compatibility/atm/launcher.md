@@ -47,3 +47,39 @@ names and addresses to survive recreation and restore the two offline
 responses. The chooser does not receive credentials. Auth Me can report
 invalid credentials while checking a temporary development session.
 No live authentication, Realms connection or account swap is claimed.
+
+## Memory Settings
+
+The [hosted scenario](../../qa/atm/memoryprompt.py) gives the publisher's
+Cupboard configuration a disposable upper threshold of 1,024 MB. The real
+heap stays large enough for Minecraft. The publisher then shows its native
+warning at startup. Verify the configured number in the message, locate the
+active guide and stop-reminding controls, press Proceed and wait for the
+title screen. Join the world and reopen inventory after a resource reload.
+The test never opens the external guide or changes the saved reminder
+preference. It does not simulate a low-memory OS dialog or an exhausted heap.
+
+Only Fabric 1.20.1 release `1.20.1-6.0` hooks font reload instead of just
+startup. In [52246982540](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52246982540) its warning displaced inventory after Proceed.
+The first registration attempt [52248794060](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52248794060) also ran under an unrelated
+mixin package because the loader plugin serves multiple configurations.
+[The final client hook](../../compatibility/versions/1.20.1/fabric/src/main/java/com/salts_inventory_update/compat/nativewindows/mixin/MemorySettingsReloadMixin.java) has an explicit registration,
+checks the exact release, and leaves an active world screen in place if
+the warning is requested during the loading overlay. The normal launch
+decision stays with Memory Settings. The affected release passed at
+`8e44bbbe4` as did the profile without Memory Settings in [52249581217](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52249581217).
+The NeoForge 1.21.1 reference displays a missing space in the original
+warning prose. The controls remain separate and usable.
+
+| Minecraft | Loader | Original | Packaged SIU | Paired frames |
+| --- | --- | --- | --- | --- |
+| 1.20.1 | Forge | [52245880679](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52245880679) | [52245875937](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52245875937) | [52247367575](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52247367575) |
+| 1.21.1 | NeoForge | [52245862605](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52245862605) | [52245858057](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52245858057) | [52246658066](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52246658066) |
+| 26.1.2 | NeoForge | [52245871424](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52245871424) | [52245867020](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52245867020) | [52246662624](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52246662624) |
+| 26.2 | NeoForge | [52246968330](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52246968330) | [52246963623](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52246963623) | [52248431960](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52248431960) |
+| 26.3 | NeoForge | [52246978043](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52246978043) | [52246973275](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52246973275) | [52248437194](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52248437194) |
+| 1.20.1 | Fabric | [52246987199](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52246987199) | [52249576894](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52249576894) | [52250536501](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52250536501) |
+| 1.21.1 | Fabric | [52246996603](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52246996603) | [52246991874](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52246991874) | [52248442199](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52248442199) |
+| 26.1.2 | Fabric | [52247005601](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52247005601) | [52247001111](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52247001111) | [52248447374](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52248447374) |
+| 26.2 | Fabric | [52247014800](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52247014800) | [52247010230](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52247010230) | [52248452380](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52248452380) |
+| 26.3 | Fabric | [52245890178](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52245890178) | [52245885474](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52245885474) | [52246667266](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52246667266) |
