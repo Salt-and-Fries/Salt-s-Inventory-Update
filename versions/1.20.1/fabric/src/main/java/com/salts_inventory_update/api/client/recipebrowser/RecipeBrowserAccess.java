@@ -59,6 +59,11 @@ public interface RecipeBrowserAccess {
 
     void renderRecipe(GuiGraphicsExtractor graphics, RecipeBrowserRecipe recipe, int x, int y, int mouseX, int mouseY);
 
+    /** Called with the layout already positioned. Return a pin only for a held modifier and multiple choices. */
+    default @Nullable RecipeIngredientOptions<GuiGraphicsExtractor> pinRecipeOptions(RecipeBrowserRecipe recipe, int x, int y) {
+        return null;
+    }
+
     void renderRecipeOverlays(GuiGraphicsExtractor graphics, RecipeBrowserRecipe recipe, int x, int y, int mouseX, int mouseY);
 
     /** Draw a provider widget tooltip after recipe contents; true consumes the tooltip. */

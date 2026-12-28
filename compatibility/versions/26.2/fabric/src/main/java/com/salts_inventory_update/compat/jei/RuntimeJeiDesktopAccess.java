@@ -26,6 +26,7 @@ import com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserTabKind;
 import com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserNativeTransfer;
 import com.salts_inventory_update.compat.recipebrowser.NativeRecipeMenu;
 import com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserGhostTargets;
+import com.salts_inventory_update.api.client.recipebrowser.RecipeIngredientOptions;
 import com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserTransferPlan;
 import com.salts_inventory_update.compat.nativewindows.NativeCraftingJei;
 import com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserTransferRect;
@@ -83,6 +84,7 @@ final class RuntimeRecipeBrowserAccess implements RecipeBrowserNativeTransfer, R
     private static final int RECENT_HISTORY_LIMIT = 64;
     private static final boolean JEI_TRANSFER_DEBUG = Boolean.getBoolean("salts_inventory_update.jeiTransferDebug");
     private final IJeiRuntime runtime;
+    private final @Nullable JeiIngredientOptions<GuiGraphicsExtractor> options;
     private final @Nullable JeiBrowserState browser;
     private final JeiCategoryIcons categoryIcons = new JeiCategoryIcons();
     private final List<RecipeBrowserEntry> recentEntries = new ArrayList<>();
@@ -91,6 +93,7 @@ final class RuntimeRecipeBrowserAccess implements RecipeBrowserNativeTransfer, R
 
     RuntimeRecipeBrowserAccess(IJeiRuntime runtime) {
         this.runtime = runtime;
+        this.options = JeiIngredientOptions.connect(runtime, GuiGraphicsExtractor.class, graphics -> graphics, this::wrapTypedIngredient);
         this.browser = JeiBrowserState.connect(runtime, false);
     }
 
@@ -275,6 +278,11 @@ final class RuntimeRecipeBrowserAccess implements RecipeBrowserNativeTransfer, R
         IRecipeLayoutDrawable<?> layout = this.castRecipeLayout(recipe.layout());
         layout.setPosition(x, y);
         layout.drawRecipe(graphics, mouseX, mouseY);
+    }
+
+    @Override
+    public @Nullable RecipeIngredientOptions<GuiGraphicsExtractor> pinRecipeOptions(RecipeBrowserRecipe recipe, int x, int y) {
+        return options == null ? null : options.open(this.castRecipeLayout(recipe.layout()), x, y);
     }
 
     @Override

@@ -10780,6 +10780,51 @@ public final class InWorldGameplayHarness {
             clickAt(x, y);
         }
 
+        private static Object pin() { return field(screen(), "recipePin"); }
+
+        static void choices(JeiTabs page) {
+            var name = page.label + "-pin";
+            double[] target = new double[2];
+            Object[] selected = new Object[1];
+            add(name, () -> {
+                if (page == JeiTabs.CRAFT) {
+                    var area = call(call(call(first(), "recipe"), "layout"), "getRect");
+                    hudPointerAt((int) call(area, "getX") + 9, (int) call(area, "getY") + 9);
+                }
+                HostedInput.shift(true);
+            }, () -> (boolean) call(pin(), "active"), () -> capture(name), 8);
+            add(name + "-hover", () -> {
+                // Locate an actual cell in JEI's positioned grid, including pins outside the browser.
+                Object grid = pin();
+                for (int y = 5; y < mc.getWindow().getGuiScaledHeight(); y += 10) {
+                    for (int x = 5; x < mc.getWindow().getGuiScaledWidth(); x += 10) {
+                        if (!(boolean) call(grid, "contains", (double) x, (double) y)) continue;
+                        var entry = call(grid, "ingredient", (double) x, (double) y);
+                        if (entry == null) continue;
+                        if (!(call(entry, "ingredient") instanceof ItemStack stack)
+                                || (page == JeiTabs.FIREWORK ? !stack.is(Items.FIREWORK_ROCKET)
+                                : !stack.is(net.minecraft.tags.ItemTags.PLANKS)))
+                            throw new IllegalStateException("Unexpected pinned option " + entry);
+                        selected[0] = entry;
+                        target[0] = x;
+                        target[1] = y;
+                        hudPointerAt(x, y);
+                        return;
+                    }
+                }
+                throw new IllegalStateException("No selectable ingredient cells");
+            }, () -> selected[0].equals(call(pin(), "ingredient", target[0], target[1])), () -> capture(name + "-hover"), 6);
+            add(name + "-cancel", () -> {
+                mouse("mouseClicked", target[0], target[1], left(), 0, 0);
+                mouse("mouseReleased", 10., 10., left(), 0, 0);
+            }, () -> (boolean) call(pin(), "active") && carried() == 0, () -> {}, 4);
+            add(name + "-select", () -> {
+                try { clickAt(target[0], target[1]); }
+                finally { HostedInput.shift(false); }
+            }, () -> selected[0].equals(field(windowKind("JEI"), "jeiFocusEntry"))
+                    && !(boolean) call(pin(), "active") && carried() == 0, () -> capture(name + "-select"), 6);
+        }
+
         private static boolean tabHasTable(String kind) {
             var provider = com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserBridge.access();
             var tab = provider.tabs().stream().filter(t -> t.kind().name().equals(kind)).findFirst().orElseThrow();
@@ -10879,6 +10924,7 @@ public final class InWorldGameplayHarness {
                 () -> (net.minecraft.client.gui.screens.Screen) nativeScreen(),
                 InWorldGameplayHarness::hudPointerAt, InWorldGameplayHarness::capture);
         if (page == JeiTabs.CRAFT) RecipePreferences.schedule();
+        if (page == JeiTabs.CRAFT || page == JeiTabs.FIREWORK) RecipePreferences.choices(page);
         if (page == JeiTabs.BREED || page == JeiTabs.TEMPLATE) {
             page.controls(InWorldGameplayHarness::add, layout, (x, y) -> {
                 hudPointerAt(x, y);

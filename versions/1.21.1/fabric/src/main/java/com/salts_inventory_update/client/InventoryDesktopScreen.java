@@ -946,6 +946,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
     private @Nullable InventoryWindow editingJeiSearchWindow;
     private @Nullable RecipeBrowserAccess searchOverlayOwner;
     private @Nullable RecipeBrowserSearchOverlay searchOverlay;
+    private final RecipeOptionPin<GuiGraphicsExtractor> recipePin = new RecipeOptionPin<>();
     private @Nullable InventoryWindow popupWindow;
     private @Nullable CreativeModeTab rememberedCreativeTab;
     private @Nullable CreativeTabLayout<CreativeModeTab> cachedCreativeTabs;
@@ -3254,6 +3255,8 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
     public void render(GuiGraphics rawGraphics, int mouseX, int mouseY, float tickProgress) {
         this.refreshAttachedWindows();
         GuiGraphicsExtractor graphics = GuiGraphicsExtractor.wrap(rawGraphics);
+        this.recipePin.beginFrame();
+        if (this.cameraControl || !this.sharedCarried.isEmpty() || this.apiModalWindow() != null) this.recipePin.clear();
         int uiMouseX = this.cameraControl ? Integer.MIN_VALUE : mouseX;
         int uiMouseY = this.cameraControl ? Integer.MIN_VALUE : mouseY;
         // Detached hotbar and offhand slots sit behind desktop windows.
@@ -3386,6 +3389,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
         try {
         this.enforceApiModal();
         if (this.dismissApiOutsidePress(event.x(), event.y())) return true;
+        if (this.apiModalWindow() == null && this.recipePin.press(event.button(), event.x(), event.y())) return true;
         DesktopDebug.trace(
             "client mouse down desktop={} button={} double={} x={} y={} carried={} hotbarOnly={} windows={} hover={}",
             this.desktopId,
@@ -3715,6 +3719,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
         if (inputPreview != null) inputPreview.begin();
         try {
         this.enforceApiModal();
+        if (this.recipePin.drag(event.button(), event.y())) return true;
         if (event.button() == GLFW.GLFW_MOUSE_BUTTON_LEFT && this.updateIngredientDrag(event.x(), event.y(), false)) return true;
         if (this.cameraControl) {
             return true;
@@ -3847,6 +3852,15 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
         // Release the world action even if a UI control consumes the mouse-up.
         if (event.button() == org.lwjgl.glfw.GLFW.GLFW_MOUSE_BUTTON_RIGHT) this.stopWorldUse();
         this.enforceApiModal();
+        if (this.recipePin.captured(event.button())) {
+            var choice = this.recipePin.release(event.x(), event.y());
+            if (choice != null && this.apiModalWindow() == null) {
+                var browser = this.showJeiWindowForLookup();
+                if (browser != null) this.navigateToJeiRecipeView(browser, choice,
+                        event.button() == 0 ? RecipeBrowserMode.RECIPES : RecipeBrowserMode.USES);
+            }
+            return true;
+        }
         if (event.button() == GLFW.GLFW_MOUSE_BUTTON_LEFT && this.updateIngredientDrag(event.x(), event.y(), true)) return true;
         if (this.mouseTweaksState != null && this.mouseTweaksState.skipRightRelease
             && event.button() == org.lwjgl.glfw.GLFW.GLFW_MOUSE_BUTTON_RIGHT) {
@@ -5358,6 +5372,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
             return true;
         }
 
+        if (this.apiModalWindow() == null && this.recipePin.scroll(x, y, scrollY)) return true;
         boolean itemScroll = ItemSelections.active() || ItemVariants.active();
         SlotHit hoveredSlot = itemScroll || !this.sessions.isEmpty() ? this.slotAt(x, y) : null;
         if (itemScroll && this.scrollItemEntry(hoveredSlot, scrollX, scrollY)) return true;
@@ -5672,6 +5687,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
         double mouseX = this.scaledMouseX();
         double mouseY = this.scaledMouseY();
 
+        if (this.recipePin.contains(mouseX, mouseY)) return this.recipePin.ingredient(mouseX, mouseY);
         RecipeBrowserEntry expandedViewEntry = this.recipeBrowserViewEntryAt(mouseX, mouseY);
         if (expandedViewEntry != null) {
             return expandedViewEntry;
@@ -12725,6 +12741,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
     }
 
     private void updateSearchOverlay(@Nullable RecipeBrowserAccess owner) {
+        if (owner != this.searchOverlayOwner) this.recipePin.clear();
         if (this.searchOverlayOwner == owner) return;
         if (this.searchOverlay != null) this.searchOverlay.closed();
         this.searchOverlayOwner = owner;
@@ -13170,6 +13187,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
             return;
         }
 
+        this.recipePin.retain(placements);
         JeiRecipeLayoutPlacement hovered = null;
         for (JeiRecipeLayoutPlacement placement : placements) {
             try {
@@ -13213,8 +13231,12 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
                 DesktopDebug.warn("client JEI recipe transfer highlight failed desktop={} window={} index={} reason={}", this.desktopId, window.debugName(), transferHit.placement().index(), exception.toString());
             }
         }
-        if (hovered != null) {
+        if (hovered != null && !this.recipePin.active()) {
             try {
+                if (this.sharedCarried.isEmpty() && this.apiModalWindow() == null && this.windowAt(mouseX, mouseY) == window) {
+                    this.recipePin.open(hovered, access.pinRecipeOptions(hovered.recipe(), mouseX, mouseY));
+                    if (this.recipePin.active()) return;
+                }
                 access.renderRecipeOverlays(graphics, hovered.recipe(), hovered.x(), hovered.y(), mouseX, mouseY);
             } catch (RuntimeException exception) {
                 DesktopDebug.warn("client JEI recipe overlay failed desktop={} window={} index={} reason={}", this.desktopId, window.debugName(), hovered.index(), exception.toString());
@@ -13576,6 +13598,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
     }
 
     private void clearJeiRecipeView(InventoryWindow window) {
+        this.recipePin.clear();
         if (this.draggingJeiRecipeLayoutWindow == window) {
             this.clearJeiRecipeLayoutDrag();
         }
@@ -13602,6 +13625,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
     }
 
     private void enterJeiRecipeView(InventoryWindow window, RecipeBrowserEntry entry, RecipeBrowserMode mode) {
+        this.recipePin.clear();
         if (mode == RecipeBrowserMode.INGREDIENTS) {
             this.leaveJeiRecipeView(window);
             return;
@@ -18295,6 +18319,11 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
             this.apiUpdateTooltipState(window, mouseX, mouseY, tooltipEligible && window == hoveredWindow);
         }
 
+        if (this.recipePin.draw(graphics, mouseX, mouseY)) {
+            var choice = this.recipePin.ingredient(mouseX, mouseY);
+            if (choice != null) graphics.setComponentTooltipForNextFrame(this.font, this.jeiAccess().tooltip(choice), mouseX, mouseY);
+            return;
+        }
         if (this.extractWindowControlTooltip(graphics, mouseX, mouseY)) {
             return;
         }

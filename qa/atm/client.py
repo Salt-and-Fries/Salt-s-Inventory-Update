@@ -1838,6 +1838,10 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
             if "effects-colors" in pages:
                 required.update(f"effects-{kind}-{step}" for kind in ("health", "absorption")
                                 for step in ("focus", "invalid", "restore", "close"))
+        if scenario in ("jeitabs", "jeistuff"):
+            pin = "tabs-craft-pin" if scenario == "jeitabs" else "tabs-firework-pin"
+            frames.update((pin, pin + "-hover", pin + "-select"))
+            required.update((pin, pin + "-hover", pin + "-cancel", pin + "-select"))
         if scenario == "jeitabs":
             views = jeitabs.views(mc, loader)
             frames.update(("tabs-adjust", "tabs-grow", "tabs-craft", "desktop-saved-recipe"))

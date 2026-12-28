@@ -14,6 +14,7 @@ import java.util.Set;
 import com.mojang.blaze3d.platform.InputConstants;
 import com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserNativeTransfer;
 import com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserGhostTargets;
+import com.salts_inventory_update.api.client.recipebrowser.RecipeIngredientOptions;
 import com.salts_inventory_update.compat.recipebrowser.RecipeOrder;
 import com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserCategory;
 import com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserEntry;
@@ -81,6 +82,7 @@ final class RuntimeRecipeBrowserAccess implements RecipeBrowserNativeTransfer, R
     private static final int RECENT_HISTORY_LIMIT = 64;
     private static final boolean JEI_TRANSFER_DEBUG = Boolean.getBoolean("salts_inventory_update.jeiTransferDebug");
     private final IJeiRuntime runtime;
+    private final @Nullable JeiIngredientOptions<GuiGraphicsExtractor> options;
     private final @Nullable JeiBrowserState browser;
     private final JeiCategoryIcons categoryIcons = new JeiCategoryIcons();
     private final List<RecipeBrowserEntry> recentEntries = new ArrayList<>();
@@ -89,6 +91,7 @@ final class RuntimeRecipeBrowserAccess implements RecipeBrowserNativeTransfer, R
 
     RuntimeRecipeBrowserAccess(IJeiRuntime runtime) {
         this.runtime = runtime;
+        this.options = JeiIngredientOptions.connect(runtime, net.minecraft.client.gui.GuiGraphics.class, GuiGraphicsExtractor::unwrap, this::wrapTypedIngredient);
         this.browser = JeiBrowserState.connect(runtime, false);
     }
 
@@ -273,6 +276,11 @@ final class RuntimeRecipeBrowserAccess implements RecipeBrowserNativeTransfer, R
         IRecipeLayoutDrawable<?> layout = this.castRecipeLayout(recipe.layout());
         layout.setPosition(x, y);
         layout.drawRecipe(graphics.unwrap(), mouseX, mouseY);
+    }
+
+    @Override
+    public @Nullable RecipeIngredientOptions<GuiGraphicsExtractor> pinRecipeOptions(RecipeBrowserRecipe recipe, int x, int y) {
+        return options == null ? null : options.open(this.castRecipeLayout(recipe.layout()), x, y);
     }
 
     @Override
