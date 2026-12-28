@@ -13,6 +13,7 @@ import os
 from pathlib import Path
 import re
 import subprocess
+import tempfile
 import zipfile
 
 
@@ -243,6 +244,36 @@ def verify_resources(source, mapped, label=None):
                 assert original.read(name) == output.read(name), f"Remapping changed mod resource: {label}!{name}"
 
 
+# Crash Assistant 1.11.12 for Forge bundles two repeated empty directory
+# records in its desktop reporter. InstallerTools rewrites even that child JAR.
+CRASH_ASSISTANT_SHA512 = ("ec1e471ce72c5e920d110ef38ba6bb2d256fdca62e1a4edde1761021b394e407"
+                          "17943af53e64a57e332e1d2aea8fc8666d88bb8ca7bc624d526ecfc460535f3d")
+
+
+def stage_reporter(source, staged):
+    child = "META-INF/jarjar/app.jar"
+    directories = {"META-INF/versions/", "META-INF/versions/9/"}
+    with zipfile.ZipFile(source) as original, zipfile.ZipFile(staged, "x") as output:
+        for entry in original.infolist():
+            data = original.read(entry)
+            if entry.filename == child:
+                buffer = io.BytesIO()
+                with zipfile.ZipFile(io.BytesIO(data)) as app, zipfile.ZipFile(buffer, "w") as cleaned:
+                    for item in app.infolist():
+                        payload = app.read(item)
+                        if item.filename in cleaned.NameToInfo:
+                            if payload or item.filename not in directories:
+                                raise ValueError("Unexpected duplicate reporter entry " + item.filename)
+                            directories.remove(item.filename)
+                        else:
+                            cleaned.writestr(item, payload)
+                data = buffer.getvalue()
+            output.writestr(entry, data)
+    if directories:
+        raise ValueError("Missing duplicate reporter directories")
+    verify_resources(source, staged)
+
+
 def remap(java, tool, mappings, sources, output, evidence, asm=None):
     launcher = [str(java), "-jar", str(tool)]
     if asm is not None:
@@ -259,11 +290,17 @@ def remap(java, tool, mappings, sources, output, evidence, asm=None):
     for source in sources:
         before = digest(source)
         mapped = output / source.name
-        subprocess.run([*launcher, "--input", str(source), "--output", str(mapped),
-                        "--task", "SRG_TO_MCP", "--mcp", str(mappings), "--strip-signatures"], check=True)
-        assert digest(source) == before, f"Original artifact changed: {source}"
         sha512 = digest(source, "sha512")
         supplemental = {}
+        with tempfile.TemporaryDirectory() as temp:
+            installer_input = source
+            if sha512 == CRASH_ASSISTANT_SHA512:
+                installer_input = Path(temp) / source.name
+                stage_reporter(source, installer_input)
+                supplemental["deduplicated_reporter_input_sha256"] = digest(installer_input)
+            subprocess.run([*launcher, "--input", str(installer_input), "--output", str(mapped),
+                            "--task", "SRG_TO_MCP", "--mcp", str(mappings), "--strip-signatures"], check=True)
+        assert digest(source) == before, f"Original artifact changed: {source}"
         selectors = (embedded_selectors(source, *ANNOTATION_MANIFESTS[sha512])
                      if sha512 in ANNOTATION_MANIFESTS else PINNED_SELECTORS.get(sha512))
         if selectors:

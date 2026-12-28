@@ -126,6 +126,36 @@ class ForgeFixtureTests(unittest.TestCase):
                     self.assertEqual(mapped, original.replace(method, names[method]))
         self.assertNotIn(pins["geckolib"], mapper.PINNED_SELECTORS)
 
+    def test_reporter_remap_keeps_bundled_files_and_rejects_duplicate_data(self):
+        spec = importlib.util.spec_from_file_location(
+            "forge_remap", Path(__file__).resolve().parents[1] / "tools/remap-controlify-forge-qa.py")
+        mapper = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mapper)
+        pin, = client.moddiff.inputs("1.20.1", "forge")
+        self.assertEqual(mapper.CRASH_ASSISTANT_SHA512, pin["sha512"])
+        source = self.directory / "source.jar"
+        child = "META-INF/jarjar/app.jar"
+        for duplicate in (False, True):
+            app = io.BytesIO()
+            with self.assertWarns(UserWarning), zipfile.ZipFile(app, "w") as jar:
+                for name in ("META-INF/versions/", "META-INF/versions/9/"):
+                    jar.writestr(name, b"")
+                    jar.writestr(name, b"")
+                jar.writestr("data", b"original")
+                if duplicate:
+                    jar.writestr("data", b"replacement")
+            with zipfile.ZipFile(source, "w") as jar:
+                jar.writestr(child, app.getvalue())
+            if duplicate:
+                with self.assertRaisesRegex(ValueError, "duplicate reporter entry data"):
+                    mapper.stage_reporter(source, self.directory / "invalid.jar")
+            else:
+                staged = self.directory / "staged.jar"
+                mapper.stage_reporter(source, staged)
+                with zipfile.ZipFile(staged) as outer, zipfile.ZipFile(io.BytesIO(outer.read(child))) as clean:
+                    self.assertEqual(clean.namelist(), ["META-INF/versions/", "META-INF/versions/9/", "data"])
+                    self.assertEqual(clean.read("data"), b"original")
+
     def test_drawlayers_pins_the_reviewed_immediatelyfast_annotations(self):
         spec = importlib.util.spec_from_file_location(
             "forge_remap", Path(__file__).resolve().parents[1] / "tools/remap-controlify-forge-qa.py")
