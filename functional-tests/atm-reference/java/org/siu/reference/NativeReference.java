@@ -583,6 +583,19 @@ final class NativeReference {
                     && mc.player.containerMenu == mc.player.inventoryMenu && mc.player.inventoryMenu.getCarried().isEmpty(),
                     15, () -> worldFrame("journey-return")));
         }
+        if (plan.scenario.equals("xpcatalog")) {
+            steps.add(new Step("xp-inventory", () -> Client.screen(mc, new InventoryScreen(mc.player)),
+                    () -> Client.screen(mc) instanceof InventoryScreen, 10, () -> {}));
+            org.siu.fixture.XpCatalog.schedule(
+                    (name, start, ready, verify, ticks) -> steps.add(new Step(name, start, ready, ticks, verify)),
+                    NativeJei::filter, () -> NativeJei.experience(mc, false, false),
+                    () -> NativeJei.experience(mc, true, false), () -> NativeJei.experience(mc, false, true),
+                    () -> pointer(mc, Client.screen(mc), 4, 4), name -> capture(name, ""));
+            steps.add(new Step("xp-close", () -> containerScreen().onClose(),
+                    () -> Client.screen(mc) == null && mc.player.inventoryMenu.getCarried().isEmpty(), 7, () -> {}));
+            steps.add(new Step("xp-server", () -> server(p -> require(p.containerMenu == p.inventoryMenu
+                    && p.inventoryMenu.getCarried().isEmpty(), "Experience leaked into menu")), () -> pending.isDone(), 5, () -> {}));
+        }
         if (plan.scenario.equals("tome")) {
             new org.siu.fixture.TomeProbe().schedule(plan.minecraft,
                     (name, start, ready, verify, ticks) -> steps.add(new Step(name, start, ready, ticks, verify)),

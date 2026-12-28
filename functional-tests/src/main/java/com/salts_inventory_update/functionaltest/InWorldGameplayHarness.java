@@ -13862,6 +13862,42 @@ public final class InWorldGameplayHarness {
                         && mc.player.inventoryMenu.getCarried().isEmpty(), () -> capture("journey-return"), 15);
                 return;
             }
+            if (SCENARIO.equals("xpcatalog")) {
+                add("xp-open", () -> InventoryDesktopScreen.openOrToggleInventory(mc),
+                        () -> windowKind("INVENTORY") != null, () -> moveQaWindow(windowKind("INVENTORY"), 32, 110), 8);
+                add("xp-browser", () -> {
+                    if (windowKind("JEI") == null) InventoryDesktopScreen.openOrToggleJei(mc);
+                }, () -> windowKind("JEI") != null && !"".equals(field(windowKind("JEI"), "jeiSelectedTabUid")), () -> {
+                    var browser = windowKind("JEI");
+                    moveQaWindow(browser, mc.getWindow().getGuiScaledWidth() - number(browser, "width") - 32, 50);
+                }, 10);
+                java.util.function.Supplier<double[]> xp = () -> catalogSampleOrigin(
+                        entry -> org.siu.fixture.XpCatalog.experience(entry.ingredient()));
+                org.siu.fixture.XpCatalog.schedule(InWorldGameplayHarness::add,
+                        text -> call(screen(), "setJeiSearchText", windowKind("JEI"), text),
+                        () -> xp.get() != null, () -> {
+                            var point = xp.get();
+                            hudPointerAt(point[0], point[1]);
+                        }, () -> {
+                            var point = xp.get();
+                            if (point == null) return false;
+                            Object window = mc.getWindow();
+                            double x = (double) field(mc.mouseHandler, "xpos") * mc.getWindow().getGuiScaledWidth()
+                                    / ((Number) call(window, "getScreenWidth")).doubleValue();
+                            double y = (double) field(mc.mouseHandler, "ypos") * mc.getWindow().getGuiScaledHeight()
+                                    / ((Number) call(window, "getScreenHeight")).doubleValue();
+                            return Math.abs(point[0] - x) < 1 && Math.abs(point[1] - y) < 1
+                                    && call(screen(), "windowAt", x, y) == windowKind("JEI");
+                        }, () -> hudPointerAt(4, 4), InWorldGameplayHarness::capture);
+                add("xp-close", InWorldGameplayHarness::closeWindows,
+                        () -> nativeScreen() == null && sessions().isEmpty() && carried() == 0, () -> {}, 6);
+                add("xp-server", () -> server(() -> {
+                    if (player().containerMenu != player().inventoryMenu || !player().inventoryMenu.getCarried().isEmpty())
+                        throw new IllegalStateException("Experience leaked into menu");
+                    return null;
+                }), InWorldGameplayHarness::taskDone, () -> {}, 5);
+                return;
+            }
             if (SCENARIO.equals("tome")) {
                 new org.siu.fixture.TomeProbe().schedule(VersionInfo.MINECRAFT_VERSION, InWorldGameplayHarness::add,
                         action -> server(() -> { action.accept(player()); return null; }), InWorldGameplayHarness::taskDone,

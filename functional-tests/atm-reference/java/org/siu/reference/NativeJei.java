@@ -73,6 +73,30 @@ final class NativeJei {
         }
     }
 
+    static boolean experience(Minecraft mc, boolean hover, boolean pointed) {
+        try {
+            var runtime = Class.forName("mezz.jei.common.Internal").getMethod("getJeiRuntime").invoke(null);
+            var api = Class.forName("mezz.jei.api.runtime.IJeiRuntime");
+            var overlay = api.getMethod("getIngredientListOverlay").invoke(runtime);
+            var list = Class.forName("mezz.jei.api.runtime.IIngredientListOverlay");
+            if (!(boolean) list.getMethod("isListDisplayed").invoke(overlay)) return false;
+            var type = Class.forName("mezz.jei.api.ingredients.IIngredientType");
+            var xp = Class.forName("es.degrassi.experiencelib.api.xei.jei.IngredientTypes").getField("EXPERIENCE").get(null);
+            if (pointed) return org.siu.fixture.XpCatalog.experience(
+                    list.getMethod("getIngredientUnderMouse", type).invoke(overlay, xp));
+            var visible = (List<?>) list.getMethod("getVisibleIngredients", type).invoke(overlay, xp);
+            if (visible.size() != 1 || !org.siu.fixture.XpCatalog.experience(visible.get(0))) return false;
+            if (hover) {
+                var contents = field(overlay, "contents");
+                var grid = contents.getClass().getMethod("getIngredientGridArea").invoke(contents);
+                NativeReference.pointer(mc, Client.screen(mc), coordinate(grid, "X") + 9, coordinate(grid, "Y") + 9);
+            }
+            return true;
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot inspect native JEI experience", failure);
+        }
+    }
+
     static void show(ItemStack result) {
         try {
             Object runtime = Class.forName("mezz.jei.common.Internal").getMethod("getJeiRuntime").invoke(null);
