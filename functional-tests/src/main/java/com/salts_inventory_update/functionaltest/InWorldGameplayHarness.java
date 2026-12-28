@@ -10620,7 +10620,10 @@ public final class InWorldGameplayHarness {
 
     private static void checkFly(String label, String expected) {
         var menu = currentSession().menu();
-        boolean publisher = SCENARIO.equals("create")
+        boolean publisher = label.equals("blaze-guide")
+                ? menu.getClass().getName().equals("plus.dragons.createenchantmentindustry.content.contraptions.enchanting.enchanter.EnchantingGuideMenu")
+                        && menu.getType() == registryValue("MENU", expected) && menu.slots.size() == 37
+                : SCENARIO.equals("create")
                 ? menu.getClass().getName().startsWith("com.simibubi.create.content.")
                         && menu.getType() == registryValue("MENU", expected)
                 : org.siu.fixture.FlyMenu.key(menu).equals("create:" + expected.substring(expected.lastIndexOf('/') + 1));
@@ -41762,7 +41765,7 @@ public final class InWorldGameplayHarness {
                     RouterProbe.layout(label, "face");
                     check(label + "-cells", currentSession().menu().slots.size() == 41);
                 }
-                else if (label.startsWith("fly-")) checkFly(label, heldMenu);
+                else if (label.startsWith("fly-") || label.equals("blaze-guide")) checkFly(label, heldMenu);
                 else if (heldMenu != null) RouterProbe.layout(label, "editor");
                 if(label.equals("toms-tag_item_filter")) {
                     Object context=call(screen(),"apiContext",activeWindow,null,0,0);

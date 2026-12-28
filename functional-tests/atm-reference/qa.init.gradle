@@ -46,6 +46,8 @@ gradle.projectsEvaluated {
     if (mc in ['1.20.1', '1.21.1']) observer.java.srcDir(new File(sources, 'java-classic'))
     observer.java.srcDir(root.file('functional-tests/src/main/java/org/siu/fixture'))
     observer.resources.srcDir(new File(sources, fabric ? 'resources-fabric' : 'resources'))
+    if (scenario in ['dragonworks', 'dragonpack'] && mc == '1.21.1')
+        observer.resources.srcDir(root.file("functional-tests/atm-dragons/${mc}"))
     if (scenario == 'worldtabs' && mc == '1.21.1')
         observer.resources.srcDir(root.file("functional-tests/atm-worldtabs/${mc}"))
     if (scenario in ['unified','unifiedpack'])

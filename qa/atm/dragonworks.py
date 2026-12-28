@@ -20,6 +20,8 @@ def addons(mc, loader, pack_release=False):
 
 
 def stage(mc, game, pack_release=False):
+    # The NeoForge release hides all fan sanding without a quicksand provider.
+    # Both observers supply the same test-only c:quicksands tag for vanilla sand.
     runtime, expected, receipt = create.with_browser(mc, game)
     loader = "forge" if mc == "1.20.1" else "neoforge"
     expected["create_dragons_plus"] = "1.11.9"

@@ -86,6 +86,8 @@ gradle.projectsEvaluated {
     qa.java.srcDir(root.file('functional-tests/src/main/java'))
     qa.java.srcDir(new File(generated, 'java'))
     qa.resources.srcDir(new File(generated, 'resources'))
+    if (fullScenario in ['dragonworks', 'dragonpack'] && mc == '1.21.1')
+        qa.resources.srcDir(root.file("functional-tests/atm-dragons/${mc}"))
     if (fullScenario == 'worldtabs' && mc == '1.21.1')
         qa.resources.srcDir(root.file("functional-tests/atm-worldtabs/${mc}"))
     if (fullScenario in ['unified','unifiedpack'])
