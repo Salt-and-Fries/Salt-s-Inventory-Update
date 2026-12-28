@@ -419,7 +419,7 @@ final class NativeReference {
                     () -> Client.screen(mc) instanceof InventoryScreen, 8, () -> {}));
             layers.book((name, start, ready, verify, ticks) -> steps.add(new Step(name, start, ready, ticks, verify)),
                     () -> Client.screen(mc), () -> HostRecipeBook.book(containerScreen()),
-                    () -> Client.click(containerScreen(), 114, 70), name -> captureStandalone(name, ""));
+                    () -> Client.click(containerScreen(), 114, 70), name -> capture(name, ""));
             close("layers-inventory", false);
             steps.add(new Step("layers-source", () -> server(p -> layers.seed(p, Client.level(p), origin)),
                     () -> pending.isDone() && mc.player.isCreative()
