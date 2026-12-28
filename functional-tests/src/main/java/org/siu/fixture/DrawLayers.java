@@ -49,6 +49,33 @@ public final class DrawLayers {
         steps.add("layers-resume", () -> parent.onClose(), () -> current.get() == null, () -> {}, 6);
     }
 
+    /** TRansition listens to vanilla recipe book queries. Register a local observation only. */
+    public void book(HostedSteps steps, Supplier<Screen> current, Supplier<Object> book, Runnable toggle,
+                     Consumer<String> capture) {
+        String query = "siucheck";
+        int[] hits = new int[1];
+        steps.add("layers-book", () -> {
+            try {
+                var type = Class.forName("dev.tr7zw.transition.manager.CodeManager");
+                var manager = type.getMethod("getInstance").invoke(null);
+                type.getMethod("registerCode", String.class, Runnable.class).invoke(manager, query,
+                        (Runnable) () -> hits[0]++);
+            } catch (ReflectiveOperationException failure) {
+                throw new IllegalStateException("No TRansition search handler", failure);
+            }
+            toggle.run();
+        }, () -> book.get() != null && HostRecipeBook.open(book.get()), () -> {}, 6);
+        steps.add("layers-focus", () -> CreativeInput.clickSearch(current.get(), version,
+                        HostRecipeBook.search(book.get()), false),
+                () -> HostRecipeBook.search(book.get()).isFocused(), () -> {}, 4);
+        steps.add("layers-search", () -> CreativeInput.type(current.get(), query, CreativeInput.classic(version)),
+                () -> HostRecipeBook.search(book.get()).getValue().equals(query) && hits[0] == 1,
+                () -> capture.accept("layers-search"), 7);
+        steps.add("layers-hide", toggle, () -> book.get() == null || !HostRecipeBook.open(book.get()), () -> {
+            if (hits[0] != 1) throw new IllegalStateException("Repeated recipe search callback");
+        }, 6);
+    }
+
     public void seed(ServerPlayer player, ServerLevel level, BlockPos origin) {
         player.setGameMode(GameType.CREATIVE);
         level.setBlock(origin, Blocks.BARREL.defaultBlockState(), 3);
@@ -59,7 +86,7 @@ public final class DrawLayers {
         } catch (ReflectiveOperationException failure) {
             throw new IllegalStateException("Cannot assign animation ID", failure);
         }
-        if (sourceId == id(new ItemStack(Items.DIAMOND))) throw new IllegalStateException("Animation ID was not assigned");
+        if (!Long.valueOf(sourceId).equals(id(sample))) throw new IllegalStateException("Animation ID was not assigned");
         ((Container) level.getBlockEntity(origin)).setItem(0, sample);
     }
 
@@ -67,23 +94,31 @@ public final class DrawLayers {
         mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND, HostedInput.hit(mc, origin));
     }
 
-    private long id(ItemStack item) {
+    // GeoItem.getId can return the stack's identity hash when the component is absent.
+    private Long id(ItemStack item) {
         try {
-            return (long) geoItem.getMethod("getId", ItemStack.class).invoke(null, item);
+            if (version.equals("1.20.1")) {
+                long legacy = (long) geoItem.getMethod("getId", ItemStack.class).invoke(null, item);
+                return legacy == Long.MAX_VALUE ? null : legacy;
+            }
+            String constants = geoItem.getPackageName().replace(".animatable", ".GeckoLibConstants");
+            var component = (Supplier<?>) Class.forName(constants).getField("STACK_ANIMATABLE_ID_COMPONENT").get(null);
+            var type = Class.forName("net.minecraft.core.component.DataComponentType");
+            return (Long) ItemStack.class.getMethod("get", type).invoke(item, component.get());
         } catch (ReflectiveOperationException failure) {
             throw new IllegalStateException("Cannot read animation ID", failure);
         }
     }
 
     public boolean original(ItemStack item) {
-        return item.is(Items.DIAMOND) && item.getCount() == 7 && id(item) == sourceId;
+        return item.is(Items.DIAMOND) && item.getCount() == 7 && Long.valueOf(sourceId).equals(id(item));
     }
 
     public void check(ItemStack source, ItemStack copy) {
         if (!original(source)) throw new IllegalStateException("Lost source count or animation ID");
         // GeckoLib 4.8.6 on Forge ships an empty menu mixin. Fabric and later releases strip the ID.
-        long expected = !fabric && version.equals("1.20.1") ? sourceId : id(new ItemStack(Items.DIAMOND));
-        if (!copy.is(Items.DIAMOND) || copy.getCount() != 64 || id(copy) != expected)
+        Long expected = !fabric && version.equals("1.20.1") ? sourceId : null;
+        if (!copy.is(Items.DIAMOND) || copy.getCount() != 64 || !java.util.Objects.equals(id(copy), expected))
             throw new IllegalStateException("Creative copy " + copy + " ID " + id(copy) + " expected " + expected);
     }
 

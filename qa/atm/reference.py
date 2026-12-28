@@ -2301,6 +2301,7 @@ def verify(plan, expected, output):
     elif plan["scenario"] == "drawlayers":
         required.update(dict.fromkeys(client.drawlayers.BARREL, "net.minecraft.client.gui.screens.inventory.ContainerScreen"))
         required.update(dict.fromkeys(client.drawlayers.PAGES, "dev.tr7zw."))
+        required["layers-search"] = "net.minecraft.client.gui.screens.inventory.InventoryScreen"
     elif plan["scenario"] == "worldflow":
         required.update(dict.fromkeys(client.worldflow.FRAMES, "net.minecraft.client.gui.screens.ChatScreen"))
     elif plan["scenario"] == "jeitabs":

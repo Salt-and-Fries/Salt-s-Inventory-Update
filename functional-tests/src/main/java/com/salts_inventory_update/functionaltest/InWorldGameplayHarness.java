@@ -13479,6 +13479,15 @@ public final class InWorldGameplayHarness {
                             check("layers-settings-native", sessions().isEmpty() && mc.player.containerMenu == mc.player.inventoryMenu);
                             capture(name);
                         });
+                add("layers-character", () -> InventoryDesktopScreen.openOrToggleCharacter(mc),
+                        () -> windowKind("CHARACTER") != null, () -> activeWindow = windowKind("CHARACTER"), 8);
+                layers.book(InWorldGameplayHarness::add, InWorldGameplayHarness::screen,
+                        () -> call(screen(), "visibleRecipeBook", activeWindow), () -> {
+                            var rect = call(screen(), "recipeBookButtonRect", activeWindow);
+                            clickAt(number(rect, "x") + 6, number(rect, "y") + 6);
+                        }, InWorldGameplayHarness::capture);
+                add("layers-character-close", InWorldGameplayHarness::closeWindows, () -> nativeScreen() == null,
+                        () -> {}, 6);
                 add("layers-source", () -> server(() -> {
                     layers.seed(player(), serverLevel(), origin);
                     return null;
