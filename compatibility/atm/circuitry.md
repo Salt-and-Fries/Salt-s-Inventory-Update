@@ -74,3 +74,7 @@ versions in `sources.json`.
 | 26.1.2 NeoForge | [52044880952](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52044880952) | [52044877363](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52044877363) | 97 / 18 | [52045933708](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52045933708) (17) |
 
 These are isolated integrated-server checks. Forge uses development mappings. The profiles do not cover competing editors, every wire or gate, sticky note text formatting, every alternate GUI scale, or the full packs.
+
+## Tesseract inventory ownership
+
+Little Big Redstone 1.9.15 and 1.9.13 directly reuse Tesseract's `PlayerInventoryContainerMenu` in the Microchip, Logic Array and Note Board. The two clients in [52044870044](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52044870044) and [52044877363](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52044877363) used the audited files 10052771 and 9920484. The face, grid and notes checks above include taking and restoring the sample stack, resizing and opening the saved board again. No second menu is needed for those shared inventory slots. The 26.1.2 archive no longer contains the separate Modern Industrialization configuration panel present in the 1.21.1 library.

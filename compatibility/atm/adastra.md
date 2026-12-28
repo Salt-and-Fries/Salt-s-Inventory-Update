@@ -171,3 +171,9 @@ transition, visit every planet, exercise every recipe or automation direction,
 or establish performance in a complete modpack. The original commissioning
 notes in [the design record](../ad-astra-all-targets.md) describe older add-on
 builds and a different test fixture.
+
+## Common Storage Lib 0.0.10
+
+The 1.21.1 NeoForge and Fabric fixtures in [51919559629](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51919559629) and [51919565679](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51919565679) match the audited 8421542 and 8421543 archives by SHA-512. Ad Astra 1.16.26 reads the library's `ValueStorage` in the energy widget and `CommonStorage` in the fluid bar, vehicle screens and oxygen overlay. Both clients captured the oxygen distributor and loader, solar panel, fuel refinery, rover, rocket and worn gear. See the corresponding comparisons at [51921998638](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51921998638) and [51922003555](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51922003555).
+
+The library supplies storage and slot wrappers. It does not register a player-facing menu. These consumers own the artwork, item movement and server state. The checks above cover actual consumers, without claiming a transaction for every optional energy or fluid provider.

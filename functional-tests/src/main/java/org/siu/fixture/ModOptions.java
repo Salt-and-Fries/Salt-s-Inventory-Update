@@ -128,7 +128,10 @@ public final class ModOptions {
             for (Object row : list.children()) {
                 if (row.getClass().getSimpleName().equals("ConfigHolderRow")) {
                     var button = (Button) ConfiguredMenu.field(row, "button");
-                    if (button.active && button.visible) return button;
+                    // The development runtime also registers a Test file before Common and Client.
+                    var file = (net.minecraft.network.chat.Component) ConfiguredMenu.field(row, "subtitle");
+                    if (button.active && button.visible && file.getString().startsWith("moonlight-client."))
+                        return button;
                 }
                 if (row.getClass().getSimpleName().equals("FileItem")) {
                     var config = ConfiguredMenu.field(row, "config");

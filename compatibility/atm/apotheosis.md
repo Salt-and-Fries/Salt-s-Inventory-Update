@@ -126,3 +126,9 @@ with the extra panels open. The isolated Forge profile lacks Patchouli,
 and the 26.1.2 profiles log a publisher loot-category reference to
 `apotheosis:charm`. These recipe and data loading messages are outside the
 tested exchanges.
+
+## Placebo's menu base
+
+The Forge 8.6.3 and NeoForge 1.21.1 library pins and both 26.1.2 pins are exercised by the paid offers and library exchanges above. The audit release for 26.1.2 is file 10477815. The ATM11 client additionally exercises 8502256. The recorded fixture digests match the corresponding rows in `route-files.csv`.
+
+Apotheosis extends Placebo's `BlockEntityMenu` for the augmenting, salvaging and reforging tables. Gem cutting uses `PlaceboContainerMenu` and the adventure table screens descend from `PlaceboContainerScreen`. On 1.21.1 and 26.1.2 Apothic Enchanting also supplies the library consumer. The paired empty, loaded and exchange states above exercise the shared slot and screen code. Registering Placebo's bases as extra windows would bypass each concrete menu's own opening data, texture and offer handling.
