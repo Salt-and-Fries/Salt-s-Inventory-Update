@@ -260,6 +260,9 @@ def prepare(profile, directory, *, reference=False):
             runtime, expected, receipt = fixture.stage(version, destination, recipe_patches=True)
         else:
             runtime, expected, receipt = fixture.stage(version, destination)
+        if scenario == "oculus":
+            # The mods go through Forge remapping. Shader ZIPs belong in the launch directory.
+            receipt["shaderpacks"] = videopack.shaders(game)
         if scenario == "refoxed" and version != "1.21.1":
             receipt["config"] = refoxed.configure_overrides(game)
         if scenario == "catalogitems":

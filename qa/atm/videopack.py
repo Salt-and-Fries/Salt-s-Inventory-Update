@@ -114,8 +114,7 @@ class Oculus:
                      if pin["filename"].startswith(("oculus-", "embeddium-")))
         expected = {"oculus": "1.8.0", "embeddium": "0.3.31+mc1.20.1",
                     "iris_search": "1.9.0-forge", "euphoria_patcher": "1.11.8-r5.10.1-forge"}
-        return "47.4.0", expected, {"artifacts": [fabric.artifact(pin, game) for pin in files],
-                                   "shaderpacks": shaders(game)}
+        return "47.4.0", expected, {"artifacts": [fabric.artifact(pin, game) for pin in files]}
 
 
 class Sodium:
