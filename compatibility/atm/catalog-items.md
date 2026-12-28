@@ -189,3 +189,15 @@ confirmed two panes on the server, an empty cursor and no outstanding
 clicks. [52097226158](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52097226158) was the earlier traced success only.
 Forge `itemtabs` [52101074143](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52101074143) also passed 109 checks with 33
 captures on that revision.
+
+## Maiden's MerryMaking
+
+File 7234238 supplies Spring, Fall and Winter tabs. Search for Easter Card, Candy Corn and Gingerbread Cookie and move each to the hotbar. The ATM10 file 10285725 has a single winter tab. Use Mug of unheated Cocoa and Horse-Drawn-Sleigh there. In survival, hover the first item without moving the pointer. Holding Shift replaces the hint with the dusty card or cold cocoa description. Releasing Shift restores the prompt. The NeoForge settings section returns to its pause parent. The native item art and seasonal names survive the move to SIU's tab strip and HUD. The sleigh item check does not measure driving or flight.
+
+At startup [52359836046](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52359836046) and [52359822944](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52359822944) needed GeckoLib for GeoEntity and GeoItem. The isolated fixtures now include the matching library (4.8.6 and 4.9.6). Both original and desktop passed at `38e99db70`, with 50 checks and 13 frames on Forge and 44 checks and 11 frames on NeoForge.
+
+| Minecraft | Loader | Original | Packaged SIU | Paired frames |
+| --- | --- | --- | --- | --- |
+| 1.20.1 | Forge | [52360696037](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52360696037) | [52360689956](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52360689956) | [52361809627](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52361809627) |
+| 1.21.1 | NeoForge | [52360683622](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52360683622) | [52360677365](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52360677365) | [52361815574](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52361815574) |
+

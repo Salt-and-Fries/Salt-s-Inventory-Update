@@ -148,3 +148,25 @@ both placed storage blocks. All 54 slots and the security control are
 visible on both sides. On the desktop the security control attaches to
 the title end of the right edge. The neighboring Painting Machine and
 Pigment Extractor retain the colored tanks and both control rails.
+
+## Tools, Covers and Gravitational Modulating Additional Unit
+
+These add-ons use the existing JEI, crafting and Module Tweaker paths. Each `mekgear` run checks the following sequence with 60 desktop checks and 13 frames.
+
+* Follow the Osmium Paxel from inventory to its crafting recipe and anvil uses. Keep the tab rail, tool statistics and repair costs readable beside the player window. Close without changing the stack.
+* Pick up the blank cover and stone separately. Put both in Character's 2×2 grid. The result and the stored cover now identify stone instead of empty. Taking it consumes both ingredients. Compare the exact stored stack with the server and require the cursor and grid to be clear.
+* Use the module key and select the MekaSuit bodyarmor. The module list, Fix FOV toggles and vertical speed scale stay in the original tweaker. Click the additional unit, change Fix FOV and restore it. Verify the installed value on both client and server after each edit. The extra key's translated label is checked, not flight physics.
+
+The Forge capture in [52359380079](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52359380079) placed the additional unit above the base one. The original run had them reversed. The Forge observer now locates the module data in the displayed list before dispatching a real mouse click. The visual pairs below cover both installations. Forge ran at `3c5681677`, NeoForge at `2246d7333`. Tools 10.7.20.86 requires its matching Mekanism release. The separate `mekgearpack` pair keeps ATM10's 10.7.19.85.
+
+| Minecraft | Loader | Original | Packaged SIU | Paired frames |
+| --- | --- | --- | --- | --- |
+| 1.20.1 | Forge | [52361287508](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52361287508) | [52361281533](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52361281533) | [52362399138](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52362399138) |
+| 1.21.1 | NeoForge | [52359374399](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52359374399) | [52359368501](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52359368501) | [52360321277](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52360321277) |
+
+ATM10 file pair
+
+| Minecraft | Loader | Original | Packaged SIU | Paired frames |
+| --- | --- | --- | --- | --- |
+| 1.21.1 | NeoForge | [52359362791](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52359362791) | [52359356654](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52359356654) | [52360165601](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52360165601) |
+

@@ -63,6 +63,7 @@ import org.siu.fixture.FuelTransfer;
 import org.siu.fixture.UltimineHud;
 import org.siu.fixture.JadeBarrier;
 import org.siu.fixture.FlyPonder;
+import org.siu.fixture.ObserverNames;
 import org.siu.fixture.FlyGoggles;
 import org.siu.fixture.FlyRecipe;
 import org.siu.fixture.OccultismFixture;
@@ -42837,7 +42838,7 @@ public final class InWorldGameplayHarness {
         try { call(call(mc,"getTutorial"),"setStep",enumValue("net.minecraft.client.tutorial.TutorialSteps","NONE")); } catch(Throwable ignored) { }
         for(String getter:List.of("getToasts","getToastManager")) {
             try {
-                Object manager=call(mc,getter);Method clear=manager.getClass().getMethod("clear");
+                Object manager=call(mc,getter);Method clear=ObserverNames.method(manager.getClass(), "clear");
                 clearQaToasts=()->{try{clear.invoke(manager);}catch(ReflectiveOperationException failure){throw new IllegalStateException(failure);}};
                 break;
             } catch(ReflectiveOperationException|IllegalArgumentException ignored) { }
@@ -43075,14 +43076,14 @@ public final class InWorldGameplayHarness {
     private static void add(String n,Runnable s,BooleanSupplier r,Runnable v,int t){STEPS.addLast(new Step(n,s,r,v,t));}
     private static void addFirst(String n,Runnable s,BooleanSupplier r,Runnable v,int t){STEPS.addFirst(new Step(n,s,r,v,t));}
     private static Object registryValue(String registry,String id){if(VersionInfo.MINECRAFT_VERSION.equals("1.20.1")&&id.startsWith("toms_storage:")&&!id.startsWith("toms_storage:ts."))id=id.replace("toms_storage:","toms_storage:ts.");Object values=field(ClassFor("net.minecraft.core.registries.BuiltInRegistries"),registry);for(Object value:(Iterable<?>)values)if(id.equals(call(values,"getKey",value).toString()))return value;return null;}
-    private static Class<?> ClassFor(String name){try{return Class.forName(name);}catch(Exception e){throw new IllegalStateException(e);}}
+    private static Class<?> ClassFor(String name){try{return Class.forName(ObserverNames.type(name));}catch(Exception e){throw new IllegalStateException(e);}}
     private static Object enumValue(String type,String name){return Enum.valueOf((Class)ClassFor(type),name);}
     private static Object construct(Class<?> type,Object...args){for(Constructor<?> c:type.getDeclaredConstructors())if(matches(c.getParameterTypes(),args)){try{c.setAccessible(true);return c.newInstance(args);}catch(ReflectiveOperationException e){throw new IllegalStateException(e);}}throw new IllegalArgumentException("Constructor not found: "+type);}
-    private static Object field(Object target,String name){Class<?> cls=target instanceof Class<?> type?type:target.getClass();for(Class<?> c=cls;c!=null;c=c.getSuperclass())try{Field f=c.getDeclaredField(name);f.setAccessible(true);return f.get(target instanceof Class<?>?null:target);}catch(NoSuchFieldException e){}catch(Exception e){throw new IllegalStateException(e);}throw new IllegalArgumentException("Field not found: "+cls+"."+name);}
+    private static Object field(Object target,String name){Class<?> cls=target instanceof Class<?> type?type:target.getClass();for(Class<?> c=cls;c!=null;c=c.getSuperclass())try{Field f=c.getDeclaredField(ObserverNames.field(c,name));f.setAccessible(true);return f.get(target instanceof Class<?>?null:target);}catch(NoSuchFieldException e){}catch(Exception e){throw new IllegalStateException(e);}throw new IllegalArgumentException("Field not found: "+cls+"."+name);}
     private static Object call(Object target,String name,Object...args){
         Class<?> cls=target instanceof Class<?> type?type:target.getClass();
-        for(Class<?> c=cls;c!=null;c=c.getSuperclass())for(Method m:c.getDeclaredMethods())if(m.getName().equals(name)&&matches(m.getParameterTypes(),args))try{m.setAccessible(true);return m.invoke(target instanceof Class<?>?null:target,args);}catch(InvocationTargetException e){throw new IllegalStateException(e.getCause());}catch(Exception e){throw new IllegalStateException(e);}
-        for(Method m:cls.getMethods())if(m.getName().equals(name)&&matches(m.getParameterTypes(),args))try{return m.invoke(target instanceof Class<?>?null:target,args);}catch(Exception e){throw new IllegalStateException(e);}
+        for(Class<?> c=cls;c!=null;c=c.getSuperclass())for(Method m:c.getDeclaredMethods())if(ObserverNames.matches(m,name)&&matches(m.getParameterTypes(),args))try{m.setAccessible(true);return m.invoke(target instanceof Class<?>?null:target,args);}catch(InvocationTargetException e){throw new IllegalStateException(e.getCause());}catch(Exception e){throw new IllegalStateException(e);}
+        for(Method m:cls.getMethods())if(ObserverNames.matches(m,name)&&matches(m.getParameterTypes(),args))try{return m.invoke(target instanceof Class<?>?null:target,args);}catch(Exception e){throw new IllegalStateException(e);}
         throw new IllegalArgumentException("Method not found: "+cls+"."+name+"/"+args.length);
     }
     private static boolean matches(Class<?>[] types,Object[] args){if(types.length!=args.length)return false;for(int i=0;i<types.length;i++){if(args[i]==null){if(types[i].isPrimitive())return false;}else if(!box(types[i]).isInstance(args[i]))return false;}return true;}

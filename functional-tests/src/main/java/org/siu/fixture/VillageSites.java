@@ -72,7 +72,7 @@ public final class VillageSites {
 
     public static InheritedMenus.Sign sign(String version) {
         return new InheritedMenus.Sign("witch-sign", "minecraft:oak_wall_sign",
-                "net.minecraft.client.gui.screens.inventory.SignEditScreen", "Potion", false, version.equals("26.3"));
+                net.minecraft.client.gui.screens.inventory.SignEditScreen.class.getName(), "Potion", false, version.equals("26.3"));
     }
 
     public static void sign(ServerPlayer player, ServerLevel level, BlockPos target, Consumer<String> command) {
@@ -203,16 +203,7 @@ public final class VillageSites {
 
         private static Object field(String name, Object editor) {
             try {
-                // The production Fabric observer runs against intermediary names.
-                if (BookEditScreen.class.getName().equals("net.minecraft.class_473")) {
-                    name = switch (name) {
-                        case "currentPage" -> "field_2840";
-                        case "pages" -> "field_17116";
-                        case "forwardButton" -> "field_2843";
-                        default -> throw new IllegalArgumentException(name);
-                    };
-                }
-                var field = BookEditScreen.class.getDeclaredField(name);
+                var field = BookEditScreen.class.getDeclaredField(ObserverNames.field(BookEditScreen.class, name));
                 field.setAccessible(true);
                 return field.get(editor);
             } catch (ReflectiveOperationException failure) {

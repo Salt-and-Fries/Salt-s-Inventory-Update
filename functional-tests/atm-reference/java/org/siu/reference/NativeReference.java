@@ -16783,9 +16783,9 @@ final class NativeReference {
 
     // Match InWorldGameplayHarness.hudPointerAt, including Minecraft versions without GLFW.
     static Object screenField(AbstractContainerScreen<?> screen, String name) {
-        // The observer runs in named mappings. Fabric lacks Forge's container getters.
+        // Fabric lacks Forge's container getters.
         try {
-            var field = AbstractContainerScreen.class.getDeclaredField(name);
+            var field = AbstractContainerScreen.class.getDeclaredField(org.siu.fixture.ObserverNames.field(AbstractContainerScreen.class, name));
             field.setAccessible(true);
             return field.get(screen);
         } catch (ReflectiveOperationException failure) {

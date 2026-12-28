@@ -36,3 +36,12 @@ The expanded fixture at `ccb223b95` visits Litherite, Erodium, Kyronite, Pladium
 | NeoForge 1.21.1 | [52115053362](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52115053362) | [52115049679](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52115049679) | [52117778978](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52117778978) |
 
 The original [52115992930](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52115992930) and [52115988799](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52115988799) comparisons measured 14 different pixels inside the crossed tools on every tier. The 48×48 construction sprite occupies six GUI units, or 12 pixels at scale two. The center of every output pixel falls between four source texels. A translated drawing can sample a different one. The reviewer now requires every sample from **each** client to match a possible texel from the same locked ValkyrieLib archive, with the game's `position_tex_color` alpha cutoff and the correct pixel from the underlying nine-slice button. The 14 differences on each icon were all explained by these boundaries. The remaining tabs, gauges, status and both dialogs matched exactly. Earlier machine side and recipe checks remain desktop-only. These unformed controllers do not exercise a powered mining cycle.
+
+## Fabric 1.20.1
+
+The [4.0.4.0 Fabric release](https://modrinth.com/mod/58d5Rm2F/version/DeN9TEO5) includes an Information Tablet model and translation. The entry point loads the library modules and finalizes consumers' creative tabs. It has no tablet registration. The `editors` clients at `b96e246e1` both loaded ValkyrieLib and checked the live item, menu and creative tab registries. None has an entry owned by this namespace. The eight frames exercise the adjacent libraries. They do not represent a Fabric port of the Forge Environmental machines.
+
+| Minecraft | Loader | Original | Packaged SIU | Paired frames |
+| --- | --- | --- | --- | --- |
+| 1.20.1 | Fabric | [52361688280](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52361688280) | [52361682134](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52361682134) | [52362669420](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52362669420) |
+

@@ -147,7 +147,7 @@ public final class HostedInput {
                 press.invoke(mouse, handle, button, 1, 0);
                 press.invoke(mouse, handle, button, 0, 0);
             } else {
-                var info = Class.forName("net.minecraft.client.input.MouseButtonInfo");
+                var info = Class.forName(ObserverNames.type("net.minecraft.client.input.MouseButtonInfo"));
                 var event = info.getConstructor(int.class, int.class).newInstance(button, 0);
                 var press = mouse.getClass().getDeclaredMethod("onButton", long.class, info, int.class);
                 press.setAccessible(true);
@@ -218,9 +218,9 @@ public final class HostedInput {
                     if (pick) move.invoke(screen, ++x, y, left, 1d, 0d);
                     move.invoke(screen, endX, endY, left, endX - x, endY - y);
                 } else {
-                    var info = Class.forName("net.minecraft.client.input.MouseButtonInfo");
+                    var info = Class.forName(ObserverNames.type("net.minecraft.client.input.MouseButtonInfo"));
                     var button = info.getConstructor(int.class, int.class).newInstance(left, 0);
-                    var event = Class.forName("net.minecraft.client.input.MouseButtonEvent");
+                    var event = Class.forName(ObserverNames.type("net.minecraft.client.input.MouseButtonEvent"));
                     var point = event.getConstructor(double.class, double.class, info);
                     var move = Screen.class.getMethod("mouseDragged", event, double.class, double.class);
                     if (pick) move.invoke(screen, point.newInstance(++x, y, button), 1d, 0d);
@@ -237,18 +237,18 @@ public final class HostedInput {
     static void transition(Screen screen, String version, double x, double y, int mouseButton, int modifiers,
                            boolean down) throws ReflectiveOperationException {
         if (version.equals("1.20.1") || version.equals("1.21.1")) {
-            Screen.class.getMethod(down ? "mouseClicked" : "mouseReleased", double.class, double.class, int.class)
+            ObserverNames.method(Screen.class, down ? "mouseClicked" : "mouseReleased", double.class, double.class, int.class)
                     .invoke(screen, x, y, mouseButton);
             return;
         }
         // Modern vanilla checks modifiers carried by the mouse event, while
         // native mod controls can still query the physical Shift key.
-        var info = Class.forName("net.minecraft.client.input.MouseButtonInfo");
-        var type = Class.forName("net.minecraft.client.input.MouseButtonEvent");
+        var info = Class.forName(ObserverNames.type("net.minecraft.client.input.MouseButtonInfo"));
+        var type = Class.forName(ObserverNames.type("net.minecraft.client.input.MouseButtonEvent"));
         var button = info.getConstructor(int.class, int.class).newInstance(mouseButton, modifiers);
         var event = type.getConstructor(double.class, double.class, info).newInstance(x, y, button);
-        if (down) Screen.class.getMethod("mouseClicked", type, boolean.class).invoke(screen, event, false);
-        else Screen.class.getMethod("mouseReleased", type).invoke(screen, event);
+        if (down) ObserverNames.method(Screen.class, "mouseClicked", type, boolean.class).invoke(screen, event, false);
+        else ObserverNames.method(Screen.class, "mouseReleased", type).invoke(screen, event);
     }
 
     public static void shiftButton(Screen screen, String version, double x, double y, int mouseButton) {

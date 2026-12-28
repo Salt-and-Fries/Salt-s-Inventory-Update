@@ -41,6 +41,7 @@ ext.configureQaFabricProduction = { JavaExec launch, observer ->
     if (mapped) project.ext.villageObserverSource.set(observer.flatMap { it.archiveFile })
     def packaged = mapped ? project.ext.remapVillageObserver : observer
     launch.dependsOn(packaged, 'downloadAssets')
+    if (mapped) launch.systemProperty('siu.qa.intermediaryMappings', platform.mappingConfiguration.tinyMappings.toString())
     launch.mainClass.set('net.fabricmc.loader.impl.launch.knot.KnotClient')
     launch.classpath = runtime
     launch.args('--assetIndex', minecraft.versionInfo.assetIndex().fabricId(fixture.minecraft),

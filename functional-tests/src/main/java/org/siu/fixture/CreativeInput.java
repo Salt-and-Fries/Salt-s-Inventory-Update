@@ -85,11 +85,11 @@ public final class CreativeInput {
     public static void type(Screen screen, String text, boolean classic) {
         try {
             if (classic) {
-                var typed = Screen.class.getMethod("charTyped", char.class, int.class);
+                var typed = ObserverNames.method(Screen.class, "charTyped", char.class, int.class);
                 for (char ch : text.toCharArray()) typed.invoke(screen, ch, 0);
             } else {
-                var type = Class.forName("net.minecraft.client.input.CharacterEvent");
-                var typed = Screen.class.getMethod("charTyped", type);
+                var type = Class.forName(ObserverNames.type("net.minecraft.client.input.CharacterEvent"));
+                var typed = ObserverNames.method(Screen.class, "charTyped", type);
                 // 1.21.11 carries both the code point and keyboard modifiers.
                 // The 26.x input record carries only the code point.
                 try {

@@ -174,8 +174,8 @@ public enum InheritedMenus {
                         .invoke(sign, side.getField(front ? "FRONT" : "BACK").get(null));
                 message = ((List<?>) contents.getClass().getMethod("getMessages", boolean.class).invoke(contents, false)).get(0);
             } else {
-                var contents = SignBlockEntity.class.getMethod("getText", boolean.class).invoke(sign, front);
-                message = contents.getClass().getMethod("getMessage", int.class, boolean.class).invoke(contents, 0, false);
+                var contents = ObserverNames.method(SignBlockEntity.class, "getText", boolean.class).invoke(sign, front);
+                message = ObserverNames.method(contents.getClass(), "getMessage", int.class, boolean.class).invoke(contents, 0, false);
             }
             return ((net.minecraft.network.chat.Component) message).getString();
         }
