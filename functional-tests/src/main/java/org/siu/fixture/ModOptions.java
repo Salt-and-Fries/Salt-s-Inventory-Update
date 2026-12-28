@@ -103,7 +103,7 @@ public final class ModOptions {
     }
 
     private void moonFiles(HostedSteps steps, Consumer<String> capture, String mod, String label) {
-        boolean files = !fabric || !version.equals("1.20.1");
+        boolean files = !fabric || !version.equals("1.20.1") || mod.equals("dummmmmmy");
         if (files) steps.add(label + "-files", () -> open(mod), this::inEditor,
                 () -> capture.accept(label + "-files"), 14);
         if (mod.equals("dummmmmmy") && !version.equals("1.20.1")) {
@@ -138,6 +138,11 @@ public final class ModOptions {
     }
 
     private Button moonFile(String mod) {
+        if (fabric && version.equals("1.20.1")) {
+            return editor.children().stream().filter(Button.class::isInstance).map(Button.class::cast)
+                    .filter(b -> b.visible && b.active && b.getMessage().getString().equals(mod + "-client.json"))
+                    .findFirst().orElseThrow();
+        }
         for (var child : editor.children()) {
             if (!(child instanceof net.minecraft.client.gui.components.AbstractSelectionList<?> list)) continue;
             for (Object row : list.children()) {

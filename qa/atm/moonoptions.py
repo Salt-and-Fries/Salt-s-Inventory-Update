@@ -27,6 +27,8 @@ def screens(mc, is_fabric):
         views["moon-dummy-files"] = views["moon-files"]
         if mc != "1.20.1":
             views["moon-dummy-swing"] = views["moon-files"]
+    else:
+        views["moon-dummy-files"] = "net.mehvahdjukaar.dummmmmmy.integration.fabric.ModMenuCompat$ModConfigSelectScreen"
     return views
 
 

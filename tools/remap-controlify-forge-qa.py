@@ -118,9 +118,13 @@ IMMEDIATELYFAST_SHA512 = ("7fe3a5a42c72c220e4aad0f7e525d491fbc3efd90365c69dee45f
                           "f12293200850aa919b599faf780d811c72b11b329aef1c1e9a6808bcf789a1a9")
 TECTONIC_SHA512 = ("96840393db8e50645d80ee1a04fdecf11b8e9ce5aa807fc1be626429d874fd5b"
                    "7cb57a6ed8d7d7e2448a3e3f43ef3826f33abeafd430c6d852cb1b1af6c793b2")
+DUMMY_SHA512 = ("3ad3237a847cdbfc93df1eb0eaa75552e9a1aca871e04106948317ee930b04e6"
+                "e1d84fb776f3d21bd17ceb5bf033833562bf7294c7579a4e6f5abbf86f1aa32f")
 # These providers put SRG selectors directly into annotations without a refmap.
 # Pin the full reviewed annotation manifests independently of InstallerTools.
 ANNOTATION_MANIFESTS = {
+    DUMMY_SHA512: ("net/mehvahdjukaar/dummmmmmy/mixins/",
+                   "f009d1b524a1e30d3596f2759fb75ed8ff11ed492927a9f60231bfe48904df92"),
     COLORFUL_HEARTS_SHA512: ("terrails/colorfulhearts/mixin/",
                              "0b5473044d2e1a94e1f80bbc30fd15c9a3a41088410fc13dab1fa8c2d5126004"),
     IMMEDIATELYFAST_SHA512: ("net/raphimc/immediatelyfast/",

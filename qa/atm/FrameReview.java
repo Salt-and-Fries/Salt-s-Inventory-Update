@@ -608,9 +608,18 @@ class FrameReview {
         if (a.getWidth() != 1280 || a.getHeight() != 900)
             throw new IOException("Expected a scale-2 inventory for " + label);
         var grid = align(b, a.getRGB(478, 450, 324, 108, null, 0, 324), 478, 450, 324, 108, -64);
-        if (grid.pixels != 0) missing.add(label + " player grid " + grid
+        // At the centered pointer, vanilla hovers the fifth cell on row one.
+        // The shorter desktop moves row two under that same point. Match the
+        // two empty interiors by hover state, keeping borders and items fixed.
+        boolean movedHover = grid.dx == -2 && grid.dy == -40 && grid.pixels == 2 * 32 * 32
+                && differences(a, b, 624, 452, 32, 32, grid.dx, grid.dy) == 1024
+                && differences(a, b, 624, 488, 32, 32, grid.dx, grid.dy) == 1024
+                && differences(a, b, 624, 452, 32, 32, grid.dx, grid.dy + 36) == 0
+                && differences(a, b, 624, 488, 32, 32, grid.dx, grid.dy - 36) == 0;
+        if (grid.pixels != 0 && !movedHover) missing.add(label + " player grid " + grid
                 + describeChange(a, b, 478, 450, 324, 108, grid.dx, grid.dy));
-        return "grid=" + grid.pixels + "/34992 shift (" + grid.dx + " " + grid.dy + ")";
+        return "grid=" + grid.pixels + "/34992 shift (" + grid.dx + " " + grid.dy + ")"
+                + (movedHover ? " hover row 1 to 2, exact interiors" : "");
     }
 
     private static boolean brightTitlePixel(int pixel) {
