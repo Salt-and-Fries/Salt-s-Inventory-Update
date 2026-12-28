@@ -12,6 +12,8 @@ def screens(mc, fabric_loader):
         result["editor-refresh"] = result["editor-packs"]
     if mc in ("1.20.1", "1.21.1") or fabric_loader:
         result["editor-widgets"] = "org.siu.fixture.LibraryControls"
+    if mc == "1.21.1":
+        result.update(dict.fromkeys(("editor-discord", "editor-patreon"), result["editor-widgets"]))
     if fabric_loader and mc != "1.20.1":
         result["editor-scroll"] = result["editor-widgets"]
     if mc != "1.20.1":
@@ -73,4 +75,5 @@ def stage(mc, game):
             expected["jupiter"] = name.split("-")[1]
         elif pin["mod"] == "cloth_config":
             expected["cloth_config"] = name.removesuffix("-" + loader).rsplit("-", 1)[1]
-    return catalogfiles.runtime(mc, loader), expected, {"artifacts": [fabric.artifact(pin, game) for pin in files]}
+    runtime = "26.3.0.119" if mc == "26.3" else catalogfiles.runtime(mc, loader)
+    return runtime, expected, {"artifacts": [fabric.artifact(pin, game) for pin in files]}

@@ -14,6 +14,7 @@ subprojects { target ->
     }
     if (target.parent.name == '1.21.1' && target.name in ['fabric', 'neoforge']) target.afterEvaluate {
         target.sourceSets.main.java.srcDir(rootProject.file('compatibility/create/src/art/java'))
+        target.sourceSets.main.java.srcDir(rootProject.file('compatibility/epherolib/src/main/java'))
     }
     def createFly = target.name == 'fabric' ? ['1.21.11': 'fn0H9rSj', '26.1.2': 'wV5IQLKg',
             '26.2': 'e32XSeJW', '26.3': 'uVANN3XY'][target.parent.name] : null

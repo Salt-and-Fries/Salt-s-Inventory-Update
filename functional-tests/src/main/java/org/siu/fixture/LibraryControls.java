@@ -19,14 +19,15 @@ import net.minecraft.network.chat.Component;
 final class LibraryControls extends Screen {
     private static final String ARROW = "com.epherical.epherolib.client.";
     private static final String SCROLL = "org.cyclops.cyclopscore.client.gui.component.WidgetScrollBar";
-    private final boolean arrows, bar;
+    private final boolean arrows, links, bar;
     private final Runnable back;
-    private AbstractWidget up, down, scroll;
-    private int value, firstRow;
+    private AbstractWidget up, down, discord, patreon, scroll;
+    private int value, firstRow, discordClicks, patreonClicks;
 
     LibraryControls(String version, boolean fabric, Runnable back) {
         super(Component.literal("Shared controls"));
         arrows = CreativeInput.classic(version);
+        links = version.equals("1.21.1");
         bar = fabric && !version.equals("1.20.1");
         this.back = back;
     }
@@ -77,13 +78,19 @@ final class LibraryControls extends Screen {
                   BooleanSupplier atParent, Consumer<String> capture) {
         if (!arrows && !bar) return;
         steps.add("editor-widgets", () -> show.accept(this),
-                () -> active.get() == this && children().size() == (arrows ? 2 : 0) + (bar ? 1 : 0),
+                () -> active.get() == this && children().size() == (arrows ? 2 : 0) + (links ? 2 : 0) + (bar ? 1 : 0),
                 () -> capture.accept("editor-widgets"), 8);
         if (arrows) {
             steps.add("editor-increment", () -> HostedInput.click(this, version, up.getX() + 3, up.getY() + 3),
                     () -> value == 1, () -> {}, 4);
             steps.add("editor-decrement", () -> HostedInput.click(this, version, down.getX() + 3, down.getY() + 3),
                     () -> value == 0, () -> {}, 4);
+        }
+        if (links) {
+            steps.add("editor-discord", () -> HostedInput.click(this, version, discord.getX() + 4, discord.getY() + 5),
+                    () -> discordClicks == 1 && patreonClicks == 0, () -> capture.accept("editor-discord"), 5);
+            steps.add("editor-patreon", () -> HostedInput.click(this, version, patreon.getX() + 4, patreon.getY() + 5),
+                    () -> discordClicks == 1 && patreonClicks == 1, () -> capture.accept("editor-patreon"), 5);
         }
         if (bar) {
             steps.add("editor-scroll", () -> wheel(version, -1), () -> firstRow == 1,
@@ -106,6 +113,10 @@ final class LibraryControls extends Screen {
                 up = addRenderableWidget(button("INCREMENT", -12, ignored -> value++));
                 down = addRenderableWidget(button("DECREMENT", 12, ignored -> value--));
             }
+            if (links) {
+                discord = addRenderableWidget(link("Discord", -18, ignored -> discordClicks++));
+                patreon = addRenderableWidget(link("Patreon", 4, ignored -> patreonClicks++));
+            }
             if (bar) {
                 var type = Class.forName(SCROLL);
                 var callback = Class.forName(SCROLL + "$IScrollCallback");
@@ -124,6 +135,12 @@ final class LibraryControls extends Screen {
         } catch (ReflectiveOperationException failure) {
             throw new IllegalStateException("Cannot create the shared widgets", failure);
         }
+    }
+
+    private AbstractWidget link(String name, int offset, Button.OnPress action) throws ReflectiveOperationException {
+        var type = Class.forName(ARROW + "widgets." + name + "Button");
+        return (AbstractWidget) type.getConstructor(int.class, int.class, Button.OnPress.class)
+                .newInstance(width / 2 - 65, height / 2 + offset, action);
     }
 
     private AbstractWidget button(String name, int offset, Button.OnPress action) throws ReflectiveOperationException {
