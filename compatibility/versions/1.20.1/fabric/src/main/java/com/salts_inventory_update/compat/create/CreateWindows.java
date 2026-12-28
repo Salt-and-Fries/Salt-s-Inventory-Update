@@ -8,6 +8,7 @@ import com.salts_inventory_update.api.desktop.DesktopMenuBindings;
 import com.salts_inventory_update.api.integration.DesktopEnvironment;
 import java.util.*;
 import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.MenuType;
@@ -69,12 +70,12 @@ public final class CreateWindows {
             INSTALLED.add(entry.getKey());
         }
     }
-    static final class State { ItemStack guideBook;boolean settings,editing,renaming;int ruleCount,ruleScroll,headerHeight=14;DesktopWindowBounds nameSource;DesktopNativeLayout layout; }
+    static final class State { ItemStack guideBook;GuiEventListener guideLabel;boolean settings,editing,renaming;int ruleCount,ruleScroll,headerHeight=14;DesktopWindowBounds nameSource;DesktopNativeLayout layout; }
     private record Template(Kind kind) implements DesktopNativeTemplate<AbstractContainerMenu,State>,DesktopWindowPresentation {
         @Override public State createState(DesktopWindowSetupContext<AbstractContainerMenu> c){return new State();}
         @Override public void prepareLayout(DesktopWindowContext<AbstractContainerMenu,State> c){
             CreateNativeAccess.prepare(c.model(),c.minecraft());
-            if (kind==Kind.ENCHANTING_GUIDE) CreateNativeAccess.prepareGuide(c.model(),c.state());
+            if (kind==Kind.ENCHANTING_GUIDE) CreateNativeAccess.prepareGuide(c.model(),c.state(),c.minecraft());
         }
         @Override public DesktopNativeLayout nativeLayout(DesktopNativeContext<AbstractContainerMenu,State> c){
             var p=CreateLayouts.build(kind,c.nativeView(),c.model(),c.state());

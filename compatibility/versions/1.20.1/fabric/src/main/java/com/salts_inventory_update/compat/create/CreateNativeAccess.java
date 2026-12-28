@@ -48,14 +48,31 @@ public final class CreateNativeAccess {
     // Industry updates the selector only when Minecraft.screen is the guide.
     // A desktop can host several guides. Refresh only the one whose ghost book
     // changed and preserve the saved index when the menu is first attached.
-    static void prepareGuide(AbstractContainerMenu menu,CreateWindows.State state) {
+    static void prepareGuide(AbstractContainerMenu menu,CreateWindows.State state,net.minecraft.client.Minecraft mc) {
         var view=screen(menu);
         if (view==null) return;
         var book=menu.getSlot(36).getItem();
-        if (state.guideBook!=null && net.minecraft.world.item.ItemStack.matches(state.guideBook,book)) return;
-        invoke(menu,"updateEnchantments",book);
-        invoke(view,"updateScrollInput",state.guideBook!=null);
-        state.guideBook=book.copy();
+        boolean changed=state.guideBook==null || !net.minecraft.world.item.ItemStack.matches(state.guideBook,book);
+        if (changed || state.guideLabel==null || !view.children().contains(state.guideLabel)) {
+            if (!(field(view,"scrollInputLabel") instanceof GuiEventListener label)) return;
+            invoke(menu,"updateEnchantments",book);
+            invoke(view,"updateScrollInput",changed && state.guideBook!=null);
+            state.guideBook=book.copy();
+            state.guideLabel=label;
+            // Format on selection, leaving the original options and tooltip intact.
+            var input=field(view,"scrollInput");
+            var options=(List<?>)field(menu,"enchantments");
+            boolean empty=book.isEmpty();
+            java.util.function.Function<Integer,net.minecraft.network.chat.Component> fit=index->{
+                var text=(net.minecraft.network.chat.Component)options.get(index);
+                if (mc.font.width(text)<=114) return text;
+                if (empty) return net.minecraft.network.chat.Component.translatableWithFallback("gui.none","None");
+                invoke(label,"setTextAndTrim",text,false,114);
+                return (net.minecraft.network.chat.Component)field(label,"text");
+            };
+            invoke(input,"format",fit);
+            invoke(input,"setState",invoke(input,"getState"));
+        }
     }
     public static boolean textFocused(Screen screen) { return focused(screen,0); }
     private static boolean focused(GuiEventListener listener,int depth) {

@@ -10629,6 +10629,11 @@ public final class InWorldGameplayHarness {
                 : org.siu.fixture.FlyMenu.key(menu).equals("create:" + expected.substring(expected.lastIndexOf('/') + 1));
         check(label + "-publisher", publisher && mc.player.containerMenu == mc.player.inventoryMenu);
         RouterProbe.layout(label, "native-panel");
+        if (label.equals("blaze-guide")) {
+            var view = field(field(activeWindow, "apiState"), "screen");
+            var empty = (net.minecraft.network.chat.Component) field(field(view, "scrollInputLabel"), "text");
+            check("blaze-label-fits", !empty.getString().isBlank() && mc.font.width(empty) <= 114);
+        }
         var extras = machineLayout().regions().stream().filter(r -> r.id().startsWith("extra-")).toList();
         record(label + "-artwork", extras.isEmpty() ? "PASS" : "FAIL",
                 extras.isEmpty() ? "No duplicated native pieces" : extras + " " + field(field(activeWindow, "apiDefinition"), "view"));

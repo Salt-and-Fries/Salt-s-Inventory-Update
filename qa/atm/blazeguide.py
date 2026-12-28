@@ -9,7 +9,7 @@ MACHINE = {"blaze-placed", "blaze-changed"}
 FRAMES = {"blaze-guide", "blaze-filled", "blaze-selected"} | MACHINE
 CHECKS = {"blaze-guide-" + k for k in ("captured-session", "client-lock", "server-lock",
                                      "session-closed", "released", "menu-type")}
-CHECKS.update(("blaze-guide-layout", "blaze-guide-publisher", "blaze-guide-artwork",
+CHECKS.update(("blaze-label-fits", "blaze-guide-layout", "blaze-guide-publisher", "blaze-guide-artwork",
                "blaze-shift", "blaze-shift-server", "blaze-clear", "blaze-copy", "blaze-filled", "blaze-selected", "blaze-saved", "blaze-install", "blaze-placed",
                "blaze-changed", "blaze-done", "blaze-machine"))
 
