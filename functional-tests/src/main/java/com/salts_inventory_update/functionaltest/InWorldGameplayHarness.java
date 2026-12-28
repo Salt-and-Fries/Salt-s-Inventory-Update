@@ -13497,7 +13497,7 @@ public final class InWorldGameplayHarness {
                         name -> {
                             check(name + "-native", sessions().isEmpty());
                             capture(name);
-                        });
+                        }, InWorldGameplayHarness::hudPointerAt);
                 return;
             }
             if (SCENARIO.equals("modreports")) {

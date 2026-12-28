@@ -3,7 +3,7 @@ from . import catalogfiles, fabric
 
 PROFILES = ("1.20.1", "1.21.1", "1.21.11", "26.1.2", "26.3")
 FRAMES = {"scale-device", "scale-increase", "scale-reopen", "scale-reset"}
-CHECKS = FRAMES | {"scale-equip", "scale-close", "scale-server", "scale-done", "scale-restored"}
+CHECKS = FRAMES | {"scale-increase-hover", "scale-reset-hover", "scale-equip", "scale-close", "scale-server", "scale-done", "scale-restored"}
 SCREENS = ("net.gigabit101.shrink.client.screen.ShrinkScreen",
            "net.creeperhost.polylib.client.modulargui.ModularGuiContainer")
 

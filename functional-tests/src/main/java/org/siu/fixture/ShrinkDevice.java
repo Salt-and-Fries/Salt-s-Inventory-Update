@@ -5,6 +5,7 @@ import static org.siu.fixture.WorkshopFixture.read;
 import com.mojang.blaze3d.platform.InputConstants;
 import java.util.Comparator;
 import java.util.List;
+import java.util.function.BiConsumer;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
@@ -23,6 +24,7 @@ public final class ShrinkDevice {
     private final Supplier<Screen> current;
     private final boolean legacy;
     private double initial;
+    private int x, y;
 
     public ShrinkDevice(String version, Supplier<Screen> current) {
         this.version = version;
@@ -31,7 +33,7 @@ public final class ShrinkDevice {
     }
 
     public void schedule(HostedSteps steps, Consumer<Consumer<ServerPlayer>> server, BooleanSupplier done,
-                         Supplier<Item> device, Consumer<String> capture) {
+                         Supplier<Item> device, Consumer<String> capture, BiConsumer<Integer, Integer> pointer) {
         var mc = Minecraft.getInstance();
         steps.add("scale-equip", () -> server.accept(p -> {
             p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(device.get()));
@@ -42,11 +44,11 @@ public final class ShrinkDevice {
             initial = displayed();
             capture.accept("scale-device");
         }, 12);
-        steps.add("scale-increase", () -> click(true), () -> changed(.1), () -> capture.accept("scale-increase"), 10);
+        arrow(steps, true, pointer, capture);
         steps.add("scale-close", this::escape, this::free, () -> {}, 8);
         steps.add("scale-server", () -> server.accept(p -> verify(p, initial + .1)), done, () -> {}, 6);
         steps.add("scale-reopen", use, () -> changed(.1), () -> capture.accept("scale-reopen"), 12);
-        steps.add("scale-reset", () -> click(false), () -> changed(0), () -> capture.accept("scale-reset"), 10);
+        arrow(steps, false, pointer, capture);
         steps.add("scale-done", this::escape, this::free, () -> {}, 8);
         steps.add("scale-restored", () -> server.accept(p -> verify(p, initial)), done, () -> {}, 6);
     }
@@ -69,12 +71,24 @@ public final class ShrinkDevice {
         return shown() && Math.abs(displayed() - initial - delta) < 1e-5;
     }
 
-    private void click(boolean increase) {
+    private void arrow(HostedSteps steps, boolean increase, BiConsumer<Integer, Integer> pointer, Consumer<String> capture) {
+        String label = increase ? "scale-increase" : "scale-reset";
+        // PolyLib routes clicks through the element under the pointer on the previous frame.
+        steps.add(label + "-hover", () -> {
+            locate(increase);
+            pointer.accept(x, y);
+        }, this::shown, () -> {}, 6);
+        steps.add(label, () -> HostedInput.click(current.get(), version, x, y),
+                () -> changed(increase ? .1 : 0), () -> capture.accept(label), 10);
+    }
+
+    private void locate(boolean increase) {
         var screen = current.get();
         if (legacy) {
             var control = BuildingSettings.widgets(screen).stream()
                     .filter(w -> w.getMessage().getString().equals(increase ? "^" : "v")).findFirst().orElseThrow();
-            HostedInput.click(screen, version, control.getX() + 8, control.getY() + 8);
+            x = control.getX() + 8;
+            y = control.getY() + 8;
         } else {
             var root = read(read(screen, "getModularGui"), "getRoot");
             var buttons = ((List<?>) read(root, "getChildren")).stream()
@@ -82,7 +96,8 @@ public final class ShrinkDevice {
                     .sorted(Comparator.comparingInt(w -> center(w, "yCenter"))).toList();
             if (buttons.size() != 2) throw new IllegalStateException("Scale arrows found " + buttons.size());
             Object control = buttons.get(increase ? 0 : 1);
-            HostedInput.click(screen, version, center(control, "xCenter"), center(control, "yCenter"));
+            x = center(control, "xCenter");
+            y = center(control, "yCenter");
         }
     }
 

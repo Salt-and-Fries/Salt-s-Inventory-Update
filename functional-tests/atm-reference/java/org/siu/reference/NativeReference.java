@@ -422,7 +422,8 @@ final class NativeReference {
             new org.siu.fixture.ShrinkDevice(plan.minecraft, () -> Client.screen(mc)).schedule(
                     (name, start, ready, verify, ticks) -> steps.add(new Step(name, start, ready, ticks, verify)),
                     this::server, () -> pending.isDone(), () -> Client.item(org.siu.fixture.ShrinkDevice.ITEM),
-                    name -> capture(name, org.siu.fixture.ShrinkDevice.ITEM));
+                    name -> capture(name, org.siu.fixture.ShrinkDevice.ITEM),
+                    (x, y) -> pointer(mc, Client.screen(mc), x, y));
         }
         if (plan.scenario.equals("modreports")) {
             new org.siu.fixture.ModReports(plan.minecraft, ReferenceLoader.FABRIC).schedule(
