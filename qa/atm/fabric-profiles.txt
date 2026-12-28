@@ -143,6 +143,10 @@ shrink-1.21.1-fabric
 shrink-1.21.11-fabric
 shrink-26.1.2-fabric
 shrink-26.3-fabric
+carrytools-1.21.1-fabric
+carrytools-26.1.2-fabric
+carrytools-26.2-fabric
+carrytools-26.3-fabric
 drawlayers-1.20.1-fabric
 drawlayers-1.21.1-fabric
 drawlayers-1.21.11-fabric

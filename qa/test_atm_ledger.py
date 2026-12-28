@@ -263,6 +263,7 @@ class AtmLedgerTest(unittest.TestCase):
             (("compasssaved",), ("1.21.11",)),
             (("configured",), all_versions[:-1]),
             (("settinglibs", "fzzy", "terrain", "editors", "libhooks", "worldflow", "drawlayers", "statuslayers", "journey", "camp", "modreports", "jeitabs", "modoptions"), all_versions),
+            (("carrytools",), ("1.21.1", "26.1.2", "26.2", "26.3")),
             (("shrink",), ("1.21.1", "1.21.11", "26.1.2", "26.3")),
             (("elevators",), all_versions[1:]),
             (("villagesdata",), ("1.21.11", "26.1.2", "26.2", "26.3")),

@@ -13441,9 +13441,9 @@ public final class InWorldGameplayHarness {
                 }
                 return;
             }
-            if (SCENARIO.equals("entangled")) {
-                var binder = new org.siu.fixture.EntangledFixture();
-                binder.schedule(InWorldGameplayHarness::add, InWorldGameplayHarness::capture, name -> {
+            if (SCENARIO.equals("entangled") || SCENARIO.equals("carrytools")) {
+                org.siu.fixture.HostedSteps driver = InWorldGameplayHarness::add;
+                java.util.function.BiConsumer<String, Runnable> tooltip = (name, check) -> {
                     add(name + "-open", () -> InventoryDesktopScreen.openOrToggleInventory(mc),
                             () -> windowKind("INVENTORY") != null, () -> {
                                 var point = screen().usesInventoryWindowHotbar()
@@ -13451,12 +13451,21 @@ public final class InWorldGameplayHarness {
                                 hudPointerAt(point[0], point[1]);
                             }, 8);
                     add(name, () -> {}, () -> windowKind("INVENTORY") != null, () -> {
-                        binder.tooltip(name.equals("binder-target"));
+                        check.run();
                         capture(name);
                     }, 10);
                     add(name + "-close", InWorldGameplayHarness::closeWindows,
                             () -> nativeScreen() == null && sessions().isEmpty(), () -> {}, 6);
-                });
+                };
+                if (SCENARIO.equals("entangled")) {
+                    var binder = new org.siu.fixture.EntangledFixture();
+                    binder.schedule(driver, InWorldGameplayHarness::capture, name ->
+                            tooltip.accept(name, () -> binder.tooltip(name.equals("binder-target"))));
+                } else {
+                    var tools = new org.siu.fixture.CarryTools(VersionInfo.MINECRAFT_VERSION, loadedMods().containsKey("fabricloader"));
+                    tools.schedule(driver, InWorldGameplayHarness::capture, name ->
+                            tooltip.accept(name, () -> tools.tooltip(name)));
+                }
                 return;
             }
             if (SCENARIO.equals("cloudglass")) {
