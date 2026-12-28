@@ -44,7 +44,11 @@ public final class VideoControls {
         }, () -> current.get() == video && extraVisible(),
                 () -> capture.accept("video-extra"), 15);
         steps.add("video-restore", () -> video.onClose(), () -> current.get() == options, () -> {}, 8);
-        steps.add("video-close", () -> options.onClose(), () -> current.get() == pause, () -> {}, 8);
+        steps.add("video-close", () -> {
+            // In 1.20.1 Escape leaves the menus altogether. Done restores the parent.
+            if (version.equals("1.20.1")) button("gui.done");
+            else options.onClose();
+        }, () -> current.get() == pause, () -> {}, 8);
         steps.add("video-world", () -> pause.onClose(), () -> current.get() == null, () -> {}, 8);
         if (!scenario.equals("sodiumonly")) shaderSearch(steps, capture);
         inventory.run();
