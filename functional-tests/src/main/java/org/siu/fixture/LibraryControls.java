@@ -31,11 +31,27 @@ final class LibraryControls extends Screen {
         this.back = back;
     }
 
-    static void verifyOwners(String version) {
+    static void verifyOwners(String version, boolean fabric) {
         var owners = Set.of("cobweb", "epherolib", "valhelsia_core", "cyclopscore");
-        if (BuiltInRegistries.MENU.keySet().stream().anyMatch(id -> owners.contains(id.getNamespace()))
-                || BuiltInRegistries.CREATIVE_MODE_TAB.keySet().stream().anyMatch(id -> owners.contains(id.getNamespace())))
-            throw new IllegalStateException("Unexpected standalone menu or tab in the shared library fixture");
+        var menus = BuiltInRegistries.MENU.keySet().stream().filter(id -> owners.contains(id.getNamespace())).toList();
+        if (!menus.isEmpty()) throw new IllegalStateException("Unexpected shared library menus " + menus);
+        var tabs = BuiltInRegistries.CREATIVE_MODE_TAB;
+        var registered = tabs.keySet().stream().filter(id -> owners.contains(id.getNamespace())).map(Object::toString).toList();
+        if (fabric && !version.equals("1.20.1")) {
+            // Cyclops registers a default category even without a content mod. Check the
+            // populated display lists so an empty tab cannot leak into the player's strip.
+            var mc = Minecraft.getInstance();
+            net.minecraft.world.item.CreativeModeTabs.tryRebuildTabContents(mc.level.enabledFeatures(),
+                    false, mc.level.registryAccess());
+            if (!registered.equals(java.util.List.of("cyclopscore:default")))
+                throw new IllegalStateException("Unexpected shared library tabs " + registered);
+            var tab = tabs.stream().filter(t -> tabs.getKey(t).toString().equals("cyclopscore:default"))
+                    .findFirst().orElseThrow();
+            if (tab.shouldDisplay() || !tab.getDisplayItems().isEmpty())
+                throw new IllegalStateException("Unexpected visible Cyclops category " + tab.getDisplayItems());
+        } else if (!registered.isEmpty()) {
+            throw new IllegalStateException("Unexpected shared library tabs " + registered);
+        }
         if (version.startsWith("26.")) {
             // The 1.3 releases contain the art but no longer ship SmallIconButton.
             var resources = Minecraft.getInstance().getResourceManager();

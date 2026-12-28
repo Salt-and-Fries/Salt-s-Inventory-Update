@@ -55,7 +55,7 @@ public final class LibraryEditors {
         new LibraryControls(version, fabric, () -> show.accept(parent))
                 .schedule(steps, version, active, show, this::atParent, capture);
         steps.add("editor-packs", () -> {
-            LibraryControls.verifyOwners(version);
+            LibraryControls.verifyOwners(version, fabric);
             if (!version.equals("1.20.1")) verifyPackDefaults();
             var repo = mc.getResourcePackRepository();
             selected = List.copyOf(repo.getSelectedIds());

@@ -514,6 +514,8 @@ class FabricFixtureTests(unittest.TestCase):
                     self.assertEqual(set(expected), components)
                     self.assertEqual(set(reference.blocks("terrain", mc, loader="fabric")), set())
                 elif profile.startswith("editors-"):
+                    if mc in ("26.2", "26.3"):
+                        self.assertEqual(expected["fabricloader"], "0.20.1")
                     components = {"fabric-api", "fabricloader", "cristellib", "t_and_t", "modmenu",
                                   "cobweb", "valhelsia_core"}
                     if mc != "1.21.11":

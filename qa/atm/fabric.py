@@ -471,6 +471,9 @@ def selection(mc, scenario):
     elif scenario == "editors":
         from . import editors
         files = editors.inputs(mc, "fabric")
+        if mc in ("26.2", "26.3"):
+            # Valhelsia Core files 9795441 and 9817279 require the newer loader.
+            target["qa_runtime"]["fabric_loader"] = "0.20.1"
     elif scenario == "modoptions":
         from . import modoptions
         files = modoptions.inputs(mc, "fabric")
