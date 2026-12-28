@@ -12829,8 +12829,12 @@ public final class InWorldGameplayHarness {
                         capture(name);
                     }, InWorldGameplayHarness::add).schedule();
                 if (SCENARIO.equals("engineering")) crateCart();
-                if (SCENARIO.equals("steves")) addCart(SteveCartFixture.CART, SteveCartFixture.MENU,
-                        () -> SteveCartFixture.vehicle(player(), serverLevel(), origin));
+                if (SCENARIO.equals("steves")) {
+                    addCart(SteveCartFixture.CART, SteveCartFixture.MENU,
+                            () -> SteveCartFixture.vehicle(player(), serverLevel(), origin, false));
+                    addCart(SteveCartFixture.FREIGHT, SteveCartFixture.MENU,
+                            () -> SteveCartFixture.vehicle(player(), serverLevel(), origin, true));
+                }
                 return;
             }
             if (SCENARIO.equals("modular")) {
@@ -40755,7 +40759,7 @@ public final class InWorldGameplayHarness {
                 () -> entity.set((int) task.join()), 8);
         add("use-" + label, () -> {
             var vehicle = mc.level.getEntity(entity.get());
-            if (label.equals(SteveCartFixture.CART)) SteveCartFixture.use(mc, vehicle);
+            if (menu.equals(SteveCartFixture.MENU)) SteveCartFixture.use(mc, vehicle);
             else if (VersionInfo.MINECRAFT_VERSION.startsWith("26."))
                 call(mc.gameMode, "interact", mc.player, vehicle, new net.minecraft.world.phys.EntityHitResult(vehicle),
                         net.minecraft.world.InteractionHand.MAIN_HAND);
@@ -40767,9 +40771,18 @@ public final class InWorldGameplayHarness {
             check(label + "-menu-type", currentSession().menu().getType() == registryValue("MENU", menu));
             check(label + "-window-size-positive", number(activeWindow, "width") > 0 && number(activeWindow, "height") > 0);
             check(label + "-api-definition", field(activeWindow, "apiDefinition") != null);
-            if (label.startsWith("railcart-") || label.equals(SteveCartFixture.CART)) RouterProbe.layout(label, "machine");
+            if (label.startsWith("railcart-") || menu.equals(SteveCartFixture.MENU)) RouterProbe.layout(label, "machine");
             capture(label);
         }, 12);
+        if (label.equals(SteveCartFixture.FREIGHT)) {
+            SteveCartFixture.freight(InWorldGameplayHarness::add, VersionInfo.MINECRAFT_VERSION, InWorldGameplayHarness::screen,
+                    () -> currentSession().menu(),
+                    (x, y) -> projectedPoint(new DesktopWindowBounds(x - 1, y - 1, 2, 2), -1),
+                    InWorldGameplayHarness::capture);
+            add("sc-delivered", () -> server(() -> SteveCartFixture.unloaded(serverLevel().getEntity(entity.get()), player())),
+                    InWorldGameplayHarness::taskDone, () -> check("sc-freight-server", Boolean.TRUE.equals(task.join())), 5);
+            // Discard below while this cart's session is still open.
+        }
         if (menu.endsWith("_locomotive") || label.equals(SteveCartFixture.CART))
             add("close-" + label, () -> closeWindows(), () -> sessions().isEmpty(), () -> {}, 5);
         add("remove-" + label, () -> server(() -> {

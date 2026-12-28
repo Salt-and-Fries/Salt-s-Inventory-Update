@@ -674,8 +674,10 @@ final class NativeReference {
                         steps.add(new Step(name, start, ready, ticks, verify))).schedule();
         if (plan.scenario.equals("railfleet")) for (var cart : RailFixture.Cart.values())
             if (cart.supported(plan.minecraft)) cart(cart.label, cart.menu, p -> cart.place(Client.level(p), p, origin));
-        if (plan.scenario.equals("steves")) cart(SteveCartFixture.CART, SteveCartFixture.MENU,
-                p -> SteveCartFixture.vehicle(p, Client.level(p), origin));
+        if (plan.scenario.equals("steves")) {
+            cart(SteveCartFixture.CART, SteveCartFixture.MENU, p -> SteveCartFixture.vehicle(p, Client.level(p), origin, false));
+            cart(SteveCartFixture.FREIGHT, SteveCartFixture.MENU, p -> SteveCartFixture.vehicle(p, Client.level(p), origin, true));
+        }
         if (!itemsFirst) plan.items.forEach(this::heldItem);
         if (plan.scenario.equals("modular")) {
             steps.add(new Step("mr-filter-sync", () -> require(staleRegex.isEmpty(),
@@ -5448,13 +5450,22 @@ final class NativeReference {
                 () -> mc.player.getMainHandItem().isEmpty() && mc.level.getEntity(entity.get()) != null, 8, () -> {}));
         steps.add(new Step("use-" + label, () -> {
                     var vehicle = mc.level.getEntity(entity.get());
-                    if (label.equals(SteveCartFixture.CART)) SteveCartFixture.use(mc, vehicle);
+                    if (menu.equals(SteveCartFixture.MENU)) SteveCartFixture.use(mc, vehicle);
                     else Client.interact(mc, vehicle);
                 },
                 () -> Client.screen(mc) instanceof AbstractContainerScreen<?> view
                         && view.getMenu() == mc.player.containerMenu, 12, () -> capture(label, menu)));
-        // Both mod authors leave the controls open while their carts move.
-        if (menu.endsWith("_locomotive") || label.equals(SteveCartFixture.CART)) close(label, false);
+        if (label.equals(SteveCartFixture.FREIGHT)) {
+            SteveCartFixture.freight((name, start, ready, verify, ticks) -> steps.add(new Step(name, start, ready, ticks, verify)),
+                    plan.minecraft, () -> Client.screen(mc), () -> mc.player.containerMenu,
+                    (x, y) -> new double[] {(int) screenField(containerScreen(), "leftPos") + x,
+                            (int) screenField(containerScreen(), "topPos") + y}, name -> capture(name, menu));
+            steps.add(new Step("sc-delivered", () -> server(p -> require(
+                    SteveCartFixture.unloaded(Client.level(p).getEntity(entity.get()), p), "Cart delivery mismatch")),
+                    () -> pending.isDone(), 6, () -> {}));
+        }
+        // Steve's native menu has no entity validity check. Close before removing its owner.
+        if (menu.endsWith("_locomotive") || menu.equals(SteveCartFixture.MENU)) close(label, false);
         steps.add(new Step("remove-" + label, () -> server(p -> Client.level(p).getEntity(entity.get()).discard()),
                 () -> Client.screen(mc) == null && mc.player.containerMenu == mc.player.inventoryMenu, 6,
                 () -> server(p -> require(p.containerMenu == p.inventoryMenu, "Stale cart menu " + label))));

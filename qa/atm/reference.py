@@ -998,8 +998,9 @@ def verify(plan, expected, output):
             if (frame["block"], frame["menu"]) != target:
                 raise RuntimeError(f"Unexpected Oritech menu for {label}: {frame}")
     if plan["scenario"] == "steves":
-        required[client.steves.CART] = client.steves.SCREEN + "GuiMinecart"
-        vehicles = {client.steves.CART: ("stevescarts:minecart",) * 2}
+        vehicles = dict.fromkeys({client.steves.CART, client.steves.FREIGHT} | client.steves.TRIP,
+                                 ("stevescarts:minecart",) * 2)
+        required.update(dict.fromkeys(vehicles, client.steves.SCREEN + "GuiMinecart"))
         required["sc-grouped"] = client.steves.SCREEN + "GuiCargo"
         for label, target in (client.steves.ROUTES | vehicles | {"sc-grouped": client.steves.ROUTES["sc-cargo"]}).items():
             frame = report["frames"][label]

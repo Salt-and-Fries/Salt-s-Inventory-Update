@@ -1320,8 +1320,9 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
             frames.add("ori-history")
             required.add("ori-history-restored")
     elif scenario == "steves":
-        menus = (set(steves.ROUTES) - steves.DASHBOARDS) | {steves.CART}
-        frames.update(steves.DASHBOARDS)
+        menus = (set(steves.ROUTES) - steves.DASHBOARDS) | {steves.CART, steves.FREIGHT}
+        frames.update(steves.DASHBOARDS | steves.TRIP)
+        required.update(steves.TRIP | {"sc-hidden", "sc-freight-server", "sc-freight-session-closed"})
         frames.add("sc-grouped")
         required.add("sc-grouped-server")
         required.update(name + suffix for name in steves.DASHBOARDS for suffix in ("-native", "-closed"))

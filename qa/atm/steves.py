@@ -28,6 +28,8 @@ STATIONS = {
 ROUTES = {"sc-" + key: (MOD + ":" + block, MOD + ":" + menu) for key, (block, menu) in STATIONS.items()}
 DASHBOARDS = {"sc-activator", "sc-distributor"}
 CART = "sc-minecart"
+FREIGHT = "sc-freight"
+TRIP = {"sc-wheel", "sc-bottom", "sc-freight-move", "sc-top"}
 
 
 def stage(mc, game):

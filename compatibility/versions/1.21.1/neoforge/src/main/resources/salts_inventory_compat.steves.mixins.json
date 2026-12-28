@@ -3,6 +3,7 @@
   "minVersion": "0.8",
   "package": "com.salts_inventory_update.compat.steves.mixin",
   "compatibilityLevel": "JAVA_21",
-  "client": ["CartDataMixin", "CartRenderingMixin", "ManagerCaptionMixin"],
+  "mixins": ["CartValidityMixin"],
+  "client": ["CartScrollMixin", "CartDataMixin", "CartRenderingMixin", "ManagerCaptionMixin"],
   "injectors": { "defaultRequire": 1 }
 }
