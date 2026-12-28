@@ -381,6 +381,15 @@ final class NativeReference {
                         this::server, () -> pending.isDone(), name -> captureStandalone(name, ""), this::worldFrame);
         }
         if (plan.scenario.equals("catalogitems")) new CreativeSearch().catalog("catalogitems", CatalogProbe.catalogItems(loaded));
+        if (plan.scenario.equals("glasswands")) {
+            new CreativeSearch().catalog("glasswands", CatalogProbe.glassWands(plan.minecraft));
+            new org.siu.fixture.GlassWands(plan.minecraft, () -> Client.screen(mc),
+                    (name, start, ready, verify, ticks) -> steps.add(new Step(name, start, ready, ticks, verify)),
+                    this::server, () -> pending.isDone(), name -> {
+                        if (Client.screen(mc) == null) worldFrame(name);
+                        else captureStandalone(name, "");
+                    }).schedule();
+        }
         if (plan.scenario.equals("edgelights")) {
             new CreativeSearch().catalog("edgelights", CatalogProbe.edgeLights(ReferenceLoader.FABRIC));
             if (plan.minecraft.equals("1.21.1"))
@@ -5337,7 +5346,7 @@ final class NativeReference {
 
         private void catalog(String label, List<CatalogProbe> probes) {
             boolean transfer = label.equals("building") || label.equals("catalogitems") || label.equals("glassbrush")
-                    || label.equals("itemtabs") || label.equals("minerals") || label.equals("essences") || label.equals("jetpacks") || label.equals("edgelights") || label.equals("variants");
+                    || label.equals("itemtabs") || label.equals("minerals") || label.equals("essences") || label.equals("jetpacks") || label.equals("edgelights") || label.equals("glasswands") || label.equals("variants");
             boolean paged = label.equals("building") && org.siu.fixture.LightCategory.paged(plan.minecraft);
             var operators = label.equals("itemtabs") || paged ? new org.siu.fixture.CatalogItems.OperatorOption() : null;
             if (operators != null) steps.add(new Step(paged ? "lights-extra-tab" : "operator-disable",

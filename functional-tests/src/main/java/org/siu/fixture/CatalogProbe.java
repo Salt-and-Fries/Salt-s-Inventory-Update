@@ -72,6 +72,11 @@ public final class CatalogProbe {
         return new CatalogProbe(mod, mod, null, mod + ":" + item, query, false);
     }
 
+    public static List<CatalogProbe> glassWands(String version) {
+        var wand = item("crystalix", "crystalix_wand", "crystalix wand");
+        return version.equals("26.1.2") ? List.of(wand, item("luminax", "luminax_wand", "luminax wand")) : List.of(wand);
+    }
+
     public static List<CatalogProbe> edgeLights(boolean fabric) {
         var edge = item("simplylight", "edge_light", "dynamic edge light (bottom)");
         return fabric ? List.of(edge) : List.of(edge, item("luminax", "black_luminax_block", "black luminax block"));

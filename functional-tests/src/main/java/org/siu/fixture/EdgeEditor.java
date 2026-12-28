@@ -66,7 +66,7 @@ public final class EdgeEditor {
 
     private void open(HostedSteps steps, String label, int expected, Consumer<String> capture) {
         steps.add(label + "-sneak", () -> mc.options.keyShift.setDown(true), () -> mc.player.isCrouching(), () -> {}, 6);
-        steps.add(label, () -> mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND, HostedInput.hit(mc, pos)),
+        steps.add(label, () -> mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND, HostedInput.outlineHit(mc, pos)),
                 () -> screen.get() instanceof Screen owner && owner.getClass().getName().equals("com.flanks255.simplylight.gui.EdgeEditorGUI")
                         && mc.player.containerMenu == mc.player.inventoryMenu && pos.equals(field(owner, "target"))
                         && (byte) field(owner, "state") == expected, () -> {
