@@ -59,6 +59,20 @@ gradle.projectsEvaluated {
         observer.resources.srcDir(root.file('functional-tests/atm-flyjei'))
     if (scenario == 'modoptions')
         observer.resources.srcDir(root.file("functional-tests/atm-preview/${mc == '1.20.1' ? 'legacy' : 'modern'}"))
+    if (scenario == 'modoptions' && fabric && mc.startsWith('26.')) {
+        // The upstream preview renderer crashes before it can provide reference
+        // frames. Register its own shipped declarations, never the SIU file.
+        def tiny = root.fileTree(new File(directory, 'fabric-inputs')) {
+            include 'tiny-multiblock-lib-fabric-*-4.0.1.jar'
+        }.singleFile
+        target.tasks.named(observer.processResourcesTaskName) {
+            from(root.zipTree(tiny)) { include 'tinymultiblocklib.accesswidener' }
+            filesMatching('fabric.mod.json') {
+                filter { line -> line.replace('"schemaVersion": 1,',
+                        '"schemaVersion": 1, "accessWidener": "tinymultiblocklib.accesswidener",') }
+            }
+        }
+    }
     if (scenario == 'energized')
         observer.resources.srcDir(root.file("functional-tests/atm-energized/${mc in ['1.20.1','1.21.1'] ? mc : 'modern'}"))
     observer.java.srcDir(new File(sources, mc.startsWith('1.') ? "java-${mc}" : 'java-26'))

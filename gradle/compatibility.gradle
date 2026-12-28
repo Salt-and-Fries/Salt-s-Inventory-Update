@@ -8,6 +8,14 @@ import org.gradle.api.tasks.Sync
 // binaries before that point, alongside their version-scoped sources.
 subprojects { target ->
     if (!target.path.startsWith(':compatibility:')) return
+    if (target.name == 'fabric' && target.parent.name in ['26.1.2', '26.2', '26.3']) target.afterEvaluate {
+        target.sourceSets.main.resources.srcDir(rootProject.file('compatibility/tinymultiblocklib/src/main/resources'))
+        if (target.parent.name == '26.3') target.tasks.named('processResources').configure {
+            filesMatching('siu-tiny-preview.accesswidener') {
+                filter { line -> line.replace('com/mojang/blaze3d/pipeline/', 'com/mojang/renderpearl/api/pipeline/') }
+            }
+        }
+    }
     // Only these Fabric releases use Cloth AutoConfig and lack the config title.
     if (target.name == 'fabric' && target.parent.name in ['1.20.1', '1.21.1', '1.21.11']) target.afterEvaluate {
         target.sourceSets.main.resources.srcDir(rootProject.file('compatibility/get-it-together-drops/src/main/resources'))

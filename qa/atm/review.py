@@ -35,7 +35,10 @@ def load(run, reference):
             or receipt["profile"] != profile.removeprefix("reference-")
             or (receipt.get("mode") == "native-reference") != reference):
         raise ValueError(f"Receipt does not match the requested job {run}")
-    return {"run": run, "sha": sha, "profile": receipt["profile"], "expected": receipt["expected"]}
+    source = {"run": run, "sha": sha, "profile": receipt["profile"], "expected": receipt["expected"]}
+    if "publisherAccess" in receipt:
+        source["publisherAccess"] = receipt["publisherAccess"]
+    return source
 
 
 def ephero_artwork(profile, report):
@@ -246,6 +249,8 @@ def main(profile):
         for key in ("original", "desktop"):
             info = metadata[key]
             print(f"- [{key} {info['sha']}](https://github.com/{os.environ['GITHUB_REPOSITORY']}/actions/runs/{info['run']})", file=out)
+        if "publisherAccess" in original:
+            print("The original client used the following adjustment. " + original["publisherAccess"], file=out)
         if original["profile"] in ("atm10-client", "atm11-client"):
             performance.compare(ROOT, out)
 

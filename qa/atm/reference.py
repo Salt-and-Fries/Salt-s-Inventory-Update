@@ -3666,6 +3666,10 @@ def launch(profile, cable_boundary=False, *, timing_only=False):
         staged = forge.native_inputs(directory / "game", fixture)
     if loader == "fabric":
         fabric.native_inputs(directory / "game", fixture)
+        if scenario == "modoptions" and mc.startswith("26."):
+            receipt["publisherAccess"] = "Registered Tiny Multiblock Lib 4.0.1's bundled access widener"
+            print(receipt["publisherAccess"])
+            client.write(client.EVIDENCE / "run.json", receipt)
     output = directory / "reference"
     output.mkdir()
     plan = capture_plan(scenario, mc, loader, cable_boundary)
