@@ -40,6 +40,28 @@ public final class LibraryEditors {
         this.show = show;
     }
 
+    /** Require magenta flight particles away from the origin. Their precise positions vary by frame. */
+    public static boolean streamVisible(java.nio.file.Path path) {
+        try {
+            var frame = javax.imageio.ImageIO.read(path.toFile());
+            int width = frame.getWidth(), height = frame.getHeight();
+            int first = width, last = -1, count = 0;
+            for (int y = height / 8; y < height / 2; y++) {
+                for (int x = width / 10; x < width * 9 / 10; x++) {
+                    int rgb = frame.getRGB(x, y);
+                    int r = rgb >> 16 & 255, g = rgb >> 8 & 255, b = rgb & 255;
+                    if (r <= g + 20 || b <= g + 20 || b < 150) continue;
+                    first = Math.min(first, x);
+                    last = Math.max(last, x);
+                    count++;
+                }
+            }
+            return count >= 24 && last - first >= width / 8;
+        } catch (IOException failure) {
+            throw new IllegalStateException("Cannot read the stream capture", failure);
+        }
+    }
+
     private void stream() {
         // Aim a bright stream across the field of view, away from the hotbar and crosshair.
         var look = mc.player.getLookAngle();

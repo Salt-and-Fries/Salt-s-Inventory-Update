@@ -5,6 +5,8 @@ and [window design philosophy](../../docs/markdown/siu-window-design-philosophy.
 Use the matching production Core and Compatibility JARs. A mod remains responsible
 for its inventory and actions, even when its screen moves to the SIU desktop.
 
+See [installing SIU in both packs](installation.md) for matching JAR names, multiplayer setup and first use.
+
 ## Baseline
 
 | Pack | Release | Minecraft | NeoForge |

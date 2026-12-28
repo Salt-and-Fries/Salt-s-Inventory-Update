@@ -8,10 +8,11 @@ CHECKS = {"editor-parent", "editor-packs", "editor-packs-native", "editor-packs-
 
 
 def verify_backend(profile, log):
-    if profile == OPENGL:
+    backend = {OPENGL: "OpenGL", "editors-26.3": "Vulkan"}.get(profile)
+    if backend:
         with log.open(encoding="utf8", errors="replace") as lines:
-            if not any("Using graphics backend OpenGL" in line for line in lines):
-                raise RuntimeError("The original shader comparison requires OpenGL")
+            if not any(f"Using graphics backend {backend}" in line for line in lines):
+                raise RuntimeError(f"The {profile} comparison requires {backend}")
 
 
 def screens(mc, fabric_loader):
@@ -39,6 +40,8 @@ def screens(mc, fabric_loader):
 def checks(mc, fabric_loader):
     views = screens(mc, fabric_loader)
     result = set(views) | {name + "-native" for name in views}
+    if "editor-stream" in views:
+        result.add("editor-stream-visible")
     if "editor-particles" in views:
         result.add("editor-particles-close")
     if "editor-widgets" in views:

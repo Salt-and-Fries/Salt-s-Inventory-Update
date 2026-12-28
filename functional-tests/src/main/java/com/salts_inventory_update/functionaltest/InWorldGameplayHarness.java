@@ -14234,6 +14234,8 @@ public final class InWorldGameplayHarness {
                 Consumer<String> verify = name -> {
                     check(name + "-native", sessions().isEmpty() && carried() == 0
                             && mc.player.containerMenu == mc.player.inventoryMenu);
+                    if (name.equals("editor-stream")) CAPTURE_CHECKS.put(name, path ->
+                            check("editor-stream-visible", org.siu.fixture.LibraryEditors.streamVisible(path)));
                     capture(name);
                 };
                 boolean fabric = loadedMods().containsKey("fabricloader");
