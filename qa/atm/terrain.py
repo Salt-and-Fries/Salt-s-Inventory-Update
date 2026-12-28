@@ -5,6 +5,7 @@ PROFILES = building.PROFILES
 FRAMES = {"terrain-tectonic", "terrain-presets"}
 CHECKS = {"terrain-parent", "terrain-preset-cancel", "terrain-tectonic-close", "terrain-return"}
 CLASSIC = ("1.20.1", "1.21.11")
+REGIONS = {"1.21.1": "0.6.3", "26.1.2": "0.7.0+beta4"}
 CONFIG = "net.neoforged.neoforge.client.gui.ConfigurationScreen"
 SECTION = CONFIG + "$ConfigurationSectionScreen"
 MODRINTH = {
@@ -49,13 +50,16 @@ def screens(mc, fabric_loader):
         views["terrain-underground"] = SECTION
     if not fabric_loader and mc in ("1.21.11", "26.1.2", "26.3"):
         views["terrain-underwater"] = CONFIG
+    if mc in REGIONS:
+        views.update(dict.fromkeys(("terrain-regions", "terrain-regions-scroll", "terrain-regions-reopen"),
+                                   "net.regions_unexplored.client.gui.RUConfigScreen"))
     return views
 
 
 def checks(mc, fabric_loader):
     views = screens(mc, fabric_loader)
     result = set(views) | {name + "-native" for name in views}
-    result.update(name + "-close" for name in views if name != "terrain-presets")
+    result.update(name + "-close" for name in views if name not in ("terrain-presets", "terrain-regions-scroll"))
     for key in ("terrain-terralith", "terrain-underground", "terrain-underwater"):
         if key not in views and (key != "terrain-underwater" or underwater(mc, fabric_loader)):
             result.add(key + "-absent")
@@ -72,6 +76,8 @@ def underwater(mc, fabric_loader):
 
 def inputs(mc, loader, *, pack=False):
     projects = {"tectonic": "tectonic", "lithostitched": "lithostitched", "underground-villages": "underground_villages"}
+    if mc in REGIONS:
+        projects["regions-unexplored"] = "regions_unexplored"
     if not pack:
         projects["terralith"] = "terralith"
         # Both 26.3 nested Apollib archives are byte-identical to the audited standalone releases.
@@ -101,6 +107,8 @@ def stage(mc, game, *, pack=False):
     loader = "forge" if mc == "1.20.1" else "neoforge"
     files = inputs(mc, loader, pack=pack)
     expected = dict(VERSIONS[mc])
+    if mc in REGIONS:
+        expected["regions_unexplored"] = REGIONS[mc]
     if pack:
         expected["terralith"] = "2.6.1"
     return catalogfiles.runtime(mc, loader), expected, {"artifacts": [fabric.artifact(pin, game) for pin in files]}

@@ -642,6 +642,8 @@ class FabricFixtureTests(unittest.TestCase):
                         components.add("underwater_village")
                     if mc in ("1.21.1", "26.1.2", "26.2"):
                         components.add("apollib")
+                    if mc in ("1.21.1", "26.1.2"):
+                        components.add("regions_unexplored")
                     self.assertEqual(set(expected), components)
                     self.assertEqual(set(reference.blocks("terrain", mc, loader="fabric")), set())
                 elif profile.startswith("editors-"):

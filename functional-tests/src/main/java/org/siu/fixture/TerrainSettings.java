@@ -62,8 +62,30 @@ public final class TerrainSettings {
                 fabric && version.startsWith("1.") ? CLOTH : early ? null : SECTION);
         if (fabric ? version.equals("26.1.2") || version.equals("26.3") : !version.equals("26.2"))
             settings(steps, capture, "terrain-underwater", "underwater_village", early || fabric ? null : CONFIG);
+        if (version.equals("1.21.1") || version.equals("26.1.2")) regions(steps, capture);
         steps.add("terrain-return", this::escape, () -> active.get() == null
                 && Minecraft.getInstance().player.inventoryMenu.getCarried().isEmpty(), this::unchanged, 6);
+    }
+
+    private void regions(HostedSteps steps, Consumer<String> capture) {
+        String type = "net.regions_unexplored.client.gui.RUConfigScreen";
+        steps.add("terrain-regions", () -> open("regions_unexplored"),
+                () -> is(type) && regionsScroll() == 0 && button("gui.done") != null,
+                () -> capture.accept("terrain-regions"), 12);
+        steps.add("terrain-regions-scroll", () -> HostedInput.scroll(screen(), version, screen().width / 2.,
+                        screen().height / 2., -8),
+                () -> is(type) && regionsScroll() > 0 && button("gui.done") != null,
+                () -> capture.accept("terrain-regions-scroll"), 10);
+        steps.add("terrain-regions-close", this::escape, this::atParent, this::unchanged, 7);
+        steps.add("terrain-regions-reopen", () -> open("regions_unexplored"),
+                () -> is(type) && regionsScroll() == 0 && button("gui.done") != null,
+                () -> capture.accept("terrain-regions-reopen"), 10);
+        steps.add("terrain-regions-reopen-close", () -> click("gui.done"), this::atParent, this::unchanged, 9);
+    }
+
+    private double regionsScroll() {
+        Object list = WorkshopFixture.member(screen(), "list");
+        return (double) WorkshopFixture.read(list, version.equals("1.21.1") ? "getScrollAmount" : "scrollAmount");
     }
 
     private void settings(HostedSteps steps, Consumer<String> capture, String label, String id, String type) {
