@@ -595,8 +595,20 @@ class FrameReview {
         // and bottom stay exposed even while the water tooltip is open.
         var tank = new Shift(0, 48, -128);
         // Compare both rails, excluding transparent corners that show the world.
-        int frame = differences(a, b, 404, 280, 10, 170, tank.dx, tank.dy)
-                + differences(a, b, 446, 280, 10, 170, tank.dx, tank.dy);
+        int frame = differences(a, b, 404, 280, 10, 170, tank.dx, tank.dy);
+        if (label.endsWith("-stalled")) {
+            // The translucent tooltip covers the right rail at y=358..389.
+            // Compare its text mask there and all exposed pixels of both rails.
+            frame += differences(a, b, 446, 280, 10, 78, tank.dx, tank.dy)
+                    + differences(a, b, 446, 390, 10, 60, tank.dx, tank.dy);
+            int ink = 0;
+            for (int y = 364; y < 384; y++) for (int x = 450; x < 670; x++) {
+                boolean white = (a.getRGB(x, y) & 0xffffff) == 0xffffff;
+                if (white) ink++;
+                if (white != ((b.getRGB(x + tank.dx, y + tank.dy) & 0xffffff) == 0xffffff)) frame++;
+            }
+            if (ink < 400) missing.add(label + " missing original tank tooltip");
+        } else frame += differences(a, b, 446, 280, 10, 170, tank.dx, tank.dy);
         int height = label.endsWith("-done") ? 21 : 41;
         int change = waterDifference(a, b, tank, 414, 448 - height, 32, height);
         int originalRows = 0, capturedRows = 0;
