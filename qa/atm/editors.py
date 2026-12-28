@@ -6,8 +6,14 @@ FRAMES = {"editor-packs"}
 CHECKS = {"editor-parent", "editor-packs", "editor-packs-native", "editor-packs-close", "editor-exit"}
 
 
-def screens(mc):
+def screens(mc, fabric_loader):
     result = {"editor-packs": "net.minecraft.client.gui.screens.packs.PackSelectionScreen"}
+    if mc.startswith("26."):
+        result["editor-refresh"] = result["editor-packs"]
+    if mc in ("1.20.1", "1.21.1") or fabric_loader:
+        result["editor-widgets"] = "org.siu.fixture.LibraryControls"
+    if fabric_loader and mc != "1.20.1":
+        result["editor-scroll"] = result["editor-widgets"]
     if mc != "1.20.1":
         result.update(dict.fromkeys(("editor-cristel", "editor-towns"), "me.shedaniel.clothconfig2.gui.ClothConfigScreen"))
     if mc != "1.21.11":
@@ -16,9 +22,21 @@ def screens(mc):
     return result
 
 
-def checks(mc):
-    views = screens(mc)
+def checks(mc, fabric_loader):
+    views = screens(mc, fabric_loader)
     result = set(views) | {name + "-native" for name in views}
+    if mc.startswith("26."):
+        result["editor-refresh"] = result["editor-packs"]
+    if mc in ("1.20.1", "1.21.1") or fabric_loader:
+        result["editor-widgets"] = "org.siu.fixture.LibraryControls"
+    if fabric_loader and mc != "1.20.1":
+        result["editor-scroll"] = result["editor-widgets"]
+    if "editor-widgets" in views:
+        result.add("editor-widgets-close")
+    if "editor-scroll" in views:
+        result.add("editor-scroll-back")
+    if mc in ("1.20.1", "1.21.1"):
+        result.update(("editor-increment", "editor-decrement"))
     if mc != "1.20.1":
         result.update(("editor-cristel-close", "editor-towns-close"))
     if mc != "1.21.11":
@@ -27,7 +45,11 @@ def checks(mc):
 
 
 def inputs(mc, loader):
-    projects = {"cristel-lib": "cristellib"}
+    projects = {"cristel-lib": "cristellib", "cobweb": "cobweb", "valhelsia-core": "valhelsia_core"}
+    if mc != "1.21.11":
+        projects["epherolib"] = "epherolib"
+    if loader == "fabric" and mc != "1.20.1":
+        projects["cyclops-core"] = "cyclopscore"
     if mc != "1.20.1":
         projects["cloth-config"] = "cloth-config" if loader == "fabric" else "cloth_config"
     if mc != "1.21.11":
@@ -46,6 +68,11 @@ def stage(mc, game):
     expected = {"cristellib": {"1.20.1": "1.1.6", "1.21.1": "3.1.7", "1.21.11": "3.1.7"}.get(mc, "3.1.13"),
                 # See villages.Data.stage for file 4923828 on the named Forge classpath.
                 "t_and_t": {"1.20.1": "0.0NONE", "1.21.11": "1.13.9", "26.3": "1.13.13"}.get(mc, "1.13.11")}
+    expected["cobweb"] = "2.2.0" if mc.startswith("26.") else "1.0.1" if mc == "1.20.1" else "1.4.0"
+    expected["valhelsia_core"] = {"1.20.1": "1.1.2", "1.21.1": "1.1.6", "1.21.11": "1.1.5",
+                                  "26.3": "1.1.9"}.get(mc, "1.1.7")
+    if mc != "1.21.11":
+        expected["epherolib"] = {"1.20.1": "0.1.2", "1.21.1": "1.2.0"}.get(mc, "1.3.0")
     for pin in files:
         name = pin["filename"][:-4]
         if pin["mod"] == "jupiter":

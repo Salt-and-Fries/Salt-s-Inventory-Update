@@ -2291,7 +2291,7 @@ def verify(plan, expected, output):
     elif plan["scenario"] in ("terrain", "terrainpack"):
         required.update(client.terrain.screens(plan["minecraft"], "fabricloader" in expected))
     elif plan["scenario"] == "editors":
-        required.update(client.editors.screens(plan["minecraft"]))
+        required.update(client.editors.screens(plan["minecraft"], "fabricloader" in expected))
     elif plan["scenario"] == "modoptions":
         required.update(client.modoptions.screens(plan["minecraft"], "fabricloader" in expected))
     elif plan["scenario"] == "libhooks":

@@ -1674,8 +1674,8 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
             frames.update(terrain.screens(mc, loader == "fabric"))
             required.update(terrain.checks(mc, loader == "fabric"))
         if scenario == "editors":
-            frames.update(fixture.screens(mc))
-            required.update(fixture.checks(mc))
+            frames.update(fixture.screens(mc, loader == "fabric"))
+            required.update(fixture.checks(mc, loader == "fabric"))
         if scenario == "modoptions":
             if "options-drops" in modoptions.screens(mc, loader == "fabric"):
                 frames.add("options-drops")

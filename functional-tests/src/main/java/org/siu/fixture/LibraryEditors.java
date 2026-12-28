@@ -52,13 +52,26 @@ public final class LibraryEditors {
             cloth(steps, capture, "editor-towns", "t_and_t");
         }
         if (!version.equals("1.21.11")) jupiter(steps, capture);
+        new LibraryControls(version, fabric, () -> show.accept(parent))
+                .schedule(steps, version, active, show, this::atParent, capture);
         steps.add("editor-packs", () -> {
+            LibraryControls.verifyOwners(version);
             if (!version.equals("1.20.1")) verifyPackDefaults();
             var repo = mc.getResourcePackRepository();
             selected = List.copyOf(repo.getSelectedIds());
             show.accept(new PackSelectionScreen(repo, ignored -> show.accept(parent),
                     mc.getResourcePackDirectory(), Component.translatable("resourcePack.title")));
         }, this::vanillaVisible, () -> capture.accept("editor-packs"), 10);
+        if (version.startsWith("26.")) {
+            steps.add("editor-refresh", () -> {
+                try {
+                    var hook = Class.forName("it.crystalnest.cobweb.api.pack.presentation.EditorPackPresentations$Screen");
+                    hook.getMethod("refreshPackPresentation").invoke(hook.cast(active.get()));
+                } catch (ReflectiveOperationException failure) {
+                    throw new IllegalStateException("Cannot refresh Cobweb pack rows", failure);
+                }
+            }, this::vanillaVisible, () -> capture.accept("editor-refresh"), 6);
+        }
         steps.add("editor-packs-close", this::escape, () -> atParent()
                 && selected.equals(List.copyOf(mc.getResourcePackRepository().getSelectedIds())), () -> {}, 8);
         steps.add("editor-exit", this::escape, () -> active.get() == null, () -> {
