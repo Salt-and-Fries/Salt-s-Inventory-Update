@@ -85,7 +85,7 @@ public final class CatalogProbe {
         return List.of(new CatalogProbe("glass-block", "glassential", tab,
                         "glassential:colorable_glass", "colorable glass", false),
                 new CatalogProbe("glass-brush", "glassential", tab,
-                        "glassential:glass_painter", "glassential brush", false),
+                        "glassential:glass_painter", "glassential:glass_painter", false),
                 new CatalogProbe("glass-decor", "glassential", tab + "_misc", null, null, false));
     }
 
