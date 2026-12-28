@@ -772,20 +772,37 @@ def download(pin, destination):
         target.write(data)
 
 
+IRIS_SELECTORS = {
+    "net/irisshaders/iris/mixin/MixinLevelRenderer": "Lnet/minecraft/class_761;method_22714",
+    "net/irisshaders/iris/mixin/entity_render_context/MixinHumanoidArmorLayer": "Lnet/minecraft/class_970;method_4169",
+}
+
+
+def selector_constant(text):
+    # CONSTANT_Utf8 for an ASCII Mixin selector, including its exact byte length.
+    return b"\x01" + len(text).to_bytes(2, "big") + text.encode("ascii")
+
+
 def static_iris(source):
-    """Loom remaps the static selectors. A legacy refmap would translate them a second time."""
+    """Complete the two owner-qualified selectors before Loom maps them to named Minecraft."""
     target = source.with_name("static-" + source.name)
     with ZipFile(source) as src, ZipFile(target, "x") as out:
         if b"Fabric-Loom-Mixin-Remap-Type: static" not in src.read("META-INF/MANIFEST.MF").splitlines():
             raise RuntimeError("Expected statically remapped Iris")
+        # The dev remapper needs the descriptor for owner-qualified methods.
+        # Iris publishes the full selectors in the same JAR's reference map.
+        mappings = json.loads(src.read("iris.refmap.json"))["mappings"]
+        replacements = {}
+        for owner, name in IRIS_SELECTORS.items():
+            full, = {value for value in mappings[owner].values() if value.startswith(name + "(")}
+            filename = owner + ".class"
+            data = src.read(filename)
+            before = selector_constant(name)
+            if data.count(before) != 1:
+                raise RuntimeError(f"Unexpected Iris selector in {owner}")
+            replacements[filename] = data.replace(before, selector_constant(full))
         for entry in src.infolist():
-            data = src.read(entry)
-            if entry.filename.endswith(".json") and b'"refmap"' in data:
-                config = json.loads(data)
-                if config.get("refmap") in ("iris.refmap.json", "iris-fabric.refmap.json"):
-                    del config["refmap"]
-                    data = json.dumps(config).encode()
-            out.writestr(entry, data)
+            out.writestr(entry, replacements[entry.filename] if entry.filename in replacements else src.read(entry))
     return target
 
 
@@ -856,10 +873,10 @@ def verify_named_archive(mod, mc, runtime):
                 raise RuntimeError("Missing named Fzzy server player metadata")
         elif mod == "iris" and mc == "1.21.1":
             hook = jar.read("net/irisshaders/iris/mixin/MixinLevelRenderer.class")
-            config = json.loads(jar.read("mixins.iris.json"))
-            if "refmap" in config or "MixinLevelRenderer" not in config["client"]:
-                raise RuntimeError("Expected the static Iris renderer mixin")
-            if b"renderSnowAndRain" not in hook or b"method_22714" in hook:
+            armor = jar.read("net/irisshaders/iris/mixin/entity_render_context/MixinHumanoidArmorLayer.class")
+            if b"renderArmorPiece(" not in armor or b"method_4169" in armor:
+                raise RuntimeError("Missing named Iris armor selector")
+            if b"renderSnowAndRain(" not in hook or b"method_22714" in hook:
                 raise RuntimeError("Missing named Iris rain and snow selector")
         elif mod == "farmersdelight" and mc in COOKING_ENUMS:
             lines = jar.read("farmersdelight.classtweaker").decode().splitlines()

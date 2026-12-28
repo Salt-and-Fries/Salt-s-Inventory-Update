@@ -179,6 +179,11 @@ class FabricFixtureTests(unittest.TestCase):
                         with ZipFile(path, "a") as jar:
                             jar.writestr("META-INF/MANIFEST.MF", "Fabric-Loom-Mixin-Remap-Type: static\r\n")
                             jar.writestr("mixins.iris.json", '{"refmap":"iris.refmap.json","client":["MixinLevelRenderer"]}')
+                            mappings = {}
+                            for owner, selector in fabric.IRIS_SELECTORS.items():
+                                mappings[owner] = {"render": selector + "(I)V"}
+                                jar.writestr(owner + ".class", fabric.selector_constant(selector))
+                            jar.writestr("iris.refmap.json", json.dumps({"mappings": mappings}))
                     if profile.startswith("villagesdata-") and pin["version_id"] in client.villages.Data.RESOURCES:
                         with ZipFile(path, "a") as jar:
                             for name in client.villages.Data.RESOURCES[pin["version_id"]]:
@@ -536,9 +541,12 @@ class FabricFixtureTests(unittest.TestCase):
                     if mc == "1.21.1":
                         iris, = (pin for pin in data["artifacts"] if pin.get("loomMod") == "iris")
                         with ZipFile(iris["path"]) as raw, ZipFile(iris["loomInput"]) as prepared:
-                            expected_config = json.loads(raw.read("mixins.iris.json"))
-                            self.assertEqual(expected_config.pop("refmap"), "iris.refmap.json")
-                            self.assertEqual(json.loads(prepared.read("mixins.iris.json")), expected_config)
+                            self.assertEqual(raw.namelist(), prepared.namelist())
+                            for member in raw.namelist():
+                                expected_bytes = raw.read(member)
+                                if member.endswith(".class"):
+                                    expected_bytes = fabric.selector_constant(fabric.IRIS_SELECTORS[member[:-6]] + "(I)V")
+                                self.assertEqual(prepared.read(member), expected_bytes)
                 elif profile.startswith("skyedit-"):
                     modules = {"fabric-api", "fabricloader", "sky_aesthetics"}
                     if mc != "1.21.1":
