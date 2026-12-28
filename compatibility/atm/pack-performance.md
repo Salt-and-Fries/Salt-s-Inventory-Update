@@ -192,3 +192,27 @@ Two later pairs per pack record frame interval median / p95 in ms, frame count a
 | ATM11 [52372692035](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52372692035) | Inventory | 57.3 / 70.2 | 170 | 0 | 63.4 / 108.4 | 144 | 191 |
 
 The previous ATM10 gap reversed, including in the world sample. ATM11 inventory p95 increased in the last pair with a concurrent increase in GC time. Its prior pair was faster with SIU. These comparisons show substantial variance. They do not establish that SIU speeds up ATM10 or causes a sustained ATM11 regression.
+
+## Delivery revision on independent machines
+
+The four full gameplay clients at `34c944929` sampled ten seconds per scene at 1280 × 900 and GUI scale 2. Each pair below lists original and SIU in that order. The machines differed.
+
+| Review | Scene | Median ms | p95 ms | GC ms |
+| --- | --- | ---: | ---: | ---: |
+| ATM10 [52387766779](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52387766779) | World | 60.0 / 62.5 | 92.2 / 91.4 | 48 / 29 |
+| ATM10 [52387766779](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52387766779) | Inventory | 72.6 / 59.0 | 112.3 / 82.8 | 43 / 0 |
+| ATM11 [52387369563](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52387369563) | World | 43.8 / 55.4 | 52.5 / 84.2 | 0 / 147 |
+| ATM11 [52387369563](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52387369563) | Inventory | 55.5 / 55.4 | 70.5 / 72.0 | 157 / 0 |
+
+## Follow-up on one runner per pack
+
+The native client runs first in a clean directory. The second installation starts from the same pack files. Each scene lasts at least twenty seconds. CPU and allocation values cover only the render thread. Heap readings include objects awaiting collection. Compare the world scene too, since a slower runner or a GC pause can affect both views.
+
+ATM10 [52384872137](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52384872137) at `34c944929` passed all 814 desktop checks with 132 captures. The median inventory frame was 6.16 ms shorter and render-thread allocation fell by 546 KiB per frame. World p95 increased by 16.36 ms. The same-runner result supports lower render work in this inventory sample. The world tail and earlier variance preclude a general claim of improved performance.
+
+| Pack | Client | Scene | Frames | Median ms | p95 ms | CPU ms/frame | KiB/frame | GC ms | Heap MiB start → end |
+| --- | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| ATM10 | Original | World | 266 | 70.90 | 113.39 | 20.84 | 1,389.54 | 114 | 5,031 → 5,057 |
+| ATM10 | SIU | World | 254 | 70.36 | 129.75 | 20.88 | 1,569.21 | 74 | 4,615 → 5,435 |
+| ATM10 | Original | Inventory | 298 | 64.32 | 89.71 | 20.81 | 1,848.60 | 1 | 4,741 → 5,625 |
+| ATM10 | SIU | Inventory | 329 | 58.16 | 76.83 | 16.32 | 1,302.63 | 0 | 5,011 → 5,891 |

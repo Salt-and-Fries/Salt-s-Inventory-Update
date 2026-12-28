@@ -5,7 +5,7 @@ and [window design philosophy](../../docs/markdown/siu-window-design-philosophy.
 Use the matching production Core and Compatibility JARs. A mod remains responsible
 for its inventory and actions, even when its screen moves to the SIU desktop.
 
-See [installing SIU in both packs](installation.md) for matching JAR names, multiplayer setup and first use.
+See the [coverage report](coverage.md) for outcomes, pack runs and limitations. The [installation guide](installation.md) includes tested downloads, matching JAR names, multiplayer setup and first use.
 
 ## Baseline
 
@@ -60,7 +60,15 @@ visual states. Reserve `no-surface` for [individually reviewed passive releases]
 with a matching archive, an identified owner for any apparent UI references and
 no reachable UI of their own. Count these separately from gameplay passes.
 Use `unavailable` only with upstream evidence. A build or source
-reference cannot establish gameplay success. A blocked dependency stays open
+reference cannot establish gameplay success.
+
+When recording new verified or passive results, include the [run metadata](evidence.csv)
+from GitHub Actions. Record the ID, attempt, complete head SHA, creation time,
+suite, profile and conclusion. For a paired review include the original and
+desktop source runs too. The [ledger checks](../../qa/test_atm_ledger.py)
+resolve the stored run IDs offline on GitHub Actions. They verify the index
+structure. Check the live workflow, job, tested revision and captures before
+adding the record. A blocked dependency stays open
 until it is resolved or its absence is established.
 
 For each distinct layout record native and hosted captures, opening route,

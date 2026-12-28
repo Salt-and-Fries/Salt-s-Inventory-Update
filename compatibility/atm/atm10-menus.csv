@@ -148,7 +148,7 @@ astralsorcery:altar_luminance,astral-sorcery,API,hellfirepvp.astralsorcery.clien
 astralsorcery:altar_radiance,astral-sorcery,API,hellfirepvp.astralsorcery.client.lib.MenuScreensAS,hellfirepvp.astralsorcery.client.lib.MenuScreensAS
 astralsorcery:altar_resonance,astral-sorcery,API,hellfirepvp.astralsorcery.client.lib.MenuScreensAS,hellfirepvp.astralsorcery.client.lib.MenuScreensAS
 astralsorcery:tome_papers,astral-sorcery,API,hellfirepvp.astralsorcery.client.lib.MenuScreensAS,hellfirepvp.astralsorcery.client.lib.MenuScreensAS
-auroral:cold_brewing_stand,auroral,automatic,com.breakinblocks.auroral.client.AuroralClient,com.breakinblocks.auroral.client.AuroralClient
+auroral:cold_brewing_stand,auroral,API,com.breakinblocks.auroral.client.AuroralClient,com.breakinblocks.auroral.client.AuroralClient
 bhc:blade_of_vitality,baubley-heart-canisters,API,com.traverse.bhc.client.HeartCanistersClient,com.traverse.bhc.client.HeartCanistersClient
 bhc:heart_amulet,baubley-heart-canisters,API,com.traverse.bhc.client.HeartCanistersClient,com.traverse.bhc.client.HeartCanistersClient
 bhc:soul_heart_amulet,baubley-heart-canisters,API,com.traverse.bhc.client.HeartCanistersClient,com.traverse.bhc.client.HeartCanistersClient
@@ -182,8 +182,8 @@ bigreactors:turbinechargingport,extreme-reactors,API,it.zerono.mods.extremereact
 bigreactors:turbinecontroller,extreme-reactors,automatic,it.zerono.mods.extremereactors.proxy.ClientProxy,it.zerono.mods.extremereactors.proxy.ClientProxy
 bigreactors:turbinefluidport,extreme-reactors,automatic,it.zerono.mods.extremereactors.proxy.ClientProxy,it.zerono.mods.extremereactors.proxy.ClientProxy
 bigreactors:turbineredstoneport,extreme-reactors,automatic,it.zerono.mods.extremereactors.proxy.ClientProxy,it.zerono.mods.extremereactors.proxy.ClientProxy
-botanypots:basic_pot_menu,botany-pots,automatic,net.darkhax.bookshelf.neoforge.impl.util.NeoForgeRegistryHelper,net.darkhax.bookshelf.neoforge.impl.util.NeoForgeRegistryHelper
-botanypots:hopper_pot_menu,botany-pots,automatic,net.darkhax.bookshelf.neoforge.impl.util.NeoForgeRegistryHelper,net.darkhax.bookshelf.neoforge.impl.util.NeoForgeRegistryHelper
+botanypots:basic_pot_menu,botany-pots,API,net.darkhax.bookshelf.neoforge.impl.util.NeoForgeRegistryHelper,net.darkhax.bookshelf.neoforge.impl.util.NeoForgeRegistryHelper
+botanypots:hopper_pot_menu,botany-pots,API,net.darkhax.bookshelf.neoforge.impl.util.NeoForgeRegistryHelper,net.darkhax.bookshelf.neoforge.impl.util.NeoForgeRegistryHelper
 brandonscore:player_access,brandons-core,no factory,,
 buildinggadgets2:templatemanager,building-gadgets,API,com.direwolf20.buildinggadgets2.setup.ClientSetup,com.direwolf20.buildinggadgets2.setup.ClientSetup
 cabletiers:creative_autocrafter,cable-tiers,API,com.ultramega.cabletiers.neoforge.ClientModInitializer,com.ultramega.cabletiers.neoforge.ClientModInitializer
@@ -442,9 +442,9 @@ generatorgalore:netherite_generator,generatorgalore,API,cy.jdkdigital.generatorg
 generatorgalore:netherstar_generator,generatorgalore,API,cy.jdkdigital.generatorgalore.client.event.ClientEvents,cy.jdkdigital.generatorgalore.client.event.ClientEvents
 generatorgalore:obsidian_generator,generatorgalore,API,cy.jdkdigital.generatorgalore.client.event.ClientEvents,cy.jdkdigital.generatorgalore.client.event.ClientEvents
 generatorgalore:potion_generator,generatorgalore,API,cy.jdkdigital.generatorgalore.client.event.ClientEvents,cy.jdkdigital.generatorgalore.client.event.ClientEvents
-herbsandharvest:cheese_shelf_menu,mamas-herbs-and-harvest,automatic,com.mamailes.herbsandharvest.HerbsAndHarvest,com.mamailes.herbsandharvest.HerbsAndHarvest
-herbsandharvest:jar_menu,mamas-herbs-and-harvest,automatic,com.mamailes.herbsandharvest.HerbsAndHarvest,com.mamailes.herbsandharvest.HerbsAndHarvest
-herbsandharvest:spice_jar_menu,mamas-herbs-and-harvest,automatic,com.mamailes.herbsandharvest.HerbsAndHarvest,com.mamailes.herbsandharvest.HerbsAndHarvest
+herbsandharvest:cheese_shelf_menu,mamas-herbs-and-harvest,API,com.mamailes.herbsandharvest.HerbsAndHarvest,com.mamailes.herbsandharvest.HerbsAndHarvest
+herbsandharvest:jar_menu,mamas-herbs-and-harvest,API,com.mamailes.herbsandharvest.HerbsAndHarvest,com.mamailes.herbsandharvest.HerbsAndHarvest
+herbsandharvest:spice_jar_menu,mamas-herbs-and-harvest,API,com.mamailes.herbsandharvest.HerbsAndHarvest,com.mamailes.herbsandharvest.HerbsAndHarvest
 hostilenetworks:data_center,hostile-neural-networks,API,dev.shadowsoffire.hostilenetworks.HostileClient,dev.shadowsoffire.hostilenetworks.HostileClient
 hostilenetworks:deep_learner,hostile-neural-networks,API,dev.shadowsoffire.hostilenetworks.HostileClient,dev.shadowsoffire.hostilenetworks.HostileClient
 hostilenetworks:fab_directive,hostile-neural-networks,no factory,,
@@ -539,11 +539,11 @@ ironfurnaces:silver_furnace,iron-furnaces,API,ironfurnaces.init.ClientSetup,iron
 ironfurnaces:unobtainium_furnace,iron-furnaces,API,ironfurnaces.init.ClientSetup,ironfurnaces.init.ClientSetup
 ironfurnaces:vibranium_furnace,iron-furnaces,API,ironfurnaces.init.ClientSetup,ironfurnaces.init.ClientSetup
 irons_jewelry:jewelcrafting_station_menu,irons-jewelry,API,io.redspace.ironsjewelry.client.ClientSetup,io.redspace.ironsjewelry.client.ClientSetup
-irons_lib:transmog_menu,irons-lib,automatic,io.redspace.ironslib.internal.client.ClientSetup,io.redspace.ironslib.internal.client.ClientSetup
+irons_lib:transmog_menu,irons-lib,API,io.redspace.ironslib.internal.client.ClientSetup,io.redspace.ironslib.internal.client.ClientSetup
 irons_spellbooks:arcane_anvil_menu,irons-spells-n-spellbooks,API,io.redspace.ironsspellbooks.setup.ClientSetup,io.redspace.ironsspellbooks.setup.ClientSetup
 irons_spellbooks:inscription_table_menu,irons-spells-n-spellbooks,API,io.redspace.ironsspellbooks.setup.ClientSetup,io.redspace.ironsspellbooks.setup.ClientSetup
 irons_spellbooks:scroll_forge_menu,irons-spells-n-spellbooks,API,io.redspace.ironsspellbooks.setup.ClientSetup,io.redspace.ironsspellbooks.setup.ClientSetup
-itemcollectors:filter_collector_container,item-collectors,automatic,com.supermartijn642.core.registry.ClientRegistrationHandler,com.supermartijn642.core.registry.ClientRegistrationHandler
+itemcollectors:filter_collector_container,item-collectors,API,com.supermartijn642.core.registry.ClientRegistrationHandler,com.supermartijn642.core.registry.ClientRegistrationHandler
 justdirethings:blockbreakert1_container,just-dire-things,API,com.direwolf20.justdirethings.setup.ClientSetup,com.direwolf20.justdirethings.setup.ClientSetup
 justdirethings:blockbreakert2_container,just-dire-things,API,com.direwolf20.justdirethings.setup.ClientSetup,com.direwolf20.justdirethings.setup.ClientSetup
 justdirethings:blockplacert1_container,just-dire-things,API,com.direwolf20.justdirethings.setup.ClientSetup,com.direwolf20.justdirethings.setup.ClientSetup
@@ -572,7 +572,7 @@ justdirethings:potioncanister_container,just-dire-things,API,com.direwolf20.just
 justdirethings:sensort1_container,just-dire-things,API,com.direwolf20.justdirethings.setup.ClientSetup,com.direwolf20.justdirethings.setup.ClientSetup
 justdirethings:sensort2_container,just-dire-things,API,com.direwolf20.justdirethings.setup.ClientSetup,com.direwolf20.justdirethings.setup.ClientSetup
 justdirethings:tool_settings,just-dire-things,API,com.direwolf20.justdirethings.setup.ClientSetup,com.direwolf20.justdirethings.setup.ClientSetup
-kubejs:menu,kubejs,automatic,dev.latvian.mods.kubejs.client.KubeJSClientEventHandler,dev.latvian.mods.kubejs.client.KubeJSClientEventHandler
+kubejs:menu,kubejs,API,dev.latvian.mods.kubejs.client.KubeJSClientEventHandler,dev.latvian.mods.kubejs.client.KubeJSClientEventHandler
 laserio:cardchemical,laserio,API,com.direwolf20.laserio.setup.ClientSetup,com.direwolf20.laserio.setup.ClientSetup
 laserio:cardenergy,laserio,API,com.direwolf20.laserio.setup.ClientSetup,com.direwolf20.laserio.setup.ClientSetup
 laserio:cardfluid,laserio,API,com.direwolf20.laserio.setup.ClientSetup,com.direwolf20.laserio.setup.ClientSetup
@@ -799,7 +799,7 @@ modularrouters:module_player,modular-routers,API,me.desht.modularrouters.client.
 modularrouters:module_vacuum,modular-routers,API,me.desht.modularrouters.client.ModularRoutersClient,me.desht.modularrouters.client.ModularRoutersClient
 modularrouters:moduleenergy_distributor,modular-routers,API,me.desht.modularrouters.client.ModularRoutersClient,me.desht.modularrouters.client.ModularRoutersClient
 modularrouters:tag_filter,modular-routers,API,me.desht.modularrouters.client.ModularRoutersClient,me.desht.modularrouters.client.ModularRoutersClient
-morered:soldering_table,more-red,automatic,commoble.morered.client.ClientProxy,commoble.morered.client.ClientProxy
+morered:soldering_table,more-red,API,commoble.morered.client.ClientProxy,commoble.morered.client.ClientProxy
 mysticalagriculture:enchanter,mystical-agriculture,API,com.blakebr0.mysticalagriculture.client.ModMenuScreens,com.blakebr0.mysticalagriculture.client.ModMenuScreens
 mysticalagriculture:furnace,mystical-agriculture,API,com.blakebr0.mysticalagriculture.client.ModMenuScreens,com.blakebr0.mysticalagriculture.client.ModMenuScreens
 mysticalagriculture:harvester,mystical-agriculture,API,com.blakebr0.mysticalagriculture.client.ModMenuScreens,com.blakebr0.mysticalagriculture.client.ModMenuScreens
@@ -1052,10 +1052,10 @@ refinedstorage:wireless_grid,refined-storage,API,com.refinedmods.refinedstorage.
 refinedstorage:wireless_transmitter,refined-storage,API,com.refinedmods.refinedstorage.neoforge.ClientModInitializer,com.refinedmods.refinedstorage.neoforge.ClientModInitializer
 refinedstorage_mekanism_integration:chemical_storage_block,refined-storage-mekanism-integration,API,com.refinedmods.refinedstorage.mekanism.ClientModInitializer,com.refinedmods.refinedstorage.mekanism.ClientModInitializer
 refinedstorage_quartz_arsenal:wireless_crafting_grid,refined-storage-quartz-arsenal,API,com.refinedmods.refinedstorage.quartzarsenal.neoforge.ClientModInitializer,com.refinedmods.refinedstorage.quartzarsenal.neoforge.ClientModInitializer
-refinedtypes:energy_storage_block,refined-types,automatic,com.ultramega.refinedtypes.ClientModInitializer,com.ultramega.refinedtypes.ClientModInitializer
+refinedtypes:energy_storage_block,refined-types,API,com.ultramega.refinedtypes.ClientModInitializer,com.ultramega.refinedtypes.ClientModInitializer
 refinedtypes:network_energizer,refined-types,API,com.ultramega.refinedtypes.ClientModInitializer,com.ultramega.refinedtypes.ClientModInitializer
-refinedtypes:soul_storage_block,refined-types,automatic,com.ultramega.refinedtypes.ClientModInitializer,com.ultramega.refinedtypes.ClientModInitializer
-refinedtypes:source_storage_block,refined-types,automatic,com.ultramega.refinedtypes.ClientModInitializer,com.ultramega.refinedtypes.ClientModInitializer
+refinedtypes:soul_storage_block,refined-types,API,com.ultramega.refinedtypes.ClientModInitializer,com.ultramega.refinedtypes.ClientModInitializer
+refinedtypes:source_storage_block,refined-types,API,com.ultramega.refinedtypes.ClientModInitializer,com.ultramega.refinedtypes.ClientModInitializer
 refurbished_furniture:computer,refurbished-furniture,automatic,com.mrcrayfish.furniture.refurbished.client.ClientFurnitureMod,com.mrcrayfish.furniture.refurbished.client.ClientFurnitureMod
 refurbished_furniture:door_mat,refurbished-furniture,automatic,com.mrcrayfish.furniture.refurbished.client.ClientFurnitureMod,com.mrcrayfish.furniture.refurbished.client.ClientFurnitureMod
 refurbished_furniture:electricity_generator,refurbished-furniture,API,com.mrcrayfish.furniture.refurbished.client.ClientFurnitureMod,com.mrcrayfish.furniture.refurbished.client.ClientFurnitureMod
@@ -1228,7 +1228,7 @@ trashcans:item_trash_can_container,trash-cans,API,com.supermartijn642.core.regis
 trashcans:liquid_trash_can_container,trash-cans,API,com.supermartijn642.core.registry.ClientRegistrationHandler,com.supermartijn642.core.registry.ClientRegistrationHandler
 trashcans:ultimate_trash_can_container,trash-cans,API,com.supermartijn642.core.registry.ClientRegistrationHandler,com.supermartijn642.core.registry.ClientRegistrationHandler
 twilightforest:uncrafting,the-twilight-forest,API,twilightforest.client.event.ClientRegistrationEvents,twilightforest.client.event.ClientRegistrationEvents
-undergarden:infuser,the-undergarden,automatic,quek.undergarden.event.UndergardenClientEvents,quek.undergarden.event.UndergardenClientEvents
+undergarden:infuser,the-undergarden,API,quek.undergarden.event.UndergardenClientEvents,quek.undergarden.event.UndergardenClientEvents
 utilityvest:filter_menu_five,utility-vest,API,dev.satherov.utilityvest.UtilityVest,dev.satherov.utilityvest.UtilityVest
 utilityvest:filter_menu_four,utility-vest,API,dev.satherov.utilityvest.UtilityVest,dev.satherov.utilityvest.UtilityVest
 utilityvest:filter_menu_one,utility-vest,API,dev.satherov.utilityvest.UtilityVest,dev.satherov.utilityvest.UtilityVest
@@ -1261,4 +1261,4 @@ xycraft_machines:engineering_table_menu,xycraft-machines,API,tv.soaryn.xycraft.m
 xycraft_machines:fabricator_menu,xycraft-machines,API,tv.soaryn.xycraft.machines.XyMachinesClient,tv.soaryn.xycraft.machines.XyMachinesClient
 xycraft_machines:proto_menu,xycraft-machines,API,tv.soaryn.xycraft.machines.XyMachinesClient,tv.soaryn.xycraft.machines.XyMachinesClient
 xycraft_machines:soaryn_box_menu,xycraft-machines,API,tv.soaryn.xycraft.machines.XyMachinesClient,tv.soaryn.xycraft.machines.XyMachinesClient
-xycraft_machines:tank_menu,xycraft-machines,automatic,tv.soaryn.xycraft.machines.XyMachinesClient,tv.soaryn.xycraft.machines.XyMachinesClient
+xycraft_machines:tank_menu,xycraft-machines,API,tv.soaryn.xycraft.machines.XyMachinesClient,tv.soaryn.xycraft.machines.XyMachinesClient

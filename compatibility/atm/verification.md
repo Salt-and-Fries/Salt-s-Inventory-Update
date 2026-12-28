@@ -1,5 +1,7 @@
 # ATM gameplay and visual verification
 
+This is a chronological log. An open item describes the state at that milestone. Use the [coverage report](coverage.md) and [per-target evidence](progress.csv) for the latest decisions.
+
 The branch starts at `a874d400`. A linked check applies to its recorded checkout.
 The original audit remains in [targets](targets.csv). [Progress](progress.csv)
 records implementations separately from acceptance. Tests run on GitHub-hosted

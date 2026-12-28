@@ -1,0 +1,91 @@
+# ATM10 and ATM11 compatibility report
+
+Use the [installation notes and downloads](installation.md) to get the two matching JARs for your pack. The downloaded versions are Core 0.1.7 and Compatibility 0.1.4. Use the revision or hashes to identify these particular builds.
+
+## What ran in the packs
+
+GitHub Actions deployed the complete pack exports with their scripts, overrides, bundled dependencies and normal settings. The clients ran in disposable worlds with an integrated server and a test observer. Each original and SIU client below ran at [`34c944929`](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/commit/34c9449292f79093fc47cdadfb291d54ed749c08). The frame comparisons at `f155383f3` used those saved captures. A later change to the 26.3 renderer applies outside these two releases.
+
+| Pack | Minecraft and NeoForge | Original | SIU | Checks | SIU captures | Side-by-side frames |
+| --- | --- | --- | --- | ---: | ---: | --- |
+| ATM10 8.8 | 1.21.1 on 21.1.268 | [52384889277](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52384889277) | [52384877632](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52384877632) | 814 | 132 | 95 in [52387766779](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52387766779) |
+| ATM11 1.0.0 | 26.1.2 on 26.1.2.130 | [52384894806](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52384894806) | [52384883443](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52384883443) | 612 | 99 | 87 in [52387369563](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52387369563) |
+
+The checks include stage completion and state assertions. Capture totals include extra SIU interactions. A paired frame requires the same label on both clients. The comparison jobs produce contact sheets for visual review. They do not score visual quality. The counts describe representative gameplay in each complete pack. Many other routes use focused fixtures with the mod's own dependencies.
+
+* ATM10 loaded AE2 19.2.20 and CC: Tweaked 1.120.2. The [override wins](cc.md) over the older 1.113.1 in the manifest. `results.json` records the selected file. The printer keeps its paper grid and the turtle retains the Lua display, pointer input and equipment. In `pack-quest` the Spatial IO description wraps in the same panel. `tabs-accessories` shows the equipment grid above Character with the recipe browser, FTB sidebar, trash and Dark Mode still accessible.
+* ATM11 loaded AE2 26.1.16-beta. Its [patch check](verification.md#ae2-and-terminal-addons) covers the changed client methods and rejects an altered menu. CC: Tweaked is absent from this pack. The paired ME Drive keeps the two cell columns, the help and network controls stay outside the grid, and the creative search and Guidebook controls stay clear of the window buttons. The tank tooltip shows 1,000 mB of water out of 8,000 on both sides with the bucket in the separate inventory.
+* [Pack interactions](pack-checks.md) covers the failures that required the full installation or a combination of UI providers. [Performance measurements](pack-performance.md) separate software-rendered frame timing from CPU time and allocation. See [menu ownership](route-evidence.md) for the registry snapshots. A registered menu or handshake by itself does not earn a gameplay pass.
+
+## Scope and evidence
+
+The [frozen inventory](projects.csv) at `a874d400` contains 563 manifest projects and 27 embedded modules. ATM10 has 493 + 22 and ATM11 has 317 + 16. The totals overlap by 247 + 11. Multiple archives, nested modules and resource packs make these counts different from a launcher's file count.
+
+| Installed target | Gameplay or shared behavior verified | No UI of its own | Total project and embedded rows |
+| --- | ---: | ---: | ---: |
+| ATM10 8.8 | 483 | 32 | 515 |
+| ATM11 1.0.0 | 310 | 23 | 333 |
+
+For cross-version coverage, join the [3,392 original combinations](targets.csv) and [12 additional ports](ports.csv) to [the decisions and supporting evidence](progress.csv) by project, Minecraft version and loader. The additional rows cover Create Fly and the Cumulus and Nitrogen modules. The original queue spans 188 projects and 836 combinations. A verified row may use a dedicated window, an inherited menu, an automatic route, a native editor, a shared control or a HUD. See each row for the exact scope. Some versions share a publisher archive and a check. The evidence spans revisions and does not represent 3,404 independent launches of the delivery revision.
+
+### Outcomes by target
+
+| Minecraft | Loader | Verified | No own UI | Unavailable | Total |
+| --- | --- | ---: | ---: | ---: | ---: |
+| 1.20.1 | Fabric | 226 | 20 | 0 | 246 |
+| 1.20.1 | Forge | 437 | 30 | 1 | 468 |
+| 1.21.1 | Fabric | 230 | 24 | 0 | 254 |
+| 1.21.1 | NeoForge | 541 | 36 | 0 | 577 |
+| 1.21.11 | Fabric | 150 | 17 | 1 | 168 |
+| 1.21.11 | NeoForge | 194 | 21 | 5 | 220 |
+| 26.1.2 | Fabric | 208 | 19 | 0 | 227 |
+| 26.1.2 | NeoForge | 407 | 30 | 2 | 439 |
+| 26.2 | Fabric | 154 | 16 | 0 | 170 |
+| 26.2 | NeoForge | 207 | 21 | 4 | 232 |
+| 26.3 | Fabric | 153 | 17 | 0 | 170 |
+| 26.3 | NeoForge | 211 | 21 | 1 | 233 |
+| **All** | | **3,118** | **272** | **14** | **3,404** |
+
+The 3,118 verified rows reference 1,705 distinct GitHub runs as primary evidence. With two more runs for passive entries, there are 1,707 primary evidence runs. The [GitHub run index](evidence.csv) also includes both original and desktop jobs behind 22 paired reviews, for 1,751 successful packaged workflows across 595 revisions. All ran via `workflow_dispatch` on `compatibility/atm10-atm11` using [remote.yml](../../.github/workflows/remote.yml). A comparison job's SHA identifies the comparison code. Use the two run IDs in its profile to find the original and desktop revisions. The index records workflow outcomes and does not turn an inspection or image comparison into a gameplay test.
+
+The linked notes include additional originals, desktop runs, visual comparisons, failures and follow-ups. The 272 [passive entries](passive.md) have an archive and ownership review. They are excluded from gameplay passes. The 14 upstream exceptions fall outside the two installed configurations.
+
+| Original group | Verified | No own UI | Unavailable |
+| --- | ---: | ---: | ---: |
+| Port | 2 | 0 | 0 |
+| Surface | 23 | 0 | 0 |
+| Input | 169 | 0 | 1 |
+| Design | 426 | 0 | 0 |
+| Addon | 215 | 0 | 0 |
+| Hold | 4 | 0 | 8 |
+| Host | 158 | 0 | 2 |
+| Native | 735 | 0 | 1 |
+| Shared | 890 | 0 | 2 |
+| Present | 123 | 0 | 0 |
+| Inspect | 163 | 41 | 0 |
+| None | 198 | 231 | 0 |
+| Additional ports | 12 | 0 | 0 |
+
+The first five groups make up the original queue. Of 836 target pairs, 835 have gameplay evidence. [Crafting on a Stick](verification.md) excludes 1.21.11 NeoForge from its actual release descriptors. The twelve dependency holds were tracked separately. [Create Fly](create-fly.md) resolved four on Fabric. Reopen the following entries if the upstream inputs change.
+
+* Seven [Sophisticated Create bridges](../sophisticated-storage-mobile.md) require the NeoForge Create parent. The missing versions cover Backpacks on 1.21.11, 26.1.2, 26.2 and 26.3, and Storage on the first three of those. [Refined Construction Sticks](README.md) requires Refined Storage on NeoForge 26.2.
+* The listed files for [BBL Core](fieldnet.md) on Forge 1.20.1, [Mama's Herbs and Harvest and The Undergarden](hosted.md) on NeoForge 1.21.11 and [Repeatable Trial Vaults](catalog-items.md) on NeoForge 26.2 do not load on the advertised target. [Spider Overhaul](status-layers.md) fails its own client injection on Fabric 1.21.11.
+
+### What changed for players
+
+| Area | Behavior to expect and evidence |
+| --- | --- |
+| Inventory and attachments | [Inventory controls](inventory-attachments.md) stay with the player. [FTB](ftb-sidebar.md) and equipment attachments avoid duplicate controls on a machine. [Creative](creative-focus.md) and [JEI](jei.md) keep their own selection and search behavior. |
+| Storage and travel | [Tanks and mobile storage](../sophisticated-storage-mobile.md) preserve mechanical controls and bucket transfers. [Waystones](waystones.md) keeps the publisher editor, fees and cooldown checks. |
+| Terminals | [ExtendedAE and MEGA Cells](extended-ae.md) preserve real slots and keep page changes from growing AE2's slot groups. [Wireless terminals](ae-network.md) retain grid, range and equipment checks. See [the AE2 atlas](ae-atlas.md) for supported views. |
+| Machinery | [Powah](../powah-all-targets.md) includes NeoForge 26.2 and 26.3 with eleven layouts and twelve opening routes. [Immersive Engineering](engineering.md) retains the stored crate name after reopening. [Draconic Evolution](draconic.md) and [PneumaticCraft](pneumatic.md) cover powered work and interrupted use. |
+| Native screens | Editors, configuration pages and some keyboard-driven screens retain the original implementation. See [FTB filters](ftb-filter.md), [CC: Tweaked](cc.md) and [shared libraries](library-hooks.md). Native screens can intentionally replace the workspace until return. |
+
+### Original-client exceptions
+
+The unmodified client cannot reach some affected states. The following cases use narrower visual references. The linked profiles retain the original failures.
+
+* On Forge 1.20.1, stock Omni Cells 1.1.6 with AE2 15.4.12 times out at the first portable cell in [52385698987](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52385698987). The [installed Forge comparison](../../functional-tests/atm-reference/README.md#installed-forge-check-of-omni-cells) uses the original AE2 template and the working NeoForge Omni menu. SIU [52387014503](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52387014503) passed 1,054 checks with 163 captures across the add-ons, including the authoritative iron and water exchanges.
+* On NeoForge 26.2, [Configured 2.7.5](configuration.md#configured-275-on-neoforge-262) references an obsolete mod list class. SIU [52112845164](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52112845164) passed the editor and shortcut checks. The Fabric reference only covers the Furniture editor.
+* On NeoForge 26.3, Magic Particles Lib 1.11.0 fails shader translation before the menu on both renderers. The [live comparison](library-hooks.md#live-essentia-stream-on-263) uses the earlier working release. SIU [52386228945](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52386228945) and [52386234819](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52386234819) show the repaired solid stream and the native configuration page on Vulkan and OpenGL respectively.
+

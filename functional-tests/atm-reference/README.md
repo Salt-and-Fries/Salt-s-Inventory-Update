@@ -499,6 +499,30 @@ The original sample has three rows, three sockets and four buttons.
 This comparison covers the shared template only. The live Omni opening
 failure remains reproducible on the original client.
 
+### Installed Forge check of Omni Cells
+
+Installed Forge 47.4.0 reproduced the original problem outside userdev.
+The production receipts in [52385698987](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52385698987) at `cd580e497` and
+[52387014503](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52387014503) at `ecf83905e` show the same AE2 15.4.12
+and Omni Cells 1.1.6 JARs (SHA-256 prefixes `b9c5928893a20` and
+`c3222ad905ddb`). The original recorded 144 frames, confirmed both
+sides held the 1k cell without sneaking, then timed out with the
+player menu and no screen. Keep that failure visible. A successful
+paired Forge Omni capture cannot be produced from this original.
+
+The installed SIU client passed 1,054 checks with 163 captures across
+the profile. In `ae2-omni-withdraw` and `ae2-omni-deposit`, the 17 ingots
+leave and return to the first slot. In `ae2-omni-drain`, the next cell
+contains one bucket of water. In `ae2-omni-fill`, the bucket is full and
+the water entry has cleared. All four server assertions and stowing the
+bucket passed. The detached inventory remains below the panel. The
+search field, six upgrade sockets and five controls are independently
+reachable. Compare the Forge template in [52082618646](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52082618646) for the grid
+and the working 1.21.1 Omni original in [51905372698](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51905372698) for the controls,
+upgrade count and water exchange. These references establish the layout
+and the SIU client proves the interaction. Neither is a stock 1.20.1
+Omni opening.
+
 ### Expanded AE naming and Forge teardown
 
 The [Forge original](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51193231992)

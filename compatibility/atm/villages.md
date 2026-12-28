@@ -208,8 +208,8 @@ Forge mod and its loot generator.
 
 For the Forge 1.20.1 add-ons, files 6792379 and 5550420 likewise
 declare `lowcodefml` and empty mixin lists. Their captured resources
-exercise the same shared barrel and journal routes. Loading the library
-and add-ons together in an installed Forge client remains unverified.
+exercise the same shared barrel and journal routes. The [installed Forge check](#installed-forge-1201) below subsequently loaded the library
+and add-ons together.
 
 Hellish Trials 1.0.7.1 also logs four loot-table parse failures on both
 1.20.1 loaders. Its normal, treasure and two vault tables use `value` for

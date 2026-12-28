@@ -508,6 +508,30 @@ class AtmLedgerTest(unittest.TestCase):
                 elif row["status"] == "unavailable":
                     self.assertRegex(row["evidence"], r"^https://\S+$")
 
+    def test_gameplay_evidence_records_the_packaged_run_or_both_sides_of_a_review(self):
+        evidence = rows("evidence")
+        runs = {r["run"]: r for r in evidence}
+        self.assertEqual(len(runs), len(evidence))
+        for run, record in runs.items():
+            with self.subTest(run=run):
+                self.assertRegex(run, r"^[1-9][0-9]+$")
+                self.assertRegex(record["sha"], r"^[0-9a-f]{40}$")
+                self.assertGreater(int(record["attempt"]), 0)
+                self.assertEqual(record["conclusion"], "success")
+                self.assertEqual(record["suite"], "packaged")
+                self.assertTrue(record["profile"].strip())
+
+        for row in rows("progress"):
+            if row["status"] not in {"verified", "no-surface"}:
+                continue
+            with self.subTest(target=key(row)):
+                run = row["evidence"].rsplit("/", 1)[1]
+                self.assertIn(run, runs)
+                profile = runs[run]["profile"]
+                if profile.startswith("review-"):
+                    _, original, desktop = profile.split("-")
+                    self.assertEqual(runs[original]["profile"], "reference-" + runs[desktop]["profile"])
+
     def test_both_pack_installations_have_a_decision_for_every_project(self):
         decisions = {key(row): row["status"] for row in rows("progress")}
         projects = rows("projects")
