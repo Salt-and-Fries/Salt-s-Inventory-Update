@@ -1,0 +1,8 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "com.salts_inventory_update.compat.simplebackups",
+  "compatibilityLevel": "JAVA_21",
+  "client": ["BackupWarningMixin"],
+  "injectors": { "defaultRequire": 1 }
+}

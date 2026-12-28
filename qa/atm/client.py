@@ -66,6 +66,7 @@ PANELS["journey"] = journey
 PANELS["glassbrush"] = glassbrush
 PANELS["camp"] = camp
 PANELS["modreports"] = modreports
+PANELS["reportpack"] = modreports.Pack
 PANELS["shrink"] = shrink
 PANELS["modoptions"] = modoptions
 PANELS["frontmenu"] = frontmenu
@@ -1705,7 +1706,7 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
             required.update(("journey-distinct", "journey-custom", "journey-custom-cancel"))
         if scenario == "shrink":
             required.update(name + "-native" for name in shrink.FRAMES)
-        if scenario == "modreports":
+        if scenario in ("modreports", "reportpack"):
             screens, checks = modreports.coverage(mc, loader)
             frames.update(screens)
             required.update(checks)

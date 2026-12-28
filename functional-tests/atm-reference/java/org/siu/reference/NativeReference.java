@@ -425,7 +425,7 @@ final class NativeReference {
                     name -> capture(name, org.siu.fixture.ShrinkDevice.ITEM),
                     (x, y) -> pointer(mc, Client.screen(mc), x, y));
         }
-        if (plan.scenario.equals("modreports")) {
+        if (plan.scenario.equals("modreports") || plan.scenario.equals("reportpack")) {
             new org.siu.fixture.ModReports(plan.minecraft, ReferenceLoader.FABRIC).schedule(
                     (name, start, ready, verify, ticks) -> steps.add(new Step(name, start, ready, ticks, verify)),
                     this::query, () -> inventory("report-character", 10), this::worldFrame);

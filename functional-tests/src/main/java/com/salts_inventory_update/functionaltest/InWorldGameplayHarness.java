@@ -13500,7 +13500,7 @@ public final class InWorldGameplayHarness {
                         }, InWorldGameplayHarness::hudPointerAt);
                 return;
             }
-            if (SCENARIO.equals("modreports")) {
+            if (SCENARIO.equals("modreports") || SCENARIO.equals("reportpack")) {
                 new org.siu.fixture.ModReports(VersionInfo.MINECRAFT_VERSION, loadedMods().containsKey("fabricloader"))
                         .schedule(InWorldGameplayHarness::add, DiscoveryProbe::query, () -> {
                             add("report-character", () -> InventoryDesktopScreen.openOrToggleCharacter(mc),

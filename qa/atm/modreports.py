@@ -1,5 +1,5 @@
 """Native chat replies and Simple Backups' synchronized pause overlay."""
-from . import building, catalogfiles, fabric
+from . import building, catalogfiles, fabric, pack
 
 PROFILES = building.PROFILES
 FRAMES = {"report-character"}
@@ -52,9 +52,16 @@ def inputs(mc, loader):
     return catalogfiles.inputs(mc, loader, projects(mc, loader), MODRINTH, ("Native", "Shared"))
 
 
-def stage(mc, game):
+def stage(mc, game, *, atm10=False):
     loader = "forge" if mc == "1.20.1" else "neoforge"
     files = inputs(mc, loader)
+    if atm10:
+        # Both the event used to draw the notice and its visibility outside F3 changed.
+        pins = {str(p["project"]): p for p in pack.read_lock("atm10")["files"]}
+        for entry in files:
+            pin = pins[entry["project_id"]]
+            entry.update(version_id=str(pin["file"]), filename=pin["path"].rsplit("/", 1)[-1],
+                         size=pin["size"], sha512=pin["sha512"])
     expected = {}
     for pin in files:
         name = pin["filename"][:-4]
@@ -69,4 +76,14 @@ def stage(mc, game):
             expected[mod] = name.rsplit("-", 1)[1]
     # Bad Wither No Cookie 4.0.5 needs NeoForge 26.3.0.102. In Control also exceeds the base runtime.
     runtime = "26.3.0.102" if mc == "26.3" else catalogfiles.runtime(mc, loader)
-    return runtime, expected, {"artifacts": [fabric.artifact(pin, game) for pin in files]}
+    return ("21.1.268" if atm10 else runtime), expected, {"artifacts": [fabric.artifact(pin, game) for pin in files]}
+
+
+class Pack:
+    PROFILES = ("1.21.1",)
+    FRAMES = FRAMES
+    CHECKS = CHECKS
+
+    @staticmethod
+    def stage(mc, game):
+        return stage(mc, game, atm10=True)
