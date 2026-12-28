@@ -2160,7 +2160,9 @@ class FrameReview {
                 for (int x = 638 - half[row]; x < 638 + half[row]; x++) {
                     int original = a.getRGB(x, y), desktop = b.getRGB(x + shift.dx, y + shift.dy);
                     if (!potentia(original) || !potentia(desktop))
-                        throw new IOException(label + " changed jar fill at " + x + ", " + y);
+                        throw new IOException(label + " changed jar fill at " + x + ", " + y
+                                + " original=" + Integer.toHexString(original) + " desktop=" + Integer.toHexString(desktop)
+                                + " shift=" + shift.dx + "/" + shift.dy);
                     fill++;
                     if (original != desktop) glow++;
                 }

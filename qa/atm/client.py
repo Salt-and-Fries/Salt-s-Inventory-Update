@@ -1680,6 +1680,8 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
             if "options-drops" in modoptions.screens(mc, loader == "fabric"):
                 frames.add("options-drops")
                 required.update(("options-drops", "options-drops-native", "options-drops-return"))
+                if loader == "fabric" and mc.startswith("1."):
+                    required.add("options-drops-title")
             else:
                 required.add("options-drops-absent")
         if scenario == "libhooks":

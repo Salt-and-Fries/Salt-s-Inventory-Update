@@ -8,6 +8,10 @@ import org.gradle.api.tasks.Sync
 // binaries before that point, alongside their version-scoped sources.
 subprojects { target ->
     if (!target.path.startsWith(':compatibility:')) return
+    // Only these Fabric releases use Cloth AutoConfig and lack the config title.
+    if (target.name == 'fabric' && target.parent.name in ['1.20.1', '1.21.1', '1.21.11']) target.afterEvaluate {
+        target.sourceSets.main.resources.srcDir(rootProject.file('compatibility/get-it-together-drops/src/main/resources'))
+    }
     if (target.parent.name == '1.21.1' && target.name in ['fabric', 'neoforge']) target.afterEvaluate {
         target.sourceSets.main.java.srcDir(rootProject.file('compatibility/create/src/art/java'))
     }

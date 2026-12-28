@@ -13353,7 +13353,13 @@ public final class InWorldGameplayHarness {
                 } else if (SCENARIO.equals("modoptions")) {
                     new org.siu.fixture.ModOptions(VersionInfo.MINECRAFT_VERSION, fabric,
                             InWorldGameplayHarness::nativeScreen, InWorldGameplayHarness::setNativeScreen)
-                            .schedule(InWorldGameplayHarness::add, verify);
+                            .schedule(InWorldGameplayHarness::add, name -> {
+                                if (name.equals("options-drops") && fabric && VersionInfo.MINECRAFT_VERSION.startsWith("1.")) {
+                                    var screen = (net.minecraft.client.gui.screens.Screen) nativeScreen();
+                                    check("options-drops-title", screen.getTitle().getString().equals("Get It Together, Drops!"));
+                                }
+                                verify.accept(name);
+                            });
                 } else if (SCENARIO.equals("libhooks")) {
                     new org.siu.fixture.LibraryHooks(VersionInfo.MINECRAFT_VERSION, fabric,
                             InWorldGameplayHarness::noticePriority,
