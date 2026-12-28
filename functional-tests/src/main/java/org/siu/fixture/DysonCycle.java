@@ -14,6 +14,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
 /** A partial Dyson sphere and one additional launch through the real Titanium inventory. */
@@ -54,7 +55,9 @@ public final class DysonCycle {
     public static void seed(ServerPlayer player, BlockPos pos, Item sail) {
         try {
             var level = player.level();
-            level.getClass().getMethod("setDayTime", long.class).invoke(level, 3000L);
+            // Use the afternoon sky. The receiver stands east of the player
+            // and would obscure the morning sun from the opening position.
+            level.getClass().getMethod("setDayTime", long.class).invoke(level, 9000L);
             var tile = level.getBlockEntity(pos);
             Object sphere = sphere(saved(player), player.getUUID().toString());
             // Set an already built frame and half its panels. Launching the next
@@ -125,7 +128,7 @@ public final class DysonCycle {
         try {
             double angle = (float) Level.class.getMethod("getTimeOfDay", float.class).invoke(mc.level, 1f) * Math.PI * 2;
             HostedInput.aim(mc, mc.player.getEyePosition().add(-Math.sin(angle), Math.cos(angle), 0));
-            return true;
+            return mc.hitResult != null && mc.hitResult.getType() == HitResult.Type.MISS;
         } catch (ReflectiveOperationException e) { throw new IllegalStateException(e); }
     }
 }
