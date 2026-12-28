@@ -62,17 +62,17 @@ public final class GlyphGear {
                     () -> OccultGuide.displayed(mc, current.get(), page.type(version)), () -> {
                         if (shift) HostedInput.shift(false);
                     }, 11);
-            // The two sectors face down and up, with an inner radius of 45 and outer radius of 90.
+            // Ars rotates rendered sectors by half a turn before applying the logical index. The second is below center.
             steps.add(label, () -> {
                 var wheel = current.get();
-                HostedInput.moveWindow(mc, version, wheel.width / 2., wheel.height / 2. - 65);
+                HostedInput.moveWindow(mc, version, wheel.width / 2., wheel.height / 2. + 65);
             }, () -> Integer.valueOf(1).equals(WorkshopFixture.member(current.get(), "selectedItem")),
                     () -> capture.accept(label), 9);
             var before = new ItemStack[1];
             steps.add(label + "-apply", () -> {
                 before[0] = mc.player.getMainHandItem().copy();
                 var wheel = current.get();
-                HostedInput.clickWindow(mc, version, wheel.width / 2., wheel.height / 2. - 65);
+                HostedInput.clickWindow(mc, version, wheel.width / 2., wheel.height / 2. + 65);
             }, () -> current.get() == null && !ItemStack.matches(before[0], mc.player.getMainHandItem()), () -> {}, 7);
             steps.add(label + "-reopen", open, ready, () -> {}, 8);
             steps.add(label + "-saved", () -> hover.accept(0), ready, () -> {
