@@ -422,7 +422,7 @@ final class NativeReference {
             new org.siu.fixture.CampFlow(plan.minecraft, ReferenceLoader.FABRIC, () -> Client.screen(mc),
                     screen -> Client.screen(mc, screen))
                     .schedule((name, start, ready, verify, ticks) -> steps.add(new Step(name, start, ready, ticks, verify)),
-                            origin, this::server, () -> pending.isDone(), Client::item, name -> captureStandalone(name, ""),
+                            () -> origin, this::server, () -> pending.isDone(), Client::item, name -> captureStandalone(name, ""),
                             this::worldFrame);
         }
         if (plan.scenario.equals("journey")) {

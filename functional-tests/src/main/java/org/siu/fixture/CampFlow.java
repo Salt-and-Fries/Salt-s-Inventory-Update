@@ -27,7 +27,7 @@ public record CampFlow(String version, boolean fabric, Supplier<Screen> current,
     private static final String LONG_NAME = "siu:" + "field/".repeat(40) + "campsite".repeat(2);
     private static final String SAVED = "siu:" + "field/".repeat(14) + "camp";
 
-    public void schedule(HostedSteps steps, BlockPos pos, Consumer<Consumer<ServerPlayer>> server,
+    public void schedule(HostedSteps steps, Supplier<BlockPos> pos, Consumer<Consumer<ServerPlayer>> server,
                          BooleanSupplier done, Function<String, Item> item, Consumer<String> capture,
                          Consumer<String> world) {
         var mc = Minecraft.getInstance();
@@ -35,10 +35,10 @@ public record CampFlow(String version, boolean fabric, Supplier<Screen> current,
             p.setGameMode(GameType.CREATIVE);
             p.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
             p.inventoryMenu.broadcastFullState();
-            p.level().setBlockAndUpdate(pos, Blocks.STRUCTURE_BLOCK.defaultBlockState());
+            p.level().setBlockAndUpdate(pos.get(), Blocks.STRUCTURE_BLOCK.defaultBlockState());
         }), () -> done.getAsBoolean() && mc.player.canUseGameMasterBlocks()
-                && mc.level.getBlockEntity(pos) instanceof StructureBlockEntity, () -> {}, 8);
-        Runnable use = () -> mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND, HostedInput.hit(mc, pos));
+                && mc.level.getBlockEntity(pos.get()) instanceof StructureBlockEntity, () -> {}, 8);
+        Runnable use = () -> mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND, HostedInput.hit(mc, pos.get()));
         steps.add("camp-editor", use, this::editor, () -> capture.accept("camp-editor"), 9);
         steps.add("camp-focus", this::focus, () -> field().isFocused(), () -> {}, 4);
         steps.add("camp-boundary", () -> CreativeInput.type(current.get(), LONG_NAME, CreativeInput.classic(version)),
@@ -56,16 +56,16 @@ public record CampFlow(String version, boolean fabric, Supplier<Screen> current,
             HostedInput.click(current.get(), version, button.getX() + 6, button.getY() + 6);
         }, this::free, () -> {}, 8);
         steps.add("camp-server", () -> server.accept(p -> {
-            var data = (StructureBlockEntity) p.level().getBlockEntity(pos);
+            var data = (StructureBlockEntity) p.level().getBlockEntity(pos.get());
             if (!SAVED.equals(data.getStructureName())) throw new IllegalStateException("Structure name did not persist");
         }), done, () -> {}, 6);
         steps.add("camp-restored", use, () -> editor() && field().getValue().equals(SAVED),
                 () -> capture.accept("camp-restored"), 9);
         steps.add("camp-close", this::escape, this::free, () -> {}, 7);
         steps.add("camp-reset", () -> server.accept(p -> {
-            p.level().setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState());
+            p.level().setBlockAndUpdate(pos.get(), Blocks.AIR.defaultBlockState());
             p.setGameMode(GameType.SURVIVAL);
-        }), () -> done.getAsBoolean() && !mc.player.isCreative() && mc.level.isEmptyBlock(pos), () -> {}, 7);
+        }), () -> done.getAsBoolean() && !mc.player.isCreative() && mc.level.isEmptyBlock(pos.get()), () -> {}, 7);
         if (!version.equals("26.3")) sleep(steps, server, done, item, capture, world);
     }
 
