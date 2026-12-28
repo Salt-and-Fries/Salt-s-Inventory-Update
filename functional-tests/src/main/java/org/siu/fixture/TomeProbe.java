@@ -19,7 +19,7 @@ public final class TomeProbe {
     private static final String TOME = "akashictome:tome";
     private static final String BOOK = ArsFixture.Page.GUIDE.item();
     private final Minecraft mc = Minecraft.getInstance();
-    private ItemStack bound;
+    private ItemStack bound, selected, restored;
 
     public void schedule(String version, HostedSteps steps, Consumer<Consumer<ServerPlayer>> server, BooleanSupplier done,
                          Runnable open, BooleanSupplier ready, IntConsumer hover, IntConsumer click, Runnable close,
@@ -42,11 +42,15 @@ public final class TomeProbe {
                 () -> bound = slot(36).copy(), 8);
         steps.add("tome-bound", () -> hover.accept(36), ready, () -> capture.accept("tome-bound"), 9);
         steps.add("tome-close", close, () -> current.get() == null, () -> {}, 8);
+        steps.add("tome-bound-server", () -> server.accept(player -> {
+            if (!clean(player) || !ItemStack.matches(player.getMainHandItem(), bound))
+                throw new IllegalStateException("Server disagrees on the crafted Tome");
+        }), done, () -> {}, 5);
         selector(steps, version, current, capture, "tome-hover");
         steps.add("tome-selected", () -> HostedInput.clickWindow(mc, version, bookX(), bookY()),
-                () -> current.get() == null && is(slot(36), BOOK), () -> {}, 10);
+                () -> current.get() == null && is(slot(36), BOOK), () -> selected = slot(36).copy(), 10);
         steps.add("tome-morphed-server", () -> server.accept(player -> {
-            if (!clean(player) || !is(player.getMainHandItem(), BOOK))
+            if (!clean(player) || !ItemStack.matches(player.getMainHandItem(), selected))
                 throw new IllegalStateException("Tome selection was not applied by the server");
         }), done, () -> {}, 6);
         steps.add("tome-morphed", () -> {}, () -> is(slot(36), BOOK), () -> capture.accept("tome-morphed"), 6);
@@ -54,17 +58,31 @@ public final class TomeProbe {
                 () -> OccultGuide.displayed(mc, current.get(), ArsFixture.Page.GUIDE.type(version)),
                 () -> capture.accept("tome-reading"), 14);
         steps.add("tome-return", () -> current.get().onClose(), () -> current.get() == null, () -> {}, 6);
-        steps.add("tome-aim", () -> mc.player.setXRot(-75),
-                () -> mc.hitResult != null && mc.hitResult.getType() == HitResult.Type.MISS, () -> {}, 7);
-        steps.add("tome-revert", () -> KeyMapping.click(mc.options.keyAttack.getDefaultKey()),
-                () -> ItemStack.matches(slot(36), bound), () -> {}, 10);
+        // The publisher writes morph flags and display names on first use. Compare complete stacks
+        // at the same stage in two consecutive cycles, including the stored guide and its metadata.
+        revert(steps, "tome-revert", () -> restored = slot(36).copy());
         selector(steps, version, current, capture, "tome-reopened");
+        steps.add("tome-reselected", () -> HostedInput.clickWindow(mc, version, bookX(), bookY()),
+                () -> current.get() == null && ItemStack.matches(slot(36), selected), () -> {}, 10);
+        revert(steps, "tome-restored", () -> {
+            if (!ItemStack.matches(slot(36), restored))
+                throw new IllegalStateException("Tome contents changed on the second cycle");
+        });
+        steps.add("tome-reopen-cancel", this::use,
+                () -> OccultGuide.displayed(mc, current.get(), "vazkii.akashictome.client.TomeScreen"), () -> {}, 9);
         steps.add("tome-cancel", () -> current.get().onClose(),
-                () -> current.get() == null && ItemStack.matches(slot(36), bound), () -> {}, 7);
+                () -> current.get() == null && ItemStack.matches(slot(36), restored), () -> {}, 7);
         steps.add("tome-server", () -> server.accept(player -> {
-            if (!clean(player) || !ItemStack.matches(player.getMainHandItem(), bound))
+            if (!clean(player) || !ItemStack.matches(player.getMainHandItem(), restored))
                 throw new IllegalStateException("Akashic Tome contents changed");
         }), done, () -> {}, 5);
+    }
+
+    private void revert(HostedSteps steps, String label, Runnable verify) {
+        steps.add(label + "-aim", () -> mc.player.setXRot(-75),
+                () -> mc.hitResult != null && mc.hitResult.getType() == HitResult.Type.MISS, () -> {}, 7);
+        steps.add(label, () -> KeyMapping.click(mc.options.keyAttack.getDefaultKey()),
+                () -> clean(mc.player) && is(slot(36), TOME), verify, 10);
     }
 
     private void selector(HostedSteps steps, String version, Supplier<Screen> current,

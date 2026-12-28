@@ -5,7 +5,7 @@ PROFILES = tuple(ars.PROFILES)
 SELECTOR = "vazkii.akashictome.client.TomeScreen"
 FRAMES = {"tome-preview", "tome-bound", "tome-hover", "tome-morphed", "tome-reading", "tome-reopened"}
 CHECKS = FRAMES | {"tome-take", "tome-selected", "tome-morphed-server", "tome-revert", "tome-return",
-                   "tome-server", "tome-cancel"}
+                   "tome-server", "tome-cancel", "tome-bound-server", "tome-reselected", "tome-restored"}
 
 
 def screens(mc):
