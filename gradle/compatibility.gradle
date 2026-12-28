@@ -29,6 +29,7 @@ subprojects { target ->
             url = 'https://www.cursemaven.com'
             content {
                 includeModule('curse.maven', 'shrink-426386')
+                includeModule('curse.maven', 'polylib-576589')
                 includeModule('curse.maven', 'architectury-api-419699')
             }
         }
@@ -37,6 +38,7 @@ subprojects { target ->
                 "curse.maven:shrink-426386:${mapped ? 7819925 : 7819917}") { transitive = false }
         target.dependencies.add(mapped ? 'modCompileOnly' : 'compileOnly',
                 "curse.maven:architectury-api-419699:${mapped ? 7339256 : 7339257}") { transitive = false }
+        if (mapped) target.dependencies.add('modCompileOnly', 'curse.maven:polylib-576589:7849975') { transitive = false }
     }
     def createFly = target.name == 'fabric' ? ['1.21.11': 'fn0H9rSj', '26.1.2': 'wV5IQLKg',
             '26.2': 'e32XSeJW', '26.3': 'uVANN3XY'][target.parent.name] : null
