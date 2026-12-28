@@ -34,7 +34,8 @@ public final class ObserverNames {
                     } else if (line.startsWith("\tm\t")) {
                         String[] columns = line.split("\t");
                         // Intermediary method IDs follow the method through overrides.
-                        if (columns[4].startsWith("method_")) METHODS.put(columns[4], columns[5]);
+                        if (columns[4].startsWith("method_") || columns[4].startsWith("comp_"))
+                            METHODS.put(columns[4], columns[5]);
                     }
                 }
             } catch (IOException failure) {

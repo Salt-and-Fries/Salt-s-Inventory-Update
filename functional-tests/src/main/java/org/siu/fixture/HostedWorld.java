@@ -1,6 +1,10 @@
 package org.siu.fixture;
 
 import java.util.function.Function;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.world.level.levelgen.WorldDimensions;
+import net.minecraft.world.level.levelgen.presets.WorldPresets;
 import net.minecraft.world.level.WorldDataConfiguration;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -14,6 +18,12 @@ public final class HostedWorld {
         // Dyson's half-built sun is a quad 310 blocks away. At two chunks
         // the projection clips it even when the normal sun is in view.
         return "dyson".equals(scenario) ? 8 : 2;
+    }
+
+    // A normal-world spawn can put elevated structure probes above the build limit.
+    public static WorldDimensions flat(HolderLookup.Provider access) {
+        return access.lookupOrThrow(Registries.WORLD_PRESET).getOrThrow(WorldPresets.FLAT)
+                .value().createWorldDimensions();
     }
 
     public static WorldOptions options(String scenario) {

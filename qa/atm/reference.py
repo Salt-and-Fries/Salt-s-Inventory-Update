@@ -2613,12 +2613,6 @@ def verify(plan, expected, output):
         required.update(dict.fromkeys(client.villages.FRAMES - {"witch-sign"}, prefix + "BookEditScreen"))
         if plan["minecraft"] in client.villages.TRIALS:
             required.update(dict.fromkeys(("trial-diary", "trial-diary-next"), prefix + "BookEditScreen"))
-        if plan["scenario"] == "villagesprod" and plan["minecraft"].startswith("1."):
-            # Published Fabric jars run in the intermediary namespace on both releases.
-            intermediary = {"BookEditScreen": 473, "ContainerScreen": 476, "DispenserScreen": 480, "SignEditScreen": 498}
-            for label, name in required.items():
-                if name.startswith(prefix):
-                    required[label] = "net.minecraft.class_" + str(intermediary[name.removeprefix(prefix)])
     elif plan["scenario"] in ("discoveries", "yungs"):
         yungs = plan["scenario"] == "yungs"
         fixture = client.yungs if yungs else client.discoveries
@@ -2954,6 +2948,13 @@ def verify(plan, expected, output):
     if "fabricloader" in expected and client.config_file_query(plan["scenario"], plan["minecraft"]):
         required.update(dict.fromkeys(("config-file-query", "config-file-feedback"), "net.minecraft.client.gui.screens.ChatScreen"))
     required["inventory-after-resource-reload"] = "net.minecraft.client.gui.screens.inventory.InventoryScreen"
+    if plan["scenario"] == "villagesprod" and plan["minecraft"].startswith("1."):
+        # Published Fabric jars run in the intermediary namespace, including after resource reload.
+        intermediary = {"BookEditScreen": 473, "ContainerScreen": 476, "DispenserScreen": 480,
+                        "InventoryScreen": 490, "SignEditScreen": 498}
+        for label, name in required.items():
+            simple = name.removeprefix("net.minecraft.client.gui.screens.inventory.")
+            required[label] = "net.minecraft.class_" + str(intermediary[simple])
     if report.get("gatedBlocks", []) != [name for name in plan["blocks"] if name in gated]:
         raise RuntimeError("Incomplete native feature-gate coverage")
     if set(report["frames"]) != set(required) or report["closedBlocks"] != [name for name in plan["blocks"] if name not in gated]:

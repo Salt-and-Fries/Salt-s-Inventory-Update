@@ -949,7 +949,7 @@ def verify_named_archive(mod, mc, runtime):
 
 
 def verify(staged, game, report):
-    """Check original 26.x JARs directly and the loader's remapped pre-26.x archives."""
+    """Production and 26.x clients load the exact published JAR. Older development clients use a named remap."""
     mods = game / "mods"
     if {p.name for p in mods.glob("*.jar")} != {e["filename"] for e in staged if "loomRuntime" not in e}:
         raise RuntimeError("Fabric fixture contains unexpected or missing mods")
@@ -975,8 +975,8 @@ def verify(staged, game, report):
         path = Path(unquote(source.path))
         if source.scheme != "file" or source.netloc or path.resolve() != path or path.suffix != ".jar":
             raise RuntimeError(f"Unexpected Fabric code source for {mod}: {path}")
-        if report.get("minecraft", "").startswith("26."):
-            # Published modern JARs already use the runtime namespace.
+        if report.get("minecraft", "").startswith("26.") or report.get("scenario") == "villagesprod":
+            # The published JAR already uses the runtime namespace.
             if path != mods / entry["filename"] or metadata(path)[0] != mod:
                 raise RuntimeError(f"Unexpected unmapped code source for {mod}: {path}")
             sources[family] = {"original": entry["filename"], "originalSha256": entry["sha256"],

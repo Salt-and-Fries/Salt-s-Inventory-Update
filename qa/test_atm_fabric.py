@@ -1067,9 +1067,11 @@ class FabricFixtureTests(unittest.TestCase):
                 fabric.verify(staged, game, report)
             report["coreCodeSource"] = (game / "mods/core.jar").as_uri()
             self.assertEqual(fabric.verify(staged, game, report)["core"]["loadedSha256"], staged[0]["sha256"])
-            for version in ("26.2", "26.3"):
+            for version in ("26.2", "26.3", "1.20.1", "1.21.11"):
                 with self.subTest(version=version):
                     report["minecraft"] = version
+                    if version.startswith("1."):
+                        report["scenario"] = "villagesprod"
                     sources = fabric.verify(staged, game, report)
                     for entry in staged:
                         self.assertEqual(sources[entry["family"]]["loadedSha256"], entry["sha256"])

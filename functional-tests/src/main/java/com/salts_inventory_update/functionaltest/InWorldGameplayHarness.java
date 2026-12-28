@@ -42894,17 +42894,7 @@ public final class InWorldGameplayHarness {
             settings=construct(ClassFor("net.minecraft.world.level.LevelSettings"),"SIU disposable QA",enumValue("net.minecraft.world.level.GameType","SURVIVAL"),false,enumValue("net.minecraft.world.Difficulty","PEACEFUL"),true,rules,config);
         }
         Object options = org.siu.fixture.HostedWorld.options(SCENARIO);
-        Function<Object,Object> dimensions=registries->{
-            try {
-                Object key=field(ClassFor("net.minecraft.core.registries.Registries"),"WORLD_PRESET");
-                Object lookup;
-                try{lookup=call(registries,"lookupOrThrow",key);}catch(Throwable ignored){lookup=call(registries,"registryOrThrow",key);}
-                Object preset;
-                try{preset=call(call(lookup,"getOrThrow",field(ClassFor("net.minecraft.world.level.levelgen.presets.WorldPresets"),"FLAT")),"value");}
-                catch(Throwable ignored){preset=call(lookup,"getOrThrow",field(ClassFor("net.minecraft.world.level.levelgen.presets.WorldPresets"),"FLAT"));}
-                return call(preset,"createWorldDimensions");
-            } catch(Throwable failure) { return call(ClassFor("net.minecraft.world.level.levelgen.presets.WorldPresets"),"createNormalWorldDimensions",registries); }
-        };
+        Function<net.minecraft.core.HolderLookup.Provider, ?> dimensions = org.siu.fixture.HostedWorld::flat;
         Object flows=call(mc,"createWorldOpenFlows");
         try{call(flows,"createFreshLevel",name,settings,options,dimensions,null);}catch(IllegalArgumentException missing){call(flows,"createFreshLevel",name,settings,options,dimensions);}
     }
