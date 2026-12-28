@@ -12942,6 +12942,18 @@ public final class InWorldGameplayHarness {
                 BumbleProbe.schedule();
                 return;
             }
+            if (SCENARIO.equals("aether") || SCENARIO.equals("aetherii")) {
+                new org.siu.fixture.AetherLibraries(InWorldGameplayHarness::add, name -> {
+                    check(name + "-owned", sessions().isEmpty() && mc.player.containerMenu == mc.player.inventoryMenu
+                            && mc.player.inventoryMenu.getCarried().isEmpty());
+                    capture(name);
+                }).ability(SCENARIO.equals("aetherii"), action -> server(() -> { action.accept(player()); return null; }),
+                        InWorldGameplayHarness::taskDone, () -> InventoryDesktopScreen.openOrToggleInventory(mc),
+                        () -> windowKind("INVENTORY") != null, () -> {
+                            var slot = slotPoint(0, 9, windowKind("INVENTORY"));
+                            hudPointerAt(slot[0], slot[1]);
+                        }, InWorldGameplayHarness::closeWindows, () -> nativeScreen() == null && windowKind("INVENTORY") == null);
+            }
             if (SCENARIO.equals("aether")) {
                 AetherProbe.schedule();
                 return;

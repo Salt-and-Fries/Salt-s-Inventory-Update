@@ -1579,6 +1579,8 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         required.update(name + "-menu-type" for name in menus)
     elif scenario == "aether":
         menus = set(aether.BLOCKS) | set(aether.ITEMS)
+        frames.update(aether.LIBRARIES)
+        required.add("nitrogen-ability-owned")
         frames.update(aether.PAGES)
         frames.update(aether.CYCLES)
         frames.update(vessels.native(mc, ("skyroot",)))
@@ -1599,6 +1601,8 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         required.update({"aether-lore-insert-server", "aether-lore-conserved"})
     elif scenario == "aetherii":
         menus = set(aetherii.BLOCKS)
+        frames.update(aether.LIBRARIES)
+        required.add("nitrogen-ability-owned")
         frames.update(aetherii.CYCLES)
         frames.update(aetherii.FORGE)
         frames.update(aetherii.BOOK)

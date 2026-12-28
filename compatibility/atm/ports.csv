@@ -3,3 +3,11 @@ create,1.21.11,fabric,Port,Create Fly 6.0.9-5,release,https://modrinth.com/mod/c
 create,26.1.2,fabric,Port,Create Fly 6.0.9-4,release,https://modrinth.com/mod/create-fly/version/wV5IQLKg,de1633a2de5dc93878ca660bbdfdeb682a9a1ac1edcde97cb8b52624cc9fe42d
 create,26.2,fabric,Port,Create Fly 6.0.9-3,beta,https://modrinth.com/mod/create-fly/version/e32XSeJW,0c557bfef27476c5defab2269799f1cf3777ee661f7db11be38f367ffca2745d
 create,26.3,fabric,Port,Create Fly 6.0.9-3,beta,https://modrinth.com/mod/create-fly/version/uVANN3XY,b8888a817550950b1dc8815ffb94f5e6c35ea129f08a8ae3aecc55ff1053ed65
+cumulus_menus,1.20.1,fabric,Port,Embedded 1.0.2 in aether,beta,https://www.curseforge.com/minecraft/mc-mods/aether/files/6800393,f88db1601a634b1c4e7c9a5b45f5a1f2635621ed6c2dcb289ea3bca261f452ef
+cumulus_menus,1.20.1,forge,Port,Embedded 1.0.1 in aether,release,https://www.curseforge.com/minecraft/mc-mods/aether/files/6134920,5cb64ab1f27e78e8338fe67f9c766578904aad9bc1f8bcc90f306ea52aea3fc5
+cumulus_menus,1.21.1,fabric,Port,Embedded 2.0.7 in aether,release,https://www.curseforge.com/minecraft/mc-mods/aether/files/7062820,5909f195eb995f3760de5acff197e4c32029c5941d32320bc4a84c90bee79faf
+cumulus_menus,1.21.11,neoforge,Port,Embedded 2.0.11 in aether-ii,beta,https://www.curseforge.com/minecraft/mc-mods/aether-ii/files/7927552,f6aaea474144d43532e04fe554269c92446a8e7610267e498b741592361d478a
+nitrogen_internals,1.20.1,fabric,Port,Embedded 1.0.15 in aether,beta,https://www.curseforge.com/minecraft/mc-mods/aether/files/6800393,f88db1601a634b1c4e7c9a5b45f5a1f2635621ed6c2dcb289ea3bca261f452ef
+nitrogen_internals,1.20.1,forge,Port,Embedded 1.0.12 in aether,release,https://www.curseforge.com/minecraft/mc-mods/aether/files/6134920,5cb64ab1f27e78e8338fe67f9c766578904aad9bc1f8bcc90f306ea52aea3fc5
+nitrogen_internals,1.21.1,fabric,Port,Embedded 1.1.21 in aether,release,https://www.curseforge.com/minecraft/mc-mods/aether/files/7062820,5909f195eb995f3760de5acff197e4c32029c5941d32320bc4a84c90bee79faf
+nitrogen_internals,1.21.11,neoforge,Port,Embedded 1.2.12 in aether-ii,beta,https://www.curseforge.com/minecraft/mc-mods/aether-ii/files/7927552,f6aaea474144d43532e04fe554269c92446a8e7610267e498b741592361d478a

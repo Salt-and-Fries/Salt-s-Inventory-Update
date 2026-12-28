@@ -435,6 +435,17 @@ final class NativeReference {
         if (plan.scenario.equals("fishing")) fishingBoat();
         if (plan.scenario.equals("wearables")) wearables();
         if (plan.scenario.equals("cosmetic")) cosmeticArmor();
+        if (plan.scenario.equals("aether") || plan.scenario.equals("aetherii")) {
+            boolean sequel = plan.scenario.equals("aetherii");
+            new org.siu.fixture.AetherLibraries(
+                    (name, start, ready, verify, ticks) -> steps.add(new Step(name, start, ready, ticks, verify)), name -> {
+                        require(screenField(containerScreen(), "hoveredSlot") == containerScreen().getMenu().getSlot(9),
+                                "Expected cursor over ability item");
+                        capture(name, sequel ? "aether_ii:ambrosium_shard" : "aether:skyroot_axe");
+                    }).ability(sequel, this::server, () -> pending.isDone(),
+                            () -> Client.screen(mc, new InventoryScreen(mc.player)), () -> Client.screen(mc) instanceof InventoryScreen,
+                            () -> point(9), () -> Client.screen(mc).onClose(), () -> Client.screen(mc) == null);
+        }
         if (plan.scenario.equals("aether")) new AetherCloud().run();
         if (plan.scenario.equals("aetherii")) guidebook();
         if (plan.scenario.equals("cloudcurios")) {

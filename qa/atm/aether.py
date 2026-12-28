@@ -5,6 +5,11 @@ PROFILES = ("1.20.1", "1.21.1")
 BLOCKS = {"aether-" + key: "aether:" + key for key in ("altar", "freezer", "incubator")}
 CYCLES = {label + "-" + state: block for label, block in BLOCKS.items()
           for state in ("recipes", "placed", "burning", "advanced", "finished")}
+TITLE = ("net.minecraft.client.gui.screens.TitleScreen", "com.aetherteam.aether.client.gui.screen.menu.",
+         "com.aetherteam.aetherii.client.gui.screen.menu.")
+CHOOSER = "com.aetherteam.cumulus.client.gui.screen.MenuSelectionScreen"
+LIBRARIES = {"cumulus-title": TITLE, "cumulus-list": CHOOSER, "cumulus-select": CHOOSER, "cumulus-return": TITLE,
+             "nitrogen-ability": "net.minecraft.client.gui.screens.inventory.InventoryScreen"}
 BOOK = "aether:book_of_lore"
 ITEMS = {"aether-lore": BOOK}
 PAGES = ("aether-lore-loaded", "aether-lore-next", "aether-lore-back")

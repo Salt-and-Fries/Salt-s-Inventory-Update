@@ -29,7 +29,7 @@ public final class FrontMenu {
     }
 
     public static boolean enabled(String scenario, String version) {
-        if (titleOnly(scenario, version)) return true;
+        if (scenario.equals("aether") || scenario.equals("aetherii") || titleOnly(scenario, version)) return true;
         if (!scenario.equals("bindings")) return scenario.equals("frontmenu") || scenario.equals("lobby") || scenario.equals("memoryprompt") || scenario.equals("shaderoptions");
         // Class.getResource searches just the calling module on NeoForge.
         // Resolve across modules without initializing the renderer during bootstrap.
@@ -90,6 +90,10 @@ public final class FrontMenu {
         }
         if (scenario.equals("shaderoptions")) {
             new VideoControls(version, this::screen).settings(steps, open, name -> capture.accept(name, screen()));
+            return;
+        }
+        if (scenario.equals("aether") || scenario.equals("aetherii")) {
+            new AetherLibraries(steps, name -> capture.accept(name, screen())).menus(version, this::screen, this::title);
             return;
         }
         if (titleOnly(scenario, version)) return;

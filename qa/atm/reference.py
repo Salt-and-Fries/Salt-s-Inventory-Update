@@ -1232,6 +1232,14 @@ def verify(plan, expected, output):
     if plan["scenario"] in client.DUNGEON_STORAGE:
         required.update(dict.fromkeys(client.DUNGEON_STORAGE[plan["scenario"]],
                                       "net.minecraft.client.gui.screens.inventory.ContainerScreen"))
+    if plan["scenario"] in ("aether", "aetherii"):
+        required.update(client.aether.LIBRARIES)
+        expected = "aether_ii:ambrosium_shard" if plan["scenario"] == "aetherii" else "aether:skyroot_axe"
+        ability = report["frames"]["nitrogen-ability"]
+        if (ability["block"], ability["menu"], ability["slots"]) != (expected, "minecraft:inventory", 46):
+            raise RuntimeError("Unexpected Nitrogen ability owner")
+        if report["frames"]["cumulus-title"]["screen"] != report["frames"]["cumulus-return"]["screen"]:
+            raise RuntimeError("Cumulus did not return to the original menu")
     if plan["scenario"] == "aether":
         required.update(client.vessels.native(plan["minecraft"], ("skyroot",)))
         item_screens[client.aether.BOOK] = SCREEN_PACKAGES["aether"] + "LoreBookScreen"
