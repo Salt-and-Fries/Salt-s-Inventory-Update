@@ -27281,12 +27281,12 @@ public final class InWorldGameplayHarness {
                 () -> (ItemStack) field(screen(), "sharedCarried"), InWorldGameplayHarness::pickPlayer,
                 index -> clickSlot(index, left()));
         add("ht-preview", () -> {
-            build.preview(currentSession().menu());
+            build.preview(mc.player, currentSession().menu());
             var p = slotPoint(5);
             hudPointerAt(p[0], p[1]);
         }, () -> !DesktopContainerClient.hasPendingSlotMutations(), () -> capture("ht-preview"), 10);
         add("ht-collect", () -> clickSlot(5, left()),
-                () -> build.crafted(currentSession().menu(), (ItemStack) field(screen(), "sharedCarried")), () -> {}, 8);
+                () -> build.crafted(mc.player, currentSession().menu(), (ItemStack) field(screen(), "sharedCarried")), () -> {}, 8);
         add("ht-store-tool", () -> pickPlayer(9), () -> build.stored(mc.player, currentSession().menu(),
                 (ItemStack) field(screen(), "sharedCarried")), () -> capture("ht-crafted"), 8);
         add("ht-crafted-server", () -> server(() -> build.stored(player(), serverMenu(),

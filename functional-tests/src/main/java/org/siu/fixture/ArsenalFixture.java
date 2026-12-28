@@ -1,10 +1,13 @@
 package org.siu.fixture;
 
+import com.google.gson.JsonElement;
+import com.mojang.serialization.JsonOps;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.IntConsumer;
 import java.util.function.Supplier;
 import net.minecraft.client.Minecraft;
+import net.minecraft.resources.RegistryOps;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
@@ -65,7 +68,7 @@ public final class ArsenalFixture {
     /** Build from the actual selected recipe. Slot 5 stays empty until the publisher handles the click. */
     public static final class Build {
         private volatile List<ItemStack> inputs = List.of();
-        private ItemStack expected = ItemStack.EMPTY;
+        private JsonElement expected;
 
         public void supply(ServerPlayer player, AbstractContainerMenu menu) {
             if (!CHOICES.get(0).selected(menu)) throw new IllegalStateException("Wrong server assembly");
@@ -111,7 +114,13 @@ public final class ArsenalFixture {
             }
         }
 
-        public void preview(AbstractContainerMenu menu) {
+        private static JsonElement encode(Player owner, ItemStack stack) {
+            var ops = RegistryOps.create(JsonOps.INSTANCE, owner.level().registryAccess());
+            return ItemStack.CODEC.encodeStart(ops, stack).result().orElseThrow(
+                    () -> new IllegalStateException("Cannot encode the crafted tool " + stack));
+        }
+
+        public void preview(Player owner, AbstractContainerMenu menu) {
             try {
                 var type = menu.getClass();
                 var recipe = type.getMethod("assembly").invoke(menu);
@@ -120,22 +129,26 @@ public final class ArsenalFixture {
                 if (!(boolean) type.getMethod("canAssemble").invoke(menu) || menu.getSlot(5).hasItem()
                         || preview.getCount() != 1 || !preview.is(result))
                     throw new IllegalStateException("Invalid virtual result " + preview + " for " + result);
-                expected = preview.copy();
+                // Compare all persisted components across the two registries, including material and tool stats.
+                expected = encode(owner, preview);
             } catch (ReflectiveOperationException failure) {
                 throw new IllegalStateException("Cannot inspect the arsenal preview", failure);
             }
         }
 
-        public boolean crafted(AbstractContainerMenu menu, ItemStack stack) {
-            if (expected.isEmpty() || !ItemStack.matches(expected, stack)) return false;
+        public boolean crafted(Player owner, AbstractContainerMenu menu, ItemStack stack) {
+            if (stack.isEmpty()) return false;
             for (int i = 0; i <= 5; i++) if (menu.getSlot(i).hasItem()) return false;
+            var actual = encode(owner, stack);
+            if (!actual.equals(expected))
+                throw new IllegalStateException("Arsenal preview " + expected + " differs from crafted tool " + actual);
             return true;
         }
 
         public boolean stored(Player player, AbstractContainerMenu menu, ItemStack cursor) {
             var inventory = player.getInventory();
-            if (!cursor.isEmpty() || !crafted(menu, inventory.getItem(9))
-                    || inventory.countItem(expected.getItem()) != 1) return false;
+            if (!cursor.isEmpty() || !crafted(player, menu, inventory.getItem(9))
+                    || inventory.countItem(inventory.getItem(9).getItem()) != 1) return false;
             for (var part : inputs) if (inventory.countItem(part.getItem()) != 0) return false;
             return true;
         }

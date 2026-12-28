@@ -1519,13 +1519,13 @@ final class NativeReference {
                 index -> Client.click(containerScreen(), playerSource(index)),
                 index -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(index)));
         steps.add(new Step("ht-preview", () -> {
-            build.preview(mc.player.containerMenu);
+            build.preview(mc.player, mc.player.containerMenu);
             var output = mc.player.containerMenu.getSlot(5);
             Client.hover(mc, containerScreen(), output.x + 8, output.y + 8);
         }, () -> screenField(containerScreen(), "hoveredSlot") == mc.player.containerMenu.getSlot(5),
                 10, () -> capture("ht-preview", id)));
         steps.add(new Step("ht-collect", () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(5)),
-                () -> build.crafted(mc.player.containerMenu, mc.player.containerMenu.getCarried()), 8, () -> {}));
+                () -> build.crafted(mc.player, mc.player.containerMenu, mc.player.containerMenu.getCarried()), 8, () -> {}));
         steps.add(new Step("ht-store-tool", () -> Client.click(containerScreen(), playerSource(9)),
                 () -> build.stored(mc.player, mc.player.containerMenu, mc.player.containerMenu.getCarried()),
                 8, () -> capture("ht-crafted", id)));
