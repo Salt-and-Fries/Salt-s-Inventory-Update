@@ -175,10 +175,22 @@ class AeNetworkFixtures(unittest.TestCase):
                 self.assertEqual(set(aearcane.SCREENS), set(aearcane.ITEMS.values()))
                 self.assertEqual(aearcane.MENUS[aearcane.NS + "essentia_storage_bus"], "ae2:storagebus")
                 self.assertEqual(reference.blocks("aearcane", version), aearcane.BLOCKS)
-                self.assertEqual(set(aearcane.ACTIONS.values()), {aearcane.NS + part for part in
-                                 ("arcane_terminal", "arcane_inscriber", "essentia_level_emitter")})
-                self.assertTrue({"ae2-arcane-craft-authority", "ae2-arcane-substitutions-authority",
-                                 "ae2-essentia-threshold-authority"} <= aearcane.CHECKS)
+                expected = {"ae2-arcane-recipe": "arcane_terminal", "ae2-arcane-result": "arcane_terminal",
+                            "ae2-arcane-substitutions": "arcane_inscriber",
+                            "ae2-essentia-threshold": "essentia_level_emitter"}
+                required = {"ae2-arcane-craft-authority", "ae2-arcane-substitutions-authority",
+                            "ae2-essentia-threshold-authority"}
+                for label, owner in (("arcane", "arcane_terminal"), ("wireless", "wireless_arcane_terminal")):
+                    for suffix in ("", "-low", "-craft"):
+                        expected[f"ae2-{label}-vis{suffix}"] = owner
+                    for check in ("attempt", "refused", "price", "debit", "authority"):
+                        required.add(f"ae2-{label}-vis-{check}")
+                for bus in ("import", "export", "storage"):
+                    for state in ("bound", "clear"):
+                        expected[f"ae2-essentia-{bus}-{state}"] = f"essentia_{bus}_bus"
+                    required.update({f"ae2-essentia-{bus}-filtered", f"ae2-essentia-{bus}-authority"})
+                self.assertEqual(aearcane.ACTIONS, {key: aearcane.NS + owner for key, owner in expected.items()})
+                self.assertTrue(required <= aearcane.CHECKS, required - aearcane.CHECKS)
 
     def test_legacy_mixins_follow_official_qa_names_only_on_the_reviewed_release(self):
         spec = importlib.util.spec_from_file_location(

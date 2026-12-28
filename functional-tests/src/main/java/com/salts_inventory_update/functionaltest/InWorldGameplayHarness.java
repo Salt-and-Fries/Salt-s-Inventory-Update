@@ -23651,6 +23651,7 @@ public final class InWorldGameplayHarness {
             var inventory = windowKind("INVENTORY");
             home[0] = number(inventory, "x");
             home[1] = number(inventory, "y");
+            if ((boolean) field(inventory, "locked")) clickWindowControl(inventory, "LOCK");
             var slot = slotPoint(DesktopPackets.PLAYER_MENU_SESSION, 35, inventory);
             var view = button.get();
             moveQaWindow(inventory, home[0] + view.getX() + view.getWidth() / 2 - (int) slot[0],
