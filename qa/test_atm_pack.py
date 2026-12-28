@@ -16,12 +16,35 @@ from urllib.parse import unquote, urlsplit
 from zipfile import ZipFile, ZipInfo
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from atm import client, pack, reference
+from atm import client, embedded, pack, reference
 
 
 def pin(fid, path, data):
     return {"file": fid, "path": path, "size": len(data),
             "sha512": hashlib.sha512(data).hexdigest()}
+
+
+class EmbeddedReferences(unittest.TestCase):
+    def test_separates_definitions_from_nested_callers_and_pack_scripts(self):
+        with tempfile.TemporaryDirectory() as root:
+            game = Path(root)
+            (game / "mods").mkdir()
+            (game / "kubejs").mkdir()
+            usage = embedded.REFERENCES["schematic"] + b"AreaCaptureHandler"
+            nested = BytesIO()
+            with ZipFile(nested, "w") as lib:
+                lib.writestr("com/hollingsworth/nuggets/client/area_capture/AreaCaptureHandler.class", usage)
+                lib.writestr("example/Tool.class", usage)
+            with ZipFile(game / "mods/provider.jar", "w") as jar:
+                jar.writestr("META-INF/jarjar/tools.jar", nested.getvalue())
+                jar.writestr("data/consumer/recipe/belt.json", '{"type":"sauce:armor_upgrade"}')
+            (game / "kubejs/consumer.js").write_bytes(usage.replace(b"/", b"."))
+            result = embedded.inspect(game)
+            self.assertEqual(result["jars"], {"mods": 1, "nested": 1})
+            self.assertEqual(result["references"]["schematic"],
+                             ["provider.jar!/META-INF/jarjar/tools.jar!/example/Tool.class", "kubejs/consumer.js"])
+            self.assertEqual(result["references"]["armor"], ["provider.jar!/data/consumer/recipe/belt.json"])
+            self.assertEqual(result["references"]["charm"], [])
 
 
 class ClientPreparation(unittest.TestCase):
