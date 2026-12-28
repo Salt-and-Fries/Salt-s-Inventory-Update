@@ -11,6 +11,7 @@ import java.util.List;
 
 /** Ponder polls its own hotkey in the hovered item's tooltip. */
 public enum FlyPonder {
+    FISSION("pack-fission", "mekanismgenerators:fission_reactor_casing", "kubejs"),
     PRESS("fly-press", "create:mechanical_press", "create"),
     ENGINE("technica-ponder", "ars_technica:source_engine", "ars_technica"),
     MOTOR("technica-ponder", "ars_technica:source_motor", "ars_technica"),

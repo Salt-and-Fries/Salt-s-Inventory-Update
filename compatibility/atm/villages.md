@@ -107,8 +107,7 @@ comparison below. In each archive the NeoForge metadata declares
 `onInitialize` entry point calls only the resource generators when
 Core Lib is present in development. Neither add-on supplies a
 player screen. These results cover the shared journal and barrel
-interactions on both loaders. A complete installed 1.21.11 client
-with the Formations library still lacks a production launch receipt.
+interactions on both loaders. See the production runs below for the installed library.
 
 In the library itself, files 7359600 and 7359604 gate
 `FormationsDev.initDevTools`, the template renderer and structure-void
@@ -225,3 +224,12 @@ languages. With a production 1.20.1 installation, first confirm a world
 opens with the 1.0.4 library. Visit a basalt hut and mushroom hut, verify
 the original barrel contents and read the recovered journal. Check both
 the loaded structures and the saved player inventory after rejoining.
+
+## Installed NeoForge 1.21.11
+
+The full `villages-1.21.11` runs at `4a52dcfc3` use the pinned 21.11.44 installer. Both report `SIU_VILLAGES NeoForge production=true`. The launcher loads file 7359604 with the Overworld and Nether modules. The client reached both 27-slot barrels and the beach chest. The four diamonds still surround the central journal. The server confirmed item movement, retained the pages of both books and saved the sign. The 53 desktop checks and eight captures include changing random loot, so compare slot boundaries and item identity within each run. These actions use placed structures and do not measure world generation frequency.
+
+| Minecraft | Loader | Original | Packaged SIU | Paired frames |
+| --- | --- | --- | --- | --- |
+| 1.21.11 | NeoForge | [52362034597](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52362034597) | [52362028292](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52362028292) | [52363353471](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52363353471) |
+

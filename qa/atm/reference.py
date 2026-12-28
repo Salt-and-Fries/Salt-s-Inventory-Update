@@ -2860,7 +2860,12 @@ def verify(plan, expected, output):
             if mod not in mods:
                 raise RuntimeError("Missing pack mod " + mod)
         client.performance.summary(output)
+        client.pack.check_scripts(plan["scenario"], mods)
         required["pack-inventory"] = "net.minecraft.client.gui.screens.inventory.InventoryScreen"
+        required["pack-ore"] = required["pack-inventory"]
+        if plan["scenario"] == "atm10":
+            required["pack-fission-hover"] = required["pack-inventory"]
+            required["pack-fission"] = "net.createmod.ponder.foundation.ui.PonderUI"
         for name in ("pack-creative", "creative-tab-search"):
             required[name] = "net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen"
     if "ae2-sky_stone_chest" in plan["blocks"]:

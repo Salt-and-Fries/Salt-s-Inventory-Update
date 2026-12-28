@@ -2895,7 +2895,9 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         required.update({"evil-infuse-server", "evil-infuse-glass"})
         frames.update(appliances.PACK_FRAMES)
         required.update(appliances.PACK_CHECKS)
-        frames.update({"pack-inventory", "pack-character", "pack-jei", "pack-jei-filter", "ae2-sky-chest-pickup"})
+        pack.check_scripts(scenario, loaded)
+        frames.update({"pack-inventory", "pack-ore", "pack-character", "pack-jei", "pack-jei-filter", "ae2-sky-chest-pickup"})
+        required.update({"pack-ore", "pack-ore-restore"})
         if "mysticalcustomization" not in loaded:
             raise RuntimeError("Missing Mystical Customization in pack")
         menus.add(mystical.REPROCESSOR)
@@ -2906,6 +2908,9 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         required.update({"pack-entro-seeds", "pack-entro-essence"})
         if scenario == "atm10":
             pack.check_overlay_mods(loaded)
+            frames.update({"pack-fission-hover", "pack-fission"})
+            required.update("pack-fission-" + stage for stage in
+                            ("hover", "press", "play", "resumed", "stationary", "server", "walk", "released"))
             frames.update({"pack-debug", "pack-quest"})
             required.update({"pack-debug", "pack-debug-close", "pack-quest-hover", "pack-quest",
                              "pack-quest-restored", "pack-quest-clear"})

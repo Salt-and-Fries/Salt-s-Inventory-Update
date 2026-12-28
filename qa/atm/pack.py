@@ -282,6 +282,14 @@ def main():
     return int(result["status"] != "staged")
 
 
+def check_scripts(scenario, loaded):
+    scripts = ({"kubejs": "2101.7.2-build.381", "kubejstweaks": "1.0.7", "ponderjs": "1.21.1-2.4.0"}
+               if scenario == "atm10" else {"kubegroovy": "1.0.4+26.1.2-neoforge"})
+    for mod, version in scripts.items():
+        if loaded.get(mod) != version:
+            raise RuntimeError(f"Expected {scenario} {mod} {version}, observed {loaded.get(mod)}")
+
+
 def check_overlay_mods(loaded):
     # NeoForge chooses one of each bundled renderer from several carrier JARs.
     for mod, version in (("fabric_renderer_api_v1", "3.4.1+9125b6dc19"),

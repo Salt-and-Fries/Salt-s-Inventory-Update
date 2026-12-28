@@ -63,6 +63,7 @@ import org.siu.fixture.FuelTransfer;
 import org.siu.fixture.UltimineHud;
 import org.siu.fixture.JadeBarrier;
 import org.siu.fixture.FlyPonder;
+import org.siu.fixture.PackScripts;
 import org.siu.fixture.ObserverNames;
 import org.siu.fixture.FlyGoggles;
 import org.siu.fixture.FlyRecipe;
@@ -15011,6 +15012,7 @@ public final class InWorldGameplayHarness {
             add("pack-inventory-timing", packFrames::begin,
                     () -> windowKind("INVENTORY") != null && packFrames.done(),
                     () -> packFrames.finish(output, "inventory", mc), 0);
+            packScripts();
             equipmentBrowser(SCENARIO.equals("atm10"));
             if (SCENARIO.equals("atm10")) new FtbProbe().packOverlays();
             addPackCreativeSearch();
@@ -15021,6 +15023,27 @@ public final class InWorldGameplayHarness {
             new PatchouliProbe().pack(PatchouliFixture.LASER);
             if (SCENARIO.equals("atm10")) DiscoveryProbe.query(new PackChat(VersionInfo.MINECRAFT_VERSION, false));
         }
+    }
+
+    private static void packScripts() {
+        var ore = (net.minecraft.world.item.Item) registryValue("ITEM", PackScripts.ORE);
+        var scripts = new PackScripts(ore);
+        add("pack-ore-seed", () -> server(() -> { scripts.seed(player()); return null; }),
+                () -> taskDone() && scripts.ready(mc), () -> {}, 6);
+        add("pack-ore", () -> {
+            var point = slotPoint(DesktopPackets.PLAYER_MENU_SESSION, FlyPonder.SLOT, windowKind("INVENTORY"));
+            hudPointerAt(point[0], point[1]);
+        }, () -> ((ItemStack) call(screen(), "mouseFocusItem")).is(ore), () -> {
+            scripts.verify(mc);
+            capture("pack-ore");
+        }, 15);
+        boolean fission = SCENARIO.equals("atm10");
+        if (fission) flyPonder(FlyPonder.FISSION);
+        var expected = fission ? (net.minecraft.world.item.Item) registryValue("ITEM", FlyPonder.FISSION.source) : ore;
+        add("pack-ore-restore", () -> {
+            hudPointerAt(12, 12);
+            server(() -> { scripts.restore(player(), expected); return null; });
+        }, () -> taskDone() && scripts.restored(mc), () -> {}, 6);
     }
 
     private static void equipmentBrowser(boolean paired) {

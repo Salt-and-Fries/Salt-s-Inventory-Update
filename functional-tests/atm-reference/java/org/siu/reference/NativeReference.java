@@ -74,6 +74,7 @@ import org.siu.fixture.FuelTransfer;
 import org.siu.fixture.UltimineHud;
 import org.siu.fixture.JadeBarrier;
 import org.siu.fixture.FlyPonder;
+import org.siu.fixture.PackScripts;
 import org.siu.fixture.FlyGoggles;
 import org.siu.fixture.FlyRecipe;
 import org.siu.fixture.OccultismFixture;
@@ -365,8 +366,11 @@ final class NativeReference {
             steps.add(new Step("pack-inventory-timing", packFrames::begin,
                     () -> Client.screen(mc) instanceof InventoryScreen && packFrames.done(),
                     0, () -> packFrames.finish(output, "inventory", mc)));
-            close("pack-inventory", false);
-            if (Boolean.TRUE.equals(plan.timingOnly())) return;
+            if (Boolean.TRUE.equals(plan.timingOnly())) {
+                close("pack-inventory", false);
+                return;
+            }
+            packScripts();
             if (plan.scenario.equals("atm10")) packOverlays();
             if (!plan.scenario.equals("atm11")) creativeSearch();
         }
@@ -1415,6 +1419,26 @@ final class NativeReference {
                 () -> Client.screen(mc) instanceof InventoryScreen, 5, () -> server(p ->
                     require(FlyPonder.retained(p, item), "Lost recipe subject " + recipe.source))));
         close(label, false);
+    }
+
+    private void packScripts() {
+        var ore = Client.item(PackScripts.ORE);
+        var scripts = new PackScripts(ore);
+        steps.add(new Step("pack-ore-seed", () -> server(scripts::seed),
+                () -> pending.isDone() && scripts.ready(mc), 6, () -> {}));
+        steps.add(new Step("pack-ore", () -> {
+            var slot = playerSource(FlyPonder.SLOT);
+            Client.hover(mc, containerScreen(), slot.x + 8, slot.y + 8);
+        }, () -> screenField(containerScreen(), "hoveredSlot") == playerSource(FlyPonder.SLOT), 15, () -> {
+            scripts.verify(mc);
+            capture("pack-ore", PackScripts.ORE);
+        }));
+        close("pack-inventory", false);
+        boolean fission = plan.scenario.equals("atm10");
+        if (fission) ponder(FlyPonder.FISSION);
+        var expected = fission ? Client.item(FlyPonder.FISSION.source) : ore;
+        steps.add(new Step("pack-ore-restore", () -> server(p -> scripts.restore(p, expected)),
+                () -> pending.isDone() && scripts.restored(mc), 6, () -> {}));
     }
 
     private void ponder(FlyPonder scene) {

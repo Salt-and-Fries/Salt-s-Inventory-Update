@@ -28,7 +28,7 @@ gradle.projectsEvaluated {
     if (productionNeo) target.apply(from: root.file('functional-tests/atm-reference/neoforge-production.gradle'))
     def observer = target.sourceSets.create('atmReference')
     def sources = root.file('functional-tests/atm-reference')
-    def flyPonder = scenario in ['create', 'fly', 'flyjei', 'flycolor', 'technica', 'kinetic', 'dragonworks', 'dragonpack']
+    def flyPonder = scenario in ['atm10', 'create', 'fly', 'flyjei', 'flycolor', 'technica', 'kinetic', 'dragonworks', 'dragonpack']
     observer.java.srcDir(new File(sources, 'java'))
     if (flyPonder) {
         def input = mc in ['1.20.1', '1.21.1'] ? 'fly-classic' : mc == '26.3' ? 'fly-sdl' : 'fly'
