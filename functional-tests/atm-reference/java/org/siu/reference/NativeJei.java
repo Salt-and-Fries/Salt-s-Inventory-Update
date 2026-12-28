@@ -1,6 +1,7 @@
 package org.siu.reference;
 
 import java.util.List;
+import org.siu.fixture.ObserverNames;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.world.item.ItemStack;
@@ -191,7 +192,7 @@ final class NativeJei {
         try {
             Object handle;
             try {
-                handle = mc.getWindow().getClass().getMethod("getWindow").invoke(mc.getWindow());
+                handle = ObserverNames.method(mc.getWindow().getClass(), "getWindow").invoke(mc.getWindow());
             } catch (NoSuchMethodException modern) {
                 // 26.3 uses SDL button numbers, earlier releases use GLFW.
                 handle = mc.getWindow().getClass().getMethod("handle").invoke(mc.getWindow());
@@ -207,7 +208,7 @@ final class NativeJei {
                 return;
             }
             // JEI 19 consumes the NeoForge input callback ahead of Screen.mouseClicked.
-            var press = mc.mouseHandler.getClass().getDeclaredMethod("onPress", long.class, int.class, int.class, int.class);
+            var press = ObserverNames.declaredMethod(mc.mouseHandler.getClass(), "onPress", long.class, int.class, int.class, int.class);
             press.setAccessible(true);
             try {
                 press.invoke(mc.mouseHandler, handle, button, 1, 0);
@@ -226,6 +227,6 @@ final class NativeJei {
     }
 
     private static int coordinate(Object rect, String name) throws ReflectiveOperationException {
-        return (int) rect.getClass().getMethod("get" + name).invoke(rect);
+        return (int) ObserverNames.method(rect.getClass(), "get" + name).invoke(rect);
     }
 }

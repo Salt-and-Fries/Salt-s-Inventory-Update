@@ -59,7 +59,7 @@ public final class HostedInput {
             if (version.startsWith("26.")) mode.getClass()
                 .getMethod("interact", Player.class, Entity.class, EntityHitResult.class, InteractionHand.class)
                 .invoke(mode, mc.player, entity, new EntityHitResult(entity), InteractionHand.MAIN_HAND);
-            else mode.getClass().getMethod("interact", Player.class, Entity.class, InteractionHand.class)
+            else ObserverNames.method(mode.getClass(), "interact", Player.class, Entity.class, InteractionHand.class)
                 .invoke(mode, mc.player, entity, InteractionHand.MAIN_HAND);
         } catch (ReflectiveOperationException failure) {
             throw new IllegalStateException("Cannot interact with entity " + id, failure);
@@ -101,8 +101,8 @@ public final class HostedInput {
         try {
             var mouse = mc.mouseHandler;
             String getter = CreativeInput.classic(version) ? "getWindow" : "handle";
-            long window = (long) mc.getWindow().getClass().getMethod(getter).invoke(mc.getWindow());
-            var scroll = mouse.getClass().getDeclaredMethod("onScroll", long.class, double.class, double.class);
+            long window = (long) ObserverNames.method(mc.getWindow().getClass(), getter).invoke(mc.getWindow());
+            var scroll = ObserverNames.declaredMethod(mouse.getClass(), "onScroll", long.class, double.class, double.class);
             scroll.setAccessible(true);
             scroll.invoke(mouse, window, 0.0, -1.0);
         } catch (ReflectiveOperationException failure) {
@@ -128,8 +128,8 @@ public final class HostedInput {
             var mouse = mc.mouseHandler;
             var window = mc.getWindow();
             boolean classic = CreativeInput.classic(version);
-            long handle = (long) window.getClass().getMethod(classic ? "getWindow" : "handle").invoke(window);
-            var move = mouse.getClass().getDeclaredMethod("onMove", long.class, double.class, double.class);
+            long handle = (long) ObserverNames.method(window.getClass(), classic ? "getWindow" : "handle").invoke(window);
+            var move = ObserverNames.declaredMethod(mouse.getClass(), "onMove", long.class, double.class, double.class);
             move.setAccessible(true);
             move.invoke(mouse, handle, x * window.getScreenWidth() / window.getGuiScaledWidth(),
                     y * window.getScreenHeight() / window.getGuiScaledHeight());
@@ -142,14 +142,14 @@ public final class HostedInput {
             var mouse = mc.mouseHandler;
             long handle = moveWindow(mc, version, x, y);
             if (CreativeInput.classic(version)) {
-                var press = mouse.getClass().getDeclaredMethod("onPress", long.class, int.class, int.class, int.class);
+                var press = ObserverNames.declaredMethod(mouse.getClass(), "onPress", long.class, int.class, int.class, int.class);
                 press.setAccessible(true);
                 press.invoke(mouse, handle, button, 1, 0);
                 press.invoke(mouse, handle, button, 0, 0);
             } else {
                 var info = Class.forName(ObserverNames.type("net.minecraft.client.input.MouseButtonInfo"));
                 var event = info.getConstructor(int.class, int.class).newInstance(button, 0);
-                var press = mouse.getClass().getDeclaredMethod("onButton", long.class, info, int.class);
+                var press = ObserverNames.declaredMethod(mouse.getClass(), "onButton", long.class, info, int.class);
                 press.setAccessible(true);
                 press.invoke(mouse, handle, event, 1);
                 press.invoke(mouse, handle, event, 0);

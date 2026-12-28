@@ -79,7 +79,17 @@ public final class ObserverNames {
 
     public static Method method(Class<?> owner, String name, Class<?>... parameters) throws NoSuchMethodException {
         if (METHODS.isEmpty()) return owner.getMethod(name, parameters);
-        for (Method method : owner.getMethods()) {
+        return lookup(owner, owner.getMethods(), name, parameters);
+    }
+
+    public static Method declaredMethod(Class<?> owner, String name, Class<?>... parameters) throws NoSuchMethodException {
+        if (METHODS.isEmpty()) return owner.getDeclaredMethod(name, parameters);
+        return lookup(owner, owner.getDeclaredMethods(), name, parameters);
+    }
+
+    private static Method lookup(Class<?> owner, Method[] methods, String name, Class<?>[] parameters)
+            throws NoSuchMethodException {
+        for (Method method : methods) {
             if (matches(method, name) && Arrays.equals(parameters, method.getParameterTypes())) return method;
         }
         throw new NoSuchMethodException(owner.getName() + "." + name);

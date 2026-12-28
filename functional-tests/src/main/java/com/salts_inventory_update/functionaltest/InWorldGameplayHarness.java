@@ -2277,7 +2277,9 @@ public final class InWorldGameplayHarness {
     private static void hudPointerAt(double x, double y) {
         Object window = mc.getWindow();
         try {
-            Field px = mc.mouseHandler.getClass().getDeclaredField("xpos"), py = mc.mouseHandler.getClass().getDeclaredField("ypos");
+            var mouse = mc.mouseHandler.getClass();
+            Field px = mouse.getDeclaredField(ObserverNames.field(mouse, "xpos"));
+            Field py = mouse.getDeclaredField(ObserverNames.field(mouse, "ypos"));
             px.setAccessible(true); py.setAccessible(true);
             px.setDouble(mc.mouseHandler, x * ((Number) call(window, "getScreenWidth")).doubleValue() / mc.getWindow().getGuiScaledWidth());
             py.setDouble(mc.mouseHandler, y * ((Number) call(window, "getScreenHeight")).doubleValue() / mc.getWindow().getGuiScaledHeight());
