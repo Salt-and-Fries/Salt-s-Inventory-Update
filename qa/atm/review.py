@@ -209,6 +209,8 @@ def main(profile):
         raise ValueError("Game profile or mod pins differ")
     report = ROOT / "report"
     report.mkdir()
+    if original["profile"].startswith(("relics-", "relicgear-", "relicpack-")):
+        (report / "relic-profile.txt").write_text(original["profile"], encoding="ascii")
     if original["profile"] in ("editors-1.21.1", "editors-1.21.1-fabric"):
         ephero_artwork(original["profile"], report)
     if original["profile"].startswith("modoptions-") and "cloth-config" in original["expected"]:

@@ -257,7 +257,7 @@ class FrameReview {
             if (colony) observation = compareColony(label, a, b, missing);
             if (ars) observation = compareArs(label, a, b, files.contains("ars-altar.png"), missing);
             if (magica) observation = compareMagica(label, a, b, skills, missing);
-            if (relicHint) observation = compareResearchHint(label, a, b, files.contains("relics-open.png"), missing);
+            if (relicHint) observation = compareResearchHint(label, a, b, missing);
             if (apoth) observation = compareApoth(label, a, b, missing);
             if (thaum) observation = compareThaum(label, a, b, missing);
             if (assembler) observation = compareAssemblerVis(a, b, missing);
@@ -2875,30 +2875,38 @@ class FrameReview {
         }
     }
 
-    private static String compareResearchHint(String label, BufferedImage a, BufferedImage b, boolean satchel,
+    private static String compareResearchHint(String label, BufferedImage a, BufferedImage b,
             java.util.List<String> missing) throws IOException {
         if (a.getWidth() != 1280 || a.getHeight() != 900)
             throw new IOException("Relics requires the hosted scale-2 capture");
         // Slot 10 moves by (-2, -40). The Jellyfish's name and frame animate,
         // but the equipment line and research shortcut use fixed text colors.
-        int changed = 0, slot = 0, prompt = 0;
+        String profile = Files.readString(REPORT.resolve("relic-profile.txt"));
+        boolean goggles = profile.startsWith("relicgear-") || profile.startsWith("relicpack-");
+        boolean literalShift = profile.equals("relicgear-1.20.1");
+        boolean remapped = label.equals("relics-remap");
+        int changed = 0, slot = 0, prompt = 0, rendered = 0;
         for (int y = 468; y < 524; y++) for (int x = 556; x < 864; x++) {
             if (y < 484 ? x >= 696 : y < 508) continue;
             int source = a.getRGB(x, y), desktop = b.getRGB(x - 2, y - 40);
             boolean ink = y < 484 ? source == 0xfffcfc54 || source == 0xfffca800 : source == 0xffa8a8a8;
             boolean copy = y < 484 ? desktop == 0xfffcfc54 || desktop == 0xfffca800 : desktop == 0xffa8a8a8;
-            if ((ink || copy) && source != desktop) changed++;
+            // RAR 0.5 always prints "[Shift]". Compare the unchanged prefix,
+            // then require the same full desktop glyph counts as base Relics.
+            if ((!literalShift || y < 508 || x < 608) && (ink || copy) && source != desktop) changed++;
             if (ink && y < 484) slot++;
             if (ink && y >= 508) prompt++;
+            if (copy && y >= 508) rendered++;
         }
         // The fill advances between frames. Require a non-empty purple prefix
         // only during the held gesture, and the entire gray remainder on both.
-        int bars = satchel ? 99 : 77;
+        int bars = profile.endsWith("-1.20.1") ? 77 : 99;
         int original = researchProgress(a, 556, 554, bars), hosted = researchProgress(b, 554, 514, bars);
         boolean held = label.equals("relics-hold");
-        String note = "slot ink=" + slot + " prompt ink=" + prompt + " changed=" + changed
+        String note = "slot ink=" + slot + " prompt ink=" + prompt + "/" + rendered + " changed=" + changed
             + " progress=" + original + "/" + hosted + " of " + bars;
-        if (changed != 0 || slot != 588 || prompt != (label.equals("relics-remap") ? 852 : 1196)
+        if (changed != 0 || slot != (goggles ? 428 : 588) || rendered != (remapped ? 852 : 1196)
+                || (literalShift ? prompt <= 852 || prompt >= 1196 : prompt != rendered)
                 || original < 0 || hosted < 0 || (original > 0) != held || (hosted > 0) != held)
             missing.add(label + " " + note);
         return note;

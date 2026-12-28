@@ -78,3 +78,20 @@ leaves room for the full chest name.
 
 Paired sheets [52035361523](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52035361523) and [52035364827](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52035364827) include `treasure-chest` on
 both Fabric versions.
+
+## Embedded title controls and ability tooltips
+
+All six distributions contain Cumulus Menus and Nitrogen. Aether on 1.20.1 suppresses the generic menu list and uses the upper-right T control. The paired views show the same themed title with a vertical action list, then a return to the vanilla title. Later builds use the list. Selecting the first registered entry enables Launch Menu. Cancelling restores the same parent. The choices depend on the host. Aether II offers two choices and Aether offers four on 1.21.1. Background animation and the timing of the selected outline can differ.
+
+The Aether I fixture activates the bundled tooltip resource pack for the hover and restores the prior selection. It waits for the overlay to clear after reloading. Both inventories show one blue Ability line for Double Drops on the Skyroot Axe, with the damage and speed lines below it. Aether II supplies Enchants Nature on the Ambrosium Shard by default. Its Guidebook stays below the inventory. Neither library owns a second player grid.
+
+| Minecraft | Loader | Original | Packaged SIU | Paired frames |
+| --- | --- | --- | --- | --- |
+| 1.20.1 | Forge | [52299615207](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52299615207) | [52299610489](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52299610489) | [52301137209](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52301137209) |
+| 1.21.1 | NeoForge | [52299208545](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52299208545) | [52299213236](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52299213236) | [52300513153](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52300513153) |
+| 1.21.11 | NeoForge | [52298437457](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52298437457) | [52298431695](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52298431695) | [52301487639](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52301487639) |
+| 26.1.2 | NeoForge | [52298380617](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52298380617) | [52297121897](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52297121897) | [52299375044](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52299375044) |
+| 1.20.1 | Fabric | [52299218871](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52299218871) | [52299605276](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52299605276) | [52300763313](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52300763313) |
+| 1.21.1 | Fabric | [52299625594](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52299625594) | [52299620279](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52299620279) | [52300839716](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52300839716) |
+
+The hosted receipts link each side to its checkout. Forge and 1.21.1 Fabric use `c6a3a218f`, 1.21.1 NeoForge uses `153e0ce3d` and 1.21.11 uses `42c37add7`. Fabric 1.20.1 compares `153e0ce3d` to `c6a3a218f`. NeoForge 26.1.2 compares `42c37add7` to `18e9ed41f`.

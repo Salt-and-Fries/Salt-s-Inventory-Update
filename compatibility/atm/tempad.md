@@ -21,3 +21,7 @@ On `3e27ffedb` the [original](https://github.com/Salt-and-Fries/Salt-s-Inventory
 The paired views in [52097519970](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52097519970) show the same saved row, four offset fields, orientation control and available charge on reopen. The wallet search and selected destination remain in their original positions with the orange selection and Teleport action visible.
 
 The original and desktop 3.0.4 clients both logged missing subtitle translations for the timedoor entry and workstation upgrade sounds. These are publisher resource warnings. These profiles use the Overworld and a single player.
+
+## Olympus color picker
+
+TemPad 3.0.4 (file 6517779) embeds Olympus 1.0.18. On `93186e040` the original [52296733394](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52296733394) and desktop [52296728358](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52296728358) (99 checks, 20 frames) opened the picker from the location editor and clicked its hue selector. In [52297698753](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52297698753) both overlays sit below the orange swatch. The gradient, hue strip, cyan preview and hexadecimal field update together. A click outside returns to the same screen and menu. The selected RGB matches the saved server point and the reopened selection. The workstation and wallet journeys still finish. There is no extra container or copy of the picker in Compatibility.
