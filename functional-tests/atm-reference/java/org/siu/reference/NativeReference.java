@@ -539,6 +539,17 @@ final class NativeReference {
                 steps.add(new Step("tabs-chat-expired", () -> require(JeiTabs.inChat(), "No recipe hit target"),
                         () -> !JeiTabs.inChat() && JeiTabs.shared() == 1, 3, () -> {}));
         }
+        if (plan.scenario.equals("otherside")) {
+            new org.siu.fixture.OthersideTrip(mc, () -> Client.screen(mc),
+                    enter -> server(p -> org.siu.fixture.OthersideTrip.crossPortal(p, Client.level(p), enter)),
+                    () -> true, name -> {
+                        frames.put(name, new Frame("", org.siu.fixture.OthersideTrip.LOADING, "", 0,
+                                mc.getWindow().getGuiScale(), System.currentTimeMillis() - started));
+                        saveFrame(name);
+                    }, this::worldFrame).schedule(
+                    (name, start, ready, verify, ticks) -> steps.add(new Step(name, start, ready, ticks, verify)),
+                    name -> inventory(name, 10));
+        }
         if (plan.scenario.equals("visualsettings"))
             new org.siu.fixture.ModOptions(plan.minecraft, ReferenceLoader.FABRIC,
                     () -> Client.screen(mc), view -> Client.screen(mc, view)).visual(
