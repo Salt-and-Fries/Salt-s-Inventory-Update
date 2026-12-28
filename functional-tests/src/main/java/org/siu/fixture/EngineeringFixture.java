@@ -47,6 +47,17 @@ public final class EngineeringFixture {
         return stack.is(Items.IRON_INGOT) && stack.getCount() == 12 && menu.getCarried().isEmpty();
     }
 
+    public static void renameCart(Screen input) {
+        try {
+            CreativeInput.key(input, 269, true);
+            // CrateScreen uses a thirty-character field even when the entity title is longer.
+            for (int i = 0; i < 30; i++) CreativeInput.key(input, 259, true);
+            CreativeInput.type(input, "Freight 42", true);
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot edit the mobile crate", failure);
+        }
+    }
+
     public static void rename(Screen input) {
         try {
             CreativeInput.key(input, 269, true); // End

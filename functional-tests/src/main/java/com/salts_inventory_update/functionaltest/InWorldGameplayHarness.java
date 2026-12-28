@@ -7940,6 +7940,24 @@ public final class InWorldGameplayHarness {
             RouterProbe.layout("ie-cart", "machine");
             capture("ie-cart");
         }, 10);
+        if (VersionInfo.MINECRAFT_VERSION.equals("1.21.1")) {
+            add("ie-cart-focus", () -> machineClick(24, 10), () -> true, () -> {}, 4);
+            add("ie-cart-edit", () -> EngineeringFixture.renameCart(screen()),
+                    () -> !DesktopContainerClient.hasPendingSlotMutations(), () -> capture("ie-cart-edit"), 10);
+            add("ie-cart-saved", () -> server(() -> EngineeringFixture.renamed(serverMenu())),
+                    InWorldGameplayHarness::taskDone, () -> check("ie-cart-rename-server", Boolean.TRUE.equals(task.join())), 6);
+            add("ie-cart-close", InWorldGameplayHarness::closeWindows, () -> sessions().isEmpty(), () -> {}, 8);
+            add("ie-cart-reopen", () -> call(mc.gameMode, "interact", mc.player, mc.level.getEntity(entity.get()),
+                    net.minecraft.world.InteractionHand.MAIN_HAND), () -> {
+                if (sessions().size() != 1) return false;
+                activeSession = sessions().get(0);
+                activeWindow = windowSession(activeSession.sessionId());
+                return activeWindow != null && EngineeringFixture.loaded(currentSession().menu());
+            }, () -> capture("ie-cart-reopen"), 10);
+            add("ie-cart-readback", () -> server(() -> EngineeringFixture.renamed(serverMenu())),
+                    InWorldGameplayHarness::taskDone, () -> check("ie-cart-retained", Boolean.TRUE.equals(task.join())
+                            && currentSession().title().getString().equals("Freight 42")), 5);
+        }
         add("ie-cart-remove", () -> server(() -> {
             boolean loaded = EngineeringFixture.loaded(serverMenu());
             serverLevel().getEntity(entity.get()).discard();
