@@ -49,7 +49,7 @@ def stage(mc, game):
 class Settings:
     PROFILES = PROFILES
     FRAMES = {"shader-selected", "shader-settings", "shader-bloom"}
-    CHECKS = FRAMES | {"front-scale", "shader-list", "shader-patched", "shader-return",
+    CHECKS = FRAMES | {"front-scale", "shader-list", "shader-patched", "shader-search", "shader-return",
                        "shader-off", "front-joined"}
     stage = staticmethod(stage)
 

@@ -102,6 +102,14 @@ public final class VideoControls {
                 () -> current.get() == shaders && (boolean) member(shaders, "optionMenuOpen")
                         && member(shaders, "shaderOptionList") != null,
                 () -> capture.accept("shader-settings"), 25);
+        steps.add("shader-search", () -> {
+            Object options = member(shaders, "shaderOptionList");
+            int left = (int) read(options, "irisSearch$getHeaderRowX");
+            int top = (int) read(options, "irisSearch$getHeaderRowY");
+            HostedInput.click(shaders, version, left + 16., top + 8.);
+        }, () -> (boolean) read(member(shaders, "shaderOptionList"), "irisSearch$isSearchModeActive")
+                && member(shaders, "irisSearch$searchBox") instanceof EditBox box && box.visible && box.active,
+                () -> {}, 10);
         steps.add("shader-bloom", () -> type((EditBox) member(shaders, "irisSearch$searchBox"), "bloom"), () -> {
             Object options = member(shaders, "shaderOptionList");
             return (boolean) read(options, "irisSearch$isSearchModeActive")
