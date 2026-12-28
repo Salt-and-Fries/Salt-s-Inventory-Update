@@ -47,3 +47,14 @@ The six sharing pairs use `da264415a` with the full click and return path. Other
 | 26.1.2 | Fabric | [52227872054](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52227872054) | [52227868579](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52227868579) | [52228916863](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52228916863) |
 | 26.2 | Fabric | [52227879759](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52227879759) | [52227875847](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52227875847) | [52228920883](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52228920883) |
 | 26.3 | Fabric | [52223731852](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52223731852) | [52225215643](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52225215643) | [52225887936](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52225887936) |
+
+## ATMCompat
+
+The pack add-on supplies recipes under material namespaces. An inventory search for an ATMCompat menu misses its player-facing work. In the `packlinks` profiles at `dfa0c0be4`, open recipes from the inventory and keep the separate player window clear. Select the actual host category, hover an ingredient, return and verify the server inventory. The original and SIU panels share the crafting grid and Radial Capacitor. File 9091523 also exercises the 10,000 Source ring for the Unobtainium Source Jar in Ars Nouveau (35 checks, six frames). File 9631627 exercises the Silent Allthemodium Plate smithing template and material tooltip, Allthemodium Dust in both the SAG Mill and Pulverizer, and Alloyed Arcane Stone with Thaumaturge's aspect and pedestal layout (65 checks, twelve frames). Recipe counts per page and the side the tooltip opens on follow available space.
+
+| Minecraft | Loader | Original | Packaged SIU | Paired frames |
+| --- | --- | --- | --- | --- |
+| 1.21.1 | NeoForge | [52360544943](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52360544943) | [52360538350](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52360538350) | [52361446179](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52361446179) |
+| 26.1.2 | NeoForge | [52360557250](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52360557250) | [52360550939](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52360550939) | [52361452146](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52361452146) |
+
+These are recipe browser checks with the matching material and machine mods. They do not run the machines through a production cycle.

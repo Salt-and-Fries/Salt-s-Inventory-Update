@@ -12494,7 +12494,9 @@ final class NativeReference {
     }
 
     private void villages() {
-        if (plan.scenario.equals("villagesprod")) VillageSites.requireProduction();
+        if (plan.scenario.equals("villagesprod")
+                || (!ReferenceLoader.FABRIC && plan.minecraft.equals("1.21.11") && plan.scenario.equals("villages")))
+            VillageSites.requireProduction(ReferenceLoader.FABRIC);
         for (var site : VillageSites.sites(plan.minecraft, ReferenceLoader.FABRIC)) visitLandmark(site);
         journals(VillageSites.Journal.journals(plan.minecraft));
         nativeSign(VillageSites.sign(plan.minecraft), p ->

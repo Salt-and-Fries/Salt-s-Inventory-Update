@@ -39397,8 +39397,8 @@ public final class InWorldGameplayHarness {
 
         static void run() {
             boolean fabric = "fabric".equals(System.getenv("SIU_FUNCTIONAL_TEST_LOADER"));
-            if (SCENARIO.equals("villagesprod"))
-                add("village-production", VillageSites::requireProduction, () -> true, () -> {}, 1);
+            if (SCENARIO.equals("villagesprod") || (!fabric && VERSION.equals("1.21.11") && SCENARIO.equals("villages")))
+                add("village-production", () -> VillageSites.requireProduction(fabric), () -> true, () -> {}, 1);
             for (var site : VillageSites.sites(VERSION, fabric)) visitLandmark(site);
             for (var journal : VillageSites.Journal.journals(VERSION)) read(journal);
             nativeSign(VillageSites.sign(VERSION), () ->

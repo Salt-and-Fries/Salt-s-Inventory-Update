@@ -2559,7 +2559,7 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         if scenario == "yungs" and loader == "fabric":
             frames.update(yungs.settings(mc))
             required.update(name + "-return" for name in yungs.settings(mc))
-        if scenario == "villagesprod":
+        if scenario == "villagesprod" or (scenario == "villages" and mc == "1.21.11" and loader == "neoforge"):
             required.add("village-production")
         if scenario in ("villages", "villagesdata", "villagesprod"):
             for name in villages.sites(mc, loader == "fabric"):
