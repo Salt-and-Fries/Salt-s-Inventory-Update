@@ -25,7 +25,8 @@ def checks(mc, expected):
     if "endermanoverhaul" in expected:
         _, transfers = catalogitems.transfers(("endermanoverhaul",))
         required.update(transfers)
-        required.update(("ender-settings", "ender-return", "ender-pearl", "ender-flash", "ender-clear", "ender-sync"))
+        required.update(("ender-settings", "ender-return", "ender-pearl", "ender-flash", "ender-clear", "ender-sync",
+                         "ender-teleport", "ender-ordinary", "ender-remove"))
     return required
 
 

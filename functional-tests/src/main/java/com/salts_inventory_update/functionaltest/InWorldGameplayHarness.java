@@ -13453,6 +13453,8 @@ public final class InWorldGameplayHarness {
                         () -> windowKind("INVENTORY") != null, () -> { var p = hudPoint(1); hudPointerAt(p[0], p[1]); },
                         InWorldGameplayHarness::closeWindows, action -> server(() -> { action.accept(player()); return null; }),
                         InWorldGameplayHarness::taskDone, InWorldGameplayHarness::capture);
+                gear.ordinaryHit(InWorldGameplayHarness::add, action -> server(() -> { action.accept(player()); return null; }),
+                        InWorldGameplayHarness::taskDone, InWorldGameplayHarness::capture);
                 return;
             }
             if (SCENARIO.equals("artifactgear")) {

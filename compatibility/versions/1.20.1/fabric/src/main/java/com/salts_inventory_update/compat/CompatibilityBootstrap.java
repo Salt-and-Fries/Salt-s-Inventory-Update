@@ -99,6 +99,7 @@ public final class CompatibilityBootstrap {
         initialize("ae2", "com.salts_inventory_update.compat.ae2.AE2Bootstrap", "initializeCommon");
     }
     public static void initializeClient() {
+        initialize("endermanoverhaul", "com.salts_inventory_update.compat.nativewindows.EndermanFlash", "initialize");
         initialize("jade", "com.salts_inventory_update.compat.nativewindows.AdvancedTooltips", "initialize");
         if (DesktopEnvironment.isModLoaded("forge")) {
             initialize("pipez", "com.salts_inventory_update.compat.nativewindows.PipeWindow", "initializeClient");

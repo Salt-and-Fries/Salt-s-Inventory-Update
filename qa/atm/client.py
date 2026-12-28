@@ -1873,6 +1873,8 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         if scenario == "mobgear":
             frames.update(mobgear.screens(mc, expected))
             required.update(mobgear.checks(mc, expected))
+            if "endermanoverhaul" in expected:
+                frames.add("ender-ordinary")
         if scenario == "artifactgear":
             frames.update(artifactgear.VIEWS)
             required.update((*artifactgear.VIEWS, "artifact-server", "artifact-return", "artifact-resume"))

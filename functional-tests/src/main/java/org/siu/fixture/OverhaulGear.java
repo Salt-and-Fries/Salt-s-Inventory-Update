@@ -26,6 +26,7 @@ public final class OverhaulGear {
     private final Minecraft mc = Minecraft.getInstance();
     private Screen parent, settings;
     private Mob attacker;
+    private net.minecraft.world.phys.Vec3 beforeTeleport;
 
     public OverhaulGear(String version, boolean ender) {
         this.legacy = version.equals("1.20.1");
@@ -63,7 +64,7 @@ public final class OverhaulGear {
         steps.add("ender-spawn", () -> server.accept(this::spawn),
                 () -> done.getAsBoolean() && !mc.player.level().getEntitiesOfClass(Mob.class,
                         mc.player.getBoundingBox().inflate(5), OverhaulGear::endEnderman).isEmpty(), () -> {}, 12);
-        steps.add("ender-flash", () -> server.accept(this::attack),
+        steps.add("ender-flash", () -> server.accept(player -> attack(player, 1)),
                 () -> done.getAsBoolean() && flash() && mc.player.hurtTime > 5, () -> {
                     if (current.get() != null) throw new IllegalStateException("HUD occluded during teleport");
                     capture.accept("ender-flash");
@@ -138,14 +139,44 @@ public final class OverhaulGear {
         attacker = mobs.get(0);
     }
 
-    private void attack(ServerPlayer player) {
-        // Remove the random chance of skipping teleport for just this one attack.
+    /** Send a real teleport packet without an attack (also possible from the mod's items).
+     * The following ordinary attack must not reuse that effect, even with a missing HUD frame. */
+    public void ordinaryHit(HostedSteps steps, Consumer<Consumer<ServerPlayer>> server,
+                            BooleanSupplier done, Consumer<String> capture) {
+        if (!ender) return;
+        steps.add("ender-teleport", () -> {
+            beforeTeleport = mc.player.position();
+            server.accept(player -> {
+                try {
+                    var utils = Class.forName(ENDER + (legacy ? "common.ModUtils" : "common.utils.ModUtils"));
+                    utils.getMethod("teleportTarget", net.minecraft.world.level.Level.class,
+                            net.minecraft.world.entity.LivingEntity.class, int.class).invoke(null, player.level(), player, 12);
+                } catch (ReflectiveOperationException error) {
+                    throw new IllegalStateException("Cannot send Enderman teleport", error);
+                }
+            });
+        }, () -> done.getAsBoolean() && !mc.player.position().equals(beforeTeleport) && mc.player.hurtTime == 0, () -> {
+            if (flash()) throw new IllegalStateException("Flash outlived the damage window");
+        }, 15);
+        steps.add("ender-second-spawn", () -> server.accept(this::spawn),
+                () -> done.getAsBoolean() && !mc.player.level().getEntitiesOfClass(Mob.class,
+                        mc.player.getBoundingBox().inflate(5), OverhaulGear::endEnderman).isEmpty(), () -> {}, 10);
+        steps.add("ender-ordinary", () -> server.accept(player -> attack(player, 0)),
+                () -> done.getAsBoolean() && mc.player.hurtTime > 5, () -> {
+                    if (flash()) throw new IllegalStateException("Stray flash from a previous teleport");
+                    capture.accept("ender-ordinary");
+                }, 0);
+        steps.add("ender-remove", () -> server.accept(player -> attacker.discard()), done, () -> {}, 6);
+    }
+
+    private void attack(ServerPlayer player, float teleportChance) {
+        // Make this single attack deterministic without changing the saved setting.
         try {
             var chance = Class.forName(ENDER + "common.config.EndermanOverhaulConfig")
                     .getField("endEndermanTeleportChance");
             float previous = chance.getFloat(null);
             try {
-                chance.setFloat(null, 1);
+                chance.setFloat(null, teleportChance);
                 if (!(boolean) attacker.getClass().getMethod("doHurtTarget", Entity.class).invoke(attacker, player))
                     throw new IllegalStateException("End Enderman missed");
             } finally {
