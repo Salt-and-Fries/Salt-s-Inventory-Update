@@ -138,14 +138,16 @@ public final class ModOptions {
     }
 
     private Button moonFile(String mod) {
-        if (fabric && version.equals("1.20.1")) {
-            return editor.children().stream().filter(Button.class::isInstance).map(Button.class::cast)
-                    .filter(b -> b.visible && b.active && b.getMessage().getString().equals(mod + "-client.json"))
-                    .findFirst().orElseThrow();
-        }
         for (var child : editor.children()) {
             if (!(child instanceof net.minecraft.client.gui.components.AbstractSelectionList<?> list)) continue;
             for (Object row : list.children()) {
+                if (row.getClass().getSimpleName().equals("ConfigButton")
+                        && row instanceof net.minecraft.client.gui.components.events.ContainerEventHandler entry) {
+                    for (var widget : entry.children()) {
+                        if (widget instanceof Button button && button.active && button.visible
+                                && button.getMessage().getString().equals(mod + "-client.json")) return button;
+                    }
+                }
                 if (row.getClass().getSimpleName().equals("ConfigHolderRow")) {
                     var button = (Button) ConfiguredMenu.field(row, "button");
                     // The development runtime also registers a Test file before Common and Client.
