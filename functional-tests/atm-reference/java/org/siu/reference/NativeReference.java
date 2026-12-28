@@ -600,6 +600,10 @@ final class NativeReference {
                     (name, start, ready, verify, ticks) -> steps.add(new Step(name, start, ready, ticks, verify)),
                     plan.minecraft, () -> Client.screen(mc), name -> captureStandalone(name, "lmft"));
         }
+        if (plan.scenario.equals("unified") || plan.scenario.equals("unifiedpack")) {
+            pluginRecipe(JeiTabs.UNIFIED);
+            return;
+        }
         if (plan.scenario.equals("jeitabs")) {
             for (var page : JeiTabs.pages(loaded)) pluginRecipe(page);
             if (loaded.containsKey("justenoughrecipesharing")) {
@@ -1192,7 +1196,11 @@ final class NativeReference {
         steps.add(new Step(label, () -> {
             if (page == JeiTabs.SHARE) NativeJei.hoverShare(mc);
         }, () -> JeiLookup.selected(Client.screen(mc), page.owner), 10, () -> captureStandalone(label, "")));
-        if (page == JeiTabs.BREED && (plan.minecraft.equals("1.20.1")
+        if (page == JeiTabs.UNIFIED) {
+            JeiTabs.indicator((name, start, ready, verify, ticks) -> steps.add(new Step(name, start, ready, ticks, verify)),
+                    plan.minecraft, () -> NativeJei.firstLayout(mc), (x, y) -> pointer(mc, Client.screen(mc), x, y),
+                    name -> captureStandalone(name, ""));
+        } else if (page == JeiTabs.BREED && (plan.minecraft.equals("1.20.1")
                 || (plan.minecraft.equals("1.21.1") && ReferenceLoader.FABRIC))) {
             var preview = new org.siu.fixture.BreedingControls();
             steps.add(new Step("tabs-adjust", () -> preview.probeRejectedClick(NativeJei.firstLayout(mc), (x, y) -> {

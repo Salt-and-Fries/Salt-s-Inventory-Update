@@ -27,6 +27,7 @@ public enum JeiTabs {
     SNIFF(Items.TORCHFLOWER_SEEDS, false, "cy.jdkdigital.jearchaeology.jei.SniffRecipeCategory"),
     TEMPLATE(Items.COAST_ARMOR_TRIM_SMITHING_TEMPLATE, true,
             "com.buuz135.smithingtemplateviewer.jei.JEISmithingViewerCategory"),
+    UNIFIED(Items.DIAMOND_HORSE_ARMOR, false, "mezz.jei.library.plugins.vanilla.crafting.CraftingRecipeCategory"),
     CRAFT(Items.CRAFTING_TABLE, false, "mezz.jei.library.plugins.vanilla.crafting.CraftingRecipeCategory"),
     SHARE(Items.CRAFTING_TABLE, false, "mezz.jei.library.plugins.vanilla.crafting.CraftingRecipeCategory");
 
@@ -62,6 +63,34 @@ public enum JeiTabs {
         } catch (ReflectiveOperationException error) {
             throw new IllegalStateException("Could not send JEI lookup for " + label, error);
         }
+    }
+
+    public static void indicator(HostedSteps steps, String version, Supplier<Object> layout,
+                                 BiConsumer<Integer, Integer> pointer, Consumer<String> capture) {
+        steps.add("tabs-unified-badge", () -> {
+            var row = layout.get();
+            var area = WorkshopFixture.read(row, "getRect");
+            var category = WorkshopFixture.read(row, "getRecipeCategory");
+            var recipe = WorkshopFixture.read(row, "getRecipe");
+            try {
+                String path = version.equals("1.20.1") ? "compat." : "compat.viewer.";
+                var decorator = Class.forName("com.almostreliable.unified." + path + "AlmostJEI$Decorator");
+                var resolve = decorator.getDeclaredMethod("resolveLink",
+                        Class.forName("mezz.jei.api.recipe.category.IRecipeCategory"), Object.class);
+                resolve.setAccessible(true);
+                var link = resolve.invoke(null, category, recipe);
+                if (link == null || !(boolean) WorkshopFixture.read(link, "isDuplicate")
+                        || !WorkshopFixture.read(link, "id").toString().matches("siu_(copper|silver):armor"))
+                    throw new IllegalStateException("Missing duplicate on " + recipe + " link=" + link);
+            } catch (ReflectiveOperationException failure) {
+                throw new IllegalStateException("Cannot inspect Almost Unified's recipe link", failure);
+            }
+            // The ten-pixel icon straddles the bottom right corner. Its centre is in the border.
+            pointer.accept((int) WorkshopFixture.read(area, "getX") + (int) WorkshopFixture.read(area, "getWidth") + 3,
+                    (int) WorkshopFixture.read(area, "getY") + (int) WorkshopFixture.read(area, "getHeight") + 3);
+        }, () -> true, () -> capture.accept("tabs-unified-badge"), 10);
+        steps.add("tabs-unified-away", () -> pointer.accept(12, 12),
+                () -> true, () -> capture.accept("tabs-unified-away"), 6);
     }
 
     public void controls(HostedSteps steps, Supplier<Object> layout, BiConsumer<Integer, Integer> click,

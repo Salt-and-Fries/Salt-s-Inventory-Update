@@ -1,0 +1,8 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    { "item": "minecraft:iron_ingot" },
+    { "item": "minecraft:paper" }
+  ],
+  "result": { "item": "minecraft:diamond_horse_armor" }
+}

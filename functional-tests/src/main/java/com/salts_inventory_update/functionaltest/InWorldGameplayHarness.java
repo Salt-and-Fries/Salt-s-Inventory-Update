@@ -10867,6 +10867,15 @@ public final class InWorldGameplayHarness {
                 throw new IllegalStateException("Missing desktop recipe sharing control");
             }
         }, 8);
+        if (page == JeiTabs.UNIFIED) {
+            JeiTabs.indicator(InWorldGameplayHarness::add, VersionInfo.MINECRAFT_VERSION, () -> {
+                var window = windowKind("JEI");
+                var category = call(screen(), "selectedRecipeBrowserCategory", window);
+                var rows = (List<?>) call(screen(), "visibleJeiRecipePlacements", window, category);
+                if (rows.size() != 1) throw new IllegalStateException("Unexpected recipe count " + rows.size());
+                return call(call(rows.get(0), "recipe"), "layout");
+            }, InWorldGameplayHarness::hudPointerAt, InWorldGameplayHarness::capture);
+        }
         if (page == JeiTabs.CRAFT) RecipePreferences.schedule();
         if (page == JeiTabs.BREED || page == JeiTabs.TEMPLATE) {
             page.controls(InWorldGameplayHarness::add, () -> {
@@ -13820,11 +13829,13 @@ public final class InWorldGameplayHarness {
                         () -> (net.minecraft.client.gui.screens.Screen) nativeScreen(), InWorldGameplayHarness::capture);
                 return;
             }
-            if (SCENARIO.equals("jeitabs")) {
+            if (SCENARIO.equals("jeitabs") || SCENARIO.equals("unified") || SCENARIO.equals("unifiedpack")) {
                 add("tabs-open", () -> InventoryDesktopScreen.openOrToggleInventory(mc),
                         () -> windowKind("INVENTORY") != null, () -> {}, 10);
-                pluginRecipe(JeiTabs.CRAFT);
-                for (var page : JeiTabs.pages(loadedMods())) pluginRecipe(page);
+                if (SCENARIO.equals("jeitabs")) {
+                    pluginRecipe(JeiTabs.CRAFT);
+                    for (var page : JeiTabs.pages(loadedMods())) pluginRecipe(page);
+                } else pluginRecipe(JeiTabs.UNIFIED);
                 add("tabs-close", InWorldGameplayHarness::closeWindows, () -> nativeScreen() == null,
                         () -> check("tabs-close", carried() == 0 && sessions().isEmpty()), 5);
                 if (loadedMods().containsKey("justenoughrecipesharing")) {

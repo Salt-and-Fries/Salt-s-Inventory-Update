@@ -199,6 +199,8 @@ libhooks-1.21.11-fabric
 libhooks-26.1.2-fabric
 libhooks-26.2-fabric
 libhooks-26.3-fabric
+unified-1.20.1-fabric
+unified-1.21.1-fabric
 jeitabs-1.20.1-fabric
 jeitabs-1.21.1-fabric
 jeitabs-1.21.11-fabric

@@ -686,6 +686,9 @@ def selection(mc, scenario):
     elif scenario == "patchouli":
         from . import patchouli
         files = [patchouli.PINS[mc]["fabric"]]
+    elif scenario == "unified":
+        from . import unified, overlays
+        files = [*unified.inputs(mc, "fabric"), overlays.mezz_config(mc, "fabric"), target["integrations"]["jei"]]
     elif scenario == "jeitabs":
         from . import jeitabs, overlays
         files = [*jeitabs.inputs(mc, "fabric"), overlays.mezz_config(mc, "fabric"), target["integrations"]["jei"]]
