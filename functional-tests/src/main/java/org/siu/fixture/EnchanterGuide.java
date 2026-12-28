@@ -23,9 +23,7 @@ public final class EnchanterGuide {
     private ItemStack original;
     private BlockPos burner;
 
-    public void edit(HostedSteps steps, Consumer<Consumer<ServerPlayer>> server, BooleanSupplier done,
-                     Supplier<AbstractContainerMenu> menu, Runnable book, Runnable ghost, Supplier<Object> screen,
-                     Runnable scroll, Consumer<String> capture) {
+    public void seed(HostedSteps steps, Consumer<Consumer<ServerPlayer>> server, BooleanSupplier done) {
         steps.add("blaze-book", () -> server.accept(player -> {
             var host = player.level().getServer();
             String item = "minecraft:enchanted_book{StoredEnchantments:[{id:\"minecraft:sharpness\",lvl:2s},"
@@ -36,6 +34,10 @@ public final class EnchanterGuide {
             if (!original.is(Items.ENCHANTED_BOOK)) throw new IllegalStateException("No sample book");
             player.inventoryMenu.broadcastFullState();
         }), () -> done.getAsBoolean() && ItemStack.matches(original, mc.player.getInventory().getItem(9)), () -> {}, 6);
+    }
+
+    public void edit(HostedSteps steps, Supplier<AbstractContainerMenu> menu, Runnable book, Runnable ghost,
+                     Supplier<Object> screen, Runnable scroll, Consumer<String> capture) {
         steps.add("blaze-pick", book, () -> menu.get().getCarried().is(Items.ENCHANTED_BOOK), () -> {}, 6);
         steps.add("blaze-copy", ghost, () -> ItemStack.matches(original, menu.get().getSlot(36).getItem())
                 && ItemStack.matches(original, menu.get().getCarried()), () -> {}, 8);

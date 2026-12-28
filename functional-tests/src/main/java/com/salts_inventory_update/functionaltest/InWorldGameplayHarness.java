@@ -41781,8 +41781,25 @@ public final class InWorldGameplayHarness {
             var guide = label.equals("blaze-guide") ? new org.siu.fixture.EnchanterGuide() : null;
             if (guide != null) {
                 addTankInventory(label);
+                guide.seed(InWorldGameplayHarness::add,
+                        action -> server(() -> { action.accept(player()); return null; }), InWorldGameplayHarness::taskDone);
+                add("blaze-focus", () -> {
+                    if (call(screen(), "focusedWindow") != activeWindow) clickControl("FOCUS");
+                }, () -> call(screen(), "focusedWindow") == activeWindow, () -> {}, 5);
+                add("blaze-shift", () -> {
+                    var point = slotPoint(DesktopPackets.PLAYER_MENU_SESSION, 9, windowKind("INVENTORY"));
+                    HostedInput.shiftClick(screen(), VersionInfo.MINECRAFT_VERSION, point[0], point[1]);
+                }, () -> currentSession().menu().getSlot(36).getItem().is(Items.ENCHANTED_BOOK)
+                        && carried() == 0 && !DesktopContainerClient.hasPendingSlotMutations(), () -> {}, 6);
+                add("blaze-shift-sync", () -> server(() -> {
+                    var inventory = player().getInventory();
+                    return inventory.countItem(Items.ENCHANTED_BOOK) == 1
+                            && ItemStack.matches(serverMenu().getSlot(36).getItem(), inventory.getItem(9))
+                            && serverMenu().getCarried().isEmpty();
+                }), InWorldGameplayHarness::taskDone, () -> check("blaze-shift-server", Boolean.TRUE.equals(task.join())), 5);
+                add("blaze-clear", () -> clickSlot(36, left()), () -> !currentSession().menu().getSlot(36).hasItem()
+                        && carried() == 0 && !DesktopContainerClient.hasPendingSlotMutations(), () -> {}, 6);
                 guide.edit(InWorldGameplayHarness::add,
-                        action -> server(() -> { action.accept(player()); return null; }), InWorldGameplayHarness::taskDone,
                         () -> currentSession().menu(), () -> pickPlayer(9), () -> clickSlot(36, left()),
                         () -> field(field(activeWindow, "apiState"), "screen"), () -> {
                             var point = projectedPoint(new DesktopWindowBounds(75, 22, 120, 16), -1);
