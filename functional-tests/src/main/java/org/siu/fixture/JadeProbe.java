@@ -126,6 +126,57 @@ public record JadeProbe(String version, Supplier<Object> screen, Consumer<Consum
                 && !JadeOverlay.shown(), () -> capture.accept("jade-clear"), 6);
     }
 
+    /** Same pad, hit and viewing distance. Only a naturally generated pad has a red no-drop line. */
+    public void teleportPad(java.nio.file.Path output) {
+        var mc = Minecraft.getInstance();
+        class Target {
+            BlockPos pos;
+            net.minecraft.world.level.block.state.BlockState state;
+            net.minecraft.world.level.block.state.properties.BooleanProperty spawned;
+
+            void place(ServerPlayer player) {
+                var blocks = net.minecraft.core.registries.BuiltInRegistries.BLOCK;
+                var pad = blocks.stream().filter(block -> "allthemodium:teleport_pad".equals(blocks.getKey(block).toString()))
+                        .findFirst().orElseThrow();
+                pos = player.blockPosition().south(2);
+                if (!player.level().getBlockState(pos).isAir()) throw new IllegalStateException("Occupied pad target");
+                spawned = (net.minecraft.world.level.block.state.properties.BooleanProperty)
+                        pad.getStateDefinition().getProperty("spawned");
+                state = pad.defaultBlockState().setValue(spawned, false);
+                player.level().setBlockAndUpdate(pos, state);
+            }
+
+            void generate(ServerPlayer player) {
+                state = state.setValue(spawned, true);
+                player.level().setBlockAndUpdate(pos, state);
+            }
+
+            boolean ready() {
+                return done.getAsBoolean() && mc.level.getBlockState(pos) == state;
+            }
+
+            boolean visible() {
+                return ready() && screen.get() == null && mc.hitResult instanceof BlockHitResult hit
+                        && hit.getBlockPos().equals(pos) && JadeOverlay.shown()
+                        && JadeOverlay.icon(modern()).is(state.getBlock().asItem());
+            }
+        }
+        var target = new Target();
+        steps.add("pad-place", () -> server.accept(target::place), target::ready, () -> {}, 6);
+        steps.add("pad-crafted", () -> HostedInput.aim(mc, Vec3.atBottomCenterOf(target.pos).add(0, .08, 0)),
+                target::visible, () -> capture.accept("pad-crafted"), 20);
+        steps.add("pad-generated", () -> server.accept(target::generate), target::visible,
+                () -> capture.accept("pad-generated"), 20);
+        steps.add("pad-clean", () -> server.accept(player -> {
+            if (player.level().getBlockState(target.pos) != target.state)
+                throw new IllegalStateException("Inspecting the teleport pad changed its state");
+            player.level().setBlockAndUpdate(target.pos, Blocks.AIR.defaultBlockState());
+        }), () -> done.getAsBoolean() && mc.level.getBlockState(target.pos).isAir(), () -> {
+            JadeOverlay.verifyPad(output);
+            verify.accept("pad-clean");
+        }, 8);
+    }
+
     /** Gold is both a crafted output and an ingredient for unpacking. Use an ordinary
      * block so this test cannot silently query a cached quest barrier instead. */
     public void recipes() {

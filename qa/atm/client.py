@@ -1859,6 +1859,8 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
                 required.update({"catalog-immediate", "catalog-immediate-pickup", "catalog-immediate-server"})
         if scenario == "minerals" and mc in minerals.CAMOL:
             extra_frames, extra_checks = catalogitems.transfers(("camol",))
+            frames.update(minerals.PADS)
+            required.update(minerals.PADS | {"pad-clean"})
             frames.update(extra_frames)
             required.update(extra_checks)
         if scenario in ("itemtabs", "variants"):

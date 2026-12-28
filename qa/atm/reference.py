@@ -2688,6 +2688,7 @@ def verify(plan, expected, output):
             required.update(client.catalogitems.SETTINGS)
         if plan["scenario"] == "minerals" and plan["minecraft"] in client.minerals.CAMOL:
             frames, _ = client.catalogitems.transfers(("camol",))
+            required.update(dict.fromkeys(client.minerals.PADS, ""))
             required.update(dict.fromkeys(frames, "net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen"))
         if plan["scenario"] in ("itemtabs", "variants"):
             fixture = client.PANELS[plan["scenario"]]

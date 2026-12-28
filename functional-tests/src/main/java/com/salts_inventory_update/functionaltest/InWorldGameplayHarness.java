@@ -13421,6 +13421,7 @@ public final class InWorldGameplayHarness {
             }
             if (SCENARIO.equals("minerals")) {
                 addCatalog("minerals", CatalogProbe.minerals(VersionInfo.MINECRAFT_VERSION));
+                if (loadedMods().containsKey("jade")) TooltipsProbe.jade().teleportPad(output);
                 return;
             }
             if (SCENARIO.equals("itemtabs")) {

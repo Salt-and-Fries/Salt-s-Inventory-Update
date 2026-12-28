@@ -381,7 +381,10 @@ final class NativeReference {
                         this::server, () -> pending.isDone(), name -> captureStandalone(name, ""), this::worldFrame);
         }
         if (plan.scenario.equals("catalogitems")) new CreativeSearch().catalog("catalogitems", CatalogProbe.catalogItems(loaded));
-        if (plan.scenario.equals("minerals")) new CreativeSearch().catalog("minerals", CatalogProbe.minerals(plan.minecraft));
+        if (plan.scenario.equals("minerals")) {
+            new CreativeSearch().catalog("minerals", CatalogProbe.minerals(plan.minecraft));
+            if (loaded.containsKey("jade")) new TooltipsProbe().jade().teleportPad(output);
+        }
         if (plan.scenario.equals("itemtabs")) new CreativeSearch().catalog("itemtabs", CatalogProbe.itemTabs(loaded));
         if (plan.scenario.equals("variants")) new CreativeSearch().catalog("variants", CatalogProbe.variants(loaded));
         if (plan.scenario.equals("tabfocus") || plan.scenario.equals("tabmanual")) creativeSearch();

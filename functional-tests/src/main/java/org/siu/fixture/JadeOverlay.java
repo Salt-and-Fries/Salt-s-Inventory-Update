@@ -72,6 +72,29 @@ public final class JadeOverlay {
         }
     }
 
+    static void verifyPad(Path output) {
+        int crafted = warningPixels(output.resolve("screenshots/pad-crafted.png"));
+        int generated = warningPixels(output.resolve("screenshots/pad-generated.png"));
+        if (generated < crafted + 150)
+            throw new IllegalStateException("Jade no-drop warning missing. Red pixels " + crafted + " to " + generated);
+    }
+
+    private static int warningPixels(Path path) {
+        try {
+            var image = javax.imageio.ImageIO.read(path.toFile());
+            int pixels = 0;
+            for (int y = 0; y < 150; y++) {
+                for (int x = image.getWidth() / 2 - 210; x < image.getWidth() / 2 + 210; x++) {
+                    int rgb = image.getRGB(x, y);
+                    if ((rgb >> 16 & 255) > 220 && (rgb >> 8 & 255) < 110 && (rgb & 255) < 110) pixels++;
+                }
+            }
+            return pixels;
+        } catch (IOException failure) {
+            throw new IllegalStateException("Cannot inspect " + path, failure);
+        }
+    }
+
     private static boolean ownerGlyph(int rgb, boolean vanilla) {
         int r = rgb >> 16 & 255, g = rgb >> 8 & 255, b = rgb & 255;
         // The native inventory draws a dark backdrop above Jade. Its 416 foreground
