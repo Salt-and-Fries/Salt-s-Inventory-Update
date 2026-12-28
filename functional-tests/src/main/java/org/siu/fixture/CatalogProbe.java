@@ -72,6 +72,20 @@ public final class CatalogProbe {
         return new CatalogProbe(mod, mod, null, mod + ":" + item, query, false);
     }
 
+    public static List<CatalogProbe> minerals(String version) {
+        var probes = new ArrayList<CatalogProbe>();
+        probes.add(item("alltheores", "copper_ore_hammer", "copper ore hammer"));
+        probes.add(item("allthemodium", "allthemodium_ingot", "allthemodium ingot"));
+        probes.add(item("xycraft_world", "xychorium_gem_blue", "blue xychorium gem"));
+        probes.add(item("xycraft_override", "bricks_blue", "blue bricks"));
+        if (!version.equals("1.20.1")) {
+            String tab = version.equals("1.21.1") ? "functional_blocks" : "tools_and_utilities";
+            probes.add(new CatalogProbe("camol", "camol", "minecraft:" + tab, "camol:solid_camo_item",
+                    "shape retaining camo block", false));
+        }
+        return probes;
+    }
+
     public static List<CatalogProbe> variants(Map<String, ?> mods) {
         return mods.containsKey("z_core")
                 ? List.of(item("betterblockz", "amber_core_blockz_0", "amber core base"),

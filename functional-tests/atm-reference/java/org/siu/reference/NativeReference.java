@@ -380,6 +380,7 @@ final class NativeReference {
                         this::server, () -> pending.isDone(), name -> captureStandalone(name, ""), this::worldFrame);
         }
         if (plan.scenario.equals("catalogitems")) new CreativeSearch().catalog("catalogitems", CatalogProbe.catalogItems(loaded));
+        if (plan.scenario.equals("minerals")) new CreativeSearch().catalog("minerals", CatalogProbe.minerals(plan.minecraft));
         if (plan.scenario.equals("itemtabs")) new CreativeSearch().catalog("itemtabs", CatalogProbe.itemTabs(loaded));
         if (plan.scenario.equals("variants")) new CreativeSearch().catalog("variants", CatalogProbe.variants(loaded));
         if (plan.scenario.equals("tabfocus") || plan.scenario.equals("tabmanual")) creativeSearch();
@@ -5278,7 +5279,7 @@ final class NativeReference {
     private final class CreativeSearch {
         private void catalog(String label, List<CatalogProbe> probes) {
             boolean transfer = label.equals("building") || label.equals("catalogitems") || label.equals("glassbrush")
-                    || label.equals("itemtabs") || label.equals("variants");
+                    || label.equals("itemtabs") || label.equals("minerals") || label.equals("variants");
             boolean paged = label.equals("building") && org.siu.fixture.LightCategory.paged(plan.minecraft);
             var operators = label.equals("itemtabs") || paged ? new org.siu.fixture.CatalogItems.OperatorOption() : null;
             if (operators != null) steps.add(new Step(paged ? "lights-extra-tab" : "operator-disable",

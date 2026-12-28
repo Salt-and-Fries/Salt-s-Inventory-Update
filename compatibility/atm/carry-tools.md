@@ -29,3 +29,22 @@ The isolated `carrypack-26.1.2` pair at `072d9244a` runs NeoForge
 frames [52248416475](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52248416475) passed. The SIU client produced 32 passing assertions
 and eight captures, including the recovered barrel contents and lower time
 balance. This complements the full-pack run with targeted actions.
+
+## Roots Classic
+
+Use a single Runic Tablet in the main hand. The native six-column
+index switches from Natural Arts to Spellcraft and back with its
+edge arrows. Select the second icon and turn the page from Roots of
+Magic to Old Roots and back. The page frame remains centered, with
+the item, text and both page arrows inside its stone border. Escape
+returns to the index, then the world. Reopen and dismiss again.
+The server still has a single tablet, the inventory menu and an
+empty cursor. Neither book screen owns slots or opens a desktop
+session. Each packaged client recorded 32 passes and nine captures.
+
+| Minecraft | Loader | Original | Packaged SIU | Paired frames |
+| --- | --- | --- | --- | --- |
+| 1.20.1 | Forge | [52278783484](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52278783484) | [52278778264](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52278778264) | [52280234163](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52280234163) |
+| 1.21.1 | NeoForge | [52278793705](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52278793705) | [52278788411](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52278788411) | [52279805996](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52279805996) |
+| 26.1.2 | NeoForge | [52278804211](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52278804211) | [52278799034](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52278799034) | [52279810775](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52279810775) |
+| 26.3 | NeoForge | [52278814557](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52278814557) | [52278809235](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52278809235) | [52279816042](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52279816042) |
