@@ -12854,6 +12854,20 @@ public final class InWorldGameplayHarness {
                 }
                 return;
             }
+            if (SCENARIO.equals("construction")) {
+                NetworkStickJob.standalone(InWorldGameplayHarness::add, VersionInfo.MINECRAFT_VERSION,
+                        () -> origin, InWorldGameplayHarness::nativeScreen,
+                        (net.minecraft.world.item.Item) registryValue("ITEM", StickFixture.ITEM),
+                        action -> server(() -> { action.accept(player()); return null; }), InWorldGameplayHarness::taskDone,
+                        label -> {
+                            check(label + "-native", sessions().isEmpty() && !DesktopContainerClient.isDesktopVisible(mc));
+                            capture(label);
+                        }, label -> {
+                            check(label + "-world", nativeScreen() == null && sessions().isEmpty() && carried() == 0);
+                            capture(label);
+                        });
+                return;
+            }
             if (SCENARIO.equals("otherside")) {
                 new org.siu.fixture.OthersideTrip(InWorldGameplayHarness::nativeScreen, enter -> server(() -> {
                     org.siu.fixture.OthersideTrip.crossPortal(player(), serverLevel(player()), enter);

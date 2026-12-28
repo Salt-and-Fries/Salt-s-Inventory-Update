@@ -539,6 +539,12 @@ final class NativeReference {
                 steps.add(new Step("tabs-chat-expired", () -> require(JeiTabs.inChat(), "No recipe hit target"),
                         () -> !JeiTabs.inChat() && JeiTabs.shared() == 1, 3, () -> {}));
         }
+        if (plan.scenario.equals("construction")) {
+            NetworkStickJob.standalone((name, start, ready, verify, ticks) ->
+                            steps.add(new Step(name, start, ready, ticks, verify)),
+                    plan.minecraft, () -> origin, () -> Client.screen(mc), Client.item(StickFixture.ITEM),
+                    this::server, () -> pending.isDone(), this::stickFrame, this::worldFrame);
+        }
         if (plan.scenario.equals("otherside")) {
             new org.siu.fixture.OthersideTrip(() -> Client.screen(mc),
                     enter -> server(p -> org.siu.fixture.OthersideTrip.crossPortal(p, Client.level(p), enter)),

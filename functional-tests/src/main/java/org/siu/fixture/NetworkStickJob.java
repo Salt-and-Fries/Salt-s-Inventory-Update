@@ -3,7 +3,10 @@ package org.siu.fixture;
 import com.mojang.blaze3d.platform.InputConstants;
 import java.util.List;
 import java.util.Set;
+import java.util.function.BooleanSupplier;
+import java.util.function.Consumer;
 import java.util.function.Function;
+import java.util.function.Supplier;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
@@ -31,9 +34,79 @@ public record NetworkStickJob(StickFixture network) {
     public void prepare(ServerPlayer player, ServerLevel level, BlockPos origin, Function<String, Block> blocks) {
         if (network == StickFixture.REFINED)
             RefinedFixture.place(player, level, origin.south().west(), blocks.apply("refinedstorage:grid"));
+        supports(level, origin);
+    }
+
+    private static void supports(ServerLevel level, BlockPos origin) {
         var support = support(origin);
         for (var pos : List.of(support, support.north(), support.above()))
             level.setBlock(pos, Blocks.COBBLESTONE.defaultBlockState(), 3);
+    }
+
+    /** Exercise the publisher's inventory-backed route without either network provider. */
+    public static void standalone(HostedSteps steps, String version, Supplier<BlockPos> origin,
+                                  Supplier<?> screen, net.minecraft.world.item.Item stick,
+                                  Consumer<Consumer<ServerPlayer>> server, BooleanSupplier done,
+                                  Consumer<String> options, Consumer<String> world) {
+        Minecraft mc = Minecraft.getInstance();
+        var shortcut = new StickFixture.Shortcut(version);
+        steps.add("construction-stock", () -> server.accept(player -> {
+            supports((ServerLevel) player.level(), origin.get());
+            player.getInventory().clearContent();
+            player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(stick));
+            player.getInventory().setItem(9, new ItemStack(Items.COBBLESTONE, 2));
+            player.inventoryMenu.broadcastFullState();
+        }), () -> done.getAsBoolean() && mc.player.getMainHandItem().is(stick)
+                && mc.player.getInventory().countItem(Items.COBBLESTONE) == 2, () -> {}, 12);
+        steps.add("construction-open", shortcut::open, () -> shortcut.ready(screen.get())
+                && !StickFixture.horizontal(mc.player.getMainHandItem()), () -> options.accept("construction-open"), 7);
+        steps.add("construction-horizontal", () -> StickFixture.change(screen.get(), (x, y) ->
+                        HostedInput.click((net.minecraft.client.gui.screens.Screen) screen.get(), version, x, y)),
+                () -> StickFixture.horizontal(mc.player.getMainHandItem()), () -> options.accept("construction-horizontal"), 7);
+        steps.add("construction-close", () -> ((net.minecraft.client.gui.screens.Screen) screen.get()).onClose(),
+                () -> screen.get() == null, () -> {}, 6);
+        steps.add("construction-setting-server", () -> server.accept(player -> {
+            if (!StickFixture.horizontal(player.getMainHandItem())) throw new IllegalStateException("Setting was lost");
+        }), done, () -> {}, 5);
+        steps.add("construction-reopen", shortcut::open, () -> shortcut.ready(screen.get())
+                && StickFixture.horizontal(mc.player.getMainHandItem()), () -> options.accept("construction-reopen"), 7);
+        steps.add("construction-return", () -> ((net.minecraft.client.gui.screens.Screen) screen.get()).onClose(),
+                () -> screen.get() == null && mc.player.containerMenu == mc.player.inventoryMenu, () -> {}, 6);
+        steps.add("construction-preview", () -> aim(mc, origin.get()), () -> placementPreview(origin.get(), version),
+                () -> world.accept("construction-preview"), 9);
+        for (boolean undo : List.of(false, true)) {
+            String label = undo ? "construction-undo" : "construction-place";
+            steps.add(label, () -> use(mc, origin.get(), undo), () -> changed(mc.player, mc.level, origin.get(), undo),
+                    () -> world.accept(label), 8);
+            steps.add(label + "-server", () -> server.accept(player -> {
+                Level level = player.level();
+                BlockPos base = support(origin.get());
+                if (player.isCreative() || !changed(player, level, origin.get(), undo)
+                        || !player.getMainHandItem().is(stick) || !StickFixture.horizontal(player.getMainHandItem())
+                        || !player.inventoryMenu.getCarried().isEmpty() || !level.getBlockState(base).is(Blocks.COBBLESTONE)
+                        || !level.getBlockState(base.north()).is(Blocks.COBBLESTONE)
+                        || !level.getBlockState(base.above()).is(Blocks.COBBLESTONE))
+                    throw new IllegalStateException("Unexpected stick balance at " + label);
+            }), done, () -> {}, 5);
+        }
+    }
+
+    private static boolean placementPreview(BlockPos origin, String version) {
+        var target = support(origin).west();
+        var expected = Set.of(target, target.north());
+        try {
+            String client = "mrbysco.constructionstick.client.";
+            var renderer = Class.forName(client + "RenderBlockPreview");
+            if (version.startsWith("26.")) return expected.equals(renderer.getField("previewBlocks").get(null));
+            var field = renderer.getDeclaredField("stickJob");
+            field.setAccessible(true);
+            var instance = version.equals("1.20.1") ? Class.forName(client + "ClientHandler")
+                    .getField("renderBlockPreview").get(null) : null;
+            var job = field.get(instance);
+            return job != null && expected.equals(job.getClass().getMethod("getBlockPositions").invoke(job));
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot inspect the active stick outline", failure);
+        }
     }
 
     private static void transfer(ServerLevel level, BlockPos origin, boolean supply) {
@@ -186,6 +259,10 @@ public record NetworkStickJob(StickFixture network) {
     // The same radio is subsequently used for diagnostics and a single-key wireless withdrawal.
     public static void restoreRadio(ServerLevel level, BlockPos origin) {
         transfer(level, origin, false);
+        supports(level, origin);
+    }
+
+    private static void supports(ServerLevel level, BlockPos origin) {
         var support = support(origin);
         for (var pos : List.of(support, support.north(), support.above())) level.destroyBlock(pos, false);
         if (!WirelessTerminalFixture.serverStock(level.getServer(), origin, Items.COBBLESTONE, 0))
