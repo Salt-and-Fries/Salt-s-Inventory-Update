@@ -18,6 +18,8 @@ gradle.projectsEvaluated {
     def output = new File(directory, 'reference')
     def mods = new File(game, 'mods')
     def target = root.project(":${mc}:${loader}")
+    def remapAsm = loader == 'forge' && scenario == 'drawlayers' ?
+            target.configurations.detachedConfiguration(target.dependencies.create('org.ow2.asm:asm:9.8')) : null
     def productionFabric = scenario == 'villagesprod'
     if (productionFabric) target.apply(from: root.file('functional-tests/atm-reference/fabric-production.gradle'))
     def productionNeo = neo && ((scenario == 'thaumgear' && mc == '1.21.1') ||
@@ -153,9 +155,10 @@ gradle.projectsEvaluated {
                     '--mappings', target.extensions.getByName('obfuscation').srgToNamedMappings.get().asFile,
                     '--output-directory', mods, '--evidence', new File(output, 'forge-remap-lineage.json')]
                 inputs.each { file -> arguments += ['--jar', file] }
+                if (remapAsm != null) arguments += ['--asm-reader', remapAsm.singleFile]
                 def conversion = root.providers.exec { commandLine(arguments); ignoreExitValue = true }
                 if (conversion.result.get().exitValue != 0) {
-                    def failure = conversion.standardError.asText.get().readLines().takeRight(14)
+                    def failure = conversion.standardError.asText.get().readLines().takeRight(32)
                     failure.each { line ->
                         println(line.replace(root.rootDir.absolutePath, '<project>')
                                 .replace(System.getProperty('user.home'), '<runner>').take(420))

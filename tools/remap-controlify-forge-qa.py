@@ -9,6 +9,7 @@ import csv
 import hashlib
 import io
 import json
+import os
 from pathlib import Path
 import re
 import subprocess
@@ -234,7 +235,13 @@ def verify_resources(source, mapped, label=None):
                 assert original.read(name) == output.read(name), f"Remapping changed mod resource: {label}!{name}"
 
 
-def remap(java, tool, mappings, sources, output, evidence):
+def remap(java, tool, mappings, sources, output, evidence, asm=None):
+    launcher = [str(java), "-jar", str(tool)]
+    if asm is not None:
+        # InstallerTools 3.0.4 embeds an ASM reader through Java 23. ImmediatelyFast
+        # includes a multi-release Reflect library with Java 24 classes. Remap the
+        # entire archive with the same tool, putting the newer reader first.
+        launcher = [str(java), "-cp", os.pathsep.join(map(str, (asm, tool))), "net.neoforged.installertools.ConsoleTool"]
     sources = [path.resolve(strict=True) for path in sources]
     output = output.resolve()
     assert len(sources) == len({path.name for path in sources}), "Input JAR filenames must be unique"
@@ -244,7 +251,7 @@ def remap(java, tool, mappings, sources, output, evidence):
     for source in sources:
         before = digest(source)
         mapped = output / source.name
-        subprocess.run([str(java), "-jar", str(tool), "--input", str(source), "--output", str(mapped),
+        subprocess.run([*launcher, "--input", str(source), "--output", str(mapped),
                         "--task", "SRG_TO_MCP", "--mcp", str(mappings), "--strip-signatures"], check=True)
         assert digest(source) == before, f"Original artifact changed: {source}"
         sha512 = digest(source, "sha512")
@@ -263,6 +270,8 @@ def remap(java, tool, mappings, sources, output, evidence):
     result = {"schema_version": 1, "operation": "SRG_TO_MCP", "installer_tools": str(tool),
               "installer_tools_sha256": digest(tool), "mappings": str(mappings), "mappings_sha256": digest(mappings),
               "artifacts": artifacts}
+    if asm is not None:
+        result.update(asm_reader=str(asm), asm_reader_sha256=digest(asm))
     evidence.parent.mkdir(parents=True, exist_ok=True)
     evidence.write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
     print(f"Preserved and remapped {len(artifacts)} original Forge JARs; lineage: {evidence}")
@@ -272,10 +281,11 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--java", type=Path, required=True)
     parser.add_argument("--installer-tools", type=Path, required=True)
+    parser.add_argument("--asm-reader", type=Path)
     parser.add_argument("--mappings", type=Path, required=True, help="ModDev intermediateToNamed.zip")
     parser.add_argument("--jar", type=Path, action="append", required=True)
     parser.add_argument("--output-directory", type=Path, required=True)
     parser.add_argument("--evidence", type=Path, required=True)
     args = parser.parse_args()
     remap(args.java.resolve(strict=True), args.installer_tools.resolve(strict=True), args.mappings.resolve(strict=True),
-          args.jar, args.output_directory, args.evidence.resolve())
+          args.jar, args.output_directory, args.evidence.resolve(), args.asm_reader)
