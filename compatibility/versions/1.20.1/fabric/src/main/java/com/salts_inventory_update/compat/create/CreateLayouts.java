@@ -55,6 +55,12 @@ final class CreateLayouts {
             case CATEGORIES->categories(v,screen,state);
             case STOCK->stock(v);
             case GAUGE->nativePanel(v,-5,14,184,74,179,30,80,90).finish();
+            // Create offsets this 185px panel 32px left of centre and centres its
+            // 178px title strip independently. The book slot starts 16px into it.
+            case ENCHANTING_GUIDE -> {
+                int left = menu.getSlot(36).x - 16;
+                yield nativePanel(v,left,14,185,34,left+185,0,48,48).finish();
+            }
             case FILTER->nativePanel(v,0,14,214,85,214,0,96,110).finish();
             case ATTRIBUTE->attribute(v,screen,state);
             case PACKAGE_FILTER->nativePanel(v,0,14,218,65,218,0,96,100).finish();

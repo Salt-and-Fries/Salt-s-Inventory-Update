@@ -16,8 +16,9 @@ import net.minecraft.world.item.ItemStack;
 
 /** Approved Create-family compositions, with original menus and original actions. */
 public final class CreateWindows {
-    enum Kind { TOOLBOX,MOUNTED_TOOLBOX,SCHEMATICANNON,SCHEMATIC_TABLE,BLUEPRINT,FROGPORT,REQUESTER,CATEGORIES,STOCK,GAUGE,FILTER,ATTRIBUTE,PACKAGE_FILTER,CONTROLLER,SCHEDULE,AMMO,TIMED_FUZE,PROXIMITY_FUZE,INERTIA_FUZE,IMPACT_FUZE }
+    enum Kind { ENCHANTING_GUIDE,TOOLBOX,MOUNTED_TOOLBOX,SCHEMATICANNON,SCHEMATIC_TABLE,BLUEPRINT,FROGPORT,REQUESTER,CATEGORIES,STOCK,GAUGE,FILTER,ATTRIBUTE,PACKAGE_FILTER,CONTROLLER,SCHEDULE,AMMO,TIMED_FUZE,PROXIMITY_FUZE,INERTIA_FUZE,IMPACT_FUZE }
     private static final Map<String,Kind> MENUS=Map.ofEntries(
+        Map.entry("create_enchantment_industry:enchanting_guide_for_blaze",Kind.ENCHANTING_GUIDE),
         Map.entry("create:toolbox",Kind.TOOLBOX),Map.entry("railways:mounted_toolbox",Kind.MOUNTED_TOOLBOX),
         Map.entry("create:schematicannon",Kind.SCHEMATICANNON),Map.entry("create:schematic_table",Kind.SCHEMATIC_TABLE),
         Map.entry("create:crafting_blueprint",Kind.BLUEPRINT),Map.entry("create:package_port",Kind.FROGPORT),
@@ -33,7 +34,7 @@ public final class CreateWindows {
     private CreateWindows() { }
     public static void initializeCommon(){bind();DesktopEnvironment.onServerStarting(server->bind());}
     public static void initializeClient(){install();DesktopClientApi.onClientStarted(mc->{bind();install();});}
-    private static boolean ghost(Kind k){return switch(k){case FILTER,ATTRIBUTE,BLUEPRINT,CONTROLLER,SCHEDULE,GAUGE,REQUESTER->true;default->false;};}
+    private static boolean ghost(Kind k){return switch(k){case ENCHANTING_GUIDE,FILTER,ATTRIBUTE,BLUEPRINT,CONTROLLER,SCHEDULE,GAUGE,REQUESTER->true;default->false;};}
     @SuppressWarnings({"rawtypes","unchecked"})
     private static synchronized void bind(){
         for(var entry:MENUS.entrySet()){

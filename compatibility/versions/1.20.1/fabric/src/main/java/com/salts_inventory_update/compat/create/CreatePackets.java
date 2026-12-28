@@ -19,6 +19,10 @@ import net.minecraft.world.inventory.MenuType;
 public final class CreatePackets {
     private CreatePackets() { }
     static <T extends AbstractContainerMenu> void register(MenuType<T> type,String menu) {
+        if (menu.equals("create_enchantment_industry:enchanting_guide_for_blaze")) {
+            registerGuide(type);
+            return;
+        }
         if(menu.startsWith("createbigcannons:")) {
             DesktopServerApi.registerNativePayload(type,ResourceIds.of("createbigcannons","network"),c->{
                 final Object packet;
@@ -67,6 +71,44 @@ public final class CreatePackets {
             }finally{b.release();}
         });
     }
+    // Both views close through the same Forge channel. Bind the original edit to
+    // this session's ghost book and to the exact item or machine which opened it.
+    private static <T extends AbstractContainerMenu> void registerGuide(MenuType<T> type) {
+        var channel=ResourceIds.of("create_enchantment_industry","main");
+        DesktopServerApi.registerNativePayload(type,channel,c->{
+            var b=buffer(c.data());
+            try {
+                var menu=c.menu();
+                var pos=CreateOwners.enchanter(menu);
+                int action=b.readVarInt();
+                int selection=b.readInt();
+                var target=b.readItem();
+                var choices=CreateOwners.field(menu,"enchantments");
+                boolean owner=pos==null
+                        ? action==0 && net.minecraft.world.item.ItemStack.isSameItemSameTags(
+                                c.player().getMainHandItem(), CreateOwners.item(menu))
+                        : action==1 && pos.equals(b.readBlockPos());
+                if (!owner || b.isReadable() || selection<0 || !(choices instanceof java.util.List<?> options)
+                        || selection>=options.size()
+                        || !net.minecraft.world.item.ItemStack.matches(target,menu.getSlot(36).getItem())) {
+                    c.reject("Guide edit does not match this enchanter or book");
+                    return;
+                }
+            } catch (RuntimeException invalid) {
+                c.reject("Invalid enchantment guide data");
+                return;
+            } finally { b.release(); }
+            receive(c,channel);
+            c.broadcastChanges();
+        });
+    }
+    private static void receive(DesktopServerPayloadContext<?> c,ResourceLocation channel) {
+        DesktopSessions.withSessionTransition(c.player(),c.sessionId(),()->{
+            var data=buffer(c.data());
+            try { c.player().connection.handleCustomPayload(new ServerboundCustomPayloadPacket(channel,data)); }
+            finally { if (data.refCnt()>0) data.release(); }
+        });
+    }
     private static FriendlyByteBuf buffer(byte[] data){return new FriendlyByteBuf(Unpooled.wrappedBuffer(data));}
     private static Object decodeCannon(byte[] data) throws ReflectiveOperationException {
         var b=buffer(data);try {
@@ -85,11 +127,6 @@ public final class CreatePackets {
             }catch(ReflectiveOperationException|RuntimeException failure){
                 c.reject("Invalid or unsupported native Create message");return;
             }
-            Runnable receive=()->DesktopSessions.withSessionTransition(c.player(),c.sessionId(),()->{
-                var b=buffer(c.data());try {
-                    c.player().connection.handleCustomPayload(new ServerboundCustomPayloadPacket(channel,b));
-                }finally{if(b.refCnt()>0)b.release();}
-            });
             BlockPos requester = null;
             if (type == GameRegistries.MENU.get(ResourceIds.of("create", "redstone_requester"))) {
                 var bytes = buffer(c.data());
@@ -112,7 +149,7 @@ public final class CreatePackets {
                     c.reject("Requester edit does not match the open block");
                     return;
                 }
-            } else receive.run();
+            } else receive(c,channel);
             c.broadcastChanges();
         };
         if (ordered) handler = (DesktopServerPayloadHandler.Ordered<T>) handler::handle;

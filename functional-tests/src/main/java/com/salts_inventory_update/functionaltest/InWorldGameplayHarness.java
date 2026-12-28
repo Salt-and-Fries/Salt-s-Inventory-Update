@@ -13362,6 +13362,11 @@ public final class InWorldGameplayHarness {
                 if (SCENARIO.equals("flyjei")) flyGoggles();
                 return;
             }
+            if (SCENARIO.equals("blazeguide")) {
+                ItemScenarios.addItemIntegration("blaze-guide", "create_enchantment_industry:enchanting_guide",
+                        "create_enchantment_industry:enchanting_guide_for_blaze");
+                return;
+            }
             if (SCENARIO.equals("create") || SCENARIO.equals("fly")) {
                 for (String entry : System.getenv("SIU_QA_STATIONS").split(",")) {
                     String[] route = entry.split("=");
@@ -41760,6 +41765,17 @@ public final class InWorldGameplayHarness {
                     com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(player())),
                     InWorldGameplayHarness::taskDone, () -> check(label + "-server-lock", Boolean.TRUE.equals(task.join())), 4);
             var rfRecipe = rfGrid(label);
+            var guide = label.equals("blaze-guide") ? new org.siu.fixture.EnchanterGuide() : null;
+            if (guide != null) {
+                addTankInventory(label);
+                guide.edit(InWorldGameplayHarness::add,
+                        action -> server(() -> { action.accept(player()); return null; }), InWorldGameplayHarness::taskDone,
+                        () -> currentSession().menu(), () -> pickPlayer(9), () -> clickSlot(36, left()),
+                        () -> field(field(activeWindow, "apiState"), "screen"), () -> {
+                            var point = projectedPoint(new DesktopWindowBounds(75, 22, 120, 16), -1);
+                            scroll(point[0], point[1], -1);
+                        }, InWorldGameplayHarness::capture);
+            }
             if (label.equals("fly-filter")) flyFilter();
             if (label.equals("fly-schedule")) flySchedule();
             if (label.equals("fly-attribute")) CreateProbe.attribute();
@@ -41988,6 +42004,8 @@ public final class InWorldGameplayHarness {
                         && !com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(mc.player));
                 if (compact) RebornFixture.compact(false);
             },5);
+            if (guide != null) add("blaze-saved", () -> server(() -> { guide.saved(player()); return null; }),
+                    InWorldGameplayHarness::taskDone, () -> {}, 6);
             if (label.equals("chisel")) {
                 chiselKey(false);
                 if (SCENARIO.equals("chisel") || loadedMods().containsKey("trinkets")

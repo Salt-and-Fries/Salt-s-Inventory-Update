@@ -26,7 +26,14 @@ final class CreateOwners {
         catch(NoSuchMethodException absent){return ItemStack.EMPTY;}
         catch(ReflectiveOperationException failure){throw new IllegalStateException("Create item owner",failure);}
     }
+    static net.minecraft.core.BlockPos enchanter(AbstractContainerMenu menu) {
+        if (!menu.getClass().getName().endsWith(".EnchantingGuideMenu")) return null;
+        return field(menu,"blockPos") instanceof net.minecraft.core.BlockPos pos ? pos : null;
+    }
+
     static DesktopItemSources.Source itemSource(Player player,AbstractContainerMenu menu) {
+        // The placed machine also supplies a guide stack, but it isn't a held item.
+        if (enchanter(menu) != null) return null;
         var stack=item(menu);if(stack.isEmpty())return null;
         int selected=player.getInventory().selected;
         int index=-1;
@@ -37,6 +44,8 @@ final class CreateOwners {
         return new DesktopItemSources.Source(index,"create-native:"+player.getUUID()+":"+index,stack,s->s.is(item)&&s.getCount()==count);
     }
     static String source(ServerPlayer player,AbstractContainerMenu menu,byte[] ignored) {
+        var pos = enchanter(menu);
+        if (pos != null) return DesktopSessions.blockSourceKey(player,pos);
         Object holder=field(menu,"contentHolder");
         if(field(menu,"conductor") instanceof Entity conductor)return entityKey(player,conductor);
         if(holder instanceof BlockEntity be)return DesktopSessions.blockSourceKey(player,be.getBlockPos());

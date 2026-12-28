@@ -8,6 +8,7 @@ import net.minecraft.resources.ResourceLocation;
 
 /** Original Create title strips, with manager-owned controls in the same hit rectangles. */
 enum CreateNativeFrame {
+    ENCHANTING_GUIDE("create_enchantment_industry","enchanting_guide",0,0,178,14,0xFFFFFF,3,true),
     TOOLBOX("toolbox",0,0,188,5841956),
     TABLE("schematics",10,139,214,5263440),
     BLUEPRINT("curiosities_2",0,109,179,0xFFFFFF),
@@ -41,6 +42,7 @@ enum CreateNativeFrame {
         this.u=u;this.v=v;this.width=width;this.height=height;this.color=color;this.textY=textY;this.shadow=shadow;
     }
     static CreateNativeFrame of(CreateWindows.Kind kind){return switch(kind){
+        case ENCHANTING_GUIDE -> ENCHANTING_GUIDE;
         case TOOLBOX,MOUNTED_TOOLBOX->TOOLBOX;case SCHEMATIC_TABLE->TABLE;case BLUEPRINT->BLUEPRINT;
         case FILTER->FILTER;case ATTRIBUTE->ATTRIBUTE;case FROGPORT->PORT;case REQUESTER->REQUESTER;
         case CATEGORIES->CATEGORIES;case STOCK->STOCK;case GAUGE->GAUGE;case PACKAGE_FILTER->PACKAGE_FILTER;
@@ -62,6 +64,7 @@ enum CreateNativeFrame {
         // The schedule atlas has 14px transparent margins beside its title strip.
         // Keep the close button clear of the mailbox flag, frogport rivet and stock ribbon fold.
         int rightInset=switch(this){
+            case ENCHANTING_GUIDE -> 17;
             case PORT,POSTBOX -> 16;
             case SCHEDULE,STOCK -> 24;
             default -> 10;
