@@ -333,8 +333,42 @@ class FrameReview {
         sheet.flush();
         overview.flush();
         Files.writeString(REPORT.resolve("frames.csv"), notes.toString());
+        if (Files.exists(ROOT.resolve("tree-guide.png"))) checkTreeGuide();
         if (!missing.isEmpty()) throw new IOException(String.join(", ", missing));
         System.out.println("Paired " + count + " frames out of " + files.size() + " unique names");
+    }
+
+    // The stock guide fails to compile. Use the pack's own cover as the
+    // reference in hotbar slot one, including after the model loader reruns.
+    private static void checkTreeGuide() throws IOException {
+        var cover = ImageIO.read(ROOT.resolve("tree-guide.png").toFile());
+        if (cover == null || cover.getWidth() != 16 || cover.getHeight() != 16)
+            throw new IOException("Unexpected Big Book of Trees cover");
+        var scores = new StringBuilder("frame,similarity\n");
+        for (String label : new String[]{"trees-guide-book", "trees-guide-tooltip", "inventory-after-resource-reload"}) {
+            var frame = ImageIO.read(ROOT.resolve("desktop").resolve(label + ".png").toFile());
+            if (frame == null || frame.getWidth() != 1280 || frame.getHeight() != 900)
+                throw new IOException("Expected the scale-two ATM11 capture for " + label);
+            // Cosine similarity preserves the spatial RGB pattern while allowing
+            // each screen to dim the HUD. Ignore transparent parts of the sprite.
+            double dot = 0, expected = 0, actual = 0;
+            for (int y = 0; y < 32; y++) for (int x = 0; x < 32; x++) {
+                int texel = cover.getRGB(x / 2, y / 2);
+                if (texel >>> 24 != 255) continue;
+                int pixel = frame.getRGB(464 + x, 862 + y);
+                for (int shift = 0; shift <= 16; shift += 8) {
+                    int a = (texel >>> shift) & 255, b = (pixel >>> shift) & 255;
+                    dot += a * b;
+                    expected += a * a;
+                    actual += b * b;
+                }
+            }
+            double similarity = dot / Math.sqrt(expected * actual);
+            if (!Double.isFinite(similarity) || similarity < 0.99)
+                throw new IOException("Big Book of Trees cover mismatch in " + label + " similarity=" + similarity);
+            scores.append(label).append(',').append(similarity).append('\n');
+        }
+        Files.writeString(REPORT.resolve("tree-guide.csv"), scores.toString());
     }
 
     // Each paired fixture places stone and has four full rows plus one choice.

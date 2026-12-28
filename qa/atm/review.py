@@ -67,6 +67,20 @@ def ephero_artwork(profile, report):
     (report / "epherolib-file.txt").write_text(pin["version_id"] + "\n", encoding="ascii")
 
 
+def tree_guide_sprite():
+    from zipfile import ZipFile
+    from . import pack, productive
+
+    lock = pack.read_lock("atm11")
+    stage = json.loads((ROOT / "desktop" / "atm11-staging.json").read_bytes())
+    if stage["export"] != lock["export"]:
+        raise ValueError("Guide artwork requires the captured ATM11 release")
+    pin, = (mod for mod in lock["files"] if mod["project"] == productive.PROJECTS[productive.TREES])
+    pack.download(pin, ROOT)
+    with ZipFile(ROOT / pin["path"]) as jar:
+        (ROOT / "tree-guide.png").write_bytes(jar.read("assets/productivetrees/textures/item/book.png"))
+
+
 def foundry_sprite(profile, report):
     from zipfile import ZipFile
     from . import pack, productive
@@ -209,6 +223,8 @@ def main(profile):
         raise ValueError("Game profile or mod pins differ")
     report = ROOT / "report"
     report.mkdir()
+    if original["profile"] == "atm11-client":
+        tree_guide_sprite()
     if original["profile"].startswith(("relics-", "relicgear-", "relicpack-")):
         (report / "relic-profile.txt").write_text(original["profile"], encoding="ascii")
     if original["profile"] in ("editors-1.21.1", "editors-1.21.1-fabric"):
