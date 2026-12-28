@@ -3684,6 +3684,9 @@ public final class InWorldGameplayHarness {
 
     private static void addCreativeTabCheck(String type) {
         String id = "creative-tab-" + type.toLowerCase(Locale.ROOT);
+        // A full pack can run the entire tick delay against the previous tab's
+        // framebuffer. Wait for rendering to advance before settling the capture.
+        long[] beforeClick = new long[1];
         add(id, () -> {
             var window = windowKind("CREATIVE");
             var page = (List<?>) call(screen(), "creativeTabsForPage", window);
@@ -3696,13 +3699,16 @@ public final class InWorldGameplayHarness {
                 double y = number(rect, "y") + number(rect, "height") / 2.0;
                 var hit = call(screen(), "creativeTabAt", window, x, y);
                 check(id + "-matches-hit", hit != null && call(hit, "tab") == tab);
+                beforeClick[0] = ((Number) call(mc, "getFrameTimeNs")).longValue();
                 clickAt(x, y);
                 return;
             }
             throw new IllegalStateException("Missing creative tab " + type);
-        }, () -> Boolean.TRUE.equals(call(screen(), "isCreative" + type + "Tab",
+        }, () -> ((Number) call(mc, "getFrameTimeNs")).longValue() != beforeClick[0]
+                && Boolean.TRUE.equals(call(screen(), "isCreative" + type + "Tab",
                 call(screen(), "selectedCreativeTab", windowKind("CREATIVE")))),
             () -> capture(id), 5);
+        add(id + "-readback", () -> {}, () -> PENDING_CAPTURES.get() == 0, () -> {}, 0);
     }
 
     private static void addInstructionsChecks() {
