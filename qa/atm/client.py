@@ -76,6 +76,7 @@ PANELS["skyedit"] = skyedit
 PANELS["oracle"] = oracle
 PANELS["videopack"] = videopack
 PANELS["videomods"] = videopack.Standalone
+PANELS["sodiumonly"] = videopack.Sodium
 PANELS["modoptions"] = modoptions
 PANELS["frontmenu"] = frontmenu
 PANELS["enchants"] = enchants
@@ -1718,8 +1719,8 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
                 required.add("options-drops-absent")
         if scenario == "journey" and loader == "fabric" and mc in ("1.20.1", "1.21.1"):
             required.update(("journey-distinct", "journey-custom", "journey-custom-cancel"))
-        if scenario in ("videopack", "videomods"):
-            required.update(name + "-native" for name in videopack.FRAMES if name != "video-inventory")
+        if scenario in ("videopack", "videomods", "sodiumonly"):
+            required.update(name + "-native" for name in fixture.FRAMES if name != "video-inventory")
         if scenario == "oracle":
             required.update(name + "-native" for name in oracle.FRAMES if name != "oracle-inventory")
         if scenario == "skyedit":

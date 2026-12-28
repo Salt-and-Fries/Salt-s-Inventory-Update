@@ -13658,7 +13658,9 @@ public final class InWorldGameplayHarness {
                         }, () -> overlay() == null);
                 return;
             }
-            if (SCENARIO.equals("settinglibs") || SCENARIO.equals("editors") || SCENARIO.equals("skyedit") || SCENARIO.equals("oracle") || (SCENARIO.equals("videopack") || SCENARIO.equals("videomods"))
+            boolean video = SCENARIO.equals("videopack") || SCENARIO.equals("videomods") || SCENARIO.equals("sodiumonly");
+            if (video || SCENARIO.equals("settinglibs") || SCENARIO.equals("editors") || SCENARIO.equals("skyedit")
+                    || SCENARIO.equals("oracle")
                     || SCENARIO.equals("terrain") || SCENARIO.equals("terrainpack") || SCENARIO.equals("libhooks")
                     || SCENARIO.equals("modoptions")) {
                 Consumer<String> verify = name -> {
@@ -13667,8 +13669,7 @@ public final class InWorldGameplayHarness {
                     capture(name);
                 };
                 boolean fabric = loadedMods().containsKey("fabricloader");
-                if (SCENARIO.equals("oracle") || (SCENARIO.equals("videopack") || SCENARIO.equals("videomods"))) {
-                    boolean video = (SCENARIO.equals("videopack") || SCENARIO.equals("videomods"));
+                if (video || SCENARIO.equals("oracle")) {
                     String prefix = video ? "video" : "oracle";
                     Runnable inventory = () -> {
                         add(prefix + "-inventory", () -> InventoryDesktopScreen.openOrToggleInventory(mc),
@@ -13679,7 +13680,8 @@ public final class InWorldGameplayHarness {
                     java.util.function.Supplier<net.minecraft.client.gui.screens.Screen> current =
                             () -> (net.minecraft.client.gui.screens.Screen) nativeScreen();
                     if (video) new org.siu.fixture.VideoControls(VersionInfo.MINECRAFT_VERSION, current)
-                            .schedule(InWorldGameplayHarness::add, InWorldGameplayHarness::setNativeScreen, verify, inventory);
+                            .schedule(InWorldGameplayHarness::add, InWorldGameplayHarness::setNativeScreen, verify, inventory,
+                                    !SCENARIO.equals("sodiumonly"));
                     else new org.siu.fixture.OracleGuide(VersionInfo.MINECRAFT_VERSION, current)
                             .schedule(InWorldGameplayHarness::add, verify, inventory);
                 } else if (SCENARIO.equals("skyedit")) {

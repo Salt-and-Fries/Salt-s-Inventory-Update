@@ -1,4 +1,7 @@
 """Video controls with the exact renderer and shader pack files in each ATM release."""
+import json
+from pathlib import Path
+
 from . import catalogfiles, fabric, pack
 
 
@@ -34,10 +37,20 @@ def stage(mc, game):
     return lock["neoforge"], expected, {"artifacts": artifacts, "shaderpacks": shaders}
 
 
-def inputs(mc, loader):
-    projects = {"sodium": "sodium", "sodium-extra": "sodium-extra" if loader == "fabric" else "sodium_extra",
-                "irisshaders": "iris", "iris-search": "iris_search", "euphoria-patches": "euphoria_patcher"}
-    return catalogfiles.inputs(mc, loader, projects, {}, ("Native",))
+# Sodium 0.9.4 excludes Iris <= 1.11.4 on these two versions. Test the
+# audited renderer pair separately, and the compatible pair with Iris.
+IRIS_RENDERERS = json.loads(Path(__file__).with_name("iris-renderers.json").read_bytes())
+
+
+def inputs(mc, loader, *, sodium_only=False):
+    renderers = {"sodium": "sodium", "sodium-extra": "sodium-extra" if loader == "fabric" else "sodium_extra"}
+    if sodium_only:
+        return catalogfiles.inputs(mc, loader, renderers, {}, ("Native",))
+    projects = {"irisshaders": "iris", "iris-search": "iris_search", "euphoria-patches": "euphoria_patcher"}
+    if mc not in IRIS_RENDERERS:
+        projects.update(renderers)
+    files = catalogfiles.inputs(mc, loader, projects, {}, ("Native",))
+    return files + IRIS_RENDERERS.get(mc, {}).get(loader, [])
 
 
 def shaders(game):
@@ -63,5 +76,21 @@ class Standalone:
                     "sodium_extra": ("0.9.7" if mc in ("1.21.1", "26.3") else "0.9.6") + "+mc" + mc,
                     "iris": iris[mc] + "+mc" + mc, "iris_search": "1.9.0-neoforge",
                     "euphoria_patcher": "1.11.8-r5.10.1-neoforge"}
-        return catalogfiles.runtime(mc, "neoforge"), expected, {
+        if mc in IRIS_RENDERERS:
+            expected.update(sodium="0.9.2+mc" + mc, sodium_extra="0.9.5+mc" + mc)
+        runtime = pack.read_lock("atm10")["neoforge"] if mc == "1.21.1" else catalogfiles.runtime(mc, "neoforge")
+        return runtime, expected, {
             "artifacts": [fabric.artifact(pin, game) for pin in files], "shaderpacks": shaders(game)}
+
+
+class Sodium:
+    PROFILES = tuple(IRIS_RENDERERS)
+    FRAMES = FRAMES - {"video-packs", "video-filter"}
+    CHECKS = CHECKS - {"video-packs", "video-filter", "video-exit"}
+
+    @staticmethod
+    def stage(mc, game):
+        files = inputs(mc, "neoforge", sodium_only=True)
+        expected = {"sodium": "0.9.4+mc" + mc, "sodium_extra": "0.9.6+mc" + mc}
+        return catalogfiles.runtime(mc, "neoforge"), expected, {
+            "artifacts": [fabric.artifact(pin, game) for pin in files]}

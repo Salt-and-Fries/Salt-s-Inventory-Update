@@ -483,10 +483,10 @@ def selection(mc, scenario):
     elif scenario == "oracle":
         from . import oracle
         files = oracle.inputs(mc, "fabric")
-    elif scenario == "videomods":
+    elif scenario in ("videomods", "sodiumonly"):
         from . import videopack
         target["qa_runtime"]["fabric_loader"] = "0.20.1"
-        files = videopack.inputs(mc, "fabric")
+        files = videopack.inputs(mc, "fabric", sodium_only=scenario == "sodiumonly")
     elif scenario == "skyedit":
         from . import skyedit
         files = skyedit.inputs(mc, "fabric")

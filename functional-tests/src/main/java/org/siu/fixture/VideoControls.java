@@ -24,7 +24,7 @@ public final class VideoControls {
         this.current = current;
     }
 
-    public void schedule(HostedSteps steps, Consumer<Screen> open, Consumer<String> capture, Runnable inventory) {
+    public void schedule(HostedSteps steps, Consumer<Screen> open, Consumer<String> capture, Runnable inventory, boolean shadersEnabled) {
         steps.add("video-pause", () -> open.accept(pause = new PauseScreen(true)),
                 () -> current.get() == pause, () -> {}, 10);
         steps.add("video-options", () -> button("menu.options"), () -> is("OptionsScreen"), () -> {
@@ -44,6 +44,11 @@ public final class VideoControls {
         steps.add("video-restore", () -> video.onClose(), () -> current.get() == options, () -> {}, 8);
         steps.add("video-close", () -> options.onClose(), () -> current.get() == pause, () -> {}, 8);
         steps.add("video-world", () -> pause.onClose(), () -> current.get() == null, () -> {}, 8);
+        if (shadersEnabled) shaderSearch(steps, capture);
+        inventory.run();
+    }
+
+    private void shaderSearch(HostedSteps steps, Consumer<String> capture) {
         steps.add("video-packs", this::iris, () -> is("ShaderPackScreen"), () -> {
             shaders = current.get();
             capture.accept("video-packs");
@@ -56,7 +61,6 @@ public final class VideoControls {
                 () -> current.get() == shaders && packs().size() == 1 && packs().get(0).startsWith("BSL_"),
                 () -> capture.accept("video-filter"), 15);
         steps.add("video-exit", () -> shaders.onClose(), () -> current.get() == null, () -> {}, 12);
-        inventory.run();
     }
 
     private List<String> packs() {

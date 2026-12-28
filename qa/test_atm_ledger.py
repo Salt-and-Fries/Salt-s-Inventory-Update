@@ -276,6 +276,7 @@ class AtmLedgerTest(unittest.TestCase):
             (("settinglibs", "fzzy", "terrain", "editors", "libhooks", "worldflow", "drawlayers", "statuslayers", "journey", "camp", "modreports", "lobby", "jeitabs", "modoptions"), all_versions),
             (("memoryprompt",), ("1.20.1", "1.21.1", "26.1.2", "26.2", "26.3")),
             (("oracle",), ("1.21.1", "26.1.2")),
+            (("sodiumonly",), ("26.1.2", "26.2")),
             (("carrytools",), ("1.21.1", "26.1.2", "26.2", "26.3")),
             (("shrink",), ("1.21.1", "1.21.11", "26.1.2", "26.3")),
             (("elevators", "skyedit", "videomods"), all_versions[1:]),
