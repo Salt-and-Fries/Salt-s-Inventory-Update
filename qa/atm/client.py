@@ -2904,6 +2904,9 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         patchouli.check_pack(mc, loaded)
         frames.update(patchouli.PACK_SCREENS)
         required.update(patchouli.PACK_CHECKS)
+        if scenario == "atm11":
+            frames.update({"trees-guide-book", "trees-guide-tooltip", "trees-guide-entry"})
+            required.update({"trees-guide-default", "trees-guide-entry-id", "trees-guide-return", "trees-guide-server"})
         magnets.check_pack(loaded)
         frames.update(magnets.PACK_FRAMES)
         required.update(magnets.PACK_CHECKS | {"magnet-advanced-scale-2-visible", "magnet-advanced-scale-3-visible",

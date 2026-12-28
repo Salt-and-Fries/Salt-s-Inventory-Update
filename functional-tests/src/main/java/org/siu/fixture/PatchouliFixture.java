@@ -32,6 +32,8 @@ public final class PatchouliFixture {
 
     public static final Guide LASER = new Guide("laser-guide", "patchouli:guide_book", "laserio:laseriobook",
             "laserio:laser_node", "laserio:laser_node");
+    public static final Guide TREES = new Guide("trees-guide", "patchouli:guide_book", "productivetrees:guide",
+            "productivelib:upgrade_pollen_sieve", "productivetrees:stuff/pollen_sieve");
     public static final Guide CROPS = new Guide("crop-guide", "croptopia:guide", "croptopia:guide",
             "croptopia:almond_brittle", "croptopia:desserts/almond_brittle");
     public static final String BUTTON = "vazkii.patchouli.client.gui.GuiButtonInventoryBook";

@@ -15082,6 +15082,7 @@ public final class InWorldGameplayHarness {
             SmartFilterProbe.run();
             if (SCENARIO.equals("atm11")) addArtifice();
             new PatchouliProbe().pack(PatchouliFixture.LASER);
+            if (SCENARIO.equals("atm11")) new PatchouliProbe().pack(PatchouliFixture.TREES);
             if (SCENARIO.equals("atm10")) DiscoveryProbe.query(new PackChat(VersionInfo.MINECRAFT_VERSION, false));
         }
     }

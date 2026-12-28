@@ -218,3 +218,6 @@ config="salts_inventory_compat.kubejs.mixins.json"
 
 [[mixins]]
 config="salts_inventory_compat.extended-ae.mixins.json"
+
+[[mixins]]
+config="salts_inventory_compat.productivetrees.mixins.json"
