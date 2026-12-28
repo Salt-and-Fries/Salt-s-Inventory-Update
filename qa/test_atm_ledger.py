@@ -284,7 +284,7 @@ class AtmLedgerTest(unittest.TestCase):
             routed = {profile: client.scenario_for(profile) for profile in profiles}
             self.assertEqual({p: route for p, route in routed.items() if route != p.partition("-")[0]},
                              {"mekjei-1.20.1": "mekanism", "compasssaved-1.21.11-fabric": "compasses",
-                              "aearcanestable-26.1.2": "aearcane",
+                              "aearcanestable-26.1.2": "aearcane", "editorsgl-26.3": "editors",
                               "connectoraudit-26.1.2": "connector",
                               "idnetlibs-1.21.1": "idnet", "idnetlibs-26.1.2": "idnet",
                               "relicgear-1.20.1": "relics", "relicgear-1.21.1": "relics", "relicpack-1.21.1": "relics",
