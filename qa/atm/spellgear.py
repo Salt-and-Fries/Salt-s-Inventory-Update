@@ -20,7 +20,9 @@ def stage(mc, game):
                  for project, file, name, size, digest in ars.FORGE if project in (401955, 306770)]
         expected["patchouli"] = "1.20.1-85-FORGE"
     else:
-        files = [entry for entry in pack.read_lock("atm10")["files"] if entry["project"] == 401955]
+        # NeoForge treats Arcanist Gear's legacy mandatory=false declaration as required.
+        files = [entry for entry in pack.read_lock("atm10")["files"] if entry["project"] in (401955, 306770)]
+        expected["patchouli"] = "1.21.1-93-NEOFORGE"
     for pin in files:
         pack.download(pin, game)
     receipt["files"].extend(files)
