@@ -13630,6 +13630,15 @@ public final class InWorldGameplayHarness {
                         InWorldGameplayHarness::taskDone, InWorldGameplayHarness::capture);
                 return;
             }
+            if (SCENARIO.equals("merry")) {
+                var holiday = new org.siu.fixture.MerryMaking(VersionInfo.MINECRAFT_VERSION);
+                addCatalog("merry", holiday.items());
+                holiday.schedule(InWorldGameplayHarness::add, InWorldGameplayHarness::nativeScreen,
+                        InWorldGameplayHarness::setNativeScreen, () -> InventoryDesktopScreen.openOrToggleInventory(mc),
+                        () -> windowKind("INVENTORY") != null, () -> equipmentHover(36),
+                        InWorldGameplayHarness::closeWindows, InWorldGameplayHarness::capture);
+                return;
+            }
             if (SCENARIO.equals("artifactgear")) {
                 addCatalog("artifactgear", org.siu.fixture.ArtifactGear.items());
                 new org.siu.fixture.ArtifactGear().schedule(VersionInfo.MINECRAFT_VERSION, loadedMods().containsKey("fabricloader"), true,
@@ -33694,7 +33703,7 @@ public final class InWorldGameplayHarness {
 
     private static void addCatalog(String label, List<CatalogProbe> probes) {
         boolean transfer = label.equals("building") || label.equals("catalogitems") || label.equals("glassbrush")
-                || label.equals("itemtabs") || label.equals("minerals") || label.equals("essences") || label.equals("jetpacks") || label.equals("edgelights") || label.equals("glasswands") || label.equals("artifactgear") || label.equals("mobgear") || label.equals("utilitarian") || label.equals("spellgear") || label.equals("pearls") || label.equals("glassgear") || label.equals("harvestgear") || label.equals("spiritjar") || label.equals("glyphgear") || label.equals("technica") || label.equals("kinetic") || label.equals("mewires") || label.equals("variants");
+                || label.equals("itemtabs") || label.equals("minerals") || label.equals("essences") || label.equals("jetpacks") || label.equals("edgelights") || label.equals("glasswands") || label.equals("merry") || label.equals("artifactgear") || label.equals("mobgear") || label.equals("utilitarian") || label.equals("spellgear") || label.equals("pearls") || label.equals("glassgear") || label.equals("harvestgear") || label.equals("spiritjar") || label.equals("glyphgear") || label.equals("technica") || label.equals("kinetic") || label.equals("mewires") || label.equals("variants");
         boolean paged = label.equals("building") && org.siu.fixture.LightCategory.paged(VersionInfo.MINECRAFT_VERSION);
         var operators = label.equals("itemtabs") || paged ? new org.siu.fixture.CatalogItems.OperatorOption() : null;
         add(label + "-mode", () -> server(() -> { command("gamemode creative @a"); return null; }),
