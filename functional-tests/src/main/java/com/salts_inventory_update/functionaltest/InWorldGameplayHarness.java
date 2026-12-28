@@ -13675,7 +13675,7 @@ public final class InWorldGameplayHarness {
             if (video || SCENARIO.equals("settinglibs") || SCENARIO.equals("editors") || SCENARIO.equals("skyedit")
                     || SCENARIO.equals("oracle")
                     || SCENARIO.equals("terrain") || SCENARIO.equals("terrainpack") || SCENARIO.equals("libhooks")
-                    || SCENARIO.equals("modoptions")) {
+                    || SCENARIO.equals("displaymods") || SCENARIO.equals("modoptions")) {
                 Consumer<String> verify = name -> {
                     check(name + "-native", sessions().isEmpty() && carried() == 0
                             && mc.player.containerMenu == mc.player.inventoryMenu);
@@ -13710,6 +13710,10 @@ public final class InWorldGameplayHarness {
                     new org.siu.fixture.TerrainSettings(VersionInfo.MINECRAFT_VERSION, fabric,
                             InWorldGameplayHarness::nativeScreen, InWorldGameplayHarness::setNativeScreen)
                             .schedule(InWorldGameplayHarness::add, verify);
+                } else if (SCENARIO.equals("displaymods")) {
+                    new org.siu.fixture.ModOptions(VersionInfo.MINECRAFT_VERSION, fabric,
+                            InWorldGameplayHarness::nativeScreen, InWorldGameplayHarness::setNativeScreen)
+                            .display(InWorldGameplayHarness::add, verify, true);
                 } else if (SCENARIO.equals("modoptions")) {
                     new org.siu.fixture.ModOptions(VersionInfo.MINECRAFT_VERSION, fabric,
                             InWorldGameplayHarness::nativeScreen, InWorldGameplayHarness::setNativeScreen)

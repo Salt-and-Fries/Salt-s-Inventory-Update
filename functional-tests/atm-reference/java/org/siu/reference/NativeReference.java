@@ -539,6 +539,11 @@ final class NativeReference {
                 steps.add(new Step("tabs-chat-expired", () -> require(JeiTabs.inChat(), "No recipe hit target"),
                         () -> !JeiTabs.inChat() && JeiTabs.shared() == 1, 3, () -> {}));
         }
+        if (plan.scenario.equals("displaymods"))
+            new org.siu.fixture.ModOptions(plan.minecraft, ReferenceLoader.FABRIC,
+                    () -> Client.screen(mc), view -> Client.screen(mc, view)).display(
+                    (name, start, ready, verify, ticks) -> steps.add(new Step(name, start, ready, ticks, verify)),
+                    name -> captureStandalone(name, plan.scenario), false);
         if (plan.scenario.equals("modoptions"))
             new org.siu.fixture.ModOptions(plan.minecraft, ReferenceLoader.FABRIC,
                     () -> Client.screen(mc), view -> Client.screen(mc, view)).schedule(

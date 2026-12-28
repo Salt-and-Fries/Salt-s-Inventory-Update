@@ -4,7 +4,9 @@ import com.mojang.blaze3d.platform.InputConstants;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.client.gui.screens.PauseScreen;
 import net.minecraft.client.gui.screens.Screen;
 
@@ -82,6 +84,59 @@ public final class ModOptions {
                     && player.inventoryMenu.getCarried().isEmpty();
         }, () -> {}, 5);
         new TinyPreview().schedule(steps, world);
+    }
+
+    private String enabledLabel;
+
+    public void display(HostedSteps steps, Consumer<String> capture, boolean desktop) {
+        steps.add("display-parent", () -> show.accept(parent = new PauseScreen(true)), this::atParent,
+                () -> capture.accept("display-parent"), 10);
+        if (fabric && desktop) {
+            steps.add("display-model", () -> open("modelfix"), this::inEditor, () -> {
+                if (!search().getValue().isEmpty()) throw new IllegalStateException("Previous model search leaked");
+                capture.accept("display-model");
+            }, 12);
+            steps.add("display-model-search", () -> {
+                CreativeInput.clickSearch(editor, version, search(), false);
+                CreativeInput.type(editor, "indent", CreativeInput.classic(version));
+            }, () -> inEditor() && search().isFocused() && search().getValue().equals("indent"),
+                    () -> capture.accept("display-model-search"), 10);
+            steps.add("display-model-return", () -> editor.onClose(), this::atParent, () -> {}, 8);
+        } else if (!version.equals("1.21.11")) {
+            steps.add("display-model-registration", () -> {
+                if (BuildingSettings.lookup(version, fabric, "modelfix", parent).isPresent())
+                    throw new IllegalStateException("Model Fix already supplies an editor");
+            }, this::atParent, () -> {}, 5);
+        }
+        if (!fabric) {
+            steps.add("display-border", () -> open("borderlesswindow"), this::inEditor, () -> {
+                enabledLabel = toggle().getMessage().getString();
+                capture.accept("display-border");
+            }, 12);
+            steps.add("display-changed", () -> click(toggle()),
+                    () -> inEditor() && !enabledLabel.equals(toggle().getMessage().getString()),
+                    () -> capture.accept("display-changed"), 10);
+            steps.add("display-cancel", this::cancel, this::atParent, () -> {}, 8);
+            steps.add("display-reopen", () -> open("borderlesswindow"),
+                    () -> inEditor() && enabledLabel.equals(toggle().getMessage().getString()),
+                    () -> capture.accept("display-reopen"), 10);
+            steps.add("display-reset", this::cancel, this::atParent, () -> {}, 8);
+        }
+        steps.add("display-world", () -> parent.onClose(), () -> current.get() == null, () -> {}, 6);
+    }
+
+    private AbstractWidget toggle() {
+        return (AbstractWidget) WorkshopFixture.member(editor, "enabledButton");
+    }
+
+    private void cancel() {
+        click(BuildingSettings.widgets(editor).stream()
+                .filter(w -> w.getMessage().getString().equals(CommonComponents.GUI_CANCEL.getString()))
+                .findFirst().orElseThrow());
+    }
+
+    private void click(AbstractWidget button) {
+        HostedInput.click(editor, version, button.getX() + button.getWidth() / 2., button.getY() + button.getHeight() / 2.);
     }
 
     private boolean atParent() { return current.get() == parent; }

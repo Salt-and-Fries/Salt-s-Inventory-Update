@@ -22,6 +22,13 @@ public final class SaltsInventoryModMenu implements ModMenuApi {
             return Map.of("salts_inventory_update", DesktopClientApi::createConfigScreen,
                     "sky_aesthetics", SaltsInventoryModMenu::skySettings);
         }
+        // Model Fix 1.21-1.6 bundles its YACL 3 screen, but the metadata
+        // omits Mod Menu and its factory still tests for the YACL 2 id.
+        if (loaded("minecraft", "1.21.1") && loaded("modelfix", "1.21-1.6")
+                && FabricLoader.getInstance().isModLoaded("yet_another_config_lib_v3")) {
+            return Map.of("salts_inventory_update", DesktopClientApi::createConfigScreen,
+                    "modelfix", SaltsInventoryModMenu::modelSettings);
+        }
         return Map.of("salts_inventory_update", DesktopClientApi::createConfigScreen);
     }
 
@@ -29,6 +36,18 @@ public final class SaltsInventoryModMenu implements ModMenuApi {
         return FabricLoader.getInstance().getModContainer(id)
                 .map(mod -> mod.getMetadata().getVersion().getFriendlyString().equals(version))
                 .orElse(false);
+    }
+
+    private static Screen modelSettings(Screen parent) {
+        String pkg = "net.mehvahdjukaar.modelfix.";
+        try {
+            Object spec = Class.forName(pkg + "ModelFix").getField("config").get(null);
+            return (Screen) Class.forName(pkg + "moonlight_configs.yacl.YACLCompat")
+                    .getMethod("makeScreen", Screen.class, Class.forName(pkg + "moonlight_configs.fabric.FabricConfigSpec"))
+                    .invoke(null, parent, spec);
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot open Model Fix settings", failure);
+        }
     }
 
     private static Screen skySettings(Screen parent) {
