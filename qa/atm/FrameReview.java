@@ -83,6 +83,7 @@ class FrameReview {
             boolean pocket = label.matches("pocket-([1-4](-(up|down|load|return))?|offhand|inspect|saved)");
             boolean starlight = label.matches("starlight-(crate|catalyst(-running)?|alloy(-(coolant|running|result))?|waxed|oxidized)");
             boolean coven = label.matches("cov-(wheel|distillery)-(processing|finished)");
+            boolean shellWheel = label.matches("shell-(cancel|depart|return)-wheel");
             boolean belt = label.matches("toolbelt-(storage|reopened|radial)");
             boolean requester = label.matches("ae2-request-(tail-disabled|tail-restored|return)");
             boolean moddedConduit = label.matches("eio-conduit-(heat|chemical)(-changed|-return|-filter)?");
@@ -98,7 +99,7 @@ class FrameReview {
                 notes.append(label).append(Files.isRegularFile(left) ? ",original only\n" : ",desktop only\n");
                 if (catalog || scoped || attachment || solidifier || coffee || water || xyTank || foundry || drawer || furnace || transferLabel || industrial || sushi || mystical || pipe || fluxName || chargingPort || requester || frequency || enderRows || ioScene || miner || moddedConduit || label.startsWith("cloud-") || create != null || label.equals("crashed-ship")
                         || label.startsWith("energy-") || label.startsWith("collector-")
-                        || label.startsWith("rf-") || refinedGrid(label) || belt || laserPage || label.startsWith("laser-node")
+                        || label.startsWith("rf-") || refinedGrid(label) || belt || shellWheel || laserPage || label.startsWith("laser-node")
                         || shelf || colony || ars || magica || relicHint || jewelry || astral || vest || aura || station || boat || meter || torch || room || pylon || pocket || starlight || coven || label.startsWith("occnet-order")
                         || apoth || thaum || device || bell || arcane || assembler || label.startsWith("classic-request") || scriptEditor(label)
                         || label.matches("idnet-(focus|search|rename|delete)")
@@ -190,6 +191,7 @@ class FrameReview {
             if (pocket) observation = comparePocket(label, a, b, missing);
             if (starlight) observation = compareStarlight(label, a, b, missing);
             if (coven) observation = compareCoven(label, a, b, missing);
+            if (shellWheel) observation = compareShellPreview(label, a, b);
             if (belt) observation = compareBelt(label, a, b);
             if (label.matches("laser-node-(holder|removed|restored)")) observation = compareLaserHolder(label, a, b);
             if (label.matches("overlays-(filter|off)")) observation = compareOverlay(a, b);
@@ -3357,6 +3359,23 @@ class FrameReview {
         if (page.pixels != 0 || displaced != 0 || sample != 0 || search != 0 || changed != ties
                 || !opening && (page.dx != 0 || page.dy != 0)) missing.add(label + " " + result);
         return result;
+    }
+
+    private static String compareShellPreview(String label, BufferedImage a, BufferedImage b) throws IOException {
+        if (a.getWidth() != 1280 || a.getHeight() != 900)
+            throw new IOException("Player Shells requires the hosted scale-2 capture");
+        // Only the destination inventory is opaque. The wheel itself blends with
+        // moving clouds. Count the prismarine icon separately so two empty grids fail.
+        int diff = differences(a, b, 241, 450, 162, 76, 0, 0);
+        int crystal = 0;
+        for (int y = 451; y < 467; y++) for (int x = 242; x < 258; x++) {
+            int rgb = a.getRGB(x, y);
+            int red = rgb >> 16 & 255, green = rgb >> 8 & 255, blue = rgb & 255;
+            if (green > red + 15 && blue > red + 10) crystal++;
+        }
+        if (diff != 0 || (label.equals("shell-return-wheel") ? crystal < 8 : crystal != 0))
+            throw new IOException(label + " crystal pixels=" + crystal + " destination differences=" + diff);
+        return "destination inventory differences=" + diff + " crystal pixels=" + crystal;
     }
 
     private static boolean beltInk(int rgb) {
