@@ -31183,8 +31183,7 @@ public final class InWorldGameplayHarness {
             clickAt(point[0], point[1]);
         }
 
-        private static final String[] FUSION_INPUTS = {"draconium_core", "draconium_ingot", "draconium_ingot",
-                "basic_relay_crystal", "wyvern_energy_core", "basic_relay_crystal"};
+        private static final List<String> FUSION_INPUTS = DraconicFixture.FUSION_INPUTS;
 
         private static net.minecraft.world.item.Item deItem(String key) {
             return (net.minecraft.world.item.Item) registryValue("ITEM", "draconicevolution:" + key);
@@ -31192,7 +31191,7 @@ public final class InWorldGameplayHarness {
 
         private static boolean injectors(Object tile, boolean filled) {
             var attached = (List<?>) call(tile, "getInjectors");
-            if (attached.size() != FUSION_INPUTS.length) return false;
+            if (attached.size() != FUSION_INPUTS.size()) return false;
             var required = new java.util.ArrayList<net.minecraft.world.item.Item>();
             for (var item : FUSION_INPUTS) required.add(deItem(item));
             for (var injector : attached) {
@@ -31210,7 +31209,7 @@ public final class InWorldGameplayHarness {
             var inventory = player().getInventory();
             if (inventory.countItem(Items.DIAMOND_AXE) != (filled ? 0 : 1)) return false;
             for (var item : FUSION_INPUTS) {
-                int count = java.util.Collections.frequency(java.util.Arrays.asList(FUSION_INPUTS), item);
+                int count = java.util.Collections.frequency(FUSION_INPUTS, item);
                 if (inventory.countItem(deItem(item)) != (filled ? 0 : count)) return false;
             }
             return true;
@@ -31268,8 +31267,8 @@ public final class InWorldGameplayHarness {
                 inventory.clearContent();
                 for (int i = 0; i < 35; i++) inventory.setItem(i, new ItemStack(Items.STONE, 64));
                 inventory.setItem(9, new ItemStack(Items.DIAMOND_AXE));
-                for (int i = 0; i < FUSION_INPUTS.length; i++)
-                    inventory.setItem(10 + i, new ItemStack(deItem(FUSION_INPUTS[i])));
+                for (int i = 0; i < FUSION_INPUTS.size(); i++)
+                    inventory.setItem(10 + i, new ItemStack(deItem(FUSION_INPUTS.get(i))));
                 var tile = field(serverMenu(), "tile");
                 call(tile, "setCatalystStack", new ItemStack(Items.COAL, 3));
                 call(tile, "setOutputStack", new ItemStack(Items.BOOK));
@@ -31320,6 +31319,36 @@ public final class InWorldGameplayHarness {
                     () -> capture("de-fusion-started"), 8);
             add("de-fusion-confirm", () -> server(() -> call(field(serverMenu(), "tile"), "isCrafting")),
                     InWorldGameplayHarness::taskDone, () -> check("de-crafting-server", Boolean.TRUE.equals(task.join())), 6);
+            add("de-fusion-charge", () -> server(() -> DraconicFixture.charge(field(serverMenu(), "tile"), false)),
+                    InWorldGameplayHarness::taskDone, () -> {
+                        check("de-fusion-power", Boolean.TRUE.equals(task.join()));
+                        capture("de-fusion-half");
+                    }, 16);
+            add("de-fusion-power-up", () -> server(() -> DraconicFixture.charge(field(serverMenu(), "tile"), true)),
+                    InWorldGameplayHarness::taskDone, () -> check("de-fusion-full", Boolean.TRUE.equals(task.join())), 6);
+            add("de-fusion-finish", () -> {}, () -> {
+                var result = currentSession().menu().getSlot(42).getItem();
+                return result.is(deItem("wyvern_axe")) && result.getCount() == 1
+                        && !currentSession().menu().getSlot(41).hasItem();
+            }, () -> capture("de-fusion-finished"), 12);
+            add("de-fusion-collect", () -> clickSlot(42, left()), () -> carried() == 1, () -> {}, 6);
+            var destination = new java.util.concurrent.atomic.AtomicInteger();
+            add("de-fusion-store", () -> {
+                destination.set(java.util.stream.IntStream.range(9, 36)
+                        .filter(i -> mc.player.getInventory().getItem(i).isEmpty()).findFirst().orElseThrow());
+                pickPlayer(destination.get());
+            }, () -> carried() == 0
+                    && mc.player.getInventory().getItem(destination.get()).is(deItem("wyvern_axe"))
+                    && !currentSession().menu().getSlot(42).hasItem(), () -> {}, 8);
+            add("de-fusion-result", () -> server(() -> {
+                var menu = serverMenu();
+                var bag = player().getInventory();
+                return DraconicFixture.consumed(field(menu, "tile")) && supply(true)
+                        && !menu.getSlot(41).hasItem() && !menu.getSlot(42).hasItem()
+                        && bag.countItem(deItem("wyvern_axe")) == 1 && bag.getItem(destination.get()).is(deItem("wyvern_axe"))
+                        && bag.countItem(Items.STONE) == 27 * 64 && bag.countItem(Items.COAL) == 3
+                        && bag.countItem(Items.BOOK) == 1 && player().inventoryMenu.getCarried().isEmpty();
+            }), InWorldGameplayHarness::taskDone, () -> check("de-fusion-consumed", Boolean.TRUE.equals(task.join())), 6);
         }
 
         private static void disenchant(String name) {

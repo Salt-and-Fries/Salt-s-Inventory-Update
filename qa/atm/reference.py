@@ -1733,9 +1733,11 @@ def verify(plan, expected, output):
             frame = report["frames"][label]
             if (frame["block"], frame["menu"], frame["slots"]) != (item, menu, count):
                 raise RuntimeError(f"Unexpected Draconic item for {label}: {frame}")
-        for label, block in {**client.draconic.BLOCKS, "de-generator-charged": client.draconic.BLOCKS["de-generator"]}.items():
+        variants = {"de-generator-charged": "de-generator", **dict.fromkeys(client.draconic.FUSION, "de-crafting_core")}
+        for label in (*client.draconic.BLOCKS, *variants):
             frame = report["frames"][label]
-            machine = "de-generator" if label == "de-generator-charged" else label
+            machine = variants.get(label, label)
+            block = client.draconic.BLOCKS[machine]
             required[label] = client.draconic.screen(machine)
             if (frame["block"], frame["menu"], frame["slots"]) != (block, *client.draconic.menu(machine, plan["minecraft"])):
                 raise RuntimeError(f"Unexpected Draconic machine for {label}: {frame}")

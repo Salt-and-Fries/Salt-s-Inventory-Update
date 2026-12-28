@@ -39,6 +39,7 @@ GEAR = {
     "de-toolModules": ("modular.ModularItem", MOD + ":wyvern_pickaxe", MOD + ":modular_item", 41),
     "de-dislocatorGui": ("Dislocator", MOD + ":advanced_dislocator", "", 0),
 }
+FUSION = ("de-fusion-ready", "de-fusion-started", "de-fusion-half", "de-fusion-finished")
 FRAMES = set(BLOCKS) | set(GEAR)
 CHECKS = {name + "-owner" for name in BLOCKS} | {name + "-return" for name in FRAMES}
 

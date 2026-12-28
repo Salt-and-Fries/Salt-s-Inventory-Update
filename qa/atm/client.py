@@ -2532,7 +2532,8 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
             controls.update("de-" + key for key in ("tier-up", "guide", "guide-off", "tier-down", "legacy",
                                                     "legacy-off", "colours", "frame", "inner", "effect"))
             required.update(("de-jei-tabs", "de-fusion-tab", "de-jei-target", "de-rollback", "de-conserved", "de-crafting-server"))
-            frames.update(("de-anvil-tab", "de-weapon", "de-jei", "de-fusion-ready", "de-fusion-started"))
+            required.update(("de-fusion-power", "de-fusion-full", "de-fusion-consumed"))
+            frames.update(("de-anvil-tab", "de-weapon", "de-jei", *draconic.FUSION))
             frames.update(controls | {"de-fueled", "de-choose", "de-extracted", "de-redstone-tip"})
             required.update(name + "-server" for name in controls)
             required.add("de-disenchanter-consumed")

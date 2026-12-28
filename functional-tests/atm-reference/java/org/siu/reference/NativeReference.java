@@ -4421,20 +4421,54 @@ final class NativeReference {
         }
     }
 
+    private void draconicFusion(String id) {
+        int[] craft = new int[2];
+        steps.add(new Step("de-fusion-ready", () -> server(p -> DraconicFixture.loadFusion(
+                Client.level(p).getBlockEntity(origin), Client::item)), () -> pending.isDone()
+                && mc.player.containerMenu.getSlot(41).getItem().is(Items.DIAMOND_AXE)
+                && DraconicFixture.fusionActive(mc.level.getBlockEntity(origin), false), 10,
+                () -> capture("de-fusion-ready", id)));
+        steps.add(new Step("de-fusion-point", () -> modularPointer(craft, 109, 119), () -> true, 6, () -> {}));
+        steps.add(new Step("de-fusion-started", () -> Client.clickAbsolute(containerScreen(), craft[0], craft[1]),
+                () -> DraconicFixture.fusionActive(mc.level.getBlockEntity(origin), true), 8,
+                () -> capture("de-fusion-started", id)));
+        steps.add(new Step("de-fusion-half", () -> server(p -> require(DraconicFixture.charge(
+                Client.level(p).getBlockEntity(origin), false), "Failed to charge the injectors halfway")),
+                () -> pending.isDone(), 16, () -> capture("de-fusion-half", id)));
+        steps.add(new Step("de-fusion-power", () -> server(p -> require(DraconicFixture.charge(
+                Client.level(p).getBlockEntity(origin), true), "Failed to charge the injectors")),
+                () -> pending.isDone(), 6, () -> {}));
+        steps.add(new Step("de-fusion-finished", () -> {}, () -> {
+            var menu = mc.player.containerMenu;
+            var output = menu.getSlot(42).getItem();
+            return output.is(Client.item("draconicevolution:wyvern_axe")) && output.getCount() == 1
+                    && !menu.getSlot(41).hasItem();
+        }, 12, () -> capture("de-fusion-finished", id)));
+        steps.add(new Step("de-fusion-spent", () -> server(p -> require(DraconicFixture.consumed(
+                Client.level(p).getBlockEntity(origin)) && !p.containerMenu.getSlot(41).hasItem()
+                && p.containerMenu.getSlot(42).getItem().is(Client.item("draconicevolution:wyvern_axe"))
+                && p.containerMenu.getSlot(42).getItem().getCount() == 1, "Unspent or duplicated fusion ingredients")),
+                () -> pending.isDone(), 6, () -> {}));
+    }
+
+    private void modularPointer(int[] point, int x, int y) {
+        var view = containerScreen();
+        try {
+            var gui = view.getClass().getMethod("getModularGui").invoke(view);
+            var root = gui.getClass().getMethod("getRoot").invoke(gui);
+            point[0] = ((Number) root.getClass().getMethod("xMin").invoke(root)).intValue() + x;
+            point[1] = ((Number) root.getClass().getMethod("yMin").invoke(root)).intValue() + y;
+            pointer(mc, view, point[0], point[1]);
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot find Draconic panel", failure);
+        }
+    }
+
     private void draconicHud(DraconicFixture.Gear gear) {
         String name = "de-hud-editor";
         var point = new int[2];
         steps.add(new Step("de-hud-reopen", gear::open, () -> gear.shown(Client.screen(mc), mc.player), 10, () -> {
-            var view = containerScreen();
-            try {
-                var gui = view.getClass().getMethod("getModularGui").invoke(view);
-                var root = gui.getClass().getMethod("getRoot").invoke(gui);
-                point[0] = ((Number) root.getClass().getMethod("xMin").invoke(root)).intValue() + 22;
-                point[1] = ((Number) root.getClass().getMethod("yMin").invoke(root)).intValue() + 9;
-                pointer(mc, view, point[0], point[1]);
-            } catch (ReflectiveOperationException failure) {
-                throw new IllegalStateException("Cannot find Draconic module panel", failure);
-            }
+            modularPointer(point, 22, 9);
         }));
         steps.add(new Step(name, () -> Client.clickAbsolute(containerScreen(), point[0], point[1]),
                 () -> Client.screen(mc) != null && Client.screen(mc).getClass().getName()
@@ -14289,6 +14323,7 @@ final class NativeReference {
                 stellarTab("st-research_return", id, 0, "laboratory_research");
                 new StellarControls().produce(StellarStation.Job.RESEARCH, id);
             }
+            if (name.equals("de-crafting_core")) draconicFusion(id);
             if (name.equals("de-generator")) {
                 steps.add(new Step("de-generator-charge",
                         () -> server(p -> require(DraconicFixture.halfCharge(Client.level(p), origin), "Generator rejected energy")),
