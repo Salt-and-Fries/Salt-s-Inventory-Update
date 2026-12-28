@@ -8,6 +8,7 @@ import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -44,6 +45,7 @@ public record TempadTravel(String version, Supplier<Object> active, Consumer<Con
                 () -> done.getAsBoolean() && trip.funded(mc.player), () -> {}, 5);
         steps.add("tp-reopen", open, this::map, () -> {}, 9);
         steps.add("tp-create", () -> click(214, 20, -10, 16), this::editor, () -> capture.accept("tp-create"), 9);
+        if (!legacy()) trip.colorPicker();
         steps.add("tp-name", () -> {
             click(115, 64, 44, 78);
             CreativeInput.type(screen(), NAME, true);
@@ -53,7 +55,7 @@ public record TempadTravel(String version, Supplier<Object> active, Consumer<Con
         steps.add("tp-verify-save", () -> server.accept(trip::depart),
                 () -> done.getAsBoolean() && trip.away(mc.player), () -> {}, 6);
         steps.add("tp-saved", open, this::map, () -> capture.accept("tp-saved"), 10);
-        steps.add("tp-selected", () -> click(159, 36, 48, 56), this::selected,
+        steps.add("tp-selected", () -> click(159, 36, 48, 56), trip::selected,
                 () -> capture.accept("tp-selected"), 6);
         steps.add("tp-summon", () -> click(101, 117, 154, 105), this::closed, () -> {}, 12);
         steps.add("tp-enter", () -> server.accept(trip::enter),
@@ -121,7 +123,7 @@ public record TempadTravel(String version, Supplier<Object> active, Consumer<Con
                 .anyMatch(w -> w.getClass().getSimpleName().equals("NewLocationModal") && (boolean) read(w, "isVisible"));
     }
 
-    private boolean selected() {
+    private Object selection() {
         Object location;
         if (!legacy()) {
             Object selection = read(screen(), "getSelected");
@@ -133,7 +135,7 @@ public record TempadTravel(String version, Supplier<Object> active, Consumer<Con
         } catch (ReflectiveOperationException error) {
             throw new IllegalStateException("Missing TemPad selected location", error);
         }
-        return location != null && named(location);
+        return location;
     }
 
     private void click(int oldX, int oldY, int x, int y) {
@@ -173,6 +175,48 @@ public record TempadTravel(String version, Supplier<Object> active, Consumer<Con
         private BlockPos station;
         private UUID saved;
         private int walletSlot;
+        private int color;
+
+        void colorPicker() {
+            var player = Minecraft.getInstance().player;
+            steps.add("tp-palette", () -> {
+                editorScreen = screen();
+                editorMenu = player.containerMenu;
+                color = editorColor();
+                click(0, 0, 12, 52);
+            }, this::palette, () -> capture.accept("tp-palette"), 6);
+            steps.add("tp-hue", () -> {
+                var hue = screen().children().stream().filter(w -> w.getClass().getSimpleName().equals("HueSelector"))
+                        .map(AbstractWidget.class::cast).findFirst().orElseThrow();
+                HostedInput.click(screen(), version, hue.getX() + hue.getWidth() / 2, hue.getY() + hue.getHeight() / 2);
+            }, () -> palette() && editorColor() != color, () -> {
+                color = editorColor();
+                capture.accept("tp-hue");
+            }, 5);
+            steps.add("tp-tinted", () -> HostedInput.click(screen(), version, 2, 2),
+                    () -> screen() == editorScreen && editor() && player.containerMenu == editorMenu && editorColor() == color,
+                    () -> capture.accept("tp-tinted"), 5);
+        }
+
+        private Screen editorScreen;
+        private net.minecraft.world.inventory.AbstractContainerMenu editorMenu;
+
+        private boolean palette() {
+            return screen() != null && screen().getClass().getName().equals(
+                    "earth.terrarium.olympus.client.components.color.ColorPickerOverlay")
+                    && Minecraft.getInstance().player.containerMenu == editorMenu;
+        }
+
+        private int editorColor() {
+            return rgb(read(read(editorScreen, "getCurrentColor"), "getValue"));
+        }
+
+        private int rgb(Object value) { return (int) read(value, "getValue") & 0xffffff; }
+
+        private boolean selected() {
+            Object point = selection();
+            return point != null && named(point) && (legacy() || rgb(read(point, "getColor")) == color);
+        }
 
         void prepare(ServerPlayer player) {
             device = player.getMainHandItem().copy();
@@ -220,6 +264,8 @@ public record TempadTravel(String version, Supplier<Object> active, Consumer<Con
                 if (!saved.equals(id)) throw new IllegalStateException("TemPad point changed identity");
                 boolean matches = legacy() ? read(point, "getBlockPos").equals(BlockPos.containing(base.x, Math.ceil(base.y), base.z))
                         : read(point, "getPos").equals(base);
+                if (!legacy() && rgb(read(point, "getColor")) != color)
+                    throw new IllegalStateException("Saved TemPad color differs from the Olympus selection");
                 if (!matches || !named(point) || !player.level().dimension().equals(read(point, legacy() ? "getLevelKey" : "getDimension")))
                     throw new IllegalStateException("Incorrect saved point " + point + " at " + base);
             } catch (ReflectiveOperationException error) {

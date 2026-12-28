@@ -4,6 +4,8 @@ from . import pack
 PROFILES = ("1.20.1", "1.21.1")
 EDITOR = {"tp-create", "tp-name"}
 TRAVEL = EDITOR | {"tp-saved", "tp-selected"}
+PALETTE = {"tp-palette", "tp-hue"}
+COLORS = PALETTE | {"tp-tinted"}
 STATION = {"tp-station", "tp-station-select", "tp-station-reopened"}
 CARD = {"tp-wallet-map", "tp-wallet-find", "tp-wallet-select"}
 FRAMES = {"tp-map"} | TRAVEL
@@ -56,7 +58,7 @@ def stage(version, game):
         files = [next(row for row in lock["files"] if row["project"] == project)
                  for project in (514923, 570073, 714059, 351264)]
         expected = dict(tempad="3.0.4", resourcefullib="3.0.12", resourcefulconfig="3.0.11",
-                        kotlinforforge="5.13.0")
+                        kotlinforforge="5.13.0", olympus="1.0.18")
     for file in files:
         pack.download(file, game)
     return runtime, expected, {"files": files}

@@ -1604,6 +1604,10 @@ def verify(plan, expected, output):
         routes = {"tp-map": (tp.MAP, "", tp.LEGACY, 0)} if legacy else dict(tp.ROUTES)
         if not legacy:
             routes.update(dict.fromkeys(tp.CARD, routes["tp-map"]))
+            for label in tp.COLORS:
+                screen = ("earth.terrarium.olympus.client.components.color.ColorPickerOverlay"
+                          if label in tp.PALETTE else tp.ROOT + "tempad.NewLocationScreen")
+                routes[label] = (tp.MAP, "tempad:new_location", screen, 36)
             routes.update(dict.fromkeys(tp.STATION, ("tempad:workstation_child", "tempad:portal_setup",
                                                      tp.ROOT + "tempad.PortalSetupScreen", 36)))
         for label in tp.TRAVEL:

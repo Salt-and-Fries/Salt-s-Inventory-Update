@@ -214,3 +214,32 @@ Earlier interface comparisons follow.
 | 1.20.1 Forge | [eoUaDkZf](https://modrinth.com/mod/UhW5uCKw/version/eoUaDkZf) | aeaddons | [51182809570](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51182809570) | [52047449679](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52047449679) |
 | 1.21.1 NeoForge | [pfbmdJ3b](https://modrinth.com/mod/UhW5uCKw/version/pfbmdJ3b) | aeaddons | [52046324099](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52046324099) | [52047437767](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52047437767) |
 | 26.1.2 NeoForge | [t0p0CUPy](https://modrinth.com/mod/UhW5uCKw/version/t0p0CUPy) | aeaddons | [52047446652](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52047446652) | [52047443731](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52047443731) |
+
+## Embedded input, drawing and registration helpers
+
+These targets use the actual nested libraries in their parent releases.
+Each row names the consumer path that exercised the library. None of
+these libraries adds a standalone storage menu.
+
+* **Kuma API** ships in Balm 10032224 and 10032237 as versions 21.0.8
+  and 26.1.2.4. Crafting Tweaks files 8697050 and 9423830 use Kuma in
+  `ModKeyMappings` and `CraftingTweaksClient`. The workbench runs
+  [51903864447](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51903864447) and [51903868199](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51903868199) passed the real mouse balance and keyboard
+  rotation bindings and both server checks. They repeated the actions
+  with hotkeys enabled and buttons hidden. The
+  [input comparisons](crafting-tweaks.md) and Extended Crafting runs
+  [51940812680](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51940812680) and [51940819823](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51940819823) cover those same library versions.
+* **TRender** 1.0.18 in Not Enough Animations file 10158121 implements
+  its custom panel, grid, scrolling list and tabs. In [52230085560](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52230085560) the
+  actual screen was `dev.tr7zw.trender.gui.client.AbstractConfigScreen$1`.
+  The paired desktop run [52229518468](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52229518468) opens the registered settings
+  factory, checks the populated editor and returns to the same parent.
+  See [52230780530](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52230780530) and [draw layers](draw-layers.md) for the comparison.
+  TRansition is a separate provider.
+* **Resourceful Lib Kotlin** 2.0.2 in Tempad file 6517779 contains
+  `GuiGraphicsExtKt`, but the consumer has no binary call to this class.
+  Tempad's menus, components, items and blocks use
+  `ResourcefulRegistriesExtKt`. The menu path is exercised in [52096219861](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52096219861)
+  through the placed workstation, device and wallet. See
+  [Tempad](tempad.md) and [52097519970](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52097519970). The location editor widgets belong
+  to Olympus. This entry covers the Kotlin helpers only.

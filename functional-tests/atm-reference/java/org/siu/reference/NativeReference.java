@@ -4055,7 +4055,13 @@ final class NativeReference {
             new TempadTravel(plan.minecraft, () -> Client.screen(mc), NativeReference.this::server, () -> pending.isDone(),
                     label -> {
                         if (plan.minecraft.equals("1.20.1")) captureStandalone(label, "tempad:tempad");
-                        else capture(label, label.startsWith("tp-station") ? "tempad:workstation_child" : "tempad:tempad");
+                        else if (label.equals("tp-palette") || label.equals("tp-hue")) {
+                            var menu = mc.player.containerMenu;
+                            frames.put(label, new Frame("tempad:tempad", Client.screen(mc).getClass().getName(),
+                                    BuiltInRegistries.MENU.getKey(menu.getType()).toString(), menu.slots.size(),
+                                    mc.getWindow().getGuiScale(), System.currentTimeMillis() - started));
+                            saveFrame(label);
+                        } else capture(label, label.startsWith("tp-station") ? "tempad:workstation_child" : "tempad:tempad");
                     }, (name, start, ready, verify, ticks) -> steps.add(new Step(name, start, ready, ticks, verify))).schedule();
         }
     }

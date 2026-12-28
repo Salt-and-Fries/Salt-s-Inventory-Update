@@ -239,3 +239,30 @@ The shared Creative change also passed catalog isolation, nested hover and
 category tests ([52290194638](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52290194638), [52290189284](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52290189284), [52290199609](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52290199609)), tooltip integration
 on 1.21.1, 26.1.2 and 26.3 ([52290224242](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52290224242), [52290229447](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52290229447), [52290234346](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52290234346)), and
 the 1.21.11 and 26.2 Fabric catalog scenarios ([52290239122](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52290239122), [52290244136](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52290244136)).
+
+## Simply Light and early Luminax
+
+The Fabric 1.20.1 release includes Simply Light only. Its original and
+desktop clients check the Dynamic Edge Light (bottom) in the publisher
+tab, search and the server hotbar. Both Forge and NeoForge also have
+Luminax. The black block shares a name with its dim variant. Select the
+exact block ID in each grid. Modrinth 4GevHoQn and ATM10 file 6924618
+have the same SHA-512. Neither older Luminax release has the 26.1.2
+wand. The 1.20.1 Simply Light releases do not ship the edge editor.
+
+In 1.21.1 the editor is a real server response to crouch-use with an
+empty hand. A ray through the block center misses the north strip.
+[EdgeEditor](../../functional-tests/src/main/java/org/siu/fixture/EdgeEditor.java)
+uses the actual outline. The native editor stays open beside the world
+with its facing readout, four switches and Exit button. The paired
+`edge-change` and `edge-reopen` views show only North and East enabled.
+Exit, verify the server mask, reopen, toggle East back off and dismiss
+with Escape. Both clients retain their normal player menu throughout.
+The 1.20.1 runs use `dc599dd0f`. The corrected 1.21.1 runs use `4e53645f3`.
+
+| Minecraft | Loader | Original | Packaged SIU | Paired frames |
+| --- | --- | --- | --- | --- |
+| 1.20.1 | Forge | [52291992608](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52291992608) | [52291986926](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52291986926) | [52293807010](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52293807010) |
+| 1.21.1 | NeoForge | [52292982931](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52292982931) | [52292977867](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52292977867) | [52293812062](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52293812062) |
+| 1.20.1 | Fabric | [52291980980](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52291980980) | [52291974531](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52291974531) | [52292988706](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52292988706) |
+
