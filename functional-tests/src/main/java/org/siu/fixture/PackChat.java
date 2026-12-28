@@ -52,6 +52,25 @@ public final class PackChat {
         }, Style.EMPTY).orElse(false);
     }
 
+    /** Read only. Inspect the publisher's link without copying anything or opening local files. */
+    public static PackChat modList(String version) {
+        return new PackChat(version, "mod-diff", "crash_assistant", "/crash_assistant modlist diff", message -> {
+            boolean disabled = message.getString().contains("Mod list feature is disabled!");
+            String label = disabled ? "[mod config]" : "copy mod list diff";
+            String expected = disabled ? "OPEN_FILE" : "COPY_TO_CLIPBOARD";
+            return message.<Boolean>visit((style, text) -> {
+                var click = style.getClickEvent();
+                if (click == null || style.getHoverEvent() == null || !text.contains(label)) return Optional.empty();
+                try {
+                    var action = click.getClass().getMethod(CreativeInput.classic(version) ? "getAction" : "action");
+                    return Optional.of(((Enum<?>) action.invoke(click)).name().equals(expected));
+                } catch (ReflectiveOperationException failure) {
+                    throw new IllegalStateException("Cannot inspect the mod-list reply", failure);
+                }
+            }, Style.EMPTY).orElse(false);
+        });
+    }
+
     public PackChat(String version, boolean wits) {
         // Placing a template does not register a structure start in the flat world.
         this(version, wits ? "wits" : "pack-chat", wits ? "wits" : "colorwheel",

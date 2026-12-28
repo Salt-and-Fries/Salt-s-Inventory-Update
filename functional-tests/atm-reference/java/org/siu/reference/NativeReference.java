@@ -898,6 +898,7 @@ final class NativeReference {
                     () -> worldFrame(phase.label)));
             if (phase != CloudGlass.CLEAR) inventory(phase.label + "-gear", 9);
         }
+        if (plan.scenario.equals("moddiff")) query(PackChat.modList(plan.minecraft));
         if (plan.scenario.equals("atm10") || plan.scenario.equals("colorwheel")) query(new PackChat(plan.minecraft, false));
         steps.add(new Step("resource-pack-reload", () -> pending = mc.reloadResourcePacks(),
                 () -> !Client.overlay(mc), 15, () -> {}));

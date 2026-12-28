@@ -13494,6 +13494,10 @@ public final class InWorldGameplayHarness {
                 }
                 return;
             }
+            if (SCENARIO.equals("moddiff")) {
+                DiscoveryProbe.query(PackChat.modList(VersionInfo.MINECRAFT_VERSION));
+                return;
+            }
             if (SCENARIO.equals("colorwheel")) {
                 DiscoveryProbe.query(new PackChat(VersionInfo.MINECRAFT_VERSION, false));
                 return;

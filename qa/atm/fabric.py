@@ -638,6 +638,9 @@ def selection(mc, scenario):
     elif scenario == "modonomicon":
         from . import modonomicon
         files = [modonomicon.PINS[mc]["fabric"]]
+    elif scenario == "moddiff":
+        from . import moddiff
+        files = moddiff.inputs(mc, "fabric")
     elif scenario == "cropfood":
         from . import cropguide
         files = cropguide.food(mc, "fabric")
