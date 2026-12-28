@@ -13462,7 +13462,7 @@ public final class InWorldGameplayHarness {
                             () -> nativeScreen() == null && sessions().isEmpty(), () -> {}, 6);
                 };
                 if (SCENARIO.equals("cropfood")) {
-                    PatchouliFixture.noReader(driver, mc, VersionInfo.MINECRAFT_VERSION,
+                    PatchouliFixture.noReader(driver, () -> mc, VersionInfo.MINECRAFT_VERSION,
                             (net.minecraft.world.item.Item) registryValue("ITEM", PatchouliFixture.CROPS.item()),
                             (net.minecraft.world.item.Item) registryValue("ITEM", PatchouliFixture.CROPS.sample()),
                             () -> nativeScreen() == null, tooltip, true);
@@ -13650,7 +13650,7 @@ public final class InWorldGameplayHarness {
                 }
                 return;
             }
-            if (SCENARIO.equals("frontmenu") || SCENARIO.equals("lobby") || SCENARIO.equals("memoryprompt")) {
+            if (SCENARIO.equals("frontmenu") || SCENARIO.equals("lobby") || SCENARIO.equals("memoryprompt") || SCENARIO.equals("shaderoptions")) {
                 add("front-joined", () -> InventoryDesktopScreen.openOrToggleInventory(mc),
                         () -> windowKind("INVENTORY") != null && overlay() == null,
                         InWorldGameplayHarness::closeWindows, 10);

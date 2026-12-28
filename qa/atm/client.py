@@ -77,6 +77,7 @@ PANELS["oracle"] = oracle
 PANELS["cropguide"] = cropguide
 PANELS["cropfood"] = cropguide.NoReader
 PANELS["videopack"] = videopack
+PANELS["shaderoptions"] = videopack.Settings
 PANELS["videomods"] = videopack.Standalone
 PANELS["oculus"] = videopack.Oculus
 PANELS["sodiumonly"] = videopack.Sodium

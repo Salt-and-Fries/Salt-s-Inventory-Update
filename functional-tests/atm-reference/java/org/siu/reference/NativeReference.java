@@ -879,7 +879,7 @@ final class NativeReference {
                 close(name, false);
             };
             if (plan.scenario.equals("cropfood")) {
-                PatchouliFixture.noReader(driver, mc, plan.minecraft,
+                PatchouliFixture.noReader(driver, () -> mc, plan.minecraft,
                         Client.item(PatchouliFixture.CROPS.item()), Client.item(PatchouliFixture.CROPS.sample()),
                         () -> Client.screen(mc) == null, tooltip, false);
             } else if (plan.scenario.equals("entangled")) {

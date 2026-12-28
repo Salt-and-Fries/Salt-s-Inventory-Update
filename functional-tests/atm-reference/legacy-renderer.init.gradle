@@ -4,7 +4,7 @@
 gradle.beforeProject { project ->
     if (project.path != ':1.20.1:fabric') return
     if (System.getenv('RUNNER_ENVIRONMENT') != 'github-hosted'
-            || !(project.providers.gradleProperty('qaScenario').orNull in ['aether', 'colorwheel'])
+            || !(project.providers.gradleProperty('qaScenario').orNull in ['aether', 'colorwheel', 'videomods'])
             || project.providers.gradleProperty('qaMinecraft').orNull != '1.20.1'
             || project.providers.gradleProperty('qaLoader').orNull != 'fabric')
         throw new GradleException('The legacy renderer is limited to hosted Fabric 1.20.1 profiles using Sodium 0.5.13')

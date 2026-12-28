@@ -76,13 +76,14 @@ public final class PatchouliFixture {
         }
     }
 
-    public static void noReader(HostedSteps steps, Minecraft mc, String version, Item guide, Item food,
+    public static void noReader(HostedSteps steps, java.util.function.Supplier<Minecraft> client, String version, Item guide, Item food,
                                 BooleanSupplier world, BiConsumer<String, Runnable> tooltip, boolean desktop) {
         // The native route is scheduled before connecting. Resolve the player at step execution.
         class Inventory {
             CompletableFuture<Boolean> pending;
 
             void inspect(boolean seed) {
+                var mc = client.get();
                 var server = mc.getSingleplayerServer();
                 var id = mc.player.getUUID();
                 pending = CompletableFuture.supplyAsync(() -> {
@@ -93,14 +94,15 @@ public final class PatchouliFixture {
             }
 
             boolean synced() {
-                return pending.isDone() && pending.join() && ready(mc.player, guide, food);
+                return pending.isDone() && pending.join() && ready(client.get().player, guide, food);
             }
         }
         var state = new Inventory();
         steps.add("crop-reader-seed", () -> state.inspect(true), state::synced, () -> {}, 8);
-        steps.add("crop-reader-use", () -> mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND),
-                () -> world.getAsBoolean() && ready(mc.player, guide, food), () -> {}, 12);
+        steps.add("crop-reader-use", () -> client.get().gameMode.useItem(client.get().player, InteractionHand.MAIN_HAND),
+                () -> world.getAsBoolean() && ready(client.get().player, guide, food), () -> {}, 12);
         tooltip.accept("crop-reader", () -> {
+            var mc = client.get();
             String hint = "Guide unavailable without Patchouli";
             var lines = Screen.getTooltipFromItem(mc, mc.player.getMainHandItem());
             if (lines.stream().filter(line -> hint.equals(line.getString())).count() != (desktop ? 1 : 0)

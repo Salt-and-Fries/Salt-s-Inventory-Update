@@ -534,6 +534,7 @@ class FabricFixtureTests(unittest.TestCase):
                     self.assertEqual(set(expected), {"fabric-api", "fabricloader", "sodium", "sodium-extra"})
                     self.assertEqual(reference.blocks("sodiumonly", mc, loader="fabric"), {})
                 elif profile.startswith("videomods-"):
+                    self.assertEqual(bool(fabric.launch_args(profile)), mc == "1.20.1")
                     self.assertEqual(expected["fabricloader"], "0.20.1")
                     self.assertEqual(set(expected), {"fabric-api", "fabricloader", "sodium", "sodium-extra",
                                                      "iris", "iris_search", "euphoria_patcher"})

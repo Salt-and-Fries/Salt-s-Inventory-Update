@@ -30,7 +30,7 @@ public final class FrontMenu {
 
     public static boolean enabled(String scenario, String version) {
         if (titleOnly(scenario, version)) return true;
-        if (!scenario.equals("bindings")) return scenario.equals("frontmenu") || scenario.equals("lobby") || scenario.equals("memoryprompt");
+        if (!scenario.equals("bindings")) return scenario.equals("frontmenu") || scenario.equals("lobby") || scenario.equals("memoryprompt") || scenario.equals("shaderoptions");
         // Class.getResource searches just the calling module on NeoForge.
         // Resolve across modules without initializing the renderer during bootstrap.
         try {
@@ -86,6 +86,10 @@ public final class FrontMenu {
         launchToTitle(steps, resize, scenario.equals("memoryprompt"));
         if (scenario.equals("memoryprompt")) {
             steps.add("memory-title", () -> {}, this::title, () -> capture.accept("memory-title", screen()), 12);
+            return;
+        }
+        if (scenario.equals("shaderoptions")) {
+            new VideoControls(version, this::screen).settings(steps, open, name -> capture.accept(name, screen()));
             return;
         }
         if (titleOnly(scenario, version)) return;

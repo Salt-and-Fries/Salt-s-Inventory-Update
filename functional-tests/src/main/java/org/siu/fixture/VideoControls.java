@@ -13,7 +13,7 @@ import net.minecraft.client.gui.screens.PauseScreen;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 
-/** Use the real pause menu and Iris shortcut without applying a graphics preset. */
+/** Exercise renderer controls through the pause menu, shortcut and title screen. */
 public final class VideoControls {
     private final String version;
     private final Supplier<Screen> current;
@@ -76,6 +76,68 @@ public final class VideoControls {
                 () -> current.get() == shaders && packs().size() == 1 && packs().get(0).startsWith("BSL_"),
                 () -> capture.accept("video-filter"), 15);
         steps.add("video-exit", () -> shaders.onClose(), () -> current.get() == null, () -> {}, 12);
+    }
+
+    // Select the actual generated pack at the title. Keep shader compilation out of the test world.
+    void settings(HostedSteps steps, Consumer<Screen> open, Consumer<String> capture) {
+        steps.add("shader-list", () -> {
+            pause = current.get();
+            try {
+                var api = Class.forName("net.irisshaders.iris.api.v0.IrisApi");
+                var iris = api.getMethod("getInstance").invoke(null);
+                open.accept((Screen) api.getMethod("openMainIrisScreenObj", Object.class).invoke(iris, pause));
+            } catch (ReflectiveOperationException error) {
+                throw new IllegalStateException("Cannot open the Iris settings", error);
+            }
+        }, () -> is("ShaderPackScreen"), () -> shaders = current.get(), 16);
+        steps.add("shader-patched", () -> type((EditBox) member(shaders, "irisSearch$packSearchBox"), "euphoria"),
+                () -> !packs().isEmpty() && packs().stream().allMatch(name -> name.contains("Euphoria")), () -> {}, 12);
+        steps.add("shader-selected", this::selectPatchedPack, () -> {
+            Object selected = read(member(shaders, "shaderPackList"), "getSelected");
+            return selected != null && ((String) read(selected, "getPackName")).contains("Euphoria")
+                    && ((AbstractWidget) member(shaders, "screenSwitchButton")).active;
+        }, () -> capture.accept("shader-selected"), 10);
+        steps.add("shader-settings", () -> click((AbstractWidget) member(shaders, "screenSwitchButton")),
+                () -> current.get() == shaders && (boolean) member(shaders, "optionMenuOpen")
+                        && member(shaders, "shaderOptionList") != null,
+                () -> capture.accept("shader-settings"), 25);
+        steps.add("shader-bloom", () -> type((EditBox) member(shaders, "irisSearch$searchBox"), "bloom"), () -> {
+            Object options = member(shaders, "shaderOptionList");
+            return (boolean) read(options, "irisSearch$isSearchModeActive")
+                    && "bloom".equals(read(options, "irisSearch$getTypedSearchQuery"))
+                    && ((List<?>) read(options, "children")).size() > 1;
+        }, () -> capture.accept("shader-bloom"), 15);
+        steps.add("shader-return", () -> shaders.onClose(), () -> current.get() == pause, () -> {}, 10);
+        steps.add("shader-off", () -> {
+            try {
+                var api = Class.forName("net.irisshaders.iris.api.v0.IrisApi");
+                Object config = api.getMethod("getConfig").invoke(api.getMethod("getInstance").invoke(null));
+                var type = Class.forName("net.irisshaders.iris.api.v0.IrisApiConfig");
+                type.getMethod("setShadersEnabledAndApply", boolean.class).invoke(config, false);
+                if ((boolean) type.getMethod("areShadersEnabled").invoke(config))
+                    throw new IllegalStateException("Shader pack still active");
+            } catch (ReflectiveOperationException error) {
+                throw new IllegalStateException("Cannot disable shaders before world join", error);
+            }
+        }, () -> current.get() == pause, () -> {}, 12);
+    }
+
+    private void selectPatchedPack() {
+        Object list = member(shaders, "shaderPackList");
+        var entries = (List<?>) read(list, "children");
+        for (int i = 0; i < entries.size(); i++) {
+            if (!entries.get(i).getClass().getSimpleName().equals("ShaderPackEntry")) continue;
+            try {
+                var method = list.getClass().getDeclaredMethod("getRowTop", int.class);
+                method.setAccessible(true);
+                int y = (int) method.invoke(list, i);
+                HostedInput.click(shaders, version, shaders.width / 2., y + 7.);
+                return;
+            } catch (ReflectiveOperationException error) {
+                throw new IllegalStateException("Cannot locate the Euphoria pack", error);
+            }
+        }
+        throw new IllegalStateException("No Euphoria entry");
     }
 
     private List<String> packs() {

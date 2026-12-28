@@ -45,6 +45,14 @@ def stage(mc, game):
     return lock["neoforge"], expected, {"artifacts": artifacts, "shaderpacks": shaders}
 
 
+class Settings:
+    PROFILES = PROFILES
+    FRAMES = {"shader-selected", "shader-settings", "shader-bloom"}
+    CHECKS = FRAMES | {"front-scale", "shader-list", "shader-patched", "shader-return",
+                       "shader-off", "front-joined"}
+    stage = staticmethod(stage)
+
+
 # Sodium 0.9.4 excludes Iris <= 1.11.4 on these two versions. Test the
 # audited renderer pair separately, and the compatible pair with Iris.
 IRIS_RENDERERS = json.loads(Path(__file__).with_name("iris-renderers.json").read_bytes())

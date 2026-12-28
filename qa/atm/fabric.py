@@ -234,7 +234,7 @@ def launch_args(profile):
     if profile in {f"fzzy-{mc}-fabric" for mc in KOTLIN_NAMED}:
         # Fabric Language Kotlin already supplies the exact language runtime.
         return ["-Pkotlin.stdlib.default.dependency=false"]
-    if profile in ("aether-1.20.1-fabric", "colorwheel-1.20.1-fabric"):
+    if profile in ("aether-1.20.1-fabric", "colorwheel-1.20.1-fabric", "videomods-1.20.1-fabric"):
         return ["-I", "functional-tests/atm-reference/legacy-renderer.init.gradle"]
     return []
 
