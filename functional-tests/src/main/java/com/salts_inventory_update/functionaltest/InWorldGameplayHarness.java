@@ -13832,6 +13832,24 @@ public final class InWorldGameplayHarness {
                         && mc.player.inventoryMenu.getCarried().isEmpty(), () -> capture("journey-return"), 15);
                 return;
             }
+            if (SCENARIO.equals("leakcycle")) {
+                new org.siu.fixture.LeakCycle(VersionInfo.MINECRAFT_VERSION).schedule(InWorldGameplayHarness::add,
+                        () -> (net.minecraft.client.gui.screens.Screen) nativeScreen(),
+                        action -> server(() -> { action.accept(player()); return null; }), InWorldGameplayHarness::taskDone,
+                        () -> InventoryDesktopScreen.openOrToggleInventory(mc), () -> windowKind("INVENTORY") != null,
+                        () -> {
+                            var pos = slotPoint(DesktopPackets.PLAYER_MENU_SESSION, FtbRecipe.SLOT, windowKind("INVENTORY"));
+                            hudPointerAt(pos[0], pos[1]);
+                        }, () -> {
+                            var browser = windowKind("JEI");
+                            if (browser == null) return false;
+                            var category = call(screen(), "selectedRecipeBrowserCategory", browser);
+                            return category != null && JeiTabs.CRAFT.owner.equals(call(category, "category").getClass().getName())
+                                    && !((List<?>) call(screen(), "visibleJeiRecipePlacements", browser, category)).isEmpty();
+                        }, InWorldGameplayHarness::closeWindows, () -> nativeScreen() == null && sessions().isEmpty(),
+                        InWorldGameplayHarness::capture);
+                return;
+            }
             if (SCENARIO.equals("notices") || SCENARIO.equals("noticecatalog")) {
                 new org.siu.fixture.ToastLayers(VersionInfo.MINECRAFT_VERSION).schedule(InWorldGameplayHarness::add,
                         () -> InventoryDesktopScreen.openOrToggleInventory(mc), () -> windowKind("INVENTORY") != null

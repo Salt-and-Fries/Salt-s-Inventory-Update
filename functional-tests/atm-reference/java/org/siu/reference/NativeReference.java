@@ -563,6 +563,21 @@ final class NativeReference {
                     && mc.player.containerMenu == mc.player.inventoryMenu && mc.player.inventoryMenu.getCarried().isEmpty(),
                     15, () -> worldFrame("journey-return")));
         }
+        if (plan.scenario.equals("leakcycle")) {
+            new org.siu.fixture.LeakCycle(plan.minecraft).schedule(
+                    (name, start, ready, verify, ticks) -> steps.add(new Step(name, start, ready, ticks, verify)),
+                    () -> Client.screen(mc), this::server, () -> pending.isDone(),
+                    () -> Client.screen(mc, new InventoryScreen(mc.player)), () -> Client.screen(mc) instanceof InventoryScreen,
+                    () -> point(FtbRecipe.SLOT), () -> JeiLookup.selected(Client.screen(mc), JeiTabs.CRAFT.owner),
+                    () -> {
+                        Client.screen(mc).onClose();
+                        require(Client.screen(mc) instanceof InventoryScreen, "JEI lost its inventory parent");
+                        containerScreen().onClose();
+                    }, () -> Client.screen(mc) == null, name -> {
+                        if (Client.screen(mc) == null) worldFrame(name);
+                        else captureStandalone(name, "");
+                    });
+        }
         if (plan.scenario.equals("notices") || plan.scenario.equals("noticecatalog")) {
             new org.siu.fixture.ToastLayers(plan.minecraft).schedule(
                     (name, start, ready, verify, ticks) -> steps.add(new Step(name, start, ready, ticks, verify)),
