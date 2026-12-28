@@ -73,7 +73,16 @@ public final class NativeWindowsMixinPlugin implements IMixinConfigPlugin {
     @Override public void onLoad(String name){}
     @Override public String getRefMapperConfig(){return null;}
     @Override public void acceptTargets(Set<String> mine,Set<String> others){}
-    @Override public List<String> getMixins(){return null;}
+    @Override public List<String> getMixins() {
+        var loader = net.fabricmc.loader.api.FabricLoader.getInstance();
+        if (loader.getEnvironmentType() == net.fabricmc.api.EnvType.CLIENT
+                && loader.getModContainer("memorysettings")
+                .map(mod -> mod.getMetadata().getVersion().getFriendlyString().equals("1.20.1-6.0"))
+                .orElse(false)) {
+            return List.of("MemorySettingsReloadMixin");
+        }
+        return List.of();
+    }
     @Override public void preApply(String t,ClassNode n,String m,IMixinInfo i){}
     @Override public void postApply(String target,ClassNode node,String mixin,IMixinInfo info) {
         if (!mixin.endsWith(".AccessoriesVertexConsumerMixin")) return;
