@@ -98,6 +98,7 @@
   ],
   "client": [
     "ObservableNormalizationMixin",
+    "UnifiedRecipeTooltipMixin",
     "ReliquaryBeltMixin",
     "TrophyEditorMixin",
     "TrophySubjectMixin",

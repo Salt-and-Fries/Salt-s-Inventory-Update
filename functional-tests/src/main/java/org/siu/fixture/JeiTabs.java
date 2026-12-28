@@ -29,7 +29,7 @@ public enum JeiTabs {
             "com.buuz135.smithingtemplateviewer.jei.JEISmithingViewerCategory"),
     LOOT(Items.ROTTEN_FLESH, false, "cy.jdkdigital.jeistuff.jei.LootCategory"),
     TRADE(Items.EMERALD, false, "cy.jdkdigital.jeistuff.jei.TradeCategory"),
-    FIREWORK(Items.FIREWORK_ROCKET, false, "cy.jdkdigital.jeistuff.jei.FireworkCategory"),
+    FIREWORK(Items.PAPER, true, "cy.jdkdigital.jeistuff.jei.FireworkCategory"),
     FLUID(Items.OBSIDIAN, false, "cy.jdkdigital.jeistuff.jei.FluidInteractionCategory"),
     ORE(Items.DIAMOND_ORE, false, "cy.jdkdigital.jeistuff.jei.OreCategory"),
     UNIFIED(Items.DIAMOND_HORSE_ARMOR, false, "mezz.jei.library.plugins.vanilla.crafting.CraftingRecipeCategory"),

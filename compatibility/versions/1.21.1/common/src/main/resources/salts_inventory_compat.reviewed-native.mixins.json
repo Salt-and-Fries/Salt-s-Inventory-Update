@@ -118,6 +118,7 @@
   ],
   "client": [
     "ObservableNormalizationMixin",
+    "UnifiedRecipeTooltipMixin",
     "EpheroArrowMixin",
     "EpheroLinkMixin",
     "ReliquaryBeltMixin",
