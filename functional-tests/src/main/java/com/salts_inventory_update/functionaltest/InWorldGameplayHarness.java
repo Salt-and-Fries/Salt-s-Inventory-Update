@@ -15192,30 +15192,41 @@ public final class InWorldGameplayHarness {
                 return inputs.size() == 1 && (boolean) call(inputs.get(0), "test", new ItemStack(ingot))
                         && dust.equals(net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(result.getItem()).toString());
             }), InWorldGameplayHarness::taskDone, () -> check(label + "-ingredients", Boolean.TRUE.equals(task.join())), 5);
-            add(label, () -> {
-                var window = windowKind("JEI");
-                call(screen(), "setJeiSearchText", window, "");
-                var access = com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserBridge.access();
-                var output = new ItemStack((net.minecraft.world.item.Item) registryValue("ITEM", dust));
-                call(screen(), "enterJeiRecipeView", window, access.entryForItemStack(output),
-                        com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserMode.RECIPES);
-                var categories = (List<?>) field(window, "jeiRecipeCategories");
-                var crushing = categories.stream().filter(c -> call(c, "category").getClass().getName()
-                        .equals("com.klikli_dev.occultism.integration.jei.impl.recipes.CrushingRecipeCategory"))
-                        .findFirst().orElseThrow(() -> new IllegalStateException("No crushing category for " + dust));
-                call(screen(), "selectRecipeBrowserCategory", window, crushing);
-            }, () -> {
-                var window = windowKind("JEI");
-                var category = call(screen(), "selectedRecipeBrowserCategory", window);
-                for (var placement : (List<?>) call(screen(), "visibleJeiRecipePlacements", window, category)) {
-                    var holder = call(call(placement, "recipe"), "recipe");
-                    if (recipeId.equals(call(holder, "id").toString())) return true;
-                }
-                return false;
-            }, () -> capture(label), 12);
-            add(label + "-close", () -> call(screen(), "leaveJeiRecipeView", windowKind("JEI")),
-                    () -> windowKind("JEI") != null && carried() == 0, () -> {}, 5);
+            packRecipe(label, dust, com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserMode.RECIPES,
+                    "com.klikli_dev.occultism.integration.jei.impl.recipes.CrushingRecipeCategory",
+                    holder -> recipeId.equals(call(holder, "id").toString()));
         }
+        var uses = com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserMode.USES;
+        String infusing = "quek.undergarden.compat.jei.category.InfusingJEIRecipeCategory";
+        packRecipe("pack-infuser-conversion", "undergarden:gronglet", uses, infusing,
+                recipe -> recipe.getClass().getName().equals("quek.undergarden.recipe.InfuserConversionRecipe"));
+        packRecipe("pack-infuser-armor", "minecraft:iron_chestplate", uses, infusing,
+                recipe -> recipe.getClass().getName().equals("quek.undergarden.recipe.ItemInfusingRecipe"));
+    }
+
+    private static void packRecipe(String label, String item,
+            com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserMode mode,
+            String categoryClass, java.util.function.Predicate<Object> matches) {
+        add(label, () -> {
+            var window = windowKind("JEI");
+            call(screen(), "setJeiSearchText", window, "");
+            var access = com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserBridge.access();
+            var stack = new ItemStack((net.minecraft.world.item.Item) registryValue("ITEM", item));
+            call(screen(), "enterJeiRecipeView", window, access.entryForItemStack(stack), mode);
+            var categories = (List<?>) field(window, "jeiRecipeCategories");
+            var selected = categories.stream().filter(c -> call(c, "category").getClass().getName().equals(categoryClass))
+                    .findFirst().orElseThrow(() -> new IllegalStateException("Missing " + categoryClass + " for " + item));
+            call(screen(), "selectRecipeBrowserCategory", window, selected);
+        }, () -> {
+            var window = windowKind("JEI");
+            var category = call(screen(), "selectedRecipeBrowserCategory", window);
+            for (var placement : (List<?>) call(screen(), "visibleJeiRecipePlacements", window, category)) {
+                if (matches.test(call(call(placement, "recipe"), "recipe"))) return true;
+            }
+            return false;
+        }, () -> capture(label), 12);
+        add(label + "-close", () -> call(screen(), "leaveJeiRecipeView", windowKind("JEI")),
+                () -> windowKind("JEI") != null && carried() == 0, () -> {}, 5);
     }
 
     private static void equipmentKey(String code) {

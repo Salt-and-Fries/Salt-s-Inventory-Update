@@ -292,3 +292,6 @@ config="salts_inventory_compat.simplebackups.mixins.json"
 
 [[mixins]]
 config="salts_inventory_compat.borderless.mixins.json"
+
+[[mixins]]
+config="salts_inventory_compat.undergarden.mixins.json"

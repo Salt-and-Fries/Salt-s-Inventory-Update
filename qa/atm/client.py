@@ -2942,6 +2942,9 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
             for metal in ("draconium", "awakened_draconium"):
                 frames.add("pack-crush-" + metal)
                 required.update("pack-crush-" + metal + step for step in ("", "-server", "-ingredients", "-close"))
+            for label in ("pack-infuser-conversion", "pack-infuser-armor"):
+                frames.add(label)
+                required.update({label, label + "-close"})
             frames.update(colorwheel.FRAMES)
             required.update(colorwheel.CHECKS)
             if loaded.get("botanypotsmystical") != "21.1.12":
