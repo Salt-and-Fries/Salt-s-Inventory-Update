@@ -480,6 +480,8 @@ def selection(mc, scenario):
     elif scenario == "modreports":
         from . import modreports
         files = modreports.inputs(mc, "fabric")
+        if mc in MCJTY_API:
+            target["qa_runtime"]["fabric_api"] = MCJTY_API[mc]
     elif scenario == "camp":
         from . import camp
         files = camp.inputs(mc, "fabric")
@@ -665,7 +667,7 @@ def selection(mc, scenario):
         files = [target["integrations"][name] for name in FEATURES[scenario]]
         release, filename, digest = CONFIG_PORT[mc]
         files.append({"project_id": "ohNO6lps", "version_id": release, "filename": filename, "sha512": digest})
-    if scenario in ("villages", "editors", "camp") and mc == "1.21.1":
+    if scenario in ("villages", "editors", "camp", "modreports") and mc == "1.21.1":
         # Cristel Lib needs 0.116.12 or later and Repurposed Structures needs 0.116.14.
         target["qa_runtime"]["fabric_api"] = "0.116.14+1.21.1"
     provided = {"P7dR8mSH", *(f["project_id"] for f in files)}  # Loom supplies Fabric API.

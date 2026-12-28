@@ -515,6 +515,10 @@ class FabricFixtureTests(unittest.TestCase):
                     if mc not in ("1.20.1", "1.21.11"):
                         modules.add("incontrol")
                     self.assertEqual(set(expected), modules)
+                    if mc == "1.21.1":
+                        self.assertEqual(expected["fabric-api"], "0.116.14+1.21.1")
+                    if mc in fabric.MCJTY_API:
+                        self.assertEqual(expected["fabric-api"], fabric.MCJTY_API[mc])
                     self.assertEqual(reference.blocks("modreports", mc, loader="fabric"), {})
                 elif profile.startswith("camp-"):
                     modules = {"fabric-api", "fabricloader", "repurposed_structures", "midnightlib", "modmenu"}

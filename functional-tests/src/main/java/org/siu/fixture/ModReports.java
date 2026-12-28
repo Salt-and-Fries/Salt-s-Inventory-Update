@@ -28,7 +28,7 @@ public record ModReports(String version, boolean fabric) {
         String action = pause ? "pause" : "unpause";
         String name = pause ? "report-paused" : "report-resumed";
         // The packet changes the HUD independently of chat feedback.
-        query.accept(new PackChat(version, "report-" + action, "simplebackups", "/backup " + action, (Component) null));
+        query.accept(new PackChat(version, "report-" + action, "simplebackups", "/simplebackups backup " + action, (Component) null));
         steps.add(name, () -> {}, () -> paused() == pause, () -> frame.accept(name), 10);
     }
 
