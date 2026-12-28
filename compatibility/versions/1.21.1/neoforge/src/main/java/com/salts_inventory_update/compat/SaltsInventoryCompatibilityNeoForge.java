@@ -1,6 +1,8 @@
 package com.salts_inventory_update.compat;
 import com.salts_inventory_update.compat.nativewindows.WrappedInventorySlots;
 import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.entity.player.ItemTooltipEvent;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
 import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
@@ -47,7 +49,15 @@ public final class SaltsInventoryCompatibilityNeoForge {
         bus.addListener((FMLCommonSetupEvent event) -> event.enqueueWork(() ->
             CompatibilityRegistrations.initialize("thaumaturge", "com.salts_inventory_update.compat.thaumaturge.Thaumometer",
                 "initialize", com.salts_inventory_update.api.integration.DesktopEnvironment::isModLoaded)));
-        bus.addListener((FMLClientSetupEvent event) -> event.enqueueWork(CompatibilityBootstrap::initializeClient));
+        bus.addListener((FMLClientSetupEvent event) -> event.enqueueWork(() -> {
+            CompatibilityBootstrap.initializeClient();
+            net.neoforged.fml.ModList.get().getModContainerById("artifacts")
+                    .filter(mod -> mod.getModInfo().getVersion().toString().equals("13.2.5"))
+                    .ifPresent(mod -> NeoForge.EVENT_BUS.addListener((ItemTooltipEvent tooltip) -> {
+                        if (tooltip.getEntity() != null && tooltip.getEntity().level().isClientSide())
+                            ArtifactToggle.append(tooltip.getItemStack(), tooltip.getToolTip());
+                    }));
+        }));
         bus.addListener((FMLClientSetupEvent event) -> event.enqueueWork(
                 com.salts_inventory_update.compat.betterblockz.BetterBlockVariants::installClient));
         bus.addListener((FMLClientSetupEvent event) -> event.enqueueWork(() ->

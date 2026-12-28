@@ -383,7 +383,7 @@ final class NativeReference {
         if (plan.scenario.equals("catalogitems")) new CreativeSearch().catalog("catalogitems", CatalogProbe.catalogItems(loaded));
         if (plan.scenario.equals("artifactgear")) {
             new CreativeSearch().catalog("artifactgear", org.siu.fixture.ArtifactGear.items());
-            new org.siu.fixture.ArtifactGear().schedule(plan.minecraft, ReferenceLoader.FABRIC,
+            new org.siu.fixture.ArtifactGear().schedule(plan.minecraft, ReferenceLoader.FABRIC, false,
                     (name, start, ready, verify, ticks) -> steps.add(new Step(name, start, ready, ticks, verify)),
                     () -> Client.screen(mc), screen -> Client.screen(mc, screen),
                     () -> Client.screen(mc, new InventoryScreen(mc.player)), () -> Client.screen(mc) instanceof InventoryScreen,

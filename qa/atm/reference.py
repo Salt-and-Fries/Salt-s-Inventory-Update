@@ -2872,7 +2872,8 @@ def verify(plan, expected, output):
         # At 1280×900 that is 3. Relics 0.12 rounds an odd auto-scale down to 2.
         # TBScreen asks for scale 16, clamped to 3 here, and restores 2 on close.
         # Magnets, Rechiseled and Redstone Pen switch to 3, then restore 2 before closing.
-        auto_scaled = ((plan["scenario"] == "relics" and label == "relics-research" and plan["minecraft"] == "1.20.1")
+        auto_scaled = ((plan["scenario"] == "relics" and label == "relics-research"
+                        and (plan["minecraft"] == "1.20.1" or expected["relics"] == "0.10.7.6"))
                        or (plan["scenario"] == "tombstone" and label in client.tombstone.PAGES)
                        or (plan["scenario"] == "circuitry" and label in ("pen-large", "pen-last"))
                        or (plan["scenario"] == "aetree" and label == "ae2-tree-scale-3")

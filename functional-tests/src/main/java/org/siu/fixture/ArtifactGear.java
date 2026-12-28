@@ -25,7 +25,7 @@ public final class ArtifactGear {
                 "night vision goggles", false));
     }
 
-    public void schedule(String version, boolean fabric, HostedSteps steps, Supplier<?> current, Consumer<Screen> show,
+    public void schedule(String version, boolean fabric, boolean desktop, HostedSteps steps, Supplier<?> current, Consumer<Screen> show,
                          Runnable inventory, BooleanSupplier ready, Runnable hover, Runnable close,
                          Consumer<Consumer<ServerPlayer>> server, BooleanSupplier done, Consumer<String> capture) {
         var mc = Minecraft.getInstance();
@@ -47,8 +47,10 @@ public final class ArtifactGear {
             var lines = Screen.getTooltipFromItem(mc, stack);
             String hint = Component.translatable("artifacts.tooltip.toggle_keymapping",
                     toggle.getTranslatedKeyMessage()).getString();
-            if (stack.isEmpty() || lines.stream().filter(c -> c.getString().contains(hint)).count() != 1)
-                throw new IllegalStateException("Expected one " + hint + " in " + lines);
+            // Both pinned 1.21.1 originals test the logical side backwards.
+            int count = version.equals("1.21.1") && !desktop ? 0 : 1;
+            if (stack.isEmpty() || lines.stream().filter(c -> c.getString().contains(hint)).count() != count)
+                throw new IllegalStateException("Expected " + count + " copies of " + hint + " in " + lines);
             capture.accept("artifact-toggle");
         }, 12);
         steps.add("artifact-stow", () -> {

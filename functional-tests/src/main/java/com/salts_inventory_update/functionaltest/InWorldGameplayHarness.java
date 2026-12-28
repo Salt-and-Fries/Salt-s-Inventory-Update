@@ -13435,7 +13435,7 @@ public final class InWorldGameplayHarness {
             }
             if (SCENARIO.equals("artifactgear")) {
                 addCatalog("artifactgear", org.siu.fixture.ArtifactGear.items());
-                new org.siu.fixture.ArtifactGear().schedule(VersionInfo.MINECRAFT_VERSION, loadedMods().containsKey("fabricloader"),
+                new org.siu.fixture.ArtifactGear().schedule(VersionInfo.MINECRAFT_VERSION, loadedMods().containsKey("fabricloader"), true,
                         InWorldGameplayHarness::add, InWorldGameplayHarness::nativeScreen, InWorldGameplayHarness::setNativeScreen,
                         () -> InventoryDesktopScreen.openOrToggleInventory(mc), () -> windowKind("INVENTORY") != null,
                         () -> { var p = hudPoint(0); hudPointerAt(p[0], p[1]); }, InWorldGameplayHarness::closeWindows,
