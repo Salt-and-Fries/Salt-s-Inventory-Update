@@ -212,9 +212,10 @@ public final class CatalogProbe {
 
     public int resultIndex() { return resultIndex; }
 
-    /** The gem shares a name with its storage block and Blue Bricks also matches Matte Blue Bricks. */
+    /** Names and tooltip text can match several entries, including blocks that mention the wand. */
     public boolean locate(java.util.function.IntFunction<ItemStack> result) {
-        if (!label.equals("xycraft_world") && !label.equals("xycraft_override") && !label.equals("luminax"))
+        if (!label.equals("xycraft_world") && !label.equals("xycraft_override")
+                && !label.equals("luminax") && !label.equals("crystalix"))
             return found(result.apply(0));
         var visible = new ArrayList<String>();
         int selected = -1;

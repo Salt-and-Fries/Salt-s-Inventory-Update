@@ -188,3 +188,54 @@ category page, so use the search frames for tooltip comparisons.
 | 26.1.2 | NeoForge | [52288386899](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52288386899) | [52288381954](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52288381954) | [52289759693](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52289759693) |
 | 26.3 | NeoForge | [52288367129](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52288367129) | [52288361661](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52288361661) | [52289764520](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52289764520) |
 
+
+## Iron Jetpacks
+
+The 1.21.1 original has a blue Iron Jetpacks line under the Creative
+Jetpack title. In [52288330545](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52288330545) SIU lost that line even though equipment and
+server controls worked. Copying a stack can change item components such
+as rarity. At `4662aea11`, a Creative hit keeps the original variant
+privately for tab membership. The tooltip renderer, attachments and player
+actions get an isolated copy. They cannot change the catalog entry.
+The 1.21.1 result now shows its category and the copied jetpack's magenta
+rarity title. The original search title is white. The 1.20.1 Forge
+reference has no category line for this variant. Its test requires the
+fuel and engine rows at the original offsets and checks for zero blue
+owner pixels there (448 gray fuel pixels and 416 red engine pixels in
+[52291489197](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52291489197)). This exception does not apply to NeoForge or Fabric.
+
+The separate Fabric 0.4.7 port depends on
+[Auto Config 3.4.0](https://www.curseforge.com/minecraft/mc-mods/auto-config-updated-api/files/3668220)
+as well as Cloth Config and Architectury. It builds `IronJetpacks.ITEM_GROUP`
+but omits its registry entry. Original run [52289734736](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52289734736) and desktop run
+[52289729413](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52289729413) both found no displayed category. Only for this release,
+[Compatibility on Fabric](../versions/1.20.1/fabric/src/main/java/com/salts_inventory_update/compat/SaltsInventoryCompatibilityFabric.java)
+publishes the provided instance before search indexing, unless already
+registered. This preserves its icon, order, and generated variants.
+The Fabric reference below requires an empty native search and uses a
+server-granted jetpack to test equipment. SIU must obtain it via the
+restored Creative tab and search. Both show the port's own negative
+energy sentinel on this infinite item. Run [52290896618](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52290896618) covers startup
+and Creative transfers without the optional port.
+
+Each desktop run passed 42 checks with 13 captures. Each pair has 12
+interaction frames. After the Creative pickup, return to survival and use
+the actual chest slot. Toggle engine and hover with the mod keys, check the
+server's item, open Character, turn both settings off and return the same
+jetpack to the hotbar. The world HUD in the ATM11 target shows fuel and
+throttle with both indicators red at idle and green during hover. The first
+equip frame can catch the native HUD sliding in. Flight physics, progression
+and energy use by non-creative tiers are outside this comparison.
+
+| Minecraft | Loader | Original | Packaged SIU | Paired frames |
+| --- | --- | --- | --- | --- |
+| 1.20.1 | Forge | [52288355655](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52288355655) | [52291489197](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52291489197) | [52292639476](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52292639476) |
+| 1.21.1 | NeoForge | [52288335593](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52288335593) | [52290209465](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52290209465) | [52291271810](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52291271810) |
+| 26.1.2 | NeoForge | [52288345922](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52288345922) | [52290219355](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52290219355) | [52291277117](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52291277117) |
+| 1.20.1 | Fabric | [52290891303](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52290891303) | [52290885748](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52290885748) | [52291748320](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52291748320) |
+
+
+The shared Creative change also passed catalog isolation, nested hover and
+category tests ([52290194638](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52290194638), [52290189284](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52290189284), [52290199609](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52290199609)), tooltip integration
+on 1.21.1, 26.1.2 and 26.3 ([52290224242](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52290224242), [52290229447](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52290229447), [52290234346](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52290234346)), and
+the 1.21.11 and 26.2 Fabric catalog scenarios ([52290239122](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52290239122), [52290244136](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52290244136)).
