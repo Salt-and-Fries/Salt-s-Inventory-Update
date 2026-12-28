@@ -159,7 +159,7 @@ class FabricFixtureTests(unittest.TestCase):
                                       "227639": "twilightforest", "1294777": "exoconfig"})
                     if profile.startswith(("compasses-", "compasssaved-")):
                         names.update({"252848": "naturescompass", "491794": "explorerscompass", "419699": "architectury"})
-                    if profile.startswith(("macaw-", "building-", "catalogitems-", "configured-", "settinglibs-", "fzzy-", "terrain-", "editors-", "libhooks-", "worldflow-", "drawlayers-", "statuslayers-", "journey-", "glassbrush-", "camp-", "modreports-", "shrink-", "carrytools-", "lobby-", "memoryprompt-", "skyedit-", "cropguide-", "cropfood-", "moddiff-", "videomods-", "sodiumonly-", "oracle-", "displaymods-", "visualsettings-", "moonoptions-", "modoptions-")):
+                    if profile.startswith(("scriptmenus-", "macaw-", "building-", "catalogitems-", "configured-", "settinglibs-", "fzzy-", "terrain-", "editors-", "libhooks-", "worldflow-", "drawlayers-", "statuslayers-", "journey-", "glassbrush-", "camp-", "modreports-", "shrink-", "carrytools-", "lobby-", "memoryprompt-", "skyedit-", "cropguide-", "cropfood-", "moddiff-", "videomods-", "sodiumonly-", "oracle-", "displaymods-", "visualsettings-", "moonoptions-", "modoptions-")):
                         mod = pin["mod"]
                     if profile.startswith(("unified-", "jeitabs-", "milltabs-", "kinetic-", "tidetabs-", "artifactgear-", "mobgear-", "observable-", "jetpacks-", "edgelights-")) and "mod" in pin:
                         mod = pin["mod"]
@@ -696,6 +696,9 @@ class FabricFixtureTests(unittest.TestCase):
                         components.add("regions_unexplored")
                     self.assertEqual(set(expected), components)
                     self.assertEqual(set(reference.blocks("terrain", mc, loader="fabric")), set())
+                elif profile.startswith("scriptmenus-"):
+                    self.assertEqual(set(expected), {"fabric-api", "fabricloader", "kubejs", "rhino", "architectury"})
+                    self.assertEqual(reference.blocks("scriptmenus", mc, loader="fabric"), {})
                 elif profile.startswith("editors-"):
                     if mc in ("26.2", "26.3"):
                         self.assertEqual(expected["fabricloader"], "0.20.1")

@@ -1,10 +1,52 @@
 package com.salts_inventory_update.compat.nativewindows;
 
+import com.salts_inventory_update.api.integration.DesktopEnvironment;
+import com.salts_inventory_update.api.server.desktop.DesktopServerApi;
+import com.salts_inventory_update.api.server.desktop.DesktopServerWindowHandler;
+import com.salts_inventory_update.compat.CompatibilityRegistrations;
+import java.util.List;
 import java.util.Set;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.inventory.AbstractContainerMenu;
 
 /** Books and selectors own their full-screen lifecycle. Only physical inventories can be hosted. */
 final class NativeOnlyMenus {
     private NativeOnlyMenus() { }
+
+    static final List<String> SCRIPT_MODS = List.of("kubejs", "kubegroovy");
+
+    // These menus send action icons in vanilla chest slots. Scripted menus can
+    // even replace the inventory rows temporarily and restore them on close.
+    private static final Set<String> SELECTORS = Set.of(
+            "eu.pb4.polymer.core.impl.ui.MicroUi$InternalScreenHandler",
+            "dev.latvian.mods.kubejs.gui.chest.CustomChestMenu",
+            "dev.uncandango.kubegroovy.gui.chest.CustomChestMenu");
+
+    static void install() {
+        for (String id : IDS) guard(id, false);
+        boolean selectors = DesktopEnvironment.isModLoaded("polymer-core");
+        for (String mod : SCRIPT_MODS) {
+            if (!DesktopEnvironment.isModLoaded(mod)) continue;
+            selectors = true;
+            // The separate inventory API uses a real container and sends the grid
+            // dimensions in the opening buffer. Keep the publisher's quick move.
+            CompatibilityRegistrations.register(mod, () ->
+                    NativeMenuSupport.bindNative(NativeMenuSupport.type(mod + ":menu"), true));
+        }
+        if (selectors) {
+            for (int rows = 1; rows <= 6; rows++) guard("minecraft:generic_9x" + rows, true);
+        }
+    }
+
+    private static void guard(String id, boolean allowStorage) {
+        var type = NativeMenuSupport.type(id);
+        if (type == null || DesktopServerApi.findWindowHandler(type) != null) return;
+        DesktopServerApi.registerWindow(type, new DesktopServerWindowHandler<AbstractContainerMenu, Void>() {
+            @Override public boolean supports(ServerPlayer player, AbstractContainerMenu menu) {
+                return allowStorage && !SELECTORS.contains(menu.getClass().getName());
+            }
+        });
+    }
 
     static final Set<String> IDS = Set.of(
         // A computer requires both the live player menu and native terminal focus.

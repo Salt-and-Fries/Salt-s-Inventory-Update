@@ -110,6 +110,7 @@ terrain-1.21.11-fabric
 terrain-26.1.2-fabric
 terrain-26.2-fabric
 terrain-26.3-fabric
+scriptmenus-1.20.1-fabric
 editors-1.20.1-fabric
 editors-1.21.1-fabric
 editors-1.21.11-fabric

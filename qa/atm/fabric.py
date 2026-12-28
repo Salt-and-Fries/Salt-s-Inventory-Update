@@ -542,6 +542,9 @@ def selection(mc, scenario):
     elif scenario == "worldflow":
         from . import worldflow
         files = worldflow.inputs(mc, "fabric")
+    elif scenario == "scriptmenus":
+        from . import scriptmenus
+        files = scriptmenus.fabric_pins(mc)
     elif scenario == "libhooks":
         from . import libhooks
         files = libhooks.inputs(mc, "fabric")

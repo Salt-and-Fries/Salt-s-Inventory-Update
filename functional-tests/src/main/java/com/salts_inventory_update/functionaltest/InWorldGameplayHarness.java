@@ -13632,6 +13632,29 @@ public final class InWorldGameplayHarness {
                         InWorldGameplayHarness::taskDone, InWorldGameplayHarness::capture);
                 return;
             }
+            if (SCENARIO.equals("scriptmenus") || SCENARIO.equals("groovymenus")) {
+                new org.siu.fixture.ScriptMenus(VersionInfo.MINECRAFT_VERSION, SCENARIO.equals("groovymenus")) {
+                    protected net.minecraft.client.gui.screens.Screen mcScreen() {
+                        return (net.minecraft.client.gui.screens.Screen) nativeScreen();
+                    }
+                    protected net.minecraft.world.inventory.AbstractContainerMenu storage() {
+                        return singleNativeWindow() && mc.player.containerMenu == mc.player.inventoryMenu
+                                ? activeSession.menu() : null;
+                    }
+                    protected void hover(int index) {
+                        var point = slotPoint(index);
+                        hudPointerAt(point[0], point[1]);
+                    }
+                    protected void move(int index) {
+                        var point = slotPoint(index);
+                        HostedInput.shiftClick(screen(), VersionInfo.MINECRAFT_VERSION, point[0], point[1]);
+                    }
+                    protected void closeStorage() { closeWindows(); }
+                    protected void capture(String label) { InWorldGameplayHarness.capture(label); }
+                }.schedule(InWorldGameplayHarness::add, action -> server(() -> { action.accept(player()); return null; }),
+                        InWorldGameplayHarness::taskDone);
+                return;
+            }
             if (SCENARIO.equals("merry")) {
                 var holiday = new org.siu.fixture.MerryMaking(VersionInfo.MINECRAFT_VERSION);
                 addCatalog("merry", holiday.items());

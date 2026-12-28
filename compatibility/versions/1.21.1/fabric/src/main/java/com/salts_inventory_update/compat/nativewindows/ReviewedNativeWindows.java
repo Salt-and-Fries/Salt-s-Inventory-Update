@@ -129,24 +129,7 @@ public final class ReviewedNativeWindows {
         CompatibilityRegistrations.register("mowziesmobs", MowzieInventories::initializeCommon);
         CompatibilityRegistrations.register("mowziesmobs", MowzieTradeActions::initialize);
         CompatibilityRegistrations.register("smallships", SmallShipsActions::initialize);
-        DesktopEnvironment.onServerStarting(server -> {
-            var nativeTypes = new HashSet<>(NATIVE_ONLY);
-            // Polymer's MicroUi presents category/action icons in chest cells;
-            // it is a native browser, not a physical storage container.
-            if (DesktopEnvironment.isModLoaded("polymer-core"))
-                for (int rows = 1; rows <= 6; rows++) nativeTypes.add("minecraft:generic_9x" + rows);
-            for (String id : nativeTypes) {
-                var type = NativeMenuSupport.type(id);
-                if (type != null && DesktopServerApi.findWindowHandler(type) == null)
-                    DesktopServerApi.registerWindow(type, new DesktopServerWindowHandler<AbstractContainerMenu,Void>() {
-                        @Override public boolean supports(net.minecraft.server.level.ServerPlayer player, AbstractContainerMenu menu) {
-                            var key = BuiltInRegistries.MENU.getKey(menu.getType());
-                            return key != null && !NATIVE_ONLY.contains(key.toString())
-                                && !menu.getClass().getName().equals("eu.pb4.polymer.core.impl.ui.MicroUi$InternalScreenHandler");
-                        }
-                    });
-            }
-        });
+        DesktopEnvironment.onServerStarting(server -> NativeOnlyMenus.install());
     }
     // Fuel and coolant must take precedence over the nine unrestricted ingredient slots.
     private static void bindAlloyFurnace() {
@@ -422,6 +405,11 @@ public final class ReviewedNativeWindows {
         ReviewedEntityInventories.initializeClient();
         CompatibilityRegistrations.register("supplementaries", SupplementariesTrading::initializeClient);
         CompatibilityRegistrations.register("mowziesmobs", MowzieInventories::initializeClient);
+        for (String mod : NativeOnlyMenus.SCRIPT_MODS) {
+            if (DesktopEnvironment.isModLoaded(mod))
+                CompatibilityRegistrations.register(mod, () ->
+                    NativeWindowPolish.install(mod, mod + ":menu", NativeWindowPolish::slots));
+        }
         // Safe uses the vanilla chest screen with a custom menu type. Match
         // the exact menu, not Minecraft's mapping-dependent screen class name.
         CompatibilityRegistrations.register("supplementaries", () ->

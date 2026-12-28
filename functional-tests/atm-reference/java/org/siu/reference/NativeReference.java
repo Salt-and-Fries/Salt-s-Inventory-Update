@@ -480,6 +480,24 @@ final class NativeReference {
                         else captureStandalone(name, "");
                     });
         }
+        if (plan.scenario.equals("scriptmenus") || plan.scenario.equals("groovymenus")) {
+            new org.siu.fixture.ScriptMenus(plan.minecraft, plan.scenario.equals("groovymenus")) {
+                protected net.minecraft.client.gui.screens.Screen mcScreen() { return Client.screen(mc); }
+                protected net.minecraft.world.inventory.AbstractContainerMenu storage() {
+                    return mc.player.containerMenu == mc.player.inventoryMenu ? null : mc.player.containerMenu;
+                }
+                protected void hover(int index) { point(index); }
+                protected void move(int index) {
+                    var slot = storage().getSlot(index);
+                    var view = containerScreen();
+                    HostedInput.shiftClick(view, plan.minecraft, (int) screenField(view, "leftPos") + slot.x + 8,
+                            (int) screenField(view, "topPos") + slot.y + 8);
+                }
+                protected void closeStorage() { containerScreen().onClose(); }
+                protected void capture(String label) { NativeReference.this.capture(label, ""); }
+            }.schedule((name, start, ready, verify, ticks) -> steps.add(new Step(name, start, ready, ticks, verify)),
+                    this::server, () -> pending.isDone());
+        }
         if (plan.scenario.equals("merry")) {
             var holiday = new org.siu.fixture.MerryMaking(plan.minecraft);
             new CreativeSearch().catalog("merry", holiday.items());
