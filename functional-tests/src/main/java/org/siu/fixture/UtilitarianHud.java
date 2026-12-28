@@ -24,27 +24,34 @@ public final class UtilitarianHud {
     public void schedule(HostedSteps steps, Consumer<Consumer<ServerPlayer>> server, BooleanSupplier done,
                          Runnable inventory, BooleanSupplier opened, Runnable hover, Runnable close,
                          BooleanSupplier returned, Consumer<String> capture) {
+        steps.add("utilitarian-ready", () -> {
+            // Omit the fixture's Creative and Survival command echoes from the armor row.
+            try {
+                var chat = WorkshopFixture.read(mc.gui, "getChat");
+                chat.getClass().getMethod("clearMessages", boolean.class).invoke(chat, false);
+            } catch (ReflectiveOperationException e) { throw new IllegalStateException("Cannot clear fixture messages", e); }
+        }, returned, () -> {}, 5);
         if (overflow) {
-            steps.add("meter-boosted", () -> server.accept(p -> change(p, true)),
+            steps.add("utilitarian-boosted", () -> server.accept(p -> change(p, true)),
                     () -> done.getAsBoolean() && returned.getAsBoolean() && matches(mc.player, true),
-                    () -> capture.accept("meter-boosted"), 25);
-            steps.add("meter-list", () -> mc.options.keyPlayerList.setDown(true),
-                    () -> listVisible() && matches(mc.player, true), () -> capture.accept("meter-list"), 15);
-            steps.add("meter-release", () -> mc.options.keyPlayerList.setDown(false), () -> !listVisible(), () -> {}, 6);
+                    () -> capture.accept("utilitarian-boosted"), 25);
+            steps.add("utilitarian-list", () -> mc.options.keyPlayerList.setDown(true),
+                    () -> listVisible() && matches(mc.player, true), () -> capture.accept("utilitarian-list"), 15);
+            steps.add("utilitarian-release", () -> mc.options.keyPlayerList.setDown(false), () -> !listVisible(), () -> {}, 6);
         }
-        steps.add("meter-open", inventory, opened, () -> {}, 8);
-        steps.add("meter-inventory", hover, () -> opened.getAsBoolean() && matches(mc.player, overflow), () -> {
+        steps.add("utilitarian-inventory-open", inventory, opened, () -> {}, 8);
+        steps.add("utilitarian-inventory", hover, () -> opened.getAsBoolean() && matches(mc.player, overflow), () -> {
             var stack = mc.player.inventoryMenu.getSlot(36).getItem();
             String description = Component.translatable("item.utilitarian.tps_meter_description").getString();
             if (description.startsWith("item.utilitarian.") || Screen.getTooltipFromItem(mc, stack).stream()
                     .filter(c -> c.getString().contains(description)).count() != 1)
                 throw new IllegalStateException("Missing TPS meter description on " + stack);
-            capture.accept("meter-inventory");
+            capture.accept("utilitarian-inventory");
         }, 10);
-        steps.add("meter-return", close, returned, () -> {}, 7);
-        if (overflow) steps.add("meter-recovered", () -> server.accept(p -> change(p, false)),
+        steps.add("utilitarian-return", close, returned, () -> {}, 7);
+        if (overflow) steps.add("utilitarian-recovered", () -> server.accept(p -> change(p, false)),
                 () -> done.getAsBoolean() && matches(mc.player, false) && !listVisible(),
-                () -> capture.accept("meter-recovered"), 25);
+                () -> capture.accept("utilitarian-recovered"), 25);
     }
 
     private boolean listVisible() {

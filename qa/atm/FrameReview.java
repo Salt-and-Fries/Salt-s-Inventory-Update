@@ -79,6 +79,7 @@ class FrameReview {
             boolean boat = label.matches("boats-([a-z]+-)?(sneak|riding|return|second|second-return)")
                 || label.matches("transmitter-(open|return)");
             boolean meter = label.startsWith("meter-");
+            boolean utilitarian = label.matches("utilitarian-(inventory|boosted|list|recovered)");
             boolean torch = label.startsWith("torch-") && !label.endsWith("-inventory");
             boolean room = label.matches("room-(guide|preview|isolated|upgrades)");
             boolean pylon = label.matches("pylon-(harvester|infusion|interdiction|expulsion|protection)(-(disabled|area|tool))?");
@@ -109,7 +110,7 @@ class FrameReview {
                         || options || catalog || scoped || attachment || solidifier || coffee || water || xyTank || foundry || drawer || furnace || transferLabel || industrial || sushi || mystical || pipe || fluxName || chargingPort || requester || frequency || enderRows || ioScene || miner || moddedConduit || label.startsWith("cloud-") || create != null || label.equals("crashed-ship")
                         || label.startsWith("energy-") || label.startsWith("collector-")
                         || label.startsWith("rf-") || refinedGrid(label) || belt || shellWheel || dyson || laserPage || label.startsWith("laser-node")
-                        || shelf || colony || ars || magica || relicHint || jewelry || astral || astralPreview || vest || aura || station || boat || meter || torch || room || pylon || pocket || starlight || coven || label.startsWith("occnet-order")
+                        || shelf || colony || ars || magica || relicHint || jewelry || astral || astralPreview || vest || aura || station || boat || meter || utilitarian || torch || room || pylon || pocket || starlight || coven || label.startsWith("occnet-order")
                         || apoth || thaum || device || bell || arcane || assembler || label.startsWith("classic-request") || scriptEditor(label)
                         || label.matches("idnet-(focus|search|rename|delete)")
                         || label.startsWith("transmog-") || label.matches("overlays-(filter|off|disabled)")
@@ -270,6 +271,7 @@ class FrameReview {
             if (vest || aura) observation = comparePortableStorage(label, a, b, missing);
             if (station) observation = compareSpellbooks(label, a, b, missing);
             if (boat) observation = compareBoat(label, a, b, missing);
+            if (utilitarian) observation = compareUtilitarian(label, a, b, missing);
             if (meter) observation = compareMeter(label, a, b, files.contains("meter-monitor.png"), missing);
             if (torch) observation = compareTorch(label, a, b, missing);
             if (room) observation = compareRoom(label, a, b, files.contains("room-guide.png"), missing);
@@ -3479,6 +3481,34 @@ class FrameReview {
         if (body.pixels != 0 || changed != 0 || title < 400 || work < 50
                 || (label.startsWith("pylon-infusion") ? range != 0 : range < 50)) missing.add(label + " " + result);
         return result;
+    }
+
+    private static String compareUtilitarian(String label, BufferedImage original, BufferedImage desktop,
+                                               java.util.List<String> missing) {
+        int before = utilitarianPixels(label, original);
+        int after = utilitarianPixels(label, desktop);
+        String result = "TPS tooltip or overflow pixels=" + before + "/" + after;
+        if (label.equals("utilitarian-recovered") ? before != 0 || after != 0 : before < 100 || before != after)
+            missing.add(label + " " + result);
+        return result;
+    }
+
+    private static int utilitarianPixels(String label, BufferedImage image) {
+        int w = image.getWidth(), h = image.getHeight();
+        boolean tip = label.equals("utilitarian-inventory");
+        boolean list = label.equals("utilitarian-list");
+        int left = tip ? 0 : list ? w / 2 - 140 : w / 2 - 184;
+        int right = tip ? w : list ? w / 2 + 140 : w / 2 - 16;
+        int top = tip ? h / 2 : list ? 0 : h - 110;
+        int bottom = tip ? h : list ? 52 : h - 60;
+        int count = 0;
+        for (int y = top; y < bottom; y++) for (int x = left; x < right; x++) {
+            int rgb = image.getRGB(x, y) & 0xffffff;
+            int r = rgb >> 16, g = rgb >> 8 & 255, b = rgb & 255;
+            // Gold description glyphs, or amber overflow sprites in the scale-two HUD and tab list.
+            if (tip ? rgb == 0xffaa00 : r > 140 && g > 70 && r > g + 12 && g > b + 38) count++;
+        }
+        return count;
     }
 
     private static String compareMeter(String label, BufferedImage a, BufferedImage b, boolean modern,

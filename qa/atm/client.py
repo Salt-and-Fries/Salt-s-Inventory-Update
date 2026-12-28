@@ -1890,9 +1890,9 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         if scenario == "utilitarian":
             frames.update(utilitarian.screens(mc))
             required.update(utilitarian.screens(mc))
-            required.add("meter-return")
+            required.add("utilitarian-return")
             if mc == "26.1.2":
-                required.add("meter-release")
+                required.add("utilitarian-release")
         if scenario == "mobgear":
             frames.update(mobgear.screens(mc, expected))
             required.update(mobgear.checks(mc, expected))

@@ -3,8 +3,8 @@ from . import catalogfiles, catalogitems, fabric
 
 PROFILES = {"1.20.1": "1.20.1-0.9.1", "1.21.1": "1.21.1-0.20.0", "26.1.2": "26.1.2-0.24.1"}
 FRAMES, CHECKS = catalogitems.transfers(("utilitarian",))
-VIEWS = {"meter-inventory": "net.minecraft.client.gui.screens.inventory.InventoryScreen"}
-OVERFLOW = {"meter-boosted": "", "meter-list": "", "meter-recovered": ""}
+VIEWS = {"utilitarian-inventory": "net.minecraft.client.gui.screens.inventory.InventoryScreen"}
+OVERFLOW = {"utilitarian-boosted": "", "utilitarian-list": "", "utilitarian-recovered": ""}
 
 
 def screens(mc):
