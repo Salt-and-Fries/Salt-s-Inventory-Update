@@ -79,6 +79,7 @@ class FrameReview {
             boolean boat = label.matches("boats-([a-z]+-)?(sneak|riding|return|second|second-return)")
                 || label.matches("transmitter-(open|return)");
             boolean meter = label.startsWith("meter-");
+            boolean pearlRules = label.equals("pearl-rules");
             boolean utilitarian = label.matches("utilitarian-(inventory|boosted|list|recovered)");
             boolean torch = label.startsWith("torch-") && !label.endsWith("-inventory");
             boolean room = label.matches("room-(guide|preview|isolated|upgrades)");
@@ -110,7 +111,7 @@ class FrameReview {
                         || options || catalog || scoped || attachment || solidifier || coffee || water || xyTank || foundry || drawer || furnace || transferLabel || industrial || sushi || mystical || pipe || fluxName || chargingPort || requester || frequency || enderRows || ioScene || miner || moddedConduit || label.startsWith("cloud-") || create != null || label.equals("crashed-ship")
                         || label.startsWith("energy-") || label.startsWith("collector-")
                         || label.startsWith("rf-") || refinedGrid(label) || belt || shellWheel || dyson || laserPage || label.startsWith("laser-node")
-                        || shelf || colony || ars || magica || relicHint || jewelry || astral || astralPreview || vest || aura || station || boat || meter || utilitarian || torch || room || pylon || pocket || starlight || coven || label.startsWith("occnet-order")
+                        || shelf || colony || ars || magica || relicHint || jewelry || astral || astralPreview || vest || aura || station || boat || meter || pearlRules || utilitarian || torch || room || pylon || pocket || starlight || coven || label.startsWith("occnet-order")
                         || apoth || thaum || device || bell || arcane || assembler || label.startsWith("classic-request") || scriptEditor(label)
                         || label.matches("idnet-(focus|search|rename|delete)")
                         || label.startsWith("transmog-") || label.matches("overlays-(filter|off|disabled)")
@@ -271,6 +272,11 @@ class FrameReview {
             if (vest || aura) observation = comparePortableStorage(label, a, b, missing);
             if (station) observation = compareSpellbooks(label, a, b, missing);
             if (boat) observation = compareBoat(label, a, b, missing);
+            if (pearlRules) {
+                int original = ruleText(a), desktop = ruleText(b);
+                observation = "Gate Pearl rule text pixels=" + original + "/" + desktop;
+                if (original < 300 || desktop != original) missing.add(label + " " + observation);
+            }
             if (utilitarian) observation = compareUtilitarian(label, a, b, missing);
             if (meter) observation = compareMeter(label, a, b, files.contains("meter-monitor.png"), missing);
             if (torch) observation = compareTorch(label, a, b, missing);
@@ -3481,6 +3487,20 @@ class FrameReview {
         if (body.pixels != 0 || changed != 0 || title < 400 || work < 50
                 || (label.startsWith("pylon-infusion") ? range != 0 : range < 50)) missing.add(label + " " + result);
         return result;
+    }
+
+    // Distinguish both the dark green Rule Changes label and bright green Enabled value
+    // from the differently colored Key Rewards text on the collapsed tooltip.
+    private static int ruleText(BufferedImage frame) {
+        int label = 0, enabled = 0;
+        for (int y = frame.getHeight() / 2; y < frame.getHeight(); y++) {
+            for (int x = frame.getWidth() / 3; x < frame.getWidth(); x++) {
+                int pixel = frame.getRGB(x, y);
+                if (colorError(pixel, 0x00aa00) <= 7) label++;
+                if (colorError(pixel, 0x55ff55) <= 7) enabled++;
+            }
+        }
+        return enabled >= 100 ? label + enabled : 0;
     }
 
     private static String compareUtilitarian(String label, BufferedImage original, BufferedImage desktop,

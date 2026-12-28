@@ -181,6 +181,7 @@ public final class CompatibilityBootstrap {
             initialize("laserio", "com.salts_inventory_update.compat.nativewindows.LaserWindows", "initializeClient");
             initialize("logisticsnetworks", "com.salts_inventory_update.compat.logistics.LogisticsWindows", "initializeClient");
             initialize("pneumaticcraft", "com.salts_inventory_update.compat.pneumatic.PneumaticWindows", "initializeClient");
+            initialize("gateways", "com.salts_inventory_update.compat.nativewindows.GatePearlFocus", "initializeClient");
             initialize("cucumber", "com.salts_inventory_update.compat.nativewindows.CucumberFocus", "initializeClient");
             initialize("extendedcrafting", "com.salts_inventory_update.compat.nativewindows.ExtendedCraftingWindows", "initializeClient");
             initialize("mysticalagriculture", "com.salts_inventory_update.compat.nativewindows.MysticalWindows", "initializeClient");
