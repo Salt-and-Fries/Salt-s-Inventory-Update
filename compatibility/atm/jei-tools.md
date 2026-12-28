@@ -72,3 +72,18 @@ Each desktop passed 23 checks with seven frames. The stat lines and values remai
 | 1.21.1 | NeoForge | [52329721626](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52329721626) | [52329714666](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52329714666) | [52330882145](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52330882145) |
 | 26.1.2 | NeoForge | [52329734186](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52329734186) | [52329728111](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52329728111) | [52330887934](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52330887934) |
 
+
+### Tree Tap, CobbleGen Galore and Hardened Armadillos
+
+The `harvesttabs` clients at `0074cd361` use the plugins' shipped data. They open uses or recipes from the inventory, select the native category, check the first recipe, hover the local slot and close with the original server stack and empty cursor. The 1.20.1 and 26.1.2 desktops each passed 25 checks with four frames. The combined 1.21.1 profile passed 45 with eight.
+
+* Tree Tap's enabled crying obsidian extraction leads to a water bucket. Its example oak log recipe is gated on a nonexistent mod. The input hover shows Crying Obsidian with an unobstructed result.
+* CobbleGen Galore shows water, the cycling generator, opposing arrows and lava. Hovering the center returns Cobblestone on both pack versions. The generator variant can differ between frames.
+* Hardened Armadillos registers information for the scute through JEI. The native information panel and SIU both display the complete exception to brushing and periodic drops. Hovering the slot shows the scute tooltip. The test checks the published instructions, without simulating animal drops.
+
+| Minecraft | Loader | Original | Packaged SIU | Paired frames |
+| --- | --- | --- | --- | --- |
+| 1.20.1 | Forge | [52332775025](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52332775025) | [52332768277](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52332768277) | [52334087820](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52334087820) |
+| 1.21.1 | NeoForge | [52332789468](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52332789468) | [52332782059](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52332782059) | [52333763713](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52333763713) |
+| 26.1.2 | NeoForge | [52332801861](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52332801861) | [52332795575](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52332795575) | [52333769894](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52333769894) |
+

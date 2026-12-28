@@ -79,3 +79,17 @@ The isolated NeoForge profile needs Patchouli from ATM10 despite Arcanist's lega
 | 1.20.1 | Forge | [52329696940](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52329696940) | [52329690984](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52329690984) | [52331095465](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52331095465) |
 | 1.21.1 | NeoForge | [52329709192](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52329709192) | [52329703567](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52329703567) | [52330876713](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52330876713) |
 
+
+### Restrictions and ConnectedTexturesMod (CTM)
+
+The ordinary Creative category, search, hotbar handoff and survival item hover work for the Glass Boots. Both upstream items (6009446 and 6009445) show an untranslated gold key on Shift and use “were” in the English header. The original captures and both desktop captures below show the difference. Compatibility now replaces only that exact misspelling and fills the absent equipment hint at language load. This applies only to Restrictions 1.20-6.0.3 and 1.21-7.0.3. Supplied translations take precedence. The player sees the three affected blocks, “Equip in the feet slot.” and the original armor bonus. Shift release returns the short prompt. Block physics are unchanged.
+
+A competing language resource lost to pack order ([52323777802](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52323777802), [52325479220](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52325479220)). The implementation instead updates the plain language table just before it becomes immutable. The first attempt also reached NeoForge's formatted component map ([52327852528](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52327852528)). Targeting the first copy in these two releases leaves formatted components alone. Any port should recheck that call site. The successful clients below use `07476bfcb` and `2db7a5247` respectively. The Forge runner stalled during checkout and passed on attempt two.
+
+On Forge the CTM file 5983309 registers configuration data with no screen factory. The client checks this distinction. The NeoForge file 5587515 exposes the standard CTM configuration page. Its two native switches keep their positions. Disable CTM changes from Off to On and back to Off before Escape returns to the same parent. The paired desktop runs passed 33 checks with seven frames and 36 with nine. These checks cover the configuration UI, without a connected texture resource pack comparison.
+
+| Minecraft | Loader | Original | Packaged SIU | Paired frames |
+| --- | --- | --- | --- | --- |
+| 1.20.1 | Forge | [52329946761](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52329946761) | [52329940263](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52329940263) | [52334284694](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52334284694) |
+| 1.21.1 | NeoForge | [52329159870](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52329159870) | [52329152340](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52329152340) | [52330105409](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52330105409) |
+
