@@ -19,6 +19,7 @@ def screens(mc):
 def stage(mc, game):
     classic = mc == "1.20.1"
     if classic:
+        runtime = ars.PROFILES[mc]
         gecko, = (pin for pin in ae2.FORGE_FILES if pin[0] == 388172)
         files = [next(pin for pin in relics.FORGE if pin["project"] == 309927)]
         files.extend({"project": project, "file": file, "path": "mods/" + name, "size": size, "sha512": digest}
@@ -26,7 +27,9 @@ def stage(mc, game):
         expected = dict(ars_nouveau="4.12.7", curios="5.14.1+1.20.1", patchouli="1.20.1-85-FORGE",
                         geckolib="4.8.6", akashictome="1.7-27")
     else:
-        files = [pin for pin in pack.read_lock("atm10")["files"] if pin["project"] in (401955, 388172, 309927)]
+        lock = pack.read_lock("atm10")
+        runtime = lock["neoforge"]
+        files = [pin for pin in lock["files"] if pin["project"] in (401955, 388172, 309927)]
         expected = dict(ars_nouveau="5.14.0", curios="9.6.1+1.21.1", geckolib="4.9.6", akashictome="1.8-30")
     for pin in files:
         pack.download(pin, game)
@@ -34,5 +37,4 @@ def stage(mc, game):
     tome, = catalogfiles.inputs(mc, loader, {"akashic-tome": "akashictome"}, {}, ("Native",))
     artifacts = forge.artifacts(game, files) if classic else []
     artifacts.append(fabric.artifact(tome, game))
-    return catalogfiles.runtime(mc, loader), expected, {"source": "forge" if classic else "atm10",
-                                                        "files": files, "artifacts": artifacts}
+    return runtime, expected, {"source": "forge" if classic else "atm10", "files": files, "artifacts": artifacts}
