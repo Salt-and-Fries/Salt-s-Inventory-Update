@@ -113,6 +113,15 @@ final class NativeJei {
         }
     }
 
+    static Object firstLayout(Minecraft mc) {
+        try {
+            var rows = (List<?>) field(field(Client.screen(mc), "layouts"), "recipeLayoutsWithButtons");
+            return field(rows.get(0), "recipeLayout");
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot locate the first JEI layout", failure);
+        }
+    }
+
     static void hoverShare(Minecraft mc) {
         var screen = Client.screen(mc);
         try {

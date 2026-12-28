@@ -26,6 +26,7 @@ public final class SaltsJeiPlugin implements IModPlugin {
     @Override
     public void onRuntimeUnavailable() {
         if (this.access != null) {
+            SharedRecipeChat.releaseLayouts();
             RecipeBrowserBridge.uninstall(this.access);
             this.access = null;
         }

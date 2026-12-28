@@ -16,7 +16,7 @@ public enum JeiTabs {
     TRUST(Items.COD, "Trusting"),
     TEMPER(Items.SUGAR, "Temper"),
     DUPLICATE(Items.AMETHYST_SHARD, "AllayDuplication"),
-    TRANSFORM(Items.BLACK_DYE, "Transformation"),
+    TRANSFORM(Items.SHEARS, "Transformation"),
     BRUSH(Items.SUSPICIOUS_SAND, true, "cy.jdkdigital.jearchaeology.jei.BrushRecipeCategory"),
     SNIFF(Items.TORCHFLOWER_SEEDS, false, "cy.jdkdigital.jearchaeology.jei.SniffRecipeCategory"),
     TEMPLATE(Items.COAST_ARMOR_TRIM_SMITHING_TEMPLATE, true,
@@ -54,6 +54,17 @@ public enum JeiTabs {
             finally { HostedInput.hold(key, false); }
         } catch (ReflectiveOperationException error) {
             throw new IllegalStateException("Could not send JEI lookup for " + label, error);
+        }
+    }
+
+    public static boolean inChat() {
+        try {
+            var type = Class.forName("com.ultramega.justenoughrecipesharing.client.ClientChatRecipeInteraction");
+            var field = type.getDeclaredField("ENTRIES");
+            field.setAccessible(true);
+            return !((List<?>) field.get(null)).isEmpty();
+        } catch (ReflectiveOperationException error) {
+            throw new IllegalStateException("Cannot inspect shared recipe hit targets", error);
         }
     }
 

@@ -496,6 +496,8 @@ gradle.projectsEvaluated {
         if (extension.parent.name != '1.20.1')
             extension.sourceSets.main.java.srcDir(root.file('compatibility/shared/src/modern/java'))
         if (extension.parent.name == '26.1.2') {
+            if (extension.name == 'fabric')
+                extension.sourceSets.main.java.srcDir(root.file('compatibility/shatterlib/src/fabric/java'))
             extension.sourceSets.main.java.srcDir(root.file("compatibility/regions/src/${extension.name}/java"))
         }
         if (extension.parent.name == '1.20.1' || (extension.name == 'fabric' &&

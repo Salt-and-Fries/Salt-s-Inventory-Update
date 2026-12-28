@@ -416,6 +416,11 @@ final class NativeReference {
             if (loaded.containsKey("justenoughrecipesharing"))
                 steps.add(new Step("tabs-sent", () -> {}, () -> Client.screen(mc) == null && JeiTabs.shared() == 1,
                         8, () -> worldFrame("tabs-sent")));
+            // 1.21.1 upstream crashes on shutdown with an active recipe. Exercise its natural fade
+            // here. The SIU client independently tests immediate shutdown while the recipe is visible.
+            if (plan.minecraft.equals("1.21.1") && loaded.containsKey("justenoughrecipesharing"))
+                steps.add(new Step("tabs-chat-expired", () -> require(JeiTabs.inChat(), "No recipe hit target"),
+                        () -> !JeiTabs.inChat() && JeiTabs.shared() == 1, 3, () -> {}));
         }
         if (plan.scenario.equals("modoptions"))
             new org.siu.fixture.ModOptions(plan.minecraft, ReferenceLoader.FABRIC,
@@ -924,6 +929,14 @@ final class NativeReference {
         steps.add(new Step(label, () -> {
             if (page == JeiTabs.SHARE) NativeJei.hoverShare(mc);
         }, () -> JeiLookup.selected(Client.screen(mc), page.owner), 10, () -> captureStandalone(label, "")));
+        if (page == JeiTabs.BREED) {
+            new org.siu.fixture.BreedingControls().schedule(
+                    (name, start, ready, verify, ticks) -> steps.add(new Step(name, start, ready, ticks, verify)),
+                    () -> NativeJei.firstLayout(mc), (x, y) -> {
+                        pointer(mc, Client.screen(mc), x, y);
+                        NativeJei.click(mc);
+                    }, name -> captureStandalone(name, ""));
+        }
         if (page == JeiTabs.SHARE)
             steps.add(new Step(label + "-send", () -> NativeJei.click(mc), () -> JeiTabs.shared() == 1, 6, () -> {}));
         steps.add(new Step(label + "-return", () -> Client.screen(mc).onClose(),

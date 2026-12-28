@@ -1694,6 +1694,7 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
                 required.add("options-drops-absent")
         if scenario == "jeitabs":
             views = jeitabs.views(mc, loader)
+            frames.update(("tabs-adjust", "tabs-grow"))
             frames.update(views)
             required.update(key + suffix for key in views for suffix in ("-recipe", "-clearance", "-server"))
             if "tabs-share" in views:

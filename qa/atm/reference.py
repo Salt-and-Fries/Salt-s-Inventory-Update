@@ -2300,7 +2300,7 @@ def verify(plan, expected, output):
         required.update(client.editors.screens(plan["minecraft"], "fabricloader" in expected))
     elif plan["scenario"] == "jeitabs":
         pages = client.jeitabs.views(plan["minecraft"], "fabric" if "fabricloader" in expected else "native")
-        required.update(dict.fromkeys(pages, "mezz.jei.gui.recipes.RecipesGui"))
+        required.update(dict.fromkeys(pages | {"tabs-adjust", "tabs-grow"}, "mezz.jei.gui.recipes.RecipesGui"))
         if "tabs-share" in pages:
             required["tabs-sent"] = ""
     elif plan["scenario"] == "modoptions":

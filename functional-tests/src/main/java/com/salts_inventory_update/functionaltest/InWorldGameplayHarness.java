@@ -10758,6 +10758,17 @@ public final class InWorldGameplayHarness {
                 throw new IllegalStateException("Missing desktop recipe sharing control");
             }
         }, 8);
+        if (page == JeiTabs.BREED) {
+            new org.siu.fixture.BreedingControls().schedule(InWorldGameplayHarness::add, () -> {
+                var window = windowKind("JEI");
+                var category = call(screen(), "selectedRecipeBrowserCategory", window);
+                var rows = (List<?>) call(screen(), "visibleJeiRecipePlacements", window, category);
+                return call(call(rows.get(0), "recipe"), "layout");
+            }, (x, y) -> {
+                hudPointerAt(x, y);
+                clickAt(x, y);
+            }, InWorldGameplayHarness::capture);
+        }
         if (page == JeiTabs.SHARE) {
             add(label, () -> {}, () -> JeiTabs.shared() == 0, () -> capture(label), 10);
             add("tabs-cancel", () -> {
@@ -13404,7 +13415,7 @@ public final class InWorldGameplayHarness {
                 add("tabs-close", InWorldGameplayHarness::closeWindows, () -> nativeScreen() == null,
                         () -> check("tabs-close", carried() == 0 && sessions().isEmpty()), 5);
                 if (loadedMods().containsKey("justenoughrecipesharing"))
-                    add("tabs-sent", () -> {}, () -> JeiTabs.shared() == 1, () -> capture("tabs-sent"), 8);
+                    add("tabs-sent", () -> {}, () -> JeiTabs.shared() == 1 && JeiTabs.inChat(), () -> capture("tabs-sent"), 8);
                 return;
             }
             if (SCENARIO.equals("frontmenu")) {
