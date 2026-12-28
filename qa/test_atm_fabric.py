@@ -513,6 +513,8 @@ class FabricFixtureTests(unittest.TestCase):
                     self.assertEqual(reference.blocks("memoryprompt", mc, loader="fabric"), {})
                 elif profile.startswith("lobby-"):
                     modules = {"fabric-api", "fabricloader", "authme", "bcc"}
+                    if mc == "1.21.1":
+                        modules.add("forgeconfigapiport")
                     modules.update({"cloth-config"} if mc == "1.20.1" else {"resourcefulconfig", "resourcefullib"})
                     self.assertEqual(set(expected), modules)
                     self.assertEqual(reference.blocks("lobby", mc, loader="fabric"), {})

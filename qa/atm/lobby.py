@@ -22,6 +22,9 @@ def screens(mc, loader):
 
 def inputs(mc, loader):
     projects = {"better-compatibility-checker": "bcc"}
+    # BCC 21.1.8 references IConfigSpec at entry without declaring the Fabric port.
+    if mc == "1.21.1" and loader == "fabric":
+        projects["forge-config-api-port"] = "forgeconfigapiport"
     if loader != "forge":
         projects["auth-me"] = "authme"
         if mc == "1.20.1":
