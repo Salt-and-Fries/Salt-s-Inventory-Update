@@ -9,6 +9,11 @@ public final class NativeWindowsMixinPlugin implements IMixinConfigPlugin {
     private static final String PUSH = "(Lorg/lwjgl/system/MemoryStack;JILnet/caffeinemc/mods/sodium/api/vertex/format/VertexFormatDescription;)V";
 
     @Override public boolean shouldApplyMixin(String target,String mixin){
+        if (mixin.endsWith(".MemorySettingsReloadMixin")) {
+            return net.fabricmc.loader.api.FabricLoader.getInstance().getModContainer("memorysettings")
+                    .map(mod -> mod.getMetadata().getVersion().getFriendlyString().equals("1.20.1-6.0"))
+                    .orElse(false);
+        }
         if (mixin.endsWith(".SculkMenuMixin") || mixin.endsWith(".SculkTransmitterMixin"))
             return com.salts_inventory_update.compat.nativewindows.TransmitterRelease.affected()
                     && present("com.kyanite.deeperdarker.content.items.SculkTransmitterItem");
@@ -73,16 +78,7 @@ public final class NativeWindowsMixinPlugin implements IMixinConfigPlugin {
     @Override public void onLoad(String name){}
     @Override public String getRefMapperConfig(){return null;}
     @Override public void acceptTargets(Set<String> mine,Set<String> others){}
-    @Override public List<String> getMixins() {
-        var loader = net.fabricmc.loader.api.FabricLoader.getInstance();
-        if (loader.getEnvironmentType() == net.fabricmc.api.EnvType.CLIENT
-                && loader.getModContainer("memorysettings")
-                .map(mod -> mod.getMetadata().getVersion().getFriendlyString().equals("1.20.1-6.0"))
-                .orElse(false)) {
-            return List.of("MemorySettingsReloadMixin");
-        }
-        return List.of();
-    }
+    @Override public List<String> getMixins(){return null;}
     @Override public void preApply(String t,ClassNode n,String m,IMixinInfo i){}
     @Override public void postApply(String target,ClassNode node,String mixin,IMixinInfo info) {
         if (!mixin.endsWith(".AccessoriesVertexConsumerMixin")) return;

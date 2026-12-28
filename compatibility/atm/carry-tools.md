@@ -20,3 +20,12 @@ These items act on the targeted block. Keep the publisher's world rendering and 
 | 26.1.2 | Fabric | [52245104160](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52245104160) | [52245099778](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52245099778) | [52245974557](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52245974557) |
 | 26.2 | Fabric | [52245113036](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52245113036) | [52245108342](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52245108342) | [52245979099](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52245979099) |
 | 26.3 | Fabric | [52244498340](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52244498340) | [52244493691](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52244493691) | [52245370324](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52245370324) |
+
+## Exact ATM11 files
+
+The isolated `carrypack-26.1.2` pair at `072d9244a` runs NeoForge
+26.1.2.130 with Time in a Bottle 8.0.1 (10462303) and Packing Tape
+(8258694). Original [52246910535](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52246910535), packaged SIU [52246905566](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52246905566) and paired
+frames [52248416475](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52248416475) passed. The SIU client produced 32 passing assertions
+and eight captures, including the recovered barrel contents and lower time
+balance. This complements the full-pack run with targeted actions.

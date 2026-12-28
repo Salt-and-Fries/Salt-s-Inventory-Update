@@ -139,3 +139,39 @@ desktop-managed vanilla screen factories changed owner. The lectern
 and all registered mod factories retained theirs. Compatibility added
 Curios on both, plus Accessories, Aether equipment and Ministrosity on ATM10.
 A retained registration alone does not demonstrate a working window.
+
+## Expanded gameplay comparison at `4ddaf5d8d`
+
+The paired jobs ran the stock pack timing sequence first and then the SIU
+gameplay sequence on the same runner. Each scene below lasted just over
+20 seconds. The original client was measured through inventory only.
+
+* ATM10 8.8, [52245082015](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52245082015). The client loaded 538 mods before SIU and
+  540 with it. The desktop recorded 798 passes, 129 captures, one
+  informational record and zero failures. Coverage included quests,
+  storage tank drain, seed processing, appliances, turtles and search.
+* ATM11 1.0.0, [52245086237](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52245086237). The counts were 346 and 348. The desktop
+  recorded 609 passes, 98 captures and zero failures. Coverage included
+  stack splitting, stash matching, magnets, the auto trader, energy
+  controls, Dank cursor behavior and search. Both reached inventory
+  after resource reload.
+
+| Pack | Client | Scene | Frames | Median ms | p95 ms | Render CPU ms/frame | Render KiB/frame | GC ms |
+|---|---|---|---:|---:|---:|---:|---:|---:|
+|10|Original|World|161|99.93|222.46|34.03|1973.10|80|
+|10|SIU|World|123|152.24|264.11|42.84|2399.64|136|
+|10|Original|Inventory|229|84.40|107.96|26.79|1971.67|0|
+|10|SIU|Inventory|196|99.20|141.17|25.70|1725.24|90|
+|11|Original|World|382|49.82|69.97|17.69|1810.39|168|
+|11|SIU|World|444|43.88|56.96|13.51|1599.57|0|
+|11|Original|Inventory|368|52.10|64.10|19.90|1871.47|0|
+|11|SIU|Inventory|430|44.26|57.54|14.05|1418.16|127|
+
+ATM10 remains a performance concern. Both frame intervals rose even though
+inventory render-thread CPU and allocation fell. Of 214 render-thread Java
+samples in the world, two included SIU. Eight of 152 did in inventory. Biome
+lookups were the most frequent leaf in both. The menu registry discovery
+appeared once in inventory and runs on periodic advertisement refresh. ATM11
+had zero of 305 world and 25 of 304 inventory samples in SIU, mostly drawing
+attachments. The samples do not isolate a causal slowdown or establish
+hardware GPU performance. Repeat on later pack builds before closing this risk.
