@@ -2214,7 +2214,14 @@ class FrameReview {
             // Independent per-pixel minima would also accept a scrambled animation.
             int before = java.util.Arrays.stream(referenceError).min().orElseThrow();
             int after = java.util.Arrays.stream(desktopError).min().orElseThrow();
-            phase = " phase error " + before + "/" + after + " original peak blue " + peakBlue;
+            var distinct = new java.util.HashSet<java.nio.IntBuffer>();
+            for (int f = 0; f < 128; f++) {
+                int[] frame = phases.getRGB(0, f * 10, 16, 10, null, 0, 16);
+                distinct.add(java.nio.IntBuffer.wrap(frame));
+            }
+            phase = " phase error " + before + "/" + after + " original peak blue " + peakBlue
+                    + " distinct samples " + distinct.size();
+            if (distinct.size() < 2) missing.add("No native animation in " + label);
             if (before != 0 || after != 0) missing.add(label + phase);
         }
         String note = "opaque=" + changed + "/" + area + " shift (" + shift.dx + " " + shift.dy + ")"

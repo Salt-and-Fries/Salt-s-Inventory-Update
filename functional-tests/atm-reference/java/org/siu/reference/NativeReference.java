@@ -958,11 +958,25 @@ final class NativeReference {
 
     private final class ThaumRoute {
         private int sample;
+        private int scaleStep;
 
-        // Sample the unmodified renderer for longer than the 38 x 3 tick glow cycle.
-        // Only the 16 x 10 area containing the 37-unit fill is needed for comparison.
-        private boolean sampleHarness() {
-            if (sample == 128) return true;
+        // Sample only the 16 x 10 area containing the 37-unit fill. Modern Minecraft
+        // caches the jar in GuiItemAtlas. Cycle the GUI scale between captures so the
+        // normal renderer draws the current sprite instead of reusing the first item.
+        private boolean sampleHarness(int target) {
+            require(Client.screen(mc) instanceof AbstractContainerScreen<?> view
+                    && view.getMenu() == mc.player.containerMenu
+                    && ThaumGear.HARNESS.balanced(mc.player, mc.player.containerMenu, false, Client::item),
+                    "Harness lost its jar during animation sampling");
+            if (sample == target) return true;
+            if (plan.minecraft.equals("26.1.2") && sample > 0 && scaleStep < 2) {
+                int scale = ++scaleStep;
+                mc.options.guiScale().set(scale);
+                Client.resize(mc);
+                require(mc.getWindow().getGuiScale() == scale, "Harness GUI scale did not update");
+                return false;
+            }
+            scaleStep = 0;
             if (harnessFrames == null)
                 harnessFrames = new com.mojang.blaze3d.platform.NativeImage(16, 10 * 128, false);
             var saved = new CompletableFuture<Void>();
@@ -1074,8 +1088,13 @@ final class NativeReference {
                             && mc.player.containerMenu != mc.player.inventoryMenu
                             && mc.player.containerMenu.getSlot(gear.cell).hasItem() == off,
                     11, () -> capture(label, "")));
-            if (off && gear == ThaumGear.HARNESS)
-                steps.add(new Step("sample-harness-glow", () -> {}, this::sampleHarness, 0, () -> {}));
+            if (off && gear == ThaumGear.HARNESS) {
+                for (int i = 1; i <= 4; i++) {
+                    int target = 32 * i;
+                    steps.add(new Step("sample-harness-glow-" + target, () -> {},
+                            () -> sampleHarness(target), 0, () -> {}));
+                }
+            }
             steps.add(new Step(label + "-pick", () -> Client.click(containerScreen(),
                     off ? mc.player.containerMenu.getSlot(gear.cell) : playerSource(9)),
                     () -> mc.player.containerMenu.getCarried().is(Client.item(gear.sample)), 7, () -> {}));
