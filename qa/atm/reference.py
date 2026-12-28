@@ -3489,6 +3489,8 @@ def verify(plan, expected, output):
             expected_item_menu = refined.menu(label.removeprefix("rs-"))
         if plan["scenario"] == "engineering" and item:
             expected_item_menu = client.engineering.ITEM_MENUS[label]
+        if item == client.blazeguide.ITEM:
+            expected_item_menu = client.blazeguide.MENU
         if item == ae2.HELMET:
             expected_item_menu = "advanced_ae:" + label.removeprefix("ae2-")
         if item and (frame["block"] != item or frame["menu"] != expected_item_menu):
