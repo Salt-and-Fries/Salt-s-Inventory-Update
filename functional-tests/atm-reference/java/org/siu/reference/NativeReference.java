@@ -206,6 +206,7 @@ import org.siu.fixture.ArsenalFixture;
 import org.siu.fixture.ShellFixture;
 import org.siu.fixture.ProductiveFixture;
 import org.siu.fixture.ModularBeeFixture;
+import org.siu.fixture.ActuallyMachines;
 import org.siu.fixture.GrindingFixture;
 import org.siu.fixture.TheurgyFixture;
 import org.siu.fixture.ForceCraftFixture;
@@ -14872,6 +14873,24 @@ final class NativeReference {
             if (name.startsWith("etech-miner-")) {
                 minerDialog(name + "-auto", id, "ControllerAutoGui", 10);
                 minerDialog(name + "-drops", id, "VoidMinerDropGUI", 24);
+            }
+            if (plan.scenario.equals("actual")) {
+                new ActuallyMachines((key, start, ready, verify, ticks) ->
+                        steps.add(new Step(key, start, ready, ticks, verify)), Client::item) {
+                    @Override protected void server(String key, java.util.function.BiConsumer<ServerPlayer, AbstractContainerMenu> action) {
+                        steps.add(new Step(key, () -> NativeReference.this.server(p -> action.accept(p, p.containerMenu)),
+                                () -> pending.isDone(), 6, () -> pending.join()));
+                    }
+                    @Override protected AbstractContainerMenu menu() { return mc.player.containerMenu; }
+                    @Override protected int carried() { return menu().getCarried().getCount(); }
+                    @Override protected void inventory(int index) { Client.click(containerScreen(), playerSource(index)); }
+                    @Override protected void slot(int index) { Client.click(containerScreen(), menu().getSlot(index)); }
+                    @Override protected void point(int x, int y, boolean hover) {
+                        if (hover) Client.hover(mc, containerScreen(), x, y);
+                        else Client.click(containerScreen(), x, y);
+                    }
+                    @Override protected void capture(String key) { NativeReference.this.capture(key, id); }
+                }.run(name);
             }
             if (name.equals("er-reactor-chargingport")) reactorCharge(id);
             if (name.equals("er-reactor-accessport")) reactorFuel(id);

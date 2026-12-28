@@ -1658,6 +1658,11 @@ def verify(plan, expected, output):
             if frame["menu"] != "ironfurnaces:netherite_furnace" or frame["slots"] != 55:
                 raise RuntimeError(f"Unexpected factory layout {frame}")
     if plan["scenario"] == "actual":
+        for label, owner in client.actual.ACTIONS.items():
+            required[label] = required[owner]
+            frame, opened = report["frames"][label], report["frames"][owner]
+            if any(frame[key] != opened[key] for key in ("block", "screen", "menu", "slots")):
+                raise RuntimeError(f"Unexpected Actually Additions machine for {label}: {frame}")
         required["aa-book"] = client.actual.PAGE
         page = report["frames"]["aa-book"]
         if (page["block"], page["menu"], page["slots"]) != (client.actual.BOOK, "", 0):

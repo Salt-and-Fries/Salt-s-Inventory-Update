@@ -196,6 +196,7 @@ import org.siu.fixture.ArsenalFixture;
 import org.siu.fixture.ShellFixture;
 import org.siu.fixture.ProductiveFixture;
 import org.siu.fixture.ModularBeeFixture;
+import org.siu.fixture.ActuallyMachines;
 import org.siu.fixture.GrindingFixture;
 import org.siu.fixture.TheurgyFixture;
 import org.siu.fixture.ForceCraftFixture;
@@ -29510,6 +29511,7 @@ public final class InWorldGameplayHarness {
 
         static void controls(String label) {
             switch (label) {
+                case ActuallyMachines.COFFEE, ActuallyMachines.SOLIDIFIER, ActuallyMachines.RELAY -> machine(label);
                 case "aa-powered_furnace" -> toggle(label, "furnace", "isAutoSplit", 8, 13);
                 case "aa-crusher_double" -> toggle(label, "tileGrinder", "isAutoSplit", -2, 8);
                 case "aa-vertical_digger" -> toggle(label, "miner", "onlyMineOres", 62, 85);
@@ -29523,6 +29525,32 @@ public final class InWorldGameplayHarness {
                 case "aa-filter" -> samples(label, false);
                 case "aa-drill_blue" -> upgrade(label);
             }
+        }
+
+        private static void machine(String label) {
+            if (!label.equals(ActuallyMachines.RELAY)) addTankInventory(label);
+            new ActuallyMachines(InWorldGameplayHarness::add,
+                    id -> (net.minecraft.world.item.Item) registryValue("ITEM", id)) {
+                @Override protected void server(String key, java.util.function.BiConsumer<
+                        net.minecraft.server.level.ServerPlayer, AbstractContainerMenu> action) {
+                    add(key, () -> InWorldGameplayHarness.server(() -> {
+                        action.accept(player(), serverMenu());
+                        return null;
+                    }), InWorldGameplayHarness::taskDone, () -> task.join(), 6);
+                }
+                @Override protected AbstractContainerMenu menu() { return currentSession().menu(); }
+                @Override protected int carried() { return InWorldGameplayHarness.carried(); }
+                @Override protected void inventory(int index) { pickPlayer(index); }
+                @Override protected void slot(int index) { clickSlot(index, left()); }
+                @Override protected void point(int x, int y, boolean hover) {
+                    var region = new DesktopWindowBounds(x - 1, y - 1, 2, 2);
+                    if (hover) {
+                        var position = projectedPoint(region, -1);
+                        hudPointerAt(position[0], position[1]);
+                    } else clickProjected(region, -1);
+                }
+                @Override protected void capture(String key) { InWorldGameplayHarness.capture(key); }
+            }.run(label);
         }
 
         private static boolean value(AbstractContainerMenu menu, String path, String key) {

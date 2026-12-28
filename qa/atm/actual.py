@@ -46,8 +46,12 @@ PAGE = "vazkii.patchouli.client.book.gui.GuiBookLanding"
 ROUTES = {"aa-" + path: (MOD + ":" + menu + "_container", ROOT + screen, slots)
           for path, (menu, screen, slots) in {**MACHINES, **GEAR}.items()}
 ROUTES["aa-crafter_on_a_stick"] = ("minecraft:crafting", "net.minecraft.client.gui.screens.inventory.CraftingScreen", 46)
-FRAMES = set(ROUTES) | {"aa-book"}
-CHECKS = {"aa-fluid_collector-title", "aa-fluid_placer-title", "aa-drill_blue-restored", "aa-drill_blue-server-restored",
+ACTIONS = {"aa-xp-result": "aa-xp_solidifier", "aa-relay-filtered": "aa-laser_relay_item_advanced",
+           **dict.fromkeys(("aa-coffee-stalled", "aa-coffee-brewing", "aa-coffee-done"), "aa-coffee_machine")}
+FRAMES = set(ROUTES) | {"aa-book"} | set(ACTIONS)
+CHECKS = {"aa-xp-reject", "aa-xp-five", "aa-xp-retained", "aa-xp-all", "aa-xp-balance",
+          "aa-coffee-resupply", "aa-coffee-balance", "aa-relay-duplicate", "aa-relay-balance",
+          "aa-fluid_collector-title", "aa-fluid_placer-title", "aa-drill_blue-restored", "aa-drill_blue-server-restored",
           "aa-book-return", "aa-firework_box-return", "aa-crafter_on_a_stick-return", "aa-crafter_on_a_stick-crafting"}
 for path in (set(MACHINES) | set(GEAR)) - {"firework_box"}:
     CHECKS.update("aa-" + path + "-" + phase for phase in ("layout", "captured-session", "session-closed"))
