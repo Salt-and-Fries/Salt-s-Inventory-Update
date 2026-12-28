@@ -13666,7 +13666,7 @@ public final class InWorldGameplayHarness {
                         }, () -> overlay() == null);
                 return;
             }
-            boolean video = SCENARIO.equals("videopack") || SCENARIO.equals("videomods") || SCENARIO.equals("sodiumonly");
+            boolean video = SCENARIO.equals("videopack") || SCENARIO.equals("videomods") || SCENARIO.equals("oculus") || SCENARIO.equals("sodiumonly");
             if (video || SCENARIO.equals("settinglibs") || SCENARIO.equals("editors") || SCENARIO.equals("skyedit")
                     || SCENARIO.equals("oracle")
                     || SCENARIO.equals("terrain") || SCENARIO.equals("terrainpack") || SCENARIO.equals("libhooks")
@@ -13689,7 +13689,7 @@ public final class InWorldGameplayHarness {
                             () -> (net.minecraft.client.gui.screens.Screen) nativeScreen();
                     if (video) new org.siu.fixture.VideoControls(VersionInfo.MINECRAFT_VERSION, current)
                             .schedule(InWorldGameplayHarness::add, InWorldGameplayHarness::setNativeScreen, verify, inventory,
-                                    !SCENARIO.equals("sodiumonly"));
+                                    SCENARIO);
                     else new org.siu.fixture.OracleGuide(VersionInfo.MINECRAFT_VERSION, current)
                             .schedule(InWorldGameplayHarness::add, verify, inventory);
                 } else if (SCENARIO.equals("skyedit")) {

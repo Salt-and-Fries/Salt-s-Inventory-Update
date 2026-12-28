@@ -24,28 +24,43 @@ public final class VideoControls {
         this.current = current;
     }
 
-    public void schedule(HostedSteps steps, Consumer<Screen> open, Consumer<String> capture, Runnable inventory, boolean shadersEnabled) {
+    public void schedule(HostedSteps steps, Consumer<Screen> open, Consumer<String> capture, Runnable inventory, String scenario) {
         steps.add("video-pause", () -> open.accept(pause = new PauseScreen(true)),
                 () -> current.get() == pause, () -> {}, 10);
         steps.add("video-options", () -> button("menu.options"), () -> is("OptionsScreen"), () -> {
             options = current.get();
             capture.accept("video-options");
         }, 14);
-        steps.add("video-sodium", () -> button("options.video"), () -> is("VideoSettingsScreen"), () -> {
+        steps.add("video-sodium", () -> button("options.video"), () -> is(version.equals("1.20.1") ? "SodiumOptionsGUI" : "VideoSettingsScreen"), () -> {
             video = current.get();
             capture.accept("video-sodium");
         }, 18);
-        steps.add("video-extra", () -> {
+        if (!scenario.equals("oculus")) steps.add("video-extra", () -> {
             if (!Component.translatable("sodium-extra.option.show_fps").getString().equals("Show FPS"))
                 throw new IllegalStateException("Sodium Extra option is not present");
-            type((EditBox) member(member(video, "searchWidget"), "searchBox"), "show fps");
-        }, () -> current.get() == video && "show fps".equals(member(member(video, "searchWidget"), "query")),
+            if (version.equals("1.20.1")) extrasTab();
+            else type((EditBox) member(member(video, "searchWidget"), "searchBox"), "show fps");
+        }, () -> current.get() == video && extraVisible(),
                 () -> capture.accept("video-extra"), 15);
         steps.add("video-restore", () -> video.onClose(), () -> current.get() == options, () -> {}, 8);
         steps.add("video-close", () -> options.onClose(), () -> current.get() == pause, () -> {}, 8);
         steps.add("video-world", () -> pause.onClose(), () -> current.get() == null, () -> {}, 8);
-        if (shadersEnabled) shaderSearch(steps, capture);
+        if (!scenario.equals("sodiumonly")) shaderSearch(steps, capture);
         inventory.run();
+    }
+
+    private void extrasTab() {
+        String extras = Component.translatable("sodium-extra.option.extras").getString();
+        var button = video.children().stream().filter(w -> w.getClass().getSimpleName().equals("FlatButtonWidget")
+                && ((Component) read(w, "getLabel")).getString().equals(extras)).findFirst().orElseThrow();
+        var dim = member(button, "dim");
+        HostedInput.click(video, version, (int) read(dim, "getCenterX"), (int) read(dim, "getCenterY"));
+    }
+
+    private boolean extraVisible() {
+        if (!version.equals("1.20.1")) return "show fps".equals(member(member(video, "searchWidget"), "query"));
+        var options = (List<?>) read(member(video, "currentPage"), "getOptions");
+        return options.stream().anyMatch(o -> ((Component) read(o, "getName")).getString().equals("Show FPS"));
     }
 
     private void shaderSearch(HostedSteps steps, Consumer<String> capture) {

@@ -16,6 +16,14 @@ CHECKS = FRAMES | {"video-return", "video-pause", "video-exit", "video-close", "
 PROJECTS = {394468: "sodium", 447673: "sodium_extra", 455508: "iris", 915902: "euphoria_patcher", 1583035: "iris_search"}
 
 
+def screens(mc):
+    if mc != "1.20.1":
+        return SCREENS
+    legacy = "me.jellysquid.mods.sodium.client.gui.SodiumOptionsGUI"
+    return dict(SCREENS, **{"video-sodium": legacy, "video-extra": legacy,
+                            "video-options": "net.minecraft.client.gui.screens.OptionsScreen"})
+
+
 def stage(mc, game):
     legacy = mc == "1.21.1"
     lock = pack.read_lock("atm10" if legacy else "atm11")
@@ -81,6 +89,24 @@ class Standalone:
         runtime = pack.read_lock("atm10")["neoforge"] if mc == "1.21.1" else catalogfiles.runtime(mc, "neoforge")
         return runtime, expected, {
             "artifacts": [fabric.artifact(pin, game) for pin in files], "shaderpacks": shaders(game)}
+
+
+class Oculus:
+    PROFILES = ("1.20.1",)
+    FRAMES = FRAMES - {"video-extra"}
+    CHECKS = CHECKS - {"video-extra"}
+
+    @staticmethod
+    def stage(mc, game):
+        from . import colorwheel
+        files = catalogfiles.inputs(mc, "forge", {"iris-search": "iris_search",
+                                    "euphoria-patches": "euphoria_patcher"}, {}, ("Native",))
+        files.extend(pin for pin in colorwheel.pins(mc, "forge")
+                     if pin["filename"].startswith(("oculus-", "embeddium-")))
+        expected = {"oculus": "1.8.0", "embeddium": "0.3.31+mc1.20.1",
+                    "iris_search": "1.9.0-forge", "euphoria_patcher": "1.11.8-r5.10.1-forge"}
+        return "47.4.0", expected, {"artifacts": [fabric.artifact(pin, game) for pin in files],
+                                   "shaderpacks": shaders(game)}
 
 
 class Sodium:

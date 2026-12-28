@@ -414,11 +414,11 @@ final class NativeReference {
         if (plan.scenario.equals("living")) living();
         if (plan.scenario.equals("bindings")) new BindingsProbe().run();
         if (plan.scenario.equals("configured")) new ConfiguredProbe().run();
-        if (plan.scenario.equals("videopack") || plan.scenario.equals("videomods") || plan.scenario.equals("sodiumonly")) {
+        if (plan.scenario.equals("videopack") || plan.scenario.equals("videomods") || plan.scenario.equals("oculus") || plan.scenario.equals("sodiumonly")) {
             new org.siu.fixture.VideoControls(plan.minecraft, () -> Client.screen(mc)).schedule(
                     (name, start, ready, verify, ticks) -> steps.add(new Step(name, start, ready, ticks, verify)),
                     view -> Client.screen(mc, view), name -> captureStandalone(name, plan.scenario),
-                    () -> inventory("video-inventory", 10), !plan.scenario.equals("sodiumonly"));
+                    () -> inventory("video-inventory", 10), plan.scenario);
         }
         if (plan.scenario.equals("oracle")) {
             new org.siu.fixture.OracleGuide(plan.minecraft, () -> Client.screen(mc)).schedule(

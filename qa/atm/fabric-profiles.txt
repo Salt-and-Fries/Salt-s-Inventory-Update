@@ -160,6 +160,7 @@ memoryprompt-26.2-fabric
 memoryprompt-26.3-fabric
 sodiumonly-26.1.2-fabric
 sodiumonly-26.2-fabric
+videomods-1.20.1-fabric
 videomods-1.21.1-fabric
 videomods-1.21.11-fabric
 videomods-26.1.2-fabric
