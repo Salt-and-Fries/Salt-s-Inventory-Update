@@ -36,6 +36,7 @@ class FrameReview {
             var label = file.substring(0, file.length() - 4);
             var create = createBody(label);
             boolean attachment = label.matches("pipe-md-(item|fluid)-(extractor|attractor|filter)");
+            boolean solidifier = label.matches("mgu-(xp-gauge|xpsolidifier(-active)?|jelly)");
             boolean coffee = label.matches("aa-coffee-(stalled|brewing|done)");
             boolean water = label.matches("pipe-md-fluid-(sample|refilled)");
             boolean xyTank = label.matches("xy-(tank|filled|drained)");
@@ -95,7 +96,7 @@ class FrameReview {
             boolean frequency = label.matches("ender-(item|fluid)(-(personal-|team-)?(edit|reopen)|-handoff)?");
             if (!Files.isRegularFile(left) || !Files.isRegularFile(right)) {
                 notes.append(label).append(Files.isRegularFile(left) ? ",original only\n" : ",desktop only\n");
-                if (catalog || scoped || attachment || coffee || water || xyTank || foundry || drawer || furnace || transferLabel || industrial || sushi || mystical || pipe || fluxName || chargingPort || requester || frequency || enderRows || ioScene || miner || moddedConduit || label.startsWith("cloud-") || create != null || label.equals("crashed-ship")
+                if (catalog || scoped || attachment || solidifier || coffee || water || xyTank || foundry || drawer || furnace || transferLabel || industrial || sushi || mystical || pipe || fluxName || chargingPort || requester || frequency || enderRows || ioScene || miner || moddedConduit || label.startsWith("cloud-") || create != null || label.equals("crashed-ship")
                         || label.startsWith("energy-") || label.startsWith("collector-")
                         || label.startsWith("rf-") || refinedGrid(label) || belt || laserPage || label.startsWith("laser-node")
                         || shelf || colony || ars || magica || relicHint || jewelry || astral || vest || aura || station || boat || meter || torch || room || pylon || pocket || starlight || coven || label.startsWith("occnet-order")
@@ -113,6 +114,7 @@ class FrameReview {
                 throw new IOException("Incomparable captures for " + label);
             var observation = "paired";
             if (attachment) observation = compareAttachment(label, a, b, files.contains("pipe-md-fluid-upgrades.png"), missing);
+            if (solidifier) observation = compareSolidifier(label, a, b, missing);
             if (coffee) observation = compareCoffee(label, a, b, missing);
             if (water) observation = compareWater(label, a, b, missing);
             if (miner) observation = compareMiner(label, a, b, missing);
@@ -561,6 +563,30 @@ class FrameReview {
         return result;
     }
 
+    private static String compareSolidifier(String label, BufferedImage a, BufferedImage b,
+                                            java.util.List<String> missing) throws IOException {
+        if (a.getWidth() != 1280 || a.getHeight() != 900)
+            throw new IOException("XP Solidifier requires the hosted scale-2 capture");
+        // Forge rounds the 1/16 fill to 8 physical pixels. NeoForge draws 9.
+        // Check the entire scale above it, then the animated XP band separately.
+        var gauge = align(b, a.getRGB(478, 298, 28, 133, null, 0, 28), 478, 298, 28, 133, -4, 4, 2, 350);
+        int change = waterDifference(a, b, gauge, 480, 432, 24, 8);
+        int original = 0, captured = 0;
+        for (int y = 431; y < 440; y++) for (int x = 480; x < 504; x++) {
+            if (xpTint(a.getRGB(x, y))) original++;
+            if (xpTint(b.getRGB(x + gauge.dx, y + gauge.dy))) captured++;
+        }
+        String result = "scale=" + gauge.pixels + " XP ink=" + original + "/" + captured + " mean channel change=" + change;
+        boolean filled = !label.equals("mgu-jelly");
+        if (gauge.pixels != 0 || change > 12 || (filled ? original < 180 || captured < 180 : original + captured != 0)
+                || Math.abs(original - captured) > 12) missing.add(label + " " + result);
+        return result;
+    }
+
+    private static boolean xpTint(int rgb) {
+        return ((rgb >> 8) & 255) - (rgb & 255) > 48;
+    }
+
     private static String compareCoffee(String label, BufferedImage a, BufferedImage b,
                                         java.util.List<String> missing) throws IOException {
         if (a.getWidth() != 1280 || a.getHeight() != 900)
@@ -568,7 +594,9 @@ class FrameReview {
         // The 4 B tank has 166 physical pixels of usable height. Its left edge
         // and bottom stay exposed even while the water tooltip is open.
         var tank = new Shift(0, 48, -128);
-        int frame = differences(a, b, 404, 272, 10, 186, tank.dx, tank.dy);
+        // Compare both rails, excluding transparent corners that show the world.
+        int frame = differences(a, b, 404, 280, 10, 170, tank.dx, tank.dy)
+                + differences(a, b, 446, 280, 10, 170, tank.dx, tank.dy);
         int height = label.endsWith("-done") ? 21 : 41;
         int change = waterDifference(a, b, tank, 414, 448 - height, 32, height);
         int originalRows = 0, capturedRows = 0;

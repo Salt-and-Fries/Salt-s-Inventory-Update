@@ -216,6 +216,7 @@
     "NativeScreenGeometryAccess",
     "SculptorButtonStateMixin",
     "ModernHandledScreenMixin",
+    "GrindingFluidMixin",
     "ModernFluidWellMixin",
     "ModernTankFluidMixin",
     "ModernRecipeLockMixin",

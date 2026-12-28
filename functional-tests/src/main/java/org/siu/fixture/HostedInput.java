@@ -119,7 +119,7 @@ public final class HostedInput {
         } catch (ReflectiveOperationException e) { throw new IllegalStateException("Cannot move window pointer", e); }
     }
 
-    static void windowButton(Minecraft mc, String version, double x, double y, int button) {
+    public static void windowButton(Minecraft mc, String version, double x, double y, int button) {
         try {
             var mouse = mc.mouseHandler;
             long handle = moveWindow(mc, version, x, y);

@@ -23640,6 +23640,10 @@ public final class InWorldGameplayHarness {
             HostedInput.clickWindow(mc, VersionInfo.MINECRAFT_VERSION, view.getX() + view.getWidth() / 2.,
                     view.getY() + view.getHeight() / 2.);
         };
+        Runnable returnEmerald = () -> {
+            var slot = slotPoint(DesktopPackets.PLAYER_MENU_SESSION, 35, windowKind("INVENTORY"));
+            HostedInput.windowButton(mc, VersionInfo.MINECRAFT_VERSION, slot[0], slot[1], right());
+        };
         add("corgi-stock", () -> server(() -> {
             var inventory = player().getInventory();
             if (!inventory.getItem(35).isEmpty()) throw new IllegalStateException("Occupied notice test slot");
@@ -23662,8 +23666,10 @@ public final class InWorldGameplayHarness {
         }, () -> capture("corgi-covered"), 6);
         add("corgi-covered-click", press, () -> carried() == 1 && !DesktopContainerClient.hasPendingSlotMutations()
                 && mc.player.getInventory().getItem(35).isEmpty(), () -> {}, 6);
-        add("corgi-put-back", () -> pickPlayer(35), () -> carried() == 0 && !DesktopContainerClient.hasPendingSlotMutations(),
-                () -> {}, 5);
+        // A fast second left click on the same slot collects matching items.
+        // Place the one emerald with a right click, still over the notice.
+        add("corgi-put-back", returnEmerald, () -> carried() == 0 && !DesktopContainerClient.hasPendingSlotMutations()
+                && mc.player.getInventory().getItem(35).is(Items.EMERALD), () -> {}, 5);
         add("corgi-uncover", () -> moveQaWindow(windowKind("INVENTORY"), home[0], home[1]),
                 () -> number(windowKind("INVENTORY"), "x") == home[0] && number(windowKind("INVENTORY"), "y") == home[1],
                 () -> {}, 5);
@@ -23671,7 +23677,7 @@ public final class InWorldGameplayHarness {
                 () -> {}, 5);
         add("corgi-carry", press, () -> windowKind("INVENTORY") != null && carried() == 1
                 && !DesktopContainerClient.hasPendingSlotMutations(), () -> {}, 8);
-        add("corgi-store", () -> pickPlayer(35), () -> carried() == 0 && !DesktopContainerClient.hasPendingSlotMutations()
+        add("corgi-store", returnEmerald, () -> carried() == 0 && !DesktopContainerClient.hasPendingSlotMutations()
                 && mc.player.getInventory().getItem(35).is(Items.EMERALD), () -> {}, 6);
         add("corgi-balance", () -> server(() -> player().getInventory().countItem(Items.EMERALD) == 1
                         && player().getInventory().getItem(35).is(Items.EMERALD) && player().inventoryMenu.getCarried().isEmpty()),

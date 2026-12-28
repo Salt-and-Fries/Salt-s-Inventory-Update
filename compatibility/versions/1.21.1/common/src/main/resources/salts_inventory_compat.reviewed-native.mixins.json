@@ -145,7 +145,7 @@
     "CrashInventoryOwner",
     "CrashInventoryLabels",
     "ActuallySackScreenMixin",
-    "ActuallyFluidDisplayMixin",
+    "NativeFluidQuadMixin",
     "SilentBlueprintInput",
     "ForceCardMenuMixin",
     "ClassicPipeAmountMixin",
