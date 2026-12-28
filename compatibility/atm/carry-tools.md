@@ -48,3 +48,63 @@ session. Each packaged client recorded 32 passes and nine captures.
 | 1.21.1 | NeoForge | [52278793705](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52278793705) | [52278788411](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52278788411) | [52279805996](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52279805996) |
 | 26.1.2 | NeoForge | [52278804211](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52278804211) | [52278799034](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52278799034) | [52279810775](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52279810775) |
 | 26.3 | NeoForge | [52278814557](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52278814557) | [52278809235](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52278809235) | [52279816042](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52279816042) |
+
+## Pipe Connector
+
+Crouch and use the tool in air. With no endpoints selected the
+publisher disables Reset Positions and Place Pipes. Click the
+Manhattan button, verify the translated A* label and stack setting,
+close with Escape and check the server copy. Open again and switch
+back. The tool stays in the main hand and the cursor stays empty.
+On Forge the title spans the small depth and guard panel. ATM10
+adds preview, visibility and avoidance controls. ATM11 separates the
+two columns and hides Mirror Path for A*. These are native tool
+settings without a container or a second SIU session. The checks
+exercise the pathfinder setting, leaving actual network construction
+outside this scenario. Each desktop run recorded 27 passes and six
+captures.
+
+| Minecraft | Loader | Original | Packaged SIU | Paired frames |
+| --- | --- | --- | --- | --- |
+| 1.20.1 | Forge | [52279347982](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52279347982) | [52279342707](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52279342707) | [52280658425](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52280658425) |
+| 1.21.1 | NeoForge | [52279358159](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52279358159) | [52279353013](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52279353013) | [52281005872](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52281005872) |
+| 26.1.2 | NeoForge | [52279370765](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52279370765) | [52279363819](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52279363819) | [52280238889](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52280238889) |
+
+
+The 26.1.2 row uses ATM11 file 9731547 (0.6.12). The audited 0.6.13
+file 10474487 ran separately in [52279381757](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52279381757) and [52279376137](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52279376137) with
+paired frames in [52280243975](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52280243975). The profile test in [52279336388](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52279336388) flagged
+the new alias. Run [52279788522](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52279788522) also checks both release pins and
+requires the alias to reach the same in-game steps in both clients.
+
+## Construction Sticks without a network
+
+Use the native options key with a diamond stick. Click Restriction,
+dismiss and reopen. Both six-button grids retain Left/Right in green.
+The preview outlines two horizontal positions, excluding the upper
+support. Placement uses exactly two cobblestone. Hold the configured
+Undo key through the next use. Both blocks return to inventory and
+all three supports remain. Check the client and server after each
+step in survival, including the empty cursor. The outline returns
+after Undo. The desktop runs recorded eight captures and 30 checks
+each, with a separate key press step in the 26.3 run.
+
+| Minecraft | Loader | Original | Packaged SIU | Paired frames |
+| --- | --- | --- | --- | --- |
+| 1.20.1 | Forge | [52278851121](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52278851121) | [52278845794](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52278845794) | [52280778362](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52280778362) |
+| 1.21.11 | NeoForge | [52277911380](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52277911380) | [52277906134](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52277906134) | [52278819536](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52278819536) |
+| 26.1.2 | NeoForge | [52277922312](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52277922312) | [52277917052](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52277917052) | [52278824560](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52278824560) |
+| 26.2 | NeoForge | [52277932589](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52277932589) | [52277927311](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52277927311) | [52278830176](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52278830176) |
+| 26.3 | NeoForge | [52279798123](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52279798123) | [52279793375](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52279793375) | [52280653673](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52280653673) |
+
+
+The Forge release reports its actual 1.2.7 version in [52277901272](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52277901272).
+The SDL driver originally lacked the F7 symbol in [52277943209](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52277943209) and
+[52277937685](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52277937685). After adding the mapping, [52278840861](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52278840861) and [52278835377](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52278835377)
+showed that SDL processes its events on a later turn. The driver now
+waits for Minecraft to report both press and release before restoring
+the original mapping. The same sequence passed with an ME supply
+on 1.21.1 ([52279825965](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52279825965), [52279821218](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52279821218), comparison [52280782937](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52280782937))
+and Refined Storage on 26.1.2 ([52279836303](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52279836303), [52279830957](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52279830957), comparison
+[52281011713](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52281011713)). See [linked sticks](ae-network.md) for the pack
+releases. The standalone 26.1.2 run covers the alternate 3.2.0 file.
