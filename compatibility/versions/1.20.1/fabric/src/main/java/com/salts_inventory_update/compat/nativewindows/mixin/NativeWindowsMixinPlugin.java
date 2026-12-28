@@ -9,6 +9,14 @@ public final class NativeWindowsMixinPlugin implements IMixinConfigPlugin {
     private static final String PUSH = "(Lorg/lwjgl/system/MemoryStack;JILnet/caffeinemc/mods/sodium/api/vertex/format/VertexFormatDescription;)V";
 
     @Override public boolean shouldApplyMixin(String target,String mixin){
+        if (mixin.endsWith(".IrisPackListMixin")) {
+            var loader = net.fabricmc.loader.api.FabricLoader.getInstance();
+            return loader.getModContainer("iris_search")
+                    .map(mod -> mod.getMetadata().getVersion().getFriendlyString().equals("1.9.0-fabric"))
+                    .orElse(false) && loader.getModContainer("iris")
+                    .map(mod -> mod.getMetadata().getVersion().getFriendlyString().equals("1.7.6+mc1.20.1"))
+                    .orElse(false) && present(target);
+        }
         if (mixin.endsWith(".MemorySettingsReloadMixin")) {
             return net.fabricmc.loader.api.FabricLoader.getInstance().getModContainer("memorysettings")
                     .map(mod -> mod.getMetadata().getVersion().getFriendlyString().equals("1.20.1-6.0"))

@@ -18,6 +18,7 @@ public final class VideoControls {
     private final String version;
     private final Supplier<Screen> current;
     private Screen pause, options, video, shaders;
+    private boolean enabledBeforeSearch;
 
     public VideoControls(String version, Supplier<Screen> current) {
         this.version = version;
@@ -71,6 +72,7 @@ public final class VideoControls {
     private void shaderSearch(HostedSteps steps, Consumer<String> capture) {
         steps.add("video-packs", this::iris, () -> is("ShaderPackScreen"), () -> {
             shaders = current.get();
+            if (version.equals("1.20.1")) enabledBeforeSearch = enabled();
             capture.accept("video-packs");
             var names = packs();
             if (names.stream().noneMatch(n -> n.contains("Euphoria")) ||
@@ -79,7 +81,11 @@ public final class VideoControls {
         }, 20);
         steps.add("video-filter", () -> type((EditBox) member(shaders, "irisSearch$packSearchBox"), "bsl"),
                 () -> current.get() == shaders && packs().size() == 1 && packs().get(0).startsWith("BSL_"),
-                () -> capture.accept("video-filter"), 15);
+                () -> {
+                    if (version.equals("1.20.1") && enabledBeforeSearch != enabled())
+                        throw new IllegalStateException("Shader search clicked the enable toggle");
+                    capture.accept("video-filter");
+                }, 15);
         steps.add("video-exit", () -> shaders.onClose(), () -> current.get() == null, () -> {}, 12);
     }
 
@@ -151,6 +157,10 @@ public final class VideoControls {
             }
         }
         throw new IllegalStateException("No Euphoria entry");
+    }
+
+    private boolean enabled() {
+        return (boolean) member(read(member(shaders, "shaderPackList"), "getTopButtonRow"), "shadersEnabled");
     }
 
     private List<String> packs() {
