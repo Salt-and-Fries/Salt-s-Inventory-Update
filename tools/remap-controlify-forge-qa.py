@@ -111,11 +111,15 @@ def annotation_selectors(value):
         yield value
 
 
+IMMEDIATELYFAST_SHA512 = ("7fe3a5a42c72c220e4aad0f7e525d491fbc3efd90365c69dee45fe3bd68c84d3"
+                          "f12293200850aa919b599faf780d811c72b11b329aef1c1e9a6808bcf789a1a9")
 TECTONIC_SHA512 = ("96840393db8e50645d80ee1a04fdecf11b8e9ce5aa807fc1be626429d874fd5b"
                    "7cb57a6ed8d7d7e2448a3e3f43ef3826f33abeafd430c6d852cb1b1af6c793b2")
 # These providers put SRG selectors directly into annotations without a refmap.
 # Pin the full reviewed annotation manifests independently of InstallerTools.
 ANNOTATION_MANIFESTS = {
+    IMMEDIATELYFAST_SHA512: ("net/raphimc/immediatelyfast/",
+                             "cb2aeb78a3589dd259318caa033e5385e196d03359430009cbb773a36848257f"),
     BUMBLEZONE_SHA512: ("com/telepathicgrunt/the_bumblezone/mixin/",
                        "398a2988ad5853cace87ce78ff292f60ac94f223a49bff345feeb618d4479352"),
     TECTONIC_SHA512: ("dev/worldgen/tectonic/mixin/",

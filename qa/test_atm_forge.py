@@ -126,6 +126,17 @@ class ForgeFixtureTests(unittest.TestCase):
                     self.assertEqual(mapped, original.replace(method, names[method]))
         self.assertNotIn(pins["geckolib"], mapper.PINNED_SELECTORS)
 
+    def test_drawlayers_pins_the_reviewed_immediatelyfast_annotations(self):
+        spec = importlib.util.spec_from_file_location(
+            "forge_remap", Path(__file__).resolve().parents[1] / "tools/remap-controlify-forge-qa.py")
+        mapper = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mapper)
+        files = {pin["mod"]: pin for pin in client.drawlayers.inputs("1.20.1", "forge")}
+        self.assertEqual(files["immediatelyfast"]["version_id"], "10309432")
+        self.assertEqual(files["immediatelyfast"]["sha512"], mapper.IMMEDIATELYFAST_SHA512)
+        self.assertEqual(set(mapper.ANNOTATION_MANIFESTS).intersection(pin["sha512"] for pin in files.values()),
+                         {mapper.IMMEDIATELYFAST_SHA512})
+
     def test_terrain_selects_audited_dependencies_and_only_the_reviewed_tectonic_selectors(self):
         spec = importlib.util.spec_from_file_location(
             "forge_remap", Path(__file__).resolve().parents[1] / "tools/remap-controlify-forge-qa.py")
