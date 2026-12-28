@@ -13419,6 +13419,10 @@ public final class InWorldGameplayHarness {
                 ItemCatalogProbe.settings();
                 return;
             }
+            if (SCENARIO.equals("essences")) {
+                addCatalog("essences", CatalogProbe.essences(VersionInfo.MINECRAFT_VERSION));
+                return;
+            }
             if (SCENARIO.equals("minerals")) {
                 addCatalog("minerals", CatalogProbe.minerals(VersionInfo.MINECRAFT_VERSION));
                 if (loadedMods().containsKey("jade")) TooltipsProbe.jade().teleportPad(output);
@@ -33297,7 +33301,7 @@ public final class InWorldGameplayHarness {
 
     private static void addCatalog(String label, List<CatalogProbe> probes) {
         boolean transfer = label.equals("building") || label.equals("catalogitems") || label.equals("glassbrush")
-                || label.equals("itemtabs") || label.equals("minerals") || label.equals("variants");
+                || label.equals("itemtabs") || label.equals("minerals") || label.equals("essences") || label.equals("variants");
         boolean paged = label.equals("building") && org.siu.fixture.LightCategory.paged(VersionInfo.MINECRAFT_VERSION);
         var operators = label.equals("itemtabs") || paged ? new org.siu.fixture.CatalogItems.OperatorOption() : null;
         add(label + "-mode", () -> server(() -> { command("gamemode creative @a"); return null; }),

@@ -139,3 +139,17 @@ The packaged checks passed 55, 66 and 67 assertions respectively.
 | 1.20.1 | Forge | [52283540587](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52283540587) | [52283534573](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52283534573) | [52284850217](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52284850217) |
 | 1.21.1 | NeoForge | [52283529305](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52283529305) | [52283523320](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52283523320) | [52284760941](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52284760941) |
 | 26.1.2 | NeoForge | [52284755771](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52284755771) | [52284750531](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52284750531) | [52285584187](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52285584187) |
+
+### Allthemodium and Jade
+
+The NeoForge runs at `907c16c84` repeat all five transfers with each pack's
+Jade release. They check the real crosshair hit, pad icon and server block
+state, then compare the rendered red text before and after the server sets
+`spawned`. The overlay names the Mining Dimension and explains the gesture.
+Only the generated pad adds the no-drop warning. Both clients leave the
+player menu and cursor alone. These tests do not teleport the player.
+
+| Minecraft | Loader | Original | Packaged SIU | Paired frames |
+| --- | --- | --- | --- | --- |
+| 1.21.1 | NeoForge | [52286150741](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52286150741) | [52286145512](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52286145512) | [52287045623](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52287045623) |
+| 26.1.2 | NeoForge | [52286140304](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52286140304) | [52286135179](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52286135179) | [52287050568](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52287050568) |

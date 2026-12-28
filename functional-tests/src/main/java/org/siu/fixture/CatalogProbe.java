@@ -72,6 +72,14 @@ public final class CatalogProbe {
         return new CatalogProbe(mod, mod, null, mod + ":" + item, query, false);
     }
 
+    public static List<CatalogProbe> essences(String version) {
+        var powders = item("potionsmaster", "charcoal_powder", "charcoal powder");
+        if (version.equals("26.3")) return List.of(powders);
+        return List.of(powders, item("mysticalagradditions", "insanium_essence", "insanium essence"),
+                item("matc", "inferium_crystal", version.equals("1.20.1") ? "inferium infusion crystal" : "inferium crystal"),
+                item("ironjetpacks", "basic_coil", "basic coil"));
+    }
+
     public static List<CatalogProbe> minerals(String version) {
         var probes = new ArrayList<CatalogProbe>();
         probes.add(item("alltheores", "copper_ore_hammer", "copper ore hammer"));
