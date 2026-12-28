@@ -11,6 +11,8 @@ import java.util.List;
 
 /** Ponder polls its own hotkey in the hovered item's tooltip. */
 public enum FlyPonder {
+    SCRIPT("script-ponder", "minecraft:diamond", "kubejs"),
+    LEGACY_SCRIPT("script-ponder", "minecraft:diamond", "kubejs"),
     FISSION("pack-fission", "mekanismgenerators:fission_reactor_casing", "kubejs"),
     PRESS("fly-press", "create:mechanical_press", "create"),
     ENGINE("technica-ponder", "ars_technica:source_engine", "ars_technica"),
@@ -68,7 +70,16 @@ public enum FlyPonder {
         return stack.is(item) && stack.getCount() == 1 && player.inventoryMenu.getCarried().isEmpty();
     }
 
+    private String foundation() {
+        return this == LEGACY_SCRIPT ? "com.simibubi.create.foundation.ponder." : root() + "foundation.";
+    }
+
     private Object shortcut() throws ReflectiveOperationException {
+        if (this == LEGACY_SCRIPT) {
+            var key = Class.forName(foundation() + "PonderTooltipHandler").getDeclaredMethod("ponderKeybind");
+            key.setAccessible(true);
+            return key.invoke(null);
+        }
         return Class.forName(root() + "enums.PonderKeybinds").getField("PONDER").get(null);
     }
 
@@ -90,7 +101,7 @@ public enum FlyPonder {
 
     public boolean tracking(Item item) {
         try {
-            var field = Class.forName(root() + "foundation.PonderTooltipHandler").getDeclaredField("trackingStack");
+            var field = Class.forName(foundation() + "PonderTooltipHandler").getDeclaredField("trackingStack");
             field.setAccessible(true);
             return ((ItemStack) field.get(null)).is(item);
         } catch (ReflectiveOperationException failure) {
@@ -101,7 +112,12 @@ public enum FlyPonder {
     public void requireHeld(Minecraft mc, String version, boolean held) {
         try {
             boolean down;
-            if (classic()) {
+            if (this == LEGACY_SCRIPT) {
+                var window = mc.getWindow();
+                long handle = (long) window.getClass().getMethod("getWindow").invoke(window);
+                var method = InputConstants.class.getMethod("isKeyDown", long.class, int.class);
+                down = (boolean) method.invoke(null, handle, key());
+            } else if (classic()) {
                 var key = shortcut();
                 down = (boolean) key.getClass().getMethod("isDown").invoke(key);
             } else if (version.equals("26.3")) {
@@ -119,7 +135,7 @@ public enum FlyPonder {
     }
 
     public boolean open(Object screen) {
-        return screen != null && screen.getClass().getName().equals(root() + "foundation.ui.PonderUI");
+        return screen != null && screen.getClass().getName().equals(foundation() + "ui.PonderUI");
     }
 
     public boolean playing(Object screen, Item item) {

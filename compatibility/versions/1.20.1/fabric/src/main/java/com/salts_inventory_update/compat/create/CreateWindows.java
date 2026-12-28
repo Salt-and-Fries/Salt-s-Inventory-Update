@@ -34,7 +34,14 @@ public final class CreateWindows {
     private static final RegistrationSet<String> INSTALLED = new RegistrationSet<>();
     private CreateWindows() { }
     public static void initializeCommon(){bind();DesktopEnvironment.onServerStarting(server->bind());}
-    public static void initializeClient(){install();DesktopClientApi.onClientStarted(mc->{bind();install();});}
+    public static void initializeClient() {
+        install();
+        DesktopClientApi.onClientStarted(mc -> {
+            bind();
+            install();
+            if (!DesktopEnvironment.isModLoaded("ponder")) LegacyPonderFocus.install(mc);
+        });
+    }
     private static boolean ghost(Kind k){return switch(k){case ENCHANTING_GUIDE,FILTER,ATTRIBUTE,BLUEPRINT,CONTROLLER,SCHEDULE,GAUGE,REQUESTER->true;default->false;};}
     @SuppressWarnings({"rawtypes","unchecked"})
     private static synchronized void bind(){

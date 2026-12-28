@@ -308,7 +308,7 @@ class AtmLedgerTest(unittest.TestCase):
             (("displaymods", "visualsettings"), ("1.20.1", "1.21.1")),
             (("compasssaved",), ("1.21.11",)),
             (("configured",), all_versions[:-1]),
-            (("scriptmenus",), ("1.20.1",)),
+            (("scriptmenus", "scriptponder"), ("1.20.1",)),
             (("settinglibs", "fzzy", "terrain", "editors", "libhooks", "worldflow", "drawlayers", "statuslayers", "journey", "camp", "modreports", "lobby", "jeitabs", "modoptions"), all_versions),
             (("memoryprompt",), ("1.20.1", "1.21.1", "26.1.2", "26.2", "26.3")),
             (("oracle",), ("1.21.1", "26.1.2")),

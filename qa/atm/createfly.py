@@ -15,6 +15,8 @@ PONDER = {"fly-breath": "minecraft:dragon_breath", "fly-grind": "create_enchantm
 
 
 def ponder_scenes(scenario, mc, loader=None):
+    if scenario == "scriptponder":
+        return {"script-ponder": "minecraft:diamond"}
     if scenario in ("dragonworks", "dragonpack"):
         scenes = {"dragon-breath": "minecraft:dragon_breath"}
         if loader == "forge":

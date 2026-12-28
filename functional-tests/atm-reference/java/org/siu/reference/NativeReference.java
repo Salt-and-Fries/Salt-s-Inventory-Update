@@ -480,6 +480,9 @@ final class NativeReference {
                         else captureStandalone(name, "");
                     });
         }
+        if (plan.scenario.equals("scriptponder")) {
+            ponder(loaded.containsKey("fabricloader") ? FlyPonder.LEGACY_SCRIPT : FlyPonder.SCRIPT);
+        }
         if (plan.scenario.equals("scriptmenus") || plan.scenario.equals("groovymenus")) {
             new org.siu.fixture.ScriptMenus(plan.minecraft, plan.scenario.equals("groovymenus")) {
                 protected net.minecraft.client.gui.screens.Screen mcScreen() { return Client.screen(mc); }

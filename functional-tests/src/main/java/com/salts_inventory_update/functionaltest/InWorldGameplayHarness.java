@@ -13632,6 +13632,13 @@ public final class InWorldGameplayHarness {
                         InWorldGameplayHarness::taskDone, InWorldGameplayHarness::capture);
                 return;
             }
+            if (SCENARIO.equals("scriptponder")) {
+                add("script-ponder-open", () -> InventoryDesktopScreen.openOrToggleInventory(mc),
+                        () -> windowKind("INVENTORY") != null, () -> {}, 7);
+                flyPonder(loadedMods().containsKey("fabricloader") ? FlyPonder.LEGACY_SCRIPT : FlyPonder.SCRIPT);
+                add("script-ponder-close", InWorldGameplayHarness::closeWindows, () -> nativeScreen() == null, () -> {}, 6);
+                return;
+            }
             if (SCENARIO.equals("scriptmenus") || SCENARIO.equals("groovymenus")) {
                 new org.siu.fixture.ScriptMenus(VersionInfo.MINECRAFT_VERSION, SCENARIO.equals("groovymenus")) {
                     protected net.minecraft.client.gui.screens.Screen mcScreen() {

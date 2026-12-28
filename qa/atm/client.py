@@ -14,7 +14,7 @@ from . import adastra, apothlatest, biblio, cataclysm, catalog, coils, collector
 from . import advancements, ae2, aearcane, aeflux, dank, drawers, industrial, aekeys, aeemc, aenet, aeworn, evil, fieldnet, fieldchem, colony, engineering, railcraft, steves, oritech, circuitry, automation, idnet, dynamics, modular, aether, aetherii, attributes, beltslot, cc, cosmetic, craftingtweaks, darkmode, enderio, energized, esm, forge, ftb, fuel, bindings, configured, settinglibs, fzzy, observable, terrain, editors, libhooks, drawlayers, statuslayers, notices, spawnstats, tome, craters, leakcycle, journey, glassbrush, camp, modreports, shrink, carrytools, lobby, memoryprompt, skyedit, oracle, cropguide, moddiff, videopack, worldflow, unified, jeitabs, jeistuff, xpcatalog, worldtabs, harvesttabs, glyphtabs, blazeguide, milltabs, dragonworks, kinetic, mekgear, casting, mewires, packlinks, mekplans, modoptions, displaymods, visualsettings, moonoptions, construction, roots, connector, otherside, frontmenu, enchants, nutrition, essentials, overlays, pack, patchouli, modonomicon, derivatives, packdata, tooltips, jade, transmog, relics, scans, lights, witchery, lootr, fastbench, stations, refoxed, mekanism, villagers, mystical, gadgets, laserio, dire, classicpipes, labels, logistics, pnc, pnctools, pncwork, silent, productive, modbees, mgu, theurgy, forcecraft, security, sushi, agritech, equipment, quarry, farming, kitchen, pocket, neural, refined, sections, categories, starlight, mahou, magnets, chisel, corelib, carving, pylons, meter, pipez, framing, framingae, uncraft, extcraft, shell, epitaphs, enderlinks, compactrooms, witchtrades, witchmagic, crashui, arsenal, arsenalnext, vitae, fishing, tempad, tombstone, miaddons, flow, rftools, xycraft, xyexperimental, niard, xytank, xynegative, xyore, lantern, tabfocus, appliances, workshop, refurbished, occultism, satchels, occnet, spirits, boats, apotheosis, bhearts, jewelry, irontable, artifice, spells, ars, magica, vest, astral, aura, reliq, fa, fapreview, draconic, actual, enviro, reactors, fluxgrid, stellaris, stellarcraft, myths, tamed, galore, furnaces, disposal, disenchant, amendments, fts, stick_links, sticks, tanks, toolbelt, trashslot
 
 
-from . import bumblezone, cloudglass, entangled, colorwheel, compasses, discoveries, elevators, hamlets, inherited, landmarks, living, macaw, building, catalogitems, itemtabs, minerals, essences, jetpacks, edgelights, glasswands, merry, scriptmenus, artifactgear, mobgear, utilitarian, spellgear, pearls, glassgear, harvestgear, spiritjar, glyphgear, technica, variants, vessels, villages, wearables, yungs
+from . import bumblezone, cloudglass, entangled, colorwheel, compasses, discoveries, elevators, hamlets, inherited, landmarks, living, macaw, building, catalogitems, itemtabs, minerals, essences, jetpacks, edgelights, glasswands, merry, scriptmenus, scriptponder, artifactgear, mobgear, utilitarian, spellgear, pearls, glassgear, harvestgear, spiritjar, glyphgear, technica, variants, vessels, villages, wearables, yungs
 
 ROOT = Path(__file__).resolve().parents[2]
 EVIDENCE = ROOT / "build/ci-reports"
@@ -56,6 +56,7 @@ PANELS["edgelights"] = edgelights
 PANELS["glasswands"] = glasswands
 PANELS["merry"] = merry
 PANELS["scriptmenus"] = scriptmenus
+PANELS["scriptponder"] = scriptponder
 PANELS["groovymenus"] = scriptmenus.Groovy
 PANELS["artifactgear"] = artifactgear
 PANELS["mobgear"] = mobgear
@@ -254,6 +255,8 @@ def prepare(profile, directory, *, reference=False):
     staging = directory / "staging.json"
     pack.hosted_paths(game, staging)
     directory.mkdir(parents=True, exist_ok=True)
+    if scenario == "scriptponder":
+        scriptponder.configure(game)
     if scenario == "advancements":
         advancements.configure(game, loader)
     if scenario == "patchouli":
