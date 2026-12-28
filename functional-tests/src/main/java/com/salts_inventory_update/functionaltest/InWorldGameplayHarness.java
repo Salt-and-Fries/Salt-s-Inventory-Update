@@ -13520,6 +13520,16 @@ public final class InWorldGameplayHarness {
                 ItemCatalogProbe.settings();
                 return;
             }
+            if (SCENARIO.equals("utilitarian")) {
+                var hud = new org.siu.fixture.UtilitarianHud(VersionInfo.MINECRAFT_VERSION);
+                addCatalog("utilitarian", hud.items());
+                hud.schedule(InWorldGameplayHarness::add, action -> server(() -> { action.accept(player()); return null; }),
+                        InWorldGameplayHarness::taskDone, () -> InventoryDesktopScreen.openOrToggleInventory(mc),
+                        () -> windowKind("INVENTORY") != null, () -> { var p = hudPoint(0); hudPointerAt(p[0], p[1]); },
+                        InWorldGameplayHarness::closeWindows, () -> nativeScreen() == null && sessions().isEmpty(),
+                        InWorldGameplayHarness::capture);
+                return;
+            }
             if (SCENARIO.equals("mobgear")) {
                 var gear = new org.siu.fixture.OverhaulGear(VersionInfo.MINECRAFT_VERSION, loadedMods().containsKey("endermanoverhaul"));
                 addCatalog("mobgear", gear.items());
@@ -33482,7 +33492,7 @@ public final class InWorldGameplayHarness {
 
     private static void addCatalog(String label, List<CatalogProbe> probes) {
         boolean transfer = label.equals("building") || label.equals("catalogitems") || label.equals("glassbrush")
-                || label.equals("itemtabs") || label.equals("minerals") || label.equals("essences") || label.equals("jetpacks") || label.equals("edgelights") || label.equals("glasswands") || label.equals("artifactgear") || label.equals("mobgear") || label.equals("variants");
+                || label.equals("itemtabs") || label.equals("minerals") || label.equals("essences") || label.equals("jetpacks") || label.equals("edgelights") || label.equals("glasswands") || label.equals("artifactgear") || label.equals("mobgear") || label.equals("utilitarian") || label.equals("variants");
         boolean paged = label.equals("building") && org.siu.fixture.LightCategory.paged(VersionInfo.MINECRAFT_VERSION);
         var operators = label.equals("itemtabs") || paged ? new org.siu.fixture.CatalogItems.OperatorOption() : null;
         add(label + "-mode", () -> server(() -> { command("gamemode creative @a"); return null; }),
