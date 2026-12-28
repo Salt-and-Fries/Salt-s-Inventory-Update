@@ -13881,6 +13881,14 @@ public final class InWorldGameplayHarness {
                     var browser = windowKind("JEI");
                     moveQaWindow(browser, mc.getWindow().getGuiScaledWidth() - number(browser, "width") - 32, 50);
                 }, 10);
+                add("xp-tab", () -> {
+                    var tabs = com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserBridge.access().tabs();
+                    var tab = tabs.stream().filter(t -> t.icon() != null
+                            && org.siu.fixture.XpCatalog.experience(t.icon().ingredient())).findFirst()
+                            .orElseThrow(() -> new IllegalStateException("Missing ExperienceLib ingredient tab"));
+                    clickBrowserTab(windowKind("JEI"), tabs.indexOf(tab));
+                    check("xp-tab-selected", tab.uid().equals(field(windowKind("JEI"), "jeiSelectedTabUid")));
+                }, () -> true, () -> {}, 8);
                 java.util.function.Supplier<double[]> xp = () -> catalogSampleOrigin(
                         entry -> org.siu.fixture.XpCatalog.experience(entry.ingredient()));
                 org.siu.fixture.XpCatalog.schedule(InWorldGameplayHarness::add,
