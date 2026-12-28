@@ -19,11 +19,14 @@ public abstract class ScriptMenus {
     private final String prefix;
     private final String version;
     private final String id;
+    private final boolean direct;
     private SimpleContainer stock;
     private volatile int clicks;
     private volatile int closes;
 
-    protected ScriptMenus(String version, boolean groovy) {
+    protected ScriptMenus(String version, String scenario) {
+        boolean groovy = scenario.equals("groovymenus");
+        direct = scenario.equals("scriptcells");
         this.version = version;
         id = groovy ? "kubegroovy" : "kubejs";
         prefix = groovy ? "kgy$" : "kjs$";
@@ -65,14 +68,20 @@ public abstract class ScriptMenus {
             for (int row : new int[]{0, 1}) {
                 int x = row == 0 ? 4 : 0;
                 var icon = new ItemStack(row == 0 ? Items.EMERALD : Items.GOLD_INGOT);
-                button.invoke(data, x, row, icon, Component.literal(row == 0 ? "First sample" : "Second sample"),
-                        Proxy.newProxyInstance(callback.getClassLoader(), new Class<?>[]{callback},
-                                (proxy, method, args) -> {
-                                    if (!method.getName().equals("onClick") || clicks != row)
-                                        throw new IllegalStateException("Unexpected script button " + method);
-                                    clicks++;
-                                    return null;
-                                }));
+                var action = Proxy.newProxyInstance(callback.getClassLoader(), new Class<?>[]{callback},
+                        (proxy, method, args) -> {
+                            if (!method.getName().equals("onClick") || clicks != row)
+                                throw new IllegalStateException("Unexpected script button " + method);
+                            clicks++;
+                            return null;
+                        });
+                if (direct) {
+                    var slot = type.getMethod("getSlot", int.class, int.class).invoke(data, x, row);
+                    slot.getClass().getMethod("setItem", ItemStack.class).invoke(slot, icon);
+                    slot.getClass().getMethod("setLeftClicked", callback).invoke(slot, action);
+                } else {
+                    button.invoke(data, x, row, icon, Component.literal(row == 0 ? "First sample" : "Second sample"), action);
+                }
             }
         } catch (ReflectiveOperationException failure) {
             throw new IllegalStateException("Cannot populate scripted selector", failure);

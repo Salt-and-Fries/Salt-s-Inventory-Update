@@ -13639,8 +13639,8 @@ public final class InWorldGameplayHarness {
                 add("script-ponder-close", InWorldGameplayHarness::closeWindows, () -> nativeScreen() == null, () -> {}, 6);
                 return;
             }
-            if (SCENARIO.equals("scriptmenus") || SCENARIO.equals("groovymenus")) {
-                new org.siu.fixture.ScriptMenus(VersionInfo.MINECRAFT_VERSION, SCENARIO.equals("groovymenus")) {
+            if (SCENARIO.equals("scriptmenus") || SCENARIO.equals("scriptcells") || SCENARIO.equals("groovymenus")) {
+                new org.siu.fixture.ScriptMenus(VersionInfo.MINECRAFT_VERSION, SCENARIO) {
                     protected net.minecraft.client.gui.screens.Screen mcScreen() {
                         return (net.minecraft.client.gui.screens.Screen) nativeScreen();
                     }

@@ -159,9 +159,9 @@ class FabricFixtureTests(unittest.TestCase):
                                       "227639": "twilightforest", "1294777": "exoconfig"})
                     if profile.startswith(("compasses-", "compasssaved-")):
                         names.update({"252848": "naturescompass", "491794": "explorerscompass", "419699": "architectury"})
-                    if profile.startswith(("scriptmenus-", "scriptponder-", "macaw-", "building-", "catalogitems-", "configured-", "settinglibs-", "fzzy-", "terrain-", "editors-", "libhooks-", "worldflow-", "drawlayers-", "statuslayers-", "journey-", "glassbrush-", "camp-", "modreports-", "shrink-", "carrytools-", "lobby-", "memoryprompt-", "skyedit-", "cropguide-", "cropfood-", "moddiff-", "videomods-", "sodiumonly-", "oracle-", "displaymods-", "visualsettings-", "moonoptions-", "modoptions-")):
+                    if profile.startswith(("scriptmenus-", "macaw-", "building-", "catalogitems-", "configured-", "settinglibs-", "fzzy-", "terrain-", "editors-", "libhooks-", "worldflow-", "drawlayers-", "statuslayers-", "journey-", "glassbrush-", "camp-", "modreports-", "shrink-", "carrytools-", "lobby-", "memoryprompt-", "skyedit-", "cropguide-", "cropfood-", "moddiff-", "videomods-", "sodiumonly-", "oracle-", "displaymods-", "visualsettings-", "moonoptions-", "modoptions-")):
                         mod = pin["mod"]
-                    if profile.startswith(("unified-", "jeitabs-", "milltabs-", "kinetic-", "tidetabs-", "artifactgear-", "mobgear-", "observable-", "jetpacks-", "edgelights-")) and "mod" in pin:
+                    if profile.startswith(("scriptponder-", "unified-", "jeitabs-", "milltabs-", "kinetic-", "tidetabs-", "artifactgear-", "mobgear-", "observable-", "jetpacks-", "edgelights-")) and "mod" in pin:
                         mod = pin["mod"]
                     if profile.startswith("bindings-"):
                         names.update({"250398": "controlling", "858542": "searchables",
@@ -172,7 +172,10 @@ class FabricFixtureTests(unittest.TestCase):
                     if profile.startswith("enchants-"):
                         names.update({"250419": "enchdesc", "5faXoLqX": "iceberg", "1OE8wbN0": "prism",
                                       "549225": "framework"})
-                    write_jar(path, names.get(pin["project_id"], mod))
+                    if pin["filename"] == "ponderjs-1.20.1-1.3.1.jar":
+                        write_jar(path, "ponderjs", "1.3.1")
+                    else:
+                        write_jar(path, names.get(pin["project_id"], mod))
                     if profile == "videomods-1.21.1-fabric" and mod == "iris":
                         with ZipFile(path, "a") as jar:
                             jar.writestr("META-INF/MANIFEST.MF", "Fabric-Loom-Mixin-Remap-Type: static\r\n")
@@ -700,6 +703,8 @@ class FabricFixtureTests(unittest.TestCase):
                     self.assertEqual(set(expected), {"fabric-api", "fabricloader", "create", "ponderjs", "kubejs",
                                                      "rhino", "architectury"})
                     self.assertEqual(expected["ponderjs"], "1.3.1")
+                    self.assertIn("ponderjs-1.20.1-1.3.1.jar", {pin["filename"] for pin in data["artifacts"]})
+                    self.assertTrue((root / "game/kubejs/client_scripts/siu.js").is_file())
                     self.assertEqual(reference.blocks("scriptponder", mc, loader="fabric"), {})
                 elif profile.startswith("scriptmenus-"):
                     self.assertEqual(set(expected), {"fabric-api", "fabricloader", "kubejs", "rhino", "architectury"})

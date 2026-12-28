@@ -31,6 +31,13 @@ def stage(mc, game):
     return runtime, expected, {"files": inputs}
 
 
+class Cells:
+    PROFILES = ("26.1.2",)
+    FRAMES = FRAMES
+    CHECKS = CHECKS
+    stage = staticmethod(stage)
+
+
 class Groovy:
     PROFILES = ("26.1.2",)
     FRAMES = FRAMES

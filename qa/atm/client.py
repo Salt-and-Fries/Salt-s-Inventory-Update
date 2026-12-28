@@ -58,6 +58,7 @@ PANELS["merry"] = merry
 PANELS["scriptmenus"] = scriptmenus
 PANELS["scriptponder"] = scriptponder
 PANELS["groovymenus"] = scriptmenus.Groovy
+PANELS["scriptcells"] = scriptmenus.Cells
 PANELS["artifactgear"] = artifactgear
 PANELS["mobgear"] = mobgear
 PANELS["utilitarian"] = utilitarian

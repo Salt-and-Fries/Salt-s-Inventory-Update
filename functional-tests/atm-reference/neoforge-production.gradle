@@ -16,6 +16,8 @@ def version = fixture.minecraft
 pins['villages-1.21.11'] = pins['videomods-1.21.11']
 pins['atm10-1.21.1'] = pins['thaumgear-1.21.1']
 pins['atm11-26.1.2'] = pins['theurgy-26.1.2']
+pins['scriptmenus-26.1.2'] = pins['theurgy-26.1.2']
+pins['scriptcells-26.1.2'] = pins['theurgy-26.1.2']
 def pin = pins[fixture.scenario + '-' + version]
 if (System.getenv('RUNNER_ENVIRONMENT') != 'github-hosted' || System.getenv('RUNNER_OS') != 'Linux' ||
         fixture.loader != 'neoforge' || !pin || fixture.runtime.neoforge != pin[0])

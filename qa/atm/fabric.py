@@ -885,6 +885,8 @@ def stage(mc, scenario, directory):
         path = inputs / name
         download(pin, path)
         mod, version = metadata(path)
+        if scenario == "scriptponder" and mod == "ponderjs" and version != "1.3.1":
+            raise RuntimeError("Unexpected Fabric PonderJS release")
         if mod in expected:
             raise RuntimeError("Duplicate Fabric mod " + mod)
         expected[mod] = version
