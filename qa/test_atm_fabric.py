@@ -513,6 +513,8 @@ class FabricFixtureTests(unittest.TestCase):
                     if mc != "26.3":
                         modules.add("comforts")
                     self.assertEqual(set(expected), modules)
+                    if mc == "1.21.1":
+                        self.assertEqual(expected["fabric-api"], "0.116.14+1.21.1")
                     self.assertEqual(reference.blocks("camp", mc, loader="fabric"), {})
                 elif profile.startswith("glassbrush-"):
                     self.assertEqual(mc, "1.21.1")
