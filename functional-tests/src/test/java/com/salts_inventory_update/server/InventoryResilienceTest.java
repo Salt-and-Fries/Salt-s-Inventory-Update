@@ -44,7 +44,8 @@ final class InventoryResilienceTest {
         sessions = SortWindowsTest.construct("PlayerSessions");
         Class<?> source = Class.forName(DesktopContainerSessions.class.getName() + "$SlotSource");
         move = DesktopContainerSessions.class.getDeclaredMethod("moveSlotStack", ServerPlayer.class,
-            sessions.getClass(), source, AbstractContainerMenu.class, List.class, QuickMoveWorkBudget.class, boolean.class);
+            sessions.getClass(), source, AbstractContainerMenu.class, List.class, QuickMoveWorkBudget.class,
+            boolean.class, boolean.class);
         sort = DesktopContainerSessions.class.getDeclaredMethod("executeInventorySort", ServerPlayer.class,
             sessions.getClass(), AbstractContainerMenu.class, List.class, Comparator.class);
         move.setAccessible(true);
@@ -53,7 +54,8 @@ final class InventoryResilienceTest {
 
     private boolean move(TestMenu from, int index, TestMenu to, List<Slot> destinations) throws Exception {
         var source = SortWindowsTest.construct("SlotSource", 0, from, from.getSlot(index), null);
-        return (boolean) move.invoke(null, player, sessions, source, to, destinations, new QuickMoveWorkBudget(1_000_000), false);
+        return (boolean) move.invoke(null, player, sessions, source, to, destinations, new QuickMoveWorkBudget(1_000_000),
+            false, false); // Full stack, ordinary quick move, without sort extraction.
     }
 
     private boolean sort(TestMenu menu) throws Exception {

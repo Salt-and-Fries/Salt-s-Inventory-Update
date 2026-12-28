@@ -875,6 +875,7 @@ final class DesktopApiViewsTest {
 
     private static InventoryDesktopScreen screen() throws Exception {
         InventoryDesktopScreen screen = HeadlessFixtures.uninitialized(InventoryDesktopScreen.class);
+        set(screen, "recipePin", new RecipeOptionPin<>());
         set(screen, "workspaceProtectedWindows", new java.util.HashSet<java.util.UUID>());
         set(screen, "windows", new ArrayList<>());
         set(screen, "sharedCarried", ItemStack.EMPTY);

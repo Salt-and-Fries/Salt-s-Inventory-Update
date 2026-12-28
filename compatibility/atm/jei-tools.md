@@ -15,3 +15,17 @@ In the first desktop captures ([52310408793](https://github.com/Salt-and-Fries/S
 
 
 The first original observers returned before the inventory reload capture. All five failed the coverage check. The reruns above and below include that step. Original at `7d25e4241`, desktop at `08d1a1dc6`, 26 checks and five captures per desktop. The two 1.20.1 runs cover 0.11.0 and the standalone 1.21.1 runs cover 1.5.0. The exact ATM10 NeoForge 1.4.2 run used [52311269557](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52311269557), [52312015402](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52312015402) and paired review [52313023214](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52313023214). These checks exercise the plugin and its sync with JEI independently of the larger pack scripts.
+
+## Just Enough Mekanism Multiblocks
+
+Both releases use the existing JEI recipe surface. The calculator handles mouse flags on its next draw. The harness sends window input to the actual controls and waits for their effects. It opens Dynamic Tank, Induction Matrix, Thermoelectric Boiler, Thermal Evaporation, SPS, lasers, turbine, fission and fusion via real uses lookups with Mekanism and Generators installed. The individual diagrams and lists retain their original scale and controls within the desktop recipe window. The player inventory stays separate.
+
+For Dynamic Tank, swap Costs and Results, add a unit of width, open the upstream preview, hover the same block, drag the model, hide a layer and reset. Both comparisons show the block tooltip, cropped 2/3 model and restored 3/3 view. The test checks rotation and render height, returns to the same parent with width preserved, reverses the width change and checks the server and cursor. The other eight categories have opening and layout coverage. Only Dynamic Tank has the full edit sequence.
+
+| Minecraft | Loader | Original | Packaged SIU | Paired frames |
+| --- | --- | --- | --- | --- |
+| 1.20.1 | Forge | [52316574007](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52316574007) | [52316567503](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52316567503) | [52318009332](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52318009332) |
+| 1.21.1 | NeoForge | [52316560641](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52316560641) | [52316553583](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52316553583) | [52318015807](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52318015807) |
+
+
+Original and desktop at `a9e837ad8`, 107 checks and 20 captures per desktop. ATM10 uses 7.23. The standalone 4.27 plugin requires Forge 47.4.6 or later ([52312571765](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52312571765)). Its profile uses 47.4.29.
