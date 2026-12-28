@@ -1510,6 +1510,14 @@ final class NativeReference {
                     mc.getWindow().getGuiScale(), System.currentTimeMillis() - started));
                 saveFrame("relics-research");
             }));
+        steps.add(new Step("relics-experience", () -> {
+            var bar = RelicsFixture.experienceBar(Client.screen(mc));
+            pointer(mc, Client.screen(mc), bar.getX() + bar.getWidth() / 2, bar.getY() + bar.getHeight() / 2);
+        }, () -> RelicsFixture.experienceBar(Client.screen(mc)).isHovered(), 10, () -> {
+            frames.put("relics-experience", new Frame("", Client.screen(mc).getClass().getName(), "", 0,
+                mc.getWindow().getGuiScale(), System.currentTimeMillis() - started));
+            saveFrame("relics-experience");
+        }));
         steps.add(new Step("relics-return", () -> Client.screen(mc).onClose(),
             () -> Client.screen(mc) instanceof InventoryScreen, 8, () -> {}));
         new RelicSwitches().remap();

@@ -34363,6 +34363,13 @@ public final class InWorldGameplayHarness {
                 check("relics-research-opened", mc.player.containerMenu == mc.player.inventoryMenu && noCursor());
                 capture("relics-research");
             }, 14);
+            add("relics-experience", () -> {
+                var bar = RelicsFixture.experienceBar(nativeScreen());
+                hudPointerAt(bar.getX() + bar.getWidth() / 2, bar.getY() + bar.getHeight() / 2);
+            }, () -> RelicsFixture.experienceBar(nativeScreen()).isHovered(), () -> {
+                check("relics-experience-hover", RelicsFixture.experienceBar(nativeScreen()).isHovered() && noCursor());
+                capture("relics-experience");
+            }, 10);
             add("relics-return", () -> call(nativeScreen(), "onClose"),
                 () -> nativeScreen() == screen() && windowKind("INVENTORY") != null, () ->
                     check("relics-research-returned", noCursor() && handle.isOpen() && mc.player.getInventory().getItem(10).is(sample)), 9);

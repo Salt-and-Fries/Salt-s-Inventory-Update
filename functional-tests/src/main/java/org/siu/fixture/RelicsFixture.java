@@ -42,6 +42,15 @@ public final class RelicsFixture {
             && screen.getClass().getName().startsWith("it.hurts.sskirillss.relics.client.screen.description.");
     }
 
+    public static net.minecraft.client.gui.components.AbstractWidget experienceBar(Object screen) {
+        if (!description(screen)) throw new IllegalStateException("Expected the Relics research page");
+        for (var child : ((Screen) screen).children()) {
+            if (child instanceof net.minecraft.client.gui.components.AbstractWidget bar && bar.visible
+                    && child.getClass().getSimpleName().equals("RelicExperienceWidget")) return bar;
+        }
+        throw new IllegalStateException("Missing Relics experience bar");
+    }
+
     public static int progress() {
         try {
             var field = Class.forName("it.hurts.sskirillss.relics.client.handlers.DescriptionHandler")
