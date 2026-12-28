@@ -76,3 +76,20 @@ Both [Forge](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/r
 These runs passed 389 and 390 Draconic checks respectively, each with 86 Draconic captures. Compare `de-generator` and `de-generator-charged` after filling the real server OP store halfway. The grey texture remains visible above the transition, with red only in the bottom half. An interior sample recorded zero warm pixels in each empty bar, then 49 and 45 warm pixels in the bottom halves and zero in the top halves. Animation phases vary. The chest feed and crafting groups, external grinder sword slot, filter controls and reactor gauges also remained visible in their respective captures.
 
 The fixtures use an integrated server. They do not establish multiplayer timing, energy production over time, long-distance teleport behavior, every filter predicate, reactor shutdown under load, completed Fusion crafting or compatibility with every optional equipment mod.
+
+## Shared UI ownership
+
+The paired captures above exercise Brandon's Core 3.2.1.302 with CodeChickenLib
+4.4.0.528 on Forge and 3.2.1.309 with 4.6.1.529 on NeoForge. CCL supplies the
+modular slot surfaces, gauge artwork and scrolling controls. The HUD action
+in the real equipment window opens `HudConfigGui$Screen` from Brandon's Core.
+The exit check verifies both menus return to the player inventory. The recorded
+charge, clipping and rollback checks apply to those shared controls independently
+of the longer Draconic workflows still outstanding.
+
+Both publisher files (5422013 and 7130990) include `ContainerPlayerAccess`
+and a private `registerPlayerAccess` command builder. Neither
+`BCUtilCommands.register` invokes that builder. There is no command route to
+test there. The separate contributor settings screen checks the player's actual
+contributor properties. This review does not grant an entitlement or claim a
+contributor-only session. The 1.21.11 CCL release requires separate evidence.

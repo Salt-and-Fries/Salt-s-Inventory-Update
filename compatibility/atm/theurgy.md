@@ -94,3 +94,33 @@ The first two desktop runs used `2693a2d79`. The ATM10-pin [original inventory](
 Initial modifier probes [51909824777](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51909824777), [51909828752](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51909828752) and [51909833957](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51909833957) continued to show the unmodified tooltip because the new scenario lacked the hosted QA key poll hook. With that scenario registered at `158d16188`, each release passed 43 checks and captured nine frames. The harness checks the extended and usage keys for both materials, releases the modifier, requires the original text to return and repeats the item swap. The captures show source items replacing the jar artwork under Shift and wrapped usage text under Ctrl. The desktop retains both hints and the right edge of the tooltip is visible at the tested resolution.
 
 These isolated runs do not execute all the scripts and resource overrides from the full packs.
+
+## Code Defined GUI releases
+
+The standalone `theurgygui` profiles pass an additional published library
+through normal JarJar selection. Both clients check the resolved mod version
+and carry the same JEI and Mezz Config versions. The base pack profiles keep
+their original dependency sets. On 26.2 the copy nested in Theurgy file
+8871342 is byte-identical to file 8600627 (SHA-512
+`1de253f4581df6f81a9aabcb3305f9c50b948f6cc427345ec4747527a79e78b195166c66df6e809a499973314e483d95bf9e75d4a06951e838e6611007891b2c`).
+
+| Minecraft | Code Defined GUI | Original | Desktop | Review |
+| --- | --- | --- | --- | --- |
+| 26.1.2 | 1.15.0 (10115062) | [52209746461](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52209746461) | [52208862325](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52208862325) | [52210509779](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52210509779) |
+| 26.2 | 1.13.0 (8600627) | [52209754546](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52209754546) | [51912939500](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51912939500) | [52210604217](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52210604217) |
+| 26.3 | 1.17.0 (10115064) | [52209750537](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52209750537) | [52208870542](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52208870542) | [52210608383](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52210608383) |
+
+The original 26.1.2 development client [52208866498](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52208866498) opened both editors,
+then rejected the duplicate creative entries. The isolated launcher now
+checks the installer SHA-256 and the production profile on 26.1.2 and 26.2.
+The original clients at `9463a83af` opened the creative tab and asserted one
+entry per item. This also passed with the ATM11 nested copy in [52209758056](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52209758056).
+The SIU clients still exercise the development correction. The desktop
+revisions were `48f5a69d5` for standalone releases and `614f99bba` on 26.2.
+Paired reviews used `e2d20c9aa`.
+
+Both standalone runs passed 102 checks and recorded 14 frames each.
+The filter panels preserve the sample grid, mode lights, rule selection,
+clear and confirm controls. JEI ghost actions have separate desktop captures.
+The additional [Occultism owners](occultism.md) exercise the pack's own
+versions. No separate editor is added for the library itself.

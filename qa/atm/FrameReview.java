@@ -122,6 +122,11 @@ class FrameReview {
                 var original = optionLabels(a, drops);
                 var desktop = optionLabels(b, drops);
                 observation = "option pixels " + original.cardinality() + " / " + desktop.cardinality();
+                if (drops && Files.exists(REPORT.resolve("drops-title.txt"))) {
+                    // Cloth's untranslated key is replaced with the mod name. Require the
+                    // centered title and compare every other label in its original position.
+                    observation += compareDropsTitle(a, b, original, desktop);
+                }
                 if (original.cardinality() < 300 || !original.equals(desktop))
                     missing.add(label + " changed labels, controls or coordinates");
                 // Files are sorted. Both editors must show the same initial list before and after Escape.
@@ -524,6 +529,31 @@ class FrameReview {
                 + " grid=" + differences(a, b, 478, 298, 324, 288, dx, dy) + "/" + 324 * 288
                 + " page=" + differences(a, b, 526, 588, 228, 26, dx, dy) + "/" + 228 * 26
                 + " shift (" + dx + " " + dy + ")";
+    }
+
+    private static String compareDropsTitle(BufferedImage a, BufferedImage b,
+                                            java.util.BitSet original, java.util.BitSet desktop) throws IOException {
+        if (a.getWidth() != 1280 || a.getHeight() != 900) throw new IOException("Unexpected Cloth scale");
+        int end = 1280 * 56;
+        var key = original.get(0, end);
+        var title = desktop.get(0, end);
+        int left = 1280, right = 0;
+        for (int px = title.nextSetBit(0); px >= 0; px = title.nextSetBit(px + 1)) {
+            left = Math.min(left, px % 1280);
+            right = Math.max(right, px % 1280);
+        }
+        if (title.cardinality() < 600 || key.cardinality() <= title.cardinality()
+                || left != 524 || right != 753 || title.nextSetBit(0) / 1280 != 24)
+            throw new IOException("Misplaced Cloth title, bounds " + left + ".." + right + " ink " + title.cardinality());
+        original.clear(0, end);
+        desktop.clear(0, end);
+        int changes = differences(a, b, 148, 84, 992, 28, 0, 0)    // search
+                + differences(a, b, 912, 144, 212, 26, 0, 0)       // radius
+                + differences(a, b, 912, 190, 212, 28, 0, 0)       // Y-axis
+                + differences(a, b, 256, 854, 370, 28, 0, 0)       // cancel
+                + differences(a, b, 652, 854, 370, 28, 0, 0);      // save
+        if (changes != 0) throw new IOException("Cloth control pixels changed " + changes);
+        return " title " + key.cardinality() + " to " + title.cardinality() + " changed control pixels " + changes;
     }
 
     private static java.util.BitSet optionLabels(BufferedImage frame, boolean drops) {

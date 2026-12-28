@@ -127,3 +127,31 @@ The [26.2 IDNet rerun](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update
 ## Limits
 
 These are isolated hosted clients. Full pack interactions, alternate GUI scales, concurrent players, large storage networks and bulk cancellation require additional evidence. The terminal's four internal presets are independent of Minecraft's GUI scale.
+
+## Published libraries alongside the pack locks
+
+The two network libraries have newer published releases on both pack targets.
+The `idnetlibs` profiles substitute exactly those two files in [the same network](../../qa/atm/idnet.py),
+leaving the pack profiles available for reproducing a player report. A recipe
+capability or screen factory has no standalone panel. The running terminals
+exercise the consumers that bind those capabilities and controls.
+
+| Minecraft | Cyclops Core / Common Capabilities | Pack desktop | Published original | Published desktop | Review |
+| --- | --- | --- | --- | --- | --- |
+| 1.21.1 | 1.30.5 / 2.12.0 | [51943496910](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51943496910) | [52208850274](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52208850274) | [52208846300](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52208846300) | [52209769181](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52209769181) |
+| 26.1.2 | 1.31.9 / 2.12.1 | [51943503544](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51943503544) | [52208858100](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52208858100) | [52208854298](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52208854298) | [52209772979](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52209772979) |
+
+Both new pairs used `48f5a69d5`. Each SIU run recorded 301 passed checks
+and 52 frames, including network setup, aspect controls, extraction, crafting,
+cancellation, focused editing and persistence. The comparisons at `9463a83af`
+found zero differing pixels after translation in the 62,208-pixel file list,
+79,092-pixel editor, gutter and first line on the disk, create, edit, reopen,
+rename and restore frames. Focus and Find retain the selected text and search
+field below the separate title bar. The desktop header differs where SIU adds
+window controls. The ATM11 standalone scripting dependency remains isolated.
+
+The other four targets use the audited library files directly in the network
+runs above. They include Forge 9607385 / 7229322, NeoForge 1.21.11
+7828192 / 7828151, 26.2 8912165 / 8912140 and 26.3 10238034 / 10238029.
+Fabric Cyclops Core has separate entry points. These network receipts cannot
+establish its behavior.

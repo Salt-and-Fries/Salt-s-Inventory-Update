@@ -180,6 +180,11 @@ def main(profile):
         raise ValueError("Game profile or mod pins differ")
     report = ROOT / "report"
     report.mkdir()
+    if original["profile"].startswith("modoptions-") and "cloth-config" in original["expected"]:
+        checks = json.loads((ROOT / "desktop" / "results.json").read_bytes())["results"]
+        if not any(r["name"] == "options-drops-title" and r["status"] == "PASS" for r in checks):
+            raise ValueError("Missing rendered Cloth configuration title check")
+        (report / "drops-title.txt").write_text("Get It Together, Drops!", encoding="ascii")
     if original["profile"].startswith("cloudglass-"):
         (report / "cloudglass-version.txt").write_text(original["expected"]["cloudglass"], encoding="ascii")
     if original["profile"].startswith("laserio-"):

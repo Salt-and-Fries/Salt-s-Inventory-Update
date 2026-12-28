@@ -45,3 +45,13 @@ The waste check uses an idle reactor. The fixture converts a measured reload thr
 |---|---|---|---|---|
 | 1.20.1 Forge | [52197795042](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52197795042) | [52197790791](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52197790791) | [52199005315](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52199005315) | 319 / 30 |
 | 1.21.1 NeoForge | [52197786466](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52197786466) | [52197782183](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52197782183) | [52199001078](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52199001078) | 323 / 30 |
+
+## Shared ZeroCore controls
+
+The assembled reactor runs also exercise ZeroCore's multiblock menu base,
+window controls and input routing through Extreme Reactors. On Forge the
+loader receipt selects 7344725. On 1.21.1 the ATM10 file 7344742 and the
+audited Modrinth release `M5tJMJmD` have the same SHA-512 in
+[the file inventory](route-files.csv). The direction change, waste ejection
+and shift-click checks above use the controls while the server owns the
+material. No second ZeroCore window is registered for an abstract screen.
