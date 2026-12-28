@@ -6,6 +6,8 @@ import com.salts_inventory_update.api.client.desktop.DesktopNativeContext;
 import com.salts_inventory_update.api.client.desktop.DesktopNativeLayout;
 import com.salts_inventory_update.api.client.desktop.DesktopNativeTemplate;
 import com.salts_inventory_update.api.client.desktop.DesktopWindowBounds;
+import com.salts_inventory_update.api.client.desktop.DesktopWindowContext;
+import net.minecraft.network.chat.Component;
 import com.salts_inventory_update.compat.nativewindows.NativeWindowPolish;
 import io.redspace.ironslib.transmog.block.transmog_table.TransmogTableMenu;
 import net.minecraft.world.inventory.AbstractContainerMenu;
@@ -18,6 +20,11 @@ public final class IronWindow implements DesktopNativeTemplate<AbstractContainer
     static void install(Runnable register) {
         NativeWindowPolish.installTemplate(IronMenus.MOD, IronMenus.TABLE, IronWindow::new);
         DesktopClientApi.onClientStarted(client -> register.run());
+    }
+
+    @Override public Component title(DesktopWindowContext<AbstractContainerMenu, Void> context) {
+        // The publisher passes a missing inscription_table key which its own screen hides.
+        return Component.translatable("block.irons_lib.transmog_table");
     }
 
     @Override public boolean retainPlayerSlot(DesktopNativeContext<AbstractContainerMenu, Void> context, int id) {

@@ -1,5 +1,7 @@
 package org.siu.fixture;
 
+import static org.siu.fixture.ConfiguredMenu.field;
+
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 import java.util.function.IntConsumer;
@@ -27,7 +29,8 @@ public final class IronTable {
     }
 
     public static void schedule(HostedSteps steps, Supplier<AbstractContainerMenu> menu, IntSupplier cursor,
-                                IntConsumer click, Consumer<String> capture,
+                                IntConsumer click, Supplier<?> screen, BiConsumer<Integer, Integer> point,
+                                IntConsumer wheel, Consumer<String> capture,
                                 BiConsumer<String, Predicate<AbstractContainerMenu>> verify) {
         int from = BAG;
         for (int to : new int[]{INPUT, HEAD, BAG}) {
@@ -37,7 +40,44 @@ public final class IronTable {
             steps.add(name, () -> click.accept(to), () -> cursor.getAsInt() == 0 && at(menu.get(), to),
                     () -> capture.accept(name), 9);
             verify.accept(name + "-server", live -> live.getCarried().isEmpty() && at(live, to));
+            if (to == INPUT) styles(steps, menu, screen, point, wheel, capture, verify);
             from = to;
         }
+    }
+
+    private static void styles(HostedSteps steps, Supplier<AbstractContainerMenu> menu, Supplier<?> screen,
+                               BiConsumer<Integer, Integer> point, IntConsumer wheel, Consumer<String> capture,
+                               BiConsumer<String, Predicate<AbstractContainerMenu>> verify) {
+        steps.add("iron-scroll", () -> wheel.accept(-1), () -> offset(screen.get()) == 12,
+                () -> capture.accept("iron-scroll"), 6);
+        steps.add("iron-top", () -> wheel.accept(1), () -> offset(screen.get()) == 0, () -> {}, 5);
+        // First palette-marked option after Remove in the pinned standalone catalogue.
+        steps.add("iron-style", () -> point.accept(154, 24),
+                () -> selected(menu.get(), 1) && field(screen.get(), "popupScreen") != null && color(screen.get(), true),
+                () -> capture.accept("iron-style"), 8);
+        verify.accept("iron-style-server", live -> selected(live, 1));
+        steps.add("iron-dye", () -> point.accept(-64, 78), () -> color(screen.get(), false),
+                () -> capture.accept("iron-dye"), 7);
+        steps.add("iron-reset", () -> point.accept(-61, 31), () -> color(screen.get(), true),
+                () -> capture.accept("iron-reset"), 7);
+        steps.add("iron-clear", () -> point.accept(130, 24),
+                () -> selected(menu.get(), 0) && field(screen.get(), "popupScreen") == null,
+                () -> capture.accept("iron-clear"), 8);
+        verify.accept("iron-clear-server", live -> selected(live, 0));
+    }
+
+    private static boolean selected(AbstractContainerMenu menu, int index) {
+        return at(menu, INPUT) && (int) field(menu, "selectedTransmogIndex") == index;
+    }
+
+    private static int offset(Object screen) {
+        return (int) field(field(screen, "scroll"), "offset");
+    }
+
+    private static boolean color(Object screen, boolean initial) {
+        var picker = field(screen, "popupScreen");
+        var dye = field(screen, "dyeColor");
+        return picker != null && dye.equals(field(picker, "currentColor"))
+                && dye.equals(field(picker, "initialColor")) == initial;
     }
 }

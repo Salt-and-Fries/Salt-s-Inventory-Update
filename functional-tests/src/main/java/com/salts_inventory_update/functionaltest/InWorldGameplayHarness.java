@@ -5400,7 +5400,9 @@ public final class InWorldGameplayHarness {
                 if (label.equals(IronTable.TABLE)) {
                     check(label + "-menu-type", currentSession().menu().getType() == registryValue("MENU", expectedMenu));
                     var definition = field(activeWindow, "apiDefinition");
-                    check(label + "-layout", definition != null && definition.getClass().getName().endsWith(".ironslib.IronWindow"));
+                    check(label + "-layout", definition != null && "".equals(field(definition, "layoutError"))
+                            && Boolean.FALSE.equals(field(definition, "failed"))
+                            && field(definition, "template").getClass().getName().equals("com.salts_inventory_update.compat.ironslib.IronWindow"));
                 }
                 if (label.startsWith("thaum-")) ThaumRoute.layout(label, expectedMenu);
                 if (label.startsWith("magica-") || label.startsWith("spells-") || label.equals("jewelry-station") || label.startsWith("apoth-") || label.startsWith("drawer-") || label.startsWith("dyson-") || label.startsWith("industrial-") || TransportFixture.matches(label)) {
@@ -6432,11 +6434,22 @@ public final class InWorldGameplayHarness {
             if(label.equals("ap-inventory")) PeripheralProbe.card();
             if(label.equals("ftb-machine")) FtbProbe.machineOnly();
             if (label.startsWith("occult-")) occultism(OccultismFixture.find(blockId));
-            if (label.equals(IronTable.TABLE))
+            if (label.equals(IronTable.TABLE)) {
+                add("iron-inventory", () -> {
+                    if (windowKind("INVENTORY") == null) InventoryDesktopScreen.openOrToggleInventory(mc);
+                }, () -> windowKind("INVENTORY") != null, () -> {}, 6);
                 IronTable.schedule(InWorldGameplayHarness::add, () -> currentSession().menu(), InWorldGameplayHarness::carried,
                         index -> { if (index == 0) pickPlayer(9); else clickSlot(index, left()); },
-                        name -> capture(name), (test, condition) -> add(test, () -> server(() -> condition.test(serverMenu())),
+                        () -> field(field(activeWindow, "apiState"), "screen"),
+                        (x, y) -> {
+                            var p = projectedPoint(new DesktopWindowBounds(x, y, 1, 1), -1);
+                            clickAt(p[0], p[1]);
+                        }, amount -> {
+                            var p = projectedPoint(new DesktopWindowBounds(154, 24, 1, 1), -1);
+                            HostedInput.scroll(screen(), VersionInfo.MINECRAFT_VERSION, p[0], p[1], amount);
+                        }, name -> capture(name), (test, condition) -> add(test, () -> server(() -> condition.test(serverMenu())),
                                 InWorldGameplayHarness::taskDone, () -> check(test, Boolean.TRUE.equals(task.join())), 5));
+            }
             if (label.equals("jewelry-station")) jewelcrafting();
             if (label.equals("magica-table")) {
                 add("magica-focus", () -> {

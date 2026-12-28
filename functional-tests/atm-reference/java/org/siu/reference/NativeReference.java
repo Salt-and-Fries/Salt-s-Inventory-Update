@@ -14186,6 +14186,10 @@ final class NativeReference {
                 IronTable.schedule((label, start, ready, verify, ticks) -> steps.add(new Step(label, start, ready, ticks, verify)),
                         () -> mc.player.containerMenu, () -> mc.player.containerMenu.getCarried().getCount(),
                         index -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(index)),
+                        () -> containerScreen(), (x, y) -> Client.click(containerScreen(), x, y),
+                        amount -> HostedInput.scroll(containerScreen(), plan.minecraft,
+                                (int) screenField(containerScreen(), "leftPos") + 154,
+                                (int) screenField(containerScreen(), "topPos") + 24, amount),
                         label -> capture(label, id), (test, condition) -> steps.add(new Step(test,
                                 () -> server(p -> require(condition.test(p.containerMenu), test)),
                                 () -> pending.isDone(), 5, () -> {})));
