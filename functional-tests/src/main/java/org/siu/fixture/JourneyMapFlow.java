@@ -26,7 +26,9 @@ public final class JourneyMapFlow {
     }
 
     public void schedule(HostedSteps steps) {
-        steps.add("journey-map", () -> press("kbFullscreenToggle"), () -> showing("Fullscreen"), () -> {
+        steps.add("journey-about", () -> press("kbFullscreenToggle"), () -> showing("AboutScreen"),
+                () -> capture.accept("journey-about"), 15);
+        steps.add("journey-map", () -> button("jm.common.close"), () -> showing("Fullscreen"), () -> {
             map = current.get();
             zoom = zoom();
             capture.accept("journey-map");
@@ -39,6 +41,8 @@ public final class JourneyMapFlow {
                 () -> showing("FullScreenPopupMenu"), () -> capture.accept("journey-popup"), 8);
         steps.add("journey-parent", this::escape, () -> current.get() == map && zoom() == zoom, () -> {}, 6);
         steps.add("journey-exit", this::escape, () -> current.get() == null, () -> {}, 8);
+        steps.add("journey-reopen", () -> press("kbFullscreenToggle"), () -> showing("Fullscreen"), () -> {}, 10);
+        steps.add("journey-release", this::escape, () -> current.get() == null, () -> {}, 7);
         steps.add("journey-editor", () -> {
             initial = waypoints().size();
             press("kbCreateWaypoint");
@@ -52,15 +56,19 @@ public final class JourneyMapFlow {
                 throw new IllegalStateException("Waypoint input failed", failure);
             }
         }, () -> MARKER.equals(name().getValue()), () -> capture.accept("journey-name"), 6);
-        steps.add("journey-save", () -> {
-            var label = Component.translatable("jm.waypoint.save").getString();
-            var button = BuildingSettings.widgets(current.get()).stream()
-                    .filter(w -> w.visible && w.active && label.equals(w.getMessage().getString())).findFirst().orElseThrow();
-            HostedInput.click(current.get(), version, button.getX() + 5, button.getY() + 5);
-        }, () -> current.get() == null && saved(), () -> {}, 10);
+        steps.add("journey-save", () -> button("jm.waypoint.save"),
+                () -> current.get() == null && saved(), () -> {}, 10);
         steps.add("journey-manager", () -> press("kbWaypointManager"), () -> showing("WaypointManager") && saved(),
                 () -> capture.accept("journey-manager"), 12);
         steps.add("journey-close", this::escape, () -> current.get() == null && saved(), () -> {}, 8);
+    }
+
+    private void button(String key) {
+        var label = Component.translatable(key).getString();
+        var button = BuildingSettings.widgets(current.get()).stream()
+                .filter(w -> w.visible && w.active && label.equals(w.getMessage().getString()))
+                .findFirst().orElseThrow(() -> new IllegalStateException("Missing button " + label));
+        HostedInput.click(current.get(), version, button.getX() + 5, button.getY() + 5);
     }
 
     private boolean showing(String type) {
