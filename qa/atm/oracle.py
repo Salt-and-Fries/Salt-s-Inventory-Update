@@ -16,11 +16,7 @@ FRAMES = set(SCREENS)
 CHECKS = FRAMES | {"oracle-dismiss", "oracle-exit", "oracle-return"}
 
 
-def configure(directory):
-    # Both loader builds include ONNX Runtime 1.20.0 for Windows only.
-    # Keep the pack jar and Java classes intact. Give both isolated Linux captures
-    # the matching JNI libraries using ONNX Runtime's own native path property.
-    path = "/maven2/com/microsoft/onnxruntime/onnxruntime/1.20.0/onnxruntime-1.20.0.jar"
+def runtime_jar(path, sha512):
     try:
         connection = urlopen("https://repo.maven.apache.org" + path, timeout=120)
     except HTTPError as error:
@@ -29,19 +25,33 @@ def configure(directory):
         connection = urlopen("https://maven-central.storage-download.googleapis.com" + path, timeout=120)
     with connection as response:
         archive = response.read(128 * 1024 * 1024)
-    if hashlib.sha512(archive).hexdigest() != (
-        "611fc496b9022ae200a2795ec764a6ec4972f50e76d5ffc6121f6c3c9bb6a3e4"
-        "1bbd525815d0da9e04924ad24ee5f83f8f15deccbc466d0eccc6b5e1b319e619"
-    ):
-        raise RuntimeError("Unexpected ONNX Runtime archive")
-    natives = directory / "onnx"
+    if hashlib.sha512(archive).hexdigest() != sha512:
+        raise RuntimeError("Unexpected native runtime archive " + path)
+    return ZipFile(io.BytesIO(archive))
+
+
+def configure(directory):
+    # Both loader builds bundle Windows natives only. Match the embedded Java
+    # versions on the Linux runner without replacing the publisher's files.
+    natives = directory / "oracle-libs"
     natives.mkdir()
-    with ZipFile(io.BytesIO(archive)) as jar:
+    with runtime_jar(
+        "/maven2/com/microsoft/onnxruntime/onnxruntime/1.20.0/onnxruntime-1.20.0.jar",
+        "611fc496b9022ae200a2795ec764a6ec4972f50e76d5ffc6121f6c3c9bb6a3e4"
+        "1bbd525815d0da9e04924ad24ee5f83f8f15deccbc466d0eccc6b5e1b319e619",
+    ) as jar:
         for name in ("libonnxruntime.so", "libonnxruntime4j_jni.so"):
             (natives / name).write_bytes(jar.read("ai/onnxruntime/native/linux-x64/" + name))
+    with runtime_jar(
+        "/maven2/ai/djl/huggingface/tokenizers/0.31.1/tokenizers-0.31.1.jar",
+        "9f522d765ce548abd06f0573ca3d85c77c54323f48e9327511793861fbd198c0"
+        "47f4a539b3d2be3156ae9f4b607e55fbbe351d34e3ba7872e697fa438ebf4bea",
+    ) as jar:
+        (natives / "libtokenizers.so").write_bytes(jar.read("native/lib/linux-x86_64/cpu/libtokenizers.so"))
     os.environ["JAVA_TOOL_OPTIONS"] = (os.environ.get("JAVA_TOOL_OPTIONS", "")
                                         + f" -Donnxruntime.native.path={natives}").strip()
-    print("Oracle Index search fixture uses isolated ONNX Runtime 1.20.0 Linux libraries")
+    os.environ["RUST_LIBRARY_PATH"] = str(natives)
+    print("Oracle Index fixture uses ONNX Runtime 1.20.0 and DJL tokenizers 0.31.1 Linux libraries")
 
 
 def inputs(mc, loader):
