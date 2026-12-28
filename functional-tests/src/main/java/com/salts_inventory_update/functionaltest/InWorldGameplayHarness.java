@@ -10870,6 +10870,28 @@ public final class InWorldGameplayHarness {
         return side == null ? null : call(screen(), "jeiRecipeTransferButtonAt", side, x, y);
     }
 
+    private static void verifyFluidInputs(String label, Object row) {
+        var rect = call(call(call(row, "recipe"), "layout"), "getRect");
+        int x = (int) call(rect, "getX"), y = (int) call(rect, "getY");
+        int width = mc.getWindow().getGuiScaledWidth();
+        CAPTURE_CHECKS.put(label, path -> {
+            try {
+                var image = javax.imageio.ImageIO.read(path.toFile());
+                double scale = image.getWidth() / (double) width;
+                int lava = 0, water = 0;
+                for (int dy = 18; dy < 40; dy++) for (int dx = 0; dx < 45; dx++) {
+                    int rgb = image.getRGB((int) ((x + dx) * scale), (int) ((y + dy) * scale));
+                    int red = rgb >> 16 & 255, green = rgb >> 8 & 255, blue = rgb & 255;
+                    if (dx < 24 && red > 110 && red > green + 30 && green > blue + 10) lava++;
+                    if (dx > 20 && blue > red + 25 && blue > green + 12) water++;
+                }
+                record(label + "-cubes", lava >= 30 && water >= 30 ? "PASS" : "FAIL", "lava=" + lava + ", water=" + water);
+            } catch (java.io.IOException e) {
+                throw new IllegalStateException("Cannot inspect the fluid interaction recipe", e);
+            }
+        });
+    }
+
     private static void pluginRecipe(JeiTabs page) {
         String label = page.label;
         var sample = new FtbRecipe.Sample((net.minecraft.world.item.Item) registryValue("ITEM", page.item));
@@ -10893,6 +10915,7 @@ public final class InWorldGameplayHarness {
             var rows = (List<?>) call(screen(), "visibleJeiRecipePlacements", window, category);
             check(label + "-recipe", page.owner.equals(call(category, "category").getClass().getName()) && !rows.isEmpty());
             browserClearance(label, windowKind("INVENTORY"));
+            if (page == JeiTabs.FLUID) verifyFluidInputs(label, rows.get(0));
             if (page != JeiTabs.SHARE) capture(label);
             else {
                 var row = rows.get(0);

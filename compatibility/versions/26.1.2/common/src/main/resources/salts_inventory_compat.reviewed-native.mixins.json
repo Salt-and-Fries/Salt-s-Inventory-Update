@@ -166,6 +166,7 @@
     "MeterSyncMixin",
     "CoreLibPictureMixin",
     "MoonlightPictureMixin",
+    "JeiStuffSceneMixin",
     "ScanPreviewMixin",
     "CarvingPictureMixin",
     "JadeCatalogMixin",

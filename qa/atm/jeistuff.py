@@ -5,7 +5,7 @@ PROFILES = ("1.21.1", "26.1.2")
 PAGES = {"tabs-" + name for name in ("loot", "trade", "firework", "fluid", "ore")}
 TIPS = {page + "-tip" for page in PAGES}
 FRAMES = PAGES | TIPS
-CHECKS = {"tabs-close"} | TIPS | {page + suffix for page in PAGES for suffix in ("-recipe", "-clearance", "-server")}
+CHECKS = {"tabs-close", "tabs-fluid-cubes"} | TIPS | {page + suffix for page in PAGES for suffix in ("-recipe", "-clearance", "-server")}
 
 
 def stage(mc, game):
