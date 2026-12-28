@@ -552,6 +552,8 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         menus = set(industrial.DYSON)
         frames.update(industrial.DYSON_STATES)
         frames.update(industrial.DYSON_WORLD)
+        frames.update(name + "-player" for name in menus)
+        required.update(name + "-inventory" for name in menus)
         required.update(("dyson-pick", "dyson-load", "dyson-launch", "dyson-charging",
                          "dyson-ejector-power", "dyson-receiver-power", "dyson-sky"))
         required.update(name + action + suffix for name in menus for action in ("-subscribe", "-unsubscribe")

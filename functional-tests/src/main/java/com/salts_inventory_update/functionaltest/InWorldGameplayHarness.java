@@ -5993,6 +5993,7 @@ public final class InWorldGameplayHarness {
             if (!FramingCut.stages(label).isEmpty()) new SawProbe().append(label, position);
             if (expectedMenu != null && expectedMenu.equals("neovitae:routing_node")) VitaeProbe.controls(label);
             if (label.startsWith("dyson-")) {
+                showSeparateInventory(label, expectedMenu);
                 boolean ejector = label.equals("dyson-ejector");
                 DysonCycle.operate(InWorldGameplayHarness::add, ejector, () -> currentSession().menu(),
                         () -> pickPlayer(9), () -> carried() == 1, () -> clickSlot(0, left()), InWorldGameplayHarness::capture);
