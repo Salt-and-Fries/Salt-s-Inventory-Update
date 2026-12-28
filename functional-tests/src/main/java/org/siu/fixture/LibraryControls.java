@@ -22,7 +22,7 @@ final class LibraryControls extends Screen {
     private final boolean arrows, links, bar;
     private final Runnable back;
     private AbstractWidget up, down, discord, patreon, scroll;
-    private int value, firstRow, discordClicks, patreonClicks;
+    private int value, firstRow, discordClicks, patreonClicks, frames;
 
     LibraryControls(String version, boolean fabric, Runnable back) {
         super(Component.literal("Shared controls"));
@@ -77,8 +77,8 @@ final class LibraryControls extends Screen {
     void schedule(HostedSteps steps, String version, Supplier<?> active, Consumer<Screen> show,
                   BooleanSupplier atParent, Consumer<String> capture) {
         if (!arrows && !bar) return;
-        steps.add("editor-widgets", () -> show.accept(this),
-                () -> active.get() == this && children().size() == (arrows ? 2 : 0) + (links ? 2 : 0) + (bar ? 1 : 0),
+        steps.add("editor-widgets", () -> { frames = 0; show.accept(this); },
+                () -> frames >= 2 && active.get() == this && children().size() == (arrows ? 2 : 0) + (links ? 2 : 0) + (bar ? 1 : 0),
                 () -> capture.accept("editor-widgets"), 8);
         if (arrows) {
             steps.add("editor-increment", () -> HostedInput.click(this, version, up.getX() + 3, up.getY() + 3),
@@ -87,27 +87,35 @@ final class LibraryControls extends Screen {
                     () -> value == 0, () -> {}, 4);
         }
         if (links) {
-            steps.add("editor-discord", () -> HostedInput.click(this, version, discord.getX() + 4, discord.getY() + 5),
-                    () -> discordClicks == 1 && patreonClicks == 0, () -> capture.accept("editor-discord"), 5);
-            steps.add("editor-patreon", () -> HostedInput.click(this, version, patreon.getX() + 4, patreon.getY() + 5),
-                    () -> discordClicks == 1 && patreonClicks == 1, () -> capture.accept("editor-patreon"), 5);
+            steps.add("editor-discord", () -> clickLink(version, discord),
+                    () -> frames >= 2 && discordClicks == 1 && patreonClicks == 0, () -> capture.accept("editor-discord"), 5);
+            steps.add("editor-patreon", () -> clickLink(version, patreon),
+                    () -> frames >= 2 && discordClicks == 1 && patreonClicks == 1, () -> capture.accept("editor-patreon"), 5);
         }
         if (bar) {
-            steps.add("editor-scroll", () -> wheel(version, -1), () -> firstRow == 1,
+            steps.add("editor-scroll", () -> wheel(version, -1), () -> frames >= 2 && firstRow == 1,
                     () -> capture.accept("editor-scroll"), 5);
-            steps.add("editor-scroll-back", () -> wheel(version, 1), () -> firstRow == 0, () -> {}, 4);
+            steps.add("editor-scroll-back", () -> wheel(version, 1), () -> frames >= 2 && firstRow == 0, () -> {}, 4);
         }
         steps.add("editor-widgets-close", () -> CreativeInput.tap(this, InputConstants.KEY_ESCAPE,
                 CreativeInput.classic(version)), atParent, () -> {}, 5);
     }
 
+    private void clickLink(String version, AbstractWidget link) {
+        frames = 0;
+        HostedInput.click(this, version, link.getX() + 4, link.getY() + 5);
+    }
+
     private void wheel(String version, int amount) {
+        frames = 0;
         HostedInput.scroll(this, version, scroll.getX() + 4, scroll.getY() + 8, amount);
     }
 
     @Override public void onClose() { back.run(); }
 
     @Override protected void init() {
+        // A burst of catch-up ticks can finish an input step before the next frame is displayed.
+        addRenderableOnly((graphics, x, y, delta) -> frames++);
         try {
             if (arrows) {
                 up = addRenderableWidget(button("INCREMENT", -12, ignored -> value++));

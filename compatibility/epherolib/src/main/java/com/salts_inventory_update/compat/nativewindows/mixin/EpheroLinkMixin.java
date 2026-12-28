@@ -29,8 +29,8 @@ abstract class EpheroLinkMixin extends ImageButton {
 
     @Override
     public void renderWidget(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-        boolean discord = sprites.enabled().getPath().equals("disc_logo");
-        boolean hover = isHoveredOrFocused();
+        boolean discord = sprites.enabled().getPath().equals("textures/gui/links/disc_logo");
+        boolean hover = active && isHoveredOrFocused();
         var texture = discord ? (hover ? SIU_DISCORD_HOVER : SIU_DISCORD)
                 : (hover ? SIU_PATREON_HOVER : SIU_PATREON);
         graphics.blit(texture, getX(), getY(), 0, 0, getWidth(), getHeight(), getWidth(), getHeight());

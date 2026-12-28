@@ -598,7 +598,7 @@ class FrameReview {
         for (String sprite : new String[]{"disc_logo", "pat_logo", "arrow_up", "arrow_down"}) {
             boolean arrow = sprite.startsWith("arrow");
             boolean highlighted = sprite.equals("disc_logo") && label.equals("editor-discord")
-                    || sprite.equals("pat_logo") && label.equals("editor-patreon");
+                    || sprite.equals("pat_logo") && (label.equals("editor-patreon") || label.equals("editor-scroll"));
             int left = arrow ? 592 : 510;
             int top = switch (sprite) {
                 case "disc_logo" -> 414;
