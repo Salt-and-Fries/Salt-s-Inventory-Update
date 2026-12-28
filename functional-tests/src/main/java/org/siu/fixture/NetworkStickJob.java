@@ -34,10 +34,10 @@ public record NetworkStickJob(StickFixture network) {
     public void prepare(ServerPlayer player, ServerLevel level, BlockPos origin, Function<String, Block> blocks) {
         if (network == StickFixture.REFINED)
             RefinedFixture.place(player, level, origin.south().west(), blocks.apply("refinedstorage:grid"));
-        supports(level, origin);
+        placeSupports(level, origin);
     }
 
-    private static void supports(ServerLevel level, BlockPos origin) {
+    private static void placeSupports(ServerLevel level, BlockPos origin) {
         var support = support(origin);
         for (var pos : List.of(support, support.north(), support.above()))
             level.setBlock(pos, Blocks.COBBLESTONE.defaultBlockState(), 3);
@@ -51,7 +51,7 @@ public record NetworkStickJob(StickFixture network) {
         Minecraft mc = Minecraft.getInstance();
         var shortcut = new StickFixture.Shortcut(version);
         steps.add("construction-stock", () -> server.accept(player -> {
-            supports((ServerLevel) player.level(), origin.get());
+            placeSupports((ServerLevel) player.level(), origin.get());
             player.getInventory().clearContent();
             player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(stick));
             player.getInventory().setItem(9, new ItemStack(Items.COBBLESTONE, 2));
@@ -259,10 +259,6 @@ public record NetworkStickJob(StickFixture network) {
     // The same radio is subsequently used for diagnostics and a single-key wireless withdrawal.
     public static void restoreRadio(ServerLevel level, BlockPos origin) {
         transfer(level, origin, false);
-        supports(level, origin);
-    }
-
-    private static void supports(ServerLevel level, BlockPos origin) {
         var support = support(origin);
         for (var pos : List.of(support, support.north(), support.above())) level.destroyBlock(pos, false);
         if (!WirelessTerminalFixture.serverStock(level.getServer(), origin, Items.COBBLESTONE, 0))
