@@ -15,6 +15,8 @@ def stage(mc, game):
     classic = mc == "1.20.1"
     runtime, expected, receipt = jeitabs.browser_inputs(mc, game, () if classic else (268560, 268566))
     if classic:
+        # Just Enough Mekanism Multiblocks 4.27 requires Forge 47.4.6 or newer.
+        runtime = "47.4.29"
         pins = [dict(project=project, file=file, path="mods/" + name, size=size, sha512=sha)
                 for project, file, name, size, sha in (forge.MEKANISM, mekanism.FORGE_GENERATORS)]
         for pin in pins:
