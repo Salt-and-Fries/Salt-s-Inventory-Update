@@ -338,7 +338,7 @@ class AtmLedgerTest(unittest.TestCase):
             (("aether",), fabric.aether.FABRIC),
             (("bumblezone",), fabric.bumblezone.FABRIC),
             (("circuitry",), fabric.circuitry.FABRIC),
-            (("create",), ("1.20.1",)),
+            (("create", "milltabs", "tidetabs", "kinetic"), ("1.20.1",)),
             (("fly",), fabric.createfly.PINS),
             (("flyjei", "flycolor"), ("1.21.11", "26.1.2")),
             (("refurbished",), ("1.20.1", "1.21.1", "1.21.11", "26.1.2", "26.2")),
