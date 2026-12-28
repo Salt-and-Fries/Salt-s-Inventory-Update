@@ -411,6 +411,27 @@ final class NativeReference {
         if (plan.scenario.equals("fzzy")) new ConfiguredProbe().fzzy();
         if (plan.scenario.equals("terrain") || plan.scenario.equals("terrainpack")) new ConfiguredProbe().terrain();
         if (plan.scenario.equals("editors")) new ConfiguredProbe().editors();
+        if (plan.scenario.equals("statuslayers")) {
+            var effects = new org.siu.fixture.StatusLayers(plan.minecraft, ReferenceLoader.FABRIC);
+            effects.settings((name, start, ready, verify, ticks) -> steps.add(new Step(name, start, ready, ticks, verify)),
+                    () -> Client.screen(mc), view -> Client.screen(mc, view), name -> captureStandalone(name, ""));
+            Consumer<String> command = text -> {
+                var integrated = mc.getSingleplayerServer();
+                integrated.getCommands().performPrefixedCommand(
+                        integrated.createCommandSourceStack().withSuppressedOutput(), text);
+            };
+            steps.add(new Step("effects-clear", () -> {}, () -> Client.screen(mc) == null && effects.matches(mc.player, false),
+                    12, () -> worldFrame("effects-clear")));
+            steps.add(new Step("effects-active", () -> server(p -> {
+                effects.apply(p, command, true);
+                require(effects.matches(p, true), "Server did not apply status effects");
+            }), () -> pending.isDone() && effects.matches(mc.player, true), 25, () -> worldFrame("effects-active")));
+            inventory("effects-character", 10);
+            steps.add(new Step("effects-expired", () -> server(p -> {
+                effects.apply(p, command, false);
+                require(effects.matches(p, false), "Server did not remove status effects");
+            }), () -> pending.isDone() && effects.matches(mc.player, false), 25, () -> worldFrame("effects-expired")));
+        }
         if (plan.scenario.equals("drawlayers")) {
             var layers = new org.siu.fixture.DrawLayers(plan.minecraft, ReferenceLoader.FABRIC);
             layers.options((name, start, ready, verify, ticks) -> steps.add(new Step(name, start, ready, ticks, verify)),

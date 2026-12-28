@@ -13471,6 +13471,38 @@ public final class InWorldGameplayHarness {
                 LivingProbe.run();
                 return;
             }
+            if (SCENARIO.equals("statuslayers")) {
+                var effects = new org.siu.fixture.StatusLayers(VersionInfo.MINECRAFT_VERSION,
+                        loadedMods().containsKey("fabricloader"));
+                effects.settings(InWorldGameplayHarness::add, () -> (net.minecraft.client.gui.screens.Screen) nativeScreen(),
+                        InWorldGameplayHarness::setNativeScreen, name -> {
+                            check(name + "-native", sessions().isEmpty() && mc.player.containerMenu == mc.player.inventoryMenu);
+                            capture(name);
+                        });
+                add("effects-clear", () -> {}, () -> nativeScreen() == null && effects.matches(mc.player, false),
+                        () -> capture("effects-clear"), 12);
+                add("effects-active", () -> server(() -> {
+                    effects.apply(player(), InWorldGameplayHarness::command, true);
+                    return effects.matches(player(), true);
+                }), () -> taskDone() && effects.matches(mc.player, true), () -> {
+                    check("effects-applied", Boolean.TRUE.equals(task.join()));
+                    capture("effects-active");
+                }, 25);
+                add("effects-character", () -> InventoryDesktopScreen.openOrToggleCharacter(mc),
+                        () -> windowKind("CHARACTER") != null && effects.matches(mc.player, true),
+                        () -> capture("effects-character"), 10);
+                add("effects-expired", () -> {
+                    closeWindows();
+                    server(() -> {
+                        effects.apply(player(), InWorldGameplayHarness::command, false);
+                        return effects.matches(player(), false);
+                    });
+                }, () -> nativeScreen() == null && taskDone() && effects.matches(mc.player, false), () -> {
+                    check("effects-removed", Boolean.TRUE.equals(task.join()));
+                    capture("effects-expired");
+                }, 25);
+                return;
+            }
             if (SCENARIO.equals("drawlayers")) {
                 var layers = new org.siu.fixture.DrawLayers(VersionInfo.MINECRAFT_VERSION,
                         loadedMods().containsKey("fabricloader"));
