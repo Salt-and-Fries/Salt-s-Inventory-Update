@@ -1,16 +1,13 @@
 package com.salts_inventory_update.compat.jei;
 
 import java.lang.reflect.Field;
-import java.lang.reflect.Method;
 import java.util.ArrayList;
-import java.util.Collection;
 import java.util.Comparator;
 import java.util.Collections;
 import java.util.IdentityHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
-import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 
@@ -87,6 +84,7 @@ final class RuntimeRecipeBrowserAccess implements RecipeBrowserNativeTransfer, R
     private static final int RECENT_HISTORY_LIMIT = 64;
     private static final boolean JEI_TRANSFER_DEBUG = Boolean.getBoolean("salts_inventory_update.jeiTransferDebug");
     private final IJeiRuntime runtime;
+    private final @Nullable JeiBrowserState browser;
     private final JeiCategoryIcons categoryIcons = new JeiCategoryIcons();
     private final List<RecipeBrowserEntry> recentEntries = new ArrayList<>();
     private String lastTransferDebugKey = "";
@@ -94,6 +92,7 @@ final class RuntimeRecipeBrowserAccess implements RecipeBrowserNativeTransfer, R
 
     RuntimeRecipeBrowserAccess(IJeiRuntime runtime) {
         this.runtime = runtime;
+        this.browser = JeiBrowserState.connect(runtime, false);
     }
 
     @Override public boolean offersGhost(net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?> screen,
@@ -158,10 +157,10 @@ final class RuntimeRecipeBrowserAccess implements RecipeBrowserNativeTransfer, R
     @Override
     public List<RecipeBrowserEntry> filteredEntries(RecipeBrowserTab tab) {
         if (tab != null && tab.kind() == RecipeBrowserTabKind.FAVORITES) {
-            return this.elementEntries(this.bookmarkList());
+            return browser == null ? List.of() : browser.favorites();
         }
         if (tab != null && tab.kind() == RecipeBrowserTabKind.RECENT) {
-            return this.recentEntries();
+            return browser == null ? List.copyOf(recentEntries) : browser.recent();
         }
         IIngredientType<?> type = this.type(tab);
         if (type == null) {
@@ -208,11 +207,12 @@ final class RuntimeRecipeBrowserAccess implements RecipeBrowserNativeTransfer, R
 
     @Override
     public void addLookupHistory(RecipeBrowserEntry entry) {
-        this.addRecentEntry(entry);
-        Object lookupHistory = this.lookupHistory();
-        Object bookmark = this.createIngredientBookmark(entry);
-        if (lookupHistory != null && bookmark != null) {
-            this.invoke(lookupHistory, "add", new Class<?>[] { this.classForName("mezz.jei.gui.bookmarks.IBookmark") }, bookmark);
+        if (browser != null) {
+            typedIngredient(entry).ifPresent(browser::addHistory);
+        } else if (entry != null) {
+            recentEntries.remove(entry);
+            recentEntries.add(0, entry);
+            if (recentEntries.size() > RECENT_HISTORY_LIMIT) recentEntries.remove(RECENT_HISTORY_LIMIT);
         }
     }
 
@@ -299,46 +299,27 @@ final class RuntimeRecipeBrowserAccess implements RecipeBrowserNativeTransfer, R
 
     @Override
     public boolean canBookmarkRecipe(RecipeBrowserRecipe recipe) {
-        return this.createRecipeBookmark(recipe) != null;
+        return browser != null && browser.canBookmark(recipe);
     }
 
     @Override
     public boolean isRecipeBookmarked(RecipeBrowserRecipe recipe) {
-        Object bookmarkList = this.bookmarkList();
-        Object bookmark = this.createRecipeBookmark(recipe);
-        return bookmarkList != null && bookmark != null && this.invokeBoolean(bookmarkList, "contains", false, this.classForName("mezz.jei.gui.bookmarks.IBookmark"), bookmark);
+        return browser != null && browser.bookmarked(recipe);
     }
 
     @Override
     public void toggleRecipeBookmark(RecipeBrowserRecipe recipe) {
-        Object bookmarkList = this.bookmarkList();
-        Object bookmark = this.createRecipeBookmark(recipe);
-        if (bookmarkList != null && bookmark != null) {
-            this.invoke(bookmarkList, "toggleBookmark", new Class<?>[] { this.classForName("mezz.jei.gui.bookmarks.IBookmark") }, bookmark);
-        }
+        if (browser != null) browser.toggleBookmark(recipe);
     }
 
     @Override
     public boolean isRecipeSortStageEnabled(RecipeBrowserSortStage stage) {
-        Object recipeSorterStage = this.recipeSorterStage(stage);
-        Object sorterStages = this.invoke(this.clientConfig(), "getRecipeSorterStages");
-        return recipeSorterStage != null && sorterStages instanceof Collection<?> collection && collection.contains(recipeSorterStage);
+        return browser != null && browser.enabled(stage);
     }
 
     @Override
     public void toggleRecipeSortStage(RecipeBrowserSortStage stage) {
-        Object recipeSorterStage = this.recipeSorterStage(stage);
-        if (recipeSorterStage == null) {
-            return;
-        }
-
-        Object clientConfig = this.clientConfig();
-        Class<?> stageClass = recipeSorterStage.getClass();
-        if (this.isRecipeSortStageEnabled(stage)) {
-            this.invoke(clientConfig, "disableRecipeSorterStage", new Class<?>[] { stageClass }, recipeSorterStage);
-        } else {
-            this.invoke(clientConfig, "enableRecipeSorterStage", new Class<?>[] { stageClass }, recipeSorterStage);
-        }
+        if (browser != null) browser.toggleSort(stage);
     }
 
     @Override
@@ -738,60 +719,6 @@ final class RuntimeRecipeBrowserAccess implements RecipeBrowserNativeTransfer, R
         return new JeiIngredients(type.getUid(), type, this.filter().getFilteredIngredients(type));
     }
 
-    private List<RecipeBrowserEntry> recentEntries() {
-        List<RecipeBrowserEntry> entries = new ArrayList<>(this.elementEntries(this.lookupHistory()));
-        for (RecipeBrowserEntry recentEntry : this.recentEntries) {
-            if (entries.stream().noneMatch(entry -> this.sameRecentEntry(entry, recentEntry))) {
-                entries.add(recentEntry);
-            }
-        }
-        return entries;
-    }
-
-    private void addRecentEntry(RecipeBrowserEntry entry) {
-        if (entry == null || entry.type() == null || entry.ingredient() == null) {
-            return;
-        }
-
-        this.recentEntries.removeIf(existing -> this.sameRecentEntry(existing, entry));
-        this.recentEntries.add(0, entry);
-        while (this.recentEntries.size() > RECENT_HISTORY_LIMIT) {
-            this.recentEntries.remove(this.recentEntries.size() - 1);
-        }
-    }
-
-    private boolean sameRecentEntry(RecipeBrowserEntry left, RecipeBrowserEntry right) {
-        if (left == null || right == null || !Objects.equals(left.typeUid(), right.typeUid())) {
-            return false;
-        }
-
-        Object leftBookmark = this.createIngredientBookmark(left);
-        Object rightBookmark = this.createIngredientBookmark(right);
-        if (leftBookmark != null && rightBookmark != null) {
-            return leftBookmark.equals(rightBookmark);
-        }
-        return Objects.equals(left.ingredient(), right.ingredient());
-    }
-
-    private List<RecipeBrowserEntry> elementEntries(Object source) {
-        Object elements = this.invoke(source, "getElements");
-        if (!(elements instanceof Iterable<?> iterable)) {
-            return List.of();
-        }
-
-        List<RecipeBrowserEntry> entries = new ArrayList<>();
-        for (Object element : iterable) {
-            Object typedIngredient = this.invoke(element, "getTypedIngredient");
-            if (!(typedIngredient instanceof ITypedIngredient<?> ingredient)) {
-                continue;
-            }
-            Object bookmark = this.invoke(element, "getBookmark");
-            Object opaque = bookmark instanceof Optional<?> optional ? optional.orElse(null) : null;
-            entries.add(this.wrapTypedIngredient(ingredient, opaque));
-        }
-        return entries;
-    }
-
     private RecipeBrowserCategory wrapCategory(IRecipeCategory<?> category) {
         return new RecipeBrowserCategory(
             category.getRecipeType().getUid().toString(),
@@ -847,11 +774,7 @@ final class RuntimeRecipeBrowserAccess implements RecipeBrowserNativeTransfer, R
     }
 
     private RecipeBrowserEntry wrapTypedIngredient(ITypedIngredient<?> ingredient) {
-        return this.wrapTypedIngredient(ingredient, null);
-    }
-
-    private RecipeBrowserEntry wrapTypedIngredient(ITypedIngredient<?> ingredient, Object opaque) {
-        return new RecipeBrowserEntry(ingredient.getType().getUid(), ingredient.getType(), ingredient.getIngredient(), opaque);
+        return new RecipeBrowserEntry(ingredient.getType().getUid(), ingredient.getType(), ingredient.getIngredient());
     }
 
     private <T> void renderUnchecked(GuiGraphicsExtractor graphics, RecipeBrowserEntry entry, int x, int y) {
@@ -879,61 +802,6 @@ final class RuntimeRecipeBrowserAccess implements RecipeBrowserNativeTransfer, R
         T ingredient = this.castIngredient(entry.ingredient());
         RecipeIngredientRole role = mode == RecipeBrowserMode.RECIPES ? RecipeIngredientRole.OUTPUT : RecipeIngredientRole.INPUT;
         return this.runtime.getJeiHelpers().getFocusFactory().createFocus(role, type, ingredient);
-    }
-
-    private Object bookmarkList() {
-        return this.field(this.runtime.getBookmarkOverlay(), "bookmarkList");
-    }
-
-    private Object lookupHistory() {
-        Object overlay = this.runtime.getBookmarkOverlay();
-        Object lookupHistoryOverlay = this.field(overlay, "lookupHistoryOverlay");
-        return this.invoke(lookupHistoryOverlay, "getLookupHistory");
-    }
-
-    private Object clientConfig() {
-        Object configs = this.invokeStatic("mezz.jei.common.Internal", "getJeiClientConfigs");
-        return this.invoke(configs, "getClientConfig");
-    }
-
-    @SuppressWarnings({"unchecked", "rawtypes"})
-    private Object recipeSorterStage(RecipeBrowserSortStage stage) {
-        Class<?> stageClass = this.classForName("mezz.jei.common.config.RecipeSorterStage");
-        if (stageClass == null || !stageClass.isEnum()) {
-            return null;
-        }
-        try {
-            return Enum.valueOf((Class<? extends Enum>) stageClass.asSubclass(Enum.class), stage.name());
-        } catch (IllegalArgumentException | ClassCastException ignored) {
-            return null;
-        }
-    }
-
-    private Object createIngredientBookmark(RecipeBrowserEntry entry) {
-        Optional<? extends ITypedIngredient<?>> typedIngredient = this.typedIngredient(entry);
-        if (typedIngredient.isEmpty()) {
-            return null;
-        }
-        return this.invokeStatic(
-            "mezz.jei.gui.bookmarks.IngredientBookmark",
-            "create",
-            new Class<?>[] { this.classForName("mezz.jei.api.ingredients.ITypedIngredient"), this.classForName("mezz.jei.api.runtime.IIngredientManager") },
-            typedIngredient.get(),
-            this.manager()
-        );
-    }
-
-    private Object createRecipeBookmark(RecipeBrowserRecipe recipe) {
-        if (recipe == null || recipe.layout() == null) {
-            return null;
-        }
-        return this.invokeStatic(
-            "mezz.jei.gui.bookmarks.RecipeBookmark",
-            "create",
-            new Class<?>[] { this.classForName("mezz.jei.api.gui.IRecipeLayoutDrawable"), this.classForName("mezz.jei.api.runtime.IIngredientManager") },
-            recipe.layout(),
-            this.manager()
-        );
     }
 
     private <T> Optional<ITypedIngredient<T>> typedIngredient(RecipeBrowserEntry entry) {
@@ -989,74 +857,6 @@ final class RuntimeRecipeBrowserAccess implements RecipeBrowserNativeTransfer, R
             }
         }
         return values;
-    }
-
-    private Object invoke(Object target, String methodName) {
-        if (target == null) {
-            return null;
-        }
-        try {
-            Method method = target.getClass().getMethod(methodName);
-            return method.invoke(target);
-        } catch (ReflectiveOperationException | RuntimeException ignored) {
-            return null;
-        }
-    }
-
-    private Object invoke(Object target, String methodName, Class<?>[] parameterTypes, Object... args) {
-        if (target == null || hasNull(parameterTypes)) {
-            return null;
-        }
-        try {
-            Method method = target.getClass().getMethod(methodName, parameterTypes);
-            return method.invoke(target, args);
-        } catch (ReflectiveOperationException | RuntimeException ignored) {
-            return null;
-        }
-    }
-
-    private boolean invokeBoolean(Object target, String methodName, boolean fallback) {
-        Object value = this.invoke(target, methodName);
-        return value instanceof Boolean bool ? bool : fallback;
-    }
-
-    private boolean invokeBoolean(Object target, String methodName, boolean fallback, Class<?> parameterType, Object arg) {
-        Object value = this.invoke(target, methodName, new Class<?>[] { parameterType }, arg);
-        return value instanceof Boolean bool ? bool : fallback;
-    }
-
-    private Object invokeStatic(String className, String methodName) {
-        return this.invokeStatic(className, methodName, new Class<?>[0]);
-    }
-
-    private Object invokeStatic(String className, String methodName, Class<?>[] parameterTypes, Object... args) {
-        if (hasNull(parameterTypes)) {
-            return null;
-        }
-        try {
-            Class<?> owner = Class.forName(className);
-            Method method = owner.getMethod(methodName, parameterTypes);
-            return method.invoke(null, args);
-        } catch (ReflectiveOperationException | RuntimeException ignored) {
-            return null;
-        }
-    }
-
-    private Class<?> classForName(String className) {
-        try {
-            return Class.forName(className);
-        } catch (ClassNotFoundException | RuntimeException ignored) {
-            return null;
-        }
-    }
-
-    private static boolean hasNull(Class<?>[] parameterTypes) {
-        for (Class<?> parameterType : parameterTypes) {
-            if (parameterType == null) {
-                return true;
-            }
-        }
-        return false;
     }
 
     @SuppressWarnings("unchecked")

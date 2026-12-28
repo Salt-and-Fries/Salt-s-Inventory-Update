@@ -10716,6 +10716,62 @@ public final class InWorldGameplayHarness {
             () -> check("fly-goggles-server", Boolean.TRUE.equals(task.join()) && sessions().isEmpty()), 5);
     }
 
+    private static final class RecipePreferences {
+        private static Object first() {
+            Object window = windowKind("JEI");
+            Object category = call(screen(), "selectedRecipeBrowserCategory", window);
+            return ((List<?>) call(screen(), "visibleJeiRecipePlacements", window, category)).get(0);
+        }
+
+        private static void press(Object rect) {
+            double x = number(rect, "x") + number(rect, "width") / 2.;
+            double y = number(rect, "y") + number(rect, "height") / 2.;
+            if (call(screen(), "windowAt", x, y) != windowKind("JEI"))
+                throw new IllegalStateException("Occluded recipe control");
+            hudPointerAt(x, y);
+            clickAt(x, y);
+        }
+
+        private static boolean tabHasTable(String kind) {
+            var provider = com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserBridge.access();
+            var tab = provider.tabs().stream().filter(t -> t.kind().name().equals(kind)).findFirst().orElseThrow();
+            return provider.filteredEntries(tab).stream().anyMatch(e -> e.ingredient() instanceof ItemStack item
+                    && item.is(Items.CRAFTING_TABLE) && e.opaque() != null);
+        }
+
+        private static boolean saved(boolean expected) {
+            var access = com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserBridge.access();
+            var recipe = (com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserRecipe) call(first(), "recipe");
+            return access.canBookmarkRecipe(recipe) && access.isRecipeBookmarked(recipe) == expected
+                    && tabHasTable("FAVORITES") == expected && tabHasTable("RECENT");
+        }
+
+        private static boolean nativeSort(String stage) {
+            Object configs = call(ClassFor("mezz.jei.common.Internal"), "getClientConfigs");
+            var option = enumValue("mezz.jei.common.config.RecipeSorterStage", stage);
+            return (boolean) call(option, "isEnabled", call(configs, "getClientConfig"));
+        }
+
+        static void schedule() {
+            add("tabs-preferences", () -> {}, () -> saved(false), () -> {}, 4);
+            add("tabs-save", () -> press(call(first(), "sideButton", 1)), () -> saved(true),
+                    () -> capture("desktop-saved-recipe"), 7);
+            for (String stage : List.of("BOOKMARKED", "CRAFTABLE")) {
+                boolean[] initial = new boolean[1];
+                var label = "tabs-order-" + stage.toLowerCase(Locale.ROOT);
+                Runnable toggle = () -> press(call(screen(), "jeiRecipeOptionButtonRect", windowKind("JEI"),
+                        enumValue(InventoryDesktopScreen.class.getName() + "$JeiRecipeOptionButton", stage)));
+                add(label, () -> {
+                    initial[0] = nativeSort(stage);
+                    toggle.run();
+                }, () -> nativeSort(stage) != initial[0] && saved(true), () -> {}, 6);
+                add(label + "-restore", toggle, () -> nativeSort(stage) == initial[0] && saved(true), () -> {}, 6);
+            }
+            add("tabs-unsave", () -> press(call(first(), "sideButton", 1)), () -> saved(false),
+                    () -> check("tabs-unsave", carried() == 0), 7);
+        }
+    }
+
     private static Object recipeTransferHit(Object window, double x, double y) {
         Object side = call(screen(), "jeiRecipeSideAt", window, x, y);
         return side == null ? null : call(screen(), "jeiRecipeTransferButtonAt", side, x, y);
@@ -10763,6 +10819,7 @@ public final class InWorldGameplayHarness {
                 throw new IllegalStateException("Missing desktop recipe sharing control");
             }
         }, 8);
+        if (page == JeiTabs.CRAFT) RecipePreferences.schedule();
         if (page == JeiTabs.BREED) {
             new org.siu.fixture.BreedingControls().schedule(InWorldGameplayHarness::add, () -> {
                 var window = windowKind("JEI");
@@ -13416,6 +13473,7 @@ public final class InWorldGameplayHarness {
             if (SCENARIO.equals("jeitabs")) {
                 add("tabs-open", () -> InventoryDesktopScreen.openOrToggleInventory(mc),
                         () -> windowKind("INVENTORY") != null, () -> {}, 10);
+                pluginRecipe(JeiTabs.CRAFT);
                 for (var page : JeiTabs.pages(loadedMods())) pluginRecipe(page);
                 add("tabs-close", InWorldGameplayHarness::closeWindows, () -> nativeScreen() == null,
                         () -> check("tabs-close", carried() == 0 && sessions().isEmpty()), 5);
