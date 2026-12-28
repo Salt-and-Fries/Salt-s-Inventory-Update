@@ -14204,6 +14204,7 @@ final class NativeReference {
                         amount -> HostedInput.scroll(containerScreen(), plan.minecraft,
                                 (int) screenField(containerScreen(), "leftPos") + 154,
                                 (int) screenField(containerScreen(), "topPos") + 24, amount),
+                        box -> IronTable.editHex(containerScreen(), plan.minecraft, box),
                         label -> capture(label, id), (test, condition) -> steps.add(new Step(test,
                                 () -> server(p -> require(condition.test(p.containerMenu), test)),
                                 () -> pending.isDone(), 5, () -> {})));

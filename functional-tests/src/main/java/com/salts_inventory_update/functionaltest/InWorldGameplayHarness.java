@@ -6451,7 +6451,8 @@ public final class InWorldGameplayHarness {
                         }, amount -> {
                             var p = projectedPoint(new DesktopWindowBounds(154, 24, 1, 1), -1);
                             HostedInput.scroll(screen(), VersionInfo.MINECRAFT_VERSION, p[0], p[1], amount);
-                        }, name -> capture(name), (test, condition) -> add(test, () -> server(() -> condition.test(serverMenu())),
+                        }, box -> IronTable.editHex(screen(), VersionInfo.MINECRAFT_VERSION, box),
+                        name -> capture(name), (test, condition) -> add(test, () -> server(() -> condition.test(serverMenu())),
                                 InWorldGameplayHarness::taskDone, () -> check(test, Boolean.TRUE.equals(task.join())), 5));
             }
             if (label.equals("jewelry-station")) jewelcrafting();

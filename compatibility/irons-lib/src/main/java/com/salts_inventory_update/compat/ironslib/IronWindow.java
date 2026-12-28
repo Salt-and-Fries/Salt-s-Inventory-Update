@@ -7,9 +7,9 @@ import com.salts_inventory_update.api.client.desktop.DesktopNativeLayout;
 import com.salts_inventory_update.api.client.desktop.DesktopNativeTemplate;
 import com.salts_inventory_update.api.client.desktop.DesktopWindowBounds;
 import com.salts_inventory_update.api.client.desktop.DesktopWindowContext;
-import net.minecraft.network.chat.Component;
 import com.salts_inventory_update.compat.nativewindows.NativeWindowPolish;
 import io.redspace.ironslib.transmog.block.transmog_table.TransmogTableMenu;
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 
 public final class IronWindow implements DesktopNativeTemplate<AbstractContainerMenu, Void> {

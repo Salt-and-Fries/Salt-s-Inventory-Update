@@ -8,7 +8,10 @@ import java.util.function.IntConsumer;
 import java.util.function.IntSupplier;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
+import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -32,7 +35,7 @@ public final class IronTable {
 
     public static void schedule(HostedSteps steps, Supplier<AbstractContainerMenu> menu, IntSupplier cursor,
                                 IntConsumer click, Supplier<?> screen, BiConsumer<Integer, Integer> point,
-                                IntConsumer wheel, Consumer<String> capture,
+                                IntConsumer wheel, Consumer<EditBox> type, Consumer<String> capture,
                                 BiConsumer<String, Predicate<AbstractContainerMenu>> verify) {
         int from = BAG;
         for (int to : new int[]{INPUT, HEAD, BAG}) {
@@ -42,13 +45,13 @@ public final class IronTable {
             steps.add(name, () -> click.accept(to), () -> cursor.getAsInt() == 0 && at(menu.get(), to),
                     () -> capture.accept(name), 9);
             verify.accept(name + "-server", live -> live.getCarried().isEmpty() && at(live, to));
-            if (to == INPUT) styles(steps, menu, screen, point, wheel, capture, verify);
+            if (to == INPUT) styles(steps, menu, screen, point, wheel, type, capture, verify);
             from = to;
         }
     }
 
     private static void styles(HostedSteps steps, Supplier<AbstractContainerMenu> menu, Supplier<?> screen,
-                               BiConsumer<Integer, Integer> point, IntConsumer wheel, Consumer<String> capture,
+                               BiConsumer<Integer, Integer> point, IntConsumer wheel, Consumer<EditBox> type, Consumer<String> capture,
                                BiConsumer<String, Predicate<AbstractContainerMenu>> verify) {
         steps.add("iron-scroll", () -> wheel.accept(-1), () -> offset(screen.get()) == 12,
                 () -> capture.accept("iron-scroll"), 6);
@@ -60,7 +63,13 @@ public final class IronTable {
         verify.accept("iron-style-server", live -> selected(live, 1));
         steps.add("iron-dye", () -> point.accept(-64, 78), () -> color(screen.get(), false),
                 () -> capture.accept("iron-dye"), 7);
-        steps.add("iron-reset", () -> point.accept(-61, 31), () -> color(screen.get(), true),
+        steps.add("iron-hex-focus", () -> point.accept(-94, 31), () -> hex(screen.get()).isFocused(), () -> {}, 6);
+        steps.add("iron-hex", () -> type.accept(hex(screen.get())),
+                () -> color(screen.get(), false) && hex(screen.get()).getValue().equals("#2ea47c")
+                        && (int) field(screen.get(), "dyeColor") == 0x2ea47c,
+                () -> capture.accept("iron-hex"), 8);
+        steps.add("iron-reset", () -> point.accept(-61, 31),
+                () -> color(screen.get(), true) && !hex(screen.get()).isFocused(),
                 () -> capture.accept("iron-reset"), 7);
         steps.add("iron-recolor", () -> point.accept(-64, 78), () -> color(screen.get(), false), () -> {}, 5);
         var expected = new int[1];
@@ -76,6 +85,21 @@ public final class IronTable {
         steps.add("iron-remove", () -> apply(screen.get(), point), () -> removed(menu.get()),
                 () -> capture.accept("iron-remove"), 10);
         verify.accept("iron-remove-server", IronTable::removed);
+    }
+
+    private static EditBox hex(Object screen) {
+        return (EditBox) field(field(screen, "popupScreen"), "hexTextInput");
+    }
+
+    public static void editHex(Screen keyboard, String version, EditBox box) {
+        boolean classic = CreativeInput.classic(version);
+        int length = box.getValue().length();
+        CreativeInput.tap(keyboard, InputConstants.KEY_END, classic);
+        for (int i = 1; i < length; i++) CreativeInput.tap(keyboard, InputConstants.KEY_BACKSPACE, classic);
+        CreativeInput.type(keyboard, "2", classic);
+        // A real key event for E must stay with the editor instead of toggling Inventory.
+        CreativeInput.tap(keyboard, InputConstants.KEY_E, classic);
+        CreativeInput.type(keyboard, "ea47c", classic);
     }
 
     private static void apply(Object screen, BiConsumer<Integer, Integer> point) {
