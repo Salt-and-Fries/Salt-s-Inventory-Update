@@ -22,7 +22,7 @@ public final class RelicResearchClient extends RelicResearch {
                 kind == DesktopWorkspaceWindow.Kind.CHARACTER ? "relics/character" : "relics/inventory");
             DesktopClientApi.registerBuiltinAttachment(id, kind, () -> new RelicResearchClient(bindings));
         }
-        MinecraftForge.EVENT_BUS.addListener((ItemTooltipEvent event) ->
+        MinecraftForge.EVENT_BUS.addListener(net.minecraftforge.eventbus.api.EventPriority.LOWEST, (ItemTooltipEvent event) ->
             bindings.tooltip(event.getItemStack(), event.getToolTip()));
     }
 

@@ -21,9 +21,13 @@ public final class RelicsFixture {
 
     public static int leftShift() { return InputConstants.getKey("key.keyboard.left.shift").getValue(); }
 
-    public static int rebind(String minecraft, boolean remap) {
+    public static boolean hasSatchel(String release) {
+        return release.equals("0.12.14");
+    }
+
+    public static int rebind(String release, boolean remap) {
         try {
-            var owner = minecraft.equals("1.20.1") ? "HotkeyRegistry" : "RelicsHotkeys";
+            var owner = hasSatchel(release) ? "RelicsHotkeys" : "HotkeyRegistry";
             var mapping = (KeyMapping) Class.forName("it.hurts.sskirillss.relics.init." + owner)
                 .getField("RESEARCH_RELIC").get(null);
             var key = remap ? InputConstants.getKey("key.keyboard.k") : mapping.getDefaultKey();
@@ -132,25 +136,31 @@ public final class RelicsFixture {
     }
 
     /** Reproduce ItemMixin's metric update on copies, including a simultaneous contents change. */
+    private static void checkRetentionTick(Player player, ItemStack stack, java.util.function.BiPredicate<ItemStack, ItemStack> accepts,
+                                           boolean satchel) throws ReflectiveOperationException {
+        var copy = stack.copy();
+        var item = stack.getItem().getClass();
+        var relic = item.getMethod("getRelicData", LivingEntity.class, ItemStack.class).invoke(stack.getItem(), player, copy);
+        var stats = read(relic, "getStatisticData");
+        var time = stats.getClass().getMethod("getMetricData", String.class).invoke(stats, "retention_time");
+        var tick = time.getClass().getMethod("addValue", double.class);
+        tick.invoke(time, 1D);
+        if (!accepts.test(stack, copy) || accepts.test(copy, stack))
+            throw new IllegalStateException("Expected only a forward Relics retention tick for " + stack);
+        if (satchel) {
+            var emptied = copy.copy();
+            item.getMethod("setEntries", ItemStack.class, List.class).invoke(null, emptied, List.of());
+            if (accepts.test(stack, emptied)) throw new IllegalStateException("Accepted a changed nested inventory");
+        }
+        tick.invoke(time, 1D);
+        if (accepts.test(stack, copy)) throw new IllegalStateException("Accepted multiple ticks");
+    }
+
     public static void retention(Player player, java.util.function.BiPredicate<ItemStack, ItemStack> accepts) {
         try {
-            var bag = player.inventoryMenu.getSlot(BAG).getItem();
-            var item = bag.getItem().getClass();
-            var changed = bag.copy();
-            var relic = item.getMethod("getRelicData", LivingEntity.class, ItemStack.class)
-                    .invoke(bag.getItem(), player, changed);
-            var stats = read(relic, "getStatisticData");
-            var time = stats.getClass().getMethod("getMetricData", String.class).invoke(stats, "retention_time");
-            var tick = time.getClass().getMethod("addValue", double.class);
-            tick.invoke(time, 1D);
-            if (!accepts.test(bag, changed) || accepts.test(changed, bag))
-                throw new IllegalStateException("Expected only a forward Relics retention tick");
-            var emptied = changed.copy();
-            item.getMethod("setEntries", ItemStack.class, List.class).invoke(null, emptied, List.of());
-            if (accepts.test(bag, emptied)) throw new IllegalStateException("Accepted a changed nested inventory");
-            tick.invoke(time, 1D);
-            if (accepts.test(bag, changed) || !conserved(player, 7))
-                throw new IllegalStateException("Accepted multiple ticks or modified player inventory");
+            checkRetentionTick(player, player.inventoryMenu.getSlot(BAG).getItem(), accepts, true);
+            checkRetentionTick(player, player.inventoryMenu.getSlot(10).getItem(), accepts, false);
+            if (!conserved(player, 7)) throw new IllegalStateException("Modified player inventory");
         } catch (ReflectiveOperationException failure) { throw new IllegalStateException(failure); }
     }
 

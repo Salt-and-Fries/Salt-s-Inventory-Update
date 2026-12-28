@@ -20,7 +20,7 @@ FORGE = (
 )
 FRAMES = {"relics-hint", "relics-hold", "relics-research", "relics-remap"}
 CHECKS = {"relics-research-prompt", "relics-research-interrupted", "relics-research-opened",
-          "relics-research-returned", "relics-shift-released", "relics-research-remapped", "relics-item-server"}
+          "relics-research-returned", "relics-shift-released", "relics-research-remapped", "relics-item-server", "relics-binding-text"}
 SATCHEL_FRAMES = {"relics-open", "relics-filled", "relics-hovered", "relics-dragged",
                   "relics-preview", "relics-distributed", "relics-diamonds", "relics-stone"}
 SATCHEL_CHECKS = {"relics-astral-one", "relics-astral-outside", "relics-astral-server",
@@ -31,16 +31,28 @@ SATCHEL_CHECKS = {"relics-astral-one", "relics-astral-outside", "relics-astral-s
           "relics-cancelled", "relics-clean", "relics-final-server"}
 
 
+OLDER = (
+    {"project": 445274, "file": 6879532, "path": "mods/relics-1.21.1-0.10.7.6.jar", "size": 2752737,
+     "sha512": "7af59fba04d9b370a8642bf089b89630718861cf386064ee0b758f8701a1ad92"
+               "dab978e6e1fc22fe0c14746b9ad2233ebb950b2e482541d0803a4df7c0c83192"},
+    {"project": 916747, "file": 6879439, "path": "mods/OctoLib-NEOFORGE-0.6.0.2+1.21.jar", "size": 506125,
+     "sha512": "0c815ab15a8f1d5e0e6e829bba6c7d2fc717c63924e0ea1f27baf6c278ce00e5"
+               "1226a33a958171c18b91ed6ca8f9663d47ce7585f9f0ceef64ea0f784fcb998a"},
+    {"project": 312353, "file": 6871140, "path": "mods/artifacts-neoforge-13.0.7.jar", "size": 978772,
+     "sha512": "ccb62421411342c73f17ae5bfcc78c742a18b8470fdf894f214d9a743faffa74"
+               "52b623a5cf3bf9917e59f01efee297a8a129ff493b49d1563dfa608efc541752"},
+)
 ADDONS = {"relicgear-1.20.1", "relicgear-1.21.1", "relicpack-1.21.1"}
 
 
 def addon(profile, game):
     _, version = profile.split("-")
+    if profile == "relicgear-1.21.1":
+        return legacy_neoforge(game)
     runtime, expected, receipt = stage(version, game)
     legacy = version == "1.20.1"
-    published = profile.startswith("relicgear-")
     pins = catalogfiles.inputs(version, "forge" if legacy else "neoforge",
-                               {"artifacts": "artifacts", "reliquified-artifacts": "rarcompat"} if published
+                               {"artifacts": "artifacts", "reliquified-artifacts": "rarcompat"} if legacy
                                else {"artifacts": "artifacts"}, {}, ("Native", "Shared"))
     files = [dict(project=int(pin["project_id"]), file=int(pin["version_id"]), path="mods/" + pin["filename"],
                   sha512=pin["sha512"], size=pin["size"]) for pin in pins]
@@ -49,8 +61,7 @@ def addon(profile, game):
         project, file, name, size, digest = forge.CLOTH_CONFIG
         files.append(dict(project=project, file=file, path="mods/" + name, sha512=digest, size=size))
         expected["cloth_config"] = "11.1.165"
-    if published:
-        expected["rarcompat"] = "0.5" if legacy else "0.9.7"
+        expected["rarcompat"] = "0.5"
     else:
         files.append(next(row for row in pack.read_lock("atm10")["files"] if row["project"] == 1100379))
         expected["reliquified_artifacts"] = "1.0.13"
@@ -58,6 +69,18 @@ def addon(profile, game):
         pack.download(pin, game)
     receipt["files"] = [*receipt["files"], *files]
     return runtime, expected, receipt
+
+
+def legacy_neoforge(game):
+    # 0.9.7 links the pre-0.11 IRelicItem API. Pair it with the releases it shipped against.
+    lock = pack.read_lock("atm10")
+    files = [p for p in lock["files"] if p["project"] in (309927, 419699)]
+    files.extend(OLDER)
+    files.append(catalogfiles.shared_files("1.21.1", {"reliquified-artifacts": "rarcompat"})["rarcompat"])
+    for pin in files:
+        pack.download(pin, game)
+    return lock["neoforge"], dict(curios="9.6.1+1.21.1", architectury="13.0.12", relics="0.10.7.6",
+                                   octolib="0.6.0.2", artifacts="13.0.7", rarcompat="0.9.7"), {"files": files}
 
 
 def stage(version, game):

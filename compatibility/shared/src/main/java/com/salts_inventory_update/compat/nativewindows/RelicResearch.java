@@ -62,7 +62,7 @@ abstract class RelicResearch implements DesktopBuiltinAttachment {
         void tooltip(ItemStack stack, List<Component> lines) {
             if (!relic.isInstance(stack.getItem())) return;
             var mc = Minecraft.getInstance();
-            if (!mc.isSameThread() || key.isUnbound() || mc.player == null
+            if (!mc.isSameThread() || mc.player == null
                     || mc.player.containerMenu != mc.player.inventoryMenu
                     || !DesktopClientApi.currentWorkspace().map(DesktopWorkspace::isNativeScreenActive).orElse(false)) return;
             // Recipe and storage previews may show the same relic, but research needs
@@ -74,6 +74,16 @@ abstract class RelicResearch implements DesktopBuiltinAttachment {
             // ItemMixin and ItemClientMixin use two single-space components around the
             // prompt, omitting only the translated line on non-container screens.
             var prompt = Component.translatable(hint, key.getTranslatedKeyMessage()).withStyle(ChatFormatting.GRAY);
+            // Reliquified Artifacts 0.5 inserts a fixed English hint even when the binding changed.
+            if (stack.getItem().getClass().getName().startsWith("it.hurts.octostudios.rarcompat.")) {
+                for (int i = 0; i < lines.size(); i++) {
+                    if (!lines.get(i).getString().equals("Hold [Shift] to research...")) continue;
+                    if (key.isUnbound()) lines.remove(i);
+                    else lines.set(i, prompt);
+                    return;
+                }
+            }
+            if (key.isUnbound()) return;
             for (int i = 1; i < lines.size(); i++) {
                 if (lines.get(i - 1).getString().isBlank() && lines.get(i).getString().isBlank()) {
                     lines.add(i, prompt);

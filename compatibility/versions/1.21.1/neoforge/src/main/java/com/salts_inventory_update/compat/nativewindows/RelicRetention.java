@@ -16,7 +16,8 @@ public final class RelicRetention {
 
     public static void bind() {
         for (var item : BuiltInRegistries.ITEM) {
-            if (item instanceof IRelicItem && BuiltInRegistries.ITEM.getKey(item).getNamespace().equals("relics"))
+            // Reliquified Artifacts registers actual relics under the original artifacts namespace.
+            if (item instanceof IRelicItem)
                 DesktopMenuBindings.registerPassiveMetadata(item, RelicRetention::advanced);
         }
     }

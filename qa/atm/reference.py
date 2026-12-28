@@ -2284,7 +2284,7 @@ def verify(plan, expected, output):
         required.update(dict.fromkeys(client.PANELS["scans"].NATIVE_FRAMES, "net.minecraft.client.gui.screens.inventory.InventoryScreen"))
     elif plan["scenario"] == "relics":
         relics = client.PANELS["relics"]
-        frames = relics.FRAMES if plan["minecraft"] == "1.20.1" else relics.FRAMES | relics.SATCHEL_FRAMES
+        frames = relics.FRAMES | relics.SATCHEL_FRAMES if expected["relics"] == "0.12.14" else relics.FRAMES
         required.update(dict.fromkeys(frames, "net.minecraft.client.gui.screens.inventory.InventoryScreen"))
         subpackage = "" if plan["minecraft"] == "1.20.1" else "relic."
         required["relics-research"] = "it.hurts.sskirillss.relics.client.screen.description." + subpackage + "RelicDescriptionScreen"

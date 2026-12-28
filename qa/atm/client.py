@@ -2518,7 +2518,7 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
             frames.update(categories.STAR_FRAMES)
             frames.add("categories-section-shift")
             required.update(categories.STAR_CHECKS)
-        if scenario == "relics" and mc == "1.21.1":
+        if scenario == "relics" and expected["relics"] == "0.12.14":
             frames.update(relics.SATCHEL_FRAMES)
             frames.add("relics-astral")
             required.update(relics.SATCHEL_CHECKS)

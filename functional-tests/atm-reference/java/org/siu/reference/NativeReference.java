@@ -1518,7 +1518,7 @@ final class NativeReference {
 
     private void relics() {
         researchRelic();
-        if (plan.minecraft.equals("1.20.1")) return;
+        if (!RelicsFixture.hasSatchel(loaded.get("relics"))) return;
         steps.add(new Step("relics-seed", () -> server(p ->
             RelicsFixture.seed(p, Client.item("relics:astral_satchel"), true)),
             () -> RelicsFixture.eligible(mc.player, Client.item("relics:astral_satchel")), 8, () -> {}));
@@ -1605,7 +1605,7 @@ final class NativeReference {
 
         void remap() {
             steps.add(new Step("relics-old-binding", () -> {
-                key = RelicsFixture.rebind(plan.minecraft, true);
+                key = RelicsFixture.rebind(loaded.get("relics"), true);
                 hover(10);
                 RelicsFixture.researchKey = RelicsFixture.leftShift();
             }, () -> true, 9, () -> {
@@ -1617,7 +1617,7 @@ final class NativeReference {
             steps.add(new Step("relics-alternate", () -> RelicsFixture.researchKey = key,
                 () -> RelicsFixture.description(Client.screen(mc)), 8, () -> {
                     RelicsFixture.researchKey = -1;
-                    RelicsFixture.rebind(plan.minecraft, false);
+                    RelicsFixture.rebind(loaded.get("relics"), false);
                     Client.screen(mc).onClose();
                 }));
             steps.add(new Step("relics-restored", () -> {}, () -> Client.screen(mc) instanceof InventoryScreen, 6, () -> {}));

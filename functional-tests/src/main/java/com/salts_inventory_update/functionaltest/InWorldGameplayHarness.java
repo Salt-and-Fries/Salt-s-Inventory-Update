@@ -34330,8 +34330,8 @@ public final class InWorldGameplayHarness {
             add("relics-hint", () -> {}, () -> true, () -> {
                 var lines = (List<?>) call(net.minecraft.client.gui.screens.Screen.class, "getTooltipFromItem",
                     mc, mc.player.getInventory().getItem(10));
-                var key = VersionInfo.MINECRAFT_VERSION.equals("1.20.1")
-                    ? "tooltip.relics.researching.info" : "relics.description.researching.info";
+                var key = RelicsFixture.hasSatchel(loadedMods().get("relics"))
+                    ? "relics.description.researching.info" : "tooltip.relics.researching.info";
                 check("relics-research-prompt", lines.stream().map(line -> call(line, "getContents"))
                     .filter(text -> text.getClass().getSimpleName().equals("TranslatableContents")
                         && key.equals(call(text, "getKey"))).count() == 1);
@@ -34355,18 +34355,23 @@ public final class InWorldGameplayHarness {
                 () -> nativeScreen() == screen() && windowKind("INVENTORY") != null, () ->
                     check("relics-research-returned", noCursor() && handle.isOpen() && mc.player.getInventory().getItem(10).is(sample)), 9);
             add("relics-old-binding", () -> {
-                alternative = RelicsFixture.rebind(VersionInfo.MINECRAFT_VERSION, true);
+                alternative = RelicsFixture.rebind(loadedMods().get("relics"), true);
                 point(slot(10));
                 setNativeViewShift(true);
             }, () -> true, () -> {
                 setNativeViewShift(false);
                 check("relics-shift-released", RelicsFixture.progress() == 0 && nativeScreen() == screen());
             }, 9);
-            add("relics-remap", () -> point(slot(10)), () -> true, () -> capture("relics-remap"), 7);
+            add("relics-remap", () -> point(slot(10)), () -> true, () -> {
+                var lines = net.minecraft.client.gui.screens.Screen.getTooltipFromItem(mc, mc.player.getInventory().getItem(10));
+                check("relics-binding-text", lines.stream().filter(line -> line.getString().contains("[K]")).count() == 1
+                        && lines.stream().noneMatch(line -> line.getString().contains("[Shift]")));
+                capture("relics-remap");
+            }, 7);
             add("relics-alternate", () -> simulatedHeldKey = alternative,
                 () -> RelicsFixture.description(nativeScreen()), () -> {
                 simulatedHeldKey = -1;
-                RelicsFixture.rebind(VersionInfo.MINECRAFT_VERSION, false);
+                RelicsFixture.rebind(loadedMods().get("relics"), false);
                 call(nativeScreen(), "onClose");
             }, 8);
             add("relics-restored", () -> {}, () -> nativeScreen() == screen() && windowKind("INVENTORY") != null,
@@ -34379,7 +34384,7 @@ public final class InWorldGameplayHarness {
 
         void schedule() {
             research();
-            if (VersionInfo.MINECRAFT_VERSION.equals("1.20.1")) return;
+            if (!RelicsFixture.hasSatchel(loadedMods().get("relics"))) return;
             add("relics-seed", () -> {
                 satchel = (net.minecraft.world.item.Item) registryValue("ITEM", "relics:astral_satchel");
                 server(() -> {
