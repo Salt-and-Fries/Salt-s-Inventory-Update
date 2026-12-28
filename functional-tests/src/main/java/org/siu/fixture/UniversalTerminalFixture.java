@@ -138,10 +138,10 @@ public final class UniversalTerminalFixture {
 
     public static void install(ItemStack stack, boolean extended) throws ReflectiveOperationException {
         if (legacy(stack)) {
-            var tag = ItemStack.class.getMethod("getOrCreateTag").invoke(stack);
-            var flag = tag.getClass().getMethod("putBoolean", String.class, boolean.class);
+            var tag = ObserverNames.method(ItemStack.class, "getOrCreateTag").invoke(stack);
+            var flag = ObserverNames.method(tag.getClass(), "putBoolean", String.class, boolean.class);
             for (var type : Switch.installed(extended)) flag.invoke(tag, type.name, true);
-            tag.getClass().getMethod("putString", String.class, String.class).invoke(tag, "currentTerminal", "crafting");
+            ObserverNames.method(tag.getClass(), "putString", String.class, String.class).invoke(tag, "currentTerminal", "crafting");
             return;
         }
         var definition = Class.forName(DEFINITION);
