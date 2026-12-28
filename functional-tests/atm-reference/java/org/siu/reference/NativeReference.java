@@ -13627,7 +13627,8 @@ final class NativeReference {
                         action -> server(p -> action.accept(p.containerMenu)), () -> pending.isDone(),
                         () -> new ShellTrip(mc, plan.minecraft,
                                 (key, start, ready, verify, ticks) -> steps.add(new Step(key, start, ready, ticks, verify)),
-                                this::server, () -> pending.isDone(), this::worldFrame, () -> Client.screen(mc) == null)
+                                NativeReference.this::server, () -> pending.isDone(),
+                                NativeReference.this::worldFrame, () -> Client.screen(mc) == null)
                                 .add(() -> mc.player.containerMenu, () -> containerScreen().onClose(),
                                         () -> Client.screen(mc) instanceof AbstractContainerScreen<?> screen
                                                 && screen.getMenu() == mc.player.containerMenu));
