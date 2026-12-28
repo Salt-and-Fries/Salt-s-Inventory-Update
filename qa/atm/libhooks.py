@@ -44,7 +44,8 @@ def checks(mc, fabric_loader):
     views = screens(mc, fabric_loader)
     result = set(views) | {name + "-native" for name in views}
     if "shatter-settings" in views:
-        result.update(("shatter-parent", "shatter-next", "shatter-clear", "shatter-back", "shatter-return", "shatter-world"))
+        result.update(("shatter-parent", "shatter-next", "shatter-clear", "shatter-blur", "shatter-back",
+                       "shatter-return", "shatter-world"))
     if "mono-query" in views:
         result.update(("mono-held", "mono-chat", "mono-copy", "mono-close"))
     if "mono-setting" in views:

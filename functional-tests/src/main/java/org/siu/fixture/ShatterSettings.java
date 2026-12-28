@@ -38,8 +38,9 @@ final class ShatterSettings {
                 () -> capture.accept("shatter-search"), 10);
         steps.add("shatter-next", () -> CreativeInput.tap(editor, InputConstants.KEY_RETURN, false),
                 () -> active.get() == editor && index() == 1, () -> {}, 5);
-        steps.add("shatter-clear", this::escape, () -> active.get() == editor && query().isEmpty() && matches().isEmpty(),
+        steps.add("shatter-clear", this::escape, () -> active.get() == editor && query().isEmpty() && matches().isEmpty() && searchFocused(),
                 () -> {}, 5);
+        steps.add("shatter-blur", this::escape, () -> active.get() == editor && !searchFocused(), () -> {}, 5);
         steps.add("shatter-back", this::escape, () -> active.get() == parent, () -> {}, 5);
         steps.add("shatter-sidebar", () -> open(true), this::loaded, () -> capture.accept("shatter-sidebar"), 10);
         steps.add("shatter-return", this::escape, () -> active.get() == parent, () -> {}, 5);
@@ -52,6 +53,9 @@ final class ShatterSettings {
     }
 
     private void escape() { CreativeInput.tap(active.get(), InputConstants.KEY_ESCAPE, false); }
+    private boolean searchFocused() {
+        return ((AbstractWidget) WorkshopFixture.member(editor, "searchWidget")).isFocused();
+    }
     private String query() { return (String) WorkshopFixture.member(editor, "searchQuery"); }
     private int index() { return (int) WorkshopFixture.member(editor, "currentSearchMatchIndex"); }
     private List<?> matches() { return (List<?>) WorkshopFixture.member(editor, "searchMatches"); }

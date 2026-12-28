@@ -9,10 +9,12 @@ import net.minecraft.world.item.Items;
 /** A stationary vanilla diamond makes both of OctoLib / ShatterLib's UI layers observable. */
 final class UiParticles {
     private final String root;
+    private final String hudField;
     private Screen owner;
     private Object screenParticle, hudParticle;
 
     UiParticles(String version) {
+        hudField = version.equals("26.2") || version.equals("26.3") ? "HUD_PARTICLES" : "GUI_PARTICLES";
         root = (version.equals("1.21.1") ? "it.hurts.octostudios.octolib" : "it.hurts.shatterbyte.shatterlib")
                 + ".client.particle.";
     }
@@ -49,7 +51,7 @@ final class UiParticles {
                 || !(boolean) WorkshopFixture.read(screenParticle, "isExpired")) return false;
         try {
             Class<?> system = Class.forName(root + "ParticleSystem");
-            var hud = system.getDeclaredField("GUI_PARTICLES");
+            var hud = system.getDeclaredField(hudField);
             var screens = system.getDeclaredField("SCREEN_PARTICLES");
             hud.setAccessible(true);
             screens.setAccessible(true);
