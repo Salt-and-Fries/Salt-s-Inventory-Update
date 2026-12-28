@@ -156,6 +156,14 @@ public final class CatalogProbe {
         return probes;
     }
 
+    public static List<CatalogProbe> wires() {
+        return List.of(
+                new CatalogProbe("wire-coil", "immeng", "ae2:main", "immeng:wirecoil_me", "me wire coil", false),
+                new CatalogProbe("wire-densecoil", "immeng", "ae2:main", "immeng:wirecoil_me_dense", "dense me wire coil", false),
+                new CatalogProbe("wire-connector", "immeng", "ae2:main", "immeng:connector_me", "me connector", false),
+                new CatalogProbe("wire-relay", "immeng", "ae2:main", "immeng:connector_me_relay", "me relay", false));
+    }
+
     public static List<CatalogProbe> kinetic(boolean tubes) {
         var items = new ArrayList<>(List.of(
                 new CatalogProbe("kinetic-rails", "bellsandwhistles", null,
@@ -229,7 +237,7 @@ public final class CatalogProbe {
 
     /** Names and tooltip text can match several entries, including blocks that mention the wand. */
     public boolean locate(java.util.function.IntFunction<ItemStack> result) {
-        if (!label.equals("xycraft_world") && !label.equals("xycraft_override")
+        if (!mod.equals("immeng") && !label.equals("xycraft_world") && !label.equals("xycraft_override")
                 && !label.equals("luminax") && !label.equals("crystalix")
                 && !label.equals("mage-volume") && !label.equals("arcanist-volume") && !label.equals("glyph-scroll"))
             return found(result.apply(0));
