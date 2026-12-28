@@ -28,3 +28,15 @@ The publisher installs its own toast manager. The existing Minecraft layer draws
 
 
 Original and desktop at `f78294d5e`, 18 checks and six captures per desktop. The table covers Forge 8.0.3, the Modrinth 9.0.1 release and ATM11 10.0.0. The ATM10 9.0.1 file has a distinct hash, tested separately in [52319135507](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52319135507) and [52319129143](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52319129143) with comparison [52320395627](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52320395627). This exercise covers the system filter, default display and manager clear path. It does not exercise every notification category or custom key rebinding.
+
+## Utilitarian
+
+The 1.20.1 and 1.21.1 releases (5431696 and 9872885) add the TPS Meter to shared Creative categories. The ATM11 release (9871570) also owns the overflow HUD and player list. Keep those layers native. The paired clients on `38af5f28d` select the category, find the meter, transfer it through Creative to the server hotbar, return to Survival and inspect the gold description. The review checks equal gold glyph counts across both views, including older versions with dimmer font lighting.
+
+For 26.1.2 the server grants 44 health, 12 absorption and 28 armor. The clients check the synchronized values, hold the list key with a health objective, release it, inspect the meter and recover. Paired frames show the same extra health and armor artwork, list hearts and normal HUD after removal. The single-player list checks a real objective with one entry. It does not exercise multiple remote players. Test names use `utilitarian-` so Energy Meter's independent artwork checks remain isolated.
+
+| Minecraft | Loader | Original | Packaged SIU | Paired frames |
+| --- | --- | --- | --- | --- |
+| 1.20.1 | Forge | [52322134751](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52322134751) | [52322124405](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52322124405) | [52323743024](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52323743024) |
+| 1.21.1 | NeoForge | [52322159748](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52322159748) | [52322153625](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52322153625) | [52323750665](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52323750665) |
+| 26.1.2 | NeoForge | [52322147288](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52322147288) | [52322141350](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52322141350) | [52323757379](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52323757379) |
