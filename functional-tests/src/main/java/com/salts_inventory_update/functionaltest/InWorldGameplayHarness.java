@@ -13425,6 +13425,14 @@ public final class InWorldGameplayHarness {
                 new org.siu.fixture.GlassWands(VersionInfo.MINECRAFT_VERSION, () -> nativeScreen(),
                         InWorldGameplayHarness::add, action -> server(() -> { action.accept(player()); return null; }),
                         InWorldGameplayHarness::taskDone, InWorldGameplayHarness::capture).schedule();
+                if (VersionInfo.MINECRAFT_VERSION.equals("1.20.1")) {
+                    add("wand-stow", () -> org.siu.fixture.KeyBindings.press(mc.options.keyHotbarSlots[1]),
+                            () -> nativeScreen() == null && mc.player.getMainHandItem().isEmpty(), () -> {}, 7);
+                    add("wand-character", () -> org.siu.fixture.KeyBindings.press(
+                                    com.salts_inventory_update.client.WindowedInventoryClient.characterWindowKey()),
+                            () -> windowKind("CHARACTER") != null, () -> {}, 9);
+                    add("wand-back", InWorldGameplayHarness::closeWindows, () -> nativeScreen() == null, () -> {}, 6);
+                }
                 return;
             }
             if (SCENARIO.equals("edgelights")) {

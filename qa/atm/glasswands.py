@@ -8,7 +8,7 @@ FRAMES, CHECKS = catalogitems.transfers(("crystalix",))
 
 def controls(mc):
     if mc == "1.20.1":
-        return {x: "" for x in ("wand-shadeless", "wand-reinforced", "wand-light", "wand-ghost")}
+        return {x: "" for x in ("wand-shadeless", "wand-reinforced", "wand-light", "wand-ghost", "wand-creative-light")}
     base = "dev.satherov.crystalix.client."
     latest = mc == "26.1.2"
     radial = base + ("screen.CXRadialScreen" if latest else "renderer.RadialMenuScreen")

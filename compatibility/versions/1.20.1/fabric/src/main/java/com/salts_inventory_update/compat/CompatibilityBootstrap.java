@@ -112,6 +112,7 @@ public final class CompatibilityBootstrap {
         if (DesktopEnvironment.isModLoaded("forge")) {
             initialize("apotheosis", "com.salts_inventory_update.compat.apotheosis.ApothWindows", "initializeClient");
             initialize("irons_lib", "com.salts_inventory_update.compat.ironslib.ForgeTable", "initializeClient");
+            initialize("crystalix", "com.salts_inventory_update.compat.nativewindows.CrystalixControls", "initializeClient");
         }
         if (DesktopEnvironment.isModLoaded("forge")) initialize("relics", "com.salts_inventory_update.compat.nativewindows.RelicResearchClient", "initialize");
         initialize("techreborn", "com.salts_inventory_update.compat.techreborn.TechRebornClient", "initializeClient");

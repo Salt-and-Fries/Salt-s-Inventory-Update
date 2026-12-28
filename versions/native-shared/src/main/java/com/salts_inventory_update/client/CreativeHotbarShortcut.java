@@ -1,6 +1,7 @@
 package com.salts_inventory_update.client;
 
 import com.salts_inventory_update.SaltsInventoryRuntime;
+import com.salts_inventory_update.integration.DesktopClientEvents;
 import com.salts_inventory_update.internal.desktop.DesktopItemSourceLocks;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
@@ -32,8 +33,10 @@ public final class CreativeHotbarShortcut {
         var shared = sharedModifier(minecraft);
         if (shared == null) return;
         var character = WindowedInventoryClient.characterWindowKey();
-        while (character.consumeClick()) WORLD.modifier = shared;
-        while (shared.consumeClick()) WORLD.modifier = shared;
+        while (character.consumeClick() | shared.consumeClick()) {
+            WORLD.modifier = shared;
+            if (DesktopClientEvents.toggleReserved(character)) WORLD.usedPreset();
+        }
         if (!SaltsInventoryRuntime.isEnabled()) WORLD.usedPreset();
     }
 

@@ -1,6 +1,7 @@
 package com.salts_inventory_update.client;
 
 import com.mojang.blaze3d.platform.InputConstants;
+import com.salts_inventory_update.integration.DesktopClientEvents;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 
@@ -40,10 +41,10 @@ final class DesktopToggleInput {
         var alias = minecraft.player != null && !minecraft.player.isCreative()
                 ? CreativeHotbarShortcut.sharedBinding(minecraft, character) : null;
         while (character.consumeClick() | (alias != null && alias.consumeClick())) {
-            if (!editing) character(minecraft);
+            if (!editing && !DesktopClientEvents.toggleReserved(character)) character(minecraft);
         }
         while (browser.consumeClick()) {
-            if (!editing) browser(minecraft);
+            if (!editing && !DesktopClientEvents.toggleReserved(browser)) browser(minecraft);
         }
         characterRepeat = false;
         browserRepeat = false;

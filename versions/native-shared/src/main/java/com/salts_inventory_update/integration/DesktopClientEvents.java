@@ -46,6 +46,28 @@ public final class DesktopClientEvents {
         DETACHED.fire(screen);
     }
 
+    private static final DesktopEvent<Toggle> TOGGLES = new DesktopEvent<>("world-toggle");
+
+    public static DesktopSubscription registerToggleOwner(Predicate<KeyMapping> owner) {
+        Objects.requireNonNull(owner);
+        return TOGGLES.subscribe(request -> {
+            if (!request.reserved) request.reserved = owner.test(request.key);
+        });
+    }
+
+    public static boolean toggleReserved(KeyMapping key) {
+        if (!TOGGLES.hasListeners() || key.isUnbound()) return false;
+        var request = new Toggle(key);
+        TOGGLES.fire(request);
+        return request.reserved;
+    }
+
+    private static final class Toggle {
+        final KeyMapping key;
+        boolean reserved;
+        Toggle(KeyMapping key) { this.key = key; }
+    }
+
     private static final DesktopEvent<Chord> CHORDS = new DesktopEvent<>("world-hotbar-chord");
 
     public static DesktopSubscription registerHotbarChord(DesktopHotbarChord owner) {

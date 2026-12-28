@@ -1866,6 +1866,8 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
             frames.update(controls)
             required.update(controls)
             required.add("wand-clean")
+            if mc == "1.20.1":
+                required.update({"wand-creative-light-server", "wand-character", "wand-back"})
         if scenario in ("edgelights", "glasswands"):
             if "luminax" in expected:
                 extra_frames, extra_checks = catalogitems.transfers(("luminax",))

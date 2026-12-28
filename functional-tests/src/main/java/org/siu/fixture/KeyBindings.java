@@ -248,7 +248,7 @@ public record KeyBindings(String version, Supplier<Object> active, Consumer<Scre
         catch (ReflectiveOperationException e) { throw new IllegalStateException("Cannot hold Alt", e); }
     }
 
-    static void press(KeyMapping key) {
+    public static void press(KeyMapping key) {
         try { HostedInput.press(key); }
         catch (ReflectiveOperationException e) { throw new IllegalStateException("Cannot tap " + key.getName(), e); }
     }

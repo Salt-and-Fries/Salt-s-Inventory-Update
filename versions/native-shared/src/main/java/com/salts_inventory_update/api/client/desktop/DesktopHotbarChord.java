@@ -19,6 +19,15 @@ public interface DesktopHotbarChord {
     /** True only while the shortcut's world overlay or held-item gesture is accepting input. */
     boolean active();
 
+    /**
+     * Yield a queued Character or recipe-browser toggle when a world action owns its binding.
+     * Test the live mapping and player context without consuming input. Screen key handlers
+     * and vanilla Creative preset combinations are independent of these queued toggles.
+     */
+    static DesktopSubscription reserveToggle(java.util.function.Predicate<KeyMapping> owner) {
+        return DesktopClientEvents.registerToggleOwner(owner);
+    }
+
     static DesktopSubscription register(DesktopHotbarChord owner) {
         return DesktopClientEvents.registerHotbarChord(owner);
     }

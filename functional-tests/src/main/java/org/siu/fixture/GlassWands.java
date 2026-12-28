@@ -25,6 +25,11 @@ public record GlassWands(String version, Supplier<?> active, HostedSteps steps,
         if (version.equals("1.20.1")) {
             for (String property : List.of("shadeless", "reinforced", "light", "ghost"))
                 toggle("wand-" + property, "key.crystalix.cycle_" + property);
+            steps.add("wand-creative", () -> server.accept(p -> p.setGameMode(net.minecraft.world.level.GameType.CREATIVE)),
+                    () -> done.getAsBoolean() && mc.player.isCreative(), () -> {}, 8);
+            toggle("wand-creative-light", "key.crystalix.cycle_light");
+            steps.add("wand-survival", () -> server.accept(p -> p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL)),
+                    () -> done.getAsBoolean() && !mc.player.isCreative(), () -> {}, 8);
         } else {
             color(false);
             if (modern()) {
