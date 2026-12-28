@@ -163,6 +163,8 @@ skyedit-1.21.11-fabric
 skyedit-26.1.2-fabric
 skyedit-26.2-fabric
 skyedit-26.3-fabric
+oracle-1.21.1-fabric
+oracle-26.1.2-fabric
 drawlayers-1.20.1-fabric
 drawlayers-1.21.1-fabric
 drawlayers-1.21.11-fabric

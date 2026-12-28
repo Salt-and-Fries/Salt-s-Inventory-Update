@@ -13658,7 +13658,7 @@ public final class InWorldGameplayHarness {
                         }, () -> overlay() == null);
                 return;
             }
-            if (SCENARIO.equals("settinglibs") || SCENARIO.equals("editors") || SCENARIO.equals("skyedit")
+            if (SCENARIO.equals("settinglibs") || SCENARIO.equals("editors") || SCENARIO.equals("skyedit") || SCENARIO.equals("oracle")
                     || SCENARIO.equals("terrain") || SCENARIO.equals("terrainpack") || SCENARIO.equals("libhooks")
                     || SCENARIO.equals("modoptions")) {
                 Consumer<String> verify = name -> {
@@ -13667,7 +13667,16 @@ public final class InWorldGameplayHarness {
                     capture(name);
                 };
                 boolean fabric = loadedMods().containsKey("fabricloader");
-                if (SCENARIO.equals("skyedit")) {
+                if (SCENARIO.equals("oracle")) {
+                    new org.siu.fixture.OracleGuide(VersionInfo.MINECRAFT_VERSION,
+                            () -> (net.minecraft.client.gui.screens.Screen) nativeScreen())
+                            .schedule(InWorldGameplayHarness::add, verify, () -> {
+                                add("oracle-inventory", () -> InventoryDesktopScreen.openOrToggleInventory(mc),
+                                        () -> windowKind("INVENTORY") != null, () -> capture("oracle-inventory"), 10);
+                                add("oracle-return", InWorldGameplayHarness::closeWindows,
+                                        () -> nativeScreen() == null && sessions().isEmpty(), () -> {}, 8);
+                            });
+                } else if (SCENARIO.equals("skyedit")) {
                     new org.siu.fixture.SkyEditor(VersionInfo.MINECRAFT_VERSION, fabric,
                             InWorldGameplayHarness::nativeScreen, InWorldGameplayHarness::setNativeScreen)
                             .schedule(InWorldGameplayHarness::add, verify, InWorldGameplayHarness::capture, () -> {

@@ -414,6 +414,11 @@ final class NativeReference {
         if (plan.scenario.equals("living")) living();
         if (plan.scenario.equals("bindings")) new BindingsProbe().run();
         if (plan.scenario.equals("configured")) new ConfiguredProbe().run();
+        if (plan.scenario.equals("oracle")) {
+            new org.siu.fixture.OracleGuide(plan.minecraft, () -> Client.screen(mc)).schedule(
+                    (name, start, ready, verify, ticks) -> steps.add(new Step(name, start, ready, ticks, verify)),
+                    name -> captureStandalone(name, "oracle"), () -> inventory("oracle-inventory", 10));
+        }
         if (plan.scenario.equals("skyedit")) {
             new org.siu.fixture.SkyEditor(plan.minecraft, ReferenceLoader.FABRIC,
                     () -> Client.screen(mc), view -> Client.screen(mc, view)).schedule(
