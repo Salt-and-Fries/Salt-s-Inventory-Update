@@ -4,6 +4,7 @@ import java.util.concurrent.CompletableFuture;
 import java.util.function.Consumer;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
+import net.minecraft.tags.TagKey;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -58,8 +59,10 @@ final class TinyPreview {
     private static boolean optedIn(ItemStack stack) {
         try {
             var type = Class.forName("net.nikdo53.tinymultiblocklib.data.TMBLTags$ItemTags");
-            var preview = type.getField("SHOW_PREVIEW").get(null);
-            return stack.getTags().anyMatch(preview::equals);
+            // The publisher declares SHOW_PREVIEW as TagKey<Item> on both library branches.
+            @SuppressWarnings("unchecked")
+            var preview = (TagKey<Item>) type.getField("SHOW_PREVIEW").get(null);
+            return stack.is(preview);
         } catch (ReflectiveOperationException e) {
             throw new IllegalStateException("Missing Tiny preview item tag", e);
         }
