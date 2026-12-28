@@ -33,7 +33,6 @@ class AtmLedgerTest(unittest.TestCase):
             self.assertTrue(any(pin["path"].startswith("shaderpacks/BSL_") for pin in files))
             self.assertEqual(sum(pin["path"].startswith("shaderpacks/Complementary") for pin in files), 2)
 
-
     def test_shared_editor_actions_match_the_selected_loader_and_controls(self):
         for mc in client.editors.PROFILES:
             for fabric in (False, True):

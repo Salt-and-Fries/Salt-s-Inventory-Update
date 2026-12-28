@@ -57,11 +57,9 @@ public final class OracleGuide {
         try {
             var type = Class.forName("rearth.oracle.SemanticSearch");
             if (((java.util.concurrent.atomic.AtomicBoolean) type.getField("EMBEDDING_ERRORED").get(null)).get()) {
-                // Oracle records only Throwable.getMessage(), which is null for initializer
-                // errors. Expose the cause in the failed hosted job without mutating its index.
+                // Expose a native loader error before waiting on a search screen
+                // that the publisher will immediately close.
                 Class.forName("ai.djl.huggingface.tokenizers.jni.LibUtils").getMethod("checkStatus").invoke(null);
-                Class.forName("dev.langchain4j.model.embedding.onnx.allminilml6v2q.AllMiniLmL6V2QuantizedEmbeddingModel")
-                        .getConstructor().newInstance();
                 throw new IllegalStateException("Oracle failed while indexing its bundled guide");
             }
         } catch (ReflectiveOperationException | LinkageError failure) {

@@ -83,3 +83,27 @@ warning prose. The controls remain separate and usable.
 | 26.1.2 | Fabric | [52247005601](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52247005601) | [52247001111](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52247001111) | [52248447374](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52248447374) |
 | 26.2 | Fabric | [52247014800](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52247014800) | [52247010230](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52247010230) | [52248452380](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52248452380) |
 | 26.3 | Fabric | [52245890178](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52245890178) | [52245885474](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52245885474) | [52246667266](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52246667266) |
+
+### Disconnected screen
+
+The second pass covers the ordinary chooser plus a synthetic duplicate
+login reason on the actual vanilla disconnected screen. It clicks the
+publisher's Re-login control, requires the method chooser again and
+cancels back to the two saved rows. The ATM11 capture in [52249388308](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52249388308)
+shows Re-login above Back to Server List, separate from the reason.
+Both approaches then return to title, join a disposable world and open
+the inventory after resource reload. No external login flow is started.
+
+| Minecraft | Loader | Original | Packaged SIU | Paired frames |
+| --- | --- | --- | --- | --- |
+| 1.21.1 | NeoForge | [52249382986](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52249382986) | [52249378021](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52249378021) | [52250100226](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52250100226) |
+| 1.21.11 | NeoForge | [52250113967](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52250113967) | [52250109415](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52250109415) | [52250930287](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52250930287) |
+| 26.1.2 | NeoForge | [52249393057](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52249393057) | [52249388308](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52249388308) | [52250104815](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52250104815) |
+| 26.2 | NeoForge | [52250123273](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52250123273) | [52250118611](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52250118611) | [52250935054](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52250935054) |
+| 26.3 | NeoForge | [52250131950](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52250131950) | [52250127531](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52250127531) | [52250939943](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52250939943) |
+| 1.20.1 | Fabric | [52249402784](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52249402784) | [52249398023](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52249398023) | [52250546529](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52250546529) |
+| 1.21.1 | Fabric | [52250140542](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52250140542) | [52250136431](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52250136431) | [52251545224](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52251545224) |
+| 1.21.11 | Fabric | [52249413386](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52249413386) | [52249408494](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52249408494) | [52250551357](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52250551357) |
+| 26.1.2 | Fabric | [52250149998](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52250149998) | [52250145060](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52250145060) | [52250944240](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52250944240) |
+| 26.2 | Fabric | [52250159622](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52250159622) | [52250154473](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52250154473) | [52251120655](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52251120655) |
+| 26.3 | Fabric | [52250168720](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52250168720) | [52250164291](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52250164291) | [52251125079](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52251125079) |
