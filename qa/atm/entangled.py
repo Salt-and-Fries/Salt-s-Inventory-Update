@@ -18,4 +18,7 @@ def stage(mc, game):
     loader = "forge" if mc == "1.20.1" else "neoforge"
     pins = inputs(mc, loader)
     expected = {pin["filename"].split("-")[0]: pin["filename"].split("-")[1] for pin in pins}
+    if mc == "26.2":
+        # The Config Lib filename omits the '+' present in its NeoForge version.
+        expected["supermartijn642configlib"] = "1.1.8+a"
     return catalogfiles.runtime(mc, loader), expected, {"artifacts": [fabric.artifact(p, game) for p in pins]}

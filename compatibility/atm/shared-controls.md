@@ -67,7 +67,8 @@ no test menu or external links.
   preserve the original listeners. The green arrow increments and the red arrow
   decrements. Each logo triggers only its own test callback. Neither test opens a URL.
   Both loaders also passed settings runs without EpheroLib on the initial integration
-  revision `1c68ad84c` ([52214385256](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52214385256) and [52214388953](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52214388953)).
+  revision `1c68ad84c` ([52214385256](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52214385256) and [52214388953](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52214388953)) and after the final logo
+  correction at `a1eef561b` ([52216228910](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52216228910) and [52216232605](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52216232605)).
 
 The initial 1.21.1 render used the same logo twice because it compared a basename
 against the full resource path. The final `12d203fd7` frames show a blue Discord
