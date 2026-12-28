@@ -250,6 +250,31 @@ CRASH_ASSISTANT_SHA512 = ("ec1e471ce72c5e920d110ef38ba6bb2d256fdca62e1a4edde1761
                           "17943af53e64a57e332e1d2aea8fc8666d88bb8ca7bc624d526ecfc460535f3d")
 
 
+CRASH_MIXINS = "dev/kostromdan/mods/crash_assistant/"
+CRASH_SELECTORS = {
+    CRASH_MIXINS + "common/mixin/CrashReportCategoryMixin.class": (
+        "m_128156_(Ljava/lang/StackTraceElement;Ljava/lang/StackTraceElement;)Z",),
+    CRASH_MIXINS + "common/mixin/MinecraftMixin.class": ("m_91395_()V", "m_91394_()V"),
+    CRASH_MIXINS + "common/mixin/TitleScreenMixin.class": ("m_86600_()V",),
+    CRASH_MIXINS + "forge/mixin/LoadingErrorScreenMixin.class": ("m_7856_()V",),
+}
+
+
+def remap_crash_selectors(mapped, mappings):
+    """InstallerTools remaps the nested methods but leaves the injection strings in SRG."""
+    child = "META-INF/jarjar/crash_assistant-forge.jar"
+    replacement = mapped.with_suffix(".named")
+    with tempfile.TemporaryDirectory() as temp, zipfile.ZipFile(mapped) as original:
+        nested = Path(temp) / "crash_assistant-forge.jar"
+        nested.write_bytes(original.read(child))
+        changes = remap_selectors(nested, mappings, CRASH_SELECTORS)
+        with zipfile.ZipFile(replacement, "w") as output:
+            for entry in original.infolist():
+                output.writestr(entry, nested.read_bytes() if entry.filename == child else original.read(entry))
+    replacement.replace(mapped)
+    return changes
+
+
 def stage_reporter(source, staged):
     child = "META-INF/jarjar/app.jar"
     directories = {"META-INF/versions/", "META-INF/versions/9/"}
@@ -306,6 +331,9 @@ def remap(java, tool, mappings, sources, output, evidence, asm=None):
         if selectors:
             supplemental["installer_output_sha256"] = digest(mapped)
             supplemental["named_mixin_selectors"] = remap_selectors(mapped, mappings, selectors)
+        if sha512 == CRASH_ASSISTANT_SHA512:
+            supplemental["installer_output_sha256"] = digest(mapped)
+            supplemental["named_mixin_selectors"] = remap_crash_selectors(mapped, mappings)
         verify_resources(source, mapped)
         artifacts.append({
             "original": str(source), "original_sha256": before, "original_sha512": sha512,

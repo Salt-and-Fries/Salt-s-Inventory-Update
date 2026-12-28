@@ -45,3 +45,22 @@ On 26.1.2 and 26.2, Sodium 0.9.4 excludes Iris through 1.11.4. Both loaders reje
 
 
 These are UI checks. They do not measure shader frame rates or certify hardware-specific graphics output. The [pack timing measurements](pack-performance.md) have separate conditions.
+
+## Generated pack options
+
+On both pack versions the title-screen check selects the generated Complementary Reimagined + Euphoria entry, enters Shader Pack Settings, clicks Search and types `bloom`. The first results include Bloom, strength and smoothing. Both clients retain the Euphoria controls, scrolling pack title, native two-column settings and search layout. The test turns shaders off via Iris before joining the world, then checks inventory and resource reload. Each SIU run has 23 passes and five frames. These are isolated checks with the actual pack graphics files.
+
+| Minecraft | Loader | Original | Packaged SIU | Paired frames |
+| --- | --- | --- | --- | --- |
+| 1.21.1 | NeoForge | [52258768583](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52258768583) | [52258763645](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52258763645) | [52259690867](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52259690867) |
+| 26.1.2 | NeoForge | [52258778498](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52258778498) | [52258773233](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52258773233) | [52259696617](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52259696617) |
+
+
+## Forge 1.20.1
+
+Oculus 1.8.0 uses Embeddium 0.3.31. The [first attempt](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52257203624) expected the newer Sodium options class. The legacy client uses Done to return to Pause. In [52259067178](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52259067178) the hosted launcher put shader packs next to the remap inputs. Staging them under the running client's `shaderpacks` folder gave 27 passes and seven frames. The Iris Search field sits above the enable switch, the BSL filter leaves one row, and the bottom settings and confirmation controls stay accessible. This verifies the two extensions with the Forge renderer.
+
+| Minecraft | Loader | Original | Packaged SIU | Paired frames |
+| --- | --- | --- | --- | --- |
+| 1.20.1 | Forge | [52259920085](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52259920085) | [52259915126](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52259915126) | [52261173377](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52261173377) |
+
