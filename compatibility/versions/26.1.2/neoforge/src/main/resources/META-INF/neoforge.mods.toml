@@ -214,4 +214,7 @@ config="salts_inventory_compat.drawers.mixins.json"
 config="salts_inventory_compat.titanium.mixins.json"
 
 [[mixins]]
+config="salts_inventory_compat.kubejs.mixins.json"
+
+[[mixins]]
 config="salts_inventory_compat.extended-ae.mixins.json"

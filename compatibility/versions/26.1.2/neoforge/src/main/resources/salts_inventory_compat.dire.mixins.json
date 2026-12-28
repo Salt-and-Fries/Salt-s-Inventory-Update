@@ -1,7 +1,7 @@
 {
   "required": true,
   "package": "com.salts_inventory_update.compat.dire.mixin",
-  "plugin": "com.salts_inventory_update.compat.titanium.mixin.TitaniumMixinPlugin",
+  "plugin": "com.salts_inventory_update.compat.ReviewedReleasePlugin",
   "compatibilityLevel": "JAVA_21",
   "mixins": ["DireToolSourceMixin", "LaserHolderMixin", "DireFuelSlotMixin"],
   "client": ["GadgetPreviewMixin", "GadgetTemplatePreviewMixin",

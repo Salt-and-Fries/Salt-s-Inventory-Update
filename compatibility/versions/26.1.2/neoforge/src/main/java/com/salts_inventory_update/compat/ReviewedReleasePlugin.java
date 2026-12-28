@@ -1,4 +1,4 @@
-package com.salts_inventory_update.compat.titanium.mixin;
+package com.salts_inventory_update.compat;
 
 import java.util.List;
 import java.util.Set;
@@ -8,7 +8,7 @@ import org.spongepowered.asm.mixin.extensibility.IMixinConfigPlugin;
 import org.spongepowered.asm.mixin.extensibility.IMixinInfo;
 
 /** Gate the affected invocations before Mixin resolves the publisher's methods. */
-public final class TitaniumMixinPlugin implements IMixinConfigPlugin {
+public final class ReviewedReleasePlugin implements IMixinConfigPlugin {
     private static boolean release(String id, String version) {
         var mods = FMLLoader.getCurrent().getLoadingModList();
         var file = mods == null ? null : mods.getModFileById(id);
@@ -19,6 +19,7 @@ public final class TitaniumMixinPlugin implements IMixinConfigPlugin {
     @Override public boolean shouldApplyMixin(String target, String mixin) {
         if (mixin.endsWith(".DireFuelGaugeMixin") || mixin.endsWith(".DirePotionGaugeMixin")
                 || mixin.endsWith(".DireFuelSlotMixin")) return release("justdirethings", "1.6.11");
+        if (mixin.endsWith(".KubeStackMixin")) return release("kubejs", "26.1.2-8.0.9");
         if (mixin.endsWith(".LabelTextMixin")) return release("transfer_labels", "0.2.0");
         if (mixin.endsWith(".TankBucketMixin")) return release("titanium", "4.0.19");
         if (mixin.endsWith(".SushiBarrelMixin") || mixin.endsWith(".SushiCookerMixin") || mixin.endsWith(".SushiRollerMixin"))

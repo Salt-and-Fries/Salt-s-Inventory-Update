@@ -99,7 +99,9 @@ public abstract class ScriptMenus {
         steps.add("script-buttons", () -> server.accept(p -> open(p, true)), () -> done.getAsBoolean()
                 && closes == 0 && client.player.containerMenu != client.player.inventoryMenu && client.player.containerMenu.slots.size() == 45
                 && client.player.containerMenu.getSlot(4).getItem().is(Items.EMERALD)
-                && client.player.containerMenu.getSlot(9).getItem().is(Items.GOLD_INGOT),
+                && client.player.containerMenu.getSlot(9).getItem().is(Items.GOLD_INGOT)
+                && (direct || ("First sample".equals(client.player.containerMenu.getSlot(4).getItem().getHoverName().getString())
+                        && "Second sample".equals(client.player.containerMenu.getSlot(9).getItem().getHoverName().getString()))),
                 () -> capture("script-buttons"), 10);
         for (int row : new int[]{0, 1}) {
             steps.add("script-choose-" + row, () -> {

@@ -15064,7 +15064,7 @@ public final class InWorldGameplayHarness {
             var point = slotPoint(DesktopPackets.PLAYER_MENU_SESSION, FlyPonder.SLOT, windowKind("INVENTORY"));
             hudPointerAt(point[0], point[1]);
         }, () -> ((ItemStack) call(screen(), "mouseFocusItem")).is(ore), () -> {
-            scripts.verify(mc);
+            scripts.verify(mc, SCENARIO.equals("atm10"));
             capture("pack-ore");
         }, 15);
         boolean fission = SCENARIO.equals("atm10");

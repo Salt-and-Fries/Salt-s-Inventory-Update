@@ -1451,7 +1451,7 @@ final class NativeReference {
             var slot = playerSource(FlyPonder.SLOT);
             Client.hover(mc, containerScreen(), slot.x + 8, slot.y + 8);
         }, () -> screenField(containerScreen(), "hoveredSlot") == playerSource(FlyPonder.SLOT), 15, () -> {
-            scripts.verify(mc);
+            scripts.verify(mc, plan.scenario.equals("atm10"));
             capture("pack-ore", PackScripts.ORE);
         }));
         close("pack-inventory", false);

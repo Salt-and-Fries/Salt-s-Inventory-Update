@@ -1,7 +1,7 @@
 {
   "required": true,
   "package": "com.salts_inventory_update.compat.titanium.mixin",
-  "plugin": "com.salts_inventory_update.compat.titanium.mixin.TitaniumMixinPlugin",
+  "plugin": "com.salts_inventory_update.compat.ReviewedReleasePlugin",
   "mixins": [
     "ItemHarnessMixin", "AddonSourceMixin", "TransferLabelValidityMixin", "TransporterSyncMixin",
     "SushiBarrelMixin", "SushiCookerMixin", "SushiRollerMixin"
