@@ -23,9 +23,22 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 
 /** Non-container interfaces sharing the same inventory before and after the interaction. */
-public record CampFlow(String version, boolean fabric, Supplier<Screen> current, Consumer<Screen> show) {
+public final class CampFlow {
     private static final String LONG_NAME = "siu:" + "field/".repeat(40) + "campsite".repeat(2);
     private static final String SAVED = "siu:" + "field/".repeat(14) + "camp";
+
+    private final String version;
+    private final boolean fabric;
+    private final Supplier<Screen> current;
+    private final Consumer<Screen> show;
+    private PauseScreen menu;
+
+    public CampFlow(String version, boolean fabric, Supplier<Screen> current, Consumer<Screen> show) {
+        this.version = version;
+        this.fabric = fabric;
+        this.current = current;
+        this.show = show;
+    }
 
     public void schedule(HostedSteps steps, Supplier<BlockPos> pos, Consumer<Consumer<ServerPlayer>> server,
                          BooleanSupplier done, Function<String, Item> item, Consumer<String> capture,
@@ -72,13 +85,15 @@ public record CampFlow(String version, boolean fabric, Supplier<Screen> current,
     private void sleep(HostedSteps steps, Consumer<Consumer<ServerPlayer>> server, BooleanSupplier done,
                        Function<String, Item> item, Consumer<String> capture, Consumer<String> world) {
         var mc = Minecraft.getInstance();
-        var menu = new PauseScreen(true);
-        steps.add("camp-pause", () -> show.accept(menu), () -> current.get() == menu, () -> {}, 6);
+        steps.add("camp-pause", () -> {
+            menu = new PauseScreen(true);
+            show.accept(menu);
+        }, () -> current.get() == menu, () -> {}, 6);
         steps.add("camp-comforts", () -> show.accept(BuildingSettings.factory(version, fabric, "comforts", menu)),
                 () -> current.get() != null && current.get() != menu && !current.get().children().isEmpty(),
                 () -> capture.accept("camp-comforts"), 9);
         steps.add("camp-back", this::escape, () -> current.get() == menu, () -> {}, 6);
-        steps.add("camp-resume", menu::onClose, this::free, () -> {}, 6);
+        steps.add("camp-resume", () -> menu.onClose(), this::free, () -> {}, 6);
         String bag = "comforts:sleeping_bag_white";
         steps.add("camp-equip", () -> server.accept(p -> {
             var integrated = mc.getSingleplayerServer();
