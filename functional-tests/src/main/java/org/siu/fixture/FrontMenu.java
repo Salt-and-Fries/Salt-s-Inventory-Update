@@ -30,7 +30,7 @@ public final class FrontMenu {
 
     public static boolean enabled(String scenario, String version) {
         if (titleOnly(scenario, version)) return true;
-        if (!scenario.equals("bindings")) return scenario.equals("frontmenu");
+        if (!scenario.equals("bindings")) return scenario.equals("frontmenu") || scenario.equals("lobby");
         // Class.getResource searches just the calling module on NeoForge.
         // Resolve across modules without initializing the renderer during bootstrap.
         try {
@@ -66,9 +66,14 @@ public final class FrontMenu {
         }, () -> title() && Minecraft.getInstance().getWindow().getGuiScale() == 2, () -> {}, 45);
     }
 
-    public void schedule(String scenario, HostedSteps steps, Runnable resize, BiConsumer<Integer, Integer> pointer) {
+    public void schedule(String scenario, HostedSteps steps, Runnable resize, boolean fabric,
+                         java.util.function.Consumer<Screen> open, BiConsumer<Integer, Integer> pointer) {
         launchToTitle(steps, resize);
         if (titleOnly(scenario, version)) return;
+        if (scenario.equals("lobby")) {
+            new ServerLobby(version, fabric, active, capture).schedule(steps, open, pointer);
+            return;
+        }
         steps.add("front-title", () -> pointer.accept(10, 10), this::title, () -> {
             if (options().isHovered()) throw new IllegalStateException("Options is already hovered");
             capture.accept("front-title", screen());

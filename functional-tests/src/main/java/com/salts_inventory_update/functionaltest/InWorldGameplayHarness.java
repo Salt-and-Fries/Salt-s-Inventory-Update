@@ -13641,7 +13641,7 @@ public final class InWorldGameplayHarness {
                 }
                 return;
             }
-            if (SCENARIO.equals("frontmenu")) {
+            if (SCENARIO.equals("frontmenu") || SCENARIO.equals("lobby")) {
                 add("front-joined", () -> InventoryDesktopScreen.openOrToggleInventory(mc),
                         () -> windowKind("INVENTORY") != null && overlay() == null,
                         InWorldGameplayHarness::closeWindows, 10);
@@ -34384,7 +34384,8 @@ public final class InWorldGameplayHarness {
         static void schedule() {
             var menu = new org.siu.fixture.FrontMenu(VersionInfo.MINECRAFT_VERSION, InWorldGameplayHarness::nativeScreen,
                     () -> overlay() != null, (label, screen) -> capture(label));
-            menu.schedule(SCENARIO, InWorldGameplayHarness::add, InWorldGameplayHarness::resizeHudGui, (x, y) -> {
+            menu.schedule(SCENARIO, InWorldGameplayHarness::add, InWorldGameplayHarness::resizeHudGui,
+                    loadedMods().containsKey("fabricloader"), InWorldGameplayHarness::setNativeScreen, (x, y) -> {
                 hudPointerAt(x, y);
                 ((net.minecraft.client.gui.screens.Screen) nativeScreen()).mouseMoved(x, y);
             });

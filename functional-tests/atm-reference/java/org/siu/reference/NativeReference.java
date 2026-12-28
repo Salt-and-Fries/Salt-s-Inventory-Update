@@ -1602,7 +1602,8 @@ final class NativeReference {
                     });
             org.siu.fixture.HostedSteps add = (name, start, ready, verify, ticks) ->
                     steps.add(new Step(name, start, ready, ticks, verify));
-            menu.schedule(plan.scenario, add, () -> Client.resize(mc), (x, y) -> pointer(mc, Client.screen(mc), x, y));
+            menu.schedule(plan.scenario, add, () -> Client.resize(mc), ReferenceLoader.FABRIC,
+                    screen -> Client.screen(mc, screen), (x, y) -> pointer(mc, Client.screen(mc), x, y));
         }
     }
 

@@ -477,6 +477,9 @@ def selection(mc, scenario):
     elif scenario == "modoptions":
         from . import modoptions
         files = modoptions.inputs(mc, "fabric")
+    elif scenario == "lobby":
+        from . import lobby
+        files = lobby.inputs(mc, "fabric")
     elif scenario == "carrytools":
         from . import carrytools
         files = carrytools.inputs(mc, "fabric")
