@@ -102,7 +102,23 @@ public final class SkyEditor {
     private void press() {
         try {
             var type = Class.forName(CLIENT + "screens.editor.SkyEditorEntry");
-            HostedInput.press((KeyMapping) type.getField("OPEN_EDITOR").get(null));
+            var mapping = (KeyMapping) type.getField("OPEN_EDITOR").get(null);
+            // In 26.2 both Friends and the editor default to O. Exercise the
+            // publisher binding with a free key, then restore the user's mapping.
+            var original = HostedInput.key(mapping);
+            boolean conflict = version.equals("26.2") && original.equals(InputConstants.getKey("key.keyboard.o"));
+            try {
+                if (conflict) {
+                    mapping.setKey(InputConstants.getKey("key.keyboard.k"));
+                    KeyMapping.resetMapping();
+                }
+                HostedInput.press(mapping);
+            } finally {
+                if (conflict) {
+                    mapping.setKey(original);
+                    KeyMapping.resetMapping();
+                }
+            }
         } catch (ReflectiveOperationException e) {
             throw new IllegalStateException("Cannot use the editor binding", e);
         }

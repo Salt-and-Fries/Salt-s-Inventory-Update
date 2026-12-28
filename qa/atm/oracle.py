@@ -2,6 +2,7 @@
 import hashlib
 import io
 import os
+from urllib.error import HTTPError
 from urllib.request import urlopen
 from zipfile import ZipFile
 
@@ -16,11 +17,17 @@ CHECKS = FRAMES | {"oracle-dismiss", "oracle-exit", "oracle-return"}
 
 
 def configure(directory):
-    # Both publishers' loader builds include ONNX Runtime 1.20.0 for Windows only.
+    # Both loader builds include ONNX Runtime 1.20.0 for Windows only.
     # Keep the pack jar and Java classes intact. Give both isolated Linux captures
     # the matching JNI libraries using ONNX Runtime's own native path property.
-    url = "https://repo.maven.apache.org/maven2/com/microsoft/onnxruntime/onnxruntime/1.20.0/onnxruntime-1.20.0.jar"
-    with urlopen(url, timeout=120) as response:
+    path = "/maven2/com/microsoft/onnxruntime/onnxruntime/1.20.0/onnxruntime-1.20.0.jar"
+    try:
+        connection = urlopen("https://repo.maven.apache.org" + path, timeout=120)
+    except HTTPError as error:
+        if error.code != 429:
+            raise
+        connection = urlopen("https://maven-central.storage-download.googleapis.com" + path, timeout=120)
+    with connection as response:
         archive = response.read(128 * 1024 * 1024)
     if hashlib.sha512(archive).hexdigest() != (
         "611fc496b9022ae200a2795ec764a6ec4972f50e76d5ffc6121f6c3c9bb6a3e4"
