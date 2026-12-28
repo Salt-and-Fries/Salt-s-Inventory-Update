@@ -262,7 +262,7 @@ class AtmLedgerTest(unittest.TestCase):
             (("glassbrush",), ("1.21.1",)),
             (("compasssaved",), ("1.21.11",)),
             (("configured",), all_versions[:-1]),
-            (("settinglibs", "fzzy", "terrain", "editors", "libhooks", "worldflow", "drawlayers", "statuslayers", "journey", "jeitabs", "modoptions"), all_versions),
+            (("settinglibs", "fzzy", "terrain", "editors", "libhooks", "worldflow", "drawlayers", "statuslayers", "journey", "camp", "jeitabs", "modoptions"), all_versions),
             (("elevators",), all_versions[1:]),
             (("villagesdata",), ("1.21.11", "26.1.2", "26.2", "26.3")),
             (("villagesprod",), ("26.1.2", "26.2", "26.3")),

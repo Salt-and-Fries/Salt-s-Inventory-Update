@@ -418,6 +418,13 @@ final class NativeReference {
         if (plan.scenario.equals("fzzy")) new ConfiguredProbe().fzzy();
         if (plan.scenario.equals("terrain") || plan.scenario.equals("terrainpack")) new ConfiguredProbe().terrain();
         if (plan.scenario.equals("editors")) new ConfiguredProbe().editors();
+        if (plan.scenario.equals("camp")) {
+            new org.siu.fixture.CampFlow(plan.minecraft, ReferenceLoader.FABRIC, () -> Client.screen(mc),
+                    screen -> Client.screen(mc, screen))
+                    .schedule((name, start, ready, verify, ticks) -> steps.add(new Step(name, start, ready, ticks, verify)),
+                            origin, this::server, () -> pending.isDone(), Client::item, name -> captureStandalone(name, ""),
+                            this::worldFrame);
+        }
         if (plan.scenario.equals("journey")) {
             steps.add(new Step("journey-hud", () -> {}, () -> Client.screen(mc) == null, 65,
                     () -> worldFrame("journey-hud")));

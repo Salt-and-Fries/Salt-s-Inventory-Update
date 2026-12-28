@@ -13488,6 +13488,18 @@ public final class InWorldGameplayHarness {
                 LivingProbe.run();
                 return;
             }
+            if (SCENARIO.equals("camp")) {
+                new org.siu.fixture.CampFlow(VersionInfo.MINECRAFT_VERSION, loadedMods().containsKey("fabricloader"),
+                        () -> (net.minecraft.client.gui.screens.Screen) nativeScreen(), InWorldGameplayHarness::setNativeScreen)
+                        .schedule(InWorldGameplayHarness::add, origin,
+                                action -> server(() -> { action.accept(player()); return null; }),
+                                InWorldGameplayHarness::taskDone, id -> (net.minecraft.world.item.Item) registryValue("ITEM", id),
+                                name -> {
+                                    check(name + "-native", sessions().isEmpty() && mc.player.containerMenu == mc.player.inventoryMenu);
+                                    capture(name);
+                                }, InWorldGameplayHarness::capture);
+                return;
+            }
             if (SCENARIO.equals("journey")) {
                 add("journey-hud", () -> {}, () -> nativeScreen() == null, () -> capture("journey-hud"), 65);
                 add("journey-character", () -> InventoryDesktopScreen.openOrToggleCharacter(mc),

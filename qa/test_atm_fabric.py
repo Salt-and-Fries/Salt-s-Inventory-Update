@@ -161,7 +161,7 @@ class FabricFixtureTests(unittest.TestCase):
                                       "227639": "twilightforest", "1294777": "exoconfig"})
                     if profile.startswith(("compasses-", "compasssaved-")):
                         names.update({"252848": "naturescompass", "491794": "explorerscompass", "419699": "architectury"})
-                    if profile.startswith(("macaw-", "building-", "catalogitems-", "configured-", "settinglibs-", "fzzy-", "terrain-", "editors-", "libhooks-", "worldflow-", "drawlayers-", "statuslayers-", "journey-", "glassbrush-", "modoptions-")):
+                    if profile.startswith(("macaw-", "building-", "catalogitems-", "configured-", "settinglibs-", "fzzy-", "terrain-", "editors-", "libhooks-", "worldflow-", "drawlayers-", "statuslayers-", "journey-", "glassbrush-", "camp-", "modoptions-")):
                         mod = pin["mod"]
                     if profile.startswith("jeitabs-") and "mod" in pin:
                         mod = pin["mod"]
@@ -508,6 +508,12 @@ class FabricFixtureTests(unittest.TestCase):
                         components.update(("justenoughrecipesharing", "cloth-config"))
                     self.assertEqual(set(expected), components)
                     self.assertEqual(reference.blocks("jeitabs", mc, loader="fabric"), {})
+                elif profile.startswith("camp-"):
+                    modules = {"fabric-api", "fabricloader", "repurposed_structures", "midnightlib", "modmenu"}
+                    if mc != "26.3":
+                        modules.add("comforts")
+                    self.assertEqual(set(expected), modules)
+                    self.assertEqual(reference.blocks("camp", mc, loader="fabric"), {})
                 elif profile.startswith("glassbrush-"):
                     self.assertEqual(mc, "1.21.1")
                     self.assertEqual(set(expected), {"fabric-api", "fabricloader", "glassential", "fusion"})

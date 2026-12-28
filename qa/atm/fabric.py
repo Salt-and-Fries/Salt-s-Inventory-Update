@@ -477,6 +477,9 @@ def selection(mc, scenario):
     elif scenario == "modoptions":
         from . import modoptions
         files = modoptions.inputs(mc, "fabric")
+    elif scenario == "camp":
+        from . import camp
+        files = camp.inputs(mc, "fabric")
     elif scenario == "glassbrush":
         from . import glassbrush
         files = glassbrush.inputs(mc, "fabric")
