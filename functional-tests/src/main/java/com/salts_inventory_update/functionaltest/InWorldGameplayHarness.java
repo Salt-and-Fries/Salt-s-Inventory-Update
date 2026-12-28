@@ -13641,7 +13641,7 @@ public final class InWorldGameplayHarness {
                 }
                 return;
             }
-            if (SCENARIO.equals("frontmenu") || SCENARIO.equals("lobby")) {
+            if (SCENARIO.equals("frontmenu") || SCENARIO.equals("lobby") || SCENARIO.equals("memoryprompt")) {
                 add("front-joined", () -> InventoryDesktopScreen.openOrToggleInventory(mc),
                         () -> windowKind("INVENTORY") != null && overlay() == null,
                         InWorldGameplayHarness::closeWindows, 10);

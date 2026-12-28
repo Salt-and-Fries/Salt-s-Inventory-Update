@@ -30,7 +30,7 @@ public final class FrontMenu {
 
     public static boolean enabled(String scenario, String version) {
         if (titleOnly(scenario, version)) return true;
-        if (!scenario.equals("bindings")) return scenario.equals("frontmenu") || scenario.equals("lobby");
+        if (!scenario.equals("bindings")) return scenario.equals("frontmenu") || scenario.equals("lobby") || scenario.equals("memoryprompt");
         // Class.getResource searches just the calling module on NeoForge.
         // Resolve across modules without initializing the renderer during bootstrap.
         try {
@@ -50,7 +50,7 @@ public final class FrontMenu {
     }
 
     /** Reach the first real title via the normal loader and accessibility screens. */
-    public void launchToTitle(HostedSteps steps, Runnable resize) {
+    private void launchToTitle(HostedSteps steps, Runnable resize, boolean warning) {
         steps.add("front-launcher", () -> {
             var mc = Minecraft.getInstance();
             mc.options.pauseOnLostFocus = false;
@@ -58,6 +58,21 @@ public final class FrontMenu {
             mc.options.guiScale().set(2);
             resize.run();
         }, () -> !overlay.getAsBoolean() && active.get() instanceof Screen, this::continueWarnings, 5);
+        if (warning) {
+            steps.add("memory-warning", () -> {}, () -> !overlay.getAsBoolean() && memoryWarning(), () -> {
+                var message = (net.minecraft.network.chat.Component) WorkshopFixture.member(screen(), "message");
+                if (!message.getString().contains("1024"))
+                    throw new IllegalStateException("Unexpected memory limit " + message.getString());
+                for (String id : new String[]{"button.stopremind", "button.howto"})
+                    memoryButton(net.minecraft.network.chat.Component.translatable(id));
+                capture.accept("memory-warning", screen());
+            }, 15);
+            steps.add("memory-proceed", () -> {
+                var button = memoryButton(net.minecraft.network.chat.CommonComponents.GUI_PROCEED);
+                HostedInput.click(screen(), version, button.getX() + button.getWidth() / 2., button.getY() + button.getHeight() / 2.);
+            }, () -> active.get() instanceof Screen && !memoryWarning() && !overlay.getAsBoolean(),
+                    this::continueWarnings, 10);
+        }
         steps.add("front-scale", () -> {
             if (active.get() instanceof Screen current && current.getClass().getSimpleName().equals("AccessibilityOnboardingScreen")) {
                 System.out.println("Completing first-run accessibility onboarding before the title screen");
@@ -68,7 +83,11 @@ public final class FrontMenu {
 
     public void schedule(String scenario, HostedSteps steps, Runnable resize, boolean fabric,
                          java.util.function.Consumer<Screen> open, BiConsumer<Integer, Integer> pointer) {
-        launchToTitle(steps, resize);
+        launchToTitle(steps, resize, scenario.equals("memoryprompt"));
+        if (scenario.equals("memoryprompt")) {
+            steps.add("memory-title", () -> {}, this::title, () -> capture.accept("memory-title", screen()), 12);
+            return;
+        }
         if (titleOnly(scenario, version)) return;
         if (scenario.equals("lobby")) {
             new ServerLobby(version, fabric, active, capture).schedule(steps, open, pointer);
@@ -119,6 +138,16 @@ public final class FrontMenu {
 
     private Screen screen() { return (Screen) active.get(); }
     private boolean title() { return active.get() instanceof TitleScreen && !overlay.getAsBoolean(); }
+
+    private boolean memoryWarning() {
+        return active.get() instanceof Screen current && current.getClass().getName().equals("com.memorysettings.MemoryErrorScreen");
+    }
+
+    private AbstractWidget memoryButton(net.minecraft.network.chat.Component label) {
+        return screen().children().stream().filter(AbstractWidget.class::isInstance).map(AbstractWidget.class::cast)
+                .filter(button -> button.visible && button.active && button.getMessage().getString().equals(label.getString()))
+                .findFirst().orElseThrow(() -> new IllegalStateException("No active memory control " + label));
+    }
 
     private void continueWarnings() {
         var current = screen();

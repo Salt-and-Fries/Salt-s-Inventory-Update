@@ -32,7 +32,8 @@ public final class ServerLobby {
         steps.add("lobby-list", () -> {
             lobby = new JoinMultiplayerScreen((TitleScreen) current.get());
             open.accept(lobby);
-            populate();
+            populate(false);
+            lobby.getServers().save();
         }, () -> current.get() == lobby && lobby.getServers().size() == 2, () -> {}, 12);
         hover(steps, "lobby-match", 0, pointer);
         hover(steps, "lobby-mismatch", 1, pointer);
@@ -43,8 +44,15 @@ public final class ServerLobby {
                 HostedInput.click(lobby, version, widget.getX() + widget.getWidth() / 2., widget.getY() + widget.getHeight() / 2.);
             }, () -> current.get() instanceof Screen s && s.getClass().getSimpleName().equals("AuthMethodScreen"),
                     () -> capture.accept("lobby-auth", (Screen) current.get()), 12);
-            steps.add("lobby-cancel", () -> ((Screen) current.get()).onClose(),
-                    () -> current.get() == lobby && lobby.getServers().size() == 2,
+            steps.add("lobby-cancel", () -> {
+                ((Screen) current.get()).onClose();
+                // Newer Auth Me returns a fresh list, so require the saved entries to
+                // reload before supplying the same offline ping responses.
+                if (current.get() instanceof JoinMultiplayerScreen returned && returned != lobby) {
+                    lobby = returned;
+                    populate(true);
+                }
+            }, () -> current.get() == lobby && lobby.getServers().size() == 2,
                     () -> capture.accept("lobby-cancel", lobby), 10);
         }
         steps.add("lobby-return", () -> lobby.onClose(), () -> current.get() instanceof TitleScreen,
@@ -63,7 +71,7 @@ public final class ServerLobby {
         }, () -> current.get() == lobby, () -> capture.accept(name, lobby), 18);
     }
 
-    private void populate() {
+    private void populate(boolean reloaded) {
         try {
             boolean legacy = version.equals("1.20.1");
             var ext = Class.forName("dev.wuffs.bcc." + (legacy ? "contract" : "data") + ".ServerDataExtension");
@@ -88,7 +96,14 @@ public final class ServerLobby {
                 Object received = ext.getMethod("getBetterData").invoke(data);
                 if (!response.equals(received) || (boolean) compare.invoke(null, received) != (i == 0))
                     throw new IllegalStateException("Unexpected compatibility for " + response);
-                lobby.getServers().add(data, false);
+                if (reloaded) {
+                    var saved = lobby.getServers().get(i);
+                    if (!saved.name.equals(data.name) || !saved.ip.equals(data.ip))
+                        throw new IllegalStateException("Server entry changed on account cancellation");
+                    lobby.getServers().replace(i, data);
+                } else {
+                    lobby.getServers().add(data, false);
+                }
             }
             list = (ServerSelectionList) WorkshopFixture.member(lobby, "serverSelectionList");
             list.updateOnlineServers(lobby.getServers());
@@ -99,7 +114,7 @@ public final class ServerLobby {
 
     private static ServerData completed(String label, boolean legacy) throws ReflectiveOperationException {
         ServerData data;
-        String address = "127.0.0.1:1";
+        String address = label.equals("Same pack") ? "127.0.0.1:1" : "127.0.0.1:2";
         if (legacy) {
             data = ServerData.class.getConstructor(String.class, String.class, boolean.class).newInstance(label, address, false);
             ServerData.class.getField("pinged").setBoolean(data, true);

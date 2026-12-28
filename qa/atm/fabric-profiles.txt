@@ -153,6 +153,11 @@ lobby-1.21.11-fabric
 lobby-26.1.2-fabric
 lobby-26.2-fabric
 lobby-26.3-fabric
+memoryprompt-1.20.1-fabric
+memoryprompt-1.21.1-fabric
+memoryprompt-26.1.2-fabric
+memoryprompt-26.2-fabric
+memoryprompt-26.3-fabric
 drawlayers-1.20.1-fabric
 drawlayers-1.21.1-fabric
 drawlayers-1.21.11-fabric
