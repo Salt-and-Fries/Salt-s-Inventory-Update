@@ -53,6 +53,7 @@
     "UniversalGravesMenuMixin"
   ],
   "client": [
+    "SkyWeatherLabelMixin",
     "ShrinkScaleMixin",
     "JadeCatalogMixin",
     "EnchantmentTooltipMixin",
