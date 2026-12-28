@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
-./gradlew --no-daemon --max-workers=2 build :check
+# Report independent target failures in one run. A failed task still fails
+# Gradle and prevents the release checks below from using incomplete builds.
+./gradlew --no-daemon --max-workers=2 --continue build :check
 python .github/ci/junit-summary.py
 python -m unittest discover -s functional-tests/release-archive -p test_metadata.py
 mkdir -p build/ci-reports
