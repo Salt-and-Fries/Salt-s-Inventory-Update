@@ -1,15 +1,22 @@
 import groovy.json.JsonSlurper
 import java.security.MessageDigest
 
-// Check the real 1.21.1 loader on both sides. Userdev enables IDE-only component
-// validation, which throws when upstream stores an ItemStack in the harness.
+// Use the published runtime for the original screens. Userdev adds validation
+// for the Thaumaturge harness component and Theurgy's repeated creative entries.
 def json = new JsonSlurper()
 def fixture = json.parse(rootProject.file(providers.gradleProperty('compatibilityQaManifest').get()))
-def neo = '21.1.268'
+def pins = [
+        'thaumgear-1.21.1': ['21.1.268', '6e9da1f350ab34b303ebdec2d446389bd176632d84b61f7ba52eb5a80086c8ff'],
+        'theurgy-26.1.2': ['26.1.2.130', '69f726f2cb88755cb2a3d1dfb1cd36639594e511af00e5e242ed79122a29723f'],
+        'theurgy-26.2': ['26.2.0.93', '7618883b9d87186281da2bd2a5e9a11af042ed15112bb63ccfc62bb0230ca699']
+]
+def version = fixture.minecraft
+def pin = pins[fixture.scenario + '-' + version]
 if (System.getenv('RUNNER_ENVIRONMENT') != 'github-hosted' || System.getenv('RUNNER_OS') != 'Linux' ||
-        fixture.loader != 'neoforge' || fixture.minecraft != '1.21.1' ||
-        fixture.runtime.neoforge != neo || fixture.scenario != 'thaumgear')
-    throw new GradleException('Expected hosted Thaumaturge gear fixture with the ATM10 loader')
+        fixture.loader != 'neoforge' || !pin || fixture.runtime.neoforge != pin[0])
+    throw new GradleException('Expected a pinned hosted NeoForge production fixture')
+def neo = pin[0]
+def legacy = version == '1.21.1'
 
 def installer = configurations.detachedConfiguration(
         dependencies.create("net.neoforged:neoforge:${neo}:installer@jar"))
@@ -24,16 +31,18 @@ def check = { File file, String algorithm, String hash ->
 
 ext.configureQaNeoForgeProduction = { JavaExec launch, run ->
     launch.dependsOn(run.taskDependencies.getDependencies(run).findAll { it.name != 'runClient' })
-    launch.mainClass.set('cpw.mods.bootstraplauncher.BootstrapLauncher')
+    launch.mainClass.set(legacy ? 'cpw.mods.bootstraplauncher.BootstrapLauncher' : 'net.neoforged.fml.startup.Client')
     launch.doFirst {
-        def archive = check(installer.singleFile, 'SHA-256', '6e9da1f350ab34b303ebdec2d446389bd176632d84b61f7ba52eb5a80086c8ff')
-        def mc = json.parse(new File(cache, 'artifacts/minecraft_1.21.1_version_manifest.json'))
-        def client = check(new File(cache, 'artifacts/minecraft_1.21.1_client.jar'), 'SHA-1', mc.downloads.client.sha1)
-        def vanilla = new File(home, 'versions/1.21.1')
+        def archive = check(installer.singleFile, 'SHA-256', pin[1])
+        def manifest = new File(cache, "artifacts/minecraft_${version}_version_manifest.json")
+        def mc = json.parse(manifest)
+        if (mc.id != version) throw new GradleException('Incorrect Minecraft manifest')
+        def client = check(new File(cache, "artifacts/minecraft_${version}_client.jar"), 'SHA-1', mc.downloads.client.sha1)
+        def vanilla = new File(home, 'versions/' + version)
         vanilla.mkdirs()
         new File(home, 'launcher_profiles.json').text = '{"profiles":{}}'
-        new File(vanilla, '1.21.1.json').bytes = new File(cache, 'artifacts/minecraft_1.21.1_version_manifest.json').bytes
-        new File(vanilla, '1.21.1.jar').bytes = client.bytes
+        new File(vanilla, version + '.json').bytes = manifest.bytes
+        new File(vanilla, version + '.jar').bytes = client.bytes
         def install = providers.exec {
             workingDir(home)
             commandLine(launch.javaLauncher.get().executablePath.asFile, '-jar', archive, '--installClient', home)
@@ -47,19 +56,19 @@ ext.configureQaNeoForgeProduction = { JavaExec launch, run ->
         def id = 'neoforge-' + neo
         def profile = json.parse(new File(home, "versions/${id}/${id}.json"))
         if (profile.inheritsFrom != mc.id || profile.mainClass != launch.mainClass.get() ||
-                !profile.arguments.game.contains('forgeclient'))
+                !profile.arguments.game.containsAll(legacy ? ['forgeclient'] : ['--fml.neoForgeVersion', neo, '--fml.mcVersion', version]))
             throw new GradleException('Unexpected NeoForge production profile')
         // Parent libraries are inherited unless replaced by this launcher profile.
         def inherited = [:]
-        [profile, mc].each { version ->
-            version.libraries.each { library ->
+        [profile, mc].each { source ->
+            source.libraries.each { library ->
                 if (library.rules && !library.rules.any { it.action == 'allow' && it.os.name == 'linux' }) return
                 def parts = library.name.split(':')
                 def key = [parts[0], parts[1], parts.length > 3 ? parts[3] : '']
                 if (inherited.containsKey(key)) return
                 def artifact = library.downloads.artifact
                 def path = new File(libraries, artifact.path)
-                if (!path.exists() && version.is(mc)) {
+                if (!path.exists() && source.is(mc)) {
                     // The official installer supplies NeoForge. Minecraft libraries
                     // can normally be reused from the existing ModDev resolution.
                     path = new File(gradle.gradleUserHomeDir,
@@ -75,12 +84,12 @@ ext.configureQaNeoForgeProduction = { JavaExec launch, run ->
                 inherited[key] = check(path, 'SHA-1', artifact.sha1)
             }
         }
-        launch.classpath = files(inherited.values(), new File(vanilla, '1.21.1.jar'))
+        launch.classpath = files(inherited.values(), new File(vanilla, version + '.jar'))
         launch.jvmArgs(profile.arguments.jvm.collect { it.replace('${library_directory}', libraries.absolutePath)
                 .replace('${version_name}', mc.id).replace('${classpath_separator}', File.pathSeparator) })
         launch.args(profile.arguments.game)
         launch.args('--assetIndex', mc.assetIndex.id, '--assetsDir', new File(cache, 'assets').absolutePath,
                 '--gameDir', launch.workingDir.absolutePath, '--version', id, '--accessToken', '0')
-        println "SIU_NEOFORGE_PRODUCTION ${id} forgeclient ${inherited.size()} libraries"
+        println "SIU_NEOFORGE_PRODUCTION ${id} ${launch.mainClass.get()} ${inherited.size()} libraries"
     }
 }

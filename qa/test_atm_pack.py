@@ -156,6 +156,20 @@ class ClientPreparation(unittest.TestCase):
                     self.assertEqual("jei" in expected, bool(catalogs))
                     self.assertEqual("mezz_config" in expected, bool(catalogs))
 
+    def test_published_filter_library_pairs_have_same_browser_and_version(self):
+        for mc, release in (("26.1.2", "1.15.0"), ("26.3", "1.17.0")):
+            inputs = []
+            for original in (False, True):
+                with (self.subTest(mc=mc, original=original), tempfile.TemporaryDirectory() as root,
+                      patch.object(pack, "hosted_paths"), patch.object(pack, "download"),
+                      patch.object(client, "EVIDENCE", Path(root))):
+                    _, _, expected = client.prepare(f"theurgygui-{mc}", Path(root), reference=original)
+                    self.assertEqual(expected["codedefinedgui"], release)
+                    self.assertIn("jei", expected)
+                    self.assertIn("mezz_config", expected)
+                    inputs.append(expected)
+            self.assertEqual(inputs[0], inputs[1])
+
     def test_advancement_tab_shares_character_with_both_pack_panels(self):
         for mc, files, versions in (
                 ("1.21.1", (5850587, 9153039, 9806453, 9006294),

@@ -254,7 +254,10 @@ def prepare(profile, directory, *, reference=False):
             or (scenario == "forcecraft" and version in ("1.20.1", "1.21.1"))
             or scenario == "darkmode"
         )
-        theurgy_catalog = not reference and scenario == "theurgy" and version in theurgy.CATALOG
+        # Compare published Code Defined GUI releases with matching JEI inputs on both sides.
+        # The base Theurgy profiles retain their independent no-JEI reference.
+        theurgy_catalog = (scenario == "theurgy" and version in theurgy.CATALOG
+                           and (not reference or profile in LIBRARY_PROFILES))
         if (scenario in ("colony", "iejobs", "oriparts", "laserio", "fieldnet") or disposal_catalog or desktop_catalog or theurgy_catalog
                 or (scenario == "energized" and version in energized.CATALOG)
                 or (scenario == "agritech" and version in agritech.JEI)

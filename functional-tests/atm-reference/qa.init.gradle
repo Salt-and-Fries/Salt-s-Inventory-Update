@@ -20,7 +20,8 @@ gradle.projectsEvaluated {
     def target = root.project(":${mc}:${loader}")
     def productionFabric = scenario == 'villagesprod'
     if (productionFabric) target.apply(from: root.file('functional-tests/atm-reference/fabric-production.gradle'))
-    def productionNeo = scenario == 'thaumgear' && mc == '1.21.1'
+    def productionNeo = neo && ((scenario == 'thaumgear' && mc == '1.21.1') ||
+            (scenario == 'theurgy' && mc in ['26.1.2', '26.2']))
     if (productionNeo) target.apply(from: root.file('functional-tests/atm-reference/neoforge-production.gradle'))
     def observer = target.sourceSets.create('atmReference')
     def sources = root.file('functional-tests/atm-reference')
