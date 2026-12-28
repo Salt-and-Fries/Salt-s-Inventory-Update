@@ -11,11 +11,14 @@ PAPER = MOD + ":constellation_paper"
 PAPERS = MOD + ":tome_papers"
 FRAMES = set(BLOCKS) | {name + "-grid" for name in BLOCKS} | {"astral-tome", "astral-pages", "astral-paper"}
 FRAMES.update({"astral-luminance-focused", "astral-radiance-focused", "astral-expanded"})
+WORLD = {"astral-preview", "astral-return-preview", "astral-clear-preview"}
+FRAMES.update(WORLD | {"astral-inventory"})
 CHECKS = {name + "-" + step for name in BLOCKS for step in
           ("captured-session", "menu-type", "window-size-positive", "api-definition", "inserted", "restored", "session-closed")}
 CHECKS.update({"astral-tome-native", "astral-pages-source", "astral-paper-server", "astral-paper-native", "astral-return"})
 CHECKS.update(f"astral-{tier}-{phase}" for tier in ("luminance", "radiance")
               for phase in ("reject", "focused-server", "unfocused-server"))
+CHECKS.update({"astral-preview-visible", "astral-preview-removed", "astral-return-preview", "astral-inventory"})
 CHECKS.update({"astral-relay-45", "astral-relay-68", "astral-relays-server"})
 
 

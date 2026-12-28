@@ -26323,6 +26323,33 @@ public final class InWorldGameplayHarness {
         }
 
         private static void expand(java.util.function.Supplier<BlockPos> position) {
+            add("astral-wand", () -> server(() -> {
+                AstralFixture.wand(player(), item(AstralFixture.WAND));
+                return null;
+            }), () -> taskDone() && mc.player.getMainHandItem().is(item(AstralFixture.WAND))
+                    && AstralFixture.preview(mc, false), () -> {}, 9);
+            add("astral-sneak", () -> mc.options.keyShift.setDown(true), () -> mc.player.isShiftKeyDown(), () -> {}, 8);
+            add("astral-preview", () -> mc.gameMode.useItemOn(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND,
+                            HostedInput.outlineHit(mc, position.get())),
+                    () -> nativeScreen() == null && AstralFixture.preview(mc, true), () -> {
+                        mc.options.keyShift.setDown(false);
+                        check("astral-preview-visible", sessions().isEmpty() && !DesktopContainerClient.isDesktopVisible(mc));
+                        capture("astral-preview");
+                    }, 12);
+            add("astral-inventory", () -> InventoryDesktopScreen.openOrToggleInventory(mc),
+                    () -> windowKind("INVENTORY") != null && AstralFixture.preview(mc, true),
+                    () -> capture("astral-inventory"), 10);
+            add("astral-return-preview", InWorldGameplayHarness::closeWindows,
+                    () -> nativeScreen() == null && AstralFixture.preview(mc, true), () -> capture("astral-return-preview"), 8);
+            add("astral-clear-preview", () -> server(() -> {
+                serverLevel().removeBlock(position.get(), false);
+                player().setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+                player().inventoryMenu.broadcastFullState();
+                return null;
+            }), () -> taskDone() && mc.player.getMainHandItem().isEmpty() && AstralFixture.preview(mc, false), () -> {
+                check("astral-preview-removed", sessions().isEmpty() && !DesktopContainerClient.isDesktopVisible(mc));
+                capture("astral-clear-preview");
+            }, 10);
             add("astral-build", () -> server(() -> {
                 AstralFixture.expand(player(), position.get(), (net.minecraft.world.level.block.Block)
                         registryValue("BLOCK", AstralFixture.RESONANCE));

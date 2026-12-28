@@ -142,6 +142,23 @@ public final class AstralFixture {
         }
     }
 
+    public static final String WAND = "astralsorcery:wand";
+
+    public static void wand(ServerPlayer player, Item wand) {
+        if (player.isCreative()) throw new IllegalStateException("Creative wand use auto-builds the pattern");
+        player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(wand));
+        player.inventoryMenu.broadcastFullState();
+    }
+
+    public static boolean preview(net.minecraft.client.Minecraft mc, boolean visible) {
+        var bars = HudEvidence.events(mc.gui).values().stream()
+                .filter(event -> event.getClass().getName().equals("hellfirepvp.observerlib.client.util.SimpleBossInfo"))
+                .toList();
+        if (!visible) return bars.isEmpty();
+        return bars.size() == 1 && bars.get(0) instanceof net.minecraft.world.BossEvent bar
+                && !bar.getName().getString().isBlank() && bar.getProgress() >= 0 && bar.getProgress() < 1;
+    }
+
     /** Install the publisher's real pattern. Its structure observer decides which menu opens. */
     public static void expand(ServerPlayer player, BlockPos origin, Block resonance) {
         var level = (ServerLevel) player.level();

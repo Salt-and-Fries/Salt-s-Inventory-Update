@@ -1258,6 +1258,11 @@ def verify(plan, expected, output):
             raise RuntimeError(f"Wrong Nature's Aura guide route: {book}")
     if plan["scenario"] == "astral":
         module = client.astral
+        for label in module.WORLD | {"astral-inventory"}:
+            required[label] = "" if label in module.WORLD else "net.minecraft.client.gui.screens.inventory.InventoryScreen"
+            frame = report["frames"][label]
+            if frame["menu"] != "minecraft:inventory" or frame["slots"] != 46 or frame["screen"] != required[label]:
+                raise RuntimeError(f"Unexpected Astral Sorcery preview frame {label}: {frame}")
         sources = {
             "astral-tome": ("tome.Tome", module.TOME, "", 0),
             "astral-pages": ("container.ScreenContainerTomePapers", module.TOME, module.PAPERS, 37),

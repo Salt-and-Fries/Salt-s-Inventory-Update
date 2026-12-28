@@ -3834,6 +3834,24 @@ final class NativeReference {
         }
 
         void expand() {
+            steps.add(new Step("astral-wand", () -> server(p -> AstralFixture.wand(p, Client.item(AstralFixture.WAND))),
+                    () -> mc.player.getMainHandItem().is(Client.item(AstralFixture.WAND)) && AstralFixture.preview(mc, false), 9, () -> {}));
+            steps.add(new Step("astral-sneak", () -> mc.options.keyShift.setDown(true), () -> mc.player.isShiftKeyDown(), 8, () -> {}));
+            steps.add(new Step("astral-preview", () -> mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND,
+                            HostedInput.outlineHit(mc, origin)),
+                    () -> Client.screen(mc) == null && AstralFixture.preview(mc, true), 12, () -> {
+                        mc.options.keyShift.setDown(false);
+                        worldFrame("astral-preview");
+                    }));
+            inventory("astral-inventory", 10);
+            steps.add(new Step("astral-return-preview", () -> {}, () -> AstralFixture.preview(mc, true), 8,
+                    () -> worldFrame("astral-return-preview")));
+            steps.add(new Step("astral-clear-preview", () -> server(p -> {
+                Client.level(p).removeBlock(origin, false);
+                p.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+                p.inventoryMenu.broadcastFullState();
+            }), () -> mc.player.getMainHandItem().isEmpty() && AstralFixture.preview(mc, false), 10,
+                    () -> worldFrame("astral-clear-preview")));
             steps.add(new Step("astral-build", () -> server(p -> AstralFixture.expand(p, origin,
                     Client.block(AstralFixture.RESONANCE))), () -> true, 32, () -> {}));
             steps.add(new Step("astral-expand", () -> mc.gameMode.useItemOn(mc.player, InteractionHand.MAIN_HAND,

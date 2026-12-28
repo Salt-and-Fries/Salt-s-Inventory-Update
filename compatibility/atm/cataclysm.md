@@ -14,3 +14,7 @@
 - Ignis appears with three quarters of its health and the player wears an Ignitium Helmet. The top-center name, segmented bar and armor points match before opening the inventory. With the character window open, the model shows the helmet and the boss bar remains clear of the window. The desktop leaves the world brighter than the publisher's dimmed inventory. The bar and armor points clear when the server removes Ignis and unequips the helmet.
 
 The [shared fixture](../../functional-tests/src/main/java/org/siu/fixture/CataclysmFixture.java) controls setup and expected balances. The publisher owns the menus, recipe, boss packets and helmet model. The encounter disables mob AI to keep the screenshots comparable. This check covers boss tracking and removal, without simulating every attack or testing simultaneous bosses.
+
+## Lionfish API
+
+The four Cataclysm launches above used the audited Lionfish artifacts by SHA-512. Forge file 8095554 is byte-identical to Modrinth CPftDBcY. NeoForge uses ATM10 file 8345326. Both expose the same conditional `OptifineWarningScreen`. The only call site is the first title-screen initialization callback in `ClientSetUp` (nested `ForgeEvents` on NeoForge). It first checks for OptiFine. There is no inventory, server menu or persistent in-game window here. Leave startup and the return to the title screen to the publisher. Neither pack ships OptiFine. These launches verify the normal path including subsequent Cataclysm interactions. They do not exercise the OptiFine-only warning.
