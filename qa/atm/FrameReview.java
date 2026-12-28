@@ -2182,9 +2182,16 @@ class FrameReview {
         // silhouette and tint before accepting any differences in its phase.
         int glow = 0;
         int fill = 0;
+        String phase = "";
         if (label.equals("gear-harness-left") || label.equals("gear-harness-used")) {
             boolean legacy = Files.readString(REPORT.resolve("thaumaturge-file.txt")).strip().equals("9815157");
             int[] half = legacy ? new int[] {2, 4, 6, 8, 8, 8, 6} : new int[] {1, 3, 6, 8, 8, 8, 5, 3, 1};
+            var phases = ImageIO.read(ROOT.resolve("native/harness-glow.png").toFile());
+            if (phases == null || phases.getWidth() != 16 || phases.getHeight() != 1280)
+                throw new IOException("Expected 128 native harness samples");
+            var referenceError = new int[128];
+            var desktopError = new int[128];
+            int peakBlue = 0;
             for (int row = 0; row < half.length; row++) {
                 int y = (legacy ? 365 : 362) + row;
                 for (int x = 638 - half[row]; x < 638 + half[row]; x++) {
@@ -2193,13 +2200,25 @@ class FrameReview {
                         throw new IOException(label + " changed jar fill at " + x + ", " + y
                                 + " original=" + Integer.toHexString(original) + " desktop=" + Integer.toHexString(desktop)
                                 + " shift=" + shift.dx + "/" + shift.dy);
+                    for (int f = 0; f < 128; f++) {
+                        int sample = phases.getRGB(x - 630, f * 10 + y - 362);
+                        peakBlue = Math.max(peakBlue, sample & 255);
+                        referenceError[f] = Math.max(referenceError[f], colorError(original, sample));
+                        desktopError[f] = Math.max(desktopError[f], colorError(desktop, sample));
+                    }
                     fill++;
                     if (original != desktop) glow++;
                 }
             }
+            // Require one common frame across the entire silhouette on each side.
+            // Independent per-pixel minima would also accept a scrambled animation.
+            int before = java.util.Arrays.stream(referenceError).min().orElseThrow();
+            int after = java.util.Arrays.stream(desktopError).min().orElseThrow();
+            phase = " phase error " + before + "/" + after + " original peak blue " + peakBlue;
+            if (before != 0 || after != 0) missing.add(label + phase);
         }
         String note = "opaque=" + changed + "/" + area + " shift (" + shift.dx + " " + shift.dy + ")"
-                + (fill == 0 ? "" : " animated glow=" + glow + "/" + fill);
+                + (fill == 0 ? "" : " animated glow=" + glow + "/" + fill + phase);
         if (area < 4500 || changed != glow) missing.add(label + " " + note);
         if (texture.equals("turret_advanced")) {
             // Each checkbox and its full white localized label share the one
@@ -2221,9 +2240,16 @@ class FrameReview {
         return note;
     }
 
+    private static int colorError(int a, int b) {
+        int red = Math.abs((a >> 16 & 255) - (b >> 16 & 255));
+        int green = Math.abs((a >> 8 & 255) - (b >> 8 & 255));
+        int blue = Math.abs((a & 255) - (b & 255));
+        return Math.max(red, Math.max(green, blue));
+    }
+
     private static boolean potentia(int rgb) {
         int r = rgb >> 16 & 255, g = rgb >> 8 & 255, b = rgb & 255;
-        return r >= 30 && b <= 190 && g - r >= 10 && g - r <= 45 && b - g >= 2 && b - g <= 20;
+        return r >= 30 && g - r >= 10 && g - r <= 45 && b - g >= 2 && b - g <= 20;
     }
 
     private static String compareThaum(String label, BufferedImage a, BufferedImage b,
