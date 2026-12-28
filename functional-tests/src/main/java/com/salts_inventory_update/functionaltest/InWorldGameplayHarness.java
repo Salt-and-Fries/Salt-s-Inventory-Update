@@ -13488,6 +13488,18 @@ public final class InWorldGameplayHarness {
                 LivingProbe.run();
                 return;
             }
+            if (SCENARIO.equals("shrink")) {
+                new org.siu.fixture.ShrinkDevice(VersionInfo.MINECRAFT_VERSION,
+                        () -> (net.minecraft.client.gui.screens.Screen) nativeScreen()).schedule(
+                        InWorldGameplayHarness::add, action -> server(() -> { action.accept(player()); return null; }),
+                        InWorldGameplayHarness::taskDone,
+                        () -> (net.minecraft.world.item.Item) registryValue("ITEM", org.siu.fixture.ShrinkDevice.ITEM),
+                        name -> {
+                            check(name + "-native", sessions().isEmpty());
+                            capture(name);
+                        });
+                return;
+            }
             if (SCENARIO.equals("modreports")) {
                 new org.siu.fixture.ModReports(VersionInfo.MINECRAFT_VERSION, loadedMods().containsKey("fabricloader"))
                         .schedule(InWorldGameplayHarness::add, DiscoveryProbe::query, () -> {
