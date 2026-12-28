@@ -13291,6 +13291,23 @@ public final class InWorldGameplayHarness {
                 }
                 return;
             }
+            if (SCENARIO.equals("entangled")) {
+                var binder = new org.siu.fixture.EntangledFixture();
+                binder.schedule(InWorldGameplayHarness::add, InWorldGameplayHarness::capture, name -> {
+                    add(name + "-open", () -> InventoryDesktopScreen.openOrToggleInventory(mc),
+                            () -> windowKind("INVENTORY") != null, () -> {
+                                var point = slotPoint(0, 36, windowKind("INVENTORY"));
+                                hudPointerAt(point[0], point[1]);
+                            }, 8);
+                    add(name, () -> {}, () -> windowKind("INVENTORY") != null, () -> {
+                        binder.tooltip(name.equals("binder-target"));
+                        capture(name);
+                    }, 10);
+                    add(name + "-close", InWorldGameplayHarness::closeWindows,
+                            () -> nativeScreen() == null && sessions().isEmpty(), () -> {}, 6);
+                });
+                return;
+            }
             if (SCENARIO.equals("cloudglass")) {
                 for (var phase : CloudGlass.values()) {
                     var name = phase.label;

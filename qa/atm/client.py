@@ -14,7 +14,7 @@ from . import adastra, apothlatest, biblio, cataclysm, catalog, coils, collector
 from . import advancements, ae2, aearcane, aeflux, dank, drawers, industrial, aekeys, aeemc, aenet, aeworn, evil, fieldnet, fieldchem, colony, engineering, railcraft, steves, oritech, circuitry, automation, idnet, dynamics, modular, aether, aetherii, attributes, beltslot, cc, cosmetic, craftingtweaks, darkmode, enderio, energized, esm, forge, ftb, fuel, bindings, configured, settinglibs, fzzy, terrain, editors, libhooks, modoptions, frontmenu, enchants, nutrition, essentials, overlays, pack, patchouli, modonomicon, derivatives, packdata, tooltips, jade, transmog, relics, scans, lights, witchery, lootr, fastbench, stations, refoxed, mekanism, villagers, mystical, gadgets, laserio, dire, classicpipes, labels, logistics, pnc, pnctools, pncwork, silent, productive, modbees, mgu, theurgy, forcecraft, security, sushi, agritech, equipment, quarry, farming, kitchen, pocket, neural, refined, sections, categories, starlight, mahou, magnets, chisel, corelib, carving, pylons, meter, pipez, framing, framingae, uncraft, extcraft, shell, epitaphs, enderlinks, compactrooms, witchtrades, witchmagic, crashui, arsenal, arsenalnext, vitae, fishing, tempad, tombstone, miaddons, flow, rftools, xycraft, xyexperimental, niard, xytank, xynegative, xyore, lantern, tabfocus, appliances, workshop, refurbished, occultism, satchels, occnet, spirits, boats, apotheosis, bhearts, jewelry, artifice, spells, ars, magica, vest, astral, aura, reliq, fa, fapreview, draconic, actual, enviro, reactors, fluxgrid, stellaris, stellarcraft, myths, tamed, galore, furnaces, disposal, disenchant, amendments, fts, stick_links, sticks, tanks, toolbelt, trashslot
 
 
-from . import bumblezone, cloudglass, colorwheel, compasses, discoveries, elevators, hamlets, inherited, landmarks, living, macaw, building, catalogitems, itemtabs, variants, vessels, villages, wearables, yungs
+from . import bumblezone, cloudglass, entangled, colorwheel, compasses, discoveries, elevators, hamlets, inherited, landmarks, living, macaw, building, catalogitems, itemtabs, variants, vessels, villages, wearables, yungs
 
 ROOT = Path(__file__).resolve().parents[2]
 EVIDENCE = ROOT / "build/ci-reports"
@@ -67,6 +67,7 @@ PANELS["elevators"] = elevators
 PANELS["jade"] = jade
 PANELS["colorwheel"] = colorwheel
 PANELS["cloudglass"] = cloudglass
+PANELS["entangled"] = entangled
 PANELS["yungs"] = yungs
 PANELS["inherited"] = inherited
 PANELS["vessels"] = vessels

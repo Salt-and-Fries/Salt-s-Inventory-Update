@@ -732,6 +732,22 @@ final class NativeReference {
         if (plan.scenario.equals("atm10")) amendments();
         if (plan.scenario.equals("atm10") || plan.scenario.equals("atm11")) laserGuide();
         if (plan.scenario.equals("lantern")) for (var light : TorchVolume.values()) new TorchRoute().controls(light);
+        if (plan.scenario.equals("entangled")) {
+            var binder = new org.siu.fixture.EntangledFixture();
+            binder.schedule((name, start, ready, verify, ticks) -> steps.add(new Step(name, start, ready, ticks, verify)),
+                    this::worldFrame, name -> {
+                        steps.add(new Step(name + "-open", () -> Client.screen(mc, new InventoryScreen(mc.player)),
+                                () -> Client.screen(mc) instanceof InventoryScreen, 8, () -> {}));
+                        steps.add(new Step(name, () -> {
+                            var slot = playerSource(0);
+                            Client.hover(mc, containerScreen(), slot.x + 8, slot.y + 8);
+                        }, () -> screenField(containerScreen(), "hoveredSlot") == playerSource(0), 10, () -> {
+                            binder.tooltip(name.equals("binder-target"));
+                            capture(name, "");
+                        }));
+                        close(name, false);
+                    });
+        }
         if (plan.scenario.equals("cloudglass")) for (var phase : CloudGlass.values()) {
             steps.add(new Step(phase.label, () -> server(p -> phase.place(p, this::placeStructure)),
                     () -> pending.isDone() && Client.screen(mc) == null && phase.present(mc.player), 10,

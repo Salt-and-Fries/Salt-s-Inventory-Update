@@ -611,6 +611,9 @@ def selection(mc, scenario):
     elif scenario == "advancements":
         from . import advancements
         files = [advancements.PINS[mc]["fabric"]]
+    elif scenario == "entangled":
+        from . import entangled
+        files = entangled.inputs(mc, "fabric")
     elif scenario == "corelib":
         files = json.loads(Path(__file__).with_name("corelib.json").read_bytes())[mc]["fabric"]
     elif scenario in ("aefabric", "aerequests", "aenet", "aeworn", "powah"):

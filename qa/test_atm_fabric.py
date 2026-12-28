@@ -771,6 +771,10 @@ class FabricFixtureTests(unittest.TestCase):
                     self.assertEqual(set(expected), {"fabric-api", "fabricloader", "supermartijn642corelib",
                                                      "supermartijn642configlib", "itemcollectors"})
                     self.assertEqual(reference.blocks("collectors", mc, loader="fabric"), client.collectors.BLOCKS)
+                elif profile.startswith("entangled-"):
+                    self.assertEqual(set(expected), {"fabric-api", "fabricloader", "supermartijn642corelib",
+                                                     "supermartijn642configlib", "entangled"})
+                    self.assertEqual(reference.blocks("entangled", mc, loader="fabric"), {})
                 elif profile.startswith("corelib-"):
                     gear = {"1.21.1": {"trinkets"}, "26.3": {"trinkets_updated"}}
                     self.assertEqual(set(expected), {"fabric-api", "fabricloader", "supermartijn642corelib",
