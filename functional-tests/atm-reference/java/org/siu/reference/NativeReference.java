@@ -382,7 +382,9 @@ final class NativeReference {
         }
         if (plan.scenario.equals("catalogitems")) new CreativeSearch().catalog("catalogitems", CatalogProbe.catalogItems(loaded));
         if (plan.scenario.equals("jetpacks")) {
-            new CreativeSearch().catalog("jetpacks", org.siu.fixture.JetpackFlight.items(ReferenceLoader.FABRIC));
+            var catalog = new CreativeSearch();
+            if (ReferenceLoader.FABRIC) catalog.unregisteredJetpackTab();
+            else catalog.catalog("jetpacks", org.siu.fixture.JetpackFlight.items(false));
             new org.siu.fixture.JetpackFlight(ReferenceLoader.FABRIC,
                     (name, start, ready, verify, ticks) -> steps.add(new Step(name, start, ready, ticks, verify)),
                     () -> Client.screen(mc, new InventoryScreen(mc.player)), () -> Client.screen(mc) instanceof InventoryScreen,
@@ -5292,6 +5294,40 @@ final class NativeReference {
     }
 
     private final class CreativeSearch {
+        // Fabric 0.4.7 has an item registry entry but never registers its Creative group.
+        // Prove both omissions and use the server-granted variant for the native equipment baseline.
+        private void unregisteredJetpackTab() {
+            String id = "iron-jetpacks:creative_jetpack";
+            steps.add(new Step("jet-grant", () -> server(p -> {
+                var item = Client.item(id);
+                require(id.equals(String.valueOf(BuiltInRegistries.ITEM.getKey(item))), "Missing " + id);
+                p.getInventory().setItem(0, new ItemStack(item));
+            }), () -> pending.isDone() && mc.player.getInventory().getItem(0).is(Client.item(id)), 6, () -> {}));
+            new TooltipsProbe().openCreative();
+            steps.add(new Step("jet-category", () -> {}, () -> true, 6, () -> {
+                var sample = org.siu.fixture.JetpackFlight.items(true).get(0);
+                require(BuiltInRegistries.CREATIVE_MODE_TAB.stream().flatMap(t -> t.getDisplayItems().stream())
+                        .noneMatch(sample::belongs), "The native port now publishes its items");
+                capture("jet-category", "");
+            }));
+            steps.add(new Step("jet-tab", () -> Client.click(containerScreen(), 178, -14),
+                    () -> search() != null, 5, () -> {}));
+            steps.add(new Step("jet-search", () -> {
+                if (!search().isFocused()) CreativeInput.clickSearch(containerScreen(), plan.minecraft, search(), false);
+                CreativeInput.type(containerScreen(), "creative jetpack", CreativeInput.classic(plan.minecraft));
+            }, () -> "creative jetpack".equals(search().getValue())
+                    && !containerScreen().getMenu().getSlot(0).hasItem(), 8, () -> capture("jet-search", "")));
+            steps.add(new Step("jet-placed", () -> {
+                var slot = containerScreen().getMenu().getSlot(45);
+                Client.hover(mc, containerScreen(), slot.x + 8, slot.y + 8);
+            }, () -> containerScreen().getMenu().getSlot(45).getItem().is(Client.item(id))
+                    && screenField(containerScreen(), "hoveredSlot") == containerScreen().getMenu().getSlot(45),
+                    10, () -> capture("jet-placed", "")));
+            close("jetpacks", false);
+            steps.add(new Step("jetpacks-reset", () -> server(p -> p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL)),
+                    () -> !mc.player.isCreative() && mc.player.inventoryMenu.getCarried().isEmpty(), 8, () -> {}));
+        }
+
         private void catalog(String label, List<CatalogProbe> probes) {
             boolean transfer = label.equals("building") || label.equals("catalogitems") || label.equals("glassbrush")
                     || label.equals("itemtabs") || label.equals("minerals") || label.equals("essences") || label.equals("jetpacks") || label.equals("variants");
