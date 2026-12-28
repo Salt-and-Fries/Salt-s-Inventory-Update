@@ -98,7 +98,11 @@ class FrameReview {
                     : files.contains("eio-big_item_filter.png")
                         && label.matches("eio-(basic|advanced|big|big_advanced|limited)_(item|fluid|chemical|soul)_filter(-loaded)?");
             boolean frequency = label.matches("ender-(item|fluid)(-(personal-|team-)?(edit|reopen)|-handoff)?");
+            boolean jeiTab = files.contains("tabs-profession.png") && label.startsWith("tabs-") && !label.equals("tabs-craft");
             if (!Files.isRegularFile(left) || !Files.isRegularFile(right)) {
+                if (jeiTab && !(label.equals("tabs-grow") && Files.isRegularFile(right)
+                        && Files.exists(REPORT.resolve("breeding-legacy.txt"))))
+                    missing.add(label + " is missing its paired recipe capture");
                 notes.append(label).append(Files.isRegularFile(left) ? ",original only\n" : ",desktop only\n");
                 if (label.startsWith("particle-") || label.startsWith("shatter-") || label.startsWith("tiny-")
                         || options || catalog || scoped || attachment || solidifier || coffee || water || xyTank || foundry || drawer || furnace || transferLabel || industrial || sushi || mystical || pipe || fluxName || chargingPort || requester || frequency || enderRows || ioScene || miner || moddedConduit || label.startsWith("cloud-") || create != null || label.equals("crashed-ship")
@@ -118,6 +122,7 @@ class FrameReview {
             if (a == null || b == null || a.getWidth() != b.getWidth() || a.getHeight() != b.getHeight())
                 throw new IOException("Incomparable captures for " + label);
             var observation = "paired";
+            if (jeiTab) observation = compareJeiTab(label, a, b, missing);
             if (label.startsWith("binder-")) observation = compareBinder(label, a, b);
             if (label.startsWith("particle-")) {
                 boolean legacyPanel = label.equals("particle-screen") && files.contains("particle-pause.png");
@@ -553,6 +558,43 @@ class FrameReview {
         if (changed == 0) return " unchanged";
         return " lightened=" + lightened + "/" + changed
             + (lightened == 0 ? "" : " sampled #%06x to #%06x".formatted(before, after));
+    }
+
+    private static String compareJeiTab(String label, BufferedImage a, BufferedImage b, java.util.List<String> missing)
+            throws IOException {
+        if (a.getWidth() != 1280 || a.getHeight() != 900)
+            throw new IOException("JEI add-on evidence requires the hosted scale-2 capture");
+        if (label.equals("tabs-sent")) {
+            // Input planks cycle independently. The arrow and crafting table result must not.
+            int changed = differences(a, b, 128, 704, 120, 104, 0, 0);
+            if (changed != 0 || recipeColors(b, 198, 734, 48, 48).size() < 8)
+                missing.add("Missing or changed shared crafting result");
+            return "chat arrow and output changed pixels " + changed;
+        }
+        // The original view is centered. SIU puts the same category title above the right-hand recipe pane.
+        int letters = 0, changed = 0;
+        for (int y = 142; y < 164; y++) for (int x = 488; x < 792; x++) {
+            boolean original = (a.getRGB(x, y) & 0xffffff) == 0xffffff;
+            boolean desktop = (b.getRGB(x + 410, y - 26) & 0xffffff) == 0xffffff;
+            if (original) letters++;
+            if (original != desktop) changed++;
+        }
+        if (letters < 80 || changed != 0) missing.add(label + " category ink " + letters + " changed " + changed);
+        // Poses, cycling inputs, and popup anchors vary. Require shared colored art in the recipe itself.
+        var colors = recipeColors(a, 462, 204, 356, 160);
+        colors.retainAll(recipeColors(b, 852, 152, 354, 196));
+        if (colors.size() < 3) missing.add(label + " missing original recipe art");
+        return "title ink " + letters + " changed " + changed + " matching recipe colors " + colors.size();
+    }
+
+    private static java.util.Set<Integer> recipeColors(BufferedImage image, int x, int y, int w, int h) {
+        var colors = new java.util.HashSet<Integer>();
+        for (int v = y; v < y + h; v++) for (int u = x; u < x + w; u++) {
+            int pixel = image.getRGB(u, v);
+            int r = pixel >> 16 & 255, g = pixel >> 8 & 255, b = pixel & 255;
+            if (Math.max(Math.abs(r - g), Math.abs(g - b)) >= 10) colors.add(pixel);
+        }
+        return colors;
     }
 
     static String compareOverlay(BufferedImage a, BufferedImage b) throws IOException {

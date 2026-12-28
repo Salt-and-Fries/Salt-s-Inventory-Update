@@ -216,6 +216,8 @@ def main(profile):
         if not any(r["name"] == "options-drops-title" and r["status"] == "PASS" for r in checks):
             raise ValueError("Missing rendered Cloth configuration title check")
         (report / "drops-title.txt").write_text("Get It Together, Drops!", encoding="ascii")
+    if original["profile"] in ("jeitabs-1.20.1", "jeitabs-1.20.1-fabric", "jeitabs-1.21.1-fabric"):
+        (report / "breeding-legacy.txt").write_text("Upstream preview click rejected\n", encoding="ascii")
     if original["profile"] == "libhooks-26.1.2-fabric" and original["expected"]["shatterlib"] == "0.7.0.2+26.1.2":
         (report / "shatter-missing-hook.txt").write_text("Upstream injection misses extractGui\n", encoding="ascii")
     if original["profile"].startswith("cloudglass-"):

@@ -18,7 +18,7 @@ the real Forge and ATM10 consumers ([52104982494](https://github.com/Salt-and-Fr
 | 1.20.1 Fabric | 0.5.0.2 | See below | [52219787920](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52219787920) | No particle or editor API |
 | 1.21.1 Fabric | 0.6.3.3 | [52220707322](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52220707322) | [52220703616](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52220703616) | [52221592682](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52221592682) |
 | 1.21.11 Fabric | 0.6.0.9 | [52220477793](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52220477793) | [52220474168](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52220474168) | [52221596507](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52221596507) |
-| 26.1.2 Fabric | 0.7.0.2 | [52220456170](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52220456170) | [52221565922](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52221565922) | [52222170178](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52222170178) |
+| 26.1.2 Fabric | 0.7.0.2 | [52220456170](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52220456170) | [52223682964](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52223682964) | [52224806441](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52224806441) |
 | 26.2 Fabric | 0.7.0-beta.1 | [52220463118](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52220463118) | [52220459760](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52220459760) | [52221600695](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52221600695) |
 | 26.3 Fabric | 0.7.0-beta.6 | [52220434418](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52220434418) | [52220430932](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52220430932) | [52221604379](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52221604379) |
 
@@ -55,8 +55,11 @@ release. NeoForge provides a separate publisher event.
 [The Fabric hook](../../compatibility/shatterlib/src/fabric/java/com/salts_inventory_update/compat/ShatterParticles.java) registers the public screen particle
 renderer through Fabric's after-extract event only for this build. It leaves
 ticks, HUD rendering and cleanup alone. The repaired screen has the exact
-480-pixel footprint of the working original HUD. [52221569515](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52221569515) checks the same
-Compatibility build without ShatterLib.
+480-pixel footprint of the working original HUD. [52221569515](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52221569515) checked the initial
+hook without ShatterLib. A subsequent NeoForge compile ([52222501066](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52222501066)) exposed
+that the build includes the Fabric source tree. The hook now lives in an
+explicitly Fabric-only directory. The table records the repeat Fabric run,
+and [52223711676](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52223711676) confirms the 26.1.2 NeoForge client loads without ShatterLib.
 
 ## Configuration screens
 

@@ -1698,6 +1698,9 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
             required.update(("tabs-craft-recipe", "tabs-craft-clearance", "tabs-craft-server"))
             frames.update(views)
             required.update(key + suffix for key in views for suffix in ("-recipe", "-clearance", "-server"))
+            if "tabs-template" in views:
+                frames.add("tabs-trimmed")
+                required.update(f"tabs-trim-{i}-{action}" for i in range(5) for action in ("next", "back"))
             if "tabs-share" in views:
                 frames.add("tabs-sent")
                 required.update(("tabs-cancel", "tabs-delivered"))

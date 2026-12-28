@@ -2300,7 +2300,10 @@ def verify(plan, expected, output):
         required.update(client.editors.screens(plan["minecraft"], "fabricloader" in expected))
     elif plan["scenario"] == "jeitabs":
         pages = client.jeitabs.views(plan["minecraft"], "fabric" if "fabricloader" in expected else "native")
-        controls = {"tabs-adjust"} if plan["minecraft"] == "1.20.1" else {"tabs-adjust", "tabs-grow"}
+        rejected = plan["minecraft"] == "1.20.1" or (plan["minecraft"] == "1.21.1" and "fabricloader" in expected)
+        controls = {"tabs-adjust"} if rejected else {"tabs-adjust", "tabs-grow"}
+        if "tabs-template" in pages:
+            controls.add("tabs-trimmed")
         required.update(dict.fromkeys(pages | controls, "mezz.jei.gui.recipes.RecipesGui"))
         if "tabs-share" in pages:
             required["tabs-sent"] = ""

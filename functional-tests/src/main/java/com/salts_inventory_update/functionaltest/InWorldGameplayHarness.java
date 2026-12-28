@@ -10820,8 +10820,8 @@ public final class InWorldGameplayHarness {
             }
         }, 8);
         if (page == JeiTabs.CRAFT) RecipePreferences.schedule();
-        if (page == JeiTabs.BREED) {
-            new org.siu.fixture.BreedingControls().schedule(InWorldGameplayHarness::add, () -> {
+        if (page == JeiTabs.BREED || page == JeiTabs.TEMPLATE) {
+            page.controls(InWorldGameplayHarness::add, () -> {
                 var window = windowKind("JEI");
                 var category = call(screen(), "selectedRecipeBrowserCategory", window);
                 var rows = (List<?>) call(screen(), "visibleJeiRecipePlacements", window, category);

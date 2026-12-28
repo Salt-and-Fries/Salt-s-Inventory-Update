@@ -5,6 +5,9 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.function.BiConsumer;
+import java.util.function.Consumer;
+import java.util.function.Supplier;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
 
@@ -56,6 +59,43 @@ public enum JeiTabs {
         } catch (ReflectiveOperationException error) {
             throw new IllegalStateException("Could not send JEI lookup for " + label, error);
         }
+    }
+
+    public void controls(HostedSteps steps, Supplier<Object> layout, BiConsumer<Integer, Integer> click,
+                         Consumer<String> capture) {
+        if (this == BREED) new BreedingControls().schedule(steps, layout, click, capture);
+        if (this != TEMPLATE) return;
+
+        int[] expected = new int[5];
+        steps.add("tabs-trim-start", () -> {
+            var recipe = WorkshopFixture.read(layout.get(), "getRecipe");
+            System.arraycopy(selection(recipe), 0, expected, 0, expected.length);
+        }, () -> true, () -> {}, 2);
+        // The publisher registers a left/right pair per equipment slot, then the trim material.
+        for (int direction : new int[] {1, -1}) for (int row = 0; row < expected.length; row++) {
+            int index = row;
+            String name = "tabs-trim-" + index + (direction == 1 ? "-next" : "-back");
+            steps.add(name, () -> {
+                var current = layout.get();
+                var handlers = (List<?>) WorkshopFixture.member(WorkshopFixture.read(current, "getInputHandler"), "inputHandlers");
+                var buttons = handlers.stream().filter(h -> h.getClass().getName().equals(owner + "$ClickHandler")).toList();
+                if (buttons.size() != 10) throw new IllegalStateException("Unexpected trim controls " + buttons);
+                Object button = buttons.get(index * 2 + (direction == 1 ? 1 : 0));
+                var area = (net.minecraft.client.gui.navigation.ScreenRectangle) WorkshopFixture.member(button, "area");
+                Object origin = WorkshopFixture.read(current, "getRect");
+                expected[index] += direction;
+                click.accept((int) WorkshopFixture.read(origin, "getX") + area.left() + area.width() / 2,
+                        (int) WorkshopFixture.read(origin, "getY") + area.top() + area.height() / 2);
+            }, () -> java.util.Arrays.equals(expected, selection(WorkshopFixture.read(layout.get(), "getRecipe"))), () -> {
+                if (index == 4 && direction == 1) capture.accept("tabs-trimmed");
+            }, 6);
+        }
+    }
+
+    private static int[] selection(Object recipe) {
+        var selected = java.util.Arrays.copyOf((int[]) WorkshopFixture.read(recipe, "getArmorIndex"), 5);
+        selected[4] = (int) WorkshopFixture.read(recipe, "getColorIndex");
+        return selected;
     }
 
     public static boolean inChat() {
