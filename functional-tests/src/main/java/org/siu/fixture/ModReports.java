@@ -1,6 +1,8 @@
 package org.siu.fixture;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import java.util.function.Consumer;
+import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
 
 /** Exercise publisher commands through Minecraft's chat field, including reversible HUD state. */
@@ -30,6 +32,31 @@ public record ModReports(String version, boolean fabric) {
         // The packet changes the HUD independently of chat feedback.
         query.accept(new PackChat(version, "report-" + action, "simplebackups", "/simplebackups backup " + action, (Component) null));
         steps.add(name, () -> {}, () -> paused() == pause, () -> frame.accept(name), 10);
+        // Forge 1.20.1 and NeoForge 1.21.1 draw this warning on the debug text event.
+        if (CreativeInput.classic(version)) {
+            steps.add(name + "-debug", ModReports::pressDebug, () -> debugVisible() && paused() == pause,
+                    () -> frame.accept(name + "-debug"), 12);
+            steps.add(name + "-hide", ModReports::pressDebug, () -> !debugVisible() && paused() == pause, () -> {}, 6);
+        }
+    }
+
+    private static void pressDebug() {
+        int f3 = InputConstants.getKey("key.keyboard.f3").getValue();
+        try {
+            try {
+                HostedInput.hold(f3, true);
+            } finally {
+                HostedInput.hold(f3, false);
+            }
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Could not press F3", failure);
+        }
+    }
+
+    private boolean debugVisible() {
+        var client = Minecraft.getInstance();
+        if (version.equals("1.20.1")) return (boolean) WorkshopFixture.member(client.options, "renderDebug");
+        return (boolean) WorkshopFixture.read(WorkshopFixture.read(client, "getDebugOverlay"), "showDebugScreen");
     }
 
     private static boolean paused() {

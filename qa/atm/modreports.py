@@ -41,6 +41,10 @@ def coverage(mc, loader):
     if "simplebackups" in mods:
         frames.update({"report-paused": "", "report-resumed": ""})
         checks.update(("report-paused", "report-resumed"))
+        if mc in ("1.20.1", "1.21.1"):
+            for state in ("report-paused", "report-resumed"):
+                frames[state + "-debug"] = ""
+                checks.update((state + "-debug", state + "-hide"))
     return frames, checks
 
 
