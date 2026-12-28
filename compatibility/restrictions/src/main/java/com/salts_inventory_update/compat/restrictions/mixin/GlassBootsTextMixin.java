@@ -9,9 +9,10 @@ import org.spongepowered.asm.mixin.injection.ModifyArg;
 /** Both published tooltips request an absent gold line. Keep user language packs in control. */
 @Mixin(ClientLanguage.class)
 abstract class GlassBootsTextMixin {
+    // First copy is the plain language table. NeoForge also freezes a separate rich Component table.
     @ModifyArg(method = "loadFrom", at = @At(value = "INVOKE",
             target = "Lcom/google/common/collect/ImmutableMap;copyOf(Ljava/util/Map;)Lcom/google/common/collect/ImmutableMap;",
-            remap = false), index = 0)
+            ordinal = 0, remap = false), index = 0)
     private static Map<String, String> siu$glassBoots(Map<String, String> translations) {
         translations.replace("message.restrictions.glassboots.header",
                 "If you were these boots the Attractor, Pusher and One Way will have no effect on you",
