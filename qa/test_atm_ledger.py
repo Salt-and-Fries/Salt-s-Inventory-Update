@@ -48,6 +48,8 @@ class AtmLedgerTest(unittest.TestCase):
                         self.assertIn(extra, names["sodium_extra"])
 
     def test_shared_editor_actions_match_the_selected_loader_and_controls(self):
+        self.assertIn(client.editors.OPENGL, reference.PROFILES)
+        self.assertEqual(client.scenario_for(client.editors.OPENGL), "editors")
         for mc in client.editors.PROFILES:
             for fabric in (False, True):
                 with self.subTest(version=mc, fabric=fabric):
@@ -56,6 +58,7 @@ class AtmLedgerTest(unittest.TestCase):
                     self.assertTrue(set(views) <= checks)
                     self.assertTrue({label + "-native" for label in views} <= checks)
                     self.assertEqual("editor-refresh" in views, mc.startswith("26."))
+                    self.assertEqual("editor-stream" in views, not fabric and mc == "26.3")
                     self.assertEqual("editor-scroll-back" in checks, fabric and mc != "1.20.1")
                     self.assertEqual("editor-increment" in checks, mc in ("1.20.1", "1.21.1"))
                     for link in ("editor-discord", "editor-patreon"):

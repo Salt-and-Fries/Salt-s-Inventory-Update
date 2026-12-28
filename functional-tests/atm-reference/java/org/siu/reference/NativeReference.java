@@ -2065,7 +2065,10 @@ final class NativeReference {
             new org.siu.fixture.LibraryEditors(plan.minecraft, ReferenceLoader.FABRIC,
                     () -> Client.screen(mc), view -> Client.screen(mc, view)).schedule(
                     (name, start, ready, verify, ticks) -> steps.add(new Step(name, start, ready, ticks, verify)),
-                    name -> captureStandalone(name, "editors"));
+                    name -> {
+                        if (name.equals("editor-stream")) worldFrame(name);
+                        else captureStandalone(name, "editors");
+                    });
         }
 
         void fzzy() {

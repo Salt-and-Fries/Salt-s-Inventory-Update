@@ -2,14 +2,24 @@
 from . import building, catalogfiles, fabric, villages
 
 PROFILES = building.PROFILES
+OPENGL = "editorsgl-26.3"
 FRAMES = {"editor-packs"}
 CHECKS = {"editor-parent", "editor-packs", "editor-packs-native", "editor-packs-close", "editor-exit"}
+
+
+def verify_backend(profile, log):
+    if profile == OPENGL:
+        with log.open(encoding="utf8", errors="replace") as lines:
+            if not any("Using graphics backend OpenGL" in line for line in lines):
+                raise RuntimeError("The original shader comparison requires OpenGL")
 
 
 def screens(mc, fabric_loader):
     result = {"editor-packs": "net.minecraft.client.gui.screens.packs.PackSelectionScreen"}
     if mc.startswith("26."):
         result["editor-refresh"] = result["editor-packs"]
+        if not fabric_loader and mc == "26.3":
+            result["editor-stream"] = ""
         if not fabric_loader:
             result["editor-particles"] = "net.neoforged.neoforge.client.gui.ConfigurationScreen"
     if mc in ("1.20.1", "1.21.1") or fabric_loader:

@@ -18,6 +18,7 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.packs.PackSelectionScreen;
 import net.minecraft.client.gui.screens.packs.TransferableSelectionList;
 import net.minecraft.network.chat.Component;
+import net.minecraft.world.phys.Vec3;
 
 /** Open library editors through their real loader factories and inspect the live settings. */
 public final class LibraryEditors {
@@ -39,7 +40,28 @@ public final class LibraryEditors {
         this.show = show;
     }
 
+    private void stream() {
+        // Aim a bright stream across the field of view, away from the hotbar and crosshair.
+        var look = mc.player.getLookAngle();
+        var right = look.cross(new Vec3(0, 1, 0)).normalize();
+        var center = mc.player.getEyePosition().add(look.scale(3)).add(0, 0.45, 0);
+        var from = center.add(right.scale(-2));
+        var to = center.add(right.scale(2));
+        try {
+            var streams = Class.forName("com.klikli_dev.magicparticleslib.premade.particle.essentiastream.EssentiaStreams");
+            streams.getMethod("spawn", net.minecraft.client.multiplayer.ClientLevel.class, Vec3.class, Vec3.class,
+                    int.class, float.class, int.class, int.class, float.class)
+                    .invoke(null, mc.level, from, to, 0xff22ee, 0.18f, 30, 28, 0.5f);
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot display the publisher's essentia stream", failure);
+        }
+    }
+
     public void schedule(HostedSteps steps, Consumer<String> capture) {
+        if (!fabric && version.equals("26.3")) {
+            steps.add("editor-stream", this::stream, () -> active.get() == null,
+                    () -> capture.accept("editor-stream"), 12);
+        }
         steps.add("editor-parent", () -> {
             parent = new PauseScreen(true);
             show.accept(parent);

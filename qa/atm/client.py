@@ -160,7 +160,7 @@ LIBRARY_PROFILES = {"connectoraudit-26.1.2": "connector",
                     **dict.fromkeys(sorted(relics.ADDONS), "relics"),
                     **{f"idnetlibs-{mc}": "idnet" for mc in idnet.cyclops.AUDITED},
                     **{f"theurgygui-{mc}": "theurgy" for mc in theurgy.STANDALONE}}
-PROFILES = (*fabric.PROFILES, *LIBRARY_PROFILES, "atm10-client", "atm11-client", "mekanism-1.20.1", "mekjei-1.20.1", "mekdevices-1.20.1",
+PROFILES = (*fabric.PROFILES, *LIBRARY_PROFILES, editors.OPENGL, "atm10-client", "atm11-client", "mekanism-1.20.1", "mekjei-1.20.1", "mekdevices-1.20.1",
             "mekanism-1.21.1", "mekdevices-1.21.1", "refined-1.21.1", "refined-26.1.2",
             "rsgear-1.21.1", "rsgear-26.1.2", "rstypes-1.21.1", "rstypes-26.1.2",
             "rstiers-1.20.1", "rstiers-1.21.1", "rstiers-26.1.2",
@@ -238,6 +238,8 @@ def loader_for(version):
 
 
 def scenario_for(profile):
+    if profile == editors.OPENGL:
+        return "editors"
     if profile in LIBRARY_PROFILES:
         return LIBRARY_PROFILES[profile]
     if profile == compasses.SAVED:
@@ -257,6 +259,10 @@ def prepare(profile, directory, *, reference=False):
     staging = directory / "staging.json"
     pack.hosted_paths(game, staging)
     directory.mkdir(parents=True, exist_ok=True)
+    if profile == editors.OPENGL:
+        # SDL's GLX visual request fails on the hosted Xvfb screen. Keep the
+        # normal 26.3 profile independent so it can still exercise Vulkan.
+        os.environ["SDL_VIDEO_FORCE_EGL"] = "1"
     if scenario == "scriptponder":
         scriptponder.configure(game)
     if scenario == "advancements":
@@ -3336,6 +3342,7 @@ def launch(profile):
     ]
     try:
         run_client(command, log)
+        editors.verify_backend(profile, log)
         with log.open(encoding="utf8", errors="replace") as stream:
             complete = False
             for line in stream:
