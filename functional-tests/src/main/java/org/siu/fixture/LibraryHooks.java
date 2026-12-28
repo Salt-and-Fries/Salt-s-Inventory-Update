@@ -122,6 +122,15 @@ public final class LibraryHooks {
             steps.add("poly-pressed", () -> HostedInput.click(screen(), version, x, y),
                     () -> clicks == 1, () -> capture.accept("poly-pressed"), 5);
             steps.add("poly-close", LibraryHooks.this::escape, () -> active.get() == null && clicks == 1, () -> {}, 6);
+            if (version.equals("1.21.1")) {
+                // OctoLib hooks Screen.render. PolyLib replaces that method entirely on this release.
+                steps.add("particle-pause", () -> {
+                    show.accept(new PauseScreen(true));
+                    particles.emit(screen());
+                }, () -> screen() instanceof PauseScreen && particles.rendering(),
+                        () -> capture.accept("particle-pause"), 8);
+                steps.add("particle-back", LibraryHooks.this::escape, () -> active.get() == null, () -> {}, 6);
+            }
             if (!version.equals("1.20.1")) {
                 steps.add("particle-hud", () -> particles.emit(null), () -> active.get() == null && particles.rendering(),
                         () -> capture.accept("particle-hud"), 6);

@@ -21,6 +21,8 @@ def screens(mc, fabric_loader):
     result = dict.fromkeys(FRAMES, POLY)
     if mc != "1.20.1":
         result.update({"particle-screen": POLY, "particle-hud": "", "particle-expired": ""})
+    if mc == "1.21.1":
+        result["particle-pause"] = PAUSE
     if mc.startswith("26."):
         result.update({"shatter-settings": SHATTER + "ConfigScreen", "shatter-search": SHATTER + "ConfigScreen",
                        "shatter-sidebar": SHATTER + "MultipleConfigScreen"})
@@ -43,6 +45,8 @@ def screens(mc, fabric_loader):
 def checks(mc, fabric_loader):
     views = screens(mc, fabric_loader)
     result = set(views) | {name + "-native" for name in views}
+    if "particle-pause" in views:
+        result.add("particle-back")
     if "shatter-settings" in views:
         result.update(("shatter-parent", "shatter-next", "shatter-clear", "shatter-blur", "shatter-back",
                        "shatter-return", "shatter-world"))

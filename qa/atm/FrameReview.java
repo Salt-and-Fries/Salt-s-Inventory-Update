@@ -100,7 +100,8 @@ class FrameReview {
             boolean frequency = label.matches("ender-(item|fluid)(-(personal-|team-)?(edit|reopen)|-handoff)?");
             if (!Files.isRegularFile(left) || !Files.isRegularFile(right)) {
                 notes.append(label).append(Files.isRegularFile(left) ? ",original only\n" : ",desktop only\n");
-                if (options || catalog || scoped || attachment || solidifier || coffee || water || xyTank || foundry || drawer || furnace || transferLabel || industrial || sushi || mystical || pipe || fluxName || chargingPort || requester || frequency || enderRows || ioScene || miner || moddedConduit || label.startsWith("cloud-") || create != null || label.equals("crashed-ship")
+                if (label.startsWith("particle-") || label.startsWith("shatter-") || label.startsWith("tiny-")
+                        || options || catalog || scoped || attachment || solidifier || coffee || water || xyTank || foundry || drawer || furnace || transferLabel || industrial || sushi || mystical || pipe || fluxName || chargingPort || requester || frequency || enderRows || ioScene || miner || moddedConduit || label.startsWith("cloud-") || create != null || label.equals("crashed-ship")
                         || label.startsWith("energy-") || label.startsWith("collector-")
                         || label.startsWith("rf-") || refinedGrid(label) || belt || shellWheel || dyson || laserPage || label.startsWith("laser-node")
                         || shelf || colony || ars || magica || relicHint || jewelry || astral || vest || aura || station || boat || meter || torch || room || pylon || pocket || starlight || coven || label.startsWith("occnet-order")
@@ -118,6 +119,21 @@ class FrameReview {
                 throw new IOException("Incomparable captures for " + label);
             var observation = "paired";
             if (label.startsWith("binder-")) observation = compareBinder(label, a, b);
+            if (label.startsWith("particle-")) {
+                boolean legacyPanel = label.equals("particle-screen") && files.contains("particle-pause.png");
+                boolean expected = !legacyPanel && !label.equals("particle-expired");
+                var original = diamondParticle(a);
+                var desktop = diamondParticle(b);
+                if (!original.equals(desktop) || (expected ? original.cardinality() < 80 : !original.isEmpty()))
+                    missing.add(label + " particle footprint or lifetime incorrect");
+                observation = "diamond pixels " + original.cardinality() + " / " + desktop.cardinality();
+            }
+            if (label.startsWith("shatter-")) {
+                // The text caret blinks independently. Compare the field list and the two navigation buttons.
+                int delta = differences(a, b, 0, 60, 1280, 500, 0, 0) + differences(a, b, 1208, 12, 68, 36, 0, 0);
+                if (delta != 0) missing.add(label + " changed settings or navigation buttons");
+                observation = "changed settings pixels " + delta;
+            }
             if (label.startsWith("tiny-")) {
                 int original = goldFace(a, label);
                 int desktop = goldFace(b, label);
@@ -588,6 +604,15 @@ class FrameReview {
                 + differences(a, b, 652, 854, 370, 28, 0, 0);      // save
         if (changes != 0) throw new IOException("Cloth control pixels changed " + changes);
         return " title " + key.cardinality() + " to " + title.cardinality() + " changed control pixels " + changes;
+    }
+
+    private static java.util.BitSet diamondParticle(BufferedImage frame) {
+        var pixels = new java.util.BitSet(32 * 32);
+        for (int y = 104; y < 136; y++) for (int x = 80; x < 112; x++) {
+            int rgb = frame.getRGB(x, y);
+            if ((rgb >> 8 & 255) > 220 && (rgb & 255) > 210) pixels.set((y - 104) * 32 + x - 80);
+        }
+        return pixels;
     }
 
     private static int goldFace(BufferedImage frame, String label) throws IOException {
