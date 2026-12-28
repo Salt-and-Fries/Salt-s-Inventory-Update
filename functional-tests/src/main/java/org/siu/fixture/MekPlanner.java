@@ -15,6 +15,7 @@ final class MekPlanner {
     private Screen parent;
     private int width;
     private float rotation;
+    private int layers;
 
     MekPlanner(String version, Supplier<Object> layout, Supplier<Screen> screen) {
         this.version = version;
@@ -38,17 +39,31 @@ final class MekPlanner {
                 () -> screen.get() != null && screen.get().getClass().getName().equals(
                         "giselle.jei_mekanism_multiblocks.client.gui.PreviewScreen"),
                 () -> capture.accept("plan-preview"), 10);
+        steps.add("plan-block", () -> {
+            var preview = screen.get();
+            HostedInput.moveWindow(mc, version, preview.width / 2., preview.height / 2.);
+        }, () -> WorkshopFixture.member(screen.get(), "hit") instanceof net.minecraft.world.phys.BlockHitResult hit
+                && hit.getType() == net.minecraft.world.phys.HitResult.Type.BLOCK, () -> capture.accept("plan-block"), 8);
         steps.add("plan-rotate", () -> {
             var preview = screen.get();
             rotation = rotation();
             int x = preview.width / 2, y = preview.height / 2;
             HostedInput.drag(preview, version, x, y, x + 41, y - 15);
         }, () -> rotation() != rotation, () -> capture.accept("plan-rotate"), 7);
+        steps.add("plan-layer", () -> {
+            layers = layers();
+            var slider = (AbstractWidget) WorkshopFixture.member(screen.get(), "renderHeightSilder");
+            var minus = (AbstractWidget) WorkshopFixture.read(slider, "getMinusButton");
+            HostedInput.clickWindow(mc, version, slider.getX() + minus.getX() + minus.getWidth() / 2.,
+                    slider.getY() + minus.getY() + minus.getHeight() / 2.);
+        }, () -> layers() == layers - 1, () -> capture.accept("plan-layer"), 8);
         steps.add("plan-reset", () -> {
             var button = (AbstractWidget) WorkshopFixture.member(screen.get(), "resetButton");
             HostedInput.clickWindow(mc, version, button.getX() + button.getWidth() / 2.,
                     button.getY() + button.getHeight() / 2.);
-        }, () -> rotation() == rotation, () -> capture.accept("plan-reset"), 8);
+        }, this::reset, () -> capture.accept("plan-reset"), 8);
+        steps.add("plan-home", () -> HostedInput.moveWindow(mc, version, 5, 5),
+                this::reset, () -> capture.accept("plan-home"), 8);
         steps.add("plan-return", () -> screen.get().onClose(),
                 () -> screen.get() == parent && width() == width + 1 && widget("costsList").visible, () -> {}, 8);
         steps.add("plan-restored", () -> adjust("getMinusButton"), () -> width() == width,
@@ -58,6 +73,12 @@ final class MekPlanner {
     private int width() {
         return (int) WorkshopFixture.read(WorkshopFixture.read(layout.get(), "getRecipe"), "getDimensionWidth");
     }
+
+    private int layers() {
+        return (int) WorkshopFixture.read(WorkshopFixture.member(screen.get(), "level"), "getRenderHeight");
+    }
+
+    private boolean reset() { return rotation() == rotation && layers() == layers; }
 
     private float rotation() { return (float) WorkshopFixture.member(screen.get(), "rotationY"); }
 

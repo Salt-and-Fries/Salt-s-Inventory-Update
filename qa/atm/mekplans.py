@@ -4,7 +4,7 @@ from . import catalogfiles, fabric, forge, jeitabs, mekanism, pack
 PROFILES = ("1.20.1", "1.21.1")
 PAGES = {"tabs-" + name for name in ("tank", "matrix", "boiler", "evaporation", "sps", "lasers",
                                      "turbine", "fission", "fusion")}
-PREVIEW = {"plan-preview", "plan-rotate", "plan-reset"}
+PREVIEW = {"plan-preview", "plan-block", "plan-rotate", "plan-layer", "plan-reset", "plan-home"}
 WIDGETS = {"plan-results", "plan-wide", "plan-restored"}
 FRAMES = PAGES | WIDGETS | PREVIEW
 CHECKS = {"tabs-close", "plan-costs", "plan-return"} | WIDGETS | PREVIEW | {
