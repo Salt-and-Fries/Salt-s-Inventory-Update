@@ -24,6 +24,41 @@ def pin(fid, path, data):
             "sha512": hashlib.sha512(data).hexdigest()}
 
 
+class PackDelivery(unittest.TestCase):
+    def setUp(self):
+        root = tempfile.TemporaryDirectory()
+        self.addCleanup(root.cleanup)
+        self.mods = Path(root.name) / "mods"
+        self.mods.mkdir()
+        self.delivery = self.mods.parent / "delivery"
+        self.subjects = []
+        for family, artifact in (("core", "salts_inventory_update"), ("compatibility", "salts_inventory_compat"),
+                                 ("mod", "pack_dependency"), ("driver", "test_driver")):
+            name = f"{artifact}-1.21.1-NeoForge-0.1.7.jar"
+            data = family.encode()
+            (self.mods / name).write_bytes(data)
+            self.subjects.append(dict(family=family, filename=name, sha256=hashlib.sha256(data).hexdigest()))
+
+    def test_retains_only_the_tested_pair(self):
+        pack.retain_siu("1.21.1", self.mods, self.subjects, self.delivery)
+        pair = self.subjects[:2]
+        self.assertEqual({path.name for path in self.delivery.iterdir()},
+                         {"SHA256SUMS", *(item["filename"] for item in pair)})
+        self.assertEqual((self.delivery / "SHA256SUMS").read_text().splitlines(),
+                         [item["sha256"] + "  " + item["filename"] for item in pair])
+
+    def test_rejects_changes_after_staging(self):
+        (self.mods / self.subjects[1]["filename"]).write_bytes(b"changed")
+        with self.assertRaisesRegex(pack.StageError, "Changed SIU"):
+            pack.retain_siu("1.21.1", self.mods, self.subjects, self.delivery)
+
+    def test_rejects_substitution_and_wrong_target(self):
+        for name in (self.subjects[2]["filename"], "../wrong.jar", "salts_inventory_update-26.1.2-NeoForge-0.1.7.jar"):
+            with self.subTest(name=name), self.assertRaisesRegex(pack.StageError, "Unexpected SIU"):
+                entries = [dict(self.subjects[0], filename=name), *self.subjects[1:]]
+                pack.retain_siu("1.21.1", self.mods, entries, self.mods.parent / name.split("/")[-1])
+
+
 class EmbeddedReferences(unittest.TestCase):
     def test_separates_definitions_from_nested_callers_and_pack_scripts(self):
         with tempfile.TemporaryDirectory() as root:

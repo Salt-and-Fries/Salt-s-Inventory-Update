@@ -65,6 +65,31 @@ def read_lock(pack):
     return lock
 
 
+def retain_siu(mc, mods, subjects, destination):
+    """Retain only the two verified SIU jars, never a pack dependency or test driver."""
+    hashes = []
+    destination.mkdir(parents=True)
+    for family, artifact in (("core", "salts_inventory_update"), ("compatibility", "salts_inventory_compat")):
+        candidates = [entry for entry in subjects if entry["family"] == family]
+        if len(candidates) != 1:
+            raise StageError(f"Expected one staged SIU {family} jar")
+        subject, = candidates
+        name = subject["filename"]
+        if not re.fullmatch(re.escape(f"{artifact}-{mc}-NeoForge-") + r"[0-9][a-zA-Z0-9.+_-]*\.jar", name):
+            raise StageError(f"Unexpected SIU {family} artifact")
+        source = mods / name
+        if source.is_symlink() or not source.is_file():
+            raise StageError(f"Missing regular SIU {family} jar")
+        copy = destination / name
+        shutil.copyfile(source, copy)
+        with copy.open("rb") as stream:
+            digest = hashlib.file_digest(stream, "sha256").hexdigest()
+        if digest != subject["sha256"]:
+            raise StageError(f"Changed SIU {family} artifact")
+        hashes.append(f"{digest}  {name}\n")
+    (destination / "SHA256SUMS").write_text("".join(hashes), encoding="ascii", newline="\n")
+
+
 class CdnRedirect(HTTPRedirectHandler):
     def redirect_request(self, req, fp, code, msg, headers, newurl):
         url = urlsplit(newurl)

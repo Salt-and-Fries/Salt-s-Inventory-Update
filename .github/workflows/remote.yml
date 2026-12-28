@@ -121,6 +121,15 @@ jobs:
           else
             bash .github/ci/with-display.sh python -B -m qa.atm.client -- "$PROFILE"
           fi
+      - name: Retain the two installed SIU jars from a passing full pack
+        if: ${{ success() && (inputs.profile == 'atm10-client' || inputs.profile == 'atm11-client') }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: siu-${{ inputs.profile }}-${{ github.sha }}-${{ github.run_attempt }}
+          path: build/atm-delivery/
+          if-no-files-found: error
+          retention-days: 14
+          compression-level: 0
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         if: always() && !cancelled()
         with:

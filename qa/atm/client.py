@@ -3363,6 +3363,9 @@ def launch(profile):
             receipt["savedBiomeCosts"] = compasses.verify_saved(game)
         if scenario in ("atm10", "colorwheel"):
             verify_colorwheel(log)
+        if profile in ("atm10-client", "atm11-client") and not os.environ.get("SIU_PACK_PROFILE"):
+            pack.retain_siu(mc, game / "mods", json.loads((EVIDENCE / "subjects.json").read_bytes()),
+                            ROOT / "build/atm-delivery")
         receipt.update(status="passed", expected=expected, elapsedMs=report["elapsedMs"])
         print(json.dumps(receipt))
         write(EVIDENCE / "run.json", receipt)
