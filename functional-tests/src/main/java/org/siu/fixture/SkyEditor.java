@@ -42,7 +42,16 @@ public final class SkyEditor {
                     () -> current.get() == parent, () -> {}, 6);
             steps.add("sky-config", () -> open.accept(settings()),
                     () -> is("ConfigScreen") && WorkshopFixture.member(screen(), "configInstance") == config,
-                    () -> capture.accept("sky-config"), 12);
+                    () -> {
+                        capture.accept("sky-config");
+                        if (version.equals("1.21.11")) {
+                            String weather = Component.translatable("config.sky_aesthetics.disableCustomWeather").getString();
+                            String skies = Component.translatable("config.sky_aesthetics.disableCustomSkies").getString();
+                            if (!skies.equals("Disable Custom Skies")
+                                    || !weather.equals(reference ? skies : "Disable Custom Weather"))
+                                throw new IllegalStateException("Unexpected sky/weather labels " + skies + " / " + weather);
+                        }
+                    }, 12);
             steps.add("sky-parent", this::escape, () -> current.get() == parent, () -> {}, 6);
             steps.add("sky-back", this::escape, () -> current.get() == null, () -> {}, 6);
         }
