@@ -34,5 +34,6 @@ MixinConfigs: salts_inventory_compat.simplyswords.mixins.json,
  salts_inventory_compat.extended-ae.mixins.json,
  salts_inventory_compat.ae2-legacy-network.mixins.json,
  salts_inventory_compat.fluxnetworks.mixins.json,
+ salts_inventory_compat.borderless.mixins.json,
  salts_inventory_compat.simplebackups.mixins.json
 

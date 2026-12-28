@@ -120,9 +120,48 @@ public final class ModOptions {
             steps.add("display-reopen", () -> open("borderlesswindow"),
                     () -> inEditor() && enabledLabel.equals(toggle().getMessage().getString()),
                     () -> capture.accept("display-reopen"), 10);
+            if (desktop) {
+                steps.add("display-resize", () -> {
+                    click(toggle());
+                    resize(editor.width - 8);
+                    resize(editor.width + 8);
+                }, this::changed, () -> {}, 10);
+                steps.add("display-cancel-resized", this::cancel, this::atParent, () -> {}, 8);
+                steps.add("display-original", () -> open("borderlesswindow"), this::unchanged, () -> {}, 10);
+                steps.add("display-edit", () -> click(toggle()), this::changed, () -> {}, 8);
+                steps.add("display-escape", () -> key(InputConstants.KEY_ESCAPE), this::atParent, () -> {}, 8);
+                steps.add("display-recover", () -> open("borderlesswindow"), this::unchanged, () -> {}, 10);
+                steps.add("display-apply", this::applyChange, this::atParent, () -> {}, 8);
+                steps.add("display-persist", () -> open("borderlesswindow"), this::changed, () -> {}, 10);
+                steps.add("display-restore", this::applyChange, this::atParent, () -> {}, 8);
+                steps.add("display-restored", () -> open("borderlesswindow"), this::unchanged, () -> {}, 10);
+            }
             steps.add("display-reset", this::cancel, this::atParent, () -> {}, 8);
         }
         steps.add("display-world", () -> parent.onClose(), () -> current.get() == null, () -> {}, 6);
+    }
+
+    private boolean changed() { return inEditor() && !enabledLabel.equals(toggle().getMessage().getString()); }
+    private boolean unchanged() { return inEditor() && enabledLabel.equals(toggle().getMessage().getString()); }
+
+    private void resize(int width) {
+        try {
+            if (version.equals("1.21.11")) {
+                Screen.class.getMethod("resize", int.class, int.class).invoke(editor, width, editor.height);
+            } else {
+                Screen.class.getMethod("resize", Minecraft.class, int.class, int.class)
+                        .invoke(editor, Minecraft.getInstance(), width, editor.height);
+            }
+        } catch (ReflectiveOperationException error) {
+            throw new IllegalStateException("Cannot resize the display editor", error);
+        }
+    }
+
+    private void applyChange() {
+        click(toggle());
+        var text = net.minecraft.network.chat.Component.translatable("borderless.config.apply").getString();
+        click(BuildingSettings.widgets(editor).stream().filter(w -> w.getMessage().getString().equals(text))
+                .findFirst().orElseThrow());
     }
 
     private AbstractWidget toggle() {

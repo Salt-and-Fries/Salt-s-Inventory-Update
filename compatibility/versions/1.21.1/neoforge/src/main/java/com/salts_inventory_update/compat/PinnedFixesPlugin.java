@@ -10,6 +10,9 @@ import org.spongepowered.asm.mixin.extensibility.IMixinInfo;
 /** Apply upstream corrections only on releases that reproduce the defect. */
 public final class PinnedFixesPlugin implements IMixinConfigPlugin {
     @Override public boolean shouldApplyMixin(String target, String mixin) {
+        if (mixin.endsWith(".BorderlessScreenMixin"))
+            return target.equals("de.nekeras.borderless.neoforge.client.gui.ConfigScreen")
+                    && installed("borderlesswindow", "1.21.1-1.7.5_1");
         if (mixin.endsWith(".ReactorSnapshotMixin")) return installed("modern_industrialization", "2.5.14");
         if (mixin.endsWith(".DireFuelGaugeMixin") || mixin.endsWith(".DirePotionGaugeMixin"))
             return installed("justdirethings", "1.5.7");

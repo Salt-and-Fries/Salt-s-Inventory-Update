@@ -1720,7 +1720,9 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
             if "display-model" in views:
                 required.update(("display-model-search", "display-model-return"))
             if "display-border" in views:
-                required.update(("display-cancel", "display-reopen", "display-reset"))
+                required.update(("display-cancel", "display-reopen", "display-reset", "display-resize",
+                                 "display-cancel-resized", "display-original", "display-edit", "display-escape",
+                                 "display-recover", "display-apply", "display-persist", "display-restore", "display-restored"))
         if scenario == "modoptions":
             frames.update(modoptions.PREVIEWS)
             if modoptions.has_tiny_screen(mc, loader == "fabric"):
