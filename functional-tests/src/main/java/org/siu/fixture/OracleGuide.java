@@ -29,7 +29,10 @@ public final class OracleGuide {
         steps.add("oracle-guide", () -> binding("ORACLE_WIKI"), () -> is("OracleScreen"),
                 () -> capture.accept("oracle-guide"), 18);
         steps.add("oracle-dismiss", this::escape, () -> current.get() == null, () -> {}, 6);
-        steps.add("oracle-search", () -> binding("ORACLE_SEARCH"),
+        steps.add("oracle-search", () -> {
+            requireIndex();
+            binding("ORACLE_SEARCH");
+        },
                 () -> is("SearchScreen") && (boolean) member(current.get(), "searchReady"), () -> {
                     search = current.get();
                     capture.accept("oracle-search");
@@ -48,6 +51,22 @@ public final class OracleGuide {
                 () -> capture.accept("oracle-back"), 12);
         steps.add("oracle-exit", this::escape, () -> current.get() == null, () -> {}, 8);
         inventory.run();
+    }
+
+    private static void requireIndex() {
+        try {
+            var type = Class.forName("rearth.oracle.SemanticSearch");
+            if (((java.util.concurrent.atomic.AtomicBoolean) type.getField("EMBEDDING_ERRORED").get(null)).get()) {
+                // Oracle records only Throwable.getMessage(), which is null for initializer
+                // errors. Expose the cause in the failed hosted job without mutating its index.
+                Class.forName("ai.djl.huggingface.tokenizers.jni.LibUtils").getMethod("checkStatus").invoke(null);
+                Class.forName("dev.langchain4j.model.embedding.onnx.allminilml6v2q.AllMiniLmL6V2QuantizedEmbeddingModel")
+                        .getConstructor().newInstance();
+                throw new IllegalStateException("Oracle failed while indexing its bundled guide");
+            }
+        } catch (ReflectiveOperationException | LinkageError failure) {
+            throw new IllegalStateException("Cannot initialize Oracle search", failure);
+        }
     }
 
     private void binding(String name) {

@@ -50,7 +50,7 @@ def configure(directory):
         (natives / "libtokenizers.so").write_bytes(jar.read("native/lib/linux-x86_64/cpu/libtokenizers.so"))
     os.environ["JAVA_TOOL_OPTIONS"] = (os.environ.get("JAVA_TOOL_OPTIONS", "")
                                         + f" -Donnxruntime.native.path={natives}").strip()
-    os.environ["RUST_LIBRARY_PATH"] = str(natives)
+    os.environ["RUST_LIBRARY_PATH"] = str(natives / "libtokenizers.so")
     print("Oracle Index fixture uses ONNX Runtime 1.20.0 and DJL tokenizers 0.31.1 Linux libraries")
 
 
