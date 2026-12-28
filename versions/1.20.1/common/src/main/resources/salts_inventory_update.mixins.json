@@ -40,6 +40,7 @@
     "client.AutomaticContainerScreenMixin",
     "client.AutomaticScreenBackgroundMixin",
     "client.CreativeHotbarMixin",
+    "client.DesktopTooltipPositionerMixin",
     "client.CreativeTooltipMixin",
     "client.AutomaticGuiGraphicsMixin",
     "client.AutomaticScrollPanelMixin",

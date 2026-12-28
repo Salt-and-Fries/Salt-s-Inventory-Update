@@ -2791,7 +2791,16 @@ public final class InWorldGameplayHarness {
                 String label = kind + (attempt == 0 ? "-first" : "-reopened");
                 if (kind.equals("character")) {
                     add(label + "-open", () -> { closeWindows(); InventoryDesktopScreen.openOrToggleCharacter(mc); },
-                        () -> windowKind("CHARACTER") != null, () -> activeWindow = windowKind("CHARACTER"), 4);
+                        () -> windowKind("CHARACTER") != null, () -> {
+                            activeWindow = windowKind("CHARACTER");
+                            var positioner = net.minecraft.client.gui.screens.inventory.tooltip.DefaultTooltipPositioner.INSTANCE;
+                            var edge = positioner.positionTooltip(640, 450, 236, 440, 392, 70);
+                            check(label + "-hotbar-tooltip-frame", edge.x() == 244 && edge.y() == 376);
+                            var top = positioner.positionTooltip(320, 240, 20, 3, 80, 44);
+                            check(label + "-top-tooltip-frame", top.x() == 32 && top.y() == 4);
+                            var inside = positioner.positionTooltip(320, 240, 120, 100, 80, 44);
+                            check(label + "-ordinary-tooltip", inside.x() == 132 && inside.y() == 88);
+                        }, 4);
                 } else {
                     String fixture = kind.equals("furnace") && attempt == 0 ? "recipe-furnace-named" : "recipe-" + kind;
                     BlockScenarios.addContainer(fixture, "minecraft:" + kind, 0);
@@ -2826,6 +2835,9 @@ public final class InWorldGameplayHarness {
         }, () -> nativeScreen() != null, () -> {
             Object mode = findWidget(nativeScreen(), "Window Movement: Hold");
             check("controls-hold-default", mode != null);
+            var edge = net.minecraft.client.gui.screens.inventory.tooltip.DefaultTooltipPositioner.INSTANCE
+                    .positionTooltip(640, 450, 236, 440, 392, 70);
+            check("controls-native-tooltip-unchanged", edge.x() == 248 && edge.y() == 377);
             capture("minecraft-controls-hold");
             pressUiButton(mode);
             check("controls-saves-toggle", SaltsInventoryConfig.get().toggleMovementControl);

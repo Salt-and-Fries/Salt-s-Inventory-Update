@@ -54,6 +54,7 @@
     "client.AutomaticRenderStateAccessor",
     "client.AutomaticScreenBackgroundMixin",
     "client.CreativeHotbarMixin",
+    "client.DesktopTooltipPositionerMixin",
     "client.CreativeTooltipMixin",
     "client.AutomaticTextStateAccessor",
     "client.AutomaticGraphicsCaptureAccessor",

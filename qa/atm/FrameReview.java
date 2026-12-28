@@ -2906,7 +2906,7 @@ class FrameReview {
         String note = "slot ink=" + slot + " prompt ink=" + prompt + "/" + rendered + " changed=" + changed
             + " progress=" + original + "/" + hosted + " of " + bars;
         if (changed != 0 || slot != (goggles ? 428 : 588) || rendered != (remapped ? 852 : 1196)
-                || (literalShift ? prompt <= 852 || prompt >= 1196 : prompt != rendered)
+                || prompt != (literalShift ? 1012 : rendered)
                 || original < 0 || hosted < 0 || (original > 0) != held || (hosted > 0) != held)
             missing.add(label + " " + note);
         return note;
