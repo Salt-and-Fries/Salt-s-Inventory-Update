@@ -288,6 +288,7 @@ import org.siu.fixture.AePanelFixture;
 import org.siu.fixture.AeConnectorFixture;
 import org.siu.fixture.AeRequesterFixture;
 import org.siu.fixture.AeRequesterFixture.RequestState;
+import org.siu.fixture.RunicTablet;
 import org.siu.fixture.StickFixture;
 import org.siu.fixture.AeFluxFixture;
 import org.siu.fixture.EnderTeam;
@@ -12852,6 +12853,22 @@ public final class InWorldGameplayHarness {
                     ItemScenarios.addItemIntegration("mr-mod-capacity", RouterFixture.MOD_FILTER, RouterFixture.MOD_FILTER);
                     RouterProbe.fullRegex();
                 }
+                return;
+            }
+            if (SCENARIO.equals("roots")) {
+                var tablet = (net.minecraft.world.item.Item) registryValue("ITEM", RunicTablet.ITEM);
+                add("roots-stock", () -> server(() -> {
+                    RunicTablet.give(player(), tablet);
+                    return null;
+                }), () -> taskDone() && mc.player.getMainHandItem().is(tablet), () -> {}, 10);
+                new RunicTablet(VersionInfo.MINECRAFT_VERSION, InWorldGameplayHarness::nativeScreen)
+                        .schedule(InWorldGameplayHarness::add, name -> {
+                            check(name + "-native", sessions().isEmpty() && !DesktopContainerClient.isDesktopVisible(mc)
+                                    && mc.player.inventoryMenu == mc.player.containerMenu);
+                            capture(name);
+                        });
+                add("roots-verify", () -> server(() -> RunicTablet.intact(player(), tablet)),
+                        InWorldGameplayHarness::taskDone, () -> check("roots-server", Boolean.TRUE.equals(task.join())), 5);
                 return;
             }
             if (SCENARIO.equals("construction")) {

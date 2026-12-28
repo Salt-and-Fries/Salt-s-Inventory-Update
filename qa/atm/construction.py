@@ -21,6 +21,6 @@ def stage(mc, game):
     with ZipFile(game / "mods" / pin["filename"]) as jar:
         version, = (line.split(": ", 1)[1] for line in jar.read("META-INF/MANIFEST.MF").decode().splitlines()
                     if line.startswith("Implementation-Version: "))
-    return catalogfiles.runtime(mc, loader), {"constructionstick": "0.0NONE" if loader == "forge" else version}, {
+    return catalogfiles.runtime(mc, loader), {"constructionstick": version}, {
         "artifacts": [artifact], "publishedVersion": version
     }

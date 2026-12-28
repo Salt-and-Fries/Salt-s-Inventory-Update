@@ -299,6 +299,7 @@ import org.siu.fixture.AePanelFixture;
 import org.siu.fixture.AeConnectorFixture;
 import org.siu.fixture.AeRequesterFixture;
 import org.siu.fixture.AeRequesterFixture.RequestState;
+import org.siu.fixture.RunicTablet;
 import org.siu.fixture.StickFixture;
 import org.siu.fixture.AeFluxFixture;
 import org.siu.fixture.EnderTeam;
@@ -538,6 +539,16 @@ final class NativeReference {
             if (plan.minecraft.equals("1.21.1") && loaded.containsKey("justenoughrecipesharing"))
                 steps.add(new Step("tabs-chat-expired", () -> require(JeiTabs.inChat(), "No recipe hit target"),
                         () -> !JeiTabs.inChat() && JeiTabs.shared() == 1, 3, () -> {}));
+        }
+        if (plan.scenario.equals("roots")) {
+            var tablet = Client.item(RunicTablet.ITEM);
+            steps.add(new Step("roots-stock", () -> server(p -> RunicTablet.give(p, tablet)),
+                    () -> mc.player.getMainHandItem().is(tablet), 10, () -> {}));
+            new RunicTablet(plan.minecraft, () -> Client.screen(mc)).schedule(
+                    (name, start, ready, verify, ticks) -> steps.add(new Step(name, start, ready, ticks, verify)),
+                    name -> captureStandalone(name, RunicTablet.ITEM));
+            steps.add(new Step("roots-server", () -> server(p -> require(RunicTablet.intact(p, tablet),
+                    "Runic tablet or inventory changed")), () -> pending.isDone(), 5, () -> {}));
         }
         if (plan.scenario.equals("construction")) {
             NetworkStickJob.standalone((name, start, ready, verify, ticks) ->

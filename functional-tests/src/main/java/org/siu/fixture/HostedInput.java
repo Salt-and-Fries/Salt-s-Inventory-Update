@@ -325,6 +325,8 @@ public final class HostedInput {
     private static int sdlSymbol(int scan) throws ReflectiveOperationException {
         if (scan == InputConstants.KEY_LSHIFT) return 0xffe1;
         if (scan == InputConstants.KEY_LALT) return 0xffe9;
+        // SDL_SCANCODE_F1 .. F12 and XK_F1 .. F12 both increase in key order.
+        if (scan >= 58 && scan <= 69) return 0xffbe + scan - 58;
         // SDL_SCANCODE_KP_1 .. KP_0 are sequential. X11 starts with XK_KP_0.
         if (scan >= 89 && scan <= 98) return 0xffb0 + (scan - 88) % 10;
         // Printable ASCII keycodes (including the chat key) are also X11 keysyms.
