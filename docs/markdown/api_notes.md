@@ -10,6 +10,21 @@ The desktop invokes it in `finally` before drawing the scrollbar or any
 other panel. Tab icons, recipes, carried ingredients and inventory slots
 stay outside this scope. The default returns null.
 
+## RecipeIngredientOptions
+
+A provider can return a pin from `RecipeBrowserAccess.pinRecipeOptions` while
+its ingredient cycling key is held over a slot with multiple alternatives.
+The recipe has already been drawn at its current position. Use GUI coordinates
+for both the pointer and the rendered panel, even outside the recipe bounds.
+Return the same ingredient identity for a cell across press and release.
+Padding and scrollbar space belong to the panel but return no ingredient.
+
+The desktop owns the pin for that placement only. It routes scroll and drag
+events before inventory input, draws the option tooltip after other windows,
+and uses left and right clicks for recipes and uses respectively. Changing
+the placement, leaving the recipe, or releasing the key cancels the pending
+selection. Keep provider state local to the returned pin.
+
 ## DesktopNativeInventoryShiftClick
 
 Implement this on a native template to observe an explicit Shift-click from the

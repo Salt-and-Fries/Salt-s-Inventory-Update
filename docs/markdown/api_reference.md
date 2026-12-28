@@ -874,10 +874,19 @@ public interface RecipeBrowserAccess {
     List<RecipeBrowserEntry> craftingStations(RecipeBrowserCategory category);
     void renderRecipeCategoryIcon(GuiGraphicsExtractor graphics, RecipeBrowserCategory category, int x, int y);
     void renderRecipe(GuiGraphicsExtractor graphics, RecipeBrowserRecipe recipe, int x, int y, int mouseX, int mouseY);
+    default @Nullable RecipeIngredientOptions<GuiGraphicsExtractor> pinRecipeOptions(RecipeBrowserRecipe recipe, int x, int y);
     void renderRecipeOverlays(GuiGraphicsExtractor graphics, RecipeBrowserRecipe recipe, int x, int y, int mouseX, int mouseY);
     void renderRecipeSlotHighlights(GuiGraphicsExtractor graphics, RecipeBrowserRecipe recipe, int x, int y, List<Integer> inputIndexes, int color);
     @FunctionalInterface interface TransferOverlay {
         void render(GuiGraphicsExtractor graphics, int x, int y, int mouseX, int mouseY);
+    }
+    interface RecipeButton {
+        boolean update();
+        boolean active();
+        boolean pressed();
+        void render(GuiGraphicsExtractor graphics, int x, int y, int size, int mouseX, int mouseY, float tickProgress);
+        List<Component> tooltip();
+        boolean press(MouseButtonEvent event, boolean simulate);
     }
     void tickRecipe(RecipeBrowserRecipe recipe);
     boolean canBookmarkRecipe(RecipeBrowserRecipe recipe);
@@ -982,7 +991,7 @@ public record DesktopControllerTarget(String group, int row, int column, int x, 
 
 ## DesktopCreativeCategory
 
-`com.salts_inventory_update.api.client.desktop`. [Source](../../versions/native-shared/src/main/java/com/salts_inventory_update/api/client/desktop/DesktopCreativeCategory.java).
+`com.salts_inventory_update.api.client.desktop`. Native 26.3; available with the version-specific types described above. [Source](../../versions/native-shared/src/main/java/com/salts_inventory_update/api/client/desktop/DesktopCreativeCategory.java).
 
 ```java
 import com.salts_inventory_update.api.integration.DesktopSubscription;
@@ -1044,10 +1053,6 @@ public record DesktopHelpPage(String title, String iconText, List<Section> secti
 
 `com.salts_inventory_update.api.client.desktop`. Native 26.3; available with the version-specific types described above. [Source](../../versions/native-shared/src/main/java/com/salts_inventory_update/api/client/desktop/DesktopHotbarChord.java).
 
-Return `active()` only while a world overlay or held-item gesture needs its
-own modifier. If the trigger is a wheel or mouse button, return `null` from
-`modifierFor`. Leave unrelated stacks and bindings available to the hotbar.
-
 ```java
 import com.mojang.blaze3d.platform.InputConstants;
 import com.salts_inventory_update.api.integration.DesktopSubscription;
@@ -1056,6 +1061,7 @@ import org.jspecify.annotations.Nullable;
 public interface DesktopHotbarChord {
     @Nullable KeyMapping modifierFor(InputConstants.Key trigger);
     boolean active();
+    static DesktopSubscription reserveToggle(java.util.function.Predicate<KeyMapping> owner);
     static DesktopSubscription register(DesktopHotbarChord owner);
 }
 ```
@@ -1520,12 +1526,18 @@ public record DesktopWindowAttachment(UUID owner, int preferredHeight, int topPr
 `com.salts_inventory_update.api.client.desktop`. Native 26.3; available with the version-specific types described above. [Source](../../versions/native-shared/src/main/java/com/salts_inventory_update/api/client/desktop/DesktopWindowContext.java).
 
 ```java
+import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
+import java.util.function.Predicate;
 import org.jspecify.annotations.Nullable;
+import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.CreativeModeTab;
+import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.ItemStack;
 public interface DesktopWindowContext<T, S> {
     Minecraft minecraft();
@@ -1553,7 +1565,11 @@ public interface DesktopWindowContext<T, S> {
     int windowWidth();
     int windowHeight();
     default int footerY();
-    record CreativeItem(CreativeModeTab tab, String query, ItemStack stack) {
+    final class CreativeItem {
+        public CreativeItem(CreativeModeTab tab, String query, ItemStack source);
+        public CreativeModeTab tab();
+        public String query();
+        public ItemStack stack();
         public int insertCatalogLabels(List<Component> lines, Predicate<CreativeModeTab> searchable, boolean includeTabs, @Nullable CreativeModeTab sourceTab);
     }
     default @Nullable CreativeItem creativeItemAt(double x, double y);
@@ -1845,8 +1861,11 @@ public interface RecipeBrowserNativeTransfer extends RecipeBrowserAccess {
 `com.salts_inventory_update.api.client.recipebrowser`. Native 26.3; available with the version-specific types described above. [Source](../../versions/native-shared/src/main/java/com/salts_inventory_update/api/client/recipebrowser/RecipeBrowserRecipe.java).
 
 ```java
+import java.util.List;
 import org.jspecify.annotations.Nullable;
-public record RecipeBrowserRecipe(String uid, String categoryUid, @Nullable String recipeId, int width, int height, Object recipe, Object layout) {
+public record RecipeBrowserRecipe(String uid, String categoryUid, @Nullable String recipeId, int width, int height, Object recipe, Object layout, List<RecipeBrowserAccess.RecipeButton> buttons) {
+    public RecipeBrowserRecipe(String uid, String categoryUid, @Nullable String recipeId, int width, int height, Object recipe, Object layout, List<RecipeBrowserAccess.RecipeButton> buttons);
+    public RecipeBrowserRecipe(String uid, String categoryUid, @Nullable String recipeId, int width, int height, Object recipe, Object layout);
 }
 ```
 
@@ -1933,6 +1952,37 @@ public record RecipeBrowserTransferRect(int x, int y, int width, int height) {
 }
 ```
 
+## RecipeIngredientOptions
+
+`com.salts_inventory_update.api.client.recipebrowser`. Native 26.3; available with the version-specific types described above. [Source](../../versions/native-shared/src/main/java/com/salts_inventory_update/api/client/recipebrowser/RecipeIngredientOptions.java).
+
+A provider can return a pin from `RecipeBrowserAccess.pinRecipeOptions` while
+its ingredient cycling key is held over a slot with multiple alternatives.
+The recipe has already been drawn at its current position. Use GUI coordinates
+for both the pointer and the rendered panel, even outside the recipe bounds.
+Return the same ingredient identity for a cell across press and release.
+Padding and scrollbar space belong to the panel but return no ingredient.
+
+The desktop owns the pin for that placement only. It routes scroll and drag
+events before inventory input, draws the option tooltip after other windows,
+and uses left and right clicks for recipes and uses respectively. Changing
+the placement, leaving the recipe, or releasing the key cancels the pending
+selection. Keep provider state local to the returned pin.
+
+```java
+import org.jspecify.annotations.Nullable;
+public interface RecipeIngredientOptions<G> {
+    boolean held();
+    boolean contains(double x, double y);
+    @Nullable RecipeBrowserEntry ingredient(double x, double y);
+    void draw(G graphics, int mouseX, int mouseY);
+    void scroll(double delta);
+    boolean startDrag(double x, double y);
+    void drag(double y);
+    void stopDrag();
+}
+```
+
 ## DesktopExternalItemSources
 
 `com.salts_inventory_update.api.desktop`. Native 26.3; available with the version-specific types described above. [Source](../../versions/native-shared/src/main/java/com/salts_inventory_update/api/desktop/DesktopExternalItemSources.java).
@@ -1974,38 +2024,6 @@ public interface DesktopItemSelection {
 }
 ```
 
-## DesktopItemVariants
-
-`com.salts_inventory_update.api.desktop` on 1.20.1 and 1.21.1. [Source](../../versions/classic-shared/src/main/java/com/salts_inventory_update/api/desktop/DesktopItemVariants.java).
-
-Register disjoint, ordered item families on both sides once items are available.
-Use this only for interchangeable items that accept the same count and custom
-data. Downward scroll advances to the next member, wrapping at the end.
-`modifierHeld` runs on the client and should read the current binding.
-The returned items can also be used to reserve that binding with
-[`DesktopMouseFocus`](#desktopmousefocus). Keep client references out of
-common initialization.
-
-The client sends the session, slot and direction. The server checks the
-active slot, source locks, cursor and slot rules, resolves the neighbor from
-its own inventory and checks capacity before replacing the stack.
-`allows` can add publisher restrictions on either side and must not mutate
-the menu. Use [`DesktopItemSelection`](#desktopitemselection) for a selection
-inside a stack that retains its item type.
-
-```java
-import java.util.Collection;
-import java.util.List;
-import java.util.Set;
-import net.minecraft.world.inventory.Slot;
-import net.minecraft.world.item.Item;
-public interface DesktopItemVariants {
-    boolean modifierHeld();
-    boolean allows(Slot slot);
-    static Set<Item> register(Collection<? extends List<Item>> families, DesktopItemVariants policy);
-}
-```
-
 ## DesktopMenuBindings
 
 `com.salts_inventory_update.api.desktop`. Native 26.3; available with the version-specific types described above. [Source](../../versions/native-shared/src/main/java/com/salts_inventory_update/api/desktop/DesktopMenuBindings.java).
@@ -2024,6 +2042,17 @@ that choice during open and restoration. Automatic deposits, sorting
 and recipe pools exclude reserved storage. Explicit player actions are
 still available.
 
+Use `registerPassiveMetadata` only when an item advances a passive statistic
+while another inventory slot is clicked. Register the exact item once during
+common setup. Close the returned subscription to remove the rule. The predicate
+receives copies of the previously published and live stacks with the same item
+and count. Reconstruct the one expected change from the older copy and compare
+the entire result with the newer copy, including nested inventories. Return false
+for any other difference. The server still verifies the original publication,
+slot identities, clicked stack and cursor. This rule can admit an ordinary
+pickup of a different stack. It never permits a quick transfer or an edit to
+the clicked stack.
+
 ```java
 import java.util.ArrayList;
 import java.util.List;
@@ -2039,10 +2068,12 @@ import net.minecraft.world.inventory.DataSlot;
 import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.inventory.ResultSlot;
 import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
 public final class DesktopMenuBindings {
     public static DesktopSubscription registerCraftingResultSlot(Class<? extends ResultSlot> type);
+    public static DesktopSubscription registerPassiveMetadata(Item item, java.util.function.BiPredicate<ItemStack, ItemStack> passiveTick);
     public static <T> T openFromItem(Player player, ItemStack stack, T locked, java.util.function.Supplier<T> open);
     public static int itemSourceSlot(AbstractContainerMenu menu);
     public static java.util.function.Predicate<ItemStack> itemSourceFilter( AbstractContainerMenu menu, java.util.function.Predicate<ItemStack> filter);
@@ -2137,15 +2168,13 @@ public interface DesktopMerchantAccess {
 
 `com.salts_inventory_update.api.desktop`. Native 26.3; available with the version-specific types described above. [Source](../../versions/native-shared/src/main/java/com/salts_inventory_update/api/desktop/DesktopNativeBlockSource.java).
 
-Physical inventory sources have priority over block ownership. When a menu also displays a carried accessory, match that exact stack in `desktopIsAuxiliaryItem` to exclude it from inference on both the menu and its provider. Register the accessory with `DesktopItemSources` to lock its slot independently. Explicitly declared item owners retain priority.
-
 ```java
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.item.ItemStack;
 import org.jspecify.annotations.Nullable;
 public interface DesktopNativeBlockSource {
     @Nullable BlockPos desktopSourcePosition();
-    default boolean desktopIsAuxiliaryItem(ItemStack candidate) { return false; }
+    default boolean desktopIsAuxiliaryItem(ItemStack candidate);
 }
 ```
 
