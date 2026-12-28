@@ -266,3 +266,37 @@ The 1.20.1 runs use `dc599dd0f`. The corrected 1.21.1 runs use `4e53645f3`.
 | 1.21.1 | NeoForge | [52292982931](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52292982931) | [52292977867](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52292977867) | [52293812062](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52293812062) |
 | 1.20.1 | Fabric | [52291980980](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52291980980) | [52291974531](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52291974531) | [52292988706](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52292988706) |
 
+
+## Crystalix and Luminax wands
+
+[GlassWands](../../functional-tests/src/main/java/org/siu/fixture/GlassWands.java)
+exercises the publisher's controls with no desktop over the world.
+Select the precise wand ID. The glass block's own tooltip also matches
+a search for the wand. The desktop runs passed 41, 38 and 61 checks in
+the table's order.
+
+* Forge 1.20.1 (`e5daf9d10`) uses four property keys. Originally C
+  both cycled Light and opened Character ([52292967219](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52292967219)). Compatibility
+  reserves only a matching desktop toggle in the world with a wand in
+  either hand. It follows the live bindings. Core still leaves the
+  native clicks available and prevents Creative's deferred Character
+  action on release. The paired frames show the same action-bar changes
+  in Survival and Creative, with extra transient mode chat on the desktop
+  run. The probe checks the synchronized item and opens Character after
+  switching to an empty hand. Shared checks include [52294905206](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52294905206),
+  [52294910546](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52294910546) and [52294915263](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52294915263).
+* NeoForge 1.21.1 (`4e53645f3`) and 26.1.2 (`16eaf75a0`) keep their
+  native wheels. Compare the Color wedge, its middle-button tooltip,
+  the square selector, hue strip, swatch and hex field. The same click
+  lands at different colors across versions. Each matches its original
+  on reopen. The 26.1.2 pair also switches to Luminax, cycles Glow and
+  edits its color with both wands present. Files 9251112 and 8087216
+  embed SathLib 1.1.0 and 1.0.2 respectively. The loader resolves
+  1.1.0. Both consumers retain their own stack state.
+
+| Minecraft | Loader | Original | Packaged SIU | Paired frames |
+| --- | --- | --- | --- | --- |
+| 1.20.1 | Forge | [52294900103](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52294900103) | [52294894199](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52294894199) | [52296132107](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52296132107) |
+| 1.21.1 | NeoForge | [52292961844](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52292961844) | [52292956333](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52292956333) | [52295573772](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52295573772) |
+| 26.1.2 | NeoForge | [52293801893](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52293801893) | [52293796335](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52293796335) | [52294625775](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52294625775) |
+

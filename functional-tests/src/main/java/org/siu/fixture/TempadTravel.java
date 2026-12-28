@@ -178,10 +178,10 @@ public record TempadTravel(String version, Supplier<Object> active, Consumer<Con
         private int color;
 
         void colorPicker() {
-            var player = Minecraft.getInstance().player;
+            var mc = Minecraft.getInstance();
             steps.add("tp-palette", () -> {
                 editorScreen = screen();
-                editorMenu = player.containerMenu;
+                editorMenu = mc.player.containerMenu;
                 color = editorColor();
                 click(0, 0, 12, 52);
             }, this::palette, () -> capture.accept("tp-palette"), 6);
@@ -194,7 +194,7 @@ public record TempadTravel(String version, Supplier<Object> active, Consumer<Con
                 capture.accept("tp-hue");
             }, 5);
             steps.add("tp-tinted", () -> HostedInput.click(screen(), version, 2, 2),
-                    () -> screen() == editorScreen && editor() && player.containerMenu == editorMenu && editorColor() == color,
+                    () -> screen() == editorScreen && editor() && mc.player.containerMenu == editorMenu && editorColor() == color,
                     () -> capture.accept("tp-tinted"), 5);
         }
 
