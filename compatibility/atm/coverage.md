@@ -17,6 +17,17 @@ The checks include stage completion and state assertions. Capture totals include
 * ATM11 loaded AE2 26.1.16-beta. Its [patch check](verification.md#ae2-and-terminal-addons) covers the changed client methods and rejects an altered menu. CC: Tweaked is absent from this pack. The paired ME Drive keeps the two cell columns, the help and network controls stay outside the grid, and the creative search and Guidebook controls stay clear of the window buttons. The tank tooltip shows 1,000 mB of water out of 8,000 on both sides with the bucket in the separate inventory.
 * [Pack interactions](pack-checks.md) covers the failures that required the full installation or a combination of UI providers. [Performance measurements](pack-performance.md) separate software-rendered frame timing from CPU time and allocation. See [menu ownership](route-evidence.md) for the registry snapshots. A registered menu or handshake by itself does not earn a gameplay pass.
 
+### Same-runner frame samples
+
+In a second set of measurements each runner started with the stock pack and then ran SIU in a fresh directory. The inventory scene lasted at least 20 seconds in each installation. Lower values indicate shorter frame intervals or fewer bytes allocated per frame.
+
+| Profile | Median ms, stock → SIU | p95 ms, stock → SIU | Render thread KiB/frame, stock → SIU |
+| --- | ---: | ---: | ---: |
+| ATM10 [52384872137](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52384872137) | 64.32 → 58.16 | 89.71 → 76.83 | 1,849 → 1,303 |
+| ATM11 [52388697509](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52388697509) | 68.53 → 53.73 | 89.21 → 67.93 | 2,328 → 1,652 |
+
+The inventory improved in both samples. ATM10 world p95 rose from 113.39 to 129.75 ms. Earlier samples varied, and the second installation can benefit from warmed caches. These figures describe the hosted scenes only.
+
 ## Scope and evidence
 
 The [frozen inventory](projects.csv) at `a874d400` contains 563 manifest projects and 27 embedded modules. ATM10 has 493 + 22 and ATM11 has 317 + 16. The totals overlap by 247 + 11. Multiple archives, nested modules and resource packs make these counts different from a launcher's file count.
@@ -89,3 +100,25 @@ The unmodified client cannot reach some affected states. The following cases use
 * On NeoForge 26.2, [Configured 2.7.5](configuration.md#configured-275-on-neoforge-262) references an obsolete mod list class. SIU [52112845164](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52112845164) passed the editor and shortcut checks. The Fabric reference only covers the Furniture editor.
 * On NeoForge 26.3, Magic Particles Lib 1.11.0 fails shader translation before the menu on both renderers. The [live comparison](library-hooks.md#live-essentia-stream-on-263) uses the earlier working release. SIU [52386228945](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52386228945) and [52386234819](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52386234819) show the repaired solid stream and the native configuration page on Vulkan and OpenGL respectively.
 
+### Additional verification on GitHub
+
+These are focused runs on the working branch. Counts across suites overlap.
+
+| Check | Tested revision | Evidence |
+| --- | --- | --- |
+| Core validation | `ee4e473db` | 445 JUnit tests in [52384210465](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52384210465) |
+| Shared regression | `22147976f` | 504 JUnit tests in [52384041669](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52384041669) |
+| JEI ingredients | `22147976f` | 24 tests each in [52384030414](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52384030414) and [52384035841](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52384035841) |
+| Compatibility | `fe059bcfc` | 239 JUnit tests in [52386253628](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52386253628) |
+| Ledger and source references | `e2bfdd71c` | 25 tests in [52390488116](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52390488116) |
+| No Mouse Tweaks, Core only | `e56cb8d81` | 1.21.1 NeoForge [52024355326](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52024355326) |
+| Dedicated server and two clients | `22147976f` | 26.3 Fabric [52383870692](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52383870692), 57 checks covering competing clicks, disconnect, respawn and recipe access |
+| Only one peer has SIU | `22147976f` | 26.3 Fabric client only [52383876484](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52383876484), 22 checks and server only [52383881694](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52383881694), 18 checks |
+| Dedicated multiplayer integrations | `c95ef2789` and `d1840641e` | Create Fly [51884305503](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51884305503), 35 checks and Lootr [51926965115](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51926965115), 44 checks on 26.3 Fabric |
+
+### Limits and manual follow-up
+
+* The full-pack runs cover integrated servers. The dedicated client/server cases above use smaller installations. For a private server, install the matching pair on two clients and the appropriate pack server. Have both players access a shared chest, compete for the same stack, disconnect one player while moving an item, then reconnect. Count the items in both inventories, cursor and chest. Repeat with a network terminal and a private loot chest, respecting per-player loot.
+* The GitHub runners used Linux and software rendering. No discrete GPU, shader-on FPS, controller hardware or long-running survival-world claim follows from these runs. On your normal graphics settings, compare the same world and viewpoint with and without SIU. Check your GUI scale, resize the game, drag a window against each edge, hover slots on overlapping windows, open the recipe browser and reload resources. Watch for delayed input, cropped controls, duplicated stacks and stale overlays.
+* Both packs contain [Oracle Index](oracle-index.md). Its stock files supply Windows search libraries. The wiki opens on Linux, but search needs matching native dependencies. The isolated Linux search check supplied those dependencies temporarily. The SIU downloads do not include them. On Windows, open the guide, bind its search action, search for a known entry and follow a result. Escape should return to search and then gameplay.
+* Optional settings and release-specific workarounds are described in their own notes. A successful targeted fixture does not establish every locale, resource pack, third-party addon or server configuration. Use [the verification history](verification.md) and the individual ledger links when reproducing a specific case.

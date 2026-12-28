@@ -216,3 +216,9 @@ ATM10 [52384872137](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/ac
 | ATM10 | SIU | World | 254 | 70.36 | 129.75 | 20.88 | 1,569.21 | 74 | 4,615 → 5,435 |
 | ATM10 | Original | Inventory | 298 | 64.32 | 89.71 | 20.81 | 1,848.60 | 1 | 4,741 → 5,625 |
 | ATM10 | SIU | Inventory | 329 | 58.16 | 76.83 | 16.32 | 1,302.63 | 0 | 5,011 → 5,891 |
+| ATM11 | Original | World | 351 | 54.88 | 72.16 | 21.22 | 1,949.06 | 0 | 3,224 → 4,176 |
+| ATM11 | SIU | World | 376 | 51.35 | 64.33 | 18.75 | 1,808.01 | 0 | 3,280 → 4,204 |
+| ATM11 | Original | Inventory | 280 | 68.53 | 89.21 | 27.44 | 2,328.07 | 48 | 3,016 → 4,080 |
+| ATM11 | SIU | Inventory | 357 | 53.73 | 67.93 | 17.85 | 1,652.49 | 174 | 4,788 → 3,791 |
+
+ATM11 [52388697509](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52388697509) at `ccc5c748f` passed 612 desktop checks with 99 captures. The first attempt [52384046900](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52384046900) stopped during gameplay at the [FTB picker](ftb-filter.md#waiting-for-the-item-picker). Its incomplete comparison is excluded above. The completed run showed lower frame intervals and render-thread CPU and allocation per frame in both scenes. Inventory GC time was higher with SIU. Neither the heap decrease during collection nor the short samples establish long-term memory behavior.

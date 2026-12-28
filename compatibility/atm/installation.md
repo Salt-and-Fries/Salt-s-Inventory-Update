@@ -29,3 +29,9 @@ The builds below were played at [`34c944929`](https://github.com/Salt-and-Fries/
 Open a chest and an inventory, move an item, close the workspace and reopen it. Check the same stack after reconnecting. With a crafting window visible, open a recipe in JEI and try Move Items. Try a machine that has an attached control or upgrade panel. Some editors and pickers intentionally keep the publisher's full screen. See [pack checks](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/blob/compatibility/atm10-atm11/compatibility/atm/pack-checks.md) for examples.
 
 If an update changes the pack's mod list, check the [version ledger](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/blob/compatibility/atm10-atm11/compatibility/atm/progress.csv) before assuming the same coverage. For a rollback, restore the backed-up world, matching mods and configuration together. If a menu fails, record the pack version, SIU hashes, screen name, GUI scale and opening steps. Include any relevant sanitized client and server log messages.
+
+## Known limitations
+
+The full-pack checks used an integrated server. Dedicated-server testing covered smaller multiplayer scenarios. The GitHub runners used software rendering. Performance on your hardware, especially with shaders, may differ.
+
+Both packs include Oracle Index. Its bundled search libraries target Windows. On Linux the wiki opens but search can be unavailable. The hosted search test used additional Linux libraries that are absent from the SIU downloads. See [the compatibility report](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/blob/compatibility/atm10-atm11/compatibility/atm/coverage.md) for verification scope and limitations.

@@ -7,7 +7,7 @@ optional dependency or disabled feature might own. Neither grants a pass.
 
 ## Pack menu snapshots
 
-The ATM10 snapshot ran at `34c944929` and ATM11 at `ea2569646`.
+The ATM10 snapshot ran at `34c944929` and ATM11 at `ccc5c748f`.
 The original and SIU clients loaded the same pack. The report projects each
 `report/menu-routes.json` entry onto a row, adding the project that owns its
 namespace **in that pack**. This distinguishes Chisel Reborn in ATM10 from
@@ -16,11 +16,13 @@ Chisel 3 in ATM11 despite their common `chisel` namespace.
 | Pack and menu list | Hosted pair | Original menus / factories | SIU API | Automatic | Vanilla desktop | Native | No factory |
 |---|---|---|---|---|---|---|---|
 | [ATM10 8.8](atm10-menus.csv) | [52384872137](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52384872137) | 1,259 / 1,237 | 1,127 | 93 | 21 | 1 | 21 |
-| [ATM11 1.0.0](atm11-menus.csv) | [51886165657](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51886165657) | 1,038 / 1,024 | 912 | 91 | 21 | 1 | 14 |
+| [ATM11 1.0.0](atm11-menus.csv) | [52388697509](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52388697509) | 1,038 / 1,024 | 944 | 59 | 21 | 1 | 14 |
 
 Since the [earlier ATM10 comparison](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51886162330),
 15 automatic candidates acquired explicit API support. Examples include the
-Botany Pots menus, the Soldering Table and XyCraft's tank.
+Botany Pots menus, the Soldering Table and XyCraft's tank. On ATM11,
+32 candidates gained explicit handlers since the [earlier comparison](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/51886165657).
+These include Thaumaturge stations, More Red controls and the training dummy.
 
 Both runs passed the [registration and handshake comparison](../../qa/atm/routes.py).
 All original IDs survived. The only changes of registered screen owner were
