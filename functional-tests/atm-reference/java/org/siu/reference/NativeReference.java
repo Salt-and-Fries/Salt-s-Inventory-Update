@@ -1806,6 +1806,11 @@ final class NativeReference {
         }
     }
 
+    private void point(int slotId) {
+        var slot = containerScreen().getMenu().getSlot(slotId);
+        Client.hover(mc, containerScreen(), slot.x + 8, slot.y + 8);
+    }
+
     private final class TooltipsProbe {
         private org.siu.fixture.JadeProbe jade() {
             return new org.siu.fixture.JadeProbe(plan.minecraft, () -> Client.screen(mc), NativeReference.this::server,
@@ -1839,11 +1844,6 @@ final class NativeReference {
                     HostedInput.click(containerScreen(), plan.minecraft, search.getX() + 5, search.getY() + 4);
                 CreativeInput.type(containerScreen(), query, CreativeInput.classic(plan.minecraft));
             }, () -> containerScreen().getMenu().getSlot(0).getItem().is(Client.item(item)), 6, () -> {}));
-        }
-
-        private void point(int slotId) {
-            var slot = containerScreen().getMenu().getSlot(slotId);
-            Client.hover(mc, containerScreen(), slot.x + 8, slot.y + 8);
         }
 
         void enchants() {
