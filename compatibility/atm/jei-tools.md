@@ -87,3 +87,16 @@ The `harvesttabs` clients at `0074cd361` use the plugins' shipped data. They ope
 | 1.21.1 | NeoForge | [52332789468](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52332789468) | [52332782059](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52332782059) | [52333763713](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52333763713) |
 | 26.1.2 | NeoForge | [52332801861](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52332801861) | [52332795575](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52332795575) | [52333769894](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52333769894) |
 
+
+### Generator details and tap placement
+
+In `harvestgear` on `0fb1409ee`, Creative search and transfer use the existing Functional Blocks and Tools & Utilities categories. Hovering the Stone and Diamond Block Generators in Creative and in survival shows speed values of 1 and 32. The server checks the full retained stacks. Tree Tap's held item has no such line with the pack dependencies. The player places the tap by aiming at crying obsidian and using the highlighted face. Retargeting its narrow outline displays the Jade speed modifier (1.0). The server checks the spent tap, placed block entity, inventory menu and cursor before cleanup.
+
+These are separate from the recipe comparisons above. The three desktops passed 34, 58 and 42 checks with seven, fifteen and ten frames in table order. This covers the mod UI. It does not time the entire bucket filling cycle or test TerraFirmaCraft recipes.
+
+| Minecraft | Loader | Original | Packaged SIU | Paired frames |
+| --- | --- | --- | --- | --- |
+| 1.20.1 | Forge | [52335544353](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52335544353) | [52335538006](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52335538006) | [52336814853](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52336814853) |
+| 1.21.1 | NeoForge | [52335556949](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52335556949) | [52335550386](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52335550386) | [52336444066](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52336444066) |
+| 26.1.2 | NeoForge | [52335569712](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52335569712) | [52335563222](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52335563222) | [52336334307](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52336334307) |
+

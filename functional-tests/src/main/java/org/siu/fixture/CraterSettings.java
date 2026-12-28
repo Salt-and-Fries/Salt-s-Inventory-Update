@@ -1,7 +1,6 @@
 package org.siu.fixture;
 
 import com.mojang.blaze3d.platform.InputConstants;
-import java.util.List;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 import net.minecraft.client.Minecraft;
@@ -28,19 +27,16 @@ public final class CraterSettings {
         steps.add("craters-open", () -> {
             try {
                 list = (Screen) Class.forName("net.neoforged.neoforge.client.gui.modlist.ModListScreen")
-                        .getConstructor(Screen.class).newInstance(parent);
+                        .getMethod("create", Screen.class).invoke(null, parent);
                 show.accept(list);
             } catch (ReflectiveOperationException error) {
                 throw new IllegalStateException("Cannot open NeoForge's mod list", error);
             }
         }, () -> current.get() == list, () -> {}, 8);
         steps.add("craters-filter", () -> ((EditBox) WorkshopFixture.member(list, "search")).setValue("No More Craters"),
-                () -> rows().size() == 1, () -> {}, 7);
-        steps.add("craters-mod", () -> {
-            var area = WorkshopFixture.member(list, "modList");
-            HostedInput.click(list, version, (int) WorkshopFixture.read(area, "getX") + 15,
-                    (int) WorkshopFixture.read(area, "getY") + 12);
-        }, () -> config().active && selected(), () -> capture.accept("craters-mod"), 9);
+                this::selected, () -> {}, 7);
+        // The 26.1.2 list automatically selects a unique search result. A second click deselects it.
+        steps.add("craters-mod", () -> {}, () -> config().active && selected(), () -> capture.accept("craters-mod"), 9);
         steps.add("craters-settings", () -> {
             var button = config();
             HostedInput.click(list, version, button.getX() + 8, button.getY() + 8);
@@ -59,12 +55,12 @@ public final class CraterSettings {
                 () -> {}, 6);
     }
 
-    private List<?> rows() { return (List<?>) WorkshopFixture.read(WorkshopFixture.member(list, "modList"), "children"); }
+    private Object panel() { return WorkshopFixture.member(list, "displayPanel"); }
 
-    private Button config() { return (Button) WorkshopFixture.member(list, "configButton"); }
+    private Button config() { return (Button) WorkshopFixture.member(panel(), "configButton"); }
 
     private boolean selected() {
-        var entry = WorkshopFixture.member(list, "selected");
-        return entry != null && "nomorecraters".equals(WorkshopFixture.read(WorkshopFixture.read(entry, "getInfo"), "getModId"));
+        var entry = WorkshopFixture.member(panel(), "selected");
+        return entry != null && "nomorecraters".equals(WorkshopFixture.read(WorkshopFixture.member(entry, "displayInfo"), "id"));
     }
 }
