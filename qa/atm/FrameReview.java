@@ -36,6 +36,7 @@ class FrameReview {
             var label = file.substring(0, file.length() - 4);
             var create = createBody(label);
             boolean attachment = label.matches("pipe-md-(item|fluid)-(extractor|attractor|filter)");
+            boolean coffee = label.matches("aa-coffee-(stalled|brewing|done)");
             boolean water = label.matches("pipe-md-fluid-(sample|refilled)");
             boolean xyTank = label.matches("xy-(tank|filled|drained)");
             boolean foundry = label.matches("pm-(foundry|large|large-ready|tanks|priority)");
@@ -94,7 +95,7 @@ class FrameReview {
             boolean frequency = label.matches("ender-(item|fluid)(-(personal-|team-)?(edit|reopen)|-handoff)?");
             if (!Files.isRegularFile(left) || !Files.isRegularFile(right)) {
                 notes.append(label).append(Files.isRegularFile(left) ? ",original only\n" : ",desktop only\n");
-                if (catalog || scoped || attachment || water || xyTank || foundry || drawer || furnace || transferLabel || industrial || sushi || mystical || pipe || fluxName || chargingPort || requester || frequency || enderRows || ioScene || miner || moddedConduit || label.startsWith("cloud-") || create != null || label.equals("crashed-ship")
+                if (catalog || scoped || attachment || coffee || water || xyTank || foundry || drawer || furnace || transferLabel || industrial || sushi || mystical || pipe || fluxName || chargingPort || requester || frequency || enderRows || ioScene || miner || moddedConduit || label.startsWith("cloud-") || create != null || label.equals("crashed-ship")
                         || label.startsWith("energy-") || label.startsWith("collector-")
                         || label.startsWith("rf-") || refinedGrid(label) || belt || laserPage || label.startsWith("laser-node")
                         || shelf || colony || ars || magica || relicHint || jewelry || astral || vest || aura || station || boat || meter || torch || room || pylon || pocket || starlight || coven || label.startsWith("occnet-order")
@@ -112,6 +113,7 @@ class FrameReview {
                 throw new IOException("Incomparable captures for " + label);
             var observation = "paired";
             if (attachment) observation = compareAttachment(label, a, b, files.contains("pipe-md-fluid-upgrades.png"), missing);
+            if (coffee) observation = compareCoffee(label, a, b, missing);
             if (water) observation = compareWater(label, a, b, missing);
             if (miner) observation = compareMiner(label, a, b, missing);
             if (moddedConduit) observation = compareModdedConduit(label, a, b, missing);
@@ -557,6 +559,37 @@ class FrameReview {
         if (grid.pixels + buttons + limit + rail + recipe + tab != 0)
             missing.add(label + " attachment artwork differs " + result);
         return result;
+    }
+
+    private static String compareCoffee(String label, BufferedImage a, BufferedImage b,
+                                        java.util.List<String> missing) throws IOException {
+        if (a.getWidth() != 1280 || a.getHeight() != 900)
+            throw new IOException("Coffee Maker requires the hosted scale-2 capture");
+        // The 4 B tank has 166 physical pixels of usable height. Its left edge
+        // and bottom stay exposed even while the water tooltip is open.
+        var tank = new Shift(0, 48, -128);
+        int frame = differences(a, b, 404, 272, 10, 186, tank.dx, tank.dy);
+        int height = label.endsWith("-done") ? 21 : 41;
+        int change = waterDifference(a, b, tank, 414, 448 - height, 32, height);
+        int originalRows = 0, capturedRows = 0;
+        for (int y = 390; y < 448; y++) {
+            if (coffeeWater(a, 414, y)) originalRows++;
+            if (coffeeWater(b, 414 + tank.dx, y + tank.dy)) capturedRows++;
+        }
+        String result = "frame=" + frame + " water rows=" + originalRows + "/" + capturedRows
+                + " mean channel change=" + change;
+        if (frame != 0 || Math.abs(originalRows - height) > 1 || capturedRows != originalRows || change > 12)
+            missing.add(label + " " + result);
+        return result;
+    }
+
+    private static boolean coffeeWater(BufferedImage image, int x, int y) {
+        int blue = 0;
+        for (int i = x; i < x + 32; i++) {
+            int rgb = image.getRGB(i, y);
+            if ((rgb & 255) > ((rgb >> 16) & 255) + 24) blue++;
+        }
+        return blue >= 24;
     }
 
     private static String compareWater(String label, BufferedImage a, BufferedImage b,
