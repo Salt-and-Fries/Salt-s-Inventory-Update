@@ -18113,6 +18113,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
     }
 
     private void renderSlotContents(GuiGraphicsExtractor graphics, Slot slot, int x, int y, int mouseX, int mouseY) {
+        if (!slot.isActive()) return;
         boolean hovered = contains(mouseX, mouseY, x - 1, y - 1, SLOT_SIZE, SLOT_SIZE);
         DragSlotPreview dragPreview = this.dragSlotPreview(slot);
         if (hovered) {
@@ -18425,6 +18426,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
     }
 
     private void renderHotbarOverlaySlot(GuiGraphicsExtractor graphics, Slot slot, int x, int y, boolean hovered, boolean renderExistingWhenIdle) {
+        if (!slot.isActive()) return;
         DragSlotPreview dragPreview = this.dragSlotPreview(slot);
         if (hovered) {
             graphics.fill(x, y, x + SLOT_ITEM_SIZE, y + SLOT_ITEM_SIZE, COLOR_HOTBAR_HOVER);
@@ -18472,7 +18474,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
             DesktopHudSlot geometry = layout.slots().get(index);
             if (!geometry.contains(mouseX, mouseY)) continue;
             Slot slot = this.detachedHudSlot(geometry);
-            if (slot != null) return SlotHit.resolve(slot,
+            if (slot != null && slot.isActive()) return SlotHit.resolve(slot,
                 geometry.transform().pixelX(0), geometry.transform().pixelY(0),
                 this.playerMenu(), DesktopPackets.PLAYER_MENU_SESSION);
         }
@@ -20819,6 +20821,11 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
         }
 
         private @Nullable SlotHit slotAt(InventoryDesktopScreen screen, double mouseX, double mouseY) {
+            SlotHit hit = this.findSlotAt(screen, mouseX, mouseY);
+            return hit != null && hit.slot().isActive() ? hit : null;
+        }
+
+        private @Nullable SlotHit findSlotAt(InventoryDesktopScreen screen, double mouseX, double mouseY) {
             if (!this.builtinAttachments.isEmpty() && screen.attachedRecipeBookContains(this, mouseX, mouseY)) return null;
             for (int i = this.builtinAttachments.size() - 1; i >= 0; i--) {
                 var attachment = this.builtinAttachments.get(i);
