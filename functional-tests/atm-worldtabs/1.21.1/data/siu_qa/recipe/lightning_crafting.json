@@ -1,0 +1,22 @@
+{
+  "type": "inworldrecipes:lightning_crafting",
+  "dropped_item": {
+    "item": "minecraft:sand",
+    "count": 1
+  },
+  "results": [
+    {
+      "item": {
+        "id": "minecraft:amethyst_shard",
+        "count": 1
+      }
+    },
+    {
+      "item": {
+        "id": "minecraft:quartz",
+        "count": 2
+      },
+      "chance": 0.3
+    }
+  ]
+}

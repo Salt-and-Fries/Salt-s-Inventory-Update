@@ -1,0 +1,15 @@
+{
+  "type": "inworldrecipes:right_click_on_block_transforms_block",
+  "held_item": {
+    "item": "minecraft:redstone",
+    "count": 1
+  },
+  "target_block": [
+    {
+      "item": "minecraft:stone"
+    }
+  ],
+  "damage_held_item": false,
+  "consume_held_item": true,
+  "new_block": "minecraft:granite"
+}

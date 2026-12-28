@@ -13941,11 +13941,11 @@ public final class InWorldGameplayHarness {
                         () -> (net.minecraft.client.gui.screens.Screen) nativeScreen(), InWorldGameplayHarness::capture);
                 return;
             }
-            if (SCENARIO.equals("jeitabs") || SCENARIO.equals("jeistuff") || SCENARIO.equals("mekplans") || SCENARIO.equals("unified") || SCENARIO.equals("unifiedpack")) {
+            if (SCENARIO.equals("jeitabs") || SCENARIO.equals("jeistuff") || SCENARIO.equals("worldtabs") || SCENARIO.equals("mekplans") || SCENARIO.equals("unified") || SCENARIO.equals("unifiedpack")) {
                 add("tabs-open", () -> InventoryDesktopScreen.openOrToggleInventory(mc),
                         () -> windowKind("INVENTORY") != null, () -> {}, 10);
                 if (SCENARIO.equals("jeitabs")) pluginRecipe(JeiTabs.CRAFT);
-                for (var page : JeiTabs.pages(loadedMods())) pluginRecipe(page);
+                for (var page : JeiTabs.pages(loadedMods(), VersionInfo.MINECRAFT_VERSION)) pluginRecipe(page);
                 add("tabs-close", InWorldGameplayHarness::closeWindows, () -> nativeScreen() == null,
                         () -> check("tabs-close", carried() == 0 && sessions().isEmpty()), 5);
                 if (loadedMods().containsKey("justenoughrecipesharing")) {

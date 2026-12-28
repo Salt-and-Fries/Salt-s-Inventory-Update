@@ -1,0 +1,20 @@
+{
+  "type": "inworldrecipes:right_click_on_entity_transforms_item",
+  "held_item": {
+    "item": "minecraft:white_wool",
+    "count": 1
+  },
+  "entity": "minecraft:sheep",
+  "damage_held_item": false,
+  "consume_held_item": true,
+  "destroy_entity": false,
+  "pop_item": true,
+  "results": [
+    {
+      "item": {
+        "id": "minecraft:string",
+        "count": 1
+      }
+    }
+  ]
+}

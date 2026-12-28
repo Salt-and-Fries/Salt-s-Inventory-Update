@@ -1,0 +1,23 @@
+{
+  "type": "inworldrecipes:block_interaction",
+  "click_type": "right",
+  "target_block_state": {
+    "Name": "minecraft:moss_block"
+  },
+  "held_item": {
+    "item": "minecraft:stick",
+    "count": 1
+  },
+  "results": [
+    {
+      "item": {
+        "id": "minecraft:lime_dye",
+        "count": 1
+      }
+    }
+  ],
+  "damage_held_item": false,
+  "consume_held_item": true,
+  "pop_items": true,
+  "ignore_block_state": true
+}

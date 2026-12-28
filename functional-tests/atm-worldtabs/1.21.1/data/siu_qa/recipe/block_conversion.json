@@ -1,0 +1,8 @@
+{
+  "type": "inworldrecipes:block_conversion",
+  "block_to_convert": "minecraft:sand",
+  "converted_block": "minecraft:glass",
+  "requires_sunlight": true,
+  "pop_block": false,
+  "duration": 60
+}

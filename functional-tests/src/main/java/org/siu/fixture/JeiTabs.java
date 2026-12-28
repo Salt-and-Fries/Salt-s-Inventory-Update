@@ -27,6 +27,16 @@ public enum JeiTabs {
     SNIFF(Items.TORCHFLOWER_SEEDS, false, "cy.jdkdigital.jearchaeology.jei.SniffRecipeCategory"),
     TEMPLATE(Items.COAST_ARMOR_TRIM_SMITHING_TEMPLATE, true,
             "com.buuz135.smithingtemplateviewer.jei.JEISmithingViewerCategory"),
+    SPAWNER(Items.CAMPFIRE, true, "dev.shadowsoffire.apothic_spawners.compat.SpawnerCategory"),
+    MUD("World", Items.MUD, false),
+    CONVERT("BlockConversion", Items.GLASS, false),
+    INTERACT("BlockInteraction", Items.LIME_DYE, false),
+    IMMERSION("DropItemInFluid", Items.BRICK, false),
+    LIQUID("DropItemInFluidConvertsFluid", Items.MAGMA_CREAM, true),
+    LIGHTNING("Lightning", Items.AMETHYST_SHARD, false),
+    TRANSFORM("RightClickOnBlockTransformsBlock", Items.GRANITE, false),
+    GRIND("RightClickOnBlockTransformsItem", Items.FLINT, false),
+    ENTITY("RightClickOnEntityTransformsItem", Items.STRING, false),
     TANK("dynamic_tank", "DynamicTank"),
     MATRIX("induction_casing", "Matrix"),
     BOILER("boiler_casing", "Boiler"),
@@ -50,6 +60,10 @@ public enum JeiTabs {
     public final String owner;
     private final boolean uses;
 
+    JeiTabs(String category, Item item, boolean uses) {
+        this(item, uses, "com.benbenlaw.inworldrecipes.integration.jei." + category + "RecipeCategory");
+    }
+
     JeiTabs(Item item, String category) {
         this(item, true, "com.christofmeg.justenoughbreeding.jei." + category + "Category");
     }
@@ -68,7 +82,11 @@ public enum JeiTabs {
         label = "tabs-" + name().toLowerCase(Locale.ROOT);
     }
 
-    public static List<JeiTabs> pages(Map<String, ?> mods) {
+    public static List<JeiTabs> pages(Map<String, ?> mods, String version) {
+        if (mods.containsKey("inworldrecipes"))
+            return version.equals("1.21.1")
+                    ? List.of(SPAWNER, CONVERT, INTERACT, IMMERSION, LIQUID, LIGHTNING, TRANSFORM, GRIND, ENTITY)
+                    : List.of(SPAWNER, MUD);
         if (mods.containsKey("jei_mekanism_multiblocks"))
             return List.of(TANK, MATRIX, BOILER, EVAPORATION, SPS, LASERS, TURBINE, FISSION, FUSION);
         if (mods.containsKey("jeistuff")) return List.of(LOOT, TRADE, FIREWORK, FLUID, ORE);
@@ -97,15 +115,22 @@ public enum JeiTabs {
             return;
         }
         if (this != UNIFIED) {
-            if (!owner.startsWith("cy.jdkdigital.jeistuff.")) return;
+            if (this != SPAWNER && !owner.startsWith("com.benbenlaw.inworldrecipes.")
+                    && !owner.startsWith("cy.jdkdigital.jeistuff.")) return;
             // First drop, trade result, rocket, fluid source and ore output in the plugin's local coordinates.
             int x = switch (this) {
+                case SPAWNER -> 19;
+                case MUD -> 107; // Rich trigger, condition and result details.
+                case CONVERT -> 48;
+                case INTERACT, IMMERSION, LIQUID, LIGHTNING, TRANSFORM, GRIND, ENTITY -> 12;
                 case TRADE -> 138;
                 case FIREWORK -> 95;
                 case FLUID -> 14;
                 default -> 9;
             };
             int y = switch (this) {
+                case SPAWNER -> 19;
+                case MUD, CONVERT, INTERACT, IMMERSION, LIQUID, LIGHTNING, TRANSFORM, GRIND, ENTITY -> 10;
                 case LOOT -> 22;
                 case TRADE, FLUID -> 28;
                 default -> 20;
