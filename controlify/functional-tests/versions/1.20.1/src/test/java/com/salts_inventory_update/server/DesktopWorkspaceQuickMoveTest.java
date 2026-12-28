@@ -216,10 +216,9 @@ final class DesktopWorkspaceQuickMoveTest {
                     dye[0]--;
                     return --banners[0] > 0 ? new ItemStack(Items.WHITE_BANNER) : ItemStack.EMPTY;
                 });
-        Object slotSource = construct("SlotSource", 11, source, source.slots.get(3), null);
-        assertEquals(true, invoke("usesNativeResultQuickMove", DesktopPackets.QUICK_TARGET_PLAYER_STORAGE, slotSource, 3));
-        assertEquals(false, invoke("usesNativeResultQuickMove", DesktopPackets.QUICK_TARGET_PLAYER_STORAGE, slotSource, 0));
-        assertEquals(false, invoke("usesNativeResultQuickMove", DesktopPackets.QUICK_TARGET_PLAYER_EQUIPMENT, slotSource, 3));
+        assertTrue(DesktopContainerSessions.usesNativeQuickMove(DesktopPackets.QUICK_TARGET_PLAYER_STORAGE, source, 3));
+        assertFalse(DesktopContainerSessions.usesNativeQuickMove(DesktopPackets.QUICK_TARGET_PLAYER_STORAGE, source, 0));
+        assertFalse(DesktopContainerSessions.usesNativeQuickMove(DesktopPackets.QUICK_TARGET_PLAYER_EQUIPMENT, source, 3));
         List<Slot> destination = targets(source, DesktopPackets.QUICK_TARGET_PLAYER_EQUIPMENT);
         for (Slot target : destination) target.set(new ItemStack(Items.SAND, 64));
         assertFalse(transfer(source, DesktopPackets.QUICK_TARGET_PLAYER_EQUIPMENT));
@@ -263,13 +262,12 @@ final class DesktopWorkspaceQuickMoveTest {
     @Test void onlyPlayerStorageAndDefaultMayUseNativeResultShortcut() throws Exception {
         AbstractContainerMenu source = resultMenu(CraftingMenu.class, 0, new ItemStack(Items.OAK_PLANKS, 4),
                 new int[1], new int[1], null);
-        Object slotSource = construct("SlotSource", 11, source, source.slots.get(0), null);
         for (int kind : new int[]{DesktopPackets.QUICK_TARGET_DEFAULT, DesktopPackets.QUICK_TARGET_PLAYER_STORAGE}) {
-            assertEquals(true, invoke("usesNativeResultQuickMove", kind, slotSource, 0));
+            assertTrue(DesktopContainerSessions.usesNativeQuickMove(kind, source, 0));
         }
         for (int kind : new int[]{DesktopPackets.QUICK_TARGET_PLAYER_EQUIPMENT, DesktopPackets.QUICK_TARGET_SESSION,
                 DesktopPackets.QUICK_TARGET_HOTBAR}) {
-            assertEquals(false, invoke("usesNativeResultQuickMove", kind, slotSource, 0));
+            assertFalse(DesktopContainerSessions.usesNativeQuickMove(kind, source, 0));
         }
     }
 
