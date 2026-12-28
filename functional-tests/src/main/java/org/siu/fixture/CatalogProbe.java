@@ -156,6 +156,21 @@ public final class CatalogProbe {
         return probes;
     }
 
+    public static List<CatalogProbe> kinetic(boolean tubes) {
+        var items = new ArrayList<>(List.of(
+                new CatalogProbe("kinetic-rails", "bellsandwhistles", null,
+                        "bellsandwhistles:andesite_grab_rails", null, false),
+                new CatalogProbe("kinetic-beam", "copycats", "copycats:main",
+                        "copycats:copycat_beam", "copycat beam", false),
+                new CatalogProbe("kinetic-cog", "copycats", "copycats:functional",
+                        "copycats:copycat_cogwheel", "copycat cogwheel", false),
+                new CatalogProbe("kinetic-chisel", "rechiseledcreate", null,
+                        "rechiseledcreate:mechanical_chisel", "mechanical chisel", false)));
+        if (tubes) items.add(new CatalogProbe("kinetic-tube", "create_hypertube", null,
+                "create_hypertube:hypertube", "hypertube block", false));
+        return items;
+    }
+
     public boolean searchOnly() { return label.equals("factory-subtype") || label.equals("factory-tag"); }
 
     public boolean sharedTab() {

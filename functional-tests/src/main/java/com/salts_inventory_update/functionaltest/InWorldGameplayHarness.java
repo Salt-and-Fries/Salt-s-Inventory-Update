@@ -14087,10 +14087,14 @@ public final class InWorldGameplayHarness {
                         () -> (net.minecraft.client.gui.screens.Screen) nativeScreen(), InWorldGameplayHarness::capture);
                 return;
             }
-            if (SCENARIO.equals("jeitabs") || SCENARIO.equals("jeistuff") || SCENARIO.equals("worldtabs") || SCENARIO.equals("harvesttabs") || SCENARIO.equals("glyphtabs") || SCENARIO.equals("milltabs") || SCENARIO.equals("tidetabs") || SCENARIO.equals("mekplans") || SCENARIO.equals("unified") || SCENARIO.equals("unifiedpack")) {
+            if (SCENARIO.equals("kinetic"))
+                addCatalog("kinetic", CatalogProbe.kinetic(loadedMods().containsKey("create_hypertube")));
+            if (SCENARIO.equals("jeitabs") || SCENARIO.equals("jeistuff") || SCENARIO.equals("worldtabs") || SCENARIO.equals("harvesttabs") || SCENARIO.equals("glyphtabs") || SCENARIO.equals("milltabs") || SCENARIO.equals("kinetic") || SCENARIO.equals("tidetabs") || SCENARIO.equals("mekplans") || SCENARIO.equals("unified") || SCENARIO.equals("unifiedpack")) {
                 add("tabs-open", () -> InventoryDesktopScreen.openOrToggleInventory(mc),
                         () -> windowKind("INVENTORY") != null, () -> {}, 10);
                 if (SCENARIO.equals("jeitabs")) pluginRecipe(JeiTabs.CRAFT);
+                if (SCENARIO.equals("kinetic") && loadedMods().containsKey("create_hypertube"))
+                    flyPonder(FlyPonder.TUBE);
                 for (var page : JeiTabs.pages(loadedMods(), VersionInfo.MINECRAFT_VERSION)) pluginRecipe(page);
                 add("tabs-close", InWorldGameplayHarness::closeWindows, () -> nativeScreen() == null,
                         () -> check("tabs-close", carried() == 0 && sessions().isEmpty()), 5);
@@ -33665,7 +33669,7 @@ public final class InWorldGameplayHarness {
 
     private static void addCatalog(String label, List<CatalogProbe> probes) {
         boolean transfer = label.equals("building") || label.equals("catalogitems") || label.equals("glassbrush")
-                || label.equals("itemtabs") || label.equals("minerals") || label.equals("essences") || label.equals("jetpacks") || label.equals("edgelights") || label.equals("glasswands") || label.equals("artifactgear") || label.equals("mobgear") || label.equals("utilitarian") || label.equals("spellgear") || label.equals("pearls") || label.equals("glassgear") || label.equals("harvestgear") || label.equals("spiritjar") || label.equals("glyphgear") || label.equals("technica") || label.equals("variants");
+                || label.equals("itemtabs") || label.equals("minerals") || label.equals("essences") || label.equals("jetpacks") || label.equals("edgelights") || label.equals("glasswands") || label.equals("artifactgear") || label.equals("mobgear") || label.equals("utilitarian") || label.equals("spellgear") || label.equals("pearls") || label.equals("glassgear") || label.equals("harvestgear") || label.equals("spiritjar") || label.equals("glyphgear") || label.equals("technica") || label.equals("kinetic") || label.equals("variants");
         boolean paged = label.equals("building") && org.siu.fixture.LightCategory.paged(VersionInfo.MINECRAFT_VERSION);
         var operators = label.equals("itemtabs") || paged ? new org.siu.fixture.CatalogItems.OperatorOption() : null;
         add(label + "-mode", () -> server(() -> { command("gamemode creative @a"); return null; }),

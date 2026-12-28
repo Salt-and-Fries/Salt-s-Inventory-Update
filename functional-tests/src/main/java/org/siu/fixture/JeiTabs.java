@@ -27,6 +27,8 @@ public enum JeiTabs {
     SNIFF(Items.TORCHFLOWER_SEEDS, false, "cy.jdkdigital.jearchaeology.jei.SniffRecipeCategory"),
     TEMPLATE(Items.COAST_ARMOR_TRIM_SMITHING_TEMPLATE, true,
             "com.buuz135.smithingtemplateviewer.jei.JEISmithingViewerCategory"),
+    CHISELING("rechiseledcreate:mechanical_chisel", true,
+            "com.supermartijn642.rechiseled.compat.jei.ChiselingRecipeCategory"),
     ROLLING("createaddition:copper_wire", false, "com.mrh0.createaddition.compat.jei.RollingMillCategory"),
     CHARGING(Items.BOOK, true, "com.mrh0.createaddition.compat.jei.ChargingCategory"),
     BURNING("create:blaze_burner", true, "com.mrh0.createaddition.compat.jei.LiquidBurningCategory"),
@@ -99,6 +101,7 @@ public enum JeiTabs {
     }
 
     public static List<JeiTabs> pages(Map<String, ?> mods, String version) {
+        if (mods.containsKey("rechiseledcreate")) return List.of(CHISELING);
         if (mods.containsKey("createaddition")) {
             var pages = new ArrayList<>(List.of(ROLLING, CHARGING, BURNING));
             if (mods.containsKey("create_aquatic_ambitions"))
@@ -151,6 +154,7 @@ public enum JeiTabs {
             // Hover the source, result or rich info field in the plugin's own layout.
             record Point(int x, int y) {}
             Point target = switch (this) {
+                case CHISELING -> new Point(13, 36);
                 case ROLLING, CHARGING -> new Point(23, 17);
                 case BURNING -> new Point(39, 11);
                 case TIDE, CHANNELING, REVIVAL -> new Point(29, 56);

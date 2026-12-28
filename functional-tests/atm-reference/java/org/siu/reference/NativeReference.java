@@ -401,6 +401,11 @@ final class NativeReference {
                     i -> point(36 + i), () -> containerScreen().onClose(), () -> Client.screen(mc) == null,
                     name -> capture(name, "gateways:gate_pearl"));
         }
+        if (plan.scenario.equals("kinetic")) {
+            boolean tubes = loaded.containsKey("create_hypertube");
+            new CreativeSearch().catalog("kinetic", CatalogProbe.kinetic(tubes));
+            if (tubes) ponder(FlyPonder.TUBE);
+        }
         if (plan.scenario.equals("technica")) {
             var controls = new org.siu.fixture.TechnicaControls(plan.minecraft, () -> Client.screen(mc));
             new CreativeSearch().catalog("technica", controls.items());
@@ -742,7 +747,7 @@ final class NativeReference {
                     (name, start, ready, verify, ticks) -> steps.add(new Step(name, start, ready, ticks, verify)),
                     plan.minecraft, () -> Client.screen(mc), name -> captureStandalone(name, "lmft"));
         }
-        if (plan.scenario.equals("jeitabs") || plan.scenario.equals("jeistuff") || plan.scenario.equals("worldtabs") || plan.scenario.equals("harvesttabs") || plan.scenario.equals("glyphtabs") || plan.scenario.equals("milltabs") || plan.scenario.equals("tidetabs") || plan.scenario.equals("mekplans")
+        if (plan.scenario.equals("jeitabs") || plan.scenario.equals("jeistuff") || plan.scenario.equals("worldtabs") || plan.scenario.equals("harvesttabs") || plan.scenario.equals("glyphtabs") || plan.scenario.equals("milltabs") || plan.scenario.equals("kinetic") || plan.scenario.equals("tidetabs") || plan.scenario.equals("mekplans")
                 || plan.scenario.equals("unified") || plan.scenario.equals("unifiedpack")) {
             for (var page : JeiTabs.pages(loaded, plan.minecraft)) pluginRecipe(page);
             if (loaded.containsKey("justenoughrecipesharing")) {
@@ -5553,7 +5558,7 @@ final class NativeReference {
 
         private void catalog(String label, List<CatalogProbe> probes) {
             boolean transfer = label.equals("building") || label.equals("catalogitems") || label.equals("glassbrush")
-                    || label.equals("itemtabs") || label.equals("minerals") || label.equals("essences") || label.equals("jetpacks") || label.equals("edgelights") || label.equals("glasswands") || label.equals("artifactgear") || label.equals("mobgear") || label.equals("utilitarian") || label.equals("spellgear") || label.equals("pearls") || label.equals("glassgear") || label.equals("harvestgear") || label.equals("spiritjar") || label.equals("glyphgear") || label.equals("technica") || label.equals("variants");
+                    || label.equals("itemtabs") || label.equals("minerals") || label.equals("essences") || label.equals("jetpacks") || label.equals("edgelights") || label.equals("glasswands") || label.equals("artifactgear") || label.equals("mobgear") || label.equals("utilitarian") || label.equals("spellgear") || label.equals("pearls") || label.equals("glassgear") || label.equals("harvestgear") || label.equals("spiritjar") || label.equals("glyphgear") || label.equals("technica") || label.equals("kinetic") || label.equals("variants");
             boolean paged = label.equals("building") && org.siu.fixture.LightCategory.paged(plan.minecraft);
             var operators = label.equals("itemtabs") || paged ? new org.siu.fixture.CatalogItems.OperatorOption() : null;
             if (operators != null) steps.add(new Step(paged ? "lights-extra-tab" : "operator-disable",

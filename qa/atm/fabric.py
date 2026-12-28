@@ -693,6 +693,10 @@ def selection(mc, scenario):
         from . import catalogfiles, create, overlays
         aquatic = catalogfiles.inputs(mc, "fabric", {"create-aquatic-ambitions": "create_aquatic_ambitions"}, {})
         files = [create.AQUATIC_FABRIC, *aquatic, overlays.mezz_config(mc, "fabric"), target["integrations"]["jei"]]
+    elif scenario == "kinetic":
+        from . import create, kinetic, overlays
+        files = [create.FABRIC, *kinetic.libraries(mc, "fabric"), *kinetic.addons(mc, "fabric"),
+                 overlays.mezz_config(mc, "fabric"), target["integrations"]["jei"]]
     elif scenario == "milltabs":
         from . import create, milltabs, overlays
         files = [create.FABRIC, *milltabs.inputs(mc, "fabric"), overlays.mezz_config(mc, "fabric"),

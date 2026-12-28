@@ -14,6 +14,7 @@ public enum FlyPonder {
     PRESS("fly-press", "create:mechanical_press", "create"),
     ENGINE("technica-ponder", "ars_technica:source_engine", "ars_technica"),
     MOTOR("technica-ponder", "ars_technica:source_motor", "ars_technica"),
+    TUBE("kinetic-ponder", "create_hypertube:hypertube", "create_hypertube"),
     FLY_PRESS("fly-press", "create:mechanical_press", "create"),
     DRAGONS("fly-breath", "minecraft:dragon_breath", "create_dragons_plus"),
     ENCHANTMENT("fly-grind", "create_enchantment_industry:mechanical_grindstone", "create_enchantment_industry");
@@ -31,7 +32,7 @@ public enum FlyPonder {
         this.namespace = namespace;
     }
 
-    private boolean classic() { return this == PRESS || this == MOTOR || this == ENGINE; }
+    private boolean classic() { return this == PRESS || this == MOTOR || this == ENGINE || this == TUBE; }
 
     private String root() {
         return classic() ? "net.createmod.ponder." : "com.zurrtum.create.client.ponder.";

@@ -161,7 +161,7 @@ class FabricFixtureTests(unittest.TestCase):
                         names.update({"252848": "naturescompass", "491794": "explorerscompass", "419699": "architectury"})
                     if profile.startswith(("macaw-", "building-", "catalogitems-", "configured-", "settinglibs-", "fzzy-", "terrain-", "editors-", "libhooks-", "worldflow-", "drawlayers-", "statuslayers-", "journey-", "glassbrush-", "camp-", "modreports-", "shrink-", "carrytools-", "lobby-", "memoryprompt-", "skyedit-", "cropguide-", "cropfood-", "moddiff-", "videomods-", "sodiumonly-", "oracle-", "displaymods-", "visualsettings-", "moonoptions-", "modoptions-")):
                         mod = pin["mod"]
-                    if profile.startswith(("unified-", "jeitabs-", "milltabs-", "tidetabs-", "artifactgear-", "mobgear-", "observable-", "jetpacks-", "edgelights-")) and "mod" in pin:
+                    if profile.startswith(("unified-", "jeitabs-", "milltabs-", "kinetic-", "tidetabs-", "artifactgear-", "mobgear-", "observable-", "jetpacks-", "edgelights-")) and "mod" in pin:
                         mod = pin["mod"]
                     if profile.startswith("bindings-"):
                         names.update({"250398": "controlling", "858542": "searchables",
@@ -552,6 +552,11 @@ class FabricFixtureTests(unittest.TestCase):
                                                      "create_aquatic_ambitions"})
                     self.assertIn("h2HgGyvA", {pin["version_id"] for pin in fabric.selection(mc, "tidetabs")[1]})
                     self.assertEqual(reference.blocks("tidetabs", mc, loader="fabric"), {})
+                elif profile.startswith("kinetic-"):
+                    self.assertEqual(set(expected), {"fabric-api", "fabricloader", "create", "jei", "mezz_config",
+                                                     "supermartijn642corelib", "supermartijn642configlib", "fusion",
+                                                     "rechiseled", "rechiseledcreate", "copycats", "bellsandwhistles"})
+                    self.assertEqual(reference.blocks("kinetic", mc, loader="fabric"), {})
                 elif profile.startswith("milltabs-"):
                     self.assertEqual(set(expected), {"fabric-api", "fabricloader", "create", "jei", "mezz_config",
                                                      "createaddition"})

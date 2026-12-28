@@ -14,7 +14,9 @@ PAGES = {
 PONDER = {"fly-breath": "minecraft:dragon_breath", "fly-grind": "create_enchantment_industry:mechanical_grindstone"}
 
 
-def ponder_scenes(scenario, mc):
+def ponder_scenes(scenario, mc, loader=None):
+    if scenario == "kinetic":
+        return {} if loader == "fabric" else {"kinetic-ponder": "create_hypertube:hypertube"}
     if scenario == "technica":
         return {"technica-ponder": "ars_technica:source_engine" if mc == "1.20.1" else "ars_technica:source_motor"}
     if scenario == "flycolor":
