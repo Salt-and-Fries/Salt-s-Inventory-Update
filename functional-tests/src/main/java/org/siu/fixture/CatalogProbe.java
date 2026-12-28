@@ -77,7 +77,10 @@ public final class CatalogProbe {
         probes.add(item("alltheores", "copper_ore_hammer", "copper ore hammer"));
         probes.add(item("allthemodium", "allthemodium_ingot", "allthemodium ingot"));
         probes.add(item("xycraft_world", "xychorium_gem_blue", "blue xychorium gem"));
-        probes.add(item("xycraft_override", "bricks_blue", "blue bricks"));
+        // On 26.1.2 Override contributes to World's decorative tab after World's own entries.
+        String decorative = version.equals("26.1.2") ? "xycraft_world:tab_xycraft_world_decorative" : null;
+        probes.add(new CatalogProbe("xycraft_override", "xycraft_override", decorative, "xycraft_override:bricks_blue",
+                "blue bricks", false));
         if (!version.equals("1.20.1")) {
             String tab = version.equals("1.21.1") ? "functional_blocks" : "tools_and_utilities";
             probes.add(new CatalogProbe("camol", "camol", "minecraft:" + tab, "camol:solid_camo_item",
@@ -135,7 +138,9 @@ public final class CatalogProbe {
 
     public boolean searchOnly() { return label.equals("factory-subtype") || label.equals("factory-tag"); }
 
-    public boolean sharedTab() { return tabId != null && tabId.startsWith("minecraft:"); }
+    public boolean sharedTab() {
+        return tabId != null && (tabId.startsWith("minecraft:") || !tabId.startsWith(mod + ":"));
+    }
 
     public boolean first(ItemStack stack) {
         return sharedTab() ? stack.is(category().getDisplayItems().iterator().next().getItem()) : belongs(stack);
