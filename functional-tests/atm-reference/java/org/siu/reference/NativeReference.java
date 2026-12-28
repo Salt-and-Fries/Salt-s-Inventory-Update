@@ -607,6 +607,11 @@ final class NativeReference {
             steps.add(new Step("xp-server", () -> server(p -> require(p.containerMenu == p.inventoryMenu
                     && p.inventoryMenu.getCarried().isEmpty(), "Experience leaked into menu")), () -> pending.isDone(), 5, () -> {}));
         }
+        if (plan.scenario.equals("craters")) {
+            new org.siu.fixture.CraterSettings(plan.minecraft, () -> Client.screen(mc)).schedule(
+                    (name, start, ready, verify, ticks) -> steps.add(new Step(name, start, ready, ticks, verify)),
+                    view -> Client.screen(mc, view), name -> captureStandalone(name, ""));
+        }
         if (plan.scenario.equals("tome")) {
             new org.siu.fixture.TomeProbe().schedule(plan.minecraft,
                     (name, start, ready, verify, ticks) -> steps.add(new Step(name, start, ready, ticks, verify)),

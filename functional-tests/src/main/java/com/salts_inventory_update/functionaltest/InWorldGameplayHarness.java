@@ -13916,6 +13916,13 @@ public final class InWorldGameplayHarness {
                 }), InWorldGameplayHarness::taskDone, () -> {}, 5);
                 return;
             }
+            if (SCENARIO.equals("craters")) {
+                new org.siu.fixture.CraterSettings(VersionInfo.MINECRAFT_VERSION,
+                        () -> (net.minecraft.client.gui.screens.Screen) nativeScreen()).schedule(
+                        InWorldGameplayHarness::add, InWorldGameplayHarness::setNativeScreen,
+                        InWorldGameplayHarness::capture);
+                return;
+            }
             if (SCENARIO.equals("tome")) {
                 new org.siu.fixture.TomeProbe().schedule(VersionInfo.MINECRAFT_VERSION, InWorldGameplayHarness::add,
                         action -> server(() -> { action.accept(player()); return null; }), InWorldGameplayHarness::taskDone,
