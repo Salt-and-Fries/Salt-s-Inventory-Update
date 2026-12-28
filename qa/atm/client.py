@@ -566,7 +566,7 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
     if scenario in ("cc", "ccnext", "atm10"):
         cc.verify_source(report, mc, loader)
     staged = json.loads((output / "staged-artifacts.json").read_bytes())["artifacts"]
-    if loader == "forge" and scenario == "villagesprod":
+    if loader == "forge" and scenario in forge.PRODUCTION:
         write(EVIDENCE / "forge-production.json", forge.verify_production(staged, game))
     elif loader == "forge":
         write(EVIDENCE / "forge-remap-lineage.json", forge.verify(staged, game, output))

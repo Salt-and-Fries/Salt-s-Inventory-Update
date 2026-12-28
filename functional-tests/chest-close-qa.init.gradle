@@ -49,7 +49,7 @@ gradle.projectsEvaluated {
     def target = root.project(":${mc}:${loader}")
     def remapAsm = loader == 'forge' && fullScenario == 'drawlayers' ?
             target.configurations.detachedConfiguration(target.dependencies.create('org.ow2.asm:asm:9.8')) : null
-    def productionForge = stagedClient && loader == 'forge' && fullScenario == 'villagesprod'
+    def productionForge = stagedClient && loader == 'forge' && fullScenario in root.file('qa/atm/forge-production.txt').readLines('UTF-8')
     def productionFabric = stagedClient && loader == 'fabric' && fullScenario == 'villagesprod'
     if (productionFabric) target.apply(from: root.file('functional-tests/atm-reference/fabric-production.gradle'))
     // Iris casts the graphics device to GlDevice. NeoForge development runs wrap it.
@@ -199,7 +199,7 @@ public final class ChestCloseQaMod { public ChestCloseQaMod() {} }
         archiveFileName.set("chest-close-qa-${mc}-${loader}.jar")
         destinationDirectory.set(target.layout.buildDirectory.dir('chest-close-qa-artifact'))
     }
-    if (productionForge) qaJar = target.ext.srgObserver(qaJar, 'villages-observer-srg.jar')
+    if (productionForge) qaJar = target.ext.srgObserver(qaJar, 'forge-observer-srg.jar')
     def run = target.tasks.named(dedicatedServer ? 'runServer' : 'runClient').get()
     def retainedRuntimeFile = { file ->
         def path = file.canonicalPath

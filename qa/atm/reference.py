@@ -3960,7 +3960,7 @@ def launch(profile, cable_boundary=False, *, timing_only=False):
             receipt["savedBiomeCosts"] = client.compasses.verify_saved(directory / "game")
         if scenario in ("atm10", "colorwheel") and not timing_only:
             client.verify_colorwheel(log)
-        if loader == "forge" and scenario == "villagesprod":
+        if loader == "forge" and scenario in forge.PRODUCTION:
             client.write(client.EVIDENCE / "forge-production.json", forge.verify_production(staged, directory / "game"))
         elif loader == "forge":
             client.write(client.EVIDENCE / "forge-remap-lineage.json", forge.verify(staged, directory / "game", output))

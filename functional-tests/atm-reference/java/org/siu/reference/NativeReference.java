@@ -16874,8 +16874,8 @@ final class NativeReference {
         var window = mc.getWindow();
         try {
             var mouse = mc.mouseHandler;
-            var px = mouse.getClass().getDeclaredField("xpos");
-            var py = mouse.getClass().getDeclaredField("ypos");
+            var px = mouse.getClass().getDeclaredField(org.siu.fixture.ObserverNames.field(mouse.getClass(), "xpos"));
+            var py = mouse.getClass().getDeclaredField(org.siu.fixture.ObserverNames.field(mouse.getClass(), "ypos"));
             px.setAccessible(true);
             py.setAccessible(true);
             px.setDouble(mouse, (double) x * window.getScreenWidth() / window.getGuiScaledWidth());

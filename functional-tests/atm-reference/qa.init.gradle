@@ -20,7 +20,7 @@ gradle.projectsEvaluated {
     def target = root.project(":${mc}:${loader}")
     def remapAsm = loader == 'forge' && scenario == 'drawlayers' ?
             target.configurations.detachedConfiguration(target.dependencies.create('org.ow2.asm:asm:9.8')) : null
-    def productionForge = forge && scenario == 'villagesprod'
+    def productionForge = forge && scenario in root.file('qa/atm/forge-production.txt').readLines('UTF-8')
     def productionFabric = fabric && scenario == 'villagesprod'
     if (productionFabric) target.apply(from: root.file('functional-tests/atm-reference/fabric-production.gradle'))
     def productionNeo = neo && (scenario in ['atm10', 'atm11'] || (scenario == 'thaumgear' && mc == '1.21.1') ||
@@ -122,7 +122,7 @@ gradle.projectsEvaluated {
         archiveFileName.set('atm-ui-reference.jar')
         destinationDirectory.set(target.layout.buildDirectory.dir('atm-reference'))
     }
-    if (productionForge) artifact = target.ext.srgObserver(artifact, 'villages-observer-srg.jar')
+    if (productionForge) artifact = target.ext.srgObserver(artifact, 'forge-observer-srg.jar')
     def run = target.tasks.named('runClient').get()
     def retain = { File file ->
         def path = file.canonicalPath

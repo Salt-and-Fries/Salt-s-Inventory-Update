@@ -135,7 +135,7 @@ public final class MekanismDevices {
         var robot = mc.level.getEntity(id);
         try {
             // Both legacy probes use interactAt. Later clients merge the two interaction calls.
-            mc.gameMode.getClass().getMethod("interactAt", Player.class, Entity.class, EntityHitResult.class,
+            ObserverNames.method(mc.gameMode.getClass(), "interactAt", Player.class, Entity.class, EntityHitResult.class,
                     InteractionHand.class).invoke(mc.gameMode, mc.player, robot, new EntityHitResult(robot), InteractionHand.MAIN_HAND);
         } catch (ReflectiveOperationException failure) {
             throw new IllegalStateException("Unable to interact with Robit", failure);

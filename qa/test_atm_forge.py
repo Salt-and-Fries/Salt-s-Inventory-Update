@@ -425,7 +425,7 @@ class ForgeFixtureTests(unittest.TestCase):
         runtime = mods / source.name
         runtime.write_bytes(source.read_bytes())
         staged = [{"file": str(source), "filename": source.name, "sha256": forge.sha256(source)}]
-        (mods / "villages-observer-srg.jar").write_bytes(b"observer")
+        (mods / "forge-observer-srg.jar").write_bytes(b"observer")
         self.assertEqual(forge.verify_production(staged, game)["operation"], "production")
         runtime.write_bytes(b"modified")
         with self.assertRaisesRegex(RuntimeError, "Changed production Forge archive"):

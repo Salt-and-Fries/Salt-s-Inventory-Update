@@ -1,10 +1,11 @@
-"""Keep the Forge runtime's named copies verifiably linked to the published SRG inputs."""
+"""Verify published Forge archives in production and their named copies in development."""
 import hashlib
 import json
 from pathlib import Path
 import shutil
 
 
+PRODUCTION = frozenset(Path(__file__).with_name("forge-production.txt").read_text(encoding="utf8").splitlines())
 JEI = {"project_id": "u6dRKJwZ", "version_id": "ruHSy16N", "filename": "jei-1.20.1-forge-15.20.0.127.jar",
        "sha512": "131854c53f9c16376bf6428fc9f99435dbe16d13c9de9c8d7a8cbaa362f3b40e"
                  "50a8d30bf1fffad95bfa568e42d5dcd8febdc9b7a0da5956a96b36f12251e8a5"}
@@ -59,7 +60,7 @@ def verify_production(staged, game):
         raise RuntimeError("Invalid production Forge artifact list")
     mods = game / "mods"
     names = {entry["filename"] for entry in staged}
-    if {path.name for path in mods.glob("*.jar")} != names | {"villages-observer-srg.jar"}:
+    if {path.name for path in mods.glob("*.jar")} != names | {"forge-observer-srg.jar"}:
         raise RuntimeError("Unexpected production Forge mod set")
     for entry in staged:
         name, expected = entry["filename"], entry["sha256"]
