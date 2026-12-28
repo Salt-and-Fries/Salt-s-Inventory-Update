@@ -6072,6 +6072,7 @@ public final class InWorldGameplayHarness {
                             InWorldGameplayHarness::taskDone,
                             () -> check(choice.name() + "-authority", Boolean.TRUE.equals(task.join())), 5);
                 }
+                arsenalBuild();
             }
             if (label.startsWith("shell-")) shellProduction(label);
             if (label.equals("tf-uncraft")) uncrafting();
@@ -27258,6 +27259,39 @@ public final class InWorldGameplayHarness {
                             .name().equals(expected)), InWorldGameplayHarness::taskDone,
                     () -> check(action + "-server", Boolean.TRUE.equals(task.join())), 6);
         }
+    }
+
+    private static void arsenalBuild() {
+        var build = new ArsenalFixture.Build();
+        var tool = ArsenalFixture.CHOICES.get(0);
+        add("ht-reselect", () -> {
+            if (!tool.selected(currentSession().menu()))
+                clickProjected(new DesktopWindowBounds(tool.x(), tool.y(), 1, 1), -1);
+        }, () -> tool.selected(currentSession().menu()), () -> {}, 6);
+        addTankInventory("ht-assembly");
+        addTransferFocus("ht-assembly");
+        add("ht-parts", () -> {
+            moveQaWindow(activeWindow, 105, 45);
+            server(() -> {
+                build.supply(player(), serverMenu());
+                return null;
+            });
+        }, () -> taskDone() && build.supplied(mc.player), () -> {}, 8);
+        build.insert(InWorldGameplayHarness::add, () -> currentSession().menu(),
+                () -> (ItemStack) field(screen(), "sharedCarried"), InWorldGameplayHarness::pickPlayer,
+                index -> clickSlot(index, left()));
+        add("ht-preview", () -> {
+            build.preview(currentSession().menu());
+            var p = slotPoint(5);
+            hudPointerAt(p[0], p[1]);
+        }, () -> !DesktopContainerClient.hasPendingSlotMutations(), () -> capture("ht-preview"), 10);
+        add("ht-collect", () -> clickSlot(5, left()),
+                () -> build.crafted(currentSession().menu(), (ItemStack) field(screen(), "sharedCarried")), () -> {}, 8);
+        add("ht-store-tool", () -> pickPlayer(9), () -> build.stored(mc.player, currentSession().menu(),
+                (ItemStack) field(screen(), "sharedCarried")), () -> capture("ht-crafted"), 8);
+        add("ht-crafted-server", () -> server(() -> build.stored(player(), serverMenu(),
+                player().inventoryMenu.getCarried()) && serverMenu().getCarried().isEmpty()),
+                InWorldGameplayHarness::taskDone, () -> check("ht-crafted-authority", Boolean.TRUE.equals(task.join())), 6);
     }
 
     private static void arsenalDrawer() {

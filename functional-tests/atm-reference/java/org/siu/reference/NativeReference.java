@@ -1506,6 +1506,34 @@ final class NativeReference {
         throw new IllegalStateException("Patchouli did not replace the native inventory recipe button");
     }
 
+    private void arsenalBuild(String id) {
+        var build = new ArsenalFixture.Build();
+        var tool = ArsenalFixture.CHOICES.get(0);
+        steps.add(new Step("ht-reselect", () -> {
+            if (!tool.selected(mc.player.containerMenu)) Client.click(containerScreen(), tool.x(), tool.y());
+        }, () -> tool.selected(mc.player.containerMenu), 6, () -> {}));
+        steps.add(new Step("ht-parts", () -> server(p -> build.supply(p, p.containerMenu)),
+                () -> pending.isDone() && build.supplied(mc.player), 8, () -> {}));
+        build.insert((label, start, ready, verify, ticks) -> steps.add(new Step(label, start, ready, ticks, verify)),
+                () -> mc.player.containerMenu, () -> mc.player.containerMenu.getCarried(),
+                index -> Client.click(containerScreen(), playerSource(index)),
+                index -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(index)));
+        steps.add(new Step("ht-preview", () -> {
+            build.preview(mc.player.containerMenu);
+            var output = mc.player.containerMenu.getSlot(5);
+            Client.hover(mc, containerScreen(), output.x + 8, output.y + 8);
+        }, () -> screenField(containerScreen(), "hoveredSlot") == mc.player.containerMenu.getSlot(5),
+                10, () -> capture("ht-preview", id)));
+        steps.add(new Step("ht-collect", () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(5)),
+                () -> build.crafted(mc.player.containerMenu, mc.player.containerMenu.getCarried()), 8, () -> {}));
+        steps.add(new Step("ht-store-tool", () -> Client.click(containerScreen(), playerSource(9)),
+                () -> build.stored(mc.player, mc.player.containerMenu, mc.player.containerMenu.getCarried()),
+                8, () -> capture("ht-crafted", id)));
+        steps.add(new Step("ht-crafted-server", () -> server(p ->
+                require(build.stored(p, p.containerMenu, p.containerMenu.getCarried()), "Wrong crafted tool or leftover parts")),
+                () -> pending.isDone(), 6, () -> {}));
+    }
+
     private Slot playerSource(int slot) {
         return containerScreen().getMenu().slots.stream()
             .filter(s -> s.container == mc.player.getInventory() && s.getContainerSlot() == slot)
@@ -14362,6 +14390,7 @@ final class NativeReference {
                             require(choice.selected(p.containerMenu), "Wrong server selection " + choice.name())),
                             () -> pending.isDone(), 5, () -> {}));
                 }
+                arsenalBuild(id);
             }
             if (name.startsWith("shell-")) {
                 boolean forge = name.equals("shell-forge");

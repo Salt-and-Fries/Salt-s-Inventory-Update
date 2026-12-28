@@ -2873,7 +2873,7 @@ def verify(plan, expected, output):
     if "ae2-sky_stone_chest" in plan["blocks"]:
         required["ae2-sky-chest-pickup"] = required["ae2-sky_stone_chest"]
     if plan["scenario"] in ("arsenal", "arsenalnext"):
-        required.update(dict.fromkeys(client.arsenal.CHOICES, client.arsenal.PACKAGE + "ArsenalTableScreen"))
+        required.update(dict.fromkeys(client.arsenal.CHOICES | client.arsenal.ASSEMBLY, client.arsenal.PACKAGE + "ArsenalTableScreen"))
         required.update(dict.fromkeys(client.arsenal.DRAWER, client.arsenal.PACKAGE + "ForgeStorageScreen"))
     if plan["scenario"] == "dyson":
         required.update({name: required[owner] for name, owner in industrial.DYSON_STATES.items()})
