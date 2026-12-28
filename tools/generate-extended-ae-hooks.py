@@ -26,5 +26,8 @@ config['client'].append('ExtendedAeNativePacketsMixin')
 p=ROOT/'compatibility/versions/1.20.1/fabric/src/main/resources/fabric.mod.json';d=json.loads(p.read_text());cfg='salts_inventory_compat.extended-ae.mixins.json'
 if cfg not in d['mixins']:d['mixins'].append(cfg)
 p.write_text(json.dumps(d,indent=2)+'\n')
-p=ROOT/'compatibility/versions/1.20.1/forge/feeding-trough-manifest.mf';s=p.read_text();lines=s.splitlines();lines=[line+','+cfg if line.startswith('MixinConfigs:')and cfg not in line else line for line in lines];p.write_text('\n'.join(lines)+'\n')
+p=ROOT/'compatibility/versions/1.20.1/forge/src/main/resources/META-INF/mods.toml'
+if cfg not in p.read_text().replace('${mod_id}', 'salts_inventory_compat'):
+    with p.open('a') as file:
+        file.write('\n[[mixins]]\nconfig = "${mod_id}.extended-ae.mixins.json"\n')
 print('Generated optional native hooks for',len(set(targets)),'container overrides')

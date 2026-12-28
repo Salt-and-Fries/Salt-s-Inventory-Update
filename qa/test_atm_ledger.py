@@ -3,6 +3,7 @@ import csv
 import json
 from pathlib import Path
 import re
+import tomllib
 import unittest
 
 from qa.atm import client, reference, routes
@@ -361,16 +362,17 @@ class AtmLedgerTest(unittest.TestCase):
 
     def test_forge_activates_optional_compatibility_mixins(self):
         legacy = ROOT / "compatibility" / "versions" / "1.20.1"
-        manifest = (legacy / "forge" / "feeding-trough-manifest.mf").read_text(encoding="utf8")
-        extra = manifest.replace("\n ", "").split("MixinConfigs: ", 1)[1].splitlines()[0].split(",")
-        self.assertEqual(len(set(extra)), len(extra))
-        # Root Gradle owns Sophisticated and AE2. The merged manifest adds the rest.
-        build = (ROOT / "build.gradle.kts").read_text(encoding="utf8").split("val forgeMixinConfigs = when {", 1)[1]
-        base = re.findall(r'"(salts_inventory_compat\.[^"]+\.mixins\.json)"', build.split("controlifyModule ->", 1)[0])
+        descriptor = legacy / "forge" / "src/main/resources/META-INF/mods.toml"
+        parsed = tomllib.loads(descriptor.read_text(encoding="utf8").replace("${mod_id}", "salts_inventory_compat"))
+        declared = [entry["config"] for entry in parsed["mixins"]]
+        self.assertEqual(len(set(declared)), len(declared))
+        # Include the ordering-sensitive shared configs outside the version tree.
+        self.assertEqual(declared[:4], [f"salts_inventory_compat.{name}.mixins.json"
+                                       for name in ("sophisticated", "ae2", "ae2-native", "ae2-navigation")])
         for source in ("common", "forge"):
             for path in (legacy / source / "src/main/resources").glob("*.mixins.json"):
                 with self.subTest(config=path.name):
-                    self.assertIn(path.name, base + extra)
+                    self.assertIn(path.name, declared)
 
     def test_legacy_mixin_configs_declare_refmaps(self):
         # Legacy Forge is configured even for a packaged client on another

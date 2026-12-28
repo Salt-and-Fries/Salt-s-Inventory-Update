@@ -13,30 +13,19 @@ authors = "Salt"
 description = "${description}"
 
 [[mixins]]
-config = "${mod_id}.cupboard.mixins.json"
-
-[[mixins]]
-config = "${mod_id}.reviewed-native.mixins.json"
-[[mixins]]
-config = "${mod_id}.fluxnetworks.mixins.json"
-[[mixins]]
-config="salts_inventory_compat.restrictions.mixins.json"
-
-[[mixins]]
-config = "${mod_id}.security-craft.mixins.json"
-
-[[mixins]]
-config = "${mod_id}.dimstorage.mixins.json"
-
-[[mixins]]
-config = "${mod_id}.enderio.mixins.json"
-[[mixins]]
-config = "${mod_id}.irons-lib.mixins.json"
-[[mixins]]
-config = "${mod_id}.xycraft.mixins.json"
-
-[[mixins]]
 config = "${mod_id}.sophisticated.mixins.json"
+
+[[mixins]]
+config = "${mod_id}.ae2.mixins.json"
+
+[[mixins]]
+config = "${mod_id}.ae2-native.mixins.json"
+
+[[mixins]]
+config = "${mod_id}.ae2-navigation.mixins.json"
+
+[[mixins]]
+config = "${mod_id}.simplyswords.mixins.json"
 
 [[mixins]]
 config = "${mod_id}.feeding-trough.mixins.json"
@@ -45,10 +34,112 @@ config = "${mod_id}.feeding-trough.mixins.json"
 config = "${mod_id}.chipped.mixins.json"
 
 [[mixins]]
+config = "${mod_id}.cupboard.mixins.json"
+
+[[mixins]]
+config = "${mod_id}.reviewed-native.mixins.json"
+
+[[mixins]]
+config = "${mod_id}.aquaculture.mixins.json"
+
+[[mixins]]
+config = "${mod_id}.security-craft.mixins.json"
+
+[[mixins]]
+config = "${mod_id}.dimstorage.mixins.json"
+
+[[mixins]]
+config = "${mod_id}.xycraft.mixins.json"
+
+[[mixins]]
+config = "${mod_id}.enderio.mixins.json"
+
+[[mixins]]
 config = "${mod_id}.ssn.mixins.json"
 
 [[mixins]]
 config = "${mod_id}.ssn-transport.mixins.json"
+
+[[mixins]]
+config = "${mod_id}.refined-classic.mixins.json"
+
+[[mixins]]
+config = "${mod_id}.titanium.mixins.json"
+
+[[mixins]]
+config = "${mod_id}.mekanism.mixins.json"
+
+[[mixins]]
+config = "${mod_id}.cyclops.mixins.json"
+
+[[mixins]]
+config = "${mod_id}.fieldnet.mixins.json"
+
+[[mixins]]
+config = "${mod_id}.engineering.mixins.json"
+
+[[mixins]]
+config = "${mod_id}.railcraft.mixins.json"
+
+[[mixins]]
+config = "${mod_id}.steves.mixins.json"
+
+[[mixins]]
+config = "${mod_id}.modular.mixins.json"
+
+[[mixins]]
+config = "${mod_id}.neural.mixins.json"
+
+[[mixins]]
+config = "${mod_id}.logistics.mixins.json"
+
+[[mixins]]
+config = "${mod_id}.pneumatic.mixins.json"
+
+[[mixins]]
+config = "${mod_id}.dire.mixins.json"
+
+[[mixins]]
+config = "${mod_id}.pocket.mixins.json"
+
+[[mixins]]
+config = "${mod_id}.reactors.mixins.json"
+
+[[mixins]]
+config = "${mod_id}.enviro.mixins.json"
+
+[[mixins]]
+config = "${mod_id}.draconic.mixins.json"
+
+[[mixins]]
+config = "${mod_id}.apotheosis.mixins.json"
+
+[[mixins]]
+config = "${mod_id}.mahou.mixins.json"
+
+[[mixins]]
+config = "${mod_id}.advancedperipherals.mixins.json"
+
+[[mixins]]
+config = "${mod_id}.extended-ae.mixins.json"
+
+[[mixins]]
+config = "${mod_id}.ae2-legacy-network.mixins.json"
+
+[[mixins]]
+config = "${mod_id}.fluxnetworks.mixins.json"
+
+[[mixins]]
+config = "${mod_id}.restrictions.mixins.json"
+
+[[mixins]]
+config = "${mod_id}.borderless.mixins.json"
+
+[[mixins]]
+config = "${mod_id}.irons-lib.mixins.json"
+
+[[mixins]]
+config = "${mod_id}.simplebackups.mixins.json"
 
 [[dependencies.${mod_id}]]
 modId = "forge"
@@ -148,18 +239,6 @@ versionRange = "[1.4.86,2)"
 ordering = "AFTER"
 side = "BOTH"
 
-[[mixins]]
-config = "${mod_id}.ae2.mixins.json"
-
-[[mixins]]
-config = "${mod_id}.ae2-native.mixins.json"
-
-[[mixins]]
-config = "${mod_id}.ae2-navigation.mixins.json"
-
-[[mixins]]
-config = "${mod_id}.titanium.mixins.json"
-
 [[dependencies.${mod_id}]]
 modId = "ae2"
 mandatory = false
@@ -258,18 +337,9 @@ versionRange = "[3.0.7,4)"
 ordering = "AFTER"
 side = "BOTH"
 
-[[mixins]]
-config = "${mod_id}.simplyswords.mixins.json"
-
-[[mixins]]
-config = "${mod_id}.extended-ae.mixins.json"
-
 [[dependencies.${mod_id}]]
 modId = "simplyswords"
 mandatory = false
 versionRange = "[0,)"
 ordering = "AFTER"
 side = "BOTH"
-
-[[mixins]]
-config = "${mod_id}.ae2-legacy-network.mixins.json"

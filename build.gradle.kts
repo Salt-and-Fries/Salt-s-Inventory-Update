@@ -839,12 +839,16 @@ subprojects {
         // Forge reads MixinConfigs from the manifest. Keep source launches and
         // packaged JARs on the same mod-owned list, including the client AE2 hooks.
         val forgeMixinConfigs = when {
-            compatibilityModule -> listOf(
-                "salts_inventory_compat.sophisticated.mixins.json",
-                "salts_inventory_compat.ae2.mixins.json",
-                "salts_inventory_compat.ae2-native.mixins.json",
-                "salts_inventory_compat.ae2-navigation.mixins.json"
-            )
+            compatibilityModule -> {
+                val descriptor = file("src/main/resources/META-INF/mods.toml")
+                    .readText().replace("\${mod_id}", "salts_inventory_compat")
+                val entry = Regex("""\[\[mixins\]\]\s*config\s*=\s*"([^"]+\.mixins\.json)"\s*""")
+                val configs = entry.findAll(descriptor).map { it.groupValues[1] }.toList()
+                require(configs.isNotEmpty() && configs.size == configs.distinct().size) {
+                    "Expected a nonempty list of unique Forge Compatibility mixin configurations"
+                }
+                configs
+            }
             controlifyModule -> listOf("salts_inventory_controlify.mixins.json")
             else -> listOf("salts_inventory_update.mixins.json", "salts_inventory_update.spatial.mixins.json")
         }
