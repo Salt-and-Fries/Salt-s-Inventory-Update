@@ -73,7 +73,9 @@ PANELS["vessels"] = vessels
 PANELS["wearables"] = wearables
 PANELS["cloudcurios"] = wearables.Embedded
 PANELS["bumblezone"] = bumblezone
-PROFILES = (*fabric.PROFILES, "atm10-client", "atm11-client", "mekanism-1.20.1", "mekjei-1.20.1", "mekdevices-1.20.1",
+LIBRARY_PROFILES = {**{f"idnetlibs-{mc}": "idnet" for mc in idnet.cyclops.AUDITED},
+                    **{f"theurgygui-{mc}": "theurgy" for mc in theurgy.STANDALONE}}
+PROFILES = (*fabric.PROFILES, *LIBRARY_PROFILES, "atm10-client", "atm11-client", "mekanism-1.20.1", "mekjei-1.20.1", "mekdevices-1.20.1",
             "mekanism-1.21.1", "mekdevices-1.21.1", "refined-1.21.1", "refined-26.1.2",
             "rsgear-1.21.1", "rsgear-26.1.2", "rstypes-1.21.1", "rstypes-26.1.2",
             "rstiers-1.20.1", "rstiers-1.21.1", "rstiers-26.1.2",
@@ -151,6 +153,8 @@ def loader_for(version):
 
 
 def scenario_for(profile):
+    if profile in LIBRARY_PROFILES:
+        return LIBRARY_PROFILES[profile]
     if profile == compasses.SAVED:
         return "compasses"
     if profile == aearcane.AUDIT_PROFILE:
@@ -215,7 +219,9 @@ def prepare(profile, directory, *, reference=False):
         mc = version
         fixture = PANELS[scenario]
         destination = directory / "forge-inputs" if loader == "forge" else game
-        if scenario == "villagers":
+        if profile in LIBRARY_PROFILES:
+            runtime, expected, receipt = fixture.stage(version, destination, audited=True)
+        elif scenario == "villagers":
             runtime, expected, receipt = fixture.stage(version, destination, reference=reference)
         elif scenario == "mijei":
             runtime, expected, receipt = fixture.stage(version, destination, jei_only=True)

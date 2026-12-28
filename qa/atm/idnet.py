@@ -98,6 +98,6 @@ def interactions(mc):
     return result
 
 
-def stage(mc, game):
+def stage(mc, game, *, audited=False):
     return cyclops.stage(mc, game, "commoncapabilities", dynamics.MOD, "integratedtunnels",
-                         "integratedcrafting", "integratedterminals", "integratedscripting")
+                         "integratedcrafting", "integratedterminals", "integratedscripting", audited=audited)

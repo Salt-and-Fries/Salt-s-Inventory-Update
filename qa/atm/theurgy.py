@@ -1,5 +1,5 @@
 """Theurgy item filters before and after the move into CodeDefinedGUI."""
-from . import pack
+from . import catalogfiles, pack
 from .vitae import LIBRARIES_263
 
 PROFILES = ("1.21.1", "26.1.2", "26.2", "26.3")
@@ -36,7 +36,10 @@ def screen(item, version):
     return prefix + ("ListFilterScreen" if item == "theurgy:list_filter" else "AttributeFilterScreen")
 
 
-def stage(version, game):
+STANDALONE = {"26.1.2": "1.15.0", "26.3": "1.17.0"}
+
+
+def stage(version, game, *, audited=False):
     if version in OTHER_RELEASES:
         # Theurgy lists Modonomicon as optional but its item registry extends ModonomiconCustomItemBase.
         runtime, mod, gecko, book, *files = OTHER_RELEASES[version]
@@ -53,6 +56,11 @@ def stage(version, game):
                     "modonomicon": "1.123.4" if legacy else "2.26.0", "geckolib": "4.9.6" if legacy else "5.5.3"}
     if version.startswith("26."):
         expected["codedefinedgui"] = "1.15.0" if version == "26.3" else "1.13.0"
+    if audited:
+        # JarJar must select the published copy over the older nested library.
+        # On 26.2 the nested JAR already matches the audited file byte for byte.
+        files.append(catalogfiles.shared_files(version, {"code-defined-gui": "codedefinedgui"})["codedefinedgui"])
+        expected["codedefinedgui"] = STANDALONE[version]
     for pin in files:
         pack.download(pin, game)
     return runtime, expected, {"source": source, "files": files}

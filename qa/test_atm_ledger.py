@@ -22,6 +22,30 @@ def key(row):
 
 
 class AtmLedgerTest(unittest.TestCase):
+    def test_standalone_library_profiles_use_exact_audit_releases(self):
+        from unittest.mock import patch
+        from qa.atm import idnet, pack, theurgy
+
+        for fixture, mc, editions in (
+                (idnet, "1.21.1", {232758: (10471955, "cyclopscore", "1.30.5"),
+                                   247007: (10471762, "commoncapabilities", "2.12.0")}),
+                (idnet, "26.1.2", {232758: (10498970, "cyclopscore", "1.31.9"),
+                                   247007: (10519329, "commoncapabilities", "2.12.1")}),
+                (theurgy, "26.1.2", {1521685: (10115062, "codedefinedgui", "1.15.0")}),
+                (theurgy, "26.3", {1521685: (10115064, "codedefinedgui", "1.17.0")})):
+            with self.subTest(mc=mc, fixture=fixture.__name__), patch.object(pack, "download") as download:
+                base_runtime, before, base = fixture.stage(mc, Path("unused"))
+                download.reset_mock()
+                runtime, expected, receipt = fixture.stage(mc, Path("unused"), audited=True)
+                self.assertEqual(runtime, base_runtime)
+                self.assertEqual([c.args[0] for c in download.call_args_list], receipt["files"])
+                self.assertEqual([p for p in base["files"] if p["project"] not in editions],
+                                 [p for p in receipt["files"] if p["project"] not in editions])
+                for project, (file, mod, version) in editions.items():
+                    pin, = [p for p in receipt["files"] if p["project"] == project]
+                    self.assertEqual((pin["file"], expected[mod]), (file, version))
+                    self.assertNotEqual(before[mod], version)
+
     def test_monolib_minimum_loader_on_26_3(self):
         from unittest.mock import patch
         from qa.atm import libhooks
@@ -195,7 +219,9 @@ class AtmLedgerTest(unittest.TestCase):
             routed = {profile: client.scenario_for(profile) for profile in profiles}
             self.assertEqual({p: route for p, route in routed.items() if route != p.partition("-")[0]},
                              {"mekjei-1.20.1": "mekanism", "compasssaved-1.21.11-fabric": "compasses",
-                              "aearcanestable-26.1.2": "aearcane"}, script)
+                              "aearcanestable-26.1.2": "aearcane",
+                              "idnetlibs-1.21.1": "idnet", "idnetlibs-26.1.2": "idnet",
+                              "theurgygui-26.1.2": "theurgy", "theurgygui-26.3": "theurgy"}, script)
             self.assertEqual(set(re.findall(r"'([^']+)'", scenarios[1])), set(routed.values()), script)
             catalog = "qa/atm/fabric-profiles.txt"
             self.assertIn(f"loader == 'fabric' && ({variable} + '-' + mc + '-fabric') in "

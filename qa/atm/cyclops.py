@@ -1,5 +1,5 @@
 """Additional Cyclops releases on SIU targets, with pack files from their original locks."""
-from . import pack
+from . import catalogfiles, pack
 
 PROJECTS = {
     "cyclopscore": 232758, "commoncapabilities": 247007, "evilcraft": 74610,
@@ -136,7 +136,11 @@ PINS = {
 }
 
 
-def stage(mc, game, *modules):
+AUDITED = {"1.21.1": {"cyclopscore": "1.30.5", "commoncapabilities": "2.12.0"},
+           "26.1.2": {"cyclopscore": "1.31.9", "commoncapabilities": "2.12.1"}}
+
+
+def stage(mc, game, *modules, audited=False):
     expected = {}
     files = []
     if mc in PACKS:
@@ -147,10 +151,18 @@ def stage(mc, game, *modules):
         source = "forge" if mc == "1.20.1" else "cyclops"
         runtime = RUNTIMES[mc]
         packed = {}
+    replacements = {}
+    if audited:
+        replacements = catalogfiles.shared_files(mc, {"cyclops-core": "cyclopscore",
+                                                       "common-capabilities": "commoncapabilities"})
+        source += " with standalone libraries"
     for mod in ("cyclopscore", *modules):
         project = PROJECTS[mod]
         version = packed.get(mod)
-        if version is not None:
+        if mod in replacements:
+            pin = replacements[mod]
+            version = AUDITED[mc][mod]
+        elif version is not None:
             pin, = [entry for entry in lock["files"] if entry["project"] == project]
         else:
             version, file_id, size, name, sha = PINS[mc][mod]

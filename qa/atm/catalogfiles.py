@@ -37,6 +37,14 @@ def inputs(mc, loader, projects, modrinth, scopes=("Shared",)):
     return list(files.values())
 
 
+def shared_files(mc, projects):
+    """Return exact standalone NeoForge library releases alongside the existing pack-style pins."""
+    files = inputs(mc, "neoforge", projects, {})
+    return {pin["mod"]: dict(project=int(pin["project_id"]), file=int(pin["version_id"]),
+                             path="mods/" + pin["filename"], size=pin["size"], sha512=pin["sha512"])
+            for pin in files}
+
+
 def runtime(mc, loader):
     runtime = "47.4.0"
     if loader == "neoforge":
