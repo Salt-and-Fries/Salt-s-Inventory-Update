@@ -17,6 +17,9 @@ def coverage(mc):
         views[name + "-inspect"] = inventory
         checks.add(name + "-inspect")
     if mc == "1.21.1":
+        views["glyph-config"] = "net.neoforged.neoforge.client.gui.ConfigurationScreen"
+        views["glyph-section"] = views["glyph-config"] + "$ConfigurationSectionScreen"
+        checks.update(("glyph-config", "glyph-section", "glyph-settings-return", "glyph-world"))
         for mode in ("multiple", "last"):
             label = "glyph-" + mode
             views[label] = ars.PAGES["ars-radial"]

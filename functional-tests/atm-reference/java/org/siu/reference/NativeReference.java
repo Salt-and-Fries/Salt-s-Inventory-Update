@@ -407,7 +407,8 @@ final class NativeReference {
             gear.schedule((name, start, ready, verify, ticks) -> steps.add(new Step(name, start, ready, ticks, verify)),
                     this::server, () -> pending.isDone(),
                     () -> Client.screen(mc, new InventoryScreen(mc.player)), () -> Client.screen(mc) instanceof InventoryScreen,
-                    i -> point(36 + i), () -> containerScreen().onClose(), () -> Client.screen(mc), name -> {
+                    i -> point(36 + i), () -> containerScreen().onClose(), () -> Client.screen(mc),
+                    view -> Client.screen(mc, view), name -> {
                         if (Client.screen(mc) instanceof InventoryScreen) capture(name, "");
                         else captureStandalone(name, "");
                     });

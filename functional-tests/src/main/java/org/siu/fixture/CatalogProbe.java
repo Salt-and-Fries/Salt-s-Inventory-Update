@@ -216,7 +216,7 @@ public final class CatalogProbe {
     public boolean locate(java.util.function.IntFunction<ItemStack> result) {
         if (!label.equals("xycraft_world") && !label.equals("xycraft_override")
                 && !label.equals("luminax") && !label.equals("crystalix")
-                && !label.equals("mage-volume") && !label.equals("arcanist-volume"))
+                && !label.equals("mage-volume") && !label.equals("arcanist-volume") && !label.equals("glyph-scroll"))
             return found(result.apply(0));
         var visible = new ArrayList<String>();
         int selected = -1;

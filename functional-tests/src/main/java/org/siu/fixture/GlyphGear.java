@@ -6,6 +6,8 @@ import java.util.function.Consumer;
 import java.util.function.IntConsumer;
 import java.util.function.Supplier;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.screens.PauseScreen;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
@@ -21,21 +23,21 @@ public final class GlyphGear {
     public GlyphGear(String version) {
         this.version = version;
         var remote = sample("remote", "ars_controle", "remote", "remote");
-        var scroll = sample("scroll", "starbunclemania", "fluid_scroll_allow", "fluid scroll: allow");
+        var scroll = sample("scroll", "starbunclemania", "fluid_scroll_allow", "fluid scroll");
         items = version.equals("1.20.1") ? List.of(remote, scroll) : List.of(remote, scroll,
                 sample("focus", "ars_elemancy", "cinder_focus", "focus of cinder"),
                 sample("relay", "ars_controle", "portable_brazier_relay", "portable brazier relay"));
     }
 
     private static CatalogProbe sample(String name, String mod, String id, String query) {
-        return new CatalogProbe("glyph-" + name, mod, null, mod + ":" + id, query, false);
+        return new CatalogProbe("glyph-" + name, mod, mod + ":general", mod + ":" + id, query, false);
     }
 
     public List<CatalogProbe> items() { return items; }
 
     public void schedule(HostedSteps steps, Consumer<Consumer<ServerPlayer>> server, BooleanSupplier done,
                          Runnable open, BooleanSupplier ready, IntConsumer hover, Runnable close,
-                         Supplier<Screen> current, Consumer<String> capture) {
+                         Supplier<Screen> current, Consumer<Screen> show, Consumer<String> capture) {
         steps.add("glyph-open", open, ready, () -> {}, 8);
         for (int i = 0; i < items.size(); i++) {
             int index = i;
@@ -80,6 +82,29 @@ public final class GlyphGear {
             steps.add(label + "-close", close, () -> current.get() == null, () -> {}, 7);
             checkServer(steps, label + "-server", server, done);
         }
+        var parent = new PauseScreen(true);
+        steps.add("glyph-pause", () -> show.accept(parent), () -> current.get() == parent, () -> {}, 6);
+        steps.add("glyph-config", () -> show.accept(BuildingSettings.lookup(version, false, "ars_controle", parent)
+                .orElseThrow()), () -> sectionButton(current.get()) != null, () -> capture.accept("glyph-config"), 9);
+        steps.add("glyph-section", () -> {
+            var button = sectionButton(current.get());
+            HostedInput.click(current.get(), version, button.getX() + 6, button.getY() + 6);
+        }, () -> current.get() != null && current.get().getClass().getName().equals(BuildingSettings.SECTION),
+                () -> capture.accept("glyph-section"), 10);
+        steps.add("glyph-settings-return", () -> current.get().onClose(),
+                () -> sectionButton(current.get()) != null, () -> {}, 7);
+        steps.add("glyph-settings-closed", () -> current.get().onClose(), () -> current.get() == parent, () -> {}, 6);
+        steps.add("glyph-world", parent::onClose, () -> current.get() == null &&
+                mc.player.containerMenu == mc.player.inventoryMenu, () -> checkModes("Last", "Multiple"), 6);
+    }
+
+    private static Button sectionButton(Screen screen) {
+        if (screen == null || !screen.getClass().getName().equals("net.neoforged.neoforge.client.gui.ConfigurationScreen"))
+            return null;
+        return BuildingSettings.widgets(screen).stream().filter(Button.class::isInstance).map(Button.class::cast)
+                .filter(b -> b.visible && b.active && b.getY() > 0 && b.getY() < screen.height - 34)
+                .filter(b -> b.getMessage().getString().toLowerCase(java.util.Locale.ROOT).contains("server"))
+                .findFirst().orElse(null);
     }
 
     private void checkModes(String lock, String selection) {

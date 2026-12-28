@@ -7,7 +7,7 @@ CHECKS = {"tabs-close"}
 
 
 def views(mc):
-    pages = ("sourcelink",) if mc == "1.20.1" else ("sourcelink", "cutting", "flatten")
+    pages = ("sourcelink",) if mc == "1.20.1" else ("sourcelink", "cutting", "flatten", "elemancy")
     return {"tabs-" + page + suffix for page in pages for suffix in ("", "-tip")}
 
 
@@ -27,6 +27,8 @@ def stage(mc, game):
     receipt["files"].extend(plugins.get("files", []))
     expected["starbunclemania"] = "1.20.1-1.2.3.0" if classic else "1.5.9"
     if not classic:
+        projects["ars-elemancy"] = "ars_elemancy"
+        expected.update(ars_elemancy="1.18.3", sauce="0.0.78.121")
         projects["ars-unification"] = "ars_unification"
         pins = ae2.PINS[mc][1]
         expected.update(ars_unification="1.2.23", farmersdelight="1.3.4", not_enough_glyphs="4.6.4",

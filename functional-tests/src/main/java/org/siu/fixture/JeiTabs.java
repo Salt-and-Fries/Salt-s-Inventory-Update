@@ -28,6 +28,7 @@ public enum JeiTabs {
     TEMPLATE(Items.COAST_ARMOR_TRIM_SMITHING_TEMPLATE, true,
             "com.buuz135.smithingtemplateviewer.jei.JEISmithingViewerCategory"),
     SOURCELINK("starbunclemania:fluid_sourcelink", true, "alexthw.starbunclemania.jei.FluidLinkRecipeCategory"),
+    ELEMANCY("ars_elemancy:cinder_boots", false, "com.alexthw.sauce.common.recipe.jei.ElementalUpgradeRecipeCategory"),
     CUTTING(Items.BEEF, true, "dev.qther.ars_unification.client.jei.CutRecipeCategory"),
     FLATTEN(Items.GOLD_INGOT, true, "dev.qther.ars_unification.client.jei.PressRecipeCategory"),
     CAMPFIRE(Items.CAMPFIRE, true, "mezz.jei.library.plugins.vanilla.cooking.CampfireCookingCategory"),
@@ -93,7 +94,7 @@ public enum JeiTabs {
 
     public static List<JeiTabs> pages(Map<String, ?> mods, String version) {
         if (mods.containsKey("starbunclemania"))
-            return mods.containsKey("ars_unification") ? List.of(SOURCELINK, CUTTING, FLATTEN) : List.of(SOURCELINK);
+            return mods.containsKey("ars_unification") ? List.of(SOURCELINK, CUTTING, FLATTEN, ELEMANCY) : List.of(SOURCELINK);
         if (mods.containsKey("treetap") || mods.containsKey("cobblegengalore")) {
             var pages = new ArrayList<JeiTabs>();
             pages.add(CAMPFIRE);
@@ -137,6 +138,7 @@ public enum JeiTabs {
             // Hover the source, result or rich info field in the plugin's own layout.
             record Point(int x, int y) {}
             Point target = switch (this) {
+                case ELEMANCY -> new Point(98, 18);
                 case SOURCELINK, CUTTING, FLATTEN -> new Point(14, 13);
                 case CAMPFIRE -> new Point(9, 9);
                 case TAP -> new Point(26, 35);

@@ -100,3 +100,15 @@ These are separate from the recipe comparisons above. The three desktops passed 
 | 1.21.1 | NeoForge | [52335556949](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52335556949) | [52335550386](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52335550386) | [52336444066](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52336444066) |
 | 26.1.2 | NeoForge | [52335569712](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52335569712) | [52335563222](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52335563222) | [52336334307](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52336334307) |
 
+
+### ExperienceLib and the JEI owner line
+
+The original JEI overlay shows the Experience ingredient with a blue italic ExperienceLib line. The [earlier 1.21.1 comparison](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52336565941) and [52337108886](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52337108886) on 26.1.2 show the name missing in SIU. The renderer supplies the first line. JEI's mod ID helper supplies the second line according to the player's display settings. Compatibility now requests that formatted component for the typed ingredient on all six Minecraft releases and leaves an existing final owner line alone. The shared tests cover immutable renderer output, hidden names, styling and duplication.
+
+`xpcatalog` at `e89434a59` selects the actual XP type in SIU. Searching for the mod while excluding the fluid and bucket isolates the same one-point ingredient in the native overlay. The two original and two desktop captures confirm the same icon and both lines. The desktop additionally requires exactly one owner, a miss, recovery, a cleared search, close and server inventory checks. Clearing keeps the chosen XP tab in SIU, while the original unfiltered list returns to all ingredients. Each desktop passed 25 checks with five captures. The two tested versions are ExperienceLib 1.2.1 in ATM10 and 2.1.1-build-29 in ATM11.
+
+| Minecraft | Loader | Original | Packaged SIU | Paired frames |
+| --- | --- | --- | --- | --- |
+| 1.21.1 | NeoForge | [52337902709](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52337902709) | [52337896785](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52337896785) | [52338847613](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52338847613) |
+| 26.1.2 | NeoForge | [52337914383](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52337914383) | [52337909062](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52337909062) | [52338854602](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52338854602) |
+

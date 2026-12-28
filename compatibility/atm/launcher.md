@@ -122,3 +122,14 @@ Unrestricted 1.0.0 (10197855, 9670420 and 9671221) runs alongside the chooser. F
 | 1.21.1 | NeoForge | [52330293325](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52330293325) | [52331088810](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52331088810) | [52332047011](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52332047011) |
 | 26.1.2 | NeoForge | [52330274641](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52330274641) | [52330267900](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52330267900) | [52332929652](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52332929652) |
 
+
+### No More Craters
+
+In ATM11, No More Craters 1.0.0 (file 8048925) registers a NeoForge configuration factory without any editable sections. The real menu opens to a title and Done. This is visible in the original game as well. Preserve NeoForge's navigation and leave the empty state under the publisher's control.
+
+In `craters-26.1.2` on `c57de9114` with AE2 26.1.16 and GuideME 26.1.17, the player opens the Mods list from a paused world and filters it to No More Craters. The sole entry selects itself. Clicking Config opens the same native screen in both clients. Escape restores the filter and selected entry. Closing the list and pause menu returns the player to the world with an empty cursor and the inventory menu. The desktop passed 20 checks with five captures. This checks the client settings entry only. It does not change or test meteor generation.
+
+| Minecraft | Loader | Original | Packaged SIU | Paired frames |
+| --- | --- | --- | --- | --- |
+| 26.1.2 | NeoForge | [52337523494](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52337523494) | [52337517243](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52337517243) | [52338773724](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52338773724) |
+

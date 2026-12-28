@@ -13557,7 +13557,8 @@ public final class InWorldGameplayHarness {
                         action -> server(() -> { action.accept(player()); return null; }), InWorldGameplayHarness::taskDone,
                         () -> InventoryDesktopScreen.openOrToggleInventory(mc), () -> windowKind("INVENTORY") != null,
                         i -> equipmentHover(36 + i), InWorldGameplayHarness::closeWindows,
-                        () -> (net.minecraft.client.gui.screens.Screen) nativeScreen(), InWorldGameplayHarness::capture);
+                        () -> (net.minecraft.client.gui.screens.Screen) nativeScreen(), InWorldGameplayHarness::setNativeScreen,
+                        InWorldGameplayHarness::capture);
                 return;
             }
             if (SCENARIO.equals("harvestgear")) {
