@@ -195,6 +195,7 @@ import org.siu.fixture.PneumaticWork;
 import org.siu.fixture.ArsenalFixture;
 import org.siu.fixture.ShellFixture;
 import org.siu.fixture.ShellTrip;
+import org.siu.fixture.DysonCycle;
 import org.siu.fixture.ProductiveFixture;
 import org.siu.fixture.ModularBeeFixture;
 import org.siu.fixture.ActuallyMachines;
@@ -4522,6 +4523,11 @@ public final class InWorldGameplayHarness {
                 return null;
             }), () -> taskDone() && mc.level.isEmptyBlock(position.get()) && mc.level.getBlockEntity(position.get()) == null,
                     () -> {}, 5);
+            if (label.startsWith("dyson-")) add(label + "-preview", () -> server(() -> {
+                DysonCycle.preview(player(), position.get(), (net.minecraft.world.item.Item) registryValue("ITEM", blockId));
+                return null;
+            }), () -> taskDone() && DysonCycle.aimed(position.get(), (net.minecraft.world.item.Item) registryValue("ITEM", blockId)),
+                    () -> capture(label + "-preview"), 10);
             if (TransportFixture.matches(label)) add(label + "-clear", () -> server(() -> {
                 TransportFixture.clear(serverLevel(), position.get());
                 return null;
@@ -4709,6 +4715,8 @@ public final class InWorldGameplayHarness {
                         if (label.startsWith("sushi-"))
                             RollerFixture.seed(label, p, key -> (net.minecraft.world.item.Item) registryValue("ITEM", key), VersionInfo.MINECRAFT_VERSION);
                         if (XyTank.LABEL.equals(label)) XyTank.shell(level, pos, p);
+                        if (label.equals("dyson-ejector")) DysonCycle.seed(p, pos,
+                                (net.minecraft.world.item.Item) registryValue("ITEM", DysonCycle.SAIL));
                         if (label.startsWith("drawer-")) DrawerFixture.seed(level, pos, p, blockId,
                                 (net.minecraft.world.item.Item) registryValue("ITEM", DrawerFixture.COPPER));
                         if (label.equals("ars-lectern")) ArsFixture.connect(p, level, pos);
@@ -5985,6 +5993,13 @@ public final class InWorldGameplayHarness {
             if (!FramingCut.stages(label).isEmpty()) new SawProbe().append(label, position);
             if (expectedMenu != null && expectedMenu.equals("neovitae:routing_node")) VitaeProbe.controls(label);
             if (label.startsWith("dyson-")) {
+                boolean ejector = label.equals("dyson-ejector");
+                DysonCycle.operate(InWorldGameplayHarness::add, ejector, () -> currentSession().menu(),
+                        () -> pickPlayer(9), () -> carried() == 1, () -> clickSlot(0, left()), InWorldGameplayHarness::capture);
+                add(label + "-power", () -> server(() -> {
+                    DysonCycle.verify(player(), serverMenu(), ejector);
+                    return null;
+                }), InWorldGameplayHarness::taskDone, () -> {}, 4);
                 dysonSubscription(label, true);
                 dysonSubscription(label, false);
             }
@@ -6519,6 +6534,8 @@ public final class InWorldGameplayHarness {
                     !(label.startsWith("native-") && "true".equalsIgnoreCase(System.getenv("SIU_QA_NATIVE_VIEW"))))
                 add("close-"+label, InWorldGameplayHarness::closeWindows,
                 () -> sessions().isEmpty(), () -> check(label+"-session-closed",sessions().isEmpty()), 5);
+            if (label.equals("dyson-receiver")) add("dyson-sky", () -> {},
+                    () -> nativeScreen() == null && DysonCycle.sky(), () -> capture("dyson-sky"), 10);
             if (label.equals("ae2-sky_stone_chest")) AeNetworkProbe.skyOpeners(false);
             if (label.equals(HostFixture.CABINET)) add("cabinet-verify",
                     () -> server(() -> HostFixture.cabinet(serverLevel(), position.get(), false)),

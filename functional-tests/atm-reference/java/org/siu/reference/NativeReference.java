@@ -205,6 +205,7 @@ import org.siu.fixture.PneumaticWork;
 import org.siu.fixture.ArsenalFixture;
 import org.siu.fixture.ShellFixture;
 import org.siu.fixture.ShellTrip;
+import org.siu.fixture.DysonCycle;
 import org.siu.fixture.ProductiveFixture;
 import org.siu.fixture.ModularBeeFixture;
 import org.siu.fixture.ActuallyMachines;
@@ -12891,6 +12892,9 @@ final class NativeReference {
             if (name.startsWith("dyson-")) steps.add(new Step(name + "-clear",
                     () -> server(p -> Client.level(p).removeBlock(origin, false)),
                     () -> mc.level.isEmptyBlock(origin) && mc.level.getBlockEntity(origin) == null, 5, () -> {}));
+            if (name.startsWith("dyson-")) steps.add(new Step(name + "-preview",
+                    () -> server(p -> DysonCycle.preview(p, origin, Client.item(id))),
+                    () -> DysonCycle.aimed(origin, Client.item(id)), 10, () -> worldFrame(name + "-preview")));
             if (TransportFixture.matches(name)) steps.add(new Step(name + "-clear",
                     () -> server(p -> TransportFixture.clear(Client.level(p), origin)),
                     () -> mc.level.isEmptyBlock(origin) && mc.level.getBlockEntity(origin) == null, 4, () -> {}));
@@ -13027,6 +13031,7 @@ final class NativeReference {
                         level.setBlock(station, block.defaultBlockState(), 3);
                         block.setPlacedBy(level, station, level.getBlockState(station), p, new ItemStack(block.asItem()));
                     }
+                    if (name.equals("dyson-ejector")) DysonCycle.seed(p, station, Client.item(DysonCycle.SAIL));
                     if (name.startsWith("sushi-")) RollerFixture.seed(name, p, Client::item, plan.minecraft);
                     if (XyTank.LABEL.equals(name)) XyTank.shell(level, origin, p);
                     if (name.startsWith("xy-")) {
@@ -13936,6 +13941,17 @@ final class NativeReference {
                         "Wrong quick-filter stack or server state")), () -> PipeFixture.quickSaved(mc.player, mc.player.containerMenu),
                         5, () -> {}));
                 pipeControls(id);
+            }
+            if (name.startsWith("dyson-")) {
+                boolean ejector = name.equals("dyson-ejector");
+                DysonCycle.operate((key, start, ready, verify, ticks) -> steps.add(new Step(key, start, ready, ticks, verify)),
+                        ejector, () -> mc.player.containerMenu,
+                        () -> Client.click(containerScreen(), mc.player.containerMenu.slots.stream()
+                                .filter(slot -> slot.getItem().is(Client.item(DysonCycle.SAIL))).findFirst().orElseThrow()),
+                        () -> mc.player.containerMenu.getCarried().is(Client.item(DysonCycle.SAIL)),
+                        () -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(0)), key -> capture(key, id));
+                steps.add(new Step(name + "-power", () -> server(p -> DysonCycle.verify(p, p.containerMenu, ejector)),
+                        () -> pending.isDone(), 4, () -> {}));
             }
             if (IndustrialCycle.matches(name))
                 new TitaniumProbe().schedule(name, id, IndustrialCycle.actions(name, plan.minecraft));
@@ -14905,6 +14921,8 @@ final class NativeReference {
             if (name.equals("if-netherite")) ironFactory(id);
             else if (HostFixture.gift(name)) packGift(name, id);
             else close(name, true);
+            if (name.equals("dyson-receiver")) steps.add(new Step("dyson-sky", () -> {},
+                    () -> Client.screen(mc) == null && DysonCycle.sky(), 10, () -> worldFrame("dyson-sky")));
             if (name.equals(DireFixture.BREAKER))
                 new DireCopier(plan.minecraft, () -> Client.screen(mc), NativeReference.this::server, () -> pending.isDone(),
                         NativeReference.this::captureStandalone, (key, start, ready, verify, ticks) ->

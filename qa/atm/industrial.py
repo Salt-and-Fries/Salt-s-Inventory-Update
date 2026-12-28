@@ -108,6 +108,8 @@ def blocks(version):
 
 DYSON = {"dyson-ejector": "dysoncubeproject:em_railejector_controller",
          "dyson-receiver": "dysoncubeproject:ray_receiver_controller"}
+DYSON_STATES = {"dyson-working": "dyson-ejector", "dyson-launched": "dyson-ejector", "dyson-charged": "dyson-receiver"}
+DYSON_WORLD = {"dyson-ejector-preview", "dyson-receiver-preview", "dyson-sky"}
 
 
 def stage_dyson(game):

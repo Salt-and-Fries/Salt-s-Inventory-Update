@@ -2610,6 +2610,9 @@ def verify(plan, expected, output):
     if plan["scenario"] in ("arsenal", "arsenalnext"):
         required.update(dict.fromkeys(client.arsenal.CHOICES, client.arsenal.PACKAGE + "ArsenalTableScreen"))
         required.update(dict.fromkeys(client.arsenal.DRAWER, client.arsenal.PACKAGE + "ForgeStorageScreen"))
+    if plan["scenario"] == "dyson":
+        required.update({name: required[owner] for name, owner in industrial.DYSON_STATES.items()})
+        required.update(dict.fromkeys(industrial.DYSON_WORLD, ""))
     if plan["scenario"] == "shell":
         required.update({name: required[owner] for name, owner in client.shell.STATES.items()})
         required.update(dict.fromkeys(client.shell.WORLD, ""))
@@ -2773,8 +2776,10 @@ def verify(plan, expected, output):
                 raise RuntimeError("Unexpected native appliance menu for " + label)
         if label in plan["blocks"] and frame["block"] != plan["blocks"][label]:
             raise RuntimeError("Wrong fixture block for " + label)
-        if label in industrial.DYSON and frame["menu"] != drawers.TITANIUM:
-            raise RuntimeError("Wrong Dyson Cube menu for " + label)
+        if label in industrial.DYSON or label in industrial.DYSON_STATES:
+            owner = industrial.DYSON_STATES.get(label, label)
+            if (frame["block"], frame["menu"]) != (industrial.DYSON[owner], drawers.TITANIUM):
+                raise RuntimeError("Wrong Dyson Cube menu for " + label)
         if label.startswith("industrial-"):
             owner = industrial.reference_frames(plan["minecraft"]).get(label, label)
             if frame["menu"] != drawers.TITANIUM or frame["block"] != plan["blocks"][owner]:

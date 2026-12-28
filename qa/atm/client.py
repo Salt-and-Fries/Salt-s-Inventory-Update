@@ -550,6 +550,10 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         required.update(name + "-server" for name in industrial.TRANSPORT_CONTROLS)
     elif scenario == "dyson":
         menus = set(industrial.DYSON)
+        frames.update(industrial.DYSON_STATES)
+        frames.update(industrial.DYSON_WORLD)
+        required.update(("dyson-pick", "dyson-load", "dyson-launch", "dyson-charging",
+                         "dyson-ejector-power", "dyson-receiver-power", "dyson-sky"))
         required.update(name + action + suffix for name in menus for action in ("-subscribe", "-unsubscribe")
                         for suffix in ("-layout", "-server"))
         required.update(name + suffix for name in menus for suffix in ("-menu-type", "-api-definition"))
