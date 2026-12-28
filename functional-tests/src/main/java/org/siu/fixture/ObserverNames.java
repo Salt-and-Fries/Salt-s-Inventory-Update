@@ -8,7 +8,7 @@ import java.util.Arrays;
 import java.util.HashMap;
 import java.util.Map;
 
-/** Loom remaps bytecode, but reflected Minecraft names in the hosted observer also need translation. */
+/** Translate reflective Minecraft names in the remapped production QA observer. */
 public final class ObserverNames {
     private static final Map<String, String> CLASSES = new HashMap<>();
     private static final Map<String, String> FIELDS = new HashMap<>();
@@ -17,6 +17,26 @@ public final class ObserverNames {
     private ObserverNames() {}
 
     static {
+        String srg = System.getProperty("siu.qa.srgMappings");
+        if (srg != null) {
+            try (var input = Files.newBufferedReader(Path.of(srg))) {
+                for (String line; (line = input.readLine()) != null; ) {
+                    if (!line.startsWith("FD: ") && !line.startsWith("MD: ")) continue;
+                    String[] columns = line.split(" ");
+                    String from = columns[1];
+                    int split = from.lastIndexOf('/');
+                    String id = from.substring(split + 1);
+                    boolean field = columns[0].equals("FD:");
+                    String to = columns[field ? 2 : 3];
+                    String name = to.substring(to.lastIndexOf('/') + 1);
+                    if (field) FIELDS.put(from.substring(0, split).replace('/', '.') + "#" + name, id);
+                    else if (id.startsWith("m_")) METHODS.put(id, name);
+                }
+                if (FIELDS.isEmpty() || METHODS.isEmpty()) throw new IllegalArgumentException("Expected SRG to named mappings");
+            } catch (IOException failure) {
+                throw new IllegalStateException("Cannot read the hosted Forge mappings", failure);
+            }
+        }
         String tiny = System.getProperty("siu.qa.intermediaryMappings");
         if (tiny != null) {
             try (var input = Files.newBufferedReader(Path.of(tiny))) {

@@ -28,9 +28,16 @@ public final class VillageSites {
     private VillageSites() {}
 
     /** The Formations editor activates in a development environment. Require actual
-     * Knot production loading with the observer packaged separately from the client. */
+     * production loading with the observer packaged separately from the client. */
     public static void requireProduction(boolean fabric) {
         try {
+            if (!fabric && "forge".equals(System.getenv("SIU_FUNCTIONAL_TEST_LOADER"))) {
+                boolean production = Class.forName("net.minecraftforge.fml.loading.FMLEnvironment")
+                        .getField("production").getBoolean(null);
+                System.out.println("SIU_VILLAGES Forge production=" + production);
+                if (!production) throw new IllegalStateException("Expected production Forge client");
+                return;
+            }
             if (!fabric) {
                 boolean production = (boolean) Class.forName("net.neoforged.fml.loading.FMLEnvironment")
                         .getMethod("isProduction").invoke(null);

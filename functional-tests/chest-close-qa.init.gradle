@@ -49,13 +49,15 @@ gradle.projectsEvaluated {
     def target = root.project(":${mc}:${loader}")
     def remapAsm = loader == 'forge' && fullScenario == 'drawlayers' ?
             target.configurations.detachedConfiguration(target.dependencies.create('org.ow2.asm:asm:9.8')) : null
-    def productionFabric = stagedClient && fullScenario == 'villagesprod'
+    def productionForge = stagedClient && loader == 'forge' && fullScenario == 'villagesprod'
+    def productionFabric = stagedClient && loader == 'fabric' && fullScenario == 'villagesprod'
     if (productionFabric) target.apply(from: root.file('functional-tests/atm-reference/fabric-production.gradle'))
     // Iris casts the graphics device to GlDevice. NeoForge development runs wrap it.
     def productionNeo = stagedClient && loader == 'neoforge' && (fullScenario in ['atm10', 'atm11'] || (fullScenario == 'thaumgear' && mc == '1.21.1') ||
             (fullScenario in ['scriptmenus', 'scriptcells'] && mc == '26.1.2') ||
             (fullScenario in ['videomods', 'villages'] && mc == '1.21.11'))
-    if (productionNeo) target.apply(from: root.file('functional-tests/atm-reference/neoforge-production.gradle'))
+    def productionFml = productionForge || productionNeo
+    if (productionFml) target.apply(from: root.file('functional-tests/atm-reference/fml-production.gradle'))
     def production = target.tasks.named(target.tasks.findByName('remapJar') != null ? 'remapJar' :
             target.tasks.findByName('reobfJar') != null ? 'reobfJar' : 'jar', AbstractArchiveTask)
     def extension = integrationFixture ? root.project(":compatibility:${mc}:${loader}") : null
@@ -197,6 +199,7 @@ public final class ChestCloseQaMod { public ChestCloseQaMod() {} }
         archiveFileName.set("chest-close-qa-${mc}-${loader}.jar")
         destinationDirectory.set(target.layout.buildDirectory.dir('chest-close-qa-artifact'))
     }
+    if (productionForge) qaJar = target.ext.srgObserver(qaJar, 'villages-observer-srg.jar')
     def run = target.tasks.named(dedicatedServer ? 'runServer' : 'runClient').get()
     def retainedRuntimeFile = { file ->
         def path = file.canonicalPath
@@ -223,8 +226,8 @@ public final class ChestCloseQaMod { public ChestCloseQaMod() {} }
         }
         if (productionFabric) {
             target.ext.configureQaFabricProduction(qaLaunch, qaJar)
-        } else if (productionNeo) {
-            target.ext.configureQaNeoForgeProduction(qaLaunch, run)
+        } else if (productionFml) {
+            target.ext.configureQaFmlProduction(qaLaunch, run)
         } else {
             dependsOn(run.taskDependencies.getDependencies(run).findAll { it.name != 'runClient' })
             mainClass.set(run.mainClass)
@@ -254,7 +257,7 @@ public final class ChestCloseQaMod { public ChestCloseQaMod() {} }
                 throw new GradleException('Production chest QA requires includeFunctionalTests=false')
             output.mkdirs(); workingDir.mkdirs()
             if (new File(output, 'results.json').exists()) throw new GradleException('Preserve old evidence and choose a fresh qaRunId')
-            if (!productionFabric && !productionNeo) {
+            if (!productionFabric && !productionFml) {
                 def runtime = run.hasProperty('classpathProvider') ? run.classpathProvider : run.classpath
                 classpath = runtime.filter(retainedRuntimeFile)
                 if (loader == 'fabric' && !dedicatedServer) classpath += qa.output
@@ -285,7 +288,7 @@ public final class ChestCloseQaMod { public ChestCloseQaMod() {} }
             if (fullGameplay && fullScenario == 'sushiunpaid')
                 systemProperty('salts_inventory_compat.disableSushiAccounting', 'true')
             if (root.providers.gradleProperty('qaTrace').getOrElse('false') == 'true') systemProperty('salts_inventory_update.desktopTrace','true')
-            if (loader != 'fabric' && !productionNeo) {
+            if (loader != 'fabric' && !productionFml) {
                 def launch = new File(workingDir, 'qa-launch'); launch.mkdirs()
                 jvmArgs = jvmArgs.collect { arg ->
                     if (!arg.startsWith('@')) return arg
@@ -390,7 +393,7 @@ public final class ChestCloseQaMod { public ChestCloseQaMod() {} }
                 minecraft: mc, loader: loader, scope: 'mouse-tweaks-core-only', absent: mouseTweaksAbsent,
                 artifacts: inputs.collect { entry -> [family: entry.family, file: entry.file.absolutePath,
                     sha256: MessageDigest.getInstance('SHA-256').digest(entry.file.bytes).encodeHex().toString()] }]))
-            if (loader == 'forge') {
+            if (loader == 'forge' && !productionForge) {
                 def originals = new File(workingDir, 'original-mods'); originals.mkdirs()
                 inputs.each { entry -> root.copy { from(entry.file); into(originals); rename { entry.filename } } }
                 def arguments = ['python', root.file('tools/remap-controlify-forge-qa.py'),

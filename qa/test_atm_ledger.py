@@ -163,6 +163,13 @@ class AtmLedgerTest(unittest.TestCase):
                 download.assert_called_once_with(pin, Path("unused"))
 
 
+    def test_village_production_forge_requires_full_release(self):
+        self.assertIn("villagesprod-1.20.1", reference.PROFILES)
+        pins = client.villages.pins("1.20.1", False, production=True)
+        releases = {p["version_id"] for p in pins}
+        self.assertTrue({"6789339", "6792379", "5550420"} <= releases)
+        self.assertNotIn("4862060", releases)
+
     def test_village_data_control_has_all_interactions_without_formations(self):
         from tempfile import TemporaryDirectory
         from unittest.mock import patch

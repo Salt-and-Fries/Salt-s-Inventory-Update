@@ -53,6 +53,21 @@ def native_inputs(game, fixture):
     return staged
 
 
+def verify_production(staged, game):
+    """Require the exact publisher and shipping jars, bypassing the userdev mapping step."""
+    if not staged or len({entry["filename"] for entry in staged}) != len(staged):
+        raise RuntimeError("Invalid production Forge artifact list")
+    mods = game / "mods"
+    names = {entry["filename"] for entry in staged}
+    if {path.name for path in mods.glob("*.jar")} != names | {"villages-observer-srg.jar"}:
+        raise RuntimeError("Unexpected production Forge mod set")
+    for entry in staged:
+        name, expected = entry["filename"], entry["sha256"]
+        if sha256(Path(entry["file"])) != expected or sha256(mods / name) != expected:
+            raise RuntimeError("Changed production Forge archive " + name)
+    return {"operation": "production", "artifacts": staged}
+
+
 def verify(staged, game, output):
     data = json.loads((output / "forge-remap-lineage.json").read_bytes())
     if data["operation"] != "SRG_TO_MCP" or len(data["artifacts"]) != len(staged):

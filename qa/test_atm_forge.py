@@ -416,6 +416,25 @@ class ForgeFixtureTests(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     tanks.stage(version, self.directory, mounted=True, backpack=True)
 
+    def test_production_preserves_shipping_bytes_and_rejects_extra_mods(self):
+        game = self.directory / "production"
+        mods = game / "mods"
+        mods.mkdir(parents=True)
+        source = self.directory / "subject.jar"
+        source.write_bytes(b"subject")
+        runtime = mods / source.name
+        runtime.write_bytes(source.read_bytes())
+        staged = [{"file": str(source), "filename": source.name, "sha256": forge.sha256(source)}]
+        (mods / "villages-observer-srg.jar").write_bytes(b"observer")
+        self.assertEqual(forge.verify_production(staged, game)["operation"], "production")
+        runtime.write_bytes(b"modified")
+        with self.assertRaisesRegex(RuntimeError, "Changed production Forge archive"):
+            forge.verify_production(staged, game)
+        runtime.write_bytes(source.read_bytes())
+        (mods / "extra.jar").write_bytes(b"unexpected")
+        with self.assertRaisesRegex(RuntimeError, "Unexpected production Forge mod"):
+            forge.verify_production(staged, game)
+
     def test_changed_jar_or_mapping_is_rejected(self):
         game = self.directory / "game"
         source = self.directory / "subject.jar"

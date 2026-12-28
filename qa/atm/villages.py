@@ -113,7 +113,17 @@ class Data:
             raise RuntimeError("Template-only control unexpectedly loaded Formations")
 
 
-def stage(version, game):
+class Production:
+    PROFILES = ("1.20.1",)
+    FRAMES = FRAMES
+    CHECKS = CHECKS
+
+    @staticmethod
+    def stage(version, game):
+        return stage(version, game, production=True)
+
+
+def stage(version, game, *, production=False):
     if version in PORTS:
         # Towns and Towers 1.12 declares Implementation-Version 1.10.2 in the Forge manifest.
         towns = {"1.20.1": "1.10.2", "1.21.11": "1.13.9", "26.2": "1.13.11", "26.3": "1.13.13"}
@@ -124,12 +134,14 @@ def stage(version, game):
                     "formationsoverworld": "1.0.5" if legacy else "1.0.5+c",
                     "formationsnether": "1.0.5" if legacy else "1.0.5+b"}
         if legacy:
+            if production:
+                expected["formations"] = "1.0.4"
             expected.update(dungeoncrawl="2.3.15", hellish_trials="1.0.7.1",
                             yungsapi="1.20-Forge-4.0.6", yungsextras="1.20-Forge-4.0.3")
         if version == "26.2":
             expected["dungeoncrawl"] = "2.3.17"
         return PROFILES[version], expected, {"source": "publisher", "artifacts": [
-            fabric.artifact(pin, game) for pin in pins(version, False)]}
+            fabric.artifact(pin, game) for pin in pins(version, False, production)]}
     classic = version == "1.21.1"
     source = "atm10" if classic else "atm11"
     lock = pack.read_lock(source)

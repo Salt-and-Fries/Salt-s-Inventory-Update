@@ -2956,7 +2956,7 @@ def verify(plan, expected, output):
     if "fabricloader" in expected and client.config_file_query(plan["scenario"], plan["minecraft"]):
         required.update(dict.fromkeys(("config-file-query", "config-file-feedback"), "net.minecraft.client.gui.screens.ChatScreen"))
     required["inventory-after-resource-reload"] = "net.minecraft.client.gui.screens.inventory.InventoryScreen"
-    if plan["scenario"] == "villagesprod" and plan["minecraft"].startswith("1."):
+    if plan["scenario"] == "villagesprod" and platform == "fabric" and plan["minecraft"].startswith("1."):
         # Published Fabric jars run in the intermediary namespace, including after resource reload.
         intermediary = {"BookEditScreen": 473, "ContainerScreen": 476, "DispenserScreen": 480,
                         "InventoryScreen": 490, "SignEditScreen": 498}
@@ -3960,7 +3960,9 @@ def launch(profile, cable_boundary=False, *, timing_only=False):
             receipt["savedBiomeCosts"] = client.compasses.verify_saved(directory / "game")
         if scenario in ("atm10", "colorwheel") and not timing_only:
             client.verify_colorwheel(log)
-        if loader == "forge":
+        if loader == "forge" and scenario == "villagesprod":
+            client.write(client.EVIDENCE / "forge-production.json", forge.verify_production(staged, directory / "game"))
+        elif loader == "forge":
             client.write(client.EVIDENCE / "forge-remap-lineage.json", forge.verify(staged, directory / "game", output))
         receipt.update(status="measured" if timing_only else "passed", expected=expected, **verify(plan, expected, output))
         client.write(client.EVIDENCE / "run.json", receipt)

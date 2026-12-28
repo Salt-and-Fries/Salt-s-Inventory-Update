@@ -43,6 +43,7 @@ PANELS["landmarks"] = landmarks
 PANELS["discoveries"] = discoveries
 PANELS["villages"] = villages
 PANELS["villagesdata"] = villages.Data
+PANELS["villagesprod"] = villages.Production
 PANELS["hamlets"] = hamlets
 PANELS["living"] = living
 PANELS["macaw"] = macaw
@@ -565,7 +566,9 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
     if scenario in ("cc", "ccnext", "atm10"):
         cc.verify_source(report, mc, loader)
     staged = json.loads((output / "staged-artifacts.json").read_bytes())["artifacts"]
-    if loader == "forge":
+    if loader == "forge" and scenario == "villagesprod":
+        write(EVIDENCE / "forge-production.json", forge.verify_production(staged, game))
+    elif loader == "forge":
         write(EVIDENCE / "forge-remap-lineage.json", forge.verify(staged, game, output))
     if loader == "fabric":
         write(EVIDENCE / "fabric-code-sources.json", fabric.verify(staged, game, report))
@@ -1764,9 +1767,9 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
                 frames.add(name + "-configured")
                 required.update((name + "-sized", name + "-cleared"))
             required.update(label + suffix for label in miaddons.HATCHES for suffix in ("-priority", "-server"))
-    elif scenario in PANELS or scenario in ("villagesprod", "tidetabs"):
+    elif scenario in PANELS or scenario == "tidetabs":
         menus = set()
-        fixture = villages if scenario == "villagesprod" else milltabs if scenario == "tidetabs" else PANELS[scenario]
+        fixture = milltabs if scenario == "tidetabs" else PANELS[scenario]
         frames.update(fixture.FRAMES)
         if scenario == "kinetic":
             samples, actions = kinetic.catalog(loader != "fabric")

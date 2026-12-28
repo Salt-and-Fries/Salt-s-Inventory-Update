@@ -6,6 +6,7 @@ import java.security.MessageDigest
 def json = new JsonSlurper()
 def fixture = json.parse(rootProject.file(providers.gradleProperty('compatibilityQaManifest').get()))
 def pins = [
+        'villagesprod-1.20.1': ['47.4.0', 'f3f57465e2cbdc328193f77ba7f0c94cb64405f31ed556753d9275e8bdc06e2c'],
         'videomods-1.21.11': ['21.11.44', 'b8ae291c1ebdf4d92e5f699e2323ec5493f10e7793452256b3682aebab3eb54f'],
         'thaumgear-1.21.1': ['21.1.268', '6e9da1f350ab34b303ebdec2d446389bd176632d84b61f7ba52eb5a80086c8ff'],
         'theurgy-26.1.2': ['26.1.2.130', '69f726f2cb88755cb2a3d1dfb1cd36639594e511af00e5e242ed79122a29723f'],
@@ -19,16 +20,19 @@ pins['atm11-26.1.2'] = pins['theurgy-26.1.2']
 pins['scriptmenus-26.1.2'] = pins['theurgy-26.1.2']
 pins['scriptcells-26.1.2'] = pins['theurgy-26.1.2']
 def pin = pins[fixture.scenario + '-' + version]
+def forge = version == '1.20.1'
+def loader = forge ? 'forge' : 'neoforge'
 if (System.getenv('RUNNER_ENVIRONMENT') != 'github-hosted' || System.getenv('RUNNER_OS') != 'Linux' ||
-        fixture.loader != 'neoforge' || !pin || fixture.runtime.neoforge != pin[0])
-    throw new GradleException('Expected a pinned hosted NeoForge production fixture')
-def neo = pin[0]
-def legacy = version == '1.21.1'
+        fixture.loader != loader || !pin || fixture.runtime[loader] != pin[0])
+    throw new GradleException('Expected a pinned hosted FML production fixture')
+def release = pin[0]
+def legacy = forge || version == '1.21.1'
 
 def installer = configurations.detachedConfiguration(
-        dependencies.create("net.neoforged:neoforge:${neo}:installer@jar"))
+        dependencies.create(forge ? "net.minecraftforge:forge:${version}-${release}:installer@jar" :
+                "net.neoforged:neoforge:${release}:installer@jar"))
 def cache = new File(gradle.gradleUserHomeDir, 'caches/neoformruntime')
-def home = new File(System.getenv('RUNNER_TEMP'), 'siu-neoforge-' + neo)
+def home = new File(System.getenv('RUNNER_TEMP'), 'siu-' + loader + '-' + release)
 def libraries = new File(home, 'libraries')
 def check = { File file, String algorithm, String hash ->
     if (!file.isFile() || MessageDigest.getInstance(algorithm).digest(file.bytes).encodeHex().toString() != hash)
@@ -36,7 +40,26 @@ def check = { File file, String algorithm, String hash ->
     file
 }
 
-ext.configureQaNeoForgeProduction = { JavaExec launch, run ->
+// The observer is the only QA archive that needs remapping for production Forge.
+// Core and Compatibility already use their release tasks. Keep every published mod unchanged.
+ext.srgObserver = { source, String filename ->
+    def mappings = extensions.getByName('obfuscation')
+    def kind = Class.forName('net.neoforged.moddevgradle.legacyforge.tasks.RemapJar', true, mappings.class.classLoader)
+    tasks.register('remapForgeObserver', kind) { task ->
+        task.input.set(source.flatMap { it.archiveFile })
+        task.libraries.from(sourceSets.main.compileClasspath)
+        mappings.configureNamedToSrgOperation(task.remapOperation)
+        task.archiveFileName.set(filename)
+        task.destinationDirectory.set(layout.buildDirectory.dir('forge-observer'))
+    }
+}
+
+ext.configureQaFmlProduction = { JavaExec launch, run ->
+    if (forge) {
+        def mappings = extensions.getByName('obfuscation').srgToNamedMappings
+        launch.inputs.file(mappings)
+        launch.systemProperty('siu.qa.srgMappings', mappings.get().asFile.absolutePath)
+    }
     launch.dependsOn(run.taskDependencies.getDependencies(run).findAll { it.name != 'runClient' })
     launch.mainClass.set(legacy ? 'cpw.mods.bootstraplauncher.BootstrapLauncher' : 'net.neoforged.fml.startup.Client')
     launch.doFirst {
@@ -58,13 +81,13 @@ ext.configureQaNeoForgeProduction = { JavaExec launch, run ->
         if (install.result.get().exitValue != 0) {
             println install.standardOutput.asText.get().readLines().takeRight(16).join('\n')
             println install.standardError.asText.get().readLines().takeRight(12).join('\n')
-            throw new GradleException('NeoForge client installation failed')
+            throw new GradleException('FML client installation failed')
         }
-        def id = 'neoforge-' + neo
+        def id = forge ? version + '-forge-' + release : 'neoforge-' + release
         def profile = json.parse(new File(home, "versions/${id}/${id}.json"))
         if (profile.inheritsFrom != mc.id || profile.mainClass != launch.mainClass.get() ||
-                !profile.arguments.game.containsAll(legacy ? ['forgeclient'] : ['--fml.neoForgeVersion', neo, '--fml.mcVersion', version]))
-            throw new GradleException('Unexpected NeoForge production profile')
+                !profile.arguments.game.containsAll(legacy ? ['forgeclient'] : ['--fml.neoForgeVersion', release, '--fml.mcVersion', version]))
+            throw new GradleException('Unexpected FML production profile')
         // Parent libraries are inherited unless replaced by this launcher profile.
         def inherited = [:]
         [profile, mc].each { source ->
@@ -76,7 +99,7 @@ ext.configureQaNeoForgeProduction = { JavaExec launch, run ->
                 def artifact = library.downloads.artifact
                 def path = new File(libraries, artifact.path)
                 if (!path.exists() && source.is(mc)) {
-                    // The official installer supplies NeoForge. Minecraft libraries
+                    // The official installer supplies the loader. Minecraft libraries
                     // can normally be reused from the existing ModDev resolution.
                     path = new File(gradle.gradleUserHomeDir,
                             "caches/modules-2/files-2.1/${parts[0]}/${parts[1]}/${parts[2]}/${artifact.sha1}/${path.name}")
@@ -97,6 +120,6 @@ ext.configureQaNeoForgeProduction = { JavaExec launch, run ->
         launch.args(profile.arguments.game)
         launch.args('--assetIndex', mc.assetIndex.id, '--assetsDir', new File(cache, 'assets').absolutePath,
                 '--gameDir', launch.workingDir.absolutePath, '--version', id, '--accessToken', '0')
-        println "SIU_NEOFORGE_PRODUCTION ${id} ${launch.mainClass.get()} ${inherited.size()} libraries"
+        println "SIU_${loader.toUpperCase(Locale.ROOT)}_PRODUCTION ${id} ${launch.mainClass.get()} ${inherited.size()} libraries"
     }
 }
