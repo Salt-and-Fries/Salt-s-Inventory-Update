@@ -300,7 +300,7 @@ class AtmLedgerTest(unittest.TestCase):
             (("amendments", "workbenches"), fabric.amendments.PROFILES),
             (("pantry", "landmarks", "discoveries", "villages", "hamlets", "living", "nutrition", "compasses"), all_versions),
             (("bindings", "building", "catalogitems", "enchants", "jade"), all_versions),
-            (("jetpacks",), ("1.20.1",)),
+            (("jetpacks", "edgelights"), ("1.20.1",)),
             (("glassbrush",), ("1.21.1",)),
             (("displaymods", "visualsettings"), ("1.20.1", "1.21.1")),
             (("compasssaved",), ("1.21.11",)),
