@@ -175,8 +175,7 @@ public final class PneumaticWork {
             // The trade screen handles Escape itself and reopens the tablet via its server button.
             steps.add(name + "-return", () -> {
                 try {
-                    current.get().getClass().getMethod("keyPressed", int.class, int.class, int.class)
-                            .invoke(current.get(), 256, 0, 0);
+                    CreativeInput.key(current.get(), 256, true);
                 } catch (ReflectiveOperationException failure) {
                     throw new IllegalStateException("Cannot leave the trade editor", failure);
                 }

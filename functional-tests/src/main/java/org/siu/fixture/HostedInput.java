@@ -164,9 +164,9 @@ public final class HostedInput {
     public static void scroll(Screen screen, String version, double x, double y, double delta) {
         try {
             if (version.equals("1.20.1"))
-                Screen.class.getMethod("mouseScrolled", double.class, double.class, double.class)
+                ObserverNames.method(Screen.class, "mouseScrolled", double.class, double.class, double.class)
                         .invoke(screen, x, y, delta);
-            else Screen.class.getMethod("mouseScrolled", double.class, double.class, double.class, double.class)
+            else ObserverNames.method(Screen.class, "mouseScrolled", double.class, double.class, double.class, double.class)
                     .invoke(screen, x, y, 0D, delta);
         } catch (ReflectiveOperationException error) {
             throw new IllegalStateException("Cannot scroll " + screen.getClass().getName(), error);
