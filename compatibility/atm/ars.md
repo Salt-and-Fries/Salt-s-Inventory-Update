@@ -67,3 +67,25 @@ In `glyphtabs-1.21.1` at `248096548`, [52341722018](https://github.com/Salt-and-
 The `spiritjar` pair at `95b176f55` uses Occulted Jars 1.1.0 and the ATM11 Jade and Occultism releases. Compare the [original](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52343170521) with [52343163467](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52343163467) in [52344183855](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52344183855). The desktop passed 51 checks with 12 captures. Shared Creative block search, item hover in Survival and placement lead into the mod's own in-world controls. The Jade hint on the empty jar becomes a Foliot name, sand icon and live progress bar after inserting the spirit and starting a smelt. Both displays return to the empty hint. The integrated server checks exactly one glass and the same complete gem after retrieval. The fixture supplies a filled gem with a tier-one smelting job and uses real block interactions. It does not perform the binding ritual. The shared block catalogue also ran with Harvest Gear in [52343176486](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52343176486).
 
 For the recipe viewer's use key, see [JEI catalyst navigation](jei-tools.md#jei-catalyst-navigation).
+
+## Fluid Sourcelink arrows
+
+In StarbuncleMania 1.20.1-1.2.3.0 (5908851), the category builds a 24 by 32 animation from a retired JEI texture. The original and the first desktop comparison [52341784798](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52341784798) both show a magenta stripe bleeding into the next recipe. On this build the Compatibility client supplies JEI's animated recipe arrow to the existing cache, preserving its duration. The optional mixin checks for the target, JEI and the exact obsolete texture path. It adds no replacement texture in JEI's namespace.
+
+| Minecraft | Loader | Original | Packaged SIU | Paired frames |
+| --- | --- | --- | --- | --- |
+| 1.20.1 | Forge | [52338658642](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52338658642) | [52343973736](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52343973736) | [52346309809](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52346309809) |
+| 1.21.1 | NeoForge | [52341722018](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52341722018) | [52341716286](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52341716286) | [52342572870](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52342572870) |
+
+The first path guard in [52342436660](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52342436660) missed the directory prefix. The repeat at `db52d0c86` passed 25 checks with four captures and no request for the retired resource. Reviewed all three arrows, quantities, row bounds and Liquefied Source tooltip against the original at `28cd4b322`. NeoForge uses the native 1.5.9 artwork. The Forge browser without StarbuncleMania ran in [52342442079](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52342442079) and its 24 ingredient tests in [52342448167](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52342448167) at `92f6b2584`, before the path correction.
+
+## Ars Creo and Ars Technica
+
+| Minecraft | Loader | Original | Packaged SIU | Paired frames |
+| --- | --- | --- | --- | --- |
+| 1.20.1 | Forge | [52345896897](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52345896897) | [52345890564](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52345890564) | [52347493637](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52347493637) |
+| 1.21.1 | NeoForge | [52345909760](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52345909760) | [52345902766](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52345902766) | [52347035195](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52347035195) |
+
+Each desktop at `e29792334` recorded 86 passing checks and 21 frames. The pairs load Ars Creo 4.3.0 and 5.4.0 and Ars Technica 1.20.1-1.4.2 and 2.7.6 respectively. Creative category and global search lead to the Starbuncle Wheel and Source Motor. Hovering in Survival preserves stress capacity, rating, and the W hint. Holding W opens the publisher's Source Motor lesson. Playback advances before returning to inventory.
+
+The ratio and the Precise Relay and Rune cooldowns belong to native non-container screens. They keep their own artwork, scrolling and confirm buttons. The fixture uses the Forge Runic Spanner or the NeoForge Create wrench with the runic component. It clicks the blocks, changes each value with the wheel, accepts, checks the block entity on the integrated server, reopens and compares the value again. Tooltips and slider positions match in each pair. Blocks and tools are supplied by the fixture. The runs do not test crafting the tools or the energy network.
