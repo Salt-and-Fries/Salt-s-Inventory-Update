@@ -747,8 +747,7 @@ final class NativeReference {
                     (name, start, ready, verify, ticks) -> steps.add(new Step(name, start, ready, ticks, verify)),
                     plan.minecraft, () -> Client.screen(mc), name -> captureStandalone(name, "lmft"));
         }
-        if (plan.scenario.equals("jeitabs") || plan.scenario.equals("jeistuff") || plan.scenario.equals("worldtabs") || plan.scenario.equals("harvesttabs") || plan.scenario.equals("glyphtabs") || plan.scenario.equals("dragonworks") || plan.scenario.equals("dragonpack") || plan.scenario.equals("milltabs") || plan.scenario.equals("kinetic") || plan.scenario.equals("tidetabs") || plan.scenario.startsWith("mekgear") || plan.scenario.equals("mekplans")
-                || plan.scenario.equals("unified") || plan.scenario.equals("unifiedpack")) {
+        if (JeiTabs.handles(plan.scenario)) {
             if (plan.scenario.equals("dragonworks") || plan.scenario.equals("dragonpack"))
                 for (var scene : FlyPonder.industries(loaded.containsKey("forge"))) ponder(scene);
             for (var page : JeiTabs.pages(loaded, plan.minecraft)) pluginRecipe(page);

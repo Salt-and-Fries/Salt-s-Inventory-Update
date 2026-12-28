@@ -35,6 +35,8 @@ public enum JeiTabs {
     DISENCHANTING("create:experience_nugget", true, "plus.dragons.createenchantmentindustry.compat.jei.category.DisenchantingCategory"),
     GRINDING("create:experience_nugget", true, "plus.dragons.createenchantmentindustry.integration.jei.category.grinding.GrindingCategory"),
     PRINTING(Items.WRITTEN_BOOK, false, "plus.dragons.createenchantmentindustry.integration.jei.category.printing.PrintingCategory"),
+    GEARCAST("productivemetalworks:casting_table", true, "cy.jdkdigital.sgearmetalworks.integration.jei.SilentGearCastingRecipeCategory"),
+    PARTCAST("productivemetalworks:casting_table", true, "cy.jdkdigital.hephaestusmetalworks.integration.jei.PartCastingRecipeCategory"),
     PAXEL("mekanismtools:osmium_paxel", false, "mezz.jei.library.plugins.vanilla.crafting.CraftingRecipeCategory"),
     REPAIR("mekanismtools:osmium_paxel", true, "mezz.jei.library.plugins.vanilla.anvil.AnvilRecipeCategory"),
     CHISELING("rechiseledcreate:mechanical_chisel", true,
@@ -110,7 +112,18 @@ public enum JeiTabs {
                 "giselle.jei_mekanism_multiblocks.client.jei.category." + category + "Category");
     }
 
+    public static boolean handles(String scenario) {
+        return switch (scenario) {
+            case "jeitabs", "jeistuff", "worldtabs", "harvesttabs", "glyphtabs", "dragonworks", "dragonpack",
+                    "milltabs", "kinetic", "tidetabs", "mekgear", "mekgearpack", "mekplans", "casting",
+                    "castingpack", "unified", "unifiedpack" -> true;
+            default -> false;
+        };
+    }
+
     public static List<JeiTabs> pages(Map<String, ?> mods, String version) {
+        if (mods.containsKey("sgearmetalworks"))
+            return mods.containsKey("hephaestusmetalworks") ? List.of(GEARCAST, PARTCAST) : List.of(GEARCAST);
         if (mods.containsKey("create_dragons_plus")) {
             var pages = new ArrayList<>(List.of(ENDING, FREEZING, SANDING, DYEFAN, AUTODYE));
             pages.addAll(mods.containsKey("forge") ? List.of(DISENCHANTING) : List.of(GRINDING, PRINTING));
@@ -175,6 +188,7 @@ public enum JeiTabs {
                 case DISENCHANTING -> new Point(35, 33);
                 case AUTODYE -> new Point(35, 57);
                 case DYEFAN, ENDING, FREEZING, SANDING -> new Point(29, 56);
+                case GEARCAST, PARTCAST -> new Point(34, 34);
                 case PAXEL -> new Point(102, 27);
                 case REPAIR -> new Point(9, 9);
                 case CHISELING -> new Point(13, 36);
