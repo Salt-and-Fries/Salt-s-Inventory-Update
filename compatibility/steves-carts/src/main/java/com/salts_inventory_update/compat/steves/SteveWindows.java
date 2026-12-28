@@ -41,6 +41,14 @@ public final class SteveWindows extends CompactNativeTemplate<Void> {
         });
     }
 
+    @Override public DesktopWindowBounds nativeSlotBounds(int index, DesktopWindowBounds cell) {
+        // ContainerMinecart starts with every module laid out at full height, including
+        // rows underneath the player tray. Match ModuleBase.handleScroll even before
+        // the first render moves those rows offscreen. It clips the 16px item, not its rim.
+        if (name.equals("minecart") && (cell.y() < 3 || cell.y() > 151)) return null;
+        return cell;
+    }
+
     @Override public DesktopNativeLayout nativeLayout(DesktopNativeContext<AbstractContainerMenu, Void> context) {
         var body = super.nativeLayout(context);
         if (context.model() instanceof ContainerUpgrade menu) {
