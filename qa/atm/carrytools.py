@@ -1,5 +1,5 @@
 """Stateful tooltips after moving a packed barrel or spending time from a bottle."""
-from . import building, catalogfiles, fabric
+from . import building, catalogfiles, fabric, pack
 
 PROFILES = building.PROFILES
 FRAMES = set()
@@ -33,10 +33,27 @@ def inputs(mc, loader):
     return catalogfiles.inputs(mc, loader, projects, {})
 
 
-def stage(mc, game):
+def stage(mc, game, *, atm11=False):
     loader = "forge" if mc == "1.20.1" else "neoforge"
     files = inputs(mc, loader)
+    if atm11:
+        pins = {str(p["project"]): p for p in pack.read_lock("atm11")["files"]}
+        for entry in files:
+            pin = pins[entry["project_id"]]
+            entry.update(version_id=str(pin["file"]), filename=pin["path"].rsplit("/", 1)[-1],
+                         size=pin["size"], sha512=pin["sha512"])
     expected = {pin["mod"]: pin["filename"][:-4].rsplit("-", 1)[1] for pin in files}
     if loader == "forge":
         expected["tiab"] = "4.1.1-mc1.20.1"
-    return catalogfiles.runtime(mc, loader), expected, {"artifacts": [fabric.artifact(pin, game) for pin in files]}
+    runtime = "26.1.2.130" if atm11 else catalogfiles.runtime(mc, loader)
+    return runtime, expected, {"artifacts": [fabric.artifact(pin, game) for pin in files]}
+
+
+class Pack:
+    PROFILES = ("26.1.2",)
+    FRAMES = FRAMES
+    CHECKS = CHECKS
+
+    @staticmethod
+    def stage(mc, game):
+        return stage(mc, game, atm11=True)

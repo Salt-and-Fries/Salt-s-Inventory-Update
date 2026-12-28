@@ -414,6 +414,13 @@ final class NativeReference {
         if (plan.scenario.equals("living")) living();
         if (plan.scenario.equals("bindings")) new BindingsProbe().run();
         if (plan.scenario.equals("configured")) new ConfiguredProbe().run();
+        if (plan.scenario.equals("skyedit")) {
+            new org.siu.fixture.SkyEditor(plan.minecraft, ReferenceLoader.FABRIC,
+                    () -> Client.screen(mc), view -> Client.screen(mc, view)).schedule(
+                    (name, start, ready, verify, ticks) -> steps.add(new Step(name, start, ready, ticks, verify)),
+                    name -> captureStandalone(name, "skyedit"), this::worldFrame,
+                    () -> inventory("sky-inventory", 10));
+        }
         if (plan.scenario.equals("settinglibs")) new ConfiguredProbe().libraries();
         if (plan.scenario.equals("fzzy")) new ConfiguredProbe().fzzy();
         if (plan.scenario.equals("terrain") || plan.scenario.equals("terrainpack")) new ConfiguredProbe().terrain();
@@ -845,7 +852,7 @@ final class NativeReference {
         if (plan.scenario.equals("atm10")) amendments();
         if (plan.scenario.equals("atm10") || plan.scenario.equals("atm11")) laserGuide();
         if (plan.scenario.equals("lantern")) for (var light : TorchVolume.values()) new TorchRoute().controls(light);
-        if (plan.scenario.equals("entangled") || plan.scenario.equals("carrytools")) {
+        if (plan.scenario.equals("entangled") || plan.scenario.equals("carrytools") || plan.scenario.equals("carrypack")) {
             org.siu.fixture.HostedSteps driver = (name, start, ready, verify, ticks) -> steps.add(new Step(name, start, ready, ticks, verify));
             java.util.function.BiConsumer<String, Runnable> tooltip = (name, check) -> {
                 steps.add(new Step(name + "-open", () -> Client.screen(mc, new InventoryScreen(mc.player)),

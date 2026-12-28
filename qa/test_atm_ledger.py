@@ -266,7 +266,7 @@ class AtmLedgerTest(unittest.TestCase):
             (("memoryprompt",), ("1.20.1", "1.21.1", "26.1.2", "26.2", "26.3")),
             (("carrytools",), ("1.21.1", "26.1.2", "26.2", "26.3")),
             (("shrink",), ("1.21.1", "1.21.11", "26.1.2", "26.3")),
-            (("elevators",), all_versions[1:]),
+            (("elevators", "skyedit"), all_versions[1:]),
             (("villagesdata",), ("1.21.11", "26.1.2", "26.2", "26.3")),
             (("villagesprod",), ("26.1.2", "26.2", "26.3")),
             (("yungs",), ("1.20.1", "1.21.1", "26.1.2")),

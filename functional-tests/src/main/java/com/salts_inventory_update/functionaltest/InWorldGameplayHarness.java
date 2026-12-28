@@ -13441,7 +13441,7 @@ public final class InWorldGameplayHarness {
                 }
                 return;
             }
-            if (SCENARIO.equals("entangled") || SCENARIO.equals("carrytools")) {
+            if (SCENARIO.equals("entangled") || SCENARIO.equals("carrytools") || SCENARIO.equals("carrypack")) {
                 org.siu.fixture.HostedSteps driver = InWorldGameplayHarness::add;
                 java.util.function.BiConsumer<String, Runnable> tooltip = (name, check) -> {
                     add(name + "-open", () -> InventoryDesktopScreen.openOrToggleInventory(mc),
@@ -13658,7 +13658,7 @@ public final class InWorldGameplayHarness {
                         }, () -> overlay() == null);
                 return;
             }
-            if (SCENARIO.equals("settinglibs") || SCENARIO.equals("editors")
+            if (SCENARIO.equals("settinglibs") || SCENARIO.equals("editors") || SCENARIO.equals("skyedit")
                     || SCENARIO.equals("terrain") || SCENARIO.equals("terrainpack") || SCENARIO.equals("libhooks")
                     || SCENARIO.equals("modoptions")) {
                 Consumer<String> verify = name -> {
@@ -13667,7 +13667,16 @@ public final class InWorldGameplayHarness {
                     capture(name);
                 };
                 boolean fabric = loadedMods().containsKey("fabricloader");
-                if (SCENARIO.equals("terrain") || SCENARIO.equals("terrainpack")) {
+                if (SCENARIO.equals("skyedit")) {
+                    new org.siu.fixture.SkyEditor(VersionInfo.MINECRAFT_VERSION, fabric,
+                            InWorldGameplayHarness::nativeScreen, InWorldGameplayHarness::setNativeScreen)
+                            .schedule(InWorldGameplayHarness::add, verify, InWorldGameplayHarness::capture, () -> {
+                                add("sky-inventory", () -> InventoryDesktopScreen.openOrToggleInventory(mc),
+                                        () -> windowKind("INVENTORY") != null, () -> capture("sky-inventory"), 10);
+                                add("sky-return", InWorldGameplayHarness::closeWindows,
+                                        () -> nativeScreen() == null && sessions().isEmpty(), () -> {}, 8);
+                            });
+                } else if (SCENARIO.equals("terrain") || SCENARIO.equals("terrainpack")) {
                     new org.siu.fixture.TerrainSettings(VersionInfo.MINECRAFT_VERSION, fabric,
                             InWorldGameplayHarness::nativeScreen, InWorldGameplayHarness::setNativeScreen)
                             .schedule(InWorldGameplayHarness::add, verify);

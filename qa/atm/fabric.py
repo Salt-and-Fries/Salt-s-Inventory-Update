@@ -480,6 +480,9 @@ def selection(mc, scenario):
     elif scenario == "memoryprompt":
         from . import memoryprompt
         files = memoryprompt.inputs(mc, "fabric")
+    elif scenario == "skyedit":
+        from . import skyedit
+        files = skyedit.inputs(mc, "fabric")
     elif scenario == "lobby":
         from . import lobby
         files = lobby.inputs(mc, "fabric")
