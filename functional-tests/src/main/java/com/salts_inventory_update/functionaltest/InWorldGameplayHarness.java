@@ -13488,6 +13488,16 @@ public final class InWorldGameplayHarness {
                 LivingProbe.run();
                 return;
             }
+            if (SCENARIO.equals("modreports")) {
+                new org.siu.fixture.ModReports(VersionInfo.MINECRAFT_VERSION, loadedMods().containsKey("fabricloader"))
+                        .schedule(InWorldGameplayHarness::add, DiscoveryProbe::query, () -> {
+                            add("report-character", () -> InventoryDesktopScreen.openOrToggleCharacter(mc),
+                                    () -> windowKind("CHARACTER") != null, () -> capture("report-character"), 10);
+                            add("report-return", InWorldGameplayHarness::closeWindows,
+                                    () -> nativeScreen() == null && sessions().isEmpty() && carried() == 0, () -> {}, 8);
+                        }, InWorldGameplayHarness::capture);
+                return;
+            }
             if (SCENARIO.equals("camp")) {
                 new org.siu.fixture.CampFlow(VersionInfo.MINECRAFT_VERSION, loadedMods().containsKey("fabricloader"),
                         () -> (net.minecraft.client.gui.screens.Screen) nativeScreen(), InWorldGameplayHarness::setNativeScreen)

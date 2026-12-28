@@ -133,6 +133,12 @@ camp-1.21.11-fabric
 camp-26.1.2-fabric
 camp-26.2-fabric
 camp-26.3-fabric
+modreports-1.20.1-fabric
+modreports-1.21.1-fabric
+modreports-1.21.11-fabric
+modreports-26.1.2-fabric
+modreports-26.2-fabric
+modreports-26.3-fabric
 drawlayers-1.20.1-fabric
 drawlayers-1.21.1-fabric
 drawlayers-1.21.11-fabric
