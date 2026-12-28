@@ -411,6 +411,11 @@ final class NativeReference {
         if (plan.scenario.equals("fzzy")) new ConfiguredProbe().fzzy();
         if (plan.scenario.equals("terrain") || plan.scenario.equals("terrainpack")) new ConfiguredProbe().terrain();
         if (plan.scenario.equals("editors")) new ConfiguredProbe().editors();
+        if (plan.scenario.equals("worldflow")) {
+            org.siu.fixture.WorldFlow.schedule(
+                    (name, start, ready, verify, ticks) -> steps.add(new Step(name, start, ready, ticks, verify)),
+                    mc, plan.minecraft, () -> Client.screen(mc), name -> captureStandalone(name, "lmft"));
+        }
         if (plan.scenario.equals("jeitabs")) {
             for (var page : JeiTabs.pages(loaded)) pluginRecipe(page);
             if (loaded.containsKey("justenoughrecipesharing"))
@@ -17424,6 +17429,7 @@ final class NativeReference {
         mc.getWindow().setWindowed(1280, 900);
         mc.options.guiScale().set(2);
         mc.getTutorial().setStep(TutorialSteps.NONE);
+        if (plan.scenario.equals("worldflow")) org.siu.fixture.WorldFlow.confirm(mc);
         Client.createWorld(mc, org.siu.fixture.HostedWorld.configuration(plan.scenario, plan.minecraft, Client::block),
                 org.siu.fixture.HostedWorld.options(plan.scenario));
     }

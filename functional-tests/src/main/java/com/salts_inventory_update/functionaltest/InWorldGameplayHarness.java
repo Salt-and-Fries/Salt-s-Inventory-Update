@@ -13470,6 +13470,11 @@ public final class InWorldGameplayHarness {
                 LivingProbe.run();
                 return;
             }
+            if (SCENARIO.equals("worldflow")) {
+                org.siu.fixture.WorldFlow.schedule(InWorldGameplayHarness::add, mc, VersionInfo.MINECRAFT_VERSION,
+                        () -> (net.minecraft.client.gui.screens.Screen) nativeScreen(), InWorldGameplayHarness::capture);
+                return;
+            }
             if (SCENARIO.equals("jeitabs")) {
                 add("tabs-open", () -> InventoryDesktopScreen.openOrToggleInventory(mc),
                         () -> windowKind("INVENTORY") != null, () -> {}, 10);
@@ -41954,6 +41959,7 @@ public final class InWorldGameplayHarness {
             config.openUnlocked=false;  config.expandableInventory=false;
             config.hasSeenInstructionsWindow=true;
         });
+        if (SCENARIO.equals("worldflow")) org.siu.fixture.WorldFlow.confirm(mc);
         String name="siu-qa-"+System.currentTimeMillis();
         var config = org.siu.fixture.HostedWorld.configuration(SCENARIO, VersionInfo.MINECRAFT_VERSION,
                 id -> (net.minecraft.world.level.block.Block) registryValue("BLOCK", id));

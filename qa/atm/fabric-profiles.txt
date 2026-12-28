@@ -114,6 +114,12 @@ entangled-1.21.11-fabric
 entangled-26.1.2-fabric
 entangled-26.2-fabric
 entangled-26.3-fabric
+worldflow-1.20.1-fabric
+worldflow-1.21.1-fabric
+worldflow-1.21.11-fabric
+worldflow-26.1.2-fabric
+worldflow-26.2-fabric
+worldflow-26.3-fabric
 libhooks-1.20.1-fabric
 libhooks-1.21.1-fabric
 libhooks-1.21.11-fabric

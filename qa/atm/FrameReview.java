@@ -574,10 +574,12 @@ class FrameReview {
         // The original view is centered. SIU puts the same category title above the right-hand recipe pane.
         int letters = 0, changed = 0;
         for (int y = 142; y < 164; y++) for (int x = 488; x < 792; x++) {
-            boolean original = (a.getRGB(x, y) & 0xffffff) == 0xffffff;
-            boolean desktop = (b.getRGB(x + 410, y - 26) & 0xffffff) == 0xffffff;
-            if (original) letters++;
-            if (original != desktop) changed++;
+            // Older font shaders shade white slightly. Require exact RGB equality at every
+            // bright title pixel in either image, including the edges and any missing strokes.
+            int original = a.getRGB(x, y) & 0xffffff;
+            int desktop = b.getRGB(x + 410, y - 26) & 0xffffff;
+            if (original >= 0xe00000) letters++;
+            if ((original >= 0xe00000 || desktop >= 0xe00000) && original != desktop) changed++;
         }
         if (letters < 80 || changed != 0) missing.add(label + " category ink " + letters + " changed " + changed);
         // Poses, cycling inputs, and popup anchors vary. Require shared colored art in the recipe itself.
