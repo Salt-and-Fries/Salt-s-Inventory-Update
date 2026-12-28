@@ -63,7 +63,19 @@ public final class SmartFilterFixture {
     }
 
     public static boolean choices(Screen screen) {
-        return shown(screen, false) && button(screen, MATCH).isPresent();
+        if (!shown(screen, false)) return false;
+        var item = button(screen, MATCH).orElse(null);
+        if (item == null) return false;
+        // FTB makes the buttons visible on Add, then positions the panel during rendering.
+        // Until its own hit test accepts the button center, the same click dismisses it.
+        var panel = field(screen, "selectionPanel");
+        try {
+            return (boolean) panel.getClass().getMethod("isMouseOver", double.class, double.class)
+                    .invoke(panel, (double) (item.getX() + item.getWidth() / 2),
+                            (double) (item.getY() + item.getHeight() / 2));
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot inspect the FTB filter picker bounds", failure);
+        }
     }
 
     public static void click(Screen screen, String key, BiConsumer<Integer, Integer> click) {
