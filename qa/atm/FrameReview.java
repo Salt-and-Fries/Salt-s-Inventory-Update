@@ -3506,7 +3506,8 @@ class FrameReview {
             int rgb = image.getRGB(x, y) & 0xffffff;
             int r = rgb >> 16, g = rgb >> 8 & 255, b = rgb & 255;
             // Gold description glyphs, or amber overflow sprites in the scale-two HUD and tab list.
-            if (tip ? rgb == 0xffaa00 : r > 140 && g > 70 && r > g + 12 && g > b + 38) count++;
+            // Legacy lightmap sampling darkens the font by a few levels. Keep the exact glyph count.
+            if (tip ? colorError(rgb, 0xffaa00) <= 7 : r > 140 && g > 70 && r > g + 12 && g > b + 38) count++;
         }
         return count;
     }

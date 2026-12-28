@@ -13521,7 +13521,7 @@ public final class InWorldGameplayHarness {
                 return;
             }
             if (SCENARIO.equals("glassgear")) {
-                var gear = new org.siu.fixture.GlassGear(VersionInfo.MINECRAFT_VERSION);
+                var gear = new org.siu.fixture.GlassGear(VersionInfo.MINECRAFT_VERSION, true);
                 addCatalog("glassgear", gear.items());
                 gear.schedule(InWorldGameplayHarness::add, () -> (net.minecraft.client.gui.screens.Screen) nativeScreen(),
                         InWorldGameplayHarness::setNativeScreen, () -> InventoryDesktopScreen.openOrToggleInventory(mc),

@@ -382,7 +382,7 @@ final class NativeReference {
         }
         if (plan.scenario.equals("catalogitems")) new CreativeSearch().catalog("catalogitems", CatalogProbe.catalogItems(loaded));
         if (plan.scenario.equals("glassgear")) {
-            var gear = new org.siu.fixture.GlassGear(plan.minecraft);
+            var gear = new org.siu.fixture.GlassGear(plan.minecraft, false);
             new CreativeSearch().catalog("glassgear", gear.items());
             gear.schedule((name, start, ready, verify, ticks) -> steps.add(new Step(name, start, ready, ticks, verify)),
                     () -> Client.screen(mc), view -> Client.screen(mc, view),

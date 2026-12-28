@@ -15,11 +15,15 @@ import net.minecraft.network.chat.Component;
 /** Real Creative handoff, McJty tooltip expansion and the loader's CTM configuration factory. */
 public final class GlassGear {
     private final String version;
+    private final boolean desktop;
     private Screen parent;
     private String initial;
     private List<String> shortTip;
 
-    public GlassGear(String version) { this.version = version; }
+    public GlassGear(String version, boolean desktop) {
+        this.version = version;
+        this.desktop = desktop;
+    }
 
     public List<CatalogProbe> items() {
         return List.of(new CatalogProbe("restrictions", "restrictions", null,
@@ -39,6 +43,10 @@ public final class GlassGear {
             var expanded = lines();
             if (!String.join(" ", expanded).contains("Attractor") || expanded.contains(key))
                 throw new IllegalStateException("Missing Restrictions description " + expanded);
+            if (desktop && (!expanded.contains("Equip in the feet slot.")
+                    || expanded.stream().anyMatch(line -> line.contains("message.restrictions."))
+                    || !String.join(" ", expanded).contains("Glass Boots protect you")))
+                throw new IllegalStateException("Unresolved Glass Boots localization " + expanded);
             capture.accept("glass-shift");
         }, 8);
         steps.add("glass-release", () -> HostedInput.shift(false), () -> ready.getAsBoolean() && lines().equals(shortTip),
