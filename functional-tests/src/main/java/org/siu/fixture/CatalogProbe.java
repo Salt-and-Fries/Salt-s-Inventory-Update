@@ -26,7 +26,7 @@ public final class CatalogProbe {
         this(mod, mod, tab, item, null, searchableCategory);
     }
 
-    private CatalogProbe(String label, String mod, String tab, String item, String query, boolean searchableCategory) {
+    CatalogProbe(String label, String mod, String tab, String item, String query, boolean searchableCategory) {
         this.label = label;
         this.mod = mod;
         this.tabId = tab;
@@ -73,7 +73,9 @@ public final class CatalogProbe {
     }
 
     public static List<CatalogProbe> essences(String version) {
-        var powders = item("potionsmaster", "charcoal_powder", "charcoal powder");
+        // The NeoForge jars retain the old powder translation, but no longer register the item.
+        var powders = version.equals("1.20.1") ? item("potionsmaster", "charcoal_powder", "charcoal powder")
+                : item("potionsmaster", "activated_charcoal", "activated charcoal");
         if (version.equals("26.3")) return List.of(powders);
         return List.of(powders, item("mysticalagradditions", "insanium_essence", "insanium essence"),
                 item("matc", "inferium_crystal", version.equals("1.20.1") ? "inferium infusion crystal" : "inferium crystal"),

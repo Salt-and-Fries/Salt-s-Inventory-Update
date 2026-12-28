@@ -145,13 +145,14 @@ OWO = {"project_id": "ccKDOlHs", "version_id": "JB1fLQnc",
 CLOTH_CONFIG = ("9s6osm5g", "2xQdCMyG", "cloth-config-11.1.136-fabric.jar",
      "2da85c071c854223cc30c8e46794391b77e53f28ecdbbde59dc83b3dbbdfc74b"
      "e9e68da9ed464e7f98b4361033899ba4f681ebff1f35edc2c60e599a59796f1c")
+ARCHITECTURY = ("lhGA9TYQ", "WbL7MStR", "architectury-9.2.14-fabric.jar",
+     "4cb8f009fd522d68a795d2cf5a657bdbe248b32ba7c33cd968f5ab521e9d60e1"
+     "98f8a3f6c50e7d960a2b8f50375116be0db1fd44b5710ea758697d8ea70d15de")
 POWAH_RELEASES = (
     ("KZO4S4DO", "6beFT60p", "Powah-5.0.11.jar",
      "34463adf1ae235d3e63abd171ead53280d6d1d9ce97a8b12e54f98e9401e7d7c"
      "8f5de3c92a0ef9d54158471cf8ed7f500b4ebe71636e698d8211803d1e47f23a"),
-    ("lhGA9TYQ", "WbL7MStR", "architectury-9.2.14-fabric.jar",
-     "4cb8f009fd522d68a795d2cf5a657bdbe248b32ba7c33cd968f5ab521e9d60e1"
-     "98f8a3f6c50e7d960a2b8f50375116be0db1fd44b5710ea758697d8ea70d15de"),
+    ARCHITECTURY,
     CLOTH_CONFIG,
 )
 
@@ -628,6 +629,9 @@ def selection(mc, scenario):
     elif scenario == "building":
         from . import building
         files = building.inputs(mc, "fabric")
+    elif scenario == "jetpacks":
+        from . import jetpacks
+        files = jetpacks.port(mc)
     elif scenario == "catalogitems":
         from . import catalogitems
         files = catalogitems.inputs(mc, "fabric")
