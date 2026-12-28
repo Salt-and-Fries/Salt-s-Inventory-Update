@@ -69,6 +69,11 @@ SIU still synchronizes the menu and never retries that gesture through a second
 transfer policy. Return false to leave routing to the ordinary menu policy.
 A missing slot match also leaves normal routing in charge.
 
+`openingTitle` defaults to the provider's title. When a vehicle opens the menu
+of a different object, an editor may need the name of that object instead.
+Read it from the authoritative menu without changing either owner. The
+server resolves the title before state creation and the initial snapshot.
+
 ## DesktopEnderChestMenu
 
 The server asks this [optional menu interface](../../versions/native-shared/src/main/java/com/salts_inventory_update/api/server/desktop/DesktopEnderChestMenu.java)

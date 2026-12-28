@@ -214,7 +214,7 @@ public final class HostedInput {
             transition(screen, version, x, y, left, 0, true);
             try {
                 if (version.equals("1.20.1") || version.equals("1.21.1")) {
-                    var move = Screen.class.getMethod("mouseDragged", double.class, double.class, int.class, double.class, double.class);
+                    var move = ObserverNames.method(Screen.class, "mouseDragged", double.class, double.class, int.class, double.class, double.class);
                     if (pick) move.invoke(screen, ++x, y, left, 1d, 0d);
                     move.invoke(screen, endX, endY, left, endX - x, endY - y);
                 } else {
@@ -222,7 +222,7 @@ public final class HostedInput {
                     var button = info.getConstructor(int.class, int.class).newInstance(left, 0);
                     var event = Class.forName(ObserverNames.type("net.minecraft.client.input.MouseButtonEvent"));
                     var point = event.getConstructor(double.class, double.class, info);
-                    var move = Screen.class.getMethod("mouseDragged", event, double.class, double.class);
+                    var move = ObserverNames.method(Screen.class, "mouseDragged", event, double.class, double.class);
                     if (pick) move.invoke(screen, point.newInstance(++x, y, button), 1d, 0d);
                     move.invoke(screen, point.newInstance(endX, endY, button), endX - x, endY - y);
                 }
