@@ -90,11 +90,16 @@ public final class CarryTools {
             mc.getSingleplayerServer().getCommands().performPrefixedCommand(p.createCommandSourceStack(), command);
         }), () -> done() && held(BOTTLE) && mc.level.getBlockState(pos).is(Blocks.FURNACE), () -> {}, 8);
         inventory.accept("time-full");
-        steps.add("time-accelerated", this::use, () -> accelerated(mc.level), () -> world.accept("time-accelerated"), 10);
+        // Bypass the furnace's own right-click menu, just as when using the bottle in survival.
+        steps.add("time-crouch", () -> mc.options.keyShift.setDown(true), () -> mc.player.isCrouching(), () -> {}, 6);
+        steps.add("time-accelerated", this::use, () -> accelerated(mc.level), () -> {
+            world.accept("time-accelerated");
+            mc.options.keyShift.setDown(false);
+        }, 10);
         steps.add("time-server", () -> server(p -> {
             if (!accelerated(p.level()) || !item(p.getMainHandItem(), BOTTLE) || p.containerMenu != p.inventoryMenu)
                 throw new IllegalStateException("Server did not keep a single accelerator and bottle");
-        }), this::done, () -> {}, 5);
+        }), () -> done() && !mc.player.isCrouching(), () -> {}, 5);
         inventory.accept("time-used");
     }
 

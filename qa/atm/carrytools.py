@@ -18,7 +18,7 @@ def coverage(mc, loader):
     if mc != "1.21.11":
         frames["time-accelerated"] = ""
         frames.update(dict.fromkeys(BOTTLE, "net.minecraft.client.gui.screens.inventory.InventoryScreen"))
-        checks.update(("time-equip", "time-server"))
+        checks.update(("time-equip", "time-crouch", "time-server"))
     checks.update(frames)
     checks.update(name + suffix for name in frames if frames[name] for suffix in ("-open", "-close"))
     return frames, checks
