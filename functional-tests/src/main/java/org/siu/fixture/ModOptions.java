@@ -280,7 +280,7 @@ public final class ModOptions {
     }
 
     private void click(AbstractWidget button) {
-        HostedInput.click(editor, version, button.getX() + button.getWidth() / 2., button.getY() + button.getHeight() / 2.);
+        HostedInput.click((Screen) current.get(), version, button.getX() + button.getWidth() / 2., button.getY() + button.getHeight() / 2.);
     }
 
     private boolean atParent() { return current.get() == parent; }

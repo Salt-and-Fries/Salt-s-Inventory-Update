@@ -107,12 +107,10 @@ class FabricFixtureTests(unittest.TestCase):
 
                 def stage(pin, path):
                     self.assertEqual(len(pin["sha512"]), 128)
-                    mod = "forgeconfigapiport" if pin["project_id"] == "ohNO6lps" else path.name.split("-")[0]
+                    mod = "forgeconfigapiport" if pin["project_id"] in ("ohNO6lps", "547434") else path.name.split("-")[0]
                     if profile.startswith("discoveries-"):
                         mod = {"967466": "mns", "892382": "mes", "656977": "mvs", "1040210": "mss",
                                "570354": "nullscape", "1337167": "moogs_structures"}[pin["project_id"]]
-                    if profile.startswith("elevators-") and pin["project_id"] == "547434":
-                        mod = "forgeconfigapiport"
                     if pin["project_id"] == "324717":
                         # Every Jade-*.jar declares the lowercase ID in fabric.mod.json.
                         mod = "jade"
