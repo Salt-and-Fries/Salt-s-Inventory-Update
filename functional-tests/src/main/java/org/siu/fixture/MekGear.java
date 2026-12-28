@@ -84,6 +84,41 @@ public final class MekGear {
         player.inventoryMenu.broadcastFullState();
     }
 
+    public void toggle(HostedSteps steps, boolean classic, java.util.function.BiConsumer<Integer, Integer> click,
+                       Consumer<Consumer<ServerPlayer>> server, BooleanSupplier done, Consumer<String> capture) {
+        int x = classic ? 148 : 160;
+        for (boolean enabled : List.of(true, false)) {
+            String label = enabled ? "gravity-fixed" : "gravity-restored";
+            steps.add(label, () -> {
+                if (fixed(mc.player.getInventory().getItem(1), classic) == enabled)
+                    throw new IllegalStateException("Expected the opposite Fix FOV value before " + label);
+                click.accept(enabled ? x : x + 46, 112);
+            }, () -> fixed(mc.player.getInventory().getItem(1), classic) == enabled, () -> capture.accept(label), 10);
+            steps.add(label + "-server", () -> server.accept(player -> {
+                if (fixed(player.getInventory().getItem(1), classic) != enabled || !player.inventoryMenu.getCarried().isEmpty())
+                    throw new IllegalStateException("Wrong server module option after " + label);
+            }), done, () -> {}, 5);
+        }
+    }
+
+    private static boolean fixed(ItemStack stack, boolean classic) {
+        try {
+            var api = Class.forName("mekanism.api.gear.IModuleHelper");
+            var modules = (java.util.Collection<?>) api.getMethod(classic ? "loadAll" : "getAllModules", ItemStack.class)
+                    .invoke(api.getField("INSTANCE").get(null), stack);
+            for (var installed : modules) {
+                var custom = WorkshopFixture.read(installed, "getCustomInstance");
+                if (custom.getClass().getSimpleName().equals("ModuleGravitationalModulatingAdditionalUnit")) {
+                    var value = WorkshopFixture.read(custom, "getFixFOV");
+                    return (boolean) (classic ? WorkshopFixture.read(value, "get") : value);
+                }
+            }
+            throw new IllegalStateException("Missing additional gravitational module");
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot read installed module state", failure);
+        }
+    }
+
     public boolean selected(Object view) {
         var module = WorkshopFixture.read(WorkshopFixture.member(view, "moduleScreen"), "getCurrentModule");
         return module != null && WorkshopFixture.read(module, "getCustomInstance").getClass().getSimpleName()

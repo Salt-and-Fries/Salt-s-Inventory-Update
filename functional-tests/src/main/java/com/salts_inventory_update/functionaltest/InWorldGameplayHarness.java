@@ -41424,6 +41424,9 @@ public final class InWorldGameplayHarness {
         add("gravity-options", () -> machineClick(68, 40),
                 () -> gear.selected(field(field(activeWindow, "apiState"), "screen")),
                 () -> capture("gravity-options"), 10);
+        gear.toggle(InWorldGameplayHarness::add, VersionInfo.MINECRAFT_VERSION.equals("1.20.1"),
+                InWorldGameplayHarness::machineClick, action -> server(() -> { action.accept(player()); return null; }),
+                InWorldGameplayHarness::taskDone, InWorldGameplayHarness::capture);
         add("gravity-close", InWorldGameplayHarness::closeWindows, () -> sessions().isEmpty() && nativeScreen() == null,
                 () -> check("gravity-preserved", MekanismDevices.equipped(mc.player, tool, chest) && carried() == 0), 6);
     }

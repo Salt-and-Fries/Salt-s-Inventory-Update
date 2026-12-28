@@ -4,9 +4,10 @@ from . import catalogfiles, fabric, forge, jeitabs, pack
 PROFILES = ("1.20.1", "1.21.1")
 TABS = {"tabs-paxel", "tabs-repair"}
 COVER = {"cover-empty", "cover-stone", "cover-crafted"}
-MODULE = {"gravity-modules", "gravity-options"}
+MODULE = {"gravity-modules", "gravity-options", "gravity-fixed", "gravity-restored"}
 FRAMES = TABS | {label + "-tip" for label in TABS} | COVER | MODULE
-CHECKS = {"tabs-close", "cover-server", "gravity-options", "gravity-close", "gravity-binding"} | {
+CHECKS = {"tabs-close", "cover-server", "gravity-options", "gravity-close", "gravity-binding", "gravity-menu",
+          "gravity-fixed-server", "gravity-restored-server", "gravity-preserved"} | {
     label + suffix for label in TABS for suffix in ("-recipe", "-clearance", "-server")}
 
 # Tools requires this exact version. ATM10 has the previous pair.

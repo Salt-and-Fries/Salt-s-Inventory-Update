@@ -5886,6 +5886,9 @@ final class NativeReference {
         }, () -> true, 10, () -> capture("gravity-modules", "")));
         steps.add(new Step("gravity-options", () -> Client.click(containerScreen(), 68, 40),
                 () -> gear.selected(containerScreen()), 10, () -> capture("gravity-options", "")));
+        gear.toggle((label, start, ready, verify, ticks) -> steps.add(new Step(label, start, ready, ticks, verify)),
+                plan.minecraft.equals("1.20.1"), (x, y) -> Client.click(containerScreen(), x, y),
+                this::server, () -> pending.isDone(), label -> capture(label, ""));
         close("gravity", false);
     }
 
