@@ -45,6 +45,18 @@ public final class CreateNativeAccess {
             }
         }
     }
+    // Industry updates the selector only when Minecraft.screen is the guide.
+    // A desktop can host several guides. Refresh only the one whose ghost book
+    // changed and preserve the saved index when the menu is first attached.
+    static void prepareGuide(AbstractContainerMenu menu,CreateWindows.State state) {
+        var view=screen(menu);
+        if (view==null) return;
+        var book=menu.getSlot(36).getItem();
+        if (state.guideBook!=null && net.minecraft.world.item.ItemStack.matches(state.guideBook,book)) return;
+        invoke(menu,"updateEnchantments",book);
+        invoke(view,"updateScrollInput",state.guideBook!=null);
+        state.guideBook=book.copy();
+    }
     public static boolean textFocused(Screen screen) { return focused(screen,0); }
     private static boolean focused(GuiEventListener listener,int depth) {
         if(depth>8)return false;

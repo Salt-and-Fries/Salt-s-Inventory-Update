@@ -69,10 +69,13 @@ public final class CreateWindows {
             INSTALLED.add(entry.getKey());
         }
     }
-    static final class State { boolean settings,editing,renaming;int ruleCount,ruleScroll,headerHeight=14;DesktopWindowBounds nameSource;DesktopNativeLayout layout; }
+    static final class State { ItemStack guideBook;boolean settings,editing,renaming;int ruleCount,ruleScroll,headerHeight=14;DesktopWindowBounds nameSource;DesktopNativeLayout layout; }
     private record Template(Kind kind) implements DesktopNativeTemplate<AbstractContainerMenu,State>,DesktopWindowPresentation {
         @Override public State createState(DesktopWindowSetupContext<AbstractContainerMenu> c){return new State();}
-        @Override public void prepareLayout(DesktopWindowContext<AbstractContainerMenu,State> c){CreateNativeAccess.prepare(c.model(),c.minecraft());}
+        @Override public void prepareLayout(DesktopWindowContext<AbstractContainerMenu,State> c){
+            CreateNativeAccess.prepare(c.model(),c.minecraft());
+            if (kind==Kind.ENCHANTING_GUIDE) CreateNativeAccess.prepareGuide(c.model(),c.state());
+        }
         @Override public DesktopNativeLayout nativeLayout(DesktopNativeContext<AbstractContainerMenu,State> c){
             var p=CreateLayouts.build(kind,c.nativeView(),c.model(),c.state());
             c.state().headerHeight=kind==Kind.SCHEMATICANNON?15:CreateNativeFrame.of(kind,c.state(),c.model()).height;

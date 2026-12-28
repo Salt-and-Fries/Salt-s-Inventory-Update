@@ -83,13 +83,15 @@ public final class CreatePackets {
                 int action=b.readVarInt();
                 int selection=b.readInt();
                 var target=b.readItem();
-                var choices=CreateOwners.field(menu,"enchantments");
+                // The menu's presentation list can still contain the constructor's
+                // placeholder on a reopened machine. Use the authoritative book.
+                int choices=Math.max(1,net.minecraft.world.item.enchantment.EnchantmentHelper
+                        .getEnchantments(menu.getSlot(36).getItem()).size());
                 boolean owner=pos==null
                         ? action==0 && net.minecraft.world.item.ItemStack.isSameItemSameTags(
                                 c.player().getMainHandItem(), CreateOwners.item(menu))
                         : action==1 && pos.equals(b.readBlockPos());
-                if (!owner || b.isReadable() || selection<0 || !(choices instanceof java.util.List<?> options)
-                        || selection>=options.size()
+                if (!owner || b.isReadable() || selection<0 || selection>=choices
                         || !net.minecraft.world.item.ItemStack.matches(target,menu.getSlot(36).getItem())) {
                     c.reject("Guide edit does not match this enchanter or book");
                     return;
