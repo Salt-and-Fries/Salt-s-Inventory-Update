@@ -78,14 +78,26 @@ public final class PatchouliFixture {
 
     public static void noReader(HostedSteps steps, Minecraft mc, String version, Item guide, Item food,
                                 BooleanSupplier world, BiConsumer<String, Runnable> tooltip, boolean desktop) {
-        var server = mc.getSingleplayerServer();
-        var id = mc.player.getUUID();
-        var pending = new java.util.concurrent.atomic.AtomicReference<CompletableFuture<Boolean>>();
-        steps.add("crop-reader-seed", () -> pending.set(CompletableFuture.supplyAsync(() -> {
-            var player = server.getPlayerList().getPlayer(id);
-            CROPS.seed(player, version, guide, food);
-            return ready(player, guide, food);
-        }, server)), () -> pending.get().isDone() && pending.get().join() && ready(mc.player, guide, food), () -> {}, 8);
+        // The native route is scheduled before connecting. Resolve the player at step execution.
+        class Inventory {
+            CompletableFuture<Boolean> pending;
+
+            void inspect(boolean seed) {
+                var server = mc.getSingleplayerServer();
+                var id = mc.player.getUUID();
+                pending = CompletableFuture.supplyAsync(() -> {
+                    var player = server.getPlayerList().getPlayer(id);
+                    if (seed) CROPS.seed(player, version, guide, food);
+                    return ready(player, guide, food);
+                }, server);
+            }
+
+            boolean synced() {
+                return pending.isDone() && pending.join() && ready(mc.player, guide, food);
+            }
+        }
+        var state = new Inventory();
+        steps.add("crop-reader-seed", () -> state.inspect(true), state::synced, () -> {}, 8);
         steps.add("crop-reader-use", () -> mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND),
                 () -> world.getAsBoolean() && ready(mc.player, guide, food), () -> {}, 12);
         tooltip.accept("crop-reader", () -> {
@@ -96,12 +108,7 @@ public final class PatchouliFixture {
                     .anyMatch(line -> hint.equals(line.getString())))
                 throw new IllegalStateException("Wrong Croptopia tooltip " + lines);
         });
-        steps.add("crop-reader-server", () -> pending.set(CompletableFuture.supplyAsync(() ->
-                        ready(server.getPlayerList().getPlayer(id), guide, food), server)),
-                () -> pending.get().isDone(), () -> {
-                    if (!pending.get().join() || !ready(mc.player, guide, food))
-                        throw new IllegalStateException("Guide use changed inventory");
-                }, 6);
+        steps.add("crop-reader-server", () -> state.inspect(false), state::synced, () -> {}, 6);
     }
 
     public static void control(boolean down) {

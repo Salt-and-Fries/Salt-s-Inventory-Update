@@ -13463,7 +13463,8 @@ public final class InWorldGameplayHarness {
                 };
                 if (SCENARIO.equals("cropfood")) {
                     PatchouliFixture.noReader(driver, mc, VersionInfo.MINECRAFT_VERSION,
-                            item(PatchouliFixture.CROPS.item()), item(PatchouliFixture.CROPS.sample()),
+                            (net.minecraft.world.item.Item) registryValue("ITEM", PatchouliFixture.CROPS.item()),
+                            (net.minecraft.world.item.Item) registryValue("ITEM", PatchouliFixture.CROPS.sample()),
                             () -> nativeScreen() == null, tooltip, true);
                 } else if (SCENARIO.equals("entangled")) {
                     var binder = new org.siu.fixture.EntangledFixture();
