@@ -418,9 +418,12 @@ final class NativeReference {
         }
         if (plan.scenario.equals("jeitabs")) {
             for (var page : JeiTabs.pages(loaded)) pluginRecipe(page);
-            if (loaded.containsKey("justenoughrecipesharing"))
-                steps.add(new Step("tabs-sent", () -> {}, () -> Client.screen(mc) == null && JeiTabs.shared() == 1,
+            if (loaded.containsKey("justenoughrecipesharing")) {
+                steps.add(new Step("tabs-sent", () -> {}, () -> Client.screen(mc) == null && JeiTabs.shared() == 1 && JeiTabs.inChat(),
                         8, () -> worldFrame("tabs-sent")));
+                JeiTabs.chat((name, start, ready, verify, ticks) -> steps.add(new Step(name, start, ready, ticks, verify)),
+                        plan.minecraft, () -> Client.screen(mc), name -> captureStandalone(name, ""));
+            }
             // 1.21.1 upstream crashes on shutdown with an active recipe. Exercise its natural fade
             // here. The SIU client independently tests immediate shutdown while the recipe is visible.
             if (plan.minecraft.equals("1.21.1") && loaded.containsKey("justenoughrecipesharing"))

@@ -2309,6 +2309,7 @@ def verify(plan, expected, output):
         required.update(dict.fromkeys(pages | controls, "mezz.jei.gui.recipes.RecipesGui"))
         if "tabs-share" in pages:
             required["tabs-sent"] = ""
+            required["tabs-received"] = "mezz.jei.gui.recipes.RecipesGui"
     elif plan["scenario"] == "modoptions":
         required.update(client.modoptions.screens(plan["minecraft"], "fabricloader" in expected))
         required.update(dict.fromkeys(client.modoptions.PREVIEWS, ""))

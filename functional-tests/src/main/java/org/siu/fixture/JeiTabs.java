@@ -8,6 +8,9 @@ import java.util.Map;
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.ChatScreen;
+import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
 
@@ -98,12 +101,44 @@ public enum JeiTabs {
         return selected;
     }
 
+    /** Follow the card through the chat mouse handler and JEI's ordinary return path. */
+    public static void chat(HostedSteps steps, String version, Supplier<Screen> screen, Consumer<String> capture) {
+        steps.add("tabs-chat", () -> PackChat.open(Minecraft.getInstance()),
+                () -> screen.get() instanceof ChatScreen && inChat(), () -> {}, 6);
+        steps.add("tabs-received", () -> {
+            var mc = Minecraft.getInstance();
+            var targets = chatEntries();
+            if (targets.size() != 1) throw new IllegalStateException("Expected one shared recipe hit target");
+            var rect = WorkshopFixture.member(targets.get(0), "rect");
+            double scale = mc.options.chatScale().get();
+            double x = (int) WorkshopFixture.read(rect, "getX") + (int) WorkshopFixture.read(rect, "getWidth") / 2.;
+            double y = (int) WorkshopFixture.read(rect, "getY") + (int) WorkshopFixture.read(rect, "getHeight") / 2.;
+            HostedInput.clickWindow(mc, version, (x + 4) * scale, y * scale);
+        }, () -> JeiLookup.selected(screen.get(), SHARE.owner), () -> {
+            var layouts = WorkshopFixture.member(screen.get(), "layouts");
+            var rows = (List<?>) WorkshopFixture.member(layouts, "recipeLayoutsWithButtons");
+            if (rows.size() != 1) throw new IllegalStateException("Expected only the shared crafting recipe");
+            var layout = WorkshopFixture.member(rows.get(0), "recipeLayout");
+            if (!WorkshopFixture.read(layout, "getRecipe").equals(WorkshopFixture.read(drawables().values().iterator().next(), "recipe")))
+                throw new IllegalStateException("Opened a different recipe than the server sent");
+            capture.accept("tabs-received");
+        }, 10);
+        steps.add("tabs-chat-return", () -> screen.get().onClose(), () -> screen.get() instanceof ChatScreen,
+                () -> {}, 4);
+        steps.add("tabs-chat-close", () -> screen.get().onClose(),
+                () -> screen.get() == null && shared() == 1 && inChat(), () -> {}, 4);
+    }
+
     public static boolean inChat() {
+        return !chatEntries().isEmpty();
+    }
+
+    private static List<?> chatEntries() {
         try {
             var type = Class.forName("com.ultramega.justenoughrecipesharing.client.ClientChatRecipeInteraction");
             var field = type.getDeclaredField("ENTRIES");
             field.setAccessible(true);
-            return !((List<?>) field.get(null)).isEmpty();
+            return (List<?>) field.get(null);
         } catch (ReflectiveOperationException error) {
             throw new IllegalStateException("Cannot inspect shared recipe hit targets", error);
         }
@@ -111,16 +146,20 @@ public enum JeiTabs {
 
     /** The publisher stores a drawable only after the server broadcasts a decodable recipe back. */
     public static int shared() {
+        var received = drawables();
+        for (Object entry : received.values()) {
+            if (!SHARE.owner.equals(WorkshopFixture.read(entry, "category").getClass().getName()))
+                throw new IllegalStateException("Wrong shared recipe category");
+        }
+        return received.size();
+    }
+
+    private static Map<?, ?> drawables() {
         try {
             var type = Class.forName("com.ultramega.justenoughrecipesharing.client.ClientRecipeShareManager");
             var field = type.getDeclaredField("DRAWABLES");
             field.setAccessible(true);
-            var received = (Map<?, ?>) field.get(null);
-            for (Object entry : received.values()) {
-                if (!SHARE.owner.equals(WorkshopFixture.read(entry, "category").getClass().getName()))
-                    throw new IllegalStateException("Wrong shared recipe category");
-            }
-            return received.size();
+            return (Map<?, ?>) field.get(null);
         } catch (ReflectiveOperationException error) {
             throw new IllegalStateException("Cannot inspect shared recipes", error);
         }

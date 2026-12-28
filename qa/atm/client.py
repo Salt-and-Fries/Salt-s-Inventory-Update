@@ -1703,8 +1703,9 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
                 frames.add("tabs-trimmed")
                 required.update(f"tabs-trim-{i}-{action}" for i in range(5) for action in ("next", "back"))
             if "tabs-share" in views:
-                frames.add("tabs-sent")
-                required.update(("tabs-cancel", "tabs-delivered"))
+                frames.update(("tabs-sent", "tabs-received"))
+                required.update(("tabs-cancel", "tabs-delivered", "tabs-chat", "tabs-received",
+                                 "tabs-chat-return", "tabs-chat-close"))
         if scenario == "libhooks":
             frames.update(libhooks.screens(mc, loader == "fabric"))
             required.update(libhooks.checks(mc, loader == "fabric"))

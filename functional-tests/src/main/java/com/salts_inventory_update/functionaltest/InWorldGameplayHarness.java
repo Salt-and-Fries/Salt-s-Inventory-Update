@@ -13483,8 +13483,11 @@ public final class InWorldGameplayHarness {
                 for (var page : JeiTabs.pages(loadedMods())) pluginRecipe(page);
                 add("tabs-close", InWorldGameplayHarness::closeWindows, () -> nativeScreen() == null,
                         () -> check("tabs-close", carried() == 0 && sessions().isEmpty()), 5);
-                if (loadedMods().containsKey("justenoughrecipesharing"))
+                if (loadedMods().containsKey("justenoughrecipesharing")) {
                     add("tabs-sent", () -> {}, () -> JeiTabs.shared() == 1 && JeiTabs.inChat(), () -> capture("tabs-sent"), 8);
+                    JeiTabs.chat(InWorldGameplayHarness::add, VersionInfo.MINECRAFT_VERSION,
+                            () -> (net.minecraft.client.gui.screens.Screen) nativeScreen(), InWorldGameplayHarness::capture);
+                }
                 return;
             }
             if (SCENARIO.equals("frontmenu")) {

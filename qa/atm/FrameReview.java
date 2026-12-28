@@ -571,20 +571,21 @@ class FrameReview {
                 missing.add("Missing or changed shared crafting result");
             return "chat arrow and output changed pixels " + changed;
         }
-        // The original view is centered. SIU puts the same category title above the right-hand recipe pane.
+        // A chat click opens JEI outside the desktop, centered on both clients.
+        boolean centered = label.equals("tabs-received");
         int letters = 0, changed = 0;
         for (int y = 142; y < 164; y++) for (int x = 488; x < 792; x++) {
             // Older font shaders shade white slightly. Require exact RGB equality at every
             // bright title pixel in either image, including the edges and any missing strokes.
             int original = a.getRGB(x, y) & 0xffffff;
-            int desktop = b.getRGB(x + 410, y - 26) & 0xffffff;
+            int desktop = (centered ? b.getRGB(x, y) : b.getRGB(x + 410, y - 26)) & 0xffffff;
             if (original >= 0xe00000) letters++;
             if ((original >= 0xe00000 || desktop >= 0xe00000) && original != desktop) changed++;
         }
         if (letters < 80 || changed != 0) missing.add(label + " category ink " + letters + " changed " + changed);
         // Poses, cycling inputs, and popup anchors vary. Require shared colored art in the recipe itself.
         var colors = recipeColors(a, 462, 204, 356, 160);
-        colors.retainAll(recipeColors(b, 852, 152, 354, 196));
+        colors.retainAll(centered ? recipeColors(b, 462, 204, 356, 160) : recipeColors(b, 852, 152, 354, 196));
         if (colors.size() < 3) missing.add(label + " missing original recipe art");
         return "title ink " + letters + " changed " + changed + " matching recipe colors " + colors.size();
     }
