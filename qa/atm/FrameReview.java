@@ -1860,8 +1860,6 @@ class FrameReview {
             throw new IOException("Expected scale-2 Arcane Terminal captures for " + label);
         var shift = align(b, a.getRGB(460, 326, 168, 18, null, 0, 168), 460, 326, 168, 18, -240, 240, 2, 540);
         int grid = differences(a, b, 458, 350, 324, 136, shift.dx, shift.dy);
-        // In the mounted original the pointer and carried stack cover one crystal slot.
-        if (label.startsWith("ae2-arcane-")) grid -= differences(a, b, 618, 436, 36, 36, shift.dx, shift.dy);
 
         boolean low = label.endsWith("-low"), crafted = label.endsWith("-craft");
         // The first 'a' in 'available' distinguishes legacy GUI lighting from full-bright text.

@@ -9655,7 +9655,7 @@ public final class InWorldGameplayHarness {
                         InWorldGameplayHarness::taskDone, () -> check("ae2-arcane-craft-authority", Boolean.TRUE.equals(task.join())), 4);
             }
             if (id.equals(AeArcaneFixture.TERMINAL) || id.equals(AeKeyFixture.ARCANE_WT)) {
-                new org.siu.fixture.AeArcaneRail().schedule(id, InWorldGameplayHarness::add, () -> currentSession().menu(),
+                new org.siu.fixture.AeArcaneRail().schedule(id, VersionInfo.MINECRAFT_VERSION, InWorldGameplayHarness::add, () -> currentSession().menu(),
                         () -> (ItemStack) field(screen(), "sharedCarried"), () -> pickPlayer(org.siu.fixture.AeArcaneRail.SLOT),
                         AdvancedAeProbe::aeSlotClick, InWorldGameplayHarness::capture,
                         key -> (net.minecraft.world.item.Item) registryValue("ITEM", key),

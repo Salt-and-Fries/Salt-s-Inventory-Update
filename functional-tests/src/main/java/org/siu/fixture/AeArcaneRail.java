@@ -30,11 +30,13 @@ public final class AeArcaneRail {
         player.getInventory().setItem(SLOT, new ItemStack(Items.ACTIVATOR_RAIL));
     }
 
-    public void schedule(String id, HostedSteps steps, Supplier<AbstractContainerMenu> menu, Supplier<ItemStack> cursor,
+    public void schedule(String id, String version, HostedSteps steps, Supplier<AbstractContainerMenu> menu, Supplier<ItemStack> cursor,
             Runnable inventory, Consumer<Slot> slot, Consumer<String> capture, Function<String, Item> lookup,
             Consumer<BiConsumer<ServerPlayer, AbstractContainerMenu>> submit, BooleanSupplier done) {
         String label = id.equals(AeArcaneFixture.TERMINAL) ? "ae2-arcane-vis" : "ae2-wireless-vis";
         steps.add(label + "-seed", () -> {
+            // Keep the carried rail and hover highlight outside both versions of the crystal grid.
+            HostedInput.moveWindow(Minecraft.getInstance(), version, 36, 48);
             output = lookup.apply("thaumaturge:activator_rail");
             if (output == Items.AIR) throw new IllegalStateException("Missing Arcane Rail");
             submit.accept(this::authorize);

@@ -17204,7 +17204,7 @@ final class NativeReference {
     }
 
     private void arcaneRail(String id) {
-        new org.siu.fixture.AeArcaneRail().schedule(id,
+        new org.siu.fixture.AeArcaneRail().schedule(id, plan.minecraft,
                 (label, start, ready, verify, delay) -> steps.add(new Step(label, start, ready, delay, verify)),
                 () -> mc.player.containerMenu, () -> mc.player.containerMenu.getCarried(),
                 () -> Client.click(containerScreen(), playerSource(org.siu.fixture.AeArcaneRail.SLOT)),
