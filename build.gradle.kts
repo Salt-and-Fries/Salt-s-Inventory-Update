@@ -489,7 +489,13 @@ subprojects {
             val archive = rootProject.file(mod["path"] as String)
             val hash = MessageDigest.getInstance("SHA-512").digest(archive.readBytes()).joinToString("") { "%02x".format(it) }
             check(hash == mod["sha512"]) { "Changed $expected runtime input" }
-            afterEvaluate { dependencies.add("modLocalRuntime", files(archive)) }
+            val runtime = if (expected == "iris") {
+                val prepared = rootProject.file(mod["loomInput"] as String)
+                val digest = MessageDigest.getInstance("SHA-512").digest(prepared.readBytes()).joinToString("") { "%02x".format(it) }
+                check(digest == mod["loomSha512"]) { "Changed static Iris runtime input" }
+                prepared
+            } else archive
+            afterEvaluate { dependencies.add("modLocalRuntime", files(runtime)) }
         }
     }
 

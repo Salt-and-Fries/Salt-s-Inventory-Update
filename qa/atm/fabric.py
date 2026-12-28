@@ -769,6 +769,23 @@ def download(pin, destination):
         target.write(data)
 
 
+def static_iris(source):
+    """Loom remaps the static selectors. A legacy refmap would translate them a second time."""
+    target = source.with_name("static-" + source.name)
+    with ZipFile(source) as src, ZipFile(target, "x") as out:
+        if b"Fabric-Loom-Mixin-Remap-Type: static" not in src.read("META-INF/MANIFEST.MF").splitlines():
+            raise RuntimeError("Expected statically remapped Iris")
+        for entry in src.infolist():
+            data = src.read(entry)
+            if entry.filename.endswith(".json") and b'"refmap"' in data:
+                config = json.loads(data)
+                if config.get("refmap") in ("iris.refmap.json", "iris-fabric.refmap.json"):
+                    del config["refmap"]
+                    data = json.dumps(config).encode()
+            out.writestr(entry, data)
+    return target
+
+
 def stage(mc, scenario, directory):
     runtime, files = selection(mc, scenario)
     expected = {"fabricloader": runtime["fabric_loader"], "fabric-api": runtime["fabric_api"]}
@@ -788,10 +805,12 @@ def stage(mc, scenario, directory):
         expected[mod] = version
         artifacts.append({"coordinate": coordinate(pin),
                           "filename": name, "path": str(path), "sha512": pin["sha512"]})
+        if (mc, scenario, mod) == ("1.21.1", "videomods", "iris"):
+            mapped = static_iris(path)
+            artifacts[-1].update(loomMod=mod, loomInput=str(mapped),
+                                 loomSha512=hashlib.sha512(mapped.read_bytes()).hexdigest())
         # The v2 class tweaker extends both cooking book enums. Let Loom remap
         # this dependency once, while Loader still remaps the distributed SIU JARs.
-        if (mc, scenario, mod) == ("1.21.1", "videomods", "iris"):
-            artifacts[-1]["loomMod"] = mod
         if mc in COOKING_ENUMS and (scenario, mod) == ("pantry", "farmersdelight"):
             artifacts[-1]["loomMod"] = mod
         if mc in KOTLIN_NAMED and (scenario, mod) == ("fzzy", "fzzy_config"):
@@ -834,6 +853,9 @@ def verify_named_archive(mod, mc, runtime):
                 raise RuntimeError("Missing named Fzzy server player metadata")
         elif mod == "iris" and mc == "1.21.1":
             hook = jar.read("net/irisshaders/iris/mixin/MixinLevelRenderer.class")
+            config = json.loads(jar.read("mixins.iris.json"))
+            if "refmap" in config or "MixinLevelRenderer" not in config["client"]:
+                raise RuntimeError("Expected the static Iris renderer mixin")
             if b"renderSnowAndRain" not in hook or b"method_22714" in hook:
                 raise RuntimeError("Missing named Iris rain and snow selector")
         elif mod == "farmersdelight" and mc in COOKING_ENUMS:

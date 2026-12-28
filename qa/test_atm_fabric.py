@@ -175,6 +175,10 @@ class FabricFixtureTests(unittest.TestCase):
                         names.update({"250419": "enchdesc", "5faXoLqX": "iceberg", "1OE8wbN0": "prism",
                                       "549225": "framework"})
                     write_jar(path, names.get(pin["project_id"], mod))
+                    if profile == "videomods-1.21.1-fabric" and mod == "iris":
+                        with ZipFile(path, "a") as jar:
+                            jar.writestr("META-INF/MANIFEST.MF", "Fabric-Loom-Mixin-Remap-Type: static\r\n")
+                            jar.writestr("mixins.iris.json", '{"refmap":"iris.refmap.json","client":["MixinLevelRenderer"]}')
                     if profile.startswith("villagesdata-") and pin["version_id"] in client.villages.Data.RESOURCES:
                         with ZipFile(path, "a") as jar:
                             for name in client.villages.Data.RESOURCES[pin["version_id"]]:
@@ -526,6 +530,12 @@ class FabricFixtureTests(unittest.TestCase):
                     self.assertEqual(set(expected), {"fabric-api", "fabricloader", "sodium", "sodium-extra",
                                                      "iris", "iris_search", "euphoria_patcher"})
                     self.assertEqual(reference.blocks("videomods", mc, loader="fabric"), {})
+                    if mc == "1.21.1":
+                        iris, = (pin for pin in data["artifacts"] if pin.get("loomMod") == "iris")
+                        with ZipFile(iris["path"]) as raw, ZipFile(iris["loomInput"]) as prepared:
+                            expected_config = json.loads(raw.read("mixins.iris.json"))
+                            self.assertEqual(expected_config.pop("refmap"), "iris.refmap.json")
+                            self.assertEqual(json.loads(prepared.read("mixins.iris.json")), expected_config)
                 elif profile.startswith("skyedit-"):
                     modules = {"fabric-api", "fabricloader", "sky_aesthetics"}
                     if mc != "1.21.1":
