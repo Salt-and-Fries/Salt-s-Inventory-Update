@@ -229,8 +229,8 @@ public final class CreativeCatalog {
         cells.run();
     }
 
-    static ItemStack copyAt(Collection<ItemStack> items, int index) {
-        return at(items, index).next().copy();
+    static CreativeItem itemAt(CreativeModeTab tab, String query, Collection<ItemStack> items, int index) {
+        return new CreativeItem(tab, query, at(items, index).next());
     }
 
     static ItemStack[] copyViewport(Collection<ItemStack> items, int first, int capacity) {

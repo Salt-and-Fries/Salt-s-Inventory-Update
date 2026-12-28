@@ -40,7 +40,7 @@ final class CreativeCatalogTest {
             assertEquals(46, last[0].getCount());
             assertEquals(47, last[1].getCount());
             last[0].setCount(1);
-            var hit = CreativeCatalog.copyAt(catalog, 45);
+            var hit = CreativeCatalog.itemAt(CreativeModeTabs.searchTab(), "dirt", catalog, 45).stack();
             assertEquals(46, hit.getCount());
             hit.setCount(2);
             assertEquals(46, items.get(45).getCount());
@@ -66,7 +66,7 @@ final class CreativeCatalogTest {
         var filtered = selection.select(controls, tab, source);
         assertEquals(List.of(dirt, sand), filtered);
         assertSame(filtered, selection.select(controls, tab, source));
-        CreativeCatalog.copyAt(filtered, 0).setCount(1);
+        CreativeCatalog.itemAt(tab, "", filtered, 0).stack().setCount(1);
         assertEquals(4, dirt.getCount());
         second.items = Set.of(Items.SAND, Items.OAK_LOG);
         assertEquals(List.of(sand), selection.select(controls, tab, source));

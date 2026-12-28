@@ -12308,7 +12308,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
             return null;
         }
 
-        return new CreativeItemHit(window, CreativeCatalog.copyAt(items, index), gridX + column * SLOT_SIZE, gridY + row * SLOT_SIZE, index);
+        return new CreativeItemHit(CreativeCatalog.itemAt(selectedTab, window.creativeSearch, items, index), index);
     }
 
     private @Nullable CreativeTabHit creativeTabAt(double mouseX, double mouseY) {
@@ -18118,17 +18118,18 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
             var entry = this.hoveredJeiLookupEntry(this.jeiAccess());
             return entry != null && entry.ingredient() instanceof ItemStack stack ? stack : ItemStack.EMPTY;
         }
-        return this.tooltipItemAt(x, y);
+        var item = this.slotOrOfferAt(x, y);
+        if (!item.isEmpty()) return item;
+        var creative = this.creativeItemAt(x, y);
+        return creative == null ? ItemStack.EMPTY : creative.stack();
     }
 
-    private ItemStack tooltipItemAt(int mouseX, int mouseY) {
+    private ItemStack slotOrOfferAt(int mouseX, int mouseY) {
         if (!this.sharedCarried.isEmpty()) return ItemStack.EMPTY;
         SlotHit hit = this.slotAt(mouseX, mouseY);
         if (hit != null && hit.slot().hasItem()) return hit.slot().getItem();
         MerchantOfferItemHit offer = this.merchantOfferItemAt(mouseX, mouseY);
-        if (offer != null && !offer.stack().isEmpty()) return offer.stack();
-        CreativeItemHit creative = this.creativeItemAt(mouseX, mouseY);
-        return creative == null ? ItemStack.EMPTY : creative.stack();
+        return offer == null ? ItemStack.EMPTY : offer.stack();
     }
 
     private @Nullable Component clippedTitleAt(@Nullable InventoryWindow hovered, int mouseX, int mouseY) {
@@ -18218,16 +18219,17 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
             }
         }
 
-        ItemStack item = this.tooltipItemAt(mouseX, mouseY);
+        ItemStack item = this.slotOrOfferAt(mouseX, mouseY);
         if (!item.isEmpty()) {
-            var tab = hoveredWindow != null && hoveredWindow.kind == WindowKind.CREATIVE
-                    && this.creativeGridContains(hoveredWindow, mouseX, mouseY, false)
-                    ? this.selectedCreativeTab(hoveredWindow, false) : null;
-            if (tab != null && this.isCreativeSearchTab(tab)) {
-                var catalogItem = new DesktopWindowContext.CreativeItem(tab, hoveredWindow.creativeSearch, item);
-                CreativeCatalog.withTooltip(catalogItem,
-                        () -> graphics.setTooltipForNextFrame(this.font, item, mouseX, mouseY));
-            } else graphics.setTooltipForNextFrame(this.font, item, mouseX, mouseY);
+            graphics.setTooltipForNextFrame(this.font, item, mouseX, mouseY);
+            return;
+        }
+        var creative = this.sharedCarried.isEmpty() ? this.creativeItemAt(mouseX, mouseY) : null;
+        if (creative != null && !creative.stack().isEmpty()) {
+            if (this.isCreativeSearchTab(creative.item().tab())) {
+                CreativeCatalog.withTooltip(creative.item(),
+                        () -> graphics.setTooltipForNextFrame(this.font, creative.stack(), mouseX, mouseY));
+            } else graphics.setTooltipForNextFrame(this.font, creative.stack(), mouseX, mouseY);
             return;
         }
 
@@ -19363,7 +19365,8 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
     private record MerchantOfferItemHit(ItemStack stack) {
     }
 
-    private record CreativeItemHit(InventoryWindow window, ItemStack stack, int x, int y, int index) {
+    private record CreativeItemHit(DesktopWindowContext.CreativeItem item, int index) {
+        ItemStack stack() { return item.stack(); }
     }
 
     private record CreativeTabHit(InventoryWindow window, CreativeModeTab tab, CreativeTabRect rect) {
@@ -19745,8 +19748,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
             var tab = this.window.creativeSelectedTab;
             if (this.window.kind != WindowKind.CREATIVE || tab == null || !this.visible()) return null;
             var hit = InventoryDesktopScreen.this.creativeItemAt(this.window, x, y, false);
-            return hit == null || hit.stack().isEmpty() ? null
-                : new DesktopWindowContext.CreativeItem(tab, this.window.creativeSearch, hit.stack().copy());
+            return hit == null || hit.stack().isEmpty() ? null : hit.item();
         }
 
         @Override

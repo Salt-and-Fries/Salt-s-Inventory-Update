@@ -14,13 +14,17 @@ class CreativeCatalogTooltipTest {
     @Test void matchesOnlyTheHoveredObjectAndRestoresNestedAndFailingDraws() {
         SharedConstants.tryDetectVersion();
         Bootstrap.bootStrap();
-        var oak = new ItemStack(new FixtureItem(Items.OAK_LOG, 64));
-        var other = oak.copy();
-        var parent = new CreativeItem(CreativeModeTabs.searchTab(), "oak", oak);
-        var child = new CreativeItem(CreativeModeTabs.searchTab(), "#logs", other);
+        var source = new ItemStack(new FixtureItem(Items.OAK_LOG, 64));
+        var parent = new CreativeItem(CreativeModeTabs.searchTab(), "oak", source);
+        var child = new CreativeItem(CreativeModeTabs.searchTab(), "#logs", source);
+        var oak = parent.stack();
+        var other = child.stack();
+        assertNotSame(source, oak);
+        assertNotSame(oak, other);
         assertNull(CreativeCatalog.tooltipFor(oak));
         assertThrows(IllegalStateException.class, () -> CreativeCatalog.withTooltip(parent, () -> {
             assertSame(parent, CreativeCatalog.tooltipFor(oak));
+            assertNull(CreativeCatalog.tooltipFor(source));
             assertNull(CreativeCatalog.tooltipFor(other));
             assertThrows(IllegalArgumentException.class, () -> CreativeCatalog.withTooltip(child, () -> {
                 assertNull(CreativeCatalog.tooltipFor(oak));

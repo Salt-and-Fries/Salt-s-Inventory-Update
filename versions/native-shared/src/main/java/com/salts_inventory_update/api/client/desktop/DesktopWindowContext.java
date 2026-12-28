@@ -75,7 +75,25 @@ public interface DesktopWindowContext<T, S> {
     default int footerY() { return windowY() + windowHeight(); }
 
     /** Snapshot of a catalog result, never a player slot. Mutating the stack cannot alter the catalog. */
-    record CreativeItem(CreativeModeTab tab, String query, ItemStack stack) {
+    final class CreativeItem {
+        private final CreativeModeTab tab;
+        private final String query;
+        private final ItemStack source;
+        private final ItemStack stack;
+
+        public CreativeItem(CreativeModeTab tab, String query, ItemStack source) {
+            this.tab = tab;
+            this.query = query;
+            // Copying can normalize tags or components (e.g. the rarity of a jetpack).
+            // Only the original variant is a reliable key for native tab membership.
+            this.source = source;
+            this.stack = source.copy();
+        }
+
+        public CreativeModeTab tab() { return tab; }
+        public String query() { return query; }
+        public ItemStack stack() { return stack; }
+
         /**
          * Insert matching tab names and searched tags after the title of a mutable
          * tooltip. Exclude loader-specific searchable tabs from the list of owners.
@@ -102,7 +120,7 @@ public interface DesktopWindowContext<T, S> {
             if (includeTabs) {
                 var shown = new HashSet<String>();
                 for (var candidate : CreativeModeTabs.tabs()) {
-                    if (searchable.test(candidate) || !(candidate == sourceTab || candidate.contains(stack))) continue;
+                    if (searchable.test(candidate) || !(candidate == sourceTab || candidate.contains(source))) continue;
                     var name = candidate.getDisplayName();
                     if (shown.add(name.getString())) lines.add(position++, name.copy().withStyle(ChatFormatting.BLUE));
                 }
