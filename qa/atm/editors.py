@@ -1,4 +1,4 @@
-"""Jupiter and Cristel Lib through their own launcher entries and a Towns and Towers config."""
+"""Jupiter and Cristel settings, a Towns and Towers config, shared controls and pack presentation."""
 from . import building, catalogfiles, fabric, villages
 
 PROFILES = building.PROFILES
@@ -25,12 +25,6 @@ def screens(mc, fabric_loader):
 def checks(mc, fabric_loader):
     views = screens(mc, fabric_loader)
     result = set(views) | {name + "-native" for name in views}
-    if mc.startswith("26."):
-        result["editor-refresh"] = result["editor-packs"]
-    if mc in ("1.20.1", "1.21.1") or fabric_loader:
-        result["editor-widgets"] = "org.siu.fixture.LibraryControls"
-    if fabric_loader and mc != "1.20.1":
-        result["editor-scroll"] = result["editor-widgets"]
     if "editor-widgets" in views:
         result.add("editor-widgets-close")
     if "editor-scroll" in views:

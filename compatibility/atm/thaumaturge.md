@@ -103,3 +103,32 @@ With the initial research granted, try the rail recipe below its 10 Vis price, r
 ### Visual comparison
 
 All three desktop clients used `afedd446e`. The comparison jobs and the [action ownership checks](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52200100028) ran at `cea94d517`. For both terminals the normal, low and post-craft states retain the title, grid and six crystal wells. The price occupies 59 pixels before crafting. The fixed balance suffix keeps 102 pixels even when generated worlds have different balances. The Assembler title and body have zero differing pixels. Its balance uses the same adaptive contrast as the terminals on the stock palette. The measured contrast ratios for price, available balance and low balance are 6.29, 6.76 and 5.70 on the port and 6.20, 6.66 and 5.62 on 26.1.2. These measurements cover the packaged default artwork.
+
+## Harness animation and resize regression
+
+A repeated production launch after the loader changes exposed a bad color
+assumption. At pixel (634, 369), comparison [52210612384](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52210612384) failed and diagnostic
+[52210908119](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52210908119) measured RGB (150, 183, 188) in the original and (153, 186, 191)
+on the desktop. The old check rejected blue above 190. The publisher's
+`animatedglow` interpolates between 20 frames at three ticks per transition.
+
+The reference now records 128 small 16 by 10 samples while the offhand
+harness is open. The initial 26.1.2 comparison [52211887758](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52211887758) demonstrated
+why identical consecutive screenshots were insufficient. The GUI item
+atlas can reuse the first rendered item. On that version, change GUI
+scale to one and back to two between samples so vanilla regenerates its
+atlas. Check the owner, both cursors and the 37-unit jar on every step.
+No renderer state or item data is overwritten for the comparison.
+
+| Minecraft | Native samples | Desktop | Review | Distinct samples | Peak blue |
+| --- | --- | --- | --- | ---: | ---: |
+| 1.21.1 | [52212168408](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52212168408) | [52209761561](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52209761561) | [52212698836](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52212698836) | 58 | 191 |
+| 26.1.2 | [52212164552](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52212164552) | [52211304220](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52211304220) | [52212783181](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52212783181) | 58 | 195 |
+
+The references ran at `65f6b7fdf`, the desktops at `9463a83af` and
+`f85500d66` respectively, and both reviews at `b0cac1056`. The reviewer
+requires one exact full-silhouette RGB match for each occupied view, with
+84 pixels on 1.21.1 or 86 on 26.1.2. The maximum channel error was zero for
+each client in both the populated and reopened offhand states. No additional
+differences occurred among the 15,132 opaque pixels in each body. To repeat,
+use fresh `reference-thaumgear` captures with the animation sample strip.

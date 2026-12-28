@@ -22,6 +22,19 @@ def key(row):
 
 
 class AtmLedgerTest(unittest.TestCase):
+    def test_shared_editor_actions_match_the_selected_loader_and_controls(self):
+        for mc in client.editors.PROFILES:
+            for fabric in (False, True):
+                with self.subTest(version=mc, fabric=fabric):
+                    views = client.editors.screens(mc, fabric)
+                    checks = client.editors.checks(mc, fabric)
+                    self.assertTrue(set(views) <= checks)
+                    self.assertTrue({label + "-native" for label in views} <= checks)
+                    self.assertEqual("editor-refresh" in views, mc.startswith("26."))
+                    self.assertEqual("editor-scroll-back" in checks, fabric and mc != "1.20.1")
+                    self.assertEqual("editor-increment" in checks, mc in ("1.20.1", "1.21.1"))
+                    self.assertEqual("editor-widgets-close" in checks, "editor-widgets" in views)
+
     def test_standalone_library_profiles_use_exact_audit_releases(self):
         from unittest.mock import patch
         from qa.atm import idnet, pack, theurgy

@@ -159,3 +159,12 @@ The earlier table covers the default Ender Storage capacity. The separate
 owner check uses two UUIDs in one integrated server. Simultaneous access
 from two clients, distributed Forge mappings and full-pack play require
 separate evidence.
+
+## CodeChickenLib 1.21.11
+
+The Ender Storage route above supplies the third audited CodeChickenLib
+target. The original [52037147905](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52037147905) and desktop [52037144523](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52037144523) resolve
+`CodeChickenLib-1.21.11-4.7.0.536.jar` (10493569). The paired review
+[52038075740](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52038075740) covers the public and private views through their real chest
+and pouch. The [Draconic controls](draconic.md) use different releases on
+Forge 1.20.1 and NeoForge 1.21.1.
