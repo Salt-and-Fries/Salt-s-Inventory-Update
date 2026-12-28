@@ -51,3 +51,17 @@ On `11158be90` a real server-side death interrupts a crafting table lookup. With
 | --- | --- | --- | --- | --- |
 | 1.20.1 | Forge | [52324136502](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52324136502) | [52324130012](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52324130012) | [52325473628](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52325473628) |
 | 1.21.1 | NeoForge | [52324148485](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52324148485) | [52324142677](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52324142677) | [52325015930](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52325015930) |
+
+## Gateways to Eternity
+
+The source item generated a Rule Changes line with Alt pressed, yet the SIU capture was blank at the same instant. The desktop's default mouse-focus binding returned control to the camera. Compare the ATM10 pair in [52326909097](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52326909097). Compatibility now reserves either Alt key only while the pointer is over `gateways:gate_pearl`. Other items, mouse bindings and non-Alt bindings retain normal focus behavior.
+
+On `12603cc63` the clients select Overworldian Nights and Endless Blaze from Creative, transfer both to the server hotbar and inspect them in Survival. Shift and wheel advance a wave and an endless modifier without switching slots. Control shows penalties. Alt shows the changed discarding rule. Releasing each key restores the compact state. The paired check counts both the green rule text and its bright enabled value in the captured frames. Each SIU client passed 49 checks with 16 frames. This covers the inventory interaction, not a completed gateway battle.
+
+| Minecraft | Loader | Original | Packaged SIU | Paired frames |
+| --- | --- | --- | --- | --- |
+| 1.20.1 | Forge | [52327547495](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52327547495) | [52327540938](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52327540938) | [52328980989](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52328980989) |
+| 1.21.1 | NeoForge | [52327560120](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52327560120) | [52327553325](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52327553325) | [52328455158](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52328455158) |
+| 26.1.2 | NeoForge | [52327572472](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52327572472) | [52327566040](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52327566040) | [52328461633](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52328461633) |
+
+The separate CurseForge ATM10 file 6926284 has the same version as the Modrinth listing but a different digest. Its original [52327584174](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52327584174) and SIU [52327578221](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52327578221) passed paired comparison [52328681291](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52328681291) as well.

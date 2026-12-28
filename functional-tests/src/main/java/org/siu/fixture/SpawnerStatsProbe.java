@@ -7,7 +7,6 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
@@ -53,7 +52,7 @@ public final class SpawnerStatsProbe {
                 p.inventoryMenu.getSlot(10).set(saved.copy());
                 p.inventoryMenu.broadcastFullState();
             });
-        }, () -> done.getAsBoolean() && stack().is(Items.SPAWNER) && stack().has(DataComponents.BLOCK_ENTITY_DATA),
+        }, () -> done.getAsBoolean() && stack().is(Items.SPAWNER) && ItemStack.matches(saved, stack()),
                 () -> {}, 8);
         steps.add("cage-open", open, inventory, () -> {}, 8);
         steps.add("cage-hint", hover, inventory, () -> {
