@@ -24,6 +24,8 @@ def stage(mc, game):
     classic = mc == "1.20.1"
     mod = "maidensmerrymaking" if classic else "merrymaking"
     loader = "forge" if classic else "neoforge"
-    pin, = catalogfiles.inputs(mc, loader, {"maidens-merry-making": mod}, {}, ("Native",))
-    expected = {mod: "1.0.0" if classic else "1.21.1-20"}
-    return catalogfiles.runtime(mc, loader), expected, {"artifacts": [fabric.artifact(pin, game)]}
+    # Both publishers link GeckoLib models without listing it in the mod metadata.
+    projects = {"maidens-merry-making": mod, "geckolib": "geckolib"}
+    pins = catalogfiles.inputs(mc, loader, projects, {}, ("Native", "Shared"))
+    expected = {mod: "1.0.0" if classic else "1.21.1-20", "geckolib": "4.8.6" if classic else "4.9.6"}
+    return catalogfiles.runtime(mc, loader), expected, {"artifacts": [fabric.artifact(pin, game) for pin in pins]}
