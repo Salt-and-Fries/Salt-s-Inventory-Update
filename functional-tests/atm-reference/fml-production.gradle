@@ -58,7 +58,11 @@ ext.configureQaFmlProduction = { JavaExec launch, run ->
     if (forge) {
         def mappings = extensions.getByName('obfuscation').srgToNamedMappings
         launch.inputs.file(mappings)
-        launch.systemProperty('siu.qa.srgMappings', mappings.get().asFile.absolutePath)
+        // ModDev supplies fields.csv and methods.csv in the ZIP for InstallerTools.
+        // The adjacent SRG output also records owners for reflected field lookups.
+        def srg = new File(mappings.get().asFile.parentFile, 'intermediateToNamed.srg')
+        launch.inputs.file(srg)
+        launch.systemProperty('siu.qa.srgMappings', srg.absolutePath)
     }
     launch.dependsOn(run.taskDependencies.getDependencies(run).findAll { it.name != 'runClient' })
     launch.mainClass.set(legacy ? 'cpw.mods.bootstraplauncher.BootstrapLauncher' : 'net.neoforged.fml.startup.Client')
