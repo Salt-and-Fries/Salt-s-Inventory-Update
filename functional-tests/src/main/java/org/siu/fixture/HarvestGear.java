@@ -19,7 +19,7 @@ import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
 /** Generator speed is an item detail. The tap publishes its modifier through a block provider. */
-public final class HarvestGear {
+public final class HarvestGear implements BlockCatalog {
     private final Minecraft mc = Minecraft.getInstance();
     private final List<CatalogProbe> samples = new ArrayList<>();
     private final List<ItemStack> stacks = new ArrayList<>();
