@@ -10,10 +10,16 @@ SLOTS = {"shell-centrifuge": 38, "shell-forge": 37}
 STATES = {name + suffix: name for name in BLOCKS for suffix in ("-loaded", "-result")}
 STATES.update({"shell-" + state: "shell-forge" for state in ("ready", "retiring", "empty")})
 MODERN = {"shell-" + state: "shell-forge" for state in ("edit", "named", "confirm")}
-FRAMES = set(BLOCKS) | set(STATES)
+WORLD = {"shell-cancel-wheel", "shell-depart-wheel", "shell-return-wheel",
+         "shell-depart-arrived", "shell-return-arrived"}
+FRAMES = set(BLOCKS) | set(STATES) | WORLD
 CHECKS = {label + "-" + suffix for label in BLOCKS
           for suffix in ("menu-type", "slot-count", "api-definition", "captured-session", "session-closed", "inventory", "conserved")}
 CHECKS.update(("shell-power", "shell-ready", "shell-retiring", "shell-empty", "shell-cleared"))
+
+CHECKS.update(WORLD)
+CHECKS.update({"shell-cancel", "shell-reopen", "shell-cancel-authority",
+               "shell-depart-authority", "shell-return-authority", "shell-depart-select", "shell-return-select"})
 
 OLDER = {"project": 1367394, "file": 8214750, "path": "mods/playershells-1.21.1-0.0.11.jar",
          "size": 249761, "sha512": "2fc438f4a630fa8d29bd435251ba515130726b6890b1ff70ebe11b38278608cd"

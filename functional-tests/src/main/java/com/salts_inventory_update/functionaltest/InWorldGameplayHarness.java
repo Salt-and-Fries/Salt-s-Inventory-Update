@@ -194,6 +194,7 @@ import org.siu.fixture.PneumaticTools;
 import org.siu.fixture.PneumaticWork;
 import org.siu.fixture.ArsenalFixture;
 import org.siu.fixture.ShellFixture;
+import org.siu.fixture.ShellTrip;
 import org.siu.fixture.ProductiveFixture;
 import org.siu.fixture.ModularBeeFixture;
 import org.siu.fixture.ActuallyMachines;
@@ -15553,7 +15554,16 @@ public final class InWorldGameplayHarness {
         if (forge) ShellFixture.lifecycle(VersionInfo.MINECRAFT_VERSION, InWorldGameplayHarness::add,
                 () -> currentSession().menu(), (x, y) -> clickProjected(new DesktopWindowBounds(x, y, 1, 1), -1),
                 value -> CreativeInput.type(screen(), value, false), InWorldGameplayHarness::capture,
-                action -> server(() -> { action.accept(serverMenu()); return null; }), InWorldGameplayHarness::taskDone);
+                action -> server(() -> { action.accept(serverMenu()); return null; }), InWorldGameplayHarness::taskDone,
+                () -> new ShellTrip(mc, VersionInfo.MINECRAFT_VERSION, InWorldGameplayHarness::add,
+                        action -> server(() -> { action.accept(player()); return null; }), InWorldGameplayHarness::taskDone,
+                        InWorldGameplayHarness::capture, () -> nativeScreen() == null && sessions().isEmpty())
+                        .add(() -> currentSession().menu(), InWorldGameplayHarness::closeWindows, () -> {
+                            if (sessions().size() != 1) return false;
+                            activeSession = sessions().get(0);
+                            activeWindow = windowSession(activeSession.sessionId());
+                            return activeWindow != null;
+                        }));
         addTransferFocus(label);
     }
 

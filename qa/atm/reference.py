@@ -2612,6 +2612,7 @@ def verify(plan, expected, output):
         required.update(dict.fromkeys(client.arsenal.DRAWER, client.arsenal.PACKAGE + "ForgeStorageScreen"))
     if plan["scenario"] == "shell":
         required.update({name: required[owner] for name, owner in client.shell.STATES.items()})
+        required.update(dict.fromkeys(client.shell.WORLD, ""))
         if plan["minecraft"] == "26.1.2":
             required.update({name: required[owner] for name, owner in client.shell.MODERN.items()})
     if plan["scenario"] == "waystones":

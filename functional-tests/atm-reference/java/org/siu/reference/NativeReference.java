@@ -204,6 +204,7 @@ import org.siu.fixture.PneumaticTools;
 import org.siu.fixture.PneumaticWork;
 import org.siu.fixture.ArsenalFixture;
 import org.siu.fixture.ShellFixture;
+import org.siu.fixture.ShellTrip;
 import org.siu.fixture.ProductiveFixture;
 import org.siu.fixture.ModularBeeFixture;
 import org.siu.fixture.ActuallyMachines;
@@ -13623,7 +13624,13 @@ final class NativeReference {
                         (key, start, ready, verify, ticks) -> steps.add(new Step(key, start, ready, ticks, verify)),
                         () -> mc.player.containerMenu, (x, y) -> Client.click(containerScreen(), x, y),
                         value -> CreativeInput.type(containerScreen(), value, false), key -> capture(key, id),
-                        action -> server(p -> action.accept(p.containerMenu)), () -> pending.isDone());
+                        action -> server(p -> action.accept(p.containerMenu)), () -> pending.isDone(),
+                        () -> new ShellTrip(mc, plan.minecraft,
+                                (key, start, ready, verify, ticks) -> steps.add(new Step(key, start, ready, ticks, verify)),
+                                this::server, () -> pending.isDone(), this::worldFrame, () -> Client.screen(mc) == null)
+                                .add(() -> mc.player.containerMenu, () -> containerScreen().onClose(),
+                                        () -> Client.screen(mc) instanceof AbstractContainerScreen<?> screen
+                                                && screen.getMenu() == mc.player.containerMenu));
             }
             if (name.equals("sushi-roller")) {
                 for (int choice = 1; choice <= 6; choice++) {

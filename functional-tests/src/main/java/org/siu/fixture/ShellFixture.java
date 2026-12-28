@@ -31,7 +31,7 @@ public final class ShellFixture {
         return (int) ((Supplier<?>) Class.forName(ROOT + "Config").getField(field).get(null)).get();
     }
 
-    private static void charge(BlockEntity block, boolean forge, boolean legacy, boolean refill) {
+    static void charge(BlockEntity block, boolean forge, boolean legacy, boolean refill) {
         try {
             var storage = block.getClass().getField("energyStorage").get(block);
             int capacity = config(forge ? "SHELL_FORGE_ENERGY_CAPACITY" : "CENTRIFUGE_ENERGY_CAPACITY");
@@ -73,7 +73,7 @@ public final class ShellFixture {
         }
     }
 
-    private static BlockEntity host(AbstractContainerMenu menu) {
+    static BlockEntity host(AbstractContainerMenu menu) {
         try {
             return (BlockEntity) menu.getClass().getMethod("getBlockEntity").invoke(menu);
         } catch (ReflectiveOperationException failure) {
@@ -115,12 +115,13 @@ public final class ShellFixture {
 
     public static void lifecycle(String version, HostedSteps steps, Supplier<AbstractContainerMenu> menu,
             BiConsumer<Integer, Integer> click, Consumer<String> type, Consumer<String> capture,
-            Consumer<Consumer<AbstractContainerMenu>> server, BooleanSupplier completed) {
+            Consumer<Consumer<AbstractContainerMenu>> server, BooleanSupplier completed, Runnable transfer) {
         boolean legacy = version.equals("1.21.1");
         steps.add("shell-power", () -> server.accept(m -> charge(host(m), true, legacy, true)),
                 completed, () -> {}, 4);
         steps.add("shell-ready", () -> {}, () -> matches(menu.get(), "EXTERMINATE"),
                 () -> capture.accept("shell-ready"), 7);
+        transfer.run();
         if (!legacy) {
             steps.add("shell-edit", () -> {
                 click.accept(45, 24);
