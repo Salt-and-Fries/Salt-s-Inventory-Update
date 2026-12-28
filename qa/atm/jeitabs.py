@@ -36,12 +36,11 @@ def inputs(mc, loader):
     return catalogfiles.inputs(mc, loader, projects, {})
 
 
-def stage(mc, game):
-    loader = "forge" if mc == "1.20.1" else "neoforge"
+def browser_inputs(mc, game, extra=()):
     if mc in overlays.PACKS:
         lock = pack.read_lock(overlays.PACKS[mc])
         runtime = lock["neoforge"]
-        browser = [f for f in lock["files"] if f["project"] in (238222, 1689768)]
+        browser = [f for f in lock["files"] if f["project"] in (238222, 1689768, *extra)]
         for pin in browser:
             pack.download(pin, game)
         expected = ({"jei": "19.76.1.484", "mezz_config": "0.7.5"} if mc == "1.21.1"
@@ -50,6 +49,12 @@ def stage(mc, game):
     else:
         runtime, expected, browser = overlays.locked_browser(mc, game)
         receipt = {"artifacts": browser}
+    return runtime, expected, receipt
+
+
+def stage(mc, game):
+    loader = "forge" if mc == "1.20.1" else "neoforge"
+    runtime, expected, receipt = browser_inputs(mc, game)
     expected["justenoughprofessions"] = PROFESSIONS[mc]
     expected["justenoughbreeding"] = {"1.20.1": "3.1.2", "1.21.1": "3.3.1"}.get(mc, "3.4.1")
     if mc in SHARING:

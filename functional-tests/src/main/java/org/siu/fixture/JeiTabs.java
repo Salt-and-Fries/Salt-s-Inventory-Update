@@ -27,6 +27,11 @@ public enum JeiTabs {
     SNIFF(Items.TORCHFLOWER_SEEDS, false, "cy.jdkdigital.jearchaeology.jei.SniffRecipeCategory"),
     TEMPLATE(Items.COAST_ARMOR_TRIM_SMITHING_TEMPLATE, true,
             "com.buuz135.smithingtemplateviewer.jei.JEISmithingViewerCategory"),
+    LOOT(Items.ROTTEN_FLESH, false, "cy.jdkdigital.jeistuff.jei.LootCategory"),
+    TRADE(Items.EMERALD, false, "cy.jdkdigital.jeistuff.jei.TradeCategory"),
+    FIREWORK(Items.FIREWORK_ROCKET, false, "cy.jdkdigital.jeistuff.jei.FireworkCategory"),
+    FLUID(Items.OBSIDIAN, false, "cy.jdkdigital.jeistuff.jei.FluidInteractionCategory"),
+    ORE(Items.DIAMOND_ORE, false, "cy.jdkdigital.jeistuff.jei.OreCategory"),
     UNIFIED(Items.DIAMOND_HORSE_ARMOR, false, "mezz.jei.library.plugins.vanilla.crafting.CraftingRecipeCategory"),
     CRAFT(Items.CRAFTING_TABLE, false, "mezz.jei.library.plugins.vanilla.crafting.CraftingRecipeCategory"),
     SHARE(Items.CRAFTING_TABLE, false, "mezz.jei.library.plugins.vanilla.crafting.CraftingRecipeCategory");
@@ -48,6 +53,8 @@ public enum JeiTabs {
     }
 
     public static List<JeiTabs> pages(Map<String, ?> mods) {
+        if (mods.containsKey("jeistuff")) return List.of(LOOT, TRADE, FIREWORK, FLUID, ORE);
+        if (mods.containsKey("almostunified")) return List.of(UNIFIED);
         var pages = new ArrayList<>(List.of(PROFESSION, BREED, TAME, TRUST, TEMPER, DUPLICATE, TRANSFORM));
         if (mods.containsKey("jearchaeology")) pages.addAll(List.of(BRUSH, SNIFF));
         if (mods.containsKey("smithingtemplateviewer")) pages.add(TEMPLATE);
@@ -65,8 +72,28 @@ public enum JeiTabs {
         }
     }
 
-    public static void indicator(HostedSteps steps, String version, Supplier<Object> layout,
-                                 BiConsumer<Integer, Integer> pointer, Consumer<String> capture) {
+    public void hover(HostedSteps steps, String version, Supplier<Object> layout,
+                      BiConsumer<Integer, Integer> pointer, Consumer<String> capture) {
+        if (this != UNIFIED) {
+            if (!owner.startsWith("cy.jdkdigital.jeistuff.")) return;
+            // First drop, trade result, rocket, fluid source and ore output in the plugin's local coordinates.
+            int x = switch (this) {
+                case TRADE -> 138;
+                case FIREWORK -> 95;
+                case FLUID -> 14;
+                default -> 9;
+            };
+            int y = switch (this) {
+                case LOOT -> 22;
+                case TRADE, FLUID -> 28;
+                default -> 20;
+            };
+            steps.add(label + "-tip", () -> {
+                var area = WorkshopFixture.read(layout.get(), "getRect");
+                pointer.accept((int) WorkshopFixture.read(area, "getX") + x, (int) WorkshopFixture.read(area, "getY") + y);
+            }, () -> true, () -> capture.accept(label + "-tip"), 10);
+            return;
+        }
         steps.add("tabs-unified-badge", () -> {
             var row = layout.get();
             var area = WorkshopFixture.read(row, "getRect");

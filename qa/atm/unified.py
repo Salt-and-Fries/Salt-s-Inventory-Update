@@ -1,5 +1,5 @@
 """Exercise Almost Unified's JEI decorator with duplicate data recipes in the hosted observer."""
-from . import catalogfiles, fabric, overlays, pack
+from . import catalogfiles, fabric, jeitabs
 
 PROFILES = ("1.20.1", "1.21.1")
 FRAMES = {"tabs-unified", "tabs-unified-badge", "tabs-unified-away"}
@@ -11,20 +11,7 @@ def inputs(mc, loader):
 
 
 def stage(mc, game, *, atm=False):
-    if mc == "1.20.1":
-        runtime, expected, browser = overlays.locked_browser(mc, game)
-        receipt = {"artifacts": browser}
-    else:
-        lock = pack.read_lock("atm10")
-        runtime = lock["neoforge"]
-        expected = {"jei": "19.76.1.484", "mezz_config": "0.7.5"}
-        projects = {238222, 1689768}
-        if atm:
-            projects.add(633823)
-        pins = [pin for pin in lock["files"] if pin["project"] in projects]
-        for pin in pins:
-            pack.download(pin, game)
-        receipt = {"files": pins, "source": "atm10", "artifacts": []}
+    runtime, expected, receipt = jeitabs.browser_inputs(mc, game, (633823,) if atm else ())
     if not atm:
         pin, = inputs(mc, "forge" if mc == "1.20.1" else "neoforge")
         receipt["artifacts"].append(fabric.artifact(pin, game))
