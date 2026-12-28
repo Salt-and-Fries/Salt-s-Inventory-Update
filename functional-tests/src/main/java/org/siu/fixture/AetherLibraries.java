@@ -8,7 +8,6 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.AbstractSelectionList;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.resources.language.I18n;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
@@ -104,7 +103,7 @@ public final class AetherLibraries {
         steps.add("nitrogen-ability", hover, ready, () -> {
             var lines = Screen.getTooltipFromItem(mc, mc.player.getInventory().getItem(9));
             String ability = Component.translatable(translation).getString();
-            if (!I18n.exists(translation) || lines.size() < 2 || !lines.get(1).getString().equals(ability)
+            if (ability.equals(translation) || lines.size() < 2 || !lines.get(1).getString().equals(ability)
                     || lines.stream().filter(line -> line.getString().equals(ability)).count() != 1)
                 throw new IllegalStateException("Expected one " + translation + " after the name, got " + lines);
             capture.accept("nitrogen-ability");
