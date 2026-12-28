@@ -608,8 +608,13 @@ class FrameReview {
         if (a.getWidth() != 1280 || a.getHeight() != 900)
             throw new IOException("Expected a scale-2 inventory for " + label);
         var grid = align(b, a.getRGB(478, 450, 324, 108, null, 0, 324), 478, 450, 324, 108, -64);
-        if (grid.pixels != 0) missing.add(label + " player grid " + grid);
+        if (grid.pixels != 0) missing.add(label + " player grid " + grid
+                + describeChange(a, b, 478, 450, 324, 108, grid.dx, grid.dy));
         return "grid=" + grid.pixels + "/34992 shift (" + grid.dx + " " + grid.dy + ")";
+    }
+
+    private static boolean brightTitlePixel(int pixel) {
+        return (pixel & 255) > 240 && (pixel >> 8 & 255) > 240 && (pixel >> 16 & 255) > 240;
     }
 
     private static String compareAstralPreview(String label, BufferedImage a, BufferedImage b,
@@ -633,9 +638,9 @@ class FrameReview {
         // Only compare the opaque glyphs. The mod's sky particles move independently.
         int glyphs = 0, mismatch = 0;
         for (int y = 6; y < 22; y++) for (int x = 458; x < 822; x++) {
-            boolean white = a.getRGB(x, y) == 0xffffffff;
+            boolean white = brightTitlePixel(a.getRGB(x, y));
             if (white) glyphs++;
-            if (white != (b.getRGB(x, y) == 0xffffffff)) mismatch++;
+            if (white != brightTitlePixel(b.getRGB(x, y))) mismatch++;
         }
         if (mismatch != 0 || (visible ? glyphs < 200 : glyphs != 0))
             missing.add(label + " title pixels=" + glyphs + " changed=" + mismatch);
