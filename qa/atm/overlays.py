@@ -47,7 +47,11 @@ def stage(version, game):
     expected = ({"jei": "19.76.1.484", "mezz_config": "0.7.5", "moreoverlays": "1.24.2"} if version == "1.21.1"
                 else {"jei": "29.54.0.123", "mezz_config": "0.7.6", "moreoverlays": "1.24.4"})
     files = []
-    for project in (238222, 1689768, 391382):
+    projects = [238222, 1689768, 391382]
+    if version == "1.21.1":
+        projects.append(532610)
+        expected["owo"] = "0.12.15.6-beta.1+1.21"
+    for project in projects:
         pin, = [f for f in lock["files"] if f["project"] == project]
         pack.download(pin, game)
         files.append(pin)
