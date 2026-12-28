@@ -1,0 +1,17 @@
+"""Iron's Lib transmog table, including the embedded player armor column."""
+from . import catalogfiles, fabric
+
+PROFILES = {"1.20.1": "4.8.6", "1.21.1": "4.9.6", "26.1.2": "5.5.3"}
+BLOCKS = {"iron-table": "irons_lib:transmog_table"}
+SCREEN = "io.redspace.ironslib.transmog.block.transmog_table.TransmogTableScreen"
+STATES = {"iron-input", "iron-worn", "iron-returned"}
+FRAMES = set(BLOCKS) | STATES
+CHECKS = {"iron-table-menu-type", "iron-table-captured-session", "iron-table-session-closed"}
+CHECKS.update(name + "-server" for name in STATES)
+
+
+def stage(mc, game):
+    loader = "forge" if mc == "1.20.1" else "neoforge"
+    pins = catalogfiles.inputs(mc, loader, {"irons-lib": "irons_lib", "geckolib": "geckolib"}, {})
+    expected = {"irons_lib": mc + "-2.5.0", "geckolib": PROFILES[mc]}
+    return catalogfiles.runtime(mc, loader), expected, {"artifacts": [fabric.artifact(pin, game) for pin in pins]}

@@ -79,6 +79,7 @@ import org.siu.fixture.FlyRecipe;
 import org.siu.fixture.OccultismFixture;
 import org.siu.fixture.ApothFixture;
 import org.siu.fixture.JewelryFixture;
+import org.siu.fixture.IronTable;
 import org.siu.fixture.SpellbookFixture;
 import org.siu.fixture.HeartFixture;
 import org.siu.fixture.PortableCrafting;
@@ -13373,9 +13374,10 @@ final class NativeReference {
                             Client.block("industrialforegoing:dissolution_chamber"));
                     return;
                 }
-                if (name.startsWith("thaum-") || name.equals("jewelry-station") || name.startsWith("apoth-") || name.startsWith("occult-") || name.startsWith("drawer-") || name.startsWith("dyson-") || name.startsWith("industrial-")
+                if (name.startsWith("thaum-") || name.equals(IronTable.TABLE) || name.equals("jewelry-station") || name.startsWith("apoth-") || name.startsWith("occult-") || name.startsWith("drawer-") || name.startsWith("dyson-") || name.startsWith("industrial-")
                         || name.startsWith("sushi-") || name.startsWith("rf-") || name.startsWith("xy-") || name.equals("torch-lantern") || name.startsWith("meter-") || name.startsWith("pylon-")) {
                     p.getInventory().clearContent();
+                    if (name.equals(IronTable.TABLE)) p.getInventory().setItem(9, new ItemStack(Items.IRON_HELMET));
                     if (name.equals("xy-fabricator")) p.getInventory().setItem(9, new ItemStack(Items.IRON_INGOT, 4));
                     p.inventoryMenu.broadcastFullState();
                     var block = Client.block(id);
@@ -14180,6 +14182,13 @@ final class NativeReference {
             if (name.startsWith("station-")) stationControls(name, id);
             if (name.startsWith("appliance-")) appliance(ApplianceFixture.find(id));
             if (name.startsWith("occult-")) occultism(OccultismFixture.find(id));
+            if (name.equals(IronTable.TABLE))
+                IronTable.schedule((label, start, ready, verify, ticks) -> steps.add(new Step(label, start, ready, ticks, verify)),
+                        () -> mc.player.containerMenu, () -> mc.player.containerMenu.getCarried().getCount(),
+                        index -> Client.click(containerScreen(), mc.player.containerMenu.getSlot(index)),
+                        label -> capture(label, id), (test, condition) -> steps.add(new Step(test,
+                                () -> server(p -> require(condition.test(p.containerMenu), test)),
+                                () -> pending.isDone(), 5, () -> {})));
             if (name.equals("jewelry-station")) jewelcrafting(id);
             if (name.startsWith("spells-")) spellcraft(name, id);
             if (name.equals("magica-table")) {

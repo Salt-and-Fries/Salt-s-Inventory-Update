@@ -68,6 +68,7 @@ import org.siu.fixture.FlyRecipe;
 import org.siu.fixture.OccultismFixture;
 import org.siu.fixture.ApothFixture;
 import org.siu.fixture.JewelryFixture;
+import org.siu.fixture.IronTable;
 import org.siu.fixture.SpellbookFixture;
 import org.siu.fixture.HeartFixture;
 import org.siu.fixture.PortableCrafting;
@@ -4702,11 +4703,12 @@ public final class InWorldGameplayHarness {
                                 blockId, VersionInfo.MINECRAFT_VERSION);
                         return null;
                     }
-                    if (label.startsWith("thaum-") || label.startsWith("ars-") || label.startsWith("spells-") || label.equals("jewelry-station") || label.startsWith("apoth-") || label.startsWith("occult-") || label.startsWith("drawer-") || label.startsWith("dyson-") || label.startsWith("industrial-")
+                    if (label.startsWith("thaum-") || label.startsWith("ars-") || label.startsWith("spells-") || label.equals(IronTable.TABLE) || label.equals("jewelry-station") || label.startsWith("apoth-") || label.startsWith("occult-") || label.startsWith("drawer-") || label.startsWith("dyson-") || label.startsWith("industrial-")
                             || label.startsWith("sushi-") || label.startsWith("rf-") || label.startsWith("xy-") || label.equals("torch-lantern") || label.startsWith("meter-") || label.startsWith("pylon-")) {
                         p.getInventory().clearContent();
                         if (label.startsWith("spells-")) SpellbookFixture.seed(p, label,
                                 id -> (net.minecraft.world.item.Item) registryValue("ITEM", id));
+                        if (label.equals(IronTable.TABLE)) p.getInventory().setItem(9, new ItemStack(Items.IRON_HELMET));
                         if (label.equals("xy-fabricator")) p.getInventory().setItem(9, new ItemStack(Items.IRON_INGOT, 4));
                         p.inventoryMenu.broadcastFullState();
                         var tile = (net.minecraft.world.level.block.Block) block;
@@ -5394,6 +5396,8 @@ public final class InWorldGameplayHarness {
                             && translatedTitle("block.astralsorcery.altar_" + label.substring("astral-".length())));
                 }
                 if (label.startsWith("ars-"))
+                    check(label + "-menu-type", currentSession().menu().getType() == registryValue("MENU", expectedMenu));
+                if (label.equals(IronTable.TABLE))
                     check(label + "-menu-type", currentSession().menu().getType() == registryValue("MENU", expectedMenu));
                 if (label.startsWith("thaum-")) ThaumRoute.layout(label, expectedMenu);
                 if (label.startsWith("magica-") || label.startsWith("spells-") || label.equals("jewelry-station") || label.startsWith("apoth-") || label.startsWith("drawer-") || label.startsWith("dyson-") || label.startsWith("industrial-") || TransportFixture.matches(label)) {
@@ -6425,6 +6429,11 @@ public final class InWorldGameplayHarness {
             if(label.equals("ap-inventory")) PeripheralProbe.card();
             if(label.equals("ftb-machine")) FtbProbe.machineOnly();
             if (label.startsWith("occult-")) occultism(OccultismFixture.find(blockId));
+            if (label.equals(IronTable.TABLE))
+                IronTable.schedule(InWorldGameplayHarness::add, () -> currentSession().menu(), InWorldGameplayHarness::carried,
+                        index -> { if (index == 0) pickPlayer(9); else clickSlot(index, left()); },
+                        name -> capture(name), (test, condition) -> add(test, () -> server(() -> condition.test(serverMenu())),
+                                InWorldGameplayHarness::taskDone, () -> check(test, Boolean.TRUE.equals(task.join())), 5));
             if (label.equals("jewelry-station")) jewelcrafting();
             if (label.equals("magica-table")) {
                 add("magica-focus", () -> {
@@ -13955,6 +13964,10 @@ public final class InWorldGameplayHarness {
             if (SCENARIO.equals("satchels")) {
                 for (var fixture : SatchelFixture.values())
                     if (fixture.present(VersionInfo.MINECRAFT_VERSION)) SatchelProbe.schedule(fixture);
+                return;
+            }
+            if (SCENARIO.equals("irontable")) {
+                BlockScenarios.addContainer(IronTable.TABLE, "irons_lib:transmog_table", 0, IronTable.MENU);
                 return;
             }
             if (SCENARIO.equals("jewelry")) {
