@@ -18,28 +18,27 @@ public final class MekGear {
 
     public void covers(HostedSteps steps, Consumer<Consumer<ServerPlayer>> server, BooleanSupplier done,
                        Item cover, IntConsumer click, IntConsumer hover, Consumer<String> capture) {
-        var menu = mc.player.inventoryMenu;
         steps.add("cover-seed", () -> server.accept(player -> {
             player.getInventory().setItem(9, new ItemStack(cover));
             player.getInventory().setItem(10, new ItemStack(Items.STONE));
             player.inventoryMenu.broadcastFullState();
-        }), () -> done.getAsBoolean() && menu.getSlot(9).getItem().is(cover)
-                && menu.getSlot(10).getItem().is(Items.STONE), () -> {}, 5);
+        }), () -> done.getAsBoolean() && mc.player.inventoryMenu.getSlot(9).getItem().is(cover)
+                && mc.player.inventoryMenu.getSlot(10).getItem().is(Items.STONE), () -> {}, 5);
         steps.add("cover-empty", () -> hover.accept(9), () -> true, () -> capture.accept("cover-empty"), 12);
         for (int from : List.of(9, 10)) {
-            steps.add("cover-pick-" + from, () -> click.accept(from), () -> !menu.getCarried().isEmpty(), () -> {}, 5);
+            steps.add("cover-pick-" + from, () -> click.accept(from), () -> !mc.player.inventoryMenu.getCarried().isEmpty(), () -> {}, 5);
             steps.add("cover-place-" + from, () -> click.accept(from - 8),
-                    () -> menu.getCarried().isEmpty() && menu.getSlot(from - 8).hasItem(), () -> {}, 6);
+                    () -> mc.player.inventoryMenu.getCarried().isEmpty() && mc.player.inventoryMenu.getSlot(from - 8).hasItem(), () -> {}, 6);
         }
-        steps.add("cover-stone", () -> hover.accept(0), () -> menu.getSlot(0).getItem().is(cover)
-                && !ItemStack.matches(menu.getSlot(0).getItem(), new ItemStack(cover)), () -> capture.accept("cover-stone"), 12);
-        steps.add("cover-take", () -> click.accept(0), () -> menu.getCarried().is(cover)
-                && !menu.getSlot(1).hasItem() && !menu.getSlot(2).hasItem(), () -> {}, 7);
-        steps.add("cover-store", () -> click.accept(9), () -> menu.getCarried().isEmpty()
-                && menu.getSlot(9).getItem().is(cover), () -> {}, 6);
+        steps.add("cover-stone", () -> hover.accept(0), () -> mc.player.inventoryMenu.getSlot(0).getItem().is(cover)
+                && !ItemStack.matches(mc.player.inventoryMenu.getSlot(0).getItem(), new ItemStack(cover)), () -> capture.accept("cover-stone"), 12);
+        steps.add("cover-take", () -> click.accept(0), () -> mc.player.inventoryMenu.getCarried().is(cover)
+                && !mc.player.inventoryMenu.getSlot(1).hasItem() && !mc.player.inventoryMenu.getSlot(2).hasItem(), () -> {}, 7);
+        steps.add("cover-store", () -> click.accept(9), () -> mc.player.inventoryMenu.getCarried().isEmpty()
+                && mc.player.inventoryMenu.getSlot(9).getItem().is(cover), () -> {}, 6);
         steps.add("cover-crafted", () -> hover.accept(9), () -> true, () -> capture.accept("cover-crafted"), 12);
         steps.add("cover-server", () -> {
-            var copy = menu.getSlot(9).getItem().copy();
+            var copy = mc.player.inventoryMenu.getSlot(9).getItem().copy();
             server.accept(player -> {
                 var grid = player.inventoryMenu;
                 if (!ItemStack.matches(copy, grid.getSlot(9).getItem()) || ItemStack.matches(copy, new ItemStack(cover))
