@@ -29,6 +29,15 @@ abstract class BorderlessScreenMixin extends Screen {
         siu$initial = null;
     }
 
+    // After resize the publisher's Cancel writes the draft back to the live
+    // config. Forge can reload that write after removed() restores the options.
+    // Take the same exit as Escape, with a single owner for rollback.
+    @Inject(method = "lambda$init$1", at = @At("HEAD"), cancellable = true)
+    private void siu$cancel(CallbackInfo ci) {
+        onClose();
+        ci.cancel();
+    }
+
     @Override
     public void removed() {
         if (siu$initial != null) siu$initial.restore();

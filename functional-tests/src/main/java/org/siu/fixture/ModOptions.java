@@ -273,11 +273,7 @@ public final class ModOptions {
                     () -> inEditor() && enabledLabel.equals(toggle().getMessage().getString()),
                     () -> capture.accept("display-reopen"), 10);
             if (desktop) {
-                steps.add("display-resize", () -> {
-                    click(toggle());
-                    resize(editor.width - 8);
-                    resize(editor.width + 8);
-                }, this::changed, () -> {}, 10);
+                steps.add("display-resize", this::toggleAndResize, this::changed, () -> {}, 10);
                 steps.add("display-cancel-resized", this::cancel, this::atParent, () -> {}, 8);
                 steps.add("display-original", () -> open("borderlesswindow"), this::unchanged, () -> {}, 10);
                 steps.add("display-edit", () -> click(toggle()), this::changed, () -> {}, 8);
@@ -285,6 +281,11 @@ public final class ModOptions {
                 steps.add("display-recover", () -> open("borderlesswindow"), this::unchanged, () -> {}, 10);
                 steps.add("display-apply", this::applyChange, this::atParent, () -> {}, 8);
                 steps.add("display-persist", () -> open("borderlesswindow"), this::changed, () -> {}, 10);
+                // The applied value is now the baseline. A constant reset to
+                // the launch default would pass only the first resize case.
+                steps.add("display-resize-inverse", this::toggleAndResize, this::unchanged, () -> {}, 10);
+                steps.add("display-cancel-inverse", this::cancel, this::atParent, () -> {}, 8);
+                steps.add("display-reopen-inverse", () -> open("borderlesswindow"), this::changed, () -> {}, 10);
                 steps.add("display-restore", this::applyChange, this::atParent, () -> {}, 8);
                 steps.add("display-restored", () -> open("borderlesswindow"), this::unchanged, () -> {}, 10);
             }
@@ -326,6 +327,13 @@ public final class ModOptions {
 
     private boolean changed() { return inEditor() && !enabledLabel.equals(toggle().getMessage().getString()); }
     private boolean unchanged() { return inEditor() && enabledLabel.equals(toggle().getMessage().getString()); }
+
+    private void toggleAndResize() {
+        click(toggle());
+        int width = editor.width;
+        resize(width - 8);
+        resize(width);
+    }
 
     private void resize(int width) {
         try {
