@@ -505,7 +505,7 @@ class FabricFixtureTests(unittest.TestCase):
                     components = {"fabric-api", "fabricloader", "jei", "mezz_config", "justenoughprofessions",
                                   "justenoughbreeding"}
                     if mc in ("1.21.1", "26.1.2", "26.2"):
-                        components.add("justenoughrecipesharing")
+                        components.update(("justenoughrecipesharing", "cloth-config"))
                     self.assertEqual(set(expected), components)
                     self.assertEqual(reference.blocks("jeitabs", mc, loader="fabric"), {})
                 elif profile.startswith("libhooks-"):

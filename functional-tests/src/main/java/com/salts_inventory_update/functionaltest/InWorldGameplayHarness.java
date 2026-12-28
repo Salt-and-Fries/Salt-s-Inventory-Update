@@ -9309,10 +9309,10 @@ public final class InWorldGameplayHarness {
                     var recipe = (com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserRecipe) call(placement, "recipe");
                     var plan = access.recipeTransferPlan(recipe, currentSession().menu());
                     if (plan == null || plan.nativeAction() == null || plan.nativeAction().enabled() != enabled) continue;
-                    var rect = call(screen(), "jeiRecipeTransferButtonRect", placement, plan);
+                    var rect = call(placement, "sideButton", 0);
                     double x = ((Number) call(rect, "x")).doubleValue() + ((Number) call(rect, "width")).doubleValue() / 2;
                     double y = ((Number) call(rect, "y")).doubleValue() + ((Number) call(rect, "height")).doubleValue() / 2;
-                    Object hit = call(screen(), "jeiRecipeTransferButtonAt", window, x, y);
+                    Object hit = recipeTransferHit(window, x, y);
                     if (hit == null || !Boolean.valueOf(enabled).equals(call(call(hit, "availability"), "craftable"))) continue;
                     check(label + "-target", call(call(hit, "target"), "menu") == currentSession().menu());
                     check(label + "-browser-hit", call(screen(), "windowAt", x, y) == window);
@@ -9732,10 +9732,10 @@ public final class InWorldGameplayHarness {
                     if (!test.recipeId.equals(recipe.recipeId())) continue;
                     var plan = access.recipeTransferPlan(recipe, currentSession().menu());
                     if (plan == null || plan.nativeAction() == null || !plan.nativeAction().enabled()) continue;
-                    var rect = call(screen(), "jeiRecipeTransferButtonRect", placement, plan);
+                    var rect = call(placement, "sideButton", 0);
                     double x = ((Number) call(rect, "x")).doubleValue() + ((Number) call(rect, "width")).doubleValue() / 2;
                     double y = ((Number) call(rect, "y")).doubleValue() + ((Number) call(rect, "height")).doubleValue() / 2;
-                    Object hit = call(screen(), "jeiRecipeTransferButtonAt", window, x, y);
+                    Object hit = recipeTransferHit(window, x, y);
                     if (hit == null || !(boolean) call(call(hit, "availability"), "craftable")) continue;
                     check(label + "-target", call(call(hit, "target"), "menu") == currentSession().menu()
                             && call(screen(), "windowAt", x, y) == window && !plan.nativeAction().tooltip().get().isEmpty());
@@ -10714,6 +10714,11 @@ public final class InWorldGameplayHarness {
         add("fly-goggles-check", () -> server(() -> test.installed(serverLevel(), player(), origin, true)
                 && player().containerMenu == player().inventoryMenu), InWorldGameplayHarness::taskDone,
             () -> check("fly-goggles-server", Boolean.TRUE.equals(task.join()) && sessions().isEmpty()), 5);
+    }
+
+    private static Object recipeTransferHit(Object window, double x, double y) {
+        Object side = call(screen(), "jeiRecipeSideAt", window, x, y);
+        return side == null ? null : call(screen(), "jeiRecipeTransferButtonAt", side, x, y);
     }
 
     private static void pluginRecipe(JeiTabs page) {
@@ -18907,10 +18912,10 @@ public final class InWorldGameplayHarness {
                 var recipe = (com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserRecipe) call(placement, "recipe");
                 var plan = access.recipeTransferPlan(recipe, currentSession().menu());
                 if (plan == null || plan.nativeAction() == null || !plan.nativeAction().enabled()) continue;
-                var rect = call(screen(), "jeiRecipeTransferButtonRect", placement, plan);
+                var rect = call(placement, "sideButton", 0);
                 double x = number(rect, "x") + number(rect, "width") / 2.0;
                 double y = number(rect, "y") + number(rect, "height") / 2.0;
-                var hit = call(screen(), "jeiRecipeTransferButtonAt", window, x, y);
+                var hit = recipeTransferHit(window, x, y);
                 if (hit == null || !(boolean) call(call(hit, "availability"), "craftable")) continue;
                 check(label + "-target", call(call(hit, "target"), "menu") == currentSession().menu()
                         && call(screen(), "windowAt", x, y) == window && !plan.nativeAction().tooltip().get().isEmpty());
@@ -24388,10 +24393,10 @@ public final class InWorldGameplayHarness {
                 var recipe = (com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserRecipe) call(placement, "recipe");
                 var plan = access.recipeTransferPlan(recipe, currentSession().menu());
                 if (plan == null || plan.nativeAction() == null || plan.nativeAction().enabled() != ready) continue;
-                var rect = call(screen(), "jeiRecipeTransferButtonRect", placement, plan);
+                var rect = call(placement, "sideButton", 0);
                 double x = number(rect, "x") + number(rect, "width") / 2.0;
                 double y = number(rect, "y") + number(rect, "height") / 2.0;
-                var hit = call(screen(), "jeiRecipeTransferButtonAt", window, x, y);
+                var hit = recipeTransferHit(window, x, y);
                 if (hit == null || (boolean) call(call(hit, "availability"), "craftable") != ready) continue;
                 check(label + "-target", call(call(hit, "target"), "menu") == currentSession().menu()
                     && call(screen(), "windowAt", x, y) == window && !plan.nativeAction().tooltip().get().isEmpty());
@@ -34754,8 +34759,17 @@ public final class InWorldGameplayHarness {
         }
 
         private static void selectQuery(String label, String text) {
-            add(label, OverlayProbe::selectAll, () -> text.equals(call(field(browser(), "jeiSearchBox"), "selectedText")),
+            // Several ticks can run against one framebuffer. Observe a new frame before sampling
+            // the highlight and keep the selection intact until the asynchronous readback finishes.
+            long[] previous = new long[1];
+            add(label, () -> {
+                previous[0] = ((Number) call(mc, "getFrameTimeNs")).longValue();
+                selectAll();
+            }, () -> ((Number) call(mc, "getFrameTimeNs")).longValue() != previous[0]
+                    && text.equals(call(field(browser(), "jeiSearchBox"), "selectedText")),
                 () -> captureSearch(label, text, true), 5);
+            add(label + "-readback", () -> {}, () -> PENDING_CAPTURES.get() == 0,
+                () -> check(label + "-retained", text.equals(call(field(browser(), "jeiSearchBox"), "selectedText"))), 0);
             add(label + "-end", () -> CreativeInput.tap(screen(), com.mojang.blaze3d.platform.InputConstants.KEY_END,
                     CreativeInput.classic(VersionInfo.MINECRAFT_VERSION)),
                 () -> !(boolean) call(field(browser(), "jeiSearchBox"), "hasSelection"), () -> {}, 4);
@@ -41561,10 +41575,10 @@ public final class InWorldGameplayHarness {
             var recipe=(com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserRecipe)call(placement,"recipe");
             var plan=access.recipeTransferPlan(recipe,currentSession().menu());
             if(plan==null)continue;
-            Object rect=call(screen(),"jeiRecipeTransferButtonRect",placement,plan);
+            Object rect=call(placement, "sideButton", 0);
             double x=((Number)call(rect,"x")).doubleValue()+((Number)call(rect,"width")).doubleValue()/2;
             double y=((Number)call(rect,"y")).doubleValue()+((Number)call(rect,"height")).doubleValue()/2;
-            Object hit=call(screen(),"jeiRecipeTransferButtonAt",window,x,y);
+            Object hit=recipeTransferHit(window, x, y);
             if(hit==null || !Boolean.TRUE.equals(call(call(hit,"availability"),"craftable")))continue;
             check(checkName, !plan.requirements().isEmpty() && call(call(hit, "target"), "menu") == currentSession().menu());
             clickAt(x,y);return;

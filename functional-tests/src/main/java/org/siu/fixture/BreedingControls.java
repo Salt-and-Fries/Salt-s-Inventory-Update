@@ -13,6 +13,16 @@ public final class BreedingControls {
     private int x, y;
     private float scale, offset;
 
+    /** Pin the unmodified 3.1.2 behaviour separately from the repaired desktop interaction. */
+    public void probeRejectedClick(Object layout, BiConsumer<Integer, Integer> click) {
+        bind(layout);
+        click.accept(x + 53, y + 18);
+    }
+
+    public boolean unchanged() {
+        return !expanded() && value("x") == offset && value("scale") == scale;
+    }
+
     public void schedule(HostedSteps steps, Supplier<Object> layout, BiConsumer<Integer, Integer> click,
                          Consumer<String> capture) {
         steps.add("tabs-adjust", () -> {

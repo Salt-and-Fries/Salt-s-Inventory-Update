@@ -9533,7 +9533,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
                 case CONTAINER -> this.renderContainerWindow(graphics, window, mouseX, mouseY);
                 case CHARACTER -> this.renderCharacterWindow(graphics, window, mouseX, mouseY);
                 case CREATIVE -> this.renderCreativeWindow(graphics, window, mouseX, mouseY);
-                case JEI -> this.renderJeiWindow(graphics, window, mouseX, mouseY);
+                case JEI -> this.renderJeiWindow(graphics, window, mouseX, mouseY, tickProgress);
                 case RECIPE_BROWSER_VIEW -> this.renderRecipeBrowserViewWindow(graphics, window, mouseX, mouseY, tickProgress);
                 case INSTRUCTIONS -> this.renderInstructionsWindow(graphics, window, mouseX, mouseY);
             }
@@ -12880,7 +12880,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
         return new InstructionsNavButtonRect(x, y, INSTRUCTIONS_NAV_BUTTON_WIDTH, INSTRUCTIONS_NAV_BUTTON_HEIGHT, 1);
     }
 
-    private void renderJeiWindow(GuiGraphicsExtractor graphics, InventoryWindow window, int mouseX, int mouseY) {
+    private void renderJeiWindow(GuiGraphicsExtractor graphics, InventoryWindow window, int mouseX, int mouseY, float tickProgress) {
         RecipeBrowserAccess access = this.jeiAccess();
         if (!access.isAvailable()) {
             graphics.text(this.font, "Recipe browser is not available", window.contentX(), window.contentY(), this.uiColor(COLOR_MUTED_TEXT), false);
@@ -12888,7 +12888,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
         }
 
         if (window.jeiMode != RecipeBrowserMode.INGREDIENTS) {
-            this.renderJeiRecipeWindow(graphics, window, access, mouseX, mouseY);
+            this.renderJeiRecipeWindow(graphics, window, access, mouseX, mouseY, tickProgress);
             return;
         }
 
@@ -13078,7 +13078,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
         this.blitSprite(graphics, CREATIVE_SCROLLER_SPRITE, x + SCROLLBAR_INSET, y + SCROLLBAR_INSET + offset, SCROLLBAR_THUMB_WIDTH, SCROLLBAR_THUMB_HEIGHT);
     }
 
-    private void renderJeiRecipeWindow(GuiGraphicsExtractor graphics, InventoryWindow window, RecipeBrowserAccess access, int mouseX, int mouseY) {
+    private void renderJeiRecipeWindow(GuiGraphicsExtractor graphics, InventoryWindow window, RecipeBrowserAccess access, int mouseX, int mouseY, float tickProgress) {
         this.ensureJeiRecipeView(window);
         int panelX = this.jeiRecipePanelX(window);
         int panelY = this.jeiRecipePanelY(window);
@@ -13111,7 +13111,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
                     if (!button.update()) continue;
                     var rect = placement.sideButton(i + 2);
                     this.renderRecipeBrowserButton(graphics, rect, button.active() && rect.contains(mouseX, mouseY));
-                    button.render(graphics, rect.x(), rect.y(), rect.width(), mouseX, mouseY);
+                    button.render(graphics, rect.x(), rect.y(), rect.width(), mouseX, mouseY, tickProgress);
                     if (button.pressed() || button == this.pressedRecipeButton)
                         graphics.fill(rect.x(), rect.y(), rect.x() + rect.width(), rect.y() + rect.height(), this.uiColor(0x2200FF00));
                 }
@@ -13890,56 +13890,19 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
         return null;
     }
 
-    private @Nullable RecipeButton jeiPluginButtonAt(InventoryWindow window, double x, double y) {
-        if (window.jeiRecipeEntries.isEmpty()) return null;
+    private @Nullable JeiRecipeLayoutPlacement jeiRecipeSideAt(InventoryWindow window, double x, double y) {
         var category = this.selectedRecipeBrowserCategory(window);
         if (category == null) return null;
         for (var placement : this.visibleJeiRecipePlacements(window, category)) {
-            var hit = placement.buttonAt(x, y);
-            if (hit != null) return hit;
+            if (placement.containsSide(x, y)) return placement;
         }
         return null;
     }
 
-    private @Nullable JeiRecipeLayoutPlacement jeiRecipeBookmarkButtonAt(InventoryWindow window, double mouseX, double mouseY) {
-        RecipeBrowserCategory category = this.selectedRecipeBrowserCategory(window);
-        if (category == null) {
-            return null;
-        }
-        RecipeBrowserAccess access = this.jeiAccess();
-        for (JeiRecipeLayoutPlacement placement : this.visibleJeiRecipePlacements(window, category)) {
-            if (!access.canBookmarkRecipe(placement.recipe())) {
-                continue;
-            }
-            JeiRecipeButtonRect rect = placement.sideButton(1);
-            if (contains(mouseX, mouseY, rect.x(), rect.y(), rect.width(), rect.height())) {
-                return placement;
-            }
-        }
-        return null;
-    }
-
-    private @Nullable JeiRecipeTransferButtonHit jeiRecipeTransferButtonAt(InventoryWindow window, double mouseX, double mouseY) {
-        RecipeBrowserCategory category = this.selectedRecipeBrowserCategory(window);
-        if (category == null) {
-            return null;
-        }
-        return this.jeiRecipeTransferButtonAt(window, this.visibleJeiRecipePlacements(window, category), mouseX, mouseY);
-    }
-
-    private @Nullable JeiRecipeTransferButtonHit jeiRecipeTransferButtonAt(InventoryWindow window, List<JeiRecipeLayoutPlacement> placements, double mouseX, double mouseY) {
-        RecipeBrowserAccess access = this.jeiAccess();
-        for (JeiRecipeLayoutPlacement placement : placements) {
-            JeiRecipeTransferTarget target = this.jeiRecipeTransferTargetFor(access, placement.recipe());
-            if (target == null) {
-                continue;
-            }
-            JeiRecipeButtonRect rect = placement.sideButton(0);
-            if (contains(mouseX, mouseY, rect.x(), rect.y(), rect.width(), rect.height())) {
-                return new JeiRecipeTransferButtonHit(placement, target, this.jeiRecipeTransferAvailability(target));
-            }
-        }
-        return null;
+    private @Nullable JeiRecipeTransferButtonHit jeiRecipeTransferButtonAt(@Nullable JeiRecipeLayoutPlacement side, double x, double y) {
+        if (side == null || !side.sideButton(0).contains(x, y)) return null;
+        var target = this.jeiRecipeTransferTargetFor(this.jeiAccess(), side.recipe());
+        return target == null ? null : new JeiRecipeTransferButtonHit(side, target, this.jeiRecipeTransferAvailability(target));
     }
 
     private @Nullable JeiRecipeTransferTarget jeiRecipeTransferTargetFor(RecipeBrowserAccess access, RecipeBrowserRecipe recipe) {
@@ -14369,7 +14332,8 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
                 return true;
             }
 
-            JeiRecipeTransferButtonHit transferHit = this.jeiRecipeTransferButtonAt(window, event.x(), event.y());
+            var side = this.jeiRecipeSideAt(window, event.x(), event.y());
+            var transferHit = this.jeiRecipeTransferButtonAt(side, event.x(), event.y());
             if (transferHit != null) {
                 if (transferHit.availability().craftable()) {
                     this.sendJeiRecipeTransfer(transferHit.target(), this.isShiftHeld());
@@ -14377,7 +14341,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
                 return true;
             }
 
-            var pluginButton = this.jeiPluginButtonAt(window, event.x(), event.y());
+            var pluginButton = side == null ? null : side.buttonAt(event.x(), event.y());
             if (pluginButton != null) {
                 if (pluginButton.press(event, true)) {
                     this.draggingJeiRecipeLayoutWindow = window;
@@ -14386,9 +14350,8 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
                 return true;
             }
 
-            JeiRecipeLayoutPlacement bookmarkedPlacement = this.jeiRecipeBookmarkButtonAt(window, event.x(), event.y());
-            if (bookmarkedPlacement != null) {
-                this.jeiAccess().toggleRecipeBookmark(bookmarkedPlacement.recipe());
+            if (side != null && side.sideButton(1).contains(event.x(), event.y()) && this.jeiAccess().canBookmarkRecipe(side.recipe())) {
+                this.jeiAccess().toggleRecipeBookmark(side.recipe());
                 this.rebuildJeiRecipeView(window);
                 return true;
             }
@@ -14631,8 +14594,10 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
             var button = this.pressedRecipeButton;
             this.clearJeiRecipeLayoutDrag();
             if (event.button() == InputConstants.MOUSE_BUTTON_LEFT && window != null && window == this.windowAt(event.x(), event.y())
-                    && window.jeiMode != RecipeBrowserMode.INGREDIENTS && this.jeiPluginButtonAt(window, event.x(), event.y()) == button)
-                button.press(event, false);
+                    && window.jeiMode != RecipeBrowserMode.INGREDIENTS) {
+                var side = this.jeiRecipeSideAt(window, event.x(), event.y());
+                if (side != null && side.buttonAt(event.x(), event.y()) == button) button.press(event, false);
+            }
             return true;
         }
         RecipeBrowserRecipe entry = this.draggingJeiRecipeLayoutEntry;
@@ -18314,7 +18279,8 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
                 graphics.setTooltipForNextFrame(this.font, Component.literal(this.jeiRecipeButtonTooltip(button)), mouseX, mouseY);
                 return;
             }
-            JeiRecipeTransferButtonHit transferHit = this.jeiRecipeTransferButtonAt(jeiWindow, mouseX, mouseY);
+            var side = this.jeiRecipeSideAt(jeiWindow, mouseX, mouseY);
+            var transferHit = this.jeiRecipeTransferButtonAt(side, mouseX, mouseY);
             if (transferHit != null) {
                 var nativeAction = transferHit.target().plan().nativeAction();
                 if (nativeAction != null) {
@@ -18329,15 +18295,14 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
                 graphics.setComponentTooltipForNextFrame(this.font, tooltip, mouseX, mouseY);
                 return;
             }
-            var pluginButton = this.jeiPluginButtonAt(jeiWindow, mouseX, mouseY);
+            var pluginButton = side == null ? null : side.buttonAt(mouseX, mouseY);
             if (pluginButton != null) {
                 var tooltip = pluginButton.tooltip();
                 if (!tooltip.isEmpty()) graphics.setComponentTooltipForNextFrame(this.font, tooltip, mouseX, mouseY);
                 return;
             }
-            JeiRecipeLayoutPlacement bookmarkedPlacement = this.jeiRecipeBookmarkButtonAt(jeiWindow, mouseX, mouseY);
-            if (bookmarkedPlacement != null) {
-                Component tooltip = Component.literal(this.jeiAccess().isRecipeBookmarked(bookmarkedPlacement.recipe()) ? "Remove from favorites" : "Add to favorites");
+            if (side != null && side.sideButton(1).contains(mouseX, mouseY) && this.jeiAccess().canBookmarkRecipe(side.recipe())) {
+                Component tooltip = Component.literal(this.jeiAccess().isRecipeBookmarked(side.recipe()) ? "Remove from favorites" : "Add to favorites");
                 graphics.setTooltipForNextFrame(this.font, tooltip, mouseX, mouseY);
                 return;
             }

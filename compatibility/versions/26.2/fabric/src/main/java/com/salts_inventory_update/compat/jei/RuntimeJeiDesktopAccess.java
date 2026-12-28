@@ -1176,9 +1176,9 @@ final class RuntimeRecipeBrowserAccess implements RecipeBrowserNativeTransfer, R
         }
 
         @Override
-        public void render(GuiGraphicsExtractor graphics, int x, int y, int size, int mouseX, int mouseY) {
+        public void render(GuiGraphicsExtractor graphics, int x, int y, int size, int mouseX, int mouseY, float tickProgress) {
             if (icon != null) icon.draw(graphics, x + (size - icon.getWidth()) / 2, y + (size - icon.getHeight()) / 2);
-            controller.drawExtras(graphics, new Rect2i(x, y, size, size), mouseX, mouseY, 0f);
+            controller.drawExtras(graphics, new Rect2i(x, y, size, size), mouseX, mouseY, tickProgress);
         }
 
         @Override

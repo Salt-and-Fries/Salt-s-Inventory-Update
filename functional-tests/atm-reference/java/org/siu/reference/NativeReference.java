@@ -929,7 +929,13 @@ final class NativeReference {
         steps.add(new Step(label, () -> {
             if (page == JeiTabs.SHARE) NativeJei.hoverShare(mc);
         }, () -> JeiLookup.selected(Client.screen(mc), page.owner), 10, () -> captureStandalone(label, "")));
-        if (page == JeiTabs.BREED) {
+        if (page == JeiTabs.BREED && plan.minecraft.equals("1.20.1")) {
+            var preview = new org.siu.fixture.BreedingControls();
+            steps.add(new Step("tabs-adjust", () -> preview.probeRejectedClick(NativeJei.firstLayout(mc), (x, y) -> {
+                pointer(mc, Client.screen(mc), x, y);
+                NativeJei.click(mc);
+            }), preview::unchanged, 10, () -> captureStandalone("tabs-adjust", "")));
+        } else if (page == JeiTabs.BREED) {
             new org.siu.fixture.BreedingControls().schedule(
                     (name, start, ready, verify, ticks) -> steps.add(new Step(name, start, ready, ticks, verify)),
                     () -> NativeJei.firstLayout(mc), (x, y) -> {

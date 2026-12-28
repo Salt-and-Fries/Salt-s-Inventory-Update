@@ -25,6 +25,9 @@ def inputs(mc, loader):
     projects = {"just-enough-professions-jep": "justenoughprofessions", "justenoughbreeding": "justenoughbreeding"}
     if mc in SHARING:
         projects["just-enough-recipe-sharing"] = "justenoughrecipesharing"
+        if loader == "fabric":
+            # JERS references AutoConfig during initialization without declaring the dependency.
+            projects["cloth-config"] = "cloth-config"
     if loader != "fabric" and mc in ARCHAEOLOGY:
         projects["just-enough-archaeology"] = "jearchaeology"
         if mc != "1.20.1":

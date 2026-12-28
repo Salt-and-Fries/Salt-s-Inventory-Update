@@ -23,6 +23,12 @@ record JeiRecipeLayoutPlacement(RecipeBrowserRecipe recipe, int x, int y, int in
         return new JeiRecipeButtonRect(left, bottom - INSET - SIZE - fromBottom * SIDE_WIDTH, SIZE, SIZE);
     }
 
+    boolean containsSide(double mouseX, double mouseY) {
+        var bottom = sideButton(0);
+        return mouseX >= bottom.x() && mouseX < bottom.x() + SIZE
+                && mouseY >= bottom.y() - (1 + recipe.buttons().size()) * SIDE_WIDTH && mouseY < bottom.y() + SIZE;
+    }
+
     @Nullable RecipeButton buttonAt(double mouseX, double mouseY) {
         var buttons = recipe.buttons();
         for (int i = 0; i < buttons.size(); i++) {

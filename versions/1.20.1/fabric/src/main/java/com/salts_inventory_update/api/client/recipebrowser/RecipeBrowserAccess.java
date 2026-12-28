@@ -78,7 +78,7 @@ public interface RecipeBrowserAccess {
         boolean update();
         boolean active();
         boolean pressed();
-        void render(GuiGraphicsExtractor graphics, int x, int y, int size, int mouseX, int mouseY);
+        void render(GuiGraphicsExtractor graphics, int x, int y, int size, int mouseX, int mouseY, float tickProgress);
         List<Component> tooltip();
         /** Simulate on press. Only commit on a matching release over the same button. */
         boolean press(MouseButtonEvent event, boolean simulate);
