@@ -65,3 +65,17 @@ On `12603cc63` the clients select Overworldian Nights and Endless Blaze from Cre
 | 26.1.2 | NeoForge | [52327572472](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52327572472) | [52327566040](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52327566040) | [52328461633](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52328461633) |
 
 The separate CurseForge ATM10 file 6926284 has the same version as the Modrinth listing but a different digest. Its original [52327584174](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52327584174) and SIU [52327578221](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52327578221) passed paired comparison [52328681291](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52328681291) as well.
+
+### All The Wizard Gear and All The Arcanist Gear
+
+The shared Creative search and Character window handle these items. The releases tested were Wizard 7564320 and 8618227 and Arcanist 5693217 and 6928639, in Forge and NeoForge order. On 1.21.1 two distinct items share the name Allthemodium Spell Book. Both are selected from the real search results by registry ID. The Arcanist volume shows Ars shortcuts and the Wizard volume shows spell slots and mana bonuses. After leaving Creative the server and client retain each identity. Using the Arcanist volume opens the original spell editor and radial menu with their native tab and ring artwork. The Forge sample covers the Wizard volume, Mage Hat and Arcanist Boots.
+
+On both versions the player equips the hat and boots with pointer clicks, then returns each to its original hotbar position. Inventory and Character stay separate, item details include the full armor and spell bonuses, and the server checks occupied and vacated slots and an empty cursor in each state. There is no need for an addon equipment window.
+
+The isolated NeoForge profile needs Patchouli from ATM10 despite Arcanist's legacy optional declaration ([52326936342](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52326936342)). An earlier Forge run ([52328193621](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52328193621)) pointed at the boots for the Wizard capture. The updated check verifies the precise book under inspection. A shared test import of DataComponents failed on Forge in [52328717601](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52328717601). After switching the spawner test to complete stack equality, `07476bfcb` passed 62 checks with 16 frames on Forge and 77 with 22 on NeoForge.
+
+| Minecraft | Loader | Original | Packaged SIU | Paired frames |
+| --- | --- | --- | --- | --- |
+| 1.20.1 | Forge | [52329696940](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52329696940) | [52329690984](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52329690984) | [52331095465](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52331095465) |
+| 1.21.1 | NeoForge | [52329709192](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52329709192) | [52329703567](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52329703567) | [52330876713](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52330876713) |
+

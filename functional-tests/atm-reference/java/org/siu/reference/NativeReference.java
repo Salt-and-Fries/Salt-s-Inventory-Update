@@ -583,6 +583,18 @@ final class NativeReference {
                     && mc.player.containerMenu == mc.player.inventoryMenu && mc.player.inventoryMenu.getCarried().isEmpty(),
                     15, () -> worldFrame("journey-return")));
         }
+        if (plan.scenario.equals("tome")) {
+            new org.siu.fixture.TomeProbe().schedule(plan.minecraft,
+                    (name, start, ready, verify, ticks) -> steps.add(new Step(name, start, ready, ticks, verify)),
+                    this::server, () -> pending.isDone(),
+                    () -> Client.screen(mc, new InventoryScreen(mc.player)), () -> Client.screen(mc) instanceof InventoryScreen,
+                    this::point, i -> Client.click(containerScreen(), containerScreen().getMenu().getSlot(i)),
+                    () -> containerScreen().onClose(), () -> Client.screen(mc), name -> {
+                        if (Client.screen(mc) == null) worldFrame(name);
+                        else if (Client.screen(mc) instanceof InventoryScreen) capture(name, "");
+                        else captureStandalone(name, "");
+                    });
+        }
         if (plan.scenario.equals("spawnstats")) {
             new org.siu.fixture.SpawnerStatsProbe().schedule(plan.minecraft,
                     (name, start, ready, verify, ticks) -> steps.add(new Step(name, start, ready, ticks, verify)),

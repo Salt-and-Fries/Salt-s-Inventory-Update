@@ -60,3 +60,15 @@ The same clients look up Campfire uses in Apothic Spawners. Both the normal and 
 | --- | --- | --- | --- | --- |
 | 1.21.1 | NeoForge | [52326104497](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52326104497) | [52326098286](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52326098286) | [52327045372](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52327045372) |
 | 26.1.2 | NeoForge | [52326116532](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52326116532) | [52326110323](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52326110323) | [52328824196](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52328824196) |
+
+### Apothic Spawners in the world and inventory
+
+For the pack builds 8469405 and 8529719, `spawnstats` on `07476bfcb` starts with a plain placed spawner. The player aims at its real hit result, uses a campfire and spends it. Holding Control expands the Jade display. In both comparisons the live stats include Burning. The server obtains the modified block's clone stack and places a copy in inventory. The client checks the entire stack, hovers the item, holds Shift to replace the hint with stats including Burning and releases it to restore the original hint. After closing, the server checks the cursor and the unchanged stack before cleanup.
+
+Each desktop passed 23 checks with seven frames. The stat lines and values remain legible in the same order as the original. Keep the native providers for Jade, item details and JEI. The clone step exercises the data provider directly. This does not cover mining drops or the Creative pick key.
+
+| Minecraft | Loader | Original | Packaged SIU | Paired frames |
+| --- | --- | --- | --- | --- |
+| 1.21.1 | NeoForge | [52329721626](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52329721626) | [52329714666](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52329714666) | [52330882145](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52330882145) |
+| 26.1.2 | NeoForge | [52329734186](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52329734186) | [52329728111](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52329728111) | [52330887934](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52330887934) |
+

@@ -528,6 +528,17 @@ public final class InWorldGameplayHarness {
             .filter(w -> w.kind()==DesktopWorkspaceWindow.Kind.PLAYER_INVENTORY)
             .forEach(w -> w.handle().moveTo(330,250));
     }
+    private static double[] equipmentPoint(int slot) {
+        return slot >= 36 && slot < 45 ? hudPoint(slot - 36) : slotPoint(0, slot, windowKind("CHARACTER"));
+    }
+    private static void equipmentHover(int slot) {
+        var p = equipmentPoint(slot);
+        hudPointerAt(p[0], p[1]);
+    }
+    private static void equipmentClick(int slot) {
+        var p = equipmentPoint(slot);
+        clickAt(p[0], p[1]);
+    }
     private static void accessoryPlayerClick(int slot,int button) {
         var p=slotPoint(0,slot,windowKind("INVENTORY"));
         spatialMove(p[0]*mc.getWindow().getGuiScale(),p[1]*mc.getWindow().getGuiScale(),0,0);
@@ -13525,13 +13536,8 @@ public final class InWorldGameplayHarness {
                 addCatalog("spellgear", gear.items());
                 gear.schedule(InWorldGameplayHarness::add, InWorldGameplayHarness::accessoryOpen,
                         () -> windowKind("CHARACTER") != null && windowKind("INVENTORY") != null,
-                        i -> {
-                            var p = i >= 36 ? hudPoint(i - 36) : slotPoint(0, i, windowKind("CHARACTER"));
-                            hudPointerAt(p[0], p[1]);
-                        }, i -> {
-                            var p = i >= 36 ? hudPoint(i - 36) : slotPoint(0, i, windowKind("CHARACTER"));
-                            clickAt(p[0], p[1]);
-                        }, InWorldGameplayHarness::closeWindows, () -> (net.minecraft.client.gui.screens.Screen) nativeScreen(),
+                        InWorldGameplayHarness::equipmentHover, InWorldGameplayHarness::equipmentClick,
+                        InWorldGameplayHarness::closeWindows, () -> (net.minecraft.client.gui.screens.Screen) nativeScreen(),
                         action -> server(() -> { action.accept(player()); return null; }),
                         InWorldGameplayHarness::taskDone, InWorldGameplayHarness::capture);
                 return;
@@ -13854,6 +13860,16 @@ public final class InWorldGameplayHarness {
                         }).schedule(InWorldGameplayHarness::add, loadedMods().containsKey("fabricloader"), true);
                 add("journey-return", () -> {}, () -> nativeScreen() == null && sessions().isEmpty()
                         && mc.player.inventoryMenu.getCarried().isEmpty(), () -> capture("journey-return"), 15);
+                return;
+            }
+            if (SCENARIO.equals("tome")) {
+                new org.siu.fixture.TomeProbe().schedule(VersionInfo.MINECRAFT_VERSION, InWorldGameplayHarness::add,
+                        action -> server(() -> { action.accept(player()); return null; }), InWorldGameplayHarness::taskDone,
+                        InWorldGameplayHarness::accessoryOpen,
+                        () -> windowKind("CHARACTER") != null && windowKind("INVENTORY") != null,
+                        InWorldGameplayHarness::equipmentHover, InWorldGameplayHarness::equipmentClick,
+                        InWorldGameplayHarness::closeWindows, () -> (net.minecraft.client.gui.screens.Screen) nativeScreen(),
+                        InWorldGameplayHarness::capture);
                 return;
             }
             if (SCENARIO.equals("spawnstats")) {
