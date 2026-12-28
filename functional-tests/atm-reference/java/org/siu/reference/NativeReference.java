@@ -15292,6 +15292,11 @@ final class NativeReference {
             if (name.equals("if-netherite")) ironFactory(id);
             else if (HostFixture.gift(name)) packGift(name, id);
             else close(name, true);
+            if (name.equals(IronTable.TABLE))
+                new org.siu.fixture.IronStatue(plan.minecraft, () -> Client.screen(mc)).schedule(
+                        (key, start, ready, verify, ticks) -> steps.add(new Step(key, start, ready, ticks, verify)),
+                        NativeReference.this::server, () -> pending.isDone(),
+                        key -> captureStandalone(key, org.siu.fixture.IronStatue.ID));
             if (name.equals("dyson-receiver")) steps.add(new Step("dyson-sky", () -> {},
                     () -> Client.screen(mc) == null && DysonCycle.sky(), 10, () -> worldFrame("dyson-sky")));
             if (name.equals(DireFixture.BREAKER))

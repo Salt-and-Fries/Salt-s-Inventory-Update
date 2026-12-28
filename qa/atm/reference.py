@@ -768,7 +768,9 @@ def verify(plan, expected, output):
                 raise RuntimeError(f"Incorrect spell station original {label}: {frame}")
             required[label] = screen
     if plan["scenario"] == "irontable":
-        for label in client.irontable.FRAMES:
+        required.update(dict.fromkeys(client.irontable.STATUE,
+                                      "io.redspace.ironslib.statue.block.statue_block.StatuePoseScreen"))
+        for label in client.irontable.TABLE:
             frame = report["frames"][label]
             if (frame["block"], frame["menu"], frame["slots"], frame["screen"]) != (
                     client.irontable.BLOCKS["iron-table"], "irons_lib:transmog_menu", 41, client.irontable.SCREEN):

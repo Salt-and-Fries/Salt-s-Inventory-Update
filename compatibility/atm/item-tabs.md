@@ -112,3 +112,30 @@ manifest version. Both new launches require the exact release.
 | 1.21.11 | NeoForge | [52276324009](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52276324009) | [52276318182](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52276318182) | [52277154810](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52277154810) |
 | 26.1.2 | NeoForge | [52276335092](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52276335092) | [52276329581](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52276329581) | [52277381696](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52277381696) |
 | 26.3 | NeoForge | [52276358245](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52276358245) | [52276351622](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52276351622) | [52277160056](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52277160056) |
+
+## Minerals and camouflage
+
+The `minerals` and `reference-minerals` runs exercise the same categories, item searches,
+tooltips and server-confirmed Creative transfers as the item tab profiles. The shared
+route rejects a new menu in any of these namespaces. It compares SIU's item order
+with the live tab and the reference grid with its first page. The 1.20.1 and
+1.21.1 pairs use `3308bbdcb`, and the 26.1.2 pair uses `c0e8db358`.
+The packaged checks passed 55, 66 and 67 assertions respectively.
+
+- AllTheOres and Allthemodium contribute the copper ore hammer and Allthemodium ingot.
+  The 1.21.1 AllTheOres JEI hook filters disabled fluids in the ingredient manager.
+  It adds no desktop controls. These Creative runs do not test a custom fluid configuration.
+- XyCraft World and Override share search terms with gem storage and matte bricks.
+  Search by display text, require one exact matching registry entry on the visible
+  page and follow the same cell from tooltip through pickup. The newer Override
+  registers its blocks on World's Decorations tab. The first item there belongs to
+  World, so the test opens the actual shared tab and scrolls to the brick.
+- Camol contributes the Shape Retaining Camo Block to Functional Blocks on 1.21.1
+  and Tools & Utilities on 26.1.2. Its green crafting and collision notes remain
+  visible with the category label. No 1.20.1 release is included here.
+
+| Minecraft | Loader | Original | Packaged SIU | Paired frames |
+| --- | --- | --- | --- | --- |
+| 1.20.1 | Forge | [52283540587](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52283540587) | [52283534573](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52283534573) | [52284850217](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52284850217) |
+| 1.21.1 | NeoForge | [52283529305](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52283529305) | [52283523320](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52283523320) | [52284760941](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52284760941) |
+| 26.1.2 | NeoForge | [52284755771](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52284755771) | [52284750531](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52284750531) | [52285584187](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52285584187) |

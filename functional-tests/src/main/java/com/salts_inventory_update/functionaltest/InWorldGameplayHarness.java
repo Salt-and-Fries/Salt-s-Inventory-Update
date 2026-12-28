@@ -13989,6 +13989,9 @@ public final class InWorldGameplayHarness {
             }
             if (SCENARIO.equals("irontable")) {
                 BlockScenarios.addContainer(IronTable.TABLE, "irons_lib:transmog_table", 0, IronTable.MENU);
+                new org.siu.fixture.IronStatue(VersionInfo.MINECRAFT_VERSION, InWorldGameplayHarness::nativeScreen)
+                        .schedule(InWorldGameplayHarness::add, action -> server(() -> { action.accept(player()); return null; }),
+                                InWorldGameplayHarness::taskDone, InWorldGameplayHarness::capture);
                 return;
             }
             if (SCENARIO.equals("jewelry")) {
