@@ -3,18 +3,22 @@ from zipfile import ZipFile
 
 from . import catalogfiles, catalogitems, fabric
 
-PROFILES = ("1.20.1", "1.21.1", "26.1.2", "26.2")
+PROFILES = ("1.20.1", "1.21.1", "1.21.11", "26.1.2", "26.2", "26.3")
+BBL = {"1.21.1": "1.3.22", "26.2": "12.6.4"}
 PAM = {"pams-harvestcraft-2-crops": "pamhc2crops", "pams-harvestcraft-2-trees": "pamhc2trees",
        "pams-harvestcraft-2-food-core": "pamhc2foodcore", "pams-harvestcraft-2-food-extended": "pamhc2foodextended"}
-MODRINTH = {"8Jv3MDxv": "pamhc2foodextended-NEOFORGE-1.21.1-1.0.0.jar",
+MODRINTH = {"5JLhfU3B": "bblcore-26.1.2-12.6.4.jar",
+            "8Jv3MDxv": "pamhc2foodextended-NEOFORGE-1.21.1-1.0.0.jar",
             "JTmc4qdX": "trophymanager-26.1.2-3.1.0.jar"}
 FRAMES = {"operator-hidden", "operator-shown"}
 CHECKS = {"operator-hidden", "operator-off-state", "operator-shown", "operator-restore"}
 
 
 def projects(mc):
-    mods = {} if mc == "26.1.2" else PAM.copy()
+    mods = PAM.copy() if mc in ("1.20.1", "1.21.1", "26.2") else {}
     if mc != "26.2":
+        mods["geore"] = "geore"
+    if mc in ("1.20.1", "1.21.1", "26.1.2"):
         mods["jonns-trophies"] = "trophymanager"
     if mc in ("1.20.1", "1.21.1"):
         mods["shiny"] = "shiny"
@@ -29,7 +33,7 @@ def additional(mc):
 
 
 def controls(mc):
-    if mc == "26.2":
+    if "jonns-trophies" not in projects(mc):
         return {}, set()
     labels = {"trophy-open", "trophy-edit", "trophy-reopen", "trophy-check"}
     current = mc == "26.1.2"
@@ -47,12 +51,24 @@ def controls(mc):
 
 def stage(mc, game):
     loader = "forge" if mc == "1.20.1" else "neoforge"
-    files = catalogfiles.inputs(mc, loader, projects(mc), MODRINTH, ("Shared", "Native"))
+    mods = projects(mc)
+    # These two standalone library releases have no Routers consumer in the audit.
+    if mc in BBL:
+        mods["bbl-core"] = "bblcore"
+    files = catalogfiles.inputs(mc, loader, mods, MODRINTH, ("Shared", "Native"))
     artifacts = [fabric.artifact(pin, game) for pin in files]
     expected = {}
     for pin in files:
         name = pin["filename"][:-4]
-        if mc == "1.20.1" and pin["version_id"] == "5147171":
+        if pin["mod"] == "bblcore":
+            expected["bblcore"] = BBL[mc]
+        elif pin["mod"] == "geore":
+            release = name.rsplit("-", 1)[1]
+            with ZipFile(game / "mods" / pin["filename"]) as jar:
+                if f"Implementation-Version: {release}".encode() not in jar.read("META-INF/MANIFEST.MF").splitlines():
+                    raise RuntimeError("Unexpected GeOre release in " + name)
+            expected["geore"] = "0.0NONE" if loader == "forge" else release
+        elif mc == "1.20.1" and pin["version_id"] == "5147171":
             # Forge's named remap omits the manifest version behind ${file.jarVersion}.
             with ZipFile(game / "mods" / pin["filename"]) as jar:
                 if b"Implementation-Version: 1.0.1" not in jar.read("META-INF/MANIFEST.MF").splitlines():

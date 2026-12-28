@@ -55,6 +55,7 @@ public final class CatalogProbe {
             probes.add(item("pamhc2foodcore", "caramelappleitem", "caramel apple"));
             probes.add(item("pamhc2foodextended", "applefritteritem", "apple fritter"));
         }
+        if (mods.containsKey("geore")) probes.add(item("geore", "budding_diamond", "budding diamond geore"));
         if (mods.containsKey("xtonesreworked")) probes.add(item("xtonesreworked", "xtone_tile", "xtone tile"));
         if (mods.containsKey("chromacarvings"))
             probes.add(new CatalogProbe("chromacarvings", "chromacarvings", "minecraft:colored_blocks",

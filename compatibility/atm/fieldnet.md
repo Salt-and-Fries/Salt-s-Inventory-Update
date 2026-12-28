@@ -152,3 +152,9 @@ preview-only limitation.
 Hosted comparisons [52056657193](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52056657193) and [52056660189](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52056660189) at `c1a6a3e8b` pair
 both invalid and valid previews on 1.21.11 and each query and reopen
 frame on 26.1.2 with the corresponding original.
+
+## BBL Core versions
+
+The [1.20.1 listing](https://www.curseforge.com/minecraft/mc-mods/bbl-core/files/5882230) is an audit false positive. The only Forge-tagged candidate in the 380-file project history is `core-1.21-1.0.6.jar`. Its sole loader descriptor is `META-INF/neoforge.mods.toml`, requiring NeoForge 21.0.167 or newer and Minecraft [1.21,1.22). The [other 1.20.1 listing](https://www.curseforge.com/minecraft/mc-mods/bbl-core/files/5882261) only tags NeoForge. Neither is a Forge 1.20.1 dependency.
+
+The 1.21.11 and ATM11 `fieldnet` profiles load the exact 7541641 and 8940984 artifacts respectively. See [52056102205](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52056102205) and [52054564146](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52054564146) for active consumers of the shared slot and filter logic. The library's `CreateWorldScreenMixin` sets the new-world flag. It adds no screen. The generic menu base requires a consumer's menu type. The current `CoreCreativeTab` declares a register without any tab entries.
