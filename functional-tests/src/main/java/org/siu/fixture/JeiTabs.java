@@ -27,6 +27,9 @@ public enum JeiTabs {
     SNIFF(Items.TORCHFLOWER_SEEDS, false, "cy.jdkdigital.jearchaeology.jei.SniffRecipeCategory"),
     TEMPLATE(Items.COAST_ARMOR_TRIM_SMITHING_TEMPLATE, true,
             "com.buuz135.smithingtemplateviewer.jei.JEISmithingViewerCategory"),
+    TAP(Items.CRYING_OBSIDIAN, true, "cy.jdkdigital.treetap.compat.jei.TapExtractRecipeCategory"),
+    COBBLE(Items.COBBLESTONE, false, "cy.jdkdigital.cobblegengalore.compat.jei.BlockGenRecipeCategory"),
+    SCUTE("minecraft:armadillo_scute", true, "mezz.jei.library.plugins.jei.info.IngredientInfoRecipeCategory"),
     SPAWNER(Items.CAMPFIRE, true, "dev.shadowsoffire.apothic_spawners.compat.SpawnerCategory"),
     MUD("World", Items.MUD, false),
     CONVERT("BlockConversion", Items.GLASS, false),
@@ -69,20 +72,29 @@ public enum JeiTabs {
     }
 
     JeiTabs(Item item, boolean uses, String owner) {
-        this.item = net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(item).toString();
+        this(net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(item).toString(), uses, owner);
+    }
+
+    JeiTabs(String item, boolean uses, String owner) {
+        this.item = item;
         this.uses = uses;
         this.owner = owner;
         label = "tabs-" + name().toLowerCase(Locale.ROOT);
     }
 
     JeiTabs(String item, String category) {
-        this.item = item.contains(":") ? item : "mekanism:" + item;
-        this.uses = true;
-        this.owner = "giselle.jei_mekanism_multiblocks.client.jei.category." + category + "Category";
-        label = "tabs-" + name().toLowerCase(Locale.ROOT);
+        this(item.contains(":") ? item : "mekanism:" + item, true,
+                "giselle.jei_mekanism_multiblocks.client.jei.category." + category + "Category");
     }
 
     public static List<JeiTabs> pages(Map<String, ?> mods, String version) {
+        if (mods.containsKey("treetap") || mods.containsKey("cobblegengalore")) {
+            var pages = new ArrayList<JeiTabs>();
+            if (mods.containsKey("treetap")) pages.add(TAP);
+            if (mods.containsKey("cobblegengalore")) pages.add(COBBLE);
+            if (mods.containsKey("hardenedarmadillos")) pages.add(SCUTE);
+            return pages;
+        }
         if (mods.containsKey("inworldrecipes"))
             return version.equals("1.21.1")
                     ? List.of(SPAWNER, CONVERT, INTERACT, IMMERSION, LIQUID, LIGHTNING, TRANSMUTE, GRIND, ENTITY)
@@ -115,29 +127,28 @@ public enum JeiTabs {
             return;
         }
         if (this != UNIFIED) {
-            if (this != SPAWNER && !owner.startsWith("com.benbenlaw.inworldrecipes.")
-                    && !owner.startsWith("cy.jdkdigital.jeistuff.")) return;
-            // First drop, trade result, rocket, fluid source and ore output in the plugin's local coordinates.
-            int x = switch (this) {
-                case SPAWNER -> 19;
-                case MUD -> 107; // Rich trigger, condition and result details.
-                case CONVERT -> 48;
-                case INTERACT, IMMERSION, LIQUID, LIGHTNING, TRANSMUTE, GRIND, ENTITY -> 12;
-                case TRADE -> 138;
-                case FIREWORK -> 95;
-                case FLUID -> 14;
-                default -> 9;
+            // Hover the source, result or rich info field in the plugin's own layout.
+            record Point(int x, int y) {}
+            Point target = switch (this) {
+                case TAP -> new Point(26, 35);
+                case COBBLE -> new Point(63, 35);
+                case SCUTE -> new Point(85, 9);
+                case SPAWNER -> new Point(19, 19);
+                case MUD -> new Point(107, 10);
+                case CONVERT -> new Point(48, 10);
+                case INTERACT, IMMERSION, LIQUID, LIGHTNING, TRANSMUTE, GRIND, ENTITY -> new Point(12, 10);
+                case LOOT -> new Point(9, 22);
+                case TRADE -> new Point(138, 28);
+                case FIREWORK -> new Point(95, 20);
+                case FLUID -> new Point(14, 28);
+                case ORE -> new Point(9, 20);
+                default -> null;
             };
-            int y = switch (this) {
-                case SPAWNER -> 19;
-                case MUD, CONVERT, INTERACT, IMMERSION, LIQUID, LIGHTNING, TRANSMUTE, GRIND, ENTITY -> 10;
-                case LOOT -> 22;
-                case TRADE, FLUID -> 28;
-                default -> 20;
-            };
+            if (target == null) return;
             steps.add(label + "-tip", () -> {
                 var area = WorkshopFixture.read(layout.get(), "getRect");
-                pointer.accept((int) WorkshopFixture.read(area, "getX") + x, (int) WorkshopFixture.read(area, "getY") + y);
+                pointer.accept((int) WorkshopFixture.read(area, "getX") + target.x(),
+                        (int) WorkshopFixture.read(area, "getY") + target.y());
             }, () -> true, () -> capture.accept(label + "-tip"), 10);
             return;
         }
