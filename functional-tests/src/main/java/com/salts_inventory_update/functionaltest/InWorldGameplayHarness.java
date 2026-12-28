@@ -13856,6 +13856,16 @@ public final class InWorldGameplayHarness {
                         && mc.player.inventoryMenu.getCarried().isEmpty(), () -> capture("journey-return"), 15);
                 return;
             }
+            if (SCENARIO.equals("spawnstats")) {
+                new org.siu.fixture.SpawnerStatsProbe().schedule(VersionInfo.MINECRAFT_VERSION, InWorldGameplayHarness::add,
+                        action -> server(() -> { action.accept(player()); return null; }), InWorldGameplayHarness::taskDone,
+                        () -> InventoryDesktopScreen.openOrToggleInventory(mc), () -> windowKind("INVENTORY") != null,
+                        () -> {
+                            var point = slotPoint(DesktopPackets.PLAYER_MENU_SESSION, 10, windowKind("INVENTORY"));
+                            hudPointerAt(point[0], point[1]);
+                        }, InWorldGameplayHarness::closeWindows, () -> nativeScreen() == null, InWorldGameplayHarness::capture);
+                return;
+            }
             if (SCENARIO.equals("leakcycle")) {
                 new org.siu.fixture.LeakCycle(VersionInfo.MINECRAFT_VERSION).schedule(InWorldGameplayHarness::add,
                         () -> (net.minecraft.client.gui.screens.Screen) nativeScreen(),

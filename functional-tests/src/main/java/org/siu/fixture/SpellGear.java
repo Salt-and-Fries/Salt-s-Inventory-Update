@@ -38,7 +38,7 @@ public final class SpellGear {
         steps.add("wardrobe-open", open, ready, () -> {}, 8);
         inspect(steps, ready, hover, capture, "hat", 1);
         inspect(steps, ready, hover, capture, "boots", 2);
-        inspect(steps, ready, hover, capture, "wizard", samples.size() - 1);
+        inspect(steps, ready, hover, capture, "wizard", samples.size() == 4 ? 3 : 0);
         if (samples.size() == 4) inspect(steps, ready, hover, capture, "arcanist", 0);
         for (boolean worn : new boolean[] {true, false}) {
             var label = worn ? "wardrobe-worn" : "wardrobe-returned";
@@ -75,7 +75,17 @@ public final class SpellGear {
                          String label, int index) {
         steps.add("wardrobe-" + label, () -> hover.accept(36 + index),
                 () -> ready.getAsBoolean() && owns(mc.player, index, 36 + index),
-                () -> capture.accept("wardrobe-" + label), 10);
+                () -> {
+                    String owner = switch (label) {
+                        case "wizard" -> "allthewizardgear:allthemodium_spell_book";
+                        case "arcanist" -> "allthearcanistgear:allthemodium_spell_book";
+                        default -> null;
+                    };
+                    var item = mc.player.inventoryMenu.getSlot(36 + index).getItem().getItem();
+                    if (owner != null && !owner.equals(net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(item).toString()))
+                        throw new IllegalStateException("Wrong book in " + label);
+                    capture.accept("wardrobe-" + label);
+                }, 10);
     }
 
     private boolean owns(Player player, int index, int slot) {
