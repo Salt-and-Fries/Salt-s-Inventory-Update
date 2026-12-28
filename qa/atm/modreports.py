@@ -63,4 +63,6 @@ def stage(mc, game):
             expected[mod] = name.split("-", 1)[1]
         else:
             expected[mod] = name.rsplit("-", 1)[1]
-    return catalogfiles.runtime(mc, loader), expected, {"artifacts": [fabric.artifact(pin, game) for pin in files]}
+    # Bad Wither No Cookie 4.0.5 needs NeoForge 26.3.0.102. In Control also exceeds the base runtime.
+    runtime = "26.3.0.102" if mc == "26.3" else catalogfiles.runtime(mc, loader)
+    return runtime, expected, {"artifacts": [fabric.artifact(pin, game) for pin in files]}
