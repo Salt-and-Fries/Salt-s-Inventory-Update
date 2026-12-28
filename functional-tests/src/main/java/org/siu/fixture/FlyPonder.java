@@ -12,6 +12,8 @@ import java.util.List;
 /** Ponder polls its own hotkey in the hovered item's tooltip. */
 public enum FlyPonder {
     PRESS("fly-press", "create:mechanical_press", "create"),
+    ENGINE("technica-ponder", "ars_technica:source_engine", "ars_technica"),
+    MOTOR("technica-ponder", "ars_technica:source_motor", "ars_technica"),
     FLY_PRESS("fly-press", "create:mechanical_press", "create"),
     DRAGONS("fly-breath", "minecraft:dragon_breath", "create_dragons_plus"),
     ENCHANTMENT("fly-grind", "create_enchantment_industry:mechanical_grindstone", "create_enchantment_industry");
@@ -29,13 +31,16 @@ public enum FlyPonder {
         this.namespace = namespace;
     }
 
+    private boolean classic() { return this == PRESS || this == MOTOR || this == ENGINE; }
+
     private String root() {
-        return this == PRESS ? "net.createmod.ponder." : "com.zurrtum.create.client.ponder.";
+        return classic() ? "net.createmod.ponder." : "com.zurrtum.create.client.ponder.";
     }
 
     public static List<FlyPonder> scenes(String scenario, String version) {
         return switch (scenario) {
             case "create" -> List.of(PRESS);
+            case "technica" -> List.of(version.equals("1.20.1") ? ENGINE : MOTOR);
             case "fly" -> version.equals("1.21.11") || version.equals("26.1.2")
                     ? List.of(FLY_PRESS, DRAGONS, ENCHANTMENT) : List.of(FLY_PRESS);
             case "flycolor" -> List.of(DRAGONS);
@@ -87,7 +92,7 @@ public enum FlyPonder {
     public void requireHeld(Minecraft mc, String version, boolean held) {
         try {
             boolean down;
-            if (this == PRESS) {
+            if (classic()) {
                 var key = shortcut();
                 down = (boolean) key.getClass().getMethod("isDown").invoke(key);
             } else if (version.equals("26.3")) {
@@ -123,6 +128,6 @@ public enum FlyPonder {
 
     public void back(Object screen) {
         // Backspace returns to the previous screen. Closing the guide clears its history.
-        CreativeInput.tap((Screen) screen, InputConstants.KEY_BACKSPACE, this == PRESS);
+        CreativeInput.tap((Screen) screen, InputConstants.KEY_BACKSPACE, classic());
     }
 }

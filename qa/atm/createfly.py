@@ -15,6 +15,8 @@ PONDER = {"fly-breath": "minecraft:dragon_breath", "fly-grind": "create_enchantm
 
 
 def ponder_scenes(scenario, mc):
+    if scenario == "technica":
+        return {"technica-ponder": "ars_technica:source_engine" if mc == "1.20.1" else "ars_technica:source_motor"}
     if scenario == "flycolor":
         return {"fly-breath": PONDER["fly-breath"]}
     scenes = {"fly-press": "create:mechanical_press"} if scenario in ("create", "fly") else {}

@@ -13550,6 +13550,21 @@ public final class InWorldGameplayHarness {
                         InWorldGameplayHarness::closeWindows, () -> nativeScreen() == null, InWorldGameplayHarness::capture);
                 return;
             }
+            if (SCENARIO.equals("technica")) {
+                var controls = new org.siu.fixture.TechnicaControls(VersionInfo.MINECRAFT_VERSION,
+                        () -> (net.minecraft.client.gui.screens.Screen) nativeScreen());
+                addCatalog("technica", controls.items());
+                controls.schedule(InWorldGameplayHarness::add,
+                        action -> server(() -> { action.accept(player()); return null; }), InWorldGameplayHarness::taskDone,
+                        id -> (net.minecraft.world.level.block.Block) registryValue("BLOCK", id),
+                        () -> InventoryDesktopScreen.openOrToggleInventory(mc), () -> windowKind("INVENTORY") != null,
+                        i -> equipmentHover(36 + i), InWorldGameplayHarness::closeWindows, InWorldGameplayHarness::capture);
+                add("technica-ponder-open", () -> InventoryDesktopScreen.openOrToggleInventory(mc),
+                        () -> windowKind("INVENTORY") != null, () -> {}, 7);
+                for (var scene : FlyPonder.scenes(SCENARIO, VersionInfo.MINECRAFT_VERSION)) flyPonder(scene);
+                add("technica-ponder-close", InWorldGameplayHarness::closeWindows, () -> nativeScreen() == null, () -> {}, 6);
+                return;
+            }
             if (SCENARIO.equals("glyphgear")) {
                 var gear = new org.siu.fixture.GlyphGear(VersionInfo.MINECRAFT_VERSION, true);
                 addCatalog("glyphgear", gear.items());
@@ -33650,7 +33665,7 @@ public final class InWorldGameplayHarness {
 
     private static void addCatalog(String label, List<CatalogProbe> probes) {
         boolean transfer = label.equals("building") || label.equals("catalogitems") || label.equals("glassbrush")
-                || label.equals("itemtabs") || label.equals("minerals") || label.equals("essences") || label.equals("jetpacks") || label.equals("edgelights") || label.equals("glasswands") || label.equals("artifactgear") || label.equals("mobgear") || label.equals("utilitarian") || label.equals("spellgear") || label.equals("pearls") || label.equals("glassgear") || label.equals("harvestgear") || label.equals("spiritjar") || label.equals("glyphgear") || label.equals("variants");
+                || label.equals("itemtabs") || label.equals("minerals") || label.equals("essences") || label.equals("jetpacks") || label.equals("edgelights") || label.equals("glasswands") || label.equals("artifactgear") || label.equals("mobgear") || label.equals("utilitarian") || label.equals("spellgear") || label.equals("pearls") || label.equals("glassgear") || label.equals("harvestgear") || label.equals("spiritjar") || label.equals("glyphgear") || label.equals("technica") || label.equals("variants");
         boolean paged = label.equals("building") && org.siu.fixture.LightCategory.paged(VersionInfo.MINECRAFT_VERSION);
         var operators = label.equals("itemtabs") || paged ? new org.siu.fixture.CatalogItems.OperatorOption() : null;
         add(label + "-mode", () -> server(() -> { command("gamemode creative @a"); return null; }),
