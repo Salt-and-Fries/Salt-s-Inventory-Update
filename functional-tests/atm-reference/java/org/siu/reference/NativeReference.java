@@ -642,6 +642,7 @@ final class NativeReference {
         if (plan.scenario.equals("derivatives") || plan.scenario.equals("packdata")) generatedItems(GeneratedItem.pair(plan.scenario, plan.minecraft));
         if (plan.scenario.equals("modonomicon")) modonomicon();
         if (plan.scenario.equals("patchouli")) patchouli();
+        if (plan.scenario.equals("cropguide")) publisherGuide(PatchouliFixture.CROPS);
         if (plan.scenario.equals("tanks") || plan.scenario.startsWith("mobile") || plan.scenario.startsWith("mounted")) {
             steps.add(new Step("tank-seed", () -> server(p -> {
                 p.getInventory().setItem(9, new ItemStack(Items.WATER_BUCKET));
@@ -861,7 +862,7 @@ final class NativeReference {
             close("gems-flavor", false);
         }
         if (plan.scenario.equals("atm10")) amendments();
-        if (plan.scenario.equals("atm10") || plan.scenario.equals("atm11")) laserGuide();
+        if (plan.scenario.equals("atm10") || plan.scenario.equals("atm11")) publisherGuide(PatchouliFixture.LASER);
         if (plan.scenario.equals("lantern")) for (var light : TorchVolume.values()) new TorchRoute().controls(light);
         if (plan.scenario.equals("entangled") || plan.scenario.equals("carrytools") || plan.scenario.equals("carrypack")) {
             org.siu.fixture.HostedSteps driver = (name, start, ready, verify, ticks) -> steps.add(new Step(name, start, ready, ticks, verify));
@@ -1841,33 +1842,33 @@ final class NativeReference {
         }
     }
 
-    private void laserGuide() {
-        var node = Client.item(PatchouliFixture.NODE);
-        var guide = Client.item(PatchouliFixture.GUIDE);
-        steps.add(new Step("laser-guide-seed", () -> server(p -> PatchouliFixture.seed(p, plan.minecraft, node)),
+    private void publisherGuide(PatchouliFixture.Guide book) {
+        var node = Client.item(book.sample());
+        var guide = Client.item(book.item());
+        steps.add(new Step(book.prefix() + "-seed", () -> server(p -> book.seed(p, plan.minecraft, guide, node)),
                 () -> PatchouliFixture.ready(mc.player, guide, node), 8, () -> {}));
-        steps.add(new Step("laser-guide-book", () -> mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND),
-                () -> PatchouliFixture.opened(Client.screen(mc), false), 12,
-                () -> captureStandalone("laser-guide-book", PatchouliFixture.LASER)));
-        steps.add(new Step("laser-guide-close", () -> Client.screen(mc).onClose(), () -> Client.screen(mc) == null,
+        steps.add(new Step(book.prefix() + "-book", () -> mc.gameMode.useItem(mc.player, InteractionHand.MAIN_HAND),
+                () -> book.opened(Client.screen(mc), false), 12,
+                () -> captureStandalone(book.prefix() + "-book", book.book())));
+        steps.add(new Step(book.prefix() + "-close", () -> Client.screen(mc).onClose(), () -> Client.screen(mc) == null,
                 8, () -> {}));
-        steps.add(new Step("laser-guide-inventory", () -> Client.screen(mc, new InventoryScreen(mc.player)),
+        steps.add(new Step(book.prefix() + "-inventory", () -> Client.screen(mc, new InventoryScreen(mc.player)),
                 () -> Client.screen(mc) instanceof InventoryScreen, 10, () -> {
             require(containerScreen().children().stream().noneMatch(c -> c.getClass().getName().equals(PatchouliFixture.BUTTON)),
                     "Unexpected inventory guide under default settings");
             var slot = playerSource(9);
             Client.hover(mc, containerScreen(), slot.x + 8, slot.y + 8);
         }));
-        steps.add(new Step("laser-guide-hover", () -> {}, () -> true, 10, () -> capture("laser-guide-tooltip", "")));
-        steps.add(new Step("laser-guide-control", () -> PatchouliFixture.control(true),
+        steps.add(new Step(book.prefix() + "-hover", () -> {}, () -> true, 10, () -> capture(book.prefix() + "-tooltip", "")));
+        steps.add(new Step(book.prefix() + "-control", () -> PatchouliFixture.control(true),
                 () -> !(Client.screen(mc) instanceof InventoryScreen), 15, () -> {
             PatchouliFixture.control(false);
-            require(PatchouliFixture.opened(Client.screen(mc), true), "Unexpected Laser Node entry");
-            captureStandalone("laser-guide-entry", PatchouliFixture.NODE);
+            require(book.opened(Client.screen(mc), true), "Unexpected guide entry for " + book.sample());
+            captureStandalone(book.prefix() + "-entry", book.sample());
         }));
-        steps.add(new Step("laser-guide-exit", () -> Client.screen(mc).onClose(),
+        steps.add(new Step(book.prefix() + "-exit", () -> Client.screen(mc).onClose(),
                 () -> Client.screen(mc) == null && PatchouliFixture.ready(mc.player, guide, node),
-                8, () -> server(p -> require(PatchouliFixture.ready(p, guide, node), "Laser guide changed inventory"))));
+                8, () -> server(p -> require(PatchouliFixture.ready(p, guide, node), book.book() + " changed inventory"))));
     }
 
     private void patchouli() {

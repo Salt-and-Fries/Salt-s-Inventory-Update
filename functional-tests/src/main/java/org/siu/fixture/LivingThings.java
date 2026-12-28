@@ -185,7 +185,7 @@ public final class LivingThings {
 
     public boolean read(Minecraft mc, String version, Object screen, boolean patchouli) {
         if (!holdingBook(mc.player)) return false;
-        if (patchouli) return PatchouliFixture.opened(screen, LEXICON, false);
+        if (patchouli) return PatchouliFixture.opened(screen, LEXICON, null);
         String expected = CreativeInput.classic(version)
                 ? Component.translatable("messages.livingthings.nopatchouli.wiki",
                     "https://github.com/tristankechlo/Living-Things/wiki").getString()

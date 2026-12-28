@@ -235,6 +235,9 @@ pantry-1.21.11-fabric
 pantry-26.1.2-fabric
 pantry-26.2-fabric
 pantry-26.3-fabric
+cropguide-1.20.1-fabric
+cropguide-1.21.1-fabric
+cropguide-26.1.2-fabric
 patchouli-1.20.1-fabric
 patchouli-1.21.1-fabric
 patchouli-26.1.2-fabric

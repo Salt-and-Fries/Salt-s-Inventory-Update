@@ -9,9 +9,26 @@ import net.minecraft.world.item.ItemStack;
 
 /** A publisher-provided book and its recipe lookup with the packs' unmodified Patchouli settings. */
 public final class PatchouliFixture {
-    public static final String GUIDE = "patchouli:guide_book";
-    public static final String LASER = "laserio:laseriobook";
-    public static final String NODE = "laserio:laser_node";
+    public record Guide(String prefix, String item, String book, String sample, String entry) {
+        public void seed(ServerPlayer player, String version, Item guide, Item ingredient) {
+            var inventory = player.getInventory();
+            inventory.clearContent();
+            String[] id = book.split(":", 2);
+            var stack = item.equals("patchouli:guide_book") ? stack(version, id[0], id[1]) : new ItemStack(guide);
+            player.setItemInHand(InteractionHand.MAIN_HAND, stack);
+            inventory.setItem(9, new ItemStack(ingredient));
+            player.inventoryMenu.broadcastFullState();
+        }
+
+        public boolean opened(Object page, boolean lookup) {
+            return PatchouliFixture.opened(page, book, lookup ? entry : null);
+        }
+    }
+
+    public static final Guide LASER = new Guide("laser-guide", "patchouli:guide_book", "laserio:laseriobook",
+            "laserio:laser_node", "laserio:laser_node");
+    public static final Guide CROPS = new Guide("crop-guide", "croptopia:guide", "croptopia:guide",
+            "croptopia:almond_brittle", "croptopia:desserts/almond_brittle");
     public static final String BUTTON = "vazkii.patchouli.client.gui.GuiButtonInventoryBook";
     public static final String LANDING = "vazkii.patchouli.client.book.gui.GuiBookLanding";
     public static final String ENTRY = "vazkii.patchouli.client.book.gui.GuiBookEntry";
@@ -32,13 +49,6 @@ public final class PatchouliFixture {
         }
     }
 
-    public static void seed(ServerPlayer player, String version, Item node) {
-        player.getInventory().clearContent();
-        player.setItemInHand(InteractionHand.MAIN_HAND, stack(version, "laserio", "laseriobook"));
-        player.getInventory().setItem(9, new ItemStack(node));
-        player.inventoryMenu.broadcastFullState();
-    }
-
     public static boolean ready(Player player, Item guide, Item node) {
         var sample = player.getInventory().getItem(9);
         return player.getMainHandItem().is(guide) && player.getMainHandItem().getCount() == 1
@@ -46,20 +56,16 @@ public final class PatchouliFixture {
                 && player.containerMenu == player.inventoryMenu;
     }
 
-    public static boolean opened(Object page, boolean lookup) {
-        return opened(page, LASER, lookup);
-    }
-
-    static boolean opened(Object page, String id, boolean lookup) {
-        if (page == null || !page.getClass().getName().equals(lookup ? ENTRY : LANDING)) return false;
+    static boolean opened(Object page, String id, String target) {
+        if (page == null || !page.getClass().getName().equals(target != null ? ENTRY : LANDING)) return false;
         try {
             var book = page.getClass().getField("book").get(page);
             if (!id.equals(book.getClass().getField("id").get(book).toString())) return false;
-            if (!lookup) return true;
+            if (target == null) return true;
             var field = page.getClass().getDeclaredField("entry");
             field.setAccessible(true);
             var entry = field.get(page);
-            return NODE.equals(entry.getClass().getMethod("getId").invoke(entry).toString());
+            return target.equals(entry.getClass().getMethod("getId").invoke(entry).toString());
         } catch (ReflectiveOperationException failure) {
             throw new IllegalStateException("Cannot read the current Patchouli entry", failure);
         }

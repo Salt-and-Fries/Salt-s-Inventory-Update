@@ -13402,6 +13402,10 @@ public final class InWorldGameplayHarness {
                 modonomicon();
                 return;
             }
+            if (SCENARIO.equals("cropguide")) {
+                new PatchouliProbe().pack(PatchouliFixture.CROPS);
+                return;
+            }
             if (SCENARIO.equals("patchouli")) {
                 new PatchouliProbe().schedule();
                 return;
@@ -14481,7 +14485,7 @@ public final class InWorldGameplayHarness {
             if (SCENARIO.equals("atm10")) AmendmentsProbe.run();
             SmartFilterProbe.run();
             if (SCENARIO.equals("atm11")) addArtifice();
-            new PatchouliProbe().pack();
+            new PatchouliProbe().pack(PatchouliFixture.LASER);
             if (SCENARIO.equals("atm10")) DiscoveryProbe.query(new PackChat(VersionInfo.MINECRAFT_VERSION, false));
         }
     }
@@ -34784,33 +34788,33 @@ public final class InWorldGameplayHarness {
         private static int center(String axis) { return (int) call(widget(), "get" + axis) + 10; }
         private static boolean ready() { return BUTTON.isInstance(widget()); }
 
-        void pack() {
-            var node = (net.minecraft.world.item.Item) registryValue("ITEM", PatchouliFixture.NODE);
-            var guide = (net.minecraft.world.item.Item) registryValue("ITEM", PatchouliFixture.GUIDE);
-            add("laser-guide-seed", () -> server(() -> {
-                PatchouliFixture.seed(player(), VersionInfo.MINECRAFT_VERSION, node);
+        void pack(PatchouliFixture.Guide book) {
+            var node = (net.minecraft.world.item.Item) registryValue("ITEM", book.sample());
+            var guide = (net.minecraft.world.item.Item) registryValue("ITEM", book.item());
+            add(book.prefix() + "-seed", () -> server(() -> {
+                book.seed(player(), VersionInfo.MINECRAFT_VERSION, guide, node);
                 return null;
             }), () -> taskDone() && PatchouliFixture.ready(mc.player, guide, node), () -> {}, 8);
-            add("laser-guide-use", () -> mc.gameMode.useItem(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND),
-                    () -> PatchouliFixture.opened(nativeScreen(), false), () -> capture("laser-guide-book"), 12);
-            add("laser-guide-close", () -> call(nativeScreen(), "onClose"), () -> nativeScreen() == null, () -> {}, 8);
-            add("laser-guide-target", () -> InventoryDesktopScreen.openOrToggleInventory(mc),
+            add(book.prefix() + "-use", () -> mc.gameMode.useItem(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND),
+                    () -> book.opened(nativeScreen(), false), () -> capture(book.prefix() + "-book"), 12);
+            add(book.prefix() + "-close", () -> call(nativeScreen(), "onClose"), () -> nativeScreen() == null, () -> {}, 8);
+            add(book.prefix() + "-target", () -> InventoryDesktopScreen.openOrToggleInventory(mc),
                     () -> windowKind("INVENTORY") != null, () -> {
                 retained = windowKind("INVENTORY");
-                check("laser-guide-default", widget() == null && PatchouliFixture.ready(mc.player, guide, node));
+                check(book.prefix() + "-default", widget() == null && PatchouliFixture.ready(mc.player, guide, node));
                 var point = slotPoint(0, 9, retained);
                 hudPointerAt(point[0], point[1]);
             }, 10);
-            add("laser-guide-hover", () -> {}, () -> true, () -> capture("laser-guide-tooltip"), 10);
-            add("laser-guide-control", () -> PatchouliFixture.control(true), () -> GUIDE.isInstance(nativeScreen()), () -> {
+            add(book.prefix() + "-hover", () -> {}, () -> true, () -> capture(book.prefix() + "-tooltip"), 10);
+            add(book.prefix() + "-control", () -> PatchouliFixture.control(true), () -> GUIDE.isInstance(nativeScreen()), () -> {
                 PatchouliFixture.control(false);
-                check("laser-guide-entry-id", PatchouliFixture.opened(nativeScreen(), true));
-                capture("laser-guide-entry");
+                check(book.prefix() + "-entry-id", book.opened(nativeScreen(), true));
+                capture(book.prefix() + "-entry");
             }, 15);
-            returnToInventory("laser-guide", false);
-            add("laser-guide-authority", () -> server(() -> PatchouliFixture.ready(player(), guide, node)),
-                    InWorldGameplayHarness::taskDone, () -> check("laser-guide-server", Boolean.TRUE.equals(task.join())), 6);
-            add("laser-guide-end", InWorldGameplayHarness::closeWindows, () -> nativeScreen() == null, () -> {}, 6);
+            returnToInventory(book.prefix(), false);
+            add(book.prefix() + "-authority", () -> server(() -> PatchouliFixture.ready(player(), guide, node)),
+                    InWorldGameplayHarness::taskDone, () -> check(book.prefix() + "-server", Boolean.TRUE.equals(task.join())), 6);
+            add(book.prefix() + "-end", InWorldGameplayHarness::closeWindows, () -> nativeScreen() == null, () -> {}, 6);
         }
         private static void point() { hudPointerAt(center("X"), center("Y")); }
 
