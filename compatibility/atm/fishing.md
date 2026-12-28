@@ -98,3 +98,16 @@ the transition. It does not cover the rod or the sockets.
 The [1.20.1 original](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52035718376)
 at the same revision confirms the matching journal, occupied boat layout,
 folded sockets on return and instant-sale indicator on Forge.
+
+## Embedded wd's Utils on ATM11
+
+The original [52033947124](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52033947124) and SIU [52033942953](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52033942953) both loaded
+`wdutils 3.0-NEOFORGE-26.1.2` inside Starcatcher file 10349646.
+The tackle box, tournament stand and Selling Bin call the library's
+`com.wdiscute.utils.ScreenUtils` drawing helpers. The box menu and
+boat also share its `MaybeStack` representation. The journal, stand
+controls, expanding box, manual and instant sales in [52034892026](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52034892026)
+exercise those consumers. The shared helpers contribute artwork,
+tooltips and item data without registering their own window.
+The same carrier contains Tiny Multiblock Lib 4.0.0. This evidence
+does not establish the standalone 4.0.1 preview behavior.

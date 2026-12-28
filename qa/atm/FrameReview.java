@@ -117,6 +117,7 @@ class FrameReview {
             if (a == null || b == null || a.getWidth() != b.getWidth() || a.getHeight() != b.getHeight())
                 throw new IOException("Incomparable captures for " + label);
             var observation = "paired";
+            if (label.startsWith("binder-")) observation = compareBinder(label, a, b);
             if (label.equals("editor-packs") || label.equals("editor-refresh")) {
                 // The number of mod files in the gray description changes when SIU is present.
                 // Compare the white title, list headings, actual pack names and bottom controls.
@@ -580,6 +581,60 @@ class FrameReview {
                 + differences(a, b, 652, 854, 370, 28, 0, 0);      // save
         if (changes != 0) throw new IOException("Cloth control pixels changed " + changes);
         return " title " + key.cardinality() + " to " + title.cardinality() + " changed control pixels " + changes;
+    }
+
+    private static String compareBinder(String label, BufferedImage original, BufferedImage desktop) throws IOException {
+        if (label.equals("binder-target") || label.equals("binder-tooltip-reset")) {
+            // The desktop hotbar and the original inventory have different origins.
+            // Anchor the lookup on the cyan instruction, then check the target
+            // below it. Separate world spawns can give different coordinate digits.
+            boolean linked = label.equals("binder-target");
+            var a = binderTip(original, linked);
+            var b = binderTip(desktop, linked);
+            if (!a.equals(b)) throw new IOException(label + " changed tooltip glyphs " + a.cardinality() + "/" + b.cardinality());
+            return "matched binder tooltip pixels " + a.cardinality() + " linked " + linked;
+        }
+        int tint = label.equals("binder-empty") ? 0xff5555 : 0xffff55;
+        int ink = 0;
+        for (int y = 742; y < 780; y++) {
+            for (int x = 440; x < 840; x++) {
+                boolean a = colorError(original.getRGB(x, y), tint) <= 7;
+                boolean b = colorError(desktop.getRGB(x, y), tint) <= 7;
+                if (a != b) throw new IOException(label + " action text differs at " + x + "/" + y);
+                if (a) ink++;
+            }
+        }
+        if (ink < 200) throw new IOException(label + " missing action message");
+        return "matched action text pixels " + ink;
+    }
+
+    private static java.util.BitSet binderTip(BufferedImage frame, boolean linked) throws IOException {
+        int left = frame.getWidth(), top = frame.getHeight();
+        for (int y = 0; y < frame.getHeight(); y++) {
+            for (int x = 0; x < frame.getWidth(); x++) {
+                if (colorError(frame.getRGB(x, y), 0x55ffff) > 7) continue;
+                left = Math.min(left, x);
+                top = Math.min(top, y);
+            }
+        }
+        if (left < 4 || left + 426 >= frame.getWidth() || top < 24 || top + 16 >= frame.getHeight())
+            throw new IOException("Missing or clipped binder instructions at " + left + "/" + top);
+        var ink = new java.util.BitSet();
+        int target = 0;
+        for (int y = -24; y < 36 && top + y < frame.getHeight(); y++) {
+            for (int x = 0; x < 426; x++) {
+                int color = frame.getRGB(left + x, top + y);
+                if (y < 16) {
+                    if (colorError(color, y < 0 ? 0xffffff : 0x55ffff) <= 7) ink.set((y + 24) * 426 + x);
+                } else if (Math.min(colorError(color, 0xffff55), colorError(color, 0xffaa00)) <= 7) {
+                    ink.set((y + 24) * 426 + x);
+                    target++;
+                }
+            }
+        }
+        if (ink.cardinality() < 1000 || (linked ? target < 500 : target != 0))
+            throw new IOException("Incorrect binder tip at " + left + "/" + top + " target ink " + target);
+        return ink;
     }
 
     private static java.util.BitSet packLabels(BufferedImage frame) {
