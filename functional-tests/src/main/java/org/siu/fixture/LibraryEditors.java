@@ -40,23 +40,23 @@ public final class LibraryEditors {
         this.show = show;
     }
 
-    /** Require magenta flight particles away from the origin. Their precise positions vary by frame. */
+    /** Require the solid magenta ribbon. Separate droplets remain visible even if the depth test is inverted. */
     public static boolean streamVisible(java.nio.file.Path path) {
         try {
             var frame = javax.imageio.ImageIO.read(path.toFile());
             int width = frame.getWidth(), height = frame.getHeight();
-            int first = width, last = -1, count = 0;
-            for (int y = height / 8; y < height / 2; y++) {
-                for (int x = width / 10; x < width * 9 / 10; x++) {
+            int run = 0;
+            for (int x = width / 10; x < width * 9 / 10; x++) {
+                int ink = 0;
+                for (int y = height / 8; y < height / 2; y++) {
                     int rgb = frame.getRGB(x, y);
                     int r = rgb >> 16 & 255, g = rgb >> 8 & 255, b = rgb & 255;
-                    if (r <= g + 20 || b <= g + 20 || b < 150) continue;
-                    first = Math.min(first, x);
-                    last = Math.max(last, x);
-                    count++;
+                    if (r > g + 55 && b > g + 45 && ++ink == 2) break;
                 }
+                run = ink >= 2 ? run + 1 : 0;
+                if (run >= width / 14) return true;
             }
-            return count >= 24 && last - first >= width / 8;
+            return false;
         } catch (IOException failure) {
             throw new IllegalStateException("Cannot read the stream capture", failure);
         }

@@ -3,6 +3,6 @@
   "minVersion": "0.8",
   "package": "com.salts_inventory_update.compat.particles.mixin",
   "compatibilityLevel": "JAVA_21",
-  "client": ["EssentiaStreamMixin"],
+  "client": ["EssentiaStreamMixin", "EssentiaDepthMixin"],
   "injectors": { "defaultRequire": 1 }
 }
