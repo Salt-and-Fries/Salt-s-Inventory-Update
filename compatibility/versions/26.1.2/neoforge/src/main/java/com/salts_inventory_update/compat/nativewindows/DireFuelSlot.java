@@ -24,6 +24,10 @@ public final class DireFuelSlot extends ResourceHandlerSlot {
 
     @Override public void setByPlayer(ItemStack stack, ItemStack previous) {
         super.setByPlayer(stack, previous);
-        if (DesktopSessions.activeNetworkMenu(player).orElse(null) == menu) clearCachedReturnStack();
+        if (DesktopSessions.activeNetworkMenu(player).orElse(null) == menu) {
+            // StackCopySlot.getItem refreshes the cached copy from the handler on both
+            // the minimum NeoForge release and ATM11. The former has no cache reset API.
+            getItem();
+        }
     }
 }
