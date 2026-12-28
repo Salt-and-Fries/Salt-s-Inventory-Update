@@ -136,6 +136,7 @@
     "ControlBoxPollingMixin",
     "ClassicPipeSendMixin",
     "AuraCacheMixin",
+    "FluidSourcelinkArrowMixin",
     "ArsLecternMenuMixin",
     "ArsLecternScreenMixin",
     "ArsLecternScrollMixin",

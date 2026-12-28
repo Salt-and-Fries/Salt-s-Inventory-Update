@@ -3293,6 +3293,8 @@ def launch(profile):
             for line in stream:
                 if error := ERRORS.search(line):
                     raise RuntimeError("Optional integration failed, see launch.log for " + error[0])
+                if profile == "glyphtabs-1.20.1" and "jei:textures/jei/gui/gui_vanilla.png" in line:
+                    raise RuntimeError("Fluid Sourcelink still requests JEI's retired arrow sheet")
                 complete |= "SIU_GAMEPLAY_SUMMARY status=PASS" in line
         if not complete:
             raise RuntimeError("No successful in-world summary")

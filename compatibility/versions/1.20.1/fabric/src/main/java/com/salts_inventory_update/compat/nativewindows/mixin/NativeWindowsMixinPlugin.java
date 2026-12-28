@@ -9,6 +9,21 @@ public final class NativeWindowsMixinPlugin implements IMixinConfigPlugin {
     private static final String PUSH = "(Lorg/lwjgl/system/MemoryStack;JILnet/caffeinemc/mods/sodium/api/vertex/format/VertexFormatDescription;)V";
 
     @Override public boolean shouldApplyMixin(String target,String mixin){
+        if (mixin.endsWith(".FluidSourcelinkArrowMixin")) {
+            try {
+                var classes = MixinService.getService().getBytecodeProvider();
+                var owner = classes.getClassNode("alexthw.starbunclemania.jei.FluidLinkRecipeCategory");
+                if (!present(target) || !present("mezz.jei.api.helpers.IGuiHelper")) return false;
+                for (var method : owner.methods) {
+                    if (!method.name.equals("<clinit>")) continue;
+                    for (var op : method.instructions) {
+                        if (op instanceof org.objectweb.asm.tree.LdcInsnNode value
+                                && "gui_vanilla.png".equals(value.cst)) return true;
+                    }
+                }
+                return false;
+            } catch (ClassNotFoundException | IOException absent) { return false; }
+        }
         if (mixin.endsWith(".ModelFixMenuMixin")) {
             var loader = net.fabricmc.loader.api.FabricLoader.getInstance();
             return loader.isModLoaded("modmenu") && loader.isModLoaded("yet_another_config_lib_v3")
