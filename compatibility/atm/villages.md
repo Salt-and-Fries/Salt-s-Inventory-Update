@@ -174,7 +174,7 @@ lacks that type. The `153b89eea` Forge runs [52040428115](https://github.com/Sal
 and [52040424426](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52040424426) and Fabric runs [52040435540](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52040435540)
 and [52040431592](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52040431592) stopped during world creation. The publisher's
 `FormationsMixinPlugin` excludes those developer hooks in production.
-Production play on Forge 1.20.1 with Formations 1.0.4 remains unverified. See below for the installed Fabric results.
+See the installed Forge and Fabric results below for both releases in production.
 The focused profiles use the publisher's unmodified 1.0.2 builds
 ([Forge](https://www.curseforge.com/minecraft/mc-mods/formations/files/4862060),
 [Fabric](https://www.curseforge.com/minecraft/mc-mods/formations/files/4862075))
@@ -220,8 +220,8 @@ Neither path establishes that those four pools award loot.
 
 Remaining manual checks include structure processors such as witch-house
 brewing ingredients, biome generation, simultaneous users and other
-languages. With a production 1.20.1 installation, first confirm a world
-opens with the 1.0.4 library. Visit a basalt hut and mushroom hut, verify
+languages. In a naturally generated 1.20.1 world with the 1.0.4 library,
+visit a basalt hut and mushroom hut, verify
 the original barrel contents and read the recovered journal. Check both
 the loaded structures and the saved player inventory after rejoining.
 
@@ -245,3 +245,9 @@ The 75 checks and twelve frames on 1.20.1 and 53 checks and eight frames on 1.21
 | 1.20.1 | Fabric | [52365209762](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52365209762) | [52365204256](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52365204256) | [52366260585](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52366260585) |
 | 1.21.11 | Fabric | [52365196793](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52365196793) | [52365190321](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52365190321) | [52366266787](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52366266787) |
 
+
+## Installed Forge 1.20.1
+
+The `villagesprod-1.20.1` pair at `e6fe44d86` ran the official Forge 47.4.0 installer. Both clients reported production mode, Formations 1.0.4 (6789339), Overworld 1.0.5 (6792379) and Nether 1.0.5 (5550420). Only the test observer was remapped. The receipts verify the installed JAR bytes, including the two SIU releases on the desktop. Earlier runs [52371961837](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52371961837) and [52371968118](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52371968118) exposed a metadata discrepancy. Forge reports `0.0NONE` for Towns and Towers 4923828. The verifier requires that exact report and also reads `Implementation-Version: 1.10.2` from the pinned archive.
+
+The original [52373581090](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52373581090) and SIU [52373706776](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52373706776) passed. The desktop recorded 82 checks and 13 captures. Comparison [52374808138](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52374808138) shows the separate barrel and chest grids, the same one-page mushroom and beach journals, the second page of the trial journal, the 3×3 dispenser and the saved witch sign. The barrel loot varies with generation. The four Hellish Trials table errors described above persist in both clients. The fixture places the publisher's content directly and does not test biome distribution.
