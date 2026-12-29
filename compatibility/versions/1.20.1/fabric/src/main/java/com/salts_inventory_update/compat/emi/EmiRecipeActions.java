@@ -15,6 +15,7 @@ import dev.emi.emi.widget.RecipeTreeButtonWidget;
 import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.components.Renderable;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.network.chat.Component;
 
@@ -54,7 +55,7 @@ final class EmiRecipeActions {
             gui.pose().pushPose();
             try {
                 gui.pose().translate(x, y, 0);
-                widget.render(gui, mx - x, my - y, ticks);
+                ((Renderable) widget).render(gui, mx - x, my - y, ticks);
             } finally {
                 gui.pose().popPose();
             }

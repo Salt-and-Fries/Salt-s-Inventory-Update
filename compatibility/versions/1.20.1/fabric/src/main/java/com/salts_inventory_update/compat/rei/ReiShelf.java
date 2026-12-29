@@ -11,6 +11,7 @@ import me.shedaniel.rei.api.client.gui.config.FavoriteAddWidgetMode;
 import me.shedaniel.rei.impl.client.gui.InternalTextures;
 import me.shedaniel.rei.impl.client.gui.widget.favorites.FavoritesListWidget;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.components.Renderable;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
@@ -67,8 +68,8 @@ final class ReiShelf implements RecipeShelf {
         if (tool.action() == Action.ADD_FAVORITE) {
             // Cloth's progress animator multiplies elapsed time by the supplied frame delta.
             float delta = Minecraft.getInstance().getDeltaFrameTime();
-            favorites.favoritePanel.render(gui, mx, my, delta);
-            favorites.togglePanelButton.render(gui, mx, my, delta);
+            ((Renderable) favorites.favoritePanel).render(gui, mx, my, delta);
+            ((Renderable) favorites.togglePanelButton).render(gui, mx, my, delta);
             return;
         }
         graphics.blitSprite(null, b.has(mx, my) ? HOVER : BUTTON, b.x(), b.y(), 20, 20);
