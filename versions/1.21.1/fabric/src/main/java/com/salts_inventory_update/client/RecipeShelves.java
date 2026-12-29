@@ -13,6 +13,8 @@ import org.jspecify.annotations.Nullable;
 /** Screen-space surfaces. None participates in window placement, pinning or z-order. */
 final class RecipeShelves {
     static final int CELL = 18, GRIP = 5, BUTTON = 16;
+    static final int SEARCH_HEIGHT = 20;
+    private static final int SEARCH_ROW = SEARCH_HEIGHT + 2;
     record Box(int x, int y, int width, int height) {
         boolean has(double px, double py) {
             return px >= x && py >= y && px < x + width && py < y + height;
@@ -77,9 +79,9 @@ final class RecipeShelves {
             prev = new Box(vertical() ? x : x + width / 2 + 10, navY, BUTTON, BUTTON);
             next = new Box(x + width - BUTTON, navY, BUTTON, BUTTON);
             cols = Math.max(1, width / CELL);
-            rows = Math.max(1, (height - header - (search ? 18 : 0)) / CELL);
+            rows = Math.max(1, (height - header - (search ? SEARCH_ROW : 0)) / CELL);
             gridX = x + (width - cols * CELL) / 2;
-            gridY = y + header + (search && above ? 18 : 0);
+            gridY = y + header + (search && above ? SEARCH_ROW : 0);
             page = Math.min(anchor / capacity(), pages() - 1);
             int fitting = tabRow.width / CELL;
             tabStart = (selected / fitting) * fitting;
@@ -125,7 +127,7 @@ final class RecipeShelves {
         resetPointer();
         suspended = false;
         searchOpen = false;
-        if (config != null && config.centerSearch()) searchHandle = new Box(width / 2 - 8, height - 68, BUTTON, BUTTON);
+        if (config != null && config.centerSearch()) searchHandle = new Box(width / 2 - 8, height - 52 - BUTTON, BUTTON, BUTTON);
         for (Shelf s : byEdge.values()) {
             s.open = false;
             s.entries = List.of();
@@ -287,7 +289,7 @@ final class RecipeShelves {
         if (!s.open) return 0;
         int preferred = s.vertical() ? 11 + CELL * Math.clamp(width / (s == index() ? 100 : 150), 3, 12) : 11 + 20 + CELL * 3;
         int limit = s.vertical() ? (width - 144) / 2 : (height - (config.centerSearch() ? 78 : 20)) / 2;
-        int minimum = !s.vertical() && !config.centerSearch() && s == index() ? 69 : 65;
+        int minimum = !s.vertical() && !config.centerSearch() && s == index() ? 11 + 20 + CELL + SEARCH_ROW : 65;
         return Math.clamp(s.requested == 0 ? preferred : s.requested, minimum, Math.max(minimum, limit));
     }
     private void layout(int w, int h) {
@@ -298,7 +300,7 @@ final class RecipeShelves {
         int center = left + middle / 2;
         // The survival HUD occupies the bottom 49 GUI pixels. Leave the hotbar clickable.
         int baseline = h - 50;
-        int footer = config.centerSearch() ? 70 : 0;
+        int footer = config.centerSearch() ? 50 + SEARCH_ROW : 0;
         searchHandle = config.centerSearch() ? new Box(center - 8, baseline - 18, BUTTON, BUTTON) : null;
         search = null;
         for (Shelf s : byEdge.values()) {
@@ -318,16 +320,17 @@ final class RecipeShelves {
             boolean inline = s == index() && !config.centerSearch();
             s.layout(body, inline, config.searchAbove());
             if (inline) {
-                int y = config.searchAbove() ? s.prev.bottom() + 4 : body.bottom() - 16 - (s.edge == Edge.TOP ? GRIP : 0);
-                search = new Box(s.gridX, y, s.cols * CELL, 12);
+                int y = config.searchAbove() ? s.gridY - SEARCH_ROW
+                    : body.bottom() - 3 - SEARCH_HEIGHT - (s.edge == Edge.TOP ? GRIP : 0);
+                search = new Box(s.gridX, y, s.cols * CELL, SEARCH_HEIGHT);
             }
         }
         searchGrip = null;
         if (searchOpen) {
             int field = Math.clamp(searchWidth, 72, Math.max(72, middle - 40));
-            search = new Box(center - (field + 18) / 2, baseline - 16, field, 12);
+            search = new Box(center - (field + 18) / 2, baseline - SEARCH_HEIGHT, field, SEARCH_HEIGHT);
             searchHandle = new Box(search.right() + 2, baseline - 18, BUTTON, BUTTON);
-            searchGrip = new Box(search.x() - 7, baseline - 19, 7, 18);
+            searchGrip = new Box(search.x() - 7, search.y(), 7, SEARCH_HEIGHT);
         }
     }
 }

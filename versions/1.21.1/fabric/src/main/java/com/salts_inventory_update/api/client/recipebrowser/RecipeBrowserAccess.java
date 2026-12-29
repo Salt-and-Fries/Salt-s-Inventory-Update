@@ -21,6 +21,19 @@ public interface RecipeBrowserAccess {
         return new Shelves(Edge.RIGHT, Edge.LEFT, Edge.LEFT, false, false);
     }
 
+    // Visual hints only. The desktop still owns geometry, focus and actions.
+    default boolean centerCategoryTabs() { return false; }
+
+    default Component searchHint() { return Component.translatable("gui.recipebook.search_hint"); }
+
+    default String pageLabel(int current, int total) { return current + "/" + total; }
+
+    enum Control { PREVIOUS, NEXT, BOOKMARK, TRANSFER, FAVORITES, HISTORY }
+
+    /** Paint the complete control in the supplied square, or return false for the desktop artwork. */
+    default boolean renderControl(GuiGraphicsExtractor graphics, Control control, int x, int y,
+                                  int size, boolean hovered, boolean selected) { return false; }
+
     boolean isAvailable();
 
     /** Whether the provider's original overlay currently owns keyboard text input. */

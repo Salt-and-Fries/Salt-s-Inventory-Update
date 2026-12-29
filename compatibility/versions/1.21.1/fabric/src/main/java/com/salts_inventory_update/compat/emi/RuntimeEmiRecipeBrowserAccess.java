@@ -14,6 +14,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 
+import com.salts_inventory_update.api.client.desktop.DesktopWindowBounds;
 import com.salts_inventory_update.api.client.gui.GuiGraphicsExtractor;
 import com.salts_inventory_update.api.client.input.MouseButtonEvent;
 import com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserAccess;
@@ -66,6 +67,10 @@ final class RuntimeEmiRecipeBrowserAccess implements RecipeBrowserAccess {
     private static final String EMI_COMPILED_QUERY_CLASS = "dev.emi.emi.search.EmiSearch$CompiledQuery";
     private static final String JEMI_RECIPE_CLASS = "dev.emi.emi.jemi.JemiRecipe";
     private static final String JEI_TAG_CATEGORY_CLASS = "mezz.jei.library.plugins.jei.tags.TagInfoRecipeCategory";
+    // EMI 1.1 uses 12px recipe actions and 16px sidebar controls on the same atlas.
+    private static final ResourceLocation BUTTONS = ResourceLocation.fromNamespaceAndPath(EMI_MOD_ID, "textures/gui/buttons.png");
+    private static final ResourceLocation BACKGROUND = ResourceLocation.fromNamespaceAndPath(EMI_MOD_ID, "textures/gui/background.png");
+    private static final int FRAME = 4;
     private static final int RECENT_HISTORY_LIMIT = 64;
     private static final int MAX_TRANSFER_ALTERNATIVES = 128;
     private static final int TRANSFER_BUTTON_SIZE = 13;
@@ -104,6 +109,37 @@ final class RuntimeEmiRecipeBrowserAccess implements RecipeBrowserAccess {
         } catch (ReflectiveOperationException failure) {
             throw new IllegalStateException("Could not query EMI's native search field", failure);
         }
+    }
+
+    @Override
+    public Component searchHint() { return Component.translatable("emi.search"); }
+
+    @Override
+    public String pageLabel(int current, int total) {
+        return Component.translatable("emi.page", current, total).getString();
+    }
+
+    @Override
+    public boolean renderControl(GuiGraphicsExtractor graphics, Control control, int x, int y,
+                                 int size, boolean hovered, boolean selected) {
+        boolean sidebar = size >= 16;
+        int pixels = sidebar ? 16 : 12;
+        int inset = (size - pixels) / 2;
+        int u = switch (control) {
+            case PREVIOUS -> sidebar ? 224 : 0;
+            case NEXT -> sidebar ? 240 : 12;
+            case TRANSFER -> 24;
+            case BOOKMARK -> 48;
+            case FAVORITES -> 32;
+            case HISTORY -> 80;
+        };
+        int v = switch (control) {
+            case FAVORITES, HISTORY -> 146;
+            case BOOKMARK -> selected ? 36 : 0;
+            default -> 0;
+        };
+        graphics.unwrap().blit(BUTTONS, x + inset, y + inset, u, v + (hovered ? pixels : 0), pixels, pixels, 256, 256);
+        return true;
     }
 
     @Override
@@ -284,8 +320,8 @@ final class RuntimeEmiRecipeBrowserAccess implements RecipeBrowserAccess {
             }
             String uid = category.getId().toString();
             RecipeBrowserCategory previous = categories.get(uid);
-            int width = Math.max(1, recipe.getDisplayWidth());
-            int height = recipeDisplayHeight(recipe);
+            int width = Math.max(1, recipe.getDisplayWidth()) + 2 * FRAME;
+            int height = recipeDisplayHeight(recipe) + 2 * FRAME;
             if (previous == null) {
                 categories.put(uid, new RecipeBrowserCategory(uid, category.getName(), width, height, category));
             } else if (width > previous.width() || height > previous.height()) {
@@ -317,8 +353,8 @@ final class RuntimeEmiRecipeBrowserAccess implements RecipeBrowserAccess {
                 categoryUid + ":" + (recipeId == null ? index : recipeId),
                 categoryUid,
                 recipeId,
-                Math.max(1, recipe.getDisplayWidth()),
-                recipeDisplayHeight(recipe),
+                Math.max(1, recipe.getDisplayWidth()) + 2 * FRAME,
+                recipeDisplayHeight(recipe) + 2 * FRAME,
                 recipe,
                 recipeCategory
             ));
@@ -358,12 +394,30 @@ final class RuntimeEmiRecipeBrowserAccess implements RecipeBrowserAccess {
         }
     }
 
+    /** Preserve the nine-patch corners of EMI's RecipeBackground at (27,0). */
+    private static void recipeFrame(GuiGraphicsExtractor graphics, int x, int y, int width, int height) {
+        for (int row = 0; row < 3; row++) {
+            int top = y + (row == 0 ? 0 : row == 1 ? FRAME : height - FRAME);
+            int h = row == 1 ? height - 2 * FRAME : FRAME;
+            for (int col = 0; col < 3; col++) {
+                int left = x + (col == 0 ? 0 : col == 1 ? FRAME : width - FRAME);
+                int w = col == 1 ? width - 2 * FRAME : FRAME;
+                graphics.unwrap().blit(BACKGROUND, left, top, w, h,
+                    27 + (col == 0 ? 0 : FRAME + col - 1), row == 0 ? 0 : FRAME + row - 1,
+                    col == 1 ? 1 : FRAME, row == 1 ? 1 : FRAME, 256, 256);
+            }
+        }
+    }
+
     @Override
     public void renderRecipe(GuiGraphicsExtractor graphics, RecipeBrowserRecipe recipe, int x, int y, int mouseX, int mouseY) {
         List<Widget> widgets = this.widgets(recipe);
         if (widgets.isEmpty()) {
             return;
         }
+        recipeFrame(graphics, x, y, recipe.width(), recipe.height());
+        x += FRAME;
+        y += FRAME;
         int localMouseX = mouseX - x;
         int localMouseY = mouseY - y;
         graphics.pose().pushMatrix();
@@ -410,8 +464,8 @@ final class RuntimeEmiRecipeBrowserAccess implements RecipeBrowserAccess {
         int mouseX,
         int mouseY
     ) {
-        int localX = mouseX - x;
-        int localY = mouseY - y;
+        int localX = mouseX - x - FRAME;
+        int localY = mouseY - y - FRAME;
         List<Widget> widgets = this.widgets(recipe);
         for (int index = widgets.size() - 1; index >= 0; index--) {
             Widget widget = widgets.get(index);
@@ -436,6 +490,8 @@ final class RuntimeEmiRecipeBrowserAccess implements RecipeBrowserAccess {
         List<Integer> inputIndexes,
         int color
     ) {
+        x += FRAME;
+        y += FRAME;
         int inputIndex = 0;
         for (Widget widget : this.widgets(recipe)) {
             if (!(widget instanceof SlotWidget slot) || slot.getRecipe() != null) {
@@ -568,8 +624,8 @@ final class RuntimeEmiRecipeBrowserAccess implements RecipeBrowserAccess {
         int mouseX,
         int mouseY
     ) {
-        int localX = mouseX - x;
-        int localY = mouseY - y;
+        int localX = mouseX - x - FRAME;
+        int localY = mouseY - y - FRAME;
         List<Widget> widgets = this.widgets(recipe);
         for (int index = widgets.size() - 1; index >= 0; index--) {
             Widget widget = widgets.get(index);
@@ -582,11 +638,16 @@ final class RuntimeEmiRecipeBrowserAccess implements RecipeBrowserAccess {
         return null;
     }
 
-    @Override public List<com.salts_inventory_update.api.client.desktop.DesktopWindowBounds> recipeIngredientBounds(RecipeBrowserRecipe recipe,int x,int y) {
-        var result=new ArrayList<com.salts_inventory_update.api.client.desktop.DesktopWindowBounds>();
-        for(Widget widget:this.widgets(recipe))if(widget instanceof SlotWidget slot && !slot.getStack().isEmpty()) {
-            Bounds bounds=slot.getBounds();
-            if(bounds.width()>0 && bounds.height()>0)result.add(new com.salts_inventory_update.api.client.desktop.DesktopWindowBounds(x+bounds.left(),y+bounds.top(),bounds.width(),bounds.height()));
+    @Override
+    public List<DesktopWindowBounds> recipeIngredientBounds(RecipeBrowserRecipe recipe, int x, int y) {
+        var result = new ArrayList<DesktopWindowBounds>();
+        for (Widget widget : this.widgets(recipe)) {
+            if (!(widget instanceof SlotWidget slot) || slot.getStack().isEmpty()) continue;
+            Bounds bounds = slot.getBounds();
+            if (bounds.width() > 0 && bounds.height() > 0) {
+                result.add(new DesktopWindowBounds(x + FRAME + bounds.left(), y + FRAME + bounds.top(),
+                    bounds.width(), bounds.height()));
+            }
         }
         return List.copyOf(result);
     }
@@ -612,8 +673,8 @@ final class RuntimeEmiRecipeBrowserAccess implements RecipeBrowserAccess {
         MouseButtonEvent event,
         boolean doubleClick
     ) {
-        int localX = (int) Math.floor(event.x() - x);
-        int localY = (int) Math.floor(event.y() - y);
+        int localX = (int) Math.floor(event.x() - x - FRAME);
+        int localY = (int) Math.floor(event.y() - y - FRAME);
         List<Widget> widgets = this.widgets(recipe);
         for (int index = widgets.size() - 1; index >= 0; index--) {
             Widget widget = widgets.get(index);
@@ -798,15 +859,15 @@ final class RuntimeEmiRecipeBrowserAccess implements RecipeBrowserAccess {
         if (isJemiTagRecipe(emiRecipe)) {
             List<Widget> widgets = compactJemiTagWidgets(
                 emiRecipe,
-                Math.max(1, recipe.width()),
-                Math.max(1, recipe.height())
+                recipe.width() - 2 * FRAME,
+                recipe.height() - 2 * FRAME
             );
             this.recipeWidgetCache.put(emiRecipe, widgets);
             return widgets;
         }
         EmiWidgetHolder holder = new EmiWidgetHolder(
-            Math.max(1, recipe.width()),
-            Math.max(1, recipe.height())
+            recipe.width() - 2 * FRAME,
+            recipe.height() - 2 * FRAME
         );
         try {
             emiRecipe.addWidgets(holder);

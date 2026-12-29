@@ -123,6 +123,9 @@ final class RuntimeRecipeBrowserAccess implements RecipeBrowserNativeTransfer, R
     }
 
     @Override
+    public Component searchHint() { return Component.empty(); }
+
+    @Override
     public String filterText() {
         return this.filter().getFilterText();
     }

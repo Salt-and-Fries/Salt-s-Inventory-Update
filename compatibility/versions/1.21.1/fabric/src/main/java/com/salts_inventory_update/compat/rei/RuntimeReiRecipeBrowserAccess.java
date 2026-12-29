@@ -109,6 +109,35 @@ final class RuntimeReiRecipeBrowserAccess implements RecipeBrowserAccess {
     }
 
     @Override
+    public boolean centerCategoryTabs() { return true; }
+
+    private static final ResourceLocation LEFT = arrow("arrow_left");
+    private static final ResourceLocation RIGHT = arrow("arrow_right");
+    private static final ResourceLocation SMALL_LEFT = arrow("arrow_left_small");
+    private static final ResourceLocation SMALL_RIGHT = arrow("arrow_right_small");
+
+    private static ResourceLocation arrow(String name) {
+        return ResourceLocation.fromNamespaceAndPath("roughlyenoughitems", "textures/gui/" + name + ".png");
+    }
+
+    @Override
+    public boolean renderControl(GuiGraphicsExtractor graphics, Control control, int x, int y,
+                                 int size, boolean hovered, boolean selected) {
+        if (control != Control.PREVIOUS && control != Control.NEXT) return false;
+        boolean left = control == Control.PREVIOUS;
+        int icon = size < 16 ? 6 : 8;
+        var texture = size < 16 ? (left ? SMALL_LEFT : SMALL_RIGHT) : (left ? LEFT : RIGHT);
+        int inset = (size - icon) / 2;
+        var gui = graphics.unwrap();
+        gui.blitSprite(hovered ? HOVER_BUTTON : BUTTON, x, y, size, size);
+        gui.blit(texture, x + inset, y + inset, 0, 0, icon, icon, icon, icon);
+        return true;
+    }
+
+    private static final ResourceLocation BUTTON = ResourceLocation.withDefaultNamespace("widget/button");
+    private static final ResourceLocation HOVER_BUTTON = ResourceLocation.withDefaultNamespace("widget/button_highlighted");
+
+    @Override
     public Shelves shelves() {
         ConfigObject config = ConfigObject.getInstance();
         boolean left = config.isLeftHandSidePanel();

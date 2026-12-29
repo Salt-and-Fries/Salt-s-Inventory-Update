@@ -42760,6 +42760,31 @@ public final class InWorldGameplayHarness {
         mouse("mouseReleased", x + dx, y, left(), 0, 0);
         check("recipe-resize-" + edge + "-" + dx, (int)call(shelf, "extent") == before + (edge.equals("LEFT") ? dx : -dx));
     }
+    private static void checkShelfRecipeGeometry(String phase) {
+        var access = com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserBridge.access();
+        var window = windowKind("JEI");
+        var category = call(screen(), "selectedRecipeBrowserCategory", window);
+        var layout = ((List<?>) call(screen(), "visibleJeiRecipePlacements", window, category)).get(0);
+        var recipe = (com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserRecipe) call(layout, "recipe");
+        int x = number(layout, "x"), y = number(layout, "y");
+        var cells = (List<?>) call(access, "recipeIngredientBounds", recipe, x, y);
+        int hits = 0;
+        boolean output = false;
+        for (Object cell : cells) {
+            int cx = number(cell, "x") + number(cell, "width") / 2;
+            int cy = number(cell, "y") + number(cell, "height") / 2;
+            var hit = access.recipeIngredientAt(recipe, x, y, cx, cy);
+            if (hit != null) {
+                hits++;
+                if (searchItem(hit).is(Items.CRAFTING_TABLE)) output = true;
+            }
+        }
+        check("recipe-visible-slot-centers-" + phase, cells.size() == 5 && hits == 5 && output);
+        if (SCENARIO.equals("browser-emi")) {
+            check("recipe-frame-noninteractive-" + phase, access.recipeIngredientAt(recipe, x, y, x + 1, y + 1) == null);
+        }
+    }
+
     private static void shelfChecks() {
         add("recipe-both-shelves", () -> {
             var left = shelf("LEFT");
@@ -42895,7 +42920,9 @@ public final class InWorldGameplayHarness {
             var cats=access.recipeCategories(entry,com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserMode.RECIPES);
             check("recipe-categories",!cats.isEmpty());
             var recipes=access.recipes(entry,com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserMode.RECIPES,cats.get(0));
-            check("recipe-results",!recipes.isEmpty());capture("recipe-view");
+            check("recipe-results",!recipes.isEmpty());
+            if (shelfVersion()) checkShelfRecipeGeometry("opened");
+            capture("recipe-view");
             var recipe=recipes.get(0);
             if(access.canBookmarkRecipe(recipe)){
                 boolean before=access.isRecipeBookmarked(recipe);access.toggleRecipeBookmark(recipe);
@@ -42934,6 +42961,7 @@ public final class InWorldGameplayHarness {
                 clickAt(number(row, "x") + 27, number(row, "y") + 9);
                 check("recipe-recent-selected", number(left, "selected") == 1);
                 check("recipe-window-tabs", !((List<?>)field(browser,"jeiRecipeCategories")).isEmpty());
+                checkShelfRecipeGeometry("moved");
                 var search = field(shelfUi(), "search");
                 double sx = number(search, "x") + 4, sy = number(search, "y") + 4;
                 mouse("mouseClicked", sx, sy, right(), 0, 0);
