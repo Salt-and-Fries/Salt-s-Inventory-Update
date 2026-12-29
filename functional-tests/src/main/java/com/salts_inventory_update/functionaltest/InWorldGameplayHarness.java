@@ -42975,6 +42975,44 @@ public final class InWorldGameplayHarness {
             }, 8);
     }
 
+    private static void checkShelfTools() {
+        if (SCENARIO.equals("browser-rei") || SCENARIO.equals("browser-emi")) {
+            String selector = SCENARIO.equals("browser-emi") ? "MODE" : "CRAFTABLES";
+            int[] count = new int[1];
+            add("recipe-filter-craftables", () -> {
+                count[0] = catalogEntries().size();
+                clickBox(shelfTool("RIGHT", selector));
+            }, () -> catalogEntries().size() < count[0], () -> capture("recipe-craftables"), 8);
+            add("recipe-filter-reset", () -> clickBox(shelfTool("RIGHT", selector)),
+                () -> catalogEntries().size() == count[0], () -> checkSearchFooter("reset"), 5);
+        }
+        if (SCENARIO.equals("browser-rei")) {
+            add("recipe-favorites-panel", () -> clickBox(shelfTool("LEFT", "ADD_FAVORITE")),
+                () -> {
+                    var panel = field(field(field(shelfUi(), "provider"), "favorites"), "favoritePanel");
+                    return number(call(panel, "getBounds"), "width") > 30;
+                }, () -> capture("recipe-favorites-panel"), 20);
+            add("recipe-favorites-collapse", () -> clickBox(shelfTool("LEFT", "ADD_FAVORITE")), () -> true, () -> {}, 6);
+        }
+    }
+
+    private static void addShelfScreen(String edge, String action) {
+        Object[] desktop = new Object[1];
+        var name = "recipe-shelf-" + action.toLowerCase(Locale.ROOT);
+        add(name, () -> {
+            desktop[0] = nativeScreen();
+            var box = shelfTool(edge, action);
+            double x = number(box, "x") + 10, y = number(box, "y") + 10;
+            mouse("mouseClicked", x, y, left(), 0, 0);
+            if (nativeScreen() == desktop[0]) mouse("mouseReleased", x, y, left(), 0, 0);
+        }, () -> nativeScreen() != null && nativeScreen() != desktop[0], () -> {
+            if (action.equals("TREE")) check("recipe-shelf-native-tree", ClassFor("dev.emi.emi.screen.BoMScreen").isInstance(nativeScreen()));
+            capture(name);
+        }, 10);
+        add(name + "-return", () -> ((net.minecraft.client.gui.screens.Screen)nativeScreen()).onClose(),
+            () -> nativeScreen() == desktop[0] && shelfVisible(), () -> checkSearchFooter(action), 10);
+    }
+
     private static void addRecipeBrowser(){
         addInstructionsChecks();
         add("recipe-browser-open",()->{
@@ -42987,7 +43025,10 @@ public final class InWorldGameplayHarness {
                 String expected=SCENARIO.equals("browser-rei")?"roughlyenoughitems":SCENARIO.substring("browser-".length());
                 check("requested-provider-active",expected.equals(access.source().id()));
             },15);
-        if (shelfVersion()) shelfChecks();
+        if (shelfVersion()) {
+            shelfChecks();
+            checkShelfTools();
+        }
         add("recipe-browser-item-tab",()->{
             var access=com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserBridge.access();var tabs=access.tabs();Object w=windowKind("JEI");
             int index=-1;for(int i=0;i<tabs.size();i++)if(tabs.get(i).uid().toLowerCase(Locale.ROOT).contains("item")&&tabs.get(i).kind()==com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserTabKind.INGREDIENTS){index=i;break;}
@@ -43129,6 +43170,12 @@ public final class InWorldGameplayHarness {
                 CreativeInput.tap(screen(), com.mojang.blaze3d.platform.InputConstants.KEY_RETURN, true);
                 check("recipe-finish-edit", !screen().isTextInputActive());
             }, () -> true, () -> capture("recipe-workspace"), 8);
+        }
+        if (shelfVersion()) {
+            if (SCENARIO.equals("browser-emi")) {
+                addShelfScreen("LEFT", "TREE");
+                addShelfScreen("LEFT", "SETTINGS");
+            } else if (SCENARIO.equals("browser-rei")) addShelfScreen("RIGHT", "SETTINGS");
         }
         if (VersionInfo.MINECRAFT_VERSION.equals("1.20.1")) addPublicTooltipApiProbe();
         addRecipeBrowserTransfer();

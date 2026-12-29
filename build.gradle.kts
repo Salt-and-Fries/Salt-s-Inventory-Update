@@ -947,8 +947,11 @@ subprojects {
                     "compileOnly"
                 }
                 // 1.21.1 hosts JEI's native sidebar button controllers.
-                val jeiApiSuffix = if (minecraftVersion == "1.21.1") "" else "-api"
-                dependencies.add(apiConfiguration, "mezz.jei:jei-$minecraftVersion-$jeiLoader$jeiApiSuffix:$resolvedJeiVersion")
+                val jeiArtifact = "mezz.jei:jei-$minecraftVersion-$jeiLoader"
+                dependencies.add(apiConfiguration, if (minecraftVersion == "1.21.1") {
+                    // The full jar bundles mezz_config. Its separate API isn't published here.
+                    "$jeiArtifact:$resolvedJeiVersion@jar"
+                } else "$jeiArtifact-api:$resolvedJeiVersion")
                 if (!includeJeiRuntime.get()) {
                     return@let
                 }
@@ -1036,7 +1039,7 @@ subprojects {
                 }
                 if (minecraftVersion == "1.21.1") {
                     // REI's favorites panel and craftable filter live in the implementation artifact.
-                    dependencies.add(apiConfiguration, "me.shedaniel:RoughlyEnoughItems-$reiLoader:$reiVersion")
+                    dependencies.add(apiConfiguration, "me.shedaniel:RoughlyEnoughItems-$reiLoader:$reiVersion@jar")
                 } else {
                     dependencies.add(apiConfiguration, "me.shedaniel:RoughlyEnoughItems-api-$reiLoader:$reiVersion")
                     dependencies.add(apiConfiguration, "me.shedaniel:RoughlyEnoughItems-default-plugin-$reiLoader:$reiVersion")
