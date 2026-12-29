@@ -14,6 +14,7 @@ import com.salts_inventory_update.api.client.desktop.DesktopWindowBounds;
 import com.salts_inventory_update.api.client.gui.GuiGraphicsExtractor;
 import com.salts_inventory_update.api.client.input.MouseButtonEvent;
 import com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserAccess;
+import com.salts_inventory_update.api.client.recipebrowser.RecipeShelf;
 import com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserCategory;
 import com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserEntry;
 import com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserMode;
@@ -67,8 +68,8 @@ final class RuntimeEmiRecipeBrowserAccess implements RecipeBrowserAccess {
     private static final String JEMI_RECIPE_CLASS = "dev.emi.emi.jemi.JemiRecipe";
     private static final String JEI_TAG_CATEGORY_CLASS = "mezz.jei.library.plugins.jei.tags.TagInfoRecipeCategory";
     // EMI keeps the sidebar symbols on widgets.png and the arrow and action faces on buttons.png.
-    private static final ResourceLocation WIDGETS = ResourceLocation.fromNamespaceAndPath(EMI_MOD_ID, "textures/gui/widgets.png");
-    private static final ResourceLocation BUTTONS = ResourceLocation.fromNamespaceAndPath(EMI_MOD_ID, "textures/gui/buttons.png");
+    static final ResourceLocation WIDGETS = ResourceLocation.fromNamespaceAndPath(EMI_MOD_ID, "textures/gui/widgets.png");
+    static final ResourceLocation BUTTONS = ResourceLocation.fromNamespaceAndPath(EMI_MOD_ID, "textures/gui/buttons.png");
     private static final ResourceLocation BACKGROUND = ResourceLocation.fromNamespaceAndPath(EMI_MOD_ID, "textures/gui/background.png");
     private static final int FRAME = 4;
     private static final int MAX_TRANSFER_ALTERNATIVES = 128;
@@ -87,6 +88,8 @@ final class RuntimeEmiRecipeBrowserAccess implements RecipeBrowserAccess {
     private String filterText = "";
     private String compiledSearchText = "";
     private @Nullable CompiledQuery compiledSearchQuery;
+
+    @Override public RecipeShelf openShelf() { return new EmiShelf(this); }
 
     @Override
     public RecipeBrowserSource source() {
@@ -130,10 +133,10 @@ final class RuntimeEmiRecipeBrowserAccess implements RecipeBrowserAccess {
         int v = switch (control) {
             case FAVORITES, HISTORY -> 146;
             case TRANSFER_DISABLED -> 24;
-            default -> 0;
+            default -> sidebar && selected ? 32 : 0;
         };
         var atlas = control == Control.FAVORITES || control == Control.HISTORY ? WIDGETS : BUTTONS;
-        graphics.unwrap().blit(atlas, x + inset, y + inset, u, v + (hovered && control != Control.TRANSFER_DISABLED ? pixels : 0), pixels, pixels, 256, 256);
+        graphics.unwrap().blit(atlas, x + inset, y + inset, u, v + (hovered && !selected && control != Control.TRANSFER_DISABLED ? pixels : 0), pixels, pixels, 256, 256);
         return true;
     }
 
@@ -687,7 +690,7 @@ final class RuntimeEmiRecipeBrowserAccess implements RecipeBrowserAccess {
         return this.distinctEntries(entries);
     }
 
-    private List<RecipeBrowserEntry> filterEntries(List<RecipeBrowserEntry> entries) {
+    List<RecipeBrowserEntry> filterEntries(List<RecipeBrowserEntry> entries) {
         String query = this.filterText.trim();
         if (query.isEmpty()) {
             return entries;
@@ -895,7 +898,7 @@ final class RuntimeEmiRecipeBrowserAccess implements RecipeBrowserAccess {
         return inputIndex - sourceOffset;
     }
 
-    private void addIngredientEntries(List<RecipeBrowserEntry> entries, @Nullable EmiIngredient ingredient) {
+    void addIngredientEntries(List<RecipeBrowserEntry> entries, @Nullable EmiIngredient ingredient) {
         if (ingredient == null || ingredient.isEmpty()) {
             return;
         }

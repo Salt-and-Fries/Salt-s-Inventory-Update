@@ -22,6 +22,7 @@ import com.salts_inventory_update.compat.refined.RefinedRecipeTarget;
 import com.salts_inventory_update.compat.recipebrowser.RecipeOrder;
 import com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserCategory;
 import com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserEntry;
+import com.salts_inventory_update.api.client.recipebrowser.RecipeShelf;
 import com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserMode;
 import com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserRecipe;
 import com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserSortStage;
@@ -121,6 +122,10 @@ final class RuntimeRecipeBrowserAccess implements RecipeBrowserNativeTransfer, R
         gui.fill(x + 1, y + 1, x + size - 1, y + size - 1, 0x55000000);
         return true;
     }
+
+    @Override public Component searchHint() { return Component.empty(); }
+
+    @Override public RecipeShelf openShelf() { return new JeiShelf(runtime); }
 
     @Override
     public RecipeBrowserSource source() {

@@ -76,22 +76,26 @@ final class EmiRecipeActions {
 
         @Override
         public boolean mouseClicked(int x, int y, int button) {
-            var client = Minecraft.getInstance();
-            var desktop = client.screen;
-            if (desktop == null || client.player == null) return false;
-            // EmiApi.viewRecipeTree only accepts handled screens and EMI's own recipe screen.
-            // Supply the player's inventory for cost calculations and return to the same desktop.
             BoM.setGoal(goal);
             playButtonSound();
-            EmiHistory.clear();
-            EmiHistory.push(desktop);
-            client.setScreen(new BoMScreen(new InventoryScreen(client.player)) {
-                @Override public void onClose() {
-                    EmiHistory.clear();
-                    client.setScreen(desktop);
-                }
-            });
-            return true;
+            return openTree();
         }
+    }
+
+    static boolean openTree() {
+        var client = Minecraft.getInstance();
+        var desktop = client.screen;
+        if (desktop == null || client.player == null) return false;
+        // EmiApi.viewRecipeTree only accepts handled screens and EMI's own recipe screen.
+        // Supply the player's inventory for cost calculations and return to the same desktop.
+        EmiHistory.clear();
+        EmiHistory.push(desktop);
+        client.setScreen(new BoMScreen(new InventoryScreen(client.player)) {
+            @Override public void onClose() {
+                EmiHistory.clear();
+                client.setScreen(desktop);
+            }
+        });
+        return true;
     }
 }

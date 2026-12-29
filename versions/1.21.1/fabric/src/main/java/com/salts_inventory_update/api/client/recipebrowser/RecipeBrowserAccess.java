@@ -12,6 +12,8 @@ import org.jspecify.annotations.Nullable;
 public interface RecipeBrowserAccess {
     RecipeBrowserSource source();
 
+    RecipeShelf openShelf();
+
     enum Edge { LEFT, RIGHT, TOP, BOTTOM }
 
     /** Native section locations. The desktop docks search in the right shelf footer. */

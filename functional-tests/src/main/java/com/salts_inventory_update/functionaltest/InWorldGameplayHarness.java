@@ -14006,7 +14006,8 @@ public final class InWorldGameplayHarness {
                             && org.siu.fixture.XpCatalog.experience(t.icon().ingredient())).findFirst()
                             .orElseThrow(() -> new IllegalStateException("Missing ExperienceLib ingredient tab"));
                     clickBrowserTab(windowKind("JEI"), tabs.indexOf(tab));
-                    check("xp-tab-selected", tab.uid().equals(catalogTab()));
+                    if (shelfVersion()) check("xp-in-native-catalog", catalogEntries().stream().anyMatch(e -> tab.uid().equals(call(e, "typeUid"))));
+                    else check("xp-tab-selected", tab.uid().equals(catalogTab()));
                 }, () -> true, () -> {}, 8);
                 java.util.function.Supplier<double[]> xp = () -> catalogSampleOrigin(
                         entry -> org.siu.fixture.XpCatalog.experience(entry.ingredient()));
@@ -35768,7 +35769,7 @@ public final class InWorldGameplayHarness {
             return shelfVersion() ? field(screen(), "shelfSearch") : field(browser(), "jeiSearchBox");
         }
         private static Object defaultTab() {
-            return shelfVersion() ? field(shelf("LEFT"), "pinned") : field(browser(), "jeiDefaultTabUid");
+            return field(browser(), "jeiDefaultTabUid");
         }
         private static void searchClick() {
             double x = searchPosition("x") + 5;
@@ -35804,13 +35805,6 @@ public final class InWorldGameplayHarness {
         }
 
         private static void clickDefault() {
-            if (shelfVersion()) {
-                var row = field(shelf("LEFT"), "tabRow");
-                int x = number(row,"x") + 8, y = number(row,"y") + 8;
-                mouse("mouseClicked", x, y, right(), 0, 0);
-                mouse("mouseReleased", x, y, right(), 0, 0);
-                return;
-            }
             Object button = call(screen(), "jeiDefaultTabButtonRect", browser());
             clickAt(number(button, "x") + number(button, "width") / 2,
                 number(button, "y") + number(button, "height") / 2);
@@ -35822,6 +35816,14 @@ public final class InWorldGameplayHarness {
         }
 
         private static void defaults() {
+            if (shelfVersion()) {
+                add("overlays-default", () -> {}, () -> selected(false) && !catalogEntries().isEmpty(),
+                    () -> check("overlays-native-index", number(indexShelf(), "gridY") == 28), 6);
+                add("overlays-favorites", () -> select(true), () -> selected(true), () -> captureSearch("overlays-bookmarks", "Search", false), 4);
+                add("overlays-history", () -> clickBox(shelfTool("LEFT", "HISTORY")), () -> !selected(true), () -> {}, 4);
+                add("overlays-switch", () -> clickBox(field(shelf("LEFT"), "handle")), () -> selected(false), () -> {}, 4);
+                return;
+            }
             add("overlays-default", () -> {}, () -> selected(false)
                     && !"".equals(catalogTab())
                     && !(catalogEntries()).isEmpty(),
@@ -35836,8 +35838,6 @@ public final class InWorldGameplayHarness {
                 add(state + "-close", () -> InventoryDesktopScreen.openOrToggleJei(mc),
                     () -> browser() == null && overlay() == null, () -> {}, 5);
                 open(state);
-                if (shelfVersion() && pinned) add(state + "-open-left",
-                    () -> clickBox(field(shelf("LEFT"),"handle")), () -> (boolean)field(shelf("LEFT"), "open"), () -> {}, 4);
                 add(state + "-restore", () -> {}, () -> selected(pinned), () -> {
                     check(state + "-saved", (pinned ? tab(true) : "").equals(defaultTab()));
                     if (pinned) captureSearch(state, "Search", false);
@@ -37280,8 +37280,8 @@ public final class InWorldGameplayHarness {
             int icon = shelfVersion() ? 16 : number(InventoryDesktopScreen.class, "JEI_DEFAULT_TAB_BUTTON_ICON_SIZE");
             int px = number(pin, "x") + (number(pin, "width") - icon) / 2;
             int py = number(pin, "y") + (number(pin, "height") - icon) / 2;
-            int tx = shelfVersion() ? number(field(rail, "tabRow"), "x") + 1 : (int) call(screen(), "jeiRecipeTopTabsX", browser) + 4;
-            int ty = shelfVersion() ? number(field(rail, "tabRow"), "y") + 1 : (int) call(screen(), "jeiRecipeTopTabsY", browser) + 4;
+            int tx = shelfVersion() ? number(shelfTool("LEFT", "BOOKMARKS"), "x") + 2 : (int) call(screen(), "jeiRecipeTopTabsX", browser) + 4;
+            int ty = shelfVersion() ? number(shelfTool("LEFT", "BOOKMARKS"), "y") + 2 : (int) call(screen(), "jeiRecipeTopTabsY", browser) + 4;
             int tabStep = shelfVersion() ? 18 : number(InventoryDesktopScreen.class, "JEI_RECIPE_TAB_SIZE")
                     + number(InventoryDesktopScreen.class, "JEI_RECIPE_TAB_GAP");
             int slot = number(InventoryDesktopScreen.class, "SLOT_SIZE");
@@ -42790,14 +42790,34 @@ public final class InWorldGameplayHarness {
         }
     }
 
+    private static Object shelfTool(String edge, String action) {
+        var tools = (List<?>)call(field(shelf(edge), "chrome"), "tools");
+        return tools.stream().filter(t -> action.equals(call(t, "action").toString()))
+            .map(t -> call(t, "box")).findFirst().orElseThrow(() -> new IllegalStateException("Missing " + edge + " " + action));
+    }
     private static int checkSearchFooter(String phase) {
         var right = shelf("RIGHT");
         var box = field(shelfUi(), "search");
         var body = field(right, "body");
-        check("recipe-search-footer-" + phase, number(box, "x") == number(right, "gridX")
-            && number(box, "width") == number(right, "cols") * 18
-            && number(box, "y") + number(box, "height") == number(body, "y") + number(body, "height") - 3
+        int rim = switch (SCENARIO) {
+            case "browser-emi" -> 2;
+            case "browser-rei" -> 3;
+            default -> 6;
+        };
+        int gridWidth = number(right, "cols") * 18;
+        int extra = switch (SCENARIO) {
+            case "browser-emi" -> 0;
+            case "browser-rei" -> 44;
+            default -> 20;
+        };
+        int whole = number(box, "width") + extra;
+        check("recipe-search-footer-" + phase, number(box, "x") >= number(body, "x")
+            && number(box, "x") + whole <= number(body, "x") + number(body, "width")
+            && whole >= gridWidth && whole < gridWidth + 18
+            && number(box, "y") + number(box, "height") == number(body, "y") + number(body, "height") - rim
             && number(right, "gridY") + number(right, "rows") * 18 <= number(box, "y"));
+        check("recipe-header-" + phase, number(field(right, "prev"), "y") == (rim == 3 ? 5 : rim)
+            && number(right, "gridY") == (rim == 2 ? 20 : 28));
         return number(box, "width");
     }
 
@@ -42812,8 +42832,13 @@ public final class InWorldGameplayHarness {
         }
         if (cell >= number(index, "cols") || cell >= entries.size()) throw new IllegalStateException("No solid cube in first shelf row");
         int gx = number(index, "gridX") + cell * 18, gy = number(index, "gridY");
-        var row = field(shelf("LEFT"), "tabRow");
-        int x = number(row, "x") + 1, y = number(row, "y") + 1;
+        var leftTool = shelfTool("LEFT", switch (SCENARIO) {
+            case "browser-emi" -> "MODE";
+            case "browser-rei" -> "ADD_FAVORITE";
+            default -> "BOOKMARKS";
+        });
+        int x = number(leftTool, "x"), y = number(leftTool, "y");
+        int indexSymbol = number(field(index, "prev"), "x") + 18;
         int guiWidth = ((Number) call(mc.getWindow(), "getGuiScaledWidth")).intValue();
         CAPTURE_CHECKS.put(label, path -> {
             try {
@@ -42836,9 +42861,8 @@ public final class InWorldGameplayHarness {
                         "solid side pixels=" + ink + "/" + total);
                 }
                 if (SCENARIO.equals("browser-emi")) {
-                    // Exclude the active underline. It can survive a completely blank icon.
                     assertTextPixels(image, scale, "emi-favorites-symbol", x, y, 16, 16, true);
-                    assertTextPixels(image, scale, "emi-history-symbol", x + 18, y, 16, 16, true);
+                    assertTextPixels(image, scale, "emi-index-symbol", indexSymbol, y, 16, 16, true);
                 }
             } catch (java.io.IOException failure) {
                 throw new IllegalStateException("Cannot inspect recipe shelf icons", failure);
@@ -42905,18 +42929,13 @@ public final class InWorldGameplayHarness {
     private static void clickBrowserTab(Object window, int index) {
         if (shelfVersion()) {
             var tab = com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserBridge.access().tabs().get(index);
-            for (var shelf : ((Map<?, ?>)field(shelfUi(), "byEdge")).values()) {
-                var tabs = (List<?>)field(shelf, "tabs");
-                for (int i = 0; i < tabs.size(); i++) {
-                    if (!tab.uid().equals(call(tabs.get(i), "uid"))) continue;
-                    if (!(boolean)field(shelf, "open")) clickBox(field(shelf, "handle"));
-                    var row = field(shelf, "tabRow");
-                    int slot = i - number(shelf, "tabStart");
-                    clickAt(number(row,"x") + 9 + slot * 18, number(row,"y") + 9);
-                    return;
-                }
+            if (tab.kind().name().equals("INGREDIENTS")) {
+                if (!shelfVisible()) clickBox(field(indexShelf(), "handle"));
+                return;
             }
-            throw new IllegalStateException("No shelf for " + tab.uid());
+            if (!(boolean)field(shelf("LEFT"), "open")) clickBox(field(shelf("LEFT"), "handle"));
+            clickBox(shelfTool("LEFT", tab.kind().name().equals("FAVORITES") ? "BOOKMARKS" : "HISTORY"));
+            return;
         }
         int size = number(InventoryDesktopScreen.class, "JEI_RECIPE_TAB_SIZE");
         int step = size + number(InventoryDesktopScreen.class, "JEI_RECIPE_TAB_GAP");
@@ -42978,6 +42997,9 @@ public final class InWorldGameplayHarness {
         },()->true,()->{
                 var access=com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserBridge.access();capture("recipe-browser");
                 if (shelfVersion()) {
+                    // Open the left panel again after navigating. At native EMI width the two
+                    // shelves together cover the projected recipe-window history button.
+                    clickBox(field(shelf("LEFT"), "handle"));
                     clickBox(field(shelfUi(), "search"));
                     for (char letter : "crafting table".toCharArray()) call(screen(), "charTyped", letter, 0);
                     check("recipe-shelf-type", access.filterText().equals("crafting table"));
@@ -43090,9 +43112,13 @@ public final class InWorldGameplayHarness {
                 check("recipe-window-draggable", number(browser, "x") == x && number(browser, "y") == y - 32 && shelfVisible());
                 hudPointerAt(188, 54);
                 var left = shelf("LEFT");
-                var row = field(left, "tabRow");
-                clickAt(number(row, "x") + 27, number(row, "y") + 9);
-                check("recipe-recent-selected", number(left, "selected") == 1);
+                clickBox(field(left, "handle"));
+                if (SCENARIO.equals("browser-jei")) {
+                    clickBox(shelfTool("LEFT", "HISTORY"));
+                    check("recipe-recent-selected", number(left, "selected") == 1);
+                } else if (SCENARIO.equals("browser-emi")) {
+                    check("recipe-emi-native-tools", shelfTool("LEFT", "TREE") != null && shelfTool("LEFT", "SETTINGS") != null);
+                } else check("recipe-rei-native-tools", shelfTool("RIGHT", "CRAFTABLES") != null && shelfTool("RIGHT", "SETTINGS") != null);
                 check("recipe-window-tabs", !((List<?>)field(browser,"jeiRecipeCategories")).isEmpty());
                 checkShelfRecipeGeometry("moved");
                 var search = field(shelfUi(), "search");

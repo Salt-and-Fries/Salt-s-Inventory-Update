@@ -5,6 +5,8 @@ import com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserAccess.E
 import com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserEntry;
 import com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserTab;
 import com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserTabKind;
+import com.salts_inventory_update.api.client.recipebrowser.RecipeShelf;
+import com.salts_inventory_update.api.client.recipebrowser.RecipeShelf.Box;
 import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.List;
@@ -13,42 +15,29 @@ import org.jspecify.annotations.Nullable;
 /** Screen-space surfaces. None participates in window placement, pinning or z-order. */
 final class RecipeShelves {
     static final int CELL = 18, GRIP = 5, BUTTON = 16;
-    static final int SEARCH_HEIGHT = 20;
     private static final int HUD_SPACE = 50;
-    private static final int SEARCH_ROW = SEARCH_HEIGHT + 2;
-    record Box(int x, int y, int width, int height) {
-        boolean has(double px, double py) {
-            return px >= x && py >= y && px < x + width && py < y + height;
-        }
-        int right() { return x + width; }
-        int bottom() { return y + height; }
-    }
 
     static final class Shelf {
         final Edge edge;
         final List<RecipeBrowserTab> tabs = new ArrayList<>();
         List<RecipeBrowserEntry> entries = List.of();
         boolean open;
-        int requested, page, selected, tabStart, initialTab;
-        String pinned = "";
+        int requested, page, selected, initialTab;
+        RecipeShelf.Layout chrome;
         int gridX, gridY, cols, rows;
-        Box body, handle, grip, prev, next, tabRow;
+        Box body, handle, grip, prev, next;
         Shelf(Edge edge) { this.edge = edge; }
         boolean vertical() { return edge == Edge.LEFT || edge == Edge.RIGHT; }
-        int extent() { return vertical() ? body.width : body.height; }
+        int extent() { return vertical() ? body.width() : body.height(); }
         int capacity() { return cols * rows; }
         int pages() { return Math.max(1, Math.ceilDiv(entries.size(), capacity())); }
         void step(int delta) { page = Math.floorMod(page + delta, pages()); }
-        int tabCount() { return Math.min(tabs.size() - tabStart, tabRow.width / CELL); }
-        int tabAt(double x, double y) {
-            if (!tabRow.has(x,y)) return -1;
-            int index = ((int)x - tabRow.x) / CELL;
-            return index < tabCount() ? index + tabStart : -1;
-        }
-        void select(int index) {
-            selected = index;
-            page = 0;
-            tabStart = (index / (tabRow.width / CELL)) * (tabRow.width / CELL);
+        void select(RecipeBrowserTabKind kind) {
+            for (int i = 0; i < tabs.size(); i++) if (tabs.get(i).kind() == kind) {
+                selected = i;
+                page = 0;
+                return;
+            }
         }
         int indexAt(double x, double y) {
             if (x < gridX || y < gridY || x >= gridX + cols * CELL || y >= gridY + rows * CELL) return -1;
@@ -59,36 +48,32 @@ final class RecipeShelves {
             int index = indexAt(x, y);
             return index < 0 ? null : entries.get(index);
         }
-        void layout(Box bounds) {
+        void layout(Box bounds, RecipeShelf provider, boolean catalog) {
             int anchor = cols == 0 ? 0 : page * capacity();
             body = bounds;
             grip = switch (edge) {
-                case LEFT -> new Box(body.right() - GRIP, 0, GRIP, body.height);
-                case RIGHT -> new Box(body.x, 0, GRIP, body.height);
-                case TOP -> new Box(body.x, body.bottom() - GRIP, body.width, GRIP);
-                case BOTTOM -> new Box(body.x, body.y, body.width, GRIP);
+                case LEFT -> new Box(body.right() - GRIP, 0, GRIP, body.height());
+                case RIGHT -> new Box(body.x(), 0, GRIP, body.height());
+                case TOP -> new Box(body.x(), body.bottom() - GRIP, body.width(), GRIP);
+                case BOTTOM -> new Box(body.x(), body.y(), body.width(), GRIP);
             };
-            int x = body.x + (edge == Edge.RIGHT ? GRIP : 0) + 3;
-            int y = body.y + (edge == Edge.BOTTOM ? GRIP : 0) + 3;
-            int width = body.width - (vertical() ? GRIP : 0) - 6;
-            int height = body.height - (vertical() ? 0 : GRIP) - 6;
-            int inset = vertical() ? BUTTON + 2 : 0;
-            tabRow = new Box(x + (edge == Edge.LEFT ? inset : 0), y, width - inset, CELL);
-            int header = vertical() ? 38 : 20;
-            if (!vertical()) tabRow = new Box(x + 2, y, Math.max(CELL, width / 2 - 12), CELL);
-            int navY = y + (vertical() ? 20 : 0);
-            prev = new Box(vertical() ? x : x + width / 2 + 10, navY, BUTTON, BUTTON);
-            next = new Box(x + width - BUTTON, navY, BUTTON, BUTTON);
-            cols = Math.max(1, width / CELL);
-            rows = Math.max(1, (height - header - (edge == Edge.RIGHT ? SEARCH_ROW : 0)) / CELL);
-            gridX = x + (width - cols * CELL) / 2;
-            gridY = y + header;
+            handle = vertical() ? new Box(grip.x(), 2, GRIP, 20)
+                : new Box(grip.x() + grip.width() / 2 - 10, grip.y(), 20, GRIP);
+            var area = new Box(body.x() + (edge == Edge.RIGHT ? GRIP : 0), body.y() + (edge == Edge.BOTTOM ? GRIP : 0),
+                body.width() - (vertical() ? GRIP : 0), body.height() - (vertical() ? 0 : GRIP));
+            chrome = provider.layout(edge, catalog, area, entries.isEmpty());
+            prev = chrome.previous();
+            next = chrome.next();
+            var grid = chrome.grid();
+            cols = Math.max(1, grid.width() / CELL);
+            rows = Math.max(1, grid.height() / CELL);
+            gridX = grid.x() + (grid.width() - cols * CELL) / 2;
+            gridY = grid.y();
             page = Math.min(anchor / capacity(), pages() - 1);
-            int fitting = tabRow.width / CELL;
-            tabStart = (selected / fitting) * fitting;
         }
     }
 
+    RecipeShelf provider;
     final EnumMap<Edge, Shelf> byEdge = new EnumMap<>(Edge.class);
     private RecipeBrowserAccess owner;
     private RecipeBrowserAccess.Shelves config;
@@ -129,9 +114,9 @@ final class RecipeShelves {
             s.entries = List.of();
             s.page = 0;
             s.selected = s.initialTab;
-            for (int i = 0; i < s.tabs.size(); i++) if (s.tabs.get(i).uid().equals(s.pinned)) s.selected = i;
         }
         search = null;
+        if (provider != null) provider.reset();
     }
     private String stateKey() { return "local:recipe-shelves:" + owner.source().id(); }
 
@@ -140,7 +125,6 @@ final class RecipeShelves {
         var tag = new net.minecraft.nbt.CompoundTag();
         for (Shelf shelf : byEdge.values()) {
             tag.putInt(shelf.edge.name(), shelf.requested);
-            tag.putString(shelf.edge.name() + "_tab", shelf.pinned);
         }
         var state = new DesktopWindowStateStore.WindowState();
         state.localState(tag);
@@ -153,6 +137,7 @@ final class RecipeShelves {
             owner = access;
             config = access.isAvailable() ? access.shelves() : null;
             if (config == null) return false;
+            provider = access.openShelf();
             loadTabs();
             var state = DesktopWindowStateStore.client().load(world, stateKey());
             var tag = state.isEmpty() ? new net.minecraft.nbt.CompoundTag()
@@ -160,7 +145,6 @@ final class RecipeShelves {
             for (Shelf shelf : byEdge.values()) {
                 shelf.initialTab = shelf.selected;
                 shelf.requested = tag.getInt(shelf.edge.name());
-                shelf.pinned = tag.getString(shelf.edge.name() + "_tab");
             }
             close();
             layout(w, h);
@@ -179,7 +163,8 @@ final class RecipeShelves {
                 case FAVORITES -> config.favorites();
                 case RECENT -> config.recent();
             };
-            byEdge.get(edge).tabs.add(tab);
+            var tabs = byEdge.get(edge).tabs;
+            if (tab.kind() != RecipeBrowserTabKind.INGREDIENTS || tabs.stream().noneMatch(t -> t.kind() == tab.kind())) tabs.add(tab);
         }
         for (Shelf s : byEdge.values()) {
             s.selected = 0;
@@ -196,10 +181,16 @@ final class RecipeShelves {
     }
     void refresh() {
         filter = owner.filterText();
+        boolean resized = false;
         for (Shelf s : byEdge.values()) {
-            s.entries = s.open && !s.tabs.isEmpty() ? owner.filteredEntries(s.tabs.get(s.selected)) : List.of();
-            if (s.open) s.page = Math.min(s.page, s.pages() - 1);
+            boolean empty = s.entries.isEmpty();
+            s.entries = s.open && !s.tabs.isEmpty() ? provider.entries(owner, s.tabs.get(s.selected), s.edge) : List.of();
+            if (s.open) {
+                resized |= empty != s.entries.isEmpty();
+                s.page = Math.min(s.page, s.pages() - 1);
+            }
         }
+        if (resized) layout(width, height);
         refreshTicks = 10;
     }
     void invalidate() {
@@ -207,6 +198,7 @@ final class RecipeShelves {
         close();
         config = null;
         owner = null;
+        provider = null;
         for (Shelf s : byEdge.values()) s.tabs.clear();
     }
     void leftHandleY(int y) {
@@ -234,6 +226,9 @@ final class RecipeShelves {
     }
     void focus() {
         if (!index().open || search == null) openBrowser();
+        provider.searchFocused();
+        index().select(RecipeBrowserTabKind.INGREDIENTS);
+        refresh();
         editing = true;
     }
     @Nullable Shelf at(double x, double y) {
@@ -244,6 +239,18 @@ final class RecipeShelves {
     }
     boolean covers(double x, double y) {
         return !suspended && at(x, y) != null;
+    }
+    void press(Shelf shelf, RecipeShelf.Tool tool, int button) {
+        provider.press(tool, button);
+        if (button == 0) {
+            switch (tool.action()) {
+                case BOOKMARKS -> shelf.select(RecipeBrowserTabKind.FAVORITES);
+                case HISTORY -> shelf.select(RecipeBrowserTabKind.RECENT);
+                case MODE, CRAFTABLES -> shelf.page = 0;
+                default -> {}
+            }
+        }
+        refresh();
     }
     void beginResize(Shelf s, double x, double y) {
         resizing = s;
@@ -266,9 +273,10 @@ final class RecipeShelves {
     private int size(Edge edge) {
         Shelf s = byEdge.get(edge);
         if (!s.open) return 0;
-        int preferred = s.vertical() ? 11 + CELL * Math.clamp(width / (s == index() ? 100 : 150), 3, 12) : 11 + 20 + CELL * 3;
-        int limit = s.vertical() ? (width - 144) / 2 : (height - HUD_SPACE - 20) / 2;
-        return Math.clamp(s.requested == 0 ? preferred : s.requested, 65, Math.max(65, limit));
+        int preferred = s.vertical() ? GRIP + provider.preferredWidth(width) : 11 + 20 + CELL * 3;
+        int limit = s.vertical() ? (width - 112) / 2 : (height - HUD_SPACE - 20) / 2;
+        int min = s.vertical() ? 96 : 65;
+        return Math.clamp(s.requested == 0 ? preferred : s.requested, min, Math.max(min, limit));
     }
     private void layout(int w, int h) {
         width = w;
@@ -291,10 +299,8 @@ final class RecipeShelves {
                 case TOP -> new Box(left, 0, middle, top);
                 case BOTTOM -> new Box(left, h - HUD_SPACE - bottom, middle, bottom);
             };
-            s.layout(body);
-            if (s.edge == Edge.RIGHT) {
-                search = new Box(s.gridX, body.bottom() - 3 - SEARCH_HEIGHT, s.cols * CELL, SEARCH_HEIGHT);
-            }
+            s.layout(body, provider, s == index());
+            if (s.edge == Edge.RIGHT) search = s.chrome.search();
         }
     }
 }

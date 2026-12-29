@@ -10,6 +10,7 @@ import java.util.Optional;
 import java.util.function.Function;
 
 import com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserAccess;
+import com.salts_inventory_update.api.client.recipebrowser.RecipeShelf;
 import com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserCategory;
 import com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserEntry;
 import com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserMode;
@@ -81,6 +82,8 @@ final class RuntimeReiRecipeBrowserAccess implements RecipeBrowserAccess {
     private static final String REI_MOD_ID = "roughlyenoughitems";
     private final List<RecipeBrowserEntry> recentEntries = new ArrayList<>();
     private String filterText = "";
+
+    @Override public RecipeShelf openShelf() { return new ReiShelf(); }
 
     @Override
     public RecipeBrowserSource source() {
@@ -194,10 +197,12 @@ final class RuntimeReiRecipeBrowserAccess implements RecipeBrowserAccess {
         if (tab != null && tab.kind() == RecipeBrowserTabKind.RECENT) {
             return this.filterEntries(this.recentEntries());
         }
-        String typeUid = tab == null ? "" : tab.uid();
+        var craftable = ConfigManager.getInstance().isCraftableOnlyEnabled()
+            ? new me.shedaniel.rei.impl.client.gui.craftable.CraftableFilterCalculator() : null;
         List<RecipeBrowserEntry> entries = new ArrayList<>();
         for (EntryStack<?> stack : this.entryStacks()) {
-            if (stack != null && !stack.isEmpty() && Objects.equals(typeUid(stack), typeUid)) {
+            if (stack != null && !stack.isEmpty() && (craftable == null
+                || craftable.test(new me.shedaniel.rei.impl.common.util.HashedEntryStackWrapper(stack)))) {
                 entries.add(this.wrap(stack));
             }
         }

@@ -946,7 +946,9 @@ subprojects {
                 } else {
                     "compileOnly"
                 }
-                dependencies.add(apiConfiguration, "mezz.jei:jei-$minecraftVersion-$jeiLoader-api:$resolvedJeiVersion")
+                // 1.21.1 hosts JEI's native sidebar button controllers.
+                val jeiApiSuffix = if (minecraftVersion == "1.21.1") "" else "-api"
+                dependencies.add(apiConfiguration, "mezz.jei:jei-$minecraftVersion-$jeiLoader$jeiApiSuffix:$resolvedJeiVersion")
                 if (!includeJeiRuntime.get()) {
                     return@let
                 }
@@ -1032,8 +1034,13 @@ subprojects {
                 } else {
                     "compileOnly"
                 }
-                dependencies.add(apiConfiguration, "me.shedaniel:RoughlyEnoughItems-api-$reiLoader:$reiVersion")
-                dependencies.add(apiConfiguration, "me.shedaniel:RoughlyEnoughItems-default-plugin-$reiLoader:$reiVersion")
+                if (minecraftVersion == "1.21.1") {
+                    // REI's favorites panel and craftable filter live in the implementation artifact.
+                    dependencies.add(apiConfiguration, "me.shedaniel:RoughlyEnoughItems-$reiLoader:$reiVersion")
+                } else {
+                    dependencies.add(apiConfiguration, "me.shedaniel:RoughlyEnoughItems-api-$reiLoader:$reiVersion")
+                    dependencies.add(apiConfiguration, "me.shedaniel:RoughlyEnoughItems-default-plugin-$reiLoader:$reiVersion")
+                }
                 reiBasicMathVersions[minecraftVersion]?.let { basicMathVersion ->
                     dependencies.add(apiConfiguration, "me.shedaniel.cloth:basic-math:$basicMathVersion")
                 }
