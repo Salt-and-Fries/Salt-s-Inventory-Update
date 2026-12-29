@@ -383,6 +383,7 @@ subprojects { target ->
                   '1.21.11': [fabric: 'mAb8ic6J', neoforge: 'WcxmwxkO'],
                   '26.1.2': [fabric: 'ibyxe8hW', neoforge: 'tFVmdXdy'],
                   '26.2': [fabric: 'faMubqhu', neoforge: 'iS4msbca'],
+                  '26.4': [fabric: 'MUpdirKf', neoforge: 'MLjBMNEv'],
                   '26.3': [fabric: 'KmDJQ6WN', neoforge: 'Jfv8e75y']][target.parent.name]?.get(target.name)
     if (quarry != null) target.afterEvaluate {
         ['main', target.name].each { part ->
@@ -396,7 +397,8 @@ subprojects { target ->
     }
     def villagers = ['1.20.1': [forge: 'mmqcSSvf'], '1.21.1': [neoforge: 'Z8Z2WZUm'],
                      '1.21.11': [neoforge: 'LKGozrqK'], '26.1.2': [neoforge: 'EKDaA6hI'],
-                     '26.2': [neoforge: 'b6BHxxuy'], '26.3': [neoforge: 'OrdSOsKe']][target.parent.name]?.get(target.name)
+                     '26.2': [neoforge: 'b6BHxxuy'], '26.3': [neoforge: 'OrdSOsKe'],
+                     '26.4': [neoforge: 'ME0bERhl']][target.parent.name]?.get(target.name)
     if (villagers != null) target.afterEvaluate {
         def format = target.parent.name in ['1.20.1', '1.21.1'] ? 'classic' : 'modern'
         ['main', format].each { part ->
@@ -410,6 +412,7 @@ subprojects { target ->
                    '1.21.11': [neoforge: 'Jr3wtpwS', fabric: 'SxzXKjMO'],
                    '26.1.2': [neoforge: 'z2dkjAZx', fabric: '5GOBem5e'],
                    '26.2': [neoforge: 'HC4HYheN', fabric: 'avquMruC'],
+                   '26.4': [neoforge: 'EsEPJvkx', fabric: 'I3gMYwFK'],
                    '26.3': [neoforge: 'qiSkwHHx', fabric: '7kObLd0R']][target.parent.name]?.get(target.name)
     if (farming != null) target.afterEvaluate {
         def format = target.parent.name == '1.20.1' ? 'legacy' : target.parent.name == '1.21.1' ? 'classic' : 'modern'
