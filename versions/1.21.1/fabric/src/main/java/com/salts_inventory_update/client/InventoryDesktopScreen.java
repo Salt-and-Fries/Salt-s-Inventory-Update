@@ -3858,7 +3858,8 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
         this.enforceApiModal();
         if (this.shelves.pressed == event.button()) {
             this.shelves.pressed = -1;
-            if (this.shelves.resizing != null) this.shelves.save(this.stateWorldKey);
+            if (this.shelves.resizing != null || this.shelves.resizingSearch) this.shelves.save(this.stateWorldKey);
+            this.shelves.resizingSearch = false;
             this.shelves.resizing = null;
             if (event.button() == 0) this.updateIngredientDrag(event.x(), event.y(), true);
             return true;
@@ -5383,6 +5384,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
             return true;
         }
 
+        if (this.apiModalWindow() == null && this.recipePin.scroll(x, y, scrollY)) return true;
         if (this.apiModalWindow() == null && this.shelves.covers(x, y)) {
             var shelf = this.shelves.at(x, y);
             if (shelf != null && shelf.open && scrollY != 0) {
@@ -5394,7 +5396,6 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
             }
             return true;
         }
-        if (this.apiModalWindow() == null && this.recipePin.scroll(x, y, scrollY)) return true;
         boolean itemScroll = ItemSelections.active() || ItemVariants.active();
         SlotHit hoveredSlot = itemScroll || !this.sessions.isEmpty() ? this.slotAt(x, y) : null;
         if (itemScroll && this.scrollItemEntry(hoveredSlot, scrollX, scrollY)) return true;
@@ -5708,11 +5709,11 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
         double mouseX = this.scaledMouseX();
         double mouseY = this.scaledMouseY();
 
+        if (this.recipePin.contains(mouseX, mouseY)) return this.recipePin.ingredient(mouseX, mouseY);
         if (this.shelves.covers(mouseX, mouseY)) {
             var shelf = this.shelves.at(mouseX, mouseY);
             return shelf != null && shelf.open ? shelf.entryAt(mouseX, mouseY) : null;
         }
-        if (this.recipePin.contains(mouseX, mouseY)) return this.recipePin.ingredient(mouseX, mouseY);
         RecipeBrowserEntry expandedViewEntry = this.recipeBrowserViewEntryAt(mouseX, mouseY);
         if (expandedViewEntry != null) {
             return expandedViewEntry;
@@ -12677,6 +12678,8 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
         boolean primary = event.button() == 0;
         if (ui.searchHandle != null && ui.searchHandle.has(x, y)) {
             if (primary) ui.toggleSearch();
+        } else if (ui.searchGrip != null && ui.searchGrip.has(x, y)) {
+            if (primary) ui.beginSearchResize(x);
         } else if (ui.search != null && ui.search.has(x, y)) {
             if (primary || event.button() == 1) {
                 if (!primary) this.setJeiSearchText("");
@@ -12790,7 +12793,12 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
         if (ui.searchHandle != null) this.shelfArrow(g, ui.searchHandle, 0, ui.searchOpen ? 1 : -1, mx, my);
         if (ui.search != null) {
             var box = ui.search;
-            if (ui.searchOpen) g.fill(box.x() - 3, box.y() - 3, box.right() + 2, box.bottom() + 3, 0xD0111117);
+            if (ui.searchGrip != null) {
+                var grip = ui.searchGrip;
+                g.fill(grip.x(), grip.y(), box.right() + 2, grip.bottom(), 0xE0111117);
+                int ink = grip.has(mx, my) || ui.resizingSearch ? 0xFFFFFFFF : 0xFFB9B9C9;
+                for (int y = grip.y() + 4; y < grip.bottom() - 2; y += 4) g.fill(grip.x() + 2, y, grip.x() + 4, y + 2, ink);
+            }
             this.renderJeiSearchBox(g, box, access);
         }
     }
@@ -12812,6 +12820,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
         var s = ui.at(mx, my);
         String label;
         if (ui.searchHandle != null && ui.searchHandle.has(mx, my)) label = ui.searchOpen ? "Hide search" : "Show search";
+        else if (ui.searchGrip != null && ui.searchGrip.has(mx, my)) label = "Drag to resize search";
         else if (ui.search != null && ui.search.has(mx, my)) return;
         else if (s == null) return;
         else if (s.handle.has(mx, my)) label = (s.open ? "Hide " : "Show ") + (s == ui.index() ? this.jeiAccess().source().displayName() : s.tabs.get(s.selected).title().getString());
@@ -13619,18 +13628,27 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
     }
 
     private void enterJeiRecipeView(InventoryWindow window, RecipeBrowserEntry entry, RecipeBrowserMode mode) {
+        this.openRecipePage(window, new JeiRecipeHistoryEntry(entry, mode, window.x, window.y, "", 0, 0, 0));
+    }
+
+    private void openRecipePage(InventoryWindow window, JeiRecipeHistoryEntry page) {
         this.recipePin.clear();
+        var mode = page.mode();
         if (mode == RecipeBrowserMode.INGREDIENTS) {
             this.leaveJeiRecipeView(window);
             return;
         }
 
+        // A taller Uses result may have clamped the smaller recipe window to the
+        // top edge. Rebuild against the saved origin, then clamp to today's viewport.
+        window.x = page.x();
+        window.y = page.y();
         window.jeiMode = mode;
-        window.jeiFocusEntry = entry;
-        window.jeiSelectedRecipeCategoryUid = "";
-        window.jeiRecipePage = 0;
-        window.jeiCategoryTabPage = 0;
-        window.jeiStationScroll = 0;
+        window.jeiFocusEntry = page.entry();
+        window.jeiSelectedRecipeCategoryUid = page.category();
+        window.jeiRecipePage = page.scroll();
+        window.jeiCategoryTabPage = page.tabPage();
+        window.jeiStationScroll = page.stationScroll();
         if (this.draggingJeiRecipeLayoutWindow == window) {
             this.clearJeiRecipeLayoutDrag();
         }
@@ -13664,7 +13682,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
                     case BOTTOM -> bottom = s.body.y();
                 }
             }
-            if (this.shelves.searchOpen) bottom -= 20;
+            if (this.shelves.searchOpen) bottom = Math.min(bottom, this.shelves.search.y() - 6);
             int centerX = (left + right - bounds.width()) / 2;
             int centerY = (top + bottom - bounds.height()) / 2;
             int targetX = centerX;
@@ -13714,7 +13732,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
         if (current != null) {
             window.jeiForwardHistory.add(current);
         }
-        this.enterJeiRecipeView(window, previous.entry(), previous.mode());
+        this.openRecipePage(window, previous);
     }
 
     private void navigateJeiRecipeHistoryForward(InventoryWindow window) {
@@ -13727,11 +13745,13 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
         if (current != null) {
             window.jeiBackHistory.add(current);
         }
-        this.enterJeiRecipeView(window, next.entry(), next.mode());
+        this.openRecipePage(window, next);
     }
 
     private @Nullable JeiRecipeHistoryEntry currentJeiRecipeHistoryEntry(InventoryWindow window) {
-        return window.jeiMode == RecipeBrowserMode.INGREDIENTS || window.jeiFocusEntry == null ? null : new JeiRecipeHistoryEntry(window.jeiFocusEntry, window.jeiMode);
+        if (window.jeiMode == RecipeBrowserMode.INGREDIENTS || window.jeiFocusEntry == null) return null;
+        return new JeiRecipeHistoryEntry(window.jeiFocusEntry, window.jeiMode, window.x, window.y,
+            window.jeiSelectedRecipeCategoryUid, window.jeiRecipePage, window.jeiCategoryTabPage, window.jeiStationScroll);
     }
 
     private static @Nullable JeiRecipeHistoryEntry popLast(List<JeiRecipeHistoryEntry> entries) {
@@ -19308,7 +19328,8 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
     private record InstructionsNavButtonRect(int x, int y, int width, int height, int direction) {
     }
 
-    private record JeiRecipeHistoryEntry(RecipeBrowserEntry entry, RecipeBrowserMode mode) {
+    private record JeiRecipeHistoryEntry(RecipeBrowserEntry entry, RecipeBrowserMode mode, int x, int y,
+                                         String category, int scroll, int tabPage, int stationScroll) {
     }
 
     private record CreativeTabRect(int x, int y, int width, int height, int column, boolean topRow) {

@@ -94,7 +94,9 @@ final class RecipeShelves {
     private int refreshTicks;
     private double grab;
     Shelf resizing;
-    Box search, searchHandle;
+    Box search, searchHandle, searchGrip;
+    private int searchWidth = 162;
+    boolean resizingSearch;
     boolean searchOpen, editing, suspended;
     int pressed = -1;
 
@@ -109,7 +111,7 @@ final class RecipeShelves {
         for (Shelf s : byEdge.values()) if (s.open) return true;
         return false;
     }
-    void resetPointer() { resizing = null; pressed = -1; editing = false; }
+    void resetPointer() { resizing = null; resizingSearch = false; pressed = -1; editing = false; }
     void suspend() {
         resetPointer();
         suspended = active();
@@ -123,6 +125,7 @@ final class RecipeShelves {
         resetPointer();
         suspended = false;
         searchOpen = false;
+        if (config != null && config.centerSearch()) searchHandle = new Box(width / 2 - 8, height - 68, BUTTON, BUTTON);
         for (Shelf s : byEdge.values()) {
             s.open = false;
             s.entries = List.of();
@@ -131,6 +134,7 @@ final class RecipeShelves {
             for (int i = 0; i < s.tabs.size(); i++) if (s.tabs.get(i).uid().equals(s.pinned)) s.selected = i;
         }
         search = null;
+        searchGrip = null;
     }
     private String stateKey() { return "local:recipe-shelves:" + owner.source().id(); }
 
@@ -141,6 +145,7 @@ final class RecipeShelves {
             tag.putInt(shelf.edge.name(), shelf.requested);
             tag.putString(shelf.edge.name() + "_tab", shelf.pinned);
         }
+        tag.putInt("searchWidth", searchWidth);
         var state = new DesktopWindowStateStore.WindowState();
         state.localState(tag);
         DesktopWindowStateStore.client().save(world, stateKey(), state);
@@ -156,6 +161,7 @@ final class RecipeShelves {
             var state = DesktopWindowStateStore.client().load(world, stateKey());
             var tag = state.isEmpty() ? new net.minecraft.nbt.CompoundTag()
                 : state.get().localState(net.minecraft.nbt.TagParser::parseTag);
+            searchWidth = tag.contains("searchWidth") ? tag.getInt("searchWidth") : 162;
             for (Shelf shelf : byEdge.values()) {
                 shelf.initialTab = shelf.selected;
                 shelf.requested = tag.getInt(shelf.edge.name());
@@ -245,7 +251,8 @@ final class RecipeShelves {
     }
     boolean covers(double x, double y) {
         if (suspended) return false;
-        return at(x,y) != null || search != null && search.has(x,y) || searchHandle != null && searchHandle.has(x,y);
+        return at(x,y) != null || search != null && search.has(x,y) || searchHandle != null && searchHandle.has(x,y)
+            || searchGrip != null && searchGrip.has(x,y);
     }
     void beginResize(Shelf s, double x, double y) {
         resizing = s;
@@ -259,7 +266,17 @@ final class RecipeShelves {
             case BOTTOM -> height - y;
         };
     }
+    void beginSearchResize(double x) {
+        grab = search.width + x * 2;
+        resizingSearch = true;
+    }
     void drag(double x, double y) {
+        if (resizingSearch && search != null) {
+            searchWidth = (int)Math.round(grab - x * 2);
+            layout(width, height);
+            searchWidth = search.width;
+            return;
+        }
         if (resizing == null) return;
         resizing.requested = (int)Math.round(pointerSize(resizing, x, y) - grab);
         layout(width, height);
@@ -269,8 +286,9 @@ final class RecipeShelves {
         Shelf s = byEdge.get(edge);
         if (!s.open) return 0;
         int preferred = s.vertical() ? 11 + CELL * Math.clamp(width / (s == index() ? 100 : 150), 3, 12) : 11 + 20 + CELL * 3;
-        int limit = s.vertical() ? (width - 120) / 2 : (height - 50) / 2;
-        return Math.clamp(s.requested == 0 ? preferred : s.requested, 65, Math.max(65, limit));
+        int limit = s.vertical() ? (width - 144) / 2 : (height - (config.centerSearch() ? 78 : 20)) / 2;
+        int minimum = !s.vertical() && !config.centerSearch() && s == index() ? 69 : 65;
+        return Math.clamp(s.requested == 0 ? preferred : s.requested, minimum, Math.max(minimum, limit));
     }
     private void layout(int w, int h) {
         width = w;
@@ -304,10 +322,12 @@ final class RecipeShelves {
                 search = new Box(s.gridX, y, s.cols * CELL, 12);
             }
         }
+        searchGrip = null;
         if (searchOpen) {
-            int field = Math.min(162, middle - 30);
+            int field = Math.clamp(searchWidth, 72, Math.max(72, middle - 40));
             search = new Box(center - (field + 18) / 2, baseline - 16, field, 12);
             searchHandle = new Box(search.right() + 2, baseline - 18, BUTTON, BUTTON);
+            searchGrip = new Box(search.x() - 7, baseline - 19, 7, 18);
         }
     }
 }

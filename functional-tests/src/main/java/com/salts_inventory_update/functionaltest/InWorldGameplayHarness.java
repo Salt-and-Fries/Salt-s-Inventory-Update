@@ -42772,6 +42772,19 @@ public final class InWorldGameplayHarness {
             check("recipe-prev-page", number(index, "page") == 0);
             resizeShelf("RIGHT", -18);
             resizeShelf("LEFT", 18);
+            Object grip = field(shelfUi(), "searchGrip");
+            if (grip != null) {
+                int width = number(field(shelfUi(), "search"), "width");
+                double x = number(grip,"x") + 2, y = number(grip,"y") + 8;
+                mouse("mouseClicked", x, y, left(), 0, 0);
+                mouse("mouseDragged", x - 8, y, left(), -8, 0);
+                mouse("mouseReleased", x - 8, y, left(), 0, 0);
+                check("recipe-search-resized", number(field(shelfUi(), "search"), "width") == width + 16);
+                clickBox(field(shelfUi(), "searchHandle"));
+                check("recipe-search-independent", field(shelfUi(), "search") == null && shelfVisible());
+                clickBox(field(shelfUi(), "searchHandle"));
+                check("recipe-search-restored", number(field(shelfUi(), "search"), "width") == width + 16);
+            }
         }, () -> true, () -> capture("recipe-both-shelves"), 8);
         add("recipe-collapse", () -> {
             var left = shelf("LEFT");
@@ -42890,7 +42903,10 @@ public final class InWorldGameplayHarness {
             }
         },10);
         if (shelfVersion()) {
+            int[] originBeforeUses = new int[2];
             add("recipe-uses", () -> {
+                originBeforeUses[0] = number(windowKind("JEI"), "x");
+                originBeforeUses[1] = number(windowKind("JEI"), "y");
                 double[] point = catalogSampleOrigin(Items.CRAFTING_TABLE);
                 mouse("mouseClicked", point[0], point[1], right(), 0, 0);
                 mouse("mouseReleased", point[0], point[1], right(), 0, 0);
@@ -42900,7 +42916,11 @@ public final class InWorldGameplayHarness {
             }, 8);
             add("recipe-back", () -> clickBox(call(screen(), "jeiRecipeHistoryButtonRect", windowKind("JEI"))),
                 () -> field(windowKind("JEI"), "jeiMode").toString().equals("RECIPES"),
-                () -> check("recipe-back-query", "crafting table".equals(com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserBridge.access().filterText())), 6);
+                () -> {
+                    var browser = windowKind("JEI");
+                    check("recipe-back-origin", number(browser, "x") == originBeforeUses[0] && number(browser, "y") == originBeforeUses[1]);
+                    check("recipe-back-query", "crafting table".equals(com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserBridge.access().filterText()));
+                }, 6);
             add("recipe-move", () -> {
                 Object browser = windowKind("JEI");
                 int x = number(browser, "x");
@@ -42919,6 +42939,8 @@ public final class InWorldGameplayHarness {
                 mouse("mouseClicked", sx, sy, right(), 0, 0);
                 mouse("mouseReleased", sx, sy, right(), 0, 0);
                 check("recipe-search-clear", com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserBridge.access().filterText().isEmpty());
+                CreativeInput.tap(screen(), com.mojang.blaze3d.platform.InputConstants.KEY_RETURN, true);
+                check("recipe-finish-edit", !screen().isTextInputActive());
             }, () -> true, () -> capture("recipe-workspace"), 8);
         }
         if (VersionInfo.MINECRAFT_VERSION.equals("1.20.1")) addPublicTooltipApiProbe();
