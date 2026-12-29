@@ -5385,7 +5385,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
             var shelf = this.shelves.at(x, y);
             if (shelf != null && shelf.open && scrollY != 0) {
                 int delta = scrollY < 0 ? 1 : -1;
-                if (this.shelves.provider.captures(shelf.edge, x, y)) {
+                if (this.shelves.provider.captures(shelf.edge, x, y) || this.shelves.provider.panelEntry(shelf.edge, x, y) != null) {
                     this.shelves.provider.panelScroll(x, y, scrollX, scrollY);
                 } else shelf.step(delta);
             }
@@ -12718,7 +12718,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
                 var b = s.body;
                 // Native catalogs float on the dimmed world. Only dim this shelf on the desktop.
                 g.fill(b.x(), b.y(), b.right(), b.bottom(), 0xB3000000);
-                if (s.prev.width() > 0) {
+                if (s.prev.width() > 0 && !this.shelves.provider.renderHeader(s.chrome, s, g, mx, my)) {
                     if (!access.renderControl(g, RecipeBrowserAccess.Control.PREVIOUS, s.prev.x(), s.prev.y(), s.prev.width(),
                             s.prev.has(mx, my), s.pages() == 1)) this.shelfArrow(g, s.prev, -1, 0, mx, my);
                     if (!access.renderControl(g, RecipeBrowserAccess.Control.NEXT, s.next.x(), s.next.y(), s.next.width(),
@@ -12728,7 +12728,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
                     if (this.font.width(pages) > room) pages = (s.page + 1) + "/" + s.pages();
                     if (this.font.width(pages) > room) pages = Integer.toString(s.page + 1);
                     g.centeredText(this.font, pages, (s.prev.right() + s.next.x()) / 2,
-                        s.prev.y() + (s.prev.height() - 8) / 2, 0xFFFFFFFF);
+                        s.chrome.labelY(), 0xFFFFFFFF);
                 }
                 if (!s.entries.isEmpty()) {
                     Runnable cleanup = access.beginIngredientCatalog();
@@ -12746,10 +12746,9 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
                 }
                 for (var tool : s.chrome.tools()) this.shelves.provider.render(tool, g, mx, my);
                 // Keep native headers clear. Reveal the fold button and resize edge on approach.
-                if (s.body.has(mx, my) || this.shelves.resizing == s) {
+                if (s.grip.has(mx, my) || this.shelves.resizing == s) {
                     var r = s.grip;
-                    boolean hot = r.has(mx, my) || this.shelves.resizing == s;
-                    g.fill(r.x(), r.y(), r.right(), r.bottom(), hot ? 0x66FFFFFF : 0x22FFFFFF);
+                    g.fill(r.x(), r.y(), r.right(), r.bottom(), 0x66FFFFFF);
                     var h = s.handle;
                     g.fill(h.x(), h.y(), h.right(), h.bottom(), h.has(mx, my) ? 0xFF777777 : 0xBB202020);
                     int sign = s.edge == RecipeBrowserAccess.Edge.LEFT || s.edge == RecipeBrowserAccess.Edge.TOP ? 1 : -1;

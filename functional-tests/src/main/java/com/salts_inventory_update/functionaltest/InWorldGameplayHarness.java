@@ -35820,7 +35820,7 @@ public final class InWorldGameplayHarness {
                 add("overlays-default", () -> {}, () -> selected(false) && !catalogEntries().isEmpty(),
                     () -> check("overlays-native-index", number(indexShelf(), "gridY") == 28), 6);
                 add("overlays-favorites", () -> select(true), () -> selected(true), () -> captureSearch("overlays-bookmarks", "", false), 4);
-                add("overlays-history", () -> clickBox(shelfTool("LEFT", "HISTORY")), () -> !selected(true), () -> {}, 4);
+                add("overlays-history", () -> clickBox(shelfTool("LEFT", "HISTORY")), InWorldGameplayHarness::historyDisplayed, () -> {}, 4);
                 add("overlays-switch", () -> clickBox(field(shelf("LEFT"), "handle")), () -> selected(false), () -> {}, 4);
                 return;
             }
@@ -42920,7 +42920,7 @@ public final class InWorldGameplayHarness {
             clickBox(field(shelf("LEFT"), "handle"));
             check("recipe-reveal-same-window", number(inventory,"x") == 8 && number(inventory,"y") == 72
                 && call(screen(),"windowAt",28.0,82.0) == inventory);
-            moveQaWindow(inventory, 92, 200);
+            moveQaWindow(inventory, 231, 160);
             hudPointerAt(320, 54);
         }, () -> true, () -> {}, 6);
         add("recipe-reopen", () -> {
@@ -42979,6 +42979,10 @@ public final class InWorldGameplayHarness {
                 check("recipe-emi-query-restored", "crafting table".equals(
                     com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserBridge.access().filterText()));
             }, 8);
+    }
+
+    private static boolean historyDisplayed() {
+        return (boolean) call(field(field(shelfUi(), "provider"), "history"), "isListDisplayed");
     }
 
     private static void checkShelfTools() {
@@ -43162,7 +43166,7 @@ public final class InWorldGameplayHarness {
                 clickBox(field(left, "handle"));
                 if (SCENARIO.equals("browser-jei")) {
                     clickBox(shelfTool("LEFT", "HISTORY"));
-                    check("recipe-recent-selected", number(left, "selected") == 1);
+                    check("recipe-recent-visible", historyDisplayed());
                 } else if (SCENARIO.equals("browser-emi")) {
                     check("recipe-emi-native-tools", shelfTool("LEFT", "TREE") != null && shelfTool("LEFT", "SETTINGS") != null);
                 } else check("recipe-rei-native-tools", shelfTool("RIGHT", "CRAFTABLES") != null && shelfTool("RIGHT", "SETTINGS") != null);
@@ -43181,7 +43185,15 @@ public final class InWorldGameplayHarness {
             if (SCENARIO.equals("browser-emi")) {
                 addShelfScreen("LEFT", "TREE");
                 addShelfScreen("LEFT", "SETTINGS");
-            } else if (SCENARIO.equals("browser-rei")) addShelfScreen("RIGHT", "SETTINGS");
+            } else if (SCENARIO.equals("browser-jei") && !loadedMods().containsKey("mezz_config_gui")) {
+                // In a stock JEI install the wrench offers the config folder and optional GUI in chat.
+                add("recipe-shelf-wrench", () -> clickBox(shelfTool("RIGHT", "SETTINGS")), () -> {
+                    var messages = (List<?>) field(call(mc.gui, "getChat"), "allMessages");
+                    var link = net.minecraft.network.chat.Component.translatable("jei.message.mezzConfigGui").getString();
+                    return messages.stream().anyMatch(message ->
+                        ((net.minecraft.network.chat.Component) call(message, "content")).getString().contains(link));
+                }, () -> checkSearchFooter("wrench"), 8);
+            } else addShelfScreen("RIGHT", "SETTINGS");
         }
         if (VersionInfo.MINECRAFT_VERSION.equals("1.20.1")) addPublicTooltipApiProbe();
         addRecipeBrowserTransfer();

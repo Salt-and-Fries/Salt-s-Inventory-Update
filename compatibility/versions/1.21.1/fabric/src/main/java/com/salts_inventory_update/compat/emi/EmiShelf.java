@@ -38,7 +38,7 @@ final class EmiShelf implements RecipeShelf {
         int x = edge == Edge.RIGHT ? area.right() - 2 - width : area.x() + 2;
         int y = area.y() + 2;
         var buttons = new ArrayList<Tool>();
-        buttons.add(new Tool(Action.MODE, new Box(x + 18, y, 16, 16), edge));
+        buttons.add(new Tool(Action.MODE, new Box(x + 18, y - 1, 16, 16), edge));
         int end = area.bottom() - 2;
         var search = Box.EMPTY;
         if (edge == Edge.LEFT) {
@@ -55,7 +55,7 @@ final class EmiShelf implements RecipeShelf {
             end -= 22;
         }
         return new Layout(new Box(x, y + 18, width, end - y - 18),
-            new Box(x, y, 16, 16), new Box(x + width - 16, y, 16, 16), search, buttons);
+            new Box(x, y, 16, 16), new Box(x + width - 16, y, 16, 16), y + 3, search, buttons);
     }
 
     @Override

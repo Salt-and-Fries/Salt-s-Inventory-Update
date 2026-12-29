@@ -57,7 +57,7 @@ final class ReiShelf implements RecipeShelf {
         int gridY = catalog ? y + 23 : y;
         return new Layout(new Box(x, gridY, width, bottom - gridY),
             catalog ? new Box(x, y, 16, 16) : Box.EMPTY,
-            catalog ? new Box(x + width - 16, y, 16, 16) : Box.EMPTY, search, tools);
+            catalog ? new Box(x + width - 16, y, 16, 16) : Box.EMPTY, y + 5, search, tools);
     }
 
     @Override
@@ -65,8 +65,10 @@ final class ReiShelf implements RecipeShelf {
         var b = tool.box();
         var gui = graphics.unwrap();
         if (tool.action() == Action.ADD_FAVORITE) {
-            favorites.favoritePanel.render(gui, mx, my, 0);
-            favorites.togglePanelButton.render(gui, mx, my, 0);
+            // Cloth's progress animator multiplies elapsed time by the supplied frame delta.
+            float delta = Minecraft.getInstance().getTimer().getRealtimeDeltaTicks();
+            favorites.favoritePanel.render(gui, mx, my, delta);
+            favorites.togglePanelButton.render(gui, mx, my, delta);
             return;
         }
         gui.blitSprite(b.has(mx, my) ? HOVER : BUTTON, b.x(), b.y(), 20, 20);

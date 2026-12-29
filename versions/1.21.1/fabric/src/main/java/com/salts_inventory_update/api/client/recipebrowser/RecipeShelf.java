@@ -18,7 +18,7 @@ public interface RecipeShelf {
 
     enum Action { BOOKMARKS, HISTORY, SETTINGS, MODE, TREE, ADD_FAVORITE, CRAFTABLES }
     record Tool(Action action, Box box, Edge edge) {}
-    record Layout(Box grid, Box previous, Box next, Box search, List<Tool> tools) {
+    record Layout(Box grid, Box previous, Box next, int labelY, Box search, List<Tool> tools) {
         public Tool toolAt(double x, double y) {
             for (Tool tool : tools) if (tool.box().has(x, y)) return tool;
             return null;
@@ -28,6 +28,16 @@ public interface RecipeShelf {
     /** Preferred width excludes the resize edge. Layout receives the available area without that edge. */
     int preferredWidth(int screenWidth);
     Layout layout(Edge edge, boolean catalog, Box area, boolean empty);
+    interface Paging {
+        int page();
+        int pages();
+        void step(int delta);
+    }
+
+    /** Return true when the browser drew both page controls and the counter. */
+    default boolean renderHeader(Layout layout, Paging paging, GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
+        return false;
+    }
     void render(Tool tool, GuiGraphicsExtractor graphics, int mouseX, int mouseY);
     void press(Tool tool, int button);
     Component tooltip(Tool tool);
@@ -36,6 +46,7 @@ public interface RecipeShelf {
         return browser.filteredEntries(tab);
     }
     default void searchFocused() {}
+    default RecipeBrowserEntry panelEntry(Edge edge, double x, double y) { return null; }
     default boolean captures(Edge edge, double x, double y) { return false; }
     default void panelClick(double x, double y, int button) {}
     default void panelScroll(double x, double y, double dx, double dy) {}

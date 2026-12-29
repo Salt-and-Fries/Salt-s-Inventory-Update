@@ -17,21 +17,23 @@ final class RecipeShelves {
     static final int CELL = 18, GRIP = 5, BUTTON = 16;
     private static final int HUD_SPACE = 50;
 
-    static final class Shelf {
+    static final class Shelf implements RecipeShelf.Paging {
         final Edge edge;
         final List<RecipeBrowserTab> tabs = new ArrayList<>();
         List<RecipeBrowserEntry> entries = List.of();
         boolean open;
         int requested, page, selected, initialTab;
         RecipeShelf.Layout chrome;
+        RecipeShelf provider;
         int gridX, gridY, cols, rows;
         Box body, handle, grip, prev, next;
         Shelf(Edge edge) { this.edge = edge; }
         boolean vertical() { return edge == Edge.LEFT || edge == Edge.RIGHT; }
         int extent() { return vertical() ? body.width() : body.height(); }
         int capacity() { return cols * rows; }
-        int pages() { return Math.max(1, Math.ceilDiv(entries.size(), capacity())); }
-        void step(int delta) { page = Math.floorMod(page + delta, pages()); }
+        @Override public int page() { return page; }
+        @Override public int pages() { return Math.max(1, Math.ceilDiv(entries.size(), capacity())); }
+        @Override public void step(int delta) { page = Math.floorMod(page + delta, pages()); }
         void select(RecipeBrowserTabKind kind) {
             for (int i = 0; i < tabs.size(); i++) if (tabs.get(i).kind() == kind) {
                 selected = i;
@@ -46,7 +48,7 @@ final class RecipeShelves {
         }
         @Nullable RecipeBrowserEntry entryAt(double x, double y) {
             int index = indexAt(x, y);
-            return index < 0 ? null : entries.get(index);
+            return index < 0 ? provider.panelEntry(edge, x, y) : entries.get(index);
         }
         void layout(Box bounds, RecipeShelf provider, boolean catalog) {
             int anchor = cols == 0 ? 0 : page * capacity();
@@ -61,6 +63,7 @@ final class RecipeShelves {
                 : new Box(grip.x() + grip.width() / 2 - 10, grip.y(), 20, GRIP);
             var area = new Box(body.x() + (edge == Edge.RIGHT ? GRIP : 0), body.y() + (edge == Edge.BOTTOM ? GRIP : 0),
                 body.width() - (vertical() ? GRIP : 0), body.height() - (vertical() ? 0 : GRIP));
+            this.provider = provider;
             chrome = provider.layout(edge, catalog, area, entries.isEmpty());
             prev = chrome.previous();
             next = chrome.next();
@@ -244,8 +247,7 @@ final class RecipeShelves {
         provider.press(tool, button);
         if (button == 0) {
             switch (tool.action()) {
-                case BOOKMARKS -> shelf.select(RecipeBrowserTabKind.FAVORITES);
-                case HISTORY -> shelf.select(RecipeBrowserTabKind.RECENT);
+                case HISTORY -> layout(width, height);
                 case MODE, CRAFTABLES -> shelf.page = 0;
                 default -> {}
             }
