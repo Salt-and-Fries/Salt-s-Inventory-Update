@@ -1,0 +1,22 @@
+// Both patches use a single 26.4 compilation per loader. Keep identical SDL-era
+// sources in one place. A 26.4 class at the same relative path replaces its older peer.
+subprojects { target ->
+    if (target.parent?.name != '26.4' || !(target.name in ['fabric','neoforge'])) return
+    def family = target.path.startsWith(':compatibility:') ? 'compatibility/' :
+            target.path.startsWith(':controlify:') ? 'controlify/' : ''
+    def parts = [target.name]
+    if (family == 'controlify/') parts.add('common')
+    else if (target.name == 'neoforge') parts.add('fabric')
+    target.afterEvaluate {
+        def sources = target.sourceSets.main.java
+        parts.each { part ->
+            def previous = rootProject.file("${family}versions/26.3/${part}/src/main/java")
+            def current = rootProject.file("${family}versions/26.4/${part}/src/main/java")
+            sources.srcDir(previous)
+            sources.exclude { element ->
+                !element.directory && element.file.toPath().startsWith(previous.toPath()) &&
+                        new File(current, element.path).isFile()
+            }
+        }
+    }
+}

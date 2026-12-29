@@ -1,0 +1,76 @@
+{
+  "schemaVersion": 1,
+  "id": "${mod_id}",
+  "version": "${version}",
+  "name": "${mod_name}",
+  "description": "${description}",
+  "license": "${license}",
+  "authors": [
+    "Salt"
+  ],
+  "icon": "assets/salts_inventory_update/icon.png",
+  "contact": {
+    "homepage": "https://salt-and-fries.github.io/Salt-s-Inventory-Update/",
+    "sources": "https://github.com/Salt-and-Fries/Salt-s-Inventory-Update",
+    "issues": "https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/issues",
+    "discord": "https://discord.gg/kfdE9gGGxP"
+  },
+  "accessWidener": "siu-tiny-preview.accesswidener",
+  "mixins": [
+    "salts_inventory_compat.ae2.mixins.json",
+    "salts_inventory_compat.feeding-trough.mixins.json",
+    "salts_inventory_compat.create-fly.mixins.json",
+    "salts_inventory_compat.measurements.mixins.json",
+    "salts_inventory_compat.cupboard.mixins.json",
+    "salts_inventory_compat.reviewed-native.mixins.json",
+    "salts_inventory_compat.techreborn.mixins.json"
+  ],
+  "entrypoints": {
+    "modmenu": [
+      "com.salts_inventory_update.compat.modmenu.SaltsInventoryModMenu"
+    ],
+    "jei_mod_plugin": [
+      "com.salts_inventory_update.compat.jei.SaltsJeiPlugin"
+    ],
+    "main": [
+      "com.salts_inventory_update.compat.SaltsInventoryCompatibilityFabric"
+    ],
+    "client": [
+      "com.salts_inventory_update.compat.SaltsInventoryCompatibilityFabricClient"
+    ],
+    "rei_client": [
+      "com.salts_inventory_update.compat.rei.SaltsReiClientPlugin"
+    ]
+  },
+  "custom": {
+    "modmenu": {
+      "links": {
+        "salts_inventory_update.modmenu.discord": "https://discord.gg/kfdE9gGGxP",
+        "salts_inventory_update.modmenu.api": "https://salt-and-fries.github.io/Salt-s-Inventory-Update/",
+        "salts_inventory_update.modmenu.sources": "https://github.com/Salt-and-Fries/Salt-s-Inventory-Update",
+        "salts_inventory_update.modmenu.donate": "https://www.paypal.com/donate/?business=ERE5F32WV4NWN&no_recurring=1&currency_code=USD"
+      }
+    }
+  },
+  "depends": {
+    "fabricloader": ">=${fabric_loader_version}",
+    "minecraft": ">=26.4 <=26.4.1",
+    "java": ">=${java_version}",
+    "salts_inventory_update": "=${core_version}",
+    "fabric-api": "*"
+  },
+  "suggests": {
+    "raised": ">=6.0.2",
+    "ae2": "*",
+    "jei": "*",
+    "roughlyenoughitems": "*",
+    "emi": "*",
+    "modmenu": "*",
+    "toms_storage": "*",
+    "animal_feeding_trough": "*",
+    "netherchested": "*",
+    "graveyard": "*",
+    "betterend": "*",
+    "runes": "*"
+  }
+}

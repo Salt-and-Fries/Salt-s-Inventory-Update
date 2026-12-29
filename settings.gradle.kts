@@ -74,6 +74,11 @@ prism {
         if (includeFabric("26.3")) fabric()
         neoforge()
     }
+    version("26.4") {
+        common()
+        if (includeFabric("26.4")) fabric()
+        neoforge()
+    }
     version("1.21.11") {
         common()
         if (includeFabric("1.21.11")) fabric()
@@ -120,6 +125,11 @@ prism {
             if (includeFabric("26.3")) fabric()
             neoforge()
         }
+        version("26.4") {
+            common()
+            if (includeFabric("26.4")) fabric()
+            neoforge()
+        }
     }
     mod("compatibility") {
         version("26.1.2") {
@@ -135,6 +145,11 @@ prism {
         version("26.3") {
             common()
             if (includeFabric("26.3")) fabric()
+            neoforge()
+        }
+        version("26.4") {
+            common()
+            if (includeFabric("26.4")) fabric()
             neoforge()
         }
         version("1.21.11") {
@@ -157,7 +172,7 @@ prism {
 }
 
 // Keep core project paths stable; the optional mod has its own source tree.
-for (gameVersion in listOf("1.20.1", "1.21.1", "1.21.11", "26.1.2", "26.2", "26.3")) {
+for (gameVersion in listOf("1.20.1", "1.21.1", "1.21.11", "26.1.2", "26.2", "26.3", "26.4")) {
     project(":compatibility:$gameVersion").projectDir = file("compatibility/versions/$gameVersion")
     for (loader in listOf("common", "fabric", if (gameVersion == "1.20.1") "forge" else "neoforge")) {
         if (loader == "fabric" && !includeFabric(gameVersion)) continue
@@ -167,7 +182,7 @@ for (gameVersion in listOf("1.20.1", "1.21.1", "1.21.11", "26.1.2", "26.2", "26.
 project(":compatibility").projectDir = file("compatibility")
 
 project(":controlify").projectDir = file("controlify")
-for (gameVersion in listOf("1.20.1", "1.21.1", "1.21.11", "26.1.2", "26.2", "26.3")) {
+for (gameVersion in listOf("1.20.1", "1.21.1", "1.21.11", "26.1.2", "26.2", "26.3", "26.4")) {
     project(":controlify:$gameVersion").projectDir = file("controlify/versions/$gameVersion")
     for (loader in listOf("common", "fabric", if (gameVersion == "1.20.1") "forge" else "neoforge")) {
         if (loader == "fabric" && !includeFabric(gameVersion)) continue

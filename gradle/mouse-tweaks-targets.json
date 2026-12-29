@@ -95,6 +95,22 @@
       "coordinate": "maven.modrinth:mouse-tweaks:f4tPRGDq",
       "sha512": "93e7ac34bbc15de635073722054b11fed3981e0f39954286e8a57214ce5ce007e5562882cb81cd230c8ea49970970c84548cfc598332c539777986090b090798",
       "url": "https://cdn.modrinth.com/data/aC3cM3Vq/versions/f4tPRGDq/MouseTweaks-neoforge-mc26.3-2.31.jar"
+    },
+    {
+      "minecraft": "26.4",
+      "loader": "fabric",
+      "version": "26.4-2.32-fabric",
+      "coordinate": "maven.modrinth:mouse-tweaks:pzdze2tj",
+      "sha512": "477d3fe9589d2fee884d52fb074ec4371792f96fbf0441a044afe1dbfe1379f8504f48bcd85bc5add62042819b5a7fe63c8a7b86ab786abdadbdee6b13dac3d9",
+      "url": "https://cdn.modrinth.com/data/aC3cM3Vq/versions/pzdze2tj/MouseTweaks-fabric-mc26.4-2.32.jar"
+    },
+    {
+      "minecraft": "26.4",
+      "loader": "neoforge",
+      "version": "26.4-2.32-neoforge",
+      "coordinate": "maven.modrinth:mouse-tweaks:s17Qw4xN",
+      "sha512": "a25476433a14496039ca62ff1149c6b242267f40a0ee5cd4f9e4e6db312a3548f338d1e645854319e37b5c4880c074b7a690988bf819fbf348e8c7ad7f541e4c",
+      "url": "https://cdn.modrinth.com/data/aC3cM3Vq/versions/s17Qw4xN/MouseTweaks-neoforge-mc26.4-2.32.jar"
     }
   ]
 }

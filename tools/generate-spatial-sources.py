@@ -22,7 +22,7 @@ def replace_once(source, old, new):
 def native_hud(mc, loader):
     legacy = mc == '1.20.1'
     wrapped = mc in ('1.20.1', '1.21.1', '1.21.11')
-    separate = mc in ('26.2', '26.3')
+    separate = mc in ('26.2', '26.3', '26.4')
     graphics = 'GuiGraphics' if wrapped else 'GuiGraphicsExtractor'
     hud = 'Hud' if separate else 'Gui'
     target = 'net.minecraftforge.client.gui.overlay.ForgeGui' if loader == 'forge' else hud
@@ -122,7 +122,7 @@ def generate(mc, loader, output):
     legacy = mc in ('1.20.1', '1.21.1')
     wrapped = legacy or mc == '1.21.11'
     old_camera = wrapped
-    old_screen = mc not in ('26.2', '26.3')
+    old_screen = mc not in ('26.2', '26.3', '26.4')
     sources = {}
     for path in (BASE / 'java').rglob('*.java'):
         name = path.name
@@ -131,7 +131,7 @@ def generate(mc, loader, output):
         source = path.read_text(encoding='utf-8')
         source = source.replace('Math.clamp(', 'net.minecraft.util.Mth.clamp(')
         source = source.replace('camera.getFov()', f'{PACKAGE}.SpatialPlatform.fov()')
-        if mc not in ('26.2', '26.3'):
+        if mc not in ('26.2', '26.3', '26.4'):
             source = source.replace('.gameRenderer.mainCamera()', '.gameRenderer.getMainCamera()')
         if old_screen:
             source = source.replace('mc.gui != null && mc.gui.screen()', 'mc.screen')
@@ -151,7 +151,7 @@ def generate(mc, loader, output):
             source = replace_once(source, '@WrapMethod(method = "alignWithEntity")', '@WrapMethod(method = "setup")')
             source = replace_once(source, 'float partialTick, Operation<Void> original', f'{world_type} level, net.minecraft.world.entity.Entity entity, boolean detached, boolean reverse, float partialTick, Operation<Void> original')
             source = replace_once(source, 'original.call(partialTick)', 'original.call(level,entity,detached,reverse,partialTick)')
-        if name == 'SpatialMouseMixin.java' and mc != '26.3':
+        if name == 'SpatialMouseMixin.java' and mc not in ('26.3', '26.4'):
             source = replace_once(source, 'double x, double y, double dx, double dy, Operation<Void>', 'double x, double y, Operation<Void>')
             source = replace_once(source, 'original.call(window, x, y, dx, dy)', 'original.call(window, x, y)')
         if name == 'SpatialAvatarMixin.java' and legacy:

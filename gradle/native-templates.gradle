@@ -4,7 +4,7 @@ gradle.projectsEvaluated {
     def compiles=[]
     def nativeCompiles=[]
     def nativeInputs=[]
-    ['1.20.1','1.21.1','1.21.11','26.1.2','26.2','26.3'].each { mc ->
+    ['1.20.1','1.21.1','1.21.11','26.1.2','26.2','26.3','26.4'].each { mc ->
       def loaders = root.project(":$mc").childProjects.keySet().findAll { it in ['fabric', 'forge', 'neoforge'] }
       loaders.each { loader ->
         def target=root.project(":$mc:$loader")

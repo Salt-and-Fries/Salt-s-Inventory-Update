@@ -1,0 +1,14 @@
+{
+  "pack": {
+    "description": "${description}",
+    "pack_format": 104,
+    "min_format": [
+      104,
+      0
+    ],
+    "max_format": [
+      121,
+      0
+    ]
+  }
+}

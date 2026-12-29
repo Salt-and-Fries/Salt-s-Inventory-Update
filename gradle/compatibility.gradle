@@ -13,15 +13,15 @@ subprojects { target ->
         target.sourceSets.main.java.srcDir(rootProject.file('compatibility/borderless/src/main/java'))
         target.sourceSets.main.resources.srcDir(rootProject.file('compatibility/borderless/src/main/resources'))
     }
-    if (target.name == 'fabric' && target.parent.name in ['26.1.2', '26.2', '26.3']) target.afterEvaluate {
+    if (target.name == 'fabric' && target.parent.name in ['26.1.2', '26.2', '26.3', '26.4']) target.afterEvaluate {
         target.sourceSets.main.resources.srcDir(rootProject.file('compatibility/tinymultiblocklib/src/main/resources'))
-        if (target.parent.name == '26.3') target.tasks.named('processResources').configure {
+        if (target.parent.name in ['26.3','26.4']) target.tasks.named('processResources').configure {
             filesMatching('siu-tiny-preview.accesswidener') {
                 filter { line -> line.replace('com/mojang/blaze3d/pipeline/', 'com/mojang/renderpearl/api/pipeline/') }
             }
         }
     }
-    if (target.parent.name in ['26.2', '26.3'] && target.name in ['fabric', 'neoforge']) target.afterEvaluate {
+    if (target.parent.name in ['26.2', '26.3', '26.4'] && target.name in ['fabric', 'neoforge']) target.afterEvaluate {
         target.sourceSets.main.java.srcDir(rootProject.file('compatibility/croptopia/src/main/java'))
         target.sourceSets.main.resources.srcDir(rootProject.file('compatibility/croptopia/src/main/resources'))
     }
@@ -491,13 +491,13 @@ gradle.projectsEvaluated {
 
     // NeoForm's binary-patch cache can reuse output from another loader build.
     // AE2 requires the actual selected loader ABI on these modern targets.
-    root.subprojects.findAll { it.name == 'neoforge' && it.parent?.name in ['26.2', '26.3'] }.each { target ->
+    root.subprojects.findAll { it.name == 'neoforge' && it.parent?.name in ['26.2', '26.3', '26.4'] }.each { target ->
         target.tasks.matching { it.name == 'createMinecraftArtifacts' }.configureEach { enableCache.set(false) }
     }
 
     // NeoForm 26.2/26.3's published sources fail recompilation at HolderSet.emptyNamed.
     // Use MDG's supported binary-patch artifact task for this target, without requiring CI=true.
-    root.subprojects.findAll { it.parent?.name in ['26.2', '26.3'] }.each { target ->
+    root.subprojects.findAll { it.parent?.name in ['26.2', '26.3', '26.4'] }.each { target ->
         target.tasks.matching { it.name == 'createMinecraftArtifacts' }.configureEach {
             if (target.name == 'neoforge') enableCache.set(false)
             disableRecompilation.set(true)
@@ -532,6 +532,7 @@ gradle.projectsEvaluated {
         '1.21.11:neoforge': [artifact:'curios-neoforge', version:'14.0.0+1.21.11'],
         '26.1.2:neoforge': [artifact:'curios-neoforge', version:'15.0.0+26.1.2'],
         '26.2:neoforge': [artifact:'curios-neoforge', version:'16.0.0+26.2'],
+        '26.4:neoforge': [artifact:'curios-neoforge', version:'18.0.0-beta.2+26.4'],
         '26.3:neoforge': [artifact:'curios-neoforge', version:'17.0.0-beta.3+26.3']
     ]
 
@@ -547,7 +548,7 @@ gradle.projectsEvaluated {
             extension.sourceSets.main.java.srcDir(root.file("compatibility/regions/src/${extension.name}/java"))
         }
         if (extension.parent.name == '1.20.1' || (extension.name == 'fabric' &&
-                extension.parent.name in ['26.1.2', '26.2', '26.3'])) {
+                extension.parent.name in ['26.1.2', '26.2', '26.3', '26.4'])) {
             extension.sourceSets.main.java.srcDir(root.file('compatibility/cupboard/src/main/java'))
             extension.sourceSets.main.resources.srcDir(root.file('compatibility/cupboard/src/main/resources'))
             extension.sourceSets.main.java.srcDir(root.file("compatibility/cupboard/src/${extension.name}/java"))
@@ -616,11 +617,11 @@ gradle.projectsEvaluated {
             extension.dependencies.add('compileOnly', "curse.maven:modern-dynamics-552758:${flowFile}") { transitive = false }
         }
         extension.sourceSets.test.java.srcDir(root.file('compatibility/shared/src/test/java'))
-        if (extension.parent.name in ['1.21.1', '26.1.2', '26.2', '26.3'])
+        if (extension.parent.name in ['1.21.1', '26.1.2', '26.2', '26.3', '26.4'])
             extension.sourceSets.main.java.srcDir(root.file('compatibility/carving/src/main/java'))
         if (extension.parent.name in ['1.21.1', '1.21.11'])
             extension.sourceSets.main.java.srcDir(root.file('compatibility/rftools/src/grid-1.21/java'))
-        if (extension.parent.name in ['26.1.2', '26.2', '26.3']) {
+        if (extension.parent.name in ['26.1.2', '26.2', '26.3', '26.4']) {
             extension.sourceSets.main.java.srcDir(root.file('compatibility/additional-lights/src/main/java'))
             extension.sourceSets.main.java.srcDir(root.file('compatibility/carving/src/modern/java'))
             extension.sourceSets.main.java.srcDir(root.file('compatibility/rftools/src/modern/java'))
@@ -631,7 +632,7 @@ gradle.projectsEvaluated {
         } else if (extension.parent.name in ['1.20.1', '1.21.1']) {
             extension.sourceSets.main.java.srcDir(root.file('compatibility/rftools/src/legacy/java'))
         }
-        if (extension.name == 'neoforge' && extension.parent.name in ['1.21.1', '26.1.2', '26.3']) {
+        if (extension.name == 'neoforge' && extension.parent.name in ['1.21.1', '26.1.2', '26.3', '26.4']) {
             extension.sourceSets.main.java.srcDir(root.file('compatibility/neovitae/src/main/java'))
             extension.sourceSets.main.resources.srcDir(root.file('compatibility/neovitae/src/main/resources'))
         }
@@ -641,7 +642,7 @@ gradle.projectsEvaluated {
         extension.sourceSets.main.java.srcDir(root.file("compatibility/corelib/${coreLibRenderer}/src/main/java"))
         if (extension.parent.name in ['1.20.1', '1.21.1'])
             extension.sourceSets.main.java.srcDir(root.file('compatibility/mob-grinding-utils/src/main/java'))
-        if (extension.parent.name in ['1.21.1', '26.1.2', '26.2', '26.3'])
+        if (extension.parent.name in ['1.21.1', '26.1.2', '26.2', '26.3', '26.4'])
             extension.sourceSets.main.java.srcDir(root.file('compatibility/theurgy/src/main/java'))
         if (extension.name == 'neoforge' && extension.parent.name in ['26.1.2', '26.2']) {
             extension.sourceSets.main.java.srcDir(root.file('compatibility/theurgy/src/neoforge/java'))
@@ -680,7 +681,7 @@ gradle.projectsEvaluated {
         }
         if (extension.parent.name in ['1.20.1', '1.21.1'])
             extension.sourceSets.main.java.srcDir(root.file('compatibility/myths/src/legacy/java'))
-        if (extension.parent.name in ['1.20.1', '1.21.1', '26.1.2', '26.3']) {
+        if (extension.parent.name in ['1.20.1', '1.21.1', '26.1.2', '26.3', '26.4']) {
             extension.sourceSets.main.java.srcDir(root.file('compatibility/forcecraft/src/main/java'))
             def forceApi = extension.parent.name.startsWith('26.') ? 'modern' : 'legacy'
             extension.sourceSets.main.java.srcDir(root.file("compatibility/forcecraft/src/${forceApi}/java"))
@@ -759,7 +760,7 @@ gradle.projectsEvaluated {
             extension.sourceSets.test.java.srcDir(root.file('compatibility/titanium/src/layout/java'))
             extension.sourceSets.test.java.srcDir(root.file('compatibility/functional-storage/src/layout/java'))
         }
-        def craftingStations = extension.parent.name in ['1.20.1', '1.21.1', '26.1.2', '26.3']
+        def craftingStations = extension.parent.name in ['1.20.1', '1.21.1', '26.1.2', '26.3', '26.4']
         if (craftingStations) {
             extension.sourceSets.main.java.srcDir(root.file('compatibility/stations/src/main/java'))
             extension.sourceSets.test.java.srcDir(root.file('compatibility/stations/src/test/java'))
@@ -962,7 +963,7 @@ gradle.projectsEvaluated {
             extension.dependencies.add('compileOnly', "curse.maven:thaumaturge-1628024:${thaumaturge}") { transitive = false }
         }
         def storageTank = (extension.name == 'forge' && extension.parent.name == '1.20.1') ||
-            (extension.name == 'neoforge' && extension.parent.name in ['1.21.1', '26.1.2', '26.2', '26.3'])
+            (extension.name == 'neoforge' && extension.parent.name in ['1.21.1', '26.1.2', '26.2', '26.3', '26.4'])
         def mobileStorage = storageTank || (extension.name == 'neoforge' && extension.parent.name == '1.21.11')
         def legacyInput = extension.parent.name in ['1.20.1', '1.21.1']
         def input = legacyInput ? 'legacy' : 'modern'
@@ -995,7 +996,7 @@ gradle.projectsEvaluated {
             extension.sourceSets.main.java.srcDir(root.file('compatibility/sophisticated-tank/src/main/java'))
             extension.sourceSets.test.java.srcDir(root.file('compatibility/sophisticated-tank/src/test/java'))
         }
-        def modernNeoForge = extension.name == 'neoforge' && extension.parent.name in ['26.1.2', '26.2', '26.3']
+        def modernNeoForge = extension.name == 'neoforge' && extension.parent.name in ['26.1.2', '26.2', '26.3', '26.4']
         if (modernNeoForge) {
             extension.sourceSets.main.java.srcDir(root.file('compatibility/sophisticated-mobile/src/modern/java'))
             extension.sourceSets.test.java.srcDir(root.file('compatibility/sophisticated-mobile/src/modernTest/java'))
@@ -1192,9 +1193,9 @@ gradle.projectsEvaluated {
             extension.sourceSets.main.java.srcDir(root.file('compatibility/ae2/addons/src/main/java'))
         if (ae2ModernAddons)
             extension.sourceSets.main.java.srcDir(root.file('compatibility/ae2/modern-neoforge/src/main/java'))
-        if (extension.name == 'neoforge' && extension.parent.name in ['26.1.2', '26.2', '26.3'])
+        if (extension.name == 'neoforge' && extension.parent.name in ['26.1.2', '26.2', '26.3', '26.4'])
             extension.sourceSets.main.java.srcDir(root.file('compatibility/ae2/modern-wireless/src/main/java'))
-        def ae2NativeSource = root.file("compatibility/ae2/versions/${extension.parent.name}/${extension.name}/src/main/java")
+        def ae2NativeSource = root.file("compatibility/ae2/versions/${extension.parent.name == '26.4' ? '26.3' : extension.parent.name}/${extension.name}/src/main/java")
         if (ae2NativeSource.isDirectory()) {
             extension.sourceSets.main.java.srcDir(ae2NativeSource)
             if (extension.name == 'neoforge')
@@ -1204,7 +1205,7 @@ gradle.projectsEvaluated {
         if (ae2VersionSource.isDirectory()) extension.sourceSets.main.java.srcDir(ae2VersionSource)
         def ae2VersionResources = root.file("compatibility/ae2/versions/${extension.parent.name}/common/src/main/resources")
         if (ae2VersionResources.isDirectory()) extension.sourceSets.main.resources.srcDir(ae2VersionResources)
-        def ae2NativeResources = root.file("compatibility/ae2/versions/${extension.parent.name}/${extension.name}/src/main/resources")
+        def ae2NativeResources = root.file("compatibility/ae2/versions/${extension.parent.name == '26.4' ? '26.3' : extension.parent.name}/${extension.name}/src/main/resources")
         if (ae2NativeResources.isDirectory()) extension.sourceSets.main.resources.srcDir(ae2NativeResources)
         def ae2NativeTests = root.file("compatibility/ae2/versions/${extension.parent.name}/${extension.name}/src/test/java")
         def atlasQa = root.providers.gradleProperty('includeAe2AtlasQa').map { it.toBoolean() }.getOrElse(false)

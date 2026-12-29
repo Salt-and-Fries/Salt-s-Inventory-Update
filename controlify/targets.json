@@ -243,6 +243,44 @@
         "sha512": "4f94b08706825c0e5f8413a68783355d60bd3da7b6526c817caad997147db6eae42f187c7f14a0242941a7ceec9d69396978e154342f6c9d55862258b0afbfa8"
       },
       "native_forge_port": false
+    },
+    {
+      "minecraft": "26.4",
+      "loader": "fabric",
+      "controller": {
+        "project": "controlify",
+        "version_id": "1u3hz6Zk",
+        "version": "4.1.0+mc26.4",
+        "url": "https://cdn.modrinth.com/data/DOUdJVEm/versions/1u3hz6Zk/controlify-4.1.0%2Bmc26.4-universal.jar",
+        "sha512": "514f415c799d41999d58b069d295296fa26ca71ba6eb4a37a3d8c6b38782d634b133e876d967197a51e1fa5097fd5f3255494a41f9cefaa99fae58d66ea9b618"
+      },
+      "yacl": {
+        "project": "yacl",
+        "version_id": "f3Fh91cl",
+        "version": "3.9.12+26.4-fabric",
+        "url": "https://cdn.modrinth.com/data/1eAoo2KR/versions/f3Fh91cl/yet_another_config_lib_v3-3.9.12%2B26.4-fabric.jar",
+        "sha512": "f2e93bae197fcdc392d6a1f85e72b1d99f95292931cd453c1194e177330f74423f38e19b8440c9dfcf344402517612c7ba462542ddbfe29cb3026a7e1b423675"
+      },
+      "native_forge_port": false
+    },
+    {
+      "minecraft": "26.4",
+      "loader": "neoforge",
+      "controller": {
+        "project": "controlify",
+        "version_id": "1u3hz6Zk",
+        "version": "4.1.0+mc26.4",
+        "url": "https://cdn.modrinth.com/data/DOUdJVEm/versions/1u3hz6Zk/controlify-4.1.0%2Bmc26.4-universal.jar",
+        "sha512": "514f415c799d41999d58b069d295296fa26ca71ba6eb4a37a3d8c6b38782d634b133e876d967197a51e1fa5097fd5f3255494a41f9cefaa99fae58d66ea9b618"
+      },
+      "yacl": {
+        "project": "yacl",
+        "version_id": "RtfTksv4",
+        "version": "3.9.12+26.4-neoforge",
+        "url": "https://cdn.modrinth.com/data/1eAoo2KR/versions/RtfTksv4/yet_another_config_lib_v3-3.9.12%2B26.4-neoforge.jar",
+        "sha512": "4db48ac649db718f94dec990c16035a0f3a1dcbddf485e3d6f9baaa7fcaea9610d879f8b47fb1f4a8af90999475eaa2786ec4359dce7e0ad6c4c66134f0e7b8c"
+      },
+      "native_forge_port": false
     }
   ]
 }

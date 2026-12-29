@@ -301,6 +301,37 @@
           "dependency_type": "required"
         }
       ]
+    },
+    {
+      "minecraft": "26.4",
+      "loader": "fabric",
+      "version": "1.13.3-fabric+26.4",
+      "version_id": "fX7CLSKC",
+      "project_id": "zLBn2IE4",
+      "coordinate": "maven.modrinth:spatial-gui:fX7CLSKC",
+      "url": "https://cdn.modrinth.com/data/zLBn2IE4/versions/fX7CLSKC/spatial-gui-1.13.3%2B26.4-fabric.jar",
+      "filename": "spatial-gui-1.13.3+26.4-fabric.jar",
+      "sha512": "46821bfd30928d9adafd81f35bad84b56b3f87d24a7d44464418c85aacb0839bc5c75fd40c06cf685b7ec036c357be505835b4aba8bb8c5b022a1a554547cd44",
+      "dependencies": [
+        {
+          "version_id": null,
+          "project_id": "1eAoo2KR",
+          "file_name": null,
+          "dependency_type": "required"
+        },
+        {
+          "version_id": null,
+          "project_id": "mOgUt4GM",
+          "file_name": null,
+          "dependency_type": "required"
+        },
+        {
+          "version_id": null,
+          "project_id": "P7dR8mSH",
+          "file_name": null,
+          "dependency_type": "required"
+        }
+      ]
     }
   ]
 }

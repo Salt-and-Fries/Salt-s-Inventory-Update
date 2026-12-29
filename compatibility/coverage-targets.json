@@ -4782,6 +4782,543 @@
       "qa_runtime": {
         "neoforge": "26.3.0.76"
       }
+    },
+    {
+      "minecraft": "26.4",
+      "loader": "fabric",
+      "integrations": {
+        "ae2": {
+          "project": "ae2",
+          "project_id": "XxWD5pD3",
+          "versions_api": "https://api.modrinth.com/v2/project/ae2/version",
+          "available": false,
+          "reason": "No published upstream release lists this Minecraft version and loader."
+        },
+        "toms-storage": {
+          "project": "toms-storage",
+          "project_id": "XZNI4Cpy",
+          "versions_api": "https://api.modrinth.com/v2/project/toms-storage/version",
+          "available": true,
+          "version": "26.4-2.13.1-fabric",
+          "version_id": "HEeWt7Cf",
+          "filename": "toms_storage_fabric-26.4-2.13.1.jar",
+          "download_url": "https://cdn.modrinth.com/data/XZNI4Cpy/versions/HEeWt7Cf/toms_storage_fabric-26.4-2.13.1.jar",
+          "sha512": "3190f2dd6f1580b1dc77849a9e59f2236b575e3972fe49277b1b95d57558843f692c41ea1125b5851ec07ce0c22f515d2e8a29e259837b718c393ce9e3cc9c2a",
+          "dependencies": [
+            {
+              "version_id": null,
+              "project_id": "tagwiZkJ",
+              "file_name": null,
+              "dependency_type": "optional"
+            },
+            {
+              "version_id": null,
+              "project_id": "Orvt0mRa",
+              "file_name": null,
+              "dependency_type": "optional"
+            },
+            {
+              "version_id": null,
+              "project_id": "nfn13YXA",
+              "file_name": null,
+              "dependency_type": "optional"
+            },
+            {
+              "version_id": null,
+              "project_id": "u6dRKJwZ",
+              "file_name": null,
+              "dependency_type": "optional"
+            },
+            {
+              "version_id": null,
+              "project_id": "fRiHVvU7",
+              "file_name": null,
+              "dependency_type": "optional"
+            },
+            {
+              "version_id": null,
+              "project_id": "5aaWibi9",
+              "file_name": null,
+              "dependency_type": "optional"
+            },
+            {
+              "version_id": null,
+              "project_id": "9s6osm5g",
+              "file_name": null,
+              "dependency_type": "embedded"
+            }
+          ]
+        },
+        "jei": {
+          "project": "jei",
+          "project_id": "u6dRKJwZ",
+          "versions_api": "https://api.modrinth.com/v2/project/jei/version",
+          "available": true,
+          "version": "32.5.0.18",
+          "version_id": "91ezNmj9",
+          "filename": "jei-26.4.1-fabric-32.5.0.18.jar",
+          "download_url": "https://cdn.modrinth.com/data/u6dRKJwZ/versions/91ezNmj9/jei-26.4.1-fabric-32.5.0.18.jar",
+          "sha512": "1809a439b8958c1a2c0d47a4804c2e36e8942bc59bf38780b9ed7709b92aea72e3542d6d29e824dd5f9e62f3b927f5d778d306ee71cad77cd8cefc31604ce6fc",
+          "dependencies": [
+            {
+              "version_id": null,
+              "project_id": "BOHUKqOz",
+              "file_name": null,
+              "dependency_type": "optional"
+            },
+            {
+              "version_id": null,
+              "project_id": "7tEfOcA7",
+              "file_name": null,
+              "dependency_type": "required"
+            }
+          ]
+        },
+        "rei": {
+          "project": "rei",
+          "project_id": "nfn13YXA",
+          "versions_api": "https://api.modrinth.com/v2/project/rei/version",
+          "available": true,
+          "version": "26.4.827+fabric",
+          "version_id": "xV4m3YdH",
+          "filename": "RoughlyEnoughItems-26.4.827.jar",
+          "download_url": "https://cdn.modrinth.com/data/nfn13YXA/versions/xV4m3YdH/RoughlyEnoughItems-26.4.827.jar",
+          "sha512": "3074595d940016fd64d1728fb32ed447cfc6b518f98c66a72032dd83c548c152f70e40d0a9d9f663442b8346686e4d38903f4e05607d223b23774eb5f0308dae",
+          "dependencies": [
+            {
+              "version_id": null,
+              "project_id": "P7dR8mSH",
+              "file_name": null,
+              "dependency_type": "required"
+            },
+            {
+              "version_id": null,
+              "project_id": "lhGA9TYQ",
+              "file_name": null,
+              "dependency_type": "required"
+            },
+            {
+              "version_id": null,
+              "project_id": "9s6osm5g",
+              "file_name": null,
+              "dependency_type": "required"
+            }
+          ]
+        },
+        "emi": {
+          "project": "emi",
+          "project_id": "fRiHVvU7",
+          "versions_api": "https://api.modrinth.com/v2/project/emi/version",
+          "available": false,
+          "reason": "No published upstream release lists this Minecraft version and loader."
+        },
+        "modmenu": {
+          "project": "modmenu",
+          "project_id": "mOgUt4GM",
+          "versions_api": "https://api.modrinth.com/v2/project/modmenu/version",
+          "available": true,
+          "version": "22.0.0-rc.3",
+          "version_id": "YGfRZrvk",
+          "filename": "modmenu-22.0.0-rc.3.jar",
+          "download_url": "https://cdn.modrinth.com/data/mOgUt4GM/versions/YGfRZrvk/modmenu-22.0.0-rc.3.jar",
+          "sha512": "98e752119c77a9bc2ff455edfff0c011ca7de94f3fc3121fb9cd397addb920d5d5196b64cd2d37f9ee87df4fa59a515b80ae58b7aa1a97e63554ce49b36e9db3",
+          "dependencies": [
+            {
+              "version_id": null,
+              "project_id": "eXts2L7r",
+              "file_name": null,
+              "dependency_type": "required"
+            },
+            {
+              "version_id": null,
+              "project_id": "P7dR8mSH",
+              "file_name": null,
+              "dependency_type": "required"
+            }
+          ]
+        },
+        "sophisticated-core": {
+          "project": "sophisticated-core-unofficial-fabric-port",
+          "project_id": "9jxwkYQL",
+          "versions_api": "https://api.modrinth.com/v2/project/sophisticated-core-unofficial-fabric-port/version",
+          "available": false,
+          "reason": "No published upstream release lists this Minecraft version and loader."
+        },
+        "sophisticated-backpacks": {
+          "project": "sophisticated-backpacks-unoffical-fabric-port",
+          "project_id": "ouNrBQtq",
+          "versions_api": "https://api.modrinth.com/v2/project/sophisticated-backpacks-unoffical-fabric-port/version",
+          "available": false,
+          "reason": "No published upstream release lists this Minecraft version and loader."
+        },
+        "sophisticated-storage": {
+          "project": "sophisticated-storage-unofficial-fabric-port",
+          "project_id": "iHtpVwJL",
+          "versions_api": "https://api.modrinth.com/v2/project/sophisticated-storage-unofficial-fabric-port/version",
+          "available": false,
+          "reason": "No published upstream release lists this Minecraft version and loader."
+        },
+        "raised": {
+          "project": "raised",
+          "project_id": "nCQRBEiR",
+          "versions_api": "https://api.modrinth.com/v2/project/raised/version",
+          "available": true,
+          "version": "Fabric-26.4-6.0.3",
+          "version_id": "JFPfHp3c",
+          "filename": "raised-fabric-26.4-6.0.3.jar",
+          "download_url": "https://cdn.modrinth.com/data/nCQRBEiR/versions/JFPfHp3c/raised-fabric-26.4-6.0.3.jar",
+          "sha512": "a1b10dfcee73e2c013af6fc3824c40e48ce774e9b829c016f4a070e7fc1af4497b5e5651c00cb3af520e78381e70315a38aa9c7420a58803cee5ab3d68c0ea42",
+          "dependencies": [
+            {
+              "version_id": null,
+              "project_id": "P7dR8mSH",
+              "file_name": null,
+              "dependency_type": "required"
+            }
+          ]
+        },
+        "curios": {
+          "project": "curios",
+          "project_id": "vvuO3ImH",
+          "versions_api": "https://api.modrinth.com/v2/project/curios/version",
+          "available": false,
+          "reason": "No published upstream release lists this Minecraft version and loader."
+        },
+        "ironchests": {
+          "project": "ironchests",
+          "project_id": "n2de3t2z",
+          "versions_api": "https://api.modrinth.com/v2/project/n2de3t2z/version",
+          "available": false,
+          "reason": "No published upstream release lists this Minecraft version and loader."
+        },
+        "animal_feeding_trough": {
+          "project": "animal_feeding_trough",
+          "project_id": "bRFWnJ87",
+          "versions_api": "https://api.modrinth.com/v2/project/bRFWnJ87/version",
+          "available": false,
+          "reason": "No published upstream release lists this Minecraft version and loader."
+        },
+        "oxidized": {
+          "project": "oxidized",
+          "project_id": "wOZRkmgG",
+          "versions_api": "https://api.modrinth.com/v2/project/wOZRkmgG/version",
+          "available": false,
+          "reason": "No published upstream release lists this Minecraft version and loader."
+        },
+        "brick_and_mortar": {
+          "project": "brick-and-mortar",
+          "project_id": "ntRJD9NS",
+          "versions_api": "https://api.modrinth.com/v2/project/ntRJD9NS/version",
+          "available": false,
+          "reason": "No published upstream release lists this Minecraft version and loader."
+        },
+        "expandeddelight": {
+          "project": "expanded-delight",
+          "project_id": "e9V6wFcR",
+          "versions_api": "https://api.modrinth.com/v2/project/e9V6wFcR/version",
+          "available": false,
+          "reason": "No published upstream release lists this Minecraft version and loader."
+        },
+        "crabbersdelight": {
+          "project": "crabbers-delight",
+          "project_id": "gBGdVBJy",
+          "versions_api": "https://api.modrinth.com/v2/project/gBGdVBJy/version",
+          "available": false,
+          "reason": "No published upstream release lists this Minecraft version and loader."
+        },
+        "netherchested": {
+          "project": "nether-chested",
+          "project_id": "bHJp2GRg",
+          "versions_api": "https://api.modrinth.com/v2/project/bHJp2GRg/version",
+          "available": true,
+          "version": "26.4.1",
+          "version_id": "XohBkJCk",
+          "filename": "netherchested-v26.4.1-mc26.4.x+fabric.jar",
+          "download_url": "https://cdn.modrinth.com/data/bHJp2GRg/versions/XohBkJCk/netherchested-v26.4.1-mc26.4.x%2Bfabric.jar",
+          "sha512": "350cf9e67017b88c83ed8897a9543dab7e90939a0682188ef47923f77a8aac7b2f71dd6bea5aa2c2b899e0683d9cc1d510261fca71c812df00378d15b0fa1045",
+          "dependencies": [
+            {
+              "version_id": null,
+              "project_id": "ohNO6lps",
+              "file_name": null,
+              "dependency_type": "required"
+            },
+            {
+              "version_id": null,
+              "project_id": "QAGBst4M",
+              "file_name": null,
+              "dependency_type": "required"
+            },
+            {
+              "version_id": null,
+              "project_id": "P7dR8mSH",
+              "file_name": null,
+              "dependency_type": "required"
+            }
+          ]
+        },
+        "inmis": {
+          "project": "inmis",
+          "project_id": "I0UYcPa0",
+          "versions_api": "https://api.modrinth.com/v2/project/I0UYcPa0/version",
+          "available": false,
+          "reason": "No published upstream release lists this Minecraft version and loader."
+        },
+        "ae2-wireless-terminals": {
+          "project": "applied-energistics-2-wireless-terminals",
+          "project_id": "pNabrMMw",
+          "versions_api": "https://api.modrinth.com/v2/project/pNabrMMw/version",
+          "available": false,
+          "reason": "No published upstream release lists this Minecraft version and loader."
+        }
+      },
+      "qa_runtime": {
+        "fabric_loader": "0.20.1",
+        "fabric_api": "0.170.1+26.4.1"
+      }
+    },
+    {
+      "minecraft": "26.4",
+      "loader": "neoforge",
+      "integrations": {
+        "ae2": {
+          "project": "ae2",
+          "project_id": "XxWD5pD3",
+          "versions_api": "https://api.modrinth.com/v2/project/ae2/version",
+          "available": false,
+          "reason": "No published upstream release lists this Minecraft version and loader."
+        },
+        "toms-storage": {
+          "project": "toms-storage",
+          "project_id": "XZNI4Cpy",
+          "versions_api": "https://api.modrinth.com/v2/project/toms-storage/version",
+          "available": true,
+          "version": "26.4-2.13.0",
+          "version_id": "fN3TfJQN",
+          "filename": "toms_storage-26.4-2.13.0.jar",
+          "download_url": "https://cdn.modrinth.com/data/XZNI4Cpy/versions/fN3TfJQN/toms_storage-26.4-2.13.0.jar",
+          "sha512": "a956ad3cbc5a376168a0c3239c3af0c68ad2758cf0a67d4e6185828c9f361aea290b746cf76868d1c8b0d654f9196ccfd77dcefed995ce912cd90a1ba86574a4",
+          "dependencies": [
+            {
+              "version_id": null,
+              "project_id": "tagwiZkJ",
+              "file_name": null,
+              "dependency_type": "optional"
+            },
+            {
+              "version_id": null,
+              "project_id": "fRiHVvU7",
+              "file_name": null,
+              "dependency_type": "optional"
+            },
+            {
+              "version_id": null,
+              "project_id": "hMlaZH8f",
+              "file_name": null,
+              "dependency_type": "optional"
+            },
+            {
+              "version_id": null,
+              "project_id": "nfn13YXA",
+              "file_name": null,
+              "dependency_type": "optional"
+            },
+            {
+              "version_id": null,
+              "project_id": "u6dRKJwZ",
+              "file_name": null,
+              "dependency_type": "optional"
+            }
+          ]
+        },
+        "jei": {
+          "project": "jei",
+          "project_id": "u6dRKJwZ",
+          "versions_api": "https://api.modrinth.com/v2/project/jei/version",
+          "available": true,
+          "version": "32.5.0.18",
+          "version_id": "dxwMsmOi",
+          "filename": "jei-26.4.1-neoforge-32.5.0.18.jar",
+          "download_url": "https://cdn.modrinth.com/data/u6dRKJwZ/versions/dxwMsmOi/jei-26.4.1-neoforge-32.5.0.18.jar",
+          "sha512": "666b56c414d6dfa06b593bc3141be277be05de0260a4d8d3d35fbb82e301093348edd2a556b77990b34674acd8d84822b7fec1ea672f200a33db4de0a515e2b6",
+          "dependencies": [
+            {
+              "version_id": null,
+              "project_id": "7tEfOcA7",
+              "file_name": null,
+              "dependency_type": "required"
+            },
+            {
+              "version_id": null,
+              "project_id": "BOHUKqOz",
+              "file_name": null,
+              "dependency_type": "optional"
+            }
+          ]
+        },
+        "rei": {
+          "project": "rei",
+          "project_id": "nfn13YXA",
+          "versions_api": "https://api.modrinth.com/v2/project/rei/version",
+          "available": true,
+          "version": "26.4.827+neoforge",
+          "version_id": "sqdaRdMs",
+          "filename": "RoughlyEnoughItems-26.4.827.jar",
+          "download_url": "https://cdn.modrinth.com/data/nfn13YXA/versions/sqdaRdMs/RoughlyEnoughItems-26.4.827.jar",
+          "sha512": "6f11550fc4f2b82fd60281e06b8ed5cd8805c4e3915ab1d2eaa7275684a64fb5f496a8893d952f04634d5a4da2748ce0a05cfc4cd7d10230d24497791d6a7402",
+          "dependencies": [
+            {
+              "version_id": null,
+              "project_id": "9s6osm5g",
+              "file_name": null,
+              "dependency_type": "required"
+            },
+            {
+              "version_id": null,
+              "project_id": "lhGA9TYQ",
+              "file_name": null,
+              "dependency_type": "required"
+            }
+          ]
+        },
+        "emi": {
+          "project": "emi",
+          "project_id": "fRiHVvU7",
+          "versions_api": "https://api.modrinth.com/v2/project/emi/version",
+          "available": false,
+          "reason": "No published upstream release lists this Minecraft version and loader."
+        },
+        "modmenu": {
+          "project": "modmenu",
+          "project_id": "mOgUt4GM",
+          "versions_api": "https://api.modrinth.com/v2/project/modmenu/version",
+          "available": false,
+          "reason": "No published upstream release lists this Minecraft version and loader."
+        },
+        "sophisticated-core": {
+          "project": "sophisticated-core",
+          "project_id": "nmoqTijg",
+          "versions_api": "https://api.modrinth.com/v2/project/sophisticated-core/version",
+          "available": false,
+          "reason": "No published upstream release lists this Minecraft version and loader."
+        },
+        "sophisticated-backpacks": {
+          "project": "sophisticated-backpacks",
+          "project_id": "TyCTlI4b",
+          "versions_api": "https://api.modrinth.com/v2/project/sophisticated-backpacks/version",
+          "available": false,
+          "reason": "No published upstream release lists this Minecraft version and loader."
+        },
+        "sophisticated-storage": {
+          "project": "sophisticated-storage",
+          "project_id": "hMlaZH8f",
+          "versions_api": "https://api.modrinth.com/v2/project/sophisticated-storage/version",
+          "available": false,
+          "reason": "No published upstream release lists this Minecraft version and loader."
+        },
+        "raised": {
+          "project": "raised",
+          "project_id": "nCQRBEiR",
+          "versions_api": "https://api.modrinth.com/v2/project/raised/version",
+          "available": true,
+          "version": "NeoForge-26.4-6.0.3",
+          "version_id": "fHFhJ512",
+          "filename": "raised-neoforge-26.4-6.0.3.jar",
+          "download_url": "https://cdn.modrinth.com/data/nCQRBEiR/versions/fHFhJ512/raised-neoforge-26.4-6.0.3.jar",
+          "sha512": "4fe0a1c51f940a75aa5286161490bab3ed1f586875c28f8f32ae69fb1cd90f9a67270b34d2a3abd5ebcf95b171e8952428c16e18f98cb896186d800b0980aa96",
+          "dependencies": []
+        },
+        "curios": {
+          "project": "curios",
+          "project_id": "vvuO3ImH",
+          "versions_api": "https://api.modrinth.com/v2/project/curios/version",
+          "available": true,
+          "version": "18.0.0-beta.2+26.4",
+          "version_id": "kSx3HRFK",
+          "filename": "curios-neoforge-18.0.0-beta.2+26.4.jar",
+          "download_url": "https://cdn.modrinth.com/data/vvuO3ImH/versions/kSx3HRFK/curios-neoforge-18.0.0-beta.2%2B26.4.jar",
+          "sha512": "29025c0d1fed83b63c4675886d1d6add59fd37c4f2b6ce28ec641d3c859946ac502d0fa97771d328e6b8dc74bc55e19cf8ae969b34e3dd546f519ad11873b96d",
+          "dependencies": []
+        },
+        "ironchests": {
+          "project": "ironchests",
+          "project_id": "n2de3t2z",
+          "versions_api": "https://api.modrinth.com/v2/project/n2de3t2z/version",
+          "available": false,
+          "reason": "No published upstream release lists this Minecraft version and loader."
+        },
+        "animal_feeding_trough": {
+          "project": "animal_feeding_trough",
+          "project_id": "bRFWnJ87",
+          "versions_api": "https://api.modrinth.com/v2/project/bRFWnJ87/version",
+          "available": false,
+          "reason": "No published upstream release lists this Minecraft version and loader."
+        },
+        "oxidized": {
+          "project": "oxidized",
+          "project_id": "wOZRkmgG",
+          "versions_api": "https://api.modrinth.com/v2/project/wOZRkmgG/version",
+          "available": false,
+          "reason": "No published upstream release lists this Minecraft version and loader."
+        },
+        "brick_and_mortar": {
+          "project": "brick-and-mortar",
+          "project_id": "ntRJD9NS",
+          "versions_api": "https://api.modrinth.com/v2/project/ntRJD9NS/version",
+          "available": false,
+          "reason": "No published upstream release lists this Minecraft version and loader."
+        },
+        "expandeddelight": {
+          "project": "expanded-delight",
+          "project_id": "e9V6wFcR",
+          "versions_api": "https://api.modrinth.com/v2/project/e9V6wFcR/version",
+          "available": false,
+          "reason": "No published upstream release lists this Minecraft version and loader."
+        },
+        "crabbersdelight": {
+          "project": "crabbers-delight",
+          "project_id": "gBGdVBJy",
+          "versions_api": "https://api.modrinth.com/v2/project/gBGdVBJy/version",
+          "available": false,
+          "reason": "No published upstream release lists this Minecraft version and loader."
+        },
+        "netherchested": {
+          "project": "nether-chested",
+          "project_id": "bHJp2GRg",
+          "versions_api": "https://api.modrinth.com/v2/project/bHJp2GRg/version",
+          "available": true,
+          "version": "26.4.1",
+          "version_id": "leGXm7EZ",
+          "filename": "netherchested-v26.4.1-mc26.4.x+neoforge.jar",
+          "download_url": "https://cdn.modrinth.com/data/bHJp2GRg/versions/leGXm7EZ/netherchested-v26.4.1-mc26.4.x%2Bneoforge.jar",
+          "sha512": "8d728703bab7dffd81dc62dc1b3ce3bf5ddee64773d5d0d6fddedad30833fefc0d93b7c9249ed54ed3279c463536ef1308db3ec1d7af8ea4ee6f19b64ec1e613",
+          "dependencies": [
+            {
+              "version_id": null,
+              "project_id": "QAGBst4M",
+              "file_name": null,
+              "dependency_type": "required"
+            }
+          ]
+        },
+        "inmis": {
+          "project": "inmis",
+          "project_id": "I0UYcPa0",
+          "versions_api": "https://api.modrinth.com/v2/project/I0UYcPa0/version",
+          "available": false,
+          "reason": "No published upstream release lists this Minecraft version and loader."
+        },
+        "ae2-wireless-terminals": {
+          "project": "applied-energistics-2-wireless-terminals",
+          "project_id": "pNabrMMw",
+          "versions_api": "https://api.modrinth.com/v2/project/pNabrMMw/version",
+          "available": false,
+          "reason": "No published upstream release lists this Minecraft version and loader."
+        }
+      },
+      "qa_runtime": {
+        "neoforge": "26.4.0.34-beta"
+      }
     }
   ]
 }

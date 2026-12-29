@@ -1,0 +1,25 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "com.salts_inventory_update.controlify.mixin",
+  "compatibilityLevel": "JAVA_25",
+  "client": [
+    "GameplayWorkspaceAnimationMixin",
+    "TuckedInGameGuideMixin",
+    "VirtualCursorVisibilityMixin",
+    "WorkspaceTooltipMixin",
+    "WorkspaceNavigationMixin",
+    "QueuedWorkspaceOpacityMixin",
+    "WorkspaceOpacityVertexMixin",
+    "WorkspacePictureInPictureMixin",
+    "WorkspacePictureScaleMixin",
+    "WorkspaceSoundOptionsMixin",
+    "WorkspaceUpstreamSoundMixin",
+    "WorkspaceControlsOptionsMixin",
+    "NativeKeyboardTypingMixin",
+    "DelegatedInputTargetAccessor"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

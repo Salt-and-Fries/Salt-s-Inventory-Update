@@ -97,6 +97,22 @@
       "version": "NeoForge-26.3-6.0.2",
       "sha512": "94284a67409b0d3b98ee2ced6699027540026714474db684f48e1267851b4e7dd8a6e69144ddb7c171e06bc57bde7ded9e6fe89edd8d970dea8ed6d42ddf4e5b",
       "coordinate": "maven.modrinth:raised:LNZOvAzd"
+    },
+    {
+      "minecraft": "26.4",
+      "loader": "fabric",
+      "id": "JFPfHp3c",
+      "version": "Fabric-26.4-6.0.3",
+      "sha512": "a1b10dfcee73e2c013af6fc3824c40e48ce774e9b829c016f4a070e7fc1af4497b5e5651c00cb3af520e78381e70315a38aa9c7420a58803cee5ab3d68c0ea42",
+      "coordinate": "maven.modrinth:raised:JFPfHp3c"
+    },
+    {
+      "minecraft": "26.4",
+      "loader": "neoforge",
+      "id": "fHFhJ512",
+      "version": "NeoForge-26.4-6.0.3",
+      "sha512": "4fe0a1c51f940a75aa5286161490bab3ed1f586875c28f8f32ae69fb1cd90f9a67270b34d2a3abd5ebcf95b171e8952428c16e18f98cb896186d800b0980aa96",
+      "coordinate": "maven.modrinth:raised:fHFhJ512"
     }
   ]
 }

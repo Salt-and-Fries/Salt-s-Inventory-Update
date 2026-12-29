@@ -1,0 +1,30 @@
+modLoader = "javafml"
+loaderVersion = "[13,14)"
+license = "${license}"
+
+[[mods]]
+modId = "${mod_id}"
+version = "${version}"
+displayName = "${mod_name}"
+displayURL = "https://salt-and-fries.github.io/Salt-s-Inventory-Update/"
+issueTrackerURL = "https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/issues"
+iconFile = "assets/salts_inventory_update/icon.png"
+authors = "Salt"
+description = "${description}"
+
+[[mixins]]
+config = "${mod_id}.mixins.json"
+
+[[dependencies.${mod_id}]]
+modId = "neoforge"
+type = "required"
+versionRange = "[26.4.0.34-beta,26.4.2)"
+ordering = "NONE"
+side = "BOTH"
+
+[[dependencies.${mod_id}]]
+modId = "minecraft"
+type = "required"
+versionRange = "[26.4,26.4.1]"
+ordering = "NONE"
+side = "BOTH"

@@ -106,7 +106,20 @@ jobs:
           PROFILE: ${{ inputs.profile }}
           LP_NUM_THREADS: '2'
         run: |
-          if [[ "$PROFILE" == inspect-passive ]]; then
+          if [[ "$PROFILE" =~ ^mc26\.4-(fabric|neoforge)$ ]]; then
+            loader="${BASH_REMATCH[1]}"
+            ./gradlew --no-daemon --max-workers=2 --continue --console=plain \
+              ":26.4:$loader:assemble" ":compatibility:26.4:$loader:assemble" ":controlify:26.4:$loader:assemble"
+            mkdir -p build/ci-reports
+            for family in core compatibility controlify; do
+              root="$family/"
+              if [[ "$family" == core ]]; then root=""; fi
+              jar=$(python -c 'from tools.project_versions import filename; import sys; print(filename(sys.argv[1], "26.4", sys.argv[2]))' "$family" "$loader")
+              mkdir -p "dist/$family"
+              cp "${root}versions/26.4/$loader/build/libs/$jar" "dist/$family/"
+            done
+            sha256sum dist/*/*.jar | tee build/ci-reports/jars.sha256
+          elif [[ "$PROFILE" == inspect-passive ]]; then
             python -B -m qa.atm.inspect_ui --passive
           elif [[ "$PROFILE" == inspect-routes-* ]]; then
             python -B -m qa.atm.inspect_ui --scope "${PROFILE#inspect-routes-}"
@@ -151,7 +164,7 @@ jobs:
             bash .github/ci/with-display.sh python -B -m qa.atm.client -- "$PROFILE"
           fi
       - name: Retain the tested shelf builds
-        if: ${{ success() && (startsWith(inputs.profile, 'shelves-') || inputs.profile == 'shelf-controllers') }}
+        if: ${{ success() && (startsWith(inputs.profile, 'mc26.4-') || startsWith(inputs.profile, 'shelves-') || inputs.profile == 'shelf-controllers') }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: siu-${{ inputs.profile }}-${{ github.sha }}-${{ github.run_attempt }}

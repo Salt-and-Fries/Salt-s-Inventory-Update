@@ -61,6 +61,7 @@ val modMenuVersions = mapOf(
     "1.21.11" to "17.0.0",
     "26.1.2" to "18.0.2",
     "26.2" to "20.0.0-beta.4",
+    "26.4" to "22.0.0-rc.3",
     "26.3" to "21.0.0"
 )
 
@@ -152,6 +153,7 @@ val neoFormPins = mapOf(
     "1.21.11" to "1.21.11-20251209.172050",
     "26.1.2" to "26.1.2-2",
     "26.2" to "26.2-1",
+    "26.4" to "26.4-1",
     "26.3" to "26.3-1",
 )
 
@@ -222,6 +224,16 @@ prism {
         }
         neoforge {
             loaderVersion = qaRuntimeVersion("26.3", "neoforge", "26.3.0.76")
+        }
+    }
+    version("26.4") {
+        neoFormVersion = neoFormPins.getValue(minecraftVersion)
+        if (rootProject.findProject(":26.4:fabric") != null) fabric {
+            loaderVersion = qaRuntimeVersion("26.4", "fabric_loader", "0.20.1")
+            fabricApi(qaRuntimeVersion("26.4", "fabric_api", "0.170.1+26.4.1"))
+        }
+        neoforge {
+            loaderVersion = qaRuntimeVersion("26.4", "neoforge", "26.4.0.34-beta")
         }
     }
 
@@ -318,6 +330,14 @@ prism {
             }
             neoforge { loaderVersion = "26.3.0.76" }
         }
+        version("26.4") {
+            neoFormVersion = neoFormPins.getValue(minecraftVersion)
+            if (rootProject.findProject(":26.4:fabric") != null) fabric {
+                loaderVersion = "0.20.1"
+                fabricApi("0.170.1+26.4.1")
+            }
+            neoforge { loaderVersion = "26.4.0.34-beta" }
+        }
     }
     mod("compatibility") {
         version = providers.gradleProperty("compatibilityVersion").get()
@@ -360,6 +380,16 @@ prism {
             }
             neoforge {
                 loaderVersion = qaRuntimeVersion("26.3", "neoforge", "26.3.0.76")
+            }
+        }
+        version("26.4") {
+            neoFormVersion = neoFormPins.getValue(minecraftVersion)
+            if (rootProject.findProject(":26.4:fabric") != null) fabric {
+                loaderVersion = qaRuntimeVersion("26.4", "fabric_loader", "0.20.1")
+                fabricApi(qaRuntimeVersion("26.4", "fabric_api", "0.170.1+26.4.1"))
+            }
+            neoforge {
+                loaderVersion = qaRuntimeVersion("26.4", "neoforge", "26.4.0.34-beta")
             }
         }
 
@@ -421,7 +451,8 @@ subprojects {
     val coreModule = !compatibilityModule && !controlifyModule
 
     // Optional client hooks are adapted to each pinned upstream Minecraft/loader artifact.
-    if (coreModule && minecraftVersion != null && name in setOf("fabric", "forge", "neoforge")) {
+    if (coreModule && minecraftVersion != null && name in setOf("fabric", "forge", "neoforge")
+        && !(minecraftVersion == "26.4" && name == "neoforge")) {
         @Suppress("UNCHECKED_CAST")
         val targets = (JsonSlurper().parse(rootProject.file("gradle/spatial-gui-targets.json")) as Map<*, *>)["targets"] as List<Map<String, Any>>
         val spatial = targets.single { it["minecraft"] == minecraftVersion && it["loader"] == name }
@@ -743,6 +774,7 @@ subprojects {
     }
 
     val sophisticatedVersions = mapOf(
+        "26.4" to listOf("maven.modrinth:nmoqTijg:HbT41oA4", "maven.modrinth:TyCTlI4b:7wzwMgw7", "maven.modrinth:hMlaZH8f:K7BJMvFZ"),
         "26.3" to listOf("maven.modrinth:nmoqTijg:LUel1F77", "maven.modrinth:TyCTlI4b:wfDx3oyJ", "maven.modrinth:hMlaZH8f:vbyKOzIR"),
         "1.20.1" to listOf(
             "maven.modrinth:nmoqTijg:JGT2DD0v", // Sophisticated Core 1.20.1-1.3.84.2308
@@ -921,6 +953,7 @@ subprojects {
 
     // Compile the hosted native controls against the same releases as the packaged clients.
     val jeiVersions = mapOf(
+        "26.4" to "32.5.0.18",
         "26.3" to "31.16.0.87",
         "26.2" to "30.47.0.239",
         "26.1.2" to "29.47.0.111",
@@ -978,6 +1011,7 @@ subprojects {
     }
 
     val reiVersions = mapOf(
+        "26.4" to "26.4.827",
         "26.3" to "26.3.824",
         "26.2" to "26.2.820",
         "26.1.2" to "26.1.819",
@@ -986,6 +1020,7 @@ subprojects {
         "1.20.1" to "12.1.785"
     )
     val reiBasicMathVersions = mapOf(
+        "26.4" to "0.6.1",
         "26.3" to "0.6.1",
         "26.2" to "0.6.1",
         "26.1.2" to "0.6.1",
@@ -994,6 +1029,7 @@ subprojects {
         "1.20.1" to "0.6.1"
     )
     val reiClothConfigVersions = mapOf(
+        "26.4" to "26.4.173",
         "26.3" to "26.3.159",
         "26.2" to "26.2.155",
         "26.1.2" to "26.1.154",
@@ -1002,6 +1038,7 @@ subprojects {
         "1.20.1" to "11.0.99"
     )
     val reiArchitecturyVersions = mapOf(
+        "26.4" to "23.2.3",
         "26.3" to "22.0.5",
         "26.2" to "21.0.2",
         "26.1.2" to "20.0.6",
@@ -1148,7 +1185,7 @@ gradle.projectsEvaluated {
                             .replace("recipe.placementInfo().ingredients()", "recipe.getIngredients()")
                             .replace("ingredients.get(0).items().map(Holder::value).map(Item::getDefaultInstance)", "java.util.Arrays.stream(ingredients.get(0).getItems()).map(ItemStack::copy)")
                     }
-                    if (gameVersion != "26.3") adapted = adapted.replace("InputConstants.MOUSE_BUTTON_LEFT", "0")
+                    if (gameVersion !in setOf("26.3", "26.4")) adapted = adapted.replace("InputConstants.MOUSE_BUTTON_LEFT", "0")
                     adapted
                 }
             }
@@ -1235,7 +1272,7 @@ gradle.projectsEvaluated {
 
     val collectModJars = tasks.register<Sync>("collectModJars") {
         group = "build"
-        description = "Collects the twelve uploadable mod jars into a clean versioned release directory."
+        description = "Collects the uploadable mod jars into a clean versioned release directory."
         dependsOn(loaderAssembleTasks)
         mustRunAfter(allProjectBuildTasks)
 
@@ -1321,8 +1358,8 @@ gradle.projectsEvaluated {
             val jars = releaseDirectory.listFiles { file ->
                 file.isFile && file.extension.equals("jar", ignoreCase = true)
             }?.sortedBy { it.name } ?: emptyList()
-            if (jars.size != 12) {
-                throw GradleException("Expected exactly 12 release jars in $releaseDirectory, found ${jars.size}")
+            if (jars.size != uploadableLoaderProjects.size) {
+                throw GradleException("Expected exactly ${uploadableLoaderProjects.size} release jars in $releaseDirectory, found ${jars.size}")
             }
 
             val expectedLoaders = mapOf(
@@ -1331,6 +1368,7 @@ gradle.projectsEvaluated {
                 "1.21.11" to mapOf("fabric" to null, "neoforge" to "[21.11.42,21.12)"),
                 "26.1.2" to mapOf("fabric" to null, "neoforge" to "[26.1.2.59-beta,26.1.3)"),
                 "26.2" to mapOf("fabric" to null, "neoforge" to "[26.2.0.90,26.3)"),
+                "26.4" to mapOf("fabric" to null, "neoforge" to "[26.4.0.34-beta,26.4.2)"),
                 "26.3" to mapOf("fabric" to null, "neoforge" to "[26.3.0.22-beta,26.4)")
             )
             val languageLoaderRanges = mapOf(
@@ -1339,6 +1377,7 @@ gradle.projectsEvaluated {
                 "1.21.11" to "[10,11)",
                 "26.1.2" to "[11,12)",
                 "26.2" to "[11,12)",
+                "26.4" to "[13,14)",
                 "26.3" to "[12,13)"
             )
             val packFormats = mapOf(
@@ -1347,15 +1386,17 @@ gradle.projectsEvaluated {
                 "1.21.11" to 75,
                 "26.1.2" to 84,
                 "26.2" to 88,
+                "26.4" to 104,
                 "26.3" to 97
             )
-            val boundedPackFormatVersions = setOf("1.21.11", "26.1.2", "26.2", "26.3")
+            val boundedPackFormatVersions = setOf("1.21.11", "26.1.2", "26.2", "26.3", "26.4")
             val fabricLoaderMinimums = mapOf(
                 "1.20.1" to "0.16.10",
                 "1.21.1" to "0.16.10",
                 "1.21.11" to "0.19.2",
                 "26.1.2" to "0.19.2",
                 "26.2" to "0.19.3",
+                "26.4" to "0.20.1",
                 "26.3" to "0.19.5"
             )
             val javaRequirements = mapOf(
@@ -1364,6 +1405,7 @@ gradle.projectsEvaluated {
                 "1.21.11" to 21,
                 "26.1.2" to 25,
                 "26.2" to 25,
+                "26.4" to 25,
                 "26.3" to 25
             )
             val javaMajors = mapOf(
@@ -1372,6 +1414,7 @@ gradle.projectsEvaluated {
                 "1.21.11" to 65,
                 "26.1.2" to 69,
                 "26.2" to 69,
+                "26.4" to 69,
                 "26.3" to 69
             )
             val mixinCompatibility = mapOf(
@@ -1380,6 +1423,7 @@ gradle.projectsEvaluated {
                 "1.21.11" to "JAVA_21",
                 "26.1.2" to "JAVA_25",
                 "26.2" to "JAVA_25",
+                "26.4" to "JAVA_25",
                 "26.3" to "JAVA_25"
             )
 
@@ -1511,7 +1555,8 @@ gradle.projectsEvaluated {
                                 !metadata.contains("\"license\": \"MIT\"")) {
                                 throw GradleException("${jarFile.name} has incorrect Fabric identity, version, or license metadata")
                             }
-                            if (!metadata.contains("\"minecraft\": \"$minecraftVersion\"")) {
+                            val minecraftRequirement = if (minecraftVersion == "26.4") ">=26.4 <=26.4.1" else minecraftVersion
+                            if (!metadata.contains("\"minecraft\": \"$minecraftRequirement\"")) {
                                 throw GradleException("${jarFile.name} does not target exactly Minecraft $minecraftVersion")
                             }
                             val fabricLoaderMinimum = fabricLoaderMinimums.getValue(minecraftVersion)
@@ -1550,7 +1595,8 @@ gradle.projectsEvaluated {
 
                             val minecraftDependency = dependencyBlock("minecraft")
                                 ?: throw GradleException("${jarFile.name} is missing its structured Minecraft dependency")
-                            if (!minecraftDependency.contains("versionRange = \"[$minecraftVersion]\"")) {
+                            val minecraftRange = if (minecraftVersion == "26.4") "[26.4,26.4.1]" else "[$minecraftVersion]"
+                            if (!minecraftDependency.contains("versionRange = \"$minecraftRange\"")) {
                                 throw GradleException("${jarFile.name} does not use an exact Minecraft dependency range")
                             }
                             val languageLoaderRange = languageLoaderRanges.getValue(minecraftVersion)
@@ -1616,6 +1662,7 @@ gradle.projectsEvaluated {
 }
 
 apply(from = "gradle/compatibility.gradle")
+apply(from = "gradle/minecraft-26.4.gradle")
 apply(from = "gradle/sophisticated-fabric.gradle")
 apply(from = "gradle/controlify.gradle")
 apply(from = "gradle/native-templates.gradle")

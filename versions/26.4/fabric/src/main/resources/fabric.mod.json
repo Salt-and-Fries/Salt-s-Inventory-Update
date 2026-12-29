@@ -1,0 +1,40 @@
+{
+  "schemaVersion": 1,
+  "id": "${mod_id}",
+  "version": "${version}",
+  "name": "${mod_name}",
+  "description": "${description}",
+  "license": "${license}",
+  "authors": [
+    "Salt"
+  ],
+  "icon": "assets/salts_inventory_update/icon.png",
+  "contact": {
+    "homepage": "https://salt-and-fries.github.io/Salt-s-Inventory-Update/",
+    "sources": "https://github.com/Salt-and-Fries/Salt-s-Inventory-Update",
+    "issues": "https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/issues",
+    "discord": "https://discord.gg/kfdE9gGGxP"
+  },
+  "entrypoints": {
+    "modmenu": [
+      "com.salts_inventory_update.client.modmenu.SaltsInventoryModMenu"
+    ],
+    "main": [
+      "com.salts_inventory_update.SaltsInventoryUpdateFabric"
+    ],
+    "client": [
+      "com.salts_inventory_update.SaltsInventoryUpdateFabricClient"
+    ]
+  },
+  "mixins": [
+    "${mod_id}.mixins.json",
+    "${mod_id}.fabric-hud.mixins.json",
+    "${mod_id}.spatial.mixins.json"
+  ],
+  "depends": {
+    "fabricloader": ">=${fabric_loader_version}",
+    "minecraft": ">=26.4 <=26.4.1",
+    "java": ">=${java_version}",
+    "fabric-api": "*"
+  }
+}
