@@ -42916,6 +42916,87 @@ public final class InWorldGameplayHarness {
             verify, settleTicks);
     }
 
+    // Exercise the shared Core renderer with a partial pack. Use different colors for
+    // each state so a hard-coded overlay or stale texture after reload is visible.
+    private static void addShelfPackChecks() {
+        String[] packId = new String[1];
+        add("recipe-shelf-pack-enable", () -> {
+            try {
+                var root = Files.createTempDirectory(Files.createDirectories(mc.getResourcePackDirectory()), "siu-shelf-");
+                Files.writeString(root.resolve("pack.mcmeta"),
+                    "{\"pack\":{\"pack_format\":34,\"description\":\"SIU shelf fixture\"}}");
+                var dir = Files.createDirectories(root.resolve("assets/salts_inventory_update/textures/gui/recipe_browser/shelves"));
+                shelfPackSprite(dir, "tab_right_open", 32, 32, 0x00ffff);
+                shelfPackSprite(dir, "tab_left_closed_highlighted", 16, 16, 0xffff00);
+                shelfPackSprite(dir, "rail", 5, 1, 0x0000ff);
+                shelfPackSprite(dir, "grip", 5, 24, 0xff8000);
+                shelfPackSprite(dir, "rail_highlighted", 5, 1, 0xff00ff);
+                shelfPackSprite(dir, "grip_highlighted", 5, 24, 0x00ff00);
+                var repo = mc.getResourcePackRepository();
+                repo.reload();
+                packId[0] = "file/" + root.getFileName();
+                if (!repo.addPack(packId[0])) throw new IllegalStateException("Missing " + packId[0] + " in " + repo.getAvailableIds());
+                task = mc.reloadResourcePacks();
+            } catch (java.io.IOException e) {
+                throw new IllegalStateException("Cannot create shelf resource pack", e);
+            }
+        }, () -> taskDone() && overlay() == null, () -> {}, 10);
+        addShelfCapture("recipe-shelf-pack", () -> {
+            InventoryDesktopScreen.openOrToggleInventory(mc);
+            InventoryDesktopScreen.openOrToggleJei(mc);
+            var tab = field(shelf("LEFT"), "handle");
+            hudPointerAt(number(tab, "x") + 8, number(tab, "y") + 8);
+        }, InWorldGameplayHarness::shelfVisible, () -> captureShelfPack(false), 10);
+        addShelfCapture("recipe-shelf-pack-drag", () -> {
+            var rail = field(shelf("RIGHT"), "grip");
+            double x = number(rail, "x") + 2, y = number(rail, "height") / 2.0;
+            mouse("mouseClicked", x, y, left(), 0, 0);
+            mouse("mouseDragged", x - 18, y, left(), -18, 0);
+            hudPointerAt(320, 54);
+        }, () -> field(shelfUi(), "resizing") == shelf("RIGHT"), () -> captureShelfPack(true), 8);
+        add("recipe-shelf-pack-restore", () -> {
+            mouse("mouseReleased", 320, 54, left(), 0, 0);
+            closeWindows();
+            if (!mc.getResourcePackRepository().removePack(packId[0])) throw new IllegalStateException("Cannot remove " + packId[0]);
+            task = mc.reloadResourcePacks();
+        }, () -> taskDone() && overlay() == null, () -> {}, 10);
+    }
+
+    private static void shelfPackSprite(Path dir, String name, int w, int h, int rgb) throws java.io.IOException {
+        var image = new java.awt.image.BufferedImage(w, h, java.awt.image.BufferedImage.TYPE_INT_ARGB);
+        for (int y = 0; y < h; y++) for (int x = 0; x < w; x++)
+            image.setRGB(x, y, 0xff000000 | rgb);
+        if (w == 32) {
+            for (int y = 24; y < h; y++) for (int x = 24; x < w; x++) image.setRGB(x, y, 0xffff0000);
+        }
+        javax.imageio.ImageIO.write(image, "png", dir.resolve(name + ".png").toFile());
+    }
+
+    private static void captureShelfPack(boolean dragging) {
+        String name = dragging ? "recipe-shelf-pack-drag" : "recipe-shelf-pack";
+        var right = field(shelf("RIGHT"), "handle");
+        var left = field(shelf("LEFT"), "handle");
+        var rail = field(shelf("RIGHT"), "grip");
+        int x = number(rail, "x") + 2, height = number(rail, "height");
+        int width = mc.getWindow().getGuiScaledWidth();
+        CAPTURE_CHECKS.put(name, path -> {
+            try {
+                var image = javax.imageio.ImageIO.read(path.toFile());
+                double scale = image.getWidth() / (double) width;
+                java.util.function.IntBinaryOperator rgb = (u, v) ->
+                    image.getRGB((int)((u + 0.5) * scale), (int)((v + 0.5) * scale)) & 0xffffff;
+                check(name + "-open", rgb.applyAsInt(number(right, "x") + 8, number(right, "y") + 8) == 0x00ffff);
+                check(name + "-2x", rgb.applyAsInt(number(right, "x") + 14, number(right, "y") + 14) == 0xff0000);
+                if (!dragging) check(name + "-hover", rgb.applyAsInt(number(left, "x") + 8, number(left, "y") + 8) == 0xffff00);
+                check(name + "-rail", rgb.applyAsInt(x, height / 3) == (dragging ? 0xff00ff : 0x0000ff));
+                check(name + "-grip", rgb.applyAsInt(x, height / 2) == (dragging ? 0x00ff00 : 0xff8000));
+            } catch (java.io.IOException e) {
+                throw new IllegalStateException("Cannot inspect shelf pack screenshot", e);
+            }
+        });
+        capture(name);
+    }
+
     private static void shelfChecks() {
         addShelfCapture("recipe-both-shelves", () -> {
             var left = shelf("LEFT");
@@ -43281,6 +43362,7 @@ public final class InWorldGameplayHarness {
         if (VersionInfo.MINECRAFT_VERSION.equals("1.20.1")) addPublicTooltipApiProbe();
         addRecipeBrowserTransfer();
         add("recipe-browser-close",InWorldGameplayHarness::closeWindows,()->true,()->{},3);
+        if (shelfVersion() && SCENARIO.equals("browser-emi")) addShelfPackChecks();
         if(com.salts_inventory_update.api.integration.DesktopEnvironment.isModLoaded("modmenu")) {
             add("modmenu-config-factory",()->{
                 Object plugin=construct(ClassFor("com.salts_inventory_update.compat.modmenu.SaltsInventoryModMenu"));

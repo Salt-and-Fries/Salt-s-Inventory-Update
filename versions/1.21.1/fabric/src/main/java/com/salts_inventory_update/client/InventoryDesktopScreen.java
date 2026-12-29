@@ -12720,9 +12720,9 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
                 g.fill(b.x(), b.y(), b.right(), b.bottom(), 0xB3000000);
                 if (s.prev.width() > 0 && !this.shelves.provider.renderHeader(s.chrome, s, g, mx, my)) {
                     if (!access.renderControl(g, RecipeBrowserAccess.Control.PREVIOUS, s.prev.x(), s.prev.y(), s.prev.width(),
-                            s.prev.has(mx, my), s.pages() == 1)) this.shelfArrow(g, s.prev, -1, 0, mx, my);
+                            s.prev.has(mx, my), s.pages() == 1)) this.shelfPageArrow(g, s.prev, JEI_ARROW_PREVIOUS_TEXTURE, mx, my);
                     if (!access.renderControl(g, RecipeBrowserAccess.Control.NEXT, s.next.x(), s.next.y(), s.next.width(),
-                            s.next.has(mx, my), s.pages() == 1)) this.shelfArrow(g, s.next, 1, 0, mx, my);
+                            s.next.has(mx, my), s.pages() == 1)) this.shelfPageArrow(g, s.next, JEI_ARROW_NEXT_TEXTURE, mx, my);
                     int room = s.next.x() - s.prev.right() - 2;
                     String pages = access.pageLabel(s.page + 1, s.pages());
                     if (this.font.width(pages) > room) pages = (s.page + 1) + "/" + s.pages();
@@ -12745,80 +12745,16 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
                     }
                 }
                 for (var tool : s.chrome.tools()) this.shelves.provider.render(tool, g, mx, my);
-                if (s.vertical()) {
-                    this.renderShelfGrip(g, s, mx, my);
-                } else if (s.grip.has(mx, my) || this.shelves.resizing == s) {
-                    var r = s.grip;
-                    g.fill(r.x(), r.y(), r.right(), r.bottom(), 0x66FFFFFF);
-                    var h = s.handle;
-                    g.fill(h.x(), h.y(), h.right(), h.bottom(), h.has(mx, my) ? 0xFF777777 : 0xBB202020);
-                    int sign = s.edge == RecipeBrowserAccess.Edge.TOP ? 1 : -1;
-                    for (int i = -2; i <= 2; i++) {
-                        int x = h.x() + h.width() / 2 + i;
-                        int y = h.y() + h.height() / 2 + sign * (Math.abs(i) - 1);
-                        g.fill(x, y, x + 1, y + 1, 0xFFFFFFFF);
-                    }
-                }
             }
-            if (s.vertical()) {
-                this.renderShelfTab(g, s, mx, my);
-                continue;
-            }
-            if (s.open) continue;
-            this.shelfArrow(g, s.handle, 0, s.edge == RecipeBrowserAccess.Edge.TOP ? 1 : -1, mx, my);
+            s.sprites.draw(g.unwrap(), s, mx, my, this.shelves.resizing == s);
         }
         var ui = this.shelves;
         if (ui.search != null) this.renderJeiSearchBox(g, ui.search, access);
     }
 
-    private void renderShelfGrip(GuiGraphicsExtractor g, RecipeShelves.Shelf shelf, int mx, int my) {
-        var r = shelf.grip;
-        boolean hot = r.has(mx, my) || this.shelves.resizing == shelf;
-        int cy = r.y() + r.height() / 2;
-        g.fill(r.x(), r.y(), r.right(), r.bottom(), hot ? 0x66FFFFFF : 0x20FFFFFF);
-        // A raised grip marks the middle, but the entire column can be dragged.
-        g.fill(r.x(), cy - 12, r.right(), cy + 12, 0xFF141414);
-        g.fill(r.x() + 1, cy - 11, r.right() - 1, cy + 11, hot ? 0xFF77778B : 0xFF505050);
-        for (int y = cy - 5; y <= cy + 5; y += 5) {
-            g.fill(r.x() + 1, y, r.right() - 1, y + 2, 0xFF242424);
-            g.fill(r.x() + 1, y - 1, r.right() - 1, y + 1, hot ? 0xFFFFFFFF : 0xFFEEEEEE);
-        }
-    }
-
-    private void renderShelfTab(GuiGraphicsExtractor g, RecipeShelves.Shelf shelf, int mx, int my) {
-        var tab = shelf.handle;
-        boolean left = shelf.edge == RecipeBrowserAccess.Edge.LEFT;
-        boolean hot = tab.has(mx, my);
-        // Keep the attached edge square and step the exposed corners by one pixel.
-        int x = tab.x(), y = tab.y(), right = tab.right(), bottom = tab.bottom();
-        int start = left ? x : x + 1, end = left ? right - 1 : right;
-        g.fill(start, y, end, bottom, 0xFF101010);
-        g.fill(x, y + 1, right, bottom - 1, 0xFF101010);
-        g.fill(start, y + 1, end, bottom - 1, hot ? 0xFF797995 : 0xFF494949);
-        g.fill(start, y + 1, end, y + 2, hot ? 0xFFDADAF1 : 0xFF939393);
-        g.fill(start, bottom - 2, end, bottom - 1, 0xFF292929);
-        int dir = left == shelf.open ? -1 : 1;
-        int cx = x + (tab.width() - 2) / 2, cy = y + tab.height() / 2;
-        for (int i = -4; i <= 4; i++) {
-            int px = cx + dir * (2 - Math.abs(i));
-            g.fill(px, cy + i, px + 2, cy + i + 1, 0xFF151515);
-            g.fill(px, cy + i - 1, px + 2, cy + i, hot ? 0xFFFFFFA0 : 0xFFFFFFFF);
-        }
-    }
-
-    private void shelfArrow(GuiGraphicsExtractor g, RecipeShelf.Box b, int dx, int dy, int mx, int my) {
-        var rect = new JeiRecipeButtonRect(b.x(), b.y(), b.width(), b.height());
-        if (dx != 0) {
-            this.renderJeiRecipeButton(g, rect, mx, my, dx < 0 ? JEI_ARROW_PREVIOUS_TEXTURE : JEI_ARROW_NEXT_TEXTURE);
-            return;
-        }
-        this.renderRecipeBrowserButton(g, rect, b.has(mx, my));
-        for (int i = -3; i <= 3; i++) {
-            int step = 1 - Math.abs(i);
-            int x = b.x() + 7 + step * dx + i * dy, y = b.y() + 7 + i * dx + step * dy;
-            g.fill(x, y + 1, x + 2, y + 3, 0xFF30303A);
-            g.fill(x, y, x + 2, y + 2, 0xFFFFFFFF);
-        }
+    private void shelfPageArrow(GuiGraphicsExtractor g, RecipeShelf.Box box, ResourceLocation icon, int mx, int my) {
+        var rect = new JeiRecipeButtonRect(box.x(), box.y(), box.width(), box.height());
+        this.renderJeiRecipeButton(g, rect, mx, my, icon);
     }
 
     private void shelfTooltip(GuiGraphicsExtractor g, int mx, int my) {

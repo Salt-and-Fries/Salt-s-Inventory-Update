@@ -42,6 +42,30 @@ Do not edit generated copies in `build/`, `dist/`, or the old version resource f
 
 Builds run `verifySharedTextures` to prevent duplicate version-local texture sources. The focused audit is `python tools/verify-shared-textures.py --resources --jars`; run resource processing/builds before checking outputs. See [validation](../functional-tests/SHARED-TEXTURES-VALIDATION.md) for the executed scope.
 
+## Recipe shelf controls for Minecraft 1.21.1
+
+JEI, REI and EMI share SIU's shelf controls. Copy the PNGs you want to change from [Core's shelf folder](shared-resources/core/assets/salts_inventory_update/textures/gui/recipe_browser/shelves/) into the same path inside your resource pack.
+
+```
+pack.mcmeta
+assets/salts_inventory_update/textures/gui/recipe_browser/shelves/
+```
+
+Use pack format `34`. Keep filenames lowercase. For example, edit `tab_right_open.png` to change the button that **closes** the right shelf. The filename describes the current state. Its hover image is `tab_right_open_highlighted.png`. Both include the arrow and background. Omit files to keep their defaults.
+
+| PNG names before the extension | Default pixels | When used |
+| --- | --- | --- |
+| `tab_left_open`, `tab_left_closed`, `tab_right_open`, `tab_right_closed` | 16 × 16 | Top tabs on the sides |
+| `rail` | 5 × 1 | Stretches vertically along the inside edge of either side |
+| `grip` | 5 × 24 | Three dots centered on top of the rail, at fixed size |
+| `tab_top_closed`, `tab_bottom_closed` | 16 × 16 | Optional horizontal shelves when folded |
+| `tab_top_open`, `tab_bottom_open` | 20 × 5 | Optional horizontal shelves while the edge is active |
+| `rail_horizontal` | 1 × 5 | Stretches across the active horizontal edge |
+
+Every entry except `rail_horizontal` has a separate `_highlighted` PNG. Tabs highlight on hover. The vertical rail and grip highlight together on hover and throughout a drag. Use transparent PNGs and keep the same aspect ratio at higher resolutions. Artwork fills the original hit area. The browser's own buttons, item grid and search field keep their own artwork.
+
+Enable the pack in Minecraft's Resource Packs screen. After an edit, press **F3 + T** to reload the textures.
+
 ## Better Archeology identifying-table frame
 
 Compatibility's 1.20.1 identifying table uses its own parchment frame:

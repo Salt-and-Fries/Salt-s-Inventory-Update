@@ -19,6 +19,7 @@ final class RecipeShelves {
 
     static final class Shelf implements RecipeShelf.Paging {
         final Edge edge;
+        final RecipeShelfSprites sprites;
         final List<RecipeBrowserTab> tabs = new ArrayList<>();
         List<RecipeBrowserEntry> entries = List.of();
         boolean open;
@@ -27,7 +28,10 @@ final class RecipeShelves {
         RecipeShelf provider;
         int gridX, gridY, cols, rows;
         Box body, handle, grip, prev, next;
-        Shelf(Edge edge) { this.edge = edge; }
+        Shelf(Edge edge) {
+            this.edge = edge;
+            this.sprites = new RecipeShelfSprites(edge);
+        }
         boolean vertical() { return edge == Edge.LEFT || edge == Edge.RIGHT; }
         int extent() { return vertical() ? body.width() : body.height(); }
         int capacity() { return cols * rows; }
