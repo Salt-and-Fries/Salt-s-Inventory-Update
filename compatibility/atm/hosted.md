@@ -106,4 +106,4 @@ At `4e7adf8ce`, [52393511803](https://github.com/Salt-and-Fries/Salt-s-Inventory
 
 The independent Undergarden profile without JEI passed 317 checks and 57 captures in [52393516908](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52393516908). The JEI profile without Undergarden passed 162 and 23 in [52393523938](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52393523938).
 
-The [pack build](installation.md) at `b1b88791b` passed 819 checks with 134 captures in [52400573935](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52400573935). Both Infuser Uses views and their exits completed. The startup and reload log check reported no rejection of the Undergarden JEI plugin.
+The [pack build](installation.md) at `22124c0c8` passed 819 checks with 134 captures in [52410292039](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52410292039). Both Infuser Uses views and their exits completed. The startup and reload log check reported no rejection of the Undergarden JEI plugin.

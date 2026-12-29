@@ -242,7 +242,7 @@ Inventory p95 and median frame times fell again in both packs. The render thread
 
 ## Full clients on separate runners
 
-The ATM10 delivery and the ATM11 build before the BiblioCraft metadata correction recorded the following ten-second samples at `b1b88791b`. The comparisons reuse the same original runs from `34c944929` as the earlier independent-machine table. Each pair lists original followed by SIU.
+The clients at `b1b88791b` recorded the following ten-second samples before the final packaging and settings fixes. The comparisons reuse the same original runs from `34c944929` as the earlier independent-machine table. Each pair lists original followed by SIU.
 
 | Review | Scene | Frames | Median ms | p95 ms | GC ms |
 | --- | --- | ---: | ---: | ---: | ---: |
@@ -255,7 +255,7 @@ Both SIU clients had longer median intervals in these runs. The largest differen
 
 ## Same-runner comparison for the pack builds
 
-At `b1b88791b` the two comparison jobs repeated the original-first order with separate installations and at least 20 seconds per scene. Both checks include the new creative tab readback. The ATM11 download has one subsequent BiblioCraft metadata change. It was separately played in [52404149316](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52404149316). The [installation guide](installation.md) links the exact downloads.
+At `b1b88791b` the two comparison jobs repeated the original-first order with separate installations and at least 20 seconds per scene. Both checks include the new creative tab readback. The ATM11 download includes the subsequent BiblioCraft metadata change and ran in [52404149316](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52404149316). The ATM10 download includes the later Borderless Window and Glass Boots fixes and ran in [52410292039](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52410292039). The [installation guide](installation.md) links the exact downloads.
 
 | Pack | Hosted pair | SIU checks | SIU captures |
 | --- | --- | ---: | ---: |
@@ -274,3 +274,16 @@ At `b1b88791b` the two comparison jobs repeated the original-first order with se
 | ATM11 | SIU | Inventory | 405 | 46.46 | 60.91 | 15.32 | 1,446.40 | 165 | 4,711 → 3,623 |
 
 The inventory render thread allocated about 29% less per frame in ATM10 and 21% less in ATM11. Median inventory frame intervals were 0.28 ms and 2.18 ms shorter. Inventory p95 intervals were 1.02 ms and 1.44 ms longer. World median intervals rose by 0.81 and 1.38 ms, while world p95 fell in both packs. The large world-time differences observed across independent runners did not recur here. The repeated reduction in inventory render allocation is more consistent than changes in frame intervals. Collection timing, machine variation, order and software rendering limit extrapolation to a player's machine.
+
+## Samples from the exact downloads
+
+The comparisons below use the same original recordings at `34c944929` and the two SIU clients in the [installation guide](installation.md). The original and SIU sides ran on separate machines for about ten seconds per scene. Each cell lists original followed by SIU.
+
+| Review | Scene | Frames | Median ms | p95 ms | GC ms |
+| --- | --- | ---: | ---: | ---: | ---: |
+| ATM10 [52412395832](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52412395832) | World | 154 / 169 | 59.97 / 54.22 | 92.18 / 87.08 | 48 / 1 |
+| ATM10 [52412395832](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52412395832) | Inventory | 130 / 154 | 72.60 / 59.73 | 112.29 / 97.91 | 43 / 47 |
+| ATM11 [52407059020](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52407059020) | World | 223 / 146 | 43.78 / 64.23 | 52.45 / 93.60 | 0 / 0 |
+| ATM11 [52407059020](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52407059020) | Inventory | 174 / 127 | 55.54 / 74.75 | 70.49 / 117.36 | 157 / 46 |
+
+The final ATM10 recording had shorter intervals in both scenes. ATM11 had longer intervals in both, including a 20.45 ms increase in the world median before opening the inventory. The ATM10 result also changed direction from the previous independent comparison. These measurements describe the recordings. For estimating the effect of opening the inventory, the longer samples on the same runner above control more sources of variation.

@@ -44,3 +44,19 @@ NeoForge 1.21.1 opens Simple Weather directly. The later versions first offer cl
 
 
 The three ModernFix-only profiles have 21 passes and five frames each. NeoForge 1.21.1 and 26.1.2 cover both mods with 30 and 33 passes respectively. NeoForge 1.21.11 covers Simple Weather alone with 27. The 1.21.11 and 26.1.2 releases require Volumetrics, missing in [52263906033](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52263906033) and [52263894754](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52263894754). The original runs [52263883524](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52263883524) and [52264950467](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52264950467) exposed two test input errors. The label is a separate widget from Edit, and a nested click must go to the live section. These corrections are confined to the test launcher and driver. The checks cover configuration UI, not rendering performance.
+
+## Cancel after resizing
+
+The earlier fix still allowed the publisher's Cancel callback to write all three configuration values before the screen removal callback restored the opening state. Forge 1.20.1 [52407588784](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52407588784) exposed the problem after resizing. The log reports the first Cancel resetting Enabled to true and the second resetting it to false, although the player never pressed Apply. After several file change notifications, reopening showed Disabled. The hook was active in both openings.
+
+The reviewed versions build a fresh Cancel callback during every resize. Each callback closes the screen after writing the values captured at that initialization. A resize can capture the unsaved draft. The [new hook](../borderless/src/main/java/com/salts_inventory_update/compat/borderless/mixin/BorderlessScreenMixin.java) routes Cancel through the same close path as Escape before that write can occur. The screen's removal handler owns restoration from the initial snapshot. Apply still commits through the publisher's original callback.
+
+The hosted case now repeats edit, resize twice, Cancel and reopen after applying the opposite setting. This distinguishes a real per-opening snapshot from a reset to the startup default. It then applies the original value and opens the editor again to verify it.
+
+At `56974de5d` the updated test passed on all three targets. Each run includes six captures. The Forge captures show the disabled view and the restored Enabled view with the mode row. All three logs record successful `display-original`, `display-persist`, `display-reopen-inverse` and `display-restored` stages. The stale publisher write is absent.
+
+| Release | Check | Successful steps and assertions |
+| --- | --- | ---: |
+| Forge 1.20.1 | [52410016502](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52410016502) | 37 |
+| NeoForge 1.21.1 | [52410022657](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52410022657) | 37 |
+| NeoForge 1.21.11 | [52410031414](https://github.com/Salt-and-Fries/Salt-s-Inventory-Update/actions/runs/52410031414) | 36 |
