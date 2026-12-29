@@ -26,7 +26,8 @@ final class RecipeShelves {
         final List<RecipeBrowserTab> tabs = new ArrayList<>();
         List<RecipeBrowserEntry> entries = List.of();
         boolean open;
-        int requested, page, selected, tabStart;
+        int requested, page, selected, tabStart, initialTab;
+        String pinned = "";
         int gridX, gridY, cols, rows;
         Box body, handle, grip, prev, next, tabRow;
         Shelf(Edge edge) { this.edge = edge; }
@@ -94,7 +95,7 @@ final class RecipeShelves {
     private double grab;
     Shelf resizing;
     Box search, searchHandle;
-    boolean searchOpen, editing;
+    boolean searchOpen, editing, suspended;
     int pressed = -1;
 
     RecipeShelves() {
@@ -103,27 +104,64 @@ final class RecipeShelves {
 
     Shelf index() { return byEdge.get(config.index()); }
     boolean active() {
+        if (suspended) return false;
         if (searchOpen) return true;
         for (Shelf s : byEdge.values()) if (s.open) return true;
         return false;
     }
     void resetPointer() { resizing = null; pressed = -1; editing = false; }
+    void suspend() {
+        resetPointer();
+        suspended = active();
+    }
+    void resume() {
+        if (!suspended) return;
+        suspended = false;
+        refresh();
+    }
     void close() {
         resetPointer();
+        suspended = false;
         searchOpen = false;
         for (Shelf s : byEdge.values()) {
             s.open = false;
             s.entries = List.of();
+            s.page = 0;
+            s.selected = s.initialTab;
+            for (int i = 0; i < s.tabs.size(); i++) if (s.tabs.get(i).uid().equals(s.pinned)) s.selected = i;
         }
         search = null;
     }
-    boolean prepare(RecipeBrowserAccess access, int w, int h) {
+    private String stateKey() { return "local:recipe-shelves:" + owner.source().id(); }
+
+    void save(@Nullable String world) {
+        if (owner == null) return;
+        var tag = new net.minecraft.nbt.CompoundTag();
+        for (Shelf shelf : byEdge.values()) {
+            tag.putInt(shelf.edge.name(), shelf.requested);
+            tag.putString(shelf.edge.name() + "_tab", shelf.pinned);
+        }
+        var state = new DesktopWindowStateStore.WindowState();
+        state.localState(tag);
+        DesktopWindowStateStore.client().save(world, stateKey(), state);
+    }
+
+    boolean prepare(RecipeBrowserAccess access, int w, int h, @Nullable String world) {
         if (owner != access || config == null) {
             close();
             owner = access;
             config = access.isAvailable() ? access.shelves() : null;
             if (config == null) return false;
             loadTabs();
+            var state = DesktopWindowStateStore.client().load(world, stateKey());
+            var tag = state.isEmpty() ? new net.minecraft.nbt.CompoundTag()
+                : state.get().localState(net.minecraft.nbt.TagParser::parseTag);
+            for (Shelf shelf : byEdge.values()) {
+                shelf.initialTab = shelf.selected;
+                shelf.requested = tag.getInt(shelf.edge.name());
+                shelf.pinned = tag.getString(shelf.edge.name() + "_tab");
+            }
+            close();
             layout(w, h);
         } else if (width != w || height != h) layout(w, h);
         if (active() && !java.util.Objects.equals(filter, owner.filterText())) {
@@ -149,7 +187,7 @@ final class RecipeShelves {
                     var tab = s.tabs.get(i);
                     if (tab.kind() == RecipeBrowserTabKind.INGREDIENTS) {
                         s.selected = i;
-                        if (tab.uid().toLowerCase(java.util.Locale.ROOT).contains("item")) break;
+                        break;
                     }
                 }
             }
@@ -164,6 +202,7 @@ final class RecipeShelves {
         refreshTicks = 10;
     }
     void invalidate() {
+        if (owner == null) return;
         close();
         config = null;
         owner = null;
@@ -205,6 +244,7 @@ final class RecipeShelves {
         return null;
     }
     boolean covers(double x, double y) {
+        if (suspended) return false;
         return at(x,y) != null || search != null && search.has(x,y) || searchHandle != null && searchHandle.has(x,y);
     }
     void beginResize(Shelf s, double x, double y) {

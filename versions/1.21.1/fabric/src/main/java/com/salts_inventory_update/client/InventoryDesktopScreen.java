@@ -3248,7 +3248,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
         GuiGraphicsExtractor graphics = GuiGraphicsExtractor.wrap(rawGraphics);
         this.recipePin.beginFrame();
         if (this.cameraControl || !this.sharedCarried.isEmpty() || this.apiModalWindow() != null) this.recipePin.clear();
-        boolean showShelves = this.apiModalWindow() == null && this.prepareShelves();
+        boolean showShelves = !this.shelves.suspended && this.apiModalWindow() == null && this.prepareShelves();
         boolean overShelf = showShelves && this.shelves.covers(mouseX, mouseY);
         if (overShelf) this.recipePin.clear();
         int uiMouseX = this.cameraControl || overShelf ? Integer.MIN_VALUE : mouseX;
@@ -3858,6 +3858,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
         this.enforceApiModal();
         if (this.shelves.pressed == event.button()) {
             this.shelves.pressed = -1;
+            if (this.shelves.resizing != null) this.shelves.save(this.stateWorldKey);
             this.shelves.resizing = null;
             if (event.button() == 0) this.updateIngredientDrag(event.x(), event.y(), true);
             return true;
@@ -5507,7 +5508,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
                 }
             }
         }
-        if (!this.cameraControl && this.apiModalWindow() == null && this.shelves.editing) {
+        if (!event.isEscape() && !this.cameraControl && this.apiModalWindow() == null && this.shelves.editing) {
             this.handleJeiSearchKey(event);
             return true;
         }
@@ -8942,7 +8943,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
     }
 
     private void clearScreenPersistently(String reason) {
-        this.shelves.close();
+        this.shelves.suspend();
         DesktopDebug.log("client persistent clear desktop={} reason={} windows={} sessions={}", this.desktopId, reason, this.windows.size(), this.sessions.size());
         DesktopWindowStateStore.client().batch(() -> {
             for (InventoryWindow window : List.copyOf(this.windows)) {
@@ -8999,6 +9000,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
     }
 
     private void restorePersistentWindows() {
+        this.shelves.resume();
         if (!this.hasPersistentHiddenWindows()) {
             return;
         }
@@ -12642,7 +12644,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
             this.shelves.invalidate();
             return false;
         }
-        return this.shelves.prepare(access, this.desktopWidth(), this.desktopHeight());
+        return this.shelves.prepare(access, this.desktopWidth(), this.desktopHeight(), this.stateWorldKey);
     }
 
     private void focusShelfSearch() {
@@ -12693,8 +12695,13 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
                 s.step(-1);
             } else if (primary && s.next.has(x, y)) {
                 s.step(1);
-            } else if (primary && s.tabAt(x, y) >= 0) {
+            } else if ((primary || event.button() == 1) && s.tabAt(x, y) >= 0) {
                 s.select(s.tabAt(x, y));
+                if (!primary) {
+                    var uid = s.tabs.get(s.selected).uid();
+                    s.pinned = s.pinned.equals(uid) ? "" : uid;
+                    ui.save(this.stateWorldKey);
+                }
                 ui.refresh();
             } else {
                 var entry = s.entryAt(x, y);
@@ -12734,6 +12741,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
                     boolean active = s.tabStart + i == s.selected;
                     g.fill(x, y, x + 18, y + 18, contains(mx, my, x, y, 18, 18) ? 0x807C8ECF : active ? 0x50585867 : 0x33000000);
                     if (active) g.fill(x, y + 17, x + 18, y + 18, 0xFFE1C27D);
+                    if (s.pinned.equals(tab.uid())) g.fill(x + 14, y, x + 18, y + 4, 0xFFFFD06A);
                     switch (tab.kind()) {
                         case FAVORITES -> this.renderJeiTabIconTexture(g, JEI_BOOKMARK_BUTTON_ENABLED_TEXTURE, x + 1, y + 1);
                         case RECENT -> this.renderJeiTabIconTexture(g, JEI_HISTORY_BUTTON_ENABLED_TEXTURE, x + 1, y + 1);
@@ -12804,8 +12812,13 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
         else if (s.grip.has(mx, my)) label = "Drag to resize";
         else if (s.prev.has(mx, my) || s.next.has(mx, my)) label = "Page " + (s.page + 1) + " of " + s.pages();
         else if (s.tabAt(mx, my) >= 0) {
-            label = s.tabs.get(s.tabAt(mx, my)).title().getString();
-            if (s.tabs.size() > s.tabCount()) label += " (scroll for more)";
+            var tab = s.tabs.get(s.tabAt(mx, my));
+            var lines = new ArrayList<Component>();
+            lines.add(tab.title());
+            lines.add(Component.literal(s.pinned.equals(tab.uid()) ? "Right-click to clear default" : "Right-click to set default"));
+            if (s.tabs.size() > s.tabCount()) lines.add(Component.literal("Scroll for more tabs"));
+            g.setComponentTooltipForNextFrame(this.font, lines, mx, my);
+            return;
         } else {
             var entry = s.entryAt(mx, my);
             if (entry != null) {
@@ -12903,7 +12916,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
             }
             this.shelves.leftHandleY(Math.min(handleY, this.desktopHeight() - 19));
         }
-        if (this.shelves.active() || this.hasStandaloneWindow(WindowKind.JEI)) {
+        if (this.shelves.active() || this.hasStandaloneWindow(WindowKind.JEI) && !this.hasPersistentHiddenStandaloneWindow(WindowKind.JEI)) {
             var access = this.jeiAccess();
             this.updateSearchOverlay(access);
             if (this.searchOverlay != null) this.searchOverlay.tick(access.filterText());
@@ -14459,16 +14472,6 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
         if (key == GLFW.GLFW_KEY_ENTER || key == GLFW.GLFW_KEY_KP_ENTER) {
             searchBox.focused(false);
             this.shelves.editing = false;
-            return true;
-        }
-        if (event.isEscape()) {
-            if (!text.isEmpty()) {
-                this.setJeiSearchText("");
-                searchBox.text("");
-            } else {
-                searchBox.focused(false);
-                this.shelves.editing = false;
-            }
             return true;
         }
 

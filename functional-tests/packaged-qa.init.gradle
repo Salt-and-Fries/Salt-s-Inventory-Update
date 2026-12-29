@@ -15,6 +15,8 @@ gradle.projectsEvaluated {
     qa.java.srcDir(root.file('functional-tests/src/main/java'))
     qa.java.srcDir(root.file('functional-tests/packaged-java'))
     qa.java.include('**/InWorldGameplayHarness*.java', '**/GameplayQaInitializer.java', '**/ConfigMenuQa.java')
+    // The in-world observer imports these fixtures even for isolated browser scenarios.
+    qa.java.include('org/siu/fixture/**/*.java')
     if (heldKeys) qa.java.include('**/mixin/functionaltest/*ShiftInputMixin.java')
     if (mc == '26.3') {
         qa.java.include('**/SpatialServerClientQa*.java')
