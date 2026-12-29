@@ -695,6 +695,11 @@ public interface DesktopWorkspace {
     void renderWindowFrame(GuiGraphicsExtractor graphics, DesktopWindowBounds bounds, Component title);
     ItemStack previewIcon(UUID id);
     void renderCarried(GuiGraphicsExtractor graphics, int mouseX, int mouseY);
+    void renderRecipeShelves(GuiGraphicsExtractor graphics, int mouseX, int mouseY, int availableHeight);
+    boolean recipeShelfAt(double x, double y);
+    List<DesktopControllerTarget> recipeShelfTargets();
+    boolean recipeShelfPointer(PointerAction action, double x, double y, int button, double dx, double dy);
+    boolean editingRecipeSearch();
     boolean containsPointer(UUID id, double x, double y);
     boolean dismissOutsidePointer(UUID id, double x, double y);
     boolean pointer(UUID id, PointerAction action, double x, double y, int button, double deltaX, double deltaY);
@@ -854,6 +859,21 @@ import net.minecraft.world.item.ItemStack;
 import org.jspecify.annotations.Nullable;
 public interface RecipeBrowserAccess {
     RecipeBrowserSource source();
+    RecipeShelf openShelf();
+    enum Edge {
+        LEFT, RIGHT, TOP, BOTTOM
+    }
+    record Shelves(Edge index, Edge favorites, Edge recent) {
+        public Shelves(Edge index, Edge favorites, Edge recent);
+    }
+    default Shelves shelves();
+    default boolean centerCategoryTabs();
+    default Component searchHint();
+    default String pageLabel(int current, int total);
+    enum Control {
+        PREVIOUS, NEXT, BOOKMARK, TRANSFER, TRANSFER_DISABLED, FAVORITES, HISTORY
+    }
+    default boolean renderControl(GuiGraphicsExtractor graphics, Control control, int x, int y, int size, boolean hovered, boolean selected);
     boolean isAvailable();
     default boolean isNativeTextInputActive();
     String filterText();
@@ -871,6 +891,10 @@ public interface RecipeBrowserAccess {
     void addLookupHistory(RecipeBrowserEntry entry);
     List<RecipeBrowserCategory> recipeCategories(RecipeBrowserEntry entry, RecipeBrowserMode mode);
     List<RecipeBrowserRecipe> recipes(RecipeBrowserEntry entry, RecipeBrowserMode mode, RecipeBrowserCategory category);
+    default boolean matchesFavoriteKey(int key, int scanCode);
+    default boolean toggleFavorite(RecipeBrowserEntry entry);
+    default boolean supportsRecipeSorting();
+    default boolean supportsTransfer(RecipeBrowserRecipe recipe);
     List<RecipeBrowserEntry> craftingStations(RecipeBrowserCategory category);
     void renderRecipeCategoryIcon(GuiGraphicsExtractor graphics, RecipeBrowserCategory category, int x, int y);
     void renderRecipe(GuiGraphicsExtractor graphics, RecipeBrowserRecipe recipe, int x, int y, int mouseX, int mouseY);
@@ -886,15 +910,18 @@ public interface RecipeBrowserAccess {
         boolean pressed();
         void render(GuiGraphicsExtractor graphics, int x, int y, int size, int mouseX, int mouseY, float tickProgress);
         List<Component> tooltip();
+        default int slot(int index);
+        default boolean drawsFrame();
+        default boolean renderTooltip(GuiGraphicsExtractor graphics, int x, int y);
         boolean press(MouseButtonEvent event, boolean simulate);
     }
     void tickRecipe(RecipeBrowserRecipe recipe);
-    boolean canBookmarkRecipe(RecipeBrowserRecipe recipe);
-    boolean isRecipeBookmarked(RecipeBrowserRecipe recipe);
-    void toggleRecipeBookmark(RecipeBrowserRecipe recipe);
+    default boolean canBookmarkRecipe(RecipeBrowserRecipe recipe);
+    default boolean isRecipeBookmarked(RecipeBrowserRecipe recipe);
+    default void toggleRecipeBookmark(RecipeBrowserRecipe recipe);
     default @Nullable RecipeBrowserView expandedViewAt(RecipeBrowserRecipe recipe, int x, int y, double mouseX, double mouseY);
-    boolean isRecipeSortStageEnabled(RecipeBrowserSortStage stage);
-    void toggleRecipeSortStage(RecipeBrowserSortStage stage);
+    default boolean isRecipeSortStageEnabled(RecipeBrowserSortStage stage);
+    default void toggleRecipeSortStage(RecipeBrowserSortStage stage);
     RecipeBrowserTransferPlan recipeTransferPlan(RecipeBrowserRecipe recipe, AbstractContainerMenu menu);
     RecipeBrowserEntry recipeIngredientAt(RecipeBrowserRecipe recipe, int x, int y, int mouseX, int mouseY);
     default List<com.salts_inventory_update.api.client.desktop.DesktopWindowBounds> recipeIngredientBounds(RecipeBrowserRecipe recipe,int x,int y);
@@ -2440,6 +2467,51 @@ public record DesktopTransferRequirement(int targetSlotId, int count, List<ItemS
 import net.minecraft.world.inventory.AbstractContainerMenu;
 public interface DesktopTypedServerPayloadHandler<T extends AbstractContainerMenu, P> {
     void handle(DesktopServerPayloadContext<T> context, P payload);
+}
+```
+
+## RecipeShelf
+
+`com.salts_inventory_update.api.client.recipebrowser`. Native 26.3; available with the version-specific types described above. [Source](../../versions/extractor-shared/src/main/java/com/salts_inventory_update/api/client/recipebrowser/RecipeShelf.java).
+
+```java
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserAccess.Edge;
+import java.util.List;
+import net.minecraft.network.chat.Component;
+public interface RecipeShelf {
+    record Box(int x, int y, int width, int height) {
+        public static final Box EMPTY = new Box(0, 0, 0, 0);
+        public boolean has(double px, double py);
+        public int right();
+        public int bottom();
+    }
+    enum Action {
+        BOOKMARKS, HISTORY, SETTINGS, MODE, TREE, ADD_FAVORITE, CRAFTABLES
+    }
+    record Tool(Action action, Box box, Edge edge) {
+    }
+    record Layout(Box grid, Box previous, Box next, int labelY, Box search, List<Tool> tools) {
+        public Tool toolAt(double x, double y);
+    }
+    int preferredWidth(int screenWidth);
+    Layout layout(Edge edge, boolean catalog, Box area, boolean empty);
+    interface Paging {
+        int page();
+        int pages();
+        void step(int delta);
+    }
+    default boolean renderHeader(Layout layout, Paging paging, GuiGraphicsExtractor graphics, int mouseX, int mouseY);
+    void render(Tool tool, GuiGraphicsExtractor graphics, int mouseX, int mouseY);
+    void press(Tool tool, int button);
+    Component tooltip(Tool tool);
+    default List<RecipeBrowserEntry> entries(RecipeBrowserAccess browser, RecipeBrowserTab tab, Edge edge);
+    default void searchFocused();
+    default RecipeBrowserEntry panelEntry(Edge edge, double x, double y);
+    default boolean captures(Edge edge, double x, double y);
+    default void panelClick(double x, double y, int button);
+    default void panelScroll(double x, double y, double dx, double dy);
+    default void reset();
 }
 ```
 

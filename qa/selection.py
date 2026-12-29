@@ -148,7 +148,8 @@ def features(path):
                      if re.search(rf"[/._-]{tag}(?:[/._-]|[a-z])", path))
     if browsers:
         return browsers
-    if "recipebrowser" in path or "recipeprovider" in path or "recipetransfer" in path:
+    if (re.search(r"recipe(browser|provider|transfer|shelf|shelves)", path)
+            or path.endswith("/shelfwidths.java") or "/recipe_browser/shelves/" in path):
         return ("browser-jei", "browser-emi", "browser-rei")
     if "desktopregistration" in path or "desktopintegration" in path:
         return ("extension-empty", "server-extension-empty")
@@ -210,6 +211,7 @@ def select(paths, cases, targets=()):
                       and (not path.startswith("versions/classic-shared/") or t.startswith(("1.20.1:", "1.21.1:")))
                       and (not path.startswith("compatibility/betterblockz/") or t in ("1.20.1:forge", "1.21.1:neoforge"))
                       and (not path.startswith("versions/modern-shared/") or not t.startswith("1.20.1:"))
+                      and ("versions/extractor-shared/" not in path or t.startswith("26."))
                       and (not path.startswith("versions/identifier-shared/") or not t.startswith(("1.20.1:", "1.21.1:")))
                       and ("fabric-platform-legacy/" not in path or t == "1.20.1:fabric")
                       and ("fabric-platform-modern/" not in path or t != "1.20.1:fabric")]

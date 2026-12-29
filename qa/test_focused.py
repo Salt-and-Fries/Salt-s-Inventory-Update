@@ -160,6 +160,21 @@ class SelectionTests(unittest.TestCase):
             self.assertTrue(all(key.startswith(target + ":") for key in rows))
             self.assertFalse(review)
 
+    def test_recipe_shelf_profiles_follow_renderer_and_provider(self):
+        base = "versions/extractor-shared/src/main/java/com/salts_inventory_update/"
+        targets = ["1.21.1:fabric", "1.21.11:neoforge", "26.3:fabric"]
+        rows, review = select([base + "client/RecipeShelfSprites.java"], self.cases, targets)
+        self.assertFalse(review)
+        self.assertEqual(set(rows), {"26.3:fabric:browser-jei", "26.3:fabric:browser-rei"})
+        rows, review = select(["compatibility/" + base + "compat/rei/ReiShelf.java"], self.cases, targets)
+        self.assertFalse(review)
+        self.assertEqual(set(rows), {"26.3:fabric:browser-rei"})
+        for shared in ("versions/native-shared/src/main/java/com/salts_inventory_update/client/RecipeShelves.java",
+                       "artwork/shared-resources/core/assets/salts_inventory_update/textures/gui/recipe_browser/shelves/grip.png"):
+            rows, review = select([shared], self.cases, targets[:1])
+            self.assertFalse(review)
+            self.assertEqual(set(rows), {"1.21.1:fabric:browser-" + name for name in ("emi", "rei", "jei")})
+
     def test_identifier_sources_start_at_1_21_11(self):
         path = "versions/identifier-shared/src/main/java/com/salts_inventory_update/api/client/desktop/DesktopClientApi.java"
         old = ["1.20.1:fabric", "1.20.1:forge", "1.21.1:fabric", "1.21.1:neoforge"]
