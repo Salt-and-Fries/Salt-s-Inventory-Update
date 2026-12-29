@@ -77,6 +77,16 @@ def port(name, text):
     if name in {'KitchenScreenMixin', 'TomsTradingWindows'}:
         text = text.replace('com.salts_inventory_update.compat.nativewindows.mixin.NativeHoverAccess', 'NativeHoverAccess')
         text = text.replace('NativeHoverAccess', 'com.salts_inventory_update.compat.nativewindows.NativeHoverOverride')
+    if name == 'TradingPostWindows':
+        text = (text.replace('return merchantScreen(menu).salts_inventory_compat$scrollOffset();',
+                             '''var area = merchantScreen(menu).salts_inventory_compat$tradeArea();
+        return area == null ? 0 : (int) (area.getScrollAmount() / 20);''')
+                .replace('merchantScreen(menu).salts_inventory_compat$scrollOffset(Math.max(0,Math.min(maxScroll(menu),target)));',
+                         '''var area = merchantScreen(menu).salts_inventory_compat$tradeArea();
+        if (area != null) area.setScrollAmount(20 * Math.clamp(target, 0, maxScroll(menu)));''')
+                .replace('merchantScreen(menu).salts_inventory_compat$selectedOffer(index);',
+                         '''merchantScreen(menu).salts_inventory_compat$selectedOffer(index);
+                    merchantScreen(menu).salts_inventory_compat$hasSelectedTrade(true);'''))
     if name == 'NativeFrameBuffer':
         text = re.sub(r'state.screen.extract(Background|RenderState)\(graphics,.*?;', r'state.screen.extract\1(graphics);', text)
     if name == 'AutomaticGuiGraphicsMixin':
