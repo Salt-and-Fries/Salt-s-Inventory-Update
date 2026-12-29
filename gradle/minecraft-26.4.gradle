@@ -58,7 +58,8 @@ subprojects { target ->
                     part == 'native' ? 'versions/native-shared/src/main/java' :
                     part == 'extractor' ? "${family}versions/extractor-shared/src/main/java" :
                     "${family}versions/26.3/${part}/src/main/java")
-            def current = rootProject.file("${family}versions/26.4/${part}/src/main/java")
+            def overridePart = adapters[part] ? 'fabric' : part
+            def current = rootProject.file("${family}versions/26.4/${overridePart}/src/main/java")
             def prepared = target.layout.buildDirectory.dir("generated/minecraft26_4/${part}")
             def script = rootProject.file('tools/prepare-minecraft-26-4.py')
             def port = target.tasks.register("prepare${part.capitalize()}Sources", Exec) {

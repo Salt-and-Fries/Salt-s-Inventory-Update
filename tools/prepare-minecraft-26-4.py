@@ -26,6 +26,22 @@ def port(name, text):
         float tickProgress = graphics.partialTicks();''')
         text = text.replace('super.extractRenderState(graphics, mouseX, mouseY, tickProgress)', 'super.extractRenderState(graphics)')
     if name == 'InventoryDesktopScreen':
+        # MenuScreens no longer has a mutable SCREENS map. Route overrides at lookup
+        # time and fetch the untouched constructor directly for a native window.
+        text = re.sub(r'^ *import (?:java.lang.reflect.Field|com.salts_inventory_update.mixin.client.MenuScreensAccessor);\n'
+                      r'|^ +private static .*(?:VANILLA_SCREEN_CONSTRUCTORS =|Field menuScreensField;).*\n'
+                      r'|^ +VANILLA_SCREEN_CONSTRUCTORS.putIfAbsent.*\n', '', text, flags=re.M)
+        text = re.sub(r'                MenuScreens.ScreenConstructor<\?, \?> original = VANILLA_SCREEN_CONSTRUCTORS.get\(menuType\);.*?\n                }',
+                      '                screens.remove(menuType);', text, flags=re.S)
+        start = text.index('    private static Map<MenuType<?>, MenuScreens.ScreenConstructor<?, ?>> getMenuScreenConstructors()')
+        end = text.index('    private static @Nullable MenuType<?> safeMenuType', start)
+        text = text[:start] + '''    public static MenuScreens.ScreenConstructor<?, ?> nativeContainerConstructor(MenuType<?> type) {
+        return DesktopMenuScreens.original(type);
+    }
+
+''' + text[end:]
+        text = text.replace('getMenuScreenConstructors()', 'DesktopMenuScreens.overrides')
+        text = text.replace('VANILLA_SCREEN_CONSTRUCTORS.get(menuType)', 'nativeContainerConstructor(menuType)')
         text = text.replace('package com.salts_inventory_update.client;', 'package com.salts_inventory_update.client;\nimport com.salts_inventory_update.api.client.gui.WidgetCoordinates;')
         text = (text.replace('((RecipeBookPageAccessor) book.salts_inventory_update$getRecipeBookPage()).salts_inventory_update$getOverlay()', 'book.salts_inventory_update$getOverlay()')
                 .replace('page.salts_inventory_update$getOverlay()', 'book.salts_inventory_update$getOverlay()')
@@ -57,6 +73,9 @@ def port(name, text):
                     c.state().screen.extractBackground(g);
                     c.state().screen.extractRenderState(g);
                 });''', text)
+    if name in {'KitchenScreenMixin', 'TomsTradingWindows'}:
+        text = text.replace('com.salts_inventory_update.compat.nativewindows.mixin.NativeHoverAccess', 'NativeHoverAccess')
+        text = text.replace('NativeHoverAccess', 'com.salts_inventory_update.compat.nativewindows.NativeHoverOverride')
     if name == 'NativeFrameBuffer':
         text = re.sub(r'state.screen.extract(Background|RenderState)\(graphics,.*?;', r'state.screen.extract\1(graphics);', text)
     if name == 'AutomaticGuiGraphicsMixin':
