@@ -59,18 +59,22 @@ def source_paths(mc, loader):
            ROOT/'compatibility/ae2/src/main/java', ROOT/'compatibility/raised/src/main/java',
            ROOT/f'compatibility/ae2/versions/{mc}/common/src/main/java',
            ROOT/f'compatibility/ae2/versions/{mc}/{loader}/src/main/java']
-    if loader=='neoforge' and mc in ('26.1.2','26.2','26.3'):
+    if loader=='neoforge' and mc in ('26.1.2','26.2','26.3','26.4'):
         paths.append(ROOT/'compatibility/powah/src/main/java')
     if loader=='fabric':
         paths += [ROOT/'compatibility/fabric-modmenu/src/main/java',
                   ROOT/'compatibility/sophisticated-fabric/src/main/java',
                   ROOT/f'compatibility/sophisticated-fabric/versions/{mc}/src/main/java']
+    if mc == '26.4':
+        paths += [ROOT/f'compatibility/versions/26.3/{loader}/src/main/java',
+                  ROOT/'compatibility/versions/26.3/fabric/src/main/java',
+                  ROOT/f'compatibility/ae2/versions/26.3/{loader}/src/main/java']
     return paths
 
 
 def audit(jars=False):
     manifest=json.loads((ROOT/'compatibility/coverage-targets.json').read_text())
-    expected={(mc,loader) for mc in ('1.20.1','1.21.1','1.21.11','26.1.2','26.2','26.3') for loader in ('fabric','forge' if mc=='1.20.1' else 'neoforge')}
+    expected={(mc,loader) for mc in ('1.20.1','1.21.1','1.21.11','26.1.2','26.2','26.3','26.4') for loader in ('fabric','forge' if mc=='1.20.1' else 'neoforge')}
     seen=set(); failures=[]; available=unavailable=0
     for target in manifest['targets']:
         mc,loader=target['minecraft'],target['loader']

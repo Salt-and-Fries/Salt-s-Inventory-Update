@@ -126,3 +126,14 @@ Every run writes a unique directory under `build/focused-qa`. Its `results.json`
 For multiplayer latency, specific third-party windows, or publisher qualification, consult the drivers in `functional-tests/release-multiplayer`, `functional-tests/project-everything-regression` and `functional-tests/release-specialized`. Explicit full release testing still uses `tools/Run-FullReleaseValidation.ps1`. The [overhaul audit](../docs/markdown/overhaul-audit.md) describes measured costs and coverage.
 
 Run the planner's own tests with `python -B -m unittest discover -s qa`. They do not launch Minecraft.
+
+## 26.4 packaged clients
+
+Run the two focused GitHub Actions profiles on a working branch.
+
+```sh
+gh workflow run remote.yml --ref BRANCH -f suite=packaged -f profile=mc26.4-fabric
+gh workflow run remote.yml --ref BRANCH -f suite=packaged -f profile=mc26.4-neoforge
+```
+
+Each job runs the 26.4 Core, Compatibility and Controlify `assemble` tasks for one loader and stages the production JARs. The isolated client projects in `qa/patch-smoke` use those same files on 26.4 and 26.4.1. Check the SHA-256 list, the observed game versions, a clean title screen and the inventory class-loading probe in the capture logs. These checks cover startup and linkage. They do not simulate a physical controller or exercise every optional third-party mod.

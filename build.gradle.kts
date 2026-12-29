@@ -1204,7 +1204,7 @@ gradle.projectsEvaluated {
         }
     tasks.register("verifyApiExamples") {
         group = "verification"
-        description = "Compiles machine, terminal and client-only integrations on all twelve supported targets."
+        description = "Compiles machine, terminal and client-only integrations on all supported targets."
         dependsOn(exampleCompiles)
     }
 

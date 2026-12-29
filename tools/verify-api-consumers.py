@@ -38,7 +38,7 @@ def verify(core, companion):
 
 def main():
     targets = json.loads((ROOT / 'controlify/targets.json').read_text(encoding='utf-8-sig'))['targets']
-    assert len({(row['minecraft'], row['loader']) for row in targets}) == len(targets) == 12
+    assert len({(row['minecraft'], row['loader']) for row in targets}) == len(targets) == 14
     for row in targets:
         def package(family):
             path = ROOT / 'dist' / family / filename(family, row['minecraft'], row['loader'])

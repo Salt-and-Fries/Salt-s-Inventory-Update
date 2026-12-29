@@ -8,9 +8,9 @@ is performed by this qualification task. Use the [installation guide](docs/relea
 and [reviewed upstream pins](docs/release/compatibility-pins.md) for matching files.
 Older validation reports below retain their named artifacts and original scope.
 
-Salt's Inventory Update is a multi-version, multi-loader inventory framework. It builds three independent mods for each of twelve supported targets: **Salt's Inventory Update** (`salts_inventory_update`, core), **Salt's Inventory Compatibility** (`salts_inventory_compat`, optional extension), and **Salt's Inventory Controlify** (`salts_inventory_controlify`, optional controller client).
+Salt's Inventory Update is a multi-version, multi-loader inventory framework. It builds three independent mods for each of fourteen supported targets: **Salt's Inventory Update** (`salts_inventory_update`, core), **Salt's Inventory Compatibility** (`salts_inventory_compat`, optional extension), and **Salt's Inventory Controlify** (`salts_inventory_controlify`, optional controller client).
 
-Salt's Inventory Controlify provides the controller workspace across all twelve Minecraft and loader targets. Its [installation, controls and build guide](controlify/README.md) describes the radial presentation, separate JARs and pinned upstream dependencies. Install the matching rebuilt core from this branch alongside the native Controlify build, YACL and the controller JAR.
+Salt's Inventory Controlify provides the controller workspace across all fourteen Minecraft and loader targets. Its [installation, controls and build guide](controlify/README.md) describes the radial presentation, separate JARs and pinned upstream dependencies. Install the matching rebuilt core from this branch alongside the native Controlify build, YACL and the controller JAR.
 
 Core provides inventory expansion, vanilla desktop windows, configuration, networking, persistence and the public API. Compatibility contains Tom's Simple Storage, JEI, REI, EMI, Applied Energistics 2, Raised and the supported Sophisticated integrations, including the maintained Fabric ports on 1.20.1 and 1.21.1. The [coverage audit](docs/markdown/compatibility-coverage.md) records upstream availability for every target. AE2 support follows the [reviewed upstream version matrix](compatibility/ae2/README.md#reviewed-upstream-targets). Current development builds use Core 0.1.7, Compatibility 0.1.4 and Controlify companion 0.1.3 on every target. Match the Minecraft version and loader across installed files; Core works on its own, and both companions and supported third-party mods remain optional.
 
@@ -40,17 +40,17 @@ Every Core target keeps ordinary windows fully inside all four desktop edges dur
 
 On every Core target, hold the quick-move modifier over a container's X and click Maximize to open the original UI. Click Return or tap Inventory to restore your windows. Holding Inventory closes all windows. **Show Top Dropdown** can hide the desktop tab while retaining hold-to-close and native Return access. [Native container view and top dropdown](docs/markdown/26.3-native-container-view.md)
 
-On **all twelve supported targets**, Core 0.1.7 can [automatically host conventional native mod containers](docs/markdown/automatic-native-containers-1.20.1.md), preserving their upper-panel artwork, animations, controls and slot layout inside desktop windows. Unconfigured automatic windows place the original artwork between an SIU title/control bar and a blank bottom bar, retaining the native side edges. Public API definitions retain priority and keep their existing presentation. This automatic fallback does not require the Compatibility extension; unusual interfaces can continue using a dedicated API integration.
+On **all fourteen supported targets**, Core 0.1.7 can [automatically host conventional native mod containers](docs/markdown/automatic-native-containers-1.20.1.md), preserving their upper-panel artwork, animations, controls and slot layout inside desktop windows. Unconfigured automatic windows place the original artwork between an SIU title/control bar and a blank bottom bar, retaining the native side edges. Public API definitions retain priority and keep their existing presentation. This automatic fallback does not require the Compatibility extension; unusual interfaces can continue using a dedicated API integration.
 
 Integrations on every target can build on this native base with [native window templates](docs/markdown/native-window-templates-1.20.1.md): keep/move/cut multiple source regions, anchor to slots/widgets, add API controls, and export static profiles with an in-game inspector. Existing API windows keep their behavior unless explicitly opted in.
 
-Compatibility 0.1.4 uses these templates to polish Oxidized, Brick & Mortar, Expanded Delight, Crabber's Delight, Nether Chested and Inmis wherever matching upstream releases exist. Animal Feeding Trough is supported across all twelve targets; Iron Chests: Restocked remains on 1.20.1 Fabric/Forge. See the [all-target port and validation record](docs/markdown/native-containers-all-targets.md) and [original compact design reference](docs/markdown/native-container-polish-1.20.1.md). The original automatic route remains available with Core alone.
+Compatibility 0.1.4 uses these templates to polish Oxidized, Brick & Mortar, Expanded Delight, Crabber's Delight, Nether Chested and Inmis wherever matching upstream releases exist. Animal Feeding Trough is supported across all fourteen targets; Iron Chests: Restocked remains on 1.20.1 Fabric/Forge. See the [all-target port and validation record](docs/markdown/native-containers-all-targets.md) and [original compact design reference](docs/markdown/native-container-polish-1.20.1.md). The original automatic route remains available with Core alone.
 
 The [second Project Everything batch on 1.20.1](docs/markdown/project-everything-ten-1.20.1.md) adds compact native templates for Bartering Station, Alloy Forgery, Fabric Seasons: Extras, Farmer's Delight / Refabricated, Miner's Delight, Better Archeology, Illager Invasion, Galosphere and Sawmill on their available loaders. Legacy Alloyed has no separate container screen; its items remain ordinary inventory contents. See that record for exact upstream pins, server installation needs and the upstream Forge Create/Galosphere recipe conflict.
 
 The [later-version integration matrix](docs/markdown/project-everything-ten-all-targets.md) covers the second batch on all matching post-1.20.1 releases, including standalone Alloyed, parchment frames and in-frame pot recipe buttons.
 
-All twelve **Core Minecraft/loader builds** include [smart sorting within a window](docs/markdown/smart-inventory-sorting.md). Its button sits beside the existing transfer-sort control and groups resources, equipment, supplies and related materials, with bulk terrain last.
+All fourteen **Core Minecraft/loader builds** include [smart sorting within a window](docs/markdown/smart-inventory-sorting.md). Its button sits beside the existing transfer-sort control and groups resources, equipment, supplies and related materials, with bulk terrain last.
 
 Every supported **Core Minecraft/loader target** also includes an experimental optional integration for **Spatial GUI 1.8**. It presents the same bounded desktop as one 3D surface and animates into the normal first-person desktop during Window Movement Control. It coordinates projected input, world targeting, movement control and the hotbar. No Compatibility extension or server-side Spatial GUI installation is required. See the [Spatial GUI guide](docs/markdown/spatial-gui.md).
 
@@ -85,6 +85,10 @@ versions/
     fabric/
     neoforge/
   26.3/
+    common/
+    fabric/
+    neoforge/
+  26.4/    # shared by 26.4 and 26.4.1
     common/
     fabric/
     neoforge/
@@ -136,11 +140,17 @@ Build with JDK 25 installed. Gradle daemon criteria select Java 25 for Prism 0.6
 .\gradlew.bat build
 ```
 
-The ordinary root `build` compiles and tests all three mods on all twelve targets, producing **36 production JARs**. It also compiles the API examples, checks source parity, remaps production artifacts and verifies JAR contents. The 26.3 artifact task uses ModDevGradle's supported binary patch pipeline automatically; `CI=true` is no longer needed.
+The ordinary root `build` compiles and tests all three mods on all fourteen targets, producing **42 production JARs**. It also compiles the API examples, checks source parity, remaps production artifacts and verifies JAR contents. The 26.3 artifact task uses ModDevGradle's supported binary patch pipeline automatically; `CI=true` is no longer needed.
 
 Production JARs appear in `dist/core`, `dist/compatibility` and `dist/controlify`, with filenames such as `salts_inventory_update-1.21.1-Fabric-0.1.7.jar`, `salts_inventory_compat-1.21.1-Fabric-0.1.4.jar` and `salts_inventory_controlify-1.21.1-Fabric-0.1.3.jar`. Each directory has `SHA256SUMS.txt`. The root release build clears `dist` before building and synchronizes exact production task outputs, preventing old, development or sources JARs from entering a release. `build/release/0.1.7` is the current Core-only release bundle.
 
-The [combined latest archive](dist/salts-inventory-all-latest.zip) groups all 36 production JARs by Minecraft version and loader. Select the folder matching your installation; the extension and controller companion are optional. The archive contains JARs rather than gameplay screenshots, and upstream mod dependencies are installed separately as described in their guides.
+The [combined latest archive](dist/salts-inventory-all-latest.zip) groups all 42 production JARs by Minecraft version and loader. Select the folder matching your installation; the extension and controller companion are optional. The archive contains JARs rather than gameplay screenshots, and upstream mod dependencies are installed separately as described in their guides.
+
+### Minecraft 26.4 and 26.4.1
+
+Use the **26.4** files on both patches. Choose Fabric or NeoForge and keep that loader for every installed JAR. Install Core once. Add Compatibility for supported mod integrations or SIU Controlify for controller windows. The controller companion requires [Controlify 4.1](https://modrinth.com/mod/controlify/version/1u3hz6Zk) and the [loader-specific YACL dependency](controlify/README.md). Fabric also needs Fabric API. When switching patches keep the SIU JARs and install the loader for the selected Minecraft patch. Third-party mods can have narrower patch requirements.
+
+For the exact production tasks and hosted patch checks, see [26.4 packaged clients](qa/README.md#264-packaged-clients).
 
 Build one Core Minecraft version on all its supported loaders with `./gradlew :26.3:build` (Windows: `.\gradlew.bat :26.3:build`). The version-level `assemble` task packages those Core targets without running their checks. These tasks do not build other Minecraft versions or the optional Compatibility and Controlify modules. Gradle can still print `Configure project :1.20.1:...` during initialization; actual compilation is shown as `Task :<version>:<loader>:compileJava`. Refresh the Gradle project in the IDE after changing task definitions.
 
@@ -154,7 +164,7 @@ Standalone release notes: [Core 0.1.6](changelogs/changelog-0.1.6.md), [Compatib
 
 The [API guide](docs/markdown/desktop_window_api.md) covers optional providers, menu and client-only windows, native UI reuse, shared real-inventory companions, original-surface management controls and session-aware actions. [Compilable examples](api-examples/README.md) include a standalone nine-slot companion consumer and a built-in subview consumer. The public integration API is version 7 and desktop wire protocol is version 6. Install matching rebuilt JARs. See [Migrating to API 7](docs/markdown/desktop_window_api.md#migrating-to-api-7).
 
-`./gradlew verifyApiExamples` compiles the examples against all twelve loader/version targets. `build` also verifies these examples and checks that every release jar contains the redesigned API.
+`./gradlew verifyApiExamples` compiles the examples against all fourteen loader/version targets. `build` also verifies these examples and checks that every release jar contains the redesigned API.
 
 See [the separation and extension guide](docs/markdown/jar-separation.md) for the architecture audit, new API hooks and rules for adding integrations without changing core.
 
@@ -162,4 +172,4 @@ Window Movement Control defaults to **Left Alt**. Rebind it in Minecraft's **Con
 
 With **Return Hotbar to Inventory** enabled, the native hotbar and its status indicators hide while windows are open. Activating Window Movement Control temporarily restores them and allows wheel and hotbar-key selection. Returning to cursor control locks the newly selected hotbar slot again. Window scrolling and inventory slot operations remain available.
 
-HUD mods can use the [public HUD layout API](docs/markdown/hud_interoperability.md) for independent slot placement, scaling, visibility and aligned pointer geometry. Raised 6.0.2 support is supplied by the optional Compatibility extension on all twelve supported targets.
+HUD mods can use the [public HUD layout API](docs/markdown/hud_interoperability.md) for independent slot placement, scaling, visibility and aligned pointer geometry. Raised 6.0.2 support is supplied by the optional Compatibility extension on all fourteen supported targets.

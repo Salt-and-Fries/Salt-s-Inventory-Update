@@ -7,7 +7,7 @@ from zipfile import ZipFile
 
 ROOT = Path(__file__).resolve().parents[1]
 SHARED = ROOT / 'artwork/shared-resources'
-VERSIONS = ('1.20.1', '1.21.1', '1.21.11', '26.1.2', '26.2', '26.3')
+VERSIONS = ('1.20.1', '1.21.1', '1.21.11', '26.1.2', '26.2', '26.3', '26.4')
 MODULES = ('core', 'compatibility', 'controlify')
 
 

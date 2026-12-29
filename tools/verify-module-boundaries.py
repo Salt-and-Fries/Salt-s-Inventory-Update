@@ -25,7 +25,7 @@ NATIVE_INTEGRATION_PREFIXES = (
     'org/betterx/betterend/', 'net/runes/', 'teamrazor/deepaether/', 'draylar/tiered/',
     'net/smitherz/', 'net/additionz/', 'earth/terrarium/chipped/', 'net/sweenus/simplyswords/',
 )
-VERSIONS = ['1.20.1', '1.21.1', '1.21.11', '26.1.2', '26.2', '26.3']
+VERSIONS = ['1.20.1', '1.21.1', '1.21.11', '26.1.2', '26.2', '26.3', '26.4']
 
 def source_files(root):
     # Exclude generated trees before descending. Filtering Path.rglob results
@@ -139,7 +139,7 @@ def jars():
     from release_isolation import verify_qa_isolation
     for kind in ['core', 'compatibility']:
         artifacts = sorted((ROOT / 'dist' / kind).glob('*.jar'))
-        assert len(artifacts) == 12, f'Expected 12 {kind} production JARs, found {len(artifacts)}'
+        assert len(artifacts) == 14, f'Expected 14 {kind} production JARs, found {len(artifacts)}'
         for p in artifacts:
             assert not any(x in p.name for x in ['-dev', '-sources', '-api']), p
             with zipfile.ZipFile(p) as z:
@@ -305,7 +305,7 @@ def jars():
                         assert 'sophisticated' not in metadata and 'roughlyenoughitems' not in metadata, p
                         assert 'salts_inventory_update.spatial.mixins.json' in metadata, f'{p}: native optional hooks are not registered'
                         assert not re.search(r'modId\s*=\s*"(?:spatial[-_]gui|yet_another_config_lib_v3|modmenu)"', metadata), f'{p}: optional Spatial GUI became mandatory'
-    print('Production boundary verified: 12 core + 12 compatibility JARs')
+    print('Production boundary verified: 14 core + 14 compatibility JARs')
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser()

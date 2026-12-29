@@ -241,7 +241,7 @@ public final class WorkspaceActionGuide {
         var controller = ControlifyApi.get().getCurrentController().orElse(null);
         if (controller == null) return;
         var prefix = Component.empty();
-        glyph.visit((style, text) -> {
+        glyph.visitUnbounded((style, text) -> {
             if (WHOLE_DPAD.equals(style.getInsertion())) {
                 int left = x + font.width(prefix), span = font.width(Component.literal(text).withStyle(style));
                 int inkSpan = Math.max(1, span - 1); // Native bitmap advance includes its trailing blank pixel.
@@ -526,7 +526,7 @@ public final class WorkspaceActionGuide {
 
     private static Component displayGlyph(Component original, Controller controller) {
         List<Component> parts = new ArrayList<>();
-        original.visit((style, text) -> {
+        original.visitUnbounded((style, text) -> {
             if (text.isEmpty()) return Optional.empty();
             if (WHOLE_DPAD.equals(style.getInsertion())) parts.add(Component.literal(text).withStyle(style));
             else for (String part : text.split("\\+", -1))
@@ -561,7 +561,7 @@ public final class WorkspaceActionGuide {
         Component mapped = Controlify.instance().inputFontMapper().getComponentFromInput(namespace, new LogicalInput.Single(input));
         // The pinned mapper wraps each styled input in an empty component. Compare and
         // mark the actual glyph leaf with its inherited font, not that unstyled wrapper.
-        Optional<Component> leaf = mapped.visit((style, text) -> text.isEmpty() ? Optional.empty()
+        Optional<Component> leaf = mapped.visitUnbounded((style, text) -> text.isEmpty() ? Optional.empty()
             : Optional.of(Component.literal(text).withStyle(style)), Style.EMPTY);
         return leaf.orElseGet(Component::empty);
     }

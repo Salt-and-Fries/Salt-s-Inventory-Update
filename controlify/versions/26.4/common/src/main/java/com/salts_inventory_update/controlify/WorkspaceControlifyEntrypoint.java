@@ -23,7 +23,7 @@ public final class WorkspaceControlifyEntrypoint implements ControlifyEntrypoint
         });
         ContextualEvents.REGISTER_DOMAINS.subscribeForever(WorkspaceActionGuide::initialize);
         ScreenopEvents.REGISTER_SCREEN_BEHAVIOURS.subscribeForever(registry -> {
-            registry.register(RadialInventoryScreen.class, 10000, ControlifyInputBridge::behaviour);
+            registry.<RadialInventoryScreen>register(RadialInventoryScreen.class, 10000, ControlifyInputBridge::behaviour);
             WorkspaceSearchKeyboard.register(registry);
         });
     }

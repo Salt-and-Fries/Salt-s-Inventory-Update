@@ -96,7 +96,7 @@ while active without overwriting the keyboard/mouse preference on disk.
 
 ## Controller features
 
-These features are implemented for all twelve version/loader targets in the matrix
+These features are implemented for all fourteen version/loader targets in the matrix
 below: Minecraft 1.20.1 Fabric/Forge and 1.21.1, 1.21.11, 26.1.2, 26.2 and 26.3
 Fabric/NeoForge. The same workspace and wheel models are shared, with native
 adapters for each game and Controlify version. Replace both the matching Core
@@ -308,11 +308,11 @@ documents all event IDs, settings, resource-pack replacement and editable source
 The [texture asset guide](versions/26.3/common/CONTEXTUAL_RADIAL_ASSETS.md) lists the
 runtime PNG paths, source sizes and editable tuck sprite.
 
-The root `build` refreshes production JARs for all twelve targets in
+The root `build` refreshes production JARs for all fourteen targets in
 [`dist/core`](../dist/core/), [`dist/compatibility`](../dist/compatibility/) and
 [`dist/controlify`](../dist/controlify/), with checksums in each directory.
 The [combined latest archive](../dist/salts-inventory-all-latest.zip) groups all
-36 production JARs by Minecraft version and loader. Use the matching Core and
+42 production JARs by Minecraft version and loader. Use the matching Core and
 controller companion for the chosen target; the compatibility extension remains
 optional. Install the pinned upstream dependencies listed below separately.
 The combined archive does not include gameplay screenshots.
@@ -338,7 +338,7 @@ and pinned upstream JARs.
 
 ## Minecraft and loader targets
 
-The build produces a distinct companion and matching Core JAR for all twelve
+The build produces a distinct companion and matching Core JAR for all fourteen
 targets below. Build completion and successful gameplay verification are tracked
 separately in [VALIDATION.md](VALIDATION.md); pending runtime rows are not claims
 of completed gameplay testing.
@@ -357,6 +357,8 @@ of completed gameplay testing.
 | 26.2 | NeoForge | [Controlify 3.5.3+mc26.2](https://modrinth.com/mod/controlify/version/VDw4mGkG) | [3.9.7+26.2-neoforge](https://modrinth.com/mod/1eAoo2KR/version/FfvwIZmI) |
 | 26.3 | Fabric | [Controlify 3.5.3+mc26.3](https://modrinth.com/mod/controlify/version/fo76vL20) | [3.9.7+26.3-fabric](https://modrinth.com/mod/1eAoo2KR/version/s9SjoFu1) |
 | 26.3 | NeoForge | [Controlify 3.5.3+mc26.3](https://modrinth.com/mod/controlify/version/fo76vL20) | [3.9.7+26.3-neoforge](https://modrinth.com/mod/1eAoo2KR/version/GL24RgOP) |
+| 26.4 and 26.4.1 | Fabric | [Controlify 4.1.0+mc26.4](https://modrinth.com/mod/controlify/version/1u3hz6Zk) | [3.9.12+26.4-fabric](https://modrinth.com/mod/1eAoo2KR/version/f3Fh91cl) |
+| 26.4 and 26.4.1 | NeoForge | [Controlify 4.1.0+mc26.4](https://modrinth.com/mod/controlify/version/1u3hz6Zk) | [3.9.12+26.4-neoforge](https://modrinth.com/mod/1eAoo2KR/version/RtfTksv4) |
 
 The Forge target uses the published native Forge port, Controlify: Forgified,
 with Forge YACL. It also requires LexManos's [Mixin Args 1.0](https://www.curseforge.com/minecraft/mc-mods/mixin-args/files/6488404)
@@ -397,7 +399,7 @@ Run these commands from the repository root:
 .\gradlew.bat :controlify:1.21.1:neoforge:runClient
 ```
 
-`buildControlify` builds all twelve supported companion JARs and matching Core
+`buildControlify` builds all fourteen supported companion JARs and matching Core
 archives, tests the controller workspace model and all six versions' real Core
 workspace/transfer hooks, and checks source, compiler classpath, production
 bytecode and native member/mixin boundaries.

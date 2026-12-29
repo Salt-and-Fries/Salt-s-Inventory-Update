@@ -78,8 +78,18 @@ def port(name, text):
             .replace('new net.minecraft.client.input.KeyEvent(key,scan,modifiers)', 'new net.minecraft.client.input.KeyEvent(key,scan,modifiers,false)')
             .replace('new Slot(getContainer(),i,old.x,old.y)', 'new Slot(getContainer(),i,old.x,old.y,old.getSection())')
             .replace('original.getContainerSlot(), original.x, original.y);', 'original.getContainerSlot(), original.x, original.y, original.getSection());')
-            .replace('forUI(SoundEvents.UI_BUTTON_CLICK,', 'forUI(SoundEvents.UI_BUTTON_CLICK.value(),')
-            .replace('forUI(SoundEvents.BOOK_PAGE_TURN,', 'forUI(SoundEvents.BOOK_PAGE_TURN.value(),'))
+            .replace('.GUI_TEXTURED', '.TEXTURED')
+            .replace('SimpleSoundInstance.forUI(SoundEvent.createVariableRangeEvent(action.event()),',
+                     'SimpleSoundInstance.forUI(net.minecraft.core.Holder.direct(SoundEvent.createVariableRangeEvent(action.event())),'))
+    text = re.sub(r'forUI\((SoundEvents\.(?:UI_BUTTON_CLICK|BOOK_PAGE_TURN)),\s*1(?:\.0F)?\)', r'forUI(\1)', text)
+    if name in {'WorkspaceSoundOptionsMixin', 'WorkspaceControlsOptionsMixin'}:
+        text = re.sub(r'Button\.visible = (true|false);', r'Button.setVisible(\1);', text)
+    if name == 'WorkspaceOpacityVertexMixin':
+        text = re.sub(r'state.pipeline\(\).getColorTargetStates\(\).*?isPresent\(\);',
+                      'state.pipeline() == net.minecraft.client.gui.GuiPipeline.TEXTURED_PREMULTIPLIED_ALPHA;', text, flags=re.S)
+    if name == 'OvenPower':
+        text = (text.replace('int last', 'long last').replace('int stored', 'long stored')
+                .replace('Integer.BYTES', 'Long.BYTES').replace('putInt(', 'putLong(').replace('getInt()', 'getLong()'))
     if name == 'NativeTransferTooltip':
         text = text.replace('text.getString()', 'text.getString(Integer.MAX_VALUE)')
     if name == 'XyFabricatorInput':

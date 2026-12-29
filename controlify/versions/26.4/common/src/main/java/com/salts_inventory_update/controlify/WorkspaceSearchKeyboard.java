@@ -192,10 +192,11 @@ public final class WorkspaceSearchKeyboard extends KeyboardOverlayScreen {
         registry.register(WorkspaceSearchKeyboard.class, 10000, context -> new ScreenBehaviour() {
             private boolean previouslyNeutral;
             @Override public void handleNavigation(Controller controller, Runnable next) {
-                if (!context.screen().openingAwaitingNeutral && context.screen().ownsTarget()) next.run();
+                WorkspaceSearchKeyboard keyboard = context.screen();
+                if (!keyboard.openingAwaitingNeutral && keyboard.ownsTarget()) next.run();
             }
             @Override public void handleInteraction(Controller controller, Runnable next) {
-                var keyboard = context.screen();
+                WorkspaceSearchKeyboard keyboard = context.screen();
                 if (!keyboard.ownsTarget()) return;
                 if (keyboard.openingAwaitingNeutral) {
                     boolean neutral = WorkspaceInputState.current.neutral(0.01f);

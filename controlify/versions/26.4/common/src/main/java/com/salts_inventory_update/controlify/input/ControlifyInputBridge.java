@@ -56,8 +56,8 @@ public final class ControlifyInputBridge {
         WorkspaceInputState.attach(ControlifyApi.get().getCurrentController().orElse(null));
     }
 
-    public static ScreenBehaviour behaviour(ScreenContext<? extends RadialInventoryScreen> context) {
-        var screen = context.screen();
+    public static ScreenBehaviour behaviour(ScreenContext<?> context) {
+        var screen = (RadialInventoryScreen) context.screen();
         context.virtualMouse().setMode(VirtualMouseMode.CURSOR_SCROLL);
         return new ScreenBehaviour() {
             @Override public void collectSnapPoints(java.util.function.Consumer<SnapPoint> points, Runnable next) {
@@ -73,7 +73,7 @@ public final class ControlifyInputBridge {
                 // SIU owns the hovered slot, which may belong to a different menu.
                 WorkspaceInputState.attach(controller);
                 try {
-                    if (update(controller) || WorkspacePlatform.screen() != screen || closeOwnsButtons(controller)) return;
+                    if (ControlifyInputBridge.update(controller) || WorkspacePlatform.screen() != screen || closeOwnsButtons(controller)) return;
                     var guide = screen.controllerGuideState();
                     if (guide != null && guide.creativeCatalogItem()) return;
                     var slot = screen.controllerHoveredSlot();

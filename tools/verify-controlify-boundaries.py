@@ -17,7 +17,7 @@ ALLOWED = (PREFIX + "api/", PREFIX + "controlify/")
 spec = importlib.util.spec_from_file_location("module_boundaries", ROOT / "tools/verify-module-boundaries.py")
 module = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(module)
-VERSIONS = ("1.20.1", "1.21.1", "1.21.11", "26.1.2", "26.2", "26.3")
+VERSIONS = ("1.20.1", "1.21.1", "1.21.11", "26.1.2", "26.2", "26.3", "26.4")
 EXPECTED = {(version, loader) for version in VERSIONS
             for loader in ("fabric", "forge" if version == "1.20.1" else "neoforge")}
 BOOTSTRAPS = {"fabric": "SaltsControlifyFabricClient", "forge": "SaltsControlifyForge",
@@ -29,8 +29,8 @@ def matrix(path=ROOT / "controlify/targets.json"):
     assert data["schema_version"] == 1, f"{path}: unsupported pin schema"
     targets = data["targets"]
     keys = [(target["minecraft"], target["loader"]) for target in targets]
-    assert len(keys) == len(set(keys)) == 12 and set(keys) == EXPECTED, \
-        f"{path}: require all 12 exact supported targets; found {keys}"
+    assert len(keys) == len(set(keys)) == 14 and set(keys) == EXPECTED, \
+        f"{path}: require all 14 exact supported targets; found {keys}"
     for target in targets:
         forge = target["loader"] == "forge"
         assert target.get("native_forge_port") is forge, f"{path}: incorrect native Forge port marker"
@@ -55,7 +55,7 @@ def matrix(path=ROOT / "controlify/targets.json"):
             assert shim["filename"] == "mixin_args-1.0.jar" and shim["license"] == "All Rights Reserved", \
                 f"{path}: wrong published shim metadata"
             assert re.fullmatch(r"[a-f0-9]{128}", shim["sha512"]), f"{path}: invalid shim SHA512"
-    print("Controller upstream matrix verified: 12 immutable targets, including the native Forge port")
+    print("Controller upstream matrix verified: 14 immutable targets, including the native Forge port")
     return {key: target for key, target in zip(keys, targets)}
 
 
@@ -84,11 +84,16 @@ def matrix_sources(targets):
         runtime = folder / "common/src/main/java/com/salts_inventory_update/controlify"
         assert (runtime / "WorkspacePlatform.java").is_file(), f"{folder}: missing native runtime adapter"
         bootstrap = folder / f"{loader}/src/main/java/com/salts_inventory_update/controlify/{BOOTSTRAPS[loader]}.java"
+        if game == "26.4":
+            # Loader bootstraps are shared. Screen and input adapters are local to 26.4.
+            bootstrap = ROOT / "controlify/versions/26.3" / bootstrap.relative_to(folder)
+            service = folder / "common/src/main/resources/META-INF/services/dev.isxander.controlify.api.ControlifyEntrypoint"
+            assert service.read_text().strip() == "com.salts_inventory_update.controlify.WorkspaceControlifyEntrypoint"
         assert bootstrap.is_file(), f"{bootstrap}: missing loader entrypoint"
         resource = "fabric.mod.json" if loader == "fabric" else \
             "META-INF/mods.toml" if loader == "forge" else "META-INF/neoforge.mods.toml"
         assert (folder / loader / "src/main/resources" / resource).is_file(), f"{folder}/{loader}: missing metadata"
-    print("Controller runtime/entrypoint source inventory verified for all 12 targets")
+    print("Controller runtime/entrypoint source inventory verified for all 14 targets")
 
 
 def forbidden(text):
@@ -164,7 +169,7 @@ def jar(path, core_version=None):
             f"{path}: bundled controller QA instrumentation"
         assert not any(name.endswith(".jar") for name in names), f"{path}: bundled nested dependency"
         expected_format = {"1.20.1": 15, "1.21.1": 34, "1.21.11": 75,
-                           "26.1.2": 84, "26.2": 88, "26.3": 97}[game]
+                           "26.1.2": 84, "26.2": 88, "26.3": 97, "26.4": 104}[game]
         if (game, loader) == ("1.21.11", "neoforge"):
             assert "pack.mcmeta" not in names, f"{path}: must use NeoForge's per-type synthesized metadata"
         else:
@@ -190,7 +195,7 @@ def jar(path, core_version=None):
             assert "salts_inventory_controlify.mixins.json" in metadata["mixins"], path
             assert "salts_inventory_update" in metadata["depends"] and "controlify" in metadata["depends"], path
             assert "salts_inventory_compat" not in metadata["depends"], path
-            assert metadata["version"] == version and metadata["depends"]["minecraft"] == game, \
+            assert metadata["version"] == version and metadata["depends"]["minecraft"] == (">=26.4 <=26.4.1" if game == "26.4" else game), \
                 f"{path}: metadata targets a different game/mod version"
             assert metadata["depends"]["salts_inventory_update"] == "=" + core_version, \
                 f"{path}: requires an unmatched core version"
@@ -207,7 +212,7 @@ def jar(path, core_version=None):
             dependencies = {dep["modId"]: dep for dep in metadata["dependencies"]["salts_inventory_controlify"]}
             assert {"minecraft", "salts_inventory_update", "controlify"}.issubset(dependencies), path
             assert "salts_inventory_compat" not in dependencies, path
-            assert dependencies["minecraft"]["versionRange"] == f"[{game}]", f"{path}: incorrect Minecraft target"
+            assert dependencies["minecraft"]["versionRange"] == ("[26.4,26.4.1]" if game == "26.4" else f"[{game}]"), f"{path}: incorrect Minecraft target"
             assert dependencies["salts_inventory_update"]["versionRange"] == f"[{core_version}]", f"{path}: unmatched core version"
             for required in ("salts_inventory_update", "controlify"):
                 dep = dependencies[required]
@@ -319,7 +324,7 @@ if __name__ == "__main__":
     parser.add_argument("--jar", action="append", default=[])
     parser.add_argument("--classpath", action="append", default=[])
     parser.add_argument("--peer-jar", action="append", default=[])
-    parser.add_argument("--matrix", action="store_true", help="Require the complete 12-target pin/source/artifact inventory")
+    parser.add_argument("--matrix", action="store_true", help="Require the complete 14-target pin/source/artifact inventory")
     parser.add_argument("--targets", type=Path, default=ROOT / "controlify/targets.json")
     parser.add_argument("--native-symbols", nargs=2, action="append", default=[], metavar=("JAR", "LIBRARY"),
                         help="Check packaged controller references against the actual published Controlify JAR")
@@ -335,23 +340,23 @@ if __name__ == "__main__":
         classpath(item)
     found = [jar(item, args.core_version) for item in args.jar]
     if targets and found:
-        assert len(found) == len(set(found)) == 12 and set(found) == set(targets), \
+        assert len(found) == len(set(found)) == 14 and set(found) == set(targets), \
             f"Require exactly one actual companion per target; found {found}"
         compilers = [compiler_target(path) for path in args.classpath]
-        assert len(compilers) == len(set(compilers)) == 12 and set(compilers) == set(targets), \
+        assert len(compilers) == len(set(compilers)) == 14 and set(compilers) == set(targets), \
             "Require one correct controller compiler manifest for every target"
         native = [compiler_target(manifest) for _, manifest in args.native_classpath]
-        assert len(native) == len(set(native)) == 12 and set(native) == set(targets), \
-            "Require named adapter/Minecraft native-symbol checks for all 12 targets"
+        assert len(native) == len(set(native)) == 14 and set(native) == set(targets), \
+            "Require named adapter/Minecraft native-symbol checks for all 14 targets"
     peers = [peer_jar(item) for item in args.peer_jar]
     if targets and found:
         core = [key for kind, key in peers if kind == "update"]
-        assert len(core) == len(set(core)) == 12 and set(core) == set(targets), \
+        assert len(core) == len(set(core)) == 14 and set(core) == set(targets), \
             "Require one matching core peer JAR for each controller target"
         extended = [key for kind, key in peers if kind == "compat"]
         if extended:
-            assert len(extended) == len(set(extended)) == 12 and set(extended) == set(targets), \
-                "Extended peer checks must cover the complete 12-target matrix"
+            assert len(extended) == len(set(extended)) == 14 and set(extended) == set(targets), \
+                "Extended peer checks must cover the complete 14-target matrix"
     for companion, library in args.native_symbols:
         if targets:
             key, _ = artifact_target(companion)
