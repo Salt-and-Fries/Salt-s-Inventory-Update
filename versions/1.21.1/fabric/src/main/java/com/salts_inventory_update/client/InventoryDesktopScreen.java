@@ -13931,6 +13931,10 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
         return fittingRows(this.jeiRecipeLayoutAreaHeight(window), window.recipeRowHeight, window.jeiRecipeEntries.size());
     }
 
+    private void clampJeiRecipePage(InventoryWindow window) {
+        window.jeiRecipePage = this.jeiRecipeFirstIndex(window, this.selectedRecipeBrowserCategory(window));
+    }
+
     private int jeiRecipeFirstIndex(InventoryWindow window, @Nullable RecipeBrowserCategory category) {
         return clamp(window.jeiRecipePage, 0, this.jeiRecipeMaxScrollIndex(window, category));
     }
@@ -14407,6 +14411,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
 
             if (side != null && side.sideButton(1).contains(event.x(), event.y()) && this.jeiAccess().canBookmarkRecipe(side.recipe())) {
                 this.jeiAccess().toggleRecipeBookmark(side.recipe());
+                if (this.shelves.active()) this.shelves.refresh();
                 this.rebuildJeiRecipeView(window);
                 return true;
             }

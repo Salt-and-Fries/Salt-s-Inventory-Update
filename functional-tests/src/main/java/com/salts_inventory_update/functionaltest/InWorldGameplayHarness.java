@@ -43018,6 +43018,16 @@ public final class InWorldGameplayHarness {
             }
         },10);
         if (shelfVersion()) {
+            add("recipe-item-favorite", () -> {
+                var access = com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserBridge.access();
+                var entry = access.entryForItemStack(new ItemStack(Items.CRAFTING_TABLE));
+                var favorites = access.tabs().stream().filter(t -> t.kind().name().equals("FAVORITES")).findFirst().orElseThrow();
+                java.util.function.BooleanSupplier saved = () -> access.filteredEntries(favorites).stream()
+                    .anyMatch(e -> searchItem(e).is(Items.CRAFTING_TABLE));
+                boolean before = saved.getAsBoolean();
+                check("recipe-favorite-toggle", (boolean)call(access, "toggleFavorite", entry) && saved.getAsBoolean() != before);
+                check("recipe-favorite-restore", (boolean)call(access, "toggleFavorite", entry) && saved.getAsBoolean() == before);
+            }, () -> true, () -> {}, 4);
             if (SCENARIO.equals("browser-emi")) addEmiRecipeActions();
             int[] originBeforeUses = new int[2];
             add("recipe-uses", () -> {

@@ -211,6 +211,17 @@ final class RuntimeRecipeBrowserAccess implements RecipeBrowserNativeTransfer, R
     }
 
     @Override
+    public boolean matchesFavoriteKey(int key, int scanCode) {
+        return this.matchesJeiKey(this.runtime.getKeyMappings().getBookmark(), key);
+    }
+
+    @Override
+    public boolean toggleFavorite(RecipeBrowserEntry entry) {
+        var manager = this.runtime.getBookmarkManager();
+        return typedIngredient(entry).map(item -> manager.contains(item) ? manager.remove(item) : manager.add(item)).orElse(false);
+    }
+
+    @Override
     public void addLookupHistory(RecipeBrowserEntry entry) {
         if (browser != null) {
             typedIngredient(entry).ifPresent(browser::addHistory);
@@ -319,6 +330,14 @@ final class RuntimeRecipeBrowserAccess implements RecipeBrowserNativeTransfer, R
     @Override
     public void toggleRecipeBookmark(RecipeBrowserRecipe recipe) {
         if (browser != null) browser.toggleBookmark(recipe);
+    }
+
+    @Override
+    public boolean supportsTransfer(RecipeBrowserRecipe recipe) {
+        var player = Minecraft.getInstance().player;
+        if (player == null) return false;
+        var category = this.castRecipeLayout(recipe.layout()).getRecipeCategory();
+        return this.transferHandler(player.inventoryMenu, category).isPresent();
     }
 
     @Override

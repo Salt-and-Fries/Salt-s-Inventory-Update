@@ -1,8 +1,6 @@
 package com.salts_inventory_update.compat.emi;
 
-import java.lang.reflect.Constructor;
 import java.lang.reflect.Field;
-import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.IdentityHashMap;
 import java.util.LinkedHashMap;
@@ -29,6 +27,12 @@ import com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserTransfer
 import com.salts_inventory_update.api.integration.DesktopEnvironment;
 import dev.emi.emi.api.EmiApi;
 import dev.emi.emi.config.EmiConfig;
+import dev.emi.emi.config.SidebarPages;
+import dev.emi.emi.config.SidebarSubpanels;
+import dev.emi.emi.config.SidebarType;
+import dev.emi.emi.runtime.EmiPersistentData;
+import dev.emi.emi.runtime.EmiSidebars;
+import dev.emi.emi.search.EmiSearch;
 import dev.emi.emi.runtime.EmiFavorites;
 import dev.emi.emi.api.recipe.EmiCraftingRecipe;
 import dev.emi.emi.api.recipe.EmiIngredientRecipe;
@@ -58,9 +62,6 @@ final class RuntimeEmiRecipeBrowserAccess implements RecipeBrowserAccess {
     private static final String EMI_MOD_ID = "emi";
     private static final String FAVORITES_TAB_UID = "salts_inventory_update:emi_favorites";
     private static final String RECENT_TAB_UID = "salts_inventory_update:emi_recent";
-    private static final String EMI_FAVORITES_CLASS = "dev.emi.emi.runtime.EmiFavorites";
-    private static final String EMI_SIDEBARS_CLASS = "dev.emi.emi.runtime.EmiSidebars";
-    private static final String EMI_COMPILED_QUERY_CLASS = "dev.emi.emi.search.EmiSearch$CompiledQuery";
     private static final String JEMI_RECIPE_CLASS = "dev.emi.emi.jemi.JemiRecipe";
     private static final String JEI_TAG_CATEGORY_CLASS = "mezz.jei.library.plugins.jei.tags.TagInfoRecipeCategory";
     // EMI keeps the sidebar symbols on widgets.png and the arrow and action faces on buttons.png.
@@ -68,7 +69,6 @@ final class RuntimeEmiRecipeBrowserAccess implements RecipeBrowserAccess {
     private static final ResourceLocation BUTTONS = ResourceLocation.fromNamespaceAndPath(EMI_MOD_ID, "textures/gui/buttons.png");
     private static final ResourceLocation BACKGROUND = ResourceLocation.fromNamespaceAndPath(EMI_MOD_ID, "textures/gui/background.png");
     private static final int FRAME = 4;
-    private static final int RECENT_HISTORY_LIMIT = 64;
     private static final int MAX_TRANSFER_ALTERNATIVES = 128;
     private static final int TRANSFER_BUTTON_SIZE = 13;
     private static final int EMI_INGREDIENT_RECIPE_MAX_HEIGHT = 78;
@@ -77,7 +77,6 @@ final class RuntimeEmiRecipeBrowserAccess implements RecipeBrowserAccess {
     private static final int EMI_SLOT_HOVER_COLOR = 0x80FFFFFF;
     private static final int OFFSCREEN_MOUSE_COORDINATE = -1_000_000;
 
-    private final List<RecipeBrowserEntry> recentEntries = new ArrayList<>();
     private final Map<EmiRecipe, List<Widget>> recipeWidgetCache = new IdentityHashMap<>();
     private final Map<String, List<RecipeBrowserEntry>> filteredIndexEntryCache = new LinkedHashMap<>();
     private @Nullable List<EmiStack> cachedIndexSource;
@@ -85,7 +84,7 @@ final class RuntimeEmiRecipeBrowserAccess implements RecipeBrowserAccess {
     private Map<String, List<RecipeBrowserEntry>> cachedIndexEntriesByType = Map.of();
     private String filterText = "";
     private String compiledSearchText = "";
-    private @Nullable Object compiledSearchQuery;
+    private @Nullable EmiSearch.CompiledQuery compiledSearchQuery;
 
     @Override
     public RecipeBrowserSource source() {
@@ -118,7 +117,6 @@ final class RuntimeEmiRecipeBrowserAccess implements RecipeBrowserAccess {
     @Override
     public boolean renderControl(GuiGraphicsExtractor graphics, Control control, int x, int y,
                                  int size, boolean hovered, boolean selected) {
-        if (control == Control.BOOKMARK) return false;
         boolean sidebar = size >= 16;
         int pixels = sidebar ? 16 : 12;
         int inset = (size - pixels) / 2;
@@ -126,10 +124,11 @@ final class RuntimeEmiRecipeBrowserAccess implements RecipeBrowserAccess {
             case PREVIOUS -> sidebar ? 224 : 0;
             case NEXT -> sidebar ? 240 : 12;
             case TRANSFER -> 24;
-            default -> throw new IllegalArgumentException(control.name());
+            case BOOKMARK -> -1;
             case FAVORITES -> 32;
             case HISTORY -> 80;
         };
+        if (u < 0) return false;
         int v = switch (control) {
             case FAVORITES, HISTORY -> 146;
             default -> 0;
@@ -141,27 +140,19 @@ final class RuntimeEmiRecipeBrowserAccess implements RecipeBrowserAccess {
 
     @Override
     public Shelves shelves() {
-        try {
-            Class<?> config = EmiConfig.class;
-            var edges = new java.util.HashMap<String, Edge>();
-            for (Edge edge : Edge.values()) {
-                String prefix = edge.name().toLowerCase(java.util.Locale.ROOT) + "Sidebar";
-                for (String group : List.of("pages", "subpanels")) {
-                    String field = prefix + Character.toUpperCase(group.charAt(0)) + group.substring(1);
-                    Object sidebar = config.getField(field).get(null);
-                    if (publicField(sidebar, group) instanceof List<?> sections) {
-                        for (Object section : sections) {
-                            if (publicField(section, "type") instanceof Enum<?> type) edges.putIfAbsent(type.name(), edge);
-                        }
-                    }
-                }
-            }
-            Edge index = edges.getOrDefault("INDEX", Edge.RIGHT);
-            Edge favorites = edges.getOrDefault("FAVORITES", index == Edge.LEFT ? Edge.RIGHT : Edge.LEFT);
-            return new Shelves(index, favorites, edges.getOrDefault("LOOKUP_HISTORY", favorites));
-        } catch (ReflectiveOperationException changedConfig) {
-            return RecipeBrowserAccess.super.shelves();
-        }
+        var edges = new java.util.EnumMap<SidebarType, Edge>(SidebarType.class);
+        collectEdges(edges, Edge.LEFT, EmiConfig.leftSidebarPages, EmiConfig.leftSidebarSubpanels);
+        collectEdges(edges, Edge.RIGHT, EmiConfig.rightSidebarPages, EmiConfig.rightSidebarSubpanels);
+        collectEdges(edges, Edge.TOP, EmiConfig.topSidebarPages, EmiConfig.topSidebarSubpanels);
+        collectEdges(edges, Edge.BOTTOM, EmiConfig.bottomSidebarPages, EmiConfig.bottomSidebarSubpanels);
+        Edge index = edges.getOrDefault(SidebarType.INDEX, Edge.RIGHT);
+        Edge favorites = edges.getOrDefault(SidebarType.FAVORITES, index == Edge.LEFT ? Edge.RIGHT : Edge.LEFT);
+        return new Shelves(index, favorites, edges.getOrDefault(SidebarType.LOOKUP_HISTORY, favorites));
+    }
+
+    private static void collectEdges(Map<SidebarType, Edge> edges, Edge edge, SidebarPages pages, SidebarSubpanels panels) {
+        for (var page : pages.pages) edges.putIfAbsent(page.type, edge);
+        for (var panel : panels.subpanels) edges.putIfAbsent(panel.type, edge);
     }
 
     @Override
@@ -297,12 +288,7 @@ final class RuntimeEmiRecipeBrowserAccess implements RecipeBrowserAccess {
         if (ingredient == null || ingredient.isEmpty()) {
             return;
         }
-        this.recentEntries.removeIf(recent -> this.sameEntry(recent, entry));
-        this.recentEntries.add(0, entry);
-        while (this.recentEntries.size() > RECENT_HISTORY_LIMIT) {
-            this.recentEntries.remove(this.recentEntries.size() - 1);
-        }
-        invokeStatic(EMI_SIDEBARS_CLASS, "lookup", new Class<?>[]{EmiIngredient.class}, ingredient);
+        EmiSidebars.lookup(ingredient);
     }
 
     @Override
@@ -518,7 +504,8 @@ final class RuntimeEmiRecipeBrowserAccess implements RecipeBrowserAccess {
     public boolean toggleFavorite(RecipeBrowserEntry entry) {
         var ingredient = this.ingredient(entry);
         if (ingredient == null || ingredient.isEmpty() || !EmiFavorites.canFavorite(ingredient, null)) return false;
-        EmiFavorites.addFavorite(ingredient);
+        if (EmiFavorites.removeFavorite(ingredient)) EmiPersistentData.save();
+        else EmiFavorites.addFavorite(ingredient);
         return true;
     }
 
@@ -691,23 +678,13 @@ final class RuntimeEmiRecipeBrowserAccess implements RecipeBrowserAccess {
 
     private List<RecipeBrowserEntry> favoriteEntries() {
         List<RecipeBrowserEntry> entries = new ArrayList<>();
-        for (Object favorite : staticList(EMI_FAVORITES_CLASS, "favorites")) {
-            Object value = invoke(favorite, "getStack");
-            if (value instanceof EmiIngredient ingredient) {
-                this.addIngredientEntries(entries, ingredient);
-            }
-        }
+        for (var favorite : EmiFavorites.favorites) this.addIngredientEntries(entries, favorite.getStack());
         return this.distinctEntries(entries);
     }
 
     private List<RecipeBrowserEntry> recentEntries() {
         List<RecipeBrowserEntry> entries = new ArrayList<>();
-        for (Object value : staticList(EMI_SIDEBARS_CLASS, "lookupHistory")) {
-            if (value instanceof EmiIngredient ingredient) {
-                this.addIngredientEntries(entries, ingredient);
-            }
-        }
-        entries.addAll(this.recentEntries);
+        for (var value : EmiSidebars.lookupHistory) this.addIngredientEntries(entries, value);
         return this.distinctEntries(entries);
     }
 
@@ -716,61 +693,16 @@ final class RuntimeEmiRecipeBrowserAccess implements RecipeBrowserAccess {
         if (query.isEmpty()) {
             return entries;
         }
-        Object compiled = this.compiledSearchQuery(query);
+        if (compiledSearchQuery == null || !query.equals(compiledSearchText)) {
+            compiledSearchQuery = new EmiSearch.CompiledQuery(query);
+            compiledSearchText = query;
+        }
         List<RecipeBrowserEntry> filtered = new ArrayList<>();
-        for (RecipeBrowserEntry entry : entries) {
+        for (var entry : entries) {
             EmiStack stack = this.entryStack(entry);
-            Boolean compiledMatch = stack == null ? null : matchesCompiledQuery(compiled, stack);
-            if (stack != null && (Boolean.TRUE.equals(compiledMatch) || (compiledMatch == null && fallbackSearch(stack, query)))) {
-                filtered.add(entry);
-            }
+            if (stack != null && compiledSearchQuery.test(stack)) filtered.add(entry);
         }
         return filtered;
-    }
-
-    private @Nullable Object compiledSearchQuery(String query) {
-        if (Objects.equals(query, this.compiledSearchText)) {
-            return this.compiledSearchQuery;
-        }
-        this.compiledSearchText = query;
-        this.compiledSearchQuery = null;
-        try {
-            Class<?> type = Class.forName(EMI_COMPILED_QUERY_CLASS);
-            Constructor<?> constructor = type.getDeclaredConstructor(String.class);
-            constructor.setAccessible(true);
-            this.compiledSearchQuery = constructor.newInstance(query);
-        } catch (ReflectiveOperationException | RuntimeException | LinkageError ignored) {
-        }
-        return this.compiledSearchQuery;
-    }
-
-    private static @Nullable Boolean matchesCompiledQuery(@Nullable Object compiled, EmiStack stack) {
-        if (compiled == null) {
-            return null;
-        }
-        try {
-            Method test = compiled.getClass().getDeclaredMethod("test", EmiStack.class);
-            test.setAccessible(true);
-            return Boolean.TRUE.equals(test.invoke(compiled, stack));
-        } catch (ReflectiveOperationException | RuntimeException | LinkageError ignored) {
-            return null;
-        }
-    }
-
-    private static boolean fallbackSearch(EmiStack stack, String query) {
-        String needle = query.toLowerCase(Locale.ROOT);
-        if (stack.getId().toString().toLowerCase(Locale.ROOT).contains(needle)
-            || stack.getName().getString().toLowerCase(Locale.ROOT).contains(needle)) {
-            return true;
-        }
-        try {
-            return stack.getTooltipText().stream()
-                .map(Component::getString)
-                .map(text -> text.toLowerCase(Locale.ROOT))
-                .anyMatch(text -> text.contains(needle));
-        } catch (RuntimeException | LinkageError ignored) {
-            return false;
-        }
     }
 
     private List<EmiRecipe> matchingRecipes(RecipeBrowserEntry entry, RecipeBrowserMode mode) {
@@ -917,7 +849,6 @@ final class RuntimeEmiRecipeBrowserAccess implements RecipeBrowserAccess {
         this.recipeWidgetCache.clear();
         this.compiledSearchText = "";
         this.compiledSearchQuery = null;
-        this.recentEntries.clear();
     }
 
     private static List<ItemStack> itemAlternatives(EmiIngredient ingredient) {
@@ -1046,43 +977,12 @@ final class RuntimeEmiRecipeBrowserAccess implements RecipeBrowserAccess {
         return Character.toUpperCase(simpleName.charAt(0)) + simpleName.substring(1);
     }
 
-    private static List<?> staticList(String className, String fieldName) {
-        try {
-            Class<?> type = Class.forName(className);
-            Field field = type.getField(fieldName);
-            Object value = field.get(null);
-            return value instanceof List<?> list ? List.copyOf(list) : List.of();
-        } catch (ReflectiveOperationException | RuntimeException | LinkageError ignored) {
-            return List.of();
-        }
-    }
-
-    private static @Nullable Object invoke(@Nullable Object target, String methodName) {
-        if (target == null) {
-            return null;
-        }
-        try {
-            return target.getClass().getMethod(methodName).invoke(target);
-        } catch (ReflectiveOperationException | RuntimeException | LinkageError ignored) {
-            return null;
-        }
-    }
-
     private static @Nullable Object publicField(@Nullable Object target, String fieldName) {
         if (target == null) {
             return null;
         }
         try {
             return target.getClass().getField(fieldName).get(target);
-        } catch (ReflectiveOperationException | RuntimeException | LinkageError ignored) {
-            return null;
-        }
-    }
-
-    private static @Nullable Object invokeStatic(String className, String methodName, Class<?>[] parameterTypes, Object... arguments) {
-        try {
-            Class<?> type = Class.forName(className);
-            return type.getMethod(methodName, parameterTypes).invoke(null, arguments);
         } catch (ReflectiveOperationException | RuntimeException | LinkageError ignored) {
             return null;
         }
