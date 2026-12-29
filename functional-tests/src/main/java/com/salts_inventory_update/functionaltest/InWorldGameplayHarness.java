@@ -42981,6 +42981,36 @@ public final class InWorldGameplayHarness {
             }, 8);
     }
 
+    private static void checkLookupHistory() {
+        var provider = field(shelfUi(), "provider");
+        var side = shelf(field(provider, "historySide").toString());
+        var area = call(field(provider, "history"), "getArea");
+        check("recipe-history-still-open", historyDisplayed());
+        int x = number(area, "x"), y = number(area, "y");
+        int w = number(area, "width"), h = number(area, "height");
+        for (int dy = 9; dy < h; dy += 18) for (int dx = 9; dx < w; dx += 18) {
+            var entry = call(side, "entryAt", (double)(x + dx), (double)(y + dy));
+            if (entry instanceof com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserEntry hit
+                    && searchItem(hit).is(Items.CRAFTING_TABLE)) {
+                int cx = x + dx, cy = y + dy, width = mc.getWindow().getGuiScaledWidth();
+                CAPTURE_CHECKS.put("recipe-workspace", path -> {
+                    try {
+                        var image = javax.imageio.ImageIO.read(path.toFile());
+                        double scale = image.getWidth() / (double)width;
+                        int wood = 0;
+                        for (int j = -8; j < 8; j++) for (int i = -8; i < 8; i++) {
+                            int rgb = image.getRGB((int)((cx + i + .5) * scale), (int)((cy + j + .5) * scale));
+                            if (((rgb >> 16) & 255) > (rgb & 255) + 35) wood++;
+                        }
+                        record("recipe-history-table-rendered", wood >= 32 ? "PASS" : "FAIL", wood + " wood-colored pixels");
+                    } catch (java.io.IOException failure) { throw new IllegalStateException(failure); }
+                });
+                return;
+            }
+        }
+        throw new IllegalStateException("Crafting table not hittable in JEI history at " + area);
+    }
+
     private static boolean historyDisplayed() {
         return (boolean) call(field(field(shelfUi(), "provider"), "history"), "isListDisplayed");
     }
@@ -43179,7 +43209,10 @@ public final class InWorldGameplayHarness {
                 check("recipe-search-clear", com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserBridge.access().filterText().isEmpty());
                 CreativeInput.tap(screen(), com.mojang.blaze3d.platform.InputConstants.KEY_RETURN, true);
                 check("recipe-finish-edit", !screen().isTextInputActive());
-            }, () -> true, () -> capture("recipe-workspace"), 8);
+            }, () -> true, () -> {
+                if (SCENARIO.equals("browser-jei")) checkLookupHistory();
+                capture("recipe-workspace");
+            }, 8);
         }
         if (shelfVersion()) {
             if (SCENARIO.equals("browser-emi")) {

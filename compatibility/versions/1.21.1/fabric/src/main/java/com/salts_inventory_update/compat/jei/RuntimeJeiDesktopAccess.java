@@ -123,7 +123,9 @@ final class RuntimeRecipeBrowserAccess implements RecipeBrowserNativeTransfer, R
         return true;
     }
 
-    @Override public RecipeShelf openShelf() { return new JeiShelf(runtime); }
+    private final java.util.EnumMap<Edge, JeiShelf.History> histories = new java.util.EnumMap<>(Edge.class);
+
+    @Override public RecipeShelf openShelf() { return new JeiShelf(runtime, histories); }
 
     @Override
     public RecipeBrowserSource source() {

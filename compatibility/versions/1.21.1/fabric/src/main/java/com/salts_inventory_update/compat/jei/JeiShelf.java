@@ -14,6 +14,8 @@ import mezz.jei.api.gui.buttons.IIconButtonController;
 import mezz.jei.api.runtime.IJeiRuntime;
 import mezz.jei.common.Internal;
 import mezz.jei.common.config.IIngredientGridConfig;
+import mezz.jei.common.config.HistoryDisplaySide;
+import mezz.jei.gui.startup.OverlayHelper;
 import mezz.jei.gui.overlay.bookmarks.BookmarkOverlay;
 import mezz.jei.gui.overlay.bookmarks.history.LookupHistoryOverlay;
 import mezz.jei.gui.overlay.ingredients.IngredientGridWithNavigation;
@@ -78,12 +80,31 @@ final class JeiShelf implements RecipeShelf {
         return true;
     }
 
-    JeiShelf(IJeiRuntime runtime) {
+    // JEI clears its vanilla overlay layout when the desktop takes over the screen.
+    // Share the actual history source and settings, but keep the desktop's grid independent.
+    // Grid listeners are registered and removed by JEI for the lifetime of its runtime.
+    record History(LookupHistoryOverlay overlay, IngredientGridWithNavigation grid) {
+        static History create(IJeiRuntime runtime, LookupHistoryOverlay original, Edge edge) {
+            var source = original.getLookupHistory();
+            var config = field(original, "historyListConfig", IIngredientGridConfig.class);
+            var configs = Internal.getClientConfigs();
+            var grid = OverlayHelper.createIngredientGridWithNavigation("DesktopLookupHistory", source,
+                runtime.getIngredientManager(), config, Internal.getKeyMappings(), configs.getIngredientFilterConfig(),
+                configs.getClientConfig(), Internal.getClientToggleState(), Internal.getServerConnection(),
+                runtime.getJeiHelpers().getColorHelper(), runtime.getScreenHelper(), false);
+            return new History(new LookupHistoryOverlay(source, grid, config, configs.getClientConfig(),
+                edge == Edge.LEFT ? HistoryDisplaySide.LEFT : HistoryDisplaySide.RIGHT), grid);
+        }
+    }
+
+    JeiShelf(IJeiRuntime runtime, EnumMap<Edge, History> histories) {
         bookmarks = (BookmarkOverlay) runtime.getBookmarkOverlay();
         var left = field(bookmarks, "lookupHistoryOverlay", LookupHistoryOverlay.class);
         historySide = left.isDisplayedOnThisSide() ? Edge.LEFT : Edge.RIGHT;
-        history = historySide == Edge.LEFT ? left : field(runtime.getIngredientListOverlay(), "lookupHistoryOverlay", LookupHistoryOverlay.class);
-        historyGrid = field(history, "contents", IngredientGridWithNavigation.class);
+        var panel = histories.computeIfAbsent(historySide, edge -> History.create(runtime, edge == Edge.LEFT
+            ? left : field(runtime.getIngredientListOverlay(), "lookupHistoryOverlay", LookupHistoryOverlay.class), edge));
+        history = panel.overlay();
+        historyGrid = panel.grid();
         catalog = field(runtime.getIngredientFilter(), "ingredientFilter", IngredientFilter.class);
         bind(Action.SETTINGS, runtime.getIngredientListOverlay(), "configButton");
         bind(Action.BOOKMARKS, runtime.getBookmarkOverlay(), "bookmarkButton");
@@ -132,7 +153,6 @@ final class JeiShelf implements RecipeShelf {
         var tools = catalog ? List.of(tool(Action.SETTINGS, x + width - 20, bottom, edge))
             : List.of(tool(Action.BOOKMARKS, x, bottom, edge), tool(Action.HISTORY, x + 22, bottom, edge));
         // JEI's lookup history has its own pager and lives below the current list.
-        // The native container overlay is inactive while the desktop is the current screen.
         if (edge == historySide) {
             int height = Math.min(history.getDisplayHeight(), bottom - gridY - 26);
             if (height > 0) {
@@ -177,6 +197,7 @@ final class JeiShelf implements RecipeShelf {
             history.draw(Minecraft.getInstance(), graphics.unwrap(), mx, my, 0);
         }
         var widget = buttons.get(tool.action()).widget();
+        widget.tick();
         widget.draw(graphics.unwrap(), mx, my, 0);
         if (widget.isMouseOver(mx, my)) widget.drawTooltips(graphics.unwrap(), mx, my);
     }
