@@ -1214,6 +1214,25 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
                 InventoryDesktopScreen.this.renderSaltWindowFrame(graphics, bounds.x(), bounds.y(),
                     bounds.width(), bounds.height(), title.getString());
             }
+            @Override public void renderRecipeShelves(GuiGraphicsExtractor graphics, int x, int y, int availableHeight) {
+                if (shelves.suspended || apiModalWindow() != null || !prepareShelves(availableHeight)) return;
+                graphics.nextStratum();
+                renderShelves(graphics, x, y);
+                graphics.nextStratum();
+                if (recipeShelfAt(x, y)) shelfTooltip(graphics, x, y);
+            }
+            @Override public boolean recipeShelfAt(double x, double y) {
+                return apiModalWindow() == null && shelves.covers(x, y);
+            }
+            @Override public List<DesktopControllerTarget> recipeShelfTargets() {
+                return apiModalWindow() == null ? shelves.targets() : List.of();
+            }
+            @Override public boolean editingRecipeSearch() { return shelves.editing; }
+            @Override public boolean recipeShelfPointer(PointerAction action, double x, double y, int button, double dx, double dy) {
+                boolean captured = action == PointerAction.RELEASE || action == PointerAction.DRAG;
+                if (captured ? button != shelves.pressed : !recipeShelfAt(x, y)) return false;
+                return dispatchPointer(action, x, y, button, dx, dy);
+            }
             @Override public void renderCarried(GuiGraphicsExtractor raw, int x, int y) {
                 var preview = dragCarriedPreview();
                 InventoryDesktopScreen.renderCarried(raw, preview.stack(), x, y, Minecraft.getInstance(), preview.countText());
@@ -1248,14 +1267,17 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
                     || !Double.isFinite(dx) || !Double.isFinite(dy)) return false;
                 workspacePointerWindow = window; workspaceLastPointerWindow = window;
                 try {
-                    return switch (action) {
-                        case PRESS -> InventoryDesktopScreen.this.mouseClicked(new MouseButtonEvent(x, y, button), false);
-                        case RELEASE -> InventoryDesktopScreen.this.mouseReleased(new MouseButtonEvent(x, y, button));
-                        case MOVE -> { InventoryDesktopScreen.this.mouseMoved(x, y); yield true; }
-                        case DRAG -> InventoryDesktopScreen.this.mouseDragged(new MouseButtonEvent(x, y, button), dx, dy);
-                        case SCROLL -> InventoryDesktopScreen.this.mouseScrolled(x, y, dx, dy);
-                    };
+                    return dispatchPointer(action, x, y, button, dx, dy);
                 } finally { workspacePointerWindow = null; }
+            }
+            private boolean dispatchPointer(PointerAction action, double x, double y, int button, double dx, double dy) {
+                return switch (action) {
+                    case PRESS -> InventoryDesktopScreen.this.mouseClicked(new MouseButtonEvent(x, y, button), false);
+                    case RELEASE -> InventoryDesktopScreen.this.mouseReleased(new MouseButtonEvent(x, y, button));
+                    case MOVE -> { InventoryDesktopScreen.this.mouseMoved(x, y); yield true; }
+                    case DRAG -> InventoryDesktopScreen.this.mouseDragged(new MouseButtonEvent(x, y, button), dx, dy);
+                    case SCROLL -> InventoryDesktopScreen.this.mouseScrolled(x, y, dx, dy);
+                };
             }
             @Override public boolean keyPressed(int key, int scan, int modifiers) {
                 // Workspace ownership never forwards movement, inventory toggles or desktop-management shortcuts.
@@ -3418,7 +3440,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
         }
 
         if (this.apiModalWindow() == null && this.recipePin.press(event.button(), event.x(), event.y())) return true;
-        if (this.pressShelf(event)) return true;
+        if (this.workspacePointerWindow == null && this.pressShelf(event)) return true;
         if (this.dismissApiOutsidePress(event.x(), event.y())) return true;
         if (!this.isContainerMouseButton(event)) {
             // Rebound shortcuts can use auxiliary buttons that have no vanilla slot gesture.
@@ -5381,7 +5403,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
         }
 
         if (this.apiModalWindow() == null && this.recipePin.scroll(x, y, scrollY)) return true;
-        if (this.apiModalWindow() == null && this.shelves.covers(x, y)) {
+        if (this.workspacePointerWindow == null && this.apiModalWindow() == null && this.shelves.covers(x, y)) {
             var shelf = this.shelves.at(x, y);
             if (shelf != null && shelf.open && scrollY != 0) {
                 int delta = scrollY < 0 ? 1 : -1;
@@ -5786,8 +5808,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
             if (window.kind == WindowKind.JEI && window.session == null && window.legacyMenu == null) {
                 if (window.persistentHidden) {
                     this.promotePersistentWindow(window);
-                } else
-
+                }
                 this.hotbarOnly = false;
                 this.bringToFront(window);
                 this.setFocusedWindow(window);
@@ -12635,12 +12656,16 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
     }
 
     private boolean prepareShelves() {
+        return this.prepareShelves(this.desktopHeight());
+    }
+
+    private boolean prepareShelves(int height) {
         var access = this.jeiAccess();
         if (!access.isAvailable()) {
             this.shelves.invalidate();
             return false;
         }
-        return this.shelves.prepare(access, this.desktopWidth(), this.desktopHeight(), this.stateWorldKey);
+        return this.shelves.prepare(access, this.desktopWidth(), height, this.stateWorldKey);
     }
 
     private void focusShelfSearch() {
@@ -12658,6 +12683,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
         if (browser != null) {
             this.navigateToJeiRecipeView(browser, entry, mode);
             this.shelves.refresh();
+            if (this.externallyPresented()) this.showIfNeeded(this.minecraft);
         }
     }
 

@@ -92,8 +92,11 @@ public final class RadialInventoryScreen extends AbstractContainerScreen<Invento
                 graphics.disableScissor();
             }
         }
-        WorkspaceEffectsTray.render(owner, placements, graphics, mouseX, mouseY,
-                Math.max(1, height - WorkspaceActionGuide.reservedBottomSpace(this)));
+        int shelfHeight = Math.max(1, height - WorkspaceActionGuide.reservedBottomSpace(this));
+        WorkspaceEffectsTray.render(owner, placements, graphics, mouseX, mouseY, shelfHeight);
+        if (!owner.radialActive() && !owner.tuckedAway() && !contextual.presenting()) {
+            owner.desktop().renderRecipeShelves(graphics, mouseX, mouseY, shelfHeight);
+        }
         if (!owner.radialActive() && !contextual.active()) {
             float scale = controllerCursorScale(mouseX, mouseY);
             graphics.pose().pushMatrix();
@@ -279,6 +282,10 @@ public final class RadialInventoryScreen extends AbstractContainerScreen<Invento
         Slot previousSlot = hoveredSlot;
         hoveredWindow = null; hoveredSlot = null;
         if (!acceptsWindowInput()) return;
+        if (owner.desktop().recipeShelfAt(x, y)) {
+            ControlifyInputBridge.hoveredSlotChanged(this, null, previousSlot);
+            return;
+        }
         // Only the displayed pair receives inputs, even while other previews animate out.
         for (UUID id : List.of(owner.model().selected(), owner.model().focused())) {
             var placement = placements.windows().get(id);
@@ -308,7 +315,9 @@ public final class RadialInventoryScreen extends AbstractContainerScreen<Invento
     @Override public boolean controllerScroll(double x, double y, int direction, boolean edgeOnly) {
         if (!acceptsWindowInput()) return false;
         updateHover(x, y);
-        boolean scrolled = hoveredWindow != null && owner.desktop().scrollController(hoveredWindow, nativeMouseX, nativeMouseY, direction, edgeOnly);
+        boolean scrolled = owner.desktop().recipeShelfAt(x, y)
+                ? owner.desktop().recipeShelfPointer(DesktopWorkspace.PointerAction.SCROLL, x, y, 0, 0, direction)
+                : hoveredWindow != null && owner.desktop().scrollController(hoveredWindow, nativeMouseX, nativeMouseY, direction, edgeOnly);
         if (scrolled) WorkspaceUiSounds.play(WorkspaceUiSounds.Action.SCROLL);
         return scrolled;
     }
@@ -491,6 +500,14 @@ public final class RadialInventoryScreen extends AbstractContainerScreen<Invento
     private boolean pointer(DesktopWorkspace.PointerAction action, double x, double y, int button, double dx, double dy) {
         if (!acceptsWindowInput()) return true;
         updateHover(x, y);
+        if (capturedWindow == null && owner.desktop().recipeShelfPointer(action, x, y, button, dx, dy)) {
+            if (action == DesktopWorkspace.PointerAction.PRESS && button == com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT
+                    && ControlifyInputBridge.usingController() && owner.desktop().editingRecipeSearch()) {
+                owner.desktop().recipeShelfPointer(DesktopWorkspace.PointerAction.RELEASE, x, y, button, 0, 0);
+                WorkspaceSearchKeyboard.openShelf(this, owner.desktop(), owner.model().focused(), x, y);
+            }
+            return true;
+        }
         if (action == DesktopWorkspace.PointerAction.PRESS && button == 0
                 && ControlifyInputBridge.usingController() && openCreativeSearch(true)) return true;
         if (action == DesktopWorkspace.PointerAction.PRESS && button == 0 && hoveredWindow != null

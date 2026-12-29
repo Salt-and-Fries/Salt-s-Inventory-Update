@@ -1,6 +1,7 @@
 package com.salts_inventory_update.client;
 
 import com.mojang.blaze3d.platform.InputConstants;
+import com.salts_inventory_update.api.client.desktop.DesktopControllerTarget;
 import com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserAccess;
 import com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserAccess.Edge;
 import com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserEntry;
@@ -258,6 +259,38 @@ final class RecipeShelves {
         }
         refresh();
     }
+    // Controller workspaces scale and move windows independently. Shelf targets always
+    // use the same absolute GUI coordinates as the mouse and the rendered overlay.
+    List<DesktopControllerTarget> targets() {
+        if (suspended || config == null) return List.of();
+        var result = new ArrayList<DesktopControllerTarget>();
+        for (Shelf s : byEdge.values()) {
+            if (s.tabs.isEmpty()) continue;
+            addControl(result, "browser-toggle", s.handle);
+            if (!s.open) continue;
+            addControl(result, "browser-page", s.prev);
+            addControl(result, "browser-page", s.next);
+            for (var tool : s.chrome.tools()) addControl(result, "browser-tools", tool.box());
+            String group = s == index() ? "browser-catalog" : "browser-" + s.edge;
+            int count = Math.min(s.capacity(), s.entries.size() - s.page * s.capacity());
+            for (int i = 0; i < count; i++) {
+                int row = i / s.cols, col = i % s.cols;
+                int x = s.gridX + col * CELL, y = s.gridY + row * CELL;
+                if (!provider.captures(s.edge, x + CELL / 2, y + CELL / 2)) {
+                    result.add(new DesktopControllerTarget(group, row, col, x, y, CELL, CELL));
+                }
+            }
+        }
+        if (search != null) addControl(result, "browser-search", search);
+        return result;
+    }
+
+    private static void addControl(List<DesktopControllerTarget> targets, String group, Box box) {
+        if (box.width() > 0 && box.height() > 0) {
+            targets.add(new DesktopControllerTarget(group, box.y(), box.x(), box.x(), box.y(), box.width(), box.height()));
+        }
+    }
+
     void beginResize(Shelf s, double x, double y) {
         resizing = s;
         resizeAnchor = s.page * s.capacity();

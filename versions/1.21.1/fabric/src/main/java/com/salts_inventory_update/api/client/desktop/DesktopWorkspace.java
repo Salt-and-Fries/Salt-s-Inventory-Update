@@ -22,6 +22,13 @@ public interface DesktopWorkspace {
     /** Read-only item representation of a window's source for inactive external previews. */
     ItemStack previewIcon(UUID id);
     void renderCarried(GuiGraphicsExtractor graphics, int mouseX, int mouseY);
+
+    /** Shelves overlay the displayed pair in screen coordinates, above the window transforms. */
+    void renderRecipeShelves(GuiGraphicsExtractor graphics, int mouseX, int mouseY, int availableHeight);
+    boolean recipeShelfAt(double x, double y);
+    List<DesktopControllerTarget> recipeShelfTargets();
+    boolean recipeShelfPointer(PointerAction action, double x, double y, int button, double dx, double dy);
+    boolean editingRecipeSearch();
     /** Tests a displayed window's native interactive extent, including external regions and popups.
      * Coordinates are before presentation transforms. A modal owner also receives outside presses
      * for native popup dismissal and blocks other displayed windows.

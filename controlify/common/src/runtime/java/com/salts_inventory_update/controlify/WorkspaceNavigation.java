@@ -44,6 +44,10 @@ final class WorkspaceNavigation {
 
     private static void project(SaltsControlifyClient owner, WorkspaceLayout<UUID> layout, ProjectedTarget consumer) {
         var model = owner.model();
+        for (var target : owner.desktop().recipeShelfTargets()) {
+            consumer.accept(model.focused(), target, target.x() + target.width() / 2.0,
+                    target.y() + target.height() / 2.0, target.width(), target.height());
+        }
         for (int i = 0; i < 2; i++) {
             UUID id = i == 0 ? model.focused() : model.selected();
             var window = owner.windows().get(id);
@@ -51,9 +55,10 @@ final class WorkspaceNavigation {
             if (window == null || !window.handle().isOpen() || placement == null || placement.opacity() < 0.1) continue;
             var bounds = owner.desktop().presentationBounds(id);
             for (var target : owner.desktop().controllerTargets(id)) {
-                consumer.accept(id, target,
-                        placement.screenX(target.x() + target.width() / 2.0, bounds.x()),
-                        placement.screenY(target.y() + target.height() / 2.0, bounds.y()),
+                double x = placement.screenX(target.x() + target.width() / 2.0, bounds.x());
+                double y = placement.screenY(target.y() + target.height() / 2.0, bounds.y());
+                if (owner.desktop().recipeShelfAt(x, y)) continue;
+                consumer.accept(id, target, x, y,
                         target.width() * placement.scale(), target.height() * placement.scale());
             }
         }

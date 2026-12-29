@@ -1102,12 +1102,16 @@ public final class ControlifyGameplayHarness {
     }
 
     private static void addApiEditorScenario(String name,Supplier<UUID> window,Supplier<DesktopWindowBounds> fieldBounds) {
-        nativePointerClick(name+"-editor-A",GamepadInputs.SOUTH_BUTTON,() -> pointAtControl(window.get(),fieldBounds.get()),
+        addEditorScenario(name, () -> pointAtControl(window.get(),fieldBounds.get()), () -> owner.desktop().textInputActive(window.get()));
+    }
+
+    private static void addEditorScenario(String name, Runnable point, java.util.function.BooleanSupplier active) {
+        nativePointerClick(name+"-editor-A",GamepadInputs.SOUTH_BUTTON,point,
             () -> check(name+"-editor-native-keyboard",mc.gui.screen() instanceof WorkspaceSearchKeyboard));
         add(name+"-editor-opening-neutral",() -> driver.buttons.clear(),
             () -> mc.gui.screen() instanceof WorkspaceSearchKeyboard && !(Boolean)field(mc.gui.screen(),"openingAwaitingNeutral"),() -> {},2);
         add(name+"-editor-type",() -> mc.gui.screen().charTyped(new net.minecraft.client.input.CharacterEvent('d')),
-            () -> true,() -> check(name+"-editor-still-exclusive",mc.gui.screen() instanceof WorkspaceSearchKeyboard && owner.desktop().textInputActive(window.get())),2);
+            () -> true,() -> check(name+"-editor-still-exclusive",mc.gui.screen() instanceof WorkspaceSearchKeyboard && active.getAsBoolean()),2);
         button(name+"-editor-B-close",GamepadInputs.EAST_BUTTON,() -> check(name+"-editor-controller-restored",mc.gui.screen() instanceof RadialInventoryScreen));
         nativeCursorNeutralReady(name+"-editor-return",() -> {});
     }
@@ -1125,50 +1129,56 @@ public final class ControlifyGameplayHarness {
         } catch(ReflectiveOperationException failure) {throw new IllegalStateException("Native Sophisticated search geometry",failure);}
     }
 
+    private static boolean shelfGridVisible() {
+        return owner.desktop() != null && owner.desktop().recipeShelfTargets().stream()
+            .anyMatch(t -> t.group().equals("browser-catalog"));
+    }
+
+    private static void pointAtShelf(String group, boolean dpad) {
+        var target = owner.desktop().recipeShelfTargets().stream().filter(t -> t.group().equals(group))
+                .max(java.util.Comparator.comparingInt(t -> group.equals("browser-toggle") ? t.x() : -t.y() * 10000 - t.x()))
+                .orElseThrow();
+        int x = target.x() + target.width() / 2, y = target.y() + target.height() / 2;
+        if (dpad) {
+            expectedSnapX = x;
+            expectedSnapY = y;
+            snapCursor(target.x() - 3, y);
+        } else snapCursor(x, y);
+    }
+
     private static void addBrowserCompatibilityScenarios() {
         final UUID[] window={null};
-        final int[] itemTab={0};
         button("compat-close-before-browser",GamepadInputs.EAST_BUTTON,() -> check("compat-browser-open-from-gameplay",!owner.workspaceActive()));
         add("compat-browser-open",() -> InventoryDesktopScreen.openOrToggleJei(mc),
-            () -> owner.windows().values().stream().anyMatch(w -> w.kind()==DesktopWorkspaceWindow.Kind.OTHER),() -> {
-                window[0]=newestOther();
+            () -> owner.workspaceActive() && shelfGridVisible(), () -> {
                 var access=com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserBridge.access();
                 check("compat-browser-real-provider",access.isAvailable());record("compat-browser-provider","OBSERVED",access.source().id());
                 String expected=com.salts_inventory_update.api.integration.DesktopEnvironment.isModLoaded("roughlyenoughitems")?"roughlyenoughitems":"jei";
                 check("compat-browser-correct-provider",access.source().id().toLowerCase(java.util.Locale.ROOT).contains(expected));
-                itemTab[0]=java.util.stream.IntStream.range(0,access.tabs().size()).filter(i -> access.tabs().get(i).kind()
-                    ==com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserTabKind.INGREDIENTS
-                    && access.tabs().get(i).uid().toLowerCase(java.util.Locale.ROOT).contains("item")).findFirst().orElseThrow();
                 access.setFilterText("");
             },15);
-        nativeCursorNeutralReady("compat-browser-tabs",() -> prepareDpadTarget(window[0],owner.desktop().visibleControls(window[0]).getFirst()));
+        nativeCursorNeutralReady("compat-browser-tabs",() -> pointAtShelf("browser-toggle", true));
         button("compat-browser-DPAD-tab",GamepadInputs.DPAD_RIGHT_BUTTON,() -> verifyDpadTarget("compat-browser-tabs-selectable"));
-        nativePointerClick("compat-browser-A-tab",GamepadInputs.SOUTH_BUTTON,() -> pointAtControl(window[0],owner.desktop().visibleControls(window[0]).get(itemTab[0])),() -> {
-            var list=(List<?>)field(InventoryDesktopScreen.current(mc),"windows");
-            Object nativeWindow=list.stream().filter(w -> window[0].equals(field(w,"apiInstanceId"))).findFirst().orElseThrow();
-            String selected=(String)field(nativeWindow,"jeiSelectedTabUid");
-            check("compat-browser-tab-native-selection",selected.equals(com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserBridge.access().tabs().get(itemTab[0]).uid()));
-        });
-        addApiEditorScenario("compat-browser",() -> window[0],() -> owner.desktop().visibleControls(window[0]).stream()
-            .filter(control -> control.width()>60 && control.height()==12).findFirst().orElseThrow());
+        nativePointerClick("compat-browser-A-tab",GamepadInputs.SOUTH_BUTTON,() -> pointAtShelf("browser-toggle",false),
+                () -> check("compat-browser-tab-closed", !shelfGridVisible()));
+        nativePointerClick("compat-browser-A-reopen",GamepadInputs.SOUTH_BUTTON,() -> pointAtShelf("browser-toggle",false),
+                () -> check("compat-browser-tab-native-selection", shelfGridVisible()));
+        addEditorScenario("compat-browser", () -> pointAtShelf("browser-search",false), () -> owner.desktop().editingRecipeSearch());
         add("compat-browser-search-native-filter",() -> {},() -> true,() -> {
             var access=com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserBridge.access();
             check("compat-browser-custom-keyboard-edits-native-filter",access.filterText().equals("d"));
             access.setFilterText("");capture("compat-browser-controls");
         },4);
-        add("compat-browser-filter-cleared-native-grid",() -> {},() -> owner.desktop().controllerTargets(window[0]).stream()
-            .anyMatch(t -> t.group().equals("browser-catalog")),() -> {},2);
-        nativeCursorNeutralReady("compat-browser-grid",() -> {
-            var target=owner.desktop().controllerTargets(window[0]).stream().filter(t -> t.group().equals("browser-catalog")).findFirst().orElseThrow();
-            prepareDpadTarget(window[0],new DesktopWindowBounds(target.x(),target.y(),target.width(),target.height()));
-        });
+        add("compat-browser-filter-cleared-native-grid",() -> {},() -> shelfGridVisible(),() -> {},2);
+        nativeCursorNeutralReady("compat-browser-grid",() -> pointAtShelf("browser-catalog",true));
         button("compat-browser-DPAD-virtual-item",GamepadInputs.DPAD_RIGHT_BUTTON,() -> verifyDpadTarget("compat-browser-virtual-item-navigable"));
         add("compat-browser-known-recipe-filter",() -> com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserBridge.access().setFilterText("crafting table"),
-            () -> owner.desktop().controllerTargets(window[0]).stream().anyMatch(t -> t.group().equals("browser-catalog")),() -> {},6);
-        nativePointerClick("compat-browser-A-catalog-recipe",GamepadInputs.SOUTH_BUTTON,() -> {
-            var target=owner.desktop().controllerTargets(window[0]).stream().filter(t -> t.group().equals("browser-catalog")).findFirst().orElseThrow();
-            pointAtControl(window[0],new DesktopWindowBounds(target.x(),target.y(),target.width(),target.height()));
-        },() -> {});
+            () -> shelfGridVisible(),() -> {},6);
+        nativePointerClick("compat-browser-A-catalog-recipe",GamepadInputs.SOUTH_BUTTON,() -> pointAtShelf("browser-catalog",false),() -> {});
+        add("compat-browser-new-window", () -> {}, () -> owner.windows().values().stream()
+                .anyMatch(w -> w.kind()==DesktopWorkspaceWindow.Kind.OTHER), () -> window[0]=newestOther(), 8);
+        nativePointerClick("compat-browser-uncover-recipe",GamepadInputs.SOUTH_BUTTON,() -> pointAtShelf("browser-toggle",false),
+                () -> check("compat-browser-recipe-uncovered", !shelfGridVisible()));
         add("compat-browser-native-recipes-ready",() -> {},() -> {
             var view=nativeWorkspaceWindow(window[0]);
             return !field(view,"jeiMode").toString().equals("INGREDIENTS") && !((List<?>)field(view,"jeiRecipeEntries")).isEmpty();

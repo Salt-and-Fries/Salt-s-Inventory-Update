@@ -35909,7 +35909,7 @@ public final class InWorldGameplayHarness {
             defaults();
             add("overlays-activate", () -> {
                 searchClick();
-                check("overlays-single", !nativeMode() && ((boolean)field(shelfUi(), "editing")()));
+                check("overlays-single", !nativeMode() && (boolean)field(shelfUi(), "editing"));
                 searchClick();
             }, () -> overlay().frameColor() != 0, () -> {
                 check("overlays-double", nativeMode() && overlay().frameColor() == 0xffffff00);

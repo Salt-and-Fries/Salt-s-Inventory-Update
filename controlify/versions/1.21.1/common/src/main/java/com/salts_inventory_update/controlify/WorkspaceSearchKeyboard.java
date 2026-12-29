@@ -89,6 +89,17 @@ public final class WorkspaceSearchKeyboard extends KeyboardOverlayScreen impleme
         });
     }
 
+    /** Keep the displayed window as the keyboard's lifetime owner. Shelf coordinates are unscaled. */
+    static boolean openShelf(RadialInventoryScreen parent, DesktopWorkspace desktop, UUID anchor, double x, double y) {
+        if (anchor == null || active() || waitingNeutral() || !desktop.editingRecipeSearch()) return false;
+        return install(parent, desktop, anchor, () -> {
+            int primary = com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT;
+            desktop.recipeShelfPointer(DesktopWorkspace.PointerAction.PRESS, x, y, primary, 0, 0);
+            desktop.recipeShelfPointer(DesktopWorkspace.PointerAction.RELEASE, x, y, primary, 0, 0);
+            return desktop.editingRecipeSearch();
+        });
+    }
+
     private static boolean install(RadialInventoryScreen parent, DesktopWorkspace desktop, UUID window,
                                    java.util.function.BooleanSupplier focus) {
         Minecraft minecraft = Minecraft.getInstance();
