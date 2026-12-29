@@ -14,11 +14,16 @@ public interface RecipeBrowserAccess {
 
     enum Edge { LEFT, RIGHT, TOP, BOTTOM }
 
-    /** Native section locations. A centered search has its own bottom handle. */
-    record Shelves(Edge index, Edge favorites, Edge recent, boolean centerSearch, boolean searchAbove) {}
+    /** Native section locations. The desktop docks search in the right shelf footer. */
+    record Shelves(Edge index, Edge favorites, Edge recent) {
+        public Shelves {
+            // Custom sidebars may leave the right edge unused. Keep a home for the search and results.
+            if (index != Edge.RIGHT && favorites != Edge.RIGHT && recent != Edge.RIGHT) index = Edge.RIGHT;
+        }
+    }
 
     default Shelves shelves() {
-        return new Shelves(Edge.RIGHT, Edge.LEFT, Edge.LEFT, false, false);
+        return new Shelves(Edge.RIGHT, Edge.LEFT, Edge.LEFT);
     }
 
     // Visual hints only. The desktop still owns geometry, focus and actions.

@@ -2716,7 +2716,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
             screen.removeStandaloneWindow(WindowKind.JEI, "browser-toggle");
             screen.closeIfEmpty();
         } else {
-            if (!screen.shelves.index().open) screen.shelves.toggle(screen.shelves.index());
+            screen.shelves.openBrowser();
             screen.hotbarOnly = false;
         }
         screen.showIfNeeded(minecraft);
@@ -3857,8 +3857,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
         this.enforceApiModal();
         if (this.shelves.pressed == event.button()) {
             this.shelves.pressed = -1;
-            if (this.shelves.resizing != null || this.shelves.resizingSearch) this.shelves.save(this.stateWorldKey);
-            this.shelves.resizingSearch = false;
+            if (this.shelves.resizing != null) this.shelves.save(this.stateWorldKey);
             this.shelves.resizing = null;
             if (event.button() == 0) this.updateIngredientDrag(event.x(), event.y(), true);
             return true;
@@ -12675,11 +12674,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
         ui.pressed = event.button();
         if (!this.sharedCarried.isEmpty() || this.isLinkModeActive()) return true;
         boolean primary = event.button() == 0;
-        if (ui.searchHandle != null && ui.searchHandle.has(x, y)) {
-            if (primary) ui.toggleSearch();
-        } else if (ui.searchGrip != null && ui.searchGrip.has(x, y)) {
-            if (primary) ui.beginSearchResize(x);
-        } else if (ui.search != null && ui.search.has(x, y)) {
+        if (ui.search != null && ui.search.has(x, y)) {
             if (primary || event.button() == 1) {
                 if (!primary) this.setJeiSearchText("");
                 this.focusShelfSearch();
@@ -12798,17 +12793,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
             this.shelfArrow(g, s.handle, s.vertical() ? dir : 0, s.vertical() ? 0 : dir, mx, my);
         }
         var ui = this.shelves;
-        if (ui.searchHandle != null) this.shelfArrow(g, ui.searchHandle, 0, ui.searchOpen ? 1 : -1, mx, my);
-        if (ui.search != null) {
-            var box = ui.search;
-            if (ui.searchGrip != null) {
-                var grip = ui.searchGrip;
-                g.fill(grip.x(), grip.y(), box.right() + 2, grip.bottom(), 0xB3000000);
-                int ink = grip.has(mx, my) || ui.resizingSearch ? 0xFFFFFFFF : 0xFFB0B0B0;
-                for (int y = grip.y() + 4; y < grip.bottom() - 2; y += 4) g.fill(grip.x() + 2, y, grip.x() + 4, y + 2, ink);
-            }
-            this.renderJeiSearchBox(g, box, access);
-        }
+        if (ui.search != null) this.renderJeiSearchBox(g, ui.search, access);
     }
 
     private void shelfArrow(GuiGraphicsExtractor g, RecipeShelves.Box b, int dx, int dy, int mx, int my) {
@@ -12832,10 +12817,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
         var ui = this.shelves;
         var s = ui.at(mx, my);
         String label;
-        if (ui.searchHandle != null && ui.searchHandle.has(mx, my)) label = ui.searchOpen ? "Hide search" : "Show search";
-        else if (ui.searchGrip != null && ui.searchGrip.has(mx, my)) label = "Drag to resize search";
-        else if (ui.search != null && ui.search.has(mx, my)) return;
-        else if (s == null) return;
+        if (s == null || ui.search != null && ui.search.has(mx, my)) return;
         else if (s.handle.has(mx, my)) label = (s.open ? "Hide " : "Show ") + (s == ui.index() ? this.jeiAccess().source().displayName() : s.tabs.get(s.selected).title().getString());
         else if (s.grip.has(mx, my)) label = "Drag to resize";
         else if (s.prev.has(mx, my) || s.next.has(mx, my)) label = "Page " + (s.page + 1) + " of " + s.pages();
@@ -13693,7 +13675,6 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
                     case BOTTOM -> bottom = s.body.y();
                 }
             }
-            if (this.shelves.searchOpen) bottom = Math.min(bottom, this.shelves.search.y() - 6);
             int centerX = (left + right - bounds.width()) / 2;
             int centerY = (top + bottom - bounds.height()) / 2;
             int targetX = centerX;

@@ -42785,7 +42785,28 @@ public final class InWorldGameplayHarness {
         }
     }
 
-    private static void checkEmiSymbols(String label) {
+    private static int checkSearchFooter(String phase) {
+        var right = shelf("RIGHT");
+        var box = field(shelfUi(), "search");
+        var body = field(right, "body");
+        check("recipe-search-footer-" + phase, number(box, "x") == number(right, "gridX")
+            && number(box, "width") == number(right, "cols") * 18
+            && number(box, "y") + number(box, "height") == number(body, "y") + number(body, "height") - 3
+            && number(right, "gridY") + number(right, "rows") * 18 <= number(box, "y"));
+        return number(box, "width");
+    }
+
+    private static void checkShelfPixels(String label) {
+        var index = indexShelf();
+        var entries = (List<?>)field(index, "entries");
+        int cell = 0;
+        while (cell < number(index, "cols") && cell < entries.size()) {
+            var stack = searchItem((com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserEntry)entries.get(cell));
+            if (stack.is(Items.OAK_LOG) || stack.is(Items.STONE)) break;
+            cell++;
+        }
+        if (cell >= number(index, "cols") || cell >= entries.size()) throw new IllegalStateException("No solid cube in first shelf row");
+        int gx = number(index, "gridX") + cell * 18, gy = number(index, "gridY");
         var row = field(shelf("LEFT"), "tabRow");
         int x = number(row, "x") + 1, y = number(row, "y") + 1;
         int guiWidth = ((Number) call(mc.getWindow(), "getGuiScaledWidth")).intValue();
@@ -42793,11 +42814,29 @@ public final class InWorldGameplayHarness {
             try {
                 var image = javax.imageio.ImageIO.read(path.toFile());
                 double scale = image.getWidth() / (double) guiWidth;
-                // Exclude the active underline. It can survive a completely blank icon.
-                assertTextPixels(image, scale, "emi-favorites-symbol", x, y, 16, 16, true);
-                assertTextPixels(image, scale, "emi-history-symbol", x + 18, y, 16, 16, true);
+                // A depth-clipped cube still has a top face and center. Sample the lower
+                // outer edges of both sides against the sky behind the same row.
+                for (int side : new int[] {2, 14}) {
+                    int ink = 0, total = 0;
+                    for (int py = (int)((gy + 9) * scale); py < (int)((gy + 12) * scale); py++) {
+                        int backdrop = image.getRGB((int)(gx * scale), py);
+                        for (int px = (int)((gx + side) * scale); px < (int)((gx + side + 2) * scale); px++) {
+                            int rgb = image.getRGB(px, py);
+                            if (Math.abs((rgb & 255) - (backdrop & 255)) > 8
+                                    || Math.abs(((rgb >> 16) & 255) - ((backdrop >> 16) & 255)) > 8) ink++;
+                            total++;
+                        }
+                    }
+                    record("recipe-cube-" + (side == 2 ? "left" : "right"), total > 0 && ink * 10 >= total * 9 ? "PASS" : "FAIL",
+                        "solid side pixels=" + ink + "/" + total);
+                }
+                if (SCENARIO.equals("browser-emi")) {
+                    // Exclude the active underline. It can survive a completely blank icon.
+                    assertTextPixels(image, scale, "emi-favorites-symbol", x, y, 16, 16, true);
+                    assertTextPixels(image, scale, "emi-history-symbol", x + 18, y, 16, 16, true);
+                }
             } catch (java.io.IOException failure) {
-                throw new IllegalStateException("Cannot inspect EMI shelf icons", failure);
+                throw new IllegalStateException("Cannot inspect recipe shelf icons", failure);
             }
         });
     }
@@ -42812,29 +42851,21 @@ public final class InWorldGameplayHarness {
             check("recipe-next-page", number(index, "page") == 1);
             clickBox(field(index, "prev"));
             check("recipe-prev-page", number(index, "page") == 0);
+            int width = checkSearchFooter("initial");
             resizeShelf("RIGHT", -18);
+            check("recipe-search-resized", checkSearchFooter("wider") == width + 18);
+            var wider = field(shelfUi(), "search");
             resizeShelf("LEFT", 18);
-            Object grip = field(shelfUi(), "searchGrip");
-            if (grip != null) {
-                int width = number(field(shelfUi(), "search"), "width");
-                double x = number(grip,"x") + 2, y = number(grip,"y") + 8;
-                mouse("mouseClicked", x, y, left(), 0, 0);
-                mouse("mouseDragged", x - 8, y, left(), -8, 0);
-                mouse("mouseReleased", x - 8, y, left(), 0, 0);
-                check("recipe-search-resized", number(field(shelfUi(), "search"), "width") == width + 16);
-                clickBox(field(shelfUi(), "searchHandle"));
-                check("recipe-search-independent", field(shelfUi(), "search") == null && shelfVisible());
-                clickBox(field(shelfUi(), "searchHandle"));
-                check("recipe-search-restored", number(field(shelfUi(), "search"), "width") == width + 16);
-            }
+            check("recipe-search-independent-left", wider.equals(field(shelfUi(), "search")));
         }, () -> true, () -> {
-            if (SCENARIO.equals("browser-emi")) checkEmiSymbols("recipe-both-shelves");
+            checkShelfPixels("recipe-both-shelves");
             capture("recipe-both-shelves");
         }, 8);
         add("recipe-collapse", () -> {
             var left = shelf("LEFT");
             var right = shelf("RIGHT");
             clickBox(field(right, "handle"));
+            check("recipe-search-folded", field(shelfUi(), "search") == null);
             check("recipe-right-closed-alone", !shelfVisible() && (boolean)field(left, "open"));
             clickBox(field(left, "handle"));
             check("recipe-both-closed", !(boolean)call(shelfUi(), "active") && windowKind("INVENTORY") != null);
@@ -42862,6 +42893,7 @@ public final class InWorldGameplayHarness {
             clickBox(field(shelf("LEFT"), "handle"));
             resizeShelf("RIGHT", 18);
             resizeShelf("LEFT", -18);
+            checkSearchFooter("reopened");
         }, InWorldGameplayHarness::shelfVisible, () -> capture("recipe-expanded"), 8);
     }
 

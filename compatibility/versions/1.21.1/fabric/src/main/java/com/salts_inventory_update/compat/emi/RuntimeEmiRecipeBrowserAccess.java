@@ -164,10 +164,9 @@ final class RuntimeEmiRecipeBrowserAccess implements RecipeBrowserAccess {
             }
             Edge index = edges.getOrDefault("INDEX", Edge.RIGHT);
             Edge favorites = edges.getOrDefault("FAVORITES", index == Edge.LEFT ? Edge.RIGHT : Edge.LEFT);
-            return new Shelves(index, favorites, edges.getOrDefault("LOOKUP_HISTORY", favorites),
-                config.getField("centerSearchBar").getBoolean(null), false);
+            return new Shelves(index, favorites, edges.getOrDefault("LOOKUP_HISTORY", favorites));
         } catch (ReflectiveOperationException changedConfig) {
-            return new Shelves(Edge.RIGHT, Edge.LEFT, Edge.LEFT, true, false);
+            return RecipeBrowserAccess.super.shelves();
         }
     }
 

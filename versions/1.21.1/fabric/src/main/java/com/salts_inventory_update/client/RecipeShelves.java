@@ -14,6 +14,7 @@ import org.jspecify.annotations.Nullable;
 final class RecipeShelves {
     static final int CELL = 18, GRIP = 5, BUTTON = 16;
     static final int SEARCH_HEIGHT = 20;
+    private static final int HUD_SPACE = 50;
     private static final int SEARCH_ROW = SEARCH_HEIGHT + 2;
     record Box(int x, int y, int width, int height) {
         boolean has(double px, double py) {
@@ -58,7 +59,7 @@ final class RecipeShelves {
             int index = indexAt(x, y);
             return index < 0 ? null : entries.get(index);
         }
-        void layout(Box bounds, boolean search, boolean above) {
+        void layout(Box bounds) {
             int anchor = cols == 0 ? 0 : page * capacity();
             body = bounds;
             grip = switch (edge) {
@@ -79,9 +80,9 @@ final class RecipeShelves {
             prev = new Box(vertical() ? x : x + width / 2 + 10, navY, BUTTON, BUTTON);
             next = new Box(x + width - BUTTON, navY, BUTTON, BUTTON);
             cols = Math.max(1, width / CELL);
-            rows = Math.max(1, (height - header - (search ? SEARCH_ROW : 0)) / CELL);
+            rows = Math.max(1, (height - header - (edge == Edge.RIGHT ? SEARCH_ROW : 0)) / CELL);
             gridX = x + (width - cols * CELL) / 2;
-            gridY = y + header + (search && above ? SEARCH_ROW : 0);
+            gridY = y + header;
             page = Math.min(anchor / capacity(), pages() - 1);
             int fitting = tabRow.width / CELL;
             tabStart = (selected / fitting) * fitting;
@@ -96,10 +97,8 @@ final class RecipeShelves {
     private int refreshTicks;
     private double grab;
     Shelf resizing;
-    Box search, searchHandle, searchGrip;
-    private int searchWidth = 162;
-    boolean resizingSearch;
-    boolean searchOpen, editing, suspended;
+    Box search;
+    boolean editing, suspended;
     int pressed = -1;
 
     RecipeShelves() {
@@ -109,11 +108,10 @@ final class RecipeShelves {
     Shelf index() { return byEdge.get(config.index()); }
     boolean active() {
         if (suspended) return false;
-        if (searchOpen) return true;
         for (Shelf s : byEdge.values()) if (s.open) return true;
         return false;
     }
-    void resetPointer() { resizing = null; resizingSearch = false; pressed = -1; editing = false; }
+    void resetPointer() { resizing = null; pressed = -1; editing = false; }
     void suspend() {
         resetPointer();
         suspended = active();
@@ -126,8 +124,6 @@ final class RecipeShelves {
     void close() {
         resetPointer();
         suspended = false;
-        searchOpen = false;
-        if (config != null && config.centerSearch()) searchHandle = new Box(width / 2 - 8, height - 52 - BUTTON, BUTTON, BUTTON);
         for (Shelf s : byEdge.values()) {
             s.open = false;
             s.entries = List.of();
@@ -136,7 +132,6 @@ final class RecipeShelves {
             for (int i = 0; i < s.tabs.size(); i++) if (s.tabs.get(i).uid().equals(s.pinned)) s.selected = i;
         }
         search = null;
-        searchGrip = null;
     }
     private String stateKey() { return "local:recipe-shelves:" + owner.source().id(); }
 
@@ -147,7 +142,6 @@ final class RecipeShelves {
             tag.putInt(shelf.edge.name(), shelf.requested);
             tag.putString(shelf.edge.name() + "_tab", shelf.pinned);
         }
-        tag.putInt("searchWidth", searchWidth);
         var state = new DesktopWindowStateStore.WindowState();
         state.localState(tag);
         DesktopWindowStateStore.client().save(world, stateKey(), state);
@@ -163,7 +157,6 @@ final class RecipeShelves {
             var state = DesktopWindowStateStore.client().load(world, stateKey());
             var tag = state.isEmpty() ? new net.minecraft.nbt.CompoundTag()
                 : state.get().localState(net.minecraft.nbt.TagParser::parseTag);
-            searchWidth = tag.contains("searchWidth") ? tag.getInt("searchWidth") : 162;
             for (Shelf shelf : byEdge.values()) {
                 shelf.initialTab = shelf.selected;
                 shelf.requested = tag.getInt(shelf.edge.name());
@@ -215,7 +208,6 @@ final class RecipeShelves {
         config = null;
         owner = null;
         for (Shelf s : byEdge.values()) s.tabs.clear();
-        searchHandle = null;
     }
     void leftHandleY(int y) {
         if (leftY == y) return;
@@ -229,20 +221,19 @@ final class RecipeShelves {
     }
     void toggle(Shelf s) {
         s.open = !s.open;
-        if (s == index() && config.centerSearch()) searchOpen = s.open;
         editing = false;
         layout(width, height);
         refresh();
     }
-    void toggleSearch() {
-        searchOpen = !searchOpen;
-        if (searchOpen && !index().open) toggle(index());
-        editing = false;
+    void openBrowser() {
+        // Mirrored or horizontal catalogs can have the results on a different edge.
+        index().open = true;
+        byEdge.get(Edge.RIGHT).open = true;
         layout(width, height);
+        refresh();
     }
     void focus() {
-        if (!index().open) toggle(index());
-        if (config.centerSearch() && !searchOpen) toggleSearch();
+        if (!index().open || search == null) openBrowser();
         editing = true;
     }
     @Nullable Shelf at(double x, double y) {
@@ -252,9 +243,7 @@ final class RecipeShelves {
         return null;
     }
     boolean covers(double x, double y) {
-        if (suspended) return false;
-        return at(x,y) != null || search != null && search.has(x,y) || searchHandle != null && searchHandle.has(x,y)
-            || searchGrip != null && searchGrip.has(x,y);
+        return !suspended && at(x, y) != null;
     }
     void beginResize(Shelf s, double x, double y) {
         resizing = s;
@@ -268,17 +257,7 @@ final class RecipeShelves {
             case BOTTOM -> height - y;
         };
     }
-    void beginSearchResize(double x) {
-        grab = search.width + x * 2;
-        resizingSearch = true;
-    }
     void drag(double x, double y) {
-        if (resizingSearch && search != null) {
-            searchWidth = (int)Math.round(grab - x * 2);
-            layout(width, height);
-            searchWidth = search.width;
-            return;
-        }
         if (resizing == null) return;
         resizing.requested = (int)Math.round(pointerSize(resizing, x, y) - grab);
         layout(width, height);
@@ -288,9 +267,8 @@ final class RecipeShelves {
         Shelf s = byEdge.get(edge);
         if (!s.open) return 0;
         int preferred = s.vertical() ? 11 + CELL * Math.clamp(width / (s == index() ? 100 : 150), 3, 12) : 11 + 20 + CELL * 3;
-        int limit = s.vertical() ? (width - 144) / 2 : (height - (config.centerSearch() ? 78 : 20)) / 2;
-        int minimum = !s.vertical() && !config.centerSearch() && s == index() ? 11 + 20 + CELL + SEARCH_ROW : 65;
-        return Math.clamp(s.requested == 0 ? preferred : s.requested, minimum, Math.max(minimum, limit));
+        int limit = s.vertical() ? (width - 144) / 2 : (height - HUD_SPACE - 20) / 2;
+        return Math.clamp(s.requested == 0 ? preferred : s.requested, 65, Math.max(65, limit));
     }
     private void layout(int w, int h) {
         width = w;
@@ -298,39 +276,25 @@ final class RecipeShelves {
         int left = size(Edge.LEFT), right = size(Edge.RIGHT), top = size(Edge.TOP), bottom = size(Edge.BOTTOM);
         int middle = w - left - right;
         int center = left + middle / 2;
-        // The survival HUD occupies the bottom 49 GUI pixels. Leave the hotbar clickable.
-        int baseline = h - 50;
-        int footer = config.centerSearch() ? 50 + SEARCH_ROW : 0;
-        searchHandle = config.centerSearch() ? new Box(center - 8, baseline - 18, BUTTON, BUTTON) : null;
         search = null;
         for (Shelf s : byEdge.values()) {
             s.handle = switch (s.edge) {
                 case LEFT -> new Box(3, s.open ? 4 : leftY, BUTTON, BUTTON);
                 case RIGHT -> new Box(w - 19, 4, BUTTON, BUTTON);
                 case TOP -> new Box(center - 8, 3, BUTTON, BUTTON);
-                case BOTTOM -> new Box(center - 8, h - footer - (bottom > 0 ? bottom - 8 : 19), BUTTON, BUTTON);
+                case BOTTOM -> new Box(center - 8, h - HUD_SPACE - (bottom > 0 ? bottom - 8 : 19), BUTTON, BUTTON);
             };
             if (!s.open) continue;
             Box body = switch (s.edge) {
                 case LEFT -> new Box(0, 0, left, h);
                 case RIGHT -> new Box(w - right, 0, right, h);
                 case TOP -> new Box(left, 0, middle, top);
-                case BOTTOM -> new Box(left, h - footer - bottom, middle, bottom);
+                case BOTTOM -> new Box(left, h - HUD_SPACE - bottom, middle, bottom);
             };
-            boolean inline = s == index() && !config.centerSearch();
-            s.layout(body, inline, config.searchAbove());
-            if (inline) {
-                int y = config.searchAbove() ? s.gridY - SEARCH_ROW
-                    : body.bottom() - 3 - SEARCH_HEIGHT - (s.edge == Edge.TOP ? GRIP : 0);
-                search = new Box(s.gridX, y, s.cols * CELL, SEARCH_HEIGHT);
+            s.layout(body);
+            if (s.edge == Edge.RIGHT) {
+                search = new Box(s.gridX, body.bottom() - 3 - SEARCH_HEIGHT, s.cols * CELL, SEARCH_HEIGHT);
             }
-        }
-        searchGrip = null;
-        if (searchOpen) {
-            int field = Math.clamp(searchWidth, 72, Math.max(72, middle - 40));
-            search = new Box(center - (field + 18) / 2, baseline - SEARCH_HEIGHT, field, SEARCH_HEIGHT);
-            searchHandle = new Box(search.right() + 2, baseline - 18, BUTTON, BUTTON);
-            searchGrip = new Box(search.x() - 7, search.y(), 7, SEARCH_HEIGHT);
         }
     }
 }

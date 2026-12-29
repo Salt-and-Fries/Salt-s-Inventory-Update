@@ -30,6 +30,7 @@ import me.shedaniel.rei.api.client.config.ConfigManager;
 import me.shedaniel.rei.api.client.config.ConfigObject;
 import me.shedaniel.rei.api.client.favorites.FavoriteEntry;
 import me.shedaniel.rei.api.client.favorites.FavoriteEntryType;
+import me.shedaniel.rei.api.client.gui.Renderer;
 import me.shedaniel.rei.api.client.gui.widgets.Slot;
 import me.shedaniel.rei.api.client.gui.widgets.Tooltip;
 import me.shedaniel.rei.api.client.gui.widgets.TooltipContext;
@@ -143,10 +144,7 @@ final class RuntimeReiRecipeBrowserAccess implements RecipeBrowserAccess {
         ConfigObject config = ConfigObject.getInstance();
         boolean left = config.isLeftHandSidePanel();
         Edge favorites = left ? Edge.RIGHT : Edge.LEFT;
-        var search = config.getSearchFieldLocation();
-        return new Shelves(left ? Edge.LEFT : Edge.RIGHT, favorites, favorites,
-            search == me.shedaniel.rei.api.client.gui.config.SearchFieldLocation.CENTER,
-            search == me.shedaniel.rei.api.client.gui.config.SearchFieldLocation.TOP_SIDE);
+        return new Shelves(left ? Edge.LEFT : Edge.RIGHT, favorites, favorites);
     }
 
     @Override
@@ -210,7 +208,21 @@ final class RuntimeReiRecipeBrowserAccess implements RecipeBrowserAccess {
     public void render(GuiGraphicsExtractor graphics, RecipeBrowserEntry entry, int x, int y) {
         EntryStack<?> stack = this.entryStack(entry);
         if (stack != null && !stack.isEmpty()) {
-            stack.render(graphics.unwrap(), new Rectangle(x, y, 16, 16), x, y, 0.0F);
+            renderIcon(graphics, stack, x, y);
+        }
+    }
+
+    private static void renderIcon(GuiGraphicsExtractor graphics, Renderer icon, int x, int y) {
+        // REI centers a 3D model at the current depth. Lift the full icon clear of the
+        // shelf or slot background while retaining REI's renderer and decorations.
+        var gui = graphics.unwrap();
+        var pose = gui.pose();
+        pose.pushPose();
+        try {
+            pose.translate(0, 0, 16);
+            icon.render(gui, new Rectangle(x, y, 16, 16), x, y, 0.0F);
+        } finally {
+            pose.popPose();
         }
     }
 
@@ -346,7 +358,7 @@ final class RuntimeReiRecipeBrowserAccess implements RecipeBrowserAccess {
     public void renderRecipeCategoryIcon(GuiGraphicsExtractor graphics, RecipeBrowserCategory category, int x, int y) {
         ReiCategory reiCategory = this.reiCategory(category);
         if (reiCategory != null) {
-            reiCategory.config().getCategory().getIcon().render(graphics.unwrap(), new Rectangle(x, y, 16, 16), x, y, 0.0F);
+            renderIcon(graphics, reiCategory.config().getCategory().getIcon(), x, y);
         }
     }
 
