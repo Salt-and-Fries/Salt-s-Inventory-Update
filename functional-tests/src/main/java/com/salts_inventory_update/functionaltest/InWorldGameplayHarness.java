@@ -42837,9 +42837,13 @@ public final class InWorldGameplayHarness {
         add("recipe-shelf-pack-enable", () -> {
             try {
                 var root = Files.createTempDirectory(Files.createDirectories(mc.getResourcePackDirectory()), "siu-shelf-");
+                String format = switch (VersionInfo.MINECRAFT_VERSION) {
+                    case "1.20.1" -> "\"pack_format\":15";
+                    case "1.21.1" -> "\"pack_format\":34";
+                    default -> "\"min_format\":[75,0],\"max_format\":[97,1]";
+                };
                 Files.writeString(root.resolve("pack.mcmeta"),
-                    "{\"pack\":{\"pack_format\":" + (VersionInfo.MINECRAFT_VERSION.equals("1.20.1") ? 15 : 34)
-                        + ",\"description\":\"SIU shelf fixture\"}}");
+                    "{\"pack\":{" + format + ",\"description\":\"SIU shelf fixture\"}}");
                 var dir = Files.createDirectories(root.resolve("assets/salts_inventory_update/textures/gui/recipe_browser/shelves"));
                 shelfPackSprite(dir, "tab_right_open", 32, 32, 0x00ffff);
                 shelfPackSprite(dir, "tab_left_closed_highlighted", 16, 16, 0xffff00);
@@ -43259,7 +43263,12 @@ public final class InWorldGameplayHarness {
         if (VersionInfo.MINECRAFT_VERSION.equals("1.20.1")) addPublicTooltipApiProbe();
         addRecipeBrowserTransfer();
         add("recipe-browser-close",InWorldGameplayHarness::closeWindows,()->true,()->{},3);
-        if (SCENARIO.equals("browser-emi")) addShelfPackChecks();
+        // Exercise each renderer once per loader, including targets without EMI.
+        String packScenario = switch (VersionInfo.MINECRAFT_VERSION) {
+            case "1.20.1", "1.21.1" -> "browser-emi";
+            default -> "browser-jei";
+        };
+        if (SCENARIO.equals(packScenario)) addShelfPackChecks();
         if(com.salts_inventory_update.api.integration.DesktopEnvironment.isModLoaded("modmenu")) {
             add("modmenu-config-factory",()->{
                 Object plugin=construct(ClassFor("com.salts_inventory_update.compat.modmenu.SaltsInventoryModMenu"));
