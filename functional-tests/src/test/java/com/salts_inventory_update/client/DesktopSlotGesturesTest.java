@@ -420,10 +420,7 @@ final class DesktopSlotGesturesTest {
     }
 
     private static InventoryDesktopScreen screen(int count) throws Exception {
-        InventoryDesktopScreen screen = HeadlessFixtures.uninitialized(InventoryDesktopScreen.class);
-        set(screen, "workspaceProtectedWindows", new java.util.HashSet<java.util.UUID>());
-        set(screen, "windows", new ArrayList<>());
-        set(screen, "sessions", new ArrayList<>());
+        var screen = DesktopScreenFixture.create();
         set(screen, "sharedCarried", new ItemStack(Items.DIRT, count));
         set(screen, "nextDebugClickId", 1);
         return screen;

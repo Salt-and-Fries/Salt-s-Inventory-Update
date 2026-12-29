@@ -38,8 +38,6 @@ import java.lang.reflect.Constructor;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.lang.reflect.Proxy;
-import java.util.ArrayList;
-import java.util.HashSet;
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -712,11 +710,7 @@ final class DesktopWorkspaceApiTest {
     }
 
     private static InventoryDesktopScreen screen() throws Exception {
-        InventoryDesktopScreen screen = HeadlessFixtures.uninitialized(InventoryDesktopScreen.class);
-        set(screen, "windows", new ArrayList<>());
-        set(screen, "sessions", new ArrayList<>());
-        set(screen, "sharedCarried", ItemStack.EMPTY);
-        set(screen, "workspaceProtectedWindows", new HashSet<UUID>());
+        var screen = DesktopScreenFixture.create();
         set(null, InventoryDesktopScreen.class, "singleton", screen);
         return screen;
     }

@@ -1,6 +1,5 @@
 package com.salts_inventory_update.client;
 
-import com.salts_inventory_update.functionaltest.HeadlessFixtures;
 import static org.junit.jupiter.api.Assertions.*;
 
 import java.lang.reflect.Constructor;
@@ -874,12 +873,7 @@ final class DesktopApiViewsTest {
     }
 
     private static InventoryDesktopScreen screen() throws Exception {
-        InventoryDesktopScreen screen = HeadlessFixtures.uninitialized(InventoryDesktopScreen.class);
-        set(screen, "recipePin", new RecipeOptionPin<>());
-        set(screen, "workspaceProtectedWindows", new java.util.HashSet<java.util.UUID>());
-        set(screen, "windows", new ArrayList<>());
-        set(screen, "sharedCarried", ItemStack.EMPTY);
-        return screen;
+        return DesktopScreenFixture.create();
     }
 
     @SuppressWarnings({"unchecked", "rawtypes"})
