@@ -42905,8 +42905,19 @@ public final class InWorldGameplayHarness {
         capture(name);
     }
 
+    // A slow render can batch the entire settle interval into one frame. Sample only
+    // after a frame showing the new shelf state, even when the input succeeded immediately.
+    private static void addShelfCapture(String name, Runnable input, BooleanSupplier ready, Runnable verify, int settleTicks) {
+        long[] before = new long[1];
+        add(name, () -> {
+            before[0] = ((Number) call(mc, "getFrameTimeNs")).longValue();
+            input.run();
+        }, () -> ready.getAsBoolean() && ((Number) call(mc, "getFrameTimeNs")).longValue() != before[0],
+            verify, settleTicks);
+    }
+
     private static void shelfChecks() {
-        add("recipe-both-shelves", () -> {
+        addShelfCapture("recipe-both-shelves", () -> {
             var left = shelf("LEFT");
             clickBox(field(left, "handle"));
             check("recipe-independent-open", (boolean)field(left, "open") && shelfVisible());
@@ -42933,7 +42944,7 @@ public final class InWorldGameplayHarness {
             checkShelfPixels("recipe-both-shelves");
             capture("recipe-both-shelves");
         }, 8);
-        add("recipe-collapse", () -> {
+        addShelfCapture("recipe-collapse", () -> {
             var left = shelf("LEFT");
             var right = shelf("RIGHT");
             clickBox(field(right, "handle"));
@@ -42943,7 +42954,7 @@ public final class InWorldGameplayHarness {
             check("recipe-both-closed", !(boolean)call(shelfUi(), "active") && windowKind("INVENTORY") != null);
             hudPointerAt(320, 54);
         }, () -> true, () -> captureShelfControls(false), 8);
-        add("recipe-occlusion", () -> {
+        addShelfCapture("recipe-occlusion", () -> {
             var inventory = windowKind("INVENTORY");
             if ((boolean)field(inventory, "locked")) clickWindowControl(inventory, "LOCK");
             moveQaWindow(inventory, 8, 72);
@@ -42961,7 +42972,7 @@ public final class InWorldGameplayHarness {
             moveQaWindow(inventory, 231, 160);
             hudPointerAt(320, 54);
         }, () -> true, () -> {}, 6);
-        add("recipe-reopen", () -> {
+        addShelfCapture("recipe-reopen", () -> {
             clickBox(field(shelf("RIGHT"), "handle"));
             clickBox(field(shelf("LEFT"), "handle"));
             resizeShelf("RIGHT", 18);
