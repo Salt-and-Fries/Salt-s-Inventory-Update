@@ -12,6 +12,35 @@ import org.jspecify.annotations.Nullable;
 public interface RecipeBrowserAccess {
     RecipeBrowserSource source();
 
+    RecipeShelf openShelf();
+
+    enum Edge { LEFT, RIGHT, TOP, BOTTOM }
+
+    /** Native section locations. The desktop docks search in the right shelf footer. */
+    record Shelves(Edge index, Edge favorites, Edge recent) {
+        public Shelves {
+            // Custom sidebars may leave the right edge unused. Keep a home for the search and results.
+            if (index != Edge.RIGHT && favorites != Edge.RIGHT && recent != Edge.RIGHT) index = Edge.RIGHT;
+        }
+    }
+
+    default Shelves shelves() {
+        return new Shelves(Edge.RIGHT, Edge.LEFT, Edge.LEFT);
+    }
+
+    // Visual hints only. The desktop still owns geometry, focus and actions.
+    default boolean centerCategoryTabs() { return false; }
+
+    default Component searchHint() { return Component.translatable("gui.recipebook.search_hint"); }
+
+    default String pageLabel(int current, int total) { return current + "/" + total; }
+
+    enum Control { PREVIOUS, NEXT, BOOKMARK, TRANSFER, TRANSFER_DISABLED, FAVORITES, HISTORY }
+
+    /** Paint the complete control in the supplied square, or return false for the desktop artwork. */
+    default boolean renderControl(GuiGraphicsExtractor graphics, Control control, int x, int y,
+                                  int size, boolean hovered, boolean selected) { return false; }
+
     boolean isAvailable();
 
     /** Whether the provider's original overlay currently owns keyboard text input. */
@@ -50,6 +79,15 @@ public interface RecipeBrowserAccess {
 
     List<RecipeBrowserRecipe> recipes(RecipeBrowserEntry entry, RecipeBrowserMode mode, RecipeBrowserCategory category);
 
+    default boolean matchesFavoriteKey(int key, int scanCode) { return false; }
+
+    default boolean toggleFavorite(RecipeBrowserEntry entry) { return false; }
+
+    default boolean supportsRecipeSorting() { return false; }
+
+    /** Keep a disabled transfer affordance for supported recipes without an open workstation. */
+    default boolean supportsTransfer(RecipeBrowserRecipe recipe) { return false; }
+
     List<RecipeBrowserEntry> craftingStations(RecipeBrowserCategory category);
 
     void renderRecipeCategoryIcon(GuiGraphicsExtractor graphics, RecipeBrowserCategory category, int x, int y);
@@ -79,25 +117,29 @@ public interface RecipeBrowserAccess {
         boolean pressed();
         void render(GuiGraphicsExtractor graphics, int x, int y, int size, int mouseX, int mouseY, float tickProgress);
         List<Component> tooltip();
+        /** Ordinal from the bottom right. A negative value places the action on the left. */
+        default int slot(int index) { return index + 2; }
+        default boolean drawsFrame() { return false; }
+        default boolean renderTooltip(GuiGraphicsExtractor graphics, int x, int y) { return false; }
         /** Simulate on press. Only commit on a matching release over the same button. */
         boolean press(MouseButtonEvent event, boolean simulate);
     }
 
     void tickRecipe(RecipeBrowserRecipe recipe);
 
-    boolean canBookmarkRecipe(RecipeBrowserRecipe recipe);
+    default boolean canBookmarkRecipe(RecipeBrowserRecipe recipe) { return false; }
 
-    boolean isRecipeBookmarked(RecipeBrowserRecipe recipe);
+    default boolean isRecipeBookmarked(RecipeBrowserRecipe recipe) { return false; }
 
-    void toggleRecipeBookmark(RecipeBrowserRecipe recipe);
+    default void toggleRecipeBookmark(RecipeBrowserRecipe recipe) { throw new UnsupportedOperationException(); }
 
     default @Nullable RecipeBrowserView expandedViewAt(RecipeBrowserRecipe recipe, int x, int y, double mouseX, double mouseY) {
         return null;
     }
 
-    boolean isRecipeSortStageEnabled(RecipeBrowserSortStage stage);
+    default boolean isRecipeSortStageEnabled(RecipeBrowserSortStage stage) { return false; }
 
-    void toggleRecipeSortStage(RecipeBrowserSortStage stage);
+    default void toggleRecipeSortStage(RecipeBrowserSortStage stage) { throw new UnsupportedOperationException(); }
 
     RecipeBrowserTransferPlan recipeTransferPlan(RecipeBrowserRecipe recipe, AbstractContainerMenu menu);
 

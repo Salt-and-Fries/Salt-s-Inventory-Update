@@ -646,6 +646,10 @@ subprojects {
                         java.srcDir(rootProject.file("versions/identifier-shared/src/main/java"))
                     }
                 }
+                if (minecraftVersion.startsWith("26.") && (coreModule || compatibilityModule)) {
+                    val module = if (compatibilityModule) "compatibility/" else ""
+                    java.srcDir(rootProject.file("${module}versions/extractor-shared/src/main/java"))
+                }
                 // Real source roots keep normal resource processing, incremental builds and source JARs in sync.
                 resources.srcDir(rootProject.file("artwork/shared-resources/$artworkModule"))
                 resources.exclude("**/*.pdn", "**/.gitkeep")
@@ -915,26 +919,18 @@ subprojects {
         }
     }
 
+    // Compile the hosted native controls against the same releases as the packaged clients.
     val jeiVersions = mapOf(
-        "26.3" to "31.7.0.37",
-        "26.2" to "30.3.0.24",
-        "26.1.2" to "29.5.0.28",
-        "1.21.11" to "27.4.0.22",
+        "26.3" to "31.16.0.87",
+        "26.2" to "30.47.0.239",
+        "26.1.2" to "29.47.0.111",
+        "1.21.11" to "27.53.0.109",
         "1.21.1" to "19.69.0.457",
-        "1.20.1" to "15.20.0.127"
-    )
-    val neoForgeJeiVersions = mapOf(
-        "26.3" to "31.7.0.40",
-        "26.2" to "30.7.0.39",
-        "1.21.11" to "27.13.0.43"
+        "1.20.1" to "15.74.0.227"
     )
     if (compatibilityModule && minecraftVersion != null && (name == "fabric" || name == "neoforge" || name == "forge")) {
         afterEvaluate {
-            val jeiVersion = if (name == "neoforge") {
-                neoForgeJeiVersions[minecraftVersion] ?: jeiVersions[minecraftVersion]
-            } else {
-                jeiVersions[minecraftVersion]
-            }
+            val jeiVersion = jeiVersions[minecraftVersion]
             jeiVersion?.let { resolvedJeiVersion ->
                 val jeiLoader = when (name) {
                     "forge" -> "forge"
@@ -946,12 +942,8 @@ subprojects {
                 } else {
                     "compileOnly"
                 }
-                // 1.21.1 hosts JEI's native sidebar button controllers.
-                val jeiArtifact = "mezz.jei:jei-$minecraftVersion-$jeiLoader"
-                dependencies.add(apiConfiguration, if (minecraftVersion == "1.21.1") {
-                    // The full jar bundles mezz_config. Its separate API isn't published here.
-                    "$jeiArtifact:$resolvedJeiVersion@jar"
-                } else "$jeiArtifact-api:$resolvedJeiVersion")
+                // The full jar contains the sidebar controllers and bundles mezz_config.
+                dependencies.add(apiConfiguration, "mezz.jei:jei-$minecraftVersion-$jeiLoader:$resolvedJeiVersion@jar")
                 if (!includeJeiRuntime.get()) {
                     return@let
                 }
@@ -988,7 +980,7 @@ subprojects {
     val reiVersions = mapOf(
         "26.3" to "26.3.824",
         "26.2" to "26.2.820",
-        "26.1.2" to "26.1.818",
+        "26.1.2" to "26.1.819",
         "1.21.11" to "21.11.816",
         "1.21.1" to "16.0.799",
         "1.20.1" to "12.1.785"
@@ -1037,13 +1029,8 @@ subprojects {
                 } else {
                     "compileOnly"
                 }
-                if (minecraftVersion == "1.21.1") {
-                    // REI's favorites panel and craftable filter live in the implementation artifact.
-                    dependencies.add(apiConfiguration, "me.shedaniel:RoughlyEnoughItems-$reiLoader:$reiVersion@jar")
-                } else {
-                    dependencies.add(apiConfiguration, "me.shedaniel:RoughlyEnoughItems-api-$reiLoader:$reiVersion")
-                    dependencies.add(apiConfiguration, "me.shedaniel:RoughlyEnoughItems-default-plugin-$reiLoader:$reiVersion")
-                }
+                // REI's favorites panel and craftable filter live in the implementation artifact.
+                dependencies.add(apiConfiguration, "me.shedaniel:RoughlyEnoughItems-$reiLoader:$reiVersion@jar")
                 reiBasicMathVersions[minecraftVersion]?.let { basicMathVersion ->
                     dependencies.add(apiConfiguration, "me.shedaniel.cloth:basic-math:$basicMathVersion")
                 }
@@ -1077,9 +1064,8 @@ subprojects {
                 } else {
                     "compileOnly"
                 }
-                // The 1.21.1 desktop hosts EMI's actual recipe action widgets and material tree.
-                val classifier = if (minecraftVersion == "1.21.1") "" else ":api"
-                dependencies.add(apiConfiguration, "dev.emi:emi-$name:$emiVersion$classifier")
+                // The desktop hosts EMI's actual recipe action widgets and material tree.
+                dependencies.add(apiConfiguration, "dev.emi:emi-$name:$emiVersion")
                 if (includeEmiRuntime.get()) {
                     if (name == "forge") {
                         @Suppress("UNCHECKED_CAST")

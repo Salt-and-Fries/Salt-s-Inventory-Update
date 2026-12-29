@@ -112,8 +112,8 @@ jobs:
             python -B -m qa.atm.inspect_ui --scope "${PROFILE#inspect-routes-}"
           elif [[ "$PROFILE" == inspect-ui ]]; then
             python -B -m qa.atm.inspect_ui
-          elif [[ "$PROFILE" =~ ^shelves-(fabric|neoforge)-(jei|rei|emi)$ ]]; then
-            case_id="1.21.1:${BASH_REMATCH[1]}:browser-${BASH_REMATCH[2]}"
+          elif [[ "$PROFILE" =~ ^shelves-((1\.20\.1|1\.21\.1|1\.21\.11|26\.1\.2|26\.2|26\.3)-)?(fabric|forge|neoforge)-(jei|rei|emi)$ ]]; then
+            case_id="${BASH_REMATCH[2]:-1.21.1}:${BASH_REMATCH[3]}:browser-${BASH_REMATCH[4]}"
             export GRADLE_OPTS="${GRADLE_OPTS:-} -Dorg.gradle.workers.max=2"
             mkdir -p build/ci-reports
             trap 'find build/gameplay-qa -type f \( -name "results.json" -o -path "*/screenshots/*.png" \) -exec cp {} build/ci-reports/ \;' EXIT

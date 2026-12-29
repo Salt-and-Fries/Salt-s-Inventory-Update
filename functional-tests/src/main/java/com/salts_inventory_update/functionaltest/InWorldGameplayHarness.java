@@ -42738,7 +42738,7 @@ public final class InWorldGameplayHarness {
     private static List<?> catalogEntries() {
         return (List<?>)(shelfVersion() ? field(indexShelf(), "entries") : call(screen(), "jeiVisibleEntries", windowKind("JEI")));
     }
-    private static boolean shelfVersion() { return "1.21.1".equals(VersionInfo.MINECRAFT_VERSION); }
+    private static boolean shelfVersion() { return true; }
     private static Object shelfUi() { return field(screen(), "shelves"); }
     private static Object indexShelf() { return call(shelfUi(), "index"); }
     private static Object shelf(String edge) {
@@ -42924,7 +42924,8 @@ public final class InWorldGameplayHarness {
             try {
                 var root = Files.createTempDirectory(Files.createDirectories(mc.getResourcePackDirectory()), "siu-shelf-");
                 Files.writeString(root.resolve("pack.mcmeta"),
-                    "{\"pack\":{\"pack_format\":34,\"description\":\"SIU shelf fixture\"}}");
+                    "{\"pack\":{\"pack_format\":" + (VersionInfo.MINECRAFT_VERSION.equals("1.20.1") ? 15 : 34)
+                        + ",\"description\":\"SIU shelf fixture\"}}");
                 var dir = Files.createDirectories(root.resolve("assets/salts_inventory_update/textures/gui/recipe_browser/shelves"));
                 shelfPackSprite(dir, "tab_right_open", 32, 32, 0x00ffff);
                 shelfPackSprite(dir, "tab_left_closed_highlighted", 16, 16, 0xffff00);

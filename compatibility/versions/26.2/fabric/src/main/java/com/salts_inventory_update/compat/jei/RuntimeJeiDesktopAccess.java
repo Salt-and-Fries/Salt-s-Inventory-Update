@@ -1,5 +1,6 @@
 package com.salts_inventory_update.compat.jei;
 
+import net.minecraft.client.renderer.RenderPipelines;
 import java.lang.reflect.Field;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -16,6 +17,7 @@ import com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserAccess;
 import com.salts_inventory_update.compat.recipebrowser.RecipeOrder;
 import com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserCategory;
 import com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserEntry;
+import com.salts_inventory_update.api.client.recipebrowser.RecipeShelf;
 import com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserMode;
 import com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserRecipe;
 import com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserSortStage;
@@ -106,6 +108,25 @@ final class RuntimeRecipeBrowserAccess implements RecipeBrowserNativeTransfer, R
         return typedIngredient(entry).flatMap(value -> JeiGhostTargets.begin(runtime, screen, value));
     }
 
+    private static final Identifier DISABLED = Identifier.fromNamespaceAndPath("jei", "button_disabled");
+    private static final Identifier TRANSFER = Identifier.fromNamespaceAndPath("jei", "icons/recipe_transfer");
+
+    @Override
+    public boolean renderControl(GuiGraphicsExtractor graphics, Control control, int x, int y,
+                                 int size, boolean hovered, boolean selected) {
+        if (control != Control.TRANSFER_DISABLED) return false;
+        var gui = graphics;
+        gui.blitSprite(RenderPipelines.GUI_TEXTURED, DISABLED, x, y, size, size);
+        int inset = (size - 9) / 2;
+        gui.blitSprite(RenderPipelines.GUI_TEXTURED, TRANSFER, x + inset, y + inset, 9, 9);
+        gui.fill(x + 1, y + 1, x + size - 1, y + size - 1, 0x55000000);
+        return true;
+    }
+
+    private final java.util.EnumMap<Edge, JeiShelf.History> histories = new java.util.EnumMap<>(Edge.class);
+
+    @Override public RecipeShelf openShelf() { return new JeiShelf(runtime, histories); }
+
     @Override
     public RecipeBrowserSource source() {
         return com.salts_inventory_update.compat.recipebrowser.RecipeBrowserProviders.JEI;
@@ -120,6 +141,9 @@ final class RuntimeRecipeBrowserAccess implements RecipeBrowserNativeTransfer, R
     public boolean isNativeTextInputActive() {
         return this.runtime.getIngredientListOverlay().hasKeyboardFocus();
     }
+
+    @Override
+    public Component searchHint() { return Component.empty(); }
 
     @Override
     public String filterText() {
@@ -139,8 +163,7 @@ final class RuntimeRecipeBrowserAccess implements RecipeBrowserNativeTransfer, R
     @Override
     public List<RecipeBrowserTab> tabs() {
         List<IIngredientType<?>> types = new ArrayList<>(this.manager().getRegisteredIngredientTypes());
-        // Core defaults to the first ingredient tab unless the player pinned another one.
-        // Pack-specific types can sort before Minecraft and hide ordinary item searches.
+        // Keep the canonical item type first for lookups, independent of JEI’s mixed catalog order.
         types.sort(Comparator.comparingInt((IIngredientType<?> type) -> type == VanillaTypes.ITEM_STACK ? 0 : 1)
                 .thenComparing(IIngredientType::getUid));
         List<RecipeBrowserTab> tabs = new ArrayList<>();
@@ -204,6 +227,17 @@ final class RuntimeRecipeBrowserAccess implements RecipeBrowserNativeTransfer, R
     @Override
     public boolean matchesUsesKey(int key) {
         return this.matchesJeiKey(this.runtime.getKeyMappings().getShowUses(), key);
+    }
+
+    @Override
+    public boolean matchesFavoriteKey(int key, int scanCode) {
+        return this.matchesJeiKey(this.runtime.getKeyMappings().getBookmark(), key);
+    }
+
+    @Override
+    public boolean toggleFavorite(RecipeBrowserEntry entry) {
+        var manager = this.runtime.getBookmarkManager();
+        return typedIngredient(entry).map(item -> manager.contains(item) ? manager.remove(item) : manager.add(item)).orElse(false);
     }
 
     @Override
@@ -324,6 +358,17 @@ final class RuntimeRecipeBrowserAccess implements RecipeBrowserNativeTransfer, R
     public void toggleRecipeBookmark(RecipeBrowserRecipe recipe) {
         if (browser != null) browser.toggleBookmark(recipe);
     }
+
+    @Override
+    public boolean supportsTransfer(RecipeBrowserRecipe recipe) {
+        var player = Minecraft.getInstance().player;
+        if (player == null) return false;
+        var category = this.castRecipeLayout(recipe.layout()).getRecipeCategory();
+        return this.transferHandler(player.inventoryMenu, category).isPresent();
+    }
+
+    @Override
+    public boolean supportsRecipeSorting() { return this.browser != null; }
 
     @Override
     public boolean isRecipeSortStageEnabled(RecipeBrowserSortStage stage) {

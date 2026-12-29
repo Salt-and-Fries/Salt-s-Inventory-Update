@@ -36,7 +36,7 @@ final class RecipeShelves {
         int extent() { return vertical() ? body.width() : body.height(); }
         int capacity() { return cols * rows; }
         @Override public int page() { return page; }
-        @Override public int pages() { return Math.max(1, Math.ceilDiv(entries.size(), capacity())); }
+        @Override public int pages() { return 1 + (entries.size() - 1) / capacity(); }
         @Override public void step(int delta) { page = Math.floorMod(page + delta, pages()); }
         void select(RecipeBrowserTabKind kind) {
             for (int i = 0; i < tabs.size(); i++) if (tabs.get(i).kind() == kind) {
@@ -147,12 +147,11 @@ final class RecipeShelves {
             provider = access.openShelf();
             loadTabs();
             var state = DesktopWindowStateStore.client().load(world, stateKey());
-            var tag = state.isEmpty() ? new net.minecraft.nbt.CompoundTag()
-                : state.get().localState(net.minecraft.nbt.TagParser::parseTag);
             for (Shelf shelf : byEdge.values()) {
                 shelf.initialTab = shelf.selected;
-                shelf.requested = tag.getInt(shelf.edge.name());
+                shelf.requested = 0;
             }
+            state.ifPresent(saved -> ShelfWidths.restore(saved, byEdge.values()));
             close();
             layout(w, h);
         } else if (width != w || height != h) layout(w, h);
@@ -283,7 +282,7 @@ final class RecipeShelves {
         int preferred = s.vertical() ? GRIP + provider.preferredWidth(width) : 11 + 20 + CELL * 3;
         int limit = s.vertical() ? (width - 112) / 2 : (height - HUD_SPACE - 20) / 2;
         int min = s.vertical() ? 96 : 65;
-        return Math.clamp(s.requested == 0 ? preferred : s.requested, min, Math.max(min, limit));
+        return Math.max(min, Math.min(limit, s.requested == 0 ? preferred : s.requested));
     }
     private void layout(int w, int h) {
         width = w;

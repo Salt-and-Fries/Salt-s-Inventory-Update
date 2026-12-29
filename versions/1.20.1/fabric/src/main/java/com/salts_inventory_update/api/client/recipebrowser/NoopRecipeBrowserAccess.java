@@ -9,6 +9,7 @@ import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.ItemStack;
 
 final class NoopRecipeBrowserAccess implements RecipeBrowserAccess {
+    @Override public RecipeShelf openShelf() { throw new IllegalStateException("No browser installed"); }
     @Override
     public RecipeBrowserSource source() {
         return new RecipeBrowserSource("none", "Recipe browser", 0);
