@@ -64,13 +64,13 @@ def main():
     args=parser.parse_args()
     if args.historical_scoped:return historical_main()
     targets=json.loads((ROOT/'controlify/targets.json').read_text())['targets']
-    assert len(targets)==12
+    assert len(targets)==14 and len({(t['minecraft'], t['loader']) for t in targets}) == len(targets)
     rows=[];expected_bundle=set();license_inventory={}
     with zipfile.ZipFile(ROOT/'dist/salts-inventory-all-latest.zip') as bundle:
         assert bundle.testzip() is None and len(bundle.namelist())==len(set(bundle.namelist()))
         for family,module in MODULES.items():
             folder=ROOT/'dist'/family
-            jars=sorted(folder.glob('*.jar'));assert len(jars)==12,(family,len(jars))
+            jars=sorted(folder.glob('*.jar'));assert len(jars)==len(targets),(family,len(jars))
             sums=folder/'SHA256SUMS.txt';checksum_rows={}
             for line in sums.read_text().splitlines():
                 value,name=line.split(None,1);assert name.strip() not in checksum_rows
@@ -132,7 +132,7 @@ def main():
         ae2_click_fix_evidence='output/ae2-click-investigation/passive-source-fix.json')
     args.output.parent.mkdir(parents=True,exist_ok=True);args.output.write_text(json.dumps(result,indent=2)+'\n')
     assert not errors,'\n'.join(errors)
-    print('Verified all 36 normal-build jars, QA exclusion, licenses, checksums and combined archive.',
+    print(f'Verified all {len(rows)} normal-build jars, QA exclusion, licenses, checksums and combined archive.',
           'Checked current consumers.' if args.verify_consumers else 'Checked baseline ABI.')
 
 

@@ -4,8 +4,6 @@ import json
 import shutil
 import subprocess
 import sys
-import tomllib
-import zipfile
 from pathlib import Path
 from urllib.request import urlopen
 
@@ -21,26 +19,6 @@ def digest(path):
 def copy(source, target):
     target.parent.mkdir(parents=True, exist_ok=True)
     shutil.copyfile(source, target)
-
-
-def check_registrations(path, loader):
-    with zipfile.ZipFile(path) as jar:
-        if loader == 'fabric':
-            metadata = json.loads(jar.read('fabric.mod.json'))
-            if 'accessWidener' in metadata:
-                jar.getinfo(metadata['accessWidener'])
-            configs = [m if isinstance(m, str) else m['config'] for m in metadata.get('mixins', [])]
-        else:
-            metadata = tomllib.loads(jar.read('META-INF/neoforge.mods.toml').decode())
-            configs = [m['config'] for m in metadata.get('mixins', [])]
-        for name in configs:
-            config = json.loads(jar.read(name))
-            for group in ('mixins', 'client', 'server'):
-                for mixin in config.get(group, []):
-                    jar.getinfo((config['package'] + '.' + mixin).replace('.', '/') + '.class')
-            if 'plugin' in config:
-                jar.getinfo(config['plugin'].replace('.', '/') + '.class')
-        print(f'{path.name}: checked {len(configs)} mixin configurations', flush=True)
 
 
 def launch(version, loader, packages, pins):
@@ -107,7 +85,5 @@ if __name__ == '__main__':
     packages = {path: digest(path) for path in (ROOT / 'dist').glob('*/*.jar')}
     if len(packages) != 3:
         raise RuntimeError(f'Expected one JAR per family, found {list(packages)}')
-    for path in packages:
-        check_registrations(path, loader)
     for patch in ('26.4', '26.4.1'):
         launch(patch, loader, packages, pins)

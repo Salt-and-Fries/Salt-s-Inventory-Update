@@ -10,8 +10,8 @@ from release_isolation import verify_qa_isolation
 
 ROOT = Path(__file__).resolve().parents[1]
 JAVA = {'1.20.1': 17, '1.21.1': 21, '1.21.11': 21,
-        '26.1.2': 25, '26.2': 25, '26.3': 25}
-PACK = dict(zip(JAVA, [15, 34, 75, 84, 88, 97]))
+        '26.1.2': 25, '26.2': 25, '26.3': 25, '26.4': 25}
+PACK = dict(zip(JAVA, [15, 34, 75, 84, 88, 97, 104]))
 
 
 def inspect(path, row):
@@ -32,7 +32,9 @@ def inspect(path, row):
         if loader == 'fabric':
             assert metadata['id'] == module and metadata['version'] == version
             dependencies = metadata['depends']
-            assert dependencies['minecraft'] == minecraft
+            assert dependencies['minecraft'] == ('>=26.4 <=26.4.1' if minecraft == '26.4' else minecraft)
+            if 'accessWidener' in metadata:
+                assert metadata['accessWidener'] in names, (path, metadata['accessWidener'])
             assert dependencies['java'] == '>=' + str(JAVA[minecraft])
             assert dependencies['fabricloader'].startswith('>=')
             if family != 'core':
@@ -58,7 +60,7 @@ def inspect(path, row):
             dependencies = metadata['dependencies'][module]
             by_id = {v['modId']: v for v in dependencies}
             assert len(by_id) == len(dependencies)
-            assert by_id['minecraft']['versionRange'] == '[' + minecraft + ']'
+            assert by_id['minecraft']['versionRange'] == ('[26.4,26.4.1]' if minecraft == '26.4' else f'[{minecraft}]')
             assert loader in by_id and metadata['loaderVersion']
             if family != 'core':
                 assert by_id['salts_inventory_update']['versionRange'] == f'[{core_version}]'
@@ -108,7 +110,7 @@ def inspect(path, row):
                 json.loads(archive.read(refmap))
             mixes.append(dict(config=config, minimum_version=minimum, plugin=data.get('plugin'),
                               refmap=refmap, refmap_present=refmap is not None, classes=references))
-        assert set(declared_mixins).issubset(names)
+        assert set(declared_mixins).issubset(names), (path, set(declared_mixins) - names)
         assert declared_mixins, (path, 'No loader-declared mixin configurations')
         class_versions = collections.Counter()
         for name in names:
@@ -137,14 +139,27 @@ def inspect(path, row):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--id', required=True)
+    mode = parser.add_mutually_exclusive_group(required=True)
+    mode.add_argument('--id')
+    mode.add_argument('--target', help='Check the three staged JARs for one minecraft:loader pair')
     parser.add_argument('--integrity', type=Path, default=ROOT / 'output/release-readiness/candidate-integrity.json')
     args = parser.parse_args()
+    if args.target:
+        game, loader = args.target.split(':')
+        for family in MODULES:
+            path = ROOT / 'dist' / family / filename(family, game, loader)
+            row = dict(family=family, minecraft=game, loader=loader, file=str(path.relative_to(ROOT)))
+            info = inspect(path, row)
+            print(f"{path.name}: verified metadata and {len(info['mixin_references'])} mixin configurations")
+        return
     assert args.id and all(c in 'abcdefghijklmnopqrstuvwxyz0123456789-' for c in args.id)
     out = ROOT / 'output/release-readiness' / ('metadata-' + args.id + '.json')
     assert not out.exists(), 'Preserve earlier audits'
     integrity = json.loads(args.integrity.read_text())
-    assert integrity['status'] == 'passed' and len(integrity['artifacts']) == 36
+    expected = {(game, loader, family) for game in JAVA for family in MODULES
+                for loader in ('fabric', 'forge' if game == '1.20.1' else 'neoforge')}
+    assert integrity['status'] == 'passed' and len(integrity['artifacts']) == len(expected)
+    assert {(r['minecraft'], r['loader'], r['family']) for r in integrity['artifacts']} == expected
     results = []
     for row in integrity['artifacts']:
         path = ROOT / row['file']
@@ -153,7 +168,7 @@ def main():
     out.write_text(json.dumps(dict(status='passed', artifacts=results,
         timestamp=datetime.datetime.now(datetime.timezone.utc).isoformat(),
         limits='Packaged descriptor/resource/class-reference inspection. Native symbol mappings, conditional class loading and actual interactions require their separate normal-build and live acceptance gates.'), indent=2) + '\n')
-    print('All 36 packaged descriptors, dependency boundaries, entrypoints, mixin classes/plugins, declared reference maps, icons, class versions and pack metadata passed.')
+    print(f'All {len(results)} packaged descriptors, dependency boundaries, entrypoints, mixin classes/plugins, declared reference maps, icons, class versions and pack metadata passed.')
 
 
 if __name__ == '__main__':

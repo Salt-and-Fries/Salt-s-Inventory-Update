@@ -120,6 +120,7 @@ jobs:
               cp "${root}versions/26.4/$loader/build/libs/$jar" "dist/$family/"
             done
             sha256sum dist/*/*.jar | tee build/ci-reports/jars.sha256
+            python -B tools/audit-release-metadata.py --target "26.4:$loader"
             manifest="controlify/versions/26.4/$loader/build/controlify-compile-classpath.txt"
             python -B tools/verify-controlify-boundaries.py --jar dist/controlify/*.jar \
               --classpath "$manifest" --native-classpath dist/controlify/*.jar "$manifest"

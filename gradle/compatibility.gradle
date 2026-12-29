@@ -105,7 +105,7 @@ subprojects { target ->
         target.sourceSets.main.java.srcDir(rootProject.file("compatibility/native-input/src/${pointer}/java"))
     }
     def pipez = ['1.20.1': 4916633, '1.21.1': 8351631, '1.21.11': 8351633,
-                 '26.1.2': 8351634, '26.2': 8630085, '26.3': 9027386][target.parent.name]
+                 '26.1.2': 8351634, '26.2': 8630085, '26.3': 9027386, '26.4': 'ZX96i1mS'][target.parent.name]
     if (pipez && target.name in ['neoforge', 'forge']) target.afterEvaluate {
         ['main', target.name].each { part ->
             target.sourceSets.main.java.srcDir(rootProject.file("compatibility/pipez/src/${part}/java"))
@@ -114,7 +114,8 @@ subprojects { target ->
             url = 'https://www.cursemaven.com'
             content { includeModule('curse.maven', 'pipez-443900') }
         }
-        target.dependencies.add('compileOnly', "curse.maven:pipez-443900:${pipez}") { transitive = false }
+        def coordinate = target.parent.name == '26.4' ? "maven.modrinth:iRmWy6ga:${pipez}" : "curse.maven:pipez-443900:${pipez}"
+        target.dependencies.add('compileOnly', coordinate) { transitive = false }
     }
     if (target.parent.name == '26.1.2' && target.name in ['neoforge', 'fabric']) target.afterEvaluate {
         target.sourceSets.main.java.srcDir(rootProject.file('compatibility/stellaris/src/modern/java'))
@@ -289,7 +290,8 @@ subprojects { target ->
     }
     def dimensional = ['1.20.1': [forge: [4717497, 4717006]], '1.21.1': [neoforge: [7333077, 5491721]],
                        '1.21.11': [neoforge: [7381543, 7335710]], '26.1.2': [neoforge: [9354980, 7961578]],
-                       '26.3': [neoforge: [9354876, 9221330]]][target.parent.name]?.get(target.name)
+                       '26.3': [neoforge: [9354876, 9221330]],
+                       '26.4': [neoforge: ['Dd2YqxKs', 'WG77t9WS']]][target.parent.name]?.get(target.name)
     if (dimensional != null) target.afterEvaluate {
         ['main', target.name].each { part ->
             target.sourceSets.main.java.srcDir(rootProject.file("compatibility/dimstorage/src/${part}/java"))
@@ -303,13 +305,15 @@ subprojects { target ->
             target.sourceSets.main.resources.srcDir(rootProject.file("compatibility/dimstorage/src/${format}/resources"))
         }
         target.sourceSets.test.java.srcDir(rootProject.file('compatibility/dimstorage/src/test/java'))
-        def mods = ['dimstorage-353882': dimensional[0], 'edivadlib-638508': dimensional[1]]
+        def modrinth = target.parent.name == '26.4'
+        def mods = modrinth ? ['8lnmIJH7': dimensional[0], 'a8Jk9kpK': dimensional[1]] :
+                ['dimstorage-353882': dimensional[0], 'edivadlib-638508': dimensional[1]]
         target.repositories.maven {
             url = 'https://www.cursemaven.com'
             content { mods.keySet().each { module -> includeModule('curse.maven', module) } }
         }
         mods.each { module, file ->
-            target.dependencies.add('compileOnly', "curse.maven:${module}:${file}") { transitive = false }
+            target.dependencies.add('compileOnly', "${modrinth ? 'maven.modrinth' : 'curse.maven'}:${module}:${file}") { transitive = false }
         }
     }
     def securityCraft = ['1.20.1': [forge: 8336490], '1.21.1': [neoforge: 8336498],
@@ -402,7 +406,8 @@ subprojects { target ->
     if (villagers != null) target.afterEvaluate {
         def format = target.parent.name in ['1.20.1', '1.21.1'] ? 'classic' : 'modern'
         ['main', format].each { part ->
-            target.sourceSets.main.java.srcDir(rootProject.file("compatibility/easy-villagers/src/${part}/java"))
+            if (target.parent.name != '26.4' || part != 'main')
+                target.sourceSets.main.java.srcDir(rootProject.file("compatibility/easy-villagers/src/${part}/java"))
         }
         target.sourceSets.test.java.srcDir(rootProject.file('compatibility/easy-villagers/src/test/java'))
         target.dependencies.add('compileOnly', "maven.modrinth:Kaov2qgi:${villagers}") { transitive = false }

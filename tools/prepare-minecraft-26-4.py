@@ -29,6 +29,11 @@ def port(name, text):
         text = text.replace('package com.salts_inventory_update.client;', 'package com.salts_inventory_update.client;\nimport com.salts_inventory_update.api.client.gui.WidgetCoordinates;')
         text = (text.replace('((RecipeBookPageAccessor) book.salts_inventory_update$getRecipeBookPage()).salts_inventory_update$getOverlay()', 'book.salts_inventory_update$getOverlay()')
                 .replace('page.salts_inventory_update$getOverlay()', 'book.salts_inventory_update$getOverlay()')
+                .replace('book.salts_inventory_update$getTabButtons().forEach(collect);',
+                         '''var bar = book.salts_inventory_update$getTabBar();
+            if (bar != null) for (var child : bar.children())
+                if (child instanceof net.minecraft.client.gui.components.AbstractWidget tab) collect.accept(tab);''')
+                .replace('page.salts_inventory_update$listButtons(collect);', 'page.salts_inventory_update$getButtons().forEach(collect);')
                 .replace('accessor.salts_inventory_update$getX()', 'overlay.getX()')
                 .replace('accessor.salts_inventory_update$getY()', 'overlay.getY()')
                 .replace('recipeBook.init(syntheticWidth, syntheticHeight, this.minecraft, false)', 'recipeBook.init(syntheticWidth, syntheticHeight, this.minecraft)')
@@ -63,8 +68,10 @@ def port(name, text):
     if name == 'HudMixin':
         text = text.replace('GuiGraphicsExtractor graphics, DeltaTracker deltaTracker, CallbackInfo ci', 'CallbackInfo ci')
     if name == 'CompatibilityBootstrap':
-        # AE2's native desktop uses a strict per-release ABI. No 26.4 patches are registered.
-        text = re.sub(r'^ +initialize\("ae2",.*?;\n', '', text, flags=re.M)
+        # No matching 26.4 Create Fly or Modern Dynamics release. The AE2 desktop
+        # requires a precise native ABI which its 26.4.1 alpha no longer exposes.
+        text = re.sub(r'^ +(?:if \(DesktopEnvironment.isModLoaded\("fabricloader"\)\) )?'
+                      r'initialize\("(?:ae2|create|moderndynamics)",.*?;\n', '', text, flags=re.M)
     if name == 'MouseTweaksInputMixin':
         text = text.replace('Screen screen, double x, double y, ', 'Screen screen, ')
     if name == 'MouseTweaksScreenMixin':
