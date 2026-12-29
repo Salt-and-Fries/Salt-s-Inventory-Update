@@ -62,6 +62,9 @@ def port(name, text):
         text = re.sub(r'    @Inject\(method = "isVisible".*?(?=    @Inject\(method = "mouseClicked")', '', text, flags=re.S)
     if name == 'HudMixin':
         text = text.replace('GuiGraphicsExtractor graphics, DeltaTracker deltaTracker, CallbackInfo ci', 'CallbackInfo ci')
+    if name == 'CompatibilityBootstrap':
+        # AE2's native desktop uses a strict per-release ABI. No 26.4 patches are registered.
+        text = re.sub(r'^ +initialize\("ae2",.*?;\n', '', text, flags=re.M)
     if name == 'MouseTweaksInputMixin':
         text = text.replace('Screen screen, double x, double y, ', 'Screen screen, ')
     if name == 'MouseTweaksScreenMixin':

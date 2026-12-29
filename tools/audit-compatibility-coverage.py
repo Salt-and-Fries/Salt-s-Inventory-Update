@@ -67,8 +67,7 @@ def source_paths(mc, loader):
                   ROOT/f'compatibility/sophisticated-fabric/versions/{mc}/src/main/java']
     if mc == '26.4':
         paths += [ROOT/f'compatibility/versions/26.3/{loader}/src/main/java',
-                  ROOT/'compatibility/versions/26.3/fabric/src/main/java',
-                  ROOT/f'compatibility/ae2/versions/26.3/{loader}/src/main/java']
+                  ROOT/'compatibility/versions/26.3/fabric/src/main/java']
     return paths
 
 

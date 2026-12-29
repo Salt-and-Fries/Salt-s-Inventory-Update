@@ -1195,9 +1195,9 @@ gradle.projectsEvaluated {
             extension.sourceSets.main.java.srcDir(root.file('compatibility/ae2/addons/src/main/java'))
         if (ae2ModernAddons)
             extension.sourceSets.main.java.srcDir(root.file('compatibility/ae2/modern-neoforge/src/main/java'))
-        if (extension.name == 'neoforge' && extension.parent.name in ['26.1.2', '26.2', '26.3', '26.4'])
+        if (extension.name == 'neoforge' && extension.parent.name in ['26.1.2', '26.2', '26.3'])
             extension.sourceSets.main.java.srcDir(root.file('compatibility/ae2/modern-wireless/src/main/java'))
-        def ae2NativeSource = root.file("compatibility/ae2/versions/${extension.parent.name == '26.4' ? '26.3' : extension.parent.name}/${extension.name}/src/main/java")
+        def ae2NativeSource = root.file("compatibility/ae2/versions/${extension.parent.name}/${extension.name}/src/main/java")
         if (ae2NativeSource.isDirectory()) {
             extension.sourceSets.main.java.srcDir(ae2NativeSource)
             if (extension.name == 'neoforge')
@@ -1207,7 +1207,7 @@ gradle.projectsEvaluated {
         if (ae2VersionSource.isDirectory()) extension.sourceSets.main.java.srcDir(ae2VersionSource)
         def ae2VersionResources = root.file("compatibility/ae2/versions/${extension.parent.name}/common/src/main/resources")
         if (ae2VersionResources.isDirectory()) extension.sourceSets.main.resources.srcDir(ae2VersionResources)
-        def ae2NativeResources = root.file("compatibility/ae2/versions/${extension.parent.name == '26.4' ? '26.3' : extension.parent.name}/${extension.name}/src/main/resources")
+        def ae2NativeResources = root.file("compatibility/ae2/versions/${extension.parent.name}/${extension.name}/src/main/resources")
         if (ae2NativeResources.isDirectory()) extension.sourceSets.main.resources.srcDir(ae2NativeResources)
         def ae2NativeTests = root.file("compatibility/ae2/versions/${extension.parent.name}/${extension.name}/src/test/java")
         def atlasQa = root.providers.gradleProperty('includeAe2AtlasQa').map { it.toBoolean() }.getOrElse(false)
@@ -1265,8 +1265,8 @@ gradle.projectsEvaluated {
                 extension.extensions.getByName('mixin').config('salts_inventory_compat.ae2-atlas.mixins.json')
             }
         }
-        def ae2NativeVersions = ['26.4': '4pgZQmq7', '26.3': 'PDPQ4WfW', '26.2': 'XC5aMAdH', '26.1.2': 'nVSxZcom', '1.21.1': 'KDnFUmMm']
-        def ae2GuideVersions = ['26.4': 'KrYHL3VX', '26.3': 'VD5BRwvu', '26.2': 'HqNROlBJ', '26.1.2': 'Vvte0XiA', '1.21.1': 'hFpGwC6q']
+        def ae2NativeVersions = ['26.3': 'PDPQ4WfW', '26.2': 'XC5aMAdH', '26.1.2': 'nVSxZcom', '1.21.1': 'KDnFUmMm']
+        def ae2GuideVersions = ['26.3': 'VD5BRwvu', '26.2': 'HqNROlBJ', '26.1.2': 'Vvte0XiA', '1.21.1': 'hFpGwC6q']
         if (extension.parent.name == '1.20.1') {
             // Published AE2 15 uses intermediary (Fabric) or SRG (Forge) names.
             // Let the selected loader toolchain supply its normal named input;

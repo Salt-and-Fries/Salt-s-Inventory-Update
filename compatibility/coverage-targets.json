@@ -5086,7 +5086,7 @@
           "project_id": "XxWD5pD3",
           "versions_api": "https://api.modrinth.com/v2/project/ae2/version",
           "available": false,
-          "reason": "No published upstream release lists this Minecraft version and loader."
+          "reason": "AE2 26.4.1-alpha (Modrinth 4pgZQmq7) targets only 26.4.1. Its AEBaseMenu.addClientSideSlot ABI differs from the 26.3 patch set. No native AE2 desktop patches for this target."
         },
         "toms-storage": {
           "project": "toms-storage",
