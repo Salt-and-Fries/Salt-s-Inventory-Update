@@ -15,6 +15,10 @@ gradle.projectsEvaluated {
     client.tasks.named('runClient', JavaExec).configure {
         workingDir = location.get().asFile
         maxHeapSize = '3g'
+        // Hosted runners use Mesa software rendering. Permit its CPU Vulkan device
+        // and use EGL for the OpenGL fallback on Xvfb, which lacks the SDL GLX visual.
+        systemProperty 'renderpearl.vulkan.allowcpudevice', 'true'
+        environment 'SDL_VIDEO_FORCE_EGL', '1'
         doFirst {
             if (workingDir.canonicalFile != location.get().asFile.canonicalFile)
                 throw new GradleException("Unexpected client directory: $workingDir")
