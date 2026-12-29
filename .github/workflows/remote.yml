@@ -112,6 +112,22 @@ jobs:
             python -B -m qa.atm.inspect_ui --scope "${PROFILE#inspect-routes-}"
           elif [[ "$PROFILE" == inspect-ui ]]; then
             python -B -m qa.atm.inspect_ui
+          elif [[ "$PROFILE" == shelf-controllers ]]; then
+            # Compile the optional workspace consumer against every shelf API, without
+            # loading a controller or any extra mods into the browser comparison clients.
+            tasks=()
+            for game in 1.20.1 1.21.1 1.21.11 26.1.2 26.2 26.3; do
+              other=neoforge
+              if [[ "$game" == 1.20.1 ]]; then other=forge; fi
+              tasks+=(":controlify:$game:fabric:assemble" ":controlify:$game:$other:assemble")
+            done
+            ./gradlew --no-daemon --max-workers=2 --continue "${tasks[@]}"
+            mkdir -p dist/controlify
+            for task in "${tasks[@]}"; do
+              IFS=: read -r _ _ game loader _ <<< "$task"
+              jar=$(python -c 'from tools.project_versions import filename; import sys; print(filename("controlify", *sys.argv[1:]))' "$game" "$loader")
+              cp "controlify/versions/$game/$loader/build/libs/$jar" dist/controlify/
+            done
           elif [[ "$PROFILE" =~ ^shelves-((1\.20\.1|1\.21\.1|1\.21\.11|26\.1\.2|26\.2|26\.3)-)?(fabric|forge|neoforge)-(jei|rei|emi)$ ]]; then
             case_id="${BASH_REMATCH[2]:-1.21.1}:${BASH_REMATCH[3]}:browser-${BASH_REMATCH[4]}"
             export GRADLE_OPTS="${GRADLE_OPTS:-} -Dorg.gradle.workers.max=2"
@@ -135,13 +151,14 @@ jobs:
             bash .github/ci/with-display.sh python -B -m qa.atm.client -- "$PROFILE"
           fi
       - name: Retain the tested shelf builds
-        if: ${{ success() && startsWith(inputs.profile, 'shelves-') }}
+        if: ${{ success() && (startsWith(inputs.profile, 'shelves-') || inputs.profile == 'shelf-controllers') }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: siu-${{ inputs.profile }}-${{ github.sha }}-${{ github.run_attempt }}
           path: |
             dist/core/*.jar
             dist/compatibility/*.jar
+            dist/controlify/*.jar
           if-no-files-found: error
           retention-days: 14
           compression-level: 0
@@ -155,7 +172,7 @@ jobs:
           retention-days: 14
           compression-level: 0
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
-        if: always() && !cancelled()
+        if: always() && !cancelled() && inputs.profile != 'shelf-controllers'
         with:
           name: captures-${{ inputs.profile }}-${{ github.sha }}-${{ github.run_attempt }}
           retention-days: 5

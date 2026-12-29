@@ -1124,9 +1124,10 @@ public final class ControlifyGameplayHarness {
     }
 
     private static void pointAtShelf(String group, boolean dpad) {
-        var target = owner.desktop().recipeShelfTargets().stream().filter(t -> t.group().equals(group))
-                .max(java.util.Comparator.comparingInt(t -> group.equals("browser-toggle") ? t.x() : -t.y() * 10000 - t.x()))
-                .orElseThrow();
+        var targets = owner.desktop().recipeShelfTargets().stream().filter(t -> t.group().equals(group));
+        var target = (group.equals("browser-toggle")
+                ? targets.max(java.util.Comparator.comparingInt(t -> t.x()))
+                : targets.findFirst()).orElseThrow();
         int x = target.x() + target.width() / 2, y = target.y() + target.height() / 2;
         if (dpad) {
             expectedSnapX = x;
