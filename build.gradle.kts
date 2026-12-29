@@ -965,6 +965,7 @@ subprojects {
         afterEvaluate {
             val jeiVersion = jeiVersions[minecraftVersion]
             jeiVersion?.let { resolvedJeiVersion ->
+                val jeiGame = if (minecraftVersion == "26.4") "26.4.1" else minecraftVersion
                 val jeiLoader = when (name) {
                     "forge" -> "forge"
                     "neoforge" -> "neoforge"
@@ -976,7 +977,7 @@ subprojects {
                     "compileOnly"
                 }
                 // The full jar contains the sidebar controllers and bundles mezz_config.
-                dependencies.add(apiConfiguration, "mezz.jei:jei-$minecraftVersion-$jeiLoader:$resolvedJeiVersion@jar")
+                dependencies.add(apiConfiguration, "mezz.jei:jei-$jeiGame-$jeiLoader:$resolvedJeiVersion@jar")
                 if (!includeJeiRuntime.get()) {
                     return@let
                 }
@@ -994,7 +995,7 @@ subprojects {
                             attribute(Usage.USAGE_ATTRIBUTE, objects.named(Usage::class.java, Usage.JAVA_RUNTIME))
                         }
                     }
-                    dependencies.add(jeiForgeRuntimeNamed.name, "mezz.jei:jei-$minecraftVersion-$jeiLoader:$resolvedJeiVersion")
+                    dependencies.add(jeiForgeRuntimeNamed.name, "mezz.jei:jei-$jeiGame-$jeiLoader:$resolvedJeiVersion")
                     tasks.named<JavaExec>("runClient") {
                         classpath += files(jeiForgeRuntimeNamed)
                     }
@@ -1004,7 +1005,7 @@ subprojects {
                     } else {
                         "runtimeOnly"
                     }
-                    dependencies.add(runtimeConfiguration, "mezz.jei:jei-$minecraftVersion-$jeiLoader:$resolvedJeiVersion")
+                    dependencies.add(runtimeConfiguration, "mezz.jei:jei-$jeiGame-$jeiLoader:$resolvedJeiVersion")
                 }
             }
         }

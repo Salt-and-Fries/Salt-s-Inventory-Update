@@ -51,7 +51,12 @@ val packagedLaunch = providers.gradleProperty("compatibilityQaManifest").isPrese
 val singleTest = Regex(
     """:(?:(?:compatibility|controlify):)?([0-9.]+):(fabric|forge|neoforge):test(?: --tests [A-Za-z0-9_.*]+)?"""
 ).matchEntire(gradle.startParameter.taskNames.joinToString(" "))
+val assemblyTarget = gradle.startParameter.taskNames.map {
+    Regex(""":(?:(?:compatibility|controlify):)?([0-9.]+):(fabric|forge|neoforge):assemble""")
+        .matchEntire(it)?.groupValues?.drop(1)
+}.distinct().singleOrNull()
 val fabricGames = when {
+    assemblyTarget != null -> if (assemblyTarget[1] == "fabric") setOf(assemblyTarget[0]) else emptySet()
     singleTest != null -> if (singleTest.groupValues[2] == "fabric") setOf(singleTest.groupValues[1]) else emptySet()
     !packagedLaunch -> null
     requestedLoader == "fabric" -> setOf(requireNotNull(requestedGame))
