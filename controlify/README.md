@@ -96,9 +96,9 @@ while active without overwriting the keyboard/mouse preference on disk.
 
 ## Controller features
 
-These features are implemented for all fourteen version/loader targets in the matrix
-below: Minecraft 1.20.1 Fabric/Forge and 1.21.1, 1.21.11, 26.1.2, 26.2 and 26.3
-Fabric/NeoForge. The same workspace and wheel models are shared, with native
+The build targets Minecraft 1.20.1 on Fabric and Forge, plus 1.21.1, 1.21.11,
+26.1.2, 26.2, 26.3 and 26.4 on Fabric and NeoForge. The 26.4 companion also
+covers 26.4.1 and uses Controlify 4.1. The same workspace and wheel models are shared, with native
 adapters for each game and Controlify version. Replace both the matching Core
 and Salt's Controlify companion when installing this pass; replace Extended as
 well when using its mod integrations. Compilation, unit checks and packaged
@@ -404,7 +404,7 @@ archives, tests the controller workspace model and all six versions' real Core
 workspace/transfer hooks, and checks source, compiler classpath, production
 bytecode and native member/mixin boundaries.
 `collectControlifyJars` places verified artifacts in `dist/controlify/`. The normal
-root `build` produces all 36 Core, extension and controller JARs and keeps
+root `build` produces all 42 Core, extension and controller JARs and keeps
 `dist/core`, `dist/compatibility`, and `dist/controlify` separate. Development
 client tasks launch the core and Controlify as separate mods.
 See [validation evidence](VALIDATION.md) for the final test totals, packaged

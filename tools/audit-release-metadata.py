@@ -129,6 +129,9 @@ def inspect(path, row):
         else:
             pack = json.loads(archive.read('pack.mcmeta'))['pack']
             assert pack['pack_format'] == PACK[minecraft]
+            if minecraft == '26.4' and family == 'compatibility':
+                # The compatibility JAR ships recipes and tags as well as GUI assets.
+                assert pack['min_format'] == [104, 0] and pack['max_format'] == [129, 0]
             assert pack['description']
         return dict(**row, metadata_name=metadata_name, java_minimum=JAVA[minecraft],
                     class_versions=dict(class_versions), dependencies=dependencies,
