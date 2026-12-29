@@ -52,7 +52,7 @@ val singleTest = Regex(
     """:(?:(?:compatibility|controlify):)?([0-9.]+):(fabric|forge|neoforge):test(?: --tests [A-Za-z0-9_.*]+)?"""
 ).matchEntire(gradle.startParameter.taskNames.joinToString(" "))
 val assemblyTarget = gradle.startParameter.taskNames.map {
-    Regex(""":(?:(?:compatibility|controlify):)?([0-9.]+):(fabric|forge|neoforge):assemble""")
+    Regex(""":(?:(?:compatibility|controlify):)?([0-9.]+):(fabric|forge|neoforge):(?:assemble|writeControlifyClasspath)""")
         .matchEntire(it)?.groupValues?.drop(1)
 }.distinct().singleOrNull()
 val fabricGames = when {

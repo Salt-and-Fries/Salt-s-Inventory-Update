@@ -109,7 +109,8 @@ jobs:
           if [[ "$PROFILE" =~ ^mc26\.4-(fabric|neoforge)$ ]]; then
             loader="${BASH_REMATCH[1]}"
             ./gradlew --no-daemon --max-workers=2 --continue --console=plain \
-              ":26.4:$loader:assemble" ":compatibility:26.4:$loader:assemble" ":controlify:26.4:$loader:assemble"
+              ":26.4:$loader:assemble" ":compatibility:26.4:$loader:assemble" ":controlify:26.4:$loader:assemble" \
+              ":controlify:26.4:$loader:writeControlifyClasspath"
             mkdir -p build/ci-reports
             for family in core compatibility controlify; do
               root="$family/"
@@ -119,6 +120,9 @@ jobs:
               cp "${root}versions/26.4/$loader/build/libs/$jar" "dist/$family/"
             done
             sha256sum dist/*/*.jar | tee build/ci-reports/jars.sha256
+            manifest="controlify/versions/26.4/$loader/build/controlify-compile-classpath.txt"
+            python -B tools/verify-controlify-boundaries.py --jar dist/controlify/*.jar \
+              --classpath "$manifest" --native-classpath dist/controlify/*.jar "$manifest"
             bash .github/ci/with-display.sh python -B qa/patch_smoke.py "$loader"
           elif [[ "$PROFILE" == inspect-passive ]]; then
             python -B -m qa.atm.inspect_ui --passive

@@ -11,11 +11,16 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(Minecraft.class)
 public abstract class PatchMixin {
     @Unique private int siu$frames;
+    @Unique private int siu$loadingTicks;
 
     @Inject(method = "tick", at = @At("TAIL"))
     private void siu$observe(CallbackInfo callback) throws ClassNotFoundException {
         var client = Minecraft.getInstance();
-        if (client.gui.overlay() != null || !(client.gui.screen() instanceof TitleScreen)) return;
+        if (client.gui.overlay() != null || !(client.gui.screen() instanceof TitleScreen)) {
+            if (++siu$loadingTicks > 2400)
+                throw new IllegalStateException("Startup stalled on " + client.gui.screen() + " with " + client.gui.overlay());
+            return;
+        }
         if (++siu$frames != 30) return;
         var loader = getClass().getClassLoader();
         for (String name : new String[]{

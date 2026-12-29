@@ -36,8 +36,21 @@ subprojects { target ->
             if (target.name == 'neoforge') adapters.putAll([powah: 'powah/src/main',
                     vitae: 'neovitae/src/main', mobile: 'sophisticated-mobile/src/modern'])
             parts.addAll(adapters.keySet())
-            target.dependencies.add('compileOnly', 'maven.modrinth:7tEfOcA7:' +
-                    (target.name == 'fabric' ? 'KqcEYBc0' : 'kfdIZlNI'))
+            if (target.name == 'fabric') {
+                target.dependencies.add('compileOnly', 'maven.modrinth:7tEfOcA7:KqcEYBc0')
+            } else {
+                // NeoForge distributes the API inside the standalone mod's Jar-in-Jar.
+                def mezz = target.configurations.detachedConfiguration(
+                        target.dependencies.create('maven.modrinth:7tEfOcA7:kfdIZlNI'))
+                def unpack = target.tasks.register('extractMezzConfigApi', Sync) {
+                    from({ target.zipTree(mezz.singleFile) }) {
+                        include 'META-INF/jarjar/mezz_config-*.jar'
+                        eachFile { file -> file.path = file.name }
+                    }
+                    into(target.layout.buildDirectory.dir('mezz-config-api'))
+                }
+                target.dependencies.add('compileOnly', target.files(unpack).asFileTree.matching { include '**/*.jar' })
+            }
         }
         parts.each { part ->
             def previous = rootProject.file(adapters[part] ? "compatibility/${adapters[part]}/java" :
