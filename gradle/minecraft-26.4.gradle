@@ -27,29 +27,20 @@ subprojects { target ->
             parts.add('shim')
         }
         if (family != 'controlify/') parts.add('extractor')
+        if (family == '') parts.add('native')
         parts.each { part ->
             def previous = rootProject.file(part == 'shim' ? 'versions/neoforge-shim/src/main/java' :
+                    part == 'native' ? 'versions/native-shared/src/main/java' :
                     part == 'extractor' ? "${family}versions/extractor-shared/src/main/java" :
                     "${family}versions/26.3/${part}/src/main/java")
             def current = rootProject.file("${family}versions/26.4/${part}/src/main/java")
-            def port = target.tasks.register("prepare${part.capitalize()}Sources", Sync) {
-                from(previous)
-                inputs.files(rootProject.fileTree(current))
-                exclude { element -> !element.directory && new File(current, element.path).isFile() }
-                into(target.layout.buildDirectory.dir("generated/minecraft26_4/${part}"))
-                filteringCharset = 'UTF-8'
-                filter { String line ->
-                    line.replace('net.minecraft.client.renderer.RenderPipelines', 'net.minecraft.client.gui.GuiPipeline')
-                            .replace('RenderPipelines.GUI_TEXTURED', 'GuiPipeline.TEXTURED')
-                            .replace('com.mojang.renderpearl.api.pipeline.RenderPipeline', 'net.minecraft.client.gui.GuiPipeline')
-                            .replace('com/mojang/renderpearl/api/pipeline/RenderPipeline', 'net/minecraft/client/gui/GuiPipeline')
-                            .replace('RenderGuiLayerEvent', 'RenderHudLayerEvent')
-                            .replace('((RecipeBookPageAccessor) book.salts_inventory_update$getRecipeBookPage()).salts_inventory_update$getOverlay()', 'book.salts_inventory_update$getOverlay()')
-                            .replace('page.salts_inventory_update$getOverlay()', 'book.salts_inventory_update$getOverlay()')
-                            .replace('overlay.isVisible()', 'overlay.visible')
-                            .replace('accessor.salts_inventory_update$getX()', 'overlay.getX()')
-                            .replace('accessor.salts_inventory_update$getY()', 'overlay.getY()')
-                }
+            def prepared = target.layout.buildDirectory.dir("generated/minecraft26_4/${part}")
+            def script = rootProject.file('tools/prepare-minecraft-26-4.py')
+            def port = target.tasks.register("prepare${part.capitalize()}Sources", Exec) {
+                inputs.files(script, rootProject.fileTree(previous), rootProject.fileTree(current))
+                outputs.dir(prepared)
+                doFirst { target.delete(prepared) }
+                commandLine 'python', script, previous, current, prepared.get().asFile
             }
             sources.srcDir(port)
         }

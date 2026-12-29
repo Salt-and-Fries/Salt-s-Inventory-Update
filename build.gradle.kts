@@ -668,7 +668,7 @@ subprojects {
             val artworkModule = if (compatibilityModule) "compatibility" else if (controlifyModule) "controlify" else "core"
             extensions.getByType<SourceSetContainer>().named("main") {
                 if (coreModule) {
-                    java.srcDir(rootProject.file("versions/native-shared/src/main/java"))
+                    if (minecraftVersion != "26.4") java.srcDir(rootProject.file("versions/native-shared/src/main/java"))
                     if (minecraftVersion in setOf("1.20.1", "1.21.1")) {
                         java.srcDir(rootProject.file("versions/classic-shared/src/main/java"))
                     }

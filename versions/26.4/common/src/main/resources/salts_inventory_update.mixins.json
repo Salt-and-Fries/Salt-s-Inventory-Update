@@ -26,6 +26,7 @@
     "client.compat.CharmInventoryTidyingMixin",
     "client.ClientPacketListenerInventoryExpansionMixin",
     "client.GuiMixin",
+    "client.WidgetMouseAccessor",
     "client.ScreenTopTabMixin",
     "client.GuiMouseHandoffMixin",
     "client.HudMixin",

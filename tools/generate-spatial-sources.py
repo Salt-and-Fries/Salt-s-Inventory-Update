@@ -258,6 +258,14 @@ public class SpatialHudLayerMixin {{
             if stale.relative_to(java_output).as_posix() not in sources:
                 stale.unlink()
     for relative, source in sources.items():
+        if mc == '26.4':
+            source = source.replace('net.minecraft.util.Mth.clamp(', 'Math.clamp(')
+            source = source.replace('(SpatialGuiIntegration.containerWorkspace(d) ? c.firstPersonModeContainers : c.firstPersonModeInventory)',
+                                    'c.viewMode == org.tastytrash.spatialGUI.config.SpatialGUIConfig.ViewMode.FIRST_PERSON')
+            if relative.endswith('SpatialGuiIntegration.java'):
+                start = source.index('        var inventory = r.getWorldScreenRenderer();')
+                end = source.index('    }', start)
+                source = source[:start] + '        return r.isMouseOverScreen();\n' + source[end:]
         file = output / 'java' / relative
         file.parent.mkdir(parents=True, exist_ok=True)
         if not file.exists() or file.read_text(encoding='utf-8') != source: file.write_text(source, encoding='utf-8')
