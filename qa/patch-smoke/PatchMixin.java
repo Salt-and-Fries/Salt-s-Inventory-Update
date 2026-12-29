@@ -16,6 +16,10 @@ public abstract class PatchMixin {
     @Inject(method = "tick", at = @At("TAIL"))
     private void siu$observe(CallbackInfo callback) throws ClassNotFoundException {
         var client = Minecraft.getInstance();
+        if (client.gui.overlay() == null && client.gui.screen() instanceof net.minecraft.client.gui.screens.AccessibilityOnboardingScreen onboarding) {
+            onboarding.onClose();
+            return;
+        }
         if (client.gui.overlay() != null || !(client.gui.screen() instanceof TitleScreen)) {
             if (++siu$loadingTicks > 2400)
                 throw new IllegalStateException("Startup stalled on " + client.gui.screen() + " with " + client.gui.overlay());
@@ -37,7 +41,11 @@ public abstract class PatchMixin {
             "dev.isxander.controlify.impl.ingame.InGameInputHandler",
             "dev.isxander.controlify.impl.screenop.VirtualMouseState"
         }) {
-            Class.forName(name, false, loader).getDeclaredMethods();
+            Class<?> linked = Class.forName(name, false, loader);
+            linked.getDeclaredMethods();
+            if (name.startsWith("com.salts_inventory_update.")) {
+                System.out.println("SIU_PATCH_LOADED " + name + " from " + linked.getProtectionDomain().getCodeSource().getLocation());
+            }
         }
         System.out.println("SIU_PATCH_READY " + net.minecraft.SharedConstants.getCurrentVersion().name());
         client.stop();

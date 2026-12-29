@@ -1,0 +1,24 @@
+// Configure the loader's own launch profile too. Loom uses it when generating
+// the launch configuration and can replace JavaExec.workingDir.
+gradle.projectsEvaluated {
+    def client = rootProject.project(":${rootProject.property('game')}:${rootProject.property('loader')}")
+    def location = client.layout.buildDirectory.dir('patch-client')
+    if (client.name == 'fabric') {
+        client.extensions.getByName('loom').runs.configureEach {
+            if (name == 'client') runDir = 'build/patch-client'
+        }
+    } else {
+        client.extensions.getByName('neoForge').runs.configureEach {
+            if (name == 'client') gameDirectory.set(location)
+        }
+    }
+    client.tasks.named('runClient', JavaExec).configure {
+        workingDir = location.get().asFile
+        maxHeapSize = '3g'
+        doFirst {
+            if (workingDir.canonicalFile != location.get().asFile.canonicalFile)
+                throw new GradleException("Unexpected client directory: $workingDir")
+            println "Launching with ${new File(workingDir, 'mods').list().sort()}"
+        }
+    }
+}

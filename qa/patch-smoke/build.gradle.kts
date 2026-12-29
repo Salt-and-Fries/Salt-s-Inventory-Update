@@ -25,10 +25,4 @@ prism {
     }
 }
 
-gradle.projectsEvaluated {
-    val client = project(":$game:$loader")
-    client.tasks.named<JavaExec>("runClient").configure {
-        workingDir = rootProject.file("game")
-        maxHeapSize = "3g"
-    }
-}
+apply(from = "launch.gradle")

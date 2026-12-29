@@ -35,6 +35,7 @@ def launch(version, loader, packages, pins):
     else:
         copy(TEMPLATE / 'neoforge.mods.toml', resources / 'META-INF/neoforge.mods.toml')
     copy(TEMPLATE / 'build.gradle.kts', project / 'build.gradle.kts')
+    copy(TEMPLATE / 'launch.gradle', project / 'launch.gradle')
     plugins = (ROOT / 'settings.gradle.kts').read_text().split('rootProject.name =')[0]
     (project / 'settings.gradle.kts').write_text(plugins + f'''
 rootProject.name = "patch-smoke"
@@ -46,7 +47,7 @@ prism {{
     }}
 }}
 ''')
-    game = project / 'game'
+    game = project / 'versions' / version / loader / 'build/patch-client'
     mods = game / 'mods'
     mods.mkdir(parents=True, exist_ok=True)
     (game / 'options.txt').write_text("onboardAccessibility:false\nlang:en_us\n")
