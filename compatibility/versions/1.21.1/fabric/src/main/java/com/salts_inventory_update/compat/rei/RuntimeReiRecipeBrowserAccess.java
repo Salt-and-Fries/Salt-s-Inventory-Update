@@ -68,6 +68,7 @@ import net.minecraft.world.inventory.CrafterMenu;
 import net.minecraft.world.inventory.CraftingMenu;
 import net.minecraft.world.inventory.InventoryMenu;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.item.TooltipFlag;
 import org.joml.Matrix4f;
 import org.jspecify.annotations.Nullable;
@@ -168,7 +169,13 @@ final class RuntimeReiRecipeBrowserAccess implements RecipeBrowserAccess {
                 continue;
             }
             String uid = typeUid(stack);
-            tabs.computeIfAbsent(uid, key -> new RecipeBrowserTab(key, Component.literal(titleFor(stack.getType().getId())), this.wrap(stack)));
+            tabs.computeIfAbsent(uid, key -> {
+                // A translucent fluid swatch can disappear against the dimmed world.
+                // Only the tab gets a bucket. Catalog entries keep their own REI renderer.
+                var icon = VanillaEntryTypes.FLUID.equals(stack.getType())
+                    ? this.entryForItemStack(new ItemStack(Items.WATER_BUCKET)) : this.wrap(stack);
+                return new RecipeBrowserTab(key, Component.literal(titleFor(stack.getType().getId())), icon);
+            });
         }
         return List.copyOf(tabs.values());
     }

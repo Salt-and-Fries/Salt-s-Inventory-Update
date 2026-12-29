@@ -67,7 +67,8 @@ final class RuntimeEmiRecipeBrowserAccess implements RecipeBrowserAccess {
     private static final String EMI_COMPILED_QUERY_CLASS = "dev.emi.emi.search.EmiSearch$CompiledQuery";
     private static final String JEMI_RECIPE_CLASS = "dev.emi.emi.jemi.JemiRecipe";
     private static final String JEI_TAG_CATEGORY_CLASS = "mezz.jei.library.plugins.jei.tags.TagInfoRecipeCategory";
-    // EMI 1.1 uses 12px recipe actions and 16px sidebar controls on the same atlas.
+    // EMI keeps the sidebar symbols on widgets.png and the arrow and action faces on buttons.png.
+    private static final ResourceLocation WIDGETS = ResourceLocation.fromNamespaceAndPath(EMI_MOD_ID, "textures/gui/widgets.png");
     private static final ResourceLocation BUTTONS = ResourceLocation.fromNamespaceAndPath(EMI_MOD_ID, "textures/gui/buttons.png");
     private static final ResourceLocation BACKGROUND = ResourceLocation.fromNamespaceAndPath(EMI_MOD_ID, "textures/gui/background.png");
     private static final int FRAME = 4;
@@ -138,7 +139,8 @@ final class RuntimeEmiRecipeBrowserAccess implements RecipeBrowserAccess {
             case BOOKMARK -> selected ? 36 : 0;
             default -> 0;
         };
-        graphics.unwrap().blit(BUTTONS, x + inset, y + inset, u, v + (hovered ? pixels : 0), pixels, pixels, 256, 256);
+        var atlas = control == Control.FAVORITES || control == Control.HISTORY ? WIDGETS : BUTTONS;
+        graphics.unwrap().blit(atlas, x + inset, y + inset, u, v + (hovered ? pixels : 0), pixels, pixels, 256, 256);
         return true;
     }
 

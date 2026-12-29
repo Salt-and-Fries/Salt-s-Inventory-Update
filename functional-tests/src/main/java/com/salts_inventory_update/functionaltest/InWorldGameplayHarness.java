@@ -42785,6 +42785,23 @@ public final class InWorldGameplayHarness {
         }
     }
 
+    private static void checkEmiSymbols(String label) {
+        var row = field(shelf("LEFT"), "tabRow");
+        int x = number(row, "x") + 1, y = number(row, "y") + 1;
+        int guiWidth = ((Number) call(mc.getWindow(), "getGuiScaledWidth")).intValue();
+        CAPTURE_CHECKS.put(label, path -> {
+            try {
+                var image = javax.imageio.ImageIO.read(path.toFile());
+                double scale = image.getWidth() / (double) guiWidth;
+                // Exclude the active underline. It can survive a completely blank icon.
+                assertTextPixels(image, scale, "emi-favorites-symbol", x, y, 16, 16, true);
+                assertTextPixels(image, scale, "emi-history-symbol", x + 18, y, 16, 16, true);
+            } catch (java.io.IOException failure) {
+                throw new IllegalStateException("Cannot inspect EMI shelf icons", failure);
+            }
+        });
+    }
+
     private static void shelfChecks() {
         add("recipe-both-shelves", () -> {
             var left = shelf("LEFT");
@@ -42810,7 +42827,10 @@ public final class InWorldGameplayHarness {
                 clickBox(field(shelfUi(), "searchHandle"));
                 check("recipe-search-restored", number(field(shelfUi(), "search"), "width") == width + 16);
             }
-        }, () -> true, () -> capture("recipe-both-shelves"), 8);
+        }, () -> true, () -> {
+            if (SCENARIO.equals("browser-emi")) checkEmiSymbols("recipe-both-shelves");
+            capture("recipe-both-shelves");
+        }, 8);
         add("recipe-collapse", () -> {
             var left = shelf("LEFT");
             var right = shelf("RIGHT");
