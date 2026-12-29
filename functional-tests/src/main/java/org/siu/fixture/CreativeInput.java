@@ -39,28 +39,29 @@ public final class CreativeInput {
         sendKey(screen, key, classic, "keyPressed", 0);
     }
 
-    public static void tap(Screen screen, int key, boolean classic) {
-        tap(screen, key, classic, 0);
+    public static boolean tap(Screen screen, int key, boolean classic) {
+        return tap(screen, key, classic, 0);
     }
 
-    static void tap(Screen screen, int key, boolean classic, int modifiers) {
+    static boolean tap(Screen screen, int key, boolean classic, int modifiers) {
         try {
-            sendKey(screen, key, classic, "keyPressed", modifiers);
+            boolean handled = sendKey(screen, key, classic, "keyPressed", modifiers);
             sendKey(screen, key, classic, "keyReleased", modifiers);
+            return handled;
         } catch (ReflectiveOperationException e) {
             throw new IllegalStateException("Could not send key " + key + " to " + screen, e);
         }
     }
 
-    private static void sendKey(Screen screen, int key, boolean classic, String method, int modifiers) throws ReflectiveOperationException {
-        if (classic) ObserverNames.method(Screen.class, method, int.class, int.class, int.class).invoke(screen, key, 0, modifiers);
+    private static boolean sendKey(Screen screen, int key, boolean classic, String method, int modifiers) throws ReflectiveOperationException {
+        if (classic) return (boolean) ObserverNames.method(Screen.class, method, int.class, int.class, int.class).invoke(screen, key, 0, modifiers);
         else {
             var type = Class.forName("net.minecraft.client.input.KeyEvent");
             // 26.3 uses SDL scancodes for bindings but reads the translated keycode for editing.
             // Older versions carry the GLFW key in the first field and an optional scan in the second.
             int code = sdlKeys() ? sdlCode(key) : 0;
             var event = type.getConstructor(int.class, int.class, int.class).newInstance(key, code, modifiers);
-            Screen.class.getMethod(method, type).invoke(screen, event);
+            return (boolean) Screen.class.getMethod(method, type).invoke(screen, event);
         }
     }
 

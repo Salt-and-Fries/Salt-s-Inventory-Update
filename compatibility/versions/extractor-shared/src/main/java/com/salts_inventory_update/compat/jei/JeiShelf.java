@@ -1,5 +1,6 @@
 package com.salts_inventory_update.compat.jei;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserAccess;
 import com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserAccess.Edge;
@@ -206,7 +207,7 @@ final class JeiShelf implements RecipeShelf {
 
     @Override
     public void press(Tool tool, int button) {
-        if (button != 0) return;
+        if (button != InputConstants.MOUSE_BUTTON_LEFT) return;
         if (tool.action() == Action.BOOKMARKS) {
             // The native bookmark controller also checks the hidden container's available width.
             if (!bookmarks.getBookmarkList().isEmpty()) Internal.getClientToggleState().toggleBookmarkEnabled();
@@ -233,7 +234,7 @@ final class JeiShelf implements RecipeShelf {
     }
 
     @Override public void panelClick(double x, double y, int button) {
-        if (button == 0) panelScroll(x, y, 0, historyGrid.getNextPageButtonArea().contains(x, y) ? -1 : 1);
+        if (button == InputConstants.MOUSE_BUTTON_LEFT) panelScroll(x, y, 0, historyGrid.getNextPageButtonArea().contains(x, y) ? -1 : 1);
     }
 
     @Override public void panelScroll(double x, double y, double dx, double dy) {

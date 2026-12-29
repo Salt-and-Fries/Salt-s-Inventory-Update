@@ -2697,7 +2697,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
         }
         screen.restorePersistentWindows();
         if (!screen.prepareShelves()) return;
-        if (minecraft.screen == screen && (screen.shelves.active() || screen.hasStandaloneWindow(WindowKind.JEI))) {
+        if (minecraft.gui.screen() == screen && (screen.shelves.active() || screen.hasStandaloneWindow(WindowKind.JEI))) {
             screen.shelves.close();
             screen.removeStandaloneWindow(WindowKind.JEI, "browser-toggle");
             screen.closeIfEmpty();

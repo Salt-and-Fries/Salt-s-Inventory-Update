@@ -2698,7 +2698,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
         }
         screen.restorePersistentWindows();
         if (!screen.prepareShelves()) return;
-        if (minecraft.screen == screen && (screen.shelves.active() || screen.hasStandaloneWindow(WindowKind.JEI))) {
+        if (minecraft.gui.screen() == screen && (screen.shelves.active() || screen.hasStandaloneWindow(WindowKind.JEI))) {
             screen.shelves.close();
             screen.removeStandaloneWindow(WindowKind.JEI, "browser-toggle");
             screen.closeIfEmpty();
@@ -3769,7 +3769,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
             this.shelves.pressed = -1;
             if (this.shelves.resizing != null) this.shelves.save(this.stateWorldKey);
             this.shelves.resizing = null;
-            if (event.button() == 0) this.updateIngredientDrag(event.x(), event.y(), true);
+            if (event.button() == InputConstants.MOUSE_BUTTON_LEFT) this.updateIngredientDrag(event.x(), event.y(), true);
             return true;
         }
         if (this.recipePin.captured(event.button())) {
@@ -3777,7 +3777,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
             if (choice != null && this.apiModalWindow() == null) {
                 var browser = this.showJeiWindowForLookup();
                 if (browser != null) this.navigateToJeiRecipeView(browser, choice,
-                        event.button() == 0 ? RecipeBrowserMode.RECIPES : RecipeBrowserMode.USES);
+                        event.button() == InputConstants.MOUSE_BUTTON_LEFT ? RecipeBrowserMode.RECIPES : RecipeBrowserMode.USES);
             }
             return true;
         }
@@ -5663,7 +5663,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
             return false;
         }
 
-        if (access.matchesFavoriteKey(event.key(), event.scancode())) {
+        if (access.matchesFavoriteKey(event.key(), event.keycode())) {
             var hovered = this.hoveredJeiLookupEntry(access);
             if (hovered == null || !access.toggleFavorite(hovered)) return false;
             if (this.shelves.active()) this.shelves.refresh();
@@ -12701,9 +12701,9 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
         this.recipePin.clear();
         ui.pressed = event.button();
         if (!this.sharedCarried.isEmpty() || this.isLinkModeActive()) return true;
-        boolean primary = event.button() == 0;
+        boolean primary = event.button() == InputConstants.MOUSE_BUTTON_LEFT;
         if (ui.search != null && ui.search.has(x, y)) {
-            if (primary || event.button() == 1) {
+            if (primary || event.button() == InputConstants.MOUSE_BUTTON_RIGHT) {
                 if (!primary) this.setJeiSearchText("");
                 this.focusShelfSearch();
                 this.updateSearchOverlay(this.jeiAccess());
@@ -12727,7 +12727,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
                 ui.press(s, s.chrome.toolAt(x, y), event.button());
             } else {
                 var entry = s.entryAt(x, y);
-                if (entry != null && (primary || event.button() == 1)) {
+                if (entry != null && (primary || event.button() == InputConstants.MOUSE_BUTTON_RIGHT)) {
                     if (primary && this.canDragIngredient(s)) {
                         this.ingredientDrag = NativeIngredientDrag.press(s, this.jeiAccess(), entry, x, y,
                             this.windows.stream().filter(InventoryDesktopScreen::visibleNativeWindow)

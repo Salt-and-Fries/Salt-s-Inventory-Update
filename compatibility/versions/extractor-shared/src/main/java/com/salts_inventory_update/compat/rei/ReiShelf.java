@@ -1,5 +1,6 @@
 package com.salts_inventory_update.compat.rei;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserAccess.Edge;
@@ -25,6 +26,11 @@ final class ReiShelf implements RecipeShelf {
     private final ItemStack craftingTable = new ItemStack(Items.CRAFTING_TABLE);
     private FavoritesListWidget favorites;
     private Edge favoriteSide;
+    private final java.util.function.Supplier<net.minecraft.client.gui.screens.Screen> currentScreen;
+
+    ReiShelf(java.util.function.Supplier<net.minecraft.client.gui.screens.Screen> currentScreen) {
+        this.currentScreen = currentScreen;
+    }
 
     @Override public int preferredWidth(int screenWidth) { return (screenWidth - 176) / 2; }
 
@@ -77,7 +83,7 @@ final class ReiShelf implements RecipeShelf {
         }
         gui.blitSprite(RenderPipelines.GUI_TEXTURED, b.has(mx, my) ? HOVER : BUTTON, b.x(), b.y(), 20, 20);
         if (tool.action() == Action.SETTINGS) {
-            gui.blit(RenderPipelines.GUI_TEXTURED, InternalTextures.CHEST_GUI_TEXTURE, b.x() + 3, b.y() + 3, 0, 0, 14, 14);
+            gui.blit(RenderPipelines.GUI_TEXTURED, InternalTextures.CHEST_GUI_TEXTURE, b.x() + 3, b.y() + 3, 0, 0, 14, 14, 256, 256);
         } else {
             gui.fill(b.x() + 1, b.y() + 1, b.right() - 1, b.bottom() - 1,
                 ConfigManager.getInstance().isCraftableOnlyEnabled() ? 0x6600FF00 : 0x66FF0000);
@@ -87,10 +93,10 @@ final class ReiShelf implements RecipeShelf {
 
     @Override
     public void press(Tool tool, int button) {
-        if (button != 0) return;
+        if (button != InputConstants.MOUSE_BUTTON_LEFT) return;
         var manager = ConfigManager.getInstance();
         switch (tool.action()) {
-            case SETTINGS -> manager.openConfigScreen(Minecraft.getInstance().screen);
+            case SETTINGS -> manager.openConfigScreen(currentScreen.get());
             case CRAFTABLES -> manager.toggleCraftableOnly();
             case ADD_FAVORITE -> {
                 var state = favorites.favoritePanel.expendState;

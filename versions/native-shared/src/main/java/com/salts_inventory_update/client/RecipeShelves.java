@@ -1,5 +1,6 @@
 package com.salts_inventory_update.client;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserAccess;
 import com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserAccess.Edge;
 import com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserEntry;
@@ -248,7 +249,7 @@ final class RecipeShelves {
     }
     void press(Shelf shelf, RecipeShelf.Tool tool, int button) {
         provider.press(tool, button);
-        if (button == 0) {
+        if (button == InputConstants.MOUSE_BUTTON_LEFT) {
             switch (tool.action()) {
                 case HISTORY -> layout(width, height);
                 case MODE, CRAFTABLES -> shelf.page = 0;

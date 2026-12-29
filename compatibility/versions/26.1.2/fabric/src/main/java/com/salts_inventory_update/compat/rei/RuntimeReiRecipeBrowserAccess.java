@@ -82,7 +82,7 @@ final class RuntimeReiRecipeBrowserAccess implements RecipeBrowserAccess {
     private final List<RecipeBrowserEntry> recentEntries = new ArrayList<>();
     private String filterText = "";
 
-    @Override public RecipeShelf openShelf() { return new ReiShelf(); }
+    @Override public RecipeShelf openShelf() { return new ReiShelf(() -> Minecraft.getInstance().screen); }
 
     @Override
     public RecipeBrowserSource source() {
@@ -400,7 +400,7 @@ final class RuntimeReiRecipeBrowserAccess implements RecipeBrowserAccess {
     @Override
     public boolean toggleFavorite(RecipeBrowserEntry entry) {
         var stack = this.entryStack(entry);
-        if (stack == null || stack.isEmpty() || !stack.supportSaving()) return false;
+        if (stack == null || stack.isEmpty() || !stack.supportSerialization()) return false;
         var entries = ConfigObject.getInstance().getFavoriteEntries();
         var existing = this.findEntryFavorite(stack);
         if (existing == null) {
@@ -426,7 +426,7 @@ final class RuntimeReiRecipeBrowserAccess implements RecipeBrowserAccess {
 
     @Override
     public boolean supportsTransfer(RecipeBrowserRecipe recipe) {
-        return this.display(recipe) instanceof DefaultCraftingDisplay<?>;
+        return this.display(recipe) instanceof CraftingDisplay;
     }
 
     @Override

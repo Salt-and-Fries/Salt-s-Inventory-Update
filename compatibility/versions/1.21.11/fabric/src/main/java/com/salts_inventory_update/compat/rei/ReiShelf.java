@@ -76,7 +76,7 @@ final class ReiShelf implements RecipeShelf {
         }
         gui.blitSprite(RenderPipelines.GUI_TEXTURED, b.has(mx, my) ? HOVER : BUTTON, b.x(), b.y(), 20, 20);
         if (tool.action() == Action.SETTINGS) {
-            gui.blit(RenderPipelines.GUI_TEXTURED, InternalTextures.CHEST_GUI_TEXTURE, b.x() + 3, b.y() + 3, 0, 0, 14, 14);
+            gui.blit(RenderPipelines.GUI_TEXTURED, InternalTextures.CHEST_GUI_TEXTURE, b.x() + 3, b.y() + 3, 0, 0, 14, 14, 256, 256);
         } else {
             gui.fill(b.x() + 1, b.y() + 1, b.right() - 1, b.bottom() - 1,
                 ConfigManager.getInstance().isCraftableOnlyEnabled() ? 0x6600FF00 : 0x66FF0000);
