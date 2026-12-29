@@ -56,13 +56,18 @@ public final class JeiLookup {
 
     /** Send the ordinary recipe key through the game's keyboard handler so vanilla JEI receives its real input event. */
     public static void lookup(Minecraft mc) {
+        lookup(mc, false);
+    }
+
+    public static void lookup(Minecraft mc, boolean uses) {
         try {
             var keyboard = Minecraft.class.getField("keyboardHandler").get(mc);
             var method = keyboard.getClass().getDeclaredMethod("keyPress", long.class, int.class, int.class, int.class, int.class);
             method.setAccessible(true);
             var window = mc.getWindow().getClass().getMethod("getWindow").invoke(mc.getWindow());
-            method.invoke(keyboard, window, InputConstants.KEY_R, 0, 1, 0);
-            method.invoke(keyboard, window, InputConstants.KEY_R, 0, 0, 0);
+            int key = uses ? InputConstants.KEY_U : InputConstants.KEY_R;
+            method.invoke(keyboard, window, key, 0, 1, 0);
+            method.invoke(keyboard, window, key, 0, 0, 0);
         } catch (ReflectiveOperationException failure) {
             throw new IllegalStateException("Cannot send recipe key", failure);
         }

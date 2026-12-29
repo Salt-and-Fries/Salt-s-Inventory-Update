@@ -5,6 +5,9 @@ import json
 import os
 from pathlib import Path
 import struct
+import shutil
+import subprocess
+import sys
 
 from . import createfly, fabric
 
@@ -56,6 +59,23 @@ PACK_BLOCKS = {
     "villager-auto_trader": "easy_villagers:auto_trader",
     "evil-blood_infuser": client.evil.BLOCKS["evil-blood_infuser"],
 }
+BROWSERS = {"jei": "mezz.jei.", "rei": "me.shedaniel.rei.", "emi": "dev.emi."}
+PROFILES += tuple("browser-" + name for name in BROWSERS)
+
+
+def prepare_browser(profile, directory):
+    """Use the same locked upstream artifacts as the packaged shelf tests."""
+    mods = directory / "game" / "mods"
+    mods.mkdir(parents=True)
+    manifest = directory / "fixtures.json"
+    subprocess.run([sys.executable, "tools/prepare-compatibility-qa.py", "--minecraft", "1.21.1",
+                    "--loader", "neoforge", "--scenario", profile, "--output", str(manifest)], check=True)
+    for entry in json.loads(manifest.read_bytes())["artifacts"]:
+        shutil.copyfile(entry["path"], mods / Path(entry["filename"]).name)
+        print(entry["filename"], entry["sha512"])
+    return "1.21.1", manifest, {}
+
+
 SCREEN_PACKAGES = {
     "sawmill": "net.mehvahdjukaar.sawmill.",
     "chipped": "earth.terrarium.chipped.client.screens.",
@@ -572,6 +592,15 @@ def verify(plan, expected, output):
     for mod, version in {"minecraft": plan["minecraft"], "atm_ui_reference": "1.0.0", **expected}.items():
         if mods.get(mod) != version:
             raise RuntimeError(f"Expected {mod} {version}, observed {mods.get(mod)}")
+    if plan["scenario"] == "browser":
+        package = BROWSERS[plan["items"]["provider"]]
+        names = {"browser-inventory": "net.minecraft.client.gui.screens.inventory.InventoryScreen",
+                 "browser-view": package, "browser-uses": package}
+        for name, prefix in names.items():
+            frame = report["frames"][name]
+            if not frame["screen"].startswith(prefix) or frame["guiScale"] != 2:
+                raise RuntimeError(f"Unexpected native recipe browser frame {frame}")
+        return {"frames": {label: framebuffer(output, label) for label in names}, "elapsedMs": report["elapsedMs"]}
     if plan["scenario"] in ("cc", "ccnext", "atm10"):
         cc.verify_source(report, plan["minecraft"], "fabric" if "fabricloader" in mods else client.loader_for(plan["minecraft"]))
     if plan.get("timingOnly"):
@@ -3932,7 +3961,10 @@ def launch(profile, cable_boundary=False, *, timing_only=False):
     client.write(client.EVIDENCE / "run.json", receipt)
     # Use identical in-pack add-ons in SIU and native captures.
     staged_profile = profile.replace("mobileslot-", "mobile-").replace("securitydevices-", "security-").replace("milive-", "miaddons-")
-    mc, fixture, expected = client.prepare(staged_profile, directory, reference=True)
+    if scenario == "browser":
+        mc, fixture, expected = prepare_browser(profile, directory)
+    else:
+        mc, fixture, expected = client.prepare(staged_profile, directory, reference=True)
     loader = "fabric" if profile in fabric.PROFILES else client.loader_for(mc)
     if loader == "forge":
         staged = forge.native_inputs(directory / "game", fixture)
@@ -3944,7 +3976,11 @@ def launch(profile, cable_boundary=False, *, timing_only=False):
             client.write(client.EVIDENCE / "run.json", receipt)
     output = directory / "reference"
     output.mkdir()
-    plan = capture_plan(scenario, mc, loader, cable_boundary)
+    if scenario == "browser":
+        plan = {"scenario": scenario, "minecraft": mc, "blocks": {},
+                "items": {"provider": profile.removeprefix("browser-")}, "refinedStick": False}
+    else:
+        plan = capture_plan(scenario, mc, loader, cable_boundary)
     if scenario == "energized" and "jei" in expected:
         plan["energizedJei"] = True
     if timing_only:

@@ -349,11 +349,42 @@ final class NativeReference {
                 () -> mc.player != null && mc.level != null && mc.getSingleplayerServer() != null, 40, () -> {}));
     }
 
+    private void browserReference() {
+        steps.add(new Step("browser-item", () -> server(p -> {
+            p.getInventory().setItem(10, new ItemStack(Items.CRAFTING_TABLE));
+            p.inventoryMenu.broadcastChanges();
+        }), () -> mc.player.getInventory().getItem(10).is(Items.CRAFTING_TABLE), 35, () -> {}));
+        for (boolean uses : new boolean[]{false, true}) {
+            String label = uses ? "browser-uses" : "browser-view";
+            steps.add(new Step(label + "-inventory", () -> Client.screen(mc, new InventoryScreen(mc.player)),
+                    () -> Client.screen(mc) instanceof InventoryScreen, 20, () -> {}));
+            if (!uses) steps.add(new Step("browser-inventory", () -> pointer(mc, Client.screen(mc), 3, 3),
+                    () -> true, 10, () -> capture("browser-inventory", "")));
+            steps.add(new Step(label + "-hover", () -> point(10),
+                    () -> screenField(containerScreen(), "hoveredSlot") == containerScreen().getMenu().getSlot(10), 5, () -> {}));
+            steps.add(new Step(label + "-lookup", () -> JeiLookup.lookup(mc, uses),
+                    () -> Client.screen(mc) != null && !(Client.screen(mc) instanceof InventoryScreen), 8, () -> {}));
+            steps.add(new Step(label, () -> pointer(mc, Client.screen(mc), 3, 3), () -> true, 15, () -> {
+                frames.put(label, new Frame("minecraft:crafting_table", Client.screen(mc).getClass().getName(),
+                        "", 0, mc.getWindow().getGuiScale(), System.currentTimeMillis() - started));
+                saveFrame(label);
+            }));
+            steps.add(new Step(label + "-close", () -> Client.screen(mc).onClose(),
+                    () -> Client.screen(mc) instanceof InventoryScreen || Client.screen(mc) == null, 5, () -> {}));
+        }
+        steps.add(new Step("browser-return", () -> Client.screen(mc, null),
+                () -> Client.screen(mc) == null && mc.player.containerMenu == mc.player.inventoryMenu, 5, () -> {}));
+    }
+
     private void schedule() {
         // Match InWorldGameplayHarness world, placement, click and settling intervals.
         steps.add(new Step("dismiss-loading-screen", () -> Client.screen(mc, null),
                 () -> Client.screen(mc) == null, 15, () -> {}));
         steps.add(new Step("world-fixture", () -> server(this::platform), () -> origin != null, 10, () -> {}));
+        if (plan.scenario.equals("browser")) {
+            browserReference();
+            return;
+        }
         if (plan.scenario.startsWith("atm")) {
             steps.add(new Step("pack-menus", () -> org.siu.fixture.PackMenus.record(output, plan.minecraft), () -> true, 1, () -> {}));
             steps.add(new Step("pack-recipes-ready", () -> {}, org.siu.fixture.PackFrames::recipesReady,
