@@ -33,7 +33,8 @@ subprojects { target ->
             // Measurements 6.0's 26.3-only event workaround is obsolete in 26.4.
             sources.exclude('**/compat/measurements/fabric/**')
             adapters.putAll([shared: 'shared/src/main', modern: 'shared/src/modern', lights: 'additional-lights/src/main'])
-            if (target.name == 'neoforge') adapters.powah = 'powah/src/main'
+            if (target.name == 'neoforge') adapters.putAll([powah: 'powah/src/main',
+                    vitae: 'neovitae/src/main', mobile: 'sophisticated-mobile/src/modern'])
             parts.addAll(adapters.keySet())
             target.dependencies.add('compileOnly', 'maven.modrinth:7tEfOcA7:' +
                     (target.name == 'fabric' ? 'KqcEYBc0' : 'kfdIZlNI'))

@@ -132,8 +132,6 @@ config="salts_inventory_compat.cyclops.mixins.json"
 [[mixins]]
 config="salts_inventory_compat.forbidden.mixins.json"
 [[mixins]]
-config="salts_inventory_compat.flow.mixins.json"
-[[mixins]]
 config="salts_inventory_compat.machine-data.mixins.json"
 [[mixins]]
 config="salts_inventory_compat.crafting-card.mixins.json"

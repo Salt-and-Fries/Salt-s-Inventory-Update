@@ -95,12 +95,21 @@ def port(name, text):
                 .replace('Integer.BYTES', 'Long.BYTES').replace('putInt(', 'putLong(').replace('getInt()', 'getLong()'))
     if name == 'NativeTransferTooltip':
         text = text.replace('text.getString()', 'text.getString(Integer.MAX_VALUE)')
-    if name == 'XyFabricatorInput':
-        text = text.replace('    protected XyFabricatorInput(', '''    private net.minecraft.client.gui.components.inventory.SlotWidget salts$target;
+    if name in {'CuriosDesktopMenu', 'CuriosIntegration', 'CuriosPanelDefinition'}:
+        text = text.replace('canToggleRender()', 'canToggleRendering()').replace('getRenderStatus()', 'isCurioRendering()')
+    if name in {'SophisticatedStorageCompat', 'SophisticatedBackpacksCompat'}:
+        text = re.sub(r'MenuType<\w+> (limited|settings|limitedSettings) = Mod', r'var \1 = Mod', text)
+    if name == 'SophisticatedHostedScreenDefinition':
+        text = text.replace('text.visible &&', 'text.isVisible() &&')
+    if name == 'LockedCardSlot':
+        text = text.replace('super(player.getInventory(), index, x, y);',
+                            'super(player.getInventory(), index, x, y, index < 9 ? Section.HOTBAR : Section.INVENTORY);')
+    if name in {'XyFabricatorInput', 'VitaeRoutingMixin'}:
+        text = text.replace('    protected ' + name + '(',  '''    private net.minecraft.client.gui.components.inventory.SlotWidget salts$target;
     @Override protected net.minecraft.client.gui.components.inventory.SlotWidget getHoveredSlot() {
         return salts$target == null ? super.getHoveredSlot() : salts$target;
     }
-    protected XyFabricatorInput(''')
+    protected ''' + name + '(')
         text = text.replace('hoveredSlot = menu.getSlot(cell.menuSlotId());',
                             'salts$target = com.salts_inventory_update.api.client.gui.WidgetCoordinates.slot(menu.getSlot(cell.menuSlotId()));')
         text = text.replace('hoveredSlot', 'salts$target')

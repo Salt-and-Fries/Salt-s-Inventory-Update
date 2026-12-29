@@ -314,7 +314,7 @@ subprojects { target ->
     }
     def securityCraft = ['1.20.1': [forge: 8336490], '1.21.1': [neoforge: 8336498],
                          '1.21.11': [neoforge: 8336503], '26.1.2': [neoforge: 8336505],
-                         '26.2': [neoforge: 8611828], '26.3': [neoforge: 9139293]][target.parent.name]?.get(target.name)
+                         '26.2': [neoforge: 8611828], '26.3': [neoforge: 9139293], '26.4': [neoforge: 'EpEA2FRs']][target.parent.name]?.get(target.name)
     if (securityCraft != null) target.afterEvaluate {
         ['main', target.name].each { part ->
             target.sourceSets.main.java.srcDir(rootProject.file("compatibility/security-craft/src/${part}/java"))
@@ -332,7 +332,8 @@ subprojects { target ->
             url = 'https://www.cursemaven.com'
             content { includeModule('curse.maven', 'security-craft-64760') }
         }
-        target.dependencies.add('compileOnly', "curse.maven:security-craft-64760:${securityCraft}") { transitive = false }
+        target.dependencies.add('compileOnly', target.parent.name == '26.4' ?
+                "maven.modrinth:security-craft:${securityCraft}" : "curse.maven:security-craft-64760:${securityCraft}") { transitive = false }
     }
     def pneumatic = ['1.20.1': [forge: 8411196], '1.21.1': [neoforge: 9363728]][target.parent.name]?.get(target.name)
     if (pneumatic != null) target.afterEvaluate {
@@ -635,7 +636,7 @@ gradle.projectsEvaluated {
             extension.sourceSets.main.java.srcDir(root.file('compatibility/rftools/src/legacy/java'))
         }
         if (extension.name == 'neoforge' && extension.parent.name in ['1.21.1', '26.1.2', '26.3', '26.4']) {
-            extension.sourceSets.main.java.srcDir(root.file('compatibility/neovitae/src/main/java'))
+            if (extension.parent.name != '26.4') extension.sourceSets.main.java.srcDir(root.file('compatibility/neovitae/src/main/java'))
             extension.sourceSets.main.resources.srcDir(root.file('compatibility/neovitae/src/main/resources'))
         }
         if (extension.parent.name in ['1.21.1', '26.1.2'])
@@ -1000,7 +1001,7 @@ gradle.projectsEvaluated {
         }
         def modernNeoForge = extension.name == 'neoforge' && extension.parent.name in ['26.1.2', '26.2', '26.3', '26.4']
         if (modernNeoForge) {
-            extension.sourceSets.main.java.srcDir(root.file('compatibility/sophisticated-mobile/src/modern/java'))
+            if (extension.parent.name != '26.4') extension.sourceSets.main.java.srcDir(root.file('compatibility/sophisticated-mobile/src/modern/java'))
             extension.sourceSets.test.java.srcDir(root.file('compatibility/sophisticated-mobile/src/modernTest/java'))
             // Powah 7, 8 and 9 share the same menu, packet and atlas contracts.
             if (extension.parent.name != '26.4') extension.sourceSets.main.java.srcDir(root.file('compatibility/powah/src/main/java'))
@@ -1082,13 +1083,14 @@ gradle.projectsEvaluated {
             '1.21.1:neoforge': ['classic', 9308904, 9616554],
             '26.1.2:neoforge': ['modern', 9774018, 9673997],
             '26.2:neoforge': ['modern', 9778517, 9778500],
-            '26.3:neoforge': ['modern', 10216121, 10216104]
+            '26.3:neoforge': ['modern', 10216121, 10216104],
+            '26.4:neoforge': ['modern', 'TgSjS5fL', 'CSxwswVm']
         ][extension.parent.name + ':' + extension.name]
         if (forbidden) {
             extension.sourceSets.test.java.srcDir(root.file('compatibility/forbidden/src/test/java'))
             def forbiddenParts = ['main', forbidden[0]]
             if (forbidden[0] == 'modern') {
-                forbiddenParts.add(extension.parent.name == '26.3' ? 'selected-output' : 'either')
+                forbiddenParts.add(extension.parent.name in ['26.3','26.4'] ? 'selected-output' : 'either')
             }
             forbiddenParts.each { part ->
                 extension.sourceSets.main.java.srcDir(root.file("compatibility/forbidden/src/${part}/java"))
@@ -1101,7 +1103,10 @@ gradle.projectsEvaluated {
                     content { modules.each { module -> includeModule('curse.maven', module) } }
                 }
                 modules.eachWithIndex { module, i ->
-                    extension.dependencies.add('compileOnly', "curse.maven:${module}:${forbidden[i + 1]}") { transitive = false }
+                    def coordinate = extension.parent.name == '26.4' ?
+                            "maven.modrinth:${i == 0 ? 'forbidden-arcanus' : 'valhelsia-core'}:${forbidden[i + 1]}" :
+                            "curse.maven:${module}:${forbidden[i + 1]}"
+                    extension.dependencies.add('compileOnly', coordinate) { transitive = false }
                 }
             }
         }
