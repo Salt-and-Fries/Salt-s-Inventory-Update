@@ -26,8 +26,10 @@ subprojects { target ->
             sources.setSrcDirs(sources.srcDirs - rootProject.file('versions/neoforge-shim/src/main/java'))
             parts.add('shim')
         }
+        if (family != 'controlify/') parts.add('extractor')
         parts.each { part ->
             def previous = rootProject.file(part == 'shim' ? 'versions/neoforge-shim/src/main/java' :
+                    part == 'extractor' ? "${family}versions/extractor-shared/src/main/java" :
                     "${family}versions/26.3/${part}/src/main/java")
             def current = rootProject.file("${family}versions/26.4/${part}/src/main/java")
             def port = target.tasks.register("prepare${part.capitalize()}Sources", Sync) {

@@ -677,7 +677,7 @@ subprojects {
                         java.srcDir(rootProject.file("versions/identifier-shared/src/main/java"))
                     }
                 }
-                if (minecraftVersion.startsWith("26.") && (coreModule || compatibilityModule)) {
+                if (minecraftVersion.startsWith("26.") && minecraftVersion != "26.4" && (coreModule || compatibilityModule)) {
                     val module = if (compatibilityModule) "compatibility/" else ""
                     java.srcDir(rootProject.file("${module}versions/extractor-shared/src/main/java"))
                 }
