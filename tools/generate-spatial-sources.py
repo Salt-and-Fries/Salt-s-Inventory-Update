@@ -129,6 +129,8 @@ def generate(mc, loader, output):
         if name == 'SpatialNativeHudMixin.java':
             continue  # HUD composition is adapted to each Minecraft/loader below.
         source = path.read_text(encoding='utf-8')
+        if mc == '26.4':
+            source = source.replace('InventoryRenderer', 'WorldScreenRenderer')
         source = source.replace('Math.clamp(', 'net.minecraft.util.Mth.clamp(')
         source = source.replace('camera.getFov()', f'{PACKAGE}.SpatialPlatform.fov()')
         if mc not in ('26.2', '26.3', '26.4'):

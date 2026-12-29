@@ -1,0 +1,6 @@
+{
+  "defaults": {
+    "salts_inventory_controlify:contextual_recipe_wheel": ["controlify:axis/right_trigger"],
+    "salts_inventory_controlify:creative_search": ["controlify:button/west"]
+  }
+}
