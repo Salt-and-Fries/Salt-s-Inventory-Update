@@ -1,4 +1,4 @@
-package com.salts_inventory_update.client;
+package com.salts_inventory_update.api.client.gui;
 
 import com.salts_inventory_update.mixin.client.WidgetMouseAccessor;
 import net.minecraft.client.Minecraft;
@@ -30,7 +30,7 @@ public final class WidgetCoordinates {
         return new SlotWidget(slot, mc, slot.x, slot.y, 0, SlotWidget.defaultTooltip(mc));
     }
 
-    static void entity(GuiGraphicsExtractor g, int x, int y, int right, int bottom, float scale,
+    public static void entity(GuiGraphicsExtractor g, int x, int y, int right, int bottom, float scale,
                        float offset, int mouseX, int mouseY, Entity entity) {
         at(g, mouseX, mouseY, () -> EntityPortraitWidget.extractEntityInInventoryFollowsMouse(
                 g, x, y, right, bottom, scale, offset, entity));

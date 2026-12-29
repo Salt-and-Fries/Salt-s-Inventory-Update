@@ -20,6 +20,7 @@ public final class RadialInventoryScreen extends AbstractContainerScreen<Invento
     private final SaltsControlifyClient owner;
     private WorkspaceLayout<UUID> placements;
     private UUID hoveredWindow;
+    private Slot hoveredSlot;
     private double nativeMouseX, nativeMouseY;
     private UUID capturedWindow;
     private final ContextualRadialOverlay contextual;
@@ -39,8 +40,8 @@ public final class RadialInventoryScreen extends AbstractContainerScreen<Invento
         owner.desktop().initialize(width, height);
     }
 
-    @Override public void extractBackground(GuiGraphicsExtractor graphics, int x, int y, float partialTick) { }
-    @Override protected boolean hasClickedOutside(double x, double y, int left, int top) {
+    @Override public void extractBackground(GuiGraphicsExtractor graphics) { }
+    @Override protected boolean hasClickedOutside(double x, double y) {
         return x < 0 || y < 0 || x >= width || y >= height;
     }
     @Override public boolean isPauseScreen() { return false; }
@@ -62,7 +63,9 @@ public final class RadialInventoryScreen extends AbstractContainerScreen<Invento
     }
     @Override public void containerTick() { owner.desktop().tick(); }
 
-    @Override public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+    @Override public void extractRenderState(GuiGraphicsExtractor graphics) {
+        int mouseX = graphics.mouseX(), mouseY = graphics.mouseY();
+        float partialTick = graphics.partialTicks();
         // The workspace owns world dimming, including both wheel transitions. Texture
         // transparency must never make the world flash brighter behind live windows.
         graphics.fill(0, 0, width, height, 0x66000000);
@@ -97,7 +100,7 @@ public final class RadialInventoryScreen extends AbstractContainerScreen<Invento
             } finally { graphics.pose().popMatrix(); }
         }
         if (!owner.radialActive() && !contextual.active()) for (var renderable : ((dev.isxander.controlify.mixins.feature.screenop.ScreenAccessor) (Object) this).controlify$getRenderables())
-            renderable.extractRenderState(graphics, mouseX, mouseY, partialTick);
+            renderable.extractRenderState(graphics);
         WorkspaceActionGuide.render(this, graphics, mouseX, mouseY, partialTick);
     }
 
@@ -485,7 +488,7 @@ public final class RadialInventoryScreen extends AbstractContainerScreen<Invento
                 : com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_RIGHT);
         else if (hoveredWindow != null) owner.desktop().clickAt(hoveredWindow, nativeMouseX, nativeMouseY, button, type);
     }
-    @Override protected void slotClicked(Slot slot, int slotId, int button, ContainerInput type) { controllerClickSlot(slot, slotId, button, type); }
+    @Override protected void slotClicked(net.minecraft.client.gui.components.inventory.SlotWidget widget, int slotId, int button, ContainerInput type) { controllerClickSlot(widget == null ? null : widget.slot(), slotId, button, type); }
 
     private boolean pointer(DesktopWorkspace.PointerAction action, double x, double y, int button, double dx, double dy) {
         if (!acceptsWindowInput()) return true;

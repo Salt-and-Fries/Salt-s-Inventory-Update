@@ -426,6 +426,7 @@ subprojects { target ->
                    '1.21.11': [neoforge: 'vmS7g5mF', fabric: '5Ykn1jsb'],
                    '26.1.2': [neoforge: 'RW5riyYJ', fabric: '5Yk2KfIq'],
                    '26.2': [neoforge: 'Bf4mky5K', fabric: 'K5ilzY20'],
+                   '26.4': [neoforge: '5mkxB3gI', fabric: 'VW8MYFy4'],
                    '26.3': [neoforge: 'eSmZcLWW', fabric: '7yd3ioem']][target.parent.name]?.get(target.name)
     if (kitchen != null) target.afterEvaluate {
         def balm = ['1.20.1': [forge: 'dDN38ae7', fabric: 'R0jLIYXC'],
@@ -433,6 +434,7 @@ subprojects { target ->
                     '1.21.11': [neoforge: 'tKWaiIeW', fabric: '5POKgjJn'],
                     '26.1.2': [neoforge: 'wBV5FZRc', fabric: 'sJqLDx6z'],
                     '26.2': [neoforge: 'Wtqz0kdH', fabric: 'Rc8wIC7l'],
+                    '26.4': [neoforge: 'I8V3DmaI', fabric: 'B4Tv0yfy'],
                     '26.3': [neoforge: '7DRZpQu0', fabric: 'Y4W5Ikou']][target.parent.name][target.name]
         def formats = target.parent.name == '1.21.1' ? 'classic' : 'modern'
         def input = target.parent.name.startsWith('1.') ? 'click-type' : 'container-input'
@@ -537,11 +539,11 @@ gradle.projectsEvaluated {
     ]
 
     extensionTargets.each { extension ->
-        extension.sourceSets.main.java.srcDir(root.file('compatibility/shared/src/main/java'))
+        if (extension.parent.name != '26.4') extension.sourceSets.main.java.srcDir(root.file('compatibility/shared/src/main/java'))
         if (extension.parent.name in ['1.20.1', '1.21.1'])
             extension.sourceSets.main.java.srcDir(root.file('compatibility/shared/src/classic/java'))
         if (extension.parent.name != '1.20.1')
-            extension.sourceSets.main.java.srcDir(root.file('compatibility/shared/src/modern/java'))
+            if (extension.parent.name != '26.4') extension.sourceSets.main.java.srcDir(root.file('compatibility/shared/src/modern/java'))
         if (extension.parent.name == '26.1.2') {
             if (extension.name == 'fabric')
                 extension.sourceSets.main.java.srcDir(root.file('compatibility/shatterlib/src/fabric/java'))
@@ -622,7 +624,7 @@ gradle.projectsEvaluated {
         if (extension.parent.name in ['1.21.1', '1.21.11'])
             extension.sourceSets.main.java.srcDir(root.file('compatibility/rftools/src/grid-1.21/java'))
         if (extension.parent.name in ['26.1.2', '26.2', '26.3', '26.4']) {
-            extension.sourceSets.main.java.srcDir(root.file('compatibility/additional-lights/src/main/java'))
+            if (extension.parent.name != '26.4') extension.sourceSets.main.java.srcDir(root.file('compatibility/additional-lights/src/main/java'))
             extension.sourceSets.main.java.srcDir(root.file('compatibility/carving/src/modern/java'))
             extension.sourceSets.main.java.srcDir(root.file('compatibility/rftools/src/modern/java'))
             if (extension.name == 'neoforge') {
@@ -1001,7 +1003,7 @@ gradle.projectsEvaluated {
             extension.sourceSets.main.java.srcDir(root.file('compatibility/sophisticated-mobile/src/modern/java'))
             extension.sourceSets.test.java.srcDir(root.file('compatibility/sophisticated-mobile/src/modernTest/java'))
             // Powah 7, 8 and 9 share the same menu, packet and atlas contracts.
-            extension.sourceSets.main.java.srcDir(root.file('compatibility/powah/src/main/java'))
+            if (extension.parent.name != '26.4') extension.sourceSets.main.java.srcDir(root.file('compatibility/powah/src/main/java'))
             extension.sourceSets.main.resources.srcDir(root.file('compatibility/powah/src/main/resources'))
             extension.sourceSets.test.java.srcDir(root.file('compatibility/powah/src/test/java'))
         }
@@ -1263,8 +1265,8 @@ gradle.projectsEvaluated {
                 extension.extensions.getByName('mixin').config('salts_inventory_compat.ae2-atlas.mixins.json')
             }
         }
-        def ae2NativeVersions = ['26.3': 'PDPQ4WfW', '26.2': 'XC5aMAdH', '26.1.2': 'nVSxZcom', '1.21.1': 'KDnFUmMm']
-        def ae2GuideVersions = ['26.3': 'VD5BRwvu', '26.2': 'HqNROlBJ', '26.1.2': 'Vvte0XiA', '1.21.1': 'hFpGwC6q']
+        def ae2NativeVersions = ['26.4': '4pgZQmq7', '26.3': 'PDPQ4WfW', '26.2': 'XC5aMAdH', '26.1.2': 'nVSxZcom', '1.21.1': 'KDnFUmMm']
+        def ae2GuideVersions = ['26.4': 'KrYHL3VX', '26.3': 'VD5BRwvu', '26.2': 'HqNROlBJ', '26.1.2': 'Vvte0XiA', '1.21.1': 'hFpGwC6q']
         if (extension.parent.name == '1.20.1') {
             // Published AE2 15 uses intermediary (Fabric) or SRG (Forge) names.
             // Let the selected loader toolchain supply its normal named input;

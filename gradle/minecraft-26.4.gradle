@@ -28,8 +28,19 @@ subprojects { target ->
         }
         if (family != 'controlify/') parts.add('extractor')
         if (family == '') parts.add('native')
+        def adapters = [:]
+        if (family == 'compatibility/') {
+            // Measurements 6.0's 26.3-only event workaround is obsolete in 26.4.
+            sources.exclude('**/compat/measurements/fabric/**')
+            adapters.putAll([shared: 'shared/src/main', modern: 'shared/src/modern', lights: 'additional-lights/src/main'])
+            if (target.name == 'neoforge') adapters.powah = 'powah/src/main'
+            parts.addAll(adapters.keySet())
+            target.dependencies.add('compileOnly', 'maven.modrinth:7tEfOcA7:' +
+                    (target.name == 'fabric' ? 'KqcEYBc0' : 'kfdIZlNI'))
+        }
         parts.each { part ->
-            def previous = rootProject.file(part == 'shim' ? 'versions/neoforge-shim/src/main/java' :
+            def previous = rootProject.file(adapters[part] ? "compatibility/${adapters[part]}/java" :
+                    part == 'shim' ? 'versions/neoforge-shim/src/main/java' :
                     part == 'native' ? 'versions/native-shared/src/main/java' :
                     part == 'extractor' ? "${family}versions/extractor-shared/src/main/java" :
                     "${family}versions/26.3/${part}/src/main/java")

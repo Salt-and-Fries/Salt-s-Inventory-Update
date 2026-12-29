@@ -5,6 +5,7 @@ input ownership. Adapters cover renamed vanilla APIs and native HUD composition;
 generated files are build outputs, never a second implementation to maintain.
 """
 import argparse
+import re
 import json
 from pathlib import Path
 
@@ -262,6 +263,8 @@ public class SpatialHudLayerMixin {{
             source = source.replace('net.minecraft.util.Mth.clamp(', 'Math.clamp(')
             source = source.replace('(SpatialGuiIntegration.containerWorkspace(d) ? c.firstPersonModeContainers : c.firstPersonModeInventory)',
                                     'c.viewMode == org.tastytrash.spatialGUI.config.SpatialGUIConfig.ViewMode.FIRST_PERSON')
+            source = source.replace('graphics, mc.getDeltaTracker())', 'graphics)')
+            source = re.sub(r'graphics, *(?:net\.minecraft\.client\.)?DeltaTracker tracker', 'graphics', source)
             if relative.endswith('SpatialGuiIntegration.java'):
                 start = source.index('        var inventory = r.getWorldScreenRenderer();')
                 end = source.index('    }', start)

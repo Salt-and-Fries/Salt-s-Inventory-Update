@@ -1,0 +1,11 @@
+modLoader = "lowcodefml"
+loaderVersion = "[1,)"
+license = "MIT"
+
+[[mods]]
+modId = "siu_patch_probe"
+version = "1.0.0"
+displayName = "SIU patch probe"
+
+[[mixins]]
+config = "siu_patch_probe.mixins.json"

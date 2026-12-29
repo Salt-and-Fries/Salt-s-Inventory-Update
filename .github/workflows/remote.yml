@@ -119,6 +119,7 @@ jobs:
               cp "${root}versions/26.4/$loader/build/libs/$jar" "dist/$family/"
             done
             sha256sum dist/*/*.jar | tee build/ci-reports/jars.sha256
+            bash .github/ci/with-display.sh python -B qa/patch_smoke.py "$loader"
           elif [[ "$PROFILE" == inspect-passive ]]; then
             python -B -m qa.atm.inspect_ui --passive
           elif [[ "$PROFILE" == inspect-routes-* ]]; then
@@ -163,7 +164,7 @@ jobs:
           else
             bash .github/ci/with-display.sh python -B -m qa.atm.client -- "$PROFILE"
           fi
-      - name: Retain the tested shelf builds
+      - name: Retain the tested packaged builds
         if: ${{ success() && (startsWith(inputs.profile, 'mc26.4-') || startsWith(inputs.profile, 'shelves-') || inputs.profile == 'shelf-controllers') }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:

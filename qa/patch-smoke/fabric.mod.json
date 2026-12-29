@@ -1,0 +1,7 @@
+{
+  "schemaVersion": 1,
+  "id": "siu_patch_probe",
+  "version": "1.0.0",
+  "environment": "client",
+  "mixins": ["siu_patch_probe.mixins.json"]
+}

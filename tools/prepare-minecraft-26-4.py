@@ -26,6 +26,7 @@ def port(name, text):
         float tickProgress = graphics.partialTicks();''')
         text = text.replace('super.extractRenderState(graphics, mouseX, mouseY, tickProgress)', 'super.extractRenderState(graphics)')
     if name == 'InventoryDesktopScreen':
+        text = text.replace('package com.salts_inventory_update.client;', 'package com.salts_inventory_update.client;\nimport com.salts_inventory_update.api.client.gui.WidgetCoordinates;')
         text = (text.replace('((RecipeBookPageAccessor) book.salts_inventory_update$getRecipeBookPage()).salts_inventory_update$getOverlay()', 'book.salts_inventory_update$getOverlay()')
                 .replace('page.salts_inventory_update$getOverlay()', 'book.salts_inventory_update$getOverlay()')
                 .replace('accessor.salts_inventory_update$getX()', 'overlay.getX()')
@@ -42,12 +43,12 @@ def port(name, text):
                 .replace('InventoryScreen.extractEntityInInventoryFollowsMouse(', 'WidgetCoordinates.entity('))
     if name == 'DesktopWidgetHost':
         text = re.sub(r'entry.widget\(\).extractRenderState\(context.nativeGraphics\(\), ([^,]+),\s+([^,]+), 0\);',
-                      r'com.salts_inventory_update.client.WidgetCoordinates.at(context.nativeGraphics(), \1, \2, () -> entry.widget().extractRenderState(context.nativeGraphics()));', text)
+                      r'com.salts_inventory_update.api.client.gui.WidgetCoordinates.at(context.nativeGraphics(), \1, \2, () -> entry.widget().extractRenderState(context.nativeGraphics()));', text)
     if name == 'InventoryExpansionSlot':
         text = text.replace('super(inventory, index, x, y);', 'super(inventory, index, x, y, Slot.Section.INVENTORY);')
     if name == 'AutomaticNativeWindow':
         text = re.sub(r'c.state\(\).screen.extractBackground\(g, .*?;\s+c.state\(\).screen.extractRenderState\(g, .*?;',
-                      '''com.salts_inventory_update.client.WidgetCoordinates.at(g, c.mouseX() - f.offsetX(), c.mouseY() - f.offsetY(), () -> {
+                      '''com.salts_inventory_update.api.client.gui.WidgetCoordinates.at(g, c.mouseX() - f.offsetX(), c.mouseY() - f.offsetY(), () -> {
                     c.state().screen.extractBackground(g);
                     c.state().screen.extractRenderState(g);
                 });''', text)
@@ -59,6 +60,8 @@ def port(name, text):
     if name == 'AutomaticRecipeBookMixin':
         text = text.replace('{"extractRenderState", "extractTooltip"}', '"extractWidgetRenderState"')
         text = re.sub(r'    @Inject\(method = "isVisible".*?(?=    @Inject\(method = "mouseClicked")', '', text, flags=re.S)
+    if name == 'HudMixin':
+        text = text.replace('GuiGraphicsExtractor graphics, DeltaTracker deltaTracker, CallbackInfo ci', 'CallbackInfo ci')
     if name == 'MouseTweaksInputMixin':
         text = text.replace('Screen screen, double x, double y, ', 'Screen screen, ')
     if name == 'MouseTweaksScreenMixin':
@@ -67,8 +70,48 @@ def port(name, text):
         var mc = net.minecraft.client.Minecraft.getInstance();
         var mouse = mc.mouseHandler;
         var slot = screen().mouseTweaksSlotAt(mouse.getScaledXPos(mc.getWindow()), mouse.getScaledYPos(mc.getWindow()));
-        return slot == null ? null : com.salts_inventory_update.client.WidgetCoordinates.slot(slot);
+        return slot == null ? null : com.salts_inventory_update.api.client.gui.WidgetCoordinates.slot(slot);
     }''').replace('onMouseScrolled(screen(),x,y,amount)', 'onMouseScrolled(screen(),amount)')
+    text = re.sub(r'\b(box|button|toggle|open|filter)\.visible\b(?!\()', r'\1.isVisible()', text)
+    text = re.sub(r'(\w+)\.isVisible\(\) = ([^;]+);', r'\1.setVisible(\2);', text)
+    text = (text.replace('button.isHoveredOrFocused()', '(button.isHovered() || button.isFocused())')
+            .replace('new net.minecraft.client.input.KeyEvent(key,scan,modifiers)', 'new net.minecraft.client.input.KeyEvent(key,scan,modifiers,false)')
+            .replace('new Slot(getContainer(),i,old.x,old.y)', 'new Slot(getContainer(),i,old.x,old.y,old.getSection())')
+            .replace('original.getContainerSlot(), original.x, original.y);', 'original.getContainerSlot(), original.x, original.y, original.getSection());')
+            .replace('forUI(SoundEvents.UI_BUTTON_CLICK,', 'forUI(SoundEvents.UI_BUTTON_CLICK.value(),')
+            .replace('forUI(SoundEvents.BOOK_PAGE_TURN,', 'forUI(SoundEvents.BOOK_PAGE_TURN.value(),'))
+    if name == 'NativeTransferTooltip':
+        text = text.replace('text.getString()', 'text.getString(Integer.MAX_VALUE)')
+    if name == 'XyFabricatorInput':
+        text = text.replace('    protected XyFabricatorInput(', '''    private net.minecraft.client.gui.components.inventory.SlotWidget salts$target;
+    @Override protected net.minecraft.client.gui.components.inventory.SlotWidget getHoveredSlot() {
+        return salts$target == null ? super.getHoveredSlot() : salts$target;
+    }
+    protected XyFabricatorInput(''')
+        text = text.replace('hoveredSlot = menu.getSlot(cell.menuSlotId());',
+                            'salts$target = com.salts_inventory_update.api.client.gui.WidgetCoordinates.slot(menu.getSlot(cell.menuSlotId()));')
+        text = text.replace('hoveredSlot', 'salts$target')
+    if name == 'PowahChrome':
+        text = text.replace('import net.minecraft.client.renderer.texture.DynamicTexture;',
+                            'import net.minecraft.client.renderer.texture.ExternalTextureProvider;\nimport net.minecraft.client.renderer.texture.TextureResources;')
+        text = text.replace('.register(frame,new DynamicTexture(()->"SIU Powah window",result));',
+                            '.registerProvider(frame,new ExternalTextureProvider(TextureResources.from2dImage(()->"SIU Powah window",result)));')
+    if name == 'LibzPortraitMixin':
+        for axis in 'xy':
+            text = text.replace(f'MouseHandler;{axis}pos()D', f'MouseHandler;getScaled{axis.upper()}Pos(Lcom/mojang/blaze3d/platform/Window;)D')
+            text = text.replace(f'.mouseHandler.{axis}pos()', f'.mouseHandler.getScaled{axis.upper()}Pos(Minecraft.getInstance().getWindow())')
+        text = re.sub(r'\(MouseHandler (\w+)\)', r'(MouseHandler \1, com.mojang.blaze3d.platform.Window window)', text)
+    if name in {'JeiShelf', 'ReiShelf', 'RuntimeReiRecipeBrowserAccess', 'ReviewedNativeWindows', 'AdditionalLights',
+                'TabbedGearTemplate', 'LibzCharacterTabs', 'TradingPostWindows'}:
+        # Keep translated and masked hover coordinates on the same extractor used by the widget.
+        def draw(m):
+            widget, method, mc, graphics, x, y = m.groups()
+            return ('com.salts_inventory_update.api.client.gui.WidgetCoordinates.at(' + graphics + ', ' + x + ', ' + y
+                    + ', () -> ' + widget + '.' + method + '(' + (mc or '') + graphics + '));')
+        text = re.sub(r'([\w.]+)\.(extractRenderState|extractBackground|draw|drawTooltips)\((Minecraft.getInstance\(\), )?'
+                      r'(graphics|adapted|c.nativeGraphics\(\)|ReiGraphics.adapt\(graphics\)),\s*([^,;]+),\s*([^,;]+?)'
+                      r'(?:,\s*(?:0(?:\.0)?[fF]?|delta|tickProgress|c.minecraft\(\).getDeltaTracker\(\).getGameTimeDeltaPartialTick\(false\)))?\);',
+                      draw, text)
     return text
 
 

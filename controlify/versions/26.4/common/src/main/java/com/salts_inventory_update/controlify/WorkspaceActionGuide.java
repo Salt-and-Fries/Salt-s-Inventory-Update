@@ -421,7 +421,7 @@ public final class WorkspaceActionGuide {
         // Resolve native item facts and resource-pack rules through the unchanged container domain.
         // Its guide instance/renderables are never mutated by this workspace domain.
         var nativeContext = new ContainerContext(Minecraft.getInstance().player, state.hoveredSlot(), state.carried(),
-            false, controller));
+            false, controller);
         var nativeRules = nativeRules();
         @SuppressWarnings("unchecked") var container = (ContextualDomainImpl<ContainerContext>) (Object) ContextualDomains.INSTANCE.container();
         var nativeState = container.calculateState(nativeContext, nativeRules.factDependencies());

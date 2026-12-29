@@ -47,6 +47,7 @@
     "client.OverlayRecipeComponentAccessor",
     "client.AutomaticContainerScreenAccessor",
     "client.AutomaticContainerScreenMixin",
+    "client.AutomaticSlotGroupMixin",
     "client.AutomaticGuiGraphicsMixin",
     "client.AutomaticRecipeBookMixin",
     "client.AutomaticRecipeButtonAccessor",
