@@ -3250,7 +3250,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
         if (this.cameraControl || !this.sharedCarried.isEmpty() || this.apiModalWindow() != null) this.recipePin.clear();
         boolean showShelves = !this.shelves.suspended && this.apiModalWindow() == null && this.prepareShelves();
         boolean overShelf = showShelves && this.shelves.covers(mouseX, mouseY);
-        if (overShelf) this.recipePin.clear();
+        if (overShelf && !this.recipePin.contains(mouseX, mouseY)) this.recipePin.clear();
         int uiMouseX = this.cameraControl || overShelf ? Integer.MIN_VALUE : mouseX;
         int uiMouseY = this.cameraControl || overShelf ? Integer.MIN_VALUE : mouseY;
         // Detached hotbar and offhand slots sit behind desktop windows.
@@ -3288,7 +3288,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
         if (!this.cameraControl && !this.renderIngredientDrag(graphics, mouseX, mouseY)) {
             DragCarriedPreview carriedPreview = this.dragCarriedPreview();
             renderCarried(graphics, carriedPreview.stack(), mouseX, mouseY, this.minecraft, carriedPreview.countText());
-            if (overShelf) this.shelfTooltip(graphics, mouseX, mouseY);
+            if (overShelf && !this.recipePin.contains(mouseX, mouseY)) this.shelfTooltip(graphics, mouseX, mouseY);
             else this.extractHoveredTooltip(graphics, mouseX, mouseY);
         } else {
             this.clearControlTooltipHover();
@@ -3420,9 +3420,9 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
             }
         }
 
+        if (this.apiModalWindow() == null && this.recipePin.press(event.button(), event.x(), event.y())) return true;
         if (this.pressShelf(event)) return true;
         if (this.dismissApiOutsidePress(event.x(), event.y())) return true;
-        if (this.apiModalWindow() == null && this.recipePin.press(event.button(), event.x(), event.y())) return true;
         if (!this.isContainerMouseButton(event)) {
             // Rebound shortcuts can use auxiliary buttons that have no vanilla slot gesture.
             if (this.popupControlAt(event.x(), event.y()) != null) return false;
@@ -8679,7 +8679,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
     private DesktopWindowBounds recipePlacementBounds(InventoryWindow window) {
         var bounds = this.visibleWindowBounds(window);
         int left = bounds.x();
-        // Reserve the side tabs even when the browser opens in ingredient mode.
+        // Reserve the side tabs while a lookup is being populated.
         // No later search, recipe selection or focus change should move another window.
         if (window.kind == WindowKind.JEI) {
             left = Math.min(left, Math.min(jeiRecipeStationTabsX(window), jeiRecipeOptionButtonBackgroundRect(window).x()));
@@ -12739,7 +12739,9 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
                     int x = row.x() + 18 * i, y = row.y();
                     var tab = s.tabs.get(s.tabStart + i);
                     boolean active = s.tabStart + i == s.selected;
-                    g.fill(x, y, x + 18, y + 18, contains(mx, my, x, y, 18, 18) ? 0x807C8ECF : active ? 0x50585867 : 0x33000000);
+                    boolean symbol = tab.kind() != com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserTabKind.INGREDIENTS;
+                    int background = symbol ? (active ? 0xFFBFBFC2 : 0xFF8F8F97) : (active ? 0xFF494956 : 0xFF343440);
+                    g.fill(x, y, x + 18, y + 18, contains(mx, my, x, y, 18, 18) ? 0xFF8191C9 : background);
                     if (active) g.fill(x, y + 17, x + 18, y + 18, 0xFFE1C27D);
                     if (s.pinned.equals(tab.uid())) g.fill(x + 14, y, x + 18, y + 4, 0xFFFFD06A);
                     switch (tab.kind()) {
@@ -12786,7 +12788,11 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
         }
         var ui = this.shelves;
         if (ui.searchHandle != null) this.shelfArrow(g, ui.searchHandle, 0, ui.searchOpen ? 1 : -1, mx, my);
-        if (ui.search != null) this.renderJeiSearchBox(g, ui.search, access);
+        if (ui.search != null) {
+            var box = ui.search;
+            if (ui.searchOpen) g.fill(box.x() - 3, box.y() - 3, box.right() + 2, box.bottom() + 3, 0xD0111117);
+            this.renderJeiSearchBox(g, box, access);
+        }
     }
 
     private void shelfArrow(GuiGraphicsExtractor g, RecipeShelves.Box b, int dx, int dy, int mx, int my) {
@@ -13288,7 +13294,6 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
                     this.recipePin.open(hovered, access.pinRecipeOptions(hovered.recipe(), mouseX, mouseY));
                     if (this.recipePin.active()) return;
                 }
-                access.renderRecipeOverlays(graphics, hovered.recipe(), hovered.x(), hovered.y(), mouseX, mouseY);
             } catch (RuntimeException exception) {
                 DesktopDebug.warn("client JEI recipe overlay failed desktop={} window={} index={} reason={}", this.desktopId, window.debugName(), hovered.index(), exception.toString());
             }
@@ -13660,8 +13665,30 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
                 }
             }
             if (this.shelves.searchOpen) bottom -= 20;
-            window.x += (left + right - bounds.width()) / 2 - bounds.x();
-            window.y += (top + bottom - bounds.height()) / 2 - bounds.y();
+            int centerX = (left + right - bounds.width()) / 2;
+            int centerY = (top + bottom - bounds.height()) / 2;
+            int targetX = centerX;
+            // Prefer the center. If it covers a workstation, try either clear edge
+            // before accepting overlap. Never move the player's other windows.
+            int best = Integer.MAX_VALUE;
+            for (int x : new int[] {centerX, right - bounds.width() - 6, left + 6}) {
+                if (x < left || x + bounds.width() > right) continue;
+                int overlap = 0;
+                for (var other : this.windows) {
+                    if (other == window || other.persistentHidden || other.companionHidden) continue;
+                    var o = this.visibleWindowBounds(other);
+                    int dx = Math.min(x + bounds.width(), o.x() + o.width()) - Math.max(x, o.x());
+                    int dy = Math.min(centerY + bounds.height(), o.y() + o.height()) - Math.max(centerY, o.y());
+                    if (dx > 0 && dy > 0) overlap += dx * dy;
+                }
+                if (overlap < best) {
+                    targetX = x;
+                    best = overlap;
+                }
+                if (best == 0) break;
+            }
+            window.x += targetX - bounds.x();
+            window.y += centerY - bounds.y();
             this.clampWindowIntoDesktop(window);
         }
     }
@@ -18191,6 +18218,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
                     continue;
                 }
                 try {
+                    this.jeiAccess().renderRecipeOverlays(graphics, placement.recipe(), placement.x(), placement.y(), mouseX, mouseY);
                     if (this.jeiAccess().renderRecipeTooltip(graphics, placement.recipe(), placement.x(), placement.y(), mouseX, mouseY)) {
                         return;
                     }

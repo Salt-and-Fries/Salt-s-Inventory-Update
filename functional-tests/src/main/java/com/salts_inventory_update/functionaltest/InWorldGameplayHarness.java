@@ -1878,7 +1878,10 @@ public final class InWorldGameplayHarness {
     private static ItemStack searchItem(com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserEntry entry) {
         Object value=entry.ingredient();
         if(value instanceof ItemStack stack)return stack;
-        try {Object nested=call(value,"getValue");return nested instanceof ItemStack stack?stack:ItemStack.EMPTY;}
+        try {
+            Object nested=call(value, value.getClass().getName().startsWith("dev.emi.emi.") ? "getItemStack" : "getValue");
+            return nested instanceof ItemStack stack ? stack : ItemStack.EMPTY;
+        }
         catch(RuntimeException ignored){return ItemStack.EMPTY;}
     }
     private static void addAncientRemnantsSearchRegression() {
@@ -42794,6 +42797,7 @@ public final class InWorldGameplayHarness {
             check("recipe-reveal-same-window", number(inventory,"x") == 8 && number(inventory,"y") == 72
                 && call(screen(),"windowAt",28.0,82.0) == inventory);
             moveQaWindow(inventory, 92, 200);
+            hudPointerAt(188, 54);
         }, () -> true, () -> {}, 6);
         add("recipe-reopen", () -> {
             clickBox(field(shelf("RIGHT"), "handle"));
@@ -42886,12 +42890,29 @@ public final class InWorldGameplayHarness {
             }
         },10);
         if (shelfVersion()) {
+            add("recipe-uses", () -> {
+                double[] point = catalogSampleOrigin(Items.CRAFTING_TABLE);
+                mouse("mouseClicked", point[0], point[1], right(), 0, 0);
+                mouse("mouseReleased", point[0], point[1], right(), 0, 0);
+            }, () -> field(windowKind("JEI"), "jeiMode").toString().equals("USES"), () -> {
+                check("recipe-uses-history", !((List<?>)field(windowKind("JEI"), "jeiBackHistory")).isEmpty() && shelfVisible());
+                capture("recipe-uses");
+            }, 8);
+            add("recipe-back", () -> clickBox(call(screen(), "jeiRecipeHistoryButtonRect", windowKind("JEI"))),
+                () -> field(windowKind("JEI"), "jeiMode").toString().equals("RECIPES"),
+                () -> check("recipe-back-query", "crafting table".equals(com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserBridge.access().filterText())), 6);
             add("recipe-move", () -> {
                 Object browser = windowKind("JEI");
                 int x = number(browser, "x");
                 if ((boolean)field(browser, "locked")) clickWindowControl(browser, "LOCK");
-                moveQaWindow(browser, x + 50, number(browser, "y"));
-                check("recipe-window-draggable", number(browser, "x") == x + 50 && shelfVisible());
+                int y = number(browser, "y");
+                moveQaWindow(browser, x, y - 32);
+                check("recipe-window-draggable", number(browser, "x") == x && number(browser, "y") == y - 32 && shelfVisible());
+                hudPointerAt(188, 54);
+                var left = shelf("LEFT");
+                var row = field(left, "tabRow");
+                clickAt(number(row, "x") + 27, number(row, "y") + 9);
+                check("recipe-recent-selected", number(left, "selected") == 1);
                 check("recipe-window-tabs", !((List<?>)field(browser,"jeiRecipeCategories")).isEmpty());
                 var search = field(shelfUi(), "search");
                 double sx = number(search, "x") + 4, sy = number(search, "y") + 4;

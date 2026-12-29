@@ -268,7 +268,7 @@ final class RecipeShelves {
     private int size(Edge edge) {
         Shelf s = byEdge.get(edge);
         if (!s.open) return 0;
-        int preferred = s.vertical() ? 11 + CELL * Math.clamp(width / (s == index() ? 80 : 126), 3, 12) : 11 + 20 + CELL * 3;
+        int preferred = s.vertical() ? 11 + CELL * Math.clamp(width / (s == index() ? 100 : 150), 3, 12) : 11 + 20 + CELL * 3;
         int limit = s.vertical() ? (width - 120) / 2 : (height - 50) / 2;
         return Math.clamp(s.requested == 0 ? preferred : s.requested, 65, Math.max(65, limit));
     }
@@ -278,8 +278,10 @@ final class RecipeShelves {
         int left = size(Edge.LEFT), right = size(Edge.RIGHT), top = size(Edge.TOP), bottom = size(Edge.BOTTOM);
         int middle = w - left - right;
         int center = left + middle / 2;
-        int footer = config.centerSearch() ? 20 : 0;
-        searchHandle = config.centerSearch() ? new Box(center - 8, h - 18, BUTTON, BUTTON) : null;
+        // The survival HUD occupies the bottom 49 GUI pixels. Leave the hotbar clickable.
+        int baseline = h - 50;
+        int footer = config.centerSearch() ? 70 : 0;
+        searchHandle = config.centerSearch() ? new Box(center - 8, baseline - 18, BUTTON, BUTTON) : null;
         search = null;
         for (Shelf s : byEdge.values()) {
             s.handle = switch (s.edge) {
@@ -304,8 +306,8 @@ final class RecipeShelves {
         }
         if (searchOpen) {
             int field = Math.min(162, middle - 30);
-            search = new Box(center - (field + 18) / 2, h - 16, field, 12);
-            searchHandle = new Box(search.right() + 2, h - 18, BUTTON, BUTTON);
+            search = new Box(center - (field + 18) / 2, baseline - 16, field, 12);
+            searchHandle = new Box(search.right() + 2, baseline - 18, BUTTON, BUTTON);
         }
     }
 }
