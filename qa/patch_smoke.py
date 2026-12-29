@@ -24,6 +24,8 @@ def copy(source, target):
 def launch(version, loader, packages, pins):
     # This project has only the observer on its development classpath.
     project = ROOT / 'build/patch-smoke' / loader / version
+    for directory in [project / 'versions/common', project / 'versions' / version / 'common']:
+        directory.mkdir(parents=True, exist_ok=True)
     module = project / 'versions' / version / loader / 'src/main'
     resources = module / 'resources'
     copy(TEMPLATE / 'PatchMixin.java', module / 'java/siu/qa/PatchMixin.java')
