@@ -50,6 +50,8 @@ For a state or lifecycle change, choose a profile below in the same workflow. Ea
 | --- | --- | --- |
 | gameplay | `26.3:fabric:desktop-lifecycle` | Repeated chest transfers under 150 ms outbound delay, language reloads, scale changes, interrupted drag, dimension round trip, death and respawn |
 | gameplay | `26.3:fabric:desktop-load` | Six filled barrels, repeated GUI exchanges and sorts for at least 210 seconds, stock checks and idle cleanup |
+| packaged | `shelves-26.3-fabric-rei` | Use `shelves-MINECRAFT-LOADER-BROWSER` with a [supported combination](../docs/markdown/recipe-browser-shelves.md). Runs the corresponding packaged browser scenario and retains its screenshots, report and passing Core and Compatibility builds. Omitting the version selects 1.21.1. |
+| packaged | `shelf-controllers` | Assemble the optional controller companion on all shelf targets. For gameplay use `26.3:fabric:controller-mods` or `26.3:neoforge:controller-mods`. |
 | packaged | `atlas-1.21.1-neoforge` | Run the packaged AE2 atlas and retain its screenshots, controls, geometry and presentation manifest for visual inspection. Use `atlas-MINECRAFT-LOADER` for other AE2 targets. Follow a successful run with `review-atlas-RUN_ID` to check control bounds and create labeled sheets from that run. |
 | packaged | `1.21.1:neoforge:mouse-tweaks` | Released input handling, cursor and item conservation, custom desktop slots and crafting output |
 | packaged | `1.21.1:neoforge:mouse-tweaks-absent` | Packaged Core alone, no optional screen adapter, native pickup, return and Shift transfer to the hotbar |

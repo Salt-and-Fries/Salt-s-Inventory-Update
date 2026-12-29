@@ -3071,10 +3071,7 @@ public final class InWorldGameplayHarness {
         }
 
         public boolean warningVisible() {
-            Object hud = switch (VersionInfo.MINECRAFT_VERSION) {
-                case "26.2", "26.3" -> field(mc.gui, "hud");
-                default -> mc.gui;
-            };
+            Object hud = guiHud();
             var warning = net.minecraft.network.chat.Component.translatable("message.salts_inventory_update.locked_hotbar");
             return number(hud, "overlayMessageTime") > 0 && field(hud, "overlayMessageString") instanceof net.minecraft.network.chat.Component text
                     && text.getString().equals(warning.getString()) && !text.getString().equals("message.salts_inventory_update.locked_hotbar");
@@ -42649,6 +42646,13 @@ public final class InWorldGameplayHarness {
     private static List<?> catalogEntries() {
         return (List<?>)field(indexShelf(), "entries");
     }
+    private static Object guiHud() {
+        return switch (VersionInfo.MINECRAFT_VERSION) {
+            case "26.2", "26.3" -> field(mc.gui, "hud");
+            default -> mc.gui;
+        };
+    }
+
     private static Object shelfUi() { return field(screen(), "shelves"); }
     private static Object indexShelf() { return call(shelfUi(), "index"); }
     private static Object shelf(String edge) {
@@ -43246,7 +43250,7 @@ public final class InWorldGameplayHarness {
         } else if (SCENARIO.equals("browser-jei") && !loadedMods().containsKey("mezz_config_gui")) {
             // In a stock JEI install the wrench offers the config folder and optional GUI in chat.
             add("recipe-shelf-wrench", () -> clickBox(shelfTool("RIGHT", "SETTINGS")), () -> {
-                var messages = (List<?>) field(call(mc.gui, "getChat"), "allMessages");
+                var messages = (List<?>) field(call(guiHud(), "getChat"), "allMessages");
                 var link = net.minecraft.network.chat.Component.translatable("jei.message.mezzConfigGui").getString();
                 return messages.stream().anyMatch(message ->
                     ((net.minecraft.network.chat.Component) call(message, "content")).getString().contains(link));

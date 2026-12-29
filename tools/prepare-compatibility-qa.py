@@ -21,6 +21,11 @@ def prepare(mc,loader,scenario,output,extra_projects=()):
            'ae2':['ae2'],'ae2-atlas':['ae2'],'extension-empty':[],'core':[]}[scenario]
     if scenario=='browser-rei' and loader=='fabric': names+=['modmenu']
     names+=list(extra_projects)
+    # Match the REI development runtime on the 26.3 Fabric baseline. Architectury
+    # 22.1.9 requires Fabric API >=0.164.0, above this target's 0.161.0.
+    rei_dependencies = {'lhGA9TYQ': '1pMaB6So', '9s6osm5g': 'fg2uyxOW'} if (
+        'rei' in names and mc == '26.3' and loader == 'fabric'
+    ) else {}
     selected={}
     queue=[]
     for name in names:
@@ -41,7 +46,11 @@ def prepare(mc,loader,scenario,output,extra_projects=()):
         version=queue.pop(0)
         for dep in version['dependencies']:
             if dep['dependency_type']!='required' or dep['project_id'] in PROVIDED or dep['project_id'] in selected:continue
-            if dep['version_id']: required=get_json('version/'+dep['version_id'])
+            version_id = dep['version_id'] or rei_dependencies.get(dep['project_id'])
+            if version_id:
+                required = get_json('version/'+version_id)
+                if dep['project_id'] and required['project_id'] != dep['project_id']:
+                    raise ValueError(f"Wrong upstream project for dependency {version_id}")
             elif dep['project_id']:
                 releases=get_json('project/'+dep['project_id']+'/version')
                 required=next((v for v in releases if mc in v['game_versions'] and loader in v['loaders']),None)

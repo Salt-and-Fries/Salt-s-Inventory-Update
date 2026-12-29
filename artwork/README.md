@@ -42,7 +42,7 @@ Do not edit generated copies in `build/`, `dist/`, or the old version resource f
 
 Builds run `verifySharedTextures` to prevent duplicate version-local texture sources. The focused audit is `python tools/verify-shared-textures.py --resources --jars`; run resource processing/builds before checking outputs. See [validation](../functional-tests/SHARED-TEXTURES-VALIDATION.md) for the executed scope.
 
-## Recipe shelf controls for Minecraft 1.21.1
+## Recipe shelf controls
 
 JEI, REI and EMI share SIU's shelf controls. Copy the PNGs you want to change from [Core's shelf folder](shared-resources/core/assets/salts_inventory_update/textures/gui/recipe_browser/shelves/) into the same path inside your resource pack.
 
@@ -51,7 +51,13 @@ pack.mcmeta
 assets/salts_inventory_update/textures/gui/recipe_browser/shelves/
 ```
 
-Use pack format `34`. Keep filenames lowercase. For example, edit `tab_right_open.png` to change the button that **closes** the right shelf. The filename describes the current state. Its hover image is `tab_right_open_highlighted.png`. Both include the arrow and background. Omit files to keep their defaults.
+Use the [Minecraft version matching your installation](../docs/markdown/recipe-browser-shelves.md). For 1.20.1 use `"pack_format": 15` and for 1.21.1 use `"pack_format": 34`. For newer releases set `min_format` and `max_format` in the pack section. A pack covering the four newer SIU versions can use `"min_format": [75, 0], "max_format": [97, 1]`. See the exact formats below.
+
+| Minecraft | 1.21.11 | 26.1.2 | 26.2 | 26.3 |
+| --- | --- | --- | --- | --- |
+| Resource format | 75.0 | 84.0 | 88.0 | 97.1 |
+
+Keep filenames lowercase. For example, edit `tab_right_open.png` to change the button that **closes** the right shelf. The filename describes the current state. Its hover image is `tab_right_open_highlighted.png`. Both include the arrow and background. Omit files to keep their defaults.
 
 | PNG names before the extension | Default pixels | When used |
 | --- | --- | --- |
