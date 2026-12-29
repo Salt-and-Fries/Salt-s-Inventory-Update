@@ -31,8 +31,9 @@ def port(name, text):
         text = re.sub(r'^ *import (?:java.lang.reflect.Field|com.salts_inventory_update.mixin.client.MenuScreensAccessor);\n'
                       r'|^ +private static .*(?:VANILLA_SCREEN_CONSTRUCTORS =|Field menuScreensField;).*\n'
                       r'|^ +VANILLA_SCREEN_CONSTRUCTORS.putIfAbsent.*\n', '', text, flags=re.M)
-        text = re.sub(r'                MenuScreens.ScreenConstructor<\?, \?> original = VANILLA_SCREEN_CONSTRUCTORS.get\(menuType\);.*?\n                }',
-                      '                screens.remove(menuType);', text, flags=re.S)
+        restore = text.index('                MenuScreens.ScreenConstructor<?, ?> original = VANILLA_SCREEN_CONSTRUCTORS.get(menuType);')
+        end_restore = text.index('\n            }\n            return !stillForced;', restore)
+        text = text[:restore] + '                screens.remove(menuType);' + text[end_restore:]
         start = text.index('    private static Map<MenuType<?>, MenuScreens.ScreenConstructor<?, ?>> getMenuScreenConstructors()')
         end = text.index('    private static @Nullable MenuType<?> safeMenuType', start)
         text = text[:start] + '''    public static MenuScreens.ScreenConstructor<?, ?> nativeContainerConstructor(MenuType<?> type) {
@@ -125,6 +126,33 @@ def port(name, text):
         text = text.replace('canToggleRender()', 'canToggleRendering()').replace('getRenderStatus()', 'isCurioRendering()')
     if name in {'SophisticatedStorageCompat', 'SophisticatedBackpacksCompat'}:
         text = re.sub(r'MenuType<\w+> (limited|settings|limitedSettings) = Mod', r'var \1 = Mod', text)
+    if name == 'AbstractContainerScreenAccessor':
+        text = re.sub(r'    @Accessor\("hoveredSlot"\)\s+void .*?;\n', '', text)
+        text = re.sub(r'    @Invoker\("extractTooltip"\)\s+void .*?;\n', '', text)
+        text = text.replace('Set<Slot>', 'Set<net.minecraft.client.gui.components.inventory.SlotWidget>')
+    if name == 'StorageScreenBaseMixin':
+        text = text.replace('implements SophisticatedScreenAccess,', '''implements
+        com.salts_inventory_update.compat.sophisticated.client.StorageWidgets, SophisticatedScreenAccess,''')
+        text = text.replace('    @Shadow private Button sortButton;', '''    @Shadow private Slot hoveredSlot;
+    @Override public void salts$hover(Slot slot) { hoveredSlot = slot; }
+    @Invoker("slotWidget")
+    public abstract net.minecraft.client.gui.components.inventory.SlotWidget salts$widget(Slot slot);
+    @Shadow private Button sortButton;''')
+        text = text.replace('((AbstractContainerScreenAccessor) (Object) this).salts_inventory_update$setHoveredSlot(',
+                            'salts$hover(')
+    if name == 'SettingsScreenMixin':
+        # SettingsScreen now looks up its own hovered slot at the supplied pointer.
+        text = re.sub(r'        \(\(AbstractContainerScreenAccessor\) \(Object\) this\).*?;\n', '', text, flags=re.S)
+    if name == 'SophisticatedHostedScreenBridge':
+        text = (text.replace('Set<Slot> quickCraftSlots', 'var quickCraftSlots')
+                .replace('List<Slot> previousSlots', 'var previousSlots')
+                .replace('if (nativeSlot != null) quickCraftSlots.add(nativeSlot);',
+                         '''if (nativeSlot != null && screen instanceof StorageWidgets widgets) {
+                    var widget = widgets.salts$widget(nativeSlot);
+                    if (widget != null) quickCraftSlots.add(widget);
+                }''')
+                .replace('((AbstractContainerScreenAccessor) screen).salts_inventory_update$setHoveredSlot(slot);',
+                         'if (screen instanceof StorageWidgets widgets) widgets.salts$hover(slot);'))
     if name == 'SophisticatedHostedScreenDefinition':
         text = text.replace('text.visible &&', 'text.isVisible() &&')
     if name == 'LockedCardSlot':

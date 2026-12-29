@@ -1,7 +1,9 @@
 package siu.qa;
 
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.MenuScreens;
 import net.minecraft.client.gui.screens.TitleScreen;
+import net.minecraft.world.inventory.MenuType;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
@@ -14,7 +16,7 @@ public abstract class PatchMixin {
     @Unique private int siu$loadingTicks;
 
     @Inject(method = "tick", at = @At("TAIL"))
-    private void siu$observe(CallbackInfo callback) throws ClassNotFoundException {
+    private void siu$observe(CallbackInfo callback) throws ReflectiveOperationException {
         var client = Minecraft.getInstance();
         if (client.gui.overlay() == null && client.gui.screen() instanceof net.minecraft.client.gui.screens.AccessibilityOnboardingScreen onboarding) {
             onboarding.onClose();
@@ -47,6 +49,19 @@ public abstract class PatchMixin {
                 System.out.println("SIU_PATCH_LOADED " + name + " from " + linked.getProtectionDomain().getCodeSource().getLocation());
             }
         }
+        // A title screen alone doesn't tell us if frozen menu registries still dispatch to SIU.
+        var lookup = MenuScreens.class.getDeclaredMethod("getConstructor", MenuType.class);
+        lookup.setAccessible(true);
+        var nativeLookup = Class.forName("com.salts_inventory_update.client.InventoryDesktopScreen", false, loader)
+                .getMethod("nativeContainerConstructor", MenuType.class);
+        for (MenuType<?> menu : new MenuType<?>[]{MenuType.GENERIC_9x3, MenuType.CRAFTING}) {
+            var desktop = lookup.invoke(null, menu);
+            var original = nativeLookup.invoke(null, menu);
+            if (original == null || desktop == null || original == desktop
+                    || !desktop.getClass().getName().startsWith("com.salts_inventory_update."))
+                throw new IllegalStateException("Missing SIU or native constructor for " + menu);
+        }
+        System.out.println("SIU_PATCH_ROUTES chest and crafting");
         System.out.println("SIU_PATCH_READY " + net.minecraft.SharedConstants.getCurrentVersion().name());
         client.stop();
     }
