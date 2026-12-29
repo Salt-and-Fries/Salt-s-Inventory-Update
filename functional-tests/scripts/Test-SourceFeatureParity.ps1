@@ -532,7 +532,7 @@ Assert-Contains -Path $rootBuildScript -Text '"**/compat/emi/SaltsEmiClientPlugi
 Assert-Contains -Path $rootBuildScript -Text 'val includeEmiRuntime' -Label 'EMI development runtime is opt-in'
 Assert-Contains -Path $rootBuildScript -Text '"1.21.1" to "1.1.24+1.21.1"' -Label 'EMI dependency is pinned for 1.21.1'
 Assert-NotContains -Path $rootBuildScript -Text '"--mixin.config", "salts_inventory_update.mixins.json"' -Label 'development runs do not duplicate the loader-supplied mixin config'
-Assert-Contains -Path $settingsScript -Text 'id("dev.prism.settings") version "0.6.4"' -Label 'Prism settings plugin version is reproducibly pinned'
+Assert-Contains -Path $settingsScript -Text 'id("dev.prism.settings") version "0.7.1"' -Label 'Prism settings plugin version is reproducibly pinned'
 
 $sophisticatedTargets = @(
     @{ Version = '1.20.1'; Loader = 'forge'; Metadata = 'mods.toml'; OptionalMarker = 'mandatory = false' },
@@ -667,7 +667,9 @@ foreach ($browserTarget in $browserTargets.targets) {
     Assert-Matches -Path $rootBuildScript -Pattern ('(?s)val jeiVersions = mapOf\([^)]*' + $entry) -Label "$game $browserLoader compiles against its packaged JEI $pin"
 }
 Assert-Contains -Path $rootBuildScript -Text 'val jeiVersion = jeiVersions[minecraftVersion]' -Label 'JEI resolves the version selected for this game'
-Assert-Contains -Path $rootBuildScript -Text 'mezz.jei:jei-$minecraftVersion-$jeiLoader:$resolvedJeiVersion@jar' -Label 'JEI sidebar controllers use the loader implementation artifact'
+Assert-Contains -Path $rootBuildScript -Text 'val jeiGame = if (minecraftVersion == "26.4") "26.4.1" else minecraftVersion' -Label 'Only the dual-patch 26.4 build uses the 26.4.1 JEI coordinate'
+Assert-Contains -Path $rootBuildScript -Text 'dependencies.add(apiConfiguration, "mezz.jei:jei-$jeiGame-$jeiLoader:$resolvedJeiVersion@jar")' -Label 'JEI sidebar controllers use the loader implementation artifact'
+Assert-Count -Path $rootBuildScript -Text '"mezz.jei:jei-$jeiGame-$jeiLoader:$resolvedJeiVersion"' -Expected 2 -Label 'JEI Forge and standard development runtimes use the same game and loader as compilation'
 Assert-Matches -Path $legacyDesktopContainerSessions -Pattern '(?s)SessionSynchronizer synchronizer = new SessionSynchronizer\(player, session\).{0,400}DesktopSynchronizerOverride\.run\(\s*synchronizer,.{0,250}session\.menu\.setSynchronizer\(synchronizer\)' -Label '1.20.1 preserves the detached Salt synchronizer while Sophisticated initializes high-stack synchronization'
 Assert-Contains -Path $legacyDesktopContainerSessions -Text 'SessionSynchronizer implements ContainerSynchronizer, DesktopSessionSynchronizer' -Label '1.20.1 detached synchronizer carries the preservation marker consumed by Sophisticated mixins'
 Assert-Contains -Path (Join-Path $RepoRoot 'tools\verify-module-boundaries.py') -Text 'sophisticated.mixins' -Label 'release verification isolates Sophisticated mixins from core'
