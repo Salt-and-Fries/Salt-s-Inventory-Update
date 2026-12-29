@@ -12745,28 +12745,65 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
                     }
                 }
                 for (var tool : s.chrome.tools()) this.shelves.provider.render(tool, g, mx, my);
-                // Keep native headers clear. Reveal the fold button and resize edge on approach.
-                if (s.grip.has(mx, my) || this.shelves.resizing == s) {
+                if (s.vertical()) {
+                    this.renderShelfGrip(g, s, mx, my);
+                } else if (s.grip.has(mx, my) || this.shelves.resizing == s) {
                     var r = s.grip;
                     g.fill(r.x(), r.y(), r.right(), r.bottom(), 0x66FFFFFF);
                     var h = s.handle;
                     g.fill(h.x(), h.y(), h.right(), h.bottom(), h.has(mx, my) ? 0xFF777777 : 0xBB202020);
-                    int sign = s.edge == RecipeBrowserAccess.Edge.LEFT || s.edge == RecipeBrowserAccess.Edge.TOP ? 1 : -1;
+                    int sign = s.edge == RecipeBrowserAccess.Edge.TOP ? 1 : -1;
                     for (int i = -2; i <= 2; i++) {
-                        int step = sign * (Math.abs(i) - 1);
-                        int x = h.x() + h.width() / 2 + (s.vertical() ? step : i);
-                        int y = h.y() + h.height() / 2 + (s.vertical() ? i : step);
+                        int x = h.x() + h.width() / 2 + i;
+                        int y = h.y() + h.height() / 2 + sign * (Math.abs(i) - 1);
                         g.fill(x, y, x + 1, y + 1, 0xFFFFFFFF);
                     }
                 }
+            }
+            if (s.vertical()) {
+                this.renderShelfTab(g, s, mx, my);
                 continue;
             }
-            int dir = 1;
-            if (s.edge == RecipeBrowserAccess.Edge.RIGHT || s.edge == RecipeBrowserAccess.Edge.BOTTOM) dir = -dir;
-            this.shelfArrow(g, s.handle, s.vertical() ? dir : 0, s.vertical() ? 0 : dir, mx, my);
+            if (s.open) continue;
+            this.shelfArrow(g, s.handle, 0, s.edge == RecipeBrowserAccess.Edge.TOP ? 1 : -1, mx, my);
         }
         var ui = this.shelves;
         if (ui.search != null) this.renderJeiSearchBox(g, ui.search, access);
+    }
+
+    private void renderShelfGrip(GuiGraphicsExtractor g, RecipeShelves.Shelf shelf, int mx, int my) {
+        var r = shelf.grip;
+        boolean hot = r.has(mx, my) || this.shelves.resizing == shelf;
+        int cy = r.y() + r.height() / 2;
+        g.fill(r.x(), r.y(), r.right(), r.bottom(), hot ? 0x66FFFFFF : 0x20FFFFFF);
+        // A raised grip marks the middle, but the entire column can be dragged.
+        g.fill(r.x(), cy - 12, r.right(), cy + 12, 0xFF141414);
+        g.fill(r.x() + 1, cy - 11, r.right() - 1, cy + 11, hot ? 0xFF77778B : 0xFF505050);
+        for (int y = cy - 5; y <= cy + 5; y += 5) {
+            g.fill(r.x() + 1, y, r.right() - 1, y + 2, 0xFF242424);
+            g.fill(r.x() + 1, y - 1, r.right() - 1, y + 1, hot ? 0xFFFFFFFF : 0xFFEEEEEE);
+        }
+    }
+
+    private void renderShelfTab(GuiGraphicsExtractor g, RecipeShelves.Shelf shelf, int mx, int my) {
+        var tab = shelf.handle;
+        boolean left = shelf.edge == RecipeBrowserAccess.Edge.LEFT;
+        boolean hot = tab.has(mx, my);
+        // Keep the attached edge square and step the exposed corners by one pixel.
+        int x = tab.x(), y = tab.y(), right = tab.right(), bottom = tab.bottom();
+        int start = left ? x : x + 1, end = left ? right - 1 : right;
+        g.fill(start, y, end, bottom, 0xFF101010);
+        g.fill(x, y + 1, right, bottom - 1, 0xFF101010);
+        g.fill(start, y + 1, end, bottom - 1, hot ? 0xFF797995 : 0xFF494949);
+        g.fill(start, y + 1, end, y + 2, hot ? 0xFFDADAF1 : 0xFF939393);
+        g.fill(start, bottom - 2, end, bottom - 1, 0xFF292929);
+        int dir = left == shelf.open ? -1 : 1;
+        int cx = x + (tab.width() - 2) / 2, cy = y + tab.height() / 2;
+        for (int i = -4; i <= 4; i++) {
+            int px = cx + dir * (2 - Math.abs(i));
+            g.fill(px, cy + i, px + 2, cy + i + 1, 0xFF151515);
+            g.fill(px, cy + i - 1, px + 2, cy + i, hot ? 0xFFFFFFA0 : 0xFFFFFFFF);
+        }
     }
 
     private void shelfArrow(GuiGraphicsExtractor g, RecipeShelf.Box b, int dx, int dy, int mx, int my) {
@@ -12884,17 +12921,17 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
         this.shelves.tick();
         // Fixed screen-edge attachments (e.g. FTB Library) must remain usable when folded.
         if (this.jeiAccess().isAvailable()) {
-            int handleY = 4;
+            int handleY = RecipeShelves.TAB_Y;
             for (var w : this.windows) {
                 if (w.persistentHidden || w.companionHidden || w.builtinAttachments.isEmpty()) continue;
                 for (var r : this.apiExternalRegions(w)) {
-                    if (r.interactive() && !r.constrainsWindow() && w.x + r.x() < 19
-                        && w.x + r.x() + r.width() > 3 && w.y + r.y() < handleY + 16) {
+                    if (r.interactive() && !r.constrainsWindow() && w.x + r.x() < RecipeShelves.BUTTON
+                        && w.x + r.x() + r.width() > 0 && w.y + r.y() < handleY + RecipeShelves.BUTTON) {
                         handleY = Math.max(handleY, w.y + r.y() + r.height() + 2);
                     }
                 }
             }
-            this.shelves.leftHandleY(Math.min(handleY, this.desktopHeight() - 19));
+            this.shelves.leftHandleY(Math.min(handleY, this.desktopHeight() - RecipeShelves.BUTTON - 3));
         }
         if (this.shelves.active() || this.hasStandaloneWindow(WindowKind.JEI) && !this.hasPersistentHiddenStandaloneWindow(WindowKind.JEI)) {
             var access = this.jeiAccess();

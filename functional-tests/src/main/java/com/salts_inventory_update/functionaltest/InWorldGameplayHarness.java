@@ -42876,6 +42876,35 @@ public final class InWorldGameplayHarness {
         });
     }
 
+    private static void captureShelfControls(boolean open) {
+        String name = open ? "recipe-expanded" : "recipe-folded";
+        int width = mc.getWindow().getGuiScaledWidth();
+        for (String edge : List.of("LEFT", "RIGHT")) {
+            var side = shelf(edge);
+            var tab = field(side, "handle");
+            int x = number(tab, "x"), y = number(tab, "y");
+            int w = number(tab, "width"), h = number(tab, "height");
+            boolean left = edge.equals("LEFT");
+            int boundary = open ? (int)call(side, "extent") : 0;
+            check(name + "-tab-" + edge, x == (left ? boundary : width - boundary - w)
+                && w >= 14 && h >= 14 && y >= 0 && y <= 8
+                && call(shelfUi(), "at", x + w / 2.0, y + h / 2.0) == side);
+            int gripX = open ? number(field(side, "grip"), "x") : 0;
+            int gripY = open ? number(field(side, "grip"), "height") / 2 : 0;
+            CAPTURE_CHECKS.merge(name, path -> {
+                try {
+                    var image = javax.imageio.ImageIO.read(path.toFile());
+                    double scale = image.getWidth() / (double) width;
+                    assertTextPixels(image, scale, name + "-arrow-" + edge, x + 3, y + 3, w - 6, h - 6, true);
+                    if (open) assertTextPixels(image, scale, name + "-grip-" + edge, gripX, gripY - 10, 5, 20, true);
+                } catch (java.io.IOException failure) {
+                    throw new IllegalStateException("Cannot inspect shelf controls", failure);
+                }
+            }, Consumer::andThen);
+        }
+        capture(name);
+    }
+
     private static void shelfChecks() {
         add("recipe-both-shelves", () -> {
             var left = shelf("LEFT");
@@ -42884,6 +42913,14 @@ public final class InWorldGameplayHarness {
             var index = indexShelf();
             clickBox(field(index, "next"));
             check("recipe-next-page", number(index, "page") == 1);
+            // Keep the starting item anchored as a single gesture crosses multiple column boundaries.
+            var grip = field(index, "grip");
+            double x = number(grip, "x") + 2, y = number(grip, "height") / 2.0;
+            mouse("mouseClicked", x, y, left(), 0, 0);
+            mouse("mouseDragged", x - 18, y, left(), -18, 0);
+            mouse("mouseDragged", x, y, left(), 18, 0);
+            mouse("mouseReleased", x, y, left(), 0, 0);
+            check("recipe-resize-page-anchor", number(index, "page") == 1 && field(shelfUi(), "resizing") == null);
             clickBox(field(index, "prev"));
             check("recipe-prev-page", number(index, "page") == 0);
             int width = checkSearchFooter("initial");
@@ -42904,7 +42941,8 @@ public final class InWorldGameplayHarness {
             check("recipe-right-closed-alone", !shelfVisible() && (boolean)field(left, "open"));
             clickBox(field(left, "handle"));
             check("recipe-both-closed", !(boolean)call(shelfUi(), "active") && windowKind("INVENTORY") != null);
-        }, () -> true, () -> capture("recipe-folded"), 8);
+            hudPointerAt(320, 54);
+        }, () -> true, () -> captureShelfControls(false), 8);
         add("recipe-occlusion", () -> {
             var inventory = windowKind("INVENTORY");
             if ((boolean)field(inventory, "locked")) clickWindowControl(inventory, "LOCK");
@@ -42929,7 +42967,8 @@ public final class InWorldGameplayHarness {
             resizeShelf("RIGHT", 18);
             resizeShelf("LEFT", -18);
             checkSearchFooter("reopened");
-        }, InWorldGameplayHarness::shelfVisible, () -> capture("recipe-expanded"), 8);
+            hudPointerAt(320, 54);
+        }, InWorldGameplayHarness::shelfVisible, () -> captureShelfControls(true), 8);
     }
 
     private static void clickBrowserTab(Object window, int index) {

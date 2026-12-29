@@ -14,7 +14,7 @@ import org.jspecify.annotations.Nullable;
 
 /** Screen-space surfaces. None participates in window placement, pinning or z-order. */
 final class RecipeShelves {
-    static final int CELL = 18, GRIP = 5, BUTTON = 16;
+    static final int CELL = 18, GRIP = 5, BUTTON = 16, TAB_Y = 4;
     private static final int HUD_SPACE = 50;
 
     static final class Shelf implements RecipeShelf.Paging {
@@ -50,8 +50,7 @@ final class RecipeShelves {
             int index = indexAt(x, y);
             return index < 0 ? provider.panelEntry(edge, x, y) : entries.get(index);
         }
-        void layout(Box bounds, RecipeShelf provider, boolean catalog) {
-            int anchor = cols == 0 ? 0 : page * capacity();
+        void layout(Box bounds, RecipeShelf provider, boolean catalog, int anchor) {
             body = bounds;
             grip = switch (edge) {
                 case LEFT -> new Box(body.right() - GRIP, 0, GRIP, body.height());
@@ -59,8 +58,7 @@ final class RecipeShelves {
                 case TOP -> new Box(body.x(), body.bottom() - GRIP, body.width(), GRIP);
                 case BOTTOM -> new Box(body.x(), body.y(), body.width(), GRIP);
             };
-            handle = vertical() ? new Box(grip.x(), 2, GRIP, 20)
-                : new Box(grip.x() + grip.width() / 2 - 10, grip.y(), 20, GRIP);
+            if (!vertical()) handle = new Box(grip.x() + grip.width() / 2 - 10, grip.y(), 20, GRIP);
             var area = new Box(body.x() + (edge == Edge.RIGHT ? GRIP : 0), body.y() + (edge == Edge.BOTTOM ? GRIP : 0),
                 body.width() - (vertical() ? GRIP : 0), body.height() - (vertical() ? 0 : GRIP));
             this.provider = provider;
@@ -80,10 +78,11 @@ final class RecipeShelves {
     final EnumMap<Edge, Shelf> byEdge = new EnumMap<>(Edge.class);
     private RecipeBrowserAccess owner;
     private RecipeBrowserAccess.Shelves config;
-    private int width, height, leftY = 4;
+    private int width, height, leftY = TAB_Y;
     private String filter;
     private int refreshTicks;
     private double grab;
+    private int resizeAnchor;
     Shelf resizing;
     Box search;
     boolean editing, suspended;
@@ -120,6 +119,7 @@ final class RecipeShelves {
         }
         search = null;
         if (provider != null) provider.reset();
+        if (width > 0) layout(width, height); // Closing by hotkey also returns the tabs to the screen edges.
     }
     private String stateKey() { return "local:recipe-shelves:" + owner.source().id(); }
 
@@ -208,7 +208,7 @@ final class RecipeShelves {
         if (leftY == y) return;
         leftY = y;
         Shelf left = byEdge.get(Edge.LEFT);
-        if (!left.open && left.handle != null) left.handle = new Box(3, leftY, BUTTON, BUTTON);
+        if (!left.open && left.handle != null) left.handle = new Box(0, leftY, BUTTON, BUTTON);
     }
     void tick() {
         // Asynchronous filter results and native favorites can change without a keystroke.
@@ -256,6 +256,7 @@ final class RecipeShelves {
     }
     void beginResize(Shelf s, double x, double y) {
         resizing = s;
+        resizeAnchor = s.page * s.capacity();
         grab = pointerSize(s, x, y) - s.extent();
     }
     private double pointerSize(Shelf s, double x, double y) {
@@ -289,8 +290,9 @@ final class RecipeShelves {
         search = null;
         for (Shelf s : byEdge.values()) {
             s.handle = switch (s.edge) {
-                case LEFT -> new Box(3, s.open ? 4 : leftY, BUTTON, BUTTON);
-                case RIGHT -> new Box(w - 19, 4, BUTTON, BUTTON);
+                // Outside the shelf, so the toggle never shares a hit target with paging or resizing.
+                case LEFT -> new Box(left, s.open ? TAB_Y : leftY, BUTTON, BUTTON);
+                case RIGHT -> new Box(w - right - BUTTON, TAB_Y, BUTTON, BUTTON);
                 case TOP -> new Box(center - 8, 3, BUTTON, BUTTON);
                 case BOTTOM -> new Box(center - 8, h - HUD_SPACE - (bottom > 0 ? bottom - 8 : 19), BUTTON, BUTTON);
             };
@@ -298,10 +300,11 @@ final class RecipeShelves {
             Box body = switch (s.edge) {
                 case LEFT -> new Box(0, 0, left, h);
                 case RIGHT -> new Box(w - right, 0, right, h);
-                case TOP -> new Box(left, 0, middle, top);
+                case TOP -> new Box(left + BUTTON, 0, middle - 2 * BUTTON, top);
                 case BOTTOM -> new Box(left, h - HUD_SPACE - bottom, middle, bottom);
             };
-            s.layout(body, provider, s == index());
+            // Anchor the gesture to its original item across all intermediate column counts.
+            s.layout(body, provider, s == index(), s == resizing ? resizeAnchor : s.page * s.capacity());
             if (s.edge == Edge.RIGHT) search = s.chrome.search();
         }
     }
