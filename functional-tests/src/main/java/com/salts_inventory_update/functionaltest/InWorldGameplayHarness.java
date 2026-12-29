@@ -42860,9 +42860,13 @@ public final class InWorldGameplayHarness {
                 throw new IllegalStateException("Cannot create shelf resource pack", e);
             }
         }, () -> taskDone() && overlay() == null, () -> {}, 10);
-        addShelfCapture("recipe-shelf-pack", () -> {
+        // Opening a screen releases the captured mouse. SDL can deliver the resulting
+        // recenter event on the next frame, before the player's first movement.
+        addShelfCapture("recipe-shelf-pack-open-browser", () -> {
             InventoryDesktopScreen.openOrToggleInventory(mc);
             InventoryDesktopScreen.openOrToggleJei(mc);
+        }, InWorldGameplayHarness::shelfVisible, () -> {}, 6);
+        addShelfCapture("recipe-shelf-pack", () -> {
             var tab = field(shelf("LEFT"), "handle");
             hudPointerAt(number(tab, "x") + 8, number(tab, "y") + 8);
         }, InWorldGameplayHarness::shelfVisible, () -> captureShelfPack(false), 10);
