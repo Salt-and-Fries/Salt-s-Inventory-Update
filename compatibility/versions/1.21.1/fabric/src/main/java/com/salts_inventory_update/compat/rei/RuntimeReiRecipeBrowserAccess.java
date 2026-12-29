@@ -109,6 +109,17 @@ final class RuntimeReiRecipeBrowserAccess implements RecipeBrowserAccess {
     }
 
     @Override
+    public Shelves shelves() {
+        ConfigObject config = ConfigObject.getInstance();
+        boolean left = config.isLeftHandSidePanel();
+        Edge favorites = left ? Edge.RIGHT : Edge.LEFT;
+        var search = config.getSearchFieldLocation();
+        return new Shelves(left ? Edge.LEFT : Edge.RIGHT, favorites, favorites,
+            search == me.shedaniel.rei.api.client.gui.config.SearchFieldLocation.CENTER,
+            search == me.shedaniel.rei.api.client.gui.config.SearchFieldLocation.TOP_SIDE);
+    }
+
+    @Override
     public String filterText() {
         return this.filterText;
     }

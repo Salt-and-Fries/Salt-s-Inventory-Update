@@ -21423,6 +21423,20 @@ public final class InWorldGameplayHarness {
 
     private static double[] catalogSampleOrigin(java.util.function.Predicate<
             com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserEntry> matches) {
+        if (shelfVersion()) {
+            Object s = indexShelf();
+            int columns = number(s, "cols"), capacity = (int)call(s, "capacity");
+            int first = number(s, "page") * capacity;
+            var entries = (List<?>)field(s, "entries");
+            for (int i = 0; i < capacity && first + i < entries.size(); i++) {
+                var candidate = (com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserEntry)entries.get(first+i);
+                if (!matches.test(candidate)) continue;
+                double x = number(s,"gridX") + i % columns * 18 + 9;
+                double y = number(s,"gridY") + i / columns * 18 + 9;
+                if (call(s, "entryAt", x, y) == candidate) return new double[]{x,y};
+            }
+            return null;
+        }
         Object browser = windowKind("JEI");
         int columns = number(InventoryDesktopScreen.class, "JEI_GRID_COLUMNS");
         int rows = number(InventoryDesktopScreen.class, "JEI_GRID_ROWS");
@@ -42672,7 +42686,79 @@ public final class InWorldGameplayHarness {
         }
         return true;
     }
+    private static boolean shelfVersion() { return "1.21.1".equals(VersionInfo.MINECRAFT_VERSION); }
+    private static Object shelfUi() { return field(screen(), "shelves"); }
+    private static Object indexShelf() { return call(shelfUi(), "index"); }
+    private static Object shelf(String edge) {
+        for (var entry : ((Map<?, ?>) field(shelfUi(), "byEdge")).entrySet()) {
+            if (entry.getKey().toString().equals(edge)) return entry.getValue();
+        }
+        throw new IllegalStateException("Missing " + edge + " shelf");
+    }
+    private static boolean shelfVisible() {
+        return screen() != null && (boolean)field(indexShelf(), "open");
+    }
+    private static Object shelfTab(Object shelf) {
+        return ((List<?>)field(shelf, "tabs")).get(number(shelf, "selected"));
+    }
+    private static void clickBox(Object box) {
+        clickAt(number(box,"x") + number(box,"width") / 2.0, number(box,"y") + number(box,"height") / 2.0);
+    }
+    private static void resizeShelf(String edge, int dx) {
+        var shelf = shelf(edge);
+        int before = (int)call(shelf, "extent");
+        var grip = field(shelf, "grip");
+        double x = number(grip,"x") + 2, y = number(grip,"height") / 2.0;
+        mouse("mouseClicked", x, y, left(), 0, 0);
+        mouse("mouseDragged", x + dx, y, left(), dx, 0);
+        mouse("mouseReleased", x + dx, y, left(), 0, 0);
+        check("recipe-resize-" + edge + "-" + dx, (int)call(shelf, "extent") == before + (edge.equals("LEFT") ? dx : -dx));
+    }
+    private static void shelfChecks() {
+        add("recipe-both-shelves", () -> {
+            var left = shelf("LEFT");
+            clickBox(field(left, "handle"));
+            check("recipe-independent-open", (boolean)field(left, "open") && shelfVisible());
+            var index = indexShelf();
+            clickBox(field(index, "next"));
+            check("recipe-next-page", number(index, "page") == 1);
+            clickBox(field(index, "prev"));
+            check("recipe-prev-page", number(index, "page") == 0);
+            resizeShelf("RIGHT", -18);
+            resizeShelf("LEFT", 18);
+        }, () -> true, () -> capture("recipe-both-shelves"), 8);
+        add("recipe-collapse", () -> {
+            var left = shelf("LEFT");
+            var right = shelf("RIGHT");
+            clickBox(field(right, "handle"));
+            check("recipe-right-closed-alone", !shelfVisible() && (boolean)field(left, "open"));
+            clickBox(field(left, "handle"));
+            check("recipe-both-closed", !(boolean)call(shelfUi(), "active") && windowKind("INVENTORY") != null);
+        }, () -> true, () -> capture("recipe-folded"), 8);
+        add("recipe-reopen", () -> {
+            clickBox(field(shelf("RIGHT"), "handle"));
+            clickBox(field(shelf("LEFT"), "handle"));
+            resizeShelf("RIGHT", 18);
+            resizeShelf("LEFT", -18);
+        }, InWorldGameplayHarness::shelfVisible, () -> capture("recipe-expanded"), 8);
+    }
+
     private static void clickBrowserTab(Object window, int index) {
+        if (shelfVersion()) {
+            var tab = com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserBridge.access().tabs().get(index);
+            for (var shelf : ((Map<?, ?>)field(shelfUi(), "byEdge")).values()) {
+                var tabs = (List<?>)field(shelf, "tabs");
+                for (int i = 0; i < tabs.size(); i++) {
+                    if (!tab.uid().equals(call(tabs.get(i), "uid"))) continue;
+                    if (!(boolean)field(shelf, "open")) clickBox(field(shelf, "handle"));
+                    var row = field(shelf, "tabRow");
+                    int slot = i - number(shelf, "tabStart");
+                    clickAt(number(row,"x") + 9 + slot * 18, number(row,"y") + 9);
+                    return;
+                }
+            }
+            throw new IllegalStateException("No shelf for " + tab.uid());
+        }
         int size = number(InventoryDesktopScreen.class, "JEI_RECIPE_TAB_SIZE");
         int step = size + number(InventoryDesktopScreen.class, "JEI_RECIPE_TAB_GAP");
         int x = (int) call(screen(), "jeiRecipeTopTabsX", window) + index * step + size / 2;
@@ -42682,30 +42768,34 @@ public final class InWorldGameplayHarness {
 
     private static void addRecipeBrowser(){
         addInstructionsChecks();
-        add("recipe-browser-open",()->{closeWindows();InventoryDesktopScreen.openOrToggleJei(mc);},
-            ()->windowKind("JEI")!=null,()->{
+        add("recipe-browser-open",()->{
+                closeWindows();
+                if (shelfVersion()) InventoryDesktopScreen.openOrToggleInventory(mc);
+                InventoryDesktopScreen.openOrToggleJei(mc);
+            }, ()->shelfVersion() ? shelfVisible() : windowKind("JEI")!=null,()->{
                 var access=com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserBridge.access();
                 check("recipe-provider-available",access.isAvailable());record("recipe-provider","PASS",access.source().id());access.setFilterText("");
                 String expected=SCENARIO.equals("browser-rei")?"roughlyenoughitems":SCENARIO.substring("browser-".length());
                 check("requested-provider-active",expected.equals(access.source().id()));
             },15);
+        if (shelfVersion()) shelfChecks();
         add("recipe-browser-item-tab",()->{
             var access=com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserBridge.access();var tabs=access.tabs();Object w=windowKind("JEI");
             int index=-1;for(int i=0;i<tabs.size();i++)if(tabs.get(i).uid().toLowerCase(Locale.ROOT).contains("item")&&tabs.get(i).kind()==com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserTabKind.INGREDIENTS){index=i;break;}
             if(index<0)throw new IllegalStateException("Item ingredient tab not found: "+tabs);
             clickBrowserTab(w, index);
-            check("item-tab-selected",field(w,"jeiSelectedTabUid").equals(tabs.get(index).uid()));
+            check("item-tab-selected", (shelfVersion() ? call(shelfTab(indexShelf()),"uid") : field(w,"jeiSelectedTabUid")).equals(tabs.get(index).uid()));
         },()->true,()->{
                 var access=com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserBridge.access();capture("recipe-browser");
                 access.setFilterText("crafting table");
             },8);
         add("recipe-browser-search",()->{},()->true,()->{
             var access=com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserBridge.access();
-            var selected=access.tabs().stream().filter(t->t.uid().equals(field(windowKind("JEI"),"jeiSelectedTabUid"))).findFirst().orElseThrow();
+            var selected=access.tabs().stream().filter(t->t.uid().equals(shelfVersion() ? call(shelfTab(indexShelf()), "uid") : field(windowKind("JEI"),"jeiSelectedTabUid"))).findFirst().orElseThrow();
             check("recipe-search-nonempty",!access.filteredEntries(selected).isEmpty());capture("recipe-search");
             var entry=access.entryForItemStack(new ItemStack(Items.CRAFTING_TABLE));
             check("recipe-entry-present",entry!=null);
-            if (SCENARIO.equals("browser-jei")) {
+            if (shelfVersion() || SCENARIO.equals("browser-jei")) {
                 double[] cell = catalogSampleOrigin(Items.CRAFTING_TABLE);
                 if (cell == null) throw new IllegalStateException("Filtered crafting table has no visible hit");
                 clickAt(cell[0], cell[1]);
@@ -42812,9 +42902,10 @@ public final class InWorldGameplayHarness {
             InventoryDesktopScreen.openOrToggleJei(mc);
             var access=com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserBridge.access();
             access.setFilterText("");
-            Object window=windowKind("JEI");
+            Object window=shelfVersion() ? call(screen(), "showJeiWindowForLookup") : windowKind("JEI");
             call(screen(),"enterJeiRecipeView",window,access.entryForItemStack(new ItemStack(Items.CRAFTING_TABLE)),
                 com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserMode.RECIPES);
+            if (shelfVersion()) clickBox(field(indexShelf(), "handle"));
             moveQaWindow(window,Math.max(8,number(screen(),"width")-number(window,"width")-8),20);
         }, () -> windowKind("JEI")!=null, () -> capture("recipe-transfer-ready"),12);
         add("recipe-transfer-click", () -> recipeTransferButton("provider-transfer-plan-present"), () -> currentSession().menu().getSlot(0).getItem().is(Items.CRAFTING_TABLE) && DesktopContainerClient.canDispatchOptimisticMutationNow(), () -> {

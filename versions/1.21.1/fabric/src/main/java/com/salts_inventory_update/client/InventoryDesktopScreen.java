@@ -380,13 +380,6 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
     private static final int JEI_WINDOW_WIDTH = 214;
     private static final int JEI_WINDOW_HEIGHT = 198;
     private static final int JEI_SEARCH_HEIGHT = 12;
-    private static final int JEI_SEARCH_GAP = 5;
-    private static final int JEI_GRID_COLUMNS = 10;
-    private static final int JEI_GRID_ROWS = 8;
-    private static final int JEI_GRID_Y = JEI_SEARCH_HEIGHT + JEI_SEARCH_GAP;
-    private static final int JEI_SCROLLBAR_GAP = 3;
-    private static final int JEI_SCROLLBAR_BACKGROUND_HEIGHT = JEI_GRID_ROWS * SLOT_SIZE;
-    private static final int JEI_SCROLLBAR_TRACK_HEIGHT = JEI_SCROLLBAR_BACKGROUND_HEIGHT - SCROLLBAR_INSET * 2 - SCROLLBAR_THUMB_HEIGHT;
     private static final Component JEI_TITLE = Component.literal("Recipe Browser");
     private static final int JEI_RECIPE_MIN_HEIGHT = 176;
     private static final int JEI_RECIPE_BORDER_PADDING = 6;
@@ -407,9 +400,6 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
     private static final int JEI_RECIPE_OPTION_TAB_OVERLAP = 6;
     private static final int JEI_RECIPE_OPTION_TAB_WIDTH = JEI_RECIPE_OPTION_BUTTON_BORDER * 2 + JEI_RECIPE_OPTION_TAB_PADDING * 2 + JEI_RECIPE_OPTION_BUTTON_SIZE;
     private static final int JEI_RECIPE_OPTION_TAB_HEIGHT = JEI_RECIPE_OPTION_BUTTON_BORDER * 2 + JEI_RECIPE_OPTION_TAB_PADDING * 2 + JEI_RECIPE_OPTION_BUTTON_SIZE * 2;
-    private static final int JEI_DEFAULT_TAB_BUTTON_SIZE = 13;
-    private static final int JEI_DEFAULT_TAB_BUTTON_ICON_SIZE = 9;
-    private static final int JEI_DEFAULT_TAB_BUTTON_GAP = 4;
     private static final int JEI_RECIPE_TOP_TAB_FRAME_OVERLAP = 5;
     private static final int JEI_RECIPE_TOP_TAB_Y_OFFSET = -2;
     private static final int JEI_RECIPE_LIST_TOP_PADDING = 6;
@@ -943,7 +933,8 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
     private long hoveredControlTooltipStartedMs;
     private @Nullable InventoryWindow editingAnvilWindow;
     private @Nullable InventoryWindow editingCreativeSearchWindow;
-    private @Nullable InventoryWindow editingJeiSearchWindow;
+    private final RecipeShelves shelves = new RecipeShelves();
+    private final DesktopTextBoxState shelfSearch = new DesktopTextBoxState();
     private @Nullable RecipeBrowserAccess searchOverlayOwner;
     private @Nullable RecipeBrowserSearchOverlay searchOverlay;
     private final RecipeOptionPin<GuiGraphicsExtractor> recipePin = new RecipeOptionPin<>();
@@ -972,7 +963,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
     private @Nullable RecipeButton pressedRecipeButton;
     private @Nullable InventoryWindow draggingRecipeBrowserViewWindow;
     private @Nullable RecipeBrowserEntry pressedRecipeBrowserViewEntry;
-    private @Nullable NativeIngredientDrag<InventoryWindow> ingredientDrag;
+    private @Nullable NativeIngredientDrag<RecipeShelves.Shelf> ingredientDrag;
     private double recipeBrowserViewPressX;
     private double recipeBrowserViewPressY;
     private boolean recipeBrowserViewDragged;
@@ -1282,14 +1273,12 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
             @Override public boolean charTyped(int codepoint, int modifiers) { return contextualTypeCodepoint(codepoint, modifiers); }
             @Override public boolean textInputActive(UUID id) {
                 InventoryWindow window = find(id);
-                return interactive(window) && (window == activeCreativeSearchWindow() || window == activeJeiSearchWindow()
+                return interactive(window) && (window == activeCreativeSearchWindow()
                     || window == activeAnvilEditWindow() || window == apiKeyboardFocusWindow && apiWantsTextInput());
             }
             @Override public List<DesktopWindowBounds> textInputBounds(UUID id) {
                 InventoryWindow window=find(id);
                 if(!interactive(window)) return List.of();
-                if(window.kind==WindowKind.JEI && window.jeiMode==RecipeBrowserMode.INGREDIENTS)
-                    return List.of(new DesktopWindowBounds(jeiSearchX(window),jeiSearchY(window),jeiSearchWidth(window),JEI_SEARCH_HEIGHT));
                 if(window.kind==WindowKind.CREATIVE && creativeSearchRect(window)!=null) {
                     var rect=creativeSearchRect(window);return List.of(new DesktopWindowBounds(rect.x(),rect.y(),rect.width(),rect.height()));
                 }
@@ -2723,13 +2712,16 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
             DesktopDebug.trace("client request H recipe browser ignored desktop={} reason=unavailable", screen.desktopId);
             return;
         }
-        if (screen.restorePersistentWindowsForStandalone(WindowKind.JEI)) {
-            screen.showIfNeeded(minecraft);
-            return;
+        screen.restorePersistentWindows();
+        if (!screen.prepareShelves()) return;
+        if (minecraft.screen == screen && (screen.shelves.active() || screen.hasStandaloneWindow(WindowKind.JEI))) {
+            screen.shelves.close();
+            screen.removeStandaloneWindow(WindowKind.JEI, "browser-toggle");
+            screen.closeIfEmpty();
+        } else {
+            if (!screen.shelves.index().open) screen.shelves.toggle(screen.shelves.index());
+            screen.hotbarOnly = false;
         }
-
-        DesktopDebug.log("client request H recipe browser desktop={} active={}", screen.desktopId, minecraft.screen == screen);
-        screen.toggleWindow(WindowKind.JEI);
         screen.showIfNeeded(minecraft);
     }
 
@@ -3073,7 +3065,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
             this.resizingWindow = null;
             this.editingAnvilWindow = null;
             this.editingCreativeSearchWindow = null;
-            this.editingJeiSearchWindow = null;
+            this.shelves.resetPointer();
             this.scrollingCreativeWindow = null;
             this.scrollingJeiWindow = null;
             this.clearJeiRecipeLayoutDrag();
@@ -3103,7 +3095,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
 
     public boolean isTextInputActive() {
         return this.activeCreativeSearchWindow() != null
-            || this.activeJeiSearchWindow() != null
+            || this.shelves.editing
             || this.activeAnvilEditWindow() != null
             || this.apiModalWindow() != null
             || this.apiWantsTextInput();
@@ -3258,8 +3250,11 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
         GuiGraphicsExtractor graphics = GuiGraphicsExtractor.wrap(rawGraphics);
         this.recipePin.beginFrame();
         if (this.cameraControl || !this.sharedCarried.isEmpty() || this.apiModalWindow() != null) this.recipePin.clear();
-        int uiMouseX = this.cameraControl ? Integer.MIN_VALUE : mouseX;
-        int uiMouseY = this.cameraControl ? Integer.MIN_VALUE : mouseY;
+        boolean showShelves = this.apiModalWindow() == null && this.prepareShelves();
+        boolean overShelf = showShelves && this.shelves.covers(mouseX, mouseY);
+        if (overShelf) this.recipePin.clear();
+        int uiMouseX = this.cameraControl || overShelf ? Integer.MIN_VALUE : mouseX;
+        int uiMouseY = this.cameraControl || overShelf ? Integer.MIN_VALUE : mouseY;
         // Detached hotbar and offhand slots sit behind desktop windows.
         if (!this.usesInventoryWindowHotbar()) {
             this.renderDesktopHotbarAffordances(graphics, uiMouseX, uiMouseY);
@@ -3283,6 +3278,11 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
 
         graphics.nextStratum();
         this.renderControlPopup(graphics, uiMouseX, uiMouseY);
+        if (showShelves) {
+            graphics.nextStratum();
+            this.renderShelves(graphics, this.cameraControl ? -1 : mouseX, this.cameraControl ? -1 : mouseY);
+            graphics.nextStratum();
+        }
         if (this.itemSelectionKey != null) {
             SlotHit hovered = this.cameraControl ? null : this.slotAt(mouseX, mouseY);
             if (hovered == null || !this.itemSelectionKey.equals(SlotKey.of(hovered))) this.clearItemSelection();
@@ -3290,7 +3290,8 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
         if (!this.cameraControl && !this.renderIngredientDrag(graphics, mouseX, mouseY)) {
             DragCarriedPreview carriedPreview = this.dragCarriedPreview();
             renderCarried(graphics, carriedPreview.stack(), mouseX, mouseY, this.minecraft, carriedPreview.countText());
-            this.extractHoveredTooltip(graphics, mouseX, mouseY);
+            if (overShelf) this.shelfTooltip(graphics, mouseX, mouseY);
+            else this.extractHoveredTooltip(graphics, mouseX, mouseY);
         } else {
             this.clearControlTooltipHover();
         }
@@ -3389,8 +3390,6 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
         if (inputPreview != null) inputPreview.begin();
         try {
         this.enforceApiModal();
-        if (this.dismissApiOutsidePress(event.x(), event.y())) return true;
-        if (this.apiModalWindow() == null && this.recipePin.press(event.button(), event.x(), event.y())) return true;
         DesktopDebug.trace(
             "client mouse down desktop={} button={} double={} x={} y={} carried={} hotbarOnly={} windows={} hover={}",
             this.desktopId,
@@ -3423,6 +3422,9 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
             }
         }
 
+        if (this.pressShelf(event)) return true;
+        if (this.dismissApiOutsidePress(event.x(), event.y())) return true;
+        if (this.apiModalWindow() == null && this.recipePin.press(event.button(), event.x(), event.y())) return true;
         if (!this.isContainerMouseButton(event)) {
             // Rebound shortcuts can use auxiliary buttons that have no vanilla slot gesture.
             if (this.popupControlAt(event.x(), event.y()) != null) return false;
@@ -3541,8 +3543,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
 
             boolean creativeTitleWidgetClick = window.kind == WindowKind.CREATIVE
                 && (this.creativeSearchBoxContains(window, event.x(), event.y()) || this.creativeTabPageButtonAt(window, event.x(), event.y()) != null);
-            boolean jeiTitleWidgetClick = window.kind == WindowKind.JEI && this.jeiDefaultTabButtonContains(window, event.x(), event.y());
-            if (!this.externallyPresented() && !window.locked && this.apiOptions(window).movable() && window.isTopBar(event.x(), event.y()) && canStartFallbackTitleDrag(window.apiSurface.hitRole(window.x, window.y, window.width, window.height, event.x(), event.y()), window.slotAt(this, event.x(), event.y()) != null) && !creativeTitleWidgetClick && !jeiTitleWidgetClick) {
+            if (!this.externallyPresented() && !window.locked && this.apiOptions(window).movable() && window.isTopBar(event.x(), event.y()) && canStartFallbackTitleDrag(window.apiSurface.hitRole(window.x, window.y, window.width, window.height, event.x(), event.y()), window.slotAt(this, event.x(), event.y()) != null) && !creativeTitleWidgetClick) {
                 this.movingWindow = window;
                 this.resizingWindow = null;
                 this.scrollingJeiWindow = null;
@@ -3567,7 +3568,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
             }
 
             if (window.kind == WindowKind.JEI) {
-                return this.jeiMouseClicked(window, event, doubleClick);
+                return this.jeiRecipeMouseClicked(window, event, doubleClick);
             }
 
             if (window.kind == WindowKind.RECIPE_BROWSER_VIEW) {
@@ -3722,6 +3723,10 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
         this.enforceApiModal();
         if (this.recipePin.drag(event.button(), event.y())) return true;
         if (event.button() == GLFW.GLFW_MOUSE_BUTTON_LEFT && this.updateIngredientDrag(event.x(), event.y(), false)) return true;
+        if (this.shelves.pressed == event.button()) {
+            this.shelves.drag(event.x(), event.y());
+            return true;
+        }
         if (this.cameraControl) {
             return true;
         }
@@ -3853,6 +3858,12 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
         // Release the world action even if a UI control consumes the mouse-up.
         if (event.button() == org.lwjgl.glfw.GLFW.GLFW_MOUSE_BUTTON_RIGHT) this.stopWorldUse();
         this.enforceApiModal();
+        if (this.shelves.pressed == event.button()) {
+            this.shelves.pressed = -1;
+            this.shelves.resizing = null;
+            if (event.button() == 0) this.updateIngredientDrag(event.x(), event.y(), true);
+            return true;
+        }
         if (this.recipePin.captured(event.button())) {
             var choice = this.recipePin.release(event.x(), event.y());
             if (choice != null && this.apiModalWindow() == null) {
@@ -5373,6 +5384,17 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
             return true;
         }
 
+        if (this.apiModalWindow() == null && this.shelves.covers(x, y)) {
+            var shelf = this.shelves.at(x, y);
+            if (shelf != null && shelf.open && scrollY != 0) {
+                int delta = scrollY < 0 ? 1 : -1;
+                if (shelf.tabRow.has(x, y)) {
+                    shelf.select(Math.floorMod(shelf.selected + delta, shelf.tabs.size()));
+                    this.shelves.refresh();
+                } else shelf.step(delta);
+            }
+            return true;
+        }
         if (this.apiModalWindow() == null && this.recipePin.scroll(x, y, scrollY)) return true;
         boolean itemScroll = ItemSelections.active() || ItemVariants.active();
         SlotHit hoveredSlot = itemScroll || !this.sessions.isEmpty() ? this.slotAt(x, y) : null;
@@ -5402,12 +5424,6 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
 
         if (window != null && window.kind == WindowKind.CREATIVE && this.creativeGridContains(window, x, y)) {
             if (this.scrollCreativeWindow(window, scrollY)) {
-                return true;
-            }
-        }
-
-        if (window != null && window.kind == WindowKind.JEI && this.jeiListScrollAreaContains(window, x, y)) {
-            if (this.scrollJeiWindow(window, scrollY)) {
                 return true;
             }
         }
@@ -5493,6 +5509,10 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
                 }
             }
         }
+        if (!this.cameraControl && this.apiModalWindow() == null && this.shelves.editing) {
+            this.handleJeiSearchKey(event);
+            return true;
+        }
         if (this.apiKeyPressed(event)) return true;
         InventoryWindow modal = this.apiModalWindow();
         if (modal != null) {
@@ -5524,6 +5544,11 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
             return true;
         }
 
+        if (event.key() == GLFW.GLFW_KEY_F && this.isControlHeld() && !this.cameraControl
+            && !this.isTextInputActive() && this.prepareShelves()) {
+            this.focusShelfSearch();
+            return true;
+        }
         if (this.handleRecipeBookKey(event)) {
             return true;
         }
@@ -5541,10 +5566,6 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
         }
 
         if (this.handleCreativeSearchKey(event)) {
-            return true;
-        }
-
-        if (this.handleJeiSearchKey(event)) {
             return true;
         }
 
@@ -5688,15 +5709,14 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
         double mouseX = this.scaledMouseX();
         double mouseY = this.scaledMouseY();
 
+        if (this.shelves.covers(mouseX, mouseY)) {
+            var shelf = this.shelves.at(mouseX, mouseY);
+            return shelf != null && shelf.open ? shelf.entryAt(mouseX, mouseY) : null;
+        }
         if (this.recipePin.contains(mouseX, mouseY)) return this.recipePin.ingredient(mouseX, mouseY);
         RecipeBrowserEntry expandedViewEntry = this.recipeBrowserViewEntryAt(mouseX, mouseY);
         if (expandedViewEntry != null) {
             return expandedViewEntry;
-        }
-
-        JeiEntryHit jeiEntryHit = this.jeiEntryAt(mouseX, mouseY);
-        if (jeiEntryHit != null) {
-            return jeiEntryHit.entry();
         }
 
         RecipeBrowserEntry recipeEntry = this.hoveredRecipeBrowserRecipe(access, mouseX, mouseY);
@@ -5960,6 +5980,12 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
 
     public boolean charTyped(CharacterEvent event) {
         this.enforceApiModal();
+        if (this.shelves.editing && this.apiModalWindow() == null) {
+            this.shelfSearch.text(this.jeiAccess().filterText());
+            var result = DesktopWidgets.editTextBoxChar(this.shelfSearch, event);
+            if (result.changed()) this.setJeiSearchText(this.shelfSearch.text());
+            return true;
+        }
         if (this.apiCharTyped(event)) return true;
         if (this.apiModalWindow() != null || this.apiWantsTextInput()) return true;
         if (this.isLinkModeActive()) {
@@ -5980,18 +6006,6 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
                 creativeWindow.creativeSearch = searchBox.text();
                 creativeWindow.creativeScrollRow = 0;
                 this.rememberCreativeWindow(creativeWindow);
-            }
-            return result.consumed();
-        }
-
-        InventoryWindow jeiWindow = this.activeJeiSearchWindow();
-        if (jeiWindow != null) {
-            DesktopTextBoxState searchBox = jeiWindow.jeiSearchBox;
-            searchBox.text(this.jeiAccess().filterText());
-            searchBox.focused(true);
-            DesktopWidgets.TextEditResult result = DesktopWidgets.editTextBoxChar(searchBox, event);
-            if (result.changed()) {
-                this.setJeiSearchText(jeiWindow, searchBox.text());
             }
             return result.consumed();
         }
@@ -6192,8 +6206,8 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
                 JEI_WINDOW_WIDTH,
                 JEI_WINDOW_HEIGHT
             );
-            this.placeOrRestoreWindow(window, WindowPlacement.TOP_RIGHT);
-            this.initializeJeiWindow(window);
+            this.placeWindow(window, WindowPlacement.CENTER);
+            window.allowRecipePlacement = false;
         } else if (kind == WindowKind.INSTRUCTIONS) {
             window = new InventoryWindow(
                 kind,
@@ -6916,9 +6930,6 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
     @SuppressWarnings({"rawtypes", "unchecked"})
     private void apiLoadLocalState(InventoryWindow window, CompoundTag tag) {
         if (window.apiClosedDelivered || window.apiDisposed) return;
-        if (window.kind == WindowKind.JEI) {
-            window.jeiDefaultTabUid = tag.contains("jeiDefaultTab") ? tag.getString("jeiDefaultTab") : "";
-        }
         if (window.apiDefinition == null) {
             return;
         }
@@ -6947,9 +6958,6 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
     private CompoundTag apiSaveLocalState(InventoryWindow window) {
         if (window.apiClosedDelivered || window.apiDisposed) return new CompoundTag();
         CompoundTag tag = new CompoundTag();
-        if (window.kind == WindowKind.JEI && !window.jeiDefaultTabUid.isEmpty()) {
-            tag.putString("jeiDefaultTab", window.jeiDefaultTabUid);
-        }
         if (window.apiDefinition == null) {
             return tag;
         }
@@ -8431,9 +8439,6 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
         if (this.editingCreativeSearchWindow == window) {
             this.editingCreativeSearchWindow = null;
         }
-        if (this.editingJeiSearchWindow == window) {
-            this.editingJeiSearchWindow = null;
-        }
         if (this.scrollingCreativeWindow == window) {
             this.scrollingCreativeWindow = null;
         }
@@ -8538,6 +8543,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
     }
 
     private boolean hasInteractiveWindows() {
+        if (this.shelves.active()) return true;
         for (InventoryWindow window : List.copyOf(this.windows)) {
             if (!window.persistentHidden && !window.companionHidden) {
                 return true;
@@ -8624,7 +8630,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
         this.resizingWindow = null;
         this.editingAnvilWindow = null;
         this.editingCreativeSearchWindow = null;
-        this.editingJeiSearchWindow = null;
+        this.shelves.resetPointer();
         this.scrollingCreativeWindow = null;
         this.scrollingJeiWindow = null;
         this.clearJeiRecipeLayoutDrag();
@@ -8902,7 +8908,6 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
             case "local:inventory" -> WindowKind.INVENTORY;
             case "local:creative" -> WindowKind.CREATIVE;
             case "local:character" -> WindowKind.CHARACTER;
-            case "local:jei" -> WindowKind.JEI;
             case "local:instructions" -> WindowKind.INSTRUCTIONS;
             default -> null;
         };
@@ -8925,6 +8930,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
     }
 
     private void closeAllWindowsAndHide(boolean forcePermanent) {
+        this.shelves.close();
         DesktopDebug.log("client close all desktop={} windows={} sessions={}", this.desktopId, this.windows.size(), this.sessions.size());
         DesktopWindowStateStore.client().batch(() -> {
             for (InventoryWindow window : List.copyOf(this.windows)) {
@@ -8938,6 +8944,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
     }
 
     private void clearScreenPersistently(String reason) {
+        this.shelves.close();
         DesktopDebug.log("client persistent clear desktop={} reason={} windows={} sessions={}", this.desktopId, reason, this.windows.size(), this.sessions.size());
         DesktopWindowStateStore.client().batch(() -> {
             for (InventoryWindow window : List.copyOf(this.windows)) {
@@ -9044,7 +9051,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
         this.popupWindow = null;
         this.editingAnvilWindow = null;
         this.editingCreativeSearchWindow = null;
-        this.editingJeiSearchWindow = null;
+        this.shelves.resetPointer();
         this.pressedControlWindow = null;
         this.pressedControl = null;
         this.pressedControlInPopup = false;
@@ -9384,7 +9391,8 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
     }
 
     private void setFocusedWindow(@Nullable InventoryWindow focusedWindow) {
-        if (this.ingredientDrag != null && focusedWindow != this.ingredientDrag.source()) this.cancelIngredientDrag();
+        if (this.ingredientDrag != null) this.cancelIngredientDrag();
+        if (focusedWindow != null) this.shelves.editing = false;
         if (focusedWindow != null && focusedWindow.apiDisposed) return;
         InventoryWindow modal = this.apiModalWindow();
         if (modal != null && modal != focusedWindow) return;
@@ -9474,6 +9482,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
         if (this.workspacePointerWindow != null) return this.workspacePointerWindow;
         InventoryWindow modal = this.apiModalWindow();
         if (modal != null) return modal;
+        if (this.shelves.covers(mouseX, mouseY)) return null;
         for (int i = this.windows.size() - 1; i >= 0; i--) {
             InventoryWindow window = this.windows.get(i);
             if (!window.persistentHidden && !window.companionHidden
@@ -9490,6 +9499,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
         if (this.workspacePointerWindow != null) return this.workspacePointerWindow.slotAt(this, mouseX, mouseY);
         InventoryWindow modal = this.apiModalWindow();
         if (modal != null) return modal.slotAt(this, mouseX, mouseY);
+        if (this.shelves.covers(mouseX, mouseY)) return null;
         for (int i = this.windows.size() - 1; i >= 0; i--) {
             InventoryWindow window = this.windows.get(i);
             if (!window.persistentHidden && !window.companionHidden) {
@@ -9584,10 +9594,6 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
             if (selectedCreativeTab != null) {
                 this.renderCreativeTabs(graphics, window, visibleTabs, selectedCreativeTab, false);
             }
-            if (this.shouldRenderJeiIngredientTabs(window)) {
-                RecipeBrowserAccess access = this.jeiAccess();
-                this.renderJeiIngredientTabs(graphics, window, access, mouseX, mouseY, false);
-            }
             if (this.shouldRenderJeiRecipeTabs(window)) {
                 RecipeBrowserAccess access = this.jeiAccess();
                 this.ensureJeiRecipeView(window);
@@ -9604,9 +9610,6 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
                     this.renderSaltWindowFrame(graphics, window.x, window.y, window.width, visibleHeight, titleLayout.displayTitle());
                 }
 
-                if (this.shouldRenderJeiIngredientTabs(window)) {
-                    this.renderJeiDefaultTabButton(graphics, window, mouseX, mouseY);
-                }
                 if (selectedCreativeTab != null) {
                     this.renderCreativeTabPageButtons(graphics, window, titleLayout, mouseX, mouseY);
                 }
@@ -9940,11 +9943,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
                 : Math.floorDiv(control.x() - window.x, 20);
             double x = control.x() + control.width() / 2.0;
             double y = control.y() + control.height() / 2.0;
-            if (window.kind == WindowKind.JEI && this.jeiGridContains(window,x,y)) {
-                group = "browser-catalog";
-                row = (control.y()-this.jeiGridY(window))/SLOT_SIZE;
-                column = (control.x()-this.jeiGridX(window))/SLOT_SIZE;
-            } else if (menu instanceof StonecutterMenu && this.stonecutterRecipeGridContains(window, x, y)) {
+            if (menu instanceof StonecutterMenu && this.stonecutterRecipeGridContains(window, x, y)) {
                 group = "stonecutter-recipes";
                 row = (control.y() - stonecutterContentY(window) - STONECUTTER_RECIPE_GRID_Y) / STONECUTTER_RECIPE_BUTTON_HEIGHT;
                 column = (control.x() - stonecutterContentX(window) - STONECUTTER_RECIPE_GRID_X) / STONECUTTER_RECIPE_BUTTON_WIDTH;
@@ -9991,8 +9990,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
                 layout.columns() * SLOT_SIZE, layout.visibleRows() * SLOT_SIZE);
         }
         // A custom mouseScrolled callback is an action, not a capability query.
-        return window.kind == WindowKind.JEI && this.jeiGridContains(window, x, y)
-            && this.jeiGridLayout(this.jeiVisibleEntries(window, false).size()).maxScrollRow() > 0;
+        return false;
     }
 
     /** A row step affects only the list under the pointer, never the player's selected hotbar slot. */
@@ -10043,14 +10041,8 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
             window.scrollRow = clamp(old + direction, 0, layout.maxScrollRow());
             return old != window.scrollRow;
         }
-        if (window.kind == WindowKind.JEI && this.jeiGridContains(window,x,y)) {
-            int row=Math.floorDiv((int)y-this.jeiGridY(window)+1,SLOT_SIZE);
-            if(edgeOnly && !workspaceScrollEdge(row,JEI_GRID_ROWS,direction)) return false;
-            return this.scrollJeiWindow(window,-direction);
-        }
         // API-supplied scroll panels retain their native handlers, but are still rate-limited to one row.
         if (!edgeOnly && this.apiMouseScrolled(window, x, y, 0, -direction)) return true;
-        if (!edgeOnly && window.kind == WindowKind.JEI && this.jeiGridContains(window, x, y)) return this.scrollJeiWindow(window, -direction);
         return false;
     }
 
@@ -10222,35 +10214,23 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
     private List<DesktopWindowBounds> workspaceRecipeBrowserControls(InventoryWindow window) {
         List<DesktopWindowBounds> result=new ArrayList<>();
         java.util.function.Consumer<JeiRecipeButtonRect> add=rect -> result.add(new DesktopWindowBounds(rect.x(),rect.y(),rect.width(),rect.height()));
-        if(window.jeiMode==RecipeBrowserMode.INGREDIENTS) {
-            var tabs=this.jeiAccess().tabs();
-            int visible=this.jeiVisibleIngredientTabCount(window,tabs);
-            for(int i=0;i<visible;i++) result.add(new DesktopWindowBounds(jeiRecipeTopTabsX(window)+i*(JEI_RECIPE_TAB_SIZE+JEI_RECIPE_TAB_GAP),
-                jeiRecipeTopTabsY(window),JEI_RECIPE_TAB_SIZE,JEI_RECIPE_TAB_SIZE));
-            result.add(new DesktopWindowBounds(this.jeiSearchX(window),this.jeiSearchY(window),this.jeiSearchWidth(window),JEI_SEARCH_HEIGHT));
-            add.accept(this.jeiDefaultTabButtonRect(window));
-            int count=this.jeiVisibleEntries(window,false).size(),first=window.jeiScrollRow*JEI_GRID_COLUMNS;
-            for(int i=0;i<JEI_GRID_ROWS*JEI_GRID_COLUMNS && first+i<count;i++) result.add(new DesktopWindowBounds(
-                this.jeiGridX(window)+i%JEI_GRID_COLUMNS*SLOT_SIZE,this.jeiGridY(window)+i/JEI_GRID_COLUMNS*SLOT_SIZE,SLOT_ITEM_SIZE,SLOT_ITEM_SIZE));
-        } else {
-            int count=Math.min(this.jeiRecipeTabsPerPage(window),window.jeiRecipeCategories.size()-window.jeiCategoryTabPage*this.jeiRecipeTabsPerPage(window));
-            for(int i=0;i<count;i++) result.add(new DesktopWindowBounds(this.jeiRecipeTabsX(window)+i*(JEI_RECIPE_TAB_SIZE+JEI_RECIPE_TAB_GAP),
-                this.jeiRecipeTabsY(window),JEI_RECIPE_TAB_SIZE,JEI_RECIPE_TAB_SIZE));
-            for(JeiRecipeButton button:JeiRecipeButton.values()) {
-                if((button==JeiRecipeButton.PREVIOUS_CATEGORY_TAB_PAGE || button==JeiRecipeButton.NEXT_CATEGORY_TAB_PAGE)
-                        && !this.hasRecipeBrowserCategoryTabPages(window)) continue;
-                add.accept(this.jeiRecipeButtonRect(window,button));
-            }
-            for(JeiRecipeOptionButton option:JeiRecipeOptionButton.values()) add.accept(this.jeiRecipeOptionButtonRect(window,option));
-            var category=this.selectedRecipeBrowserCategory(window);
-            if(category!=null) for(var placement:this.visibleJeiRecipePlacements(window,category)) {
-                result.addAll(this.jeiAccess().recipeIngredientBounds(placement.recipe(),placement.x(),placement.y()));
-                if(this.jeiAccess().canBookmarkRecipe(placement.recipe())) add.accept(placement.sideButton(1));
-                var buttons = placement.recipe().buttons();
-                for (int i = 0; i < buttons.size(); i++) if (buttons.get(i).active()) add.accept(placement.sideButton(i + 2));
-                var transfer=this.jeiRecipeTransferTargetFor(this.jeiAccess(),placement.recipe());
-                if(transfer!=null && this.jeiRecipeTransferAvailability(transfer).craftable()) add.accept(placement.sideButton(0));
-            }
+        int count=Math.min(this.jeiRecipeTabsPerPage(window),window.jeiRecipeCategories.size()-window.jeiCategoryTabPage*this.jeiRecipeTabsPerPage(window));
+        for(int i=0;i<count;i++) result.add(new DesktopWindowBounds(this.jeiRecipeTabsX(window)+i*(JEI_RECIPE_TAB_SIZE+JEI_RECIPE_TAB_GAP),
+            this.jeiRecipeTabsY(window),JEI_RECIPE_TAB_SIZE,JEI_RECIPE_TAB_SIZE));
+        for(JeiRecipeButton button:JeiRecipeButton.values()) {
+            if((button==JeiRecipeButton.PREVIOUS_CATEGORY_TAB_PAGE || button==JeiRecipeButton.NEXT_CATEGORY_TAB_PAGE)
+                    && !this.hasRecipeBrowserCategoryTabPages(window)) continue;
+            add.accept(this.jeiRecipeButtonRect(window,button));
+        }
+        for(JeiRecipeOptionButton option:JeiRecipeOptionButton.values()) add.accept(this.jeiRecipeOptionButtonRect(window,option));
+        var category=this.selectedRecipeBrowserCategory(window);
+        if(category!=null) for(var placement:this.visibleJeiRecipePlacements(window,category)) {
+            result.addAll(this.jeiAccess().recipeIngredientBounds(placement.recipe(),placement.x(),placement.y()));
+            if(this.jeiAccess().canBookmarkRecipe(placement.recipe())) add.accept(placement.sideButton(1));
+            var buttons = placement.recipe().buttons();
+            for (int i = 0; i < buttons.size(); i++) if (buttons.get(i).active()) add.accept(placement.sideButton(i + 2));
+            var transfer=this.jeiRecipeTransferTargetFor(this.jeiAccess(),placement.recipe());
+            if(transfer!=null && this.jeiRecipeTransferAvailability(transfer).craftable()) add.accept(placement.sideButton(0));
         }
         return List.copyOf(result);
     }
@@ -12658,11 +12638,191 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
     private record TextBoxVisibleRange(int start, int end, String text) {
     }
 
-    private boolean canDragIngredient(InventoryWindow source) {
+    private boolean prepareShelves() {
+        var access = this.jeiAccess();
+        if (!access.isAvailable()) {
+            this.shelves.invalidate();
+            return false;
+        }
+        return this.shelves.prepare(access, this.desktopWidth(), this.desktopHeight());
+    }
+
+    private void focusShelfSearch() {
+        this.setFocusedWindow(null);
+        this.editingAnvilWindow = null;
+        if (this.editingCreativeSearchWindow != null) this.clearCreativeSearchFocus(this.editingCreativeSearchWindow);
+        this.shelves.focus();
+        this.shelfSearch.text(this.jeiAccess().filterText());
+        this.shelfSearch.focused(true);
+        this.shelfSearch.moveToEnd(false);
+    }
+
+    private void openShelfEntry(RecipeBrowserEntry entry, RecipeBrowserMode mode) {
+        var browser = this.showJeiWindowForLookup();
+        if (browser != null) {
+            this.navigateToJeiRecipeView(browser, entry, mode);
+            this.shelves.refresh();
+        }
+    }
+
+    private boolean pressShelf(MouseButtonEvent event) {
+        double x = event.x(), y = event.y();
+        var ui = this.shelves;
+        ui.editing = false;
+        if (this.apiModalWindow() != null || !ui.covers(x, y)) return false;
+        this.popupWindow = null;
+        this.recipePin.clear();
+        ui.pressed = event.button();
+        if (!this.sharedCarried.isEmpty() || this.isLinkModeActive()) return true;
+        boolean primary = event.button() == 0;
+        if (ui.searchHandle != null && ui.searchHandle.has(x, y)) {
+            if (primary) ui.toggleSearch();
+        } else if (ui.search != null && ui.search.has(x, y)) {
+            if (primary || event.button() == 1) {
+                if (!primary) this.setJeiSearchText("");
+                this.focusShelfSearch();
+                this.updateSearchOverlay(this.jeiAccess());
+                if (primary && this.searchOverlay != null) this.searchOverlay.searchClicked();
+            }
+        } else {
+            var s = ui.at(x, y);
+            if (s == null) return true;
+            if (s.handle.has(x, y)) {
+                if (primary) ui.toggle(s);
+            } else if (primary && s.grip.has(x, y)) {
+                ui.beginResize(s, x, y);
+            } else if (primary && s.prev.has(x, y)) {
+                s.step(-1);
+            } else if (primary && s.next.has(x, y)) {
+                s.step(1);
+            } else if (primary && s.tabAt(x, y) >= 0) {
+                s.select(s.tabAt(x, y));
+                ui.refresh();
+            } else {
+                var entry = s.entryAt(x, y);
+                if (entry != null && (primary || event.button() == 1)) {
+                    if (primary && this.canDragIngredient(s)) {
+                        this.ingredientDrag = NativeIngredientDrag.press(s, this.jeiAccess(), entry, x, y,
+                            this.windows.stream().filter(InventoryDesktopScreen::visibleNativeWindow)
+                                .map(candidate -> (NativeTemplateWindow) candidate.apiDefinition).toList());
+                    }
+                    if (this.ingredientDrag == null)
+                        this.openShelfEntry(entry, primary ? RecipeBrowserMode.RECIPES : RecipeBrowserMode.USES);
+                }
+            }
+        }
+        return true;
+    }
+
+    private void renderShelves(GuiGraphicsExtractor g, int mx, int my) {
+        var access = this.jeiAccess();
+        for (var s : this.shelves.byEdge.values()) {
+            if (s.tabs.isEmpty()) continue;
+            if (s.open) {
+                var b = s.body;
+                g.fill(b.x(), b.y(), b.right(), b.bottom(), 0xE0111117);
+                var r = s.grip;
+                int cx = r.x() + r.width() / 2, cy = r.y() + r.height() / 2;
+                boolean hot = r.has(mx, my) || this.shelves.resizing == s;
+                g.fill(r.x(), r.y(), r.right(), r.bottom(), hot ? 0x907D93D1 : 0x503E404C);
+                for (int i = -4; i <= 4; i += 4) {
+                    int x = cx + (s.vertical() ? 0 : i), y = cy + (s.vertical() ? i : 0);
+                    g.fill(x - 1, y - 1, x + 1, y + 1, hot ? 0xFFFFFFFF : 0xFFB9B9C9);
+                }
+                var row = s.tabRow;
+                for (int i = 0; i < s.tabCount(); i++) {
+                    int x = row.x() + 18 * i, y = row.y();
+                    var tab = s.tabs.get(s.tabStart + i);
+                    boolean active = s.tabStart + i == s.selected;
+                    g.fill(x, y, x + 18, y + 18, contains(mx, my, x, y, 18, 18) ? 0x807C8ECF : active ? 0x50585867 : 0x33000000);
+                    if (active) g.fill(x, y + 17, x + 18, y + 18, 0xFFE1C27D);
+                    switch (tab.kind()) {
+                        case FAVORITES -> this.renderJeiTabIconTexture(g, JEI_BOOKMARK_BUTTON_ENABLED_TEXTURE, x + 1, y + 1);
+                        case RECENT -> this.renderJeiTabIconTexture(g, JEI_HISTORY_BUTTON_ENABLED_TEXTURE, x + 1, y + 1);
+                        case INGREDIENTS -> access.renderTabIcon(g, tab, x + 1, y + 1);
+                    }
+                }
+                if (s.tabs.size() > s.tabCount()) {
+                    g.fill(row.x(), row.bottom(), row.right(), row.bottom() + 1, 0xFF646472);
+                    int x = row.x() + s.selected * row.width() / s.tabs.size();
+                    g.fill(x, row.bottom(), x + Math.max(1, row.width() / s.tabs.size()), row.bottom() + 1, 0xFFFFFFFF);
+                }
+                this.shelfArrow(g, s.prev, -1, 0, mx, my);
+                this.shelfArrow(g, s.next, 1, 0, mx, my);
+                String pages = (s.page + 1) + "/" + s.pages();
+                if (this.font.width(pages) > s.next.x() - s.prev.right() - 2) pages = Integer.toString(s.page + 1);
+                g.centeredText(this.font, pages, (s.prev.right() + s.next.x()) / 2, s.prev.y() + 4, 0xFFFFFFFF);
+                if (s.entries.isEmpty()) {
+                    String label = switch (s.tabs.get(s.selected).kind()) {
+                        case FAVORITES -> "No favorites";
+                        case RECENT -> "No history";
+                        case INGREDIENTS -> "No results";
+                    };
+                    g.centeredText(this.font, this.fitText(label, s.cols * 18), s.gridX + s.cols * 9, s.gridY + 5, 0xFFBBBBCC);
+                } else {
+                    Runnable cleanup = access.beginIngredientCatalog();
+                    try {
+                        int first = s.page * s.capacity();
+                        int count = Math.min(s.capacity(), s.entries.size() - first);
+                        for (int i = 0; i < count; i++) {
+                            int x = s.gridX + i % s.cols * 18, y = s.gridY + i / s.cols * 18;
+                            if (contains(mx, my, x, y, 18, 18)) g.fill(x, y, x + 18, y + 18, 0x77FFFFFF);
+                            access.render(g, s.entries.get(first + i), x + 1, y + 1);
+                        }
+                    } finally {
+                        if (cleanup != null) cleanup.run();
+                    }
+                }
+            }
+            int dir = s.open ? -1 : 1;
+            if (s.edge == RecipeBrowserAccess.Edge.RIGHT || s.edge == RecipeBrowserAccess.Edge.BOTTOM) dir = -dir;
+            this.shelfArrow(g, s.handle, s.vertical() ? dir : 0, s.vertical() ? 0 : dir, mx, my);
+        }
+        var ui = this.shelves;
+        if (ui.searchHandle != null) this.shelfArrow(g, ui.searchHandle, 0, ui.searchOpen ? 1 : -1, mx, my);
+        if (ui.search != null) this.renderJeiSearchBox(g, ui.search, access);
+    }
+
+    private void shelfArrow(GuiGraphicsExtractor g, RecipeShelves.Box b, int dx, int dy, int mx, int my) {
+        this.renderRecipeBrowserButton(g, new JeiRecipeButtonRect(b.x(), b.y(), b.width(), b.height()), b.has(mx, my));
+        for (int i = -3; i <= 3; i++) {
+            int step = 1 - Math.abs(i);
+            int x = b.x() + 7 + step * dx + i * dy, y = b.y() + 7 + i * dx + step * dy;
+            g.fill(x, y + 1, x + 2, y + 3, 0xFF30303A);
+            g.fill(x, y, x + 2, y + 2, 0xFFFFFFFF);
+        }
+    }
+
+    private void shelfTooltip(GuiGraphicsExtractor g, int mx, int my) {
+        this.clearControlTooltipHover();
+        if (this.tooltipGestureActive() || !this.sharedCarried.isEmpty() || this.shelves.pressed >= 0) return;
+        var ui = this.shelves;
+        var s = ui.at(mx, my);
+        String label;
+        if (ui.searchHandle != null && ui.searchHandle.has(mx, my)) label = ui.searchOpen ? "Hide search" : "Show search";
+        else if (ui.search != null && ui.search.has(mx, my)) return;
+        else if (s == null) return;
+        else if (s.handle.has(mx, my)) label = (s.open ? "Hide " : "Show ") + (s == ui.index() ? this.jeiAccess().source().displayName() : s.tabs.get(s.selected).title().getString());
+        else if (s.grip.has(mx, my)) label = "Drag to resize";
+        else if (s.prev.has(mx, my) || s.next.has(mx, my)) label = "Page " + (s.page + 1) + " of " + s.pages();
+        else if (s.tabAt(mx, my) >= 0) {
+            label = s.tabs.get(s.tabAt(mx, my)).title().getString();
+            if (s.tabs.size() > s.tabCount()) label += " (scroll for more)";
+        } else {
+            var entry = s.entryAt(mx, my);
+            if (entry != null) {
+                var tooltip = this.jeiAccess().tooltip(entry);
+                if (!tooltip.isEmpty()) g.setComponentTooltipForNextFrame(this.font, tooltip, mx, my);
+            }
+            return;
+        }
+        g.setTooltipForNextFrame(this.font, Component.literal(label), mx, my);
+    }
+
+    private boolean canDragIngredient(RecipeShelves.Shelf source) {
         return !this.externallyPresented() && !this.cameraControl && !this.isLinkModeActive()
             && this.minecraft.isWindowActive() && this.sharedCarried.isEmpty() && this.pendingSlotClick == null
-            && this.popupWindow == null && this.apiModalWindow() == null && this.windows.contains(source)
-            && !source.persistentHidden && !source.companionHidden && source.jeiMode == RecipeBrowserMode.INGREDIENTS;
+            && this.popupWindow == null && this.apiModalWindow() == null && source.open;
     }
 
     private static boolean visibleNativeWindow(InventoryWindow window) {
@@ -12690,10 +12850,9 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
             this.ingredientDrag = null;
             if (drag.dragging()) {
                 this.ingredientTarget(drag, x, y, true);
-            } else if (this.windowAt(x, y) == drag.source()) {
-                var hit = this.jeiEntryAt(drag.source(), x, y);
-                if (hit != null && hit.entry().equals(drag.entry()))
-                    this.navigateToJeiRecipeView(drag.source(), hit.entry(), RecipeBrowserMode.RECIPES);
+            } else if (this.shelves.at(x, y) == drag.source()) {
+                var entry = drag.source().entryAt(x, y);
+                if (entry != null && entry.equals(drag.entry())) this.openShelfEntry(entry, RecipeBrowserMode.RECIPES);
             }
             return true;
         } finally {
@@ -12701,7 +12860,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
         }
     }
 
-    private @Nullable DesktopWindowBounds ingredientTarget(NativeIngredientDrag<InventoryWindow> drag, double x, double y, boolean release) {
+    private @Nullable DesktopWindowBounds ingredientTarget(NativeIngredientDrag<RecipeShelves.Shelf> drag, double x, double y, boolean release) {
         InventoryWindow window = this.windowAt(x, y);
         if (!visibleNativeWindow(window) || this.builtinOwnsPoint(window, x, y)) return null;
         SlotHit hit = window.slotAt(this, x, y);
@@ -12731,8 +12890,8 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
     }
 
     private void tickSearchOverlay() {
-        for (var window : this.windows) {
-            if (window.kind != WindowKind.JEI || window.persistentHidden || window.companionHidden) continue;
+        this.shelves.tick();
+        if (this.shelves.active() || this.hasStandaloneWindow(WindowKind.JEI)) {
             var access = this.jeiAccess();
             this.updateSearchOverlay(access);
             if (this.searchOverlay != null) this.searchOverlay.tick(access.filterText());
@@ -12753,18 +12912,6 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
         int color = this.searchOverlay.slotColor(stack);
         // Match the native overlay at 300 minus vanilla's 100-unit slot translation.
         if (color != 0) graphics.unwrap().fill(x, y, x + SLOT_ITEM_SIZE, y + SLOT_ITEM_SIZE, 200, color);
-    }
-
-    private void initializeJeiWindow(InventoryWindow window) {
-        this.refreshJeiSelection(window, this.jeiAccess().tabs());
-        this.clampJeiScroll(window);
-        this.clearJeiRecipeView(window);
-    }
-
-    private boolean shouldRenderJeiIngredientTabs(InventoryWindow window) {
-        return window.kind == WindowKind.JEI
-            && window.jeiMode == RecipeBrowserMode.INGREDIENTS
-            && this.jeiAccess().isAvailable();
     }
 
     private boolean shouldRenderJeiRecipeTabs(InventoryWindow window) {
@@ -12975,52 +13122,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
             return;
         }
 
-        if (window.jeiMode != RecipeBrowserMode.INGREDIENTS) {
-            this.renderJeiRecipeWindow(graphics, window, access, mouseX, mouseY, tickProgress);
-            return;
-        }
-
-        List<RecipeBrowserTab> tabs = access.tabs();
-        this.refreshJeiSelection(window, tabs);
-        this.renderJeiIngredientTabs(graphics, window, access, mouseX, mouseY, true);
-        this.renderJeiSearchBox(graphics, window, access);
-
-        RecipeBrowserTab selectedTab = this.selectedJeiTab(window, tabs);
-        if (selectedTab == null) {
-            graphics.text(this.font, "No recipe browser tabs", window.contentX(), this.jeiGridY(window), this.uiColor(COLOR_MUTED_TEXT), false);
-            return;
-        }
-
-        List<RecipeBrowserEntry> entries = access.filteredEntries(selectedTab);
-        JeiGridLayout layout = this.jeiGridLayout(entries.size());
-        window.jeiScrollRow = clamp(window.jeiScrollRow, 0, layout.maxScrollRow());
-        int gridX = this.jeiGridX(window);
-        int gridY = this.jeiGridY(window);
-        if (entries.isEmpty()) {
-            String message = "No results";
-            graphics.text(this.font, message, gridX - 1 + (JEI_GRID_COLUMNS * SLOT_SIZE - this.font.width(message)) / 2,
-                gridY - 1 + (JEI_GRID_ROWS * SLOT_SIZE - this.font.lineHeight) / 2, this.uiColor(COLOR_WINDOW_TITLE), false);
-            this.renderJeiScrollbar(graphics, window, layout);
-            return;
-        }
-
-        int firstIndex = window.jeiScrollRow * JEI_GRID_COLUMNS;
-        Runnable cleanup = access.beginIngredientCatalog();
-        try {
-            for (int row = 0; row < JEI_GRID_ROWS; row++) {
-                for (int column = 0; column < JEI_GRID_COLUMNS; column++) {
-                    int index = firstIndex + row * JEI_GRID_COLUMNS + column;
-                    int x = gridX + column * SLOT_SIZE;
-                    int y = gridY + row * SLOT_SIZE;
-                    RecipeBrowserEntry entry = index >= 0 && index < entries.size() ? entries.get(index) : null;
-                    this.renderJeiEntrySlot(graphics, access, entry, x, y, mouseX, mouseY);
-                }
-            }
-        } finally {
-            if (cleanup != null) cleanup.run();
-        }
-
-        this.renderJeiScrollbar(graphics, window, layout);
+        this.renderJeiRecipeWindow(graphics, window, access, mouseX, mouseY, tickProgress);
     }
 
     private void renderRecipeBrowserViewWindow(GuiGraphicsExtractor graphics, InventoryWindow window, int mouseX, int mouseY, float tickProgress) {
@@ -13044,16 +13146,8 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
         }
     }
 
-    private void renderJeiDefaultTabButton(GuiGraphicsExtractor graphics, InventoryWindow window, int mouseX, int mouseY) {
-        JeiRecipeButtonRect rect = this.jeiDefaultTabButtonRect(window);
-        boolean selectedDefault = !window.jeiDefaultTabUid.isEmpty() && window.jeiDefaultTabUid.equals(window.jeiSelectedTabUid);
-        this.renderJeiIconButton(graphics, rect, mouseX, mouseY, JEI_RECIPE_BOOKMARK_TEXTURE, selectedDefault, JEI_DEFAULT_TAB_BUTTON_ICON_SIZE);
-    }
-
-    private void renderJeiSearchBox(GuiGraphicsExtractor graphics, InventoryWindow window, RecipeBrowserAccess access) {
-        int x = this.jeiSearchX(window);
-        int y = this.jeiSearchY(window);
-        int width = this.jeiSearchWidth(window);
+    private void renderJeiSearchBox(GuiGraphicsExtractor graphics, RecipeShelves.Box box, RecipeBrowserAccess access) {
+        int x = box.x(), y = box.y(), width = box.width();
         int border = this.searchOverlay == null ? 0 : this.searchOverlay.frameColor();
         if (border != 0) {
             int right = x + width, bottom = y + JEI_SEARCH_HEIGHT;
@@ -13067,89 +13161,20 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
         blitRegion(graphics, CREATIVE_SEARCH_BAR_TEXTURE, x + width - 1, y, 2, 0, 1, JEI_SEARCH_HEIGHT, 1, JEI_SEARCH_HEIGHT, CREATIVE_SEARCH_TEXTURE_WIDTH, CREATIVE_SEARCH_TEXTURE_HEIGHT);
 
         String query = access.filterText();
-        boolean editing = this.editingJeiSearchWindow == window;
+        boolean editing = this.shelves.editing;
         boolean placeholder = query.isEmpty() && !editing;
         if (placeholder) {
             graphics.text(this.font, this.fitText("Search", width - 8), x + 4, y + 2, this.uiColor(0xFF202020), false);
             return;
         }
 
-        DesktopTextBoxState searchBox = window.jeiSearchBox;
+        DesktopTextBoxState searchBox = this.shelfSearch;
         searchBox.text(query);
         searchBox.focused(editing);
         // Title ink follows the font theme. A translucent blue selection retains the
         // field's light or dark shading. The caret is a solid fill outside the font shader.
         this.renderInlineTextBoxText(graphics, searchBox, x + 4, y + 2, width - 8,
             COLOR_WINDOW_TITLE, 0x804FA9FF, 0xFFFFFFFF);
-    }
-
-    private void renderJeiIngredientTabs(GuiGraphicsExtractor graphics, InventoryWindow window, RecipeBrowserAccess access, int mouseX, int mouseY, boolean selectedOnly) {
-        List<RecipeBrowserTab> tabs = access.tabs();
-        if (tabs.isEmpty()) {
-            return;
-        }
-
-        this.refreshJeiSelection(window, tabs);
-        int visible = this.jeiVisibleIngredientTabCount(window, tabs);
-        int x = jeiRecipeTopTabsX(window);
-        int y = jeiRecipeTopTabsY(window);
-        String selectedUid = window.jeiSelectedTabUid;
-        for (int i = 0; i < visible; i++) {
-            RecipeBrowserTab tab = tabs.get(i);
-            boolean selected = tab.uid().equals(selectedUid);
-            if (selected != selectedOnly) {
-                x += JEI_RECIPE_TAB_SIZE + JEI_RECIPE_TAB_GAP;
-                continue;
-            }
-            boolean hovered = contains(mouseX, mouseY, x, y, JEI_RECIPE_TAB_SIZE, JEI_RECIPE_TAB_SIZE);
-            this.renderRecipeBrowserTabFrame(graphics, x, y, selected);
-            RecipeBrowserEntry icon = tab.icon();
-            if (tab.kind() == RecipeBrowserTabKind.FAVORITES) {
-                this.renderJeiTabIconTexture(graphics, JEI_BOOKMARK_BUTTON_ENABLED_TEXTURE, x + 4, y + 4);
-            } else if (tab.kind() == RecipeBrowserTabKind.RECENT) {
-                this.renderJeiTabIconTexture(graphics, JEI_HISTORY_BUTTON_ENABLED_TEXTURE, x + 4, y + 4);
-            } else if (icon != null) {
-                try {
-                    access.renderTabIcon(graphics, tab, x + 4, y + 4);
-                } catch (RuntimeException exception) {
-                    DesktopDebug.warn("client JEI ingredient tab render failed desktop={} tab={} reason={}", this.desktopId, tab.uid(), exception.toString());
-                }
-            } else {
-                String label = this.fitText(tab.title().getString(), JEI_RECIPE_TAB_SIZE - 6);
-                graphics.centeredText(this.font, label, x + JEI_RECIPE_TAB_SIZE / 2, y + 8, this.uiColor(COLOR_MUTED_TEXT));
-            }
-            if (hovered && !selected) {
-                graphics.fill(x + 2, y + 2, x + JEI_RECIPE_TAB_SIZE - 2, y + JEI_RECIPE_TAB_SIZE - 2, this.uiColor(0x22FFFFFF));
-            }
-            x += JEI_RECIPE_TAB_SIZE + JEI_RECIPE_TAB_GAP;
-        }
-    }
-
-    private void renderJeiEntrySlot(GuiGraphicsExtractor graphics, RecipeBrowserAccess access, @Nullable RecipeBrowserEntry entry, int x, int y, int mouseX, int mouseY) {
-        boolean hovered = contains(mouseX, mouseY, x - 1, y - 1, SLOT_SIZE, SLOT_SIZE);
-        renderSlotBackground(graphics, x, y);
-        if (hovered && entry != null) {
-            renderSlotHighlightBack(graphics, x, y);
-        }
-        if (entry != null) {
-            try {
-                access.render(graphics, entry, x, y);
-            } catch (RuntimeException exception) {
-                DesktopDebug.warn("client JEI ingredient render failed desktop={} reason={}", this.desktopId, exception.toString());
-            }
-        }
-        if (hovered && entry != null) {
-            renderSlotHighlightFront(graphics, x, y);
-        }
-    }
-
-    private void renderJeiScrollbar(GuiGraphicsExtractor graphics, InventoryWindow window, JeiGridLayout layout) {
-        int x = this.jeiScrollbarX(window);
-        int y = this.jeiScrollbarY(window);
-        this.renderCreativeScrollbarBackground(graphics, x, y, JEI_SCROLLBAR_BACKGROUND_HEIGHT);
-        ResourceLocation sprite = layout.scrollable() ? CREATIVE_SCROLLER_SPRITE : CREATIVE_SCROLLER_DISABLED_SPRITE;
-        int offset = layout.maxScrollRow() == 0 ? 0 : Math.round((float) window.jeiScrollRow / (float) layout.maxScrollRow() * JEI_SCROLLBAR_TRACK_HEIGHT);
-        this.blitSprite(graphics, sprite, x + SCROLLBAR_INSET, y + SCROLLBAR_INSET + offset, SCROLLBAR_THUMB_WIDTH, SCROLLBAR_THUMB_HEIGHT);
     }
 
     private void renderJeiRecipeScrollbar(GuiGraphicsExtractor graphics, InventoryWindow window, RecipeBrowserCategory category) {
@@ -13537,67 +13562,6 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
         }
     }
 
-    private @Nullable RecipeBrowserTab selectedJeiTab(InventoryWindow window, List<RecipeBrowserTab> tabs) {
-        return this.selectedJeiTab(window, tabs, true);
-    }
-
-    private @Nullable RecipeBrowserTab selectedJeiTab(InventoryWindow window, List<RecipeBrowserTab> tabs, boolean synchronizeState) {
-        if (synchronizeState) this.refreshJeiSelection(window, tabs);
-        for (RecipeBrowserTab tab : tabs) {
-            if (tab.uid().equals(window.jeiSelectedTabUid)) {
-                return tab;
-            }
-        }
-        return !synchronizeState && !tabs.isEmpty() ? this.defaultJeiTab(window, tabs) : null;
-    }
-
-    private void refreshJeiSelection(InventoryWindow window, List<RecipeBrowserTab> tabs) {
-        if (tabs.isEmpty()) {
-            window.jeiSelectedTabUid = "";
-            window.jeiScrollRow = 0;
-            return;
-        }
-
-        for (RecipeBrowserTab tab : tabs) {
-            if (tab.uid().equals(window.jeiSelectedTabUid)) {
-                return;
-            }
-        }
-        window.jeiSelectedTabUid = this.defaultJeiTab(window, tabs).uid();
-        window.jeiScrollRow = 0;
-    }
-
-    private RecipeBrowserTab defaultJeiTab(InventoryWindow window, List<RecipeBrowserTab> tabs) {
-        if (!window.jeiDefaultTabUid.isEmpty()) {
-            for (RecipeBrowserTab tab : tabs) {
-                if (tab.uid().equals(window.jeiDefaultTabUid)) {
-                    return tab;
-                }
-            }
-        }
-        for (RecipeBrowserTab tab : tabs) {
-            if (tab.kind() == RecipeBrowserTabKind.INGREDIENTS) {
-                return tab;
-            }
-        }
-        return tabs.get(0);
-    }
-
-    private void toggleJeiDefaultTab(InventoryWindow window) {
-        if (window.jeiSelectedTabUid.isEmpty()) {
-            return;
-        }
-        window.jeiDefaultTabUid = window.jeiSelectedTabUid.equals(window.jeiDefaultTabUid) ? "" : window.jeiSelectedTabUid;
-        this.saveWindowState(window);
-    }
-
-    private int jeiVisibleIngredientTabCount(InventoryWindow window, List<RecipeBrowserTab> tabs) {
-        if (tabs.isEmpty()) {
-            return 0;
-        }
-        return Math.min(tabs.size(), jeiRecipeTopTabsPerPage(window));
-    }
-
     private void clearJeiRecipeView(InventoryWindow window) {
         this.recipePin.clear();
         if (this.draggingJeiRecipeLayoutWindow == window) {
@@ -13620,8 +13584,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
         if (window.jeiMode == RecipeBrowserMode.INGREDIENTS) {
             return;
         }
-        this.clearJeiRecipeView(window);
-        this.applyJeiWindowSize(window);
+        this.closeWindow(window, "recipe-back", true);
         DesktopDebug.trace("client JEI recipe back desktop={} window={}", this.desktopId, window.debugName());
     }
 
@@ -13651,6 +13614,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
             return;
         }
 
+        boolean firstLookup = window.jeiFocusEntry == null;
         JeiRecipeHistoryEntry current = this.currentJeiRecipeHistoryEntry(window);
         if (current != null) {
             window.jeiBackHistory.add(current);
@@ -13658,6 +13622,23 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
         window.jeiForwardHistory.clear();
         this.jeiAccess().addLookupHistory(entry);
         this.enterJeiRecipeView(window, entry, mode);
+        if (firstLookup) {
+            var bounds = this.visibleWindowBounds(window);
+            int left = 0, right = this.desktopWidth(), top = 0, bottom = this.desktopHeight();
+            for (var s : this.shelves.byEdge.values()) {
+                if (!s.open) continue;
+                switch (s.edge) {
+                    case LEFT -> left = s.body.right();
+                    case RIGHT -> right = s.body.x();
+                    case TOP -> top = s.body.bottom();
+                    case BOTTOM -> bottom = s.body.y();
+                }
+            }
+            if (this.shelves.searchOpen) bottom -= 20;
+            window.x += (left + right - bounds.width()) / 2 - bounds.x();
+            window.y += (top + bottom - bounds.height()) / 2 - bounds.y();
+            this.clampWindowIntoDesktop(window);
+        }
     }
 
     private void activateJeiRecipeHistoryButton(InventoryWindow window) {
@@ -14327,72 +14308,6 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
         DesktopContainerClient.transferJeiRecipe(target.sessionId(), recipeId, maxTransfer);
     }
 
-    private boolean jeiMouseClicked(InventoryWindow window, MouseButtonEvent event, boolean doubleClick) {
-        RecipeBrowserAccess access = this.jeiAccess();
-        if (!access.isAvailable()) {
-            return true;
-        }
-
-        if (window.jeiMode != RecipeBrowserMode.INGREDIENTS) {
-            return this.jeiRecipeMouseClicked(window, event, doubleClick);
-        }
-
-        if (event.button() == GLFW.GLFW_MOUSE_BUTTON_LEFT && this.jeiDefaultTabButtonContains(window, event.x(), event.y())) {
-            this.toggleJeiDefaultTab(window);
-            return true;
-        }
-
-        if (this.jeiSearchBoxContains(window, event.x(), event.y()) && event.button() == GLFW.GLFW_MOUSE_BUTTON_LEFT) {
-            this.editingJeiSearchWindow = window;
-            this.updateSearchOverlay(this.jeiAccess());
-            if (this.searchOverlay != null) this.searchOverlay.searchClicked();
-            window.jeiSearchBox.text(this.jeiAccess().filterText());
-            window.jeiSearchBox.focused(true);
-            window.jeiSearchBox.moveToEnd(false);
-            return true;
-        }
-        if (this.editingJeiSearchWindow == window && event.button() == GLFW.GLFW_MOUSE_BUTTON_LEFT) {
-            window.jeiSearchBox.focused(false);
-            this.editingJeiSearchWindow = null;
-        }
-
-        JeiTabHit tabHit = this.jeiTabAt(window, event.x(), event.y());
-        if (tabHit != null && event.button() == GLFW.GLFW_MOUSE_BUTTON_LEFT) {
-            window.jeiSelectedTabUid = tabHit.tab().uid();
-            window.jeiScrollRow = 0;
-            DesktopDebug.trace("client JEI tab desktop={} window={} tab={}", this.desktopId, window.debugName(), tabHit.tab().uid());
-            return true;
-        }
-
-        if (this.jeiScrollbarContains(window, event.x(), event.y()) && event.button() == GLFW.GLFW_MOUSE_BUTTON_LEFT) {
-            this.scrollingJeiWindow = window;
-            this.movingWindow = null;
-            this.resizingWindow = null;
-            this.clearJeiRecipeLayoutDrag();
-            this.popupWindow = null;
-            this.updateJeiScrollFromMouse(window, event.y());
-            DesktopDebug.trace("client JEI scrollbar drag start desktop={} window={} scroll={}", this.desktopId, window.debugName(), window.jeiScrollRow);
-            return true;
-        }
-
-        JeiEntryHit entryHit = this.jeiEntryAt(window, event.x(), event.y());
-        if (entryHit != null) {
-            if (event.button() == GLFW.GLFW_MOUSE_BUTTON_LEFT) {
-                if (this.canDragIngredient(window)) {
-                    this.ingredientDrag = NativeIngredientDrag.press(window, this.jeiAccess(), entryHit.entry(), event.x(), event.y(),
-                        this.windows.stream().filter(InventoryDesktopScreen::visibleNativeWindow)
-                            .map(candidate -> (NativeTemplateWindow) candidate.apiDefinition).toList());
-                }
-                if (this.ingredientDrag == null) this.navigateToJeiRecipeView(window, entryHit.entry(), RecipeBrowserMode.RECIPES);
-            } else if (event.button() == GLFW.GLFW_MOUSE_BUTTON_RIGHT) {
-                this.navigateToJeiRecipeView(window, entryHit.entry(), RecipeBrowserMode.USES);
-            }
-            return true;
-        }
-
-        return true;
-    }
-
     private boolean jeiRecipeMouseClicked(InventoryWindow window, MouseButtonEvent event, boolean doubleClick) {
         if (event.button() == GLFW.GLFW_MOUSE_BUTTON_LEFT) {
             if (this.jeiRecipeScrollbarContains(window, event.x(), event.y())) {
@@ -14522,70 +14437,39 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
         return null;
     }
 
-    private @Nullable InventoryWindow activeJeiSearchWindow() {
-        InventoryWindow window = this.editingJeiSearchWindow;
-        if (window == null || !this.windows.contains(window) || window.persistentHidden || window.kind != WindowKind.JEI || window.jeiMode != RecipeBrowserMode.INGREDIENTS || !this.jeiAccess().isAvailable()) {
-            this.editingJeiSearchWindow = null;
-            return null;
-        }
-        return window;
-    }
-
     private boolean handleJeiSearchKey(KeyEvent event) {
-        InventoryWindow window = this.activeJeiSearchWindow();
-        if (window == null) {
-            return false;
-        }
-
         RecipeBrowserAccess access = this.jeiAccess();
         String text = access.filterText();
-        DesktopTextBoxState searchBox = window.jeiSearchBox;
+        DesktopTextBoxState searchBox = this.shelfSearch;
         searchBox.text(text);
         searchBox.focused(true);
         int key = event.key();
         if (key == GLFW.GLFW_KEY_ENTER || key == GLFW.GLFW_KEY_KP_ENTER) {
             searchBox.focused(false);
-            this.editingJeiSearchWindow = null;
+            this.shelves.editing = false;
             return true;
         }
         if (event.isEscape()) {
             if (!text.isEmpty()) {
-                this.setJeiSearchText(window, "");
+                this.setJeiSearchText("");
                 searchBox.text("");
             } else {
                 searchBox.focused(false);
-                this.editingJeiSearchWindow = null;
+                this.shelves.editing = false;
             }
             return true;
         }
 
         DesktopWidgets.TextEditResult result = DesktopWidgets.editTextBoxKey(searchBox, event);
         if (result.changed()) {
-            this.setJeiSearchText(window, searchBox.text());
+            this.setJeiSearchText(searchBox.text());
         }
         return result.consumed();
     }
 
-    private void setJeiSearchText(InventoryWindow window, String text) {
+    private void setJeiSearchText(String text) {
         this.jeiAccess().setFilterText(text);
-        window.jeiScrollRow = 0;
-    }
-
-    private boolean scrollJeiWindow(InventoryWindow window, double scrollY) {
-        if (scrollY == 0.0D) {
-            return false;
-        }
-
-        List<RecipeBrowserEntry> entries = this.jeiVisibleEntries(window);
-        JeiGridLayout layout = this.jeiGridLayout(entries.size());
-        if (!layout.scrollable()) {
-            return false;
-        }
-
-        int oldScroll = window.jeiScrollRow;
-        window.jeiScrollRow = clamp(window.jeiScrollRow + (scrollY < 0.0 ? 1 : -1), 0, layout.maxScrollRow());
-        DesktopDebug.trace("client JEI scroll desktop={} window={} old={} new={} max={}", this.desktopId, window.debugName(), oldScroll, window.jeiScrollRow, layout.maxScrollRow());
-        return true;
+        this.prepareShelves();
     }
 
     private boolean scrollJeiRecipeWindow(InventoryWindow window, double mouseX, double mouseY, double scrollX, double scrollY) {
@@ -14701,21 +14585,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
     }
 
     private void updateJeiScrollFromMouse(InventoryWindow window, double mouseY) {
-        if (window.jeiMode != RecipeBrowserMode.INGREDIENTS) {
-            this.updateJeiRecipeScrollFromMouse(window, mouseY);
-            return;
-        }
-
-        List<RecipeBrowserEntry> entries = this.jeiVisibleEntries(window);
-        JeiGridLayout layout = this.jeiGridLayout(entries.size());
-        if (!layout.scrollable()) {
-            window.jeiScrollRow = 0;
-            return;
-        }
-
-        int trackTop = this.jeiScrollbarY(window);
-        double amount = (mouseY - trackTop - SCROLLBAR_INSET - SCROLLBAR_THUMB_HEIGHT / 2.0D) / Math.max(1.0D, JEI_SCROLLBAR_TRACK_HEIGHT);
-        window.jeiScrollRow = clamp(Math.round((float) amount * layout.maxScrollRow()), 0, layout.maxScrollRow());
+        this.updateJeiRecipeScrollFromMouse(window, mouseY);
     }
 
     private boolean scrollJeiRecipeList(InventoryWindow window, RecipeBrowserCategory category, int direction) {
@@ -14739,116 +14609,6 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
         window.jeiRecipePage = clamp(Math.round((float) amount * maxScroll), 0, maxScroll);
     }
 
-    private void clampJeiScroll(InventoryWindow window) {
-        if (window.kind != WindowKind.JEI) {
-            return;
-        }
-        JeiGridLayout layout = this.jeiGridLayout(this.jeiVisibleEntries(window).size());
-        window.jeiScrollRow = clamp(window.jeiScrollRow, 0, layout.maxScrollRow());
-    }
-
-    private List<RecipeBrowserEntry> jeiVisibleEntries(InventoryWindow window) {
-        return this.jeiVisibleEntries(window, true);
-    }
-
-    private List<RecipeBrowserEntry> jeiVisibleEntries(InventoryWindow window, boolean synchronizeState) {
-        RecipeBrowserAccess access = this.jeiAccess();
-        if (!access.isAvailable() || window.jeiMode != RecipeBrowserMode.INGREDIENTS) {
-            return List.of();
-        }
-
-        List<RecipeBrowserTab> tabs = access.tabs();
-        RecipeBrowserTab selectedTab = this.selectedJeiTab(window, tabs, synchronizeState);
-        return selectedTab == null ? List.of() : access.filteredEntries(selectedTab);
-    }
-
-    private JeiGridLayout jeiGridLayout(int itemCount) {
-        int totalRows = rowsForSlots(itemCount, JEI_GRID_COLUMNS);
-        return new JeiGridLayout(totalRows, Math.max(0, totalRows - JEI_GRID_ROWS), totalRows > JEI_GRID_ROWS);
-    }
-
-    private @Nullable JeiEntryHit jeiEntryAt(double mouseX, double mouseY) {
-        InventoryWindow window = this.windowAt(mouseX, mouseY);
-        return window == null ? null : this.jeiEntryAt(window, mouseX, mouseY);
-    }
-
-    private @Nullable JeiEntryHit jeiEntryAt(InventoryWindow window, double mouseX, double mouseY) {
-        if (window.kind != WindowKind.JEI || window.jeiMode != RecipeBrowserMode.INGREDIENTS || !this.jeiGridContains(window, mouseX, mouseY)) {
-            return null;
-        }
-
-        int gridX = this.jeiGridX(window);
-        int gridY = this.jeiGridY(window);
-        int column = ((int) mouseX - gridX + 1) / SLOT_SIZE;
-        int row = ((int) mouseY - gridY + 1) / SLOT_SIZE;
-        if (column < 0 || column >= JEI_GRID_COLUMNS || row < 0 || row >= JEI_GRID_ROWS) {
-            return null;
-        }
-
-        List<RecipeBrowserEntry> entries = this.jeiVisibleEntries(window);
-        window.jeiScrollRow = clamp(window.jeiScrollRow, 0, this.jeiGridLayout(entries.size()).maxScrollRow());
-        int index = window.jeiScrollRow * JEI_GRID_COLUMNS + row * JEI_GRID_COLUMNS + column;
-        if (index < 0 || index >= entries.size()) {
-            return null;
-        }
-
-        return new JeiEntryHit(window, entries.get(index), gridX + column * SLOT_SIZE, gridY + row * SLOT_SIZE, index);
-    }
-
-    private @Nullable JeiTabHit jeiTabAt(double mouseX, double mouseY) {
-        InventoryWindow window = this.windowAt(mouseX, mouseY);
-        return window == null ? null : this.jeiTabAt(window, mouseX, mouseY);
-    }
-
-    private @Nullable JeiTabHit jeiTabAt(InventoryWindow window, double mouseX, double mouseY) {
-        if (window.kind != WindowKind.JEI || window.jeiMode != RecipeBrowserMode.INGREDIENTS || !this.jeiAccess().isAvailable()) {
-            return null;
-        }
-
-        List<RecipeBrowserTab> tabs = this.jeiAccess().tabs();
-        int visible = this.jeiVisibleIngredientTabCount(window, tabs);
-        int x = jeiRecipeTopTabsX(window);
-        int y = jeiRecipeTopTabsY(window);
-        for (int i = 0; i < visible; i++) {
-            RecipeBrowserTab tab = tabs.get(i);
-            if (contains(mouseX, mouseY, x, y, JEI_RECIPE_TAB_SIZE, JEI_RECIPE_TAB_SIZE)) {
-                return new JeiTabHit(window, tab, x, y, JEI_RECIPE_TAB_SIZE);
-            }
-            x += JEI_RECIPE_TAB_SIZE + JEI_RECIPE_TAB_GAP;
-        }
-        return null;
-    }
-
-    private boolean jeiGridContains(InventoryWindow window, double mouseX, double mouseY) {
-        return window.kind == WindowKind.JEI
-            && window.jeiMode == RecipeBrowserMode.INGREDIENTS
-            && contains(mouseX, mouseY, this.jeiGridX(window) - 1, this.jeiGridY(window) - 1, JEI_GRID_COLUMNS * SLOT_SIZE, JEI_GRID_ROWS * SLOT_SIZE);
-    }
-
-    private boolean jeiListScrollAreaContains(InventoryWindow window, double mouseX, double mouseY) {
-        if (window.kind != WindowKind.JEI || window.jeiMode != RecipeBrowserMode.INGREDIENTS) {
-            return false;
-        }
-        int x = this.jeiGridX(window) - 1;
-        int y = this.jeiGridY(window) - 1;
-        int right = this.jeiScrollbarX(window) + SCROLLBAR_WIDTH;
-        return contains(mouseX, mouseY, x, y, Math.max(1, right - x), JEI_SCROLLBAR_BACKGROUND_HEIGHT);
-    }
-
-    private boolean jeiSearchBoxContains(InventoryWindow window, double mouseX, double mouseY) {
-        return window.kind == WindowKind.JEI
-            && window.jeiMode == RecipeBrowserMode.INGREDIENTS
-            && contains(mouseX, mouseY, this.jeiSearchX(window), this.jeiSearchY(window), this.jeiSearchWidth(window), JEI_SEARCH_HEIGHT);
-    }
-
-    private boolean jeiDefaultTabButtonContains(InventoryWindow window, double mouseX, double mouseY) {
-        if (window.kind != WindowKind.JEI || window.jeiMode != RecipeBrowserMode.INGREDIENTS) {
-            return false;
-        }
-        JeiRecipeButtonRect rect = this.jeiDefaultTabButtonRect(window);
-        return contains(mouseX, mouseY, rect.x(), rect.y(), rect.width(), rect.height());
-    }
-
     private @Nullable JeiRecipeOptionButton jeiRecipeOptionButtonAt(InventoryWindow window, double mouseX, double mouseY) {
         if (window.kind != WindowKind.JEI || window.jeiMode == RecipeBrowserMode.INGREDIENTS) {
             return null;
@@ -14860,16 +14620,6 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
             }
         }
         return null;
-    }
-
-    private boolean jeiScrollbarContains(InventoryWindow window, double mouseX, double mouseY) {
-        if (window.kind != WindowKind.JEI || window.jeiMode != RecipeBrowserMode.INGREDIENTS) {
-            return false;
-        }
-
-        JeiGridLayout layout = this.jeiGridLayout(this.jeiVisibleEntries(window).size());
-        return layout.scrollable()
-            && contains(mouseX, mouseY, this.jeiScrollbarX(window) - 2, this.jeiScrollbarY(window) - 2, SCROLLBAR_WIDTH + 4, JEI_SCROLLBAR_BACKGROUND_HEIGHT + 4);
     }
 
     private boolean jeiRecipeScrollAreaContains(InventoryWindow window, double mouseX, double mouseY) {
@@ -14941,12 +14691,6 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
         int x = jeiRecipeStationTabsX(window) + (JEI_RECIPE_STATION_TAB_SIZE - JEI_RECIPE_TAB_PAGE_BUTTON_SIZE) / 2 + 3;
         int y = jeiRecipeTopTabsY(window) + (JEI_RECIPE_TAB_SIZE - JEI_RECIPE_TAB_PAGE_BUTTON_SIZE) / 2 - 1;
         return new JeiRecipeButtonRect(x, y, JEI_RECIPE_TAB_PAGE_BUTTON_SIZE, JEI_RECIPE_TAB_PAGE_BUTTON_SIZE);
-    }
-
-    private JeiRecipeButtonRect jeiDefaultTabButtonRect(InventoryWindow window) {
-        int x = window.x + TITLE_LEFT_PADDING + this.font.width(JEI_TITLE) + JEI_DEFAULT_TAB_BUTTON_GAP;
-        int y = window.y + 4;
-        return new JeiRecipeButtonRect(x, y, JEI_DEFAULT_TAB_BUTTON_SIZE, JEI_DEFAULT_TAB_BUTTON_SIZE);
     }
 
     private static JeiRecipeButtonRect jeiRecipeOptionButtonBackgroundRect(InventoryWindow window) {
@@ -15102,34 +14846,6 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
 
     private int jeiRecipeScrollbarTrackHeight(InventoryWindow window) {
         return Math.max(1, this.jeiRecipeScrollbarHeight(window) - SCROLLBAR_INSET * 2 - SCROLLBAR_THUMB_HEIGHT);
-    }
-
-    private int jeiSearchX(InventoryWindow window) {
-        return window.contentX();
-    }
-
-    private int jeiSearchY(InventoryWindow window) {
-        return window.contentY();
-    }
-
-    private int jeiSearchWidth(InventoryWindow window) {
-        return window.width - WINDOW_CONTENT_PADDING * 2;
-    }
-
-    private int jeiGridX(InventoryWindow window) {
-        return window.contentX();
-    }
-
-    private int jeiGridY(InventoryWindow window) {
-        return window.contentY() + JEI_GRID_Y;
-    }
-
-    private int jeiScrollbarX(InventoryWindow window) {
-        return this.jeiGridX(window) + JEI_GRID_COLUMNS * SLOT_SIZE + JEI_SCROLLBAR_GAP;
-    }
-
-    private int jeiScrollbarY(InventoryWindow window) {
-        return this.jeiGridY(window) - 1;
     }
 
     private String fitText(String text, int maxWidth) {
@@ -18378,19 +18094,6 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
             return;
         }
 
-        JeiEntryHit jeiEntryHit = this.jeiEntryAt(mouseX, mouseY);
-        if (jeiEntryHit != null && this.sharedCarried.isEmpty()) {
-            try {
-                List<Component> tooltip = this.jeiAccess().tooltip(jeiEntryHit.entry());
-                if (!tooltip.isEmpty()) {
-                    graphics.setComponentTooltipForNextFrame(this.font, tooltip, mouseX, mouseY);
-                    return;
-                }
-            } catch (RuntimeException exception) {
-                DesktopDebug.warn("client JEI tooltip failed desktop={} reason={}", this.desktopId, exception.toString());
-            }
-        }
-
         ItemStack item = this.slotOrOfferAt(mouseX, mouseY);
         if (!item.isEmpty()) {
             graphics.setTooltipForNextFrame(this.font, item, mouseX, mouseY);
@@ -18411,20 +18114,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
             return;
         }
 
-        JeiTabHit jeiTabHit = this.jeiTabAt(mouseX, mouseY);
-        if (jeiTabHit != null && this.sharedCarried.isEmpty()) {
-            graphics.setTooltipForNextFrame(this.font, jeiTabHit.tab().title(), mouseX, mouseY);
-            return;
-        }
-
         InventoryWindow jeiWindow = hoveredWindow != null && hoveredWindow.kind == WindowKind.JEI ? hoveredWindow : null;
-        if (jeiWindow != null && jeiWindow.jeiMode == RecipeBrowserMode.INGREDIENTS && this.sharedCarried.isEmpty()) {
-            if (this.jeiDefaultTabButtonContains(jeiWindow, mouseX, mouseY)) {
-                boolean selectedDefault = !jeiWindow.jeiDefaultTabUid.isEmpty() && jeiWindow.jeiDefaultTabUid.equals(jeiWindow.jeiSelectedTabUid);
-                graphics.setTooltipForNextFrame(this.font, Component.literal(selectedDefault ? "Clear default recipe browser tab" : "Set as default recipe browser tab"), mouseX, mouseY);
-                return;
-            }
-        }
         if (jeiWindow != null && jeiWindow.jeiMode != RecipeBrowserMode.INGREDIENTS && this.sharedCarried.isEmpty()) {
             JeiRecipeOptionButton optionButton = this.jeiRecipeOptionButtonAt(jeiWindow, mouseX, mouseY);
             if (optionButton != null) {
@@ -19553,12 +19243,6 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
     private record CreativeTabHit(InventoryWindow window, CreativeModeTab tab, CreativeTabRect rect) {
     }
 
-    private record JeiEntryHit(InventoryWindow window, RecipeBrowserEntry entry, int x, int y, int index) {
-    }
-
-    private record JeiTabHit(InventoryWindow window, RecipeBrowserTab tab, int x, int y, int width) {
-    }
-
     private record RecipeBrowserCategoryHit(RecipeBrowserCategory category, int x, int y) {
     }
 
@@ -19597,9 +19281,6 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
     }
 
     private record CreativeGridLayout(int totalRows, int maxScrollRow, boolean scrollable) {
-    }
-
-    private record JeiGridLayout(int totalRows, int maxScrollRow, boolean scrollable) {
     }
 
     private record InventoryIncreaseButtonRect(int x, int y) {
@@ -20637,10 +20318,6 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
         private CreativeCatalog.@Nullable Selection creativeSelection;
         private String creativeSearch = "";
         private final DesktopTextBoxState creativeSearchBox = new DesktopTextBoxState();
-        private String jeiSelectedTabUid = "";
-        private String jeiDefaultTabUid = "";
-        private final DesktopTextBoxState jeiSearchBox = new DesktopTextBoxState();
-        private int jeiScrollRow;
         private int instructionsPage;
         private int instructionsScroll;
         private RecipeBrowserMode jeiMode = RecipeBrowserMode.INGREDIENTS;

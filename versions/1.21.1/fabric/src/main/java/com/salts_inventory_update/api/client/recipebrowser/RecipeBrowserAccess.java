@@ -12,6 +12,15 @@ import org.jspecify.annotations.Nullable;
 public interface RecipeBrowserAccess {
     RecipeBrowserSource source();
 
+    enum Edge { LEFT, RIGHT, TOP, BOTTOM }
+
+    /** Native section locations. A centered search has its own bottom handle. */
+    record Shelves(Edge index, Edge favorites, Edge recent, boolean centerSearch, boolean searchAbove) {}
+
+    default Shelves shelves() {
+        return new Shelves(Edge.RIGHT, Edge.LEFT, Edge.LEFT, false, false);
+    }
+
     boolean isAvailable();
 
     /** Whether the provider's original overlay currently owns keyboard text input. */

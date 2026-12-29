@@ -107,6 +107,33 @@ final class RuntimeEmiRecipeBrowserAccess implements RecipeBrowserAccess {
     }
 
     @Override
+    public Shelves shelves() {
+        // Sidebar settings are in EMI's runtime, outside the compile-only API.
+        try {
+            Class<?> config = Class.forName("dev.emi.emi.config.EmiConfig");
+            var edges = new java.util.HashMap<String, Edge>();
+            for (Edge edge : Edge.values()) {
+                String prefix = edge.name().toLowerCase(java.util.Locale.ROOT) + "Sidebar";
+                for (String group : List.of("pages", "subpanels")) {
+                    String field = prefix + Character.toUpperCase(group.charAt(0)) + group.substring(1);
+                    Object sidebar = config.getField(field).get(null);
+                    if (publicField(sidebar, group) instanceof List<?> sections) {
+                        for (Object section : sections) {
+                            if (publicField(section, "type") instanceof Enum<?> type) edges.putIfAbsent(type.name(), edge);
+                        }
+                    }
+                }
+            }
+            Edge index = edges.getOrDefault("INDEX", Edge.RIGHT);
+            Edge favorites = edges.getOrDefault("FAVORITES", index == Edge.LEFT ? Edge.RIGHT : Edge.LEFT);
+            return new Shelves(index, favorites, edges.getOrDefault("LOOKUP_HISTORY", favorites),
+                config.getField("centerSearchBar").getBoolean(null), false);
+        } catch (ReflectiveOperationException changedConfig) {
+            return new Shelves(Edge.RIGHT, Edge.LEFT, Edge.LEFT, true, false);
+        }
+    }
+
+    @Override
     public String filterText() {
         return this.filterText;
     }
