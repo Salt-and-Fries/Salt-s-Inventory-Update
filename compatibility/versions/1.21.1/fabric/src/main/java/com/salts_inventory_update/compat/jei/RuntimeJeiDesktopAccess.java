@@ -322,6 +322,9 @@ final class RuntimeRecipeBrowserAccess implements RecipeBrowserNativeTransfer, R
     }
 
     @Override
+    public boolean supportsRecipeSorting() { return this.browser != null; }
+
+    @Override
     public boolean isRecipeSortStageEnabled(RecipeBrowserSortStage stage) {
         return browser != null && browser.enabled(stage);
     }

@@ -77,9 +77,14 @@ public interface RecipeBrowserAccess {
 
     List<RecipeBrowserRecipe> recipes(RecipeBrowserEntry entry, RecipeBrowserMode mode, RecipeBrowserCategory category);
 
-    default boolean usesCompactRecipeSpacing(RecipeBrowserCategory category) {
-        return false;
-    }
+    default boolean matchesFavoriteKey(int key, int scanCode) { return false; }
+
+    default boolean toggleFavorite(RecipeBrowserEntry entry) { return false; }
+
+    default boolean supportsRecipeSorting() { return false; }
+
+    /** Keep a disabled transfer affordance for supported recipes without an open workstation. */
+    default boolean supportsTransfer(RecipeBrowserRecipe recipe) { return false; }
 
     List<RecipeBrowserEntry> craftingStations(RecipeBrowserCategory category);
 
@@ -114,25 +119,29 @@ public interface RecipeBrowserAccess {
         boolean pressed();
         void render(GuiGraphicsExtractor graphics, int x, int y, int size, int mouseX, int mouseY, float tickProgress);
         List<Component> tooltip();
+        /** Ordinal from the bottom right. A negative value places the action on the left. */
+        default int slot(int index) { return index + 2; }
+        default boolean drawsFrame() { return false; }
+        default boolean renderTooltip(GuiGraphicsExtractor graphics, int x, int y) { return false; }
         /** Simulate on press. Only commit on a matching release over the same button. */
         boolean press(MouseButtonEvent event, boolean simulate);
     }
 
     void tickRecipe(RecipeBrowserRecipe recipe);
 
-    boolean canBookmarkRecipe(RecipeBrowserRecipe recipe);
+    default boolean canBookmarkRecipe(RecipeBrowserRecipe recipe) { return false; }
 
-    boolean isRecipeBookmarked(RecipeBrowserRecipe recipe);
+    default boolean isRecipeBookmarked(RecipeBrowserRecipe recipe) { return false; }
 
-    void toggleRecipeBookmark(RecipeBrowserRecipe recipe);
+    default void toggleRecipeBookmark(RecipeBrowserRecipe recipe) { throw new UnsupportedOperationException(); }
 
     default @Nullable RecipeBrowserView expandedViewAt(RecipeBrowserRecipe recipe, int x, int y, double mouseX, double mouseY) {
         return null;
     }
 
-    boolean isRecipeSortStageEnabled(RecipeBrowserSortStage stage);
+    default boolean isRecipeSortStageEnabled(RecipeBrowserSortStage stage) { return false; }
 
-    void toggleRecipeSortStage(RecipeBrowserSortStage stage);
+    default void toggleRecipeSortStage(RecipeBrowserSortStage stage) { throw new UnsupportedOperationException(); }
 
     RecipeBrowserTransferPlan recipeTransferPlan(RecipeBrowserRecipe recipe, AbstractContainerMenu menu);
 

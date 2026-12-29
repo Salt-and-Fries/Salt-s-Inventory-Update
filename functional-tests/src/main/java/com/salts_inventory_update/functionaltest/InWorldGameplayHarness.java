@@ -42779,6 +42779,11 @@ public final class InWorldGameplayHarness {
                 if (searchItem(hit).is(Items.CRAFTING_TABLE)) output = true;
             }
         }
+        check("recipe-compact-" + phase, number(window, "height") <= 124 && number(window, "height") >= recipe.height() + 38
+            && y >= number(window, "y") + 32 && y + recipe.height() <= number(window, "y") + number(window, "height") - 4);
+        check("recipe-title-" + phase, ((net.minecraft.network.chat.Component)field(window, "lookupTitle")).getString().contains("Crafting Table"));
+        check("recipe-native-bookmark-" + phase, access.canBookmarkRecipe(recipe) == SCENARIO.equals("browser-jei"));
+        check("recipe-no-single-sort-" + phase, !(boolean)field(window, "showRecipeSorting"));
         check("recipe-visible-slot-centers-" + phase, cells.size() == 5 && hits == 5 && output);
         if (SCENARIO.equals("browser-emi")) {
             check("recipe-frame-noninteractive-" + phase, access.recipeIngredientAt(recipe, x, y, x + 1, y + 1) == null);
@@ -42920,6 +42925,37 @@ public final class InWorldGameplayHarness {
         clickAt(x, y);
     }
 
+    private static Object recipeAction(int index) {
+        var window = windowKind("JEI");
+        var category = call(screen(), "selectedRecipeBrowserCategory", window);
+        Object layout = ((List<?>)call(screen(), "visibleJeiRecipePlacements", window, category)).get(0);
+        return call(screen(), "recipeActionRect", layout, index);
+    }
+
+    private static void addEmiRecipeActions() {
+        add("recipe-emi-default", () -> {
+            var rows = (List<?>)field(windowKind("JEI"), "jeiRecipeEntries");
+            Object row = rows.get(0);
+            check("recipe-emi-tree-heart", ((List<?>)call(row, "buttons")).size() == 2);
+            var bom = ClassFor("dev.emi.emi.bom.BoM");
+            Object recipe = call(row, "recipe");
+            Object before = call(bom, "getRecipeStatus", recipe);
+            clickBox(recipeAction(1));
+            check("recipe-emi-default-changed", before != call(bom, "getRecipeStatus", recipe));
+            clickBox(recipeAction(1));
+            check("recipe-emi-default-restored", before == call(bom, "getRecipeStatus", recipe));
+        }, () -> true, () -> {}, 5);
+        add("recipe-emi-open-tree", () -> clickBox(recipeAction(0)),
+            () -> ClassFor("dev.emi.emi.screen.BoMScreen").isInstance(nativeScreen()),
+            () -> capture("recipe-emi-tree"), 10);
+        add("recipe-emi-return", () -> ((net.minecraft.client.gui.screens.Screen)nativeScreen()).onClose(),
+            () -> shelfVisible() && windowKind("JEI") != null, () -> {
+                checkShelfRecipeGeometry("tree-return");
+                check("recipe-emi-query-restored", "crafting table".equals(
+                    com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserBridge.access().filterText()));
+            }, 8);
+    }
+
     private static void addRecipeBrowser(){
         addInstructionsChecks();
         add("recipe-browser-open",()->{
@@ -42982,6 +43018,7 @@ public final class InWorldGameplayHarness {
             }
         },10);
         if (shelfVersion()) {
+            if (SCENARIO.equals("browser-emi")) addEmiRecipeActions();
             int[] originBeforeUses = new int[2];
             add("recipe-uses", () -> {
                 originBeforeUses[0] = number(windowKind("JEI"), "x");
@@ -42991,6 +43028,14 @@ public final class InWorldGameplayHarness {
                 mouse("mouseReleased", point[0], point[1], right(), 0, 0);
             }, () -> field(windowKind("JEI"), "jeiMode").toString().equals("USES"), () -> {
                 check("recipe-uses-history", !((List<?>)field(windowKind("JEI"), "jeiBackHistory")).isEmpty() && shelfVisible());
+                var browser = windowKind("JEI");
+                var categories = (List<?>)field(browser, "jeiRecipeCategories");
+                var crafting = categories.stream().filter(c -> "Crafting".equals(((net.minecraft.network.chat.Component)call(c, "title")).getString())).findFirst().orElseThrow();
+                call(screen(), "selectRecipeBrowserCategory", browser, crafting);
+                var results = (List<?>)field(browser, "jeiRecipeEntries");
+                check("recipe-workstation-uses", results.stream().anyMatch(r -> "minecraft:stick".equals(call(r, "recipeId"))));
+                check("recipe-native-sorting", (boolean)field(browser, "showRecipeSorting") == SCENARIO.equals("browser-jei"));
+                check("recipe-above-hotbar", number(browser, "y") + number(browser, "height") <= (int)call(screen(), "desktopHeight") - 50);
                 capture("recipe-uses");
             }, 8);
             add("recipe-back", () -> clickBox(call(screen(), "jeiRecipeHistoryButtonRect", windowKind("JEI"))),

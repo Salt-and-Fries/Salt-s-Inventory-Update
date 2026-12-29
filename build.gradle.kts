@@ -1067,7 +1067,9 @@ subprojects {
                 } else {
                     "compileOnly"
                 }
-                dependencies.add(apiConfiguration, "dev.emi:emi-$name:$emiVersion:api")
+                // The 1.21.1 desktop hosts EMI's actual recipe action widgets and material tree.
+                val classifier = if (minecraftVersion == "1.21.1") "" else ":api"
+                dependencies.add(apiConfiguration, "dev.emi:emi-$name:$emiVersion$classifier")
                 if (includeEmiRuntime.get()) {
                     if (name == "forge") {
                         @Suppress("UNCHECKED_CAST")

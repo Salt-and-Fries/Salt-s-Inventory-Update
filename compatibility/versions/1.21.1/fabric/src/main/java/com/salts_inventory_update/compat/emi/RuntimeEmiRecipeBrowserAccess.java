@@ -4,7 +4,6 @@ import java.lang.reflect.Constructor;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.util.ArrayList;
-import java.util.EnumSet;
 import java.util.IdentityHashMap;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
@@ -12,18 +11,15 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
-import java.util.Set;
 
 import com.salts_inventory_update.api.client.desktop.DesktopWindowBounds;
 import com.salts_inventory_update.api.client.gui.GuiGraphicsExtractor;
 import com.salts_inventory_update.api.client.input.MouseButtonEvent;
 import com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserAccess;
-import com.salts_inventory_update.compat.recipebrowser.RecipeOrder;
 import com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserCategory;
 import com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserEntry;
 import com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserMode;
 import com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserRecipe;
-import com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserSortStage;
 import com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserSource;
 import com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserTab;
 import com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserTabKind;
@@ -32,6 +28,8 @@ import com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserTransfer
 import com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserTransferSlot;
 import com.salts_inventory_update.api.integration.DesktopEnvironment;
 import dev.emi.emi.api.EmiApi;
+import dev.emi.emi.config.EmiConfig;
+import dev.emi.emi.runtime.EmiFavorites;
 import dev.emi.emi.api.recipe.EmiCraftingRecipe;
 import dev.emi.emi.api.recipe.EmiIngredientRecipe;
 import dev.emi.emi.api.recipe.EmiRecipe;
@@ -55,14 +53,12 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.material.Fluid;
 import org.jspecify.annotations.Nullable;
-import org.lwjgl.glfw.GLFW;
 
 final class RuntimeEmiRecipeBrowserAccess implements RecipeBrowserAccess {
     private static final String EMI_MOD_ID = "emi";
     private static final String FAVORITES_TAB_UID = "salts_inventory_update:emi_favorites";
     private static final String RECENT_TAB_UID = "salts_inventory_update:emi_recent";
     private static final String EMI_FAVORITES_CLASS = "dev.emi.emi.runtime.EmiFavorites";
-    private static final String EMI_PERSISTENT_DATA_CLASS = "dev.emi.emi.runtime.EmiPersistentData";
     private static final String EMI_SIDEBARS_CLASS = "dev.emi.emi.runtime.EmiSidebars";
     private static final String EMI_COMPILED_QUERY_CLASS = "dev.emi.emi.search.EmiSearch$CompiledQuery";
     private static final String JEMI_RECIPE_CLASS = "dev.emi.emi.jemi.JemiRecipe";
@@ -82,7 +78,6 @@ final class RuntimeEmiRecipeBrowserAccess implements RecipeBrowserAccess {
     private static final int OFFSCREEN_MOUSE_COORDINATE = -1_000_000;
 
     private final List<RecipeBrowserEntry> recentEntries = new ArrayList<>();
-    private final Set<RecipeBrowserSortStage> enabledSortStages = EnumSet.noneOf(RecipeBrowserSortStage.class);
     private final Map<EmiRecipe, List<Widget>> recipeWidgetCache = new IdentityHashMap<>();
     private final Map<String, List<RecipeBrowserEntry>> filteredIndexEntryCache = new LinkedHashMap<>();
     private @Nullable List<EmiStack> cachedIndexSource;
@@ -123,6 +118,7 @@ final class RuntimeEmiRecipeBrowserAccess implements RecipeBrowserAccess {
     @Override
     public boolean renderControl(GuiGraphicsExtractor graphics, Control control, int x, int y,
                                  int size, boolean hovered, boolean selected) {
+        if (control == Control.BOOKMARK) return false;
         boolean sidebar = size >= 16;
         int pixels = sidebar ? 16 : 12;
         int inset = (size - pixels) / 2;
@@ -130,13 +126,12 @@ final class RuntimeEmiRecipeBrowserAccess implements RecipeBrowserAccess {
             case PREVIOUS -> sidebar ? 224 : 0;
             case NEXT -> sidebar ? 240 : 12;
             case TRANSFER -> 24;
-            case BOOKMARK -> 48;
+            default -> throw new IllegalArgumentException(control.name());
             case FAVORITES -> 32;
             case HISTORY -> 80;
         };
         int v = switch (control) {
             case FAVORITES, HISTORY -> 146;
-            case BOOKMARK -> selected ? 36 : 0;
             default -> 0;
         };
         var atlas = control == Control.FAVORITES || control == Control.HISTORY ? WIDGETS : BUTTONS;
@@ -146,9 +141,8 @@ final class RuntimeEmiRecipeBrowserAccess implements RecipeBrowserAccess {
 
     @Override
     public Shelves shelves() {
-        // Sidebar settings are in EMI's runtime, outside the compile-only API.
         try {
-            Class<?> config = Class.forName("dev.emi.emi.config.EmiConfig");
+            Class<?> config = EmiConfig.class;
             var edges = new java.util.HashMap<String, Edge>();
             for (Edge edge : Edge.values()) {
                 String prefix = edge.name().toLowerCase(java.util.Locale.ROOT) + "Sidebar";
@@ -289,12 +283,12 @@ final class RuntimeEmiRecipeBrowserAccess implements RecipeBrowserAccess {
 
     @Override
     public boolean matchesRecipeKey(int key) {
-        return key == GLFW.GLFW_KEY_R;
+        return EmiConfig.viewRecipes.matchesKey(key, 0);
     }
 
     @Override
     public boolean matchesUsesKey(int key) {
-        return key == GLFW.GLFW_KEY_U;
+        return EmiConfig.viewUses.matchesKey(key, 0);
     }
 
     @Override
@@ -335,7 +329,11 @@ final class RuntimeEmiRecipeBrowserAccess implements RecipeBrowserAccess {
                 ));
             }
         }
-        return List.copyOf(categories.values());
+        // Native tabs follow the registry order, independently of hash-based input lookup order.
+        var order = this.recipeManager().getCategories();
+        return categories.values().stream()
+            .sorted(java.util.Comparator.comparingInt(category -> order.indexOf(this.category(category))))
+            .toList();
     }
 
     @Override
@@ -357,17 +355,12 @@ final class RuntimeEmiRecipeBrowserAccess implements RecipeBrowserAccess {
                 Math.max(1, recipe.getDisplayWidth()) + 2 * FRAME,
                 recipeDisplayHeight(recipe) + 2 * FRAME,
                 recipe,
-                recipeCategory
+                recipeCategory,
+                EmiRecipeActions.buttons(recipe, canFill(recipe))
             ));
             index++;
         }
-        RecipeOrder.sort(recipes, this, this::itemInputs);
         return recipes;
-    }
-
-    @Override
-    public boolean usesCompactRecipeSpacing(RecipeBrowserCategory category) {
-        return category != null && ("emi:tag".equals(category.uid()) || isJemiTagCategory(this.category(category)));
     }
 
     @Override
@@ -517,51 +510,31 @@ final class RuntimeEmiRecipeBrowserAccess implements RecipeBrowserAccess {
     }
 
     @Override
-    public boolean canBookmarkRecipe(RecipeBrowserRecipe recipe) {
-        return this.recipeFavoriteOutput(this.emiRecipe(recipe)) != null;
+    public boolean matchesFavoriteKey(int key, int scanCode) {
+        return EmiConfig.favorite.matchesKey(key, scanCode);
     }
 
     @Override
-    public boolean isRecipeBookmarked(RecipeBrowserRecipe recipe) {
-        EmiStack output = this.recipeFavoriteOutput(this.emiRecipe(recipe));
-        return output != null && !this.matchingFavorites(output).isEmpty();
+    public boolean toggleFavorite(RecipeBrowserEntry entry) {
+        var ingredient = this.ingredient(entry);
+        if (ingredient == null || ingredient.isEmpty() || !EmiFavorites.canFavorite(ingredient, null)) return false;
+        EmiFavorites.addFavorite(ingredient);
+        return true;
+    }
+
+    private static boolean canFill(EmiRecipe recipe) {
+        return EmiConfig.recipeFillButton && recipe instanceof EmiCraftingRecipe;
     }
 
     @Override
-    public void toggleRecipeBookmark(RecipeBrowserRecipe recipe) {
-        EmiStack output = this.recipeFavoriteOutput(this.emiRecipe(recipe));
-        if (output == null) {
-            return;
-        }
-        List<Object> existing = this.matchingFavorites(output);
-        if (!existing.isEmpty()) {
-            for (Object favorite : existing) {
-                invokeStatic(EMI_FAVORITES_CLASS, "removeFavorite", new Class<?>[]{EmiIngredient.class}, favorite);
-            }
-            invokeStatic(EMI_PERSISTENT_DATA_CLASS, "save", new Class<?>[0]);
-        } else {
-            invokeStatic(EMI_FAVORITES_CLASS, "addFavorite", new Class<?>[]{EmiIngredient.class}, output.copy());
-        }
-    }
-
-    @Override
-    public boolean isRecipeSortStageEnabled(RecipeBrowserSortStage stage) {
-        return stage != null && this.enabledSortStages.contains(stage);
-    }
-
-    @Override
-    public void toggleRecipeSortStage(RecipeBrowserSortStage stage) {
-        if (stage == null || !this.enabledSortStages.remove(stage)) {
-            if (stage != null) {
-                this.enabledSortStages.add(stage);
-            }
-        }
+    public boolean supportsTransfer(RecipeBrowserRecipe recipe) {
+        return canFill(this.emiRecipe(recipe));
     }
 
     @Override
     public @Nullable RecipeBrowserTransferPlan recipeTransferPlan(RecipeBrowserRecipe recipe, AbstractContainerMenu menu) {
         EmiRecipe emiRecipe = this.emiRecipe(recipe);
-        if (!(emiRecipe instanceof EmiCraftingRecipe craftingRecipe)) {
+        if (!EmiConfig.recipeFillButton || !(emiRecipe instanceof EmiCraftingRecipe craftingRecipe)) {
             return null;
         }
 
@@ -932,10 +905,6 @@ final class RuntimeEmiRecipeBrowserAccess implements RecipeBrowserAccess {
         return isJeiTagCategoryObject(publicField(recipe, "category"));
     }
 
-    private static boolean isJemiTagCategory(@Nullable EmiRecipeCategory category) {
-        return category != null && isJeiTagCategoryObject(publicField(category, "category"));
-    }
-
     private static boolean isJeiTagCategoryObject(@Nullable Object category) {
         return category != null && JEI_TAG_CATEGORY_CLASS.equals(category.getClass().getName());
     }
@@ -949,16 +918,6 @@ final class RuntimeEmiRecipeBrowserAccess implements RecipeBrowserAccess {
         this.compiledSearchText = "";
         this.compiledSearchQuery = null;
         this.recentEntries.clear();
-    }
-
-    private List<List<ItemStack>> itemInputs(RecipeBrowserRecipe recipe) {
-        EmiRecipe emiRecipe = this.emiRecipe(recipe);
-        if (emiRecipe == null) return List.of();
-        List<List<ItemStack>> inputs = new ArrayList<>();
-        for (EmiIngredient input : emiRecipe.getInputs()) {
-            if (input != null && !input.isEmpty()) inputs.add(itemAlternatives(input));
-        }
-        return inputs;
     }
 
     private static List<ItemStack> itemAlternatives(EmiIngredient ingredient) {
@@ -999,34 +958,6 @@ final class RuntimeEmiRecipeBrowserAccess implements RecipeBrowserAccess {
             sourceOffset -= 3;
         }
         return inputIndex - sourceOffset;
-    }
-
-    private @Nullable EmiStack recipeFavoriteOutput(@Nullable EmiRecipe recipe) {
-        if (recipe == null) {
-            return null;
-        }
-        for (EmiStack output : recipe.getOutputs()) {
-            if (output != null && !output.isEmpty()) {
-                return output.copy().setAmount(1L);
-            }
-        }
-        return null;
-    }
-
-    private List<Object> matchingFavorites(EmiStack output) {
-        List<Object> matching = new ArrayList<>();
-        for (Object favorite : staticList(EMI_FAVORITES_CLASS, "favorites")) {
-            Object value = invoke(favorite, "getStack");
-            if (value instanceof EmiIngredient ingredient && sameSingleStack(ingredient, output)) {
-                matching.add(favorite);
-            }
-        }
-        return matching;
-    }
-
-    private static boolean sameSingleStack(EmiIngredient ingredient, EmiStack output) {
-        List<EmiStack> stacks = ingredient.getEmiStacks();
-        return stacks.size() == 1 && stacks.get(0) != null && stacks.get(0).isEqual(output);
     }
 
     private void addIngredientEntries(List<RecipeBrowserEntry> entries, @Nullable EmiIngredient ingredient) {

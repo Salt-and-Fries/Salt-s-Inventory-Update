@@ -1,7 +1,6 @@
 package com.salts_inventory_update.compat.rei;
 
 import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -15,7 +14,6 @@ import com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserCategory
 import com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserEntry;
 import com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserMode;
 import com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserRecipe;
-import com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserSortStage;
 import com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserSource;
 import com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserTab;
 import com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserTabKind;
@@ -61,7 +59,6 @@ import net.minecraft.client.Minecraft;
 import com.salts_inventory_update.api.client.gui.GuiGraphicsExtractor;
 import com.salts_inventory_update.api.client.input.MouseButtonEvent;
 import net.minecraft.core.Holder;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.inventory.AbstractContainerMenu;
@@ -125,6 +122,13 @@ final class RuntimeReiRecipeBrowserAccess implements RecipeBrowserAccess {
     @Override
     public boolean renderControl(GuiGraphicsExtractor graphics, Control control, int x, int y,
                                  int size, boolean hovered, boolean selected) {
+        if (control == Control.TRANSFER) {
+            var gui = graphics.unwrap();
+            gui.blitSprite(hovered ? HOVER_BUTTON : BUTTON, x + 1, y + 1, 10, 10);
+            gui.fill(x + 3, y + 6, x + 10, y + 7, 0xFF202020);
+            gui.fill(x + 6, y + 3, x + 7, y + 10, 0xFF202020);
+            return true;
+        }
         if (control != Control.PREVIOUS && control != Control.NEXT) return false;
         boolean left = control == Control.PREVIOUS;
         int icon = size < 16 ? 6 : 8;
@@ -262,12 +266,12 @@ final class RuntimeReiRecipeBrowserAccess implements RecipeBrowserAccess {
 
     @Override
     public boolean matchesRecipeKey(int key) {
-        return key == GLFW.GLFW_KEY_R;
+        return ConfigObject.getInstance().getRecipeKeybind().matchesKey(key, 0);
     }
 
     @Override
     public boolean matchesUsesKey(int key) {
-        return key == GLFW.GLFW_KEY_U;
+        return ConfigObject.getInstance().getUsageKeybind().matchesKey(key, 0);
     }
 
     @Override
@@ -393,42 +397,26 @@ final class RuntimeReiRecipeBrowserAccess implements RecipeBrowserAccess {
     }
 
     @Override
-    public boolean canBookmarkRecipe(RecipeBrowserRecipe recipe) {
-        return this.recipeFavoriteOutput(this.display(recipe)) != null;
+    public boolean matchesFavoriteKey(int key, int scanCode) {
+        var config = ConfigObject.getInstance();
+        return config.isFavoritesEnabled() && config.getFavoriteKeyCode().matchesKey(key, scanCode);
     }
 
     @Override
-    public boolean isRecipeBookmarked(RecipeBrowserRecipe recipe) {
-        EntryStack<?> output = this.recipeFavoriteOutput(this.display(recipe));
-        return output != null && this.findEntryFavorite(output) != null;
-    }
-
-    @Override
-    public void toggleRecipeBookmark(RecipeBrowserRecipe recipe) {
-        Display display = this.display(recipe);
-        EntryStack<?> output = this.recipeFavoriteOutput(display);
-        if (display == null || output == null) {
-            return;
-        }
-
-        List<FavoriteEntry> favorites = ConfigObject.getInstance().getFavoriteEntries();
-        FavoriteEntry existing = this.findEntryFavorite(output);
-        FavoriteEntry legacyDisplayFavorite = this.findDisplayFavorite(display);
-        boolean changed = false;
-        if (existing != null) {
-            changed = favorites.remove(existing);
+    public boolean toggleFavorite(RecipeBrowserEntry entry) {
+        var stack = this.entryStack(entry);
+        if (stack == null || stack.isEmpty() || !stack.supportSaving()) return false;
+        var entries = ConfigObject.getInstance().getFavoriteEntries();
+        var existing = this.findEntryFavorite(stack);
+        if (existing == null) {
+            var favorite = FavoriteEntry.fromEntryStack(stack.copy());
+            if (favorite.isInvalid()) return false;
+            entries.add(favorite);
         } else {
-            FavoriteEntry favorite = FavoriteEntry.fromEntryStack(output);
-            if (!favorite.isInvalid()) {
-                changed = favorites.add(favorite);
-            }
+            entries.remove(existing);
         }
-        if (legacyDisplayFavorite != null) {
-            changed |= favorites.remove(legacyDisplayFavorite);
-        }
-        if (changed) {
-            ConfigManager.getInstance().saveConfig();
-        }
+        ConfigManager.getInstance().saveConfig();
+        return true;
     }
 
     @Override
@@ -442,12 +430,8 @@ final class RuntimeReiRecipeBrowserAccess implements RecipeBrowserAccess {
     }
 
     @Override
-    public boolean isRecipeSortStageEnabled(RecipeBrowserSortStage stage) {
-        return false;
-    }
-
-    @Override
-    public void toggleRecipeSortStage(RecipeBrowserSortStage stage) {
+    public boolean supportsTransfer(RecipeBrowserRecipe recipe) {
+        return this.display(recipe) instanceof DefaultCraftingDisplay<?>;
     }
 
     @Override
@@ -666,37 +650,10 @@ final class RuntimeReiRecipeBrowserAccess implements RecipeBrowserAccess {
         } else {
             builder.addUsagesFor(stack);
         }
-        return builder.streamDisplays()
-            .filter(spec -> this.displayMatches(spec.provideInternalDisplay(), stack, mode))
-            .sorted(Comparator.comparing(spec -> spec.provideInternalDisplay().getCategoryIdentifier().getIdentifier().toString()))
-            .toList();
+        // REI also returns workstation and plugin-defined uses that have no literal input match.
+        return builder.streamDisplays().toList();
     }
 
-    private boolean displayMatches(Display display, EntryStack<?> focus, RecipeBrowserMode mode) {
-        List<EntryIngredient> ingredients = mode == RecipeBrowserMode.RECIPES ? display.getOutputEntries() : display.getInputEntries();
-        for (EntryIngredient ingredient : ingredients) {
-            for (EntryStack<?> candidate : ingredient) {
-                if (this.sameStack(candidate, focus)) {
-                    return true;
-                }
-            }
-        }
-        return false;
-    }
-
-    private boolean sameStack(EntryStack<?> left, EntryStack<?> right) {
-        if (left == null || right == null || left.isEmpty() || right.isEmpty()) {
-            return false;
-        }
-        try {
-            return EntryStacks.equalsFuzzy(left, right) || EntryStacks.equalsExact(left, right);
-        } catch (RuntimeException | LinkageError ignored) {
-            return Objects.equals(left.getIdentifier(), right.getIdentifier())
-                && Objects.equals(left.getType(), right.getType());
-        }
-    }
-
-    @SuppressWarnings({"unchecked", "rawtypes"})
     private Optional<CategoryRegistry.CategoryConfiguration<Display>> categoryConfig(CategoryIdentifier<?> category) {
         return CategoryRegistry.getInstance()
             .tryGet((CategoryIdentifier) category)
@@ -726,28 +683,6 @@ final class RuntimeReiRecipeBrowserAccess implements RecipeBrowserAccess {
         return recipe != null && recipe.recipe() instanceof Display display ? display : null;
     }
 
-    private @Nullable EntryStack<?> recipeFavoriteOutput(@Nullable Display display) {
-        if (display == null) {
-            return null;
-        }
-
-        EntryStack<?> fallback = null;
-        for (EntryIngredient ingredient : display.getOutputEntries()) {
-            for (EntryStack<?> stack : ingredient) {
-                if (stack == null || stack.isEmpty() || !stack.supportSaving()) {
-                    continue;
-                }
-                if (VanillaEntryTypes.ITEM.equals(stack.getType())) {
-                    return stack.copy();
-                }
-                if (fallback == null) {
-                    fallback = stack.copy();
-                }
-            }
-        }
-        return fallback;
-    }
-
     private @Nullable FavoriteEntry findEntryFavorite(EntryStack<?> stack) {
         try {
             FavoriteEntry candidate = FavoriteEntry.fromEntryStack(stack).getUnwrapped();
@@ -769,28 +704,6 @@ final class RuntimeReiRecipeBrowserAccess implements RecipeBrowserAccess {
         return null;
     }
 
-    private @Nullable FavoriteEntry findDisplayFavorite(Display display) {
-        FavoriteEntry candidate;
-        CompoundTag candidateFingerprint;
-        try {
-            candidate = FavoriteEntry.fromDisplay(display);
-            candidateFingerprint = favoriteFingerprint(candidate);
-        } catch (RuntimeException | LinkageError exception) {
-            return null;
-        }
-        if (candidateFingerprint == null) {
-            return null;
-        }
-
-        for (FavoriteEntry favorite : ConfigObject.getInstance().getFavoriteEntries()) {
-            CompoundTag fingerprint = favoriteFingerprint(favorite);
-            if (candidateFingerprint.equals(fingerprint)) {
-                return favorite;
-            }
-        }
-        return null;
-    }
-
     private static boolean isDisplayFavorite(FavoriteEntry favorite) {
         try {
             FavoriteEntry unwrapped = favorite.getUnwrapped();
@@ -799,20 +712,6 @@ final class RuntimeReiRecipeBrowserAccess implements RecipeBrowserAccess {
                 && FavoriteEntryType.DISPLAY.equals(unwrapped.getType());
         } catch (RuntimeException | LinkageError exception) {
             return false;
-        }
-    }
-
-    private static @Nullable CompoundTag favoriteFingerprint(FavoriteEntry favorite) {
-        try {
-            FavoriteEntry unwrapped = favorite == null ? null : favorite.getUnwrapped();
-            if (unwrapped == null || unwrapped.isInvalid() || !FavoriteEntryType.DISPLAY.equals(unwrapped.getType())) {
-                return null;
-            }
-            CompoundTag tag = unwrapped.save(new CompoundTag());
-            tag.remove("UUID");
-            return tag;
-        } catch (RuntimeException | LinkageError exception) {
-            return null;
         }
     }
 
