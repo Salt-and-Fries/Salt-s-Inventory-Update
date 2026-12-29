@@ -33,7 +33,7 @@ public interface RecipeBrowserAccess {
 
     default String pageLabel(int current, int total) { return current + "/" + total; }
 
-    enum Control { PREVIOUS, NEXT, BOOKMARK, TRANSFER, FAVORITES, HISTORY }
+    enum Control { PREVIOUS, NEXT, BOOKMARK, TRANSFER, TRANSFER_DISABLED, FAVORITES, HISTORY }
 
     /** Paint the complete control in the supplied square, or return false for the desktop artwork. */
     default boolean renderControl(GuiGraphicsExtractor graphics, Control control, int x, int y,

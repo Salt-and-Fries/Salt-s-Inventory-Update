@@ -43020,13 +43020,29 @@ public final class InWorldGameplayHarness {
         if (shelfVersion()) {
             add("recipe-item-favorite", () -> {
                 var access = com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserBridge.access();
-                var entry = access.entryForItemStack(new ItemStack(Items.CRAFTING_TABLE));
+                double[] point = catalogSampleOrigin(Items.CRAFTING_TABLE);
+                hudPointerAt(point[0], point[1]);
+                int key = java.util.stream.IntStream.rangeClosed('A', 'Z')
+                    .filter(k -> (boolean)call(access, "matchesFavoriteKey", k, 0)).findFirst().orElseThrow();
                 var favorites = access.tabs().stream().filter(t -> t.kind().name().equals("FAVORITES")).findFirst().orElseThrow();
                 java.util.function.BooleanSupplier saved = () -> access.filteredEntries(favorites).stream()
                     .anyMatch(e -> searchItem(e).is(Items.CRAFTING_TABLE));
                 boolean before = saved.getAsBoolean();
-                check("recipe-favorite-toggle", (boolean)call(access, "toggleFavorite", entry) && saved.getAsBoolean() != before);
-                check("recipe-favorite-restore", (boolean)call(access, "toggleFavorite", entry) && saved.getAsBoolean() == before);
+                check("recipe-favorite-toggle", (boolean)call(screen(), "keyPressed", key, 0, 0) && saved.getAsBoolean() != before);
+                check("recipe-favorite-restore", (boolean)call(screen(), "keyPressed", key, 0, 0) && saved.getAsBoolean() == before);
+                if (SCENARIO.equals("browser-jei")) {
+                    var w = windowKind("JEI");
+                    var category = call(screen(), "selectedRecipeBrowserCategory", w);
+                    Object layout = ((List<?>)call(screen(), "visibleJeiRecipePlacements", w, category)).get(0);
+                    var recipe = (com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserRecipe)call(layout, "recipe");
+                    boolean bookmarked = access.isRecipeBookmarked(recipe);
+                    var ribbon = call(layout, "sideButton", 1);
+                    clickBox(ribbon);
+                    check("recipe-ribbon-saved", access.isRecipeBookmarked(recipe) != bookmarked);
+                    clickBox(ribbon);
+                    check("recipe-ribbon-restored", access.isRecipeBookmarked(recipe) == bookmarked);
+                }
+                hudPointerAt(188, 54);
             }, () -> true, () -> {}, 4);
             if (SCENARIO.equals("browser-emi")) addEmiRecipeActions();
             int[] originBeforeUses = new int[2];

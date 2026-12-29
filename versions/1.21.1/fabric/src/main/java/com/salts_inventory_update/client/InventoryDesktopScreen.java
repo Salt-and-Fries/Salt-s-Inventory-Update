@@ -13427,25 +13427,17 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
             if (target == null && !access.supportsTransfer(placement.recipe())) continue;
             var availability = target == null ? null : this.jeiRecipeTransferAvailability(target);
             JeiRecipeButtonRect rect = placement.sideButton(0);
-            this.renderJeiIconButton(
-                graphics,
-                rect,
-                mouseX,
-                mouseY,
-                JEI_RECIPE_TRANSFER_TEXTURE,
-                false,
-                JEI_RECIPE_TRANSFER_BUTTON_ICON_SIZE
-            );
-            if (target == null) {
-                graphics.fill(rect.x() + 1, rect.y() + 1, rect.x() + rect.width() - 1, rect.y() + rect.height() - 1,
-                    this.uiColor(0x66A00000));
-                continue;
+            boolean disabled = availability == null || !availability.craftable();
+            var control = disabled ? RecipeBrowserAccess.Control.TRANSFER_DISABLED : RecipeBrowserAccess.Control.TRANSFER;
+            if (!access.renderControl(graphics, control, rect.x(), rect.y(), rect.width(), rect.contains(mouseX, mouseY), false)) {
+                this.renderJeiIconButton(graphics, rect, mouseX, mouseY, JEI_RECIPE_TRANSFER_TEXTURE, false,
+                    JEI_RECIPE_TRANSFER_BUTTON_ICON_SIZE);
+                if (disabled) graphics.fill(rect.x(), rect.y(), rect.x() + rect.width(), rect.y() + rect.height(), this.uiColor(0x55000000));
             }
+            if (target == null) continue;
             var action = target.plan().nativeAction();
             if (action != null && action.feedback() != null) {
                 graphics.fill(rect.x(), rect.y(), rect.x() + rect.width(), rect.y() + rect.height(), action.feedback().buttonColor());
-            } else if (!availability.craftable()) {
-                graphics.fill(rect.x(), rect.y(), rect.x() + rect.width(), rect.y() + rect.height(), this.uiColor(0x44FF0000));
             }
             if (hit == null && contains(mouseX, mouseY, rect.x(), rect.y(), rect.width(), rect.height())) {
                 hit = new JeiRecipeTransferButtonHit(placement, target, availability);
@@ -13477,11 +13469,8 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
 
     private void renderJeiIconButton(GuiGraphicsExtractor graphics, JeiRecipeButtonRect rect, int mouseX, int mouseY, ResourceLocation iconTexture, boolean pressed, int iconSize) {
         boolean hovered = contains(mouseX, mouseY, rect.x(), rect.y(), rect.width(), rect.height());
-        if (iconTexture == JEI_RECIPE_BOOKMARK_TEXTURE || iconTexture == JEI_RECIPE_TRANSFER_TEXTURE) {
-            var control = iconTexture == JEI_RECIPE_BOOKMARK_TEXTURE
-                ? RecipeBrowserAccess.Control.BOOKMARK : RecipeBrowserAccess.Control.TRANSFER;
-            if (this.jeiAccess().renderControl(graphics, control, rect.x(), rect.y(), rect.width(), hovered, pressed)) return;
-        }
+        if (iconTexture == JEI_RECIPE_BOOKMARK_TEXTURE && this.jeiAccess().renderControl(graphics,
+                RecipeBrowserAccess.Control.BOOKMARK, rect.x(), rect.y(), rect.width(), hovered, pressed)) return;
         this.renderRecipeBrowserButton(graphics, rect, hovered);
         int iconX = rect.x() + (rect.width() - iconSize) / 2;
         int iconY = rect.y() + (rect.height() - iconSize) / 2;

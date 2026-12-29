@@ -107,6 +107,21 @@ final class RuntimeRecipeBrowserAccess implements RecipeBrowserNativeTransfer, R
         return typedIngredient(entry).flatMap(value -> JeiGhostTargets.begin(runtime, screen, value));
     }
 
+    private static final ResourceLocation DISABLED = ResourceLocation.fromNamespaceAndPath("jei", "button_disabled_v2");
+    private static final ResourceLocation TRANSFER = ResourceLocation.fromNamespaceAndPath("jei", "icons/recipe_transfer");
+
+    @Override
+    public boolean renderControl(GuiGraphicsExtractor graphics, Control control, int x, int y,
+                                 int size, boolean hovered, boolean selected) {
+        if (control != Control.TRANSFER_DISABLED) return false;
+        var gui = graphics.unwrap();
+        gui.blitSprite(DISABLED, x, y, size, size);
+        int inset = (size - 9) / 2;
+        gui.blitSprite(TRANSFER, x + inset, y + inset, 9, 9);
+        gui.fill(x + 1, y + 1, x + size - 1, y + size - 1, 0x55000000);
+        return true;
+    }
+
     @Override
     public RecipeBrowserSource source() {
         return com.salts_inventory_update.compat.recipebrowser.RecipeBrowserProviders.JEI;

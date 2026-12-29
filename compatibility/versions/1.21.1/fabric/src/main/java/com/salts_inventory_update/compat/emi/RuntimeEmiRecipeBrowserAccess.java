@@ -26,6 +26,7 @@ import com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserTransfer
 import com.salts_inventory_update.api.integration.DesktopEnvironment;
 import dev.emi.emi.api.EmiApi;
 import dev.emi.emi.config.EmiConfig;
+import dev.emi.emi.screen.EmiScreenManager;
 import dev.emi.emi.config.SidebarPages;
 import dev.emi.emi.config.SidebarSubpanels;
 import dev.emi.emi.config.SidebarType;
@@ -97,12 +98,8 @@ final class RuntimeEmiRecipeBrowserAccess implements RecipeBrowserAccess {
 
     @Override
     public boolean isNativeTextInputActive() {
-        try {
-            Object search = Class.forName("dev.emi.emi.screen.EmiScreenManager").getField("search").get(null);
-            return search instanceof net.minecraft.client.gui.components.EditBox edit && edit.isFocused();
-        } catch (ReflectiveOperationException failure) {
-            throw new IllegalStateException("Could not query EMI's native search field", failure);
-        }
+        var search = EmiScreenManager.search;
+        return search != null && search.isFocused();
     }
 
     @Override
@@ -122,7 +119,7 @@ final class RuntimeEmiRecipeBrowserAccess implements RecipeBrowserAccess {
         int u = switch (control) {
             case PREVIOUS -> sidebar ? 224 : 0;
             case NEXT -> sidebar ? 240 : 12;
-            case TRANSFER -> 24;
+            case TRANSFER, TRANSFER_DISABLED -> 24;
             case BOOKMARK -> -1;
             case FAVORITES -> 32;
             case HISTORY -> 80;
@@ -130,10 +127,11 @@ final class RuntimeEmiRecipeBrowserAccess implements RecipeBrowserAccess {
         if (u < 0) return false;
         int v = switch (control) {
             case FAVORITES, HISTORY -> 146;
+            case TRANSFER_DISABLED -> 24;
             default -> 0;
         };
         var atlas = control == Control.FAVORITES || control == Control.HISTORY ? WIDGETS : BUTTONS;
-        graphics.unwrap().blit(atlas, x + inset, y + inset, u, v + (hovered ? pixels : 0), pixels, pixels, 256, 256);
+        graphics.unwrap().blit(atlas, x + inset, y + inset, u, v + (hovered && control != Control.TRANSFER_DISABLED ? pixels : 0), pixels, pixels, 256, 256);
         return true;
     }
 

@@ -122,11 +122,15 @@ final class RuntimeReiRecipeBrowserAccess implements RecipeBrowserAccess {
     @Override
     public boolean renderControl(GuiGraphicsExtractor graphics, Control control, int x, int y,
                                  int size, boolean hovered, boolean selected) {
-        if (control == Control.TRANSFER) {
+        if (control == Control.TRANSFER || control == Control.TRANSFER_DISABLED) {
             var gui = graphics.unwrap();
-            gui.blitSprite(hovered ? HOVER_BUTTON : BUTTON, x + 1, y + 1, 10, 10);
-            gui.fill(x + 3, y + 6, x + 10, y + 7, 0xFF202020);
-            gui.fill(x + 6, y + 3, x + 7, y + 10, 0xFF202020);
+            int left = x + (size - 10) / 2;
+            int top = y + (size - 10) / 2;
+            gui.blitSprite(hovered ? HOVER_BUTTON : BUTTON, left, top, 10, 10);
+            if (control == Control.TRANSFER_DISABLED) {
+                gui.fill(left + 1, top + 1, left + 9, top + 9, 0x88FF0000);
+            }
+            gui.drawString(net.minecraft.client.Minecraft.getInstance().font, "+", left + 2, top + 1, 0xFFFFFFFF, true);
             return true;
         }
         if (control != Control.PREVIOUS && control != Control.NEXT) return false;
