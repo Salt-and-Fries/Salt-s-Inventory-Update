@@ -21433,7 +21433,7 @@ public final class InWorldGameplayHarness {
                 if (!matches.test(candidate)) continue;
                 double x = number(s,"gridX") + i % columns * 18 + 9;
                 double y = number(s,"gridY") + i / columns * 18 + 9;
-                if (call(s, "entryAt", x, y) == candidate) return new double[]{x,y};
+                if (candidate.equals(call(s, "entryAt", x, y))) return new double[]{x,y};
             }
             return null;
         }
@@ -42735,6 +42735,22 @@ public final class InWorldGameplayHarness {
             clickBox(field(left, "handle"));
             check("recipe-both-closed", !(boolean)call(shelfUi(), "active") && windowKind("INVENTORY") != null);
         }, () -> true, () -> capture("recipe-folded"), 8);
+        add("recipe-occlusion", () -> {
+            var inventory = windowKind("INVENTORY");
+            moveQaWindow(inventory, 8, 72);
+            double x = number(inventory,"x") + 20, y = number(inventory,"y") + 10;
+            check("recipe-visible-before-cover", call(screen(),"windowAt",x,y) == inventory);
+            clickBox(field(shelf("LEFT"), "handle"));
+            check("recipe-block-under-shelf", call(screen(),"windowAt",x,y) == null
+                && (boolean)call(screen(), "isPointOverInteractiveUi", x, y));
+        }, () -> true, () -> capture("recipe-covered"), 6);
+        add("recipe-reveal", () -> {
+            var inventory = windowKind("INVENTORY");
+            clickBox(field(shelf("LEFT"), "handle"));
+            check("recipe-reveal-same-window", number(inventory,"x") == 8 && number(inventory,"y") == 72
+                && call(screen(),"windowAt",28.0,82.0) == inventory);
+            moveQaWindow(inventory, 92, 200);
+        }, () -> true, () -> {}, 6);
         add("recipe-reopen", () -> {
             clickBox(field(shelf("RIGHT"), "handle"));
             clickBox(field(shelf("LEFT"), "handle"));
@@ -42787,7 +42803,11 @@ public final class InWorldGameplayHarness {
             check("item-tab-selected", (shelfVersion() ? call(shelfTab(indexShelf()),"uid") : field(w,"jeiSelectedTabUid")).equals(tabs.get(index).uid()));
         },()->true,()->{
                 var access=com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserBridge.access();capture("recipe-browser");
-                access.setFilterText("crafting table");
+                if (shelfVersion()) {
+                    clickBox(field(shelfUi(), "search"));
+                    for (char letter : "crafting table".toCharArray()) call(screen(), "charTyped", letter, 0);
+                    check("recipe-shelf-type", access.filterText().equals("crafting table"));
+                } else access.setFilterText("crafting table");
             },8);
         add("recipe-browser-search",()->{},()->true,()->{
             var access=com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserBridge.access();
@@ -42821,6 +42841,20 @@ public final class InWorldGameplayHarness {
                 check("recipe-bookmark-toggle",access.isRecipeBookmarked(recipe)!=before);access.toggleRecipeBookmark(recipe);
             }
         },10);
+        if (shelfVersion()) {
+            add("recipe-move", () -> {
+                Object browser = windowKind("JEI");
+                int x = number(browser, "x");
+                moveQaWindow(browser, x + 50, number(browser, "y"));
+                check("recipe-window-draggable", number(browser, "x") == x + 50 && shelfVisible());
+                check("recipe-window-tabs", !((List<?>)field(browser,"jeiRecipeCategories")).isEmpty());
+                var search = field(shelfUi(), "search");
+                double sx = number(search, "x") + 4, sy = number(search, "y") + 4;
+                mouse("mouseClicked", sx, sy, right(), 0, 0);
+                mouse("mouseReleased", sx, sy, right(), 0, 0);
+                check("recipe-search-clear", com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserBridge.access().filterText().isEmpty());
+            }, () -> true, () -> capture("recipe-workspace"), 8);
+        }
         if (VersionInfo.MINECRAFT_VERSION.equals("1.20.1")) addPublicTooltipApiProbe();
         addRecipeBrowserTransfer();
         add("recipe-browser-close",InWorldGameplayHarness::closeWindows,()->true,()->{},3);

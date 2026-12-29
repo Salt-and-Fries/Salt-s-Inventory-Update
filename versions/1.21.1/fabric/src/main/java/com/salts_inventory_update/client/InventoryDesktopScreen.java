@@ -180,8 +180,6 @@ import com.salts_inventory_update.client.automatic.NativeIngredientDrag;
 import com.salts_inventory_update.client.automatic.NativeCloseAction;
 import com.salts_inventory_update.client.automatic.NativeInventoryInput;
 import com.salts_inventory_update.client.automatic.NativeTemplateWindow;
-import com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserTab;
-import com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserTabKind;
 import com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserCategory;
 import com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserRecipe;
 import com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserMode;
@@ -9187,7 +9185,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
     }
 
     private boolean isPointOverInteractiveUi(double mouseX, double mouseY) {
-        return this.windowAt(mouseX, mouseY) != null
+        return this.shelves.covers(mouseX, mouseY) || this.windowAt(mouseX, mouseY) != null
             || this.recipeBookWindowAt(mouseX, mouseY) != null
             || this.detachedHudSlotAt(mouseX, mouseY) != null;
     }
@@ -12891,6 +12889,20 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
 
     private void tickSearchOverlay() {
         this.shelves.tick();
+        // Fixed screen-edge attachments (e.g. FTB Library) must remain usable when folded.
+        if (this.jeiAccess().isAvailable()) {
+            int handleY = 4;
+            for (var w : this.windows) {
+                if (w.persistentHidden || w.companionHidden || w.builtinAttachments.isEmpty()) continue;
+                for (var r : this.apiExternalRegions(w)) {
+                    if (r.interactive() && !r.constrainsWindow() && w.x + r.x() < 19
+                        && w.x + r.x() + r.width() > 3 && w.y + r.y() < handleY + 16) {
+                        handleY = Math.max(handleY, w.y + r.y() + r.height() + 2);
+                    }
+                }
+            }
+            this.shelves.leftHandleY(Math.min(handleY, this.desktopHeight() - 19));
+        }
         if (this.shelves.active() || this.hasStandaloneWindow(WindowKind.JEI)) {
             var access = this.jeiAccess();
             this.updateSearchOverlay(access);

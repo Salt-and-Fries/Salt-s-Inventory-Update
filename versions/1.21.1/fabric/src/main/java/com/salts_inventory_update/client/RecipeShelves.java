@@ -88,7 +88,7 @@ final class RecipeShelves {
     final EnumMap<Edge, Shelf> byEdge = new EnumMap<>(Edge.class);
     private RecipeBrowserAccess owner;
     private RecipeBrowserAccess.Shelves config;
-    private int width, height;
+    private int width, height, leftY = 4;
     private String filter;
     private int refreshTicks;
     private double grab;
@@ -170,6 +170,12 @@ final class RecipeShelves {
         for (Shelf s : byEdge.values()) s.tabs.clear();
         searchHandle = null;
     }
+    void leftHandleY(int y) {
+        if (leftY == y) return;
+        leftY = y;
+        Shelf left = byEdge.get(Edge.LEFT);
+        if (!left.open && left.handle != null) left.handle = new Box(3, leftY, BUTTON, BUTTON);
+    }
     void tick() {
         // Asynchronous filter results and native favorites can change without a keystroke.
         if (active() && --refreshTicks <= 0) refresh();
@@ -237,7 +243,7 @@ final class RecipeShelves {
         search = null;
         for (Shelf s : byEdge.values()) {
             s.handle = switch (s.edge) {
-                case LEFT -> new Box(3, 4, BUTTON, BUTTON);
+                case LEFT -> new Box(3, s.open ? 4 : leftY, BUTTON, BUTTON);
                 case RIGHT -> new Box(w - 19, 4, BUTTON, BUTTON);
                 case TOP -> new Box(center - 8, 3, BUTTON, BUTTON);
                 case BOTTOM -> new Box(center - 8, h - footer - (bottom > 0 ? bottom - 8 : 19), BUTTON, BUTTON);
