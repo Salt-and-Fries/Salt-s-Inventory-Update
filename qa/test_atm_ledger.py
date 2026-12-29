@@ -400,9 +400,29 @@ class AtmLedgerTest(unittest.TestCase):
         self.assertEqual(len(queue), 836)
         self.assertEqual(len({r["project"] for r in queue}), 188)
         self.assertEqual(sum(r["audit"] == "Hold" for r in targets), 12)
-        coverage = json.loads((ROOT / "compatibility/coverage-targets.json").read_text(encoding="utf8"))
-        self.assertEqual({key(r)[1:] for r in targets},
-                         {(r["minecraft"], r["loader"]) for r in coverage["targets"]})
+        # The ATM inventory is frozen at a874d400 (see compatibility/atm/README.md).
+        original_platforms = {
+            (mc, loader)
+            for mc in ("1.20.1", "1.21.1", "1.21.11", "26.1.2", "26.2", "26.3")
+            for loader in ("fabric", "forge" if mc == "1.20.1" else "neoforge")
+        }
+        self.assertEqual({key(r)[1:] for r in targets}, original_platforms)
+
+    def test_current_coverage_matches_compatibility_descriptors(self):
+        compatibility = ROOT / "compatibility"
+        coverage = json.loads((compatibility / "coverage-targets.json").read_text(encoding="utf8"))
+        descriptors = {
+            "fabric": "fabric.mod.json",
+            "forge": "META-INF/mods.toml",
+            "neoforge": "META-INF/neoforge.mods.toml",
+        }
+        platforms = {
+            (version.name, loader)
+            for version in (compatibility / "versions").iterdir()
+            for loader, descriptor in descriptors.items()
+            if (version / loader / "src/main/resources" / descriptor).is_file()
+        }
+        self.assertCountEqual([(r["minecraft"], r["loader"]) for r in coverage["targets"]], platforms)
 
     def test_additional_ports_have_reviewable_upstream_evidence(self):
         baseline = rows("targets")
