@@ -651,8 +651,23 @@ Assert-Matches -Path $rootBuildScript -Pattern '(?s)if \(compatibilityModule && 
 Assert-Matches -Path $rootBuildScript -Pattern '(?s)name == "forge" && minecraftVersion == "1\.20\.1".{0,1800}sophisticatedForgeRuntimeNamed.{0,900}attribute\(mappingsAttribute, namedMappings\).{0,1200}classpath \+= files\(sophisticatedForgeRuntimeNamed\)' -Label '1.20.1 Forge development runtime remaps Sophisticated production jars to named mappings'
 Assert-Matches -Path $rootBuildScript -Pattern '(?s)runTask\.workingDir.{0,200}resolve\("mods"\).{0,500}file\.name\.startsWith\("jei-"\).{0,600}project\.delete\(staleJeiJars\).{0,500}managed by -PincludeJeiRuntime' -Label 'development runs remove stale JEI jars before applying the managed JEI runtime option'
 Assert-Matches -Path $rootBuildScript -Pattern '(?s)jeiVersions = mapOf\([^)]*"1\.21\.1" to "19\.69\.0\.457"' -Label 'Sophisticated 1.21.1 uses the updated shared JEI pin'
-Assert-Matches -Path $rootBuildScript -Pattern '(?s)neoForgeJeiVersions = mapOf\([^)]*"26\.3" to "31\.7\.0\.40"[^)]*"26\.2" to "30\.7\.0\.39"[^)]*"1\.21\.11" to "27\.13\.0\.43"\s*\).*?neoForgeJeiVersions\[minecraftVersion\] \?: jeiVersions\[minecraftVersion\]' -Label 'NeoForge JEI pins and fallback satisfy the selected Sophisticated Core versions'
-Assert-Matches -Path $rootBuildScript -Pattern '(?s)val jeiVersion = if \(name == "neoforge"\).{0,250}neoForgeJeiVersions\[minecraftVersion\] \?: jeiVersions\[minecraftVersion\].{0,150}else \{\s*jeiVersions\[minecraftVersion\]' -Label 'Fabric retains its independent JEI version pins'
+# Native sidebar controls require the implementation JAR used by each packaged client.
+# Check both loaders against the independent release pins and keep the Sophisticated floors.
+$jeiFloors = @{ '26.3' = '31.7.0.40'; '26.2' = '30.7.0.39'; '1.21.11' = '27.13.0.43' }
+$browserTargets = Get-Content -LiteralPath (Join-Path $RepoRoot 'compatibility/coverage-targets.json') -Raw | ConvertFrom-Json
+foreach ($browserTarget in $browserTargets.targets) {
+    $game = $browserTarget.minecraft
+    $browserLoader = $browserTarget.loader
+    $pin = $browserTarget.integrations.jei.version
+    if (!$pin -or ($browserLoader -eq 'neoforge' -and $jeiFloors.ContainsKey($game) -and [version]$pin -lt [version]$jeiFloors[$game])) {
+        Add-Failure "Missing or insufficient JEI version for $game $browserLoader"
+        continue
+    }
+    $entry = [regex]::Escape('"' + $game + '" to "' + $pin + '"')
+    Assert-Matches -Path $rootBuildScript -Pattern ('(?s)val jeiVersions = mapOf\([^)]*' + $entry) -Label "$game $browserLoader compiles against its packaged JEI $pin"
+}
+Assert-Contains -Path $rootBuildScript -Text 'val jeiVersion = jeiVersions[minecraftVersion]' -Label 'JEI resolves the version selected for this game'
+Assert-Contains -Path $rootBuildScript -Text 'mezz.jei:jei-$minecraftVersion-$jeiLoader:$resolvedJeiVersion@jar' -Label 'JEI sidebar controllers use the loader implementation artifact'
 Assert-Matches -Path $legacyDesktopContainerSessions -Pattern '(?s)SessionSynchronizer synchronizer = new SessionSynchronizer\(player, session\).{0,400}DesktopSynchronizerOverride\.run\(\s*synchronizer,.{0,250}session\.menu\.setSynchronizer\(synchronizer\)' -Label '1.20.1 preserves the detached Salt synchronizer while Sophisticated initializes high-stack synchronization'
 Assert-Contains -Path $legacyDesktopContainerSessions -Text 'SessionSynchronizer implements ContainerSynchronizer, DesktopSessionSynchronizer' -Label '1.20.1 detached synchronizer carries the preservation marker consumed by Sophisticated mixins'
 Assert-Contains -Path (Join-Path $RepoRoot 'tools\verify-module-boundaries.py') -Text 'sophisticated.mixins' -Label 'release verification isolates Sophisticated mixins from core'
@@ -924,11 +939,17 @@ Assert-Contains -Path $versionDifferences -Text 'exclusive to Forge and NeoForge
 Assert-Contains -Path $versionDifferences -Text 'physical Sophisticated Storage block remains visibly open' -Label 'Sophisticated detached storage opener lifetime is documented'
 Assert-Contains -Path $emiRuntime -Text 'RecipeBrowserProviders.EMI' -Label '1.21.1 shared EMI runtime access retained'
 Assert-Contains -Path $emiRuntime -Text 'EmiCraftingRecipe' -Label '1.21.1 EMI crafting transfer support retained'
-Assert-Contains -Path $emiRuntime -Text 'EMI_FAVORITES_CLASS' -Label '1.21.1 EMI favorites support retained'
+foreach ($emiGame in '1.20.1', '1.21.1') {
+    $browserBase = "versions/$emiGame/fabric/src/main/java/com/salts_inventory_update"
+    $emiProvider = Join-Path $RepoRoot "compatibility/$browserBase/compat/emi/RuntimeEmiRecipeBrowserAccess.java"
+    Assert-JavaMethodMatches -Path $emiProvider -SignaturePattern 'public boolean toggleFavorite\(RecipeBrowserEntry entry\)' -Pattern '(?s)EmiFavorites\.canFavorite\(.*?EmiFavorites\.removeFavorite\(.*?EmiFavorites\.addFavorite\(' -Label "$emiGame EMI adds and removes native favorites"
+    Assert-Contains -Path $emiProvider -Text 'EmiFavorites.favorites' -Label "$emiGame EMI reads the native favorites collection"
+    $browserDesktop = Join-Path $RepoRoot "$browserBase/client/InventoryDesktopScreen.java"
+    Assert-JavaMethodMatches -Path $browserDesktop -SignaturePattern 'private List<JeiRecipeLayoutPlacement> visibleJeiRecipePlacements\([^)]*\)' -Pattern '(?s)int spacing = JEI_RECIPE_MIN_PADDING;\s*int y = this\.jeiRecipeLayoutAreaY\(window\) \+ spacing;.*?y \+= recipeHeight \+ spacing;' -Label "$emiGame EMI tag recipes stay top-packed even in tall windows"
+}
 Assert-Contains -Path $emiRuntime -Text 'cachedIndexEntriesByType' -Label '1.21.1 EMI index rendering cache retained'
 Assert-Contains -Path $emiRuntime -Text 'recipeWidgetCache' -Label '1.21.1 EMI recipe widget cache retained'
 Assert-Contains -Path $emiRuntime -Text 'EMI_INGREDIENT_RECIPE_MAX_HEIGHT' -Label '1.21.1 EMI tag recipes use compact paging'
-Assert-Contains -Path $emiRuntime -Text 'usesCompactRecipeSpacing' -Label '1.21.1 EMI tag recipes remain top-packed in tall windows'
 Assert-Contains -Path $emiRuntime -Text 'renderHoveredSlot' -Label '1.21.1 EMI hover highlight renders beneath slot contents'
 Assert-Contains -Path $emiRuntime -Text 'renderRecipeTooltip' -Label '1.21.1 EMI recipe widget tooltips retained'
 Assert-Contains -Path $emiRuntime -Text 'JEMI_TAG_RECIPE_HEIGHT = 42' -Label '1.21.1 EMI compacts JEI tag recipes imported through JEMI'
