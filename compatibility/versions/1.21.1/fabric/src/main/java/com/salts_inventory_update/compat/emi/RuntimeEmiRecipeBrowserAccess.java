@@ -1,6 +1,5 @@
 package com.salts_inventory_update.compat.emi;
 
-import java.lang.reflect.Field;
 import java.util.ArrayList;
 import java.util.IdentityHashMap;
 import java.util.LinkedHashMap;
@@ -32,7 +31,7 @@ import dev.emi.emi.config.SidebarSubpanels;
 import dev.emi.emi.config.SidebarType;
 import dev.emi.emi.runtime.EmiPersistentData;
 import dev.emi.emi.runtime.EmiSidebars;
-import dev.emi.emi.search.EmiSearch;
+import dev.emi.emi.search.EmiSearch.CompiledQuery;
 import dev.emi.emi.runtime.EmiFavorites;
 import dev.emi.emi.api.recipe.EmiCraftingRecipe;
 import dev.emi.emi.api.recipe.EmiIngredientRecipe;
@@ -84,7 +83,7 @@ final class RuntimeEmiRecipeBrowserAccess implements RecipeBrowserAccess {
     private Map<String, List<RecipeBrowserEntry>> cachedIndexEntriesByType = Map.of();
     private String filterText = "";
     private String compiledSearchText = "";
-    private @Nullable EmiSearch.CompiledQuery compiledSearchQuery;
+    private @Nullable CompiledQuery compiledSearchQuery;
 
     @Override
     public RecipeBrowserSource source() {
@@ -694,7 +693,7 @@ final class RuntimeEmiRecipeBrowserAccess implements RecipeBrowserAccess {
             return entries;
         }
         if (compiledSearchQuery == null || !query.equals(compiledSearchText)) {
-            compiledSearchQuery = new EmiSearch.CompiledQuery(query);
+            compiledSearchQuery = new CompiledQuery(query);
             compiledSearchText = query;
         }
         List<RecipeBrowserEntry> filtered = new ArrayList<>();
