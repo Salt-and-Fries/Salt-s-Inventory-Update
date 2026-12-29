@@ -1,6 +1,10 @@
 pluginManagement {
     repositories {
         maven { url = uri("https://maven.leclowndu93150.dev/releases") }
+        maven {
+            url = uri("https://nexus.gtnewhorizons.com/repository/releases/")
+            content { includeModule("com.gtnewhorizons", "retrofuturagradle") }
+        }
         // The Plugin Portal redirects these plugin dependencies to Maven Central.
         // Use its mirror for GitHub runners subject to shared-IP throttling.
         if (System.getenv("GITHUB_ACTIONS") == "true") {
