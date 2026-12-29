@@ -123,8 +123,6 @@ final class RuntimeRecipeBrowserAccess implements RecipeBrowserNativeTransfer, R
         return true;
     }
 
-    @Override public Component searchHint() { return Component.empty(); }
-
     @Override public RecipeShelf openShelf() { return new JeiShelf(runtime); }
 
     @Override
@@ -163,8 +161,7 @@ final class RuntimeRecipeBrowserAccess implements RecipeBrowserNativeTransfer, R
     @Override
     public List<RecipeBrowserTab> tabs() {
         List<IIngredientType<?>> types = new ArrayList<>(this.manager().getRegisteredIngredientTypes());
-        // Core defaults to the first ingredient tab unless the player pinned another one.
-        // Pack-specific types can sort before Minecraft and hide ordinary item searches.
+        // Keep the canonical item type first for lookups, independent of JEI’s mixed catalog order.
         types.sort(Comparator.comparingInt((IIngredientType<?> type) -> type == VanillaTypes.ITEM_STACK ? 0 : 1)
                 .thenComparing(IIngredientType::getUid));
         List<RecipeBrowserTab> tabs = new ArrayList<>();

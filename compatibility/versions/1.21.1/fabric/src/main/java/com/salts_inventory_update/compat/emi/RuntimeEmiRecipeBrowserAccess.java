@@ -27,6 +27,7 @@ import com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserTransfer
 import com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserTransferSlot;
 import com.salts_inventory_update.api.integration.DesktopEnvironment;
 import dev.emi.emi.api.EmiApi;
+import dev.emi.emi.registry.EmiStackList;
 import dev.emi.emi.config.EmiConfig;
 import dev.emi.emi.config.SidebarPages;
 import dev.emi.emi.config.SidebarSubpanels;
@@ -199,8 +200,13 @@ final class RuntimeEmiRecipeBrowserAccess implements RecipeBrowserAccess {
         return this.filteredIndexEntryCache.computeIfAbsent(typeUid, ignored -> this.filterEntries(entries));
     }
 
+    synchronized List<RecipeBrowserEntry> sidebarIndex() {
+        return filteredEntries(null);
+    }
+
     private void ensureIndexCache() {
-        List<EmiStack> source = this.entryStacks();
+        // EMI's normal index honors hidden stacks. Editing exposes the complete index.
+        List<EmiStack> source = EmiConfig.editMode ? EmiStackList.stacks : EmiStackList.filteredStacks;
         if (source == this.cachedIndexSource) {
             return;
         }
@@ -219,12 +225,15 @@ final class RuntimeEmiRecipeBrowserAccess implements RecipeBrowserAccess {
             null,
             RecipeBrowserTabKind.RECENT
         ));
-        for (EmiStack stack : this.entryStacks()) {
+        var all = new ArrayList<RecipeBrowserEntry>(source.size());
+        entriesByType.put("", all);
+        for (EmiStack stack : source) {
             if (stack == null || stack.isEmpty()) {
                 continue;
             }
             String uid = typeUid(stack);
             RecipeBrowserEntry entry = this.wrap(stack);
+            all.add(entry);
             entriesByType.computeIfAbsent(uid, ignored -> new ArrayList<>()).add(entry);
             tabs.computeIfAbsent(uid, key -> new RecipeBrowserTab(key, Component.literal(typeTitle(stack)), entry));
         }
@@ -667,15 +676,6 @@ final class RuntimeEmiRecipeBrowserAccess implements RecipeBrowserAccess {
 
     private EmiRecipeManager recipeManager() {
         return EmiApi.getRecipeManager();
-    }
-
-    private List<EmiStack> entryStacks() {
-        try {
-            List<EmiStack> stacks = EmiApi.getIndexStacks();
-            return stacks == null ? List.of() : stacks;
-        } catch (RuntimeException | LinkageError ignored) {
-            return List.of();
-        }
     }
 
     private List<RecipeBrowserEntry> favoriteEntries() {

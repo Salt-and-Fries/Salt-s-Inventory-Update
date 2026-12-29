@@ -61,6 +61,7 @@ final class EmiShelf implements RecipeShelf {
     @Override
     public List<RecipeBrowserEntry> entries(RecipeBrowserAccess access, RecipeBrowserTab tab, Edge edge) {
         var type = panel(edge).getType();
+        if (type == SidebarType.INDEX) return browser.sidebarIndex();
         if (type == SidebarType.FAVORITES || type == SidebarType.NONE) return access.filteredEntries(tab);
         List<? extends EmiIngredient> stacks;
         if (type == SidebarType.CRAFTABLES) {

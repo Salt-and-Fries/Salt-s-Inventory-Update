@@ -35819,7 +35819,7 @@ public final class InWorldGameplayHarness {
             if (shelfVersion()) {
                 add("overlays-default", () -> {}, () -> selected(false) && !catalogEntries().isEmpty(),
                     () -> check("overlays-native-index", number(indexShelf(), "gridY") == 28), 6);
-                add("overlays-favorites", () -> select(true), () -> selected(true), () -> captureSearch("overlays-bookmarks", "Search", false), 4);
+                add("overlays-favorites", () -> select(true), () -> selected(true), () -> captureSearch("overlays-bookmarks", "", false), 4);
                 add("overlays-history", () -> clickBox(shelfTool("LEFT", "HISTORY")), () -> !selected(true), () -> {}, 4);
                 add("overlays-switch", () -> clickBox(field(shelf("LEFT"), "handle")), () -> selected(false), () -> {}, 4);
                 return;
@@ -35859,9 +35859,9 @@ public final class InWorldGameplayHarness {
         }
         private static void captureSearch(String label, String text, boolean selected) {
             int width = mc.getWindow().getGuiScaledWidth();
-            int x = searchPosition("x") + 4;
-            int y = searchPosition("y") + 2;
-            int columns = mc.font.width(text);
+            int x = searchPosition("x") + (shelfVersion() ? 5 : 4);
+            int y = searchPosition("y") + (shelfVersion() ? 6 : 2);
+            int columns = text.isEmpty() ? 42 : mc.font.width(text);
             CAPTURE_CHECKS.merge(label, path -> {
                 try {
                     var image = javax.imageio.ImageIO.read(path.toFile());
@@ -35878,6 +35878,11 @@ public final class InWorldGameplayHarness {
                         double ink = luminance(pixel) + .05;
                         contrast = Math.min(contrast, Math.max(base, ink) / Math.min(base, ink));
                         strokes++;
+                    }
+                    if (text.isEmpty()) {
+                        record(label + "-blank-search", strokes == 0 && plate == outside ? "PASS" : "FAIL",
+                            strokes + " unexpected pixels in empty JEI search");
+                        return;
                     }
                     record(label + "-search-contrast", strokes >= 40 && contrast >= 4.5 && selected == (plate != outside)
                             ? "PASS" : "FAIL", String.format(Locale.ROOT,
@@ -37276,13 +37281,13 @@ public final class InWorldGameplayHarness {
         private static void captureEmptyBrowser(String label) {
             Object browser = OverlayProbe.browser();
             Object rail = shelfVersion() ? shelf("LEFT") : browser;
-            Object pin = shelfVersion() ? field(rail, "handle") : call(screen(), "jeiDefaultTabButtonRect", browser);
+            Object pin = shelfVersion() ? shelfTool("RIGHT", "SETTINGS") : call(screen(), "jeiDefaultTabButtonRect", browser);
             int icon = shelfVersion() ? 16 : number(InventoryDesktopScreen.class, "JEI_DEFAULT_TAB_BUTTON_ICON_SIZE");
             int px = number(pin, "x") + (number(pin, "width") - icon) / 2;
             int py = number(pin, "y") + (number(pin, "height") - icon) / 2;
             int tx = shelfVersion() ? number(shelfTool("LEFT", "BOOKMARKS"), "x") + 2 : (int) call(screen(), "jeiRecipeTopTabsX", browser) + 4;
             int ty = shelfVersion() ? number(shelfTool("LEFT", "BOOKMARKS"), "y") + 2 : (int) call(screen(), "jeiRecipeTopTabsY", browser) + 4;
-            int tabStep = shelfVersion() ? 18 : number(InventoryDesktopScreen.class, "JEI_RECIPE_TAB_SIZE")
+            int tabStep = shelfVersion() ? 22 : number(InventoryDesktopScreen.class, "JEI_RECIPE_TAB_SIZE")
                     + number(InventoryDesktopScreen.class, "JEI_RECIPE_TAB_GAP");
             int slot = number(InventoryDesktopScreen.class, "SLOT_SIZE");
             int x = shelfVersion() ? number(rail,"gridX") + number(rail,"cols") * 9 : (int) call(screen(), "jeiGridX", browser) - 1
@@ -37294,9 +37299,10 @@ public final class InWorldGameplayHarness {
                 try {
                     var image = javax.imageio.ImageIO.read(path.toFile());
                     double scale = (double) image.getWidth() / width;
-                    iconContrast(image, scale, label + "-pin", px, py, icon);
+                    iconContrast(image, scale, label + (shelfVersion() ? "-settings" : "-pin"), px, py, icon);
                     iconContrast(image, scale, label + "-bookmark", tx, ty, 16);
                     iconContrast(image, scale, label + "-recent", tx + tabStep, ty, 16);
+                    if (shelfVersion()) return; // JEI leaves the empty favorites area transparent.
                     int plate = image.getRGB((int) ((x - 42.5) * scale), (int) ((y + .5) * scale));
                     double base = luminance(plate) + .05;
                     int strokes = 0, other = 0;
@@ -37314,7 +37320,7 @@ public final class InWorldGameplayHarness {
                     throw new IllegalStateException("Cannot inspect empty recipe browser", failure);
                 }
             });
-            OverlayProbe.captureSearch(label, "Search", false);
+            OverlayProbe.captureSearch(label, shelfVersion() ? "" : "Search", false);
         }
 
         private void emptyBrowser(String theme, int shader) {
@@ -42915,7 +42921,7 @@ public final class InWorldGameplayHarness {
             check("recipe-reveal-same-window", number(inventory,"x") == 8 && number(inventory,"y") == 72
                 && call(screen(),"windowAt",28.0,82.0) == inventory);
             moveQaWindow(inventory, 92, 200);
-            hudPointerAt(188, 54);
+            hudPointerAt(320, 54);
         }, () -> true, () -> {}, 6);
         add("recipe-reopen", () -> {
             clickBox(field(shelf("RIGHT"), "handle"));

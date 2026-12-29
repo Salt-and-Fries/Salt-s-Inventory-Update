@@ -13,6 +13,8 @@ import java.util.List;
 import mezz.jei.api.gui.buttons.IIconButtonController;
 import mezz.jei.api.runtime.IJeiRuntime;
 import mezz.jei.common.Internal;
+import mezz.jei.common.config.IIngredientGridConfig;
+import mezz.jei.gui.overlay.bookmarks.BookmarkOverlay;
 import mezz.jei.common.input.InputPhase;
 import mezz.jei.common.input.UserInput;
 import mezz.jei.common.util.ImmutableRect2i;
@@ -25,8 +27,10 @@ final class JeiShelf implements RecipeShelf {
     private record NativeButton(IIconButtonController controller, IconButton widget) {}
     private final EnumMap<Action, NativeButton> buttons = new EnumMap<>(Action.class);
     private final IngredientFilter catalog;
+    private final BookmarkOverlay bookmarks;
 
     JeiShelf(IJeiRuntime runtime) {
+        bookmarks = (BookmarkOverlay) runtime.getBookmarkOverlay();
         catalog = field(runtime.getIngredientFilter(), "ingredientFilter", IngredientFilter.class);
         bind(Action.SETTINGS, runtime.getIngredientListOverlay(), "configButton");
         bind(Action.BOOKMARKS, runtime.getBookmarkOverlay(), "bookmarkButton");
@@ -51,7 +55,19 @@ final class JeiShelf implements RecipeShelf {
         }
     }
 
-    @Override public int preferredWidth(int screenWidth) { return 9 * 18 + 6; }
+    // The config API is nested in JEI's loader jar. Read its public values on layout only.
+    private static int limit(IIngredientGridConfig grid, String key) {
+        try {
+            var setting = IIngredientGridConfig.class.getMethod(key);
+            return (int) setting.getReturnType().getMethod("get").invoke(setting.invoke(grid));
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot read JEI grid " + key, failure);
+        }
+    }
+
+    @Override public int preferredWidth(int screenWidth) {
+        return limit(Internal.getClientConfigs().getIngredientListConfig(), "maxColumns") * 18 + 6;
+    }
 
     @Override
     public Layout layout(Edge edge, boolean catalog, Box area, boolean empty) {
@@ -62,7 +78,9 @@ final class JeiShelf implements RecipeShelf {
         int gridY = pages ? top + 22 : top;
         var tools = catalog ? List.of(tool(Action.SETTINGS, x + width - 20, bottom, edge))
             : List.of(tool(Action.BOOKMARKS, x, bottom, edge), tool(Action.HISTORY, x + 22, bottom, edge));
-        return new Layout(new Box(x, gridY, width, bottom - gridY - 2),
+        var configs = Internal.getClientConfigs();
+        int maxRows = limit(catalog ? configs.getIngredientListConfig() : configs.getBookmarkListConfig(), "maxRows");
+        return new Layout(new Box(x, gridY, width, Math.min(bottom - gridY - 2, 18 * maxRows)),
             pages ? new Box(x, top, 20, 20) : Box.EMPTY,
             pages ? new Box(x + width - 20, top, 20, 20) : Box.EMPTY,
             catalog ? new Box(x, bottom, width - 20, 20) : Box.EMPTY, tools);
@@ -101,7 +119,7 @@ final class JeiShelf implements RecipeShelf {
         if (button != 0) return;
         if (tool.action() == Action.BOOKMARKS) {
             // The native bookmark controller also checks the hidden container's available width.
-            Internal.getClientToggleState().toggleBookmarkEnabled();
+            if (!bookmarks.getBookmarkList().isEmpty()) Internal.getClientToggleState().toggleBookmarkEnabled();
         } else {
             var b = tool.box();
             var controller = buttons.get(tool.action()).controller();
