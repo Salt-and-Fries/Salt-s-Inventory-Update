@@ -117,7 +117,14 @@ jobs:
             export GRADLE_OPTS="${GRADLE_OPTS:-} -Dorg.gradle.workers.max=2"
             mkdir -p build/ci-reports
             trap 'find build/gameplay-qa -type f \( -name "results.json" -o -path "*/screenshots/*.png" \) -exec cp {} build/ci-reports/ \;' EXIT
-            bash .github/ci/with-display.sh python qa/focused.py "--case=$case_id" --stage-dist --run
+            if ! bash .github/ci/with-display.sh python qa/focused.py "--case=$case_id" --stage-dist --run; then
+              # The focused runner redirects Gradle and Minecraft into per-run files.
+              # Print narrow failure diagnostics only, never launch arguments or environment.
+              find build/focused-qa build/gameplay-qa -type f -name '*.log' -exec \
+                grep -hiE 'error:|exception:|caused by:|failed|failure|not found|could not|symbol:|location:|what went wrong|^> ' {} + \
+                | grep -viE 'token|password|secret|authorization|sessionid|--username|--uuid' | tail -100 || true
+              exit 1
+            fi
           elif [[ "$PROFILE" == atlas-* ]]; then
             bash .github/ci/with-display.sh python -B -m qa.atm.atlas "$PROFILE"
           elif [[ "$PROFILE" == timing-* ]]; then
