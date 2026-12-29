@@ -43060,6 +43060,16 @@ public final class InWorldGameplayHarness {
                 call(screen(), "selectRecipeBrowserCategory", browser, crafting);
                 var results = (List<?>)field(browser, "jeiRecipeEntries");
                 check("recipe-workstation-uses", results.stream().anyMatch(r -> "minecraft:stick".equals(call(r, "recipeId"))));
+                if (SCENARIO.equals("browser-emi")) {
+                    // In this fixture the crafter consumes a table. Other recipes use it as a station.
+                    var index = (java.util.Map<?, ?>)field(ClassFor("dev.emi.emi.registry.EmiRecipes"), "byWorkstation");
+                    var station = call(field(browser, "jeiFocusEntry"), "ingredient");
+                    var nativeRows = (List<?>)index.get(station);
+                    var rows = results.stream().map(r -> call(r, "recipe")).toList();
+                    check("recipe-emi-direct-use-first", "minecraft:crafter".equals(call(results.get(0), "recipeId")));
+                    check("recipe-emi-station-order", rows.subList(1, rows.size()).equals(
+                        nativeRows.stream().filter(r -> !r.equals(rows.get(0))).distinct().toList()));
+                }
                 check("recipe-native-sorting", (boolean)field(browser, "showRecipeSorting") == SCENARIO.equals("browser-jei"));
                 check("recipe-above-hotbar", number(browser, "y") + number(browser, "height") <= (int)call(screen(), "desktopHeight") - 50);
                 capture("recipe-uses");

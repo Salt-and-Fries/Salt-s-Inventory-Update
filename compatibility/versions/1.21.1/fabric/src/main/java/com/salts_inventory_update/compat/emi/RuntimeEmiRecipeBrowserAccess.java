@@ -8,6 +8,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
+import java.util.TreeMap;
 
 import com.salts_inventory_update.api.client.desktop.DesktopWindowBounds;
 import com.salts_inventory_update.api.client.gui.GuiGraphicsExtractor;
@@ -26,14 +27,15 @@ import com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserTransfer
 import com.salts_inventory_update.api.integration.DesktopEnvironment;
 import dev.emi.emi.api.EmiApi;
 import dev.emi.emi.config.EmiConfig;
-import dev.emi.emi.screen.EmiScreenManager;
 import dev.emi.emi.config.SidebarPages;
 import dev.emi.emi.config.SidebarSubpanels;
 import dev.emi.emi.config.SidebarType;
+import dev.emi.emi.registry.EmiRecipes;
+import dev.emi.emi.runtime.EmiFavorites;
 import dev.emi.emi.runtime.EmiPersistentData;
 import dev.emi.emi.runtime.EmiSidebars;
+import dev.emi.emi.screen.EmiScreenManager;
 import dev.emi.emi.search.EmiSearch.CompiledQuery;
-import dev.emi.emi.runtime.EmiFavorites;
 import dev.emi.emi.api.recipe.EmiCraftingRecipe;
 import dev.emi.emi.api.recipe.EmiIngredientRecipe;
 import dev.emi.emi.api.recipe.EmiRecipe;
@@ -703,7 +705,9 @@ final class RuntimeEmiRecipeBrowserAccess implements RecipeBrowserAccess {
     }
 
     private List<EmiRecipe> matchingRecipes(RecipeBrowserEntry entry, RecipeBrowserMode mode) {
-        EmiStack focus = this.entryStack(entry);
+        var lookup = this.ingredient(entry);
+        if (lookup == null) return List.of();
+        EmiStack focus = firstStack(lookup);
         if (focus == null || focus.isEmpty() || mode == null || mode == RecipeBrowserMode.INGREDIENTS) {
             return List.of();
         }
@@ -717,25 +721,28 @@ final class RuntimeEmiRecipeBrowserAccess implements RecipeBrowserAccess {
                 }
             }
         } else {
-            for (EmiRecipe recipe : manager.getRecipesByInput(focus)) {
-                if (recipe != null && this.recipeUses(recipe, focus)) {
-                    recipes.add(recipe);
+            // EMI ranks direct uses by the narrowest matching input. Catalysts follow inputs,
+            // then the workstation index supplies the remaining recipes in EMI's own order.
+            var direct = new TreeMap<Integer, List<EmiRecipe>>();
+            for (var recipe : manager.getRecipesByInput(focus)) {
+                int choices = Integer.MAX_VALUE;
+                for (var input : recipe.getInputs()) {
+                    if (containsAll(input, lookup)) choices = Math.min(choices, input.getEmiStacks().size());
                 }
+                if (choices == Integer.MAX_VALUE && recipe.getCatalysts().stream().noneMatch(c -> containsAll(c, lookup))) continue;
+                direct.computeIfAbsent(choices, ignored -> new ArrayList<>()).add(recipe);
             }
-            for (EmiRecipeCategory category : manager.getCategories()) {
-                boolean workstationMatches = manager.getWorkstations(category).stream()
-                    .anyMatch(workstation -> ingredientContains(workstation, focus));
-                if (workstationMatches) {
-                    recipes.addAll(manager.getRecipes(category));
-                }
-            }
+            direct.values().forEach(recipes::addAll);
+            recipes.addAll(EmiRecipes.byWorkstation.getOrDefault(focus, List.of()));
         }
         return List.copyOf(recipes);
     }
 
-    private boolean recipeUses(EmiRecipe recipe, EmiStack focus) {
-        return recipe.getInputs().stream().anyMatch(input -> ingredientContains(input, focus))
-            || recipe.getCatalysts().stream().anyMatch(catalyst -> ingredientContains(catalyst, focus));
+    private static boolean containsAll(EmiIngredient input, EmiIngredient lookup) {
+        for (var stack : lookup.getEmiStacks()) {
+            if (!ingredientContains(input, stack)) return false;
+        }
+        return true;
     }
 
     private static boolean ingredientContains(@Nullable EmiIngredient ingredient, EmiStack focus) {
