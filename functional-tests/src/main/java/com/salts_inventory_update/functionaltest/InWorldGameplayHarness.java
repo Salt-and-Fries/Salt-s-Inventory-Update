@@ -4901,7 +4901,13 @@ public final class InWorldGameplayHarness {
                 clickSlot(cell[0], left());
             }, () -> carried() == 1 && !currentSession().menu().getSlot(cell[0]).hasItem()
                     && !DesktopContainerClient.hasPendingSlotMutations(), () -> {}, 4);
-            add("ae2-drive-cell-return", () -> clickSlot(cell[0], left()), () -> carried() == 0
+            add("ae2-drive-cell-return", () -> {
+                check("ae2-drive-unstackable", !((ItemStack)field(screen(), "sharedCarried")).isStackable());
+                double[] point = slotPoint(cell[0]);
+                // Keep both clicks inside the gesture window even on a slow runner.
+                mtSetScreenField("lastPrimitiveClickTimeMs", System.currentTimeMillis());
+                clickAt(point[0], point[1]);
+            }, () -> carried() == 0
                     && currentSession().menu().getSlot(cell[0]).hasItem() && !DesktopContainerClient.hasPendingSlotMutations(), () -> {}, 4);
             add("ae2-drive-cell-authority", () -> server(() -> serverMenu().getSlot(cell[0]).getItem().getItem()
                     == registryValue("ITEM", "ae2:item_storage_cell_64k") && player().inventoryMenu.getCarried().isEmpty()),

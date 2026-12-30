@@ -4146,7 +4146,11 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
 
         this.clearLastQuickMoved();
 
-        if (vanillaDoubleClick && event.button() == GLFW.GLFW_MOUSE_BUTTON_LEFT && !isCraftingResultSlot(hit)) {
+        // A second click with a tool, disk or other unstackable item is an ordinary
+        // pickup/place. Collecting more can never succeed and would eat the click.
+        if (vanillaDoubleClick && event.button() == GLFW.GLFW_MOUSE_BUTTON_LEFT && !isCraftingResultSlot(hit)
+            && (this.sharedCarried.isEmpty() ? !hit.slot().hasItem() || hit.slot().getItem().isStackable()
+                : this.sharedCarried.isStackable())) {
             if (!DesktopMenuBindings.allowsPickupAllAnchor(hit.menu(), this.sharedCarried, hit.slot())) {
                 DesktopDebug.trace(
                     "client pickup-all anchor rejected desktop={} hit={}",
