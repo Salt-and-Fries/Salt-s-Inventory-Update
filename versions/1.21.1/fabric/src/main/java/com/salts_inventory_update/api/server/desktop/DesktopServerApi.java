@@ -52,6 +52,10 @@ public final class DesktopServerApi {
     }
 
     public static @Nullable ResourceLocation findPlayerMenu(MenuProvider provider) {
+        if (provider instanceof DesktopMenuProviderIdentity identified) {
+            ResourceLocation owner = identified.desktopMenuIdentity();
+            if (owner != null) return owner;
+        }
         for (var entry : PLAYER_MENUS.entrySet()) {
             if (entry.getValue().test(provider)) return entry.getKey();
         }

@@ -2991,7 +2991,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
                 this.promotePersistentWindow(window);
                 this.setFocusedWindow(window);
                 if (this.minecraft.screen == null) this.showIfNeeded(this.minecraft);
-            } else if (window.session.sourceKey().startsWith("player-menu:")) {
+            } else if (window.session.sourceKey().isBlank() || window.session.sourceKey().startsWith("player-menu:")) {
                 this.bringToFront(window);
                 this.setFocusedWindow(window);
                 if (this.minecraft.screen == null) this.showIfNeeded(this.minecraft);

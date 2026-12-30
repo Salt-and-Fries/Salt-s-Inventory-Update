@@ -1,5 +1,6 @@
 package com.salts_inventory_update.compat.nativewindows;
 
+import appeng.blockentity.crafting.CraftingBlockEntity;
 import appeng.blockentity.crafting.MolecularAssemblerBlockEntity;
 import appeng.blockentity.crafting.PatternProviderBlockEntity;
 import appeng.blockentity.misc.CellWorkbenchBlockEntity;
@@ -50,6 +51,7 @@ public final class LinkedAe2 {
             case "inscriber" -> tile instanceof InscriberBlockEntity;
             case "interface" -> tile instanceof InterfaceBlockEntity;
             case "vibrationchamber" -> tile instanceof VibrationChamberBlockEntity;
+            case "craftingcpu" -> tile instanceof CraftingBlockEntity;
             case "molecular_assembler" -> tile instanceof MolecularAssemblerBlockEntity;
             case "pattern_provider" -> tile instanceof PatternProviderBlockEntity;
             case "spatialanchor" -> tile instanceof SpatialAnchorBlockEntity;
@@ -60,6 +62,9 @@ public final class LinkedAe2 {
         };
         if (!matches) return false;
         if (tile instanceof CondenserBlockEntity && InteractionUtil.isInAlternateUseMode(player)) return true;
+        // Alternate use on a crafting unit removes an upgrade. A linked request is menu-only.
+        if (tile instanceof CraftingBlockEntity cpu
+                && (InteractionUtil.isInAlternateUseMode(player) || !cpu.isFormed() || !cpu.isActive())) return true;
         MenuOpener.open(BuiltInRegistries.MENU.get(id), player, MenuLocators.forBlockEntity(tile));
         return true;
     }

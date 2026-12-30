@@ -589,6 +589,11 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
     required = {"integrated-server-connected", "authenticated-desktop-ready", "extension-present",
                 "desktop-ready-after-resource-reload", "inventory-after-resource-reload", "final-state-and-save"}
     frames = {"inventory-after-resource-reload"}
+    if mc == "1.21.1" and loader == "neoforge":
+        linked = {"workbenches": "bench-mason_table", "refined": "rs-grid", "powah": "powah-furnator",
+                  "mekanism": "mek-energized_smelter", "create": "fly-cannon"}.get(scenario)
+        if linked:
+            required.update(linked + "-link-" + check for check in ("paired", "fresh", "restored", "unpaired", "live"))
     if loader == "fabric" and config_file_query(scenario, mc):
         frames.update({"config-file-query", "config-file-feedback"})
         required.update("config-file-" + action for action in ("open", "query", "submit", "feedback", "close"))
@@ -1193,6 +1198,8 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         required.update(name + suffix for name in worn for suffix in ("-equipped", "-locked", "-released", "-retained"))
         required.update(name + "-bound" for name in worn if "wireless" in name)
         required.update(name + "-debited" for name in worn if name.startswith("rs-worn-powered-"))
+        if mc == "1.21.1" and loader == "neoforge":
+            required.update({"rs-worn-powered-portable_grid_item-repeat-reused", "rs-worn-powered-wireless_grid-repeat-reused"})
         required.update({"rs-worn-empty-wireless_grid-uncharged", "rs-swapped-closed", "rs-swapped-released"})
         frames.update(refined.GEAR_MOVES)
         frames.update({"rs-hint-idle", "rs-hint-cover", "rs-hint-drag"})

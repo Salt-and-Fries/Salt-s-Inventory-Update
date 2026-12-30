@@ -5990,6 +5990,7 @@ public final class InWorldGameplayHarness {
             if (VersionInfo.MINECRAFT_VERSION.equals("1.21.1") && switch (SCENARIO) {
                 case "refined" -> label.equals("rs-grid");
                 case "workbenches" -> label.equals(Workbenches.MASON);
+                case "create" -> label.equals("fly-cannon");
                 case "powah" -> label.equals("powah-furnator");
                 case "mekanism" -> label.equals("mek-energized_smelter");
                 default -> false;
@@ -16691,6 +16692,23 @@ public final class InWorldGameplayHarness {
             return gearLocked(player(), RefinedGear.INDEX) && serverMenu().getCarried().isEmpty();
         }), InWorldGameplayHarness::taskDone, () -> check(label + (power.empty() ? "-uncharged" : "-debited"),
                 Boolean.TRUE.equals(task.join())), 3);
+        if (VersionInfo.MINECRAFT_VERSION.equals("1.21.1") && equipped && power != null && !power.empty()) {
+            add(label + "-repeat-inventory", () -> {
+                if (windowKind("INVENTORY") == null) InventoryDesktopScreen.openOrToggleInventory(mc);
+            }, () -> windowKind("INVENTORY") != null, InWorldGameplayHarness::focusRefinedInventory, 4);
+            add(label + "-repeat", () -> {
+                check(label + "-repeat-unfocused", !(boolean)field(activeWindow, "focused"));
+                RefinedGear.open(label);
+            }, () -> (boolean)field(activeWindow, "focused"), () -> check(label + "-repeat-focused",
+                    sessions().size() == 1 && sessions().get(0) == activeSession && carried() == 0), 8);
+            add(label + "-repeat-server", () -> server(() -> {
+                power.verify(RefinedGear.equipped(player()));
+                var original = serverMenu(activeSession.sessionId());
+                return gearLocked(player(), RefinedGear.INDEX) && original.getCarried().isEmpty()
+                        && !com.salts_inventory_update.api.server.desktop.DesktopSessions.hasOpenSessionMatching(
+                                player(), menu -> menu != original && menu.getType() == original.getType());
+            }), InWorldGameplayHarness::taskDone, () -> check(label + "-repeat-reused", Boolean.TRUE.equals(task.join())), 4);
+        }
         if (power != null && power.grid()) addRefinedGrid(power);
         if (quartz) QuartzCraft.addAll(power);
         if (label.startsWith("rs-classic-")) add(label + "-lock", () -> server(() ->
