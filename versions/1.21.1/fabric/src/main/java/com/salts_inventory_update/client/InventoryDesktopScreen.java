@@ -208,7 +208,8 @@ import com.salts_inventory_update.network.DesktopPackets.DesktopGhostRecipePaylo
 import com.salts_inventory_update.network.DesktopPackets.DesktopMerchantOffersPayload;
 
 @SuppressWarnings({"rawtypes", "unchecked"})
-public final class InventoryDesktopScreen extends Screen implements MenuAccess, DesktopHudView {
+public final class InventoryDesktopScreen extends Screen implements MenuAccess, DesktopHudView,
+        com.salts_inventory_update.api.client.desktop.DesktopWorkspaceHost.LocalNavigation {
     private boolean contextualTypeCodepoint(int codepoint, int modifiers) {
         if (!Character.isValidCodePoint(codepoint)) return false;
         boolean consumed=false;
@@ -5547,7 +5548,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
             return true;
         }
         if (this.apiKeyPressed(event)) return true;
-        if (event.key() == InputConstants.KEY_F10 && event.hasAltDown() && !this.cameraControl
+        if (event.key() == InputConstants.KEY_F10 && !this.cameraControl
                 && !this.isTextInputActive() && this.openKeyboardPopup()) return true;
         InventoryWindow modal = this.apiModalWindow();
         if (modal != null) {
@@ -7658,6 +7659,10 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
         return List.of(WindowControl.FOCUS, WindowControl.PIN, WindowControl.LOCK, WindowControl.LINK, WindowControl.CLOSE);
     }
 
+    @Override public boolean ownsWindowNavigation() {
+        return this.popupWindow != null || this.isLinkModeActive();
+    }
+
     private void setControlPopup(@Nullable InventoryWindow owner) {
         this.popupWindow = owner;
         this.popupFocus = null;
@@ -7696,7 +7701,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
 
     private boolean handlePopupKey(KeyEvent event) {
         var owner = this.popupWindow;
-        if (event.isEscape() || event.key() == InputConstants.KEY_F10 && event.hasAltDown()) {
+        if (event.isEscape() || event.key() == InputConstants.KEY_F10) {
             this.setControlPopup(null);
             this.clearControlPress();
             return true;

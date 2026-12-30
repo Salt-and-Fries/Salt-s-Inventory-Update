@@ -228,7 +228,7 @@ public final class WindowedInventoryClient {
         return SaltsInventoryRuntime.isEnabled() && minecraft.player != null && minecraft.level != null
             && minecraft.isWindowActive() && (host == null || !host.enabled())
             && minecraft.screen instanceof InventoryDesktopScreen desktop
-            && desktop.hasWindows() && !desktop.isTextInputActive();
+            && desktop.hasWindows() && !desktop.isTextInputActive() && !desktop.ownsWindowNavigation();
     }
 
     public static void handleMovementKeyAction(Minecraft minecraft, int action, int key, int scancode) {

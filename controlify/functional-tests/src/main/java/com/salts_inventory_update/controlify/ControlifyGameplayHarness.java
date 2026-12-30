@@ -185,9 +185,26 @@ public final class ControlifyGameplayHarness {
             DesktopClientApi.currentWorkspace().ifPresent(com.salts_inventory_update.api.client.desktop.DesktopWorkspace::closeClosableWindows);
             mc.setScreen(null);
         }, 4);
+        add("desktop-more-before-handoff", DesktopClientApi::openPlayerWorkspace,
+                () -> mc.screen instanceof com.salts_inventory_update.client.InventoryDesktopScreen, () -> {
+            mc.screen.keyPressed(org.lwjgl.glfw.GLFW.GLFW_KEY_F10, 0, 0);
+            check("desktop-more-open", field(mc.screen, "popupWindow") != null);
+        }, 4);
         add("actual-controlify-driver", ControlifyGameplayHarness::installController,
                 () -> Controlify.instance().getCurrentController().orElse(null) == controller,
                 () -> check("controller-mode", Controlify.instance().currentInputMode().isController()), 5);
+        button("desktop-more-right", GamepadInputs.DPAD_RIGHT_BUTTON, () -> {
+            check("desktop-more-maximize", "MAXIMIZE".equals(String.valueOf(field(mc.screen, "popupFocus"))));
+            capture("desktop-more-controller");
+        });
+        button("desktop-more-left", GamepadInputs.DPAD_LEFT_BUTTON,
+                () -> check("desktop-more-link", "LINK".equals(String.valueOf(field(mc.screen, "popupFocus")))));
+        button("desktop-more-accept", GamepadInputs.SOUTH_BUTTON,
+                () -> check("desktop-more-link-editor", !((Set<?>)field(mc.screen, "linkGroup")).isEmpty()));
+        button("desktop-more-back", GamepadInputs.EAST_BUTTON,
+                () -> check("desktop-more-handoff", owner.workspaceActive() && mc.screen instanceof RadialInventoryScreen));
+        add("desktop-more-cleanup", () -> ((SaltsControlifyClient) DesktopClientApi.workspaceHost()).closeWorkspace(),
+                () -> mc.screen == null, () -> {}, 4);
         add("salt-server-handshake", () -> {}, DesktopContainerClient::canUseServerSessions, () -> {}, 10);
         add("server-container-fixtures", () -> server(() -> {
             ServerPlayer player = player();

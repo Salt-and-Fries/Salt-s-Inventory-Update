@@ -148,7 +148,7 @@ jobs:
               cp "controlify/versions/$game/$loader/build/libs/$jar" dist/controlify/
             done
           elif [[ "$PROFILE" =~ ^shelves-((1\.20\.1|1\.21\.1|1\.21\.11|26\.1\.2|26\.2|26\.3)-)?(fabric|forge|neoforge)-(jei|rei|emi)$ ||
-                  "$PROFILE" =~ ^capture-1\.21\.1-neoforge-(window-controls|native-view|sophisticated)$ ]]; then
+                  "$PROFILE" =~ ^capture-1\.21\.1-neoforge-(window-controls|native-view|sophisticated|controller-baseline)$ ]]; then
             if [[ "$PROFILE" == capture-* ]]; then
               case_id="1.21.1:neoforge:${BASH_REMATCH[1]}"
               python tools/verify-shared-textures.py
@@ -157,11 +157,13 @@ jobs:
             fi
             export GRADLE_OPTS="${GRADLE_OPTS:-} -Dorg.gradle.workers.max=2"
             mkdir -p build/ci-reports
-            trap 'find build/gameplay-qa -type f \( -name "results.json" -o -path "*/screenshots/*.png" \) -exec cp {} build/ci-reports/ \;' EXIT
+            evidence=build/gameplay-qa
+            if [[ "$case_id" == *:controller-baseline ]]; then evidence=build/controlify-qa; fi
+            trap 'find "$evidence" -type f \( -name "results.json" -o -path "*/screenshots/*.png" \) -exec cp {} build/ci-reports/ \;' EXIT
             if ! bash .github/ci/with-display.sh python qa/focused.py "--case=$case_id" --stage-dist --run; then
               # The focused runner redirects Gradle and Minecraft into per-run files.
               # Print narrow failure diagnostics only, never launch arguments or environment.
-              find build/focused-qa build/gameplay-qa -type f -name '*.log' -exec \
+              find build/focused-qa "$evidence" -type f -name '*.log' -exec \
                 grep -hiE 'error:|exception:|caused by:|failed|failure|not found|could not|requires version|requires .* of |incompatible|symbol:|location:|what went wrong|^> ' {} + \
                 | grep -viE 'token|password|secret|authorization|sessionid|--username|--uuid' | tail -100 || true
               exit 1

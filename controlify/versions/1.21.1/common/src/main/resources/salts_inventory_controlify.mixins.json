@@ -8,6 +8,7 @@
     "VirtualCursorVisibilityMixin",
     "WorkspaceScissorMixin",
     "WorkspaceNavigationMixin",
+    "WindowMenuNavigationMixin",
     "WorkspaceUpstreamSoundMixin",
     "WorkspaceSoundOptionsMixin",
     "WorkspaceMouseHandlerAccessor",

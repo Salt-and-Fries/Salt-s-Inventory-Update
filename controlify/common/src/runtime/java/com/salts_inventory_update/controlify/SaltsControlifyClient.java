@@ -69,6 +69,8 @@ public final class SaltsControlifyClient implements DesktopWorkspaceHost, Contro
     }
 
     @Override public boolean enabled() {
+        if (WorkspacePlatform.screen() instanceof DesktopWorkspaceHost.LocalNavigation menu && menu.ownsWindowNavigation())
+            return false;
         return WorkspaceSearchKeyboard.activeFor(screen) || ControlifyInputBridge.usingController();
     }
 

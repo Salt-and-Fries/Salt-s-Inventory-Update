@@ -64,12 +64,14 @@ record InstructionsPage(InstructionsIcon icon, String iconText, String title, Li
             InstructionsLine.control(WindowControl.LOCK, com.salts_inventory_update.VersionInfo.MINECRAFT_VERSION.equals("1.21.1")
                 ? "Lock keeps the current position and size. Use More to reset a window."
                 : "Lock: prevent dragging and resizing; may reset position and size."),
-            InstructionsLine.control(WindowControl.ELLIPSIS, "More Controls: find buttons that do not fit on the title bar."))
+            InstructionsLine.control(WindowControl.ELLIPSIS, com.salts_inventory_update.VersionInfo.MINECRAFT_VERSION.equals("1.21.1")
+                ? "Open More with F10. Move with Tab, arrows or the D-pad. Choose with Enter, Space or Confirm. Escape or Back exits."
+                : "More Controls: find buttons that do not fit on the title bar."))
     ));
     private static final InstructionsPage MORE_BUTTONS = new InstructionsPage(InstructionsIcon.MORE_BUTTONS, "More window buttons", List.of(
         InstructionsSection.binds("Title bar or More Controls",
             InstructionsLine.control(WindowControl.LINK, com.salts_inventory_update.VersionInfo.MINECRAFT_VERSION.equals("1.21.1")
-                ? "Edit a group from any member. Click windows to add or remove them. Shift-click another group to merge. Esc finishes."
+                ? "Click windows to add or remove them. Shift-click another group to merge. Choose Done at the top or press Esc to finish."
                 : "Click Link, then a highlighted window, to open and close them together."),
             InstructionsLine.control(WindowControl.CLOSE, com.salts_inventory_update.VersionInfo.MINECRAFT_VERSION.equals("1.21.1")
                 ? "Close also closes linked windows. Choose Maximize under More to open the original screen."
