@@ -3406,13 +3406,18 @@ public final class DesktopContainerSessions {
         for (Slot slot : excluded)
             excludedKeys.add(PhysicalSlotKey.of(excludedMenu, slot));
         for (AbstractContainerMenu menu : menus) for (Slot slot : DesktopMenuBindings.all(menu)) {
-            if (DesktopMenuBindings.isVirtualSlot(menu, slot)
-                || !com.salts_inventory_update.internal.desktop.ContextualRecipeSources.eligible(player, slot, true)) continue;
-            var key = PhysicalSlotKey.of(menu, slot);
-            if (excludedKeys.contains(key) || result.putIfAbsent(key, slot) != null) continue;
-            if (storage != null && RecipeSourcePool.returnStorage(player, menu, slot)) storage.add(slot);
+            if (addContextualRecipeSource(player, result, menu, slot, excludedKeys)
+                && storage != null && RecipeSourcePool.returnStorage(player, menu, slot)) storage.add(slot);
         }
         return result;
+    }
+
+    private static boolean addContextualRecipeSource(ServerPlayer player, Map<PhysicalSlotKey, Slot> sources,
+        AbstractContainerMenu menu, Slot slot, Set<PhysicalSlotKey> excluded) {
+        if (DesktopMenuBindings.isVirtualSlot(menu, slot)
+            || !com.salts_inventory_update.internal.desktop.ContextualRecipeSources.eligible(player, slot, true)) return false;
+        var key = PhysicalSlotKey.of(menu, slot);
+        return !excluded.contains(key) && sources.putIfAbsent(key, slot) == null;
     }
 
     private static List<net.minecraft.world.item.crafting.Ingredient> contextualRecipeGrid(RecipeBookMenu<?, ?> menu, net.minecraft.world.item.crafting.CraftingRecipe recipe) {

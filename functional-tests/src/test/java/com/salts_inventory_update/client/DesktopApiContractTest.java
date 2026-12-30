@@ -794,8 +794,19 @@ final class DesktopApiContractTest {
         Map<Integer, Object> owners = (Map<Integer, Object>) ownersField.get(companion); owners.put(1, ownership);
         Method scan = List.of(DesktopContainerSessions.class.getDeclaredMethods()).stream()
             .filter(method -> method.getName().equals("jeiTransferSourceSlots")).findFirst().orElseThrow(); scan.setAccessible(true);
-        java.util.concurrent.Callable<List<Slot>> sources = () -> (List<Slot>) (scan.getParameterCount() == 3
-            ? scan.invoke(null, player, sessions, Set.of()) : scan.invoke(null, player, sessions, 1, Set.of()));
+        java.util.concurrent.Callable<List<Slot>> sources = () -> {
+            Object result = scan.getParameterCount() == 3
+                ? scan.invoke(null, player, sessions, Set.of()) : scan.invoke(null, player, sessions, 1, Set.of());
+            if (result instanceof List<?>) return (List<Slot>) result;
+            // 1.21.1 identifies writable return storage separately from ingredient sources.
+            Method slots = result.getClass().getDeclaredMethod("slots");
+            Method storage = result.getClass().getDeclaredMethod("storage");
+            slots.setAccessible(true);
+            storage.setAccessible(true);
+            List<Slot> inputs = (List<Slot>) slots.invoke(result);
+            assertTrue(inputs.containsAll((List<Slot>) storage.invoke(result)));
+            return inputs;
+        };
         assertTrue(sources.call().contains(menu.slots.get(1)));
         permission.set(false);
         assertTrue(menu.stillValid(player), "Native menu validity alone does not grant companion permission");
