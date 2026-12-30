@@ -144,7 +144,6 @@ public final class FunctionalTestHarness {
                 config.openUnlocked = true;
                 config.allowResizing = true;
                 config.enableWindowSnapping = false;
-                config.resetLockedWindows = false;
 
                 config.globalPins = true;
 
@@ -455,7 +454,6 @@ public final class FunctionalTestHarness {
         boolean openUnlocked,
         boolean allowResizing,
         boolean enableWindowSnapping,
-        boolean resetLockedWindows,
         boolean globalPins,
         double eHoldCloseAllSeconds
     ) {
@@ -467,7 +465,6 @@ public final class FunctionalTestHarness {
                 config.openUnlocked,
                 config.allowResizing,
                 config.enableWindowSnapping,
-                config.resetLockedWindows,
                 config.globalPins,
                 config.eHoldCloseAllSeconds
             );
@@ -480,7 +477,6 @@ public final class FunctionalTestHarness {
             config.openUnlocked = this.openUnlocked;
             config.allowResizing = this.allowResizing;
             config.enableWindowSnapping = this.enableWindowSnapping;
-            config.resetLockedWindows = this.resetLockedWindows;
 
             config.globalPins = this.globalPins;
 
