@@ -17,12 +17,6 @@ public abstract class LinkedStorageMixin implements DesktopLinkedStorage {
     @Override
     public boolean desktopAccessible(net.minecraft.server.level.ServerPlayer player, BlockPos pos) {
         var level = player.serverLevel();
-        var hit = new net.minecraft.world.phys.BlockHitResult(net.minecraft.world.phys.Vec3.atCenterOf(pos),
-            net.minecraft.core.Direction.UP, pos, false);
-        var event = net.neoforged.neoforge.common.CommonHooks.onRightClickBlock(player,
-            net.minecraft.world.InteractionHand.MAIN_HAND, pos, hit);
-        if (event.isCanceled() || event.getUseBlock() == net.neoforged.neoforge.common.util.TriState.FALSE
-            || player.level() != level || !level.isLoaded(pos)) return false;
         var state = level.getBlockState(pos);
         if (level.getBlockEntity(pos) instanceof net.p3pp3rf1y.sophisticatedstorage.block.WoodStorageBlockEntity wood) {
             if (wood.isPacked()) return false;

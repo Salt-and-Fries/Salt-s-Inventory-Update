@@ -42,6 +42,8 @@ public final class SimplySwordsIntegration {
         DesktopEnvironment.onRegistrationRollback(() -> bound = false);
     }
     public static void initializeCommon() {
+        DesktopServerApi.registerLinkedMenus("simplyswords", (player, pos, id) ->
+            id.getPath().equals("runic_forge") && open(player, pos));
         DesktopEnvironment.onServerStarting(server->DesktopEnvironment.registerIntegration("simplyswords",()->{
             bindings();var type=NativeMenuSupport.type("simplyswords:runic_forge");
             if(type==null||DesktopServerApi.findWindowHandler(type)!=null)return;

@@ -2,6 +2,8 @@ package com.salts_inventory_update.compat.pocket;
 
 import com.flanks255.pocketstorage.gui.PSUContainer;
 import com.flanks255.pocketstorage.network.SlotKeyPacket;
+import com.salts_inventory_update.api.server.desktop.DesktopServerApi;
+import com.salts_inventory_update.compat.pocket.mixin.PocketUnitAccessor;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.resources.ResourceLocation;
@@ -17,6 +19,15 @@ public final class PocketData {
     static final ResourceLocation CHANNEL = ResourceLocation.tryBuild("salts_inventory_compat", "pocket_storage");
 
     private PocketData() {}
+
+    /** Reuse the operator's inspection of the same PSU. Held units keep their item leases. */
+    public static void initializeIdentity() {
+        DesktopServerApi.registerMenuIdentity(ResourceLocation.parse(PocketSessions.MENU), menu -> {
+            if (!(menu instanceof PocketUnitAccessor unit)) return null;
+            var id = unit.siu$unitId();
+            return id == null ? null : id.toString();
+        });
+    }
 
     static boolean supports(AbstractContainerMenu menu) { return menu instanceof PSUContainer; }
 

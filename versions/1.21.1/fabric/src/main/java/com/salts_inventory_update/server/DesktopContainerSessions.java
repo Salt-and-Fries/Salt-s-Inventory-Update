@@ -465,7 +465,7 @@ public final class DesktopContainerSessions {
             && level.getBlockState(pos).getBlock() instanceof DesktopLinkedStorage storage
             && !level.getBlockState(pos).is(previous.getBlock()) && storage.desktopUpgradeFrom(previous, item)
             && target.equals(sourceKeyForBlock(player, pos))) {
-            SourceIdentity upgraded = captureBlockSourceIdentity(player, target);
+            SourceIdentity upgraded = captureBlockSourceIdentity(player, target, known.menuId());
             if (upgraded != null) sessions.rememberSourceIdentity(target, upgraded);
         }
         return result;
@@ -582,6 +582,19 @@ public final class DesktopContainerSessions {
     }
 
     private static @Nullable OptionalInt openMenuSession(ServerPlayer player, MenuProvider provider, @Nullable String forcedSourceKey, boolean toggleExisting, boolean visibleToClient, @Nullable Consumer<RegistryFriendlyByteBuf> openingDataWriter, boolean nativeInvocation) {
+        PlayerSessions owner = PLAYERS.get(player);
+        LinkedOpen request = owner == null ? null : owner.linkedOpen;
+        if (request == null) return captureMenu(player, provider, forcedSourceKey, toggleExisting, visibleToClient, openingDataWriter, nativeInvocation);
+        // A publisher can call openMenu itself. Never fall through to a full-screen vanilla
+        // replacement or toggle an already-open peer during a linked request.
+        if (owner.sessionForSourceKey(request.key()) != null || owner.sessions.size() >= MAX_SESSIONS
+            || !expectedSourceStillLive(player, owner, request.key(), request.identity())) return OptionalInt.empty();
+        var result = captureMenu(player, provider, request.key(), false, true, openingDataWriter, nativeInvocation);
+        return result == null ? OptionalInt.empty() : result;
+    }
+
+    private static @Nullable OptionalInt captureMenu(ServerPlayer player, MenuProvider provider, @Nullable String forcedSourceKey,
+            boolean toggleExisting, boolean visibleToClient, @Nullable Consumer<RegistryFriendlyByteBuf> openingDataWriter, boolean nativeInvocation) {
         if (provider == null) {
             DesktopDebug.warn("server capture skipped player={} reason=null-provider", player.getName().getString());
             return OptionalInt.empty();
@@ -607,17 +620,9 @@ public final class DesktopContainerSessions {
         String sourceKey = forcedSourceKey == null ? sourceKeyForProvider(player, provider) : forcedSourceKey;
         if (sourceKey == null) {
             var launcher = DesktopServerApi.findPlayerMenu(provider);
-            sourceKey = launcher == null ? PENDING_USE_TARGETS.get(player) : "player-menu:" + launcher;
             if (launcher != null) {
-                Session open = sessions.sessionForSourceKey(sourceKey);
-                if (open != null) {
-                    // Never toggle a disposable inventory closed on a repeated
-                    // launcher press. Its contents belong to the original menu.
-                    if (!open.visibleToClient) sessions.setVisible(player, open, true, true);
-                    else if (sessions.validForAction(player, open)) send(player, new DesktopSessionVisibilityPayload(
-                        sessions.connectionNonce, open.sessionId, open.sessionToken, true));
-                    return OptionalInt.empty();
-                }
+                sourceKey = "player-menu:" + launcher;
+                if (sessions.focusExisting(player, sessions.sessionForSourceKey(sourceKey))) return OptionalInt.empty();
             }
         }
 
@@ -632,6 +637,10 @@ public final class DesktopContainerSessions {
             return OptionalInt.empty();
         }
 
+        if (sessions.linkedOpen != null && !sessions.linkedOpen.identity().menuId().equals(BuiltInRegistries.MENU.getKey(menu.getType()))) {
+            SessionCleanup.discardUnopened(player, menu, false);
+            return OptionalInt.empty();
+        }
         if (!isDesktopSupportedMenu(player, sessions, menu)) {
             ResourceLocation menuKey = BuiltInRegistries.MENU.getKey(menu.getType());
             DesktopDebug.log(
@@ -688,8 +697,21 @@ public final class DesktopContainerSessions {
         }
         String itemSource = com.salts_inventory_update.internal.desktop.AutomaticContainerSources.bindOpeningItem(player, menu);
         if (itemSource != null) sourceKey = itemSource;
+        // A use target is only a fallback. One entity may open several independent cargo
+        // zones, and either half of a workbench may map to the same physical owner.
+        if (sourceKey == null) sourceKey = DesktopMenuBindings.sourceKey(player, menu, openingData);
+        if (sourceKey == null) sourceKey = PENDING_USE_TARGETS.get(player);
         if (sourceKey == null) {
-            sourceKey = DesktopMenuBindings.sourceKey(player, menu, openingData);
+            ResourceLocation menuId = BuiltInRegistries.MENU.getKey(menu.getType());
+            String owner = menuId == null ? null : DesktopServerApi.menuIdentity(menuId, menu);
+            if (owner != null && !owner.isBlank()) sourceKey = "player-menu:" + menuId + "/" + owner;
+            // Command providers are often freshly allocated. Only the very same live
+            // backing inventory proves that two anonymous chest views are duplicates.
+            Session existing = sourceKey == null ? sessions.sameInventory(menu) : sessions.sessionForSourceKey(sourceKey);
+            if (existing != null && sessions.focusExisting(player, existing)) {
+                SessionCleanup.discardUnopened(player, menu, false);
+                return OptionalInt.empty();
+            }
         }
         if (toggleExisting && sessions.closeBySourceKey(player, sourceKey, true)) {
             SessionCleanup.discardUnopened(player, menu, false);
@@ -4841,17 +4863,30 @@ public final class DesktopContainerSessions {
             // A batch must never evict its own origin or an unrelated window.
             if (sessions.sessions.size() >= MAX_SESSIONS) break;
             resolveRetainedSource(player, sourceKey, sourceIdentity, (level, pos) -> {
+                if (!expectedSourceStillLive(player, sessions, sourceKey, sourceIdentity)
+                    || sessions.linkedOpen != null || sessions.sessions.size() >= MAX_SESSIONS) return Boolean.FALSE;
                 BlockState state = level.getBlockState(pos);
-                if (state.getBlock() instanceof DesktopLinkedStorage storage) {
-                    if (storage.desktopAccessible(player, pos) && expectedSourceStillLive(player, sessions, sourceKey, sourceIdentity)) {
+                sessions.linkedOpen = new LinkedOpen(sourceKey, sourceIdentity);
+                try {
+                    if (state.getBlock() instanceof DesktopLinkedStorage storage && !storage.desktopAccessible(player, pos))
+                        return Boolean.FALSE;
+                    // Vanilla builds Ender Chest providers during use. Shulker boxes check
+                    // lid collision there. Never replay use on an arbitrary modded block.
+                    if (state.is(net.minecraft.world.level.block.Blocks.ENDER_CHEST)
+                        || state.getBlock().getClass() == net.minecraft.world.level.block.ShulkerBoxBlock.class
+                        || state.getBlock() instanceof DesktopLinkedStorage) {
                         var hit = new BlockHitResult(Vec3.atCenterOf(pos), net.minecraft.core.Direction.UP, pos, false);
-                        withPendingUseTarget(player, sourceKey, () -> state.useWithoutItem(level, player, hit));
+                        state.useWithoutItem(level, player, hit);
+                        return Boolean.TRUE;
                     }
-                } else {
+                    var opener = DesktopServerApi.linkedMenuOpener(sourceIdentity.menuId());
+                    if (opener != null && opener.open(player, pos, sourceIdentity.menuId())) return Boolean.TRUE;
                     MenuProvider provider = state.getMenuProvider(level, pos);
                     if (provider != null) openMenuSession(player, provider, sourceKey, false, true, null);
+                    return Boolean.TRUE;
+                } finally {
+                    sessions.linkedOpen = null;
                 }
-                return Boolean.TRUE;
             });
         }
     }
@@ -4978,6 +5013,7 @@ public final class DesktopContainerSessions {
         private final Map<com.salts_inventory_update.api.desktop.DesktopInventoryIdentity, Companion> companions = new LinkedHashMap<>();
 
         private final LinkedHashMap<String, SourceIdentity> sourceIdentities = new LinkedHashMap<>();
+        private @Nullable LinkedOpen linkedOpen;
         private final TokenBucket operationRateLimit = new TokenBucket(40.0D, 80.0D, System.nanoTime());
         private final TokenBucket controlRateLimit = new TokenBucket(10.0D, 20.0D, System.nanoTime());
         private final TokenBucket openRate = new TokenBucket(5, 10, System.nanoTime());
@@ -5140,7 +5176,10 @@ public final class DesktopContainerSessions {
             try {
                 if (this.sessionWorld != null && this.sessionWorld != player.level()) this.closeAll(player, true);
                 this.sessionWorld = player.level();
-                session.sourceIdentity = captureBlockSourceIdentity(player, session.sourceKey);
+                if (isBlockBackedSourceKey(session.sourceKey)) {
+                    ResourceLocation type = BuiltInRegistries.MENU.getKey(session.menu.getType());
+                    if (type != null) session.sourceIdentity = captureBlockSourceIdentity(player, session.sourceKey, type);
+                }
                 if (session.sourceIdentity != null) {
                     this.rememberSourceIdentity(session.sourceKey, session.sourceIdentity);
                 }
@@ -5409,6 +5448,26 @@ public final class DesktopContainerSessions {
             player.inventoryMenu.broadcastChanges();
         }
 
+        private @Nullable Session sameInventory(AbstractContainerMenu menu) {
+            if (menu.getClass() != ChestMenu.class) return null;
+            var backing = ((ChestMenu) menu).getContainer();
+            for (Session current : sessions.values()) {
+                if (current.sourceKey.isBlank() && current.menu.getClass() == ChestMenu.class
+                    && current.menu.getType() == menu.getType() && ((ChestMenu) current.menu).getContainer() == backing)
+                    return current;
+            }
+            return null;
+        }
+
+        private boolean focusExisting(ServerPlayer player, @Nullable Session open) {
+            if (open == null) return false;
+            if (!open.visibleToClient) setVisible(player, open, true, true);
+            else if (validForAction(player, open)) send(player, new DesktopSessionVisibilityPayload(
+                connectionNonce, open.sessionId, open.sessionToken, true));
+            else if (owns(open)) close(player, open.sessionId, true);
+            return owns(open);
+        }
+
         private @Nullable Session sessionForSourceKey(String sourceKey) {
             for (Session session : this.sessions.values()) {
                 if (sourceKey.equals(session.sourceKey)) {
@@ -5669,7 +5728,9 @@ public final class DesktopContainerSessions {
     ) {
     }
 
-    private record SourceIdentity(List<SourceBackingIdentity> backing) {
+    private record LinkedOpen(String key, SourceIdentity identity) {}
+
+    private record SourceIdentity(List<SourceBackingIdentity> backing, ResourceLocation menuId) {
         private SourceIdentity {
             backing = List.copyOf(backing);
         }
@@ -6018,6 +6079,10 @@ public final class DesktopContainerSessions {
                 continue;
             }
 
+            // A protection event can mutate the world or teleport the player.
+            if (!DesktopServerApi.allowsLinkedAccess(player, pos) || player.level() != level
+                || !prevalidateSourcePositions(player, level, source) || !expectedIdentity.matches(level, source)
+                || !sourceKey.equals(sourceKeyForBlock(player, pos)) || !canReachDormantSource(player, level, pos)) return null;
             T match = resolve.apply(level, pos);
             if (match != null) return match;
         }
@@ -6041,13 +6106,13 @@ public final class DesktopContainerSessions {
         return true;
     }
 
-    private static @Nullable SourceIdentity captureBlockSourceIdentity(ServerPlayer player, String sourceKey) {
+    private static @Nullable SourceIdentity captureBlockSourceIdentity(ServerPlayer player, String sourceKey, ResourceLocation menuId) {
         SourceKey source = SourceKey.parse(sourceKey);
         if (source == null || !source.dimension().equals(player.level().dimension().location().toString())) {
             return null;
         }
         ServerLevel level = player.serverLevel();
-        return prevalidateSourcePositions(player, level, source) ? captureLoadedSourceIdentity(level, source) : null;
+        return prevalidateSourcePositions(player, level, source) ? captureLoadedSourceIdentity(level, source, menuId) : null;
     }
 
     private static boolean prevalidateSourcePositions(ServerPlayer player, ServerLevel level, SourceKey source) {
@@ -6061,7 +6126,7 @@ public final class DesktopContainerSessions {
         return true;
     }
 
-    private static SourceIdentity captureLoadedSourceIdentity(ServerLevel level, SourceKey source) {
+    private static SourceIdentity captureLoadedSourceIdentity(ServerLevel level, SourceKey source, ResourceLocation menuId) {
         List<SourceBackingIdentity> backing = new ArrayList<>(source.positions().size());
         for (BlockPos pos : source.positions()) {
             BlockState state = level.getBlockState(pos);
@@ -6076,7 +6141,7 @@ public final class DesktopContainerSessions {
                 blockEntity == null ? null : new WeakReference<>(blockEntity)
             ));
         }
-        return new SourceIdentity(List.copyOf(backing));
+        return new SourceIdentity(List.copyOf(backing), menuId);
     }
 
     private static boolean canReachDormantSource(ServerPlayer player, ServerLevel level, BlockPos pos) {

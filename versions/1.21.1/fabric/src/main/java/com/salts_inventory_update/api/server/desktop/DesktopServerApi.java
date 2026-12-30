@@ -5,8 +5,10 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.BiConsumer;
+import java.util.function.Function;
 import java.util.function.Predicate;
 
+import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.MenuProvider;
 
@@ -30,6 +32,10 @@ public final class DesktopServerApi {
     private static final Map<ResourceLocation, BiConsumer<ServerPlayer, byte[]>> PLAYER_ACTIONS = new LinkedHashMap<>();
     private static final Map<ResourceLocation, DesktopStorageAction> STORAGE_ACTIONS = new LinkedHashMap<>();
     private static final Map<ResourceLocation, Predicate<MenuProvider>> PLAYER_MENUS = new ConcurrentHashMap<>();
+    private static final Map<ResourceLocation, Function<AbstractContainerMenu, String>> MENU_IDENTITIES = new ConcurrentHashMap<>();
+    private static final Map<String, LinkedMenuOpener> LINKED_MENUS = new ConcurrentHashMap<>();
+    private static final java.util.List<java.util.function.BiPredicate<ServerPlayer, BlockPos>> LINK_ACCESS =
+        new java.util.concurrent.CopyOnWriteArrayList<>();
 
     private DesktopServerApi() {
     }
@@ -50,6 +56,50 @@ public final class DesktopServerApi {
             if (entry.getValue().test(provider)) return entry.getKey();
         }
         return null;
+    }
+
+    /** Identify otherwise anonymous launchers by a stable server-side logical owner, e.g. an
+     * inspected inventory UUID. Return null to leave an independent instance unkeyed.
+     * Physical block, entity and item identities take precedence. */
+    public static void registerMenuIdentity(ResourceLocation menuId, Function<AbstractContainerMenu, String> identity) {
+        if (MENU_IDENTITIES.putIfAbsent(menuId, identity) != null)
+            throw DesktopRegistrationScope.conflict("Menu identity already registered for " + menuId);
+        DesktopRegistrationScope.onRollback(() -> MENU_IDENTITIES.remove(menuId, identity));
+    }
+
+    public static @Nullable String menuIdentity(ResourceLocation menuId, AbstractContainerMenu menu) {
+        var resolver = MENU_IDENTITIES.get(menuId);
+        return resolver == null ? null : resolver.apply(menu);
+    }
+
+    /** Recreate a block menu through its publisher after Core verifies the original physical
+     * backing and current access. Generate fresh opening data. Never replay a held item or
+     * retain an old player, menu or opening buffer. */
+    @FunctionalInterface
+    public interface LinkedMenuOpener {
+        /** Return true for a recognized route, including permission denial. False allows normal provider lookup. */
+        boolean open(ServerPlayer player, BlockPos pos, ResourceLocation menuId);
+    }
+
+    public static void registerLinkedMenus(String menuNamespace, LinkedMenuOpener opener) {
+        if (LINKED_MENUS.putIfAbsent(menuNamespace, opener) != null)
+            throw DesktopRegistrationScope.conflict("Linked menu opener already registered for " + menuNamespace);
+        DesktopRegistrationScope.onRollback(() -> LINKED_MENUS.remove(menuNamespace, opener));
+    }
+
+    public static @Nullable LinkedMenuOpener linkedMenuOpener(ResourceLocation menuId) {
+        return LINKED_MENUS.get(menuId.getNamespace());
+    }
+
+    /** Veto a synthetic linked open or hidden-menu restore, e.g. for a loader protection event. */
+    public static void registerLinkedAccess(java.util.function.BiPredicate<ServerPlayer, BlockPos> check) {
+        LINK_ACCESS.add(Objects.requireNonNull(check));
+        DesktopRegistrationScope.onRollback(() -> LINK_ACCESS.remove(check));
+    }
+
+    public static boolean allowsLinkedAccess(ServerPlayer player, BlockPos pos) {
+        for (var check : LINK_ACCESS) if (!check.test(player, pos)) return false;
+        return true;
     }
 
     /**

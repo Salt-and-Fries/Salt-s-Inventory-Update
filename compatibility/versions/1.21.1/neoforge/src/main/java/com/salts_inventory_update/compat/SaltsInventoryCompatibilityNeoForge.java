@@ -18,6 +18,13 @@ public final class SaltsInventoryCompatibilityNeoForge {
         com.salts_inventory_update.compat.platform.LoaderMenus.initialize(bus);
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(com.salts_inventory_update.compat.forge.ReviewedWolfOpening::opened);
         CompatibilityBootstrap.initializeCommon();
+        com.salts_inventory_update.api.server.desktop.DesktopServerApi.registerLinkedAccess((player, pos) -> {
+            var hit = new net.minecraft.world.phys.BlockHitResult(net.minecraft.world.phys.Vec3.atCenterOf(pos),
+                net.minecraft.core.Direction.UP, pos, false);
+            var event = net.neoforged.neoforge.common.CommonHooks.onRightClickBlock(player,
+                net.minecraft.world.InteractionHand.MAIN_HAND, pos, hit);
+            return !event.isCanceled() && event.getUseBlock() != net.neoforged.neoforge.common.util.TriState.FALSE;
+        });
         bus.addListener((FMLCommonSetupEvent event) -> event.enqueueWork(() -> {
             com.salts_inventory_update.compat.nativewindows.IronFurnaceMenus.install(ITEM_SLOTS);
             com.salts_inventory_update.compat.nativewindows.EquipmentMenus.install(ITEM_SLOTS);

@@ -4,7 +4,7 @@
   "compatibilityLevel": "JAVA_21",
   "package": "com.salts_inventory_update.compat.pocket.mixin",
   "plugin": "com.salts_inventory_update.compat.nativewindows.mixin.NativeWindowsMixinPlugin",
-  "mixins": ["PocketOpenMixin", "PocketCommandMixin", "PocketRevisionMixin"],
+  "mixins": ["PocketOpenMixin", "PocketCommandMixin", "PocketRevisionMixin", "PocketUnitAccessor"],
   "client": ["PocketScrollMixin"],
   "injectors": { "defaultRequire": 1 }
 }

@@ -17178,6 +17178,7 @@ public final class InWorldGameplayHarness {
     private static final class PocketInspection {
         private final PocketFixture.Inspection view = new PocketFixture.Inspection();
         private final boolean drop = VersionInfo.MINECRAFT_VERSION.equals("1.21.1");
+        private int inspectionId;
 
         private static void frame(String name) {
             add(name + "-hover", () -> {
@@ -17209,11 +17210,21 @@ public final class InWorldGameplayHarness {
                 return !locked(player());
             }), () -> taskDone() && singleNativeWindow() && view.same(currentSession().menu(), 192, 0), () -> {
                 check("pocket-no-source", Boolean.TRUE.equals(task.join()) && !locked(mc.player));
+                inspectionId = currentSession().sessionId();
             }, 9);
             frame("pocket-inspect");
             add("pocket-inspect-bag", () -> {
                 if (windowKind("INVENTORY") == null) InventoryDesktopScreen.openOrToggleInventory(mc);
             }, () -> windowKind("INVENTORY") != null, () -> {}, 6);
+            if (VersionInfo.MINECRAFT_VERSION.equals("1.21.1")) add("pocket-inspect-repeat", () -> server(() -> {
+                var original = serverMenu(inspectionId);
+                view.inspect(serverLevel(), player());
+                return serverMenu(inspectionId) == original && !locked(player())
+                        && !com.salts_inventory_update.api.server.desktop.DesktopSessions.hasOpenSessionMatching(
+                                player(), menu -> menu != original && menu.getClass() == original.getClass());
+            }), () -> taskDone() && singleNativeWindow() && currentSession().sessionId() == inspectionId,
+                    () -> check("pocket-inspection-reused", Boolean.TRUE.equals(task.join())
+                            && view.same(currentSession().menu(), 192, 0) && !locked(mc.player) && carried() == 0), 7);
             add("pocket-inspect-take", () -> clickProjected(new DesktopWindowBounds(60, 36, 2, 2), -1),
                     () -> carried() == 64 && view.same(currentSession().menu(), 128, 0), () -> {}, 7);
             add("pocket-inspect-return", () -> accessoryPlayerClick(10, left()),

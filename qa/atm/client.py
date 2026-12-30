@@ -744,7 +744,7 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
                          "pocket-offhand-lock", "pocket-peer-visible", "pocket-revoked",
                          "pocket-no-source", "pocket-saved-lock", "pocket-balance", "pocket-free"})
         if mc == "1.21.1":
-            required.add("pocket-drop")
+            required.update({"pocket-drop", "pocket-inspection-reused"})
         required.update(name + "-" + suffix for name in menus for suffix in
                         ("client-lock", "server-lock", "released", "menu-type", "api-definition"))
     elif scenario == "villagers":

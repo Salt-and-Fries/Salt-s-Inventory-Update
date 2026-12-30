@@ -42,6 +42,7 @@ public final class CompatibilityBootstrap {
             initialize("dysoncubeproject", "com.salts_inventory_update.compat.titanium.TitaniumWindows", "initializeDyson");
         }
         initialize("refinedstorage", "com.salts_inventory_update.compat.refined.RefinedWindows", "initializeCommon");
+        initialize("refinedstorage", "com.salts_inventory_update.compat.refined.LinkedRefinedMenus", "initialize");
         initialize("storagenetwork", "com.salts_inventory_update.compat.ssn.SsnWindows", "initializeCommon");
         initialize("aether", "com.salts_inventory_update.compat.aether.AetherWindows", "initializeCommon");
         initialize("enchanted", "com.salts_inventory_update.compat.enchanted.EnchantedWindows", "initializeCommon");
@@ -64,8 +65,10 @@ public final class CompatibilityBootstrap {
         initialize("tradingpost", "com.salts_inventory_update.compat.tradingpost.TradingPostWindows", "initializeCommon");
         initialize("the_bumblezone", "com.salts_inventory_update.compat.bumblezone.BumblezoneWindows", "initializeCommon");
         initialize("create", "com.salts_inventory_update.compat.create.CreateWindows", "initializeCommon");
-        if (DesktopEnvironment.isModLoaded("neoforge"))
+        if (DesktopEnvironment.isModLoaded("neoforge")) {
             initialize("pocketstorage", "com.salts_inventory_update.compat.pocket.PocketSessions", "initializeCommon");
+            initialize("pocketstorage", "com.salts_inventory_update.compat.pocket.PocketData", "initializeIdentity");
+        }
         initialize("cookingforblockheads", "com.salts_inventory_update.compat.nativewindows.KitchenSessions", "initializeCommon");
         if (DesktopEnvironment.isModLoaded("neoforge")) {
             initialize("securitycraft", "com.salts_inventory_update.compat.nativewindows.SecurityCraftMenus", "initializeCommon");

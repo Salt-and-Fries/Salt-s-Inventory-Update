@@ -45,6 +45,10 @@ public final class ChippedIntegration {
         return DesktopSessions.openMenuSession(player,provider,(buffer)->buffer.writeBlockPos(pos))!=null;
     }
     public static void initializeCommon() {
+        DesktopServerApi.registerLinkedMenus("chipped", (player, pos, menuId) -> {
+            if (!menuId.getPath().equals("workbench")) return false;
+            return open(player, pos, player.level().getBlockState(pos).getBlock().getName());
+        });
         DesktopEnvironment.onServerStarting(server->DesktopEnvironment.registerIntegration("chipped",()->{
             bindings();var type=NativeMenuSupport.type("chipped:workbench");if(type==null||DesktopServerApi.findWindowHandler(type)!=null)return;
             DesktopServerApi.registerOpeningData(type,(player,menu,buffer)->{
