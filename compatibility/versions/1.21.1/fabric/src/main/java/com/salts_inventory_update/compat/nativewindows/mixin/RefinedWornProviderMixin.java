@@ -22,7 +22,7 @@ import org.spongepowered.asm.mixin.Shadow;
         "com.refinedmods.refinedstorage.quartzarsenal.common.wirelesscraftinggrid.WirelessCraftingGridExtendedMenuProvider"
 }, remap = false)
 abstract class RefinedWornProviderMixin implements DesktopMenuProviderIdentity {
-    @Shadow @Final private SlotReference slotReference;
+    @Shadow(remap = false) @Final private SlotReference slotReference;
 
     @Override public @Nullable ResourceLocation desktopMenuIdentity() {
         if (!(slotReference instanceof RefinedSources.Equipped slot)) return null;

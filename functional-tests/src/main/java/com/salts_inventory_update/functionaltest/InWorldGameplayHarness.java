@@ -16706,6 +16706,7 @@ public final class InWorldGameplayHarness {
                 Boolean.TRUE.equals(task.join())), 3);
         if (VersionInfo.MINECRAFT_VERSION.equals("1.21.1") && equipped && power != null && !power.empty()) {
             add(label + "-repeat-inventory", () -> {
+                check(label + "-identified", activeSession.sourceKey().startsWith("player-menu:refinedstorage:worn/"));
                 if (windowKind("INVENTORY") == null) InventoryDesktopScreen.openOrToggleInventory(mc);
             }, () -> windowKind("INVENTORY") != null, InWorldGameplayHarness::focusRefinedInventory, 4);
             add(label + "-repeat", () -> {
