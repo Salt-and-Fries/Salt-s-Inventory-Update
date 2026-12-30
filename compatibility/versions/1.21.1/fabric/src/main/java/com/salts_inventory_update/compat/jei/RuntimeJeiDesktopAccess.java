@@ -69,6 +69,8 @@ import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.world.item.crafting.CraftingRecipe;
+import net.minecraft.world.item.crafting.RecipeHolder;
 import org.jspecify.annotations.Nullable;
 
 final class RuntimeRecipeBrowserAccess implements RecipeBrowserNativeTransfer, RecipeBrowserGhostTargets {
@@ -571,6 +573,21 @@ final class RuntimeRecipeBrowserAccess implements RecipeBrowserNativeTransfer, R
         Object recipe,
         List<IRecipeSlotView> inputSlots
     ) {
+        if (menu instanceof InventoryMenu && recipe instanceof RecipeHolder<?> holder
+            && holder.value() instanceof CraftingRecipe crafting) {
+            // JEI displays a 3x3 layout even for a 2x2 player recipe. Shapeless inputs can be
+            // anywhere in that display. The server rebuilds the actual shape from the recipe.
+            if (!crafting.canCraftInDimensions(2, 2)) return TransferPlanSlots.EMPTY;
+            List<Slot> grid = this.menuSlotRange(menu, 1, 4);
+            if (grid.size() != 4) return TransferPlanSlots.EMPTY;
+            List<TransferSlotMapping> mappings = new ArrayList<>();
+            for (int i = 0; i < inputSlots.size(); i++) {
+                if (inputSlots.get(i).isEmpty()) continue;
+                if (mappings.size() == grid.size()) return TransferPlanSlots.EMPTY;
+                mappings.add(new TransferSlotMapping(i, grid.get(mappings.size())));
+            }
+            return new TransferPlanSlots(grid, mappings);
+        }
         IRecipeTransferInfo<AbstractContainerMenu, Object> transferInfo = this.transferInfo(handler);
         if (transferInfo != null) {
             if (!this.canHandleTransfer(transferInfo, menu, recipe)) {
@@ -793,7 +810,8 @@ final class RuntimeRecipeBrowserAccess implements RecipeBrowserNativeTransfer, R
             if (layout.isEmpty()) {
                 continue;
             }
-            Object recipeId = recipeCategory.getRegistryName(recipe);
+            Object recipeId = recipe instanceof RecipeHolder<?> holder && holder.value() instanceof CraftingRecipe
+                ? holder.id() : recipeCategory.getRegistryName(recipe);
             String stableRecipeId = recipeId == null ? null : recipeId.toString();
             String uid = category.uid() + ":" + (stableRecipeId == null ? i : stableRecipeId);
             Rect2i rect = layout.get().getRectWithBorder();

@@ -171,6 +171,27 @@ final class RecipeTransfer {
 
     static @Nullable Simulation simulate(Player player, List<Slot> recipeSlots, List<Requirement> requirements,
                                          List<Slot> sourceSlots, boolean maxTransfer, int maximumCrafts) {
+        return simulate(player, recipeSlots, requirements, sourceSlots, maxTransfer, maximumCrafts, false);
+    }
+
+    /** A second click adds one more batch. A partial grid can itself supply the missing cells. */
+    static @Nullable Simulation crafting(Player player, List<Slot> grid, List<Requirement> requirements,
+                                        List<Slot> sources, boolean maximum, boolean gridMatches) {
+        int limit = DesktopProtocol.MAX_TRANSFER_CRAFTS;
+        if (!maximum) {
+            int present = gridMatches ? grid.stream().filter(Slot::hasItem)
+                .mapToInt(slot -> slot.getItem().getCount()).min().orElse(0) : 0;
+            limit = Math.min(limit, present + 1);
+        }
+        Simulation plan = simulate(player, grid, requirements, sources, true, limit);
+        if (plan != null || gridMatches || grid.stream().noneMatch(Slot::hasItem)) return plan;
+        // Four planks in one correct cell can fill a 2x2 recipe even with a full inventory.
+        return simulate(player, grid, requirements, sources, true, limit, true);
+    }
+
+    private static @Nullable Simulation simulate(Player player, List<Slot> recipeSlots, List<Requirement> requirements,
+                                                 List<Slot> sourceSlots, boolean maxTransfer, int maximumCrafts,
+                                                 boolean redistributeGrid) {
         if (maximumCrafts < 1 || maximumCrafts > DesktopProtocol.MAX_TRANSFER_CRAFTS
             || requirements.isEmpty() || requirements.size() > DesktopProtocol.MAX_TRANSFER_REQUIREMENTS) return null;
 
@@ -184,7 +205,7 @@ final class RecipeTransfer {
             if (!targets.containsKey(target) || bySlot.put(target, requirement) != null) return null;
         }
 
-        boolean clearGrid = false;
+        boolean clearGrid = redistributeGrid;
         for (Slot slot : recipeSlots) {
             ItemStack stack = targets.get(slot);
             if (stack.isEmpty()) continue;
@@ -195,15 +216,21 @@ final class RecipeTransfer {
                 clearGrid = true;
             }
         }
+        // Reserve the displaced grid in the simulation until allocation has freed storage.
+        // Requiring empty storage up front rejects swaps and even pure grid rearrangements.
+        List<ItemStack> displaced = new ArrayList<>();
         if (clearGrid) {
             for (Slot slot : recipeSlots) {
-                ItemStack moving = targets.put(slot, ItemStack.EMPTY);
-                if (!insert(sourceSlots, sources, moving)) return null;
+                ItemStack stack = targets.put(slot, ItemStack.EMPTY);
+                if (!stack.isEmpty()) displaced.add(stack);
             }
         }
 
+        List<ItemStack> available = new ArrayList<>(displaced.size() + sources.size());
+        available.addAll(displaced);
+        available.addAll(sources.values());
         Map<RecipeVariant, Integer> supply = new LinkedHashMap<>();
-        for (ItemStack stack : sources.values()) {
+        for (ItemStack stack : available) {
             if (stack.isEmpty()) continue;
             RecipeVariant key = new RecipeVariant(stack);
             long count = (long) supply.getOrDefault(key, 0) + stack.getCount();
@@ -244,11 +271,14 @@ final class RecipeTransfer {
             if (allocation.units().size() != 1) return null;
             Slot slot = requirements.get(allocation.targetId()).targetSlot();
             var selected = allocation.units().entrySet().iterator().next();
-            if (!consume(sources, selected.getKey(), selected.getValue())) return null;
+            if (!consume(available, selected.getKey(), selected.getValue())) return null;
             int count = targets.get(slot).getCount() + selected.getValue();
             ItemStack result = selected.getKey().withCount(count);
             if (count > capacity(slot, result) || !slot.mayPlace(result)) return null;
             targets.put(slot, result);
+        }
+        for (ItemStack stack : displaced) {
+            if (!insert(sourceSlots, sources, stack)) return null;
         }
         return simulation;
     }
@@ -300,12 +330,12 @@ final class RecipeTransfer {
         return placement;
     }
 
-    private static boolean consume(Map<Slot, ItemStack> sourceStacks, RecipeVariant variant, int amount) {
+    private static boolean consume(List<ItemStack> sourceStacks, RecipeVariant variant, int amount) {
         if (amount <= 0) {
             return amount == 0;
         }
         int remaining = amount;
-        for (ItemStack stack : sourceStacks.values()) {
+        for (ItemStack stack : sourceStacks) {
             if (stack.isEmpty() || !variant.matches(stack)) {
                 continue;
             }

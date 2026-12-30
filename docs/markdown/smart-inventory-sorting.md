@@ -7,6 +7,8 @@ The two buttons have separate purposes:
 - **Sort into open containers** transfers items to other open storage windows. Its existing Shift behavior is unchanged.
 - **Sort this inventory** consolidates matching partial stacks and rearranges the selected window's storage. Shift does not change this action. Items never cross into another window.
 
+On **1.21.1**, an open Inventory window also accepts transfers from storage and processing windows. At each priority, other containers get the first chance before Inventory. A normal click looks for matching items. Shift additionally tries related tags, the focused window and completely empty destinations, in that order. The player destination includes main and purchased storage only. For example, keeping an apple only in the hotbar will not attract apples from a chest. Close Inventory to exclude it.
+
 ## Default order
 
 Items fill the eligible slots from the top left, with empty slots after the items:
@@ -45,6 +47,8 @@ For example, `data/salts_inventory_update/tags/item/sort/valuables.json` (use `t
 ```
 
 If an item belongs to several override categories, the first category in the list wins. Tags and creative contents are read for the current world when sorting, so a subsequent sort reflects a datapack reload.
+
+In 1.21.1 single-player, the client prepares a read-only index of creative item positions for its integrated server. This lets SIU and Inventory Tweaks ReFoxed use the same Creative tab contents without repeatedly switching between client and server registries. A LAN guest sorting before the host prepares that index gets the tag, component and identifier ordering until it is available. Dedicated servers prepare their own index. Only creative positions are cached. The server always checks current slots, item components and tags.
 
 ## Slot and network boundaries
 

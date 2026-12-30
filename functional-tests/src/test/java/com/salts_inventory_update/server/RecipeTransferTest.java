@@ -210,6 +210,49 @@ final class RecipeTransferTest {
     }
 
     @Test
+    void browserCombinesOpenStorageAndInventoryAndTopsUpOnRepeatedClicks() {
+        Slot player = slot(dirt(1));
+        Slot chest = slot(dirt(7));
+        List<Slot> sources = List.of(player, chest);
+        List<Slot> grid = List.of(slot(ItemStack.EMPTY), slot(ItemStack.EMPTY));
+        var inputs = grid.stream().map(target -> new RecipeTransfer.Requirement(target, List.of(dirt(1)))).toList();
+        for (int batches : List.of(1, 2, 4)) {
+            var plan = RecipeTransfer.crafting(null, grid, inputs, sources, batches == 4, batches != 1);
+            assertNotNull(plan);
+            assertTrue(plan.commit());
+            assertTrue(player.getItem().isEmpty());
+            assertEquals(8 - 2 * batches, chest.getItem().getCount());
+            for (Slot target : grid) assertEquals(batches, target.getItem().getCount());
+        }
+    }
+
+    @Test
+    void browserCanRedistributeAPartialGridWithoutTemporaryStorage() {
+        List<Slot> grid = List.of(slot(dirt(2)), slot(ItemStack.EMPTY));
+        var inputs = grid.stream().map(target -> new RecipeTransfer.Requirement(target, List.of(dirt(1)))).toList();
+        var plan = RecipeTransfer.crafting(null, grid, inputs, List.of(), false, false);
+        assertNotNull(plan);
+        assertTrue(plan.commit());
+        for (Slot target : grid) assertEquals(1, target.getItem().getCount());
+    }
+
+    @Test
+    void gridSwapCanUseStorageFreedByTheSameTransferAndRejectsInsufficientSpace() {
+        Slot grid = slot(new ItemStack(Items.SAND, 1));
+        Slot storage = slot(dirt(2));
+        var input = new RecipeTransfer.Requirement(grid, List.of(dirt(1)));
+        assertNull(RecipeTransfer.crafting(null, List.of(grid), List.of(input), List.of(storage), false, false));
+        assertEquals(2, storage.getItem().getCount());
+        assertSame(Items.SAND, grid.getItem().getItem());
+        var plan = RecipeTransfer.crafting(null, List.of(grid), List.of(input), List.of(storage), true, false);
+        assertNotNull(plan);
+        assertTrue(plan.commit());
+        assertSame(Items.DIRT, grid.getItem().getItem());
+        assertEquals(2, grid.getItem().getCount());
+        assertSame(Items.SAND, storage.getItem().getItem());
+    }
+
+    @Test
     void gridReplacementReturnsOldIngredientsAndPreservesTotalCounts() {
         Slot grid = slot(new ItemStack(Items.SAND, 3));
         Slot sand = slot(new ItemStack(Items.SAND, 5));

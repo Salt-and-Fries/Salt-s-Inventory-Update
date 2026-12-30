@@ -197,6 +197,7 @@ import com.salts_inventory_update.api.desktop.DesktopMenuBindings;
 import com.salts_inventory_update.internal.desktop.PhysicalSlotKey;
 import com.salts_inventory_update.internal.desktop.RecipeSourcePool;
 import com.salts_inventory_update.internal.desktop.DesktopSortSlots;
+import com.salts_inventory_update.internal.desktop.SmartInventoryOrder;
 import com.salts_inventory_update.mixin.client.MenuScreensAccessor;
 import com.salts_inventory_update.mixin.client.RecipeBookComponentAccessor;
 import com.salts_inventory_update.mixin.client.RecipeBookPageAccessor;
@@ -7576,6 +7577,12 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
 
     private void sortInsideWindow(InventoryWindow window) {
         if (!this.canSortInventoryWindow(window) || !this.sharedCarried.isEmpty()) return;
+        // In single-player the Creative tabs are shared with the integrated server.
+        // Refresh them with the client's normal registry and permission context.
+        if (this.minecraft != null && this.minecraft.getSingleplayerServer() != null) {
+            this.refreshCreativeTabs();
+            SmartInventoryOrder.prepare(this.minecraft.getSingleplayerServer());
+        }
         int id = window.kind == WindowKind.INVENTORY || window.kind == WindowKind.CREATIVE
             ? DesktopPackets.PLAYER_MENU_SESSION : window.session.sessionId();
         DesktopContainerClient.sortInventory(id);
@@ -7599,8 +7606,13 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
         }
         // Session IDs are assigned on opening, independently of window stacking/focus order.
         destinations.sort(Integer::compareTo);
+        // Open storage with matching contents keeps priority over the player inventory.
+        boolean includeInventory = sourceId != DesktopPackets.PLAYER_MENU_SESSION && this.hasVisibleInventoryWindow();
+        if (includeInventory) destinations.add(DesktopPackets.PLAYER_MENU_SESSION);
         InventoryWindow focused = this.focusedWindow();
-        int focusedId = focused != null && focused.session != null ? focused.session.sessionId() : -1;
+        int focusedId = focused != null && focused.session != null ? focused.session.sessionId()
+            : includeInventory && focused != null && (focused.kind == WindowKind.INVENTORY || focused.kind == WindowKind.CREATIVE)
+                ? DesktopPackets.PLAYER_MENU_SESSION : -1;
         return DesktopContainerClient.sortWindows(sourceId, destinations, focusedId, force);
     }
 
@@ -14046,6 +14058,10 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
                 );
                 return null;
             }
+            if (plan.nativeAction() == null && (recipe.recipeId() == null || ResourceLocation.tryParse(recipe.recipeId()) == null)) {
+                // Display-only recipes have no server identity and cannot populate a grid.
+                return null;
+            }
             this.logJeiTransferDiagnostic(
                 "target-ok|" + recipe.uid() + "|" + this.jeiTransferWindowSummary(candidate) + "|" + plan.requirements().size(),
                 "client transfer target OK desktop={} recipe={} candidate={} session={} menu={} recipeSlots={} requirements={} button={}x{}+{},{}",
@@ -14069,7 +14085,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
     }
 
     private boolean isJeiTransferTargetCandidateWindow(@Nullable InventoryWindow window) {
-        if (window == null || window.persistentHidden || window.kind == WindowKind.JEI) {
+        if (window == null || window.persistentHidden || window.companionHidden || window.apiDisposed || window.kind == WindowKind.JEI) {
             return false;
         }
         if (window.kind == WindowKind.CHARACTER) {
@@ -14149,7 +14165,24 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
     private JeiRecipeTransferAvailability jeiRecipeTransferAvailability(JeiRecipeTransferTarget target) {
         var nativeAction = target.plan().nativeAction();
         if (nativeAction != null) return new JeiRecipeTransferAvailability(nativeAction.enabled(), List.of());
-        List<Integer> missing = target.plan().missingInputIndexes(this.jeiTransferAvailableStacks(target));
+        List<ItemStack> available = this.jeiTransferAvailableStacks(target);
+        boolean crafting = target.menu() instanceof InventoryMenu || target.menu() instanceof CraftingMenu;
+        if (crafting) available.removeIf(stack -> !contextualUsable(stack));
+        List<Integer> missing = target.plan().missingInputIndexes(available);
+        if (crafting && !missing.isEmpty() && !available.isEmpty()
+            && target.recipe().recipe() instanceof RecipeHolder<?> holder
+            && holder.value() instanceof net.minecraft.world.item.crafting.CraftingRecipe recipe) {
+            // JEI can display only a representative stack. Check modded ingredients against the
+            // actual components before reporting a missing input, counting each real stack once.
+            var inputs = new ArrayList<List<ItemStack>>();
+            for (var ingredient : recipe.getIngredients()) {
+                if (ingredient.isEmpty()) continue;
+                var variants = available.stream().filter(ingredient).map(stack -> stack.copyWithCount(1)).toList();
+                if (variants.isEmpty()) return new JeiRecipeTransferAvailability(false, missing);
+                inputs.add(variants);
+            }
+            if (RecipeBrowserTransferPlan.canSupplyInputs(available, inputs)) missing = List.of();
+        }
         return new JeiRecipeTransferAvailability(missing.isEmpty(), missing);
     }
 
@@ -18986,6 +19019,16 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
         if (current == null || current.slot() != proxy.hit.slot()) return;
         // Mouse Tweaks already handled this crossing. Do not send a second drag gesture.
         if (this.lastInventoryDragSlot != null) this.lastInventoryDragSlot = SlotKey.of(current);
+        if (input == ClickType.QUICK_MOVE && current.sessionId() != LEGACY_MENU_SESSION) {
+            // A native player-menu preview would move the stack to the hotbar, even
+            // when the first Shift-click targeted a focused container on the desktop.
+            if (this.mouseTweaksState != null && this.mouseTweaksState.authoritative != null) {
+                this.mouseTweaksState.actions.add(() -> this.quickMoveSlot(current, true));
+            } else {
+                this.quickMoveSlot(current, true);
+            }
+            return;
+        }
         this.slotClicked(current, button, input);
     }
 

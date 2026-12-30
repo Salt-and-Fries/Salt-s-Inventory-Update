@@ -35,6 +35,7 @@ public final class SophisticatedMixinPlugin implements IMixinConfigPlugin {
             return this.backpacksEnabled;
         }
         if (mixinClassName.endsWith(".SophisticatedStorageOpenersMixin")
+            || mixinClassName.endsWith(".LinkedStorageMixin")
             || mixinClassName.endsWith(".DecorationTableScreenMixin")) {
             return this.storageEnabled;
         }

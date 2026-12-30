@@ -1,12 +1,14 @@
 package com.salts_inventory_update.internal.desktop;
 
+import java.lang.ref.WeakReference;
 import java.util.*;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.item.*;
 import net.minecraft.world.item.enchantment.ItemEnchantments;
 
-/** A per-sort snapshot: no localized tooltips, mutable global comparator state or item mutation. */
+/** Creative ranks are shared read-only. Stack components, tags and keys are evaluated per sort. */
 public final class SmartInventoryOrder {
     private static final List<String> CATEGORIES = List.of("valuables", "equipment", "supplies", "crafting", "building", "terrain");
     private static final List<String> RESOURCES = List.of("gems", "ingots", "nuggets", "raw_materials", "ores", "storage_blocks");
@@ -14,9 +16,32 @@ public final class SmartInventoryOrder {
     private static final List<String> SHAPES = List.of("_fence_gate", "_pressure_plate", "_hanging_sign", "_trapdoor", "_stairs", "_slab", "_planks", "_fence", "_button", "_door", "_sign", "_wood", "_log", "_stem", "_hyphae");
     private final Map<Item, CreativePosition> creative = new IdentityHashMap<>();
 
+    private record Index(WeakReference<MinecraftServer> owner, WeakReference<Collection<ItemStack>> generation,
+                         SmartInventoryOrder order) {}
+    private static volatile Index index;
+    private static final SmartInventoryOrder UNRANKED = new SmartInventoryOrder(List.of());
+
+    /** Run only on the thread which owns the Creative tabs. A rebuild replaces each display collection. */
+    public static void prepare(MinecraftServer server) {
+        var generation = CreativeModeTabs.getDefaultTab().getDisplayItems();
+        Index previous = index;
+        if (previous != null && previous.owner().get() == server && previous.generation().get() == generation) return;
+        index = new Index(new WeakReference<>(server), new WeakReference<>(generation), new SmartInventoryOrder());
+    }
+
+    public static SmartInventoryOrder forServer(MinecraftServer server) {
+        Index current = index;
+        // A LAN guest may sort before the host has populated the Creative catalog.
+        return current != null && current.owner().get() == server ? current.order() : UNRANKED;
+    }
+
     public SmartInventoryOrder() {
+        this(CreativeModeTabs.allTabs());
+    }
+
+    private SmartInventoryOrder(List<CreativeModeTab> tabs) {
         int index = 0;
-        for (CreativeModeTab tab : CreativeModeTabs.allTabs()) {
+        for (CreativeModeTab tab : tabs) {
             if (tab.getType() != CreativeModeTab.Type.CATEGORY) continue;
             String group = BuiltInRegistries.CREATIVE_MODE_TAB.getKey(tab).getPath();
             for (ItemStack stack : tab.getDisplayItems()) {

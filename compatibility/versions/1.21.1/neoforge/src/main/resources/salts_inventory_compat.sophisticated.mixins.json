@@ -10,6 +10,7 @@
     "StorageContainerSynchronizerMixin",
     "PacketDistributorMixin",
     "SophisticatedStorageOpenersMixin",
+    "LinkedStorageMixin",
     "ServerGamePacketListenerItemLockMixin",
     "ContainerOpenersCounterAccessor",
     "SlotSuppliedHandlerAccessor"

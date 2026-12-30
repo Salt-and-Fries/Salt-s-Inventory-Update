@@ -1210,6 +1210,27 @@ public final class InWorldGameplayHarness {
                 check("outer-sort-hotbar-preserved",player().getInventory().getItem(0).is(Items.DIAMOND_SWORD)); return null;
             }), 10);
         add("outer-sort-server-confirm", () -> {}, InWorldGameplayHarness::taskDone, () -> {}, 3);
+        if (VersionInfo.MINECRAFT_VERSION.equals("1.21.1")) {
+            add("outer-sort-return-seed", () -> server(() -> {
+                player().getInventory().setItem(9, new ItemStack(Items.DIAMOND, 1));
+                player().inventoryMenu.broadcastFullState();
+                mtSync();
+                return null;
+            }), () -> taskDone() && mc.player.getInventory().getItem(9).getCount() == 1, () -> {}, 5);
+            add("outer-sort-return-click", () -> clickControl("SORT_WINDOWS"),
+                () -> mc.player.getInventory().getItem(9).getCount() == 11 && !DesktopContainerClient.hasPendingSlotMutations(),
+                () -> {}, 6);
+            add("outer-sort-return-authority", () -> server(() -> {
+                var inventory = player().getInventory();
+                check("outer-sort-open-inventory", inventory.getItem(9).is(Items.DIAMOND)
+                    && inventory.getItem(9).getCount() == 11 && serverMenu().getSlot(0).getItem().isEmpty());
+                check("outer-sort-ignores-hotbar-matches", inventory.getItem(8).getCount() == 3
+                    && serverMenu().getSlot(5).getItem().is(Items.APPLE) && serverMenu().getSlot(5).getItem().getCount() == 3);
+                check("outer-sort-protects-equipment", player().inventoryMenu.getSlot(5).getItem().is(Items.DIAMOND_HELMET)
+                    && player().inventoryMenu.getSlot(45).getItem().getCount() == 9 && player().inventoryMenu.getCarried().isEmpty());
+                return null;
+            }), InWorldGameplayHarness::taskDone, () -> {}, 4);
+        }
         BlockScenarios.addContainer("inner-sort-furnace","minecraft:furnace",0);
         STEPS.removeLast(); // Inspect this processor before the helper closes it.
         add("inner-sort-processors-excluded", () -> {}, () -> true, () -> {
@@ -2514,6 +2535,31 @@ public final class InWorldGameplayHarness {
             catch(ReflectiveOperationException e){throw new IllegalStateException(e);}
         }, 5);
         addInventoryWheel();
+        if (VersionInfo.MINECRAFT_VERSION.equals("1.21.1")) {
+            mtSeed("shift-out", 8, 0, 12, 0);
+            add("mt-shift-out-focus", () -> {
+                if (!(boolean) field(windowSession(activeSession.sessionId()), "focused")) clickControl("FOCUS");
+                server(() -> {
+                    player().getInventory().setItem(10, new ItemStack(Items.STONE, 6));
+                    mtSync();
+                    return null;
+                });
+            }, () -> taskDone() && mc.player.getInventory().getItem(10).getCount() == 6
+                && (boolean) field(windowSession(activeSession.sessionId()), "focused"), () -> {}, 5);
+            add("mt-shift-out", () -> {
+                var inventory = windowKind("INVENTORY");
+                var first = slotPoint(0, 9, inventory);
+                var second = slotPoint(0, 10, inventory);
+                syntheticShift = true;
+                try {
+                    mtEvent("mouseClicked", first, left());
+                    mtEvent("mouseDragged", second, left());
+                    mtEvent("mouseReleased", second, left());
+                } finally { syntheticShift = false; }
+            }, () -> !DesktopContainerClient.hasPendingSlotMutations()
+                && currentSession().menu().getSlot(0).getItem().getCount() == 26 && carried() == 0,
+                () -> mtAuthoritative("mt-shift-out", 26, 0, 0, 0), 6);
+        }
         if (VersionInfo.MINECRAFT_VERSION.startsWith("26.") || VersionInfo.MINECRAFT_VERSION.equals("1.21.11")) {
             add("mt-open-inventory", () -> {
                 if (windowKind("INVENTORY") == null) InventoryDesktopScreen.openOrToggleInventory(mc);
@@ -2647,7 +2693,10 @@ public final class InWorldGameplayHarness {
         addFirst(name+"-server",()->{},actual::isDone,()->record(name+"-server-conservation",actual.join().equals(List.of(a,b,storage,cursor))?"PASS":"FAIL","actual="+actual.join()+" expected="+List.of(a,b,storage,cursor)),3);
     }
     private static void mtEvent(String event,int slot,int nativeButton) {
-        var p=slotPoint(slot);call(screen(),"mouseMoved",p[0],p[1]);
+        mtEvent(event, slotPoint(slot), nativeButton);
+    }
+    private static void mtEvent(String event,double[] p,int nativeButton) {
+        call(screen(),"mouseMoved",p[0],p[1]);
         Object mtButton=enumValue("yalter.mousetweaks.MouseButton",nativeButton==right()?"RIGHT":"LEFT");
         String method=switch(event){case "mouseClicked"->"onMouseClicked";case "mouseReleased"->"onMouseReleased";default->"onMouseDrag";};
         if(!(Boolean)call(ClassFor("yalter.mousetweaks.Main"),method,screen(),p[0],p[1],mtButton))mouse(event,p[0],p[1],nativeButton,1,0);
@@ -36836,6 +36885,21 @@ public final class InWorldGameplayHarness {
                 check("refoxed-cursor-preserved", carried() == 3 && count(20) == 5 && count(9) == 0), 10);
             add("refoxed-return", () -> pickPlayer(13), () -> carried() == 0 && count(13) == 3, () -> {}, 6);
             verify("click", this::click);
+            if (VersionInfo.MINECRAFT_VERSION.equals("1.21.1")) {
+                // Both buttons must sort real stacks without invalidating the other sorter's catalog.
+                add("refoxed-reseed-siu", () -> server(this::seed), this::seeded, () -> {}, 6);
+                verify("siu", () -> clickWindowControl(owner(), "SORT_INVENTORY"));
+                var tab = ClassFor("net.minecraft.world.item.CreativeModeTabs");
+                Object[] catalog = new Object[1];
+                add("refoxed-cache-warm", () -> catalog[0] = call(call(tab, "getDefaultTab"), "getDisplayItems"),
+                    () -> true, () -> {}, 2);
+                add("refoxed-reseed-alternating", () -> server(this::seed), this::seeded, () -> {}, 6);
+                verify("alternating", this::click);
+                add("refoxed-reseed-siu-again", () -> server(this::seed), this::seeded, () -> {}, 6);
+                verify("siu-again", () -> clickWindowControl(owner(), "SORT_INVENTORY"));
+                add("refoxed-cache-check", () -> {}, () -> true, () -> check("refoxed-shared-catalog",
+                    catalog[0] == call(call(tab, "getDefaultTab"), "getDisplayItems")), 2);
+            }
             add("refoxed-reseed-key", () -> server(this::seed), this::seeded, () -> {}, 6);
             verify("key", () -> key(92, 0));
             add("refoxed-reseed-middle", () -> server(this::seed), this::seeded, () -> {}, 6);
@@ -43313,6 +43377,10 @@ public final class InWorldGameplayHarness {
     }
 
     private static void recipeTransferButton(String checkName) {
+        recipeTransferButton(checkName, false);
+    }
+
+    private static void recipeTransferButton(String checkName, boolean maximum) {
         Object window=windowKind("JEI");
         Object category=call(screen(),"selectedRecipeBrowserCategory",window);
         var access=com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserBridge.access();
@@ -43326,7 +43394,9 @@ public final class InWorldGameplayHarness {
             Object hit=recipeTransferHit(window, x, y);
             if(hit==null || !Boolean.TRUE.equals(call(call(hit,"availability"),"craftable")))continue;
             check(checkName, !plan.requirements().isEmpty() && call(call(hit, "target"), "menu") == currentSession().menu());
-            clickAt(x,y);return;
+            if (maximum) HostedInput.shiftClick(screen(), VersionInfo.MINECRAFT_VERSION, x, y);
+            else clickAt(x, y);
+            return;
         }
         throw new IllegalStateException("No craftable provider transfer button for four oak planks");
     }
@@ -43380,6 +43450,60 @@ public final class InWorldGameplayHarness {
             addFirst("recipe-transfer-crafted-authoritative",()->{},state::isDone,()->check("recipe-transfer-crafted-on-server",state.join()),3);
         },8);
         add("recipe-transfer-store-output",InWorldGameplayHarness::storeInPlayer,()->carried()==0,()->capture("recipe-transfer-complete"),8);
+        if (VersionInfo.MINECRAFT_VERSION.equals("1.21.1") && SCENARIO.equals("browser-jei"))
+            addOpenWindowRecipeTransfer();
+    }
+
+    private static void addOpenWindowRecipeTransfer() {
+        add("recipe-transfer-open-chest", () -> server(() -> {
+            var pos = origin.east();
+            var level = serverLevel();
+            level.setBlock(pos, net.minecraft.world.level.block.Blocks.CHEST.defaultBlockState(), 3);
+            Container chest = (Container) level.getBlockEntity(pos);
+            chest.clearContent();
+            chest.setItem(0, new ItemStack(Items.OAK_PLANKS, 14));
+            player().getInventory().setItem(0, new ItemStack(Items.OAK_PLANKS, 2));
+            player().inventoryMenu.broadcastFullState();
+            player().openMenu((net.minecraft.world.MenuProvider) call(level.getBlockState(pos), "getMenuProvider", level, pos));
+            return null;
+        }), () -> taskDone() && sessions().stream().anyMatch(s -> s.menu() instanceof net.minecraft.world.inventory.ChestMenu
+                && s.menu().getSlot(0).getItem().getCount() == 14) && mc.player.getInventory().getItem(0).getCount() == 2,
+                () -> check("recipe-transfer-two-open-menus", currentSession().menu() instanceof net.minecraft.world.inventory.CraftingMenu), 10);
+        add("recipe-transfer-mixed-browser", () -> {
+            InventoryDesktopScreen.openOrToggleJei(mc);
+            var access = com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserBridge.access();
+            Object window = call(screen(), "showJeiWindowForLookup");
+            call(screen(), "enterJeiRecipeView", window, access.entryForItemStack(new ItemStack(Items.CRAFTING_TABLE)),
+                    com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserMode.RECIPES);
+            if (shelfVisible()) clickBox(field(indexShelf(), "handle"));
+            moveQaWindow(window, Math.max(8, number(screen(), "width") - number(window, "width") - 8), 20);
+        }, () -> windowKind("JEI") != null, () -> {}, 8);
+        for (int batches : List.of(1, 2, 4)) {
+            String name = "recipe-transfer-" + (batches == 1 ? "mixed" : batches == 2 ? "repeat" : "maximum");
+            add(name, () -> recipeTransferButton(name + "-button", batches == 4),
+                () -> DesktopContainerClient.canDispatchOptimisticMutationNow()
+                    && currentSession().menu().getSlot(0).getItem().is(Items.CRAFTING_TABLE)
+                    && currentSession().menu().getSlot(1).getItem().getCount() == batches
+                    && sessions().stream().anyMatch(s -> s.menu() instanceof net.minecraft.world.inventory.ChestMenu
+                        && s.menu().getSlot(0).getItem().getCount() == 16 - batches * 4),
+                () -> {
+                    var state = server(() -> {
+                        var menu = serverMenu();
+                        int filled = 0;
+                        for (int i = 1; i <= 9; i++) {
+                            var stack = menu.getSlot(i).getItem();
+                            if (stack.isEmpty()) continue;
+                            if (!stack.is(Items.OAK_PLANKS) || stack.getCount() != batches) return false;
+                            filled++;
+                        }
+                        Container chest = (Container) serverLevel().getBlockEntity(origin.east());
+                        return filled == 4 && menu.getSlot(0).getItem().is(Items.CRAFTING_TABLE)
+                            && chest.getItem(0).getCount() == 16 - batches * 4
+                            && player().getInventory().getItem(0).isEmpty() && player().inventoryMenu.getCarried().isEmpty();
+                    });
+                    addFirst(name + "-authority", () -> {}, state::isDone, () -> check(name + "-conservation", state.join()), 4);
+                }, 10);
+        }
     }
 
     private static void moveQaWindow(Object window,int targetX,int targetY) {

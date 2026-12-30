@@ -2683,6 +2683,9 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
             frames.update({"artifice-chest", "artifice-stored"})
         if scenario == "artifice" and mc.startswith("26."):
             required.update(("artifice-vanilla-wheel-server", "artifice-vanilla-wheel-restored"))
+        if scenario == "refoxed" and mc == "1.21.1":
+            required.update({"refoxed-siu-synced", "refoxed-alternating-synced",
+                             "refoxed-siu-again-synced", "refoxed-shared-catalog"})
         if scenario == "refoxed" and mc != "1.21.1":
             frames.update(menu + "-result" for menu in refoxed.OVERRIDE_MENUS)
             required.update(refoxed.OVERRIDE_CHECKS)
