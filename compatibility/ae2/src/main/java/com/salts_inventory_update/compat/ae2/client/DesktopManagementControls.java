@@ -38,17 +38,20 @@ public final class DesktopManagementControls {
             ButtonRenderer renderer) {
         boolean shiftDown = context instanceof DesktopInputContext<?, ?> input && input.shiftDown();
         for (var control : controls) {
-            var b = control.bounds();
-            int x = b.x(), y = b.y(), w = b.width(), h = b.height();
-            if (control.control() == DesktopWindowControl.RESIZE_GRIP) {
-                context.fill(x, y + h - 1, x + w, y + h, 0xFF878FA5);
-                context.fill(x + w - 1, y, x + w, y + h, 0xFF878FA5);
-                continue;
-            }
-            renderer.draw(control, DesktopControlSprites.sprite(control, shiftDown));
-            if (control.keyboardFocused() && control.enabled()) {
-                context.fill(x + 2, y + h - 3, x + w - 2, y + h - 2, 0xFF373737);
-            }
+            if (control.control() != DesktopWindowControl.RESIZE_GRIP)
+                renderer.draw(control, DesktopControlSprites.sprite(control, shiftDown));
+            drawFeedback(context, control);
+        }
+    }
+
+    public static void drawFeedback(DesktopRenderContext<?, ?> context, DesktopControlState control) {
+        var b = control.bounds();
+        int x = b.x(), y = b.y(), w = b.width(), h = b.height();
+        if (control.control() == DesktopWindowControl.RESIZE_GRIP) {
+            context.fill(x, y + h - 1, x + w, y + h, 0xFF878FA5);
+            context.fill(x + w - 1, y, x + w, y + h, 0xFF878FA5);
+        } else if (control.keyboardFocused() && control.enabled()) {
+            context.fill(x + 2, y + h - 3, x + w - 2, y + h - 2, 0xFF373737);
         }
     }
 }

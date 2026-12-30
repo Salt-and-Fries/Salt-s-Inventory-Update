@@ -14,6 +14,11 @@ final class DesktopScreenFixture {
         set(screen, "shelves", new RecipeShelves());
         set(screen, "recipePin", new RecipeOptionPin<>());
         set(screen, "workspaceProtectedWindows", new HashSet<>());
+        if (com.salts_inventory_update.VersionInfo.MINECRAFT_VERSION.equals("1.21.1")) {
+            set(screen, "linkGroup", java.util.Set.of());
+            set(screen, "popupPointerButtons", new HashSet<>());
+            set(screen, "pressedCloseTargets", java.util.List.of());
+        }
         set(screen, "windows", new ArrayList<>());
         set(screen, "sessions", new ArrayList<>());
         set(screen, "sharedCarried", ItemStack.EMPTY);

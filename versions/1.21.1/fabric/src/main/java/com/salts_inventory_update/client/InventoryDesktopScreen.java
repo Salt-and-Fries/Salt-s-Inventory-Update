@@ -7618,6 +7618,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
     }
 
     private List<WindowControl> popupControls(InventoryWindow window) {
+        if (!this.apiControlAllowed(window, WindowControl.ELLIPSIS)) return List.of();
         List<WindowControl> controls = new ArrayList<>();
         if (window.apiSurface.mode() == DesktopSurfaceMode.MOD_OWNED || this.titleBarLayout(window).compact())
             controls.addAll(this.sortControls(window, PRIMARY_CONTROLS));
@@ -11602,7 +11603,9 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
         for (WindowControl action : controls) {
             if (MORE_CONTROLS.contains(action)) {
                 labels++;
-                contentWidth = Math.max(contentWidth, pitch + this.font.width(this.managementControlLabel(window, action)));
+                // API surfaces can request management before Screen.init installs the font.
+                int labelWidth = this.font == null ? 0 : this.font.width(this.managementControlLabel(window, action));
+                contentWidth = Math.max(contentWidth, pitch + labelWidth);
             } else primary++;
         }
         int width = Math.min(this.desktopWidth(), CONTROL_POPUP_PADDING * 2 + Math.max(primary * pitch - CONTROL_GAP, contentWidth));

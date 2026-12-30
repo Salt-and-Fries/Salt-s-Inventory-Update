@@ -486,23 +486,17 @@ public final class AEWindow implements DesktopWindowDefinition<AEBaseMenu, AEWin
                     frame.state().hostScreen = frame.minecraft().screen;
                 if (!window.keyboardFocused())
                     frame.state().keyboardControl = null;
+                // A narrower header can fold a focused action into More. Do not silently
+                // select a different command when the user is about to press Enter.
                 if (frame.state().keyboardControl != null && controls.stream().noneMatch(
-                        control -> control.enabled() && control.control() == frame.state().keyboardControl)) {
-                    frame.state().keyboardControl = controls.stream().filter(DesktopControlState::enabled)
-                            .map(DesktopControlState::control).findFirst().orElse(null);
-                }
-                var painted = controls.stream()
-                        .map(control -> new DesktopControlState(control.control(), control.bounds(),
-                                control.hovered(), control.pressed(), control.enabled(), switch (control.control()) {
-                                    case PIN -> window.pinned();
-                                    case LOCK -> window.locked();
-
-                                    default -> control.selected();
-                                }, control.keyboardFocused() || control.control() == frame.state().keyboardControl))
+                        control -> control.enabled() && control.control() == frame.state().keyboardControl))
+                    frame.state().keyboardControl = null;
+                var key = frame.state().keyboardControl;
+                frame.state().managerControls = key == null ? controls : controls.stream()
+                        .map(control -> control.control() != key ? control : new DesktopControlState(
+                                key, control.bounds(), control.hovered(), control.pressed(),
+                                control.enabled(), control.selected(), true))
                         .toList();
-                frame.state().managerControls = painted;
-                {}
-
             }
         };
     }
@@ -556,7 +550,7 @@ public final class AEWindow implements DesktopWindowDefinition<AEBaseMenu, AEWin
         output.add(net.minecraft.client.gui.narration.NarratedElementType.TITLE, title(context));
         if (context.state().keyboardControl != null) {
             output.add(net.minecraft.client.gui.narration.NarratedElementType.TITLE,
-                    AEManagementControls.label(context.state().keyboardControl, context.windowHandle().state()));
+                    AEManagementControls.label(context.state(), context.windowHandle().state()));
         }
         context.state().content.narrateDesktop(output);
     }

@@ -12,17 +12,13 @@ import com.salts_inventory_update.api.client.desktop.DesktopWindowState;
 import com.salts_inventory_update.api.client.input.KeyEvent;
 import com.salts_inventory_update.api.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
-import com.salts_inventory_update.compat.client.DesktopControlSprites;
+import com.salts_inventory_update.compat.client.WindowHeaderButtons;
 import com.salts_inventory_update.compat.ae2.client.DesktopManagementControls;
 
 import appeng.menu.AEBaseMenu;
 
 /** Shared SIU control artwork; permissions and input remain owned by the public manager. */
 final class AEManagementControls {
-    private static final ResourceLocation CONTROLS_TEXTURE = ResourceLocation.parse("salts_inventory_update:textures/gui/window_controls_native_view.png");
-    private static final int TEXTURE_WIDTH = 143;
-
     static boolean keyPressed(DesktopInputContext<AEBaseMenu, AEWindow.State> context, KeyEvent event) {
         return keyPressed(context.state(), event, context.minecraft().screen);
     }
@@ -89,26 +85,24 @@ final class AEManagementControls {
         return true;
     }
 
-    static Component label(DesktopWindowControl control, DesktopWindowState state) {
-        String label = switch (control) {
-            case FOCUS -> "Focus inventory";
-            case PIN -> state.pinned() ? "Unpin" : "Pin";
-            case LOCK -> state.locked() ? "Unlock" : "Lock";
-            case LINK -> "Link windows";
-
-            case CLOSE -> "Close";
-            case SORT_WINDOWS -> "Sort windows";
-            default -> "More";
+    static Component label(AEWindow.State owner, DesktopWindowState state) {
+        String key = switch (owner.keyboardControl) {
+            case FOCUS -> state.inventoryFocused() ? "clear_focus" : "focus";
+            case PIN -> state.pinned() ? "unpin" : "pin";
+            case LOCK -> state.locked() ? "unlock" : "lock";
+            case LINK -> "link";
+            case CLOSE -> "close";
+            case SORT_WINDOWS -> owner.managerControls.stream().anyMatch(control ->
+                    control.control() == DesktopWindowControl.SORT_WINDOWS && control.selected())
+                    ? "sort_windows.shift" : "sort_windows";
+            case SORT_INVENTORY -> "sort_inventory";
+            default -> "more";
         };
-        return Component.translatableWithFallback("gui.ae2.DesktopControl." + label.replace(' ', '_'), label);
+        return Component.translatable("tooltip.salts_inventory_update.window_control." + key);
     }
 
     static void render(DesktopRenderContext<?, ?> context, List<DesktopControlState> controls) {
-        DesktopManagementControls.renderButtons(context, controls, (control, sprite) -> {
-            var b = control.bounds();
-            context.texture(CONTROLS_TEXTURE, b.x(), b.y(), sprite.sourceX(), sprite.sourceY(),
-                    b.width(), b.height(), DesktopControlSprites.SIZE, DesktopControlSprites.SIZE,
-                    TEXTURE_WIDTH, DesktopControlSprites.HEIGHT);
-        });
+        WindowHeaderButtons.draw(context, controls);
+        for (var control : controls) DesktopManagementControls.drawFeedback(context, control);
     }
 }

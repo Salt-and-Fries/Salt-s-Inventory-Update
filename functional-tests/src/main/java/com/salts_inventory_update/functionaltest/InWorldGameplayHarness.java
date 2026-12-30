@@ -2843,6 +2843,17 @@ public final class InWorldGameplayHarness {
         }, 4);
     }
 
+    private static void selectGroupMember(Object window) {
+        call(screen(), "bringToFront", window);
+        if ((boolean)call(screen(), "isLinkModeActive")) {
+            // While editing a group, the window body owns selection and title buttons are inert.
+            clickAt(number(window, "x") + number(window, "width") / 2,
+                    number(window, "y") + number(window, "height") / 2);
+        } else {
+            clickWindowControl(window, "LINK");
+        }
+    }
+
     /** Exercise the title button, server-authorized peer opens and inventory cleanup together. */
     private static final class LinkedStorageProbe {
         private static BlockPos pos(int i) { return origin.offset(0, 0, i - 1); }
@@ -2858,10 +2869,133 @@ public final class InWorldGameplayHarness {
             return null;
         }
         private static void select(int i) {
-            Object window = peer(i);
-            call(screen(), "bringToFront", window);
-            clickWindowControl(window, "LINK");
+            selectGroupMember(peer(i));
         }
+
+        private static List<?> header() {
+            return (List<?>)call(call(screen(), "titleBarLayout", activeWindow), "controls");
+        }
+
+        private static List<String> actions(List<?> controls) {
+            return controls.stream().map(r -> call(r, "control").toString()).toList();
+        }
+
+        // Use the three live barrels so a misrouted click or transfer is visible on the server too.
+        private static void addHeaderChecks() {
+            add("header-wide", () -> {
+                activeWindow = peer(1);
+                activeSession = (DesktopContainerSession)field(activeWindow, "session");
+                call(screen(), "bringToFront", activeWindow);
+                check("header-wide-actions", actions(header()).equals(List.of(
+                        "SORT_WINDOWS", "SORT_INVENTORY", "FOCUS", "PIN", "LOCK", "ELLIPSIS", "CLOSE")));
+                server(() -> {
+                    var menu = serverMenu();
+                    menu.getSlot(0).set(new ItemStack(Items.DIRT, 11));
+                    menu.broadcastFullState();
+                    return true;
+                });
+            }, () -> taskDone() && currentSession().menu().getSlot(0).getItem().getCount() == 11, () -> {}, 5);
+            add("header-pickup", () -> clickSlot(0, left()),
+                    () -> carried() == 11 && !DesktopContainerClient.hasPendingSlotMutations(), () -> {}, 4);
+            add("header-more", () -> {
+                var slot = slotPoint(0);
+                clickControl("ELLIPSIS");
+                Object popup = call(screen(), "popupRect", activeWindow);
+                var buttons = (List<?>)call(screen(), "popupControlRects", activeWindow, popup);
+                check("header-more-actions", field(screen(), "popupWindow") == activeWindow
+                        && actions(buttons).equals(List.of("LINK", "MAXIMIZE", "RESET")));
+                clickAt(number(popup, "x") + 1, number(popup, "y") + 1);
+                Object link = buttons.get(0);
+                int x = number(link, "x") + 4, y = number(link, "y") + number(link, "height") + 1;
+                clickAt(x, y);
+                mouse("mouseClicked", x, y, right(), 0, 0);
+                mouse("mouseReleased", x, y, right(), 0, 0);
+                scroll(x, y, -1);
+                // A canceled menu press must neither start linking nor drop the carried stack.
+                y = number(link, "y") + 4;
+                mouse("mouseClicked", x, y, left(), 0, 0);
+                mouse("mouseDragged", slot[0], slot[1], left(), slot[0] - x, slot[1] - y);
+                mouse("mouseReleased", slot[0], slot[1], left(), 0, 0);
+                server(() -> player().inventoryMenu.getCarried().getCount() == 11 && !serverMenu().getSlot(0).hasItem());
+            }, InWorldGameplayHarness::taskDone, () -> {
+                check("header-more-shields-items", Boolean.TRUE.equals(task.join()) && carried() == 11
+                        && !DesktopContainerClient.hasPendingSlotMutations() && !(boolean)call(screen(), "isLinkModeActive")
+                        && field(screen(), "popupWindow") == activeWindow);
+                capture("header-wide-more");
+                clickControl("ELLIPSIS");
+            }, 5);
+            add("header-place", () -> clickSlot(1, left()), () -> carried() == 0
+                    && currentSession().menu().getSlot(1).getItem().getCount() == 11
+                    && !DesktopContainerClient.hasPendingSlotMutations(), () -> {}, 4);
+            add("header-transfer", () -> {
+                // Both destinations are empty. Only a Shift transfer should fill the focused one.
+                Object target = peer(2);
+                call(screen(), "bringToFront", target);
+                if (!(boolean)field(target, "focused")) clickWindowControl(target, "FOCUS");
+                call(screen(), "bringToFront", activeWindow);
+                Object transfer = header().get(0);
+                int x = number(transfer, "x") + 5, y = number(transfer, "y") + 5;
+                setNativeViewShift(true);
+                try { mouse("mouseClicked", x, y, left(), 0, 0); }
+                finally { setNativeViewShift(false); }
+                check("header-transfer-latched", !(boolean)call(screen(), "isShiftHeld")
+                        && (boolean)call(screen(), "forceSortDisplayed", activeWindow));
+                mouse("mouseReleased", x, y, left(), 0, 0);
+            }, () -> !currentSession().menu().getSlot(1).hasItem()
+                    && ((DesktopContainerSession)field(peer(2), "session")).menu().getSlot(0).getItem().getCount() == 11,
+                    () -> {}, 5);
+            add("header-double-click", () -> {
+                int x = number(activeWindow, "x") + 3, y = number(activeWindow, "y") + 32;
+                clickAt(x, y);
+                check("header-single-click-keeps-focus", (boolean)field(peer(2), "focused"));
+                clickAt(x, y);
+                check("header-body-double-click-focus", (boolean)field(activeWindow, "focused")
+                        && !(boolean)field(peer(2), "focused"));
+                server(() -> ((Container)serverLevel().getBlockEntity(pos(2))).getItem(0).getCount() == 11
+                        && ((Container)serverLevel().getBlockEntity(pos(1))).isEmpty());
+            }, InWorldGameplayHarness::taskDone, () -> {
+                check("header-transfer-server", Boolean.TRUE.equals(task.join()));
+                capture("header-focus-corners");
+            }, 4);
+            add("header-compact", LinkedStorageProbe::lockResizedWindow, () -> true, () -> {
+                capture("header-compact-more");
+                Object size = call(screen(), "defaultWindowSize", activeWindow);
+                clickControl("RESET");
+                check("header-reset-geometry-only", number(activeWindow, "width") == number(size, "width")
+                        && number(activeWindow, "height") == number(size, "height") && number(activeWindow, "scrollRow") == 0
+                        && (boolean)field(activeWindow, "locked") && field(activeWindow, "pinMode").toString().equals("PINNED")
+                        && field(screen(), "popupWindow") == null);
+                clickControl("LOCK");
+                clickControl("PIN");
+            }, 4);
+        }
+
+        private static void lockResizedWindow() {
+            if ((boolean)field(activeWindow, "locked")) clickControl("LOCK");
+            int startX = number(activeWindow, "x") + 12, startY = number(activeWindow, "y") + 8;
+            int targetX = startX < 80 ? 120 : 40;
+            mouse("mouseClicked", startX, startY, left(), 0, 0);
+            mouse("mouseDragged", targetX, 50, left(), targetX - startX, 50 - startY);
+            mouse("mouseReleased", targetX, 50, left(), 0, 0);
+            int width = number(activeWindow, "width"), height = number(activeWindow, "height");
+            int x = number(activeWindow, "x"), y = number(activeWindow, "y");
+            int dx = 100 - width;
+            mouse("mouseClicked", x + width - 3, y + height - 3, left(), 0, 0);
+            mouse("mouseDragged", x + width - 3 + dx, y + height - 3, left(), dx, 0);
+            mouse("mouseReleased", x + width - 3 + dx, y + height - 3, left(), 0, 0);
+            scroll(x + 17, y + 32, -1);
+            int row = number(activeWindow, "scrollRow"), compact = number(activeWindow, "width");
+            check("header-compact-actions", compact < width && x != startX - 12 && row > 0
+                    && actions(header()).equals(List.of("ELLIPSIS", "CLOSE")));
+            if (field(activeWindow, "pinMode").toString().equals("UNPINNED")) clickControl("PIN");
+            clickControl("LOCK");
+            check("header-lock-preserves-geometry", (boolean)field(activeWindow, "locked")
+                    && number(activeWindow, "width") == compact && number(activeWindow, "height") == height
+                    && number(activeWindow, "x") == x && number(activeWindow, "y") == y
+                    && number(activeWindow, "scrollRow") == row && field(activeWindow, "pinMode").toString().equals("PINNED"));
+            if (field(screen(), "popupWindow") == null) clickControl("ELLIPSIS");
+        }
+
         private static void vanillaStorage() {
             add("links-vanilla-setup", () -> {
                 closeWindows();
@@ -2900,6 +3034,10 @@ public final class InWorldGameplayHarness {
             int[] pinned = new int[2];
             add(label + "-setup", () -> {
                 closeWindows();
+                if (!sophisticated) SaltsInventoryConfig.update(config -> {
+                    config.allowResizing = true;
+                    config.enableWindowSnapping = false;
+                });
                 server(() -> {
                     player().getInventory().clearContent();
                     player().inventoryMenu.broadcastFullState();
@@ -2914,6 +3052,7 @@ public final class InWorldGameplayHarness {
             for (int index : List.of(0, 1, 2)) {
                 add(label + "-open-" + index, () -> use(index), () -> peer(index) != null, () -> {}, 7);
             }
+            if (!sophisticated) addHeaderChecks();
             add(label + "-group", () -> {
                 Object storage = peer(2);
                 call(screen(), "bringToFront", storage);
@@ -2921,6 +3060,10 @@ public final class InWorldGameplayHarness {
                 pinned[0] = number(storage, "x");
                 pinned[1] = number(storage, "y");
                 select(1);
+                call(screen(), "bringToFront", peer(0));
+                clickWindowControl(peer(0), "CLOSE");
+                check(label + "-edit-ignores-title", sessions().size() == 3
+                        && ((Set<?>)field(screen(), "linkGroup")).size() == 1);
                 select(0);
                 select(2);
                 check(label + "-same-group", ((java.util.Set<?>)field(screen(), "linkGroup")).size() == 3);
@@ -4872,11 +5015,6 @@ public final class InWorldGameplayHarness {
         private DesktopContainerSession original;
         private boolean hadInventory;
 
-        private static void select(Object window) {
-            call(screen(), "bringToFront", window);
-            clickWindowControl(window, "LINK");
-        }
-
         private static boolean machineReady() {
             var owners = sessions().stream().filter(session -> !session.isCompanion()).toList();
             if (owners.size() != 1 || nativeScreen() != screen()) return false;
@@ -4893,8 +5031,8 @@ public final class InWorldGameplayHarness {
                 hadInventory = windowKind("INVENTORY") != null;
                 if (!hadInventory) InventoryDesktopScreen.openOrToggleInventory(mc);
             }, () -> windowKind("INVENTORY") != null, () -> {
-                select(activeWindow);
-                select(windowKind("INVENTORY"));
+                selectGroupMember(activeWindow);
+                selectGroupMember(windowKind("INVENTORY"));
                 check(name + "-paired", ((Set<?>)field(screen(), "linkGroup")).size() == 2);
                 pressEscape();
             }, 4);
@@ -4907,9 +5045,9 @@ public final class InWorldGameplayHarness {
                         && activeSession.menu().getType() == original.menu().getType()
                         && activeSession.menu().getClass() == original.menu().getClass()
                         && !field(activeWindow, "persistentHidden").equals(true));
-                select(activeWindow);
+                selectGroupMember(activeWindow);
                 check(name + "-restored", ((Set<?>)field(screen(), "linkGroup")).size() == 2);
-                select(windowKind("INVENTORY"));
+                selectGroupMember(windowKind("INVENTORY"));
                 check(name + "-unpaired", ((Set<?>)field(screen(), "linkGroup")).size() == 1);
                 pressEscape();
                 if (!hadInventory) call(screen(), "closeWindow", windowKind("INVENTORY"), "qa-machine-unlinked", true);
