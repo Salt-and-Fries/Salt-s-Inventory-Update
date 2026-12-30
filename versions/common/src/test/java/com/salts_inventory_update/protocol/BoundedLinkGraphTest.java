@@ -12,6 +12,24 @@ import org.junit.jupiter.api.Test;
 
 class BoundedLinkGraphTest {
     @Test
+    void leavingThroughTheBridgePreservesAllOtherMembersAtCapacity() {
+        var graph = new BoundedLinkGraph<String>(6, 5);
+        graph.link("a", "b");
+        graph.link("b", "c");
+        graph.link("d", "e");
+        graph.link("c", "d");
+        graph.link("c", "f");
+        assertTrue(graph.leaveGroup("c"));
+        assertFalse(graph.contains("c"));
+        assertFalse(graph.leaveGroup("c"));
+        assertEquals(4, graph.edgeCount());
+        for (String member : List.of("a", "b", "d", "e", "f")) {
+            assertEquals(Set.of("a", "b", "d", "e", "f"), Set.copyOf(graph.connectedComponent(member, 6)));
+        }
+        assertTrue(graph.link("b", "new"));
+    }
+
+    @Test
     void detachRemovesIndirectLinksAndReleasesCapacity() {
         var graph = new BoundedLinkGraph<String>(4, 3);
         graph.link("a", "b");

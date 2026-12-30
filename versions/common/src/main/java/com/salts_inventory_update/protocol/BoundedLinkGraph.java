@@ -61,7 +61,7 @@ public final class BoundedLinkGraph<K> {
         return true;
     }
 
-    /** Detach a window from its group, preserving all links between the other windows. */
+    /** Remove a vertex and its incident edges. This can split a connected component. */
     public synchronized boolean detach(K node) {
         Set<K> neighbors = adjacency.remove(node);
         if (neighbors == null) return false;
@@ -93,6 +93,23 @@ public final class BoundedLinkGraph<K> {
             }
         }
         return List.copyOf(visited);
+    }
+
+    /** Remove just one member, even when it was the only path between two peers.
+     * Reconnecting its neighbours costs at most one fewer edge than we free. */
+    public synchronized boolean leaveGroup(K member) {
+        Set<K> neighbours = adjacency.get(member);
+        if (neighbours == null) return false;
+        detach(member);
+        K first = neighbours.iterator().next();
+        for (K peer : neighbours) {
+            if (!first.equals(peer)) link(first, peer);
+        }
+        return true;
+    }
+
+    public synchronized boolean contains(K member) {
+        return adjacency.containsKey(member);
     }
 
     public synchronized Map<K, Set<K>> snapshot() {
