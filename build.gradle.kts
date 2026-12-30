@@ -435,6 +435,13 @@ val sharedTextureSources = tasks.register<Exec>("verifySharedTextures") {
 }
 
 subprojects {
+    // Loader plugins add this repository before the mod repositories. Only
+    // mappings belong here. Unrelated requests can otherwise block all targets.
+    repositories.withType<MavenArtifactRepository>().configureEach {
+        if (url.host == "maven.parchmentmc.org") {
+            content { includeGroupAndSubgroups("org.parchmentmc") }
+        }
+    }
     if (System.getenv("GITHUB_ACTIONS") == "true") {
         // Loader plugins also declare Central in project repositories. A 429
         // there aborts resolution before Gradle can consult the loader's Maven.
