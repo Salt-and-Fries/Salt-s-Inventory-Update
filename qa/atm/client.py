@@ -2694,8 +2694,11 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         if scenario == "artifice" and mc.startswith("26."):
             required.update(("artifice-vanilla-wheel-server", "artifice-vanilla-wheel-restored"))
         if scenario == "refoxed" and mc == "1.21.1":
+            frames.update({"refoxed-settings", "refoxed-player-siu-buttons", "refoxed-storage-siu-buttons"})
             required.update({"refoxed-siu-synced", "refoxed-alternating-synced",
-                             "refoxed-siu-again-synced", "refoxed-shared-catalog"})
+                             "refoxed-siu-again-synced", "refoxed-shared-catalog", "refoxed-opt-in",
+                             "refoxed-setting-visible", "refoxed-setting-saved", "refoxed-player-hidden",
+                             "refoxed-player-buttons-restored", "refoxed-storage-hidden", "refoxed-storage-buttons-restored"})
         if scenario == "refoxed" and mc != "1.21.1":
             frames.update(menu + "-result" for menu in refoxed.OVERRIDE_MENUS)
             required.update(refoxed.OVERRIDE_CHECKS)
@@ -2813,6 +2816,11 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
             required.update({"storage-reject-server", "storage-reject-client"})
     elif scenario == "decoration":
         menus = {"sophisticated-decoration", *tanks.BARRELS}
+        if mc == "1.21.1":
+            frames.update(label + "-siu-buttons" for label in tanks.BARRELS)
+            required.update(label + "-hidden-" + button for label in tanks.BARRELS
+                            for button in ("transferToStorage", "transferToInventory"))
+            required.update({"sophisticated-placed-hidden-sort", "sophisticated-placed-hidden-sortMode"})
         frames.update(tanks.DECORATION_FRAMES)
         frames.update(tanks.BARREL_FRAMES)
         required.update(label + "-" + check for label in tanks.BARRELS for check in (

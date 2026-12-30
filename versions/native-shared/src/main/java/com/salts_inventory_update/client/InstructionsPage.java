@@ -57,9 +57,13 @@ record InstructionsPage(InstructionsIcon icon, String iconText, String title, Li
     ));
     private static final InstructionsPage BUTTONS = new InstructionsPage(InstructionsIcon.BUTTONS, "Window buttons", List.of(
         InstructionsSection.binds("Title bar",
-            InstructionsLine.control(WindowControl.FOCUS, "Focus: target for eligible Shift-click transfers and force sorting."),
+            InstructionsLine.control(WindowControl.FOCUS, com.salts_inventory_update.VersionInfo.MINECRAFT_VERSION.equals("1.21.1")
+                ? "Focus a window with this button or double-click its empty background. Green corners show the current focus."
+                : "Focus: target for eligible Shift-click transfers and force sorting."),
             InstructionsLine.control(WindowControl.PIN, "Pin: keep or release this window position."),
-            InstructionsLine.control(WindowControl.LOCK, "Lock: prevent dragging and resizing; may reset position and size."),
+            InstructionsLine.control(WindowControl.LOCK, com.salts_inventory_update.VersionInfo.MINECRAFT_VERSION.equals("1.21.1")
+                ? "Lock keeps the current position and size. Use More to reset a window."
+                : "Lock: prevent dragging and resizing; may reset position and size."),
             InstructionsLine.control(WindowControl.ELLIPSIS, "More Controls: find buttons that do not fit on the title bar."))
     ));
     private static final InstructionsPage MORE_BUTTONS = new InstructionsPage(InstructionsIcon.MORE_BUTTONS, "More window buttons", List.of(
@@ -67,7 +71,9 @@ record InstructionsPage(InstructionsIcon icon, String iconText, String title, Li
             InstructionsLine.control(WindowControl.LINK, com.salts_inventory_update.VersionInfo.MINECRAFT_VERSION.equals("1.21.1")
                 ? "Edit a group from any member. Click windows to add or remove them. Shift-click another group to merge. Esc finishes."
                 : "Click Link, then a highlighted window, to open and close them together."),
-            InstructionsLine.control(WindowControl.CLOSE, "Close: close this window and any linked windows. Hold the quick-move modifier to maximize a container in its original UI.")),
+            InstructionsLine.control(WindowControl.CLOSE, com.salts_inventory_update.VersionInfo.MINECRAFT_VERSION.equals("1.21.1")
+                ? "Close also closes linked windows. Choose Maximize under More to open the original screen."
+                : "Close: close this window and any linked windows. Hold the quick-move modifier to maximize a container in its original UI.")),
         InstructionsSection.text("Top screen tab", "Hover at the top center to reveal Close All. In the original container UI, use Return or tap Inventory to restore your windows. Hold Inventory in either view to close the workspace."),
         InstructionsSection.text("Mounted storage",
             "While riding a chest boat or another inventory entity, its window and your inventory open and close together.")
@@ -91,7 +97,9 @@ record InstructionsPage(InstructionsIcon icon, String iconText, String title, Li
             "A storage window sorts its own storage slots. Furnaces sort output only; brewing stands sort bottles, including during brewing."),
         InstructionsSection.text("Destinations",
             "Only other visible storage windows receive items.",
-            "The inventory and processing windows never receive sorted items.")
+            com.salts_inventory_update.VersionInfo.MINECRAFT_VERSION.equals("1.21.1")
+                ? "Open Inventory can receive items after eligible storage. Processing windows cannot."
+                : "The inventory and processing windows never receive sorted items.")
     ));
     private static final InstructionsPage INVENTORY = new InstructionsPage(InstructionsIcon.INVENTORY, "Inventory and hotbar", List.of(
         InstructionsSection.text("Character and hotbar",
@@ -117,7 +125,9 @@ record InstructionsPage(InstructionsIcon icon, String iconText, String title, Li
         InstructionsSection.text("Geometry",
             "Allow Resizing: resize supported unlocked windows.",
             "Enable Window Snapping: trim unused space after a resize.",
-            "Reset Locked Windows: restore default position and size when locking.")
+            com.salts_inventory_update.VersionInfo.MINECRAFT_VERSION.equals("1.21.1")
+                ? "Choose Reset under More to restore default position, size and scrolling. The pin and lock stay as they were."
+                : "Reset Locked Windows: restore default position and size when locking.")
     ));
     private static final InstructionsPage SETTINGS_PINS = new InstructionsPage(InstructionsIcon.SETTINGS_PINS, "Settings: pins", List.of(
         InstructionsSection.text("Pin options", "Global Pins: share player and other non-block layouts across worlds; block containers keep local layouts."),

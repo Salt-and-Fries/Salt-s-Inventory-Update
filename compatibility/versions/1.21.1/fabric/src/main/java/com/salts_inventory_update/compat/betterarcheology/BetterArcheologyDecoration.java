@@ -38,14 +38,20 @@ final class BetterArcheologyDecoration implements DesktopWindowDecoration<Abstra
             case CLOSE->new String[]{"#...#",".#.#.","..#..",".#.#.","#...#"};
             case ELLIPSIS->new String[]{".....",".....","#.#.#",".....","....."};
             case FOCUS->new String[]{"##.##","#...#","..#..","#...#","##.##"};
-            case PIN->new String[]{".###.","..#..",".###.","..#..","..#.."};
-            case LOCK->new String[]{".###.",".#.#.","#####","#.#.#","#####"};
+            case PIN->control.selected()
+                ? new String[]{".###.","..#..",".###.","..#..","..#.."}
+                : new String[]{"...#.","..#.#",".#.#.","#.#..","#...."};
+            case LOCK->control.selected()
+                ? new String[]{".###.",".#.#.","#####","#.#.#","#####"}
+                : new String[]{".###.",".#...","#####","#.#.#","#####"};
             case LINK->new String[]{".##..","#..#.",".#.#.",".#..#","..##."};
-            case SORT_WINDOWS->new String[]{"....#","..###","###.#","#.#..","#...."};
+            case SORT_WINDOWS->control.selected()
+                ? new String[]{".....",".#.#.","#.#.#",".#.#.","....."}
+                : new String[]{"....#","..###","###.#","#.#..","#...."};
             case SORT_INVENTORY->new String[]{"###.#","##..#","#...#","...##","....#"};
             default->new String[]{".....",".....",".....",".....","....."};
         };
-        int ink=!control.enabled()?0xFFAE9A79:control.selected()?0xFF49724F:INK;
+        int ink=!control.enabled()?0xFFAE9A79:control.selected()&&control.control()!=DesktopWindowControl.SORT_WINDOWS?0xFF49724F:INK;
         for(int row=0;row<glyph.length;row++)for(int col=0;col<glyph[row].length();col++)
             if(glyph[row].charAt(col)=='#')c.fill(x+(w-5)/2+col,y+(h-5)/2+row,x+(w-5)/2+col+1,y+(h-5)/2+row+1,ink);
     }

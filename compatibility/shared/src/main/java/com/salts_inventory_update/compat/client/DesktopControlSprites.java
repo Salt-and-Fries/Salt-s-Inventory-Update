@@ -14,7 +14,16 @@ public final class DesktopControlSprites {
         public int sourceY() { return row * SIZE; }
     }
 
+    /** The manager supplies Transfer's captured mode, even if Shift changes before release. */
+    public static Sprite sprite(DesktopControlState state) {
+        return sprite(state, state.selected(), state.hovered() || state.keyboardFocused());
+    }
+
     public static Sprite sprite(DesktopControlState state, boolean shiftDown) {
+        return sprite(state, shiftDown, state.hovered());
+    }
+
+    private static Sprite sprite(DesktopControlState state, boolean shiftDown, boolean hovered) {
         int column = switch (state.control()) {
             case FOCUS -> 0;
             case SORT_INVENTORY -> 1;
@@ -32,7 +41,7 @@ public final class DesktopControlSprites {
             case FOCUS, LINK, ELLIPSIS -> true;
             default -> false;
         };
-        int row = !state.enabled() ? 0 : state.pressed() || latched ? 2 : state.hovered() ? 1 : 0;
+        int row = !state.enabled() ? 0 : state.pressed() || latched ? 2 : hovered ? 1 : 0;
         return new Sprite(column, row);
     }
 }

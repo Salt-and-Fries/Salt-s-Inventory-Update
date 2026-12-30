@@ -94,6 +94,8 @@ abstract class RefoxedButton implements DesktopBuiltinAttachment {
 
     @Override public void opened(DesktopWindowContext<AbstractContainerMenu, Void> c) { tick(c); }
 
+    protected boolean replaceButtons(AbstractContainerMenu menu) { return false; }
+
     @Override public void tick(DesktopWindowContext<AbstractContainerMenu, Void> c) {
         var owner = c.minecraft().player;
         boolean active = c.visible() && !c.companion() && owner != null && !owner.isCreative() && !owner.isSpectator();
@@ -111,8 +113,11 @@ abstract class RefoxedButton implements DesktopBuiltinAttachment {
             }
         }
         enabled = active && bindings.enabled(bindings.sort, !storage);
-        visible = enabled && bindings.enabled(bindings.button, !storage);
-        quick = storage && active && bindings.enabled(bindings.quick);
+        // Button visibility is independent of ReFoxed key and mouse shortcuts.
+        boolean buttons = active && !replaceButtons(c.model());
+        visible = buttons && enabled && bindings.enabled(bindings.button, !storage);
+        quick = buttons && storage && bindings.enabled(bindings.quick);
+        if (!visible && !quick) area = List.of();
     }
 
     // Preserve the original 14x16 tab, attached to the first external edge instead of covering

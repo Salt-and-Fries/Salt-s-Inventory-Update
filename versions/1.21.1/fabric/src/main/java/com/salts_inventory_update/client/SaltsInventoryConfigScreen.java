@@ -19,6 +19,7 @@ import net.minecraft.util.FormattedCharSequence;
 import org.jspecify.annotations.Nullable;
 
 import com.salts_inventory_update.SaltsInventoryRuntime;
+import com.salts_inventory_update.api.integration.DesktopEnvironment;
 
 public final class SaltsInventoryConfigScreen extends Screen {
     private static final Component TITLE = Component.translatable("config.salts_inventory_update.title");
@@ -108,11 +109,6 @@ public final class SaltsInventoryConfigScreen extends Screen {
             () -> SaltsInventoryConfig.get().enableWindowSnapping,
             value -> SaltsInventoryConfig.update(config -> config.enableWindowSnapping = value)
         );
-        this.addToggle(
-            "reset_locked_windows",
-            () -> SaltsInventoryConfig.get().resetLockedWindows,
-            value -> SaltsInventoryConfig.update(config -> config.resetLockedWindows = value)
-        );
 
         this.addToggle(
             "global_pins",
@@ -150,6 +146,13 @@ public final class SaltsInventoryConfigScreen extends Screen {
             () -> SaltsInventoryConfig.get().enableDetailedConsoleLogs,
             value -> SaltsInventoryConfig.update(config -> config.enableDetailedConsoleLogs = value)
         );
+        if (DesktopEnvironment.isModLoaded("salts_inventory_compat")) {
+            this.addToggle(
+                "force_remove_redundant_inventory_functions",
+                () -> SaltsInventoryConfig.get().forceRemoveRedundantInventoryFunctions,
+                value -> SaltsInventoryConfig.update(config -> config.forceRemoveRedundantInventoryFunctions = value)
+            );
+        }
         this.addButton(
             "force_containers_as_windows",
             Component.translatable("config.salts_inventory_update.open"),
@@ -159,6 +162,14 @@ public final class SaltsInventoryConfigScreen extends Screen {
                 }
             }
         );
+
+        int labelWidth = Math.max(60, this.width - SIDE_MARGIN * 2 - CONTROL_WIDTH - ROW_PADDING * 3);
+        for (OptionRow row : this.rows) {
+            row.labelLines = this.font.split(row.label(), labelWidth);
+            row.descriptionLines = this.font.split(row.description(), (int) (labelWidth / DESCRIPTION_SCALE));
+            int lines = row.labelLines.size() + row.descriptionLines.size();
+            row.height = Math.max(MIN_ROW_HEIGHT, ROW_PADDING * 2 + lines * this.font.lineHeight + 4);
+        }
 
         int footerWidth = Button.DEFAULT_WIDTH * 2 + FOOTER_BUTTON_GAP;
         int footerX = (this.width - footerWidth) / 2;
@@ -305,16 +316,13 @@ public final class SaltsInventoryConfigScreen extends Screen {
         int y = this.listTop() - (int) Math.round(this.scrollOffset);
         int listTop = this.listTop();
         int listBottom = this.listBottom();
-        int labelWidth = Math.max(60, width - CONTROL_WIDTH - ROW_PADDING * 3);
-
         for (OptionRow row : this.rows) {
-            row.height = this.rowHeight(row, labelWidth);
             row.y = y;
             row.control.setX(controlX);
             row.control.setY(y + ROW_PADDING);
             row.control.setWidth(CONTROL_WIDTH);
             row.control.setHeight(CONTROL_HEIGHT);
-            boolean visible = y + row.height >= listTop && y <= listBottom;
+            boolean visible = row.control.getY() >= listTop && row.control.getY() + CONTROL_HEIGHT <= listBottom;
             row.control.visible = visible;
             row.control.active = visible;
             y += row.height + ROW_GAP;
@@ -326,8 +334,6 @@ public final class SaltsInventoryConfigScreen extends Screen {
         int width = this.width - SIDE_MARGIN * 2;
         int listTop = this.listTop();
         int listBottom = this.listBottom();
-        int labelWidth = Math.max(60, width - CONTROL_WIDTH - ROW_PADDING * 3);
-
         graphics.enableScissor(0, listTop, this.width, listBottom);
         for (OptionRow row : this.rows) {
             if (row.y + row.height < listTop || row.y > listBottom) {
@@ -336,8 +342,12 @@ public final class SaltsInventoryConfigScreen extends Screen {
 
             graphics.fill(x, row.y, x + width, row.y + row.height, ROW_BACKGROUND);
             graphics.outline(x, row.y, width, row.height, ROW_BORDER);
-            graphics.text(this.font, row.label(), x + ROW_PADDING, row.y + ROW_PADDING, LABEL_COLOR, false);
-            this.renderDescription(graphics, row.description(), x + ROW_PADDING, row.y + ROW_PADDING + 13, labelWidth);
+            int y = row.y + ROW_PADDING;
+            for (var line : row.labelLines) {
+                graphics.text(this.font, line, x + ROW_PADDING, y, LABEL_COLOR, false);
+                y += this.font.lineHeight;
+            }
+            this.renderDescription(graphics, row.descriptionLines, x + ROW_PADDING, y + 4);
         }
         graphics.disableScissor();
     }
@@ -360,13 +370,12 @@ public final class SaltsInventoryConfigScreen extends Screen {
         graphics.outline(x + 1, thumbY, SCROLLBAR_WIDTH - 2, thumbHeight, SCROLLBAR_THUMB_BORDER);
     }
 
-    private void renderDescription(GuiGraphicsExtractor graphics, Component description, int x, int y, int width) {
-        List<FormattedCharSequence> lines = this.font.split(description, (int) (width / DESCRIPTION_SCALE));
+    private void renderDescription(GuiGraphicsExtractor graphics, List<FormattedCharSequence> lines, int x, int y) {
         graphics.pose().pushMatrix();
         graphics.pose().scale(DESCRIPTION_SCALE, DESCRIPTION_SCALE);
         int scaledX = Math.round(x / DESCRIPTION_SCALE);
         int scaledY = Math.round(y / DESCRIPTION_SCALE);
-        int lineHeight = Math.round(9 / DESCRIPTION_SCALE);
+        int lineHeight = Math.round(this.font.lineHeight / DESCRIPTION_SCALE);
         for (int i = 0; i < lines.size(); i++) {
             graphics.text(this.font, lines.get(i), scaledX, scaledY + i * lineHeight, DESCRIPTION_COLOR, false);
         }
@@ -380,12 +389,6 @@ public final class SaltsInventoryConfigScreen extends Screen {
 
         Component status = Component.translatable("config.salts_inventory_update.runtime_disabled.server");
         graphics.centeredText(this.font, status, this.width / 2, 26, 0xFFFFD84A);
-    }
-
-    private int rowHeight(OptionRow row, int labelWidth) {
-        int descriptionLines = Math.max(1, this.font.split(row.description(), (int) (labelWidth / DESCRIPTION_SCALE)).size());
-        int descriptionHeight = Math.round(descriptionLines * 9 * DESCRIPTION_SCALE);
-        return Math.max(MIN_ROW_HEIGHT, ROW_PADDING + 12 + descriptionHeight + ROW_PADDING);
     }
 
     private int listTop() {
@@ -402,9 +405,8 @@ public final class SaltsInventoryConfigScreen extends Screen {
 
     private double maxScrollOffset() {
         int totalHeight = -ROW_GAP;
-        int labelWidth = Math.max(60, this.width - SIDE_MARGIN * 2 - CONTROL_WIDTH - ROW_PADDING * 3);
         for (OptionRow row : this.rows) {
-            totalHeight += this.rowHeight(row, labelWidth) + ROW_GAP;
+            totalHeight += row.height + ROW_GAP;
         }
         return Math.max(0.0D, totalHeight - Math.max(1, this.listBottom() - this.listTop()));
     }
@@ -480,6 +482,8 @@ public final class SaltsInventoryConfigScreen extends Screen {
     private static final class OptionRow {
         private final String id;
         private final AbstractWidget control;
+        private List<FormattedCharSequence> labelLines;
+        private List<FormattedCharSequence> descriptionLines;
         private int y;
         private int height;
 

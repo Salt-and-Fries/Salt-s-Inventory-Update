@@ -3082,6 +3082,12 @@ public final class InWorldGameplayHarness {
         add("movement-controls-mod-settings", () -> setNativeScreen(
             com.salts_inventory_update.client.WindowedInventoryClient.createConfigScreen(null)), () -> true, () -> {
             Object mode = configControl("movement_control_mode");
+            if (VersionInfo.MINECRAFT_VERSION.equals("1.21.1")) {
+                boolean shown = ((List<?>) field(nativeScreen(), "rows")).stream()
+                        .anyMatch(row -> "force_remove_redundant_inventory_functions".equals(field(row, "id")));
+                check("config-inventory-functions-gated", shown ==
+                        com.salts_inventory_update.api.integration.DesktopEnvironment.isModLoaded("salts_inventory_compat"));
+            }
             check("config-reflects-controls-toggle", call(call(mode, "getMessage"), "getString").equals("Toggle"));
             capture("mod-settings-toggle");
             pressUiButton(mode);
@@ -3475,12 +3481,23 @@ public final class InWorldGameplayHarness {
         Class<?> view=ClassFor("com.salts_inventory_update.client.NativeContainerView");
         Class<?> tab=ClassFor("com.salts_inventory_update.client.DesktopTopTab");
         Class<?> hold=ClassFor("com.salts_inventory_update.client.InventoryKeyHoldController");
+        boolean separateMaximize = VersionInfo.MINECRAFT_VERSION.equals("1.21.1");
         add("native-view-configure",()->SaltsInventoryConfig.update(c->{
             c.hasSeenInstructionsWindow=true;c.persistentWindows=true;c.eHoldCloseAllSeconds=4.0;c.showTopDropdown=true;
         }),()->true,()->{},2);
         BlockScenarios.addContainer("chest","minecraft:chest",0);
-        add("native-view-workspace",()->{
+        if (separateMaximize) add("native-view-close-all-growth", () -> pointAtTopDropdown(1),
+                () -> topDropdownRevealed(tab), () -> {
+            pointAtTopDropdown(16);
+            spatialMouseButton(left(), "PRESS");
+            check("native-view-growth-tab-press", ((Set<?>)field(tab, "capturedButtons")).contains(left()));
             InventoryDesktopScreen.openOrToggleInventory(mc);
+            spatialMouseButton(left(), "RELEASE");
+            check("native-view-extra-window-cancels-close", windowKind("INVENTORY") != null
+                    && nativeScreen() == screen() && windowSession(activeSession.sessionId()) != null);
+        }, 4);
+        add("native-view-workspace",()->{
+            if (!separateMaximize) InventoryDesktopScreen.openOrToggleInventory(mc);
             InventoryDesktopScreen.openOrToggleCharacter(mc);
         },()->windowKind("INVENTORY")!=null&&windowKind("CHARACTER")!=null,()->{
             nativeSavedWindows=new ArrayList<>((List<?>)field(screen(),"windows"));
@@ -3502,16 +3519,39 @@ public final class InWorldGameplayHarness {
             call(hold,"reset");
             dispatchMovementKey("KEY_E","RELEASE");
         },2);
-        add("native-view-maximize-affordance",()->setNativeViewShift(true),
+        if (separateMaximize) add("native-view-persistent-escape", () -> {
+            for (String control : List.of("ELLIPSIS", "LINK")) {
+                clickControl(control);
+                check("native-view-open-" + control, control.equals("LINK")
+                        ? (boolean)call(screen(), "isLinkModeActive") : field(screen(), "popupWindow") != null);
+                dispatchMovementKey("KEY_ESCAPE", "PRESS");
+                dispatchMovementKey("KEY_ESCAPE", "REPEAT");
+                dispatchMovementKey("KEY_ESCAPE", "RELEASE");
+                check("native-view-escape-dismiss-" + control, nativeScreen() == screen()
+                        && field(screen(), "popupWindow") == null && !(boolean)call(screen(), "isLinkModeActive")
+                        && !(boolean)call(hold, "isHolding") && nativeWorkspaceRetained());
+            }
+        }, () -> nativeScreen() == screen(), () -> {}, 2);
+        add("native-view-maximize-affordance",()->{
+                if (separateMaximize) clickControl("ELLIPSIS");
+                setNativeViewShift(true);
+            },
             ()->true,()->{
                 Object close=enumValue("com.salts_inventory_update.client.WindowControl","CLOSE");
+                Object maximize=separateMaximize ? enumValue("com.salts_inventory_update.client.WindowControl","MAXIMIZE") : close;
                 Object window=windowSession(activeSession.sessionId());
                 check("native-view-shift-held",(Boolean)call(screen(),"isShiftHeld"));
-                check("native-view-maximize-sprite-selected",((Number)call(screen(),"controlTextureColumn",window,close)).intValue()==12);
-                check("native-view-maximize-tooltip",((net.minecraft.network.chat.Component)call(screen(),"managementControlLabel",window,close)).getString().equals("Maximize"));
+                if (separateMaximize) {
+                    check("native-view-shift-keeps-close", ((Number)call(screen(),"controlTextureColumn",window,close)).intValue()!=12);
+                    setNativeViewShift(false);
+                    check("native-view-more-reveals-maximize", field(screen(), "popupWindow") == window);
+                }
+                check("native-view-maximize-sprite-selected",((Number)call(screen(),"controlTextureColumn",window,maximize)).intValue()==12);
+                check("native-view-maximize-tooltip",((net.minecraft.network.chat.Component)call(screen(),"managementControlLabel",window,maximize)).getString().equals("Maximize"));
                 capture("native-view-maximize-button");
             },2);
         add("native-view-maximize",()->{
+            if (separateMaximize) { clickControl("MAXIMIZE"); return; }
             setNativeViewShift(true);
             try {clickControl("CLOSE");}
             finally {setNativeViewShift(false);}
@@ -3558,8 +3598,17 @@ public final class InWorldGameplayHarness {
             pointAtTopDropdown(16);
             spatialMouseButton(left(),"PRESS");
             check("native-view-return-tab-press-consumed",((Set<?>)field(tab,"capturedButtons")).contains(left()));
+            if (separateMaximize) {
+                dispatchMovementKey("KEY_E", "PRESS");
+                check("native-view-return-overlapping-hold", (boolean)call(hold, "isHolding"));
+            }
             spatialMouseButton(left(),"RELEASE");
             check("native-view-return-tab-release-consumed",nativeScreen()==screen());
+            if (separateMaximize) {
+                dispatchMovementKey("KEY_E", "RELEASE");
+                check("native-view-return-key-release-does-not-toggle", !(boolean)call(hold, "isHolding")
+                        && windowKind("INVENTORY") != null && nativeScreen() == screen());
+            }
             check("native-view-tab-restores-workspace",nativeWorkspaceRetained());
         },3);
         add("native-view-shift-transfer",()->{
@@ -6088,6 +6137,7 @@ public final class InWorldGameplayHarness {
             if (label.equals("aetherii-arkenium_forge")) AetherIIProbe.rename();
             if (label.equals("aetherii-artisans_bench")) AetherIIProbe.cutStone();
             if(label.equals("sophisticated-tank")) addTankInteractions();
+            if (label.equals("sophisticated-barrel")) addSophisticatedResize(label);
             if(label.equals("stash-chest")) MovingStorageProbe.stashChest();
             if (label.equals("artifice-chest")) SelectionWheelProbe.artifice();
             if (label.equals("table-workbench")) {
@@ -23871,6 +23921,21 @@ public final class InWorldGameplayHarness {
             add(label + "-emptied", () -> server(() -> serverMenu().getSlot(0).getItem().isEmpty()
                     && player().inventoryMenu.getCarried().isEmpty() && MovingStorageFixture.sample(player().getInventory().getItem(11))),
                     InWorldGameplayHarness::taskDone, () -> check(label + "-restored", Boolean.TRUE.equals(task.join())), 3);
+            if (VersionInfo.MINECRAFT_VERSION.equals("1.21.1")) {
+                add(label + "-hide-duplicates", () -> replaceInventoryButtons(true), () -> true, () -> {
+                    var components = call(field(field(activeWindow, "apiState"), "access"), "components");
+                    check(label + "-keep-tabs", call(components, "sideTabs") != null);
+                    for (var control : DecorationFixture.BarrelControl.available(limited)) {
+                        var original = field(barrelScreen(), control.button());
+                        check(label + "-hidden-" + control.component, call(components, control.component) == null
+                                && !(boolean) call(original, "isMouseOver", (int) call(original, "getX") + 2D,
+                                        (int) call(original, "getY") + 2D));
+                    }
+                    capture(label + "-siu-buttons");
+                }, 5);
+                // The normal actions below must work again in this same window.
+                add(label + "-restore-duplicates", () -> replaceInventoryButtons(false), () -> true, () -> {}, 5);
+            }
             for (var control : DecorationFixture.BarrelControl.available(limited)) {
                 String step = label + "-" + control.component;
                 if (control == DecorationFixture.BarrelControl.MODE) barrelSearch(label);
@@ -36903,6 +36968,17 @@ public final class InWorldGameplayHarness {
         }
     }
 
+    private static void replaceInventoryButtons(boolean enabled) {
+        // The harness is shared with versions predating this setting.
+        SaltsInventoryConfig.update(config -> {
+            try {
+                config.getClass().getField("forceRemoveRedundantInventoryFunctions").setBoolean(config, enabled);
+            } catch (ReflectiveOperationException failure) {
+                throw new IllegalStateException("Cannot change SIU inventory button preference", failure);
+            }
+        });
+    }
+
     private static final class RefoxedProbe {
         private static final Class<?> PANEL = ClassFor("com.salts_inventory_update.compat.nativewindows.RefoxedButton");
         private com.salts_inventory_update.internal.desktop.DesktopItemSourceLocks.Lease lease;
@@ -37188,6 +37264,31 @@ public final class InWorldGameplayHarness {
             }), InWorldGameplayHarness::taskDone, () -> check(name + "-synced", Boolean.TRUE.equals(task.join()) && carried() == 0), 4);
             STEPS.addLast(close);
         }
+        private void toggleButtons(boolean storage) {
+            if (!VersionInfo.MINECRAFT_VERSION.equals("1.21.1")) return;
+            String label = storage ? "refoxed-storage" : "refoxed-player";
+            var prior = new ArrayList<DesktopWindowRegion>();
+            add(label + "-replace", () -> {
+                var tab = panel(storage ? activeWindow : owner());
+                prior.addAll((List<DesktopWindowRegion>) field(tab, "area"));
+                check(label + "-attached", !prior.isEmpty());
+                replaceInventoryButtons(true);
+            }, () -> true, () -> {
+                Object window = storage ? activeWindow : owner();
+                var tab = panel(window);
+                var ctx = call(screen(), "apiContext", window, null, Integer.MIN_VALUE, Integer.MIN_VALUE);
+                check(label + "-hidden", !(boolean)field(tab, "visible") && !(boolean)field(tab, "quick")
+                        && (boolean)field(tab, "enabled") && ((List<?>) call(tab, "regions", ctx)).isEmpty()
+                        && prior.stream().noneMatch(r -> (boolean)call(tab, "occludes", ctx,
+                                number(window, "x") + r.x() + 7D, number(window, "y") + r.y() + 8D)));
+                capture(label + "-siu-buttons");
+            }, 5);
+            add(label + "-restore", () -> replaceInventoryButtons(false), () -> true, () -> {
+                var tab = panel(storage ? activeWindow : owner());
+                check(label + "-buttons-restored", ((List<?>)field(tab, "area")).size() == prior.size());
+            }, 5);
+        }
+
         private void storage() {
             boolean legacy = VersionInfo.MINECRAFT_VERSION.equals("1.20.1");
             BlockScenarios.addContainer("chest", "minecraft:chest", 0);
@@ -37204,6 +37305,7 @@ public final class InWorldGameplayHarness {
                     && (boolean) field(tab, "visible") == button && ((List<?>) field(tab, "area")).size() == (legacy ? 1 : button ? 3 : 2));
                 capture("refoxed-storage");
             }, 7);
+            toggleButtons(true);
             add("refoxed-chest-malformed", () -> {
                 var context = call(screen(), "apiContext", activeWindow, null, Integer.MIN_VALUE, Integer.MIN_VALUE);
                 check("refoxed-chest-dispatched", (boolean) call(panel(activeWindow), "send", context, new byte[]{0, 1}));
@@ -37256,6 +37358,20 @@ public final class InWorldGameplayHarness {
                 lease = com.salts_inventory_update.internal.desktop.DesktopItemSourceLocks.acquire(owner, menu);
                 return com.salts_inventory_update.api.desktop.DesktopItemSources.isInventorySlotLocked(owner, 12);
             }), this::seeded, () -> check("refoxed-lease", Boolean.TRUE.equals(task.join())), 8);
+            if (VersionInfo.MINECRAFT_VERSION.equals("1.21.1")) {
+                add("refoxed-setting", () -> {
+                    setNativeScreen(com.salts_inventory_update.client.WindowedInventoryClient.createConfigScreen(null));
+                    call(nativeScreen(), "mouseScrolled", 80D, 80D, 0D, -100D);
+                }, () -> true, () -> {
+                    check("refoxed-opt-in", !(boolean)field(SaltsInventoryConfig.get(), "forceRemoveRedundantInventoryFunctions"));
+                    var toggle = configControl("force_remove_redundant_inventory_functions");
+                    check("refoxed-setting-visible", (boolean)field(toggle, "visible"));
+                    capture("refoxed-settings");
+                    pressUiButton(toggle);
+                    call(nativeScreen(), "onClose");
+                    check("refoxed-setting-saved", (boolean)field(SaltsInventoryConfig.reload(), "forceRemoveRedundantInventoryFunctions"));
+                }, 5);
+            }
             add("refoxed-vanilla", () -> setNativeScreen(new net.minecraft.client.gui.screens.inventory.InventoryScreen(mc.player)),
                 () -> nativeScreen() instanceof net.minecraft.client.gui.screens.inventory.InventoryScreen, () -> {
                     var children = (List<?>) call(nativeScreen(), "children");
@@ -37263,8 +37379,11 @@ public final class InWorldGameplayHarness {
                     capture("refoxed-native");
                 }, 10);
             add("refoxed-native-close", () -> call(nativeScreen(), "onClose"), () -> nativeScreen() == null, () -> {}, 5);
+            if (VersionInfo.MINECRAFT_VERSION.equals("1.21.1"))
+                add("refoxed-default", () -> replaceInventoryButtons(false), () -> true, () -> {}, 2);
             add("refoxed-open", () -> InventoryDesktopScreen.openOrToggleInventory(mc), () -> owner() != null,
                 () -> { check("refoxed-visible", visible()); capture("refoxed-attached"); }, 10);
+            toggleButtons(false);
             add("refoxed-move-owner", () -> {
                 oldX = x(); oldY = y(); ownerX = number(owner(), "x"); ownerY = number(owner(), "y");
                 if ((boolean) field(owner(), "locked")) clickWindowControl(owner(), "LOCK");
@@ -42757,6 +42876,7 @@ public final class InWorldGameplayHarness {
             if (SCENARIO.equals("aetree")) AdvancedAeProbe.craftingTree();
             else if (aeTool) AdvancedAeProbe.wirelessActions(label, itemId);
             if(label.equals("sophisticated-backpack")){
+                addSophisticatedResize(label);
                 addDrag("backpack-left-drag",left(),30,List.of(10,10,10));
                 addDrag("backpack-right-drag",right(),30,List.of(1,1,1));
                 addSophisticatedUpgrade();
@@ -42820,6 +42940,59 @@ public final class InWorldGameplayHarness {
                     InWorldGameplayHarness::taskDone, () -> check(label + "-saved", Boolean.TRUE.equals(task.join())), 5);
             if (label.equals(IndustrialFixture.BAG) && !VersionInfo.MINECRAFT_VERSION.equals("1.20.1")) addPlacedBackpack();
         }
+    }
+
+    private static void addSophisticatedResize(String label) {
+        if (!SCENARIO.equals("sophisticated") || !VersionInfo.MINECRAFT_VERSION.equals("1.21.1")
+                || !"neoforge".equals(System.getenv("SIU_FUNCTIONAL_TEST_LOADER"))) return;
+        int[] original = new int[1];
+        // A five-column grid, the scrollbar gutter and the two frame insets.
+        int target = 5 * 18 + 16 + DesktopInsets.SALT.horizontal();
+        add(label + "-narrow", () -> {
+            original[0] = number(activeWindow, "width");
+            dragSophisticatedGrip(target);
+        }, () -> true, () -> {
+            var state = field(activeWindow, "apiState");
+            var layout = field(state, "layout");
+            check(label + "-five-columns", number(activeWindow, "width") == target
+                    && (int) call(field(layout, "grid"), "getWidth") == 5 * 18
+                    && field(layout, "scrollbar") != null && number(layout, "maxScroll") > 0);
+            Object controls = call(field(state, "access"), "components");
+            int right = number(activeWindow, "x");
+            for (String role : List.of("search", "sortMode", "sort", "transferToStorage", "transferToInventory")) {
+                Object widget = call(controls, role);
+                if (widget == null) continue;
+                int x = (int) call(widget, "getX");
+                check(label + "-fits-" + role, x >= right
+                        && x + (int) call(widget, "getWidth") <= number(activeWindow, "x") + target);
+                right = x + (int) call(widget, "getWidth");
+            }
+            double[] first = slotPoint(0), wrapped = slotPoint(5);
+            check(label + "-reflow", first[0] == wrapped[0] && first[1] + 18 == wrapped[1]);
+            capture(label + "-narrow");
+        }, 6);
+        add(label + "-scroll-end", () -> {
+            var bar = field(field(field(activeWindow, "apiState"), "layout"), "scrollbar");
+            clickAt((int) call(bar, "getX") + 5, (int) call(bar, "getY") + (int) call(bar, "getHeight") - 2);
+        }, () -> true, () -> {
+            var state = field(activeWindow, "apiState");
+            int last = (int) call(activeSession.menu(), "getNumberOfStorageInventorySlots") - 1;
+            check(label + "-last-slot", number(state, "scrollRow") == number(field(state, "layout"), "maxScroll")
+                    && slotPoint(last)[0] < number(activeWindow, "x") + target && carried() == 0);
+            capture(label + "-last-row");
+        }, 5);
+        add(label + "-widen", () -> dragSophisticatedGrip(original[0]), () -> true,
+                () -> check(label + "-restored", number(activeWindow, "width") == original[0]
+                        && number(field(activeWindow, "apiState"), "scrollRow") == 0), 5);
+    }
+
+    private static void dragSophisticatedGrip(int width) {
+        int dx = width - number(activeWindow, "width");
+        int x = number(activeWindow, "x") + number(activeWindow, "width") - 3;
+        int y = number(activeWindow, "y") + number(activeWindow, "height") - 3;
+        mouse("mouseClicked", x, y, left(), 0, 0);
+        mouse("mouseDragged", x + dx, y, left(), dx, 0);
+        mouse("mouseReleased", x + dx, y, left(), 0, 0);
     }
 
     private static void addSophisticatedUpgrade(){

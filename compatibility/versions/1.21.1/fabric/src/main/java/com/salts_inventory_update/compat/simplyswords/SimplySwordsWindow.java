@@ -1,5 +1,6 @@
 package com.salts_inventory_update.compat.simplyswords;
 
+import com.salts_inventory_update.compat.client.WindowHeaderButtons;
 import java.util.*;
 import com.mojang.blaze3d.platform.NativeImage;
 import com.salts_inventory_update.api.client.desktop.*;
@@ -15,7 +16,6 @@ import net.minecraft.world.item.ItemStack;
 public final class SimplySwordsWindow implements DesktopWindowDefinition<AbstractContainerMenu,SimplySwordsWindow.State> {
     private static final ResourceLocation ART=ResourceLocation.fromNamespaceAndPath("simplyswords","textures/gui/container/runic_forge.png");
     private static final ResourceLocation FRAME=ResourceLocation.fromNamespaceAndPath("salts_inventory_compat","textures/gui/simplyswords/window.png");
-    private static final ResourceLocation CONTROLS=ResourceLocation.fromNamespaceAndPath("salts_inventory_update","textures/gui/window_controls.png");
     private static final DesktopWindowSurface SURFACE=new DesktopWindowSurface(DesktopSurfaceMode.SALT,new DesktopInsets(6,20,6,10),true,List.of(),DesktopViewportPolicy.CLAMP);
     private static final Set<State> STATES=Collections.newSetFromMap(new WeakHashMap<>());
     public static final class State {
@@ -62,12 +62,7 @@ public final class SimplySwordsWindow implements DesktopWindowDefinition<Abstrac
         c.windowNineSlice(FRAME,c.windowX(),c.windowY()+c.windowHeight()-10,c.windowWidth(),10);
         int right=controls.stream().filter(s->s.control()!=DesktopWindowControl.RESIZE_GRIP).mapToInt(s->s.bounds().x()-3).min().orElse(c.windowX()+c.windowWidth()-6);
         c.text(c.trimToWidth(c.originalTitle().getString(),Math.max(0,right-c.windowX()-7)),c.windowX()+7,c.windowY()+5,0xFFF5E6CC,false);
-        boolean shift=c instanceof DesktopInputContext<?,?> input&&input.shiftDown();
-        for(var s:controls){
-            int column=switch(s.control()){case FOCUS->0;case SORT_INVENTORY->1;case CLOSE->2;case ELLIPSIS->3;case LOCK->s.selected()?5:4;case PIN->s.selected()?7:6;case LINK->9;case SORT_WINDOWS->shift?11:10;default->-1;};
-            if(column<0)continue;var b=s.bounds();int row=s.pressed()||s.selected()&&s.control()!=DesktopWindowControl.LOCK?2:s.hovered()||s.keyboardFocused()?1:0;
-            c.texture(CONTROLS,b.x(),b.y(),column*11,row*11,b.width(),b.height(),11,11,132,33);
-        }
+        WindowHeaderButtons.draw(c, controls);
     }
     @Override public void tick(DesktopWindowContext<AbstractContainerMenu,State> c){
         var s=c.state();long now=Util.getMillis();

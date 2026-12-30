@@ -119,6 +119,15 @@ public final class DesktopClientApi {
             && com.salts_inventory_update.client.DesktopContainerClient.canUseServerSessions();
     }
 
+    /** Hide duplicate sort and transfer widgets only on a hosted inventory with both
+     * SIU operations available. Native screens and specialized controls retain their own UI. */
+    public static boolean replacesInventoryControls(AbstractContainerMenu menu) {
+        return com.salts_inventory_update.client.SaltsInventoryConfig.get().forceRemoveRedundantInventoryFunctions
+            && com.salts_inventory_update.client.DesktopContainerClient.canSortInventory()
+            && (menu instanceof net.minecraft.world.inventory.InventoryMenu
+                || com.salts_inventory_update.internal.desktop.DesktopSortSlots.isStorage(menu));
+    }
+
     /** Readiness for an optimistic mutation. Pending acknowledgements must settle first. */
     public static boolean canDispatchOptimisticMutationNow() {
         return com.salts_inventory_update.client.DesktopContainerClient.canDispatchOptimisticMutationNow();

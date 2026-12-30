@@ -3,6 +3,7 @@ package com.salts_inventory_update.compat.apotheosis;
 import com.salts_inventory_update.api.client.desktop.*;
 import com.salts_inventory_update.api.integration.DesktopEnvironment;
 import com.salts_inventory_update.compat.RegistrationSet;
+import com.salts_inventory_update.compat.client.DesktopControlSprites;
 import com.salts_inventory_update.compat.nativewindows.ForeignMenuAccess;
 import com.salts_inventory_update.compat.nativewindows.NativeMenuSupport;
 import com.salts_inventory_update.compat.nativewindows.NativeWindowPolish;
@@ -106,20 +107,11 @@ public abstract class ApothWindows implements DesktopNativeTemplate<AbstractCont
         frame(context);
         int right = context.windowX() + context.windowWidth() - 7;
         for (var state : controls) {
-            int column = switch (state.control()) {
-                case FOCUS -> 0;
-                case CLOSE -> 2;
-                case ELLIPSIS -> 3;
-                case LOCK -> state.selected() ? 5 : 4;
-                case PIN -> 6;
-                case LINK -> 9;
-                default -> -1;
-            };
-            if (column < 0) continue;
+            if (state.control() == DesktopWindowControl.RESIZE_GRIP) continue;
+            var sprite = DesktopControlSprites.sprite(state);
             var bounds = state.bounds();
             right = Math.min(right, bounds.x() - 7);
-            int row = state.pressed() || state.selected() ? 2 : state.hovered() || state.keyboardFocused() ? 1 : 0;
-            control(context, bounds.x(), bounds.y(), column, row);
+            control(context, bounds.x(), bounds.y(), sprite.column(), sprite.row());
         }
         int left = context.windowX() + 7;
         context.text(context.trimToWidth(title(context).getString(), Math.max(0, right - left)), left,

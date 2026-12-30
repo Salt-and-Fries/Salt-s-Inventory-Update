@@ -33,8 +33,8 @@
   "config.salts_inventory_update.allow_resizing.description": "Allows supported storage windows and API windows to be resized when they are unlocked.",
   "config.salts_inventory_update.enable_window_snapping": "Enable Window Snapping",
   "config.salts_inventory_update.enable_window_snapping.description": "When a resized window is released, trims extra empty space so the content grid fits cleanly. Disable this to keep exact resized dimensions.",
-  "config.salts_inventory_update.reset_locked_windows": "Reset Locked Windows",
-  "config.salts_inventory_update.reset_locked_windows.description": "When a window is locked again, returns it to its default position and size while preserving its pin mode.",
+  "config.salts_inventory_update.force_remove_redundant_inventory_functions": "Force Remove Redundant Inventory Functions",
+  "config.salts_inventory_update.force_remove_redundant_inventory_functions.description": "Hide supported mods’ sorting and transfer buttons in SIU windows. Keep SIU controls and specialized actions.",
   "config.salts_inventory_update.global_pins": "Global Pins",
   "config.salts_inventory_update.global_pins.description": "Shares pinned layouts for player and other non-block windows across all worlds and servers. Windows attached to blocks, such as chests, remain saved per world and block.",
   "config.salts_inventory_update.persistent_windows": "Persistent Windows",
@@ -85,6 +85,10 @@
   "gui.salts_inventory_update.desktop_tab.return": "Return",
   "gui.salts_inventory_update.desktop_tab.close_all": "Close All",
   "tooltip.salts_inventory_update.window_control.maximize": "Maximize",
+  "tooltip.salts_inventory_update.window_control.reset": "Reset window position and size",
+  "tooltip.salts_inventory_update.window_control.unlock": "Unlock",
+  "tooltip.salts_inventory_update.window_control.clear_focus": "Clear focus",
+  "tooltip.salts_inventory_update.window_control.close_group": "Close %s windows",
   "config.salts_inventory_update.show_top_dropdown": "Show Top Dropdown",
   "config.salts_inventory_update.show_top_dropdown.description": "Shows the top-center dropdown on the desktop. When off, the tab and its hover area stay hidden unless Inventory is held to close all windows. The Return tab remains available in maximized UIs."
 }

@@ -466,6 +466,9 @@ public final class ReviewedNativeWindows {
                 var channel = storage ? storageChannel : ResourceLocation.fromNamespaceAndPath("salts_inventory_compat", "invtweaks/player");
                 java.util.function.Supplier<DesktopBuiltinAttachment> buttons =
                     () -> new RefoxedButton(bindings, storage) {
+                        @Override protected boolean replaceButtons(AbstractContainerMenu menu) {
+                            return DesktopClientApi.replacesInventoryControls(menu);
+                        }
                         @Override protected void draw(DesktopRenderContext<AbstractContainerMenu, Void> c, int x, int y, int u, boolean hover) {
                             c.texture(atlas, x, y, u, hover ? 16 : 0, 14, 16, 14, 16, 256, 256);
                         }

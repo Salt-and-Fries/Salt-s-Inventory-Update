@@ -46,6 +46,22 @@ final class DesktopControlSpritesTest {
         assertEquals(0, DesktopControlSprites.sprite(state(DesktopWindowControl.FOCUS, true, true, true, false), false).row());
     }
 
+    @Test void capturedTransferSelectsTheArrowWithoutLatchingOrChangingOtherButtons() {
+        assertEquals(new DesktopControlSprites.Sprite(11, 0),
+                DesktopControlSprites.sprite(state(DesktopWindowControl.SORT_WINDOWS, true, false, false, true)));
+        assertEquals(new DesktopControlSprites.Sprite(11, 2),
+                DesktopControlSprites.sprite(state(DesktopWindowControl.SORT_WINDOWS, true, true, true, true)));
+        assertEquals(new DesktopControlSprites.Sprite(10, 2),
+                DesktopControlSprites.sprite(state(DesktopWindowControl.SORT_WINDOWS, false, true, true, true)));
+        assertEquals(new DesktopControlSprites.Sprite(10, 0),
+                DesktopControlSprites.sprite(state(DesktopWindowControl.SORT_WINDOWS, true, false, false, false)));
+        assertEquals(new DesktopControlSprites.Sprite(2, 0),
+                DesktopControlSprites.sprite(state(DesktopWindowControl.CLOSE, true, false, false, true)));
+        assertEquals(new DesktopControlSprites.Sprite(7, 1),
+                DesktopControlSprites.sprite(new DesktopControlState(DesktopWindowControl.PIN,
+                        new DesktopWindowBounds(0, 0, 11, 11), false, false, true, true, true)));
+    }
+
     @Test void sortingAndOverflowUseTheirOwnSharedIcons() {
         assertEquals(1, DesktopControlSprites.sprite(state(DesktopWindowControl.SORT_INVENTORY, false, false, false, true), false).column());
         assertEquals(3, DesktopControlSprites.sprite(state(DesktopWindowControl.ELLIPSIS, false, false, false, true), false).column());

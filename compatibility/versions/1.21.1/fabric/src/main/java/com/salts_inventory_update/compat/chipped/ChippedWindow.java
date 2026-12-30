@@ -1,5 +1,6 @@
 package com.salts_inventory_update.compat.chipped;
 
+import com.salts_inventory_update.compat.client.WindowHeaderButtons;
 import com.salts_inventory_update.api.desktop.DesktopPayloadCodecs;
 
 import com.salts_inventory_update.api.client.desktop.*;
@@ -109,11 +110,7 @@ public final class ChippedWindow implements DesktopWindowDefinition<AbstractCont
         frame(c,c.windowX(),c.windowY(),c.windowWidth(),c.windowHeight());
         int right=controls.stream().filter(s->s.control()!=DesktopWindowControl.RESIZE_GRIP).mapToInt(s->s.bounds().x()-3).min().orElse(c.windowX()+c.windowWidth()-6);
         c.text(c.trimToWidth(c.originalTitle().getString(),Math.max(0,right-c.windowX()-7)),c.windowX()+7,c.windowY()+5,0xFF352719,false);
-        var tex=ResourceLocation.fromNamespaceAndPath("salts_inventory_update","textures/gui/window_controls.png");
-        for(var state:controls){
-            int col=switch(state.control()){case FOCUS->0;case SORT_INVENTORY->1;case CLOSE->2;case ELLIPSIS->3;case LOCK->5;case PIN->6;case LINK->9;case SORT_WINDOWS->10;default->-1;};
-            if(col>=0){var b=state.bounds();c.texture(tex,b.x(),b.y(),col*11,(state.pressed()||state.selected()?2:state.hovered()||state.keyboardFocused()?1:0)*11,b.width(),b.height(),11,11,132,33);}
-        }
+        WindowHeaderButtons.draw(c, controls);
     }
     private static boolean inside(double x,double y,int bx,int by,int w,int h){return x>=bx&&y>=by&&x<bx+w&&y<by+h;}
     private void button(DesktopRenderContext<?,?> c,int x,int y,int width,String label,boolean enabled){

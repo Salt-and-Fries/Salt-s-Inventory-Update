@@ -21,8 +21,9 @@ final class AutomaticWindowBars {
             .mapToInt(s -> s.bounds().x() - 3).min().orElse(c.windowX() + c.windowWidth() - 6);
         c.text(c.trimToWidth(c.originalTitle().getString(), Math.max(0, right - c.windowX() - 6)),
             c.windowX() + 6, c.windowY() + 5, 0xFF404040, false);
-        var atlas = WindowedInventoryClient.id("textures/gui/window_controls.png");
-        boolean shift = c instanceof DesktopInputContext<?, ?> input && input.shiftDown();
+        boolean management = com.salts_inventory_update.VersionInfo.MINECRAFT_VERSION.equals("1.21.1");
+        var atlas = WindowedInventoryClient.id(management ? "textures/gui/window_controls_management.png" : "textures/gui/window_controls.png");
+        boolean shift = !management && c instanceof DesktopInputContext<?, ?> input && input.shiftDown();
         for (var state : controls) {
             int column = switch (state.control()) {
                 case FOCUS -> 0;
@@ -32,15 +33,17 @@ final class AutomaticWindowBars {
                 case LOCK -> state.selected() ? 5 : 4;
                 case PIN -> state.selected() ? 7 : 6;
                 case LINK -> 9;
-                case SORT_WINDOWS -> shift ? 11 : 10;
+                case SORT_WINDOWS -> (management ? state.selected() : shift) ? 11 : 10;
                 case RESIZE_GRIP -> -1;
             };
             if (column < 0) continue;
-            int row = state.pressed() || state.selected() && state.control() != DesktopWindowControl.LOCK
+            boolean toggled = state.selected() && state.control() != DesktopWindowControl.LOCK
+                && state.control() != DesktopWindowControl.PIN && state.control() != DesktopWindowControl.SORT_WINDOWS;
+            int row = state.pressed() || toggled
                 ? 2 : state.hovered() || state.keyboardFocused() ? 1 : 0;
             var b = state.bounds();
             c.texture(atlas, b.x(), b.y(), column * 11, row * 11,
-                b.width(), b.height(), 11, 11, 132, 33);
+                b.width(), b.height(), 11, 11, management ? 154 : 132, 33);
         }
     }
 }

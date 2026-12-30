@@ -1,5 +1,6 @@
 package com.salts_inventory_update.compat.kibe;
 
+import com.salts_inventory_update.compat.client.WindowHeaderButtons;
 import com.mojang.blaze3d.platform.NativeImage;
 import com.salts_inventory_update.api.client.desktop.*;
 import com.salts_inventory_update.compat.kibe.KibeWindows.Theme;
@@ -12,7 +13,6 @@ import net.minecraft.resources.ResourceLocation;
 /** Exact approved SIU geometry with Kibe's native cyan, teal, gold and charcoal. */
 final class KibeChrome implements AutoCloseable {
     private static final Set<KibeChrome> LIVE=Collections.newSetFromMap(new WeakHashMap<>());
-    private static final ResourceLocation CONTROLS=ResourceLocation.fromNamespaceAndPath("salts_inventory_update","textures/gui/window_controls.png");
     private ResourceLocation frame;
     KibeChrome(){LIVE.add(this);}
     static void reload(){for(var chrome:List.copyOf(LIVE))chrome.release();}
@@ -45,14 +45,7 @@ final class KibeChrome implements AutoCloseable {
             .mapToInt(s->s.bounds().x()-7).min().orElse(x+c.windowWidth()-7);
         c.text(c.trimToWidth(c.originalTitle().getString(),Math.max(0,right-x-7)),x+7,y+7,
             theme==Theme.GRAY?0xff404040:theme==Theme.DRAWBRIDGE?0xffffe000:0xffffffff,false);
-        for(var state:controls){
-            int column=switch(state.control()){
-                case FOCUS->0;case SORT_INVENTORY->1;case CLOSE->2;case ELLIPSIS->3;
-                case LOCK->state.selected()?5:4;case PIN->6;case LINK->9;case SORT_WINDOWS->10;default->-1;
-            };
-            if(column<0)continue;var b=state.bounds();
-            c.texture(CONTROLS,b.x(),b.y(),column*11,(state.pressed()||state.selected()?2:state.hovered()||state.keyboardFocused()?1:0)*11,b.width(),b.height(),11,11,132,33);
-        }
+        WindowHeaderButtons.draw(c, controls);
     }
     private void release(){if(frame!=null){Minecraft.getInstance().getTextureManager().release(frame);frame=null;}}
     @Override public void close(){release();LIVE.remove(this);}

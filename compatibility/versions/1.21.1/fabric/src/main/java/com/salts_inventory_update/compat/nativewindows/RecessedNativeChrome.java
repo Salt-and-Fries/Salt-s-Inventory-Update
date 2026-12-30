@@ -1,5 +1,6 @@
 package com.salts_inventory_update.compat.nativewindows;
 
+import com.salts_inventory_update.compat.client.WindowHeaderButtons;
 import com.mojang.blaze3d.platform.NativeImage;
 import com.salts_inventory_update.api.client.desktop.*;
 import java.util.*;
@@ -12,7 +13,6 @@ import net.minecraft.server.packs.resources.ResourceManagerReloadListener;
 /** Salt's shell and model-preview bevel, with a genuine unpainted native aperture. */
 public final class RecessedNativeChrome implements AutoCloseable {
     private static final ResourceLocation MODEL=ResourceLocation.fromNamespaceAndPath("salts_inventory_update","textures/gui/3d_model_display.png");
-    private static final ResourceLocation CONTROLS=ResourceLocation.fromNamespaceAndPath("salts_inventory_update","textures/gui/window_controls.png");
     private static final Set<RecessedNativeChrome> LIVE=Collections.newSetFromMap(new WeakHashMap<>());
     private static boolean listening;
     private final int red,green,blue;
@@ -69,10 +69,6 @@ public final class RecessedNativeChrome implements AutoCloseable {
         int x=c.windowX(),y=c.windowY(),w=c.windowWidth();
         int right=controls.stream().filter(s->s.control()!=DesktopWindowControl.RESIZE_GRIP).mapToInt(s->s.bounds().x()-3).min().orElse(x+w-6);
         c.text(c.trimToWidth(c.originalTitle().getString(),Math.max(0,right-x-7)),x+7,y+5,0xffefeff2,false);
-        for(var state:controls){
-            int column=switch(state.control()){case FOCUS->0;case SORT_INVENTORY->1;case CLOSE->2;case ELLIPSIS->3;case LOCK->5;case PIN->6;case LINK->9;case SORT_WINDOWS->10;default->-1;};
-            if(column<0)continue;var b=state.bounds();
-            c.texture(CONTROLS,b.x(),b.y(),column*11,(state.pressed()||state.selected()?2:state.hovered()||state.keyboardFocused()?1:0)*11,b.width(),b.height(),11,11,132,33);
-        }
+        WindowHeaderButtons.draw(c, controls);
     }
 }

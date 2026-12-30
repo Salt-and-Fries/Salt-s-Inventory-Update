@@ -1,5 +1,6 @@
 package com.salts_inventory_update.compat.minecells;
 
+import com.salts_inventory_update.compat.client.WindowHeaderButtons;
 import com.salts_inventory_update.api.integration.DesktopEnvironment;
 import com.salts_inventory_update.api.client.desktop.*;
 import com.salts_inventory_update.api.client.input.KeyEvent;
@@ -19,7 +20,6 @@ import net.minecraft.world.inventory.AbstractContainerMenu;
 /** Native blue crafter and complete transparent parchment, matching the approved mockup. */
 public final class MineCellsClient {
     private static final String SCREEN="com.github.mim1q.minecells.screen.cellcrafter.CellCrafterScreen";
-    private static final ResourceLocation CONTROLS=ResourceLocation.fromNamespaceAndPath("salts_inventory_update","textures/gui/window_controls.png");
     private static final Map<AbstractContainerMenu,WeakReference<AbstractContainerScreen<?>>> SCREENS=new WeakHashMap<>();
     private static volatile boolean registered;
     private MineCellsClient() { }
@@ -120,10 +120,6 @@ public final class MineCellsClient {
         int x=c.windowX(),y=c.windowY(),w=c.windowWidth();
         int titleEnd=controls.stream().mapToInt(state->state.bounds().x()).min().orElse(x+w)-6;
         c.text(c.trimToWidth(Component.translatable("block.minecells.cell_crafter").getString(),Math.max(0,titleEnd-x-7)),x+7,y+8,0xfff4edd5,false);
-        for(var state:controls){
-            int col=switch(state.control()){case FOCUS->0;case CLOSE->2;case ELLIPSIS->3;case LOCK->5;case PIN->6;case LINK->9;default->-1;};
-            if(col<0)continue;var b=state.bounds();
-            c.texture(CONTROLS,b.x(),b.y(),col*11,(state.pressed()||state.selected()?2:state.hovered()||state.keyboardFocused()?1:0)*11,b.width(),b.height(),11,11,132,33);
-        }
+        WindowHeaderButtons.draw(c, controls);
     }
 }

@@ -10,6 +10,7 @@ import java.util.Set;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
+import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.gen.Invoker;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -19,6 +20,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import com.salts_inventory_update.compat.sophisticated.client.SophisticatedHostedScreenBridge;
 import com.salts_inventory_update.compat.sophisticated.client.SophisticatedScreenAccess;
 import com.salts_inventory_update.api.client.gui.GuiGraphicsExtractor;
+import com.salts_inventory_update.api.client.desktop.DesktopClientApi;
 
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.events.GuiEventListener;
@@ -50,6 +52,7 @@ public abstract class StorageScreenBaseMixin implements SophisticatedScreenAcces
     @Shadow @Final private Map<?, UpgradeInventoryControlBase> storageInventoryControls;
     @Shadow private Button transferToStorageButton;
     @Shadow private Button transferToInventoryButton;
+    @Unique private boolean salts_inventory_update$hideInventoryButtons;
     @Shadow private Label noResultsLabel;
     @Shadow private WidgetBase modalOverlay;
 
@@ -92,10 +95,10 @@ public abstract class StorageScreenBaseMixin implements SophisticatedScreenAcces
         return new Components(
             settingsTabControl,
             salts_inventory_update$findSearchBox(),
-            sortByButton,
-            sortButton,
-            transferToStorageButton,
-            transferToInventoryButton,
+            salts_inventory_update$hideInventoryButtons ? null : sortByButton,
+            salts_inventory_update$hideInventoryButtons ? null : sortButton,
+            salts_inventory_update$hideInventoryButtons ? null : transferToStorageButton,
+            salts_inventory_update$hideInventoryButtons ? null : transferToInventoryButton,
             null,
             activeNoResults,
             modalOverlay,
@@ -115,6 +118,21 @@ public abstract class StorageScreenBaseMixin implements SophisticatedScreenAcces
 
     @Override
     public void disableNativeInventoryScrollPanel() {
+        // Only the hosted screen calls this hook. The native toolbar can be rebuilt
+        // while this window is open, so refresh visibility on each layout pass.
+        var host = (StorageScreenBase<?>) (Object) this;
+        salts_inventory_update$hideInventoryButtons = DesktopClientApi.replacesInventoryControls(host.getMenu());
+        if (salts_inventory_update$hideInventoryButtons) {
+            // Native input still walks the original child list. setVisible(false)
+            // makes isMouseOver reject these controls even if their old bounds overlap search.
+            if (sortByButton != null) sortByButton.setVisible(false);
+            if (sortButton != null) sortButton.setVisible(false);
+            if (transferToStorageButton != null) transferToStorageButton.setVisible(false);
+            if (transferToInventoryButton != null) transferToInventoryButton.setVisible(false);
+            var focused = host.getFocused();
+            if (focused != null && (focused == sortByButton || focused == sortButton
+                || focused == transferToStorageButton || focused == transferToInventoryButton)) host.setFocused(null);
+        }
         InventoryScrollPanel panel = inventoryScrollPanel;
         if (panel == null) {
             return;

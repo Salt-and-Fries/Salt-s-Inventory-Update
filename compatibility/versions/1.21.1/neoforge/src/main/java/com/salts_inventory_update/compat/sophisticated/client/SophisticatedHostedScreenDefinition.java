@@ -11,7 +11,6 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.function.Predicate;
 
 import org.jspecify.annotations.Nullable;
 import org.lwjgl.glfw.GLFW;
@@ -57,6 +56,7 @@ import net.p3pp3rf1y.sophisticatedcore.client.gui.controls.CompositeWidgetBase;
 import net.p3pp3rf1y.sophisticatedcore.client.gui.controls.TextBox;
 import net.p3pp3rf1y.sophisticatedcore.client.gui.controls.WidgetBase;
 import net.p3pp3rf1y.sophisticatedcore.client.gui.utils.Position;
+import net.p3pp3rf1y.sophisticatedcore.client.gui.utils.TranslationHelper;
 import net.p3pp3rf1y.sophisticatedcore.common.gui.SettingsContainerMenu;
 import net.p3pp3rf1y.sophisticatedcore.common.gui.StorageContainerMenuBase;
 import net.p3pp3rf1y.sophisticatedcore.common.gui.UpgradeContainerBase;
@@ -77,7 +77,9 @@ public final class SophisticatedHostedScreenDefinition<T extends AbstractContain
     private static final int SCROLLBAR_GAP = 2;
     private static final int SCROLLBAR_RESERVE = DesktopWidgets.SCROLLBAR_BACKGROUND_WIDTH + SCROLLBAR_GAP;
     private static final int MIN_CONTENT_WIDTH = 176;
-    private static final int STANDARD_MIN_CONTENT_WIDTH = 9 * SLOT;
+    private static final int STANDARD_DEFAULT_CONTENT_WIDTH = 9 * SLOT;
+    // SophisticatedCore's package-private SearchBox.MIN_WIDTH. Its live width animates.
+    private static final int COLLAPSED_SEARCH_WIDTH = 10;
     private static final int MIN_VISIBLE_ROWS = 2;
     private static final int DEFAULT_DESKTOP_MARGIN = 8;
     private static final int NATIVE_STORAGE_X = 7;
@@ -90,6 +92,7 @@ public final class SophisticatedHostedScreenDefinition<T extends AbstractContain
     private static final int UPGRADE_RAIL_FRAME_OVERLAP = 5;
     private static final int RIGHT_TAB_STRIDE = Tab.DEFAULT_HEIGHT + 1;
     private static final int HIDDEN_SLOT = -10_000;
+    private static final Component NO_RESULTS = Component.translatable(TranslationHelper.INSTANCE.translGui("label.no_search_results"));
     private static final ResourceLocation SALT_WINDOW_TEXTURE = com.salts_inventory_update.api.client.desktop.DesktopThemeAssets.WINDOW;
 
     private final LayoutKind kind;
@@ -130,7 +133,8 @@ public final class SophisticatedHostedScreenDefinition<T extends AbstractContain
             int columns = Math.max(1, (storage.getNumberOfStorageInventorySlots() + rows - 1) / rows);
             int visibleRows = defaultVisibleRows(context, rows);
             int inventoryControlWidth = Math.max(0, storage.getColumnsTaken()) * SLOT;
-            int contentWidth = standardContentWidth(columns, rows > visibleRows, inventoryControlWidth);
+            int contentWidth = Math.max(STANDARD_DEFAULT_CONTENT_WIDTH,
+                standardContentWidth(columns, rows > visibleRows, inventoryControlWidth));
             int contentHeight = standardContentHeight(visibleRows);
             return saltSize(contentWidth, contentHeight);
         }
@@ -148,7 +152,7 @@ public final class SophisticatedHostedScreenDefinition<T extends AbstractContain
     @Override
     public DesktopWindowSize minSize(DesktopWindowContext<T, State> context) {
         DesktopWindowSize base = this.kind == LayoutKind.STANDARD
-            ? saltSize(STANDARD_MIN_CONTENT_WIDTH, standardContentHeight(MIN_VISIBLE_ROWS))
+            ? saltSize(SLOT, standardContentHeight(MIN_VISIBLE_ROWS))
             : context.state().fixedSize;
         return sizeWithClosedTabs(context, context.state(), base);
     }
@@ -183,7 +187,8 @@ public final class SophisticatedHostedScreenDefinition<T extends AbstractContain
         }
         int rows = Math.min(requestedRows, Math.max(MIN_VISIBLE_ROWS, totalRows));
         scrolling = totalRows > rows;
-        int contentWidth = standardContentWidth(columns, scrolling, inventoryControlWidth);
+        int contentWidth = Math.max(standardMinContentWidth(context.state().access.components(), inventoryControlWidth),
+            standardContentWidth(columns, scrolling, inventoryControlWidth));
         int contentHeight = standardContentHeight(rows);
         return saltSize(contentWidth, contentHeight);
     }
@@ -219,10 +224,10 @@ public final class SophisticatedHostedScreenDefinition<T extends AbstractContain
                 int occupiedContentWidth = layout.grid.getWidth() + inventoryControlReserve(state);
                 int unusedWidth = context.contentWidth() - occupiedContentWidth;
                 boolean obsoleteScrollbarGutter = unusedWidth == SCROLLBAR_RESERVE;
-                boolean duplicatedNativeMargins = occupiedContentWidth == STANDARD_MIN_CONTENT_WIDTH
+                boolean duplicatedNativeMargins = occupiedContentWidth == STANDARD_DEFAULT_CONTENT_WIDTH
                     && context.contentWidth() == MIN_CONTENT_WIDTH;
                 if ((obsoleteScrollbarGutter || duplicatedNativeMargins)
-                    && context.contentWidth() - unusedWidth >= STANDARD_MIN_CONTENT_WIDTH) {
+                    && context.contentWidth() - unusedWidth >= STANDARD_DEFAULT_CONTENT_WIDTH) {
                     desired = DesktopWindowSize.of(
                     context.windowWidth() - unusedWidth,
                     context.windowHeight()
@@ -469,6 +474,22 @@ public final class SophisticatedHostedScreenDefinition<T extends AbstractContain
         Set<WidgetBase> rendered = Collections.newSetFromMap(new IdentityHashMap<>());
         for (WidgetBase widget : components.layoutWidgets()) {
             if (widget == components.sideTabs() || widget == components.modal() || !rendered.add(widget)) {
+                continue;
+            }
+            if (widget == components.noResults() && state.kind == LayoutKind.STANDARD
+                    && widget.getWidth() > layout.grid.getWidth()) {
+                // The native label is a single unbounded line. Keep it inside the grid
+                // even when the search has hidden every slot in a narrow window.
+                var font = context.minecraft().font;
+                int width = layout.inventoryControls.isEmpty() ? context.contentWidth() : layout.grid.getWidth();
+                var lines = font.split(NO_RESULTS, width);
+                int count = Math.min(lines.size(), layout.grid.getHeight() / font.lineHeight);
+                int y = layout.grid.getY() + (layout.grid.getHeight() - count * font.lineHeight) / 2;
+                for (int line = 0; line < count; line++) {
+                    var text = lines.get(line);
+                    int x = layout.grid.getX() + (width - font.width(text)) / 2;
+                    graphics.unwrap().drawString(font, text, x, y + line * font.lineHeight, 0xFF404040, false);
+                }
                 continue;
             }
             widget.render(graphics.unwrap(), context.mouseX(), context.mouseY(), 0.0F);
@@ -854,11 +875,10 @@ public final class SophisticatedHostedScreenDefinition<T extends AbstractContain
             || !(state.screen instanceof StorageScreenBase<?> storageScreen)) {
             return Layout.empty(context);
         }
-        List<Slot> storageSlots = filteredStorageSlots(state, menu, storageScreen.getStackFilter());
+        List<Slot> storageSlots = allStorageSlots(state, menu);
         hideSlots(state, storageSlots);
-        for (Slot slot : allStorageSlots(state, menu)) {
-            hideSlot(state, slot);
-        }
+        var filter = storageScreen.getStackFilter();
+        storageSlots.removeIf(slot -> !filter.test(slot.getItem()));
 
         int gridX = context.contentX();
         int gridY = standardToolbarY(context) + TOOLBAR_HEIGHT + TOOLBAR_GAP;
@@ -1110,13 +1130,7 @@ public final class SophisticatedHostedScreenDefinition<T extends AbstractContain
             nextX += search.getWidth() + TOOLBAR_CONTROL_GAP;
         }
 
-        WidgetBase[] controls = {
-            components.sortMode(),
-            components.sort(),
-            components.transferToStorage(),
-            components.transferToInventory()
-        };
-        for (WidgetBase widget : controls) {
+        for (WidgetBase widget : standardToolbarButtons(components)) {
             if (widget == null) {
                 continue;
             }
@@ -1294,7 +1308,8 @@ public final class SophisticatedHostedScreenDefinition<T extends AbstractContain
                 visual.add(rect);
             }
         }
-        if (widgetPlacement.components.noResults() != null) {
+        if (widgetPlacement.components.noResults() != null
+                && (state.kind != LayoutKind.STANDARD || widgetPlacement.components.noResults().getWidth() <= grid.getWidth())) {
             visual.add(widgetRect(widgetPlacement.components.noResults()));
         }
         Rect2i leftRailFrame = upgradeRailFrame(context, placed, widgetPlacement.components.upgradeSwitches());
@@ -1545,20 +1560,6 @@ public final class SophisticatedHostedScreenDefinition<T extends AbstractContain
                 context.slotBackground(placed.itemX, placed.itemY);
             }
         }
-    }
-
-    private static List<Slot> filteredStorageSlots(
-        State state,
-        StorageContainerMenuBase<?> menu,
-        Predicate<net.minecraft.world.item.ItemStack> filter
-    ) {
-        List<Slot> result = new ArrayList<>();
-        for (Slot slot : allStorageSlots(state, menu)) {
-            if (filter.test(slot.getItem())) {
-                result.add(slot);
-            }
-        }
-        return result;
     }
 
     private static List<Slot> allStorageSlots(State state, StorageContainerMenuBase<?> menu) {
@@ -1954,7 +1955,14 @@ public final class SophisticatedHostedScreenDefinition<T extends AbstractContain
         State state,
         DesktopWindowSize base
     ) {
-        WidgetBase sideTabs = state.access.components().sideTabs();
+        var components = state.access.components();
+        // Installing a tank or battery, or restoring native buttons, can add fixed
+        // controls while a narrow grid is open. Grow only if they no longer fit.
+        if (state.kind == LayoutKind.STANDARD) {
+            int minimum = SALT_HORIZONTAL_CHROME + standardMinContentWidth(components, inventoryControlReserve(state));
+            if (base.width() < minimum) base = DesktopWindowSize.of(minimum, base.height());
+        }
+        WidgetBase sideTabs = components.sideTabs();
         if (!(sideTabs instanceof SettingsTabControl<?, ?> tabs)) {
             return base;
         }
@@ -1982,7 +1990,7 @@ public final class SophisticatedHostedScreenDefinition<T extends AbstractContain
             ? DesktopWindowSize.of(context.windowWidth(), context.windowHeight())
             : desired;
         DesktopWindowSize adjusted = sizeWithClosedTabs(context, state, candidate);
-        if (desired != null || adjusted.height() > context.windowHeight()) {
+        if (desired != null || adjusted.width() > context.windowWidth() || adjusted.height() > context.windowHeight()) {
             return adjusted;
         }
         return null;
@@ -2001,11 +2009,25 @@ public final class SophisticatedHostedScreenDefinition<T extends AbstractContain
         return Math.max(MIN_VISIBLE_ROWS, Math.min(Math.max(1, totalRows), rowsThatFit));
     }
 
+    private static WidgetBase[] standardToolbarButtons(SophisticatedScreenAccess.Components components) {
+        return new WidgetBase[] { components.sortMode(), components.sort(),
+            components.transferToStorage(), components.transferToInventory() };
+    }
+
+    private static int standardMinContentWidth(SophisticatedScreenAccess.Components components, int inventoryControlWidth) {
+        // Search temporarily replaces the buttons when expanded. Its expanded
+        // width must never pin a window to the size it had when search began.
+        int toolbar = components.search() == null ? 0 : COLLAPSED_SEARCH_WIDTH;
+        for (WidgetBase button : standardToolbarButtons(components)) {
+            if (button == null) continue;
+            if (toolbar > 0) toolbar += TOOLBAR_CONTROL_GAP;
+            toolbar += button.getWidth();
+        }
+        return Math.max(toolbar, standardContentWidth(1, true, inventoryControlWidth));
+    }
+
     private static int standardContentWidth(int columns, boolean scrolling, int inventoryControlWidth) {
-        return Math.max(
-            STANDARD_MIN_CONTENT_WIDTH,
-            Math.max(1, columns) * SLOT + (scrolling ? SCROLLBAR_RESERVE : 0) + Math.max(0, inventoryControlWidth)
-        );
+        return Math.max(1, columns) * SLOT + (scrolling ? SCROLLBAR_RESERVE : 0) + inventoryControlWidth;
     }
 
     private static int standardToolbarY(DesktopWindowContext<?, ?> context) {

@@ -1,5 +1,6 @@
 package com.salts_inventory_update.compat.nativewindows;
 
+import com.salts_inventory_update.compat.client.WindowHeaderButtons;
 import com.salts_inventory_update.api.client.desktop.*;
 import java.util.List;
 import java.util.function.Function;
@@ -28,18 +29,6 @@ public class MockupNativeTemplate<S> extends CompactNativeTemplate<S> {
         int right=controls.stream().filter(s->s.control()!=DesktopWindowControl.RESIZE_GRIP).mapToInt(s->s.bounds().x()-3)
             .min().orElse(c.windowX()+c.windowWidth()-6);
         c.text(c.trimToWidth(c.originalTitle().getString(),Math.max(0,right-c.windowX()-20)),c.windowX()+20,c.windowY()+5,0xFF404040,false);
-        paintControls(c,controls);
-    }
-    static void paintControls(DesktopRenderContext<?,?> c,List<DesktopControlState> controls) {
-        var texture=ResourceLocation.fromNamespaceAndPath("salts_inventory_update","textures/gui/window_controls.png");
-        for(var state:controls) {
-            int column=switch(state.control()) {
-                case FOCUS->0;case SORT_INVENTORY->1;case CLOSE->2;case ELLIPSIS->3;
-                case LOCK->5;case PIN->6;case LINK->9;case SORT_WINDOWS->10;default->-1;
-            };
-            var b=state.bounds();
-            if(column>=0)c.texture(texture,b.x(),b.y(),column*11,(state.pressed()||state.selected()?2:state.hovered()||state.keyboardFocused()?1:0)*11,
-                b.width(),b.height(),11,11,132,33);
-        }
+        WindowHeaderButtons.draw(c, controls);
     }
 }

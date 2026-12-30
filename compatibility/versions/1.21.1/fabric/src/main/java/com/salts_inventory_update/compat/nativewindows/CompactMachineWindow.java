@@ -1,5 +1,6 @@
 package com.salts_inventory_update.compat.nativewindows;
 
+import com.salts_inventory_update.compat.client.WindowHeaderButtons;
 import com.salts_inventory_update.api.client.desktop.*;
 import com.salts_inventory_update.api.client.input.MouseButtonEvent;
 import com.salts_inventory_update.api.integration.DesktopEnvironment;
@@ -58,7 +59,7 @@ final class CompactMachineWindow implements DesktopNativeTemplate<AbstractContai
             if (state.control() != DesktopWindowControl.RESIZE_GRIP) right = Math.min(right, state.bounds().x() - 3);
         context.text(context.trimToWidth(title(context).getString(), Math.max(0, right - x - 8)),
                 x + 8, y + 6, 0xffffffff, false);
-        MockupNativeTemplate.paintControls(context, controls);
+        WindowHeaderButtons.draw(context, controls);
     }
 
     @Override public void renderNativeUnderlay(DesktopRenderContext<AbstractContainerMenu, Void> context) {

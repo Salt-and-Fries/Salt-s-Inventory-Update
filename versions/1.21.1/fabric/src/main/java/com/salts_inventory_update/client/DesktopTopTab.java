@@ -1,16 +1,20 @@
 package com.salts_inventory_update.client;
 
 import com.mojang.blaze3d.platform.InputConstants;
+import java.util.List;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.Screen;
 import com.salts_inventory_update.api.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
+import org.jspecify.annotations.Nullable;
 
 /** One screen-edge action shared by the desktop and its full native view. */
 public final class DesktopTopTab {
     private static final ResourceLocation TEXTURE = WindowedInventoryClient.id("textures/gui/desktop_top_tab.png");
     private static final DesktopTabState STATE = new DesktopTabState();
-    private static boolean pressed;
+    private record Press(Screen screen, boolean returning, List<?> closeTargets) {}
+    private static @Nullable Press pressed;
     private static final java.util.Set<Integer> capturedButtons = new java.util.HashSet<>();
 
     private DesktopTopTab() { }
@@ -23,7 +27,12 @@ public final class DesktopTopTab {
             InventoryKeyHoldController.isHolding(), nativeView);
     }
 
-    public static void reset() { STATE.reset(); pressed = false; capturedButtons.clear(); }
+    // Even if the tab disappears mid-gesture, consume the matching release.
+    public static void reset() { STATE.reset(); pressed = null; }
+
+    private static boolean returning(Minecraft mc) {
+        return NativeContainerView.isActive(mc) && !InventoryKeyHoldController.isHolding();
+    }
 
     public static boolean covers(Minecraft mc, double x, double y) {
         return available(mc) && STATE.contains(mc.getWindow().getGuiScaledWidth(), x, y);
@@ -33,17 +42,31 @@ public final class DesktopTopTab {
         double x = (mc.mouseHandler.xpos() * mc.getWindow().getGuiScaledWidth() / mc.getWindow().getScreenWidth());
         double y = (mc.mouseHandler.ypos() * mc.getWindow().getGuiScaledHeight() / mc.getWindow().getScreenHeight());
         boolean hovered = covers(mc, x, y);
-        if (action == InputConstants.PRESS && hovered) {
+        if (action == InputConstants.PRESS) {
+            capturedButtons.remove(button);
+            if (button == InputConstants.MOUSE_BUTTON_LEFT) pressed = null;
+            if (!hovered) return false;
             capturedButtons.add(button);
-            if (button == InputConstants.MOUSE_BUTTON_LEFT) pressed = true;
+            if (button == InputConstants.MOUSE_BUTTON_LEFT) {
+                var desktop = InventoryDesktopScreen.current(mc);
+                boolean returning = returning(mc);
+                if (desktop != null) pressed = new Press(mc.screen, returning, returning ? List.of() : desktop.topTabTargets());
+            }
             return true;
         }
         if (action == InputConstants.RELEASE && capturedButtons.remove(button)) {
             if (button != InputConstants.MOUSE_BUTTON_LEFT) return true;
-            pressed = false;
-            if (hovered) {
-                if (NativeContainerView.isActive(mc) && !InventoryKeyHoldController.isHolding()) NativeContainerView.restore(mc);
-                else closeAll(mc);
+            Press press = pressed;
+            pressed = null;
+            if (!hovered || press == null || press.screen() != mc.screen) return true;
+            if (press.returning()) {
+                if (NativeContainerView.isActive(mc)) NativeContainerView.restore(mc);
+            } else if (!returning(mc)) {
+                var desktop = InventoryDesktopScreen.current(mc);
+                if (desktop != null && press.closeTargets().containsAll(desktop.topTabTargets())) {
+                    InventoryKeyHoldController.tabClosed();
+                    closeAll(mc);
+                }
             }
             return true;
         }
@@ -60,12 +83,14 @@ public final class DesktopTopTab {
         STATE.update(System.currentTimeMillis(), graphics.guiWidth(), mouseX, mouseY, InventoryKeyHoldController.isHolding());
         int x = STATE.x(graphics.guiWidth()), y = STATE.y();
         boolean hovered = STATE.contains(graphics.guiWidth(), mouseX, mouseY);
-        int row = pressed && hovered ? 2 : hovered ? 1 : 0;
+        if (pressed != null && pressed.screen() != mc.screen) pressed = null;
+        int row = pressed != null && hovered ? 2 : hovered ? 1 : 0;
         graphics.nextStratum();
         InventoryDesktopScreen.blitRegion(graphics, TEXTURE, x, y, 0, row * DesktopTabState.HEIGHT,
             DesktopTabState.WIDTH, DesktopTabState.HEIGHT, DesktopTabState.WIDTH, DesktopTabState.HEIGHT,
             DesktopTabState.WIDTH, DesktopTabState.HEIGHT * 3);
-        Component label = Component.translatable(NativeContainerView.isActive(mc) && !InventoryKeyHoldController.isHolding()
+        boolean returning = pressed != null ? pressed.returning() : returning(mc);
+        Component label = Component.translatable(returning
             ? "gui.salts_inventory_update.desktop_tab.return" : "gui.salts_inventory_update.desktop_tab.close_all");
         graphics.text(mc.font, label, x + (DesktopTabState.WIDTH - mc.font.width(label)) / 2, y + 12,
             0xFF202020, false);

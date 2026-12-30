@@ -676,6 +676,12 @@ subprojects {
             extensions.getByType<SourceSetContainer>().named("main") {
                 if (coreModule) {
                     if (minecraftVersion != "26.4") java.srcDir(rootProject.file("versions/native-shared/src/main/java"))
+                    if (minecraftVersion == "1.21.1") {
+                        // The ATM10 header has two additional commands. Keep the other
+                        // releases' exhaustive control switches and artwork unchanged.
+                        val oldControls = rootProject.file("versions/native-shared/src/main/java/com/salts_inventory_update/client/WindowControl.java")
+                        java.exclude { it.file == oldControls }
+                    }
                     if (minecraftVersion in setOf("1.20.1", "1.21.1")) {
                         java.srcDir(rootProject.file("versions/classic-shared/src/main/java"))
                     }

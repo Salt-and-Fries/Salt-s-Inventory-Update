@@ -1,5 +1,6 @@
 package com.salts_inventory_update.compat.aircraft;
 
+import com.salts_inventory_update.compat.client.WindowHeaderButtons;
 import java.util.*;
 import com.salts_inventory_update.api.client.desktop.*;
 import net.minecraft.network.chat.Component;
@@ -10,13 +11,11 @@ import static com.salts_inventory_update.compat.aircraft.AircraftAccess.*;
 final class AircraftPanel implements DesktopWindowDefinition<AircraftDesktopMenu,AircraftPanel.State> {
     static final class State {int orphanTicks;}
     private static final ResourceLocation TEXTURE=ResourceLocation.fromNamespaceAndPath("immersive_aircraft","textures/gui/container/inventory.png");
-    private static final ResourceLocation CONTROLS=ResourceLocation.fromNamespaceAndPath("salts_inventory_update","textures/gui/window_controls.png");
     private static final DesktopChromeMetrics WING_CHROME=new DesktopChromeMetrics(16,6,5,11,11,1,4,4,0);
     @Override public State createState(DesktopWindowSetupContext<AircraftDesktopMenu> c){return new State();}
     @Override public DesktopWindowSize defaultSize(DesktopWindowSetupContext<AircraftDesktopMenu> c){return DesktopWindowSize.of(c.model().cargoWing()?Math.max(c.model().width,c.minecraft().font.width("Starboard")+52):c.model().width,c.model().height);}
     @Override public DesktopWindowSize minSize(DesktopWindowContext<AircraftDesktopMenu,State> c){return DesktopWindowSize.of(c.model().cargoWing()?Math.max(c.model().width,c.fontWidth("Starboard")+52):c.model().width,c.model().height);}
-    // Docked panes keep their author-defined placement. Salt's lock action resets
-    // a pane to its standalone placement, so it does not apply to this group.
+    // Cargo follows the aircraft. Only the docking code needs to unlock it while moving.
     @Override public boolean managementControlAllowed(DesktopWindowContext<AircraftDesktopMenu,State> c, DesktopWindowControl control) {
         return !c.model().cargoWing() || control == DesktopWindowControl.SORT_INVENTORY
             || control == DesktopWindowControl.SORT_WINDOWS || control == DesktopWindowControl.FOCUS
@@ -30,11 +29,7 @@ final class AircraftPanel implements DesktopWindowDefinition<AircraftDesktopMenu
             @Override public void render(DesktopRenderContext<AircraftDesktopMenu,State> r,List<DesktopControlState> controls){
                 r.windowNineSlice(DesktopThemeAssets.WINDOW,r.windowX(),r.windowY(),r.windowWidth(),r.windowHeight());
                 r.text(r.originalTitle(),r.windowX()+6,r.windowY()+5,0xff404040,false);
-                for(var state:controls){
-                    int column=switch(state.control()){case SORT_INVENTORY->1;case SORT_WINDOWS->10;case FOCUS->0;default->-1;};
-                    if(column<0)continue;var b=state.bounds();
-                    r.texture(CONTROLS,b.x(),b.y(),column*11,(state.pressed()||state.selected()?2:state.hovered()||state.keyboardFocused()?1:0)*11,b.width(),b.height(),11,11,132,33);
-                }
+                WindowHeaderButtons.draw(r, controls);
             }
         };
     }

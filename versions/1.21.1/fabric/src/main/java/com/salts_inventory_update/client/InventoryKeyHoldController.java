@@ -17,10 +17,21 @@ public final class InventoryKeyHoldController {
 
     private static @Nullable HoldAction holdAction;
     private static boolean closedByHold;
+    private static boolean startedInNativeView;
     private static boolean suppressEscapeUntilRelease;
     private static long holdStartedMs;
 
     private InventoryKeyHoldController() {
+    }
+
+    public static boolean handleGlobalKeyAction(Minecraft minecraft, int action, KeyEvent event) {
+        // Let the desktop offer the initial Escape to More, Link, text and modal input
+        // before arming a persistent-window hold. Repeats must not dismiss the next layer.
+        if (event.isEscape() && minecraft.screen instanceof InventoryDesktopScreen && !suppressEscapeUntilRelease) {
+            if (action == GLFW.GLFW_PRESS) return false;
+            if (action == GLFW.GLFW_REPEAT) return true;
+        }
+        return handleInventoryKeyAction(minecraft, action, event);
     }
 
     public static boolean handleInventoryKeyAction(Minecraft minecraft, int action, KeyEvent event) {
@@ -44,7 +55,7 @@ public final class InventoryKeyHoldController {
         }
 
         if (action == GLFW.GLFW_PRESS) {
-            beginHold(requestedAction);
+            if (holdAction == null) beginHold(minecraft, requestedAction);
             return true;
         }
 
@@ -52,7 +63,7 @@ public final class InventoryKeyHoldController {
             return holdAction == requestedAction;
         }
 
-        if (action == GLFW.GLFW_RELEASE) {
+        if (action == GLFW.GLFW_RELEASE && holdAction == requestedAction) {
             finishHold(minecraft);
             return true;
         }
@@ -90,7 +101,13 @@ public final class InventoryKeyHoldController {
     private static void resetHoldState() {
         holdAction = null;
         closedByHold = false;
+        startedInNativeView = false;
         holdStartedMs = 0L;
+    }
+
+    static void tabClosed() {
+        if (holdAction == HoldAction.ESCAPE) suppressEscapeUntilRelease = true;
+        resetHoldState();
     }
 
     public static boolean isHolding() { return holdAction != null && !closedByHold; }
@@ -100,13 +117,10 @@ public final class InventoryKeyHoldController {
             / (double)Math.max(1L, closeAllMs() - overlayDelayMs())));
     }
 
-    private static void beginHold(HoldAction action) {
-        if (holdAction != null) {
-            return;
-        }
-
+    private static void beginHold(Minecraft minecraft, HoldAction action) {
         holdAction = action;
         closedByHold = false;
+        startedInNativeView = NativeContainerView.isActive(minecraft);
         holdStartedMs = System.currentTimeMillis();
         DesktopDebug.trace("client {} hold begin", action.debugName());
     }
@@ -130,11 +144,17 @@ public final class InventoryKeyHoldController {
         }
 
         long elapsed = elapsedMs();
-        boolean shouldToggle = !closedByHold && elapsed < closeAllMs();
+        // The click on Return may have restored the desktop after the key went down.
+        // A tap must never toggle Inventory there. A deliberate hold still closes all.
+        boolean shouldToggle = !closedByHold && elapsed < closeAllMs()
+            && startedInNativeView == NativeContainerView.isActive(minecraft);
+        boolean completedBetweenTicks = !closedByHold && elapsed >= closeAllMs();
         DesktopDebug.trace("client {} hold finish elapsedMs={} activate={}", action.debugName(), elapsed, shouldToggle);
         reset();
 
-        if (shouldToggle && action == HoldAction.INVENTORY) {
+        if (completedBetweenTicks) {
+            DesktopTopTab.closeAll(minecraft);
+        } else if (shouldToggle && action == HoldAction.INVENTORY) {
             openInventoryFromRelease(minecraft);
         } else if (shouldToggle) {
             InventoryDesktopScreen.closeAllOpenWindows(minecraft);

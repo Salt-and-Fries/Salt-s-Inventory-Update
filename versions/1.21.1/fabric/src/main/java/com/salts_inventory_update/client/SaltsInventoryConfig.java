@@ -110,11 +110,11 @@ public final class SaltsInventoryConfig {
         public boolean expandableInventory = false;
         public boolean returnHotbarToInventory = false;
         public boolean enableDetailedConsoleLogs = false;
+        public boolean forceRemoveRedundantInventoryFunctions = false;
         public String windowOpeningStyle = WindowOpeningStyle.AROUND_INVENTORY.name();
         public boolean openUnlocked = false;
         public boolean allowResizing = false;
         public boolean enableWindowSnapping = true;
-        public boolean resetLockedWindows = true;
 
         public boolean globalPins = false;
         public boolean openInventoryWhenContainersAreOpened = false;
@@ -159,11 +159,11 @@ public final class SaltsInventoryConfig {
             this.expandableInventory = defaults.expandableInventory;
             this.returnHotbarToInventory = defaults.returnHotbarToInventory;
             this.enableDetailedConsoleLogs = defaults.enableDetailedConsoleLogs;
+            this.forceRemoveRedundantInventoryFunctions = defaults.forceRemoveRedundantInventoryFunctions;
             this.windowOpeningStyle = defaults.windowOpeningStyle;
             this.openUnlocked = defaults.openUnlocked;
             this.allowResizing = defaults.allowResizing;
             this.enableWindowSnapping = defaults.enableWindowSnapping;
-            this.resetLockedWindows = defaults.resetLockedWindows;
 
             this.globalPins = defaults.globalPins;
             this.openInventoryWhenContainersAreOpened = defaults.openInventoryWhenContainersAreOpened;
