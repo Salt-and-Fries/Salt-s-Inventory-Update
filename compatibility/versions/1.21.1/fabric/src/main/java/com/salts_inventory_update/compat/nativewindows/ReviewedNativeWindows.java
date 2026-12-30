@@ -33,6 +33,13 @@ public final class ReviewedNativeWindows {
     public static void initializeCommon() {
         EnderMenus.initialize();
         FtbTrash.initialize();
+        if (DesktopEnvironment.isModLoaded("ftbessentials"))
+            CompatibilityRegistrations.register("ftbessentials", () -> DesktopServerApi.registerPlayerMenu(
+                ResourceLocation.fromNamespaceAndPath("ftbessentials", "trashcan"), FtbTrash::disposable));
+        if (DesktopEnvironment.isModLoaded("cosmeticarmorreworked"))
+            CompatibilityRegistrations.register("cosmeticarmorreworked", () -> DesktopServerApi.registerPlayerMenu(
+                ResourceLocation.fromNamespaceAndPath("cosmeticarmorreworked", "inventorycosarmor"),
+                provider -> provider.getClass().getName().equals("lain.mods.cos.impl.inventory.InventoryCosArmor")));
         if (DesktopEnvironment.isModLoaded("fastbench"))
             CompatibilityRegistrations.register("fastbench", FastWorkbenchResults::initialize);
         CompactMachineRooms.initialize();

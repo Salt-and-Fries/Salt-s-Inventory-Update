@@ -3,9 +3,12 @@ package com.salts_inventory_update.api.server.desktop;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Objects;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.BiConsumer;
+import java.util.function.Predicate;
 
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.MenuProvider;
 
 import com.salts_inventory_update.integration.DesktopRegistrationScope;
 
@@ -26,8 +29,27 @@ public final class DesktopServerApi {
     private static final Map<MenuType<?>, DesktopServerWindowHandler<?, ?>> WINDOW_HANDLERS = new LinkedHashMap<>();
     private static final Map<ResourceLocation, BiConsumer<ServerPlayer, byte[]>> PLAYER_ACTIONS = new LinkedHashMap<>();
     private static final Map<ResourceLocation, DesktopStorageAction> STORAGE_ACTIONS = new LinkedHashMap<>();
+    private static final Map<ResourceLocation, Predicate<MenuProvider>> PLAYER_MENUS = new ConcurrentHashMap<>();
 
     private DesktopServerApi() {
+    }
+
+    /**
+     * Identify a launcher that owns exactly one menu per player. Repeat opens
+     * focus the existing session before createMenu runs. Match only the actual
+     * provider, never a title or a generic chest type shared by other sources.
+     */
+    public static void registerPlayerMenu(ResourceLocation id, Predicate<MenuProvider> provider) {
+        if (PLAYER_MENUS.putIfAbsent(id, provider) != null)
+            throw DesktopRegistrationScope.conflict("Player menu already registered for " + id);
+        DesktopRegistrationScope.onRollback(() -> PLAYER_MENUS.remove(id, provider));
+    }
+
+    public static @Nullable ResourceLocation findPlayerMenu(MenuProvider provider) {
+        for (var entry : PLAYER_MENUS.entrySet()) {
+            if (entry.getValue().test(provider)) return entry.getKey();
+        }
+        return null;
     }
 
     /**

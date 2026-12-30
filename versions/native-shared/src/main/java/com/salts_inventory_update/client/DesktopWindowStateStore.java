@@ -130,6 +130,54 @@ final class DesktopWindowStateStore {
         return connected.isEmpty() ? Set.of() : Collections.unmodifiableSet(new LinkedHashSet<>(connected));
     }
 
+    /** Link storage by physical source. Its menu can change when the player upgrades it. */
+    static String groupKey(String key) {
+        if (key == null || !(key.startsWith("source:block:") || key.startsWith("source:chest:"))) return key;
+        return "source:" + rawSourceKey(key);
+    }
+
+    void useBlockGroups(String world) {
+        if (world == null) return;
+        var graph = stateFile().links.get(world);
+        if (graph == null) return;
+        var old = graph.snapshot();
+        if (old.keySet().stream().allMatch(key -> key.equals(groupKey(key)))) return;
+        var migrated = new BoundedLinkGraph<String>();
+        old.forEach((key, peers) -> peers.forEach(peer -> migrated.link(groupKey(key), groupKey(peer))));
+        stateFile().links.put(world, migrated);
+        changed();
+    }
+
+    /** Only placement transfers across menu types. Never restore stale grid dimensions or mod data. */
+    Optional<WindowState> blockPlacement(String world, String key) {
+        if (world == null || !(key.startsWith("source:block:") || key.startsWith("source:chest:"))) return Optional.empty();
+        String source = groupKey(key);
+        var entries = stateFile().worlds.get(world);
+        if (entries == null) return Optional.empty();
+        for (var entry : entries.entrySet()) {
+            if (source.equals(groupKey(entry.getKey()))) {
+                var state = entry.getValue();
+                return Optional.of(new WindowState(state.x, state.y, 0, 0, state.locked, state.pinMode()));
+            }
+        }
+        return Optional.empty();
+    }
+
+    boolean grouped(String world, String key) {
+        if (world == null || key == null) return false;
+        var graph = stateFile().links.get(world);
+        return graph != null && graph.contains(key);
+    }
+
+    void leaveWindowGroup(String world, String key) {
+        if (world == null) return;
+        var links = stateFile().links;
+        var graph = links.get(world);
+        if (graph == null || !graph.leaveGroup(key)) return;
+        if (graph.nodeCount() == 0) links.remove(world);
+        changed();
+    }
+
     boolean linkWindowKeys(String world, String first, String second) {
         if (world == null || !validKey(first) || !validKey(second) || first.equals(second)) return false;
         var links = stateFile().links;

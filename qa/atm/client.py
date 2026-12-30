@@ -2698,6 +2698,7 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         frames.update(cosmetic.FRAMES)
         required.update(cosmetic.CHECKS)
         if mc == "1.21.1":
+            required.add("cosmetic-same-session")
             frames.update(("cosmetic-cloud", "cosmetic-curios"))
             required.update(("cosmetic-cloud-controls", "cosmetic-curios-controls"))
     elif scenario in ("cc", "ccnext"):

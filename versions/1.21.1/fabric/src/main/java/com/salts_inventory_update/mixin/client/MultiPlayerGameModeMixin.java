@@ -2,16 +2,36 @@ package com.salts_inventory_update.mixin.client;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.MultiPlayerGameMode;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.crafting.RecipeHolder;
+import net.minecraft.world.phys.EntityHitResult;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 import com.salts_inventory_update.client.InventoryDesktopScreen;
 
 @Mixin(MultiPlayerGameMode.class)
 public abstract class MultiPlayerGameModeMixin {
+    // Vanilla tries interactAt first. Consume that attempt too, before either
+    // packet can start another interaction with the just-closed entity.
+    @Inject(method = "interactAt", at = @At("HEAD"), cancellable = true)
+    private void salts_inventory_update$toggleEntityAt(Player player, Entity target, EntityHitResult hit,
+            InteractionHand hand, CallbackInfoReturnable<InteractionResult> result) {
+        if (InventoryDesktopScreen.toggleEntityWindow(Minecraft.getInstance(), target)) result.setReturnValue(InteractionResult.CONSUME);
+    }
+
+    @Inject(method = "interact", at = @At("HEAD"), cancellable = true)
+    private void salts_inventory_update$toggleEntity(Player player, Entity target, InteractionHand hand,
+            CallbackInfoReturnable<InteractionResult> result) {
+        if (InventoryDesktopScreen.toggleEntityWindow(Minecraft.getInstance(), target)) result.setReturnValue(InteractionResult.CONSUME);
+    }
+
     @Inject(method = "handleInventoryMouseClick", at = @At("HEAD"), cancellable = true)
     private void salts_inventory_update$fullNativeClick(int menu, int slot, int button,
             net.minecraft.world.inventory.ClickType input, net.minecraft.world.entity.player.Player player, CallbackInfo ci) {

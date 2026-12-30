@@ -606,7 +606,19 @@ public final class DesktopContainerSessions {
         if (DesktopMenuBindings.isExcludedProvider(provider)) return null;
         String sourceKey = forcedSourceKey == null ? sourceKeyForProvider(player, provider) : forcedSourceKey;
         if (sourceKey == null) {
-            sourceKey = PENDING_USE_TARGETS.get(player);
+            var launcher = DesktopServerApi.findPlayerMenu(provider);
+            sourceKey = launcher == null ? PENDING_USE_TARGETS.get(player) : "player-menu:" + launcher;
+            if (launcher != null) {
+                Session open = sessions.sessionForSourceKey(sourceKey);
+                if (open != null) {
+                    // Never toggle a disposable inventory closed on a repeated
+                    // launcher press. Its contents belong to the original menu.
+                    if (!open.visibleToClient) sessions.setVisible(player, open, true, true);
+                    else if (sessions.validForAction(player, open)) send(player, new DesktopSessionVisibilityPayload(
+                        sessions.connectionNonce, open.sessionId, open.sessionToken, true));
+                    return OptionalInt.empty();
+                }
+            }
         }
 
         if (toggleExisting && sessions.closeBySourceKey(player, sourceKey, true)) {

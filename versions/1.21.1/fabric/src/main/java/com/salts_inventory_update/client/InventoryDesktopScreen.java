@@ -874,8 +874,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
     private static final int COLOR_HOTBAR_HOVER = 0x44000000;
     private static final int COLOR_DRAG_PREVIEW = 0x80FFFFFF;
     private static final int NORMAL_GUI_TINT = 0xFFFFFFFF;
-    private static final int LINK_MODE_ORIGIN_FILL = 0x3355FF77;
-    private static final int LINK_MODE_ORIGIN_OUTLINE = 0xFF55FF77;
+    private static final int LINK_MODE_MEMBER_OUTLINE = 0xFF55FF77;
     private static final int LINK_MODE_LINKED_FILL = 0x3355FF77;
     private static final int LINK_MODE_TARGET_FILL = 0x3355A8FF;
 
@@ -937,7 +936,6 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
     private @Nullable InventoryWindow popupWindow;
     private @Nullable CreativeModeTab rememberedCreativeTab;
     private @Nullable CreativeTabLayout<CreativeModeTab> cachedCreativeTabs;
-    private @Nullable String linkOriginKey;
     private Set<String> linkGroup = Set.of();
     private boolean syncingLinkedWindows;
     private int rememberedCreativeScrollRow;
@@ -1005,6 +1003,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
     private InventoryDesktopScreen(Minecraft client) {
         super(TITLE);
         this.stateWorldKey = DesktopWindowStateStore.client().worldKey(client);
+        DesktopWindowStateStore.client().useBlockGroups(this.stateWorldKey);
         this.desktopId = nextDesktopId++;
         DesktopDebug.log("client singleton created id={}", this.desktopId);
     }
@@ -2102,6 +2101,10 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
     }
 
     private Component managementControlLabel(InventoryWindow window, WindowControl control) {
+        if (control == WindowControl.LINK && DesktopWindowStateStore.client().grouped(this.stateWorldKey, this.linkKey(window))) {
+            return Component.translatable("tooltip.salts_inventory_update.window_control.link.edit",
+                DesktopWindowStateStore.client().linkedWindowKeys(this.stateWorldKey, this.linkKey(window)).size());
+        }
         if (control == WindowControl.CLOSE && this.maximizeModifierHeld() && this.canMaximize(window))
             return Component.translatable("tooltip.salts_inventory_update.window_control.maximize");
         if (control == WindowControl.PIN && window.apiSurface.mode() == DesktopSurfaceMode.MOD_OWNED
@@ -2987,6 +2990,11 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
             if (window.persistentHidden) {
                 this.promotePersistentWindow(window);
                 this.setFocusedWindow(window);
+                if (this.minecraft.screen == null) this.showIfNeeded(this.minecraft);
+            } else if (window.session.sourceKey().startsWith("player-menu:")) {
+                this.bringToFront(window);
+                this.setFocusedWindow(window);
+                if (this.minecraft.screen == null) this.showIfNeeded(this.minecraft);
             }
         } else if (window.persistentHidden) {
             window.focused = false;
@@ -3305,7 +3313,9 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
             SlotHit hovered = this.cameraControl ? null : this.slotAt(mouseX, mouseY);
             if (hovered == null || !this.itemSelectionKey.equals(SlotKey.of(hovered))) this.clearItemSelection();
         }
-        if (!this.cameraControl && !this.renderIngredientDrag(graphics, mouseX, mouseY)) {
+        if (this.isLinkModeActive()) {
+            this.renderGroupHint(graphics, overShelf ? null : this.windowAt(mouseX, mouseY), mouseX, mouseY);
+        } else if (!this.cameraControl && !this.renderIngredientDrag(graphics, mouseX, mouseY)) {
             DragCarriedPreview carriedPreview = this.dragCarriedPreview();
             renderCarried(graphics, carriedPreview.stack(), mouseX, mouseY, this.minecraft, carriedPreview.countText());
             if (overShelf && !this.recipePin.contains(mouseX, mouseY)) this.shelfTooltip(graphics, mouseX, mouseY);
@@ -3440,6 +3450,12 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
             }
         }
 
+        if (this.isLinkModeActive()) {
+            InventoryWindow target = this.shelves.covers(event.x(), event.y()) ? null : this.windowAt(event.x(), event.y());
+            if (target == null || event.button() == GLFW.GLFW_MOUSE_BUTTON_RIGHT) this.exitLinkMode("done");
+            else if (event.button() == GLFW.GLFW_MOUSE_BUTTON_LEFT) this.toggleGroupMember(target);
+            return true;
+        }
         if (this.apiModalWindow() == null && this.recipePin.press(event.button(), event.x(), event.y())) return true;
         if (this.workspacePointerWindow == null && this.pressShelf(event)) return true;
         if (this.dismissApiOutsidePress(event.x(), event.y())) return true;
@@ -3479,23 +3495,6 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
             && !this.popupContains(event.x(), event.y())
             && !(window == this.popupWindow && titleControl == WindowControl.ELLIPSIS)) {
             this.popupWindow = null;
-        }
-
-        if (this.isLinkModeActive()) {
-            if (window != null) {
-                this.bringToFront(window);
-                WindowControl control = titleControl;
-                if (control != null) {
-                    if (event.button() == GLFW.GLFW_MOUSE_BUTTON_LEFT) {
-                        this.pressedControlWindow = window;
-                        this.pressedControl = control;
-                        this.pressedControlInPopup = false;
-                        DesktopDebug.trace("client control press desktop={} window={} control={}", this.desktopId, window.debugName(), control);
-                    }
-                    return true;
-                }
-            }
-            return this.handleLinkModeWindowClick(window, event);
         }
 
         InventoryWindow recipeBookWindow = this.recipeBookWindowAt(event.x(), event.y());
@@ -5508,6 +5507,11 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
     }
 
     public boolean keyPressed(KeyEvent event) {
+        if (this.isLinkModeActive()) {
+            if (event.isEscape() || event.key() == GLFW.GLFW_KEY_ENTER || event.key() == GLFW.GLFW_KEY_KP_ENTER)
+                this.exitLinkMode("done");
+            return true;
+        }
         this.cancelPendingPickupAll("key-press");
         this.cancelPendingQuickMoveAll("key-press");
         this.enforceApiModal();
@@ -5544,21 +5548,6 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
                 return true;
             }
             this.clearOrCloseAllWindowsAndHide("escape");
-            return true;
-        }
-
-        if (this.isLinkModeActive()) {
-            if (this.minecraft.options.keyInventory.matches(event.key(), event.scancode())) {
-                return InventoryKeyHoldController.handleInventoryKeyAction(this.minecraft, GLFW.GLFW_PRESS, event);
-            }
-            if (WindowedInventoryClient.characterWindowKey().matches(event.key(), event.scancode())) {
-                DesktopToggleInput.character(this.minecraft);
-                return true;
-            }
-            if (WindowedInventoryClient.jeiWindowKey().matches(event.key(), event.scancode())) {
-                DesktopToggleInput.browser(this.minecraft);
-                return true;
-            }
             return true;
         }
 
@@ -6686,8 +6675,27 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
                 || isEntitySourceKey(window.session.sourceKey(), vehicle));
     }
 
-    private static boolean isEntitySourceKey(String sourceKey, Entity vehicle) {
-        return sourceKey.startsWith("entity:") && sourceKey.endsWith(":" + vehicle.getUUID());
+    /** A trading villager already considers itself busy, so a second interaction
+     * may never call openMenu. Route the click to the original authenticated session. */
+    public static boolean toggleEntityWindow(Minecraft minecraft, Entity target) {
+        InventoryDesktopScreen screen = current(minecraft);
+        if (screen == null || target.level() != minecraft.level || !DesktopContainerClient.canUseServerSessions()) return false;
+        for (InventoryWindow window : screen.windows) {
+            if (window.session == null || screen.isCompanion(window)
+                    || !isEntitySourceKey(window.session.sourceKey(), target)) continue;
+            if (window.persistentHidden) {
+                DesktopContainerClient.setSessionVisible(window.session.sessionId(), true);
+            } else {
+                screen.closeWindow(window, "entity-toggle", false, true);
+            }
+            return true;
+        }
+        return false;
+    }
+
+    private static boolean isEntitySourceKey(String sourceKey, Entity entity) {
+        return sourceKey.startsWith("entity:")
+            && sourceKey.equals("entity:" + entity.level().dimension().location() + ":" + entity.getUUID());
     }
 
     private DesktopWindowDefinition<?, ?> apiDefinitionFor(
@@ -7847,9 +7855,9 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
         var saved = DesktopWindowStateStore.client().load(this.stateWorldKey, key).orElse(null);
         if (saved != null) return saved;
         String legacyKey = window.genericLegacyStateKey();
-        if (legacyKey == null) return null;
+        if (legacyKey == null) return DesktopWindowStateStore.client().blockPlacement(this.stateWorldKey, key).orElse(null);
         var legacy = DesktopWindowStateStore.client().load(this.stateWorldKey, legacyKey).orElse(null);
-        if (legacy == null) return null;
+        if (legacy == null) return DesktopWindowStateStore.client().blockPlacement(this.stateWorldKey, key).orElse(null);
         // Old source-only entries may belong to a different block/menu at the same position.
         // Carry over placement/pins, but let this menu choose its own initial grid dimensions.
         var migrated = new DesktopWindowStateStore.WindowState(legacy.x, legacy.y, 0, 0, legacy.locked, legacy.pinMode());
@@ -8587,12 +8595,14 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
     }
 
     private boolean isLinkModeActive() {
-        return this.linkOriginKey != null;
+        return !this.linkGroup.isEmpty();
     }
 
     private @Nullable String linkKey(InventoryWindow window) {
+        if (window.kind == WindowKind.CLIENT_API || this.isCompanion(window)
+            || (window.session != null && window.session.sourceKey().startsWith("player-menu:"))) return null;
         String key = window.stateKey();
-        return key == null || key.isBlank() ? null : key;
+        return key == null || key.isBlank() ? null : DesktopWindowStateStore.groupKey(key);
     }
 
     private int serverLinkSessionId(InventoryWindow window) {
@@ -8614,42 +8624,18 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
         return null;
     }
 
-    private boolean isLinkOrigin(InventoryWindow window) {
-        String key = this.linkKey(window);
-        return key != null && key.equals(this.linkOriginKey);
-    }
-
-    private boolean isLinkedToLinkOrigin(InventoryWindow window) {
-        if (this.linkOriginKey == null) {
-            return false;
-        }
-        String key = this.linkKey(window);
-        return key != null
-            && !key.equals(this.linkOriginKey)
-            && this.linkGroup.contains(key);
-    }
-
     private void beginLinkMode(InventoryWindow window) {
         String key = this.linkKey(window);
-        if (key == null) {
-            DesktopDebug.trace("client link mode ignored desktop={} window={} reason=no-key", this.desktopId, window.debugName());
-            return;
-        }
-
+        if (key == null || this.stateWorldKey == null) return;
         this.clearLinkInteractionState();
-        this.linkOriginKey = key;
-        this.linkGroup = DesktopWindowStateStore.client().linkedWindowKeys(this.stateWorldKey, key);
         this.popupWindow = null;
-        DesktopDebug.log("client link mode begin desktop={} origin={} window={}", this.desktopId, key, window.debugName());
+        Set<String> members = DesktopWindowStateStore.client().linkedWindowKeys(this.stateWorldKey, key);
+        this.linkGroup = members.isEmpty() ? Set.of(key) : members;
     }
 
     private void exitLinkMode(String reason) {
-        if (this.linkOriginKey == null) {
-            return;
-        }
-
-        DesktopDebug.log("client link mode end desktop={} origin={} reason={}", this.desktopId, this.linkOriginKey, reason);
-        this.linkOriginKey = null;
+        if (this.linkGroup.isEmpty()) return;
+        DesktopDebug.trace("client link mode end desktop={} reason={}", this.desktopId, reason);
         this.linkGroup = Set.of();
     }
 
@@ -8667,42 +8653,44 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
         this.clearSlotInteractionState("link-mode");
     }
 
-    private boolean handleLinkModeWindowClick(@Nullable InventoryWindow window, MouseButtonEvent event) {
-        if (!this.isLinkModeActive()) {
-            return false;
-        }
-        if (event.button() != GLFW.GLFW_MOUSE_BUTTON_LEFT) {
-            return true;
-        }
-        if (window == null) {
-            return true;
-        }
-
-        String originKey = this.linkOriginKey;
-        String targetKey = this.linkKey(window);
-        if (originKey == null || targetKey == null) {
-            return true;
-        }
-
-        if (targetKey.equals(originKey) || this.linkGroup.contains(targetKey)) {
-            DesktopWindowStateStore.client().unlinkWindowKey(this.stateWorldKey, targetKey);
-            int target = this.serverLinkSessionId(window);
-            if (target != Integer.MIN_VALUE) DesktopContainerClient.detachSession(target);
-            if (targetKey.equals(originKey)) {
-                this.exitLinkMode("unlink-origin");
-                return true;
+    private void toggleGroupMember(InventoryWindow window) {
+        String key = this.linkKey(window);
+        if (key == null) return;
+        var store = DesktopWindowStateStore.client();
+        int target = this.serverLinkSessionId(window);
+        if (this.linkGroup.contains(key)) {
+            if (this.linkGroup.size() == 1) {
+                this.exitLinkMode("last-member");
+                return;
             }
-        } else if (DesktopWindowStateStore.client().linkWindowKeys(this.stateWorldKey, originKey, targetKey)) {
-            InventoryWindow originWindow = this.windowForStateKey(originKey);
-            int origin = originWindow == null ? Integer.MIN_VALUE : this.serverLinkSessionId(originWindow);
-            int target = this.serverLinkSessionId(window);
-            if (origin != Integer.MIN_VALUE && target != Integer.MIN_VALUE) DesktopContainerClient.linkSessions(origin, target);
-        } else {
-            DesktopDebug.warn("Window link rejected: no world or link limit reached");
-            return true;
+            store.leaveWindowGroup(this.stateWorldKey, key);
+            if (target != Integer.MIN_VALUE) DesktopContainerClient.detachSession(target);
+            var remaining = new LinkedHashSet<>(this.linkGroup);
+            remaining.remove(key);
+            this.linkGroup = remaining;
+            return;
         }
-        this.linkGroup = DesktopWindowStateStore.client().linkedWindowKeys(this.stateWorldKey, originKey);
-        return true;
+        if (store.grouped(this.stateWorldKey, key) && !this.isShiftHeld()) return;
+        // Any live peer can authenticate the join. Local-only windows do not own server sessions.
+        InventoryWindow peer = this.liveGroupPeer(this.linkGroup, window);
+        String member = peer == null ? this.linkGroup.iterator().next() : this.linkKey(peer);
+        if (!store.linkWindowKeys(this.stateWorldKey, member, key)) {
+            this.minecraft.gui.setOverlayMessage(Component.translatable("tooltip.salts_inventory_update.link.limit"), false);
+            return;
+        }
+        if (peer != null && target != Integer.MIN_VALUE) {
+            DesktopContainerClient.linkSessions(this.serverLinkSessionId(peer), target);
+        }
+        this.linkGroup = store.linkedWindowKeys(this.stateWorldKey, key);
+    }
+
+    private @Nullable InventoryWindow liveGroupPeer(Set<String> members, InventoryWindow except) {
+        for (InventoryWindow candidate : this.windows) {
+            if (candidate == except || candidate.apiDisposed || this.serverLinkSessionId(candidate) == Integer.MIN_VALUE) continue;
+            String key = this.linkKey(candidate);
+            if (key != null && members.contains(key)) return candidate;
+        }
+        return null;
     }
 
     private DesktopWindowBounds recipePlacementBounds(InventoryWindow window) {
@@ -9179,15 +9167,8 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
                 this.saveWindowState(window);
             }
             case LINK -> {
-                String key = this.linkKey(window);
-                if (key == null) {
-                    return;
-                }
-                if (key.equals(this.linkOriginKey)) {
-                    this.exitLinkMode("link-control");
-                } else {
-                    this.beginLinkMode(window);
-                }
+                if (this.isLinkModeActive()) this.toggleGroupMember(window);
+                else this.beginLinkMode(window);
             }
             case ELLIPSIS -> this.popupWindow = this.popupWindow == window ? null : window;
         }
@@ -9412,7 +9393,8 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
 
             case PIN -> options.pinnable();
             case LOCK -> options.lockable();
-            case FOCUS, LINK, SORT_WINDOWS, SORT_INVENTORY -> window.kind != WindowKind.CLIENT_API;
+            case LINK -> this.linkKey(window) != null;
+            case FOCUS, SORT_WINDOWS, SORT_INVENTORY -> window.kind != WindowKind.CLIENT_API;
             case ELLIPSIS -> options.managementMenu();
         };
     }
@@ -9733,19 +9715,25 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
     }
 
     private void renderLinkModeHighlight(GuiGraphicsExtractor graphics, InventoryWindow window) {
-        if (!this.isLinkModeActive() || window.persistentHidden || this.linkKey(window) == null) {
-            return;
-        }
+        if (!this.isLinkModeActive() || window.persistentHidden) return;
+        String key = this.linkKey(window);
+        if (key == null) return;
+        boolean selected = this.linkGroup.contains(key);
+        graphics.fill(window.x, window.y, window.x + window.width, window.y + window.height,
+            selected ? LINK_MODE_LINKED_FILL : LINK_MODE_TARGET_FILL);
+        if (selected) graphics.outline(window.x - 1, window.y - 1, window.width + 2, window.height + 2, LINK_MODE_MEMBER_OUTLINE);
+    }
 
-        int visibleHeight = window.height;
-        if (this.isLinkOrigin(window)) {
-            graphics.fill(window.x, window.y, window.x + window.width, window.y + visibleHeight, LINK_MODE_ORIGIN_FILL);
-            graphics.outline(window.x - 1, window.y - 1, window.width + 2, visibleHeight + 2, LINK_MODE_ORIGIN_OUTLINE);
-        } else if (this.isLinkedToLinkOrigin(window)) {
-            graphics.fill(window.x, window.y, window.x + window.width, window.y + visibleHeight, LINK_MODE_LINKED_FILL);
-        } else {
-            graphics.fill(window.x, window.y, window.x + window.width, window.y + visibleHeight, LINK_MODE_TARGET_FILL);
-        }
+    private void renderGroupHint(GuiGraphicsExtractor graphics, @Nullable InventoryWindow hovered, int x, int y) {
+        String key = hovered == null ? null : this.linkKey(hovered);
+        String action;
+        if (hovered == null) action = "done";
+        else if (key == null) action = "unavailable";
+        else if (this.linkGroup.contains(key)) action = this.linkGroup.size() > 1 ? "leave" : "done";
+        else if (DesktopWindowStateStore.client().grouped(this.stateWorldKey, key)) action = "merge";
+        else action = "join";
+        graphics.setTooltipForNextFrame(this.font, Component.translatable("tooltip.salts_inventory_update.link.group",
+            this.linkGroup.size(), Component.translatable("tooltip.salts_inventory_update.link." + action)), x, y);
     }
 
     private void renderAttachedRecipeBook(GuiGraphicsExtractor graphics, InventoryWindow window, int mouseX, int mouseY, float tickProgress) {
@@ -11581,7 +11569,11 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
             case FOCUS -> window.focused;
 
             case ELLIPSIS -> this.popupWindow == window;
-            case LINK -> this.isLinkOrigin(window);
+            case LINK -> {
+                String key = this.linkKey(window);
+                yield key != null && (this.isLinkModeActive() ? this.linkGroup.contains(key)
+                    : DesktopWindowStateStore.client().grouped(this.stateWorldKey, key));
+            }
             case PIN -> false;
             case LOCK -> false;
             case CLOSE -> false;
@@ -14174,10 +14166,12 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
             && holder.value() instanceof net.minecraft.world.item.crafting.CraftingRecipe recipe) {
             // JEI can display only a representative stack. Check modded ingredients against the
             // actual components before reporting a missing input, counting each real stack once.
+            var distinct = net.minecraft.world.item.ItemStackLinkedSet.createTypeAndComponentsSet();
+            distinct.addAll(available);
             var inputs = new ArrayList<List<ItemStack>>();
             for (var ingredient : recipe.getIngredients()) {
                 if (ingredient.isEmpty()) continue;
-                var variants = available.stream().filter(ingredient).map(stack -> stack.copyWithCount(1)).toList();
+                var variants = distinct.stream().filter(ingredient).map(stack -> stack.copyWithCount(1)).toList();
                 if (variants.isEmpty()) return new JeiRecipeTransferAvailability(false, missing);
                 inputs.add(variants);
             }

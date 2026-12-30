@@ -18,7 +18,7 @@ final class FtbTrash {
         }
     }
 
-    private static boolean disposable(MenuProvider provider) {
+    static boolean disposable(MenuProvider provider) {
         // Check the actual command that created this provider. Its generated suffix and
         // the legacy literal or translated display name are not provider identities.
         var type = provider.getClass();

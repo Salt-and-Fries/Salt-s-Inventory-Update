@@ -242,6 +242,7 @@
     "PigmentPreviewScissorMixin",
     "MineCellsTextInputMixin",
     "AccessoriesLauncherMixin",
+    "FtbQuestParentMixin",
     "BumblezoneFlowerPacketMixin",
     "DoApiTextInputMixin",
     "FramingEncoderModeMixin",

@@ -91,6 +91,28 @@ class DesktopWindowStateStoreTest {
     }
 
     @Test
+    void upgradeCarriesPlacementAndPeerGroupAcrossMenusButNoOldGridOrLocalState() {
+        String source = "source:block:minecraft:overworld:1,2,3";
+        String old = source + ":menu:minecraft:generic_9x3";
+        var store = store();
+        store.save("world", old, state(25));
+        assertTrue(store.linkWindowKeys("world", old, "a"));
+        assertTrue(store.linkWindowKeys("world", old, "b"));
+        store.useBlockGroups("world");
+        store = store();
+        assertTrue(store.grouped("world", source));
+        assertEquals(Set.of("a", "b", source), store.linkedWindowKeys("world", source));
+        var placement = store.blockPlacement("world", source).orElseThrow();
+        assertEquals(25, placement.x);
+        assertEquals(0, placement.width);
+        assertEquals(0, placement.height);
+        assertEquals(state(25).pinMode(), placement.pinMode());
+        assertTrue(store.blockPlacement("other", source).isEmpty());
+        store.leaveWindowGroup("world", source);
+        assertEquals(Set.of("a", "b"), store().linkedWindowKeys("world", "b"));
+    }
+
+    @Test
     void grantKeysExcludeGeometrySuffixAndPreserveDimensionAndMenuNamespaces() {
         for (String source : List.of("block:menu:world:1,-2,3", "chest:minecraft:overworld:1,2,3|1,2,4")) {
             assertEquals(source, DesktopWindowStateStore.rawSourceKey("source:" + source));

@@ -2852,6 +2852,7 @@ public final class InWorldGameplayHarness {
                 config.toggleMovementControl = false;
             });
         }, () -> true, () -> {}, 2);
+        if (VersionInfo.MINECRAFT_VERSION.equals("1.21.1")) addEntityToggle();
         for (String kind : List.of("character", "crafting_table", "furnace")) {
             for (int attempt = 0; attempt < 2; attempt++) {
                 String label = kind + (attempt == 0 ? "-first" : "-reopened");
@@ -2995,6 +2996,39 @@ public final class InWorldGameplayHarness {
             SaltsInventoryConfig.update(config -> config.toggleMovementControl = false);
         }, () -> true, () -> {}, 2);
         if (VersionInfo.MINECRAFT_VERSION.equals("26.3")) DesktopAttackProbe.blocks();
+    }
+
+    private static void addEntityToggle() {
+        var trade = new WitchTrade();
+        add("entity-toggle-spawn", () -> server(() -> {
+            trade.spawn(player(), serverLevel(), player().blockPosition().east(), id -> (net.minecraft.world.item.Item) registryValue("ITEM", id));
+            return true;
+        }), () -> taskDone() && mc.level.getEntity(trade.id()) != null, () -> {}, 9);
+        for (String attempt : List.of("first", "again")) {
+            String name = "entity-toggle-" + attempt;
+            add(name + "-open", () -> HostedInput.interact(mc, trade.id(), VersionInfo.MINECRAFT_VERSION),
+                () -> singleNativeWindow() && trade.opened(currentSession().menu()),
+                () -> check(name + "-identity", currentSession().sourceKey().endsWith(":" + mc.level.getEntity(trade.id()).getUUID())), 9);
+            add(name + "-close", () -> {
+                var entity = mc.level.getEntity(trade.id());
+                if (attempt.equals("first")) call(mc.gameMode, "interactAt", mc.player, entity,
+                    new net.minecraft.world.phys.EntityHitResult(entity), net.minecraft.world.InteractionHand.MAIN_HAND);
+                else HostedInput.interact(mc, trade.id(), VersionInfo.MINECRAFT_VERSION);
+            }, () -> sessions().isEmpty(), () -> {}, 7);
+            add(name + "-released", () -> server(() -> {
+                var merchant = (net.minecraft.world.item.trading.Merchant) serverLevel().getEntity(trade.id());
+                return merchant.getTradingPlayer() == null && player().containerMenu == player().inventoryMenu;
+            }), InWorldGameplayHarness::taskDone, () -> check(name + "-released", Boolean.TRUE.equals(task.join())), 5);
+        }
+        add("entity-toggle-cleanup", () -> {
+            closeWindows();
+            server(() -> {
+                serverLevel().getEntity(trade.id()).discard();
+                player().getInventory().clearContent();
+                player().inventoryMenu.broadcastFullState();
+                return true;
+            });
+        }, InWorldGameplayHarness::taskDone, () -> {}, 5);
     }
 
     private static void addKeybindsRegression() {
@@ -24199,11 +24233,11 @@ public final class InWorldGameplayHarness {
 
         private void restore(String label) {
             add(label + "-inventory", () -> {
-                // Quests exits to the world while the suspended desktop still
-                // owns Inventory. Use the ordinary inventory key path to resume.
                 boolean world = nativeScreen() == null;
                 record(label + "-destination", "INFO", world ? "world" : "desktop");
-                if (world || windowKind("INVENTORY") == null) InventoryDesktopScreen.openOrToggleInventory(mc);
+                if (VersionInfo.MINECRAFT_VERSION.equals("1.21.1") && (label.equals("ftb-quests") || label.equals("pack-quest"))) {
+                    check(label + "-automatic-return", !world && nativeScreen() == screen() && windowKind("INVENTORY") != null);
+                } else if (world || windowKind("INVENTORY") == null) InventoryDesktopScreen.openOrToggleInventory(mc);
             }, () -> nativeScreen() == screen() && windowKind("INVENTORY") != null, () -> {
                 check(label + "-restored", direct().isEmpty() && attached().size() == 1 && original.equals(layout(group())));
                 if (label.equals("ftb-map")) {
@@ -24335,6 +24369,12 @@ public final class InWorldGameplayHarness {
             add("ftb-trash-deposit", () -> clickSlot(0, left()), () -> carried() == 0
                     && currentSession().menu().getSlot(0).getItem().getCount() == 3
                     && !DesktopContainerClient.hasPendingSlotMutations(), () -> capture("ftb-trash-filled"), 7);
+            if (VersionInfo.MINECRAFT_VERSION.equals("1.21.1")) {
+                hover("ftb-trash-repeat", TRASH);
+                add("ftb-trash-repeat", () -> click(TRASH), () -> (boolean) field(activeWindow, "focused"), () ->
+                    check("ftb-trash-same-session", sessions().size() == 1 && sessions().get(0) == activeSession
+                        && currentSession().menu().getSlot(0).getItem().getCount() == 3), 10);
+            }
             add("ftb-trash-content", () -> server(() -> {
                 var stack = serverMenu().getSlot(0).getItem();
                 return stack.is(Items.POPPY) && stack.getCount() == 3
@@ -38024,6 +38064,10 @@ public final class InWorldGameplayHarness {
             add("cosmetic-toggle-on", () -> press("toggle"), () -> !(boolean) field(RENDER, "Disabled"),
                 () -> check("cosmetic-enabled", number(widget("toggle"), "state") == 0 && sessions().isEmpty()), 5);
             openPanel("cosmetic-armor");
+            if (VersionInfo.MINECRAFT_VERSION.equals("1.21.1")) {
+                add("cosmetic-repeat", () -> press("open"), () -> (boolean) field(activeWindow, "focused"), () ->
+                    check("cosmetic-same-session", sessions().size() == 1 && sessions().get(0) == activeSession), 10);
+            }
             verify("cosmetic-real-menu", () -> serverMenu().getType() == registryValue("MENU", CosmeticFixture.MENU)
                 && serverMenu().getSlot(46).getItem().isEmpty());
             inventory("cosmetic-inventory");

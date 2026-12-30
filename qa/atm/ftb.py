@@ -86,6 +86,8 @@ def evidence(version, loader):
               "ftb-trash-stored", "ftb-trash-fresh", "ftb-trash-deleted", "ftb-trash-reopen",
               "ftb-trash-again-hover", "ftb-trash-again-return", "ftb-trash-again-restored"}
     checks.update({"ftb-named-title", "ftb-named-server", "ftb-trash-directed-sent", "ftb-trash-directed-server"})
+    if version == "1.21.1":
+        checks.update({"ftb-quests-automatic-return", "ftb-trash-same-session"})
     frames.update(RANK_FRAMES)
     frames.update((*JEI_PAGES, "ftb-reward-detail"))
     checks.update(page + "-" + part for page in JEI_PAGES for part in ("recipe", "server"))
