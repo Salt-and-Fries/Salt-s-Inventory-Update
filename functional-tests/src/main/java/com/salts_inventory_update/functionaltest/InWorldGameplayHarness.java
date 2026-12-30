@@ -3712,9 +3712,11 @@ public final class InWorldGameplayHarness {
         if (separateMaximize) {
             add("native-view-link-done-tab", () -> {
                 call(screen(), "bringToFront", windowSession(activeSession.sessionId()));
-                call(screen(), "keyPressed", 299, 0, 4); // Alt+F10
+                call(screen(), "keyPressed", 299, 0, 0); // F10
                 check("native-view-keyboard-popup", "LINK".equals(String.valueOf(field(screen(), "popupFocus"))));
-                call(screen(), "keyPressed", 32, 0, 0); // Space
+                dispatchMovementKey("KEY_RETURN", "PRESS");
+                dispatchMovementKey("KEY_RETURN", "REPEAT");
+                dispatchMovementKey("KEY_RETURN", "RELEASE");
                 check("native-view-keyboard-link", (boolean)call(screen(), "isLinkModeActive"));
                 pointAtTopDropdown(75);
                 dispatchMovementKey("KEY_E","PRESS");

@@ -199,6 +199,13 @@ public final class ControlifyGameplayHarness {
         });
         button("desktop-more-left", GamepadInputs.DPAD_LEFT_BUTTON,
                 () -> check("desktop-more-link", "LINK".equals(String.valueOf(field(mc.screen, "popupFocus")))));
+        add("desktop-more-stick-left", () -> driver.stick(-1, 0), () -> true,
+                () -> check("desktop-more-wrap-once", "RESET".equals(String.valueOf(field(mc.screen, "popupFocus")))), 5);
+        add("desktop-more-stick-neutral", () -> driver.stick(0, 0), () -> true, () -> {}, 3);
+        add("desktop-more-stick-right", () -> driver.stick(1, 0), () -> true, () -> {
+            check("desktop-more-stick-link", "LINK".equals(String.valueOf(field(mc.screen, "popupFocus"))));
+            driver.stick(0, 0);
+        }, 4);
         button("desktop-more-accept", GamepadInputs.SOUTH_BUTTON,
                 () -> check("desktop-more-link-editor", !((Set<?>)field(mc.screen, "linkGroup")).isEmpty()));
         button("desktop-more-back", GamepadInputs.EAST_BUTTON,

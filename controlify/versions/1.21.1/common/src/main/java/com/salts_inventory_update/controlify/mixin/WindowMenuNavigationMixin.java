@@ -30,17 +30,21 @@ public abstract class WindowMenuNavigationMixin {
         var previous = input.stateThen();
         float threshold = WorkspacePlatform.threshold(input);
         // Read the configured inputs even when the virtual mouse owns the active binding context.
+        int key = GLFW.GLFW_KEY_UNKNOWN;
         for (var binding : java.util.List.of(ControlifyBindings.GUI_BACK, ControlifyBindings.GUI_NAVI_LEFT,
                 ControlifyBindings.GUI_NAVI_RIGHT, ControlifyBindings.GUI_NAVI_UP, ControlifyBindings.GUI_NAVI_DOWN,
-                ControlifyBindings.GUI_PRESS)) {
+                ControlifyBindings.VMOUSE_SNAP_LEFT, ControlifyBindings.VMOUSE_SNAP_RIGHT,
+                ControlifyBindings.VMOUSE_SNAP_UP, ControlifyBindings.VMOUSE_SNAP_DOWN, ControlifyBindings.GUI_PRESS)) {
             var button = binding.on(controller).boundInput();
             if (button.state(current) <= threshold || button.state(previous) > threshold) continue;
-            int key = binding == ControlifyBindings.GUI_BACK ? GLFW.GLFW_KEY_ESCAPE
-                    : binding == ControlifyBindings.GUI_PRESS ? GLFW.GLFW_KEY_ENTER
-                    : binding == ControlifyBindings.GUI_NAVI_LEFT || binding == ControlifyBindings.GUI_NAVI_UP
-                        ? GLFW.GLFW_KEY_LEFT : GLFW.GLFW_KEY_RIGHT;
-            screen.keyPressed(key, 0, 0);
-            return;
+            if (binding == ControlifyBindings.GUI_BACK) key = GLFW.GLFW_KEY_ESCAPE;
+            else if (binding == ControlifyBindings.GUI_PRESS) key = GLFW.GLFW_KEY_ENTER;
+            else if (binding == ControlifyBindings.GUI_NAVI_LEFT || binding == ControlifyBindings.GUI_NAVI_UP
+                    || binding == ControlifyBindings.VMOUSE_SNAP_LEFT || binding == ControlifyBindings.VMOUSE_SNAP_UP)
+                key = GLFW.GLFW_KEY_LEFT;
+            else key = GLFW.GLFW_KEY_RIGHT;
+            break;
         }
+        if (key != GLFW.GLFW_KEY_UNKNOWN) screen.keyPressed(key, 0, 0);
     }
 }

@@ -25,6 +25,11 @@ public final class InventoryKeyHoldController {
     }
 
     public static boolean handleGlobalKeyAction(Minecraft minecraft, int action, KeyEvent event) {
+        // Navigation may repeat, activation cannot. A held Enter that starts linking must not finish it too.
+        if (action == GLFW.GLFW_REPEAT && minecraft.screen instanceof InventoryDesktopScreen desktop
+                && (event.key() == GLFW.GLFW_KEY_F10 || desktop.ownsWindowNavigation()
+                && (event.key() == GLFW.GLFW_KEY_ENTER || event.key() == GLFW.GLFW_KEY_KP_ENTER
+                    || event.key() == GLFW.GLFW_KEY_SPACE))) return true;
         // Let the desktop offer the initial Escape to More, Link, text and modal input
         // before arming a persistent-window hold. Repeats must not dismiss the next layer.
         if (event.isEscape() && minecraft.screen instanceof InventoryDesktopScreen && !suppressEscapeUntilRelease) {
