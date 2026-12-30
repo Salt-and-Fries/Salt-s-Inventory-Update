@@ -12,10 +12,14 @@ SOURCE = ROOT / "desktop/atlas"
 REPORT = ROOT / "report"
 
 
-def check_controls(path, width, height):
+def check_controls(path, width, height, expanded_action):
     controls = json.loads(path.read_bytes())
-    kinds = {control["kind"] for control in controls}
-    if len(kinds) != len(controls) or kinds not in ({"ELLIPSIS", "CLOSE"}, {"FOCUS", "PIN", "LOCK", "LINK", "CLOSE"}):
+    kinds = [control["kind"] for control in controls]
+    expanded = ["FOCUS", "PIN", "LOCK", expanded_action, "CLOSE"]
+    rows = [["ELLIPSIS", "CLOSE"], expanded]
+    if expanded_action == "ELLIPSIS":
+        rows.append(["SORT_WINDOWS", "SORT_INVENTORY", *expanded])
+    if kinds not in rows:
         raise ValueError(f"Unexpected controls in {path.name}: {controls}")
     bounds = []
     for control in controls:
@@ -29,7 +33,7 @@ def check_controls(path, width, height):
     return len(controls)
 
 
-def read_view(row):
+def read_view(row, expanded_action):
     file = row["file"]
     label = row["label"]
     if not re.fullmatch(r"[a-z0-9_-]+", label) or file != f"{int(row['index']):02d}-{label}.png":
@@ -39,7 +43,7 @@ def read_view(row):
     if not (0 <= x < x + w <= width and 0 <= y < y + h <= height):
         raise ValueError(f"Visual bounds outside the viewport in {label}")
     path = SOURCE / file
-    controls = check_controls(path.with_suffix(".controls.json"), width, height)
+    controls = check_controls(path.with_suffix(".controls.json"), width, height, expanded_action)
     with Image.open(path, formats=["PNG"]) as image:
         if image.size != (width * 2, height * 2):
             raise ValueError(f"Unexpected GUI scale for {label}")
@@ -57,6 +61,8 @@ def read_view(row):
 
 
 def main():
+    profile = json.loads((REPORT / "sources.json").read_bytes())["profile"]
+    expanded_action = "ELLIPSIS" if profile.startswith("atlas-1.21.1-") else "LINK"
     with (SOURCE / "manifest.csv").open(encoding="utf8") as manifest:
         rows = list(csv.DictReader(manifest))
     if not rows or len({row["label"] for row in rows}) != len(rows):
@@ -67,7 +73,7 @@ def main():
         for start in range(0, len(rows), 15):
             page = start // 15 + 1
             group = rows[start:start + 15]
-            views = [read_view(row) for row in group]
+            views = [read_view(row, expanded_action) for row in group]
             width = max(368, max(view.width for view, _ in views) + 12)
             height = max(view.height for view, _ in views) + 30
             sheet = Image.new("RGB", (width * 3, height * ((len(group) + 2) // 3)), "#171e24")

@@ -452,15 +452,14 @@ public final class DesktopAtlasQa {
                 && (content.desktopManagementTitle().getString().isEmpty() || title == null || title[2] <= 0)) {
             throw new IllegalStateException("Crafting errors must retain a painted and managed title");
         }
-        if (kinds.contains("ELLIPSIS")) {
-            if (!kinds.equals(List.of("ELLIPSIS", "CLOSE")))
-                throw new IllegalStateException("Compact controls must be exactly More, Close: " + kinds);
-        } else if (!kinds.isEmpty()) {
-            var order = List.of("SORT_WINDOWS", "FOCUS", "PIN", "LOCK", "LINK", "MINIMIZE", "CLOSE");
-            if (!order.stream().filter(kinds::contains).toList().equals(kinds)
-                    || !kinds.containsAll(List.of("FOCUS", "PIN", "LOCK", "LINK", "CLOSE")))
-                throw new IllegalStateException(
-                        "Expanded controls must be the complete permitted native row: " + kinds);
+        var expanded = List.of("FOCUS", "PIN", "LOCK", "ELLIPSIS", "CLOSE");
+        if (content instanceof appeng.client.gui.implementations.DriveScreen && !kinds.equals(expanded)) {
+            throw new IllegalStateException("Drive must expose the full management row: " + kinds);
+        }
+        if (!kinds.isEmpty() && !kinds.equals(List.of("ELLIPSIS", "CLOSE"))
+                && !kinds.equals(expanded)
+                && !kinds.equals(List.of("SORT_WINDOWS", "SORT_INVENTORY", "FOCUS", "PIN", "LOCK", "ELLIPSIS", "CLOSE"))) {
+            throw new IllegalStateException("Unexpected management row: " + kinds);
         }
         for (int index = 0; index < controls.size(); index++) {
             var control = controls.get(index);
