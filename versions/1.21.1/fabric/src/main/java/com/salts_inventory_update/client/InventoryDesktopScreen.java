@@ -937,6 +937,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
     private @Nullable RecipeBrowserSearchOverlay searchOverlay;
     private final RecipeOptionPin<GuiGraphicsExtractor> recipePin = new RecipeOptionPin<>();
     private @Nullable InventoryWindow popupWindow;
+    private @Nullable WindowControl popupFocus;
     private @Nullable CreativeModeTab rememberedCreativeTab;
     private @Nullable CreativeTabLayout<CreativeModeTab> cachedCreativeTabs;
     private Set<String> linkGroup = Set.of();
@@ -1912,6 +1913,13 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
 
     @Override
     protected void updateNarrationState(net.minecraft.client.gui.narration.NarrationElementOutput output) {
+        if (this.popupWindow != null && this.popupFocus != null) {
+            output.add(net.minecraft.client.gui.narration.NarratedElementType.TITLE,
+                this.managementControlLabel(this.popupWindow, this.popupFocus));
+            output.add(net.minecraft.client.gui.narration.NarratedElementType.USAGE,
+                Component.translatable("narration.salts_inventory_update.management_control"));
+            return;
+        }
         InventoryWindow owner = this.apiModalWindow();
         if (owner == null) owner = this.apiKeyboardFocusWindow;
         if (owner == null || owner.apiDisposed || owner.persistentHidden || owner.apiDefinition == null) {
@@ -2105,6 +2113,12 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
     }
 
     private Component managementControlLabel(InventoryWindow window, WindowControl control) {
+        if (control == WindowControl.SORT_WINDOWS) {
+            String key = "tooltip.salts_inventory_update.window_control.sort_windows";
+            if (!this.sharedCarried.isEmpty()) return Component.translatable(key + ".occupied");
+            if (!this.hasTransferDestination(window)) return Component.translatable(key + ".no_destination");
+            if (this.forceSortDisplayed(window)) return Component.translatable(key + ".shift");
+        }
         if (control == WindowControl.LINK && DesktopWindowStateStore.client().grouped(this.stateWorldKey, this.linkKey(window))) {
             return Component.translatable("tooltip.salts_inventory_update.window_control.link.edit",
                 DesktopWindowStateStore.client().linkedWindowKeys(this.stateWorldKey, this.linkKey(window)).size());
@@ -3098,7 +3112,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
             this.clearRecipeBrowserViewDrag();
             this.scrollingStorageWindow = null;
             this.cancelApiPointerCapture(null);
-            this.popupWindow = null;
+            this.setControlPopup(null);
             this.clearSlotInteractionState("camera-control");
             this.lastClickedSlotKey = null;
             this.clearLastQuickMoved();
@@ -3317,7 +3331,14 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
         } else if (!this.cameraControl && !this.renderIngredientDrag(graphics, mouseX, mouseY)) {
             DragCarriedPreview carriedPreview = this.dragCarriedPreview();
             renderCarried(graphics, carriedPreview.stack(), mouseX, mouseY, this.minecraft, carriedPreview.countText());
-            if (this.popupContains(mouseX, mouseY)) this.extractWindowControlTooltip(graphics, mouseX, mouseY);
+            if (this.popupFocus != null && this.popupWindow != null) {
+                var popup = this.popupRect(this.popupWindow);
+                int index = popup == null ? -1 : popup.controls().indexOf(this.popupFocus);
+                if (index < 0) this.popupFocus = null;
+                else graphics.setTooltipForNextFrame(this.font, this.managementControlLabel(this.popupWindow, this.popupFocus),
+                    popup.x() + CONTROL_POPUP_PADDING + index * (CONTROL_SIZE + CONTROL_GAP),
+                    popup.y() + popup.height() + CONTROL_SIZE);
+            } else if (this.popupContains(mouseX, mouseY)) this.extractWindowControlTooltip(graphics, mouseX, mouseY);
             else if (overShelf && !this.recipePin.contains(mouseX, mouseY)) this.shelfTooltip(graphics, mouseX, mouseY);
             else this.extractHoveredTooltip(graphics, mouseX, mouseY);
         } else {
@@ -3438,6 +3459,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
         if (this.backgroundClick != null && !this.backgroundClick.accepts(event))
             this.backgroundClick = null;
         this.backgroundPress++;
+        this.popupFocus = null;
         SlotKey previousClickedSlotKey = this.lastClickedSlotKey;
         this.lastClickedSlotKey = null;
         if (this.cameraControl) {
@@ -3472,7 +3494,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
             return true;
         }
         if (this.popupWindow != null && (this.windowAt(event.x(), event.y()) != this.popupWindow
-                || this.titleBarControlAt(this.popupWindow, event.x(), event.y()) != WindowControl.ELLIPSIS)) this.popupWindow = null;
+                || this.titleBarControlAt(this.popupWindow, event.x(), event.y()) != WindowControl.ELLIPSIS)) this.setControlPopup(null);
         if (this.apiModalWindow() == null && this.recipePin.press(event.button(), event.x(), event.y())) return true;
         if (this.workspacePointerWindow == null && this.pressShelf(event)) return true;
         if (this.dismissApiOutsidePress(event.x(), event.y())) return true;
@@ -3540,7 +3562,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
                 this.clearJeiRecipeLayoutDrag();
                 this.clearRecipeBrowserViewDrag();
                 this.scrollingStorageWindow = null;
-                this.popupWindow = null;
+                this.setControlPopup(null);
                 this.resizeStartMouseX = (int) event.x();
                 this.resizeStartMouseY = (int) event.y();
                 this.resizeStartWidth = window.width;
@@ -3561,7 +3583,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
                 this.scrollingJeiWindow = null;
                 this.clearJeiRecipeLayoutDrag();
                 this.clearRecipeBrowserViewDrag();
-                this.popupWindow = null;
+                this.setControlPopup(null);
                 this.moveOffsetX = (int) event.x() - window.x;
                 this.moveOffsetY = (int) event.y() - window.y;
                 DesktopDebug.trace("client move start desktop={} window={}", this.desktopId, window.debugName());
@@ -3599,7 +3621,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
                 this.resizingWindow = null;
                 this.scrollingJeiWindow = null;
                 this.clearJeiRecipeLayoutDrag();
-                this.popupWindow = null;
+                this.setControlPopup(null);
                 this.updateStorageScrollFromMouse(window, event.y());
                 DesktopDebug.trace("client storage scrollbar drag start desktop={} window={} scroll={}", this.desktopId, window.debugName(), window.scrollRow);
                 return true;
@@ -3706,7 +3728,9 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
     @Override
     @SuppressWarnings({"rawtypes", "unchecked"})
     public void mouseMoved(double x, double y) {
+        this.popupFocus = null;
         this.enforceApiModal();
+        if (this.apiPointerCaptureWindow == null && this.popupContains(x, y)) return;
         InventoryWindow window = this.apiPointerCaptureWindow != null ? this.apiPointerCaptureWindow : this.windowAt(x, y);
         if (window != null && window.apiDefinition != null && !window.persistentHidden && !window.companionHidden) {
             try {
@@ -5162,18 +5186,18 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
     }
 
     private boolean hasVisibleInventoryWindow() {
-        for (InventoryWindow window : List.copyOf(this.windows)) {
-            if (window.kind == WindowKind.INVENTORY && !window.persistentHidden && !window.companionHidden) {
-                return true;
-            }
-            if (window.kind == WindowKind.CREATIVE && !window.persistentHidden && !window.companionHidden) {
-                CreativeModeTab selectedTab = this.selectedCreativeTab(window);
-                if (selectedTab != null && this.isCreativeInventoryTab(selectedTab)) {
-                    return true;
-                }
-            }
+        for (InventoryWindow window : this.windows) {
+            if (this.isVisiblePlayerInventory(window)) return true;
         }
         return false;
+    }
+
+    private boolean isVisiblePlayerInventory(InventoryWindow window) {
+        if (window.persistentHidden || window.companionHidden) return false;
+        if (window.kind == WindowKind.INVENTORY) return true;
+        if (window.kind != WindowKind.CREATIVE) return false;
+        var tab = this.selectedCreativeTab(window, false);
+        return tab != null && this.isCreativeInventoryTab(tab);
     }
 
     private static boolean isCraftingResultSlot(SlotHit hit) {
@@ -5508,11 +5532,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
         this.cancelPendingPickupAll("key-press");
         this.cancelPendingQuickMoveAll("key-press");
         this.enforceApiModal();
-        if (event.isEscape() && this.popupWindow != null) {
-            this.popupWindow = null;
-            this.clearControlPress();
-            return true;
-        }
+        if (this.popupWindow != null && this.handlePopupKey(event)) return true;
         // A grabbed cursor may still sit over a window slot; movement control selects the held slot.
         if (this.cameraControl && this.apiModalWindow() == null) {
             for (int i = 0; i < this.minecraft.options.keyHotbarSlots.length && i < HOTBAR_SLOT_COUNT; i++) {
@@ -5527,6 +5547,8 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
             return true;
         }
         if (this.apiKeyPressed(event)) return true;
+        if (event.key() == InputConstants.KEY_F10 && event.hasAltDown() && !this.cameraControl
+                && !this.isTextInputActive() && this.openKeyboardPopup()) return true;
         InventoryWindow modal = this.apiModalWindow();
         if (modal != null) {
             if (event.isEscape() && this.apiOptions(modal).closable()) this.closeWindow(modal, "modal-escape", false, true);
@@ -7587,16 +7609,34 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
         DesktopContainerClient.sortInventory(id);
     }
 
+    private boolean isTransferStorage(InventoryWindow candidate) {
+        if (candidate.kind != WindowKind.CONTAINER || candidate.session == null
+                || candidate.persistentHidden || candidate.companionHidden || !this.sessions.contains(candidate.session)) return false;
+        var menu = candidate.containerMenu();
+        return menu != null && DesktopSortSlots.isStorage(menu);
+    }
+
+    private boolean hasTransferDestination(InventoryWindow source) {
+        for (InventoryWindow candidate : this.windows) {
+            if (candidate == source) continue;
+            if (this.isTransferStorage(candidate)
+                    || source.kind == WindowKind.CONTAINER && this.isVisiblePlayerInventory(candidate)) return true;
+        }
+        return false;
+    }
+
+    private boolean controlEnabled(InventoryWindow window, WindowControl control) {
+        return control != WindowControl.SORT_WINDOWS
+            || this.sharedCarried.isEmpty() && this.hasTransferDestination(window);
+    }
+
     private boolean sortIntoOpenWindows(InventoryWindow source, boolean force) {
         if (!this.canSortWindow(source) || !this.sharedCarried.isEmpty()) return false;
         int sourceId = source.kind == WindowKind.INVENTORY || source.kind == WindowKind.CREATIVE
             ? DesktopPackets.PLAYER_MENU_SESSION : source.session.sessionId();
         List<Integer> destinations = new ArrayList<>();
         for (InventoryWindow window : List.copyOf(this.windows)) {
-            if (window == source || window.kind != WindowKind.CONTAINER || window.session == null
-                || !this.sessions.contains(window.session) || window.persistentHidden || window.companionHidden) continue;
-            AbstractContainerMenu menu = window.containerMenu();
-            if (menu != null && DesktopSortSlots.isStorage(menu))
+            if (window != source && this.isTransferStorage(window))
                 destinations.add(window.session.sessionId());
         }
         // Session IDs are assigned on opening, independently of window stacking/focus order.
@@ -7604,6 +7644,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
         // Open storage with matching contents keeps priority over the player inventory.
         boolean includeInventory = sourceId != DesktopPackets.PLAYER_MENU_SESSION && this.hasVisibleInventoryWindow();
         if (includeInventory) destinations.add(DesktopPackets.PLAYER_MENU_SESSION);
+        if (destinations.isEmpty()) return false;
         InventoryWindow focused = this.focusedWindow();
         int focusedId = focused != null && focused.session != null ? focused.session.sessionId()
             : includeInventory && focused != null && (focused.kind == WindowKind.INVENTORY || focused.kind == WindowKind.CREATIVE)
@@ -7615,6 +7656,67 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
         if (this.apiControlAllowed(window, WindowControl.ELLIPSIS)) return FULL_TITLE_CONTROLS;
         // Integrations which opt out of More keep their direct Link control.
         return List.of(WindowControl.FOCUS, WindowControl.PIN, WindowControl.LOCK, WindowControl.LINK, WindowControl.CLOSE);
+    }
+
+    private void setControlPopup(@Nullable InventoryWindow owner) {
+        this.popupWindow = owner;
+        this.popupFocus = null;
+        this.clearControlTooltipHover();
+    }
+
+    private boolean openKeyboardPopup() {
+        var modal = this.apiModalWindow();
+        for (int i = this.windows.size() - 1; i >= 0; i--) {
+            var window = this.windows.get(i);
+            if (window.apiDisposed || window.persistentHidden || window.companionHidden
+                    || (modal != null && modal != window) || this.isCompanion(window)) continue;
+            if (!this.apiControlAllowed(window, WindowControl.ELLIPSIS)) return false;
+            var controls = this.popupControls(window);
+            if (controls.isEmpty()) return false;
+            this.setControlPopup(window);
+            this.movePopupFocus(controls, 1);
+            return true;
+        }
+        return false;
+    }
+
+    private void movePopupFocus(List<WindowControl> controls, int direction) {
+        int index = this.popupFocus == null ? -1 : controls.indexOf(this.popupFocus);
+        if (index < 0 && direction < 0) index = 0;
+        for (int i = 0; i < controls.size(); i++) {
+            index = Math.floorMod(index + direction, controls.size());
+            WindowControl action = controls.get(index);
+            if (this.controlEnabled(this.popupWindow, action)) {
+                this.popupFocus = action;
+                return;
+            }
+        }
+        this.popupFocus = null;
+    }
+
+    private boolean handlePopupKey(KeyEvent event) {
+        var owner = this.popupWindow;
+        if (event.isEscape() || event.key() == InputConstants.KEY_F10 && event.hasAltDown()) {
+            this.setControlPopup(null);
+            this.clearControlPress();
+            return true;
+        }
+        int direction = switch (event.key()) {
+            case GLFW.GLFW_KEY_LEFT, GLFW.GLFW_KEY_UP -> -1;
+            case GLFW.GLFW_KEY_RIGHT, GLFW.GLFW_KEY_DOWN -> 1;
+            case GLFW.GLFW_KEY_TAB -> event.hasShiftDown() ? -1 : 1;
+            default -> 0;
+        };
+        if (direction == 0 && event.key() != GLFW.GLFW_KEY_ENTER && event.key() != GLFW.GLFW_KEY_KP_ENTER
+                && event.key() != GLFW.GLFW_KEY_SPACE) return false;
+        if (this.pressedControl != null || this.apiPointerCaptureWindow != null) return true;
+        var controls = this.popupControls(owner);
+        if (direction != 0 || this.popupFocus == null || !controls.contains(this.popupFocus)) {
+            this.movePopupFocus(controls, direction == 0 ? 1 : direction);
+        } else {
+            this.activateControl(owner, this.popupFocus, true, event.hasShiftDown());
+        }
+        return true;
     }
 
     private List<WindowControl> popupControls(InventoryWindow window) {
@@ -8465,7 +8567,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
     private void clearPopupStateFor(InventoryWindow window) {
         this.cancelIngredientDrag();
         if (this.popupWindow == window) {
-            this.popupWindow = null;
+            this.setControlPopup(null);
         }
         if (this.editingAnvilWindow == window) {
             this.editingAnvilWindow = null;
@@ -8591,7 +8693,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
         return this.minecraft == null ? Minecraft.getInstance() : this.minecraft;
     }
 
-    private boolean isLinkModeActive() {
+    boolean isLinkModeActive() {
         return !this.linkGroup.isEmpty();
     }
 
@@ -8625,14 +8727,17 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
     private void beginLinkMode(InventoryWindow window) {
         String key = this.linkKey(window);
         if (key == null || this.stateWorldKey == null) return;
+        DesktopTopTab.reset();
+        InventoryKeyHoldController.tabClosed();
         this.clearLinkInteractionState();
-        this.popupWindow = null;
+        this.setControlPopup(null);
         Set<String> members = DesktopWindowStateStore.client().linkedWindowKeys(this.stateWorldKey, key);
         this.linkGroup = members.isEmpty() ? Set.of(key) : members;
     }
 
-    private void exitLinkMode(String reason) {
+    void exitLinkMode(String reason) {
         if (this.linkGroup.isEmpty()) return;
+        DesktopTopTab.reset();
         DesktopDebug.trace("client link mode end desktop={} reason={}", this.desktopId, reason);
         this.linkGroup = Set.of();
     }
@@ -9066,7 +9171,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
         this.exitLinkMode(reason);
         this.movingWindow = null;
         this.resizingWindow = null;
-        this.popupWindow = null;
+        this.setControlPopup(null);
         this.editingAnvilWindow = null;
         this.editingCreativeSearchWindow = null;
         this.shelves.resetPointer();
@@ -9123,6 +9228,11 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
     }
 
     private void pressControl(InventoryWindow window, WindowControl control, boolean popup) {
+        if (!this.controlEnabled(window, control)) {
+            this.clearControlPress();
+            this.popupPointerButtons.add(GLFW.GLFW_MOUSE_BUTTON_LEFT);
+            return;
+        }
         this.pressedControlWindow = window;
         this.pressedControl = control;
         this.pressedControlInPopup = popup;
@@ -9160,7 +9270,8 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
     }
 
     private void activateControl(InventoryWindow window, WindowControl control, boolean fromPopup, boolean force) {
-        if (!this.apiControlAllowed(window, control) || window.apiDisposed || !this.windows.contains(window)
+        if (!this.apiControlAllowed(window, control) || !this.controlEnabled(window, control)
+            || window.apiDisposed || window.persistentHidden || window.companionHidden || !this.windows.contains(window)
             || (this.apiModalWindow() != null && this.apiModalWindow() != window)) return;
         if (window.apiSurface.mode() == DesktopSurfaceMode.MOD_OWNED && control == WindowControl.PIN) {
             this.requestApiWindowAction(window, window.pinMode == PinMode.UNPINNED ? DesktopWindowAction.PIN : DesktopWindowAction.UNPIN);
@@ -9173,7 +9284,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
             case CLOSE -> this.closeWindow(window, "control-close", false, true);
             case MAXIMIZE -> this.maximize(window);
             case RESET -> {
-                this.popupWindow = null;
+                this.setControlPopup(null);
                 window.allowRecipePlacement = false;
                 this.resetWindowGeometry(window);
                 this.saveWindowState(window);
@@ -9181,7 +9292,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
             case FOCUS -> {
                 this.setFocusedWindow(window.focused ? null : window);
                 if (!fromPopup && this.popupWindow == window) {
-                    this.popupWindow = null;
+                    this.setControlPopup(null);
                 }
             }
             case PIN -> {
@@ -9191,7 +9302,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
                     this.saveWindowState(window);
                 }
                 if (!fromPopup && this.popupWindow == window) {
-                    this.popupWindow = null;
+                    this.setControlPopup(null);
                 }
             }
             case LOCK -> {
@@ -9202,7 +9313,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
                     this.resizingWindow = null;
                 }
                 if (!fromPopup && this.popupWindow == window) {
-                    this.popupWindow = null;
+                    this.setControlPopup(null);
                 }
                 this.saveWindowState(window);
             }
@@ -9210,7 +9321,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
                 if (this.isLinkModeActive()) this.toggleGroupMember(window);
                 else this.beginLinkMode(window);
             }
-            case ELLIPSIS -> this.popupWindow = this.popupWindow == window || this.popupControls(window).isEmpty() ? null : window;
+            case ELLIPSIS -> this.setControlPopup(this.popupWindow == window || this.popupControls(window).isEmpty() ? null : window);
         }
     }
 
@@ -9499,7 +9610,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
         if (this.windows.remove(root)) this.windows.add(root);
         if (child != null && this.windows.remove(child)) this.windows.add(child);
         if (this.popupWindow != null && this.popupWindow != window) {
-            this.popupWindow = null;
+            this.setControlPopup(null);
         }
     }
 
@@ -10519,12 +10630,15 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
         List<DesktopControlState> controls = new ArrayList<>();
         boolean active = this.windowAt(mouseX, mouseY) == window;
         InventoryWindow modal = this.apiModalWindow();
+        ControlRect disabledTransfer = null;
         for (ControlRect rect : layout.controls()) {
-            boolean hovered = active && rect.contains(mouseX, mouseY);
+            boolean enabled = this.controlEnabled(window, rect.control());
+            if (!enabled) disabledTransfer = rect;
+            boolean hovered = enabled && active && rect.contains(mouseX, mouseY);
             controls.add(new DesktopControlState(DesktopWindowControl.valueOf(rect.control().name()),
                 new DesktopWindowBounds(rect.x(), rect.y(), rect.width(), rect.height()), hovered,
                 hovered && this.pressedControlWindow == window && this.pressedControl == rect.control(),
-                modal == null || modal == window, this.isControlActive(window, rect.control())));
+                enabled && (modal == null || modal == window), enabled && this.isControlActive(window, rect.control())));
         }
         if (this.canResizeWindow(window) && window.apiChrome.resizeGripSize() > 0) {
             int size = window.apiChrome.resizeGripSize();
@@ -10535,6 +10649,8 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
         }
         try {
             window.apiDecoration.render(this.apiContext(window, graphics, mouseX, mouseY), List.copyOf(controls));
+            if (disabledTransfer != null) muteTransferButton(graphics, disabledTransfer.x(), disabledTransfer.y(),
+                disabledTransfer.width(), disabledTransfer.height());
         } catch (RuntimeException failure) {
             com.salts_inventory_update.api.integration.DesktopDiagnostics.report(
                 com.salts_inventory_update.api.integration.DesktopDiagnostics.Level.ERROR,
@@ -10549,12 +10665,22 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
     }
 
     private void renderControlButton(GuiGraphicsExtractor graphics, InventoryWindow window, WindowControl control, int x, int y, int mouseX, int mouseY) {
+        if (!this.controlEnabled(window, control)) {
+            blitWindowControl(graphics, x, y, control.column, 0, CONTROL_SIZE, CONTROL_SIZE);
+            muteTransferButton(graphics, x, y, CONTROL_SIZE, CONTROL_SIZE);
+            return;
+        }
         boolean hovered = contains(mouseX, mouseY, x, y, CONTROL_SIZE, CONTROL_SIZE);
         boolean pressed = this.pressedControlWindow == window && this.pressedControl == control && hovered;
         boolean toggled = this.isControlActive(window, control);
         int row = pressed || toggled && (control == WindowControl.FOCUS || control == WindowControl.LINK
             || control == WindowControl.ELLIPSIS) ? 2 : hovered ? 1 : 0;
         blitWindowControl(graphics, x, y, controlTextureColumn(window, control), row, CONTROL_SIZE, CONTROL_SIZE);
+    }
+
+    // Fade the idle glyph toward neutral grey, preserving the pack's artwork and its bevel.
+    private static void muteTransferButton(GuiGraphicsExtractor graphics, int x, int y, int width, int height) {
+        graphics.fill(x + 1, y + 1, x + width - 1, y + height - 1, 0x88999999);
     }
 
     // Keep these low-resolution glyphs distinct from panel artwork for GUI shader exclusions.
@@ -11545,13 +11671,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
 
         renderNineSlice(graphics, WINDOW_TEXTURE, popupRect.x(), popupRect.y(), popupRect.width(), popupRect.height());
         for (ControlRect rect : this.popupControlRects(window, popupRect)) {
-            boolean hover = rect.contains(mouseX, mouseY);
-            if (MORE_CONTROLS.contains(rect.control())) {
-                if (hover) graphics.fill(rect.x(), rect.y() - 1, rect.x() + rect.width(), rect.y() + CONTROL_SIZE + 1, 0x24000000);
-                int textX = rect.x() + CONTROL_SIZE + CONTROL_GAP;
-                graphics.text(this.font, this.truncatedTitle(this.managementControlLabel(window, rect.control()).getString(),
-                    Math.max(1, rect.width() - CONTROL_SIZE - CONTROL_GAP)), textX, rect.y() + 2, 0xFF303030, false);
-            }
+            boolean hover = this.popupFocus == null ? rect.contains(mouseX, mouseY) : this.popupFocus == rect.control();
             this.renderControlButton(graphics, window, rect.control(), rect.x(), rect.y(), hover ? rect.x() : -1, hover ? rect.y() : -1);
         }
     }
@@ -11608,18 +11728,8 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
         }
         List<WindowControl> controls = this.popupControls(window, layout == null || layout.compact());
         if (controls.isEmpty()) return null;
-        int pitch = CONTROL_SIZE + CONTROL_GAP;
-        int primary = 0, labels = 0, contentWidth = 0;
-        for (WindowControl action : controls) {
-            if (MORE_CONTROLS.contains(action)) {
-                labels++;
-                // API surfaces can request management before Screen.init installs the font.
-                int labelWidth = this.font == null ? 0 : this.font.width(this.managementControlLabel(window, action));
-                contentWidth = Math.max(contentWidth, pitch + labelWidth);
-            } else primary++;
-        }
-        int width = Math.min(this.desktopWidth(), CONTROL_POPUP_PADDING * 2 + Math.max(primary * pitch - CONTROL_GAP, contentWidth));
-        int height = CONTROL_POPUP_PADDING * 2 + (labels + (primary == 0 ? 0 : 1)) * pitch - CONTROL_GAP;
+        int width = CONTROL_POPUP_PADDING * 2 + controls.size() * (CONTROL_SIZE + CONTROL_GAP) - CONTROL_GAP;
+        int height = CONTROL_POPUP_PADDING * 2 + CONTROL_SIZE;
         int anchorRight = ellipsis == null ? window.x + window.width : ellipsis.x() + ellipsis.width();
         int anchorBottom = ellipsis == null ? window.y + Math.min(window.height, CONTROL_SIZE)
             : ellipsis.y() + ellipsis.height();
@@ -11637,19 +11747,9 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
         int x = popupRect.x() + CONTROL_POPUP_PADDING;
         int y = popupRect.y() + CONTROL_POPUP_PADDING;
         for (WindowControl control : popupRect.controls()) {
-            if (MORE_CONTROLS.contains(control)) {
-                if (x != popupRect.x() + CONTROL_POPUP_PADDING) {
-                    x = popupRect.x() + CONTROL_POPUP_PADDING;
-                    y += CONTROL_SIZE + CONTROL_GAP;
-                }
-                rects.add(new ControlRect(control, x, y, popupRect.width() - 2 * CONTROL_POPUP_PADDING, CONTROL_SIZE));
-                y += CONTROL_SIZE + CONTROL_GAP;
-            } else {
-                rects.add(new ControlRect(control, x, y, CONTROL_SIZE, CONTROL_SIZE));
-                x += CONTROL_SIZE + CONTROL_GAP;
-            }
+            rects.add(new ControlRect(control, x, y, CONTROL_SIZE, CONTROL_SIZE));
+            x += CONTROL_SIZE + CONTROL_GAP;
         }
-
         return List.copyOf(rects);
     }
 
@@ -11660,11 +11760,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
             case FOCUS -> window.focused;
 
             case ELLIPSIS -> this.popupWindow == window;
-            case LINK -> {
-                String key = this.linkKey(window);
-                yield key != null && (this.isLinkModeActive() ? this.linkGroup.contains(key)
-                    : DesktopWindowStateStore.client().grouped(this.stateWorldKey, key));
-            }
+            case LINK -> this.isLinkModeActive() && this.linkKey(window) != null && this.linkGroup.contains(this.linkKey(window));
             case PIN -> window.pinMode != PinMode.UNPINNED;
             case LOCK -> window.locked;
             case CLOSE, MAXIMIZE, RESET -> false;
@@ -12788,7 +12884,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
         var ui = this.shelves;
         ui.editing = false;
         if (this.apiModalWindow() != null || !ui.covers(x, y)) return false;
-        this.popupWindow = null;
+        this.setControlPopup(null);
         this.recipePin.clear();
         ui.pressed = event.button();
         if (!this.sharedCarried.isEmpty() || this.isLinkModeActive()) return true;
@@ -14443,7 +14539,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
                 this.movingWindow = null;
                 this.resizingWindow = null;
                 this.clearJeiRecipeLayoutDrag();
-                this.popupWindow = null;
+                this.setControlPopup(null);
                 this.updateJeiScrollFromMouse(window, event.y());
                 DesktopDebug.trace("client JEI recipe scrollbar drag start desktop={} window={} scroll={}", this.desktopId, window.debugName(), window.jeiRecipePage);
                 return true;
@@ -18918,14 +19014,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
             return false;
         }
         if (System.currentTimeMillis() - this.hoveredControlTooltipStartedMs >= CONTROL_TOOLTIP_DELAY_MS) {
-            if (hit.control() == WindowControl.SORT_WINDOWS) {
-                Component tooltip = this.forceSortDisplayed(hit.window())
-                    ? Component.translatable("tooltip.salts_inventory_update.window_control.sort_windows.shift")
-                    : hit.control().tooltip();
-                graphics.setTooltipForNextFrame(this.font, tooltip, mouseX, mouseY);
-            } else {
-                graphics.setTooltipForNextFrame(this.font, this.managementControlLabel(hit.window(), hit.control()), mouseX, mouseY);
-            }
+            graphics.setTooltipForNextFrame(this.font, this.managementControlLabel(hit.window(), hit.control()), mouseX, mouseY);
         }
         return true;
     }

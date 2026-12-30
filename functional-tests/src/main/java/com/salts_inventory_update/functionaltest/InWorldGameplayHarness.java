@@ -2880,6 +2880,17 @@ public final class InWorldGameplayHarness {
             return controls.stream().map(r -> call(r, "control").toString()).toList();
         }
 
+        private static void checkIconRow(String label, Object popup, List<?> controls) {
+            int x = number(popup, "x") + 4, y = number(popup, "y") + 4;
+            boolean row = number(popup, "height") == 19 && number(popup, "width") == 5 + 14 * controls.size();
+            for (Object button : controls) {
+                row &= number(button, "width") == 11 && number(button, "height") == 11
+                        && number(button, "x") == x && number(button, "y") == y;
+                x += 14;
+            }
+            check(label + "-single-icon-row", row);
+        }
+
         // Use the three live barrels so a misrouted click or transfer is visible on the server too.
         private static void addHeaderChecks() {
             add("header-wide", () -> {
@@ -2904,15 +2915,20 @@ public final class InWorldGameplayHarness {
                 var buttons = (List<?>)call(screen(), "popupControlRects", activeWindow, popup);
                 check("header-more-actions", field(screen(), "popupWindow") == activeWindow
                         && actions(buttons).equals(List.of("LINK", "MAXIMIZE", "RESET")));
+                checkIconRow("header-more", popup, buttons);
+                var transfer = call(header().get(0), "control");
+                check("header-occupied-disabled", !(boolean)call(screen(), "controlEnabled", activeWindow, transfer)
+                        && ((net.minecraft.network.chat.Component)call(screen(), "managementControlLabel", activeWindow, transfer))
+                            .getString().contains("carried stack"));
                 clickAt(number(popup, "x") + 1, number(popup, "y") + 1);
                 Object link = buttons.get(0);
-                int x = number(link, "x") + 4, y = number(link, "y") + number(link, "height") + 1;
+                int x = number(link, "x") + number(link, "width") + 1, y = number(link, "y") + 4;
                 clickAt(x, y);
                 mouse("mouseClicked", x, y, right(), 0, 0);
                 mouse("mouseReleased", x, y, right(), 0, 0);
                 scroll(x, y, -1);
                 // A canceled menu press must neither start linking nor drop the carried stack.
-                y = number(link, "y") + 4;
+                x = number(link, "x") + 4;
                 mouse("mouseClicked", x, y, left(), 0, 0);
                 mouse("mouseDragged", slot[0], slot[1], left(), slot[0] - x, slot[1] - y);
                 mouse("mouseReleased", slot[0], slot[1], left(), 0, 0);
@@ -2959,8 +2975,17 @@ public final class InWorldGameplayHarness {
             }, 4);
             add("header-compact", LinkedStorageProbe::lockResizedWindow, () -> true, () -> {
                 capture("header-compact-more");
+                Object popup = call(screen(), "popupRect", activeWindow);
+                var buttons = (List<?>)call(screen(), "popupControlRects", activeWindow, popup);
+                checkIconRow("header-compact", popup, buttons);
+                check("header-compact-order", actions(buttons).equals(List.of(
+                        "SORT_WINDOWS", "SORT_INVENTORY", "FOCUS", "PIN", "LOCK", "LINK", "MAXIMIZE", "RESET")));
+                call(screen(), "keyPressed", 262, 0, 0); // Right
+                check("header-first-control", "SORT_WINDOWS".equals(String.valueOf(field(screen(), "popupFocus"))));
+                call(screen(), "keyPressed", 258, 0, 1); // Shift+Tab
+                check("header-wrap-controls", "RESET".equals(String.valueOf(field(screen(), "popupFocus"))));
                 Object size = call(screen(), "defaultWindowSize", activeWindow);
-                clickControl("RESET");
+                call(screen(), "keyPressed", 257, 0, 0); // Enter
                 check("header-reset-geometry-only", number(activeWindow, "width") == number(size, "width")
                         && number(activeWindow, "height") == number(size, "height") && number(activeWindow, "scrollRow") == 0
                         && (boolean)field(activeWindow, "locked") && field(activeWindow, "pinMode").toString().equals("PINNED")
@@ -3629,6 +3654,15 @@ public final class InWorldGameplayHarness {
             c.hasSeenInstructionsWindow=true;c.persistentWindows=true;c.eHoldCloseAllSeconds=4.0;c.showTopDropdown=true;
         }),()->true,()->{},2);
         BlockScenarios.addContainer("chest","minecraft:chest",0);
+        if (separateMaximize) add("native-view-no-destination", () -> {
+            var chest = windowSession(activeSession.sessionId());
+            var transfer = enumValue("com.salts_inventory_update.client.WindowControl", "SORT_WINDOWS");
+            check("native-view-transfer-disabled", !(boolean)call(screen(), "controlEnabled", chest, transfer)
+                    && ((net.minecraft.network.chat.Component)call(screen(), "managementControlLabel", chest, transfer))
+                        .getString().contains("Open another storage"));
+            clickControl("SORT_WINDOWS");
+            check("native-view-disabled-no-action", !DesktopContainerClient.hasPendingSlotMutations());
+        }, () -> true, () -> capture("native-view-disabled-transfer"), 4);
         if (separateMaximize) add("native-view-close-all-growth", () -> pointAtTopDropdown(1),
                 () -> topDropdownRevealed(tab), () -> {
             pointAtTopDropdown(16);
@@ -3675,6 +3709,36 @@ public final class InWorldGameplayHarness {
                         && !(boolean)call(hold, "isHolding") && nativeWorkspaceRetained());
             }
         }, () -> nativeScreen() == screen(), () -> {}, 2);
+        if (separateMaximize) {
+            add("native-view-link-done-tab", () -> {
+                call(screen(), "bringToFront", windowSession(activeSession.sessionId()));
+                call(screen(), "keyPressed", 299, 0, 4); // Alt+F10
+                check("native-view-keyboard-popup", "LINK".equals(String.valueOf(field(screen(), "popupFocus"))));
+                call(screen(), "keyPressed", 32, 0, 0); // Space
+                check("native-view-keyboard-link", (boolean)call(screen(), "isLinkModeActive"));
+                pointAtTopDropdown(75);
+                dispatchMovementKey("KEY_E","PRESS");
+                check("native-view-link-no-hold", !(boolean)call(hold, "isHolding"));
+                dispatchMovementKey("KEY_E","RELEASE");
+            }, () -> (Boolean)call(tab, "covers", mc, mc.getWindow().getGuiScaledWidth()/2D, 31D), () -> {
+                check("native-view-done-label", call(tab, "currentAction", mc).toString().equals("DONE"));
+                capture("native-view-link-done");
+                pointAtTopDropdown(16);
+                spatialMouseButton(left(), "PRESS");
+                spatialMouseButton(left(), "RELEASE");
+                check("native-view-done-no-close", !(boolean)call(screen(), "isLinkModeActive")
+                        && !(boolean)call(tab, "available", mc) && nativeWorkspaceRetained());
+            }, 4);
+            add("native-view-cancel-done", () -> clickControl("LINK"), () -> topDropdownRevealed(tab), () -> {
+                pointAtTopDropdown(16);
+                spatialMouseButton(left(), "PRESS");
+                dispatchMovementKey("KEY_ESCAPE", "PRESS");
+                dispatchMovementKey("KEY_ESCAPE", "RELEASE");
+                spatialMouseButton(left(), "RELEASE");
+                check("native-view-done-release-safe", !(boolean)call(screen(), "isLinkModeActive")
+                        && nativeWorkspaceRetained() && ((Set<?>)field(tab, "capturedButtons")).isEmpty());
+            }, 4);
+        }
         add("native-view-maximize-affordance",()->{
                 if (separateMaximize) clickControl("ELLIPSIS");
                 setNativeViewShift(true);
