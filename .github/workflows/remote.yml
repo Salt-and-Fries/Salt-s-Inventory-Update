@@ -163,8 +163,14 @@ jobs:
             if ! bash .github/ci/with-display.sh python qa/focused.py "--case=$case_id" --stage-dist --run; then
               # The focused runner redirects Gradle and Minecraft into per-run files.
               # Print narrow failure diagnostics only, never launch arguments or environment.
-              find build/focused-qa "$evidence" -type f -name '*.log' -exec \
-                grep -hiE 'error:|exception:|caused by:|failed|failure|not found|could not|requires version|requires .* of |incompatible|symbol:|location:|what went wrong|^> ' {} + \
+              logs=(build/focused-qa "$evidence")
+              if [[ "$case_id" == *:controller-baseline ]]; then
+                logs+=(build/controlify-release-0.1.1)
+                find build/controlify-release-0.1.1 -name verification.log -exec tail -n 24 {} + \
+                  | grep -viE 'token|password|secret|authorization|sessionid|--username|--uuid' || true
+              fi
+              find "${logs[@]}" -type f -name '*.log' -exec \
+                grep -hiE 'error:|exception:|caused by:|failed|failure|not found|could not|requires version|requires .* of |incompatible|symbol:|location:|what went wrong|^> (Could|Execution|A problem)' {} + \
                 | grep -viE 'token|password|secret|authorization|sessionid|--username|--uuid' | tail -100 || true
               exit 1
             fi

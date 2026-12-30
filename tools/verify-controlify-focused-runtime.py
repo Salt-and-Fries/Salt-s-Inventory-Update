@@ -279,6 +279,12 @@ def validate(folder, artifacts, pins=None, with_extension=True):
         f"{name}: missing actual native controller/server setup"
     if scope == "feature-parity":
         runtime.legacy_feature_parity(passed, name)
+        if game == "1.21.1":
+            compat_runtime.require(passed, {
+                "desktop-more-open", "desktop-more-maximize", "desktop-more-link",
+                "desktop-more-wrap-once", "desktop-more-stick-link",
+                "desktop-more-link-editor", "desktop-more-handoff",
+            }, name)
     elif scope == "playtest-adapters":
         required = {
             "controls-entry-visible", "native-settings-open", "LT-stays-open-after-release",
