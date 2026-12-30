@@ -22,7 +22,7 @@ import zlib
 
 ROOT = Path(__file__).resolve().parents[1]
 LEGACY = {"1.20.1", "1.21.1", "1.21.11"}
-MODERN = {"26.1.2", "26.2", "26.3"}
+MODERN = {"26.1.2", "26.2", "26.3", "26.4"}
 SALT_MODULES = {
     "core": "salts_inventory_update",
     "compatibility": "salts_inventory_compat",
@@ -50,8 +50,9 @@ def pinned_matrix():
     expected = {(game, loader) for game in LEGACY | MODERN
                 for loader in ("fabric", "forge" if game == "1.20.1" else "neoforge")}
     keys = [(target["minecraft"], target["loader"]) for target in targets]
-    assert len(keys) == len(set(keys)) == 12 and set(keys) == expected, \
-        "Pinned controller inventory must describe the exact twelve supported targets"
+    assert len(keys) == len(set(keys)), "Duplicate targets in pinned controller inventory"
+    assert set(keys) == expected, \
+        f"Pinned controller targets differ: missing {expected - set(keys)}, unexpected {set(keys) - expected}"
     return dict(zip(keys, targets))
 
 
@@ -470,7 +471,7 @@ def main():
     parser.add_argument("--report", action="append", required=True, type=Path)
     parser.add_argument("--artifacts", type=Path, default=ROOT / "dist")
     parser.add_argument("--summary", required=True, type=Path)
-    parser.add_argument("--require-matrix", action="store_true", help="Require supplied focused reports to cover all twelve targets")
+    parser.add_argument("--require-matrix", action="store_true", help="Require supplied focused reports to cover all supported targets")
     parser.add_argument("--without-extension", action="store_true", help="Require a Core + Controlify profile with Compatibility absent")
     args = parser.parse_args()
     pins = pinned_matrix()
@@ -481,7 +482,7 @@ def main():
     assert all(count == 1 for count in Counter(identities).values()), "Duplicate target/scope evidence"
     if args.require_matrix:
         assert {(row["minecraft"], row["loader"]) for row in rows} == set(pins), \
-            "Focused evidence does not cover all twelve supported targets"
+            "Focused evidence does not cover all supported targets"
     args.summary.parent.mkdir(parents=True, exist_ok=True)
     args.summary.write_text(json.dumps({"schema_version": 1, "status": "passed", "targets": rows}, indent=2) + "\n", encoding="utf-8")
 
