@@ -43531,19 +43531,23 @@ public final class InWorldGameplayHarness {
     }
 
     private static void recipeTransferButton(String checkName, boolean maximum) {
+        recipeTransferButton(checkName, maximum, currentSession().menu());
+    }
+
+    private static void recipeTransferButton(String checkName, boolean maximum, AbstractContainerMenu target) {
         Object window=windowKind("JEI");
         Object category=call(screen(),"selectedRecipeBrowserCategory",window);
         var access=com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserBridge.access();
         for(Object placement:(List<?>)call(screen(),"visibleJeiRecipePlacements",window,category)) {
             var recipe=(com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserRecipe)call(placement,"recipe");
-            var plan=access.recipeTransferPlan(recipe,currentSession().menu());
+            var plan=access.recipeTransferPlan(recipe,target);
             if(plan==null)continue;
             Object rect=call(placement, "sideButton", 0);
             double x=((Number)call(rect,"x")).doubleValue()+((Number)call(rect,"width")).doubleValue()/2;
             double y=((Number)call(rect,"y")).doubleValue()+((Number)call(rect,"height")).doubleValue()/2;
             Object hit=recipeTransferHit(window, x, y);
             if(hit==null || !Boolean.TRUE.equals(call(call(hit,"availability"),"craftable")))continue;
-            check(checkName, !plan.requirements().isEmpty() && call(call(hit, "target"), "menu") == currentSession().menu());
+            check(checkName, !plan.requirements().isEmpty() && call(call(hit, "target"), "menu") == target);
             if (maximum) HostedInput.shiftClick(screen(), VersionInfo.MINECRAFT_VERSION, x, y);
             else clickAt(x, y);
             return;
@@ -43619,15 +43623,8 @@ public final class InWorldGameplayHarness {
         }), () -> taskDone() && sessions().stream().anyMatch(s -> s.menu() instanceof net.minecraft.world.inventory.ChestMenu
                 && s.menu().getSlot(0).getItem().getCount() == 14) && mc.player.getInventory().getItem(0).getCount() == 2,
                 () -> check("recipe-transfer-two-open-menus", currentSession().menu() instanceof net.minecraft.world.inventory.CraftingMenu), 10);
-        add("recipe-transfer-mixed-browser", () -> {
-            InventoryDesktopScreen.openOrToggleJei(mc);
-            var access = com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserBridge.access();
-            Object window = call(screen(), "showJeiWindowForLookup");
-            call(screen(), "enterJeiRecipeView", window, access.entryForItemStack(new ItemStack(Items.CRAFTING_TABLE)),
-                    com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserMode.RECIPES);
-            if (shelfVisible()) clickBox(field(indexShelf(), "handle"));
-            moveQaWindow(window, Math.max(8, number(screen(), "width") - number(window, "width") - 8), 20);
-        }, () -> windowKind("JEI") != null, () -> {}, 8);
+        add("recipe-transfer-mixed-browser", InWorldGameplayHarness::showTableRecipe,
+            () -> windowKind("JEI") != null, () -> {}, 8);
         for (int batches : List.of(1, 2, 4)) {
             String name = "recipe-transfer-" + (batches == 1 ? "mixed" : batches == 2 ? "repeat" : "maximum");
             add(name, () -> recipeTransferButton(name + "-button", batches == 4),
@@ -43654,6 +43651,45 @@ public final class InWorldGameplayHarness {
                     addFirst(name + "-authority", () -> {}, state::isDone, () -> check(name + "-conservation", state.join()), 4);
                 }, 10);
         }
+        add("recipe-transfer-leave-table", InWorldGameplayHarness::closeWindows, () -> sessions().isEmpty(), () -> {}, 8);
+        add("recipe-transfer-character", () -> {
+            InventoryDesktopScreen.openOrToggleCharacter(mc);
+            server(() -> {
+                var player = player();
+                player.getInventory().clearContent();
+                player.getInventory().setItem(9, new ItemStack(Items.OAK_PLANKS, 4));
+                player.inventoryMenu.broadcastFullState();
+                return null;
+            });
+        }, () -> taskDone() && windowKind("CHARACTER") != null && mc.player.getInventory().getItem(9).getCount() == 4,
+            () -> moveQaWindow(windowKind("CHARACTER"), 12, 50), 8);
+        add("recipe-transfer-character-browser", InWorldGameplayHarness::showTableRecipe,
+            () -> windowKind("JEI") != null, () -> {}, 8);
+        add("recipe-transfer-character-click", () -> recipeTransferButton("recipe-transfer-2x2-button", false, mc.player.inventoryMenu),
+            () -> mc.player.inventoryMenu.getSlot(0).getItem().is(Items.CRAFTING_TABLE)
+                && DesktopContainerClient.canDispatchOptimisticMutationNow(), () -> {
+                var state = server(() -> {
+                    var menu = player().inventoryMenu;
+                    for (int i = 1; i <= 4; i++) {
+                        var stack = menu.getSlot(i).getItem();
+                        if (!stack.is(Items.OAK_PLANKS) || stack.getCount() != 1) return false;
+                    }
+                    return menu.getSlot(0).getItem().is(Items.CRAFTING_TABLE)
+                        && player().getInventory().isEmpty() && menu.getCarried().isEmpty();
+                });
+                addFirst("recipe-transfer-2x2-server", () -> {}, state::isDone,
+                    () -> check("recipe-transfer-2x2-conservation", state.join()), 4);
+            }, 10);
+    }
+
+    private static void showTableRecipe() {
+        InventoryDesktopScreen.openOrToggleJei(mc);
+        var access = com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserBridge.access();
+        Object window = call(screen(), "showJeiWindowForLookup");
+        call(screen(), "enterJeiRecipeView", window, access.entryForItemStack(new ItemStack(Items.CRAFTING_TABLE)),
+            com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserMode.RECIPES);
+        if (shelfVisible()) clickBox(field(indexShelf(), "handle"));
+        moveQaWindow(window, Math.max(8, number(screen(), "width") - number(window, "width") - 8), 20);
     }
 
     private static void moveQaWindow(Object window,int targetX,int targetY) {
