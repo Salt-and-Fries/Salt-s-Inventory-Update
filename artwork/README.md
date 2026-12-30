@@ -20,7 +20,16 @@ Controlify's editable wheel sprites and their existing PDN original are together
 artwork/shared-resources/controlify/assets/salts_inventory_controlify/textures/gui/contextual/wheel/
 ```
 
-`textures/gui/desktop_top_tab.png` contains the dropdown's normal, hovered and pressed frames, stacked vertically at 96 × 32 pixels each. Core and AE2 window controls use `textures/gui/window_controls_native_view.png`, including the Maximize sprite. The sheet has 13 columns and 3 rows of 11 × 11 pixel sprites. Edit these shared PNGs directly.
+`textures/gui/desktop_top_tab.png` contains the dropdown's normal, hovered and pressed frames, stacked vertically at 96 × 32 pixels each.
+
+For Minecraft 1.21.1, override these files under `assets/salts_inventory_update/textures/gui/` in a resource pack. Keep the original dimensions and transparency.
+
+| File | Layout |
+| --- | --- |
+| `window_controls_management.png` | 154 × 33 pixels. Each 11 × 11 cell is a button. Rows are normal, hovered and pressed. The first twelve columns follow `window_controls.png`, followed by Maximize and Reset. |
+| `window_focus_corners.png` | 32 × 8 pixels. Four 8 × 8 cells from left to right show the top left, top right, bottom left and bottom right corners. |
+
+Other Minecraft versions still use `window_controls_native_view.png` with 13 columns and 3 rows of 11 × 11 pixel sprites.
 
 The compact character window's crafting arrow has its own editable **16 × 16 pixel RGBA PNG**:
 

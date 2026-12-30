@@ -7618,10 +7618,14 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
     }
 
     private List<WindowControl> popupControls(InventoryWindow window) {
+        return this.popupControls(window, window.apiSurface.mode() == DesktopSurfaceMode.MOD_OWNED
+            || this.titleBarLayout(window).compact());
+    }
+
+    private List<WindowControl> popupControls(InventoryWindow window, boolean includePrimary) {
         if (!this.apiControlAllowed(window, WindowControl.ELLIPSIS)) return List.of();
         List<WindowControl> controls = new ArrayList<>();
-        if (window.apiSurface.mode() == DesktopSurfaceMode.MOD_OWNED || this.titleBarLayout(window).compact())
-            controls.addAll(this.sortControls(window, PRIMARY_CONTROLS));
+        if (includePrimary) controls.addAll(this.sortControls(window, PRIMARY_CONTROLS));
         controls.addAll(MORE_CONTROLS);
         controls.removeIf(control -> !this.apiControlAllowed(window, control));
         return controls;
@@ -8487,6 +8491,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
         if (this.pressedControlWindow == window) {
             this.clearControlPress();
         }
+        if (this.backgroundClick != null && this.backgroundClick.owner() == window) this.backgroundClick = null;
     }
 
     private void clearJeiRecipeLayoutDrag() {
@@ -8874,6 +8879,10 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
     }
 
     private List<InventoryWindow> closeTargets(InventoryWindow origin) {
+        return this.closeTargets(origin, false);
+    }
+
+    private List<InventoryWindow> closeTargets(InventoryWindow origin, boolean forcePermanent) {
         var targets = new ArrayList<InventoryWindow>();
         targets.add(origin);
         if (this.externallyPresented()) return targets;
@@ -8884,7 +8893,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
         boolean inventory = this.isStandaloneInventoryWindow(origin);
         if (linked.isEmpty() && !mounted && !inventory) return targets;
         for (InventoryWindow other : this.windows) {
-            if (other == origin || this.isCompanion(other) || !this.apiOptions(other).closable()) continue;
+            if (other == origin || this.isCompanion(other) || (!forcePermanent && !this.apiOptions(other).closable())) continue;
             String peer = this.linkKey(other);
             if (peer != null && linked.contains(peer)
                 || (mounted || inventory) && this.isRidingEntityWindow(other)
@@ -8897,7 +8906,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
         if (this.syncingLinkedWindows) return;
         this.syncingLinkedWindows = true;
         try {
-            for (InventoryWindow peer : this.closeTargets(origin)) {
+            for (InventoryWindow peer : this.closeTargets(origin, forcePermanent)) {
                 if (peer != origin) this.closeWindow(peer, "linked-" + reason, forcePermanent);
             }
         } finally {
@@ -8906,8 +8915,9 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
     }
 
     private boolean isStandaloneInventoryWindow(InventoryWindow window) {
-        return window.kind == (isCreativePlayer(this.minecraftInstance()) ? WindowKind.CREATIVE : WindowKind.INVENTORY)
-            && window.session == null && window.legacyMenu == null;
+        if (window.session != null || window.legacyMenu != null
+            || (window.kind != WindowKind.INVENTORY && window.kind != WindowKind.CREATIVE)) return false;
+        return window.kind == (isCreativePlayer(this.minecraftInstance()) ? WindowKind.CREATIVE : WindowKind.INVENTORY);
     }
 
     private static @Nullable WindowKind localWindowKindForKey(String key) {
@@ -11587,8 +11597,8 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
 
     private @Nullable PopupRect popupRect(InventoryWindow window) {
         // Management remains available even when the surface has no native title controls.
-        ControlRect ellipsis = window.apiSurface.mode() == DesktopSurfaceMode.SALT
-            ? this.titleBarLayout(window).controlRect(WindowControl.ELLIPSIS) : null;
+        var layout = window.apiSurface.mode() == DesktopSurfaceMode.SALT ? this.titleBarLayout(window) : null;
+        ControlRect ellipsis = layout == null ? null : layout.controlRect(WindowControl.ELLIPSIS);
         if (ellipsis == null && window.apiSurface.mode() == DesktopSurfaceMode.MOD_OWNED) {
             for (var control : window.apiSurfaceControls) {
                 if (control.control() != DesktopWindowControl.ELLIPSIS) continue;
@@ -11596,7 +11606,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
                 ellipsis = new ControlRect(WindowControl.ELLIPSIS, window.x + b.x(), window.y + b.y(), b.width(), b.height());
             }
         }
-        List<WindowControl> controls = this.popupControls(window);
+        List<WindowControl> controls = this.popupControls(window, layout == null || layout.compact());
         if (controls.isEmpty()) return null;
         int pitch = CONTROL_SIZE + CONTROL_GAP;
         int primary = 0, labels = 0, contentWidth = 0;

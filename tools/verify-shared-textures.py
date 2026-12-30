@@ -25,16 +25,20 @@ def tree(folder):
 
 
 def control_atlases():
-    # The legacy sheet is retained for compatibility decorations. Desktop controls
-    # use the separate sheet whose thirteenth column contains Maximize.
     folder = SHARED / 'core/assets/salts_inventory_update/textures/gui'
-    for name, columns in (('window_controls.png', 12), ('window_controls_native_view.png', 13)):
+    sheets = {
+        'window_controls.png': (11 * 12, 11 * 3),
+        'window_controls_native_view.png': (11 * 13, 11 * 3),
+        'window_controls_management.png': (11 * 14, 11 * 3),
+        'window_focus_corners.png': (8 * 4, 8),
+    }
+    for name, expected in sheets.items():
         path = folder / name
         with path.open('rb') as image:
             header = image.read(24)
         assert header[:16] == b'\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR', f'Invalid PNG header: {path}'
         dimensions = struct.unpack('>II', header[16:24])
-        assert dimensions == (11 * columns, 11 * 3), (path, 'Expected 11-pixel control sprites', columns, 'columns, 3 rows', dimensions)
+        assert dimensions == expected, (path, 'Expected', expected, 'found', dimensions)
 
 
 def sources():
