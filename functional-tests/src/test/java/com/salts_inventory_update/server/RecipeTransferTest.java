@@ -1,11 +1,14 @@
 package com.salts_inventory_update.server;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 
 import net.minecraft.SharedConstants;
 import net.minecraft.server.Bootstrap;
 import net.minecraft.world.SimpleContainer;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -213,7 +216,7 @@ final class RecipeTransferTest {
     void browserCombinesOpenStorageAndInventoryAndTopsUpOnRepeatedClicks() {
         Slot player = slot(dirt(1));
         Slot chest = slot(dirt(7));
-        List<Slot> sources = List.of(player, chest);
+        var sources = stored(player, chest);
         List<Slot> grid = List.of(slot(ItemStack.EMPTY), slot(ItemStack.EMPTY));
         var inputs = grid.stream().map(target -> new RecipeTransfer.Requirement(target, List.of(dirt(1)))).toList();
         for (int batches : List.of(1, 2, 4)) {
@@ -230,7 +233,7 @@ final class RecipeTransferTest {
     void browserCanRedistributeAPartialGridWithoutTemporaryStorage() {
         List<Slot> grid = List.of(slot(dirt(2)), slot(ItemStack.EMPTY));
         var inputs = grid.stream().map(target -> new RecipeTransfer.Requirement(target, List.of(dirt(1)))).toList();
-        var plan = RecipeTransfer.crafting(null, grid, inputs, List.of(), false, false);
+        var plan = RecipeTransfer.crafting(null, grid, inputs, stored(), false, false);
         assertNotNull(plan);
         assertTrue(plan.commit());
         for (Slot target : grid) assertEquals(1, target.getItem().getCount());
@@ -241,15 +244,77 @@ final class RecipeTransferTest {
         Slot grid = slot(new ItemStack(Items.SAND, 1));
         Slot storage = slot(dirt(2));
         var input = new RecipeTransfer.Requirement(grid, List.of(dirt(1)));
-        assertNull(RecipeTransfer.crafting(null, List.of(grid), List.of(input), List.of(storage), false, false));
+        assertNull(RecipeTransfer.crafting(null, List.of(grid), List.of(input), stored(storage), false, false));
         assertEquals(2, storage.getItem().getCount());
         assertSame(Items.SAND, grid.getItem().getItem());
-        var plan = RecipeTransfer.crafting(null, List.of(grid), List.of(input), List.of(storage), true, false);
+        var plan = RecipeTransfer.crafting(null, List.of(grid), List.of(input), stored(storage), true, false);
         assertNotNull(plan);
         assertTrue(plan.commit());
         assertSame(Items.DIRT, grid.getItem().getItem());
         assertEquals(2, grid.getItem().getCount());
         assertSame(Items.SAND, storage.getItem().getItem());
+    }
+
+    private static RecipeTransfer.Sources stored(Slot... slots) {
+        return new RecipeTransfer.Sources(List.of(slots), List.of(slots));
+    }
+
+    @Test
+    void browserRebalancesACompleteGridWhenItCanStageMoreBatches() {
+        for (boolean maximum : List.of(false, true)) {
+            List<Slot> grid = List.of(slot(dirt(5)), slot(dirt(1)), slot(dirt(1)), slot(dirt(1)));
+            var inputs = grid.stream().map(target -> new RecipeTransfer.Requirement(target, List.of(dirt(1)))).toList();
+            var plan = RecipeTransfer.crafting(null, grid, inputs, stored(), maximum, true);
+            assertNotNull(plan);
+            assertTrue(plan.commit());
+            for (Slot target : grid) assertEquals(2, target.getItem().getCount());
+        }
+    }
+
+    @Test
+    void browserFreesASmallerStackForDisplacedItemsWhenInventoryIsFull() {
+        Slot large = slot(dirt(2));
+        Slot small = slot(dirt(1));
+        Slot target = slot(new ItemStack(Items.SAND, 1));
+        var input = new RecipeTransfer.Requirement(target, List.of(dirt(1)));
+        var plan = RecipeTransfer.crafting(null, List.of(target), List.of(input), stored(large, small), false, false);
+        assertNotNull(plan);
+        assertTrue(plan.commit());
+        assertEquals(2, large.getItem().getCount());
+        assertSame(Items.SAND, small.getItem().getItem());
+        assertSame(Items.DIRT, target.getItem().getItem());
+        assertEquals(1, target.getItem().getCount());
+    }
+
+    @Test
+    void browserCanTakeFromMachineInputsButCannotReturnDisplacedItemsToThem() throws Exception {
+        var player = HeadlessFixtures.playerWithInventory();
+        var machine = new AbstractContainerMenu(HeadlessFixtures.menuType(), 1) {
+            final Slot fuel = addSlot(new Slot(new SimpleContainer(1), 0, 0, 0));
+            @Override public boolean stillValid(Player owner) { return true; }
+            @Override public ItemStack quickMoveStack(Player owner, int index) { return ItemStack.EMPTY; }
+        };
+        machine.fuel.set(new ItemStack(Items.COAL, 1));
+        var pool = new RecipeSourcePool(player, Set.of());
+        List<Slot> storage = new ArrayList<>();
+        pool.collectForTransfer(machine, storage);
+        assertEquals(List.of(machine.fuel), pool.slots());
+        assertTrue(storage.isEmpty());
+        Slot target = slot(new ItemStack(Items.OAK_PLANKS, 1));
+        var input = new RecipeTransfer.Requirement(target, List.of(new ItemStack(Items.COAL, 1)));
+        var full = new RecipeTransfer.Sources(pool.slots(), storage);
+        assertNull(RecipeTransfer.crafting(player, List.of(target), List.of(input), full, false, false));
+        assertSame(Items.COAL, machine.fuel.getItem().getItem());
+        assertSame(Items.OAK_PLANKS, target.getItem().getItem());
+
+        pool.collectForTransfer(player.inventoryMenu, storage);
+        var free = new RecipeTransfer.Sources(pool.slots(), storage);
+        var plan = RecipeTransfer.crafting(player, List.of(target), List.of(input), free, false, false);
+        assertNotNull(plan);
+        assertTrue(plan.commit());
+        assertTrue(machine.fuel.getItem().isEmpty());
+        assertSame(Items.COAL, target.getItem().getItem());
+        assertSame(Items.OAK_PLANKS, storage.get(0).getItem().getItem());
     }
 
     @Test

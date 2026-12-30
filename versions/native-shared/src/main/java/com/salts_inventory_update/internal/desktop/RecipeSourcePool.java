@@ -22,15 +22,26 @@ public final class RecipeSourcePool {
     }
 
     public void collect(AbstractContainerMenu menu) {
-        if (!DesktopSortSlots.manualOnly(menu)) collect(menu, false);
+        if (!DesktopSortSlots.manualOnly(menu)) collect(menu, false, null);
     }
 
     /** Grid replacement can return ingredients to unused player storage, never to empty work slots. */
     public void collectPlayerInventoryForTransfer() {
-        collect(player.inventoryMenu, true);
+        collect(player.inventoryMenu, true, null);
     }
 
-    private void collect(AbstractContainerMenu menu, boolean includeFreeStorage) {
+    /** Work slots can supply ingredients, but must never receive unrelated displaced items. */
+    public void collectForTransfer(AbstractContainerMenu menu, List<Slot> storage) {
+        if (menu == player.inventoryMenu || !DesktopSortSlots.manualOnly(menu))
+            collect(menu, menu == player.inventoryMenu, storage);
+    }
+
+    public static boolean returnStorage(Player player, AbstractContainerMenu menu, Slot slot) {
+        return slot.container == player.getInventory() || InventoryExpansion.isExtraSlot(slot)
+            || DesktopSortSlots.storageSlot(menu, slot);
+    }
+
+    private void collect(AbstractContainerMenu menu, boolean includeFreeStorage, List<Slot> storage) {
         for (int i = 0, size = DesktopMenuBindings.size(menu); i < size; i++) {
             Slot slot = DesktopMenuBindings.slot(menu, i);
             if (slot == null) continue;
@@ -39,7 +50,8 @@ public final class RecipeSourcePool {
             if (DesktopMenuBindings.isVirtualSlot(menu, slot)
                 || !ContextualRecipeSources.eligible(player, slot, includeFreeStorage)) continue;
             var key = PhysicalSlotKey.of(menu, slot);
-            if (key.owner() != null && key.index() >= 0 && !excluded.contains(key)) slots.putIfAbsent(key, slot);
+            if (key.owner() == null || key.index() < 0 || excluded.contains(key) || slots.putIfAbsent(key, slot) != null) continue;
+            if (storage != null && returnStorage(player, menu, slot)) storage.add(slot);
         }
     }
 

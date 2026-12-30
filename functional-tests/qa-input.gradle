@@ -10,7 +10,8 @@ def shiftMixin = { String mc ->
         case '1.21.11':
         case '26.1.2':
         case '26.2': return 'WindowShiftInputMixin'
-        case '26.3': return 'ModernShiftInputMixin'
+        case '26.3':
+        case '26.4': return 'ModernShiftInputMixin'
         default: throw new GradleException("Missing QA input binding for Minecraft $mc")
     }
 }

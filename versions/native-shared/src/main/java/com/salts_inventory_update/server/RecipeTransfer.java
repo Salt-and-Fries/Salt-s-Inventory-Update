@@ -1,7 +1,9 @@
 package com.salts_inventory_update.server;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -24,6 +26,8 @@ final class RecipeTransfer {
     private RecipeTransfer() {}
 
     record Requirement(Slot targetSlot, List<ItemStack> alternatives) {}
+    /** Only storage slots in the ingredient pool can receive items returned from the grid. */
+    record Sources(List<Slot> slots, List<Slot> storage) {}
 
     static final class Simulation {
         private final Map<Slot, ItemStack> originals = new LinkedHashMap<>();
@@ -171,12 +175,17 @@ final class RecipeTransfer {
 
     static @Nullable Simulation simulate(Player player, List<Slot> recipeSlots, List<Requirement> requirements,
                                          List<Slot> sourceSlots, boolean maxTransfer, int maximumCrafts) {
-        return simulate(player, recipeSlots, requirements, sourceSlots, maxTransfer, maximumCrafts, false);
+        return simulate(player, recipeSlots, requirements, new Sources(sourceSlots, sourceSlots), maxTransfer, maximumCrafts, false);
+    }
+
+    static @Nullable Simulation simulate(Player player, List<Slot> recipeSlots, List<Requirement> requirements,
+                                         Sources pool, boolean maxTransfer, int maximumCrafts) {
+        return simulate(player, recipeSlots, requirements, pool, maxTransfer, maximumCrafts, false);
     }
 
     /** A second click adds one more batch. A partial grid can itself supply the missing cells. */
     static @Nullable Simulation crafting(Player player, List<Slot> grid, List<Requirement> requirements,
-                                        List<Slot> sources, boolean maximum, boolean gridMatches) {
+                                        Sources sources, boolean maximum, boolean gridMatches) {
         int limit = DesktopProtocol.MAX_TRANSFER_CRAFTS;
         if (!maximum) {
             int present = gridMatches ? grid.stream().filter(Slot::hasItem)
@@ -184,17 +193,29 @@ final class RecipeTransfer {
             limit = Math.min(limit, present + 1);
         }
         Simulation plan = simulate(player, grid, requirements, sources, true, limit);
-        if (plan != null || gridMatches || grid.stream().noneMatch(Slot::hasItem)) return plan;
-        // Four planks in one correct cell can fill a 2x2 recipe even with a full inventory.
-        return simulate(player, grid, requirements, sources, true, limit, true);
+        int staged = batches(plan, requirements);
+        if (staged >= limit || grid.stream().noneMatch(Slot::hasItem)) return plan;
+        // Even a complete recipe can be unbalanced. Prefer leaving stacks in place on a tie.
+        Simulation balanced = simulate(player, grid, requirements, sources, true, limit, true);
+        return batches(balanced, requirements) > staged ? balanced : plan;
+    }
+
+    private static int batches(@Nullable Simulation plan, List<Requirement> requirements) {
+        if (plan == null) return 0;
+        int count = Integer.MAX_VALUE;
+        for (Requirement input : requirements) {
+            count = Math.min(count, plan.targetStacks().get(input.targetSlot()).getCount() / input.alternatives().get(0).getCount());
+        }
+        return count;
     }
 
     private static @Nullable Simulation simulate(Player player, List<Slot> recipeSlots, List<Requirement> requirements,
-                                                 List<Slot> sourceSlots, boolean maxTransfer, int maximumCrafts,
+                                                 Sources pool, boolean maxTransfer, int maximumCrafts,
                                                  boolean redistributeGrid) {
         if (maximumCrafts < 1 || maximumCrafts > DesktopProtocol.MAX_TRANSFER_CRAFTS
             || requirements.isEmpty() || requirements.size() > DesktopProtocol.MAX_TRANSFER_REQUIREMENTS) return null;
 
+        List<Slot> sourceSlots = pool.slots();
         var simulation = new Simulation(sourceSlots, recipeSlots);
         if (simulation.originals.size() != sourceSlots.size() + recipeSlots.size()) return null;
         var sources = simulation.sourceStacks();
@@ -220,6 +241,7 @@ final class RecipeTransfer {
         // Requiring empty storage up front rejects swaps and even pure grid rearrangements.
         List<ItemStack> displaced = new ArrayList<>();
         if (clearGrid) {
+            if (!sources.keySet().containsAll(pool.storage())) return null;
             for (Slot slot : recipeSlots) {
                 ItemStack stack = targets.put(slot, ItemStack.EMPTY);
                 if (!stack.isEmpty()) displaced.add(stack);
@@ -228,7 +250,16 @@ final class RecipeTransfer {
 
         List<ItemStack> available = new ArrayList<>(displaced.size() + sources.size());
         available.addAll(displaced);
-        available.addAll(sources.values());
+        if (redistributeGrid && !displaced.isEmpty()) {
+            // The ordinary pass keeps source priority. On retry, free as many return slots as
+            // possible by taking the smallest stored stacks before larger ones and work inputs.
+            var storage = new HashSet<>(pool.storage());
+            sourceSlots.stream().sorted(Comparator.comparingInt(slot ->
+                storage.contains(slot) ? sources.get(slot).getCount() : Integer.MAX_VALUE))
+                .map(sources::get).forEach(available::add);
+        } else {
+            available.addAll(sources.values());
+        }
         Map<RecipeVariant, Integer> supply = new LinkedHashMap<>();
         for (ItemStack stack : available) {
             if (stack.isEmpty()) continue;
@@ -278,7 +309,7 @@ final class RecipeTransfer {
             targets.put(slot, result);
         }
         for (ItemStack stack : displaced) {
-            if (!insert(sourceSlots, sources, stack)) return null;
+            if (!insert(pool.storage(), sources, stack)) return null;
         }
         return simulation;
     }

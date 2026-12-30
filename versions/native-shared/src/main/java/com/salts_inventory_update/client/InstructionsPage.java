@@ -63,14 +63,20 @@ record InstructionsPage(InstructionsIcon icon, String iconText, String title, Li
             InstructionsLine.control(WindowControl.ELLIPSIS, "More Controls: find buttons that do not fit on the title bar."))
     ));
     private static final InstructionsPage MORE_BUTTONS = new InstructionsPage(InstructionsIcon.MORE_BUTTONS, "More window buttons", List.of(
-        InstructionsSection.binds("Title bar or More Controls", InstructionsLine.control(WindowControl.LINK, "Link: click this, then a highlighted window, to open and close them together."), InstructionsLine.control(WindowControl.CLOSE, "Close: close this window and any linked windows. Hold the quick-move modifier to maximize a container in its original UI.")),
+        InstructionsSection.binds("Title bar or More Controls",
+            InstructionsLine.control(WindowControl.LINK, com.salts_inventory_update.VersionInfo.MINECRAFT_VERSION.equals("1.21.1")
+                ? "Edit a group from any member. Click windows to add or remove them. Shift-click another group to merge. Esc finishes."
+                : "Click Link, then a highlighted window, to open and close them together."),
+            InstructionsLine.control(WindowControl.CLOSE, "Close: close this window and any linked windows. Hold the quick-move modifier to maximize a container in its original UI.")),
         InstructionsSection.text("Top screen tab", "Hover at the top center to reveal Close All. In the original container UI, use Return or tap Inventory to restore your windows. Hold Inventory in either view to close the workspace."),
         InstructionsSection.text("Mounted storage",
             "While riding a chest boat or another inventory entity, its window and your inventory open and close together.")
     ));
     private static final InstructionsPage SORT = new InstructionsPage(InstructionsIcon.SORT, "Sort into open containers", List.of(
         InstructionsSection.binds("The sort button",
-            InstructionsLine.control(WindowControl.SORT_WINDOWS, "Click to transfer items into other open storage windows."),
+            InstructionsLine.control(WindowControl.SORT_WINDOWS, com.salts_inventory_update.VersionInfo.MINECRAFT_VERSION.equals("1.21.1")
+                ? "Transfer into open storage, including your open Inventory. Hotbar and equipment stay out."
+                : "Click to transfer items into other open storage windows."),
             InstructionsLine.control(WindowControl.SORT_INVENTORY, "Sort this inventory: merge matching stacks and group valuables, equipment, supplies and blocks. Bulk terrain goes last. Hotbar and equipment slots stay in place.")),
         InstructionsSection.text("Normal click",
             "Moves items only into storage already holding the same item type.",

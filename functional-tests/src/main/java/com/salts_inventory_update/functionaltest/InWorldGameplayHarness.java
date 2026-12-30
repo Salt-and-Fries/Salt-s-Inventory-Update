@@ -2864,6 +2864,7 @@ public final class InWorldGameplayHarness {
         }
         private static void schedule(boolean sophisticated) {
             String label = sophisticated ? "links-sophisticated" : "links-barrels";
+            int[] pinned = new int[2];
             add(label + "-setup", () -> {
                 closeWindows();
                 server(() -> {
@@ -2881,6 +2882,11 @@ public final class InWorldGameplayHarness {
                 add(label + "-open-" + index, () -> use(index), () -> peer(index) != null, () -> {}, 7);
             }
             add(label + "-group", () -> {
+                Object storage = peer(2);
+                call(screen(), "bringToFront", storage);
+                if (field(storage, "pinMode").toString().equals("UNPINNED")) clickWindowControl(storage, "PIN");
+                pinned[0] = number(storage, "x");
+                pinned[1] = number(storage, "y");
                 select(1);
                 select(0);
                 select(2);
@@ -2918,6 +2924,8 @@ public final class InWorldGameplayHarness {
             }
             add(label + "-reopen", () -> use(0), () -> peer(0) != null && peer(2) != null, () -> {
                 check(label + "-only-peers", sessions().size() == 2 && peer(1) == null);
+                check(label + "-pin", !field(peer(2), "pinMode").toString().equals("UNPINNED")
+                    && number(peer(2), "x") == pinned[0] && number(peer(2), "y") == pinned[1]);
                 if (sophisticated) check(label + "-native", field(peer(2), "apiDefinition") != null);
                 capture(label + "-restored");
             }, 9);
