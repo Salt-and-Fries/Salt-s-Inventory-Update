@@ -8842,7 +8842,13 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
                 }
             }
 
+            // Only the local membership list survives reconnect. Rebind live
+            // peers once the linked Inventory has also had a chance to open.
             int originSessionId = this.serverLinkSessionId(origin);
+            InventoryWindow peer = this.liveGroupPeer(linkedKeys, origin);
+            if (originSessionId != Integer.MIN_VALUE && peer != null) {
+                DesktopContainerClient.linkSessions(originSessionId, this.serverLinkSessionId(peer));
+            }
             if (needsServerSources && originSessionId != Integer.MIN_VALUE) {
                 DesktopDebug.log("client linked source request desktop={} origin={} reason={}", this.desktopId, originKey, reason);
                 DesktopContainerClient.openLinkedSources(originSessionId);

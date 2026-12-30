@@ -11,7 +11,7 @@ import net.minecraft.world.level.block.state.BlockState;
  */
 public interface DesktopLinkedStorage {
     /** Check publisher restrictions such as a packed block or obstructed lid. */
-    boolean desktopAccessible(net.minecraft.server.level.ServerLevel level, BlockPos pos);
+    boolean desktopAccessible(net.minecraft.server.level.ServerPlayer player, BlockPos pos);
 
     /** Return the other half of a paired chest, or the supplied position for a single block. */
     BlockPos desktopPartner(BlockState state, BlockPos pos);

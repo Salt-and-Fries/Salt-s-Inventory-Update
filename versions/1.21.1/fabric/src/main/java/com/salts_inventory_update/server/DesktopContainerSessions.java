@@ -4733,7 +4733,10 @@ public final class DesktopContainerSessions {
         Session closing = sessions.sessions.get(payload.sessionId());
         if (closing != null && closing.companion != null) return;
         DesktopDebug.log("server close request player={} session={}", player.getName().getString(), payload.sessionId());
-        if (closing != null) sessions.closeGroup(player, closing, true, payload.individualClose());
+        // The client flushes native state and sends ordinary closes for known
+        // peers before the user's individual close. Do not consume that close early.
+        if (closing != null && payload.individualClose()) sessions.closeGroup(player, closing, true, true);
+        else if (closing != null) sessions.close(player, closing.sessionId, true);
     }
 
     private static void finishWorkspace(ServerPlayer player, DesktopFinishWorkspacePayload payload) {
@@ -4784,8 +4787,13 @@ public final class DesktopContainerSessions {
         }
         if (!preauthorizesSession(
             sessions, payload.connectionNonce(), payload.originSessionId(), payload.originSessionToken(),
-            DesktopProtocol.CAP_LINK_GRAPH | DesktopProtocol.CAP_CUSTOM_WINDOWS, false
-        ) || !sessions.allowControl(player, "open-linked", 2.0D)) {
+            DesktopProtocol.CAP_LINK_GRAPH | DesktopProtocol.CAP_CUSTOM_WINDOWS, true
+        )) return;
+        if (!sessions.openRate.tryConsume(System.nanoTime())) {
+            // At most one outstanding request per authenticated live menu.
+            // Dropping the menu also drops its request, including during death.
+            Session waiting = sessions.sessions.get(payload.originSessionId());
+            if (waiting != null) waiting.pendingGroupOpen = true;
             return;
         }
         SessionAuthorization origin = authorizeSession(
@@ -4795,6 +4803,7 @@ public final class DesktopContainerSessions {
         if (origin == null) {
             return;
         }
+        if (origin.session() != null) origin.session().pendingGroupOpen = false;
 
         for (String sourceKey : sessions.links.connectedComponent(origin.linkNode(), MAX_RETAINED_SOURCES)) {
             if (origin.session() != null && !sessions.owns(origin.session())) break;
@@ -4822,7 +4831,7 @@ public final class DesktopContainerSessions {
             resolveRetainedSource(player, sourceKey, sourceIdentity, (level, pos) -> {
                 BlockState state = level.getBlockState(pos);
                 if (state.getBlock() instanceof DesktopLinkedStorage storage) {
-                    if (storage.desktopAccessible(level, pos)) {
+                    if (storage.desktopAccessible(player, pos) && expectedSourceStillLive(player, sessions, sourceKey, sourceIdentity)) {
                         var hit = new BlockHitResult(Vec3.atCenterOf(pos), net.minecraft.core.Direction.UP, pos, false);
                         withPendingUseTarget(player, sourceKey, () -> state.useWithoutItem(level, player, hit));
                     }
@@ -4833,6 +4842,14 @@ public final class DesktopContainerSessions {
                 return Boolean.TRUE;
             });
         }
+    }
+
+    private static boolean expectedSourceStillLive(ServerPlayer player, PlayerSessions sessions, String key, SourceIdentity identity) {
+        // The publisher access event can itself open a menu or replace the block.
+        SourceKey source = SourceKey.parse(key);
+        return source != null && PLAYERS.get(player) == sessions && sessions.sessionForSourceKey(key) == null
+            && source.dimension().equals(player.level().dimension().location().toString())
+            && prevalidateSourcePositions(player, player.serverLevel(), source) && identity.matches(player.serverLevel(), source);
     }
 
     private static void updateLink(ServerPlayer player, DesktopLinkPayload payload) {
@@ -4846,7 +4863,7 @@ public final class DesktopContainerSessions {
         ) || !preauthorizesSession(
             sessions, payload.connectionNonce(), payload.secondSessionId(), payload.secondSessionToken(),
             DesktopProtocol.CAP_LINK_GRAPH, false
-        ) || !sessions.allowControl(player, "link", 2.0D)) {
+        ) || !sessions.linkRate.tryConsume(System.nanoTime())) {
             return;
         }
         SessionAuthorization first = authorizeSession(
@@ -4874,7 +4891,8 @@ public final class DesktopContainerSessions {
             player, sessions, payload.connectionNonce(), payload.secondSessionId(), payload.secondSessionToken(),
             DesktopProtocol.CAP_LINK_GRAPH, false, "link-second"
         );
-        if (second != null) {
+        if (second != null && !sessions.links.connectedComponent(first.linkNode(), DesktopProtocol.MAX_LINK_NODES)
+            .contains(second.linkNode())) {
             sessions.links.link(first.linkNode(), second.linkNode());
         }
     }
@@ -4950,6 +4968,8 @@ public final class DesktopContainerSessions {
         private final LinkedHashMap<String, SourceIdentity> sourceIdentities = new LinkedHashMap<>();
         private final TokenBucket operationRateLimit = new TokenBucket(40.0D, 80.0D, System.nanoTime());
         private final TokenBucket controlRateLimit = new TokenBucket(10.0D, 20.0D, System.nanoTime());
+        private final TokenBucket openRate = new TokenBucket(5, 10, System.nanoTime());
+        private final TokenBucket linkRate = new TokenBucket(40, 4 * MAX_SESSIONS, System.nanoTime());
         private final TokenBucket modeRateLimit = new TokenBucket(1.0D, 4.0D, System.nanoTime());
         private final TokenBucket resyncRateLimit = new TokenBucket(1.0D, 2.0D, System.nanoTime());
         private final TokenBucket mutationReplayRateLimit = new TokenBucket(20.0D, 40.0D, System.nanoTime());
@@ -5155,8 +5175,12 @@ public final class DesktopContainerSessions {
 
         private boolean acceptVisibility(int id, boolean visible) {
             Session session = this.sessions.get(id);
-            return session != null && session.visibleToClient != visible
-                && (!visible || session.restoreRate.tryConsume(System.nanoTime()));
+            if (session == null) return false;
+            session.pendingRestore = false;
+            if (!visible) session.pendingGroupOpen = false;
+            if (session.visibleToClient == visible) return false;
+            session.pendingRestore = visible && !session.restoreRate.tryConsume(System.nanoTime());
+            return !session.pendingRestore;
         }
 
         private void closeGroup(ServerPlayer player, Session origin, boolean notify, boolean individual) {
@@ -5196,12 +5220,9 @@ public final class DesktopContainerSessions {
         private void rememberSourceIdentity(String sourceKey, SourceIdentity identity) {
             this.sourceIdentities.remove(sourceKey);
             while (this.sourceIdentities.size() >= DesktopProtocol.MAX_LINK_NODES) {
-                Iterator<String> iterator = this.sourceIdentities.keySet().iterator();
-                if (!iterator.hasNext()) {
-                    break;
-                }
-                iterator.next();
-                iterator.remove();
+                String unused = this.sourceIdentities.keySet().stream().filter(key -> !this.links.contains(key)).findFirst().orElse(null);
+                if (unused == null) return;
+                this.sourceIdentities.remove(unused);
             }
             this.sourceIdentities.put(sourceKey, identity);
         }
@@ -5304,6 +5325,16 @@ public final class DesktopContainerSessions {
                 endRecipeHover(player, this);
             for (Session session : List.copyOf(this.sessions.values())) {
                 if (!owns(session)) continue;
+                if (session.pendingRestore && session.restoreRate.tryConsume(System.nanoTime())) {
+                    session.pendingRestore = false;
+                    this.setVisible(player, session, true, true);
+                    if (!owns(session)) continue;
+                }
+                if (session.pendingGroupOpen && session.visibleToClient) {
+                    openLinkedSources(player, new DesktopOpenLinkedSourcesPayload(
+                        this.connectionNonce, session.sessionId, session.sessionToken));
+                    if (!owns(session)) continue;
+                }
                 boolean valid = validForAction(player, session);
                 if (!owns(session)) continue;
                 if (!valid) {
@@ -5393,6 +5424,8 @@ public final class DesktopContainerSessions {
         private final int replacesSessionId;
         private @Nullable SourceIdentity sourceIdentity;
         private final TokenBucket restoreRate = new TokenBucket(10, 20, System.nanoTime());
+        private boolean pendingGroupOpen;
+        private boolean pendingRestore;
         private @Nullable byte[] merchantSyncState;
 
         private boolean visibleToClient = true;
@@ -5988,7 +6021,7 @@ public final class DesktopContainerSessions {
             return resolveRetainedSource(player, session.sourceKey, session.sourceIdentity,
                 (level, pos) -> {
                     if (level.getBlockState(pos).getBlock() instanceof DesktopLinkedStorage storage) {
-                        return storage.desktopAccessible(level, pos) ? session.menu : null;
+                        return storage.desktopAccessible(player, pos) && session.stillValid(player) ? session.menu : null;
                     }
                     return RetainedBlockMenus.resume(player, level, pos, session.menu, true);
                 }) != null;
