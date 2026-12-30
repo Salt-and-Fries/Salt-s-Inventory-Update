@@ -19,7 +19,6 @@ final class ContextualPhysicalSourcesTest {
     private static Method add;
     private static ServerPlayer player;
     private static MenuType<TestMenu> type;
-    private static final SimpleContainer DUMMY=new SimpleContainer(1);
     @BeforeAll static void initialize() throws Exception {
         SharedConstants.tryDetectVersion();Bootstrap.bootStrap();
         player = HeadlessFixtures.uninitialized(ServerPlayer.class);
@@ -82,6 +81,7 @@ final class ContextualPhysicalSourcesTest {
         @Override public int hashCode(){return 1;}
     }
     private static final class TestMenu extends AbstractContainerMenu {
+        private static final SimpleContainer DUMMY = new SimpleContainer(1);
         final Object owner;final int physicalIndex;final boolean phantom;
         TestMenu(Object owner,int index,boolean phantom){super(type,4);this.owner=owner;physicalIndex=index;this.phantom=phantom;
             addSlot(new Slot(DUMMY,0,0,0){private final ItemStack real=new ItemStack(Items.COAL,2);@Override public ItemStack getItem(){return real;}});}
