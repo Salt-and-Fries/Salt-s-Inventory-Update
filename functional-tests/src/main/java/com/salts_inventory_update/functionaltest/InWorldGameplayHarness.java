@@ -2862,6 +2862,39 @@ public final class InWorldGameplayHarness {
             call(screen(), "bringToFront", window);
             clickWindowControl(window, "LINK");
         }
+        private static void vanillaStorage() {
+            add("links-vanilla-setup", () -> {
+                closeWindows();
+                server(() -> {
+                    player().getInventory().clearContent();
+                    player().inventoryMenu.broadcastFullState();
+                    serverLevel().setBlock(pos(0), net.minecraft.world.level.block.Blocks.ENDER_CHEST.defaultBlockState(), 3);
+                    serverLevel().setBlock(pos(1), net.minecraft.world.level.block.Blocks.BARREL.defaultBlockState(), 3);
+                    serverLevel().setBlock(pos(2), net.minecraft.world.level.block.Blocks.SHULKER_BOX.defaultBlockState(), 3);
+                    return true;
+                });
+            }, () -> taskDone() && mc.level.getBlockState(pos(2)).is(net.minecraft.world.level.block.Blocks.SHULKER_BOX), () -> {}, 8);
+            for (int i : List.of(0, 1, 2)) {
+                add("links-vanilla-open-" + i, () -> use(i), () -> peer(i) != null, () -> {}, 8);
+            }
+            add("links-vanilla-group", () -> {
+                select(1);
+                select(0);
+                select(2);
+                pressEscape();
+                use(1);
+            }, () -> sessions().isEmpty(), () -> {}, 8);
+            add("links-vanilla-reopen", () -> use(1), () -> peer(1) != null && peer(0) != null && peer(2) != null, () -> {
+                check("links-vanilla-distinct", sessions().size() == 3 && sessions().stream()
+                    .anyMatch(s -> s.menu() instanceof net.minecraft.world.inventory.ShulkerBoxMenu));
+                select(1);
+                select(0);
+                select(2);
+                pressEscape();
+                closeWindows();
+            }, 10);
+        }
+
         private static void schedule(boolean sophisticated) {
             String label = sophisticated ? "links-sophisticated" : "links-barrels";
             int[] pinned = new int[2];
@@ -2945,6 +2978,33 @@ public final class InWorldGameplayHarness {
         }
     }
 
+    private static void addRepeatedInventoryOpen() {
+        // Two distinct inventories and three fresh, identically named command providers.
+        var first = new net.minecraft.world.SimpleContainer(27);
+        var second = new net.minecraft.world.SimpleContainer(27);
+        add("anonymous-storage-open", () -> server(() -> {
+            var p = player();
+            for (var storage : List.of(first, second, first)) {
+                p.openMenu(new net.minecraft.world.SimpleMenuProvider((id, inventory, viewer) ->
+                    new net.minecraft.world.inventory.ChestMenu(net.minecraft.world.inventory.MenuType.GENERIC_9x3,
+                        id, inventory, storage, 3), net.minecraft.network.chat.Component.literal("Storage")));
+            }
+            int[] count = new int[2];
+            com.salts_inventory_update.api.server.desktop.DesktopSessions.hasOpenSessionMatching(p, menu -> {
+                if (menu instanceof net.minecraft.world.inventory.ChestMenu chest) {
+                    if (chest.getContainer() == first) count[0]++;
+                    if (chest.getContainer() == second) count[1]++;
+                }
+                return false;
+            });
+            return count[0] == 1 && count[1] == 1;
+        }), () -> taskDone() && sessions().size() == 2, () -> {
+            check("anonymous-storage-same-owner-only", Boolean.TRUE.equals(task.join())
+                && sessions().stream().allMatch(s -> s.title().getString().equals("Storage")));
+            closeWindows();
+        }, 8);
+    }
+
     private static void addWindowControlsRegression() {
         add("window-controls-configure", () -> {
             closeWindows();
@@ -2998,7 +3058,12 @@ public final class InWorldGameplayHarness {
                 add(label + "-close-open-book", InWorldGameplayHarness::closeWindows, () -> nativeScreen() == null, () -> {}, 3);
             }
         }
-        if (VersionInfo.MINECRAFT_VERSION.equals("1.21.1")) LinkedStorageProbe.schedule(false);
+        if (VersionInfo.MINECRAFT_VERSION.equals("1.21.1")) {
+            addRepeatedInventoryOpen();
+            LinkedStorageProbe.vanillaStorage();
+            LinkedStorageProbe.schedule(false);
+            addPairedChestRegression();
+        }
         add("movement-controls-native-menu", () -> {
             String pkg = VersionInfo.MINECRAFT_VERSION.equals("1.20.1") ? "controls" : "options.controls";
             setNativeScreen(construct(ClassFor("net.minecraft.client.gui.screens." + pkg + ".ControlsScreen"), null, mc.options));
@@ -3099,6 +3164,48 @@ public final class InWorldGameplayHarness {
             SaltsInventoryConfig.update(config -> config.toggleMovementControl = false);
         }, () -> true, () -> {}, 2);
         if (VersionInfo.MINECRAFT_VERSION.equals("26.3")) DesktopAttackProbe.blocks();
+    }
+
+    private static void addPairedChestRegression() {
+        // Add the nearer half after opening the far one. Both hits have a clear sightline,
+        // and neither chest reuses the linked barrels' coordinates or their saved identities.
+        Supplier<BlockPos> near = () -> origin.above();
+        Supplier<BlockPos> far = () -> near.get().east();
+        var chest = net.minecraft.world.level.block.Blocks.CHEST;
+        java.util.function.ToIntFunction<BlockPos> openers = pos -> ((Number)call(
+                field(serverLevel().getBlockEntity(pos), "openersCounter"), "getOpenerCount")).intValue();
+        var original = new java.util.concurrent.atomic.AtomicInteger();
+        add("paired-chest-setup", () -> server(() -> serverLevel().setBlock(far.get(), chest.defaultBlockState(), 3)),
+                () -> taskDone() && mc.level.getBlockState(far.get()).is(chest), () -> {}, 7);
+        add("paired-chest-single", () -> mc.gameMode.useItemOn(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND,
+                HostedInput.hit(mc, far.get())), () -> singleNativeWindow()
+                && currentSession().menu().getType() == net.minecraft.world.inventory.MenuType.GENERIC_9x3,
+                () -> original.set(currentSession().sessionId()), 7);
+        add("paired-chest-join", () -> server(() -> {
+            var owner = serverLevel().getBlockEntity(far.get());
+            boolean live = openers.applyAsInt(far.get()) == 1;
+            org.siu.fixture.FramingFixture.doubleChest(serverLevel(), near.get(), chest);
+            return live && serverLevel().getBlockEntity(far.get()) == owner;
+        }), () -> taskDone() && mc.level.getBlockState(near.get()).is(chest) && sessions().isEmpty(),
+                () -> check("paired-chest-single-invalidated", Boolean.TRUE.equals(task.join())), 8);
+        add("paired-chest-open", () -> mc.gameMode.useItemOn(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND,
+                HostedInput.hit(mc, near.get())), () -> singleNativeWindow() && currentSession().sourceKey().startsWith("chest:")
+                && currentSession().menu().getType() == net.minecraft.world.inventory.MenuType.GENERIC_9x6,
+                () -> check("paired-chest-new-session", currentSession().sessionId() != original.get()), 7);
+        add("paired-chest-server", () -> server(() -> {
+            Object ps = call(ClassFor("com.salts_inventory_update.server.DesktopContainerSessions"), "sessions", player());
+            var live = (Map<?, ?>)field(ps, "sessions");
+            return live.size() == 1 && !live.containsKey(original.get())
+                    && serverMenu().getType() == net.minecraft.world.inventory.MenuType.GENERIC_9x6
+                    && openers.applyAsInt(far.get()) == 1 && openers.applyAsInt(near.get()) == 1;
+        }), InWorldGameplayHarness::taskDone, () -> check("paired-chest-sole-owner", Boolean.TRUE.equals(task.join())), 5);
+        add("paired-chest-close", InWorldGameplayHarness::closeWindows, () -> sessions().isEmpty(), () -> {}, 6);
+        add("paired-chest-cleanup", () -> server(() -> {
+            boolean released = openers.applyAsInt(far.get()) == 0 && openers.applyAsInt(near.get()) == 0;
+            serverLevel().removeBlock(near.get(), false);
+            serverLevel().removeBlock(far.get(), false);
+            return released;
+        }), InWorldGameplayHarness::taskDone, () -> check("paired-chest-released", Boolean.TRUE.equals(task.join())), 5);
     }
 
     private static void addEntityToggle() {
@@ -4710,6 +4817,93 @@ public final class InWorldGameplayHarness {
         }), () -> taskDone() && !mc.player.isCreative(), () -> {}, 6);
     }
 
+    /** Reopen the original block via Inventory, then exercise the rest of its real fixture on the new session. */
+    private static final class MachineLinkProbe {
+        private static boolean atlasStarted;
+        private DesktopContainerSession original;
+        private boolean hadInventory;
+
+        private static void select(Object window) {
+            call(screen(), "bringToFront", window);
+            clickWindowControl(window, "LINK");
+        }
+
+        private static boolean machineReady() {
+            var owners = sessions().stream().filter(session -> !session.isCompanion()).toList();
+            if (owners.size() != 1 || nativeScreen() != screen()) return false;
+            activeSession = owners.get(0);
+            activeWindow = windowSession(activeSession.sessionId());
+            return activeWindow != null && field(activeWindow, "apiDefinition") != null;
+        }
+
+        private void schedule(String label) {
+            String name = label + "-link";
+            add(name + "-inventory", () -> {
+                original = currentSession();
+                check(name + "-block", original.sourceKey().startsWith("block:") && carried() == 0);
+                hadInventory = windowKind("INVENTORY") != null;
+                if (!hadInventory) InventoryDesktopScreen.openOrToggleInventory(mc);
+            }, () -> windowKind("INVENTORY") != null, () -> {
+                select(activeWindow);
+                select(windowKind("INVENTORY"));
+                check(name + "-paired", ((Set<?>)field(screen(), "linkGroup")).size() == 2);
+                pressEscape();
+            }, 4);
+            add(name + "-close", InWorldGameplayHarness::closeWindows,
+                    () -> sessions().isEmpty() && windowKind("INVENTORY") == null && nativeScreen() == null, () -> {}, 6);
+            add(name + "-reopen", () -> InventoryDesktopScreen.openOrToggleInventory(mc),
+                    () -> windowKind("INVENTORY") != null && machineReady(), () -> {
+                check(name + "-fresh", activeSession != original && activeSession.menu() != original.menu()
+                        && activeSession.sourceKey().equals(original.sourceKey())
+                        && activeSession.menu().getType() == original.menu().getType()
+                        && activeSession.menu().getClass() == original.menu().getClass()
+                        && !field(activeWindow, "persistentHidden").equals(true));
+                select(activeWindow);
+                check(name + "-restored", ((Set<?>)field(screen(), "linkGroup")).size() == 2);
+                select(windowKind("INVENTORY"));
+                check(name + "-unpaired", ((Set<?>)field(screen(), "linkGroup")).size() == 1);
+                pressEscape();
+                if (!hadInventory) call(screen(), "closeWindow", windowKind("INVENTORY"), "qa-machine-unlinked", true);
+                call(screen(), "bringToFront", activeWindow);
+            }, 8);
+            add(name + "-owner", () -> server(() -> {
+                var menu = serverMenu();
+                return menu.getType() == original.menu().getType() && menu.stillValid(player())
+                        && menu.getCarried().isEmpty() && player().inventoryMenu.getCarried().isEmpty();
+            }), InWorldGameplayHarness::taskDone, () -> check(name + "-live", Boolean.TRUE.equals(task.join())
+                    && currentSession() == activeSession && activeWindow == windowSession(activeSession.sessionId())
+                    && hadInventory == (windowKind("INVENTORY") != null) && carried() == 0), 4);
+        }
+
+        private static void drive() {
+            atlasStarted = true;
+            // The atlas calls MenuOpener directly. Use the existing populated drive via its normal block packet.
+            BlockPos pos = ((BlockPos)field(ClassFor("com.salts_inventory_update.compat.ae2.qa.DesktopAtlasQa"),
+                    "ORIGIN")).offset(2, 0, 1);
+            add("ae2-drive-atlas-close", InWorldGameplayHarness::closeWindows,
+                    () -> sessions().isEmpty() && nativeScreen() == null, () -> {}, 6);
+            add("ae2-drive-use", () -> mc.gameMode.useItemOn(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND,
+                    new net.minecraft.world.phys.BlockHitResult(net.minecraft.world.phys.Vec3.atCenterOf(pos).add(0, .5, 0),
+                            net.minecraft.core.Direction.UP, pos, false)), MachineLinkProbe::machineReady,
+                    () -> check("ae2-drive-type", currentSession().menu().getType() == registryValue("MENU", "ae2:drive")), 10);
+            new MachineLinkProbe().schedule("ae2-drive");
+            int[] cell = new int[1];
+            add("ae2-drive-cell-take", () -> {
+                cell[0] = currentSession().menu().slots.stream().filter(slot -> slot.hasItem()
+                        && slot.container != mc.player.getInventory() && slot.getItem().getItem()
+                        == registryValue("ITEM", "ae2:item_storage_cell_64k")).findFirst().orElseThrow().index;
+                clickSlot(cell[0], left());
+            }, () -> carried() == 1 && !currentSession().menu().getSlot(cell[0]).hasItem()
+                    && !DesktopContainerClient.hasPendingSlotMutations(), () -> {}, 4);
+            add("ae2-drive-cell-return", () -> clickSlot(cell[0], left()), () -> carried() == 0
+                    && currentSession().menu().getSlot(cell[0]).hasItem() && !DesktopContainerClient.hasPendingSlotMutations(), () -> {}, 4);
+            add("ae2-drive-cell-authority", () -> server(() -> serverMenu().getSlot(cell[0]).getItem().getItem()
+                    == registryValue("ITEM", "ae2:item_storage_cell_64k") && player().inventoryMenu.getCarried().isEmpty()),
+                    InWorldGameplayHarness::taskDone, () -> check("ae2-drive-restored", Boolean.TRUE.equals(task.join())), 3);
+            add("ae2-drive-close", InWorldGameplayHarness::closeWindows, () -> sessions().isEmpty(), () -> {}, 5);
+        }
+    }
+
     // Keep the three large scenario groups in separate class files. Each group spins
     // up hundreds of lambdas, which otherwise exhaust one JVM constant pool.
     private static final class BlockScenarios {
@@ -5793,6 +5987,13 @@ public final class InWorldGameplayHarness {
                 case "fly-stock" -> 18; // No Packagers Linked fades in over empty ticks 10–15.
                 default -> 12;
             });
+            if (VersionInfo.MINECRAFT_VERSION.equals("1.21.1") && switch (SCENARIO) {
+                case "refined" -> label.equals("rs-grid");
+                case "workbenches" -> label.equals(Workbenches.MASON);
+                case "powah" -> label.equals("powah-furnator");
+                case "mekanism" -> label.equals("mek-energized_smelter");
+                default -> false;
+            }) new MachineLinkProbe().schedule(label);
             if (label.startsWith("inherited-")) inheritedActions(InheritedMenus.forLabel(label));
             if (label.equals("crafting_table") || label.equals("aetherii-skyroot_crafting_table")) addCrafting();
             if (label.equals("furnace") || label.equals("aetherii-holystone_furnace")) addSmelting();
@@ -43837,7 +44038,12 @@ public final class InWorldGameplayHarness {
                             record("ae2-atlas", "FAIL", Files.readString(atlas.resolve("failed.txt"))); finish();
                         } else if (Files.exists(atlas.resolve("completed.txt"))) {
                             if (System.getenv("SIU_AE2_ATLAS_FOCUS") != null) {
+                                if (MachineLinkProbe.atlasStarted) { finish(); return; }
                                 check("ae2-atlas-focused-container", Files.readString(atlas.resolve("completed.txt")).strip().equals("Registered containers: 1"));
+                                if (VersionInfo.MINECRAFT_VERSION.equals("1.21.1") && "drive".equals(System.getenv("SIU_AE2_ATLAS_FOCUS"))) {
+                                    MachineLinkProbe.drive();
+                                    return;
+                                }
                                 finish(); return;
                             }
                             check("ae2-atlas-40-containers", Files.readString(atlas.resolve("completed.txt")).strip().equals("Registered containers: 40"));

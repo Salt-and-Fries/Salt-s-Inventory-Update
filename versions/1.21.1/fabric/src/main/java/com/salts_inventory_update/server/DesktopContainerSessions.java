@@ -637,7 +637,8 @@ public final class DesktopContainerSessions {
             return OptionalInt.empty();
         }
 
-        if (sessions.linkedOpen != null && !sessions.linkedOpen.identity().menuId().equals(BuiltInRegistries.MENU.getKey(menu.getType()))) {
+        if (sessions.linkedOpen != null && !sessions.linkedOpen.allowTierChange()
+                && !sessions.linkedOpen.identity().menuId().equals(BuiltInRegistries.MENU.getKey(menu.getType()))) {
             SessionCleanup.discardUnopened(player, menu, false);
             return OptionalInt.empty();
         }
@@ -697,10 +698,15 @@ public final class DesktopContainerSessions {
         }
         String itemSource = com.salts_inventory_update.internal.desktop.AutomaticContainerSources.bindOpeningItem(player, menu);
         if (itemSource != null) sourceKey = itemSource;
-        // A use target is only a fallback. One entity may open several independent cargo
-        // zones, and either half of a workbench may map to the same physical owner.
-        if (sourceKey == null) sourceKey = DesktopMenuBindings.sourceKey(player, menu, openingData);
-        if (sourceKey == null) sourceKey = PENDING_USE_TARGETS.get(player);
+        if (sourceKey == null) {
+            String target = PENDING_USE_TARGETS.get(player);
+            String logical = DesktopMenuBindings.sourceKey(player, menu, openingData);
+            // A block click establishes a physical route even for menus with their own
+            // locator. A declared main half wins over a side hit. Entity integrations
+            // can provide distinct keys for cargo zones on the same vehicle.
+            sourceKey = logical == null || target != null && isBlockBackedSourceKey(target)
+                && !isBlockBackedSourceKey(logical) ? target : logical;
+        }
         if (sourceKey == null) {
             ResourceLocation menuId = BuiltInRegistries.MENU.getKey(menu.getType());
             String owner = menuId == null ? null : DesktopServerApi.menuIdentity(menuId, menu);
@@ -4866,7 +4872,7 @@ public final class DesktopContainerSessions {
                 if (!expectedSourceStillLive(player, sessions, sourceKey, sourceIdentity)
                     || sessions.linkedOpen != null || sessions.sessions.size() >= MAX_SESSIONS) return Boolean.FALSE;
                 BlockState state = level.getBlockState(pos);
-                sessions.linkedOpen = new LinkedOpen(sourceKey, sourceIdentity);
+                sessions.linkedOpen = new LinkedOpen(sourceKey, sourceIdentity, state.getBlock() instanceof DesktopLinkedStorage);
                 try {
                     if (state.getBlock() instanceof DesktopLinkedStorage storage && !storage.desktopAccessible(player, pos))
                         return Boolean.FALSE;
@@ -5255,6 +5261,12 @@ public final class DesktopContainerSessions {
 
             boolean handled = false;
             for (Session session : List.copyOf(this.sessions.values())) {
+                // A chest can gain or lose a half between two packets in the same tick.
+                // Its old menu still passes vanilla stillValid while sharing half the new inventory.
+                if (owns(session) && session.sourceIdentity != null && !session.sourceIdentity.live(player.serverLevel())) {
+                    this.close(player, session.sessionId, notifyClient);
+                    continue;
+                }
                 if (owns(session) && sourceKey.equals(session.sourceKey)) {
                     if (!session.visibleToClient) {
                         this.setVisible(player, session, true, notifyClient);
@@ -5512,7 +5524,8 @@ public final class DesktopContainerSessions {
         }
 
         private boolean stillValid(ServerPlayer player) {
-            return this.menu.stillValid(player) && this.sourceValid()
+            return (this.sourceIdentity == null || this.sourceIdentity.live(player.serverLevel()))
+                && this.menu.stillValid(player) && this.sourceValid()
                 && (this.sourceLock == null || this.sourceLock.isValid());
         }
 
@@ -5728,7 +5741,7 @@ public final class DesktopContainerSessions {
     ) {
     }
 
-    private record LinkedOpen(String key, SourceIdentity identity) {}
+    private record LinkedOpen(String key, SourceIdentity identity, boolean allowTierChange) {}
 
     private record SourceIdentity(List<SourceBackingIdentity> backing, ResourceLocation menuId) {
         private SourceIdentity {
@@ -5736,31 +5749,33 @@ public final class DesktopContainerSessions {
         }
 
         private boolean matches(ServerLevel level, SourceKey source) {
-            if (this.backing.size() != source.positions().size()) {
-                return false;
+            if (backing.size() != source.positions().size()) return false;
+            for (int i = 0; i < backing.size(); i++) {
+                if (!backing.get(i).pos().equals(source.positions().get(i))) return false;
             }
-            for (int index = 0; index < this.backing.size(); index++) {
-                BlockPos pos = source.positions().get(index);
+            return live(level);
+        }
+
+        private boolean live(ServerLevel level) {
+            for (int i = 0; i < backing.size(); i++) {
+                SourceBackingIdentity part = backing.get(i);
+                BlockPos pos = part.pos();
+                if (!level.isLoaded(pos)) return false;
                 BlockState state = level.getBlockState(pos);
-                BlockEntity blockEntity = level.getBlockEntity(pos);
-                SourceBackingIdentity expected = this.backing.get(index);
-                String blockId = BuiltInRegistries.BLOCK.getKey(state.getBlock()).toString();
-                String blockEntityTypeId = blockEntity == null
-                    ? ""
-                    : String.valueOf(BuiltInRegistries.BLOCK_ENTITY_TYPE.getKey(blockEntity.getType()));
-                if (!expected.blockId().equals(blockId)
-                    || !expected.blockEntityTypeId().equals(blockEntityTypeId)
-                    || (expected.blockEntity() == null ? blockEntity != null : expected.blockEntity().get() != blockEntity)) {
-                    return false;
-                }
+                if (!state.is(part.block())) return false;
+                BlockEntity current = level.getBlockEntity(pos);
+                if (part.blockEntity() == null ? current != null
+                        : current == null || current.isRemoved() || part.blockEntity().get() != current) return false;
+                BlockPos partner = backing.size() == 1 ? pos : backing.get(1 - i).pos();
+                if (!partner.equals(storagePartner(state, pos))) return false;
             }
             return true;
         }
     }
 
     private record SourceBackingIdentity(
-        String blockId,
-        String blockEntityTypeId,
+        BlockPos pos,
+        net.minecraft.world.level.block.Block block,
         @Nullable WeakReference<BlockEntity> blockEntity
     ) {
     }
@@ -6131,17 +6146,13 @@ public final class DesktopContainerSessions {
         for (BlockPos pos : source.positions()) {
             BlockState state = level.getBlockState(pos);
             BlockEntity blockEntity = level.getBlockEntity(pos);
-            String blockId = BuiltInRegistries.BLOCK.getKey(state.getBlock()).toString();
-            String blockEntityTypeId = blockEntity == null
-                ? ""
-                : String.valueOf(BuiltInRegistries.BLOCK_ENTITY_TYPE.getKey(blockEntity.getType()));
             backing.add(new SourceBackingIdentity(
-                blockId,
-                blockEntityTypeId,
+                pos,
+                state.getBlock(),
                 blockEntity == null ? null : new WeakReference<>(blockEntity)
             ));
         }
-        return new SourceIdentity(List.copyOf(backing), menuId);
+        return new SourceIdentity(backing, menuId);
     }
 
     private static boolean canReachDormantSource(ServerPlayer player, ServerLevel level, BlockPos pos) {
@@ -6217,16 +6228,19 @@ public final class DesktopContainerSessions {
         return "entity:" + player.level().dimension().location() + ":" + entity.getUUID();
     }
 
-    private static String sourceKeyForBlock(ServerPlayer player, BlockPos pos) {
-        String dimension = player.level().dimension().location().toString();
-        BlockState state = player.level().getBlockState(pos);
-        BlockPos partner = pos;
+    private static BlockPos storagePartner(BlockState state, BlockPos pos) {
         if (state.getBlock() instanceof DesktopLinkedStorage storage) {
-            partner = storage.desktopPartner(state, pos);
+            return storage.desktopPartner(state, pos);
         } else if (state.getBlock() instanceof ChestBlock && state.hasProperty(ChestBlock.TYPE)
                 && state.getValue(ChestBlock.TYPE) != ChestType.SINGLE) {
-            partner = pos.relative(ChestBlock.getConnectedDirection(state));
+            return pos.relative(ChestBlock.getConnectedDirection(state));
         }
+        return pos;
+    }
+
+    private static String sourceKeyForBlock(ServerPlayer player, BlockPos pos) {
+        String dimension = player.level().dimension().location().toString();
+        BlockPos partner = storagePartner(player.level().getBlockState(pos), pos);
         if (!partner.equals(pos)) {
             String first = blockPosKey(pos), second = blockPosKey(partner);
             return "chest:" + dimension + ":" + (first.compareTo(second) < 0

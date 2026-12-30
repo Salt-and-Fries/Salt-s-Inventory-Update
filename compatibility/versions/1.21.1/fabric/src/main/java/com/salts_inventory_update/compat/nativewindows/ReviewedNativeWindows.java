@@ -31,6 +31,7 @@ public final class ReviewedNativeWindows {
     private ReviewedNativeWindows() { }
 
     public static void initializeCommon() {
+        LinkedMachines.initialize();
         EnderMenus.initialize();
         FtbTrash.initialize();
         if (DesktopEnvironment.isModLoaded("ftbessentials"))
