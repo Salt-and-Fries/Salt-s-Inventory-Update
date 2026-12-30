@@ -16676,9 +16676,16 @@ public final class InWorldGameplayHarness {
             return null;
         }), () -> taskDone() && mc.player.getMainHandItem().isEmpty()
                 && RefinedGear.equipped(mc.player).is((net.minecraft.world.item.Item) registryValue("ITEM", id)), () -> {}, 8);
+        boolean inventoryShortcut = Set.of("rs-portable_grid_item", "rs-wireless_grid",
+                "rs-wireless_autocrafting_monitor").contains(label);
+        boolean repeatShortcut = VersionInfo.MINECRAFT_VERSION.equals("1.21.1")
+                && com.salts_inventory_update.api.integration.DesktopEnvironment.isModLoaded("neoforge")
+                && (inventoryShortcut || equipped && power != null && !power.empty());
         add("open-" + label, () -> {
             if (equipped || quartz) RefinedGear.open(label);
             else mc.gameMode.useItem(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND);
+            // Send another real hotkey while both opens are still in flight.
+            if (repeatShortcut) RefinedGear.open(label);
         },
                 () -> sessions().size() == 1 && windowSession(sessions().get(0).sessionId()) != null, () -> {
             activeSession = sessions().get(0);
@@ -16704,18 +16711,14 @@ public final class InWorldGameplayHarness {
             return gearLocked(player(), RefinedGear.INDEX) && serverMenu().getCarried().isEmpty();
         }), InWorldGameplayHarness::taskDone, () -> check(label + (power.empty() ? "-uncharged" : "-debited"),
                 Boolean.TRUE.equals(task.join())), 3);
-        boolean inventoryShortcut = Set.of("rs-portable_grid_item", "rs-wireless_grid",
-                "rs-wireless_autocrafting_monitor").contains(label);
-        if (VersionInfo.MINECRAFT_VERSION.equals("1.21.1")
-                && com.salts_inventory_update.api.integration.DesktopEnvironment.isModLoaded("neoforge")
-                && (inventoryShortcut || equipped && power != null && !power.empty())) {
+        if (repeatShortcut) {
             add(label + "-repeat-inventory", () -> {
                 if (equipped) check(label + "-identified", activeSession.sourceKey().startsWith("player-menu:refinedstorage:worn/"));
                 if (windowKind("INVENTORY") == null) InventoryDesktopScreen.openOrToggleInventory(mc);
             }, () -> windowKind("INVENTORY") != null, InWorldGameplayHarness::focusRefinedInventory, 4);
             add(label + "-repeat", () -> {
                 check(label + "-repeat-unfocused", !(boolean)field(activeWindow, "focused"));
-                RefinedGear.open(label);
+                RefinedGear.repeatRequest(mc.player, (net.minecraft.world.item.Item) registryValue("ITEM", id));
             }, () -> (boolean)field(activeWindow, "focused"), () -> check(label + "-repeat-focused",
                     sessions().size() == 1 && sessions().get(0) == activeSession && carried() == 0), 8);
             add(label + "-repeat-server", () -> server(() -> {

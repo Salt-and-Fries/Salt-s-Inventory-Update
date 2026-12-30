@@ -212,6 +212,18 @@ public final class RefinedGear {
         return stack.is(Items.OAK_PLANKS) && stack.getCount() == 4;
     }
 
+    /** Replay the publisher's shortcut request after the first window arrives. The actual
+     * NeoForge binding is IN_GAME and cannot generate a second press on a GUI screen. */
+    public static void repeatRequest(Player player, Item item) {
+        try {
+            var api = Class.forName(COMMON + "api.RefinedStorageApi");
+            api.getMethod("useSlotReferencedItem", Player.class, Item[].class)
+                    .invoke(api.getField("INSTANCE").get(null), player, new Item[]{item});
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException("Cannot repeat Refined Storage shortcut request", failure);
+        }
+    }
+
     public static void open(String name) {
         try {
             String owner = name.equals(QUARTZ) ? ARSENAL : COMMON;
