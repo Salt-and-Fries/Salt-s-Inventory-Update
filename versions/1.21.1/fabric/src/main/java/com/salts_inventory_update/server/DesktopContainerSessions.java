@@ -704,8 +704,14 @@ public final class DesktopContainerSessions {
             // A block click establishes a physical route even for menus with their own
             // locator. A declared main half wins over a side hit. Entity integrations
             // can provide distinct keys for cargo zones on the same vehicle.
-            sourceKey = logical == null || target != null && isBlockBackedSourceKey(target)
-                && !isBlockBackedSourceKey(logical) ? target : logical;
+            sourceKey = logical == null ? target : logical;
+            if (target != null && isBlockBackedSourceKey(target) && !isBlockBackedSourceKey(sourceKey))
+                sourceKey = target;
+            if (sourceKey == null && menu instanceof com.salts_inventory_update.api.desktop.DesktopNativeBlockSource declared) {
+                var position = declared.desktopSourcePosition();
+                if (position != null && player.serverLevel().isLoaded(position)
+                    && player.serverLevel().getBlockEntity(position) != null) sourceKey = sourceKeyForBlock(player, position);
+            }
         }
         if (sourceKey == null) {
             ResourceLocation menuId = BuiltInRegistries.MENU.getKey(menu.getType());
@@ -4829,10 +4835,20 @@ public final class DesktopContainerSessions {
             sessions, payload.connectionNonce(), payload.originSessionId(), payload.originSessionToken(),
             DesktopProtocol.CAP_LINK_GRAPH | DesktopProtocol.CAP_CUSTOM_WINDOWS, true
         )) return;
+        // Siblings can each request the same batch before the client receives the
+        // final open. Coalesce completed requests without charging another open.
+        Session waiting = sessions.sessions.get(payload.originSessionId());
+        String node = waiting == null ? PLAYER_LINK_NODE : waiting.sourceKey;
+        var peers = sessions.links.connectedComponent(node, MAX_RETAINED_SOURCES);
+        if (waiting != null) waiting.pendingGroupOpen = false;
+        if (peers.stream().noneMatch(key -> {
+            if (key.equals(node) || !isBlockBackedSourceKey(key)) return false;
+            var peer = sessions.sessionForSourceKey(key);
+            return peer == null ? sessions.sourceIdentities.containsKey(key) : !peer.visibleToClient;
+        })) return;
         if (!sessions.openRate.tryConsume(System.nanoTime())) {
             // At most one outstanding request per authenticated live menu.
             // Dropping the menu also drops its request, including during death.
-            Session waiting = sessions.sessions.get(payload.originSessionId());
             if (waiting != null) waiting.pendingGroupOpen = true;
             return;
         }
@@ -4843,9 +4859,7 @@ public final class DesktopContainerSessions {
         if (origin == null) {
             return;
         }
-        if (origin.session() != null) origin.session().pendingGroupOpen = false;
-
-        for (String sourceKey : sessions.links.connectedComponent(origin.linkNode(), MAX_RETAINED_SOURCES)) {
+        for (String sourceKey : peers) {
             if (origin.session() != null && !sessions.owns(origin.session())) break;
             if (sourceKey.equals(origin.linkNode())) continue;
             if (sourceKey == null || sourceKey.isBlank() || !isBlockBackedSourceKey(sourceKey)) {
@@ -4890,6 +4904,14 @@ public final class DesktopContainerSessions {
                     MenuProvider provider = state.getMenuProvider(level, pos);
                     if (provider != null) openMenuSession(player, provider, sourceKey, false, true, null);
                     return Boolean.TRUE;
+                } catch (RuntimeException | LinkageError failure) {
+                    // Keep other peers independent if a publisher fails during a callback.
+                    Session partial = sessions.sessionForSourceKey(sourceKey);
+                    if (partial != null) sessions.close(player, partial.sessionId, true);
+                    com.salts_inventory_update.api.integration.DesktopDiagnostics.report(
+                        com.salts_inventory_update.api.integration.DesktopDiagnostics.Level.ERROR,
+                        sourceIdentity.menuId().toString(), "linked-open", "Could not reopen " + sourceKey, failure);
+                    return Boolean.FALSE;
                 } finally {
                     sessions.linkedOpen = null;
                 }
@@ -6057,7 +6079,11 @@ public final class DesktopContainerSessions {
 
     private static @Nullable String sourceKeyForProvider(ServerPlayer player, MenuProvider provider) {
         if (provider instanceof BlockEntity blockEntity) {
-            return sourceKeyForBlock(player, blockEntity.getBlockPos());
+            // A mounted or virtual provider can share coordinates with unrelated storage.
+            var level = player.serverLevel();
+            var pos = blockEntity.getBlockPos();
+            return blockEntity.getLevel() == level && level.isLoaded(pos) && level.getBlockEntity(pos) == blockEntity
+                ? sourceKeyForBlock(player, pos) : null;
         }
 
         if (provider instanceof net.minecraft.world.entity.Entity entity) {

@@ -8600,7 +8600,8 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
 
     private @Nullable String linkKey(InventoryWindow window) {
         if (window.kind == WindowKind.CLIENT_API || this.isCompanion(window)
-            || (window.session != null && window.session.sourceKey().startsWith("player-menu:"))) return null;
+            || (window.session != null && (window.session.sourceKey().startsWith("player-menu:")
+                || window.session.sourceKey().startsWith("automatic-item:")))) return null;
         String key = window.stateKey();
         return key == null || key.isBlank() ? null : DesktopWindowStateStore.groupKey(key);
     }
@@ -8874,12 +8875,8 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
         if (kind == null) {
             return false;
         }
-        if (kind == WindowKind.CREATIVE && !isCreativePlayer(this.minecraftInstance())) {
-            return true;
-        }
-        if (kind == WindowKind.INVENTORY && isCreativePlayer(this.minecraftInstance())) {
-            return true;
-        }
+        if (kind == WindowKind.INVENTORY || kind == WindowKind.CREATIVE)
+            kind = isCreativePlayer(this.minecraftInstance()) ? WindowKind.CREATIVE : WindowKind.INVENTORY;
         this.showWindow(kind);
         return true;
     }

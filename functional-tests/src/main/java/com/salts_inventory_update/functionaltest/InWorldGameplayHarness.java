@@ -4882,9 +4882,15 @@ public final class InWorldGameplayHarness {
                     "ORIGIN")).offset(2, 0, 1);
             add("ae2-drive-atlas-close", InWorldGameplayHarness::closeWindows,
                     () -> sessions().isEmpty() && nativeScreen() == null, () -> {}, 6);
+            // The atlas opens menus by locator from behind the row of cable terminals.
+            // A physical interaction requires a clear sightline to the actual drive.
+            BlockPos aisle = pos.south(2);
+            add("ae2-drive-approach", () -> server(() -> {
+                player().teleportTo(aisle.getX() + .5, aisle.getY(), aisle.getZ() + .5);
+                return true;
+            }), () -> taskDone() && mc.player.blockPosition().equals(aisle), () -> {}, 8);
             add("ae2-drive-use", () -> mc.gameMode.useItemOn(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND,
-                    new net.minecraft.world.phys.BlockHitResult(net.minecraft.world.phys.Vec3.atCenterOf(pos).add(0, .5, 0),
-                            net.minecraft.core.Direction.UP, pos, false)), MachineLinkProbe::machineReady,
+                    HostedInput.hit(mc, pos)), MachineLinkProbe::machineReady,
                     () -> check("ae2-drive-type", currentSession().menu().getType() == registryValue("MENU", "ae2:drive")), 10);
             new MachineLinkProbe().schedule("ae2-drive");
             int[] cell = new int[1];

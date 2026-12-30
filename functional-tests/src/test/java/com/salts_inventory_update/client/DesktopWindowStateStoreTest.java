@@ -91,6 +91,19 @@ class DesktopWindowStateStoreTest {
     }
 
     @Test
+    void playerLayoutsShareMembershipAndAReusedItemSlotCannotInheritPeers() {
+        var state = store();
+        String slot = "source:automatic-item:owner:4:menu:vendor:bag";
+        assertTrue(state.linkWindowKeys("world", "local:creative", slot));
+        assertTrue(state.linkWindowKeys("world", slot, "source:block:minecraft:overworld:1,2,3"));
+        state.useBlockGroups("world");
+        assertEquals(Set.of("local:inventory", "source:block:minecraft:overworld:1,2,3"),
+            store().linkedWindowKeys("world", "local:inventory"));
+        assertFalse(store().grouped("world", slot));
+        assertEquals("local:inventory", DesktopWindowStateStore.groupKey("local:creative"));
+    }
+
+    @Test
     void upgradeCarriesPlacementAndPeerGroupAcrossMenusButNoOldGridOrLocalState() {
         String source = "source:block:minecraft:overworld:1,2,3";
         String old = source + ":menu:minecraft:generic_9x3";

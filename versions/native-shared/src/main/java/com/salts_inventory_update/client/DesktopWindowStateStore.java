@@ -132,6 +132,8 @@ final class DesktopWindowStateStore {
 
     /** Link storage by physical source. Its menu can change when the player upgrades it. */
     static String groupKey(String key) {
+        // Both layouts use the same authenticated player inventory on the server.
+        if ("local:creative".equals(key)) return "local:inventory";
         if (key == null || !(key.startsWith("source:block:") || key.startsWith("source:chest:"))) return key;
         return "source:" + rawSourceKey(key);
     }
@@ -140,8 +142,20 @@ final class DesktopWindowStateStore {
         if (world == null) return;
         var graph = stateFile().links.get(world);
         if (graph == null) return;
+        // A slot is a lease for the current item only. Do not transfer its old group
+        // to the next item placed there, or split the group when removing the lease.
+        boolean removed = false;
+        for (String key : graph.snapshot().keySet()) {
+            if (key.startsWith("source:automatic-item:")) removed |= graph.leaveGroup(key);
+        }
         var old = graph.snapshot();
-        if (old.keySet().stream().allMatch(key -> key.equals(groupKey(key)))) return;
+        if (old.keySet().stream().allMatch(key -> key.equals(groupKey(key)))) {
+            if (removed) {
+                if (old.isEmpty()) stateFile().links.remove(world);
+                changed();
+            }
+            return;
+        }
         var migrated = new BoundedLinkGraph<String>();
         old.forEach((key, peers) -> peers.forEach(peer -> migrated.link(groupKey(key), groupKey(peer))));
         stateFile().links.put(world, migrated);
