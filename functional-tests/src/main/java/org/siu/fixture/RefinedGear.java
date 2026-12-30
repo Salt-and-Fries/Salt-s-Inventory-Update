@@ -44,7 +44,8 @@ public final class RefinedGear {
     public static String kind(String name) {
         if (name.equals(EMPTY_GRID)) return "wireless_grid";
         if (name.equals(QUARTZ)) return "wireless_crafting_grid";
-        return name.substring(name.startsWith("rs-worn-powered-") ? "rs-worn-powered-".length() : "rs-worn-".length());
+        if (name.startsWith("rs-worn-powered-")) return name.substring("rs-worn-powered-".length());
+        return name.substring(name.startsWith("rs-worn-") ? "rs-worn-".length() : "rs-".length());
     }
 
     public static Power power(String name, String version) {

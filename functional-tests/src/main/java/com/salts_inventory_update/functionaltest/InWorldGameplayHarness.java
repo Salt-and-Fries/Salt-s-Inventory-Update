@@ -16704,9 +16704,13 @@ public final class InWorldGameplayHarness {
             return gearLocked(player(), RefinedGear.INDEX) && serverMenu().getCarried().isEmpty();
         }), InWorldGameplayHarness::taskDone, () -> check(label + (power.empty() ? "-uncharged" : "-debited"),
                 Boolean.TRUE.equals(task.join())), 3);
-        if (VersionInfo.MINECRAFT_VERSION.equals("1.21.1") && equipped && power != null && !power.empty()) {
+        boolean inventoryShortcut = Set.of("rs-portable_grid_item", "rs-wireless_grid",
+                "rs-wireless_autocrafting_monitor").contains(label);
+        if (VersionInfo.MINECRAFT_VERSION.equals("1.21.1")
+                && com.salts_inventory_update.api.integration.DesktopEnvironment.isModLoaded("neoforge")
+                && (inventoryShortcut || equipped && power != null && !power.empty())) {
             add(label + "-repeat-inventory", () -> {
-                check(label + "-identified", activeSession.sourceKey().startsWith("player-menu:refinedstorage:worn/"));
+                if (equipped) check(label + "-identified", activeSession.sourceKey().startsWith("player-menu:refinedstorage:worn/"));
                 if (windowKind("INVENTORY") == null) InventoryDesktopScreen.openOrToggleInventory(mc);
             }, () -> windowKind("INVENTORY") != null, InWorldGameplayHarness::focusRefinedInventory, 4);
             add(label + "-repeat", () -> {
@@ -16715,9 +16719,11 @@ public final class InWorldGameplayHarness {
             }, () -> (boolean)field(activeWindow, "focused"), () -> check(label + "-repeat-focused",
                     sessions().size() == 1 && sessions().get(0) == activeSession && carried() == 0), 8);
             add(label + "-repeat-server", () -> server(() -> {
-                power.verify(RefinedGear.equipped(player()));
+                if (equipped) power.verify(RefinedGear.equipped(player()));
                 var original = serverMenu(activeSession.sessionId());
-                return gearLocked(player(), RefinedGear.INDEX) && original.getCarried().isEmpty()
+                boolean locked = equipped ? gearLocked(player(), RefinedGear.INDEX)
+                        : com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(player());
+                return locked && original.getCarried().isEmpty()
                         && !com.salts_inventory_update.api.server.desktop.DesktopSessions.hasOpenSessionMatching(
                                 player(), menu -> menu != original && menu.getType() == original.getType());
             }), InWorldGameplayHarness::taskDone, () -> check(label + "-repeat-reused", Boolean.TRUE.equals(task.join())), 4);

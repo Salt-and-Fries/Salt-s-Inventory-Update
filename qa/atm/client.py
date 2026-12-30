@@ -1301,6 +1301,9 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         frames.add("rs-priority-isolated")
     elif scenario == "rsroutes":
         menus = set(refined.ROUTE_BLOCKS) | set(refined.ITEMS)
+        if mc == "1.21.1" and loader == "neoforge":
+            required.update({"rs-portable_grid_item-repeat-reused", "rs-wireless_grid-repeat-reused",
+                             "rs-wireless_autocrafting_monitor-repeat-reused"})
         required.update(name + "-menu-type" for name in menus)
         required.update(name + "-retained" for name in refined.ITEMS)
         required.update({"rs-wireless_grid-bound", "rs-wireless_autocrafting_monitor-bound",

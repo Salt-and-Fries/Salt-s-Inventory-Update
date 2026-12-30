@@ -67,10 +67,15 @@ public final class RefinedSources {
      * at acquisition. Subsequent validity checks use the slot API directly. */
     public static Object monitorSlot(Object menu, Player player, String field) {
         if (!(menu instanceof WirelessAutocraftingMonitorContainerMenu) || !(player instanceof ServerPlayer)) return null;
+        return monitorSlot(menu, AbstractAutocraftingMonitorContainerMenu.class, field);
+    }
+
+    /** The server provider holds the same monitor before it creates a menu or charges energy. */
+    public static Object monitorSlot(Object owner, Class<?> declaringType, String field) {
         try {
-            var monitorField = AbstractAutocraftingMonitorContainerMenu.class.getDeclaredField("autocraftingMonitor");
+            var monitorField = declaringType.getDeclaredField("autocraftingMonitor");
             monitorField.setAccessible(true);
-            var monitor = monitorField.get(menu);
+            var monitor = monitorField.get(owner);
             var contextField = monitor.getClass().getDeclaredField("context");
             contextField.setAccessible(true);
             var context = contextField.get(monitor);

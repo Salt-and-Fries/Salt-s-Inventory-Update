@@ -618,11 +618,16 @@ public final class DesktopContainerSessions {
 
         if (DesktopMenuBindings.isExcludedProvider(provider)) return null;
         String sourceKey = forcedSourceKey == null ? sourceKeyForProvider(player, provider) : forcedSourceKey;
-        if (sourceKey == null) {
-            var launcher = DesktopServerApi.findPlayerMenu(provider);
-            if (launcher != null) {
-                sourceKey = "player-menu:" + launcher;
-                if (sessions.focusExisting(player, sessions.sessionForSourceKey(sourceKey))) return OptionalInt.empty();
+        var launcher = sourceKey == null ? DesktopServerApi.findPlayerMenu(provider) : null;
+        if (launcher != null) {
+            sourceKey = "player-menu:" + launcher;
+            // Automatic item binding replaces the wire key with the physical slot so
+            // both endpoints can lock it. Retain the launcher separately on the server.
+            for (Session current : sessions.sessions.values()) {
+                if (launcher.equals(current.launcher)) {
+                    if (sessions.focusExisting(player, current)) return OptionalInt.empty();
+                    break;
+                }
             }
         }
 
@@ -753,6 +758,7 @@ public final class DesktopContainerSessions {
             openingData,
             transition == null ? -1 : transition.oldSession.sessionId
         );
+        session.launcher = transition == null ? launcher : transition.oldSession.launcher;
 
         if(session.specialKind==DesktopPackets.SPECIAL_AUTOMATIC_NATIVE){
             com.salts_inventory_update.internal.desktop.AutomaticContainerSupport.inferStorage(menu,player.getInventory());
@@ -5513,6 +5519,7 @@ public final class DesktopContainerSessions {
     }
 
     private static final class Session {
+        private @Nullable ResourceLocation launcher;
         private MenuProvider nativeProvider;
         private Consumer<RegistryFriendlyByteBuf> nativeWriter;
         private boolean nativeLoaderEvents;
