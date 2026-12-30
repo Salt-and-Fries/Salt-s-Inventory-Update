@@ -2843,6 +2843,100 @@ public final class InWorldGameplayHarness {
         }, 4);
     }
 
+    /** Exercise the title button, server-authorized peer opens and inventory cleanup together. */
+    private static final class LinkedStorageProbe {
+        private static BlockPos pos(int i) { return origin.offset(0, 0, i - 1); }
+        private static void use(int i) {
+            mc.gameMode.useItemOn(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND, HostedInput.hit(mc, pos(i)));
+        }
+        private static Object peer(int i) {
+            var p = pos(i);
+            String suffix = ":" + p.getX() + "," + p.getY() + "," + p.getZ();
+            for (var session : sessions()) {
+                if (session.sourceKey().endsWith(suffix)) return windowSession(session.sessionId());
+            }
+            return null;
+        }
+        private static void select(int i) {
+            Object window = peer(i);
+            call(screen(), "bringToFront", window);
+            clickWindowControl(window, "LINK");
+        }
+        private static void schedule(boolean sophisticated) {
+            String label = sophisticated ? "links-sophisticated" : "links-barrels";
+            add(label + "-setup", () -> {
+                closeWindows();
+                server(() -> {
+                    player().getInventory().clearContent();
+                    player().inventoryMenu.broadcastFullState();
+                    for (int i = 0; i < 3; i++) {
+                        String id = sophisticated && i == 2 ? "sophisticatedstorage:chest" : "minecraft:barrel";
+                        var block = (net.minecraft.world.level.block.Block)registryValue("BLOCK", id);
+                        serverLevel().setBlock(pos(i), block.defaultBlockState(), 3);
+                    }
+                    return true;
+                });
+            }, InWorldGameplayHarness::taskDone, () -> {}, 12);
+            for (int index : List.of(0, 1, 2)) {
+                add(label + "-open-" + index, () -> use(index), () -> peer(index) != null, () -> {}, 7);
+            }
+            add(label + "-group", () -> {
+                select(1);
+                select(0);
+                select(2);
+                check(label + "-same-group", ((java.util.Set<?>)field(screen(), "linkGroup")).size() == 3);
+            }, () -> true, () -> {
+                capture(label + "-group");
+                pressEscape();
+                check(label + "-escape-preserves-windows", sessions().size() == 3 && !(boolean)call(screen(), "isLinkModeActive"));
+                select(2);
+                select(1);
+                check(label + "-bridge-removed", ((java.util.Set<?>)field(screen(), "linkGroup")).size() == 2);
+                pressEscape();
+            }, 6);
+            add(label + "-toggle", () -> use(0), () -> sessions().size() == 1 && peer(1) != null,
+                InWorldGameplayHarness::closeWindows, 8);
+            if (sophisticated) {
+                add(label + "-upgrade-item", () -> server(() -> {
+                    var item = (net.minecraft.world.item.Item)registryValue("ITEM", "sophisticatedstorage:basic_to_iron_tier_upgrade");
+                    player().setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(item));
+                    player().inventoryMenu.broadcastFullState();
+                    return true;
+                }), () -> taskDone() && !mc.player.getMainHandItem().isEmpty(), () -> {}, 6);
+                add(label + "-upgrade", () -> use(2), () -> mc.level.getBlockState(pos(2)).getBlock()
+                    == registryValue("BLOCK", "sophisticatedstorage:iron_chest"), () -> {}, 12);
+            } else {
+                add(label + "-death", () -> server(() -> { command("kill @a"); return true; }),
+                    () -> taskDone() && HostedInput.respawn(nativeScreen()) != null, () -> {}, 8);
+                add(label + "-respawn", () -> HostedInput.revive((net.minecraft.client.gui.screens.Screen)nativeScreen(),
+                    VersionInfo.MINECRAFT_VERSION), () -> mc.player != null && mc.player.isAlive()
+                    && nativeScreen() == null && DesktopContainerClient.canUseServerSessions(), () -> {}, 14);
+                add(label + "-return", () -> server(() -> {
+                    player().teleportTo(origin.getX() - 1.5, origin.getY(), origin.getZ() + 0.5);
+                    return true;
+                }), () -> taskDone() && mc.player.blockPosition().equals(origin.west(2)), () -> {}, 10);
+            }
+            add(label + "-reopen", () -> use(0), () -> peer(0) != null && peer(2) != null, () -> {
+                check(label + "-only-peers", sessions().size() == 2 && peer(1) == null);
+                if (sophisticated) check(label + "-native", field(peer(2), "apiDefinition") != null);
+                capture(label + "-restored");
+            }, 9);
+            add(label + "-burst", () -> {
+                // Reopen the first block before the client can acknowledge the original group close.
+                use(0);
+                use(0);
+                use(0);
+            }, () -> sessions().isEmpty(), () -> {}, 12);
+            add(label + "-no-orphans", () -> server(() -> {
+                Object ps = call(ClassFor("com.salts_inventory_update.server.DesktopContainerSessions"), "sessions", player());
+                return ((Map<?,?>)field(ps, "sessions")).isEmpty();
+            }), InWorldGameplayHarness::taskDone, () -> {
+                check(label + "-server-closed", Boolean.TRUE.equals(task.join()) && sessions().isEmpty());
+                closeWindows();
+            }, 5);
+        }
+    }
+
     private static void addWindowControlsRegression() {
         add("window-controls-configure", () -> {
             closeWindows();
@@ -2896,6 +2990,7 @@ public final class InWorldGameplayHarness {
                 add(label + "-close-open-book", InWorldGameplayHarness::closeWindows, () -> nativeScreen() == null, () -> {}, 3);
             }
         }
+        if (VersionInfo.MINECRAFT_VERSION.equals("1.21.1")) LinkedStorageProbe.schedule(false);
         add("movement-controls-native-menu", () -> {
             String pkg = VersionInfo.MINECRAFT_VERSION.equals("1.20.1") ? "controls" : "options.controls";
             setNativeScreen(construct(ClassFor("net.minecraft.client.gui.screens." + pkg + ".ControlsScreen"), null, mc.options));
@@ -38694,6 +38789,9 @@ public final class InWorldGameplayHarness {
         if(SCENARIO.equals("sophisticated")){
             ItemScenarios.addItemIntegration("sophisticated-backpack","sophisticatedbackpacks:backpack");
             for(String id:List.of("chest","barrel","limited_barrel_1"))BlockScenarios.addContainer("sophisticated-"+id,"sophisticatedstorage:"+id,0);
+            if (VersionInfo.MINECRAFT_VERSION.equals("1.21.1") && "neoforge".equals(System.getenv("SIU_FUNCTIONAL_TEST_LOADER"))) {
+                LinkedStorageProbe.schedule(true);
+            }
         }
     }
     private static void addMount(String id){

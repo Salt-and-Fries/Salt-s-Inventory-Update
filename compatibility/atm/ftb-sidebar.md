@@ -46,8 +46,9 @@ The hosted `reference-ftb-*` profiles open an inventory without SIU and
 hover the real Chunks map control. The `ftb-*` profiles read the native
 control identifiers and positions before opening SIU, compare them again
 after moving Inventory and use pointer input to open each destination.
-The checks record where Escape returned, reopen Inventory if FTB returned
-to the world, and require one restored sidebar with the same layout.
+On 1.21.1 the Quests checks require Escape to return directly to the
+existing desktop, with one sidebar in its original position. Other
+versions use the inventory key to resume when FTB exits to the world.
 They also exercise stale input, editor cancellation on releases with
 editing, the server's Trash Can menu and a standalone furnace.
 
@@ -73,8 +74,10 @@ captures, the icon order, spacing, Map highlight and **FTB Chunks: Map**
 tooltip agree. The desktop leaves the world visible around the independent
 three-row Inventory. The minimap remains under Chunks' control.
 
-Escape from Quests returns to the world. The tester uses the usual
-inventory action to resume the suspended desktop. Map, claims, Teams,
+The historical runs above recorded a return to the world from Quests.
+On 1.21.1 FTB's sidebar action clears the current screen before opening
+the book. SIU skips that clear when the desktop is active so FTB's
+native Back action can restore the same windows. Map, claims, Teams,
 Library and the Ultimine chooser return directly to the desktop. All
 paths compare the restored group with the original, including its button
 identifiers and positions. The isolated test world has no pack quest
@@ -84,6 +87,9 @@ from launcher behavior.
 
 In `ftb-trash-filled`, the player picks up three poppies from the separate
 Inventory and deposits them in slot zero of the four-row Trash Can.
+On 1.21.1 a repeat press on the trash icon brings that same window
+forward and keeps its contents. SIU identifies the Essentials command
+provider so ordinary chests with the same name remain independent.
 The server verifies the contents and empty cursor. After closing the
 window and using the same icon again, `ftb-trash-empty` shows an empty
 slot. The server verifies the poppies are absent from the new menu,
