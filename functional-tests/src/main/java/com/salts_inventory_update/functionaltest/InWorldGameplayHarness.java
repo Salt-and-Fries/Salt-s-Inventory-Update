@@ -43086,6 +43086,8 @@ public final class InWorldGameplayHarness {
         int[] original = new int[1];
         // A five-column grid, the scrollbar gutter and the two frame insets.
         int target = 5 * 18 + 16 + DesktopInsets.SALT.horizontal();
+        // One slow frame can process up to ten client ticks before painting the new grid.
+        int renderedGridTicks = 12;
         add(label + "-narrow", () -> {
             original[0] = number(activeWindow, "width");
             dragSophisticatedGrip(target);
@@ -43108,17 +43110,21 @@ public final class InWorldGameplayHarness {
             double[] first = slotPoint(0), wrapped = slotPoint(5);
             check(label + "-reflow", first[0] == wrapped[0] && first[1] + 18 == wrapped[1]);
             capture(label + "-narrow");
-        }, 6);
+        }, renderedGridTicks);
         add(label + "-scroll-end", () -> {
             var bar = field(field(field(activeWindow, "apiState"), "layout"), "scrollbar");
             clickAt((int) call(bar, "getX") + 5, (int) call(bar, "getY") + (int) call(bar, "getHeight") - 2);
         }, () -> true, () -> {
             var state = field(activeWindow, "apiState");
             int last = (int) call(activeSession.menu(), "getNumberOfStorageInventorySlots") - 1;
+            double[] point = slotPoint(last);
+            Object grid = field(field(state, "layout"), "grid");
+            int bottom = (int)call(grid, "getY") + (int)call(grid, "getHeight");
             check(label + "-last-slot", number(state, "scrollRow") == number(field(state, "layout"), "maxScroll")
-                    && slotPoint(last)[0] < number(activeWindow, "x") + target && carried() == 0);
+                    && point[0] < number(activeWindow, "x") + target && point[1] >= bottom - 18
+                    && point[1] < bottom && carried() == 0);
             capture(label + "-last-row");
-        }, 5);
+        }, renderedGridTicks);
         add(label + "-widen", () -> dragSophisticatedGrip(original[0]), () -> true,
                 () -> check(label + "-restored", number(activeWindow, "width") == original[0]
                         && number(field(activeWindow, "apiState"), "scrollRow") == 0), 5);
