@@ -8,6 +8,8 @@ public final class CompatibilityBootstrap {
     private CompatibilityBootstrap() { }
     public static void initializeCommon() {
         if (DesktopEnvironment.isModLoaded("neoforge"))
+            initialize("relics", "com.salts_inventory_update.compat.nativewindows.RelicsDrops", "initialize");
+        if (DesktopEnvironment.isModLoaded("neoforge"))
             initialize("neovitae", "com.salts_inventory_update.compat.neovitae.VitaeMenus", "initializeCommon");
         if (DesktopEnvironment.isModLoaded("neoforge")) {
             initialize("pipez", "com.salts_inventory_update.compat.nativewindows.PipeSessions", "initializeCommon");

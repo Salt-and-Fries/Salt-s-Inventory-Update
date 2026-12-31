@@ -2656,6 +2656,7 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
             frames.update(relics.SATCHEL_FRAMES)
             frames.add("relics-astral")
             required.update(relics.SATCHEL_CHECKS)
+            required.update(("relics-chest-one", "relics-chest-stack", "relics-chest-deposited"))
         if scenario == "essentials":
             required.update(essentials.extra_checks(mc, loader))
         if scenario == "extcraft":

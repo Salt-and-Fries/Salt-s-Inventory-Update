@@ -4595,7 +4595,16 @@ public final class DesktopContainerSessions {
         boolean committedCarried = false;
         try {
             menu.setCarried(effectiveCarried);
-            withCursorMutation(menu, () -> withMenuNetworkSession(player, sessions, menu, () -> menu.clicked(slotIndex, button, input, player)));
+            withCursorMutation(menu, () -> withMenuNetworkSession(player, sessions, menu, () -> {
+                if (button == 0 || button == 1) {
+                    if (input == ClickType.THROW && slotIndex >= 0 && menu.getCarried().isEmpty()) {
+                        Slot slot = DesktopMenuBindings.slot(menu, slotIndex);
+                        if (slot != null && DesktopServerApi.handleDrop(player, menu, slot, button == 1)) return;
+                    } else if (input == ClickType.PICKUP && slotIndex == AbstractContainerMenu.SLOT_CLICKED_OUTSIDE
+                            && !menu.getCarried().isEmpty() && DesktopServerApi.handleDrop(player, menu, null, button == 0)) return;
+                }
+                menu.clicked(slotIndex, button, input, player);
+            }));
             player.inventoryMenu.setCarried(menu.getCarried().copy());
             committedCarried = true;
         } catch (RuntimeException exception) {

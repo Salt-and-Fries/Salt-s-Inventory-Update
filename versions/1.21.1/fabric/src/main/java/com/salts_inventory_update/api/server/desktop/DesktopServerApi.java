@@ -34,6 +34,7 @@ public final class DesktopServerApi {
     private static final Map<ResourceLocation, Predicate<MenuProvider>> PLAYER_MENUS = new ConcurrentHashMap<>();
     private static final Map<ResourceLocation, Function<AbstractContainerMenu, String>> MENU_IDENTITIES = new ConcurrentHashMap<>();
     private static final Map<String, LinkedMenuOpener> LINKED_MENUS = new ConcurrentHashMap<>();
+    private static final java.util.List<DropHandler> DROP_HANDLERS = new java.util.concurrent.CopyOnWriteArrayList<>();
     private static final java.util.List<java.util.function.BiPredicate<ServerPlayer, BlockPos>> LINK_ACCESS =
         new java.util.concurrent.CopyOnWriteArrayList<>();
 
@@ -104,6 +105,25 @@ public final class DesktopServerApi {
     public static boolean allowsLinkedAccess(ServerPlayer player, BlockPos pos) {
         for (var check : LINK_ACCESS) if (!check.test(player, pos)) return false;
         return true;
+    }
+
+    /** An authenticated throw from a slot, or from the carried stack when slot is null.
+     * Return true to consume the gesture, including when an alternate destination is full. */
+    @FunctionalInterface
+    public interface DropHandler {
+        boolean handle(ServerPlayer player, AbstractContainerMenu menu,
+            @Nullable net.minecraft.world.inventory.Slot slot, boolean wholeStack);
+    }
+
+    public static void registerDropHandler(DropHandler handler) {
+        DROP_HANDLERS.add(Objects.requireNonNull(handler));
+        DesktopRegistrationScope.onRollback(() -> DROP_HANDLERS.remove(handler));
+    }
+
+    public static boolean handleDrop(ServerPlayer player, AbstractContainerMenu menu,
+            @Nullable net.minecraft.world.inventory.Slot slot, boolean wholeStack) {
+        for (var handler : DROP_HANDLERS) if (handler.handle(player, menu, slot, wholeStack)) return true;
+        return false;
     }
 
     /**

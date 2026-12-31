@@ -35628,11 +35628,26 @@ public final class InWorldGameplayHarness {
                 () -> noCursor() && RelicsFixture.offhandTotal(mc.player, 9, 3, 0), () -> {}, 7);
             add("relics-drop-stack", () -> call(screen(), "keyPressed", 81, 0, 2),
                 () -> RelicsFixture.offhandTotal(mc.player, 12, 0, 0), () -> capture("relics-astral"), 8);
+            BlockScenarios.addContainer("relics-storage", "minecraft:chest", 0);
+            var close = STEPS.removeLast();
+            add("relics-chest-seed", () -> server(() -> {
+                serverMenu().getSlot(0).set(new ItemStack(Items.STONE, 5));
+                serverMenu().broadcastChanges();
+                return null;
+            }), () -> taskDone() && activeSession.menu().getSlot(0).getItem().is(Items.STONE),
+                () -> point(slotPoint(0)), 8);
+            add("relics-chest-one", () -> call(screen(), "keyPressed", 81, 0, 0),
+                () -> activeSession.menu().getSlot(0).getItem().getCount() == 4
+                    && RelicsFixture.offhandTotal(mc.player, 13, 0, 0), () -> point(slotPoint(0)), 8);
+            add("relics-chest-stack", () -> call(screen(), "keyPressed", 81, 0, 2),
+                () -> !activeSession.menu().getSlot(0).hasItem() && RelicsFixture.offhandTotal(mc.player, 17, 0, 0),
+                () -> check("relics-chest-deposited", Boolean.TRUE.equals(call(space, "isActive"))), 8);
+            STEPS.addLast(close);
             add("relics-leave", () -> {
                 closeWindows();
                 call(space, "exit");
             }, () -> nativeScreen() == null && !((boolean) call(space, "isEngaged")), () -> {}, 8);
-            add("relics-astral-sync", () -> server(() -> RelicsFixture.offhandTotal(player(), 12, 0, 0)
+            add("relics-astral-sync", () -> server(() -> RelicsFixture.offhandTotal(player(), 17, 0, 0)
                     && player().inventoryMenu.getSlot(RelicsFixture.BAG).getItem().isEmpty()),
                 InWorldGameplayHarness::taskDone, () -> check("relics-astral-server", Boolean.TRUE.equals(task.join())), 5);
         }
