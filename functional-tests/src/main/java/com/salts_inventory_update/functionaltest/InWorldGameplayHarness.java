@@ -35669,21 +35669,27 @@ public final class InWorldGameplayHarness {
                 () -> noCursor() && RelicsFixture.offhandTotal(mc.player, 9, 3, 0), () -> {}, 7);
             add("relics-drop-stack", () -> call(screen(), "keyPressed", 81, 0, 2),
                 () -> RelicsFixture.offhandTotal(mc.player, 12, 0, 0), () -> capture("relics-astral"), 8);
-            BlockScenarios.addContainer("relics-storage", "minecraft:chest", 0);
-            var close = STEPS.removeLast();
+            // Astral Space intercepts block use. Open the chest from the server while
+            // the player panel stays active, then use the normal desktop drop keys.
             add("relics-chest-seed", () -> server(() -> {
-                serverMenu().getSlot(0).set(new ItemStack(Items.STONE, 5));
-                serverMenu().broadcastChanges();
+                var storage = new net.minecraft.world.SimpleContainer(27);
+                storage.setItem(0, new ItemStack(Items.STONE, 5));
+                player().openMenu(new net.minecraft.world.SimpleMenuProvider((id, inventory, user) ->
+                    new net.minecraft.world.inventory.ChestMenu(net.minecraft.world.inventory.MenuType.GENERIC_9x3,
+                        id, inventory, storage, 3), net.minecraft.network.chat.Component.literal("Astral drops")));
                 return null;
-            }), () -> taskDone() && activeSession.menu().getSlot(0).getItem().is(Items.STONE),
-                () -> point(slotPoint(0)), 8);
+            }), () -> taskDone() && sessions().size() == 1 && sessions().get(0).menu() instanceof net.minecraft.world.inventory.ChestMenu
+                && sessions().get(0).menu().getSlot(0).getItem().getCount() == 5, () -> {
+                    activeSession = sessions().get(0);
+                    activeWindow = windowSession(activeSession.sessionId());
+                    point(slotPoint(0));
+                }, 8);
             add("relics-chest-one", () -> call(screen(), "keyPressed", 81, 0, 0),
                 () -> activeSession.menu().getSlot(0).getItem().getCount() == 4
                     && RelicsFixture.offhandTotal(mc.player, 13, 0, 0), () -> point(slotPoint(0)), 8);
             add("relics-chest-stack", () -> call(screen(), "keyPressed", 81, 0, 2),
                 () -> !activeSession.menu().getSlot(0).hasItem() && RelicsFixture.offhandTotal(mc.player, 17, 0, 0),
                 () -> check("relics-chest-deposited", Boolean.TRUE.equals(call(space, "isActive"))), 8);
-            STEPS.addLast(close);
             add("relics-leave", () -> {
                 closeWindows();
                 call(space, "exit");
