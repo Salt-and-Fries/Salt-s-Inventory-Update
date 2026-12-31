@@ -190,6 +190,8 @@ public final class DesktopContainerSessions {
     private static final Set<ServerPlayer> PROTOCOL_REJECTED = java.util.Collections.newSetFromMap(new IdentityHashMap<>());
     private static final SecureRandom SECURE_RANDOM = new SecureRandom();
     private static final String PLAYER_LINK_NODE = "player";
+    private static final String CHARACTER_LINK_NODE = "character";
+    private static final Set<String> PLAYER_LINK_NODES = Set.of(PLAYER_LINK_NODE, CHARACTER_LINK_NODE);
     private static final ThreadLocal<SessionTransition> ACTIVE_TRANSITION = new ThreadLocal<>();
     private static final ThreadLocal<NetworkSession> ACTIVE_NETWORK_SESSION = new ThreadLocal<>();
     private static final ThreadLocal<HoverCleanupAuthorization> HOVER_CLEANUP_AUTHORIZATION = new ThreadLocal<>();
@@ -4194,9 +4196,10 @@ public final class DesktopContainerSessions {
      * displays) are never fed through the generic transfer path.
      */
     private static boolean allowsQuickMoveRouting(AbstractContainerMenu menu, Slot slot, int targetKind) {
-        return !DesktopMenuBindings.isVirtualSlot(menu, slot)
-            && (DesktopMenuBindings.allowsTargetedQuickMoveSource(menu, slot)
-                || targetKind == DesktopPackets.QUICK_TARGET_DEFAULT && DesktopMenuBindings.useNativeQuickMove(menu));
+        // A native filter may use Shift-click to edit its sample. Never let SIU
+        // extract the sample into a different inventory.
+        return targetKind == DesktopPackets.QUICK_TARGET_DEFAULT && DesktopMenuBindings.useNativeQuickMove(menu)
+            || !DesktopMenuBindings.isVirtualSlot(menu, slot) && DesktopMenuBindings.allowsTargetedQuickMoveSource(menu, slot);
     }
 
     /** Finds the target menu's logical slot that wraps the exact same physical source slot. */
@@ -4916,13 +4919,14 @@ public final class DesktopContainerSessions {
             return;
         }
         if (!preauthorizesSession(
-            sessions, payload.connectionNonce(), payload.originSessionId(), payload.originSessionToken(),
+            sessions, payload.connectionNonce(), DesktopPackets.linkSession(payload.originSessionId()), payload.originSessionToken(),
             DesktopProtocol.CAP_LINK_GRAPH | DesktopProtocol.CAP_CUSTOM_WINDOWS, true
         )) return;
         // Siblings can each request the same batch before the client receives the
         // final open. Coalesce completed requests without charging another open.
         Session waiting = sessions.sessions.get(payload.originSessionId());
-        String node = waiting == null ? PLAYER_LINK_NODE : waiting.sourceKey;
+        String node = waiting != null ? waiting.sourceKey
+            : payload.originSessionId() == DesktopPackets.CHARACTER_LINK ? CHARACTER_LINK_NODE : PLAYER_LINK_NODE;
         var peers = sessions.links.connectedComponent(node, MAX_RETAINED_SOURCES);
         if (waiting != null) waiting.pendingGroupOpen = false;
         if (peers.stream().noneMatch(key -> {
@@ -4937,7 +4941,7 @@ public final class DesktopContainerSessions {
             return;
         }
         SessionAuthorization origin = authorizeSession(
-            player, sessions, payload.connectionNonce(), payload.originSessionId(), payload.originSessionToken(),
+            player, sessions, payload.connectionNonce(), DesktopPackets.linkSession(payload.originSessionId()), payload.originSessionToken(),
             DesktopProtocol.CAP_LINK_GRAPH | DesktopProtocol.CAP_CUSTOM_WINDOWS, true, "open-linked"
         );
         if (origin == null) {
@@ -4945,7 +4949,7 @@ public final class DesktopContainerSessions {
         }
         for (String sourceKey : peers) {
             if (origin.session() != null && !sessions.owns(origin.session())) break;
-            if (sourceKey.equals(origin.linkNode())) continue;
+            if (sourceKey.equals(node)) continue;
             if (sourceKey == null || sourceKey.isBlank() || !isBlockBackedSourceKey(sourceKey)) {
                 DesktopDebug.trace("server linked open skipped player={} source={} reason=unsupported-source", player.getName().getString(), sourceKey);
                 continue;
@@ -5016,56 +5020,35 @@ public final class DesktopContainerSessions {
         if (sessions == null) {
             return;
         }
+        int firstId = DesktopPackets.linkSession(payload.firstSessionId());
+        int secondId = DesktopPackets.linkSession(payload.secondSessionId());
         if (!preauthorizesSession(
-            sessions, payload.connectionNonce(), payload.firstSessionId(), payload.firstSessionToken(),
+            sessions, payload.connectionNonce(), firstId, payload.firstSessionToken(),
             DesktopProtocol.CAP_LINK_GRAPH, false
         ) || !preauthorizesSession(
-            sessions, payload.connectionNonce(), payload.secondSessionId(), payload.secondSessionToken(),
+            sessions, payload.connectionNonce(), secondId, payload.secondSessionToken(),
             DesktopProtocol.CAP_LINK_GRAPH, false
         ) || !sessions.linkRate.tryConsume(System.nanoTime())) {
             return;
         }
         SessionAuthorization first = authorizeSession(
-            player, sessions, payload.connectionNonce(), payload.firstSessionId(), payload.firstSessionToken(),
+            player, sessions, payload.connectionNonce(), firstId, payload.firstSessionToken(),
             DesktopProtocol.CAP_LINK_GRAPH, false, "link-first"
         );
-        if (first == null) {
-            return;
-        }
-        if (payload.action() == DesktopLinkPayload.ACTION_DETACH) {
-            if (!first.linkNode().equals(secondLinkNodeCandidate(sessions, payload))) {
-                SessionAuthorization second = authorizeSession(
-                    player, sessions, payload.connectionNonce(), payload.secondSessionId(), payload.secondSessionToken(),
-                    DesktopProtocol.CAP_LINK_GRAPH, false, "unlink-second"
-                );
-                if (second != null) {
-                    if (sessions.links.unlink(first.linkNode(), second.linkNode())) sessions.saveLinks(player);
-                }
-                return;
-            }
-            if (sessions.links.leaveGroup(first.linkNode())) sessions.saveLinks(player);
-            return;
-        }
-        SessionAuthorization second = authorizeSession(
-            player, sessions, payload.connectionNonce(), payload.secondSessionId(), payload.secondSessionToken(),
+        if (first == null) return;
+        SessionAuthorization second = firstId == secondId ? first : authorizeSession(
+            player, sessions, payload.connectionNonce(), secondId, payload.secondSessionToken(),
             DesktopProtocol.CAP_LINK_GRAPH, false, "link-second"
         );
-        if (second != null && !sessions.links.connectedComponent(first.linkNode(), DesktopProtocol.MAX_LINK_NODES)
-            .contains(second.linkNode())) {
-            if (sessions.links.link(first.linkNode(), second.linkNode())) sessions.saveLinks(player);
+        if (second == null) return;
+        String a = payload.firstSessionId() == DesktopPackets.CHARACTER_LINK ? CHARACTER_LINK_NODE : first.linkNode();
+        String b = payload.secondSessionId() == DesktopPackets.CHARACTER_LINK ? CHARACTER_LINK_NODE : second.linkNode();
+        if (payload.action() == DesktopLinkPayload.ACTION_DETACH) {
+            if (a.equals(b) ? sessions.links.leaveGroup(a) : sessions.links.unlink(a, b)) sessions.saveLinks(player);
+        } else if (!sessions.links.connectedComponent(a, DesktopProtocol.MAX_LINK_NODES).contains(b)
+            && sessions.links.link(a, b)) {
+            sessions.saveLinks(player);
         }
-    }
-
-    private static String secondLinkNodeCandidate(PlayerSessions sessions, DesktopLinkPayload payload) {
-        if (payload.secondSessionId() == DesktopPackets.PLAYER_MENU_SESSION
-            && payload.secondSessionToken() == sessions.playerSessionToken) {
-            return PLAYER_LINK_NODE;
-        }
-        Session second = sessions.sessions.get(payload.secondSessionId());
-        if (second == null || second.sessionToken != payload.secondSessionToken()) {
-            return "";
-        }
-        return second.sourceKey.isBlank() ? "session:" + second.sessionId : second.sourceKey;
     }
 
     private static int nextSessionId(ServerPlayer player) {
@@ -5387,7 +5370,7 @@ public final class DesktopContainerSessions {
         }
 
         private void saveLinks(ServerPlayer player) {
-            DesktopLinkData.store(player, links, PLAYER_LINK_NODE, key -> {
+            DesktopLinkData.store(player, links, PLAYER_LINK_NODES, key -> {
                 SourceIdentity identity = sourceIdentities.get(key);
                 return identity == null ? null : new DesktopLinkData.Source(identity.menuId(), identity.blockIds());
             });

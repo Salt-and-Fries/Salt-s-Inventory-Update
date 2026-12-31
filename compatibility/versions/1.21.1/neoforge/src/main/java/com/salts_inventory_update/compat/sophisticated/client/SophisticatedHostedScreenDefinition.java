@@ -16,6 +16,7 @@ import org.jspecify.annotations.Nullable;
 import org.lwjgl.glfw.GLFW;
 
 import com.salts_inventory_update.api.client.desktop.DesktopInputContext;
+import com.salts_inventory_update.api.client.desktop.DesktopPopup;
 import com.salts_inventory_update.api.client.desktop.DesktopRenderContext;
 import com.salts_inventory_update.api.client.desktop.DesktopResizePolicy;
 import com.salts_inventory_update.api.client.desktop.DesktopSlotContext;
@@ -250,17 +251,39 @@ public final class SophisticatedHostedScreenDefinition<T extends AbstractContain
         var result = new ArrayList<>(state.externalRegions);
         var controls=new ArrayList<Rect2i>();
         var visited=Collections.newSetFromMap(new IdentityHashMap<GuiEventListener,Boolean>());
-        for(var widget:state.access.components().interactiveWidgets()) collectControllerRects(widget,controls,visited);
-        controls.addAll(state.layout.inventoryControls);
-        if (state.tank != null) {
-            controls.add(new Rect2i(context.contentX(), context.contentY(),
-                TankPanel.GAUGE_WIDTH, TankPanel.GAUGE_HEIGHT));
+        var components = state.access.components();
+        if (components.modal() != null) {
+            collectControllerRects(components.modal(), controls, visited);
+        } else {
+            for(var widget:components.interactiveWidgets()) collectControllerRects(widget,controls,visited);
+            controls.addAll(state.layout.inventoryControls);
+            if (state.tank != null) {
+                controls.add(new Rect2i(context.contentX(), context.contentY(),
+                    TankPanel.GAUGE_WIDTH, TankPanel.GAUGE_HEIGHT));
+            }
         }
         for (Rect2i rect : controls) {
-            result.add(DesktopWindowRegion.interactive(rect.getX()-context.windowX(),rect.getY()-context.windowY(),
-                rect.getWidth(),rect.getHeight()).withRole(com.salts_inventory_update.api.client.desktop.DesktopHitRole.CONTROL));
+            var control = DesktopWindowRegion.interactive(rect.getX()-context.windowX(),rect.getY()-context.windowY(),
+                rect.getWidth(),rect.getHeight()).withRole(com.salts_inventory_update.api.client.desktop.DesktopHitRole.CONTROL);
+            result.add(components.modal() == null ? control : control.transientRegion());
         }
         return List.copyOf(result);
+    }
+
+    @Override
+    public List<DesktopPopup> popups(DesktopWindowContext<T, State> context) {
+        var modal = context.state().access.components().modal();
+        if (modal == null) return List.of();
+        var bounds = DesktopWindowRegion.transientVisualAndInteractive(modal.getX() - context.windowX(),
+            modal.getY() - context.windowY(), modal.getWidth(), modal.getHeight());
+        return List.of(new DesktopPopup("storage-overlay", List.of(bounds), true, true, true, true));
+    }
+
+    @Override
+    public boolean dismissPopup(DesktopWindowContext<T, State> context, String id, DesktopPopup.Dismissal reason) {
+        if (!id.equals("storage-overlay") || !(context.state().screen instanceof StorageScreenBase<?> storage)) return false;
+        storage.setModalOverlay(null);
+        return true;
     }
 
     private static void collectControllerRects(GuiEventListener listener,List<Rect2i> result,Set<GuiEventListener> visited) {
@@ -280,7 +303,10 @@ public final class SophisticatedHostedScreenDefinition<T extends AbstractContain
 
     @Override public List<com.salts_inventory_update.api.client.desktop.DesktopWindowBounds> textInputBounds(DesktopWindowContext<T,State> context) {
         var result=new ArrayList<com.salts_inventory_update.api.client.desktop.DesktopWindowBounds>();
-        var pending=new java.util.ArrayDeque<GuiEventListener>(context.state().access.components().interactiveWidgets());
+        var components = context.state().access.components();
+        var pending = new java.util.ArrayDeque<GuiEventListener>();
+        if (components.modal() == null) pending.addAll(components.interactiveWidgets());
+        else pending.add(components.modal());
         var visited=Collections.newSetFromMap(new IdentityHashMap<GuiEventListener,Boolean>());
         while(!pending.isEmpty()) {
             var widget=pending.removeFirst();if(!visited.add(widget)) continue;
@@ -295,7 +321,7 @@ public final class SophisticatedHostedScreenDefinition<T extends AbstractContain
 
     @Override public List<com.salts_inventory_update.api.client.desktop.DesktopScrollRegion> controllerScrollRegions(DesktopWindowContext<T,State> context) {
         var state=context.state();var layout=state.layout;
-        if(layout==null || layout.maxScroll==0) return List.of();
+        if(layout==null || layout.maxScroll==0 || state.access.components().modal()!=null) return List.of();
         var grid=layout.grid;
         return List.of(new com.salts_inventory_update.api.client.desktop.DesktopScrollRegion(grid.getX(),grid.getY(),grid.getWidth(),grid.getHeight(),SLOT,
             state.scrollRow>0,state.scrollRow<layout.maxScroll));
@@ -502,6 +528,7 @@ public final class SophisticatedHostedScreenDefinition<T extends AbstractContain
             widget.render(graphics.unwrap(), context.mouseX(), context.mouseY(), 0.0F);
         }
         if (components.modal() != null) {
+            graphics.nextStratum();
             context.fill(
                 context.windowX(),
                 context.windowY(),
@@ -578,6 +605,18 @@ public final class SophisticatedHostedScreenDefinition<T extends AbstractContain
         Layout layout = state.layout;
         if (layout == null) {
             return false;
+        }
+        // Sophisticated's result selector covers real slots and empty cells alike.
+        // A selection may close it on press. Never release on the newly exposed grid.
+        var modal = state.access.components().modal();
+        if (modal != null) {
+            if (!DesktopClientApi.canDispatchOptimisticMutationNow()) return true;
+            SophisticatedHostedScreenBridge.withInput(context,
+                () -> modal.mouseClicked(event.x(), event.y(), event.button()));
+            state.nativePointerActive = state.access.components().modal() == modal;
+            state.nativePointerOwner = state.nativePointerActive ? modal : null;
+            state.nativeInventoryControlOwner = null;
+            return true;
         }
         if (layout.scrollbar != null && contains(layout.scrollbar, event.x(), event.y())) {
             if (event.button() != GLFW.GLFW_MOUSE_BUTTON_LEFT) {
@@ -766,6 +805,12 @@ public final class SophisticatedHostedScreenDefinition<T extends AbstractContain
         updateLayout(context);
         State state = context.state();
         Layout layout = state.layout;
+        var modal = state.access.components().modal();
+        if (modal != null) {
+            SophisticatedHostedScreenBridge.withInput(context,
+                () -> modal.mouseScrolled(mouseX, mouseY, scrollX, scrollY));
+            return true;
+        }
         if (layout == null || !layout.containsInteractive(mouseX, mouseY)) {
             return false;
         }
@@ -1110,11 +1155,16 @@ public final class SophisticatedHostedScreenDefinition<T extends AbstractContain
             }
         }
         if (components.modal() != null) {
-            setWidgetPosition(
-                components.modal(),
-                context.windowX() + (context.windowWidth() - components.modal().getWidth()) / 2,
-                context.windowY() + (context.windowHeight() - components.modal().getHeight()) / 2
-            );
+            // A compact backpack is shorter than the native picker. Keep the search
+            // below the title controls and fit the popup without moving the saved window.
+            var modal = components.modal();
+            var viewport = context.minecraft().getWindow();
+            int x = context.windowX() + (context.windowWidth() - modal.getWidth()) / 2;
+            int y = Math.max(context.contentY(), context.windowY() + (context.windowHeight() - modal.getHeight()) / 2);
+            if (y + modal.getHeight() > viewport.getGuiScaledHeight() && context.windowY() >= modal.getHeight())
+                y = context.windowY() - modal.getHeight();
+            setWidgetPosition(modal, Math.max(0, Math.min(x, viewport.getGuiScaledWidth() - modal.getWidth())),
+                Math.max(0, Math.min(y, viewport.getGuiScaledHeight() - modal.getHeight())));
         }
         return new WidgetPlacement(components, sideMoveDx, sideMoveDy);
     }
@@ -1424,9 +1474,6 @@ public final class SophisticatedHostedScreenDefinition<T extends AbstractContain
         }
         for (WidgetBase widget : components.upgradeSwitches()) {
             result.add(widgetRect(widget));
-        }
-        if (components.modal() != null && !insideBase(context, widgetRect(components.modal()))) {
-            result.add(widgetRect(components.modal()));
         }
         result.addAll(inventoryControls);
         return result;

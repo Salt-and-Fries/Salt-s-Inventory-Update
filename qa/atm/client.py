@@ -1726,6 +1726,8 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         frames.update({"fly-attribute-filled", "fly-attribute-rule", "fly-attribute-clear", "fly-controller-filled",
                        "fly-package-address", "fly-request-filled", "fly-request-address", "fly-request-policy"})
         required.update({"fly-filter-server", "fly-filter-cleared", "fly-schedule-saved"})
+        if mc == "1.21.1":
+            required.add("fly-filter-kept-sample")
         frames.update({"fly-schedule-editor", "fly-schedule-named", "fly-schedule-entry", "fly-cannon-settings",
                        "fly-gauge-filled", "fly-blueprint-filled", "fly-frog-address", "fly-post-address"})
         frames.update({"fly-categories-editor", "fly-categories-filled"})
@@ -2130,7 +2132,7 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         if scenario == "workbenches":
             if mc == "1.21.1":
                 required.update(("saw-rapid-output", "saw-paid-hotbar", "saw-shift-output", "saw-output-conserved",
-                                 "saw-partial-0-conserved", "saw-partial-1-conserved"))
+                                 "saw-partial-0-conserved", "saw-partial-1-conserved", "saw-collect-kept-preview"))
             surfaces = workbenches.routes(mc, loader)
             frames.add("host-sawmill-scroll")
             required.update({"saw-down-input", "saw-up-input"})
@@ -2851,7 +2853,8 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
             required.update(("backpack-from-world", "backpack-alone-close", "backpack-default-open",
                              "backpack-hover-close", "backpack-specific-open", "backpack-specific-released",
                              "backpack-book-no-shortcuts", "backpack-identity-original-owner",
-                             "backpack-identity-replacement-owner", "backpack-identity-moved-owner"))
+                             "backpack-identity-replacement-owner", "backpack-identity-moved-owner",
+                             "backpack-selector-no-pickup", "backpack-selector-keyboard-released"))
     elif scenario == "stash":
         menus = set()
         frames.update(tanks.STASH_FRAMES | {"stash-hosted-hover", "stash-overlap"})

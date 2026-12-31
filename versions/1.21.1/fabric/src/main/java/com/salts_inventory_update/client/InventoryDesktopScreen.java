@@ -5587,7 +5587,12 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
             this.focusShelfSearch();
             return true;
         }
-        if (this.handleRecipeBookKey(event)) {
+        // An unfocused vanilla book claims the chat key to start searching.
+        // Keep the current editor in charge, including when Creative is also open.
+        if (this.handleAnvilEditKey(event)) {
+            return true;
+        }
+        if (this.activeCreativeSearchWindow() == null && this.handleRecipeBookKey(event)) {
             return true;
         }
 
@@ -5610,11 +5615,6 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
         if (this.handleCreativeDropKey(event)) {
             return true;
         }
-
-        if (this.handleAnvilEditKey(event)) {
-            return true;
-        }
-
 
         if (this.minecraft.options.keyInventory.matches(event.key(), event.scancode())) {
             return InventoryKeyHoldController.handleInventoryKeyAction(this.minecraft, GLFW.GLFW_PRESS, event);
@@ -8763,6 +8763,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
 
     private int serverLinkSessionId(InventoryWindow window) {
         if (window.session != null) return window.session.sessionId();
+        if (window.kind == WindowKind.CHARACTER) return DesktopPackets.CHARACTER_LINK;
         if (window.legacyMenu == null && (window.kind == WindowKind.INVENTORY || window.kind == WindowKind.CREATIVE)) {
             return DesktopPackets.PLAYER_MENU_SESSION;
         }
@@ -9008,10 +9009,6 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
             InventoryWindow peer = this.liveGroupPeer(linkedKeys, origin);
             if (originSessionId != Integer.MIN_VALUE && peer != null) {
                 DesktopContainerClient.linkSessions(originSessionId, this.serverLinkSessionId(peer));
-            } else if (origin.kind == WindowKind.CHARACTER && peer != null) {
-                // Character has no server grant of its own. A linked Inventory
-                // or other live member can request its own already-authorized peers.
-                originSessionId = this.serverLinkSessionId(peer);
             }
             if (needsServerSources && originSessionId != Integer.MIN_VALUE) {
                 DesktopDebug.log("client linked source request desktop={} origin={} reason={}", this.desktopId, originKey, reason);
@@ -10113,12 +10110,16 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
         RecipeBookComponent recipeBook = this.visibleRecipeBook(window);
         if (recipeBook == null) return false;
         this.updateRecipeBookPosition(window, recipeBook);
-        if (contains(x, y, window.recipeBookX - RECIPE_BOOK_TAB_LEFT_OVERHANG, window.recipeBookY,
-                recipeBookBoundsWidth(), RECIPE_BOOK_HEIGHT) || recipeBook.isMouseOver(x, y)) return true;
+        if (contains(x, y, window.recipeBookX, window.recipeBookY, RECIPE_BOOK_WIDTH, RECIPE_BOOK_HEIGHT)
+                || recipeBook.isMouseOver(x, y)) return true;
+        // Only painted categories cover the adjacent window. Vanilla draws the
+        // selected tab two pixels farther left than its nominal widget position.
+        for (var tab : ((RecipeBookComponentAccessor) recipeBook).salts_inventory_update$getTabButtons()) {
+            if (tab.visible && contains(x, y, tab.getX() - (tab.isStateTriggered() ? 2 : 0), tab.getY(),
+                    tab.getWidth(), tab.getHeight())) return true;
+        }
         DesktopWindowBounds overlay = this.recipeBookOverlayBounds(window);
-        if (overlay != null && contains(x, y, overlay.x(), overlay.y(), overlay.width(), overlay.height())) return true;
-        return this.recipeBookControlBounds(window).stream()
-            .anyMatch(bounds -> contains(x, y, bounds.x(), bounds.y(), bounds.width(), bounds.height()));
+        return overlay != null && contains(x, y, overlay.x(), overlay.y(), overlay.width(), overlay.height());
     }
 
     private @Nullable DesktopWindowBounds recipeBookOverlayBounds(InventoryWindow window) {

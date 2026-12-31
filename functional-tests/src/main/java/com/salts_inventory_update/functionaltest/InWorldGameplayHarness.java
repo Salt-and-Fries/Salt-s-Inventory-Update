@@ -3212,6 +3212,21 @@ public final class InWorldGameplayHarness {
             add("links-character-reopen", () -> InventoryDesktopScreen.openOrToggleCharacter(mc),
                     () -> windowKind("CHARACTER") != null && windowKind("INVENTORY") != null && sessions().size() == 1,
                     () -> check("links-character-restores-peer", sessions().get(0).sourceKey().startsWith("chest:")), 8);
+            add("links-character-isolate", () -> {
+                selectGroupMember(windowKind("CHARACTER"));
+                selectGroupMember(windowKind("INVENTORY"));
+                check("links-character-alone", ((Set<?>) field(screen(), "linkGroup")).size() == 2);
+                pressEscape();
+                closeWindows();
+            }, () -> sessions().isEmpty() && nativeScreen() == null, () -> {}, 6);
+            add("links-character-direct", () -> InventoryDesktopScreen.openOrToggleCharacter(mc),
+                    () -> windowKind("CHARACTER") != null && sessions().size() == 1, () -> {
+                        check("links-character-direct-chest", sessions().get(0).sourceKey().startsWith("chest:"));
+                        if (windowKind("INVENTORY") == null) InventoryDesktopScreen.openOrToggleInventory(mc);
+                        selectGroupMember(windowKind("CHARACTER"));
+                        selectGroupMember(windowKind("INVENTORY"));
+                        pressEscape();
+                    }, 9);
             add("links-guards-check", () -> server(LinkedStorageProbe::checkChestGuards),
                     InWorldGameplayHarness::taskDone, () -> {
                         check("links-both-halves-protected", Boolean.TRUE.equals(task.join()));
@@ -3326,6 +3341,16 @@ public final class InWorldGameplayHarness {
         add("book-covered-cell", () -> {
             var box = characterBookSearch();
             double x = box.getX() + 5, y = box.getY() + 4;
+            var owner = windowKind("CHARACTER");
+            var book = call(screen(), "visibleRecipeBook", owner);
+            var tabs = ((List<?>) call(book, "salts_inventory_update$getTabButtons")).stream()
+                    .map(net.minecraft.client.gui.components.AbstractWidget.class::cast).filter(tab -> tab.visible).toList();
+            var tab = tabs.get(0);
+            double tabX = tab.getX() + 8;
+            double below = tabs.stream().mapToInt(t -> t.getY() + t.getHeight()).max().orElseThrow() + 2;
+            check("book-visible-tabs-only", call(screen(), "windowAt", tabX, tab.getY() + 9.0) == owner
+                    && call(screen(), "windowAt", tabX, below) != owner
+                    && call(screen(), "windowAt", number(owner, "recipeBookX") + 3.0, below) == owner);
             check("book-front-owner", call(screen(), "windowAt", x, y) == windowKind("CHARACTER")
                 && call(screen(), "slotAt", x, y) == null && call(screen(), "mouseTweaksSlotAt", x, y) == null);
             hudPointerAt(x, y);
@@ -3357,6 +3382,37 @@ public final class InWorldGameplayHarness {
             }, 6);
         add("book-storage-restore", () -> {}, () -> carried() == 0 && !DesktopContainerClient.hasPendingSlotMutations()
             && currentSession().menu().getSlot(0).getItem().getCount() == 7, InWorldGameplayHarness::closeWindows, 6);
+        add("book-anvil-character", () -> InventoryDesktopScreen.openOrToggleCharacter(mc),
+                () -> windowKind("CHARACTER") != null, InWorldGameplayHarness::clickCharacterBookToggle, 5);
+        add("book-anvil-open", () -> server(() -> {
+            var level = serverLevel();
+            level.setBlock(origin, net.minecraft.world.level.block.Blocks.ANVIL.defaultBlockState(), 3);
+            player().openMenu((net.minecraft.world.MenuProvider) call(level.getBlockState(origin), "getMenuProvider", level, origin));
+            return null;
+        }), () -> taskDone() && singleNativeWindow() && activeSession.menu() instanceof net.minecraft.world.inventory.AnvilMenu,
+                () -> {}, 6);
+        add("book-anvil-input", () -> server(() -> {
+            serverMenu().getSlot(0).set(new ItemStack(Items.IRON_SWORD));
+            serverMenu().broadcastChanges();
+            return null;
+        }), () -> taskDone() && currentSession().menu().getSlot(0).getItem().is(Items.IRON_SWORD),
+                () -> clickAt(number(activeWindow, "x") + 60, number(activeWindow, "y") + 35), 5);
+        add("book-anvil-type", () -> {
+            check("book-anvil-editor", call(screen(), "activeAnvilEditWindow") == activeWindow && !characterBookSearch().isFocused());
+            for (String letter : List.of("T", "E", "S", "T")) {
+                dispatchMovementKey("KEY_" + letter, "PRESS");
+                CreativeInput.type(screen(), letter.toLowerCase(Locale.ROOT), true);
+                dispatchMovementKey("KEY_" + letter, "RELEASE");
+            }
+            check("book-anvil-keeps-chat-key", field(activeWindow, "anvilName").toString().endsWith("test")
+                    && !characterBookSearch().isFocused() && characterBookSearch().getValue().isEmpty());
+        }, () -> !DesktopContainerClient.hasPendingSlotMutations()
+                && currentSession().menu().getSlot(2).getItem().getHoverName().getString().endsWith("test"), () -> {}, 5);
+        add("book-anvil-result", () -> server(() -> serverMenu().getSlot(2).getItem().getHoverName().getString().endsWith("test")),
+                InWorldGameplayHarness::taskDone, () -> {
+                    check("book-anvil-server-name", Boolean.TRUE.equals(task.join()));
+                    closeWindows();
+                }, 5);
     }
 
     /** A third-party converter can publish results from a plain Container without ResultSlot. */
@@ -12294,6 +12350,14 @@ public final class InWorldGameplayHarness {
 
     private static void flyFilter() {
         flyGhost("fly-filter");
+        if (VersionInfo.MINECRAFT_VERSION.equals("1.21.1")) {
+            add("fly-filter-target", () -> check("fly-filter-target-sent", DesktopContainerClient.quickMoveSlot(
+                    currentSession().sessionId(), 36, DesktopPackets.QUICK_TARGET_HOTBAR, DesktopPackets.PLAYER_MENU_SESSION)),
+                () -> !DesktopContainerClient.hasPendingSlotMutations(), () -> {}, 6);
+            add("fly-filter-target-check", () -> server(() -> serverMenu().getSlot(36).getItem().is(Items.DIAMOND)
+                    && player().getInventory().countItem(Items.DIAMOND) == 3 && player().inventoryMenu.getCarried().isEmpty()),
+                InWorldGameplayHarness::taskDone, () -> check("fly-filter-kept-sample", Boolean.TRUE.equals(task.join())), 5);
+        }
         add("fly-filter-clear", () -> clickProjected(new DesktopWindowBounds(152, 75, 18, 18), -1),
                 () -> !currentSession().menu().getSlot(36).hasItem(), () -> {}, 6);
         add("fly-filter-reset", () -> server(() -> !serverMenu().getSlot(36).hasItem()
@@ -24786,6 +24850,46 @@ public final class InWorldGameplayHarness {
                     !com.salts_inventory_update.api.desktop.DesktopItemSources.isInventorySlotLocked(mc.player, 13)), 10);
         }
 
+        /** Exercise Sophisticated's native upgrade picker without depending on a converter recipe pack. */
+        private static void backpackResultSelector() {
+            String type = "net.p3pp3rf1y.sophisticatedcore.client.gui.controls.LargeResultSelector";
+            int[] selected = {-1};
+            java.util.function.Supplier<Object> picker = () -> field(barrelScreen(), "modalOverlay");
+            Runnable open = () -> {
+                var entries = new ArrayList<>();
+                var entry = ClassFor(type + "$ResultEntry");
+                for (int i = 0; i < 54; i++)
+                    entries.add(construct(entry, i, new ItemStack(i == 53 ? Items.BEDROCK : Items.STONE), false));
+                var modal = construct(ClassFor(type), barrelScreen(), entries, -1,
+                    (java.util.function.IntConsumer) index -> selected[0] = index, registryValue("SOUND_EVENT", "minecraft:ui.button.click"));
+                call(barrelScreen(), "setModalOverlay", modal);
+            };
+            var point = new int[2];
+            add("backpack-selector", open, () -> call(screen(), "apiModalWindow") == activeWindow, () -> {
+                point[0] = (int) call(picker.get(), "getResultsX") + 8;
+                point[1] = (int) call(picker.get(), "getResultsY") + 9;
+                check("backpack-selector-hides-cell", call(screen(), "slotAt", (double) point[0], (double) point[1]) == null);
+                scroll(point[0], point[1], -1);
+            }, 6);
+            add("backpack-selector-scroll", () -> {}, () -> number(picker.get(), "resultIndexOffset") > 0, () -> {
+                var search = field(picker.get(), "searchBox");
+                clickAt((int) call(search, "getX") + 4, (int) call(search, "getY") + 4);
+                dispatchMovementKey("KEY_B", "PRESS");
+                CreativeInput.type(screen(), "b", true);
+                dispatchMovementKey("KEY_B", "RELEASE");
+                CreativeInput.type(screen(), "edrock", true);
+            }, 4);
+            add("backpack-selector-filter", () -> {}, () -> ((List<?>) field(picker.get(), "filteredResults")).size() == 1,
+                () -> clickAt(point[0], point[1]), 4);
+            add("backpack-selector-select", () -> {}, () -> picker.get() == null && selected[0] == 53,
+                () -> check("backpack-selector-no-pickup", carried() == 0 && backpackLocked(mc.player)
+                    && !DesktopContainerClient.hasPendingSlotMutations()), 5);
+            add("backpack-selector-reopen", open, () -> call(screen(), "apiModalWindow") == activeWindow,
+                InWorldGameplayHarness::pressEscape, 5);
+            add("backpack-selector-escape", () -> {}, () -> picker.get() == null && showing("BackpackContainer"),
+                () -> check("backpack-selector-keyboard-released", !screen().isTextInputActive()), 5);
+        }
+
         private static void backpackIdentityChecks() {
             var original = new java.util.concurrent.atomic.AtomicReference<String>();
             for (String phase : List.of("original", "replacement", "moved")) {
@@ -24844,6 +24948,8 @@ public final class InWorldGameplayHarness {
                 inspect("backpack", "STANDARD");
                 check("backpack-locked", backpackLocked(mc.player));
             }, 12);
+            if (VersionInfo.MINECRAFT_VERSION.equals("1.21.1") && "neoforge".equals(System.getenv("SIU_FUNCTIONAL_TEST_LOADER")))
+                backpackResultSelector();
             addTankInventory("backpack");
             backpackTank();
             nestedBackpack("backpack");
@@ -40997,6 +41103,16 @@ public final class InWorldGameplayHarness {
         }, () -> !DesktopContainerClient.hasPendingSlotMutations() && carried() == 2 * cut[0].output().getCount()
             && currentSession().menu().getSlot(0).getItem().getCount() == 32 - 3 * cut[0].cost(), () -> {}, 8);
         add("saw-rapid-store", () -> pickPlayer(Workbenches.OTHER),
+            () -> carried() == 0 && !DesktopContainerClient.hasPendingSlotMutations(), () -> {}, 5);
+        add("saw-collect", () -> check("saw-collect-sent", DesktopContainerClient.pickupAll(
+                DesktopPackets.PLAYER_MENU_SESSION, Workbenches.OTHER, 0,
+                List.of(DesktopPackets.PLAYER_MENU_SESSION, currentSession().sessionId()))),
+            () -> carried() == cut[0].output().getCount() * 3 && !DesktopContainerClient.hasPendingSlotMutations(), () -> {}, 7);
+        add("saw-collect-check", () -> server(() -> serverMenu().getSlot(0).getItem().getCount() == 32 - 3 * cut[0].cost()
+                && ItemStack.matches(serverMenu().getSlot(1).getItem(), cut[0].output())
+                && player().inventoryMenu.getCarried().getCount() == cut[0].output().getCount() * 3),
+            InWorldGameplayHarness::taskDone, () -> check("saw-collect-kept-preview", Boolean.TRUE.equals(task.join())), 5);
+        add("saw-collect-store", () -> pickPlayer(Workbenches.OTHER),
             () -> carried() == 0 && !DesktopContainerClient.hasPendingSlotMutations(), () -> {}, 5);
         Runnable shiftResult = () -> {
             double[] point = slotPoint(1);

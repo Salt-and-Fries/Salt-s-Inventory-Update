@@ -58,7 +58,7 @@ final class DesktopLinkData extends SavedData {
         }
     }
 
-    static void store(ServerPlayer player, BoundedLinkGraph<String> links, String inventory,
+    static void store(ServerPlayer player, BoundedLinkGraph<String> links, Set<String> playerNodes,
             Function<String, Source> live) {
         var data = world(player);
         String id = player.getStringUUID();
@@ -67,7 +67,7 @@ final class DesktopLinkData extends SavedData {
         var edges = links.snapshot();
         for (String key : edges.keySet()) {
             var entry = new CompoundTag();
-            if (!key.equals(inventory)) {
+            if (!playerNodes.contains(key)) {
                 var source = live.apply(key);
                 if (source == null) {
                     if (!previous.contains(key)) continue;

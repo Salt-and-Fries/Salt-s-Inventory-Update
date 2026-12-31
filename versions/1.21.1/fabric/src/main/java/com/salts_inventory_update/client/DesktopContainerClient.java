@@ -1176,7 +1176,7 @@ public final class DesktopContainerClient {
     }
 
     public static void openLinkedSources(int originSessionId) {
-        SessionAuth auth = sessionAuth(originSessionId);
+        SessionAuth auth = sessionAuth(DesktopPackets.linkSession(originSessionId));
         if (auth == null) {
             return;
         }
@@ -1185,8 +1185,8 @@ public final class DesktopContainerClient {
     }
 
     public static void linkSessions(int firstSessionId, int secondSessionId) {
-        SessionAuth first = sessionAuth(firstSessionId);
-        SessionAuth second = sessionAuth(secondSessionId);
+        SessionAuth first = sessionAuth(DesktopPackets.linkSession(firstSessionId));
+        SessionAuth second = sessionAuth(DesktopPackets.linkSession(secondSessionId));
         if (first == null || second == null) {
             return;
         }
@@ -1194,7 +1194,7 @@ public final class DesktopContainerClient {
     }
 
     public static void detachSession(int sessionId) {
-        SessionAuth auth = sessionAuth(sessionId);
+        SessionAuth auth = sessionAuth(DesktopPackets.linkSession(sessionId));
         if (auth == null) {
             return;
         }

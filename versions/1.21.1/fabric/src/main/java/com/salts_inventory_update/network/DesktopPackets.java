@@ -25,6 +25,13 @@ public final class DesktopPackets {
     private static final int MAX_IDENTIFIER_LENGTH = DesktopProtocol.MAX_IDENTIFIER_LENGTH;
     private static final int MAX_INPUT_NAME_LENGTH = 32;
     public static final int PLAYER_MENU_SESSION = 0;
+    // Link packets only. Character and Inventory share a menu credential but can
+    // belong to different groups. This id is never valid for slot operations.
+    public static final int CHARACTER_LINK = -2;
+
+    public static int linkSession(int endpoint) {
+        return endpoint == CHARACTER_LINK ? PLAYER_MENU_SESSION : endpoint;
+    }
     public static final int SPECIAL_GENERIC = 0;
     public static final int SPECIAL_HORSE = 1;
     public static final int SPECIAL_NAUTILUS = 2;
