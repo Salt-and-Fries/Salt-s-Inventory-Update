@@ -3406,6 +3406,12 @@ def launch(profile):
         if not complete:
             raise RuntimeError("No successful in-world summary")
         report = json.loads((output / "results.json").read_bytes())
+        if os.getenv("SIU_QA_EXPLORE"):
+            if report.get("scope") != "manual-exploration" or report["failures"]:
+                raise RuntimeError("Interactive client failed")
+            receipt.update(status="manual", expected=expected, elapsedMs=report["elapsedMs"])
+            write(EVIDENCE / "run.json", receipt)
+            return
         gameplay_checks(scenario, mc, loader, expected, report, output, game)
         if profile == compasses.SAVED:
             receipt["savedBiomeCosts"] = compasses.verify_saved(game)

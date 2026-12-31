@@ -402,6 +402,38 @@ public final class InWorldGameplayHarness {
             return null;
         }), InWorldGameplayHarness::taskDone, () -> check("disposable-fixture-ready", origin != null), 10);
         if (DESKTOP_LOAD) new DesktopLoad().schedule();
+        else if (System.getenv("SIU_QA_EXPLORE") != null) {
+            add("explore-prepare", () -> server(() -> {
+                command("gamemode survival @a");
+                var p = player();
+                p.getInventory().clearContent();
+                if (SCENARIO.equals("workbenches")) {
+                    for (int i = 0; i < 36; i++) p.getInventory().setItem(i, new ItemStack(Items.STONE, 64));
+                    p.getInventory().setItem(9, new ItemStack(Items.OAK_PLANKS, 63));
+                    p.getInventory().setItem(12, new ItemStack(Items.OAK_LOG, 32));
+                } else {
+                    p.getInventory().setItem(9, new ItemStack((net.minecraft.world.item.Item)
+                        registryValue("ITEM", "sophisticatedbackpacks:backpack")));
+                    p.getInventory().setItem(13, new ItemStack((net.minecraft.world.item.Item)
+                        registryValue("ITEM", "sophisticatedbackpacks:iron_backpack")));
+                    p.getInventory().setItem(11, new ItemStack(Items.OAK_LOG, 8));
+                    p.getInventory().setItem(12, new ItemStack(Items.COBBLESTONE, 32));
+                    command("recipe give @a *");
+                }
+                p.inventoryMenu.broadcastFullState();
+                var block = (net.minecraft.world.level.block.Block)registryValue("BLOCK",
+                    SCENARIO.equals("workbenches") ? "sawmill:sawmill" : "minecraft:crafting_table");
+                serverLevel().setBlockAndUpdate(origin, block.defaultBlockState());
+                return null;
+            }), InWorldGameplayHarness::taskDone, () -> {}, 10);
+            add("explore-open", () -> mc.gameMode.useItemOn(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND,
+                HostedInput.hit(mc, origin)), () -> sessions().size() == 1 && windowSession(sessions().get(0).sessionId()) != null,
+                () -> { if (windowKind("INVENTORY") == null) InventoryDesktopScreen.openOrToggleInventory(mc); }, 10);
+            add("explore-ready", () -> {}, () -> windowKind("INVENTORY") != null, () -> {
+                try { Files.writeString(output.resolve("explore.ready"), SCENARIO); }
+                catch (java.io.IOException e) { throw new IllegalStateException(e); }
+            }, 15);
+        }
         else if (DESKTOP_LIFECYCLE) new DesktopLifecycle().schedule();
         else if (!WINDOW_CONTROLS_ONLY && !Boolean.parseBoolean(System.getenv("SIU_QA_INTEGRATION_ONLY"))) {
         addLocalWindows();
@@ -416,8 +448,8 @@ public final class InWorldGameplayHarness {
         }
         for(String mount:List.of("horse","donkey","llama","camel"))addMount(mount);
         }
-        if (!DESKTOP_LOAD && !DESKTOP_LIFECYCLE && !WINDOW_CONTROLS_ONLY) addIntegrations();
-        if (!DESKTOP_LOAD && !DESKTOP_LIFECYCLE && !TOMS_PICKUP_ONLY && !WINDOW_CONTROLS_ONLY) {
+        if (System.getenv("SIU_QA_EXPLORE") == null && !DESKTOP_LOAD && !DESKTOP_LIFECYCLE && !WINDOW_CONTROLS_ONLY) addIntegrations();
+        if (System.getenv("SIU_QA_EXPLORE") == null && !DESKTOP_LOAD && !DESKTOP_LIFECYCLE && !TOMS_PICKUP_ONLY && !WINDOW_CONTROLS_ONLY) {
         add("resource-pack-reload", () -> {
             closeWindows(); task=(CompletableFuture<?>)call(mc,"reloadResourcePacks");
         }, () -> taskDone() && overlay()==null,
@@ -44921,6 +44953,10 @@ public final class InWorldGameplayHarness {
             }
             if(active==null) {
                 if(STEPS.isEmpty()){
+                    if (System.getenv("SIU_QA_EXPLORE") != null && !integrationAborted) {
+                        if (Files.exists(output.resolve("manual-finish.request"))) finish();
+                        return;
+                    }
                     if(MANUAL_MOUSE_TWEAKS){
                         manualMouseTweaksObserve();
                         if(Files.exists(output.resolve("manual-finish.request")))finish();
@@ -45247,6 +45283,7 @@ public final class InWorldGameplayHarness {
         if (INVENTORY_SORT_ONLY) report.put("scope", "in-place-inventory-sorting");
         if (MOUSE_TWEAKS_ONLY) report.put("scope","mouse-tweaks-core-only");
         if (MANUAL_MOUSE_TWEAKS) report.put("scope","mouse-tweaks-computer-use-fixture");
+        if (System.getenv("SIU_QA_EXPLORE") != null) report.put("scope","manual-exploration");
         if (KEYBINDS_ONLY) report.put("scope", "key-bindings-and-inventory-hold");
         if (BROWSER_SEARCH_ONLY) report.put("scope", "ancient-remnants-browser-search");
         if (RAISED_ONLY) report.put("scope", "raised-hud-interoperability");
