@@ -456,7 +456,7 @@ public final class DesktopContainerSessions {
         var level = player.serverLevel();
         var pos = hit.getBlockPos();
         var previous = level.getBlockState(pos);
-        SourceIdentity known = sessions.sourceIdentities.get(target);
+        SourceIdentity known = sessions.linkedIdentity(player, target);
         SourceKey source = SourceKey.parse(target);
         boolean sameSource = known != null && source != null && prevalidateSourcePositions(player, level, source)
             && known.matches(level, source);
@@ -467,7 +467,10 @@ public final class DesktopContainerSessions {
             && !level.getBlockState(pos).is(previous.getBlock()) && storage.desktopUpgradeFrom(previous, item)
             && target.equals(sourceKeyForBlock(player, pos))) {
             SourceIdentity upgraded = captureBlockSourceIdentity(player, target, known.menuId());
-            if (upgraded != null) sessions.rememberSourceIdentity(target, upgraded);
+            if (upgraded != null) {
+                sessions.rememberSourceIdentity(target, upgraded);
+                sessions.saveLinks(player);
+            }
         }
         return result;
     }
@@ -1295,7 +1298,7 @@ public final class DesktopContainerSessions {
         sessions.lastModeSequence = -1L;
         sessions.lastMutationId = 0L;
         sessions.closeAll(player, false);
-        sessions.links.clear();
+        DesktopLinkData.load(player, sessions.links);
         send(player, new DesktopHelloAckPayload(
             DesktopProtocol.VERSION,
             payload.clientNonce(),
@@ -1326,7 +1329,6 @@ public final class DesktopContainerSessions {
             PENDING_USE_TARGETS.remove(player);
             sessions.uiEnabled = false;
             sessions.closeAll(player, true);
-            sessions.links.clear();
             sessions.gameplayEnabled = false;
         } else {
             sessions.gameplayEnabled = true;
@@ -4865,7 +4867,7 @@ public final class DesktopContainerSessions {
         if (peers.stream().noneMatch(key -> {
             if (key.equals(node) || !isBlockBackedSourceKey(key)) return false;
             var peer = sessions.sessionForSourceKey(key);
-            return peer == null ? sessions.sourceIdentities.containsKey(key) : !peer.visibleToClient;
+            return peer == null || !peer.visibleToClient;
         })) return;
         if (!sessions.openRate.tryConsume(System.nanoTime())) {
             // At most one outstanding request per authenticated live menu.
@@ -4896,7 +4898,7 @@ public final class DesktopContainerSessions {
                 continue;
             }
 
-            SourceIdentity sourceIdentity = sessions.sourceIdentities.get(sourceKey);
+            SourceIdentity sourceIdentity = sessions.linkedIdentity(player, sourceKey);
             if (sourceIdentity == null) {
                 DesktopDebug.trace("server linked open skipped player={} source={} reason=missing-source-identity", player.getName().getString(), sourceKey);
                 continue;
@@ -4976,11 +4978,11 @@ public final class DesktopContainerSessions {
                     DesktopProtocol.CAP_LINK_GRAPH, false, "unlink-second"
                 );
                 if (second != null) {
-                    sessions.links.unlink(first.linkNode(), second.linkNode());
+                    if (sessions.links.unlink(first.linkNode(), second.linkNode())) sessions.saveLinks(player);
                 }
                 return;
             }
-            sessions.links.leaveGroup(first.linkNode());
+            if (sessions.links.leaveGroup(first.linkNode())) sessions.saveLinks(player);
             return;
         }
         SessionAuthorization second = authorizeSession(
@@ -4989,7 +4991,7 @@ public final class DesktopContainerSessions {
         );
         if (second != null && !sessions.links.connectedComponent(first.linkNode(), DesktopProtocol.MAX_LINK_NODES)
             .contains(second.linkNode())) {
-            sessions.links.link(first.linkNode(), second.linkNode());
+            if (sessions.links.link(first.linkNode(), second.linkNode())) sessions.saveLinks(player);
         }
     }
 
@@ -5321,6 +5323,26 @@ public final class DesktopContainerSessions {
             }
 
             return handled;
+        }
+
+        private void saveLinks(ServerPlayer player) {
+            DesktopLinkData.store(player, links, PLAYER_LINK_NODE, key -> {
+                SourceIdentity identity = sourceIdentities.get(key);
+                return identity == null ? null : new DesktopLinkData.Source(identity.menuId(), identity.blockIds());
+            });
+        }
+
+        private @Nullable SourceIdentity linkedIdentity(ServerPlayer player, String key) {
+            var live = sourceIdentities.get(key);
+            if (live != null || !links.contains(key)) return live;
+            var saved = DesktopLinkData.source(player, key);
+            if (saved == null) return null;
+            // Rebind only previously authorized positions, in loaded chunks, to the same
+            // block types. The regular reach, double-chest, protection and menu checks still apply.
+            var current = captureBlockSourceIdentity(player, key, saved.menu());
+            if (current == null || !current.blockIds().equals(saved.blocks())) return null;
+            rememberSourceIdentity(key, current);
+            return current;
         }
 
         private void rememberSourceIdentity(String sourceKey, SourceIdentity identity) {
@@ -5788,6 +5810,10 @@ public final class DesktopContainerSessions {
     private record LinkedOpen(String key, SourceIdentity identity, boolean allowTierChange) {}
 
     private record SourceIdentity(List<SourceBackingIdentity> backing, ResourceLocation menuId) {
+        List<String> blockIds() {
+            return backing.stream().map(part -> BuiltInRegistries.BLOCK.getKey(part.block()).toString()).toList();
+        }
+
         private SourceIdentity {
             backing = List.copyOf(backing);
         }

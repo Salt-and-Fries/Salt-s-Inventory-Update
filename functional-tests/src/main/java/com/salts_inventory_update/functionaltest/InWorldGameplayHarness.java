@@ -3139,6 +3139,11 @@ public final class InWorldGameplayHarness {
                     return true;
                 }), () -> taskDone() && mc.player.blockPosition().equals(origin.west(2)), () -> {}, 10);
             }
+            if (sophisticated && VersionInfo.MINECRAFT_VERSION.equals("1.21.1")) {
+                var world = new SavedWorld();
+                add(label + "-remember", world::remember, () -> sessions().isEmpty(), () -> {}, 6);
+                world.reload(label, 0, null);
+            }
             add(label + "-reopen", () -> use(0), () -> peer(0) != null && peer(2) != null, () -> {
                 check(label + "-only-peers", sessions().size() == 2 && peer(1) == null);
                 check(label + "-pin", !field(peer(2), "pinMode").toString().equals("UNPINNED")
