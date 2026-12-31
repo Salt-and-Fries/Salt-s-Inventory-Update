@@ -36520,8 +36520,22 @@ public final class InWorldGameplayHarness {
             add("overlays-default", () -> {}, () -> selected(false) && !catalogEntries().isEmpty(),
                 () -> check("overlays-native-index", number(indexShelf(), "gridY") == 28), 6);
             add("overlays-favorites", () -> select(true), () -> selected(true), () -> captureSearch("overlays-bookmarks", "", false), 4);
-            add("overlays-history", () -> clickBox(shelfTool("LEFT", "HISTORY")), InWorldGameplayHarness::historyDisplayed, () -> {}, 4);
-            add("overlays-switch", () -> clickBox(field(shelf("LEFT"), "handle")), () -> selected(false), () -> {}, 4);
+            add("overlays-history", () -> clickBox(shelfTool("LEFT", "HISTORY")), InWorldGameplayHarness::historyDisplayed,
+                () -> capture("overlays-history"), 4);
+            savedShelves(true);
+            add("overlays-switch", () -> clickBox(field(shelf("LEFT"), "handle")),
+                () -> !(boolean) field(shelf("LEFT"), "open") && selected(false), () -> {}, 4);
+            savedShelves(false);
+        }
+
+        private static void savedShelves(boolean leftOpen) {
+            if (!VersionInfo.MINECRAFT_VERSION.equals("1.21.1")) return;
+            // Recreate the shelf provider to read the saved state, independent of the live handles.
+            add(leftOpen ? "overlays-both-saved" : "overlays-right-saved", () -> {
+                call(shelfUi(), "invalidate");
+                call(screen(), "prepareShelves");
+            }, () -> shelfVisible() && (boolean) field(shelf("LEFT"), "open") == leftOpen
+                && !nativeMode() && overlay() != null, () -> {}, 6);
         }
         private static int color(int index) { return overlay().slotColor(mc.player.getInventory().getItem(index)); }
         private static int brightness(java.awt.image.BufferedImage image, int width, double[] center) {

@@ -1814,7 +1814,7 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
             frames.add("overlays-disabled")
             required.update(("overlays-disabled", "overlays-inactive", "overlays-restored"))
             if mc == "1.21.1":
-                required.add("overlays-hotbar-tint")
+                required.update(("overlays-hotbar-tint", "overlays-both-saved", "overlays-right-saved"))
                 if loader == "neoforge":
                     frames.update(("overlays-barrel-before", "overlays-barrel-after"))
                     required.add("overlays-barrel-tint")

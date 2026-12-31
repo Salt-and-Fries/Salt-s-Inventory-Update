@@ -18,11 +18,11 @@ def mezz_config(version, loader):
 
 NATIVE_FRAMES = {"overlays-filter", "overlays-off"}
 FRAMES = NATIVE_FRAMES | {"overlays-empty", "overlays-new-query", "overlays-chest", "overlays-storage",
-                          "overlays-pinned", "overlays-unpinned", "overlays-selected"}
+                          "overlays-bookmarks", "overlays-history", "overlays-selected"}
 CHECKS = {"overlays-provider", "overlays-single", "overlays-double", "overlays-typed", "overlays-unfiltered",
           "overlays-change", "overlays-clear", "overlays-native-mode", "overlays-pick", "overlays-close", "overlays-model-tint",
-          "overlays-pinned-search-contrast", "overlays-filter-search-contrast", "overlays-selected-search-contrast",
-          "overlays-item-default", "overlays-pinned-saved", "overlays-unpinned-saved", "overlays-type",
+          "overlays-bookmarks-blank-search", "overlays-filter-search-contrast", "overlays-selected-search-contrast",
+          "overlays-native-index", "overlays-default", "overlays-favorites", "overlays-history", "overlays-switch", "overlays-type",
           "overlays-storage-captured-session", "overlays-storage", "overlays-storage-session-closed"}
 
 
