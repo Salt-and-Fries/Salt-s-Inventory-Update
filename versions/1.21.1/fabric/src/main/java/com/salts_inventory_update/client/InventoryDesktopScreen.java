@@ -4131,6 +4131,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
 
         if (vanillaDoubleClick
             && event.button() == GLFW.GLFW_MOUSE_BUTTON_LEFT
+            && !isOutputClick(hit)
             && this.slotShiftHeld(event)
             && clickedSlotKey.equals(this.lastQuickMovedSlotKey)
             && !this.lastQuickMoved.isEmpty()) {
@@ -4150,7 +4151,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
 
         // A second click with a tool, disk or other unstackable item is an ordinary
         // pickup/place. Collecting more can never succeed and would eat the click.
-        if (vanillaDoubleClick && event.button() == GLFW.GLFW_MOUSE_BUTTON_LEFT && !isCraftingResultSlot(hit)
+        if (vanillaDoubleClick && event.button() == GLFW.GLFW_MOUSE_BUTTON_LEFT && !isOutputClick(hit)
             && (this.sharedCarried.isEmpty() ? !hit.slot().hasItem() || hit.slot().getItem().isStackable()
                 : this.sharedCarried.isStackable())) {
             if (!DesktopMenuBindings.allowsPickupAllAnchor(hit.menu(), this.sharedCarried, hit.slot())) {
@@ -5190,8 +5191,11 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
         return tab != null && this.isCreativeInventoryTab(tab);
     }
 
-    private static boolean isCraftingResultSlot(SlotHit hit) {
-        return hit.menu() instanceof RecipeBookMenu<?, ?> recipeMenu && hit.slotId() == recipeMenu.getResultSlotIndex();
+    private static boolean isOutputClick(SlotHit hit) {
+        return com.salts_inventory_update.internal.desktop.DesktopOutputSlots.recipeResult(hit.menu(), hit.slot())
+            || hit.slot() instanceof net.minecraft.world.inventory.FurnaceResultSlot
+            || hit.slot() instanceof net.minecraft.world.inventory.MerchantResultSlot
+            || hit.slot().hasItem() && !hit.slot().mayPlace(hit.slot().getItem());
     }
 
     private String describePendingClick() {
@@ -19180,10 +19184,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
 
     public boolean mouseTweaksCraftingOutput(Slot slot) {
         if (!(slot instanceof MouseTweaksSlot proxy)) return false;
-        return isCraftingResultSlot(proxy.hit)
-            || proxy.hit.slot() instanceof net.minecraft.world.inventory.FurnaceResultSlot
-            || proxy.hit.slot() instanceof net.minecraft.world.inventory.MerchantResultSlot
-            || proxy.hit.slot().hasItem() && !proxy.hit.slot().mayPlace(proxy.hit.slot().getItem());
+        return isOutputClick(proxy.hit);
     }
 
     public boolean mouseTweaksDisableRightDrag() {

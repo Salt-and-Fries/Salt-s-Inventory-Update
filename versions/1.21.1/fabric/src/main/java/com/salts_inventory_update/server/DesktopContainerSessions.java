@@ -107,6 +107,7 @@ import com.salts_inventory_update.internal.desktop.PhysicalSlotKey;
 import com.salts_inventory_update.internal.desktop.RecipeSourcePool;
 import com.salts_inventory_update.internal.desktop.DesktopSortSlots;
 import com.salts_inventory_update.internal.desktop.DesktopResultSlots;
+import com.salts_inventory_update.internal.desktop.DesktopOutputSlots;
 import com.salts_inventory_update.internal.desktop.PhysicalPlayerInventory;
 import com.salts_inventory_update.internal.desktop.DesktopSessionSynchronizer;
 import com.salts_inventory_update.internal.desktop.DesktopSynchronizerOverride;
@@ -3017,7 +3018,9 @@ public final class DesktopContainerSessions {
         // handling retains recipe repetition, recipe consumption, experience and item statistics.
         return (targetKind == DesktopPackets.QUICK_TARGET_DEFAULT
             || targetKind == DesktopPackets.QUICK_TARGET_PLAYER_STORAGE && !(source.menu instanceof CraftingMenu || source.menu instanceof InventoryMenu))
-            && isVanillaResultSource(source, slotIndex);
+            && (isVanillaResultSource(source, slotIndex)
+                || !source.slot.isFake() && DesktopOutputSlots.recipeResult(source.menu, source.slot)
+                    && source.menu.slots.stream().anyMatch(slot -> slot.container instanceof net.minecraft.world.entity.player.Inventory));
     }
 
     private static void button(ServerPlayer player, DesktopButtonPayload payload) {
@@ -4195,7 +4198,10 @@ public final class DesktopContainerSessions {
 
         ItemStack sourceBefore = sourceSlot.getItem().copy();
         ItemStack moving = sourceBefore.copy();
-        boolean replenishingResult = nativeResult && !(source.menu instanceof AbstractFurnaceMenu);
+        // Modded converters also repopulate a ResultContainer from onTake. Rolling back
+        // the destination after this callback would consume the input and lose the output.
+        boolean replenishingResult = !(source.menu instanceof AbstractFurnaceMenu)
+            && (nativeResult || DesktopOutputSlots.recipeResult(source.menu, sourceSlot));
         ItemStack carriedBefore = player.inventoryMenu.getCarried().copy();
         List<Slot> uniqueTargets = uniqueQuickMoveTargets(source, targetMenu, targets);
         // Reserve the complete worst-case validation cost before the first slot callback. Budget
@@ -4242,12 +4248,12 @@ public final class DesktopContainerSessions {
             ItemStack remainder = moving.copy();
             final int extractedCount = moved;
             withMenuNetworkSession(player, sessions, source.menu, () -> {
-                if (sortExtraction || nativeResult) {
+                if (sortExtraction || nativeResult || replenishingResult) {
                     sourceSlot.onQuickCraft(remainder, sourceBefore);
                 }
                 sourceSlot.onTake(player, sourceBefore.copyWithCount(extractedCount));
             });
-            // Vanilla recipe result callbacks consume inputs and may publish the next recipe's
+            // Recipe result callbacks consume inputs and may publish the next recipe's
             // result. That newly computed output belongs to the source rather than this transfer.
             // Keep checking the source's original physical identity, the cursor and every target.
             ItemStack afterTake = replenishingResult ? sourceSlot.getItem().copy() : moving;

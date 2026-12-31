@@ -40659,6 +40659,30 @@ public final class InWorldGameplayHarness {
                         && cut[0].paid(mc.player, currentSession().menu()), () -> capture("host-sawmill-result"), 7);
         add("saw-verify", () -> server(() -> cut[0].paid(player(), serverMenu())),
                 InWorldGameplayHarness::taskDone, () -> check("host-sawmill-paid-server", Boolean.TRUE.equals(task.join())), 5);
+        if (!VersionInfo.MINECRAFT_VERSION.equals("1.21.1")) return;
+        add("saw-rapid-output", () -> {
+            clickSlot(1, left());
+            clickSlot(1, left());
+        }, () -> !DesktopContainerClient.hasPendingSlotMutations() && carried() == 2 * cut[0].output().getCount()
+            && currentSession().menu().getSlot(0).getItem().getCount() == 32 - 3 * cut[0].cost(), () -> {}, 8);
+        add("saw-rapid-store", () -> pickPlayer(Workbenches.OTHER),
+            () -> carried() == 0 && !DesktopContainerClient.hasPendingSlotMutations(), () -> {}, 5);
+        add("saw-shift-output", () -> {
+            double[] point = slotPoint(1);
+            HostedInput.shiftClick(screen(), VersionInfo.MINECRAFT_VERSION, point[0], point[1]);
+        }, () -> !DesktopContainerClient.hasPendingSlotMutations()
+            && currentSession().menu().getSlot(0).getItem().getCount() < 32 - 3 * cut[0].cost(), () -> {}, 8);
+        add("saw-conservation", () -> server(() -> {
+            int spent = 32 - serverMenu().getSlot(0).getItem().getCount();
+            int received = 0;
+            var inventory = player().getInventory();
+            for (int index = 0; index < inventory.getContainerSize(); index++) {
+                ItemStack stack = inventory.getItem(index);
+                if (ItemStack.isSameItemSameComponents(stack, cut[0].output())) received += stack.getCount();
+            }
+            return player().inventoryMenu.getCarried().isEmpty() && spent % cut[0].cost() == 0
+                && received == spent / cut[0].cost() * cut[0].output().getCount();
+        }), InWorldGameplayHarness::taskDone, () -> check("saw-output-conserved", Boolean.TRUE.equals(task.join())), 5);
     }
 
     private static void masonBench(java.util.function.Supplier<BlockPos> position) {
