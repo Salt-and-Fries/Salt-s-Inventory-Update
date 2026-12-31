@@ -43795,7 +43795,14 @@ public final class InWorldGameplayHarness {
 
     private static void attachedShelfChecks() {
         int[] widths = new int[2];
+        int[] clearance = new int[1];
         add("shelves-close-last-window", () -> {
+            // A wide catalog can cover the inventory's X. Expose it using the same grip as a player.
+            var inventory = windowKind("INVENTORY");
+            int right = number(inventory, "x") + number(inventory, "width");
+            clearance[0] = Math.max(0, right + 2 - number(field(shelf("RIGHT"), "body"), "x"));
+            if (clearance[0] > 0) resizeShelf("RIGHT", clearance[0]);
+            check("shelves-inventory-close-uncovered", number(field(shelf("RIGHT"), "body"), "x") >= right);
             widths[0] = (int)call(shelf("LEFT"), "extent");
             widths[1] = (int)call(shelf("RIGHT"), "extent");
             CreativeInput.tap(screen(), org.lwjgl.glfw.GLFW.GLFW_KEY_H, true);
@@ -43856,6 +43863,7 @@ public final class InWorldGameplayHarness {
         }, InWorldGameplayHarness::shelfVisible, () -> {
             check("shelves-resume-without-keyboard-capture", screen().hasWindows() && !screen().isTextInputActive()
                 && (boolean)field(shelf("LEFT"), "open"));
+            if (clearance[0] > 0) resizeShelf("RIGHT", -clearance[0]);
             SaltsInventoryConfig.update(config -> config.persistentWindows = persistent[0]);
         }, 6);
     }
