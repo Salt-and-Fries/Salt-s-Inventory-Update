@@ -107,12 +107,16 @@ public final class CuriosPanelDefinition implements DesktopWindowDefinition<Curi
                         com.mojang.blaze3d.systems.RenderSystem.disableBlend();
                     }
                     ItemStack display = cell.slot.displayStack();
-                    if (ItemStack.matches(display, cell.slot.getItem())) c.texturelessSlot(((net.minecraft.world.inventory.Slot) cell.slot.nativeSlot).index, cell.x, cell.y);
-                    else c.item(display, cell.x, cell.y);
-                    var icon = cell.slot.nativeSlot.getNoItemIcon();
-                    if (display.isEmpty() && !cell.slot.getItem().isEmpty() && icon != null)
-                        c.nativeGraphics().blit(cell.x, cell.y, 0, 16, 16,
-                            c.minecraft().getTextureAtlas(icon.getFirst()).apply(icon.getSecond()));
+                    if (ItemStack.matches(display, cell.slot.getItem())) {
+                        c.texturelessSlot(((net.minecraft.world.inventory.Slot) cell.slot.nativeSlot).index, cell.x, cell.y);
+                    } else {
+                        c.item(display, cell.x, cell.y);
+                        var icon = cell.slot.nativeSlot.getNoItemIcon();
+                        if (display.isEmpty() && icon != null)
+                            c.nativeGraphics().blit(cell.x, cell.y, 0, 16, 16,
+                                c.minecraft().getTextureAtlas(icon.getFirst()).apply(icon.getSecond()));
+                        c.slotSearchOverlay(display, cell.x, cell.y);
+                    }
                     if (contains(c.mouseX(), c.mouseY(), cell.x - 1, cell.y - 1, 18, 18)
                         && visibility(c, c.mouseX(), c.mouseY()) == null) c.slotHighlight(cell.x, cell.y);
                 }

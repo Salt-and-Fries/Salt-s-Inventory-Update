@@ -273,6 +273,7 @@ public final class RelicsSatchel implements DesktopBuiltinAttachment {
                     try {
                         var stack = (ItemStack) preview.invoke(null, c.nativeGraphics(), slot, slot.getItem());
                         c.item(stack, slot.x, slot.y);
+                        c.slotSearchOverlay(stack, slot.x, slot.y);
                     } catch (ReflectiveOperationException failure) { throw new IllegalStateException(failure); }
                 });
             }

@@ -6378,7 +6378,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
             transitionReplacedSession = replaced;
             for (InventoryWindow window : List.copyOf(this.windows)) {
                 if (window.session == replaced) {
-                    transitionState = WindowTransitionState.capture(window);
+                    transitionState = this.captureWindowTransition(window);
                     if (window.allowRecipePlacement && window.pinMode == PinMode.UNPINNED
                             && this.attachmentOwner(window) == null && this.attachedChild(window) == null)
                         replacedBounds = this.recipePlacementBounds(window);
@@ -6424,7 +6424,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
         for (InventoryWindow window : List.copyOf(this.windows)) {
             if (window.session != null && window.session.sessionId() == session.sessionId()) {
                 if (transitionState == null && window.apiDefinition instanceof DesktopWindowPresentation) {
-                    transitionState = WindowTransitionState.capture(window);
+                    transitionState = this.captureWindowTransition(window);
                 }
                 this.saveWindowState(window);
                 this.clearPopupStateFor(window);
@@ -6573,7 +6573,9 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
         if (transitionState == null) {
             this.placeOrRestoreWindow(window, WindowPlacement.CONTAINER);
         } else {
-            transitionState.apply(window);
+            transitionState.apply(window, this.apiResizePolicy(window));
+            this.clampInitialWindowSize(window);
+            this.commitApiSurface(window);
         }
         this.applyInitialInternalWindowSize(window);
         if (transitionState != null) {
@@ -7913,6 +7915,9 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
         this.forceFixedWindowSize(window);
 
         this.clampInitialWindowSize(window);
+        // Build edge tabs at the saved size. Clamping against the first (default-size)
+        // layout can displace a narrow pinned window before its first frame.
+        this.commitApiSurface(window);
         // Saved generic storage sizes must still fit whole cells, without stranded blank strips.
         if (window.apiDefinition == null && this.isResizableStorageWindow(window)) this.snapResizableWindow(window);
         if (window.pinMode == PinMode.UNPINNED && window.kind != WindowKind.JEI) {
@@ -7961,8 +7966,19 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
         int rememberedHeight = window.workspaceKeyboardHeight >= 0
             ? window.workspaceKeyboardHeight
             : window.height;
-        DesktopWindowStateStore.WindowState state = new DesktopWindowStateStore.WindowState(window.x, window.y, window.width, rememberedHeight, window.locked, window.pinMode);
-        state.localState(this.apiSaveLocalState(window));
+        DesktopWindowStateStore.WindowState state;
+        if (window.returnPlacement != null) {
+            // The fixed subview shares the source key with its resizable owner. Its
+            // temporary dimensions and clamped origin must never become the saved layout.
+            var bounds = window.returnPlacement.bounds();
+            state = new DesktopWindowStateStore.WindowState(bounds.x(), bounds.y(), bounds.width(), bounds.height(),
+                window.locked, window.pinMode);
+            var saved = DesktopWindowStateStore.client().load(this.stateWorldKey, key).orElse(null);
+            if (saved != null) state.localState = saved.localState;
+        } else {
+            state = new DesktopWindowStateStore.WindowState(window.x, window.y, window.width, rememberedHeight, window.locked, window.pinMode);
+            state.localState(this.apiSaveLocalState(window));
+        }
         DesktopWindowStateStore.client().save(this.stateWorldKey, key, state);
         DesktopDebug.trace(
             "client window state save desktop={} key={} window={} pin={} locked={} x={} y={} size={}x{}",
@@ -11161,6 +11177,9 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
             this.clampWindowIntoDesktop(window, 0);
             return;
         }
+        // External regions follow the proposed size. Reusing the previous frame's
+        // tab positions here makes a drag at the screen edge oscillate.
+        this.commitApiSurface(window);
         if (!this.hasInternalExternalRegions(window)) {
             this.clampWindowIntoDesktop(window, 0);
             return;
@@ -11179,8 +11198,12 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
             if (widthOverflow == 0 && heightOverflow == 0) {
                 break;
             }
-            window.width = Math.max(minWidth, window.width - widthOverflow);
-            window.height = Math.max(minHeight, window.height - heightOverflow);
+            int width = Math.max(minWidth, window.width - widthOverflow);
+            int height = Math.max(minHeight, window.height - heightOverflow);
+            if (width == window.width && height == window.height) break;
+            window.width = width;
+            window.height = height;
+            this.commitApiSurface(window);
         }
         this.clampWindowIntoDesktop(window, 0);
     }
@@ -11589,6 +11612,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
         int oldX = window.x, oldY = window.y;
         window.width = width;
         window.height = height;
+        this.commitApiSurface(window);
         this.clampWindowIntoDesktop(window, 0);
         if (contentDriven && window.apiDefinition instanceof NativeTemplateWindow
                 && (window.nativePlacement != null || before != null && (oldX != window.x || oldY != window.y))) {
@@ -13100,6 +13124,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
     }
 
     private void tintSearchSlot(GuiGraphicsExtractor graphics, ItemStack stack, int x, int y) {
+        if (this.searchOverlay == null) return;
         int color = this.searchOverlay.slotColor(stack);
         // Match the native overlay at 300 minus vanilla's 100-unit slot translation.
         if (color != 0) graphics.unwrap().fill(x, y, x + SLOT_ITEM_SIZE, y + SLOT_ITEM_SIZE, 200, color);
@@ -15515,6 +15540,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
         if (slot.hasItem()) {
             this.renderItemStack(graphics, slot.getItem(), itemX, itemY, slot.index);
         }
+        this.tintSearchSlot(graphics, slot.getItem(), itemX, itemY);
         if (hovered) {
             renderSlotHighlightFront(graphics, itemX, itemY);
         }
@@ -15996,6 +16022,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
             renderSlotHighlightBack(graphics, itemX, itemY);
         }
         this.renderItemStack(graphics, outputSlot.getItem(), itemX, itemY, outputSlot.index);
+        this.tintSearchSlot(graphics, outputSlot.getItem(), itemX, itemY);
         if (hovered) {
             renderSlotHighlightFront(graphics, itemX, itemY);
         }
@@ -18152,7 +18179,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
         } else if (slot.getNoItemIcon() != null) {
             this.blitSprite(graphics, slot.getNoItemIcon(), x, y, SLOT_ITEM_SIZE, SLOT_ITEM_SIZE);
         }
-        if (this.searchOverlay != null) this.tintSearchSlot(graphics, slot.getItem(), x, y);
+        this.tintSearchSlot(graphics, dragPreview == null ? slot.getItem() : dragPreview.stack(), x, y);
         if (hovered && slot.isHighlightable()) {
             renderSlotHighlightFront(graphics, x, y);
         }
@@ -18461,6 +18488,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
         } else if ((hovered || renderExistingWhenIdle) && slot.hasItem()) {
             this.renderItemStack(graphics, slot.getItem(), x, y, slot.index);
         }
+        this.tintSearchSlot(graphics, dragPreview == null ? slot.getItem() : dragPreview.stack(), x, y);
     }
 
     private void renderDebugOverlay(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
@@ -19545,28 +19573,46 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
     private record StorageGridSize(int columns, int rows) {
     }
 
+    private record ReturnPlacement(MenuType<?> menu, DesktopWindowBounds bounds) {}
+
+    private WindowTransitionState captureWindowTransition(InventoryWindow window) {
+        ReturnPlacement placement = window.returnPlacement;
+        DesktopResizePolicy policy = this.apiResizePolicy(window);
+        if (policy != null && policy != DesktopResizePolicy.FIXED) {
+            MenuType<?> menu = safeMenuType(window.session.menu());
+            if (menu != null) placement = new ReturnPlacement(menu,
+                new DesktopWindowBounds(window.x, window.y, window.width, window.height));
+        }
+        return new WindowTransitionState(window.x, window.y, window.locked, window.pinMode,
+            window.allowRecipePlacement, window.persistentHidden, placement);
+    }
+
     private record WindowTransitionState(
         int x,
         int y,
         boolean locked,
         PinMode pinMode,
         boolean allowRecipePlacement,
-        boolean persistentHidden
+        boolean persistentHidden,
+        @Nullable ReturnPlacement placement
     ) {
-        private static WindowTransitionState capture(InventoryWindow window) {
-            return new WindowTransitionState(window.x, window.y, window.locked, window.pinMode,
-                    window.allowRecipePlacement, window.persistentHidden);
-        }
-
-        private void apply(InventoryWindow window) {
+        private void apply(InventoryWindow window, @Nullable DesktopResizePolicy policy) {
             window.x = this.x;
             window.y = this.y;
             window.locked = this.locked;
             window.pinMode = this.pinMode;
             window.allowRecipePlacement = this.allowRecipePlacement;
-
-
             window.persistentHidden = this.persistentHidden;
+            if (this.placement == null || policy == null) return;
+            if (policy == DesktopResizePolicy.FIXED) {
+                window.returnPlacement = this.placement;
+            } else if (safeMenuType(window.session.menu()) == this.placement.menu()) {
+                var bounds = this.placement.bounds();
+                window.x = bounds.x();
+                window.y = bounds.y();
+                window.width = bounds.width();
+                window.height = bounds.height();
+            }
         }
     }
 
@@ -20069,7 +20115,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
                     scaledText(countText, textX, textY, count == 0 ? 0xFFFFFF00 : 0xFFFFFFFF, true, scale);
                 }
             }
-            if (InventoryDesktopScreen.this.searchOverlay != null) InventoryDesktopScreen.this.tintSearchSlot(this.graphics(), stack, x, y);
+            this.slotSearchOverlay(stack, x, y);
             if (hovered) {
                 renderSlotHighlightFront(this.graphics(), x, y);
             }
@@ -20126,10 +20172,20 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
                     && !com.salts_inventory_update.client.automatic.NativeSlotDecorations.captured(this.window.apiState, slot)) {
                 InventoryDesktopScreen.this.blitSprite(this.graphics(), slot.getNoItemIcon(), x, y, SLOT_ITEM_SIZE, SLOT_ITEM_SIZE);
             }
-            if (InventoryDesktopScreen.this.searchOverlay != null) InventoryDesktopScreen.this.tintSearchSlot(this.graphics(), slot.getItem(), x, y);
+            this.slotSearchOverlay(dragPreview == null ? slot.getItem() : dragPreview.stack(), x, y);
             if (hovered && slot.isHighlightable()) {
                 renderSlotHighlightFront(this.graphics(), x, y);
             }
+        }
+
+        @Override
+        public boolean slotSearchActive() {
+            return searchOverlay != null && searchOverlay.frameColor() != 0;
+        }
+
+        @Override
+        public void slotSearchOverlay(ItemStack displayed, int x, int y) {
+            InventoryDesktopScreen.this.tintSearchSlot(this.graphics(), displayed, x, y);
         }
 
         @Override
@@ -20615,6 +20671,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
         private String apiUnavailableKey = "";
         private DesktopWindowEnvironment apiEnvironment;
         private DesktopWindowSize apiInitialSize;
+        private @Nullable ReturnPlacement returnPlacement;
         private @Nullable NativeContentPlacement nativePlacement;
         private List<DesktopPopup> apiPopups = List.of();
         private List<com.salts_inventory_update.api.client.desktop.DesktopSurfaceControl> apiSurfaceControls = List.of();

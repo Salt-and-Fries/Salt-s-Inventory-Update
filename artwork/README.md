@@ -26,7 +26,7 @@ For Minecraft 1.21.1, override these files under `assets/salts_inventory_update/
 
 | File | Layout |
 | --- | --- |
-| `window_controls_management.png` | 154 × 33 pixels. Each 11 × 11 cell is a button. Rows are normal, hovered and pressed. The first twelve columns follow `window_controls.png`, followed by Maximize and Reset. |
+| `window_controls_management.png` | 154 × 33 pixels. Each 11 × 11 cell is a button. Rows are normal, hovered and pressed. The first twelve columns follow `window_controls_native_view.png`, including Sort this inventory (ascending bars) in the second column, followed by Maximize and Reset. |
 | `window_focus_corners.png` | 32 × 8 pixels. Four 8 × 8 cells from left to right show the top left, top right, bottom left and bottom right corners. |
 
 Other Minecraft versions still use `window_controls_native_view.png` with 13 columns and 3 rows of 11 × 11 pixel sprites.

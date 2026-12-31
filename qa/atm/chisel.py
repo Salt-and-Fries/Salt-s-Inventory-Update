@@ -20,9 +20,10 @@ CHECKS = BASE_CHECKS | {"chisel-belt-source", "chisel-belt-locked", "chisel-belt
 def stage(version, game):
     lock = pack.read_lock(PROFILES[version])
     pins = []
-    for project in (558998, 438332, 454372, 854949, 309927):
+    for project in (558998, 438332, 454372, 854949, 309927, 238222, 1689768):
         pin, = [f for f in lock["files"] if f["project"] == project]
         pack.download(pin, game)
         pins.append(pin)
     return lock["neoforge"], {"rechiseled": "1.3.0", "supermartijn642corelib": "1.1.29",
-                              "fusion": "1.3.18", "curios": "9.6.1+1.21.1"}, {"source": PROFILES[version], "files": pins}
+                              "fusion": "1.3.18", "curios": "9.6.1+1.21.1", "jei": "19.76.1.484",
+                              "mezz_config": "0.7.5"}, {"source": PROFILES[version], "files": pins}

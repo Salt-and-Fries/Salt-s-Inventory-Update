@@ -568,6 +568,9 @@ public final class TomsStorageDesktopWindows {
                         TerminalEntry entry = visibleEntries.get(index);
                         context.item(entry.stack().copyWithCount(1), slotX, slotY);
                         drawCount(context, entry.quantity(), slotX, slotY);
+                        context.slotSearchOverlay(entry.stack(), slotX, slotY);
+                    } else {
+                        context.slotSearchOverlay(ItemStack.EMPTY, slotX, slotY);
                     }
                 }
             }

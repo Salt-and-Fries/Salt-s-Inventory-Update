@@ -119,6 +119,16 @@ public final class DesktopClientApi {
             && com.salts_inventory_update.client.DesktopContainerClient.canUseServerSessions();
     }
 
+    /**
+     * True only while a native screen is being drawn inside a desktop window on this thread.
+     * Screen-wide overlays belong to the outer screen, even when the hosted screen temporarily
+     * occupies Minecraft's current-screen field during offscreen rendering.
+     */
+    public static boolean isRenderingHostedScreen() {
+        var frame = com.salts_inventory_update.client.automatic.AutomaticNativeScope.current();
+        return frame != null && frame.rendering() != null;
+    }
+
     /** Hide duplicate sort and transfer widgets only on a hosted inventory with both
      * SIU operations available. Native screens and specialized controls retain their own UI. */
     public static boolean replacesInventoryControls(AbstractContainerMenu menu) {

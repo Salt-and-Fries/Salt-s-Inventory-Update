@@ -1252,7 +1252,23 @@ public final class InWorldGameplayHarness {
         }
         check("inner-sort-button-next-to-outer",names.indexOf("SORT_INVENTORY") == names.indexOf("SORT_WINDOWS")+1 && names.contains("SORT_WINDOWS"));
         Object kind = enumValue("com.salts_inventory_update.client.WindowControl","SORT_INVENTORY");
-        check("inner-sort-old-minimize-texture",((Number)call(screen(),"controlTextureColumn",window,kind)).intValue()==1);
+        check("inner-sort-inventory-texture",((Number)call(screen(),"controlTextureColumn",window,kind)).intValue()==1);
+        if (VersionInfo.MINECRAFT_VERSION.equals("1.21.1")) {
+            var atlas = field(InventoryDesktopScreen.class, "WINDOW_CONTROLS_TEXTURE");
+            try (var stream = (java.io.InputStream) call(mc.getResourceManager(), "open", atlas)) {
+                var image = javax.imageio.ImageIO.read(stream);
+                for (int row = 0; row < 3; row++) {
+                    boolean bars = true;
+                    for (int y = 0; y < 3; y++) for (int x = 0; x < 5; x++) {
+                        boolean ink = image.getRGB(14 + x, 11 * row + 3 + 2 * y) == 0xff000000;
+                        bars &= ink == (x <= 2 * y);
+                    }
+                    check("inner-sort-bars-" + row, bars);
+                }
+            } catch (java.io.IOException failure) {
+                throw new IllegalStateException("Cannot read window control atlas", failure);
+            }
+        }
     }
 
     private static Object spatialConfig() { return field(ClassFor("org.tastytrash.spatialGUI.SpatialGUI"), "config"); }
@@ -24053,11 +24069,11 @@ public final class InWorldGameplayHarness {
             remove(label);
         }
 
-        private boolean showing(String menuName) {
+        private static boolean showing(String menuName) {
             return sessions().size() == 1 && sessions().get(0).menu().getClass().getSimpleName().equals(menuName);
         }
 
-        private void inspect(String label, String layout) {
+        private static void inspect(String label, String layout) {
             activeSession = sessions().get(0);
             activeWindow = windowSession(activeSession.sessionId());
             check(label + "-hosted", activeWindow != null && field(activeWindow, "apiDefinition") != null
@@ -36585,6 +36601,7 @@ public final class InWorldGameplayHarness {
             int width = mc.getWindow().getGuiScaledWidth();
             var dirt = slotPoint(0, 9, windowKind("INVENTORY"));
             var table = slotPoint(0, 10, windowKind("INVENTORY"));
+            var hotbar = VersionInfo.MINECRAFT_VERSION.equals("1.21.1") ? hudPoint(3) : null;
             CAPTURE_CHECKS.put("overlays-filter", path -> {
                 try {
                     var before = javax.imageio.ImageIO.read(path.resolveSibling("overlays-empty.png").toFile());
@@ -36593,6 +36610,11 @@ public final class InWorldGameplayHarness {
                     double match = brightness(after, width, table) / (double) brightness(before, width, table);
                     record("overlays-model-tint", dim > .35 && dim < .65 && match > .95 && match < 1.05 ? "PASS" : "FAIL",
                         "Dirt and crafting table brightness ratios " + dim + " and " + match);
+                    if (hotbar != null) {
+                        double ratio = brightness(after, width, hotbar) / (double) brightness(before, width, hotbar);
+                        record("overlays-hotbar-tint", ratio > .35 && ratio < .65 ? "PASS" : "FAIL",
+                            "Detached hotbar dirt brightness ratio " + ratio);
+                    }
                 } catch (java.io.IOException failure) {
                     throw new IllegalStateException("Cannot inspect overlay framebuffer", failure);
                 }
@@ -36608,12 +36630,17 @@ public final class InWorldGameplayHarness {
         }
         private static void schedule() {
             add("overlays-seed", () -> server(() -> {
+                if (VersionInfo.MINECRAFT_VERSION.equals("1.21.1"))
+                    player().getInventory().setItem(3, new ItemStack(Items.DIRT));
                 player().getInventory().setItem(9, new ItemStack(Items.DIRT, 3));
                 player().getInventory().setItem(10, new ItemStack(Items.CRAFTING_TABLE));
                 player().inventoryMenu.broadcastChanges();
                 return null;
             }), () -> taskDone() && mc.player.getInventory().getItem(10).is(Items.CRAFTING_TABLE), () -> {}, 8);
-            add("overlays-inventory", () -> InventoryDesktopScreen.openOrToggleInventory(mc),
+            add("overlays-inventory", () -> {
+                if (VersionInfo.MINECRAFT_VERSION.equals("1.21.1")) SaltsInventoryConfig.update(c -> c.returnHotbarToInventory = false);
+                InventoryDesktopScreen.openOrToggleInventory(mc);
+            },
                 () -> windowKind("INVENTORY") != null, () -> {}, 6);
             if (loadedMods().containsKey("owo")) {
                 double[][] point = new double[1][];
@@ -42159,7 +42186,49 @@ public final class InWorldGameplayHarness {
         machineClick(20 + 20 * (index % 6), 46 + 22 * (index / 6));
     }
 
+    private static void chiselJeiIsolation() {
+        // Sample the actual nested foreground event. By the next client tick JEI has already
+        // restored the desktop layout and an accidental second overlay is no longer observable.
+        class Probe implements Consumer<Object> {
+            Object original, bus, cache;
+            int frames, claimed;
+
+            void start() {
+                var access = com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserBridge.access();
+                var table = access.entryForItemStack(new ItemStack(Items.CRAFTING_TABLE));
+                check("chisel-jei-bookmark", access.toggleFavorite(table));
+                access.addLookupHistory(table);
+                original = field(field(activeWindow, "apiState"), "screen");
+                var runtime = field(access, "runtime");
+                var properties = call(call(runtime, "getScreenHelper"), "getGuiProperties", original);
+                check("chisel-jei-native-screen", ((java.util.Optional<?>) properties).isPresent());
+                cache = field(call(runtime, "getBookmarkOverlay"), "guiPropertiesCache");
+                bus = field(ClassFor("net.neoforged.neoforge.common.NeoForge"), "EVENT_BUS");
+                var event = ClassFor("net.neoforged.neoforge.client.event.ContainerScreenEvent$Render$Foreground");
+                call(bus, "addListener", event, this);
+            }
+
+            @Override public void accept(Object event) {
+                if (call(event, "getContainerScreen") != original) return;
+                frames++;
+                if ((boolean) call(cache, "hasValidScreen")) claimed++;
+            }
+
+            void finish() {
+                call(bus, "unregister", this);
+                record("chisel-jei-hosted-isolated", claimed == 0 ? "PASS" : "FAIL",
+                        "JEI claimed " + claimed + " of " + frames + " nested Chisel frames");
+            }
+        }
+        var probe = new Probe();
+        add("chisel-jei-ready", () -> {}, () -> "jei".equals(
+                com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserBridge.access().source().id()),
+                probe::start, 15);
+        add("chisel-jei-isolation", () -> {}, () -> probe.frames >= 2, probe::finish, 6);
+    }
+
     private static void chiselActions(String label) {
+        if (SCENARIO.equals("chisel")) chiselJeiIsolation();
         boolean chipped = label.equals("pack-chipped");
         boolean create = label.equals("pack-create");
         String query = chipped ? RechiseledFixture.CHIPPED_QUERY : create ? "cut limestone bricks" : "";
@@ -43161,9 +43230,43 @@ public final class InWorldGameplayHarness {
         }
     }
 
+    private static void addSophisticatedSearch(String label) {
+        Object[] inventory = new Object[1];
+        add(label + "-magnifier", () -> {
+            // The green transfer target is independent of the widget receiving keyboard input.
+            if ((boolean) field(activeWindow, "focused")) clickControl("FOCUS");
+            inventory[0] = windowKind("INVENTORY");
+            MovingStorageProbe.clickBarrelSearch(left());
+        }, () -> screen().isTextInputActive() && call(MovingStorageProbe.barrelScreen(), "getFocused")
+                == field(MovingStorageProbe.barrelScreen(), "searchBox"), () -> {
+            check(label + "-keyboard-only", !(boolean) field(activeWindow, "focused")
+                    && field(screen(), "apiKeyboardFocusWindow") == activeWindow);
+        }, 7);
+        add(label + "-search-bindings", () -> {
+            for (String key : List.of("KEY_C", "KEY_E")) {
+                dispatchMovementKey(key, "PRESS");
+                CreativeInput.type(screen(), key.equals("KEY_C") ? "c" : "e", true);
+                dispatchMovementKey(key, "RELEASE");
+            }
+        }, () -> "ce".equals(call(field(MovingStorageProbe.barrelScreen(), "searchBox"), "getValue")), () -> {
+            check(label + "-no-shortcuts", nativeScreen() == screen() && screen().isTextInputActive()
+                    && windowSession(activeSession.sessionId()) == activeWindow && windowKind("INVENTORY") == inventory[0]);
+            capture(label + "-search");
+        }, 8);
+        add(label + "-clear-search", () -> MovingStorageProbe.clickBarrelSearch(right()),
+                () -> "".equals(call(field(MovingStorageProbe.barrelScreen(), "searchBox"), "getValue")), () -> {}, 5);
+        add(label + "-release-search", () -> {
+            if ("fabric".equals(System.getenv("SIU_FUNCTIONAL_TEST_LOADER"))) clickSlot(2, left());
+            else pressEscape();
+        }, () -> MovingStorageProbe.showing("StorageContainerMenu") && !screen().isTextInputActive(),
+                () -> check(label + "-search-dismissed", windowSession(activeSession.sessionId()) == activeWindow), 12);
+    }
+
     private static void addSophisticatedResize(String label) {
-        if (!SCENARIO.equals("sophisticated") || !VersionInfo.MINECRAFT_VERSION.equals("1.21.1")
-                || !"neoforge".equals(System.getenv("SIU_FUNCTIONAL_TEST_LOADER"))) return;
+        if (!SCENARIO.equals("sophisticated") || !VersionInfo.MINECRAFT_VERSION.equals("1.21.1")) return;
+        boolean barrel = label.equals("sophisticated-barrel");
+        if (barrel) addSophisticatedSearch(label);
+        if (!"neoforge".equals(System.getenv("SIU_FUNCTIONAL_TEST_LOADER"))) return;
         int[] original = new int[1];
         // A five-column grid, the scrollbar gutter and the two frame insets.
         int target = 5 * 18 + 16 + DesktopInsets.SALT.horizontal();
@@ -43206,9 +43309,78 @@ public final class InWorldGameplayHarness {
                     && point[1] < bottom && carried() == 0);
             capture(label + "-last-row");
         }, renderedGridTicks);
+        if (barrel) addSophisticatedRightEdge(label, renderedGridTicks);
         add(label + "-widen", () -> dragSophisticatedGrip(original[0]), () -> true,
                 () -> check(label + "-restored", number(activeWindow, "width") == original[0]
                         && number(field(activeWindow, "apiState"), "scrollRow") == 0), 5);
+    }
+
+    private static DesktopWindowBounds sophisticatedBounds() {
+        return new DesktopWindowBounds(number(activeWindow, "x"), number(activeWindow, "y"),
+                number(activeWindow, "width"), number(activeWindow, "height"));
+    }
+
+    private static void addSophisticatedRightEdge(String label, int renderedTicks) {
+        DesktopWindowBounds[] home = new DesktopWindowBounds[1], pinned = new DesktopWindowBounds[1];
+        add(label + "-pin-right", () -> {
+            home[0] = sophisticatedBounds();
+            if (field(activeWindow, "pinMode").toString().equals("UNPINNED")) clickControl("PIN");
+            if (field(screen(), "popupWindow") != null) pressEscape();
+            moveQaWindow(activeWindow, number(screen(), "width") - home[0].width(), home[0].y());
+        }, () -> true, () -> {
+            pinned[0] = sophisticatedBounds();
+            int right = (int) call(call(screen(), "visibleWindowBounds", activeWindow), "right");
+            check(label + "-closed-gear-at-wall", field(activeWindow, "pinMode").toString().equals("PINNED")
+                    && right > pinned[0].x() + pinned[0].width()
+                    && right <= number(screen(), "width") && right >= number(screen(), "width") - 8);
+            capture(label + "-pin-right");
+        }, renderedTicks);
+        add(label + "-settings", () -> {
+            var tab = ((List<?>) call(tankTabs(), "children")).stream()
+                    .filter(t -> t.getClass().getSimpleName().equals("StorageSettingsTab")).findFirst().orElseThrow();
+            clickAt((int) call(tab, "getX") + 8, (int) call(tab, "getY") + 8);
+        }, () -> MovingStorageProbe.showing("StorageSettingsContainerMenu"), () -> {
+            MovingStorageProbe.inspect(label + "-settings", "SETTINGS");
+            check(label + "-settings-wider", number(activeWindow, "width") > pinned[0].width());
+        }, renderedTicks);
+        add(label + "-settings-return", InWorldGameplayHarness::pressEscape,
+                () -> MovingStorageProbe.showing("StorageContainerMenu"), () -> {
+            MovingStorageProbe.inspect(label + "-returned", "STANDARD");
+            check(label + "-settings-restored", pinned[0].equals(sophisticatedBounds()));
+        }, renderedTicks);
+        // Keep the pointer down across frames while the gear would extend past the desktop.
+        add(label + "-drag-wall", () -> {
+            var bounds = pinned[0];
+            int x = bounds.x() + bounds.width() - 3, y = bounds.y() + bounds.height() - 3;
+            int end = number(screen(), "width") - 1;
+            mouse("mouseClicked", x, y, left(), 0, 0);
+            mouse("mouseDragged", end, y, left(), end - x, 0);
+        }, () -> true, () -> {
+            int right = (int) call(call(screen(), "visibleWindowBounds", activeWindow), "right");
+            check(label + "-gear-contained", field(screen(), "resizingWindow") == activeWindow
+                    && number(activeWindow, "x") == pinned[0].x() && right <= number(screen(), "width"));
+        }, renderedTicks);
+        add(label + "-release-wall", () -> {
+            var bounds = pinned[0];
+            int x = bounds.x() + bounds.width() - 3, y = bounds.y() + bounds.height() - 3;
+            mouse("mouseDragged", x, y, left(), x - (number(screen(), "width") - 1), 0);
+            mouse("mouseReleased", x, y, left(), 0, 0);
+        }, () -> true, () -> check(label + "-stable-grip", pinned[0].equals(sophisticatedBounds())), renderedTicks);
+        add(label + "-close-pinned", () -> clickControl("CLOSE"), () -> sessions().isEmpty(), () -> {}, 8);
+        add(label + "-reopen-pinned", () -> {
+            // Use the same block path as the initial open, independent of the equipped backpack.
+            var hit = HostedInput.hit(mc, origin);
+            server(() -> call(serverLevel().getBlockState(origin), "useWithoutItem", serverLevel(), player(), hit));
+        }, () -> taskDone() && MovingStorageProbe.showing("StorageContainerMenu"), () -> {
+            MovingStorageProbe.inspect(label + "-reopened", "STANDARD");
+            check(label + "-pinned-geometry", field(activeWindow, "pinMode").toString().equals("PINNED")
+                    && pinned[0].equals(sophisticatedBounds()));
+        }, renderedTicks);
+        add(label + "-unpin", () -> {
+            clickControl("PIN");
+            if (field(screen(), "popupWindow") != null) pressEscape();
+            moveQaWindow(activeWindow, home[0].x(), home[0].y());
+        }, () -> field(activeWindow, "pinMode").toString().equals("UNPINNED"), () -> {}, 5);
     }
 
     private static void dragSophisticatedGrip(int width) {

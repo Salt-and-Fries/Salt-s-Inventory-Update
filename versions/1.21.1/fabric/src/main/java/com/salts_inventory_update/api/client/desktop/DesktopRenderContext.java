@@ -68,6 +68,19 @@ public interface DesktopRenderContext<T, S> extends DesktopWindowContext<T, S>, 
 
     void texturelessSlot(int menuSlotId, int x, int y);
 
+    /** Whether a native slot renderer needs an extra search pass this frame. */
+    boolean slotSearchActive();
+
+    /** Apply the browser's inventory filter after custom slot artwork. Standard slot methods do this already. */
+    void slotSearchOverlay(ItemStack displayed, int x, int y);
+
+    /** Honor the same drag preview that a native menu draws for a real slot. */
+    default void slotSearchOverlay(Slot slot, int x, int y) {
+        var preview = gesture().slot(sessionId(), menuSlotId(slot));
+        slotSearchOverlay(preview != null && preview.selected() && preview.eligible()
+            ? preview.displayStack() : slot.getItem(), x, y);
+    }
+
     void slotBackground(int x, int y);
 
     void slotHighlight(int x, int y);

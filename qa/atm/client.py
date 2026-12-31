@@ -1812,6 +1812,8 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         if scenario == "overlays" and ((loader == "fabric" and mc != "26.3") or mc == "1.21.1"):
             frames.add("overlays-disabled")
             required.update(("overlays-disabled", "overlays-inactive", "overlays-restored"))
+            if mc == "1.21.1":
+                required.add("overlays-hotbar-tint")
         if scenario == "shell" and mc == "26.1.2":
             frames.update(shell.MODERN)
             required.update(shell.MODERN)
@@ -2482,6 +2484,8 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
             frames.update(extra)
             required.update(label + "-server" for label in extra)
             required.update({"if-factory-controls", "if-factory-hidden", "if-generator-hidden"})
+        if scenario == "chisel":
+            required.update(("chisel-jei-bookmark", "chisel-jei-native-screen", "chisel-jei-hosted-isolated"))
         if scenario == "corelib" and loader == "fabric" and mc in ("1.21.1", "26.3"):
             frames.update(chisel.FRAMES)
             required.update(chisel.CHECKS)

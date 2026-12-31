@@ -461,6 +461,13 @@ public final class SophisticatedHostedScreenDefinition<T extends AbstractContain
         // normally extracted after the native contents pose has been popped. Keeping either call in
         // the translated slot-content pose would offset it a second time inside a hosted window.
         state.access.extractSlotColorOverlays(graphics);
+        if (context.slotSearchActive()) {
+            for (PlacedSlot placed : layout.slots) {
+                if (!replacesSlot(state.access, placed.slot)) {
+                    context.slotSearchOverlay(placed.slot, placed.itemX, placed.itemY);
+                }
+            }
+        }
         var carried = context.carriedStack();
         if (!carried.isEmpty()) {
             for (PlacedSlot placed : layout.slots) {
@@ -792,8 +799,13 @@ public final class SophisticatedHostedScreenDefinition<T extends AbstractContain
     }
 
     @Override
+    public void keyboardFocusChanged(DesktopWindowContext<T, State> context, boolean focused) {
+        if (!focused) unfocusSearch(context.state());
+    }
+
+    @Override
     public boolean keyPressed(DesktopInputContext<T, State> context, KeyEvent event) {
-        if (!context.focused()) {
+        if (!context.keyboardFocused()) {
             return false;
         }
         AbstractContainerScreen<?> screen = context.state().screen;
@@ -817,7 +829,7 @@ public final class SophisticatedHostedScreenDefinition<T extends AbstractContain
 
     @Override
     public boolean charTyped(DesktopInputContext<T, State> context, CharacterEvent event) {
-        if (!context.focused()) {
+        if (!context.keyboardFocused()) {
             return false;
         }
         if (!widgetTreeContains(context.state().access.components().search(), context.state().screen.getFocused())
@@ -832,7 +844,7 @@ public final class SophisticatedHostedScreenDefinition<T extends AbstractContain
 
     @Override
     public boolean wantsTextInput(DesktopWindowContext<T, State> context) {
-        if (!context.focused()) {
+        if (!context.keyboardFocused()) {
             return false;
         }
         GuiEventListener focused = context.state().screen.getFocused();
