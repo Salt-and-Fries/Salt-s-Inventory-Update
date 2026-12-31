@@ -20,6 +20,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.inventory.MenuType;
 
 import com.salts_inventory_update.api.desktop.DesktopPayloadCodecs;
@@ -112,7 +113,7 @@ public final class DesktopServerApi {
     @FunctionalInterface
     public interface DropHandler {
         boolean handle(ServerPlayer player, AbstractContainerMenu menu,
-            @Nullable net.minecraft.world.inventory.Slot slot, boolean wholeStack);
+            @Nullable Slot slot, boolean wholeStack);
     }
 
     public static void registerDropHandler(DropHandler handler) {
@@ -121,7 +122,7 @@ public final class DesktopServerApi {
     }
 
     public static boolean handleDrop(ServerPlayer player, AbstractContainerMenu menu,
-            @Nullable net.minecraft.world.inventory.Slot slot, boolean wholeStack) {
+            @Nullable Slot slot, boolean wholeStack) {
         for (var handler : DROP_HANDLERS) if (handler.handle(player, menu, slot, wholeStack)) return true;
         return false;
     }
