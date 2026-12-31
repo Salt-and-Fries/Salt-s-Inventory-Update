@@ -16,6 +16,9 @@ import com.salts_inventory_update.api.client.desktop.DesktopMenuFactories;
 import com.salts_inventory_update.compat.sophisticated.client.SophisticatedHostedScreenDefinition;
 import com.salts_inventory_update.compat.sophisticated.client.BackpackMenus;
 import com.salts_inventory_update.compat.sophisticated.client.BackpackShortcuts;
+import com.salts_inventory_update.compat.sophisticated.mixin.BackpackContextItemAccessor;
+import net.p3pp3rf1y.sophisticatedbackpacks.backpack.BackpackItem;
+import net.p3pp3rf1y.sophisticatedbackpacks.util.PlayerInventoryProvider;
 import net.p3pp3rf1y.sophisticatedbackpacks.client.KeybindHandler;
 import com.salts_inventory_update.compat.sophisticated.client.SophisticatedBackpackClientPackets;
 import net.neoforged.neoforge.network.PacketDistributor;
@@ -110,14 +113,52 @@ public final class SophisticatedBackpacksCompat {
 
     /** Keep screen types out of common-side reflective method resolution. */
     private static final class ClientRegistration {
+        private static boolean matches(AbstractContainerMenu menu, String handler, String identifier, int slot) {
+            var context = menu instanceof BackpackContainer bag ? bag.getBackpackContext()
+                : menu instanceof BackpackSettingsContainerMenu settings ? settings.getBackpackContext() : null;
+            return context instanceof BackpackContextItemAccessor item && context.getBackpackSlotIndex() == slot
+                && handler.equals(item.saltsInventoryUpdate$getHandlerName())
+                && java.util.Objects.equals(identifier, item.saltsInventoryUpdate$getIdentifier());
+        }
+
+        private static boolean shortcut(AbstractContainerMenu menu, net.minecraft.world.inventory.Slot slot,
+                                        DesktopClientApi.MenuToggle toggle) {
+            var player = net.minecraft.client.Minecraft.getInstance().player;
+            if (player == null) return false;
+            if (slot != null && slot.getItem().getItem() instanceof BackpackItem) {
+                if (slot.container != player.getInventory() || !slot.isActive()) return false;
+                int index = slot.getContainerSlot();
+                String handler = BackpackInventorySlots.handler(index);
+                if (handler == null) return false;
+                int local = index >= net.minecraft.world.entity.player.Inventory.INVENTORY_SIZE ? 0 : index;
+                if (!toggle.toggle(candidate -> matches(candidate, handler, "", local))
+                        && !com.salts_inventory_update.api.desktop.DesktopItemSources.isInventorySlotLocked(player, index)
+                        && DesktopClientApi.canDispatchOptimisticMutationNow())
+                    PacketDistributor.sendToServer(new BackpackOpenPayload(index, "", handler));
+                return true;
+            }
+            if (menu instanceof BackpackContainer bag) {
+                // Nested B navigates back through the real parent context.
+                return bag.isFirstLevelStorage() && toggle.toggle(candidate -> candidate == menu);
+            }
+            if (menu instanceof BackpackSettingsContainerMenu) return toggle.toggle(candidate -> candidate == menu);
+            // Use exactly the publisher's priority (including worn and Curios providers).
+            return PlayerInventoryProvider.get().runOnBackpacks(player, (stack, handler, identifier, index) -> {
+                if (!toggle.toggle(candidate -> matches(candidate, handler, identifier, index))
+                        && DesktopClientApi.canDispatchOptimisticMutationNow())
+                    PacketDistributor.sendToServer(new BackpackOpenPayload());
+                return true;
+            });
+        }
+
         private static void initialize() {
             MenuType<BackpackContainer> backpack = ModItems.BACKPACK_CONTAINER_TYPE.get();
             var mapping = KeybindHandler.BACKPACK_OPEN_KEYBIND;
             // SIU supplies the real hovered slot in place of the native AbstractContainerScreen.
             java.util.function.Predicate<com.mojang.blaze3d.platform.InputConstants.Key> binding =
                     key -> key.equals(mapping.getKey()) && mapping.getKeyModifier().isActive(mapping.getKeyConflictContext());
-            BackpackShortcuts.register(backpack, binding,
-                    (index, handler) -> PacketDistributor.sendToServer(new BackpackOpenPayload(index, "", handler)),
+            DesktopClientApi.registerMenuShortcut(binding, ClientRegistration::shortcut);
+            BackpackShortcuts.registerStorage(backpack, binding,
                     (context, index) -> SophisticatedBackpackClientPackets.send(context, new BackpackOpenPayload(index)));
             for (var route : MountedBackpack.values()) {
                 var type = route.type();

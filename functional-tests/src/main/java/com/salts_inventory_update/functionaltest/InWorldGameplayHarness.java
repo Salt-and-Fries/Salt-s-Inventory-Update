@@ -24522,6 +24522,37 @@ public final class InWorldGameplayHarness {
                     InWorldGameplayHarness::taskDone, () -> check("stash-chest-server-empty", Boolean.TRUE.equals(task.join())), 5);
         }
 
+        private static void backpackToggleChecks() {
+            add("backpack-from-world", () -> dispatchMovementKey("KEY_B", "PRESS"),
+                () -> showing("BackpackContainer") && backpackLocked(mc.player), () -> {
+                dispatchMovementKey("KEY_B", "RELEASE");
+                if (windowKind("INVENTORY") != null) clickWindowControl(windowKind("INVENTORY"), "CLOSE");
+                hoverBackpack(new double[]{5, 70});
+            }, 12);
+            add("backpack-alone-close", MovingStorageProbe::backpackKey,
+                () -> sessions().isEmpty() && nativeScreen() == null && !backpackLocked(mc.player), () -> {}, 10);
+            add("backpack-open-panel", () -> InventoryDesktopScreen.openOrToggleInventory(mc),
+                () -> windowKind("INVENTORY") != null, () -> hoverBackpack(new double[]{5, 70}), 6);
+            add("backpack-default-open", MovingStorageProbe::backpackKey,
+                () -> showing("BackpackContainer") && backpackLocked(mc.player),
+                () -> hoverBackpack(slotPoint(0, 9, windowKind("INVENTORY"))), 10);
+            add("backpack-hover-close", MovingStorageProbe::backpackKey,
+                () -> sessions().isEmpty() && !backpackLocked(mc.player) && windowKind("INVENTORY") != null,
+                () -> hoverBackpack(slotPoint(0, 13, windowKind("INVENTORY"))), 10);
+            add("backpack-specific-open", MovingStorageProbe::backpackKey,
+                () -> showing("BackpackContainer") && !backpackLocked(mc.player)
+                    && com.salts_inventory_update.api.desktop.DesktopItemSources.isInventorySlotLocked(mc.player, 13),
+                () -> {
+                    inspect("backpack-specific", "STANDARD");
+                    clickWindowControl(windowKind("INVENTORY"), "CLOSE");
+                }, 10);
+            add("backpack-without-panel", () -> hoverBackpack(slotPoint(0)), () -> windowKind("INVENTORY") == null,
+                MovingStorageProbe::backpackKey, 6);
+            add("backpack-specific-close", () -> {}, () -> sessions().isEmpty() && nativeScreen() == null,
+                () -> check("backpack-specific-released",
+                    !com.salts_inventory_update.api.desktop.DesktopItemSources.isInventorySlotLocked(mc.player, 13)), 10);
+        }
+
         private void portableBackpack() {
             add("backpack-seed", () -> server(() -> {
                 command("gamemode survival @a");
@@ -24534,6 +24565,8 @@ public final class InWorldGameplayHarness {
                 return null;
             }), () -> taskDone() && !infiniteItems() && !mc.player.getInventory().getItem(13).isEmpty(),
                     () -> check("backpack-survival", !infiniteItems() && mc.player.getMainHandItem().isEmpty()), 8);
+            if (VersionInfo.MINECRAFT_VERSION.equals("1.21.1") && "neoforge".equals(System.getenv("SIU_FUNCTIONAL_TEST_LOADER")))
+                backpackToggleChecks();
             add("backpack-player", () -> InventoryDesktopScreen.openOrToggleInventory(mc),
                     () -> windowKind("INVENTORY") != null, () -> {}, 6);
             add("backpack-target", () -> hoverBackpack(slotPoint(0, 9, windowKind("INVENTORY"))),

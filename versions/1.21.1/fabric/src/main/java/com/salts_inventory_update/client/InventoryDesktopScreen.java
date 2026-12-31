@@ -3488,6 +3488,8 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
         if (this.apiModalWindow() == null && this.recipePin.press(event.button(), event.x(), event.y())) return true;
         if (this.workspacePointerWindow == null && this.pressShelf(event)) return true;
         if (this.dismissApiOutsidePress(event.x(), event.y())) return true;
+        if (event.button() > GLFW.GLFW_MOUSE_BUTTON_RIGHT
+                && this.menuShortcut(InputConstants.Type.MOUSE.getOrCreate(event.button()), event.x(), event.y())) return true;
         if (!this.isContainerMouseButton(event)) {
             // Rebound shortcuts can use auxiliary buttons that have no vanilla slot gesture.
             SlotHit hit = this.slotAt(event.x(), event.y());
@@ -5540,6 +5542,8 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
             this.handleJeiSearchKey(event);
             return true;
         }
+        if (!event.isEscape() && this.menuShortcut(InputConstants.getKey(event.key(), event.scancode()),
+                this.scaledMouseX(), this.scaledMouseY())) return true;
         if (this.apiKeyPressed(event)) return true;
         if (event.key() == InputConstants.KEY_F10 && !this.cameraControl
                 && !this.isTextInputActive() && this.openKeyboardPopup()) return true;
@@ -5643,6 +5647,27 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
 
         this.syncMovementKey(event, true);
         return false;
+    }
+
+    private boolean menuShortcut(InputConstants.Key key, double x, double y) {
+        var shortcut = DesktopClientApi.menuShortcut(key);
+        if (shortcut == null || this.cameraControl || this.apiPointerCaptureWindow != null
+                || this.externallyPresented() || this.isTextInputActive()) return false;
+        SlotHit hit = this.slotAt(x, y);
+        var hovered = this.shelves.covers(x, y) ? null : this.windowAt(x, y);
+        return shortcut.press(hit != null ? hit.menu() : hovered == null ? null : hovered.containerMenu(),
+            hit == null ? null : hit.slot(), matches -> {
+                for (int i = this.windows.size() - 1; i >= 0; i--) {
+                    var window = this.windows.get(i);
+                    if (window.session == null || window.apiDisposed || this.isCompanion(window)
+                            || !matches.test(window.session.menu())) continue;
+                    var handle = this.apiWindowHandle(window);
+                    if (window.persistentHidden) handle.focus();
+                    else handle.close();
+                    return true;
+                }
+                return false;
+            });
     }
 
     private @Nullable InventoryWindow containerShortcutOwner(@Nullable SlotHit hit) {

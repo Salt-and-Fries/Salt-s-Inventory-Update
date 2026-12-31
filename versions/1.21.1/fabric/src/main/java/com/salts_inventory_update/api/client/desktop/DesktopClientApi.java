@@ -17,9 +17,36 @@ import org.jspecify.annotations.Nullable;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.MenuType;
+import net.minecraft.world.inventory.Slot;
+import com.mojang.blaze3d.platform.InputConstants;
 
 
 public final class DesktopClientApi {
+    /** Menu shortcuts are independent of which player panels are visible. Return false for
+     * ordinary slot handling, e.g. navigation into a nested inventory. */
+    @FunctionalInterface public interface MenuShortcut {
+        boolean press(@Nullable AbstractContainerMenu hoveredMenu, @Nullable Slot hoveredSlot, MenuToggle toggle);
+    }
+
+    @FunctionalInterface public interface MenuToggle {
+        /** Close the matching visible window or restore a hidden one. False means no such menu. */
+        boolean toggle(Predicate<AbstractContainerMenu> matches);
+    }
+
+    private static final Map<Predicate<InputConstants.Key>, MenuShortcut> MENU_SHORTCUTS = new LinkedHashMap<>();
+
+    public static void registerMenuShortcut(Predicate<InputConstants.Key> binding, MenuShortcut action) {
+        if (MENU_SHORTCUTS.putIfAbsent(Objects.requireNonNull(binding), Objects.requireNonNull(action)) != null)
+            throw DesktopRegistrationScope.conflict("Menu binding already registered");
+        DesktopRegistrationScope.onRollback(() -> MENU_SHORTCUTS.remove(binding, action));
+    }
+
+    public static @Nullable MenuShortcut menuShortcut(InputConstants.Key key) {
+        if (key == InputConstants.UNKNOWN) return null;
+        for (var shortcut : MENU_SHORTCUTS.entrySet()) if (shortcut.getKey().test(key)) return shortcut.getValue();
+        return null;
+    }
+
     /**
      * Queue a registered native action during input from the exact original screen.
      * Only UNHOSTED permits the caller to use the ordinary transport. Refused

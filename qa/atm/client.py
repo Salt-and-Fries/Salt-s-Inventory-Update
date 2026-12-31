@@ -2846,6 +2846,9 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         menus = set()
         frames.update(tanks.PORTABLE_SIU_FRAMES)
         required.update(tanks.PORTABLE_CHECKS)
+        if mc == "1.21.1" and loader == "neoforge":
+            required.update(("backpack-from-world", "backpack-alone-close", "backpack-default-open",
+                             "backpack-hover-close", "backpack-specific-open", "backpack-specific-released"))
     elif scenario == "stash":
         menus = set()
         frames.update(tanks.STASH_FRAMES | {"stash-hosted-hover", "stash-overlap"})
