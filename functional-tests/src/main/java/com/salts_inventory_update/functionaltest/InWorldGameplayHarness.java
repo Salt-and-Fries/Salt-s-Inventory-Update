@@ -402,38 +402,6 @@ public final class InWorldGameplayHarness {
             return null;
         }), InWorldGameplayHarness::taskDone, () -> check("disposable-fixture-ready", origin != null), 10);
         if (DESKTOP_LOAD) new DesktopLoad().schedule();
-        else if (System.getenv("SIU_QA_EXPLORE") != null) {
-            add("explore-prepare", () -> server(() -> {
-                command("gamemode survival @a");
-                var p = player();
-                p.getInventory().clearContent();
-                if (SCENARIO.equals("workbenches")) {
-                    for (int i = 0; i < 36; i++) p.getInventory().setItem(i, new ItemStack(Items.STONE, 64));
-                    p.getInventory().setItem(9, new ItemStack(Items.OAK_PLANKS, 63));
-                    p.getInventory().setItem(12, new ItemStack(Items.OAK_LOG, 32));
-                } else {
-                    p.getInventory().setItem(9, new ItemStack((net.minecraft.world.item.Item)
-                        registryValue("ITEM", "sophisticatedbackpacks:backpack")));
-                    p.getInventory().setItem(13, new ItemStack((net.minecraft.world.item.Item)
-                        registryValue("ITEM", "sophisticatedbackpacks:iron_backpack")));
-                    p.getInventory().setItem(11, new ItemStack(Items.OAK_LOG, 8));
-                    p.getInventory().setItem(12, new ItemStack(Items.COBBLESTONE, 32));
-                    command("recipe give @a *");
-                }
-                p.inventoryMenu.broadcastFullState();
-                var block = (net.minecraft.world.level.block.Block)registryValue("BLOCK",
-                    SCENARIO.equals("workbenches") ? "sawmill:sawmill" : "minecraft:crafting_table");
-                serverLevel().setBlockAndUpdate(origin, block.defaultBlockState());
-                return null;
-            }), InWorldGameplayHarness::taskDone, () -> {}, 10);
-            add("explore-open", () -> mc.gameMode.useItemOn(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND,
-                HostedInput.hit(mc, origin)), () -> sessions().size() == 1 && windowSession(sessions().get(0).sessionId()) != null,
-                () -> { if (windowKind("INVENTORY") == null) InventoryDesktopScreen.openOrToggleInventory(mc); }, 10);
-            add("explore-ready", () -> {}, () -> windowKind("INVENTORY") != null, () -> {
-                try { Files.writeString(output.resolve("explore.ready"), SCENARIO); }
-                catch (java.io.IOException e) { throw new IllegalStateException(e); }
-            }, 15);
-        }
         else if (DESKTOP_LIFECYCLE) new DesktopLifecycle().schedule();
         else if (!WINDOW_CONTROLS_ONLY && !Boolean.parseBoolean(System.getenv("SIU_QA_INTEGRATION_ONLY"))) {
         addLocalWindows();
@@ -448,8 +416,8 @@ public final class InWorldGameplayHarness {
         }
         for(String mount:List.of("horse","donkey","llama","camel"))addMount(mount);
         }
-        if (System.getenv("SIU_QA_EXPLORE") == null && !DESKTOP_LOAD && !DESKTOP_LIFECYCLE && !WINDOW_CONTROLS_ONLY) addIntegrations();
-        if (System.getenv("SIU_QA_EXPLORE") == null && !DESKTOP_LOAD && !DESKTOP_LIFECYCLE && !TOMS_PICKUP_ONLY && !WINDOW_CONTROLS_ONLY) {
+        if (!DESKTOP_LOAD && !DESKTOP_LIFECYCLE && !WINDOW_CONTROLS_ONLY) addIntegrations();
+        if (!DESKTOP_LOAD && !DESKTOP_LIFECYCLE && !TOMS_PICKUP_ONLY && !WINDOW_CONTROLS_ONLY) {
         add("resource-pack-reload", () -> {
             closeWindows(); task=(CompletableFuture<?>)call(mc,"reloadResourcePacks");
         }, () -> taskDone() && overlay()==null,
@@ -3199,6 +3167,87 @@ public final class InWorldGameplayHarness {
                 check(label + "-server-closed", Boolean.TRUE.equals(task.join()) && sessions().isEmpty());
                 closeWindows();
             }, 5);
+            if (!sophisticated && VersionInfo.MINECRAFT_VERSION.equals("1.21.1")) linkLifetimeChecks();
+        }
+
+        private static void linkLifetimeChecks() {
+            add("links-replace-barrel", () -> server(() -> {
+                var previous = serverLevel().getBlockEntity(pos(2));
+                serverLevel().removeBlock(pos(2), false);
+                serverLevel().setBlock(pos(2), net.minecraft.world.level.block.Blocks.BARREL.defaultBlockState(), 3);
+                return previous != null && serverLevel().getBlockEntity(pos(2)) != previous;
+            }), InWorldGameplayHarness::taskDone, () -> check("links-new-backing", Boolean.TRUE.equals(task.join())), 6);
+            add("links-replaced-open", () -> use(0), () -> peer(0) != null, () -> {
+                check("links-replacement-stays-closed", sessions().size() == 1 && peer(2) == null);
+                closeWindows();
+            }, 12);
+
+            var chest = net.minecraft.world.level.block.Blocks.CHEST;
+            add("links-guards-setup", () -> server(() -> {
+                command("gamemode survival @a");
+                org.siu.fixture.FramingFixture.doubleChest(serverLevel(), origin.above(), chest);
+                return null;
+            }), () -> taskDone() && !infiniteItems() && mc.level.getBlockState(origin.above()).is(chest), () -> {
+                var graph = Map.of("a", Set.of("guest"), "guest", Set.of("a", "b"), "b", Set.of("guest"),
+                        "x", Set.of("y"), "y", Set.of("x"), "z", Set.of("item"), "item", Set.of("z"));
+                var saved = call(ClassFor("com.salts_inventory_update.server.DesktopLinkData"), "durableEdges",
+                        graph, Set.of("a", "b", "x", "y", "z"));
+                check("links-transient-bridge", saved.equals(Map.of(
+                        "a", Set.of("b"), "b", Set.of("a"), "x", Set.of("y"), "y", Set.of("x"))));
+            }, 6);
+            add("links-guards-open", () -> mc.gameMode.useItemOn(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND,
+                    HostedInput.hit(mc, origin.above())), () -> singleNativeWindow() && currentSession().sourceKey().startsWith("chest:"),
+                    () -> {
+                        if (windowKind("INVENTORY") == null) InventoryDesktopScreen.openOrToggleInventory(mc);
+                        if (windowKind("CHARACTER") == null) InventoryDesktopScreen.openOrToggleCharacter(mc);
+                    }, 6);
+            add("links-character-group", () -> {}, () -> windowKind("INVENTORY") != null && windowKind("CHARACTER") != null, () -> {
+                selectGroupMember(windowSession(sessions().get(0).sessionId()));
+                selectGroupMember(windowKind("INVENTORY"));
+                selectGroupMember(windowKind("CHARACTER"));
+                check("links-character-members", ((Set<?>) field(screen(), "linkGroup")).size() == 3);
+                pressEscape();
+                closeWindows();
+            }, 5);
+            add("links-character-reopen", () -> InventoryDesktopScreen.openOrToggleCharacter(mc),
+                    () -> windowKind("CHARACTER") != null && windowKind("INVENTORY") != null && sessions().size() == 1,
+                    () -> check("links-character-restores-peer", sessions().get(0).sourceKey().startsWith("chest:")), 8);
+            add("links-guards-check", () -> server(LinkedStorageProbe::checkChestGuards),
+                    InWorldGameplayHarness::taskDone, () -> {
+                        check("links-both-halves-protected", Boolean.TRUE.equals(task.join()));
+                        selectGroupMember(windowSession(sessions().get(0).sessionId()));
+                        selectGroupMember(windowKind("INVENTORY"));
+                        selectGroupMember(windowKind("CHARACTER"));
+                        pressEscape();
+                        closeWindows();
+                    }, 5);
+            add("links-guards-cleanup", () -> server(() -> {
+                serverLevel().removeBlock(origin.above(), false);
+                serverLevel().removeBlock(origin.above().east(), false);
+                return null;
+            }), () -> taskDone() && sessions().isEmpty(), () -> {}, 5);
+        }
+
+        private static boolean checkChestGuards() {
+            var service = ClassFor("com.salts_inventory_update.server.DesktopContainerSessions");
+            var owner = call(service, "sessions", player());
+            var session = ((Map<?, ?>) field(owner, "sessions")).values().iterator().next();
+            BooleanSupplier canRestore = () -> (boolean) call(service, "canRestoreHiddenSession", player(), session);
+            if (!canRestore.getAsBoolean()) return false;
+            var far = origin.above().east();
+            var api = ClassFor("com.salts_inventory_update.api.server.desktop.DesktopServerApi");
+            java.util.function.BiPredicate<Object, BlockPos> denyFarHalf = (player, pos) -> !far.equals(pos);
+            call(api, "registerLinkedAccess", denyFarHalf);
+            try {
+                if (canRestore.getAsBoolean()) return false;
+            } finally {
+                ((java.util.Collection<?>) field(api, "LINK_ACCESS")).remove(denyFarHalf);
+            }
+            String block = far.getX() + " " + far.getY() + " " + far.getZ();
+            command("data merge block " + block + " {Lock:\"Key\"}");
+            boolean denied = !canRestore.getAsBoolean();
+            command("data remove block " + block + " Lock");
+            return denied && canRestore.getAsBoolean();
         }
     }
 
@@ -3229,11 +3278,95 @@ public final class InWorldGameplayHarness {
         }, 8);
     }
 
+    private static net.minecraft.client.gui.components.EditBox characterBookSearch() {
+        return HostRecipeBook.search(call(screen(), "visibleRecipeBook", windowKind("CHARACTER")));
+    }
+
+    private static void clickCharacterBookToggle() {
+        Object rect = call(screen(), "recipeBookButtonRect", windowKind("CHARACTER"));
+        clickAt(((Number) call(rect, "x")).doubleValue() + 6, ((Number) call(rect, "y")).doubleValue() + 6);
+    }
+
+    private static void typeBookKeys() {
+        for (String key : List.of("KEY_B", "KEY_E")) {
+            dispatchMovementKey(key, "PRESS");
+            CreativeInput.type(screen(), key.equals("KEY_B") ? "b" : "e", true);
+            dispatchMovementKey(key, "RELEASE");
+        }
+    }
+
+    private static void addBookOverlapRegression() {
+        var storage = new net.minecraft.world.SimpleContainer(27);
+        add("book-owner-open", () -> InventoryDesktopScreen.openOrToggleCharacter(mc),
+            () -> windowKind("CHARACTER") != null, () -> {
+                moveQaWindow(windowKind("CHARACTER"), 219, 52);
+                clickCharacterBookToggle();
+            }, 5);
+        add("book-storage-open", () -> server(() -> {
+            storage.setItem(0, new ItemStack(Items.DIRT, 7));
+            player().openMenu(new net.minecraft.world.SimpleMenuProvider((id, inventory, viewer) ->
+                new net.minecraft.world.inventory.ChestMenu(net.minecraft.world.inventory.MenuType.GENERIC_9x3,
+                    id, inventory, storage, 3), net.minecraft.network.chat.Component.literal("Storage")));
+            return null;
+        }), () -> taskDone() && singleNativeWindow() && currentSession().menu().getSlot(0).getItem().getCount() == 7,
+            () -> {
+                var box = characterBookSearch();
+                int x = box.getX() + 5, y = box.getY() + 4;
+                // Drag the title into the visible book first, then align the first cell with its search.
+                moveQaWindow(activeWindow, x, y + 28);
+                check("book-drag-crosses-guide", number(activeWindow, "x") == x && number(activeWindow, "y") == y + 28);
+                var slot = slotPoint(0);
+                moveQaWindow(activeWindow, number(activeWindow, "x") + x - (int) slot[0],
+                    number(activeWindow, "y") + y - (int) slot[1]);
+                var top = call(screen(), "slotAt", (double) x, (double) y);
+                check("book-uncovered-cell", top != null && number(top, "slotId") == 0
+                    && number(top, "sessionId") == activeSession.sessionId());
+                call(screen(), "bringToFront", windowKind("CHARACTER"));
+            }, 8);
+        add("book-covered-cell", () -> {
+            var box = characterBookSearch();
+            double x = box.getX() + 5, y = box.getY() + 4;
+            check("book-front-owner", call(screen(), "windowAt", x, y) == windowKind("CHARACTER")
+                && call(screen(), "slotAt", x, y) == null && call(screen(), "mouseTweaksSlotAt", x, y) == null);
+            hudPointerAt(x, y);
+            dispatchMovementKey("KEY_Q", "PRESS");
+            dispatchMovementKey("KEY_Q", "RELEASE");
+            clickAt(x, y);
+        }, () -> characterBookSearch().isFocused() && screen().isTextInputActive(), () -> {
+            var id = (UUID) field(windowKind("CHARACTER"), "apiInstanceId");
+            var box = characterBookSearch();
+            var workspace = screen().workspaceAccess();
+            check("book-workspace-editor", workspace.textInputActive(id) && workspace.textInputBounds(id).stream()
+                .anyMatch(b -> b.x() == box.getX() && b.y() == box.getY()));
+            typeBookKeys();
+        }, 5);
+        add("book-storage-authority", () -> server(() -> storage.getItem(0).getCount() == 7
+                && player().inventoryMenu.getCarried().isEmpty()), InWorldGameplayHarness::taskDone, () -> {
+            check("book-protected-stack", Boolean.TRUE.equals(task.join()) && carried() == 0
+                && "be".equals(characterBookSearch().getValue()));
+            call(screen(), "bringToFront", activeWindow);
+            var box = characterBookSearch();
+            clickAt(box.getX() + 5, box.getY() + 4);
+        }, 5);
+        add("book-storage-pickup", () -> {}, () -> carried() == 7 && !DesktopContainerClient.hasPendingSlotMutations(),
+            () -> {
+                CreativeInput.type(screen(), "r", true);
+                check("book-search-released", !screen().isTextInputActive() && !characterBookSearch().isFocused()
+                    && "be".equals(characterBookSearch().getValue()));
+                clickSlot(0, left());
+            }, 6);
+        add("book-storage-restore", () -> {}, () -> carried() == 0 && !DesktopContainerClient.hasPendingSlotMutations()
+            && currentSession().menu().getSlot(0).getItem().getCount() == 7, InWorldGameplayHarness::closeWindows, 6);
+    }
+
     /** A third-party converter can publish results from a plain Container without ResultSlot. */
     private static void addCustomOutputRegression() {
         var storage = new net.minecraft.world.SimpleContainer(27);
         add("custom-output-open", () -> server(() -> {
             player().getInventory().clearContent();
+            for (int index = 0; index < 9; index++) player().getInventory().setItem(index,
+                index == 0 ? new ItemStack(Items.OAK_PLANKS, 63) : new ItemStack(Items.STONE, 64));
+            player().inventoryMenu.broadcastFullState();
             storage.setItem(0, new ItemStack(Items.OAK_PLANKS, 4));
             storage.setItem(1, new ItemStack(Items.OAK_LOG, 2));
             player().openMenu(new net.minecraft.world.SimpleMenuProvider((id, inventory, viewer) -> {
@@ -3253,6 +3386,18 @@ public final class InWorldGameplayHarness {
             return null;
         }), () -> taskDone() && sessions().size() == 1 && sessions().get(0).menu().getSlot(0).getItem().is(Items.OAK_PLANKS),
             () -> {}, 8);
+        add("custom-output-partial", () -> check("custom-output-partial-sent", DesktopContainerClient.quickMoveSlot(
+            sessions().get(0).sessionId(), 0, DesktopPackets.QUICK_TARGET_HOTBAR, DesktopPackets.PLAYER_MENU_SESSION)),
+            () -> !DesktopContainerClient.hasPendingSlotMutations(), () -> {}, 7);
+        add("custom-output-held", () -> server(() -> {
+            var inventory = player().getInventory();
+            boolean intact = storage.getItem(1).getCount() == 2 && storage.getItem(0).getCount() == 4
+                && inventory.countItem(Items.OAK_PLANKS) == 63 && player().inventoryMenu.getCarried().isEmpty();
+            inventory.clearContent();
+            player().inventoryMenu.broadcastFullState();
+            return intact;
+        }), () -> taskDone() && mc.player.getInventory().countItem(Items.OAK_PLANKS) == 0,
+            () -> check("custom-output-batch-intact", Boolean.TRUE.equals(task.join())), 6);
         add("custom-output-move", () -> check("custom-output-sent", DesktopContainerClient.quickMoveSlot(
             sessions().get(0).sessionId(), 0, DesktopPackets.QUICK_TARGET_HOTBAR, DesktopPackets.PLAYER_MENU_SESSION)),
             () -> !DesktopContainerClient.hasPendingSlotMutations() && mc.player.getInventory().countItem(Items.OAK_PLANKS) == 4,
@@ -3320,6 +3465,7 @@ public final class InWorldGameplayHarness {
         }
         if (VersionInfo.MINECRAFT_VERSION.equals("1.21.1")) {
             addRepeatedInventoryOpen();
+            addBookOverlapRegression();
             addCustomOutputRegression();
             LinkedStorageProbe.vanillaStorage();
             LinkedStorageProbe.schedule(false);
@@ -24605,6 +24751,21 @@ public final class InWorldGameplayHarness {
                 () -> sessions().isEmpty() && nativeScreen() == null && !backpackLocked(mc.player), () -> {}, 10);
             add("backpack-open-panel", () -> InventoryDesktopScreen.openOrToggleInventory(mc),
                 () -> windowKind("INVENTORY") != null, () -> hoverBackpack(new double[]{5, 70}), 6);
+            add("backpack-character", () -> InventoryDesktopScreen.openOrToggleCharacter(mc),
+                () -> windowKind("CHARACTER") != null, InWorldGameplayHarness::clickCharacterBookToggle, 6);
+            add("backpack-book-focus", () -> CreativeInput.clickSearch(screen(), VersionInfo.MINECRAFT_VERSION,
+                    characterBookSearch(), false), () -> characterBookSearch().isFocused(), () -> {}, 5);
+            int[] typed = new int[1];
+            add("backpack-book-bindings", () -> {
+                typed[0] = elapsedTicks;
+                typeBookKeys();
+            }, () -> elapsedTicks - typed[0] >= 5, () -> {
+                check("backpack-book-no-shortcuts", sessions().isEmpty() && !backpackLocked(mc.player)
+                    && windowKind("INVENTORY") != null && "be".equals(characterBookSearch().getValue()));
+                clickCharacterBookToggle();
+                InventoryDesktopScreen.openOrToggleCharacter(mc);
+                hoverBackpack(new double[]{5, 70});
+            }, 6);
             add("backpack-default-open", MovingStorageProbe::backpackKey,
                 () -> showing("BackpackContainer") && backpackLocked(mc.player),
                 () -> hoverBackpack(slotPoint(0, 9, windowKind("INVENTORY"))), 10);
@@ -24625,6 +24786,40 @@ public final class InWorldGameplayHarness {
                     !com.salts_inventory_update.api.desktop.DesktopItemSources.isInventorySlotLocked(mc.player, 13)), 10);
         }
 
+        private static void backpackIdentityChecks() {
+            var original = new java.util.concurrent.atomic.AtomicReference<String>();
+            for (String phase : List.of("original", "replacement", "moved")) {
+                int slot = phase.equals("moved") ? 13 : 9;
+                String label = "backpack-identity-" + phase;
+                if (phase.equals("replacement")) swapBackpacks(label, MountedStorageFixture.CHILD);
+                add(label + "-panel", () -> InventoryDesktopScreen.openOrToggleInventory(mc),
+                        () -> windowKind("INVENTORY") != null,
+                        () -> hoverBackpack(slotPoint(0, slot, windowKind("INVENTORY"))), 6);
+                add(label + "-open", MovingStorageProbe::backpackKey, () -> showing("BackpackContainer"), () -> {
+                    String key = sessions().get(0).sourceKey();
+                    if (phase.equals("original")) original.set(key);
+                    check(label + "-owner", !key.isBlank() && key.equals(original.get()) == !phase.equals("replacement")
+                            && com.salts_inventory_update.api.desktop.DesktopItemSources.isInventorySlotLocked(mc.player, slot));
+                    closeWindows();
+                }, 8);
+                add(label + "-release", () -> {}, () -> sessions().isEmpty() && nativeScreen() == null
+                        && !com.salts_inventory_update.api.desktop.DesktopItemSources.isInventorySlotLocked(mc.player, slot), () -> {}, 4);
+            }
+            swapBackpacks("backpack-identity-restore", "sophisticatedbackpacks:backpack");
+        }
+
+        private static void swapBackpacks(String label, String expected) {
+            add(label + "-swap", () -> server(() -> {
+                var inventory = player().getInventory();
+                var first = inventory.removeItemNoUpdate(9);
+                inventory.setItem(9, inventory.removeItemNoUpdate(13));
+                inventory.setItem(13, first);
+                inventory.setChanged();
+                player().inventoryMenu.broadcastFullState();
+                return null;
+            }), () -> taskDone() && mc.player.getInventory().getItem(9).getItem() == registryValue("ITEM", expected), () -> {}, 6);
+        }
+
         private void portableBackpack() {
             add("backpack-seed", () -> server(() -> {
                 command("gamemode survival @a");
@@ -24637,8 +24832,10 @@ public final class InWorldGameplayHarness {
                 return null;
             }), () -> taskDone() && !infiniteItems() && !mc.player.getInventory().getItem(13).isEmpty(),
                     () -> check("backpack-survival", !infiniteItems() && mc.player.getMainHandItem().isEmpty()), 8);
-            if (VersionInfo.MINECRAFT_VERSION.equals("1.21.1") && "neoforge".equals(System.getenv("SIU_FUNCTIONAL_TEST_LOADER")))
+            if (VersionInfo.MINECRAFT_VERSION.equals("1.21.1") && "neoforge".equals(System.getenv("SIU_FUNCTIONAL_TEST_LOADER"))) {
                 backpackToggleChecks();
+                backpackIdentityChecks();
+            }
             add("backpack-player", () -> InventoryDesktopScreen.openOrToggleInventory(mc),
                     () -> windowKind("INVENTORY") != null, () -> {}, 6);
             add("backpack-target", () -> hoverBackpack(slotPoint(0, 9, windowKind("INVENTORY"))),
@@ -40819,8 +41016,42 @@ public final class InWorldGameplayHarness {
         }), InWorldGameplayHarness::taskDone, () -> check("saw-paid-hotbar", Boolean.TRUE.equals(task.join())), 5);
         add("saw-show-player", () -> InventoryDesktopScreen.openOrToggleInventory(mc),
             () -> windowKind("INVENTORY") != null, () -> {}, 6);
+        var saved = new ItemStack[36];
+        for (int batches : List.of(0, 1)) {
+            String name = "saw-partial-" + batches;
+            add(name + "-seed", () -> server(() -> {
+                var inventory = player().getInventory();
+                var output = cut[0].output();
+                for (int index = 0; index < saved.length; index++) {
+                    if (batches == 0) saved[index] = inventory.getItem(index).copy();
+                    inventory.setItem(index, index == Workbenches.OTHER
+                        ? output.copyWithCount(output.getMaxStackSize() - 1 - batches * output.getCount())
+                        : new ItemStack(Items.STONE, 64));
+                }
+                player().inventoryMenu.broadcastFullState();
+                return null;
+            }), () -> taskDone() && mc.player.getInventory().getItem(Workbenches.OTHER).getCount()
+                == cut[0].output().getMaxStackSize() - 1 - batches * cut[0].output().getCount(), () -> {}, 6);
+            add(name + "-click", shiftResult, () -> !DesktopContainerClient.hasPendingSlotMutations(), () -> {}, 8);
+            add(name + "-server", () -> server(() -> {
+                var inventory = player().getInventory();
+                var output = cut[0].output();
+                return serverMenu().getSlot(0).getItem().getCount() == 32 - (4 + batches) * cut[0].cost()
+                    && ItemStack.matches(serverMenu().getSlot(1).getItem(), output)
+                    && inventory.countItem(output.getItem()) == output.getMaxStackSize() - 1
+                    && player().inventoryMenu.getCarried().isEmpty();
+            }), InWorldGameplayHarness::taskDone, () -> check(name + "-conserved", Boolean.TRUE.equals(task.join())), 6);
+        }
+        // Remove the temporary fillers, retaining the single additional batch earned above.
+        add("saw-restore-capacity", () -> server(() -> {
+            saved[Workbenches.OTHER].grow(cut[0].output().getCount());
+            for (int index = 0; index < saved.length; index++) player().getInventory().setItem(index, saved[index]);
+            player().inventoryMenu.broadcastFullState();
+            return null;
+        }), () -> taskDone() && mc.player.getInventory().getItem(Workbenches.OTHER).getCount()
+            == 4 * cut[0].output().getCount(), () -> {}, 7);
         add("saw-shift-output", shiftResult, () -> !DesktopContainerClient.hasPendingSlotMutations()
-            && currentSession().menu().getSlot(0).getItem().getCount() < 32 - 4 * cut[0].cost(), () -> {}, 8);
+            && currentSession().menu().getSlot(0).getItem().getCount() < 32 - 5 * cut[0].cost(), () -> {}, 8);
         add("saw-conservation", () -> server(() -> {
             int spent = 32 - serverMenu().getSlot(0).getItem().getCount();
             int received = 0;
@@ -40850,6 +41081,18 @@ public final class InWorldGameplayHarness {
             check("mason-owned", carried() == 0 && mc.player.getInventory().countItem(Items.STONE) == 11);
             capture("mason-variants");
         }, 10);
+        if (VersionInfo.MINECRAFT_VERSION.equals("1.21.1")) {
+            add("mason-picker-reopen", () -> clickAt(number(activeWindow, "x") + 231, number(activeWindow, "y") + 32),
+                () -> Boolean.TRUE.equals(field(state.get(), "picker")), () -> {}, 5);
+            add("mason-picker-keyboard", () -> {
+                CreativeInput.tap(screen(), 258, true);
+                CreativeInput.type(screen(), "zzq", true);
+                check("mason-picker-editor-inactive", !search.get().isFocused() && search.get().getValue().isEmpty());
+                pressEscape();
+            }, () -> Boolean.FALSE.equals(field(state.get(), "picker")),
+                () -> check("mason-picker-choice-kept", number(state.get(), "selected") == Workbenches.SOURCE
+                    && Workbenches.variants(currentSession().menu()).size() > 54), 6);
+        }
         add("mason-filter", focus, () -> search.get().canConsumeInput(), () -> {}, 4);
         add("mason-none", () -> CreativeInput.type(screen(), "zzq", true),
                 () -> search.get().getValue().equals("zzq") && Workbenches.variants(currentSession().menu()).isEmpty(),
@@ -44953,10 +45196,6 @@ public final class InWorldGameplayHarness {
             }
             if(active==null) {
                 if(STEPS.isEmpty()){
-                    if (System.getenv("SIU_QA_EXPLORE") != null && !integrationAborted) {
-                        if (Files.exists(output.resolve("manual-finish.request"))) finish();
-                        return;
-                    }
                     if(MANUAL_MOUSE_TWEAKS){
                         manualMouseTweaksObserve();
                         if(Files.exists(output.resolve("manual-finish.request")))finish();
@@ -45283,7 +45522,6 @@ public final class InWorldGameplayHarness {
         if (INVENTORY_SORT_ONLY) report.put("scope", "in-place-inventory-sorting");
         if (MOUSE_TWEAKS_ONLY) report.put("scope","mouse-tweaks-core-only");
         if (MANUAL_MOUSE_TWEAKS) report.put("scope","mouse-tweaks-computer-use-fixture");
-        if (System.getenv("SIU_QA_EXPLORE") != null) report.put("scope","manual-exploration");
         if (KEYBINDS_ONLY) report.put("scope", "key-bindings-and-inventory-hold");
         if (BROWSER_SEARCH_ONLY) report.put("scope", "ancient-remnants-browser-search");
         if (RAISED_ONLY) report.put("scope", "raised-hud-interoperability");

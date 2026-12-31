@@ -30,6 +30,7 @@ import net.minecraft.world.inventory.MenuType;
 import net.p3pp3rf1y.sophisticatedbackpacks.client.gui.BackpackScreen;
 import net.p3pp3rf1y.sophisticatedbackpacks.client.gui.BackpackSettingsScreen;
 import net.p3pp3rf1y.sophisticatedbackpacks.common.gui.BackpackContainer;
+import net.p3pp3rf1y.sophisticatedbackpacks.common.gui.BackpackContext;
 import net.p3pp3rf1y.sophisticatedbackpacks.common.gui.BackpackSettingsContainerMenu;
 import net.p3pp3rf1y.sophisticatedbackpacks.init.ModItems;
 import net.p3pp3rf1y.sophisticatedbackpacks.network.BackpackOpenPayload;
@@ -57,7 +58,7 @@ public final class SophisticatedBackpacksCompat {
             backpack,
             menu -> ((StorageContainerMenuBase<?>) menu).getTotalSlotsNumber(),
             true,
-            (player, menu, openingData) -> backpackSource(openingData),
+            (player, menu, openingData) -> backpackSource(player, ((BackpackContainer) menu).getBackpackContext(), openingData),
             SophisticatedSnapshot::prepare,
             SophisticatedCoreCompat.mainMenuGesturePolicy()
         );
@@ -65,7 +66,7 @@ public final class SophisticatedBackpacksCompat {
             settings,
             menu -> ((SettingsContainerMenu<?>) menu).getNumberOfSlots(),
             true,
-            (player, menu, openingData) -> backpackSource(openingData),
+            (player, menu, openingData) -> backpackSource(player, ((BackpackSettingsContainerMenu) menu).getBackpackContext(), openingData),
             null,
             SophisticatedCoreCompat.settingsMenuGesturePolicy()
         );
@@ -91,7 +92,16 @@ public final class SophisticatedBackpacksCompat {
         ClientRegistration.initialize();
     }
 
-    private static String backpackSource(byte[] openingData) {
+    private static @org.jspecify.annotations.Nullable String backpackSource(net.minecraft.world.entity.player.Player player,
+                                                                          BackpackContext context, byte[] openingData) {
+        // The serialized item context includes the slot and how the bag was opened.
+        // Use the active bag's own identity, including when navigating into a child.
+        // The lease on the physical outer stack remains with SophisticatedBackpackItemLocks.
+        if (context.getType() == BackpackContext.ContextType.ITEM_BACKPACK
+                || context.getType() == BackpackContext.ContextType.ITEM_SUB_BACKPACK) {
+            return context.getBackpackWrapper(player).getContentsUuid()
+                    .map(id -> "sophisticatedbackpacks:item:" + id).orElse(null);
+        }
         try {
             byte[] digest = MessageDigest.getInstance("SHA-256").digest(openingData);
             return "sophisticatedbackpacks:" + HexFormat.of().formatHex(digest);

@@ -258,7 +258,13 @@ public final class ChippedWindow implements DesktopWindowDefinition<AbstractCont
         return List.of(new DesktopWindowBounds(c.windowX()+111,c.windowY()+49,115,11));
     }
     @Override public void keyboardFocusChanged(DesktopWindowContext<AbstractContainerMenu,State> c,boolean focused){if(!focused)c.state().search.setFocused(false);}
-    @Override public boolean focusNext(DesktopWindowContext<AbstractContainerMenu,State> c,boolean forward){if(c.state().selected<0)return false;c.state().search.setFocused(!c.state().search.isFocused());return true;}
+    @Override public boolean focusNext(DesktopWindowContext<AbstractContainerMenu,State> c,boolean forward){
+        var s=c.state();
+        if(s.picker)return true;
+        if(s.selected<0)return false;
+        s.search.setFocused(!s.search.isFocused());
+        return true;
+    }
     @Override public boolean appendTooltip(DesktopRenderContext<AbstractContainerMenu,State> c,int mx,int my){
         var s=c.state();if(s.picker){
             var p=picker(c);int row=(my-p.y-22)/20,n=s.pickerScroll+row;

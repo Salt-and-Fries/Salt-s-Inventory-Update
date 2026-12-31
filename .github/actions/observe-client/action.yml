@@ -1,5 +1,0 @@
-name: Observe a disposable SIU gameplay world
-description: Accept only a fixed gameplay vocabulary on the job's private display
-runs:
-  using: node24
-  main: observer.cjs

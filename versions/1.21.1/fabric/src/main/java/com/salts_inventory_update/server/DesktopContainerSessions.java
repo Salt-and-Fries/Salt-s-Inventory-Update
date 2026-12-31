@@ -1694,6 +1694,7 @@ public final class DesktopContainerSessions {
                     || DesktopItemSourceLocks.isSlotLocked(player, slot)
                     || !com.salts_inventory_update.api.desktop.DesktopPlayerMenuApi.serverSlotActive(slot)
                     || slot.isFake()
+                    || DesktopMenuBindings.isVirtualSlot(target.authorization().menu(), slot)
                     || !slot.mayPlace(carried)
                     || !target.authorization().menu().canDragTo(slot)
                     || !DesktopMenuBindings.canQuickCraft(target.authorization().menu(), slot, carried)) {
@@ -1749,6 +1750,7 @@ public final class DesktopContainerSessions {
                 if (DesktopItemSourceLocks.isSlotLocked(player, plan.slot())
                     || !com.salts_inventory_update.api.desktop.DesktopPlayerMenuApi.serverSlotActive(plan.slot())
                     || plan.slot().isFake()
+                    || DesktopMenuBindings.isVirtualSlot(plan.menu(), plan.slot())
                     || !plan.slot().mayPlace(carried)
                     || !plan.menu().canDragTo(plan.slot())
                     || !DesktopMenuBindings.canQuickCraft(plan.menu(), plan.slot(), carried)
@@ -1863,6 +1865,7 @@ public final class DesktopContainerSessions {
         }
         if (anchor == null
             || carried.isEmpty()
+            || DesktopMenuBindings.isVirtualSlot(anchorAuthorization.menu(), anchor)
             || anchor.hasItem() && anchor.mayPickup(player)
             || !DesktopMenuBindings.allowsPickupAllAnchor(anchorAuthorization.menu(), carried, anchor)
             || DesktopItemSourceLocks.matchesLockedSource(player, carried)) {
@@ -1889,6 +1892,7 @@ public final class DesktopContainerSessions {
                         || slot.isFake()
                         || !slot.hasItem()
                         || !slot.mayPickup(player)
+                        || DesktopOutputSlots.consumesRecipe(source.menu(), slot)
                         || !DesktopMenuBindings.canQuickCraft(source.menu(), slot, carried)
                         || !DesktopMenuBindings.allowsPickupAll(source.menu(), carried, slot)) {
                         continue;
@@ -1944,6 +1948,8 @@ public final class DesktopContainerSessions {
                         || !slot.hasItem()
                         || !slot.mayPickup(player)
                         || !ItemStack.isSameItemSameComponents(carried, slot.getItem())
+                        || DesktopMenuBindings.isVirtualSlot(plan.menu(), slot)
+                        || DesktopOutputSlots.consumesRecipe(plan.menu(), slot)
                         || !DesktopMenuBindings.canQuickCraft(plan.menu(), slot, carried)
                         || !DesktopMenuBindings.allowsPickupAll(plan.menu(), carried, slot)) {
                         continue;
@@ -2018,6 +2024,8 @@ public final class DesktopContainerSessions {
         if (button != 0 || anchor == null || !menu.stillValid(player)
             || !com.salts_inventory_update.api.desktop.DesktopPlayerMenuApi.serverSlotActive(anchor) || anchor.isFake() || !anchor.hasItem() || !anchor.mayPickup(player)
             || DesktopItemSourceLocks.isSlotLocked(player, anchor)
+            || DesktopMenuBindings.isVirtualSlot(menu, anchor)
+            || DesktopOutputSlots.consumesRecipe(menu, anchor)
             || !DesktopMenuBindings.allowsPickupAllAnchor(menu, anchor.getItem(), anchor)
             || !sessions.allowOperation(player, "pickup-all-anchor", 1.0D)) {
             return ItemStack.EMPTY;
@@ -2313,6 +2321,7 @@ public final class DesktopContainerSessions {
                     || DesktopItemSourceLocks.isSlotLocked(player, slot)
                     || !com.salts_inventory_update.api.desktop.DesktopPlayerMenuApi.serverSlotActive(slot)
                     || slot.isFake() && !isVanillaResultSlot(source.authorization().menu(), source.reference().slotIndex())
+                    || DesktopOutputSlots.consumesRecipe(source.authorization().menu(), slot)
                     || !slot.hasItem()
                     || !slot.mayPickup(player)
                     || !allowsQuickMoveRouting(source.authorization().menu(), slot, payload.targetKind())
@@ -2347,6 +2356,7 @@ public final class DesktopContainerSessions {
                     || DesktopItemSourceLocks.isSlotLocked(player, currentSlot)
                     || !com.salts_inventory_update.api.desktop.DesktopPlayerMenuApi.serverSlotActive(currentSlot)
                     || currentSlot.isFake() && !isVanillaResultSlot(sourceMenu, source.reference().slotIndex())
+                    || DesktopOutputSlots.consumesRecipe(sourceMenu, currentSlot)
                     || !currentSlot.hasItem()
                     || !currentSlot.mayPickup(player)
                     || !allowsQuickMoveRouting(sourceMenu, currentSlot, payload.targetKind())
@@ -2624,9 +2634,7 @@ public final class DesktopContainerSessions {
         boolean committedCarried = false;
         try {
             menu.setCarried(carriedBefore.copy());
-            withMenuNetworkSession(player, sessions, menu, () ->
-                menu.clicked(slotIndex, 0, ClickType.QUICK_MOVE, player)
-            );
+            withMenuNetworkSession(player, sessions, menu, () -> quickMoveFromMenu(player, menu, slotIndex));
             player.inventoryMenu.setCarried(menu.getCarried().copy());
             committedCarried = true;
         } finally {
@@ -2634,6 +2642,36 @@ public final class DesktopContainerSessions {
                 player.inventoryMenu.setCarried(carriedBefore);
             }
             clearDetachedCarried(sessions);
+        }
+    }
+
+    private static void quickMoveFromMenu(ServerPlayer player, AbstractContainerMenu menu, int slotIndex) {
+        Slot result = DesktopMenuBindings.slot(menu, slotIndex);
+        if (result == null || result.getItem().getCount() <= 1 || isVanillaResultSlot(menu, slotIndex)
+            || !DesktopOutputSlots.recipeResult(menu, result) || DesktopMenuBindings.useNativeQuickMove(menu)) {
+            menu.clicked(slotIndex, 0, ClickType.QUICK_MOVE, player);
+            return;
+        }
+        // AbstractContainerMenu.clicked repeats quickMoveStack internally. Converters like
+        // Sawmill spend a whole ingredient even when only one plank fits. Check each batch
+        // against the player slots exposed by this menu, then let the mod do the craft.
+        List<Slot> targets = new ArrayList<>();
+        long seen = 0;
+        for (Slot slot : menu.slots) {
+            if (!isPlayerInventorySlot(player, slot)) continue;
+            int index = slot.getContainerSlot();
+            if (index < 0 || index >= net.minecraft.world.entity.player.Inventory.INVENTORY_SIZE
+                || (seen & (1L << index)) != 0 || DesktopMenuBindings.isVirtualSlot(menu, slot)) continue;
+            seen |= 1L << index;
+            targets.add(slot);
+        }
+        ItemStack first = result.getItem().copy();
+        int limit = Math.min(targets.size() * first.getMaxStackSize(),
+            DesktopMenuBindings.repeatedQuickMoveLimit(menu, result, first));
+        for (int n = 0; n < limit && ItemStack.isSameItemSameComponents(first, result.getItem()); n++) {
+            if (!result.isActive() || !result.mayPickup(player) || DesktopItemSourceLocks.isSlotLocked(player, result)
+                || !craftOutputFits(player, result.getItem(), targets)
+                || menu.quickMoveStack(player, slotIndex).isEmpty()) break;
         }
     }
 
@@ -4156,8 +4194,9 @@ public final class DesktopContainerSessions {
      * displays) are never fed through the generic transfer path.
      */
     private static boolean allowsQuickMoveRouting(AbstractContainerMenu menu, Slot slot, int targetKind) {
-        return DesktopMenuBindings.allowsTargetedQuickMoveSource(menu, slot)
-            || targetKind == DesktopPackets.QUICK_TARGET_DEFAULT && DesktopMenuBindings.useNativeQuickMove(menu);
+        return !DesktopMenuBindings.isVirtualSlot(menu, slot)
+            && (DesktopMenuBindings.allowsTargetedQuickMoveSource(menu, slot)
+                || targetKind == DesktopPackets.QUICK_TARGET_DEFAULT && DesktopMenuBindings.useNativeQuickMove(menu));
     }
 
     /** Finds the target menu's logical slot that wraps the exact same physical source slot. */
@@ -4194,7 +4233,8 @@ public final class DesktopContainerSessions {
     ) {
         Slot sourceSlot = source.slot;
         boolean nativeResult = isVanillaResultSource(source, sourceSlot.index);
-        if (!com.salts_inventory_update.api.desktop.DesktopPlayerMenuApi.serverSlotActive(sourceSlot) || sourceSlot.isFake() && !nativeResult || !sourceSlot.hasItem() || !sourceSlot.mayPickup(player)) {
+        if (!com.salts_inventory_update.api.desktop.DesktopPlayerMenuApi.serverSlotActive(sourceSlot) || sourceSlot.isFake() && !nativeResult
+            || DesktopMenuBindings.isVirtualSlot(source.menu, sourceSlot) || !sourceSlot.hasItem() || !sourceSlot.mayPickup(player)) {
             return false;
         }
 
@@ -4212,6 +4252,12 @@ public final class DesktopContainerSessions {
         int targetCount = uniqueTargets.size();
         long validationPasses = 3L * targetCount + 2L;
         workBudget.consume(Math.max(1, targetCount) + validationPasses * (targetCount + 1L));
+        // A plain take-only slot may also refill onTake, without ResultContainer metadata.
+        // Do not spend its input on a partial delivery. Furnaces hold actual stock.
+        boolean wholeBatch = !sortExtraction && !nativeResult && sourceBefore.getCount() > 1
+            && !isPlayerInventorySlot(player, sourceSlot)
+            && (replenishingResult || DesktopOutputSlots.takeOnly(sourceSlot));
+        if (wholeBatch && (onePerSource || !craftOutputFits(player, sourceBefore, uniqueTargets))) return false;
         List<SlotMutationPlan> plans = new ArrayList<>(uniqueTargets.size());
         for (Slot target : uniqueTargets) {
             plans.add(new SlotMutationPlan(targetMenu, target, target.getItem()));
@@ -4244,6 +4290,14 @@ public final class DesktopContainerSessions {
             // callbacks. Validate the complete source/target set before treating this as a no-op.
             verifyQuickMoveTransaction(player, carriedBefore, source, moving, plans);
             if (moved <= 0) {
+                return false;
+            }
+            if (wholeBatch && !moving.isEmpty()) {
+                // A handler may accept less than its advertised capacity.
+                rollback(player, sessions).rollbackQuickMoveTransaction(
+                    new SlotMutationPlan(source.menu, source.slot, source.physicalOwner, source.physicalIndex, sourceBefore),
+                    carriedBefore, plans
+                );
                 return false;
             }
 
@@ -4325,7 +4379,7 @@ public final class DesktopContainerSessions {
         }
         List<Slot> unique = new ArrayList<>(targets.size());
         for (Slot target : targets) {
-            if (rememberPhysicalSlot(physicalSlots, targetMenu, target)) {
+            if (!DesktopMenuBindings.isVirtualSlot(targetMenu, target) && rememberPhysicalSlot(physicalSlots, targetMenu, target)) {
                 unique.add(target);
             }
         }
@@ -4512,7 +4566,8 @@ public final class DesktopContainerSessions {
     private static List<net.minecraft.world.inventory.Slot> containerSlots(AbstractContainerMenu menu, ServerPlayer player) {
         List<net.minecraft.world.inventory.Slot> slots = new ArrayList<>();
         for (net.minecraft.world.inventory.Slot slot : DesktopMenuBindings.all(menu)) {
-            if (!DesktopMenuBindings.isPlayerInventorySlot(menu, slot, player.getInventory()) && !InventoryExpansion.isExtraSlot(slot)) {
+            if (!DesktopMenuBindings.isPlayerInventorySlot(menu, slot, player.getInventory()) && !InventoryExpansion.isExtraSlot(slot)
+                && !DesktopMenuBindings.isVirtualSlot(menu, slot)) {
                 slots.add(slot);
             }
         }
@@ -5339,14 +5394,22 @@ public final class DesktopContainerSessions {
         }
 
         private @Nullable SourceIdentity linkedIdentity(ServerPlayer player, String key) {
+            if (!links.contains(key)) return null;
+            SourceKey source = SourceKey.parse(key);
+            ServerLevel level = player.serverLevel();
+            if (source == null || !source.dimension().equals(level.dimension().location().toString())
+                    || !prevalidateSourcePositions(player, level, source)) return null;
             var live = sourceIdentities.get(key);
-            if (live != null || !links.contains(key)) return live;
+            if (live != null) {
+                if (live.matches(level, source)) return live;
+                // A dormant link can outlive a loaded chunk. Never refresh a live menu
+                // or accept a different block entity in a still-resident half.
+                if (sessionForSourceKey(key) != null || !live.canRebindAfterReload(level, source)) return null;
+            }
             var saved = DesktopLinkData.source(player, key);
             if (saved == null) return null;
-            // Rebind only previously authorized positions, in loaded chunks, to the same
-            // block types. The regular reach, double-chest, protection and menu checks still apply.
-            var current = captureBlockSourceIdentity(player, key, saved.menu());
-            if (current == null || !current.blockIds().equals(saved.blocks())) return null;
+            var current = captureLoadedSourceIdentity(level, source, saved.menu());
+            if (!current.blockIds().equals(saved.blocks()) || !current.matches(level, source)) return null;
             rememberSourceIdentity(key, current);
             return current;
         }
@@ -5832,6 +5895,24 @@ public final class DesktopContainerSessions {
             return live(level);
         }
 
+        private boolean canRebindAfterReload(ServerLevel level, SourceKey source) {
+            if (backing.size() != source.positions().size()) return false;
+            boolean reloaded = false;
+            for (int i = 0; i < backing.size(); i++) {
+                var part = backing.get(i);
+                var pos = source.positions().get(i);
+                if (!part.pos().equals(pos) || !level.getBlockState(pos).is(part.block())) return false;
+                var current = level.getBlockEntity(pos);
+                if ((part.blockEntity() == null) != (current == null)) return false;
+                if (part.chunk().get() != level.getChunkAt(pos)) {
+                    reloaded = true;
+                } else if (part.blockEntity() != null && part.blockEntity().get() != current) {
+                    return false;
+                }
+            }
+            return reloaded;
+        }
+
         private boolean live(ServerLevel level) {
             for (int i = 0; i < backing.size(); i++) {
                 SourceBackingIdentity part = backing.get(i);
@@ -5852,6 +5933,7 @@ public final class DesktopContainerSessions {
     private record SourceBackingIdentity(
         BlockPos pos,
         net.minecraft.world.level.block.Block block,
+        WeakReference<net.minecraft.world.level.chunk.LevelChunk> chunk,
         @Nullable WeakReference<BlockEntity> blockEntity
     ) {
     }
@@ -6174,10 +6256,14 @@ public final class DesktopContainerSessions {
                 continue;
             }
 
-            // A protection event can mutate the world or teleport the player.
-            if (!DesktopServerApi.allowsLinkedAccess(player, pos) || player.level() != level
-                || !prevalidateSourcePositions(player, level, source) || !expectedIdentity.matches(level, source)
-                || !sourceKey.equals(sourceKeyForBlock(player, pos)) || !canReachDormantSource(player, level, pos)) return null;
+            // Either half grants access to the entire chest. Revalidate after each
+            // protection callback, which may mutate the world or teleport the player.
+            for (BlockPos part : source.positions()) {
+                if (!DesktopServerApi.allowsLinkedAccess(player, part) || player.level() != level
+                    || !prevalidateSourcePositions(player, level, source) || !expectedIdentity.matches(level, source)
+                    || !sourceKey.equals(sourceKeyForBlock(player, pos))) return null;
+            }
+            if (!canReachDormantSource(player, level, pos)) return null;
             T match = resolve.apply(level, pos);
             if (match != null) return match;
         }
@@ -6192,8 +6278,18 @@ public final class DesktopContainerSessions {
         if (isBlockBackedSourceKey(session.sourceKey)) {
             return resolveRetainedSource(player, session.sourceKey, session.sourceIdentity,
                 (level, pos) -> {
+                    // A retained menu skips the provider's createMenu lock checks.
+                    for (var part : session.sourceIdentity.backing()) {
+                        if (level.getBlockEntity(part.pos()) instanceof net.minecraft.world.level.block.entity.BaseContainerBlockEntity container
+                                && !container.canOpen(player)) return null;
+                    }
                     if (level.getBlockState(pos).getBlock() instanceof DesktopLinkedStorage storage) {
                         return storage.desktopAccessible(player, pos) && session.stillValid(player) ? session.menu : null;
+                    }
+                    if (session.menu instanceof com.salts_inventory_update.api.server.desktop.DesktopRetainedBlockMenu retained) {
+                        var tile = level.getBlockEntity(pos);
+                        return tile != null && retained.canResumeDesktopMenu(player, tile) && session.stillValid(player)
+                                ? session.menu : null;
                     }
                     return RetainedBlockMenus.resume(player, level, pos, session.menu, true);
                 }) != null;
@@ -6229,6 +6325,7 @@ public final class DesktopContainerSessions {
             backing.add(new SourceBackingIdentity(
                 pos,
                 state.getBlock(),
+                new WeakReference<>(level.getChunkAt(pos)),
                 blockEntity == null ? null : new WeakReference<>(blockEntity)
             ));
         }

@@ -3,6 +3,8 @@ package com.salts_inventory_update.server;
 import com.salts_inventory_update.protocol.BoundedLinkGraph;
 import com.salts_inventory_update.protocol.DesktopProtocol;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import java.util.function.Function;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
@@ -79,15 +81,31 @@ final class DesktopLinkData extends SavedData {
             }
             nodes.put(key, entry);
         }
-        for (var edge : edges.entrySet()) {
-            if (!nodes.contains(edge.getKey())) continue;
+        var durable = durableEdges(edges, nodes.getAllKeys());
+        for (String key : Set.copyOf(nodes.getAllKeys())) {
+            var adjacent = durable.get(key);
+            if (adjacent == null) {
+                nodes.remove(key);
+                continue;
+            }
             var peers = new ListTag();
-            for (String peer : edge.getValue()) if (nodes.contains(peer)) peers.add(StringTag.valueOf(peer));
-            if (peers.isEmpty()) nodes.remove(edge.getKey());
-            else nodes.getCompound(edge.getKey()).put("peers", peers);
+            for (String peer : adjacent) peers.add(StringTag.valueOf(peer));
+            nodes.getCompound(key).put("peers", peers);
         }
         if (nodes.isEmpty()) data.players.remove(id);
         else data.players.put(id, nodes);
         data.setDirty();
+    }
+
+    /** Project each group onto its persistent members without making a temporary
+     * entity or item a reopenable source, or splitting the group it joined. */
+    private static Map<String, Set<String>> durableEdges(Map<String, Set<String>> edges, Set<String> durable) {
+        if (durable.size() == edges.size()) return edges;
+        var projected = new BoundedLinkGraph<String>();
+        edges.forEach((key, peers) -> peers.forEach(peer -> projected.link(key, peer)));
+        for (String key : edges.keySet()) {
+            if (!durable.contains(key)) projected.leaveGroup(key);
+        }
+        return projected.snapshot();
     }
 }

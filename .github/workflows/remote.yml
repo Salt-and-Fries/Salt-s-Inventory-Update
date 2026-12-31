@@ -74,10 +74,7 @@ jobs:
   client:
     # The launchers enforce exact choices from their profile catalogs. Keeping
     # those catalogs out of expressions also avoids GitHub's 21k parser limit.
-    if: ${{ inputs.suite == 'packaged' && !startsWith(inputs.profile, 'playinput-') && !startsWith(inputs.profile, 'review-') && !(contains(inputs.profile, ':') || contains(fromJSON('["atm10-stage","atm11-stage","multiplayer","multiplayer-fly","multiplayer-lootr","multiplayer-client-only","multiplayer-server-only"]'), inputs.profile)) }}
-    permissions:
-      contents: read
-      actions: read
+    if: ${{ inputs.suite == 'packaged' && !startsWith(inputs.profile, 'review-') && !(contains(inputs.profile, ':') || contains(fromJSON('["atm10-stage","atm11-stage","multiplayer","multiplayer-fly","multiplayer-lootr","multiplayer-client-only","multiplayer-server-only"]'), inputs.profile)) }}
     name: Packaged client and captures
     runs-on: ubuntu-24.04
     timeout-minutes: ${{ startsWith(inputs.profile, 'timing-') && 75 || 40 }}
@@ -103,21 +100,7 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
         with:
           python-version: '3.12'
-      - name: Prepare interactive QA
-        if: inputs.profile == 'play-backpack' || inputs.profile == 'play-workbenches'
-        run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y --no-install-recommends xdotool imagemagick
-          npm install --prefix "$RUNNER_TEMP/frames" --ignore-scripts --no-audit --no-fund @actions/artifact@2.3.2
-      - name: Operate the isolated Minecraft display
-        if: inputs.profile == 'play-backpack' || inputs.profile == 'play-workbenches'
-        uses: ./.github/actions/observe-client
-        env:
-          PROFILE: ${{ inputs.profile }}
-          GH_TOKEN: ${{ github.token }}
-          LP_NUM_THREADS: '2'
       - name: Run packaged profile
-        if: inputs.profile != 'play-backpack' && inputs.profile != 'play-workbenches'
         timeout-minutes: ${{ startsWith(inputs.profile, 'timing-') && 68 || 34 }}
         env:
           PROFILE: ${{ inputs.profile }}

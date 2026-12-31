@@ -1,6 +1,7 @@
 package com.salts_inventory_update.internal.desktop;
 
 import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.AbstractFurnaceMenu;
 import net.minecraft.world.inventory.RecipeBookMenu;
 import net.minecraft.world.inventory.ResultContainer;
 import net.minecraft.world.inventory.ResultSlot;
@@ -18,5 +19,10 @@ public final class DesktopOutputSlots {
     public static boolean takeOnly(Slot slot) {
         var stack = slot.getItem();
         return !stack.isEmpty() && !slot.mayPlace(stack);
+    }
+
+    /** A matching preview is not stock. Collecting it can consume ingredients via onTake. */
+    public static boolean consumesRecipe(AbstractContainerMenu menu, Slot slot) {
+        return !(menu instanceof AbstractFurnaceMenu) && recipeResult(menu, slot);
     }
 }

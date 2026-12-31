@@ -11,6 +11,12 @@ import org.spongepowered.asm.mixin.gen.Accessor;
 
 @Mixin(RecipeBookComponent.class)
 public interface RecipeBookComponentAccessor {
+    @Accessor("width")
+    int salts_inventory_update$getWidth();
+
+    @Accessor("height")
+    int salts_inventory_update$getHeight();
+
     @Accessor("searchBox")
     EditBox salts_inventory_update$getSearchBox();
 

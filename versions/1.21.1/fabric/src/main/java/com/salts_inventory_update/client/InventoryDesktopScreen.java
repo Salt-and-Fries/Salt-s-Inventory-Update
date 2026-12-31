@@ -1296,7 +1296,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
             @Override public boolean charTyped(int codepoint, int modifiers) { return contextualTypeCodepoint(codepoint, modifiers); }
             @Override public boolean textInputActive(UUID id) {
                 InventoryWindow window = find(id);
-                return interactive(window) && (window == activeCreativeSearchWindow()
+                return interactive(window) && (window == activeCreativeSearchWindow() || window == activeRecipeBookSearchWindow()
                     || window == activeAnvilEditWindow() || window == apiKeyboardFocusWindow && apiWantsTextInput());
             }
             @Override public List<DesktopWindowBounds> textInputBounds(UUID id) {
@@ -1307,7 +1307,15 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
                 }
                 if(window.containerMenu() instanceof AnvilMenu) return List.of(new DesktopWindowBounds(anvilContentX(window)+ANVIL_TEXT_FIELD_X,
                     anvilContentY(window)+ANVIL_TEXT_FIELD_Y,ANVIL_TEXT_FIELD_WIDTH,ANVIL_TEXT_FIELD_HEIGHT));
-                return apiTextInputBounds(window);
+                List<DesktopWindowBounds> fields = apiTextInputBounds(window);
+                var book = visibleRecipeBook(window);
+                if (book == null || recipeBookOverlayBounds(window) != null) return fields;
+                updateRecipeBookPosition(window, book);
+                var search = recipeBookSearch(book);
+                if (search == null || !search.visible || !search.active) return fields;
+                List<DesktopWindowBounds> all = new ArrayList<>(fields);
+                all.add(new DesktopWindowBounds(search.getX(), search.getY(), search.getWidth(), search.getHeight()));
+                return List.copyOf(all);
             }
             @Override public Slot hoveredSlot(UUID id, double x, double y) {
                 InventoryWindow window = find(id);
@@ -3094,6 +3102,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
         if (!this.cameraControl && cameraControl) {
             this.movingWindow = null;
             this.resizingWindow = null;
+            this.blurRecipeBookSearchExcept(null);
             this.editingAnvilWindow = null;
             this.editingCreativeSearchWindow = null;
             this.shelves.resetPointer();
@@ -3128,6 +3137,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
         return this.activeCreativeSearchWindow() != null
             || this.shelves.editing
             || this.activeAnvilEditWindow() != null
+            || this.activeRecipeBookSearchWindow() != null
             || this.apiModalWindow() != null
             || this.apiWantsTextInput();
     }
@@ -3502,20 +3512,23 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
         }
 
         InventoryWindow window = this.windowAt(event.x(), event.y());
-        // Another pane can handle the press entirely inside an attached control.
-        // Release the Creative editor before dispatch without dropping its query.
-        if (window != null && this.editingCreativeSearchWindow != null && window != this.editingCreativeSearchWindow
-                && event.button() == GLFW.GLFW_MOUSE_BUTTON_LEFT) {
-            this.clearCreativeSearchFocus(this.editingCreativeSearchWindow);
+        boolean overBook = this.recipeBookOwnsPoint(window, event.x(), event.y());
+        // Hand off the keyboard before dispatch. A slot, tab or native widget may consume
+        // the entire press without changing the desktop's selected transfer destination.
+        if (event.button() == GLFW.GLFW_MOUSE_BUTTON_LEFT) {
+            this.blurRecipeBookSearchExcept(overBook ? window : null);
+            if (window != this.editingAnvilWindow) this.editingAnvilWindow = null;
+            if (this.editingCreativeSearchWindow != null && window != this.editingCreativeSearchWindow)
+                this.clearCreativeSearchFocus(this.editingCreativeSearchWindow);
+            if (window == null || overBook) this.setApiKeyboardFocus(null);
+        }
+        if (overBook) {
+            this.bringToFront(window);
+            this.recipeBookMouseClicked(window, event, doubleClick);
+            return true;
         }
         boolean builtinPoint = window != null && this.builtinOwnsPoint(window, event.x(), event.y());
         WindowControl titleControl = window == null || builtinPoint ? null : this.titleBarControlAt(window, event.x(), event.y());
-        InventoryWindow recipeBookWindow = this.recipeBookWindowAt(event.x(), event.y());
-        if (recipeBookWindow != null && (window == null || window == recipeBookWindow)) {
-            this.bringToFront(recipeBookWindow);
-            this.recipeBookMouseClicked(recipeBookWindow, event, doubleClick);
-            return true;
-        }
 
         if (builtinPoint) {
             this.bringToFront(window);
@@ -3783,13 +3796,6 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
             }
         }
 
-        InventoryWindow recipeBookWindow = this.recipeBookWindowAt(event.x(), event.y());
-        InventoryWindow hoveredWindow = this.windowAt(event.x(), event.y());
-        if (recipeBookWindow != null && (hoveredWindow == null || hoveredWindow == recipeBookWindow)) {
-            this.recipeBookMouseDragged(recipeBookWindow, event, dx, dy);
-            return true;
-        }
-
         if (this.resizingWindow != null) {
             InventoryWindow window = this.resizingWindow;
             int minWidth = this.minResizableWidth(window);
@@ -3856,6 +3862,10 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
         }
 
         InventoryWindow apiDragWindow = this.windowAt(event.x(), event.y());
+        if (this.recipeBookOwnsPoint(apiDragWindow, event.x(), event.y())) {
+            this.recipeBookMouseDragged(apiDragWindow, event, dx, dy);
+            return true;
+        }
         if (apiDragWindow != null && this.apiMouseDragged(apiDragWindow, event, dx, dy)) {
             return true;
         }
@@ -4008,7 +4018,8 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
         }
 
         InventoryWindow apiReleaseWindow = this.windowAt(event.x(), event.y());
-        if (apiReleaseWindow != null && this.apiMouseReleased(apiReleaseWindow, event)) {
+        if (apiReleaseWindow != null && !this.recipeBookOwnsPoint(apiReleaseWindow, event.x(), event.y())
+                && this.apiMouseReleased(apiReleaseWindow, event)) {
             return true;
         }
 
@@ -4155,6 +4166,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
         // A second click with a tool, disk or other unstackable item is an ordinary
         // pickup/place. Collecting more can never succeed and would eat the click.
         if (vanillaDoubleClick && event.button() == GLFW.GLFW_MOUSE_BUTTON_LEFT && !isOutputClick(hit)
+            && !DesktopMenuBindings.isVirtualSlot(hit.menu(), hit.slot())
             && (this.sharedCarried.isEmpty() ? !hit.slot().hasItem() || hit.slot().getItem().isStackable()
                 : this.sharedCarried.isStackable())) {
             if (!DesktopMenuBindings.allowsPickupAllAnchor(hit.menu(), this.sharedCarried, hit.slot())) {
@@ -4334,6 +4346,8 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
                 || !slot.hasItem()
                 || !slot.mayPickup(this.minecraft.player)
                 || !ItemStack.isSameItemSameComponents(carried, slot.getItem())
+                || DesktopMenuBindings.isVirtualSlot(menu, slot)
+                || DesktopOutputSlots.consumesRecipe(menu, slot)
                 || !DesktopMenuBindings.canQuickCraft(menu, slot, carried)
                 || !DesktopMenuBindings.allowsPickupAll(menu, carried, slot)) {
                 continue;
@@ -4620,6 +4634,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
         Slot slot = hit.slot();
         if (!slot.isActive()
             || slot.isFake()
+            || DesktopMenuBindings.isVirtualSlot(hit.menu(), slot)
             || !slot.mayPlace(this.sharedCarried)
             || !hit.menu().canDragTo(slot)
             || !DesktopMenuBindings.canQuickCraft(hit.menu(), slot, this.sharedCarried)) {
@@ -4704,6 +4719,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
         Slot slot = hit.slot();
         if (!slot.isActive()
             || slot.isFake()
+            || DesktopMenuBindings.isVirtualSlot(hit.menu(), slot)
             || !slot.mayPlace(carried)
             || !hit.menu().canDragTo(slot)
             || !DesktopMenuBindings.canQuickCraft(hit.menu(), slot, carried)) {
@@ -5043,6 +5059,8 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
             if (slot == null
                 || DesktopItemSourceLocks.isSlotLocked(this.minecraft.player, slot)
                 || !DesktopMenuBindings.isSamePhysicalInventory(anchor.menu(), anchor.slot(), anchor.menu(), slot)
+                || DesktopMenuBindings.isVirtualSlot(anchor.menu(), slot)
+                || DesktopOutputSlots.consumesRecipe(anchor.menu(), slot)
                 || !slot.isActive()
                 || slot.isFake()
                 || !slot.mayPickup(this.minecraft.player)
@@ -5427,6 +5445,8 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
             }
             return true;
         }
+        InventoryWindow window = this.windowAt(x, y);
+        if (this.recipeBookOwnsPoint(window, x, y)) return true;
         boolean itemScroll = ItemSelections.active() || ItemVariants.active();
         SlotHit hoveredSlot = itemScroll || !this.sessions.isEmpty() ? this.slotAt(x, y) : null;
         if (itemScroll && this.scrollItemEntry(hoveredSlot, scrollX, scrollY)) return true;
@@ -5442,7 +5462,6 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
                             hoveredSlot.slot(), scrollX, scrollY)) return true;
         }
         if ((Object) this instanceof DesktopMouseTweaksHooks hooks && hooks.salts_inventory_update$mouseTweaksScroll(x, y, scrollY)) return true;
-        InventoryWindow window = this.windowAt(x, y);
         if (window != null && window.kind == WindowKind.INSTRUCTIONS) {
             this.scrollInstructionsWindow(window, scrollY);
             return true;
@@ -8603,6 +8622,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
 
     private void clearPopupStateFor(InventoryWindow window) {
         this.cancelIngredientDrag();
+        this.blurRecipeBookSearch(window);
         if (this.popupWindow == window) {
             this.setControlPopup(null);
         }
@@ -8781,6 +8801,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
     private void clearLinkInteractionState() {
         this.movingWindow = null;
         this.resizingWindow = null;
+        this.blurRecipeBookSearchExcept(null);
         this.editingAnvilWindow = null;
         this.editingCreativeSearchWindow = null;
         this.shelves.resetPointer();
@@ -8987,6 +9008,10 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
             InventoryWindow peer = this.liveGroupPeer(linkedKeys, origin);
             if (originSessionId != Integer.MIN_VALUE && peer != null) {
                 DesktopContainerClient.linkSessions(originSessionId, this.serverLinkSessionId(peer));
+            } else if (origin.kind == WindowKind.CHARACTER && peer != null) {
+                // Character has no server grant of its own. A linked Inventory
+                // or other live member can request its own already-authorized peers.
+                originSessionId = this.serverLinkSessionId(peer);
             }
             if (needsServerSources && originSessionId != Integer.MIN_VALUE) {
                 DesktopDebug.log("client linked source request desktop={} origin={} reason={}", this.desktopId, originKey, reason);
@@ -9202,6 +9227,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
     private void clearTransientInteractionState(String reason) {
         this.clearItemSelection();
         this.exitLinkMode(reason);
+        this.blurRecipeBookSearchExcept(null);
         this.movingWindow = null;
         this.resizingWindow = null;
         this.setControlPopup(null);
@@ -9380,7 +9406,6 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
 
     private boolean isPointOverInteractiveUi(double mouseX, double mouseY) {
         return this.popupContains(mouseX, mouseY) || this.shelves.covers(mouseX, mouseY) || this.windowAt(mouseX, mouseY) != null
-            || this.recipeBookWindowAt(mouseX, mouseY) != null
             || this.detachedHudSlotAt(mouseX, mouseY) != null;
     }
 
@@ -9618,6 +9643,8 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
         if (focusedWindow != null && focusedWindow.apiDisposed) return;
         InventoryWindow modal = this.apiModalWindow();
         if (modal != null && modal != focusedWindow) return;
+        this.blurRecipeBookSearchExcept(focusedWindow);
+        if (this.editingAnvilWindow != focusedWindow) this.editingAnvilWindow = null;
         this.setApiKeyboardFocus(focusedWindow != null && focusedWindow.apiDefinition != null ? focusedWindow : null);
         if (focusedWindow != null && focusedWindow.kind == WindowKind.CLIENT_API) return;
         for (InventoryWindow window : List.copyOf(this.windows)) {
@@ -9709,7 +9736,8 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
             InventoryWindow window = this.windows.get(i);
             if (!window.persistentHidden && !window.companionHidden
                 && (this.surfaceControlAt(window, mouseX, mouseY) != null
-                    || window.contains(mouseX, mouseY) || this.apiExternalRegionContains(window, mouseX, mouseY))) {
+                    || window.contains(mouseX, mouseY) || this.apiExternalRegionContains(window, mouseX, mouseY)
+                    || this.attachedRecipeBookContains(window, mouseX, mouseY))) {
                 return window;
             }
         }
@@ -9732,7 +9760,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
                 }
             }
             if (!window.persistentHidden && !window.companionHidden
-                && (window.contains(mouseX, mouseY)
+                && (window.contains(mouseX, mouseY) || this.attachedRecipeBookContains(window, mouseX, mouseY)
                     || (!window.builtinAttachments.isEmpty() || window.apiDefinition instanceof DesktopWindowPresentation)
                         && this.apiExternalRegionOccludes(window, mouseX, mouseY))) {
                 return null;
@@ -9990,8 +10018,6 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
             if (window.recipeBook == null) {
                 return null;
             }
-            window.recipeBookSyntheticWidth = Integer.MIN_VALUE;
-            window.recipeBookSyntheticHeight = Integer.MIN_VALUE;
         }
         return window.recipeBook;
     }
@@ -10033,18 +10059,19 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
         RecipeBookPosition position = this.recipeBookPosition(window);
         int syntheticWidth = 2 * (position.x() + 86) + RECIPE_BOOK_WIDTH;
         int syntheticHeight = 2 * position.y() + RECIPE_BOOK_HEIGHT;
+        // A hosted screen can reinitialize the same book during a GUI resize even
+        // when its desktop coordinates stay put. Read the component's actual layout.
+        RecipeBookComponentAccessor layout = (RecipeBookComponentAccessor) recipeBook;
         if (window.recipeBookX != position.x()
             || window.recipeBookY != position.y()
-            || window.recipeBookSyntheticWidth != syntheticWidth
-            || window.recipeBookSyntheticHeight != syntheticHeight) {
+            || layout.salts_inventory_update$getWidth() != syntheticWidth
+            || layout.salts_inventory_update$getHeight() != syntheticHeight) {
             AbstractContainerMenu menu = this.vanillaRecipeBookMenu(window);
             if (menu instanceof RecipeBookMenu<?, ?> recipeMenu) {
                 RecipeBookMenuScope.initialize(this.minecraft, recipeBook, syntheticWidth, syntheticHeight, recipeMenu);
             }
             window.recipeBookX = position.x();
             window.recipeBookY = position.y();
-            window.recipeBookSyntheticWidth = syntheticWidth;
-            window.recipeBookSyntheticHeight = syntheticHeight;
         }
     }
 
@@ -10073,20 +10100,13 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
         return RECIPE_BOOK_TAB_LEFT_OVERHANG + RECIPE_BOOK_WIDTH;
     }
 
-    private @Nullable InventoryWindow recipeBookWindowAt(double mouseX, double mouseY) {
-        for (int i = this.windows.size() - 1; i >= 0; i--) {
-            InventoryWindow window = this.windows.get(i);
-            RecipeBookComponent recipeBook = this.visibleRecipeBook(window);
-            if (recipeBook == null) {
-                continue;
-            }
-
-            this.updateRecipeBookPosition(window, recipeBook);
-            if (this.attachedRecipeBookContains(window, mouseX, mouseY)) {
-                return window;
-            }
-        }
-        return null;
+    private boolean recipeBookOwnsPoint(@Nullable InventoryWindow window, double x, double y) {
+        if (window == null || this.visibleRecipeBook(window) == null) return false;
+        // A plain window paints over its own guide on very small screens. Built-in
+        // attachments are painted first and their guide is drawn in front instead.
+        if (window.builtinAttachments.isEmpty() && (window.contains(x, y) || this.apiExternalRegionContains(window, x, y)
+                || this.surfaceControlAt(window, x, y) != null)) return false;
+        return this.attachedRecipeBookContains(window, x, y);
     }
 
     private boolean attachedRecipeBookContains(InventoryWindow window, double x, double y) {
@@ -10630,6 +10650,22 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
         return false;
     }
 
+    private static @Nullable EditBox recipeBookSearch(RecipeBookComponent book) {
+        return ((RecipeBookComponentAccessor) book).salts_inventory_update$getSearchBox();
+    }
+
+    private void blurRecipeBookSearch(InventoryWindow window) {
+        if (window.recipeBook == null) return;
+        EditBox search = recipeBookSearch(window.recipeBook);
+        if (search != null && search.isFocused()) search.setFocused(false);
+    }
+
+    private void blurRecipeBookSearchExcept(@Nullable InventoryWindow keep) {
+        for (InventoryWindow window : this.windows) {
+            if (window != keep) this.blurRecipeBookSearch(window);
+        }
+    }
+
     private @Nullable InventoryWindow activeRecipeBookSearchWindow() {
         for (int i = this.windows.size() - 1; i >= 0; i--) {
             InventoryWindow window = this.windows.get(i);
@@ -10638,8 +10674,8 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
                 continue;
             }
 
-            EditBox searchBox = ((RecipeBookComponentAccessor) recipeBook).salts_inventory_update$getSearchBox();
-            if (searchBox != null && searchBox.isFocused()) {
+            EditBox searchBox = recipeBookSearch(recipeBook);
+            if (searchBox != null && searchBox.canConsumeInput()) {
                 return window;
             }
         }
@@ -18330,13 +18366,9 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
             return;
         }
 
-        InventoryWindow recipeBookWindow = this.recipeBookWindowAt(mouseX, mouseY);
-        if (recipeBookWindow != null && (hoveredWindow == null || hoveredWindow == recipeBookWindow) && this.sharedCarried.isEmpty()) {
-            RecipeBookComponent recipeBook = this.visibleRecipeBook(recipeBookWindow);
-            if (recipeBook != null) {
-                recipeBook.renderTooltip(graphics.unwrap(), recipeBookWindow.recipeBookX, recipeBookWindow.recipeBookY, mouseX, mouseY);
-                return;
-            }
+        if (this.sharedCarried.isEmpty() && this.recipeBookOwnsPoint(hoveredWindow, mouseX, mouseY)) {
+            hoveredWindow.recipeBook.renderTooltip(graphics.unwrap(), hoveredWindow.recipeBookX, hoveredWindow.recipeBookY, mouseX, mouseY);
+            return;
         }
 
         if (hoveredWindow != null
@@ -19157,9 +19189,6 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
 
     public @Nullable Slot mouseTweaksSlotAt(double x, double y) {
         if (this.mouseTweaksDisabled()) return null;
-        InventoryWindow book = this.recipeBookWindowAt(x, y);
-        InventoryWindow hovered = this.windowAt(x, y);
-        if (book != null && (hovered == null || hovered == book)) return null;
         SlotHit hit = this.slotAt(x, y);
         if (hit == null) return null;
         if (this.mouseTweaksState == null) this.mouseTweaksState = new MouseTweaksState();
@@ -20680,8 +20709,6 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
         private @Nullable RecipeBookComponent recipeBook;
         private int recipeBookX;
         private int recipeBookY;
-        private int recipeBookSyntheticWidth = Integer.MIN_VALUE;
-        private int recipeBookSyntheticHeight = Integer.MIN_VALUE;
         private @Nullable DesktopWindowDefinition<?, ?> apiDefinition;
         private @Nullable DesktopWindowAttachment apiAttachment;
         private List<DesktopBuiltinAttachment> builtinAttachments = List.of();

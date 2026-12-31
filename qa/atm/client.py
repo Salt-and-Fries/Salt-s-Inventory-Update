@@ -2129,7 +2129,8 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
                 required.add("decor-cooked-server")
         if scenario == "workbenches":
             if mc == "1.21.1":
-                required.update(("saw-rapid-output", "saw-paid-hotbar", "saw-shift-output", "saw-output-conserved"))
+                required.update(("saw-rapid-output", "saw-paid-hotbar", "saw-shift-output", "saw-output-conserved",
+                                 "saw-partial-0-conserved", "saw-partial-1-conserved"))
             surfaces = workbenches.routes(mc, loader)
             frames.add("host-sawmill-scroll")
             required.update({"saw-down-input", "saw-up-input"})
@@ -2848,7 +2849,9 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         required.update(tanks.PORTABLE_CHECKS)
         if mc == "1.21.1" and loader == "neoforge":
             required.update(("backpack-from-world", "backpack-alone-close", "backpack-default-open",
-                             "backpack-hover-close", "backpack-specific-open", "backpack-specific-released"))
+                             "backpack-hover-close", "backpack-specific-open", "backpack-specific-released",
+                             "backpack-book-no-shortcuts", "backpack-identity-original-owner",
+                             "backpack-identity-replacement-owner", "backpack-identity-moved-owner"))
     elif scenario == "stash":
         menus = set()
         frames.update(tanks.STASH_FRAMES | {"stash-hosted-hover", "stash-overlap"})
@@ -3406,12 +3409,6 @@ def launch(profile):
         if not complete:
             raise RuntimeError("No successful in-world summary")
         report = json.loads((output / "results.json").read_bytes())
-        if os.getenv("SIU_QA_EXPLORE"):
-            if report.get("scope") != "manual-exploration" or report["failures"]:
-                raise RuntimeError("Interactive client failed")
-            receipt.update(status="manual", expected=expected, elapsedMs=report["elapsedMs"])
-            write(EVIDENCE / "run.json", receipt)
-            return
         gameplay_checks(scenario, mc, loader, expected, report, output, game)
         if profile == compasses.SAVED:
             receipt["savedBiomeCosts"] = compasses.verify_saved(game)
