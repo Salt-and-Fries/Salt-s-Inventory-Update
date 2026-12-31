@@ -22,7 +22,12 @@ final class InstructionsPageTest {
         var added = new DesktopHelpPage("Storage", "S", List.of(new DesktopHelpPage.Section("Use", List.of("Open"))));
         var pages = guide.pages(true, List.of(added));
         assertSame(pages, guide.pages(true, List.of(added)));
-        assertEquals(3, pages.get(1).sections(true).get(0).lines().size());
+        if (com.salts_inventory_update.VersionInfo.MINECRAFT_VERSION.equals("1.21.1")) {
+            assertEquals(base.get(1).sections(false), pages.get(1).sections(true),
+                "Installing a browser must not add a standalone shelf binding");
+        } else {
+            assertEquals(3, pages.get(1).sections(true).get(0).lines().size());
+        }
         assertEquals("Recipe browser", pages.get(14).title());
         assertEquals("Storage", pages.get(15).title());
         assertEquals("Open", pages.get(15).sections(true).get(0).lines().get(0).text());
