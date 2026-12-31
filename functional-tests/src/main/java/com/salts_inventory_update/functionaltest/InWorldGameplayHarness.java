@@ -3466,6 +3466,76 @@ public final class InWorldGameplayHarness {
             }, 5);
     }
 
+    private static void creativeClick(int column, int button) {
+        var window = windowKind("CREATIVE");
+        double x = (int) call(screen(), "creativePanelX", window) + 12 + column * 18;
+        double y = (int) call(screen(), "creativePanelY", window) + 12;
+        mouse("mouseClicked", x, y, button, 0, 0);
+        mouse("mouseReleased", x, y, button, 0, 0);
+    }
+
+    private static void singleMotionDrag(double[] start, double[] end) {
+        mouse("mouseClicked", start[0], start[1], left(), 0, 0);
+        mouse("mouseDragged", end[0], end[1], left(), end[0] - start[0], end[1] - start[1]);
+        mouse("mouseReleased", end[0], end[1], left(), 0, 0);
+    }
+
+    private static void addCreativeGestureRegression() {
+        add("catalog-mode", () -> server(() -> {
+            command("gamemode creative @a");
+            player().getInventory().clearContent();
+            player().inventoryMenu.broadcastFullState();
+            return null;
+        }), () -> taskDone() && infiniteItems(), () -> {}, 5);
+        add("catalog-open", () -> InventoryDesktopScreen.openOrToggleCreative(mc),
+            () -> windowKind("CREATIVE") != null, () -> selectCreativeCategory("minecraft:building_blocks"), 6);
+        add("catalog-two-clicks", () -> {
+            // No tick between presses. The second edit must wait for the first cursor reply.
+            creativeClick(0, left());
+            creativeClick(0, left());
+        }, () -> !DesktopContainerClient.hasPendingSlotMutations(), () ->
+            check("catalog-two-logs", carried() == 2 && mc.player.inventoryMenu.getCarried().is(Items.OAK_LOG)), 4);
+        add("catalog-held-clone", () -> creativeClick(1, 2), () -> !DesktopContainerClient.hasPendingSlotMutations(),
+            () -> check("catalog-clone-preserves-held", carried() == 2 && mc.player.inventoryMenu.getCarried().is(Items.OAK_LOG)), 3);
+        add("catalog-different-right", () -> creativeClick(1, right()), () -> !DesktopContainerClient.hasPendingSlotMutations(),
+            () -> check("catalog-right-keeps-one", carried() == 1 && mc.player.inventoryMenu.getCarried().is(Items.OAK_LOG)), 3);
+        add("catalog-different-left", () -> creativeClick(1, left()), () -> !DesktopContainerClient.hasPendingSlotMutations(),
+            () -> check("catalog-clear-different", carried() == 0), 3);
+        add("catalog-full-stack", () -> creativeClick(0, 2), () -> !DesktopContainerClient.hasPendingSlotMutations(),
+            () -> check("catalog-cloned-stack", carried() == 64), 3);
+        add("catalog-at-limit", () -> creativeClick(0, left()), () -> !DesktopContainerClient.hasPendingSlotMutations(),
+            () -> check("catalog-full-preserved", carried() == 64), 3);
+        add("catalog-remove-one", () -> creativeClick(0, right()), () -> !DesktopContainerClient.hasPendingSlotMutations(),
+            () -> check("catalog-right-63", carried() == 63), 3);
+        add("catalog-drag-hud", () -> singleMotionDrag(hudPoint(0), hudPoint(2)),
+            () -> !DesktopContainerClient.hasPendingSlotMutations(), () -> {
+                check("catalog-hud-three-way", carried() == 0 && mc.player.getInventory().getItem(1).getCount() == 21);
+                selectCreativeCategory("minecraft:inventory");
+            }, 5);
+        add("catalog-pickup", () -> clickHud(0), () -> carried() == 21 && !DesktopContainerClient.hasPendingSlotMutations(),
+            () -> {}, 4);
+        add("catalog-drag-grid", () -> {
+            var grid = windowKind("CREATIVE");
+            singleMotionDrag(slotPoint(0, 11, grid), slotPoint(0, 9, grid));
+        }, () -> !DesktopContainerClient.hasPendingSlotMutations(),
+            () -> check("catalog-grid-three-way", carried() == 0 && mc.player.getInventory().getItem(10).getCount() == 7), 5);
+        add("catalog-drag-server", () -> server(() -> {
+            var inv = player().getInventory();
+            return player().inventoryMenu.getCarried().isEmpty() && inv.countItem(Items.OAK_LOG) == 63
+                && inv.getItem(1).getCount() == 21 && inv.getItem(2).getCount() == 21
+                && inv.getItem(9).getCount() == 7 && inv.getItem(10).getCount() == 7 && inv.getItem(11).getCount() == 7;
+        }), InWorldGameplayHarness::taskDone, () -> {
+            check("catalog-logs-conserved", Boolean.TRUE.equals(task.join()));
+            closeWindows();
+        }, 4);
+        add("catalog-restore", () -> server(() -> {
+            command("gamemode survival @a");
+            player().getInventory().clearContent();
+            player().inventoryMenu.broadcastFullState();
+            return null;
+        }), () -> taskDone() && !infiniteItems(), () -> {}, 5);
+    }
+
     private static void addWindowControlsRegression() {
         add("window-controls-configure", () -> {
             closeWindows();
@@ -3522,6 +3592,7 @@ public final class InWorldGameplayHarness {
         if (VersionInfo.MINECRAFT_VERSION.equals("1.21.1")) {
             addRepeatedInventoryOpen();
             addBookOverlapRegression();
+            addCreativeGestureRegression();
             addCustomOutputRegression();
             LinkedStorageProbe.vanillaStorage();
             LinkedStorageProbe.schedule(false);

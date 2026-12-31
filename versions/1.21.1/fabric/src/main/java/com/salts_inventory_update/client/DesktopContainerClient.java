@@ -1086,18 +1086,39 @@ public final class DesktopContainerClient {
             || !canDispatchOptimisticMutationNow()) {
             return false;
         }
-        ItemStack intentCarried = carried.copy();
-        boolean queued = queueMutation("carried", Set.of(DesktopPackets.PLAYER_MENU_SESSION), mutationId -> {
-            SessionAuth auth = sessionAuth(DesktopPackets.PLAYER_MENU_SESSION);
-            if (auth == null) {
-                return null;
-            }
-            DesktopDebug.trace("client dispatch mutation={} carried stack={}", mutationId, intentCarried);
-            return new DesktopCarriedPayload(
-                CONNECTION.connectionNonce(), mutationId, auth.token(), auth.stateId(), intentCarried
-            );
-        });
-        return immediateMutationDispatched("carried", queued);
+        return sendCarried("carried", carried);
+    }
+
+    // A double click can arrive in a single tick. Only predict the first edit. Resolve each
+    // subsequent edit against the acknowledged cursor, without replaying it across physical clicks.
+    static @Nullable ItemStack editCatalogCursor(ItemStack cursor, java.util.function.UnaryOperator<ItemStack> edit) {
+        if (!canAcceptMutationIntent() || sessionAuth(DesktopPackets.PLAYER_MENU_SESSION) == null) return null;
+        if (canDispatchOptimisticMutationNow()) {
+            ItemStack next = edit.apply(cursor);
+            return next != cursor && sendCarried("catalog", next) ? next : null;
+        }
+        if (inFlightMutation != null && inFlightMutation.label().equals("catalog")
+                && MUTATION_QUEUE.stream().allMatch(queued -> queued.label().equals("catalog"))) {
+            queueMutation("catalog", Set.of(DesktopPackets.PLAYER_MENU_SESSION), id -> {
+                ItemStack current = currentClientCarried();
+                if (current == null) return null;
+                ItemStack next = edit.apply(current);
+                return next == current ? null : carriedPayload(id, next);
+            });
+        }
+        return null;
+    }
+
+    private static boolean sendCarried(String label, ItemStack stack) {
+        boolean queued = queueMutation(label, Set.of(DesktopPackets.PLAYER_MENU_SESSION),
+            id -> carriedPayload(id, stack.copy()));
+        return immediateMutationDispatched(label, queued);
+    }
+
+    private static @Nullable DesktopCarriedPayload carriedPayload(long id, ItemStack stack) {
+        SessionAuth auth = sessionAuth(DesktopPackets.PLAYER_MENU_SESSION);
+        return auth == null ? null : new DesktopCarriedPayload(
+            CONNECTION.connectionNonce(), id, auth.token(), auth.stateId(), stack);
     }
 
     /** Whether a mutation intent can enter the authenticated mutation lane. */

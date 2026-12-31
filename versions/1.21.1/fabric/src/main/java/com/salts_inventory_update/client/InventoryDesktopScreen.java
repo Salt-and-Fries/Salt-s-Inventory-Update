@@ -798,7 +798,6 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
     private static final int CREATIVE_TAB_ICON_OFFSET_X = 5;
     private static final int CREATIVE_TAB_ICON_OFFSET_TOP = 9;
     private static final int CREATIVE_TAB_ICON_OFFSET_BOTTOM = 7;
-    private static final int CREATIVE_PICKED_STACK_SIZE = 64;
     private static final Component CREATIVE_TITLE = Component.literal("Creative");
     private static final Component CREATIVE_DELETE_TOOLTIP = Component.translatable("inventory.binSlot");
     private static final ResourceLocation MERCHANT_TRADE_ARROW_SPRITE = ResourceLocation.withDefaultNamespace("container/villager/trade_arrow");
@@ -3872,7 +3871,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
         if (this.lastInventoryDragSlot != null && this.handleInventoryDrag(event)) return true;
 
         if (this.pendingSlotClick != null) {
-            this.updateDragDistribution(event.x(), event.y());
+            this.updateDragDistribution(event.x(), event.y(), dx, dy);
             return true;
         }
 
@@ -4543,7 +4542,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
         return true;
     }
 
-    private void updateDragDistribution(double mouseX, double mouseY) {
+    private void updateDragDistribution(double mouseX, double mouseY, double dx, double dy) {
         PendingSlotClick pending = this.pendingSlotClick;
         if (pending == null || this.sharedCarried.isEmpty()) {
             this.clearPendingSlotClick();
@@ -4576,15 +4575,50 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
             }
         }
 
-        if (!this.canAddDragDistributionSlot(drag, hit)) {
-            DesktopDebug.trace("client pending drag hover ignored desktop={} x={} y={} reason=carried-limit carried={} hit={}", this.desktopId, mouseX, mouseY, this.sharedCarried, this.describeSlotHit(hit));
-            return;
+        int before = drag.size();
+        if (Math.max(Math.abs(dx), Math.abs(dy)) >= SLOT_SIZE) {
+            this.includeCrossedSlots(drag, mouseX - dx, mouseY - dy, mouseX, mouseY, hit);
         }
-
-        drag.add(hit);
+        if (this.canAddDragDistributionSlot(drag, hit)) drag.add(hit);
+        if (drag.size() == before) return;
         this.dragDistribution = drag;
         this.publishApiGesture(DesktopGestureEvent.Outcome.UPDATED, "targets");
         DesktopDebug.trace("client pending drag add desktop={} size={} hit={}", this.desktopId, drag.size(), this.describeSlotHit(hit));
+    }
+
+    // Coalesced pointer events can jump several cells. Only fill a straight, uninterrupted
+    // row or column of the same grid. A gap, another surface or an invalid slot breaks the run.
+    private void includeCrossedSlots(DragDistribution drag, double x, double y, double endX, double endY, SlotHit end) {
+        SlotHit start = this.slotAt(x, y);
+        if (start == null || !drag.contains(start) || start.menu() != end.menu()
+                || start.sessionId() != end.sessionId() || start.slot().container != end.slot().container) return;
+        int dx = end.x() - start.x();
+        int dy = end.y() - start.y();
+        if (dx != 0 && dy != 0) return;
+        int distance = Math.max(Math.abs(dx), Math.abs(dy));
+        if (distance < 2 * SLOT_SIZE) return;
+        InventoryWindow owner = this.windowAt(x, y);
+        if (owner != this.windowAt(endX, endY)) return;
+        // Standard inventory cells are 18 pixels apart, the detached vanilla hotbar uses 20.
+        int pitch = owner == null ? 20 : SLOT_SIZE;
+        if (distance % pitch != 0 || distance / pitch > DesktopPackets.MAX_GESTURE_SLOTS) return;
+        int steps = distance / pitch;
+        List<SlotHit> crossed = new ArrayList<>(steps - 1);
+        for (int step = 1; step < steps; step++) {
+            int sx = start.x() + dx / steps * step;
+            int sy = start.y() + dy / steps * step;
+            int cx = sx + SLOT_ITEM_SIZE / 2;
+            int cy = sy + SLOT_ITEM_SIZE / 2;
+            SlotHit hit = this.slotAt(cx, cy);
+            if (hit == null || hit.x() != sx || hit.y() != sy || hit.menu() != start.menu()
+                    || hit.sessionId() != start.sessionId() || hit.slot().container != start.slot().container
+                    || this.windowAt(cx, cy) != owner || !this.canDragDistributeTo(hit)) return;
+            crossed.add(hit);
+        }
+        for (SlotHit hit : crossed) {
+            if (!this.canAddDragDistributionSlot(drag, hit)) break;
+            drag.add(hit);
+        }
     }
 
     private void completePendingSlotClick() {
@@ -5947,7 +5981,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
         }
 
         if (this.minecraft.options.keyPickItem.matches(event.key(), event.scancode())) {
-            this.setCreativeSharedCarried(itemHit.stack().copyWithCount(itemHit.stack().getMaxStackSize()), "catalog-clone-key");
+            this.pickCreativeCatalogItem(itemHit.stack(), true, false);
             return true;
         }
 
@@ -10318,8 +10352,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
     private void workspaceCreativeHotbar(ItemStack source, boolean fullStack) {
         if (this.minecraft == null || this.minecraft.player == null || this.minecraft.gameMode == null
                 || !this.minecraft.player.isCreative() || !this.isCreativeCatalogStackActionable(source)) return;
-        // Match the catalog's ordinary pickup behavior: an occupied cursor is cleared by
-        // this press, and a subsequent fresh press may grant the selected catalog item.
+        // The controller shortcut grants directly to the hotbar. Clear the cursor on a separate press.
         if (!this.sharedCarried.isEmpty()) {
             this.setCreativeSharedCarried(ItemStack.EMPTY, "controller-catalog-clear");
             return;
@@ -12503,23 +12536,9 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
             if (!this.isCreativeCatalogStackActionable(itemHit.stack())) {
                 return true;
             }
-            if (this.isCreativeCloneMouse(event)) {
-                if (!this.sharedCarried.isEmpty()) {
-                    this.setCreativeSharedCarried(ItemStack.EMPTY, "catalog-clone-clear");
-                } else {
-                    this.setCreativeSharedCarried(itemHit.stack().copyWithCount(itemHit.stack().getMaxStackSize()), "catalog-clone-mouse");
-                }
-                return true;
-            }
-            if (event.button() == GLFW.GLFW_MOUSE_BUTTON_LEFT || event.button() == GLFW.GLFW_MOUSE_BUTTON_RIGHT) {
-                if (!this.sharedCarried.isEmpty()) {
-                    this.setCreativeSharedCarried(ItemStack.EMPTY, "catalog-clear");
-                    return true;
-                }
-
-                ItemStack picked = itemHit.stack().copy();
-                picked.setCount(this.isShiftHeld() ? Math.min(CREATIVE_PICKED_STACK_SIZE, picked.getMaxStackSize()) : 1);
-                this.setCreativeSharedCarried(picked, "catalog-pick");
+            boolean clone = this.isCreativeCloneMouse(event);
+            if (clone || event.button() == GLFW.GLFW_MOUSE_BUTTON_LEFT || event.button() == GLFW.GLFW_MOUSE_BUTTON_RIGHT) {
+                this.pickCreativeCatalogItem(itemHit.stack(), clone, event.button() == GLFW.GLFW_MOUSE_BUTTON_RIGHT);
             }
             return true;
         }
@@ -12532,6 +12551,21 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
 
         this.backgroundPressed(window, event);
         return true;
+    }
+
+    private void pickCreativeCatalogItem(ItemStack stack, boolean clone, boolean secondary) {
+        ItemStack source = stack.copy();
+        boolean shift = this.isShiftHeld();
+        ItemStack predicted = DesktopContainerClient.editCatalogCursor(this.sharedCarried, cursor -> {
+            if (cursor.isEmpty()) return clone || shift ? source.copyWithCount(source.getMaxStackSize()) : source;
+            if (clone) return cursor;
+            if (secondary) return cursor.getCount() == 1 ? ItemStack.EMPTY : cursor.copyWithCount(cursor.getCount() - 1);
+            if (!ItemStack.isSameItemSameComponents(cursor, source)) return ItemStack.EMPTY;
+            int max = cursor.getMaxStackSize();
+            if (cursor.getCount() >= max) return cursor;
+            return cursor.copyWithCount(shift ? max : cursor.getCount() + 1);
+        });
+        if (predicted != null) this.setSharedCarried(predicted);
     }
 
     private void selectCreativeTab(InventoryWindow window, CreativeModeTab tab, boolean focusSearch) {
