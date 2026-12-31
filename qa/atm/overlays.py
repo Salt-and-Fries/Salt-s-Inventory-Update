@@ -49,6 +49,10 @@ def stage(version, game):
     files = []
     projects = [238222, 1689768, 391382]
     if version == "1.21.1":
+        from . import tanks
+        _, storage, receipt = tanks.stage(version, game, decoration=True)
+        expected.update(storage)
+        files.extend(receipt["files"])
         projects.append(532610)
         expected["owo"] = "0.12.15.6-beta.1+1.21"
     for project in projects:

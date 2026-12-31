@@ -354,6 +354,7 @@ def prepare(profile, directory, *, reference=False):
         disposal_catalog = scenario == "disposal" and version in ("1.21.1", "26.1.2")
         desktop_catalog = not reference and (
             (scenario == "security" and version in security.JEI)
+            or (version == "1.21.1" and scenario in ("chisel", "workbenches", "framing"))
             or (scenario == "wearables" and version in ("1.21.1", "26.1.2"))
             or (scenario == "forcecraft" and version in ("1.20.1", "1.21.1"))
             or scenario == "darkmode"
@@ -1814,6 +1815,9 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
             required.update(("overlays-disabled", "overlays-inactive", "overlays-restored"))
             if mc == "1.21.1":
                 required.add("overlays-hotbar-tint")
+                if loader == "neoforge":
+                    frames.update(("overlays-barrel-before", "overlays-barrel-after"))
+                    required.add("overlays-barrel-tint")
         if scenario == "shell" and mc == "26.1.2":
             frames.update(shell.MODERN)
             required.update(shell.MODERN)
@@ -2484,8 +2488,8 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
             frames.update(extra)
             required.update(label + "-server" for label in extra)
             required.update({"if-factory-controls", "if-factory-hidden", "if-generator-hidden"})
-        if scenario == "chisel":
-            required.update(("chisel-jei-bookmark", "chisel-jei-native-screen", "chisel-jei-hosted-isolated"))
+        if mc == "1.21.1" and scenario in ("chisel", "workbenches", "framing"):
+            required.update(("nested-jei-bookmark", "nested-jei-native-screen", "nested-jei-hosted-isolated"))
         if scenario == "corelib" and loader == "fabric" and mc in ("1.21.1", "26.3"):
             frames.update(chisel.FRAMES)
             required.update(chisel.CHECKS)

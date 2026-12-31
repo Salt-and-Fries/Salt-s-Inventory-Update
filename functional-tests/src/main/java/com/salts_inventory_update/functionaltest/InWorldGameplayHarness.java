@@ -6713,6 +6713,7 @@ public final class InWorldGameplayHarness {
             if (label.startsWith("mek-mm-wireless_")) moreMachine(label, position);
             if (label.equals("mek-qio-linked")) qioTransfers();
             if (label.startsWith("ec-")) extendedCrafting(label);
+            if (label.equals("fb-saw")) checkHostedJeiIsolation();
             for (var control : org.siu.fixture.FramingFixture.actions(label)) {
                 add(control.name(), () -> clickProjected(new DesktopWindowBounds(
                         control.x() - 1, control.y() - 1, 2, 2), -1),
@@ -36598,17 +36599,22 @@ public final class InWorldGameplayHarness {
         }
 
         private static void captureFiltered() {
-            int width = mc.getWindow().getGuiScaledWidth();
             var dirt = slotPoint(0, 9, windowKind("INVENTORY"));
             var table = slotPoint(0, 10, windowKind("INVENTORY"));
             var hotbar = VersionInfo.MINECRAFT_VERSION.equals("1.21.1") ? hudPoint(3) : null;
-            CAPTURE_CHECKS.put("overlays-filter", path -> {
+            expectTint("overlays-empty", "overlays-filter", "overlays-model-tint", dirt, table, hotbar);
+            captureSearch("overlays-filter", "crafting table", false);
+        }
+
+        private static void expectTint(String baseline, String filtered, String name, double[] dirt, double[] table, double[] hotbar) {
+            int width = mc.getWindow().getGuiScaledWidth();
+            CAPTURE_CHECKS.put(filtered, path -> {
                 try {
-                    var before = javax.imageio.ImageIO.read(path.resolveSibling("overlays-empty.png").toFile());
+                    var before = javax.imageio.ImageIO.read(path.resolveSibling(baseline + ".png").toFile());
                     var after = javax.imageio.ImageIO.read(path.toFile());
                     double dim = brightness(after, width, dirt) / (double) brightness(before, width, dirt);
                     double match = brightness(after, width, table) / (double) brightness(before, width, table);
-                    record("overlays-model-tint", dim > .35 && dim < .65 && match > .95 && match < 1.05 ? "PASS" : "FAIL",
+                    record(name, dim > .35 && dim < .65 && match > .95 && match < 1.05 ? "PASS" : "FAIL",
                         "Dirt and crafting table brightness ratios " + dim + " and " + match);
                     if (hotbar != null) {
                         double ratio = brightness(after, width, hotbar) / (double) brightness(before, width, hotbar);
@@ -36619,7 +36625,6 @@ public final class InWorldGameplayHarness {
                     throw new IllegalStateException("Cannot inspect overlay framebuffer", failure);
                 }
             });
-            captureSearch("overlays-filter", "crafting table", false);
         }
         private static void open(String prefix) {
             add(prefix + "-browser", InWorldGameplayHarness::openCatalog,
@@ -36700,6 +36705,34 @@ public final class InWorldGameplayHarness {
                 () -> overlay().slotColor(activeSession.menu().getSlot(0).getItem()) != 0, () -> {
                     check("overlays-storage", nativeMode() && activeSession.menu().getSlot(0).getItem().is(Items.DIRT));
                     capture("overlays-chest");
+                }, 10);
+            STEPS.addLast(close);
+            if (VersionInfo.MINECRAFT_VERSION.equals("1.21.1") && "neoforge".equals(System.getenv("SIU_FUNCTIONAL_TEST_LOADER"))) {
+                barrel();
+            }
+        }
+
+        private static void barrel() {
+            BlockScenarios.addContainer("sophisticated-barrel", "sophisticatedstorage:barrel", 1);
+            var close = STEPS.removeLast();
+            add("overlays-barrel-seed", () -> server(() -> {
+                var menu = serverMenu();
+                menu.getSlot(0).set(new ItemStack(Items.DIRT));
+                menu.getSlot(1).set(new ItemStack(Items.CRAFTING_TABLE));
+                menu.broadcastChanges();
+                return null;
+            }), () -> taskDone() && activeSession.menu().getSlot(0).getItem().is(Items.DIRT)
+                    && activeSession.menu().getSlot(1).getItem().is(Items.CRAFTING_TABLE), () -> {}, 8);
+            open("overlays-barrel");
+            add("overlays-barrel-baseline", () -> { searchClick(); searchClick(); },
+                () -> nativeMode() && overlay().slotColor(activeSession.menu().getSlot(0).getItem()) == 0,
+                () -> capture("overlays-barrel-before"), 8);
+            add("overlays-barrel-search", () -> setQuery("crafting table"),
+                () -> overlay().slotColor(activeSession.menu().getSlot(0).getItem()) != 0
+                    && overlay().slotColor(activeSession.menu().getSlot(1).getItem()) == 0, () -> {
+                    expectTint("overlays-barrel-before", "overlays-barrel-after", "overlays-barrel-tint",
+                        slotPoint(0), slotPoint(1), null);
+                    capture("overlays-barrel-after");
                 }, 10);
             STEPS.addLast(close);
         }
@@ -40561,6 +40594,7 @@ public final class InWorldGameplayHarness {
     }
 
     private static void sawmill() {
+        checkHostedJeiIsolation();
         var cut = new Workbenches.Cut[1];
         add("saw-stock", () -> pickPlayer(Workbenches.SOURCE),
                 () -> carried() == 32 && !DesktopContainerClient.hasPendingSlotMutations(), () -> {}, 5);
@@ -42186,7 +42220,8 @@ public final class InWorldGameplayHarness {
         machineClick(20 + 20 * (index % 6), 46 + 22 * (index / 6));
     }
 
-    private static void chiselJeiIsolation() {
+    private static void checkHostedJeiIsolation() {
+        if (!VersionInfo.MINECRAFT_VERSION.equals("1.21.1")) return;
         // Sample the actual nested foreground event. By the next client tick JEI has already
         // restored the desktop layout and an accidental second overlay is no longer observable.
         class Probe implements Consumer<Object> {
@@ -42196,12 +42231,12 @@ public final class InWorldGameplayHarness {
             void start() {
                 var access = com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserBridge.access();
                 var table = access.entryForItemStack(new ItemStack(Items.CRAFTING_TABLE));
-                check("chisel-jei-bookmark", access.toggleFavorite(table));
+                check("nested-jei-bookmark", access.toggleFavorite(table));
                 access.addLookupHistory(table);
                 original = field(field(activeWindow, "apiState"), "screen");
                 var runtime = field(access, "runtime");
                 var properties = call(call(runtime, "getScreenHelper"), "getGuiProperties", original);
-                check("chisel-jei-native-screen", ((java.util.Optional<?>) properties).isPresent());
+                check("nested-jei-native-screen", ((java.util.Optional<?>) properties).isPresent());
                 cache = field(call(runtime, "getBookmarkOverlay"), "guiPropertiesCache");
                 bus = field(ClassFor("net.neoforged.neoforge.common.NeoForge"), "EVENT_BUS");
                 var event = ClassFor("net.neoforged.neoforge.client.event.ContainerScreenEvent$Render$Foreground");
@@ -42216,19 +42251,19 @@ public final class InWorldGameplayHarness {
 
             void finish() {
                 call(bus, "unregister", this);
-                record("chisel-jei-hosted-isolated", claimed == 0 ? "PASS" : "FAIL",
-                        "JEI claimed " + claimed + " of " + frames + " nested Chisel frames");
+                record("nested-jei-hosted-isolated", claimed == 0 ? "PASS" : "FAIL",
+                        "JEI claimed " + claimed + " of " + frames + " nested frames in " + original.getClass().getName());
             }
         }
         var probe = new Probe();
-        add("chisel-jei-ready", () -> {}, () -> "jei".equals(
+        add("nested-jei-ready", () -> {}, () -> "jei".equals(
                 com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserBridge.access().source().id()),
                 probe::start, 15);
-        add("chisel-jei-isolation", () -> {}, () -> probe.frames >= 2, probe::finish, 6);
+        add("nested-jei-isolation", () -> {}, () -> probe.frames >= 2, probe::finish, 6);
     }
 
     private static void chiselActions(String label) {
-        if (SCENARIO.equals("chisel")) chiselJeiIsolation();
+        if (SCENARIO.equals("chisel")) checkHostedJeiIsolation();
         boolean chipped = label.equals("pack-chipped");
         boolean create = label.equals("pack-create");
         String query = chipped ? RechiseledFixture.CHIPPED_QUERY : create ? "cut limestone bricks" : "";
