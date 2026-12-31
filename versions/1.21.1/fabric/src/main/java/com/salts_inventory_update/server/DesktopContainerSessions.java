@@ -3016,7 +3016,7 @@ public final class DesktopContainerSessions {
     }
 
     private static boolean usesNativeResultQuickMove(int targetKind, SlotSource source, int slotIndex) {
-        // These vanilla result menus move their output to the player's storage slots. Native
+        // These result menus move their output to the player's storage slots. Native
         // handling retains recipe repetition, recipe consumption, experience and item statistics.
         return (targetKind == DesktopPackets.QUICK_TARGET_DEFAULT
             || targetKind == DesktopPackets.QUICK_TARGET_PLAYER_STORAGE && !(source.menu instanceof CraftingMenu || source.menu instanceof InventoryMenu))
@@ -4258,7 +4258,13 @@ public final class DesktopContainerSessions {
             // Recipe result callbacks consume inputs and may publish the next recipe's
             // result. That newly computed output belongs to the source rather than this transfer.
             // Keep checking the source's original physical identity, the cursor and every target.
-            ItemStack afterTake = replenishingResult ? sourceSlot.getItem().copy() : moving;
+            // Some mods implement the output with their own Slot and Container. A verified
+            // empty source can be refilled by onTake even without vanilla recipe metadata.
+            // Never infer recipe consumption for a partial transfer or a writable slot.
+            boolean refilledOutput = moving.isEmpty() && !sortExtraction && !nativeResult
+                && !replenishingResult && !isPlayerInventorySlot(player, sourceSlot)
+                && DesktopOutputSlots.takeOnly(sourceSlot) && !sourceSlot.mayPlace(sourceBefore);
+            ItemStack afterTake = replenishingResult || refilledOutput ? sourceSlot.getItem().copy() : moving;
             verifyQuickMoveTransaction(player, carriedBefore, source, afterTake, plans);
             if (replenishingResult && !remainder.isEmpty()) {
                 // CraftingMenu's native quick-move also drops an uninserted partial output after

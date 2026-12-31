@@ -14,4 +14,9 @@ public final class DesktopOutputSlots {
         return slot instanceof ResultSlot || slot.container instanceof ResultContainer
             || menu instanceof RecipeBookMenu<?, ?> recipes && recipes.getResultSlotIndex() == slot.index;
     }
+
+    public static boolean takeOnly(Slot slot) {
+        var stack = slot.getItem();
+        return !stack.isEmpty() && !slot.mayPlace(stack);
+    }
 }

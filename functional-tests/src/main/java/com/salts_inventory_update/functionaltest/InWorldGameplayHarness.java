@@ -3197,6 +3197,42 @@ public final class InWorldGameplayHarness {
         }, 8);
     }
 
+    /** A third-party converter can publish results from a plain Container without ResultSlot. */
+    private static void addCustomOutputRegression() {
+        var storage = new net.minecraft.world.SimpleContainer(27);
+        add("custom-output-open", () -> server(() -> {
+            player().getInventory().clearContent();
+            storage.setItem(0, new ItemStack(Items.OAK_PLANKS, 4));
+            storage.setItem(1, new ItemStack(Items.OAK_LOG, 2));
+            player().openMenu(new net.minecraft.world.SimpleMenuProvider((id, inventory, viewer) -> {
+                var menu = new net.minecraft.world.inventory.ChestMenu(net.minecraft.world.inventory.MenuType.GENERIC_9x3,
+                    id, inventory, storage, 3);
+                var original = menu.getSlot(0);
+                menu.slots.set(0, new net.minecraft.world.inventory.Slot(storage, 0, original.x, original.y) {
+                    @Override public boolean mayPlace(ItemStack stack) { return false; }
+                    @Override public void onTake(net.minecraft.world.entity.player.Player owner, ItemStack taken) {
+                        storage.removeItem(1, 1);
+                        if (!storage.getItem(1).isEmpty()) storage.setItem(0, new ItemStack(Items.OAK_PLANKS, 4));
+                        super.onTake(owner, taken);
+                    }
+                });
+                return menu;
+            }, net.minecraft.network.chat.Component.literal("Converter")));
+            return null;
+        }), () -> taskDone() && sessions().size() == 1 && sessions().get(0).menu().getSlot(0).getItem().is(Items.OAK_PLANKS),
+            () -> {}, 8);
+        add("custom-output-move", () -> check("custom-output-sent", DesktopContainerClient.quickMoveSlot(
+            sessions().get(0).sessionId(), 0, DesktopPackets.QUICK_TARGET_HOTBAR, DesktopPackets.PLAYER_MENU_SESSION)),
+            () -> !DesktopContainerClient.hasPendingSlotMutations() && mc.player.getInventory().countItem(Items.OAK_PLANKS) == 4,
+            () -> {}, 6);
+        add("custom-output-server", () -> server(() -> storage.getItem(1).getCount() == 1
+            && storage.getItem(0).getCount() == 4 && player().getInventory().countItem(Items.OAK_PLANKS) == 4),
+            InWorldGameplayHarness::taskDone, () -> {
+                check("custom-output-paid", Boolean.TRUE.equals(task.join()));
+                closeWindows();
+            }, 5);
+    }
+
     private static void addWindowControlsRegression() {
         add("window-controls-configure", () -> {
             closeWindows();
@@ -3252,6 +3288,7 @@ public final class InWorldGameplayHarness {
         }
         if (VersionInfo.MINECRAFT_VERSION.equals("1.21.1")) {
             addRepeatedInventoryOpen();
+            addCustomOutputRegression();
             LinkedStorageProbe.vanillaStorage();
             LinkedStorageProbe.schedule(false);
             addPairedChestRegression();
@@ -40709,9 +40746,12 @@ public final class InWorldGameplayHarness {
         }
         add("saw-cut", () -> {
             var at = tile.get();
-            clickAt(at[0], at[1]);
+            // Use the four-plank recipe in the 1.21.1 fixture to check multi-item output.
+            clickAt(at[0] + (VersionInfo.MINECRAFT_VERSION.equals("1.21.1") ? 3 * 16 : 0), at[1]);
         }, () -> currentSession().menu().getSlot(1).hasItem(), () -> {
             cut[0] = Workbenches.selected(currentSession().menu(), VersionInfo.MINECRAFT_VERSION);
+            if (VersionInfo.MINECRAFT_VERSION.equals("1.21.1"))
+                check("saw-multi-output", cut[0].output().getCount() > 1);
             capture("host-sawmill-selected");
         }, 9);
         add("saw-take", () -> clickSlot(1, left()),

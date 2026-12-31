@@ -191,6 +191,7 @@ import com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserView;
 import com.salts_inventory_update.inventory.InventoryExpansion;
 import com.salts_inventory_update.api.desktop.DesktopItemSources;
 import com.salts_inventory_update.internal.desktop.DesktopItemSourceLocks;
+import com.salts_inventory_update.internal.desktop.DesktopOutputSlots;
 import com.salts_inventory_update.internal.desktop.ItemSelections;
 import com.salts_inventory_update.internal.desktop.ItemVariants;
 import com.salts_inventory_update.api.desktop.DesktopMenuBindings;
@@ -5194,10 +5195,10 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
     }
 
     private static boolean isOutputClick(SlotHit hit) {
-        return com.salts_inventory_update.internal.desktop.DesktopOutputSlots.recipeResult(hit.menu(), hit.slot())
+        return DesktopOutputSlots.recipeResult(hit.menu(), hit.slot())
             || hit.slot() instanceof net.minecraft.world.inventory.FurnaceResultSlot
             || hit.slot() instanceof net.minecraft.world.inventory.MerchantResultSlot
-            || hit.slot().hasItem() && !hit.slot().mayPlace(hit.slot().getItem());
+            || DesktopOutputSlots.takeOnly(hit.slot());
     }
 
     private String describePendingClick() {
