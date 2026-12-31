@@ -40720,11 +40720,26 @@ public final class InWorldGameplayHarness {
             && currentSession().menu().getSlot(0).getItem().getCount() == 32 - 3 * cut[0].cost(), () -> {}, 8);
         add("saw-rapid-store", () -> pickPlayer(Workbenches.OTHER),
             () -> carried() == 0 && !DesktopContainerClient.hasPendingSlotMutations(), () -> {}, 5);
-        add("saw-shift-output", () -> {
+        Runnable shiftResult = () -> {
             double[] point = slotPoint(1);
             HostedInput.shiftClick(screen(), VersionInfo.MINECRAFT_VERSION, point[0], point[1]);
-        }, () -> !DesktopContainerClient.hasPendingSlotMutations()
-            && currentSession().menu().getSlot(0).getItem().getCount() < 32 - 3 * cut[0].cost(), () -> {}, 8);
+        };
+        add("saw-hide-player", () -> clickWindowControl(windowKind("INVENTORY"), "CLOSE"),
+            () -> windowKind("INVENTORY") == null && currentSession() != null, () -> {}, 6);
+        add("saw-shift-hotbar", shiftResult, () -> !DesktopContainerClient.hasPendingSlotMutations()
+            && currentSession().menu().getSlot(0).getItem().getCount() == 32 - 4 * cut[0].cost(), () -> {}, 8);
+        add("saw-hotbar-delivery", () -> server(() -> {
+            int received = 0;
+            for (int index = 0; index < 9; index++) {
+                var stack = player().getInventory().getItem(index);
+                if (ItemStack.isSameItemSameComponents(stack, cut[0].output())) received += stack.getCount();
+            }
+            return received == cut[0].output().getCount();
+        }), InWorldGameplayHarness::taskDone, () -> check("saw-paid-hotbar", Boolean.TRUE.equals(task.join())), 5);
+        add("saw-show-player", () -> InventoryDesktopScreen.openOrToggleInventory(mc),
+            () -> windowKind("INVENTORY") != null, () -> {}, 6);
+        add("saw-shift-output", shiftResult, () -> !DesktopContainerClient.hasPendingSlotMutations()
+            && currentSession().menu().getSlot(0).getItem().getCount() < 32 - 4 * cut[0].cost(), () -> {}, 8);
         add("saw-conservation", () -> server(() -> {
             int spent = 32 - serverMenu().getSlot(0).getItem().getCount();
             int received = 0;

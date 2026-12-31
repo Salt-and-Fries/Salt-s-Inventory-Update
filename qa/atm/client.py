@@ -2129,7 +2129,7 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
                 required.add("decor-cooked-server")
         if scenario == "workbenches":
             if mc == "1.21.1":
-                required.update(("saw-rapid-output", "saw-shift-output", "saw-output-conserved"))
+                required.update(("saw-rapid-output", "saw-paid-hotbar", "saw-shift-output", "saw-output-conserved"))
             surfaces = workbenches.routes(mc, loader)
             frames.add("host-sawmill-scroll")
             required.update({"saw-down-input", "saw-up-input"})

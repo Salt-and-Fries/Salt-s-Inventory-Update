@@ -143,12 +143,24 @@ public final class SophisticatedBackpacksCompat {
             }
             if (menu instanceof BackpackSettingsContainerMenu) return toggle.toggle(candidate -> candidate == menu);
             // Use exactly the publisher's priority (including worn and Curios providers).
-            return PlayerInventoryProvider.get().runOnBackpacks(player, (stack, handler, identifier, index) -> {
+            boolean[] handled = {false};
+            PlayerInventoryProvider.BackpackInventorySlotConsumer first = (stack, handler, identifier, index) -> {
+                handled[0] = true;
                 if (!toggle.toggle(candidate -> matches(candidate, handler, identifier, index))
                         && DesktopClientApi.canDispatchOptimisticMutationNow())
                     PacketDistributor.sendToServer(new BackpackOpenPayload());
                 return true;
-            });
+            };
+            // Sophisticated 3.26 changed the return type from void to boolean on the same
+            // Minecraft version. Resolve by parameters and let the callback report a match.
+            try {
+                PlayerInventoryProvider.class.getMethod("runOnBackpacks",
+                    net.minecraft.world.entity.player.Player.class, PlayerInventoryProvider.BackpackInventorySlotConsumer.class)
+                    .invoke(PlayerInventoryProvider.get(), player, first);
+                return handled[0];
+            } catch (ReflectiveOperationException failure) {
+                throw new IllegalStateException("Cannot resolve the equipped Sophisticated backpack", failure);
+            }
         }
 
         private static void initialize() {
