@@ -3059,6 +3059,7 @@ public final class InWorldGameplayHarness {
                 pressEscape();
                 use(1);
             }, () -> sessions().isEmpty(), () -> {}, 8);
+            if (VersionInfo.MINECRAFT_VERSION.equals("1.21.1")) reloadGroup("links-vanilla");
             add("links-vanilla-reopen", () -> use(1), () -> peer(1) != null && peer(0) != null && peer(2) != null, () -> {
                 check("links-vanilla-distinct", sessions().size() == 3 && sessions().stream()
                     .anyMatch(s -> s.menu() instanceof net.minecraft.world.inventory.ShulkerBoxMenu));
@@ -3068,6 +3069,12 @@ public final class InWorldGameplayHarness {
                 pressEscape();
                 closeWindows();
             }, 10);
+        }
+
+        private static void reloadGroup(String label) {
+            var world = new SavedWorld();
+            add(label + "-remember", world::remember, () -> sessions().isEmpty() && PENDING_CAPTURES.get() == 0, () -> {}, 6);
+            world.reload(label, 0, null);
         }
 
         private static void schedule(boolean sophisticated) {
@@ -3139,11 +3146,7 @@ public final class InWorldGameplayHarness {
                     return true;
                 }), () -> taskDone() && mc.player.blockPosition().equals(origin.west(2)), () -> {}, 10);
             }
-            if (sophisticated && VersionInfo.MINECRAFT_VERSION.equals("1.21.1")) {
-                var world = new SavedWorld();
-                add(label + "-remember", world::remember, () -> sessions().isEmpty(), () -> {}, 6);
-                world.reload(label, 0, null);
-            }
+            if (sophisticated && VersionInfo.MINECRAFT_VERSION.equals("1.21.1")) reloadGroup(label);
             add(label + "-reopen", () -> use(0), () -> peer(0) != null && peer(2) != null, () -> {
                 check(label + "-only-peers", sessions().size() == 2 && peer(1) == null);
                 check(label + "-pin", !field(peer(2), "pinMode").toString().equals("UNPINNED")

@@ -8980,8 +8980,8 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
                 }
             }
 
-            // Only the local membership list survives reconnect. Rebind live
-            // peers once the linked Inventory has also had a chance to open.
+            // Reauthorize groups from older saves once both sources are live.
+            // The server already knows groups created since link persistence was added.
             int originSessionId = this.serverLinkSessionId(origin);
             InventoryWindow peer = this.liveGroupPeer(linkedKeys, origin);
             if (originSessionId != Integer.MIN_VALUE && peer != null) {

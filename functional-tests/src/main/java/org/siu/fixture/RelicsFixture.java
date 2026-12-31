@@ -178,7 +178,8 @@ public final class RelicsFixture {
         try {
             var menu = player.inventoryMenu;
             if (offhand) {
-                if (!menu.getSlot(BAG).getItem().isEmpty() || !offhandTotal(player, 12, 0, 0))
+                // Seven from the original deposit, five from inventory drops and five from the chest.
+                if (!menu.getSlot(BAG).getItem().isEmpty() || !offhandTotal(player, 17, 0, 0))
                     throw new IllegalStateException("Unexpected inventory after astral drops");
                 menu.getSlot(BAG).set(menu.getSlot(45).remove(1));
             } else if (!conserved(player, 7)) throw new IllegalStateException("Unexpected native inventory");
