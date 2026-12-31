@@ -16,6 +16,7 @@ import org.jspecify.annotations.Nullable;
 
 /** Screen-space surfaces. None participates in window placement, pinning or z-order. */
 final class RecipeShelves {
+    static final boolean ATTACHED_TO_WINDOWS = com.salts_inventory_update.VersionInfo.MINECRAFT_VERSION.equals("1.21.1");
     static final int CELL = 18, GRIP = 5, BUTTON = 16, TAB_Y = 4;
     private static final int HUD_SPACE = 50;
 
@@ -107,12 +108,12 @@ final class RecipeShelves {
     void resetPointer() { resizing = null; pressed = -1; editing = false; }
     void suspend() {
         resetPointer();
-        suspended = active();
+        suspended = ATTACHED_TO_WINDOWS || suspended || active();
     }
     void resume() {
         if (!suspended) return;
         suspended = false;
-        refresh();
+        if (active()) refresh();
     }
     void close() {
         resetPointer();
@@ -134,6 +135,7 @@ final class RecipeShelves {
         var tag = new net.minecraft.nbt.CompoundTag();
         for (Shelf shelf : byEdge.values()) {
             tag.putInt(shelf.edge.name(), shelf.requested);
+            if (ATTACHED_TO_WINDOWS) tag.putBoolean(shelf.edge.name() + "Open", shelf.open);
         }
         var state = new DesktopWindowStateStore.WindowState();
         state.localState(tag);
@@ -153,9 +155,10 @@ final class RecipeShelves {
                 shelf.initialTab = shelf.selected;
                 shelf.requested = 0;
             }
-            state.ifPresent(saved -> ShelfWidths.restore(saved, byEdge.values()));
             close();
+            state.ifPresent(saved -> ShelfWidths.restore(saved, byEdge.values()));
             layout(w, h);
+            if (active()) refresh();
         } else if (width != w || height != h) layout(w, h);
         if (active() && !java.util.Objects.equals(filter, owner.filterText())) {
             for (Shelf s : byEdge.values()) s.page = 0;

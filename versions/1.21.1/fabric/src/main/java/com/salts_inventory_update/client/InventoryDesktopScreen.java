@@ -1220,7 +1220,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
                     bounds.width(), bounds.height(), title.getString());
             }
             @Override public void renderRecipeShelves(GuiGraphicsExtractor graphics, int x, int y, int availableHeight) {
-                if (shelves.suspended || apiModalWindow() != null || !prepareShelves(availableHeight)) return;
+                if (apiModalWindow() != null || !prepareShelves(availableHeight)) return;
                 graphics.nextStratum();
                 renderShelves(graphics, x, y);
                 graphics.nextStratum();
@@ -2737,27 +2737,16 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
     }
 
     public static void openOrToggleJei(Minecraft minecraft) {
-        if (!canUseDesktopInput(minecraft)) {
-            return;
-        }
-
-        InventoryDesktopScreen screen = getOrCreate(minecraft);
-        RecipeBrowserAccess access = RecipeBrowserBridge.access();
-        if (!access.isAvailable()) {
-            DesktopDebug.trace("client request H recipe browser ignored desktop={} reason=unavailable", screen.desktopId);
-            return;
-        }
-        screen.restorePersistentWindows();
-        if (!screen.prepareShelves()) return;
-        if (minecraft.screen == screen && (screen.shelves.active() || screen.hasStandaloneWindow(WindowKind.JEI))) {
+        // Programmatic callers can operate an existing desktop, never open a shelf-only screen.
+        if (!(minecraft.screen instanceof InventoryDesktopScreen screen)
+                || !canUseDesktopInput(minecraft) || !screen.prepareShelves()) return;
+        if (screen.shelves.active() || screen.hasStandaloneWindow(WindowKind.JEI)) {
             screen.shelves.close();
             screen.removeStandaloneWindow(WindowKind.JEI, "browser-toggle");
-            screen.closeIfEmpty();
         } else {
             screen.shelves.openBrowser();
-            screen.hotbarOnly = false;
         }
-        screen.showIfNeeded(minecraft);
+        screen.shelves.save(screen.stateWorldKey);
     }
 
     public static boolean openInstructions(Minecraft minecraft) {
@@ -3289,7 +3278,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
         GuiGraphicsExtractor graphics = GuiGraphicsExtractor.wrap(rawGraphics);
         this.recipePin.beginFrame();
         if (this.cameraControl || !this.sharedCarried.isEmpty() || this.apiModalWindow() != null) this.recipePin.clear();
-        boolean showShelves = !this.shelves.suspended && this.apiModalWindow() == null && this.prepareShelves();
+        boolean showShelves = this.apiModalWindow() == null && this.prepareShelves();
         boolean overShelf = showShelves && this.shelves.covers(mouseX, mouseY);
         if (overShelf && !this.recipePin.contains(mouseX, mouseY)) this.recipePin.clear();
         int uiMouseX = this.cameraControl || overShelf ? Integer.MIN_VALUE : mouseX;
@@ -5605,11 +5594,6 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
 
         if (WindowedInventoryClient.characterWindowKey().matches(event.key(), event.scancode())) {
             DesktopToggleInput.character(this.minecraft, this.hotbarShortcut);
-            return true;
-        }
-
-        if (WindowedInventoryClient.jeiWindowKey().matches(event.key(), event.scancode())) {
-            DesktopToggleInput.browser(this.minecraft);
             return true;
         }
 
@@ -8560,6 +8544,8 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
             return;
         }
 
+        this.shelves.suspend();
+        this.updateSearchOverlay(null);
         if (this.sharedCarried.isEmpty()) {
             this.hotbarOnly = false;
             this.hideFromScreen();
@@ -8683,8 +8669,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
     }
 
     private boolean hasInteractiveWindows() {
-        if (this.shelves.active()) return true;
-        for (InventoryWindow window : List.copyOf(this.windows)) {
+        for (InventoryWindow window : this.windows) {
             if (!window.persistentHidden && !window.companionHidden) {
                 return true;
             }
@@ -9057,7 +9042,6 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
     }
 
     private void closeAllWindowsAndHide(boolean forcePermanent) {
-        this.shelves.close();
         DesktopDebug.log("client close all desktop={} windows={} sessions={}", this.desktopId, this.windows.size(), this.sessions.size());
         DesktopWindowStateStore.client().batch(() -> {
             for (InventoryWindow window : List.copyOf(this.windows)) {
@@ -9071,7 +9055,6 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
     }
 
     private void clearScreenPersistently(String reason) {
-        this.shelves.suspend();
         DesktopDebug.log("client persistent clear desktop={} reason={} windows={} sessions={}", this.desktopId, reason, this.windows.size(), this.sessions.size());
         DesktopWindowStateStore.client().batch(() -> {
             for (InventoryWindow window : List.copyOf(this.windows)) {
@@ -9128,7 +9111,6 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
     }
 
     private void restorePersistentWindows() {
-        this.shelves.resume();
         if (!this.hasPersistentHiddenWindows()) {
             return;
         }
@@ -12857,19 +12839,24 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
     }
 
     private boolean prepareShelves(int height) {
+        if (!this.hasInteractiveWindows()) return false;
         var access = this.jeiAccess();
         if (!access.isAvailable()) {
             this.shelves.invalidate();
             return false;
         }
-        return this.shelves.prepare(access, this.desktopWidth(), height, this.stateWorldKey);
+        if (!this.shelves.prepare(access, this.desktopWidth(), height, this.stateWorldKey)) return false;
+        this.shelves.resume();
+        return true;
     }
 
     private void focusShelfSearch() {
         this.setFocusedWindow(null);
         this.editingAnvilWindow = null;
         if (this.editingCreativeSearchWindow != null) this.clearCreativeSearchFocus(this.editingCreativeSearchWindow);
+        boolean reveal = !this.shelves.index().open || this.shelves.search == null;
         this.shelves.focus();
+        if (reveal) this.shelves.save(this.stateWorldKey);
         this.shelfSearch.text(this.jeiAccess().filterText());
         this.shelfSearch.focused(true);
         this.shelfSearch.moveToEnd(false);
@@ -12905,7 +12892,10 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
             var s = ui.at(x, y);
             if (s == null) return true;
             if (s.handle.has(x, y)) {
-                if (primary) ui.toggle(s);
+                if (primary) {
+                    ui.toggle(s);
+                    ui.save(this.stateWorldKey);
+                }
             } else if (ui.provider.captures(s.edge, x, y)) {
                 ui.provider.panelClick(x, y, event.button());
                 ui.refresh();
@@ -13859,6 +13849,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
     private void activateJeiRecipeHistoryButton(InventoryWindow window) {
         if (this.isControlHeld()) {
             this.shelves.openBrowser();
+            this.shelves.save(this.stateWorldKey);
             this.leaveJeiRecipeView(window);
         } else if (recipeHistoryForward(window)) {
             this.navigateJeiRecipeHistoryForward(window);

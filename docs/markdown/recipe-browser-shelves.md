@@ -19,7 +19,8 @@ For REI on 26.3 Fabric, the matching development dependencies are Architectury 2
 
 ## Using the desktop
 
-- Use the recipe browser key (default **H**) or the edge tabs. Fold either side independently using its top tab. Drag the inner strip to change the width. SIU saves widths per browser and world.
+- Use the edge tabs to fold either side independently. Drag the inner strip to change its width. SIU saves widths per browser and world.
+- On **1.21.1**, closing the last window returns you to gameplay. Opening another window restores the shelves with each side open or folded as you left it. Recipe and Uses windows count as windows. SIU leaves **H** free on this version. Other versions still support the recipe browser key (default **H**).
 - A shelf covers any overlapping window. Fold it to reach the controls underneath. Moving the window does not move the shelves.
 - Type in the search field at the bottom right. The grid, paging controls, favorites or bookmarks, settings and recipe actions follow the selected browser. An empty favorites panel can look different from an empty item list.
 - Left-click an entry for recipes or right-click for uses. The compact window is movable. Use the browser's own categories, workstations, page buttons and recipe actions. Transfer availability depends on the recipe, available items and active crafting menu.

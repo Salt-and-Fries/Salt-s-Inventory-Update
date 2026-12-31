@@ -98,6 +98,13 @@ final class InstructionsPageTest {
         var pages = new InstructionsPage.Guide().pages(true, List.of());
         var keys = pages.get(1).sections(true).stream().flatMap(section -> section.lines().stream())
             .flatMap(line -> line.resolvedBinds(metrics).stream()).toList();
+        if (com.salts_inventory_update.VersionInfo.MINECRAFT_VERSION.equals("1.21.1")) {
+            assertEquals(List.of("I", "K", "Hold I", "Esc", "Left Alt"), keys);
+            var browser = pages.get(14).sections(true).stream().flatMap(section -> section.lines().stream()).toList();
+            assertTrue(browser.stream().anyMatch(line -> line.text().contains("edge tab")));
+            assertEquals(List.of("R", "U"), browser.stream().flatMap(line -> line.resolvedBinds(metrics).stream()).toList());
+            return;
+        }
         assertEquals(List.of("I", "K", "J", "Hold I", "Esc", "Left Alt"), keys);
         assertEquals(List.of("J"), pages.get(14).sections(true).stream().flatMap(section -> section.lines().stream())
             .filter(line -> line.text().equals("Toggle the browser window.")).findFirst().orElseThrow().resolvedBinds(metrics));

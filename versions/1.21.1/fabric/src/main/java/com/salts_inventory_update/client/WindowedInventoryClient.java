@@ -24,7 +24,6 @@ import com.salts_inventory_update.mixin.client.MouseHandlerAccessor;
 public final class WindowedInventoryClient {
     private static final String KEY_CATEGORY = "key.categories.salts_inventory_update";
     private static KeyMapping characterWindowKey;
-    private static KeyMapping jeiWindowKey;
     private static KeyMapping mouseFocusKey;
     private static final MovementControlState movementControl = new MovementControlState();
     private static boolean customMouseGrab;
@@ -73,14 +72,6 @@ public final class WindowedInventoryClient {
                 KEY_CATEGORY
             )
         );
-        jeiWindowKey = KeyBindingHelper.registerKeyBinding(
-            new KeyMapping(
-                "key.salts_inventory_update.jei_window",
-                InputConstants.Type.KEYSYM,
-                GLFW.GLFW_KEY_H,
-                KEY_CATEGORY
-            )
-        );
         mouseFocusKey = KeyBindingHelper.registerKeyBinding(
             new KeyMapping(
                 "key.salts_inventory_update.mouse_focus",
@@ -93,10 +84,6 @@ public final class WindowedInventoryClient {
 
     public static KeyMapping characterWindowKey() {
         return characterWindowKey;
-    }
-
-    public static KeyMapping jeiWindowKey() {
-        return jeiWindowKey;
     }
 
     public static KeyMapping mouseFocusKey() {
@@ -232,8 +219,7 @@ public final class WindowedInventoryClient {
     }
 
     public static void handleMovementKeyAction(Minecraft minecraft, int action, int key, int scancode) {
-        DesktopToggleInput.observe(action, characterWindowKey != null && characterWindowKey.matches(key, scancode),
-                jeiWindowKey != null && jeiWindowKey.matches(key, scancode));
+        DesktopToggleInput.observe(action, characterWindowKey != null && characterWindowKey.matches(key, scancode), false);
         if (action == GLFW.GLFW_PRESS && DesktopClientEvents.hasHotbarChords()
                 && minecraft.screen instanceof InventoryDesktopScreen desktop
                 && desktop.canCloseHotbarOnly() && minecraft.isWindowActive() && isMouseFocusKeyDown(minecraft)
@@ -295,7 +281,6 @@ public final class WindowedInventoryClient {
 
         if (NativeContainerView.isActive(minecraft)) {
             while (characterWindowKey.consumeClick()) { }
-            while (jeiWindowKey.consumeClick()) { }
             movementControl.reset();
             setCameraMouseGrab(minecraft, false);
             return;
@@ -306,7 +291,7 @@ public final class WindowedInventoryClient {
 
         Screen screen = minecraft.screen;
         boolean desktopTextInput = screen instanceof InventoryDesktopScreen inventoryScreen && inventoryScreen.isTextInputActive();
-        DesktopToggleInput.drain(minecraft, desktopTextInput, characterWindowKey, jeiWindowKey);
+        DesktopToggleInput.drain(minecraft, desktopTextInput, characterWindowKey);
 
         if (screen instanceof InventoryDesktopScreen inventoryScreen) {
             boolean mouseFocusDown = isMouseFocusKeyDown(minecraft);

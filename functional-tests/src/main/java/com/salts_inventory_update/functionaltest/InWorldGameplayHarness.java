@@ -1911,7 +1911,7 @@ public final class InWorldGameplayHarness {
                 check("ancient-remnants-loaded",com.salts_inventory_update.api.integration.DesktopEnvironment.isModLoaded("ancient_remnants"));
                 check("compatibility-loaded",com.salts_inventory_update.api.integration.DesktopEnvironment.isModLoaded("salts_inventory_compat"));
             }, 2);
-        add("ancient-search-open", () -> { closeWindows(); InventoryDesktopScreen.openOrToggleJei(mc); },
+        add("ancient-search-open", () -> { closeWindows(); openCatalog(); },
             () -> catalogOpen(), () -> {
                 var access=com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserBridge.access();
                 String expected=SCENARIO.equals("browser-rei")?"roughlyenoughitems":SCENARIO.substring("browser-".length());
@@ -3436,10 +3436,14 @@ public final class InWorldGameplayHarness {
         }, 4);
         add("native-keybinds-section", () -> {}, () -> nativeScreen().getClass().getSimpleName().equals("KeyBindsScreen"), () -> {
             Object category = call(com.salts_inventory_update.client.WindowedInventoryClient.mouseFocusKey(), "getCategory");
-            for (Object binding : List.of(
+            List<Object> bindings = new ArrayList<>(List.of(
                 com.salts_inventory_update.client.WindowedInventoryClient.characterWindowKey(),
-                com.salts_inventory_update.client.WindowedInventoryClient.jeiWindowKey(),
-                com.salts_inventory_update.client.WindowedInventoryClient.mouseFocusKey())) {
+                com.salts_inventory_update.client.WindowedInventoryClient.mouseFocusKey()));
+            var browserKey = registeredBrowserKey();
+            if (VersionInfo.MINECRAFT_VERSION.equals("1.21.1"))
+                check("no-standalone-browser-binding", browserKey == null);
+            else bindings.add(java.util.Objects.requireNonNull(browserKey, "Missing browser key"));
+            for (Object binding : bindings) {
                 check("mod-binding-category-" + call(binding, "getName"), category.equals(call(binding, "getCategory")));
                 check("native-binding-registered-" + call(binding, "getName"),
                     Arrays.asList((Object[]) field(mc.options, "keyMappings")).contains(binding));
@@ -3561,6 +3565,12 @@ public final class InWorldGameplayHarness {
         }
     }
 
+    private static net.minecraft.client.KeyMapping registeredBrowserKey() {
+        for (Object key : (Object[])field(mc.options, "keyMappings"))
+            if ("key.salts_inventory_update.jei_window".equals(call(key, "getName"))) return (net.minecraft.client.KeyMapping)key;
+        return null;
+    }
+
     private static void checkInventoryHoldHelpBinding() {
         var window = windowKind("INSTRUCTIONS");
         int width = window == null ? number(InventoryDesktopScreen.class, "INSTRUCTIONS_WINDOW_WIDTH") : number(window, "width");
@@ -3582,8 +3592,13 @@ public final class InWorldGameplayHarness {
         }
         check("help-scroll-matches-measured-rows", bounded);
         if (SCENARIO.startsWith("browser-")) {
-            check("help-includes-installed-browser", labels.size() == 6
-                && labels.get(2).equals(com.salts_inventory_update.client.WindowedInventoryClient.jeiWindowKey().getTranslatedKeyMessage().getString()));
+            if (VersionInfo.MINECRAFT_VERSION.equals("1.21.1")) {
+                check("help-describes-shelves-without-binding", labels.size() == 5 && registeredBrowserKey() == null
+                    && bodies.size() >= 15);
+            } else {
+                check("help-includes-installed-browser", labels.size() == 6
+                    && labels.get(2).equals(registeredBrowserKey().getTranslatedKeyMessage().getString()));
+            }
         } else if (SCENARIO.equals("core")) {
             check("help-omits-absent-browser", labels.size() == 5);
         }
@@ -15771,7 +15786,7 @@ public final class InWorldGameplayHarness {
                     check("pack-character-inventory", windowKind("INVENTORY") != null);
                     capture("pack-character");
                 }, 12);
-        add("pack-jei", () -> InventoryDesktopScreen.openOrToggleJei(mc), () -> catalogOpen()
+        add("pack-jei", InWorldGameplayHarness::openCatalog, () -> catalogOpen()
                 && !"".equals(catalogTab()), () -> {
             var access = com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserBridge.access();
             check("pack-jei-provider", access.isAvailable() && "jei".equals(access.source().id()));
@@ -36585,7 +36600,7 @@ public final class InWorldGameplayHarness {
             captureSearch("overlays-filter", "crafting table", false);
         }
         private static void open(String prefix) {
-            add(prefix + "-browser", () -> InventoryDesktopScreen.openOrToggleJei(mc),
+            add(prefix + "-browser", InWorldGameplayHarness::openCatalog,
                 () -> browser() != null && overlay() != null && !"".equals(catalogTab()), () -> {
                     setQuery("");
                     check(prefix + "-provider", !nativeMode() && overlay().frameColor() == 0);
@@ -38017,7 +38032,7 @@ public final class InWorldGameplayHarness {
         private void emptyBrowser(String theme, int shader) {
             if (!com.salts_inventory_update.api.integration.DesktopEnvironment.isModLoaded("jei")) return;
             String label = "darkmode-empty-" + theme;
-            add(label + "-open", () -> InventoryDesktopScreen.openOrToggleJei(mc),
+            add(label + "-open", InWorldGameplayHarness::openCatalog,
                 () -> OverlayProbe.browser() != null, () -> {}, 8);
             add(label + "-favorites", () -> OverlayProbe.select(true), () -> active(shader)
                     && OverlayProbe.selected(true)
@@ -43503,6 +43518,15 @@ public final class InWorldGameplayHarness {
     }
 
     private static Object shelfUi() { return field(screen(), "shelves"); }
+    private static void openCatalog() {
+        if (!VersionInfo.MINECRAFT_VERSION.equals("1.21.1")) {
+            InventoryDesktopScreen.openOrToggleJei(mc);
+            return;
+        }
+        if (nativeScreen() == null) InventoryDesktopScreen.openOrToggleInventory(mc);
+        if (!(boolean)call(screen(), "prepareShelves")) throw new IllegalStateException("No desktop shelf provider");
+        if (!shelfVisible()) clickBox(field(indexShelf(), "handle"));
+    }
     private static Object indexShelf() { return call(shelfUi(), "index"); }
     private static Object shelf(String edge) {
         for (var entry : ((Map<?, ?>) field(shelfUi(), "byEdge")).entrySet()) {
@@ -43713,7 +43737,7 @@ public final class InWorldGameplayHarness {
         // recenter event on the next frame, before the player's first movement.
         addShelfCapture("recipe-shelf-pack-open-browser", () -> {
             InventoryDesktopScreen.openOrToggleInventory(mc);
-            InventoryDesktopScreen.openOrToggleJei(mc);
+            openCatalog();
         }, InWorldGameplayHarness::shelfVisible, () -> {}, 6);
         addShelfCapture("recipe-shelf-pack", () -> {
             var tab = field(shelf("LEFT"), "handle");
@@ -43769,6 +43793,52 @@ public final class InWorldGameplayHarness {
         capture(name);
     }
 
+    private static void attachedShelfChecks() {
+        int[] widths = new int[2];
+        add("shelves-close-last-window", () -> {
+            widths[0] = (int)call(shelf("LEFT"), "extent");
+            widths[1] = (int)call(shelf("RIGHT"), "extent");
+            CreativeInput.tap(screen(), org.lwjgl.glfw.GLFW.GLFW_KEY_H, true);
+            check("shelves-ignore-h", registeredBrowserKey() == null && shelfVisible() && (boolean)field(shelf("LEFT"), "open"));
+            clickBox(field(shelfUi(), "search"));
+            check("shelves-editing-before-close", screen().isTextInputActive());
+            clickWindowControl(windowKind("INVENTORY"), "CLOSE");
+        }, () -> nativeScreen() == null, () -> {
+            check("shelves-release-desktop", !screen().hasWindows() && !screen().isTextInputActive()
+                && !(boolean)call(shelfUi(), "active") && ((List<?>)call(shelfUi(), "targets")).isEmpty());
+            InventoryDesktopScreen.openOrToggleJei(mc);
+            check("shelves-cannot-open-alone", nativeScreen() == null);
+        }, 6);
+        add("shelves-reopen-inventory", () -> InventoryDesktopScreen.openOrToggleInventory(mc),
+            () -> nativeScreen() == screen() && shelfVisible(), () -> {
+                check("shelves-restore-both-widths", (boolean)field(shelf("LEFT"), "open")
+                    && (int)call(shelf("LEFT"), "extent") == widths[0] && (int)call(shelf("RIGHT"), "extent") == widths[1]
+                    && !screen().isTextInputActive());
+                clickBox(field(shelf("RIGHT"), "handle"));
+                closeWindows();
+            }, 6);
+        add("shelves-reload-layout", () -> {
+            check("shelves-left-only-releases-desktop", nativeScreen() == null && !screen().hasWindows());
+            // Rebuild the provider so the assertion depends on saved preferences, not the live Shelf objects.
+            call(shelfUi(), "invalidate");
+            InventoryDesktopScreen.openOrToggleCharacter(mc);
+        }, () -> windowKind("CHARACTER") != null && (boolean)call(shelfUi(), "active"), () -> {
+            check("shelves-restore-only-left", (boolean)field(shelf("LEFT"), "open") && !shelfVisible()
+                && (int)call(shelf("LEFT"), "extent") == widths[0] && field(shelfUi(), "search") == null);
+            clickBox(field(shelf("LEFT"), "handle"));
+            clickBox(field(shelf("RIGHT"), "handle"));
+            check("shelves-restore-folded-width", (int)call(shelf("RIGHT"), "extent") == widths[1]);
+            InventoryDesktopScreen.openOrToggleCharacter(mc);
+        }, 6);
+        add("shelves-right-only", () -> {
+            check("shelves-right-only-releases-desktop", nativeScreen() == null && !screen().hasWindows());
+            InventoryDesktopScreen.openOrToggleInventory(mc);
+        }, InWorldGameplayHarness::shelfVisible, () -> {
+            check("shelves-restore-only-right", !(boolean)field(shelf("LEFT"), "open") && field(shelfUi(), "search") != null);
+            clickBox(field(shelf("LEFT"), "handle"));
+        }, 6);
+    }
+
     private static void shelfChecks() {
         addShelfCapture("recipe-both-shelves", () -> {
             var left = shelf("LEFT");
@@ -43797,6 +43867,7 @@ public final class InWorldGameplayHarness {
             checkShelfPixels("recipe-both-shelves");
             capture("recipe-both-shelves");
         }, 8);
+        if (VersionInfo.MINECRAFT_VERSION.equals("1.21.1")) attachedShelfChecks();
         addShelfCapture("recipe-collapse", () -> {
             var left = shelf("LEFT");
             var right = shelf("RIGHT");
@@ -43953,7 +44024,7 @@ public final class InWorldGameplayHarness {
         add("recipe-browser-open",()->{
                 closeWindows();
                 InventoryDesktopScreen.openOrToggleInventory(mc);
-                InventoryDesktopScreen.openOrToggleJei(mc);
+                openCatalog();
             }, ()->shelfVisible(),()->{
                 var access=com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserBridge.access();
                 check("recipe-provider-available",access.isAvailable());record("recipe-provider","PASS",access.source().id());access.setFilterText("");
@@ -44192,7 +44263,14 @@ public final class InWorldGameplayHarness {
 
     /** Uses a visible provider transfer button, then checks native server crafting and the shared cursor. */
     private static void addRecipeBrowserTransfer() {
+        if (VersionInfo.MINECRAFT_VERSION.equals("1.21.1")) {
+            add("shelves-keep-recipe-window", () -> InventoryDesktopScreen.openOrToggleInventory(mc),
+                () -> windowKind("INVENTORY") == null, () -> check("recipe-counts-as-window", nativeScreen() == screen()
+                    && screen().hasWindows() && windowKind("JEI") != null && shelfVisible()), 5);
+        }
         add("recipe-transfer-fixture", () -> {
+            if (VersionInfo.MINECRAFT_VERSION.equals("1.21.1") && (boolean)field(shelf("LEFT"), "open"))
+                clickBox(field(shelf("LEFT"), "handle"));
             closeWindows();
             server(() -> {
                 var player=player();var level=serverLevel(player);
@@ -44204,10 +44282,12 @@ public final class InWorldGameplayHarness {
             });
         }, () -> taskDone() && sessions().stream().anyMatch(s -> s.menu() instanceof net.minecraft.world.inventory.CraftingMenu), () -> {
             activeSession=sessions().stream().filter(s -> s.menu() instanceof net.minecraft.world.inventory.CraftingMenu).findFirst().orElseThrow();
+            if (VersionInfo.MINECRAFT_VERSION.equals("1.21.1"))
+                check("shelves-restored-on-container", shelfVisible() && !(boolean)field(shelf("LEFT"), "open"));
             moveQaWindow(windowSession(activeSession.sessionId()),12,50);
         },12);
         add("recipe-transfer-open-browser", () -> {
-            InventoryDesktopScreen.openOrToggleJei(mc);
+            openCatalog();
             var access=com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserBridge.access();
             access.setFilterText("");
             Object window=call(screen(), "showJeiWindowForLookup");
@@ -44318,7 +44398,7 @@ public final class InWorldGameplayHarness {
     }
 
     private static void showTableRecipe() {
-        InventoryDesktopScreen.openOrToggleJei(mc);
+        openCatalog();
         var access = com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserBridge.access();
         Object window = call(screen(), "showJeiWindowForLookup");
         call(screen(), "enterJeiRecipeView", window, access.entryForItemStack(new ItemStack(Items.CRAFTING_TABLE)),

@@ -149,7 +149,9 @@ record InstructionsPage(InstructionsIcon icon, String iconText, String title, Li
     ));
     private static final InstructionsPage JEI = new InstructionsPage(InstructionsIcon.JEI, "Recipe browser", List.of(
         InstructionsSection.binds("When a recipe browser provider is installed",
-            InstructionsLine.key(Metrics::browserKey, "Toggle the browser window."),
+            RecipeShelves.ATTACHED_TO_WINDOWS
+                ? InstructionsLine.text("Open either shelf with its edge tab. Drag the inner edge to resize it. Closing the last window hides the shelves and keeps their layout.")
+                : InstructionsLine.key(Metrics::browserKey, "Toggle the browser window."),
             InstructionsLine.binds(List.of("R", "U"), "Default recipe and use keys. Check your browser controls for changes.")),
         InstructionsSection.text("Browse and craft",
             "Search ingredients, recipes, uses, favorites, and recent items.",
@@ -183,7 +185,8 @@ record InstructionsPage(InstructionsIcon icon, String iconText, String title, Li
     }
 
     List<InstructionsSection> sections(boolean recipeBrowserInstalled) {
-        return this == CONTROLS && !recipeBrowserInstalled ? CONTROLS_WITHOUT_JEI_SECTIONS : this.sections;
+        return this == CONTROLS && (!recipeBrowserInstalled || RecipeShelves.ATTACHED_TO_WINDOWS)
+            ? CONTROLS_WITHOUT_JEI_SECTIONS : this.sections;
     }
 
     record Metrics(int contentWidth, Font font, Language language, long resourceRevision,
@@ -192,7 +195,8 @@ record InstructionsPage(InstructionsIcon icon, String iconText, String title, Li
             return new Metrics(width, font, Language.getInstance(), revision,
                 WindowedInventoryClient.inventoryKeyName(), WindowedInventoryClient.mouseFocusKeyName(),
                 WindowedInventoryClient.characterWindowKey().getTranslatedKeyMessage().getString(),
-                WindowedInventoryClient.jeiWindowKey().getTranslatedKeyMessage().getString());
+                RecipeShelves.ATTACHED_TO_WINDOWS ? ""
+                    : net.minecraft.network.chat.Component.keybind("key.salts_inventory_update.jei_window").getString());
         }
     }
 
