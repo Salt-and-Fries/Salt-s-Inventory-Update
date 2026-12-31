@@ -11400,7 +11400,7 @@ public final class InWorldGameplayHarness {
         add(label + "-seed", () -> server(() -> { FlyPonder.seed(player(), held); return null; }),
             () -> taskDone() && FlyPonder.retained(mc.player, held), () -> {}, 5);
         if (catalog) {
-            add(label + "-browser", () -> InventoryDesktopScreen.openOrToggleJei(mc),
+            add(label + "-browser", InWorldGameplayHarness::openCatalog,
                 () -> catalogOpen(), () -> {}, 8);
             add(label + "-find", () -> catalogQuery("mechanical press"),
                 () -> catalogSampleOrigin(item) != null, () -> browserClearance(label, windowKind("INVENTORY")), 8);
@@ -43836,6 +43836,27 @@ public final class InWorldGameplayHarness {
         }, InWorldGameplayHarness::shelfVisible, () -> {
             check("shelves-restore-only-right", !(boolean)field(shelf("LEFT"), "open") && field(shelfUi(), "search") != null);
             clickBox(field(shelf("LEFT"), "handle"));
+        }, 6);
+        boolean[] persistent = new boolean[1];
+        add("shelves-persistent-escape", () -> {
+            persistent[0] = SaltsInventoryConfig.get().persistentWindows;
+            SaltsInventoryConfig.update(config -> config.persistentWindows = true);
+            clickBox(field(shelfUi(), "search"));
+            dispatchMovementKey("KEY_ESCAPE", "PRESS");
+            dispatchMovementKey("KEY_ESCAPE", "RELEASE");
+        }, () -> nativeScreen() == null, () -> {
+            check("shelves-hidden-with-persistent-inventory", !screen().hasWindows()
+                && (boolean)field(windowKind("INVENTORY"), "persistentHidden") && !(boolean)call(shelfUi(), "active"));
+            dispatchMovementKey("KEY_H", "PRESS");
+            dispatchMovementKey("KEY_H", "RELEASE");
+        }, 5);
+        add("shelves-persistent-return", () -> {
+            check("h-leaves-player-in-world", nativeScreen() == null);
+            InventoryDesktopScreen.openOrToggleInventory(mc);
+        }, InWorldGameplayHarness::shelfVisible, () -> {
+            check("shelves-resume-without-keyboard-capture", screen().hasWindows() && !screen().isTextInputActive()
+                && (boolean)field(shelf("LEFT"), "open"));
+            SaltsInventoryConfig.update(config -> config.persistentWindows = persistent[0]);
         }, 6);
     }
 
