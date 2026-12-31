@@ -12120,7 +12120,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
         if (!stack.isEmpty()) {
             this.renderItemStack(graphics, stack, x, y);
         }
-        if (this.searchOverlay != null) this.tintSearchSlot(graphics, stack, x, y);
+        this.tintSearchSlot(graphics, stack, x, y);
         if (hovered) {
             renderSlotHighlightFront(graphics, x, y);
         }
@@ -13126,8 +13126,10 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
     private void tintSearchSlot(GuiGraphicsExtractor graphics, ItemStack stack, int x, int y) {
         if (this.searchOverlay == null) return;
         int color = this.searchOverlay.slotColor(stack);
-        // Match the native overlay at 300 minus vanilla's 100-unit slot translation.
-        if (color != 0) graphics.unwrap().fill(x, y, x + SLOT_ITEM_SIZE, y + SLOT_ITEM_SIZE, 200, color);
+        // Native renderSlot may add its own Z translation. Use the same depth-independent
+        // layer as Minecraft's slot highlight so the tint covers both the frame and the item.
+        if (color != 0) graphics.unwrap().fill(net.minecraft.client.renderer.RenderType.guiOverlay(),
+            x, y, x + SLOT_ITEM_SIZE, y + SLOT_ITEM_SIZE, color);
     }
 
     private boolean shouldRenderJeiRecipeTabs(InventoryWindow window) {
@@ -15989,7 +15991,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
         if (slot.hasItem()) {
             this.renderItemStack(graphics, slot.getItem(), x, y, slot.index);
         }
-        if (this.searchOverlay != null) this.tintSearchSlot(graphics, slot.getItem(), x, y);
+        this.tintSearchSlot(graphics, slot.getItem(), x, y);
         if (hovered) {
             renderSlotHighlightFront(graphics, x, y);
         }
@@ -17032,7 +17034,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
         } else {
             this.blitSprite(graphics, emptySprite, x, y, SLOT_ITEM_SIZE, SLOT_ITEM_SIZE);
         }
-        if (this.searchOverlay != null) this.tintSearchSlot(graphics, slot.getItem(), x, y);
+        this.tintSearchSlot(graphics, slot.getItem(), x, y);
         if (hovered && slot.isHighlightable()) {
             renderSlotHighlightFront(graphics, x, y);
         }
