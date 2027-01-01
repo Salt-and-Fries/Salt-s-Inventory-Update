@@ -1,6 +1,7 @@
 package com.salts_inventory_update.server;
 
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -8,6 +9,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Predicate;
+import java.util.function.ToIntBiFunction;
 
 import org.jspecify.annotations.Nullable;
 
@@ -26,8 +28,12 @@ final class RecipeTransfer {
     private RecipeTransfer() {}
 
     record Requirement(Slot targetSlot, List<ItemStack> alternatives) {}
-    /** Only storage slots in the ingredient pool can receive items returned from the grid. */
-    record Sources(List<Slot> slots, List<Slot> storage) {}
+    /** Storage limits apply only to displaced ingredients. The recipe grid keeps its own limits. */
+    record Sources(List<Slot> slots, Collection<Slot> storage, ToIntBiFunction<Slot, ItemStack> returnCapacity) {
+        Sources(List<Slot> slots, Collection<Slot> storage) {
+            this(slots, storage, RecipeTransfer::capacity);
+        }
+    }
 
     static final class Simulation {
         private final Map<Slot, ItemStack> originals = new LinkedHashMap<>();
@@ -309,7 +315,7 @@ final class RecipeTransfer {
             targets.put(slot, result);
         }
         for (ItemStack stack : displaced) {
-            if (!insert(pool.storage(), sources, stack)) return null;
+            if (!insert(pool.storage(), sources, stack, pool.returnCapacity())) return null;
         }
         return simulation;
     }
@@ -381,6 +387,11 @@ final class RecipeTransfer {
     }
 
     static boolean insert(List<Slot> sourceSlots, Map<Slot, ItemStack> sourceStacks, ItemStack moving) {
+        return insert(sourceSlots, sourceStacks, moving, RecipeTransfer::capacity);
+    }
+
+    static boolean insert(Iterable<Slot> sourceSlots, Map<Slot, ItemStack> sourceStacks, ItemStack moving,
+                          ToIntBiFunction<Slot, ItemStack> capacity) {
         if (moving.isEmpty()) {
             return true;
         }
@@ -392,10 +403,10 @@ final class RecipeTransfer {
                 }
                 ItemStack existing = sourceStacks.getOrDefault(slot, ItemStack.EMPTY);
                 if (existing.isEmpty() || !RecipeVariant.same(existing, moving)) continue;
-                int moved = Math.min(moving.getCount(), Math.max(0, capacity(slot, existing) - existing.getCount()));
+                int moved = Math.min(moving.getCount(), Math.max(0, capacity.applyAsInt(slot, existing) - existing.getCount()));
                 if (moved <= 0) continue;
                 ItemStack merged = existing.copyWithCount(existing.getCount() + moved);
-                if (!slot.mayPlace(merged) || merged.getCount() > capacity(slot, merged)) continue;
+                if (!slot.mayPlace(merged) || merged.getCount() > capacity.applyAsInt(slot, merged)) continue;
                 sourceStacks.put(slot, merged);
                 moving.shrink(moved);
             }
@@ -407,10 +418,10 @@ final class RecipeTransfer {
             }
             ItemStack existing = sourceStacks.getOrDefault(slot, ItemStack.EMPTY);
             if (!existing.isEmpty()) continue;
-            int moved = Math.min(moving.getCount(), capacity(slot, moving));
+            int moved = Math.min(moving.getCount(), capacity.applyAsInt(slot, moving));
             if (moved <= 0) continue;
             ItemStack inserted = moving.copyWithCount(moved);
-            if (!slot.mayPlace(inserted) || inserted.getCount() > capacity(slot, inserted)) continue;
+            if (!slot.mayPlace(inserted) || inserted.getCount() > capacity.applyAsInt(slot, inserted)) continue;
             sourceStacks.put(slot, inserted);
             moving.shrink(moved);
         }

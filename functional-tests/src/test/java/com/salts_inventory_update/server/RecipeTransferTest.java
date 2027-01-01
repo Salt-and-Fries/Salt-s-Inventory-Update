@@ -1,6 +1,6 @@
 package com.salts_inventory_update.server;
 
-import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Set;
 
@@ -296,25 +296,27 @@ final class RecipeTransferTest {
         };
         machine.fuel.set(new ItemStack(Items.COAL, 1));
         var pool = new RecipeSourcePool(player, Set.of());
-        List<Slot> storage = new ArrayList<>();
+        var storage = new LinkedHashMap<Slot, AbstractContainerMenu>();
         pool.collectForTransfer(machine, storage);
         assertEquals(List.of(machine.fuel), pool.slots());
         assertTrue(storage.isEmpty());
         Slot target = slot(new ItemStack(Items.OAK_PLANKS, 1));
         var input = new RecipeTransfer.Requirement(target, List.of(new ItemStack(Items.COAL, 1)));
-        var full = new RecipeTransfer.Sources(pool.slots(), storage);
+        var full = new RecipeTransfer.Sources(pool.slots(), storage.keySet());
         assertNull(RecipeTransfer.crafting(player, List.of(target), List.of(input), full, false, false));
         assertSame(Items.COAL, machine.fuel.getItem().getItem());
         assertSame(Items.OAK_PLANKS, target.getItem().getItem());
 
         pool.collectForTransfer(player.inventoryMenu, storage);
-        var free = new RecipeTransfer.Sources(pool.slots(), storage);
+        var free = new RecipeTransfer.Sources(pool.slots(), storage.keySet());
         var plan = RecipeTransfer.crafting(player, List.of(target), List.of(input), free, false, false);
         assertNotNull(plan);
         assertTrue(plan.commit());
         assertTrue(machine.fuel.getItem().isEmpty());
         assertSame(Items.COAL, target.getItem().getItem());
-        assertSame(Items.OAK_PLANKS, storage.get(0).getItem().getItem());
+        var first = storage.entrySet().iterator().next();
+        assertSame(player.inventoryMenu, first.getValue());
+        assertSame(Items.OAK_PLANKS, first.getKey().getItem().getItem());
     }
 
     @Test

@@ -158,6 +158,62 @@ class InventorySortTest {
         assertFalse(DesktopContainerSessions.craftOutputFits(player, ordinary, dirt, ordinary.slots));
     }
 
+    @Test void hoverClearUsesEachStorageMenusLimitAndRejectsPartialReturns() {
+        var grid = menu(2).put(0, Items.DIRT, 1);
+        var ordinary = storage(false, 64);
+        var upgraded = storage(true, 64);
+        var targets = new LinkedHashMap<Slot, AbstractContainerMenu>();
+        targets.put(ordinary.getSlot(0), ordinary);
+        assertNull(DesktopContainerSessions.planRecipeHoverClear(player, grid.slots, targets));
+        targets.put(upgraded.getSlot(0), upgraded);
+        var planned = DesktopContainerSessions.planRecipeHoverClear(player, grid.slots, targets);
+        assertNotNull(planned);
+        assertEquals(64, planned.get(ordinary.getSlot(0)).getCount());
+        assertEquals(65, planned.get(upgraded.getSlot(0)).getCount());
+
+        grid.put(1, Items.DIRT, 64);
+        assertNull(DesktopContainerSessions.planRecipeHoverClear(player, grid.slots, targets));
+        assertEquals(65, grid.total());
+        assertEquals(64, ordinary.total());
+        assertEquals(64, upgraded.total());
+    }
+
+    @Test void recipeSwapReturnsDisplacedItemsOnlyToAuthorizedStorage() {
+        var grid = menu(1).put(0, Items.DIRT, 1);
+        var ingredient = menu(1).put(0, Items.SAND, 2);
+        var input = new RecipeTransfer.Requirement(grid.getSlot(0), List.of(new ItemStack(Items.SAND)));
+        for (boolean upgraded : List.of(false, true)) {
+            var storage = storage(upgraded, 64);
+            var sources = DesktopContainerSessions.recipeSources(List.of(ingredient.getSlot(0), storage.getSlot(0)),
+                Map.of(storage.getSlot(0), storage));
+            var plan = RecipeTransfer.simulate(player, grid.slots, List.of(input), sources, false, 1);
+            if (!upgraded) {
+                assertNull(plan);
+                assertEquals(1, grid.count(Items.DIRT));
+                assertEquals(2, ingredient.total());
+                assertEquals(64, storage.total());
+                continue;
+            }
+            assertNotNull(plan);
+            assertTrue(plan.commit());
+            assertEquals(65, storage.count(Items.DIRT));
+            assertEquals(1, grid.count(Items.SAND));
+            assertEquals(1, ingredient.total());
+        }
+    }
+
+    @Test void upgradedStorageDoesNotRaiseTheRecipeGridLimit() {
+        var grid = storage(true, 0);
+        var supply = storage(true, 100);
+        var sources = DesktopContainerSessions.recipeSources(supply.slots, Map.of(supply.getSlot(0), supply));
+        var input = new RecipeTransfer.Requirement(grid.getSlot(0), List.of(new ItemStack(Items.DIRT, 2)));
+        var plan = RecipeTransfer.simulate(player, grid.slots, List.of(input), sources, true, 64);
+        assertNotNull(plan);
+        assertTrue(plan.commit());
+        assertEquals(64, grid.total());
+        assertEquals(36, supply.total());
+    }
+
     @Test void hoverCancellationCanReturnTheBorrowedItemAboveTheVanillaLimit() {
         var returning = new ItemStack(Items.DIRT, 1);
         var ordinary = storage(false, 64);

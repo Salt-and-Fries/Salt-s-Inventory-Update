@@ -30,8 +30,8 @@ public final class RecipeSourcePool {
         collect(player.inventoryMenu, true, null);
     }
 
-    /** Work slots can supply ingredients, but must never receive unrelated displaced items. */
-    public void collectForTransfer(AbstractContainerMenu menu, List<Slot> storage) {
+    /** Keep each storage slot's owning menu for returns. Work slots can only supply ingredients. */
+    public void collectForTransfer(AbstractContainerMenu menu, Map<Slot, AbstractContainerMenu> storage) {
         if (menu == player.inventoryMenu || !DesktopSortSlots.manualOnly(menu))
             collect(menu, menu == player.inventoryMenu, storage);
     }
@@ -41,7 +41,7 @@ public final class RecipeSourcePool {
             || DesktopSortSlots.storageSlot(menu, slot);
     }
 
-    private void collect(AbstractContainerMenu menu, boolean includeFreeStorage, List<Slot> storage) {
+    private void collect(AbstractContainerMenu menu, boolean includeFreeStorage, Map<Slot, AbstractContainerMenu> storage) {
         for (int i = 0, size = DesktopMenuBindings.size(menu); i < size; i++) {
             Slot slot = DesktopMenuBindings.slot(menu, i);
             if (slot == null) continue;
@@ -51,7 +51,7 @@ public final class RecipeSourcePool {
                 || !ContextualRecipeSources.eligible(player, slot, includeFreeStorage)) continue;
             var key = PhysicalSlotKey.of(menu, slot);
             if (key.owner() == null || key.index() < 0 || excluded.contains(key) || slots.putIfAbsent(key, slot) != null) continue;
-            if (storage != null && returnStorage(player, menu, slot)) storage.add(slot);
+            if (storage != null && returnStorage(player, menu, slot)) storage.put(slot, menu);
         }
     }
 
