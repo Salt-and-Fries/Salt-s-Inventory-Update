@@ -196,6 +196,7 @@ import com.salts_inventory_update.inventory.InventoryExpansion;
 import com.salts_inventory_update.api.desktop.DesktopItemSources;
 import com.salts_inventory_update.internal.desktop.DesktopItemSourceLocks;
 import com.salts_inventory_update.internal.desktop.MouseHand;
+import com.salts_inventory_update.internal.desktop.ContextualCookingAvailability;
 import com.salts_inventory_update.internal.desktop.DesktopOutputSlots;
 import com.salts_inventory_update.internal.desktop.ItemSelections;
 import com.salts_inventory_update.internal.desktop.ItemVariants;
@@ -1618,15 +1619,16 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
                         && !(slot.container==fuelSlot.container && slot.getContainerSlot()==fuelSlot.getContainerSlot())).map(Slot::getItem).toList());
                     if(hoverActive && !currentInput.isEmpty())sources.add(currentInput);
                     var ingredient=ingredients.isEmpty()?null:ingredients.getFirst();
-                    var allocation=com.salts_inventory_update.internal.desktop.ContextualCookingAvailability.allocate(sources,
-                        stack->ingredient!=null && contextualUsable(stack) && ingredient.test(stack) && inputSlot.mayPlace(stack)
-                            && (hoverActive || currentInput.isEmpty() || ItemStack.isSameItemSameComponents(currentInput,stack))
-                            && (hoverActive ? 1L : currentInput.getCount() + 1L) <= Math.min(stack.getMaxStackSize(),inputSlot.getMaxStackSize(stack)),
-                        stack->contextualFuel(stack) && fuelSlot.mayPlace(stack),!furnace.isLit() && currentFuel.isEmpty());
+                    var allocation = ContextualCookingAvailability.allocate(sources,
+                        stack -> ingredient != null && contextualUsable(stack) && ingredient.test(stack)
+                            && (hoverActive || currentInput.isEmpty() || ItemStack.isSameItemSameComponents(currentInput, stack))
+                            && ContextualCookingAvailability.acceptsOne(inputSlot, stack, hoverActive ? 0 : currentInput.getCount()),
+                        stack -> contextualFuel(stack) && ContextualCookingAvailability.acceptsOne(fuelSlot, stack, 0),
+                        !furnace.isLit() && currentFuel.isEmpty());
                     int fuelCount=(int)Math.min(Integer.MAX_VALUE,(long)allocation.fuelAvailable()+(contextualFuel(currentFuel)?currentFuel.getCount():0));
                     if(!furnace.isLit())requirements.add(new com.salts_inventory_update.api.client.desktop.DesktopContextualMenu.Ingredient(fuels,1,fuelCount));
                     craftable &= allocation.ready() && (furnace.isLit() || currentFuel.isEmpty() || contextualFuel(currentFuel))
-                        && contextualCookingFits(furnace,grid.getFirst().alternatives(),output,hoverActive);
+                        && contextualCookingOutputFits(furnace, output);
                 }
                 recipes.add(new com.salts_inventory_update.api.client.desktop.DesktopContextualMenu.Recipe(entry.id(),contextualCategoryId(category),output,gridWidth,gridHeight,grid,requirements,craftable));
             }
@@ -1686,11 +1688,9 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
         return sources.slots();
     }
 
-    private static boolean contextualCookingFits(AbstractFurnaceMenu furnace, List<ItemStack> alternatives, ItemStack output, boolean hoverActive) {
-        ItemStack input = furnace.getSlot(0).getItem(), currentOutput = furnace.getSlot(2).getItem();
-        return (hoverActive || input.isEmpty() || alternatives.stream().anyMatch(option -> ItemStack.isSameItemSameComponents(input, option)))
-            && (hoverActive || input.getCount() < furnace.getSlot(0).getMaxStackSize(input.isEmpty() && !alternatives.isEmpty() ? alternatives.getFirst() : input))
-            && (currentOutput.isEmpty() || ItemStack.isSameItemSameComponents(currentOutput, output))
+    private static boolean contextualCookingOutputFits(AbstractFurnaceMenu furnace, ItemStack output) {
+        ItemStack currentOutput = furnace.getSlot(2).getItem();
+        return (currentOutput.isEmpty() || ItemStack.isSameItemSameComponents(currentOutput, output))
             && (long) currentOutput.getCount() + output.getCount() <= Math.min(output.getMaxStackSize(), furnace.getSlot(2).getMaxStackSize(output));
     }
 

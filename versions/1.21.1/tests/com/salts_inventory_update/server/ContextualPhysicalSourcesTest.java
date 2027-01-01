@@ -119,6 +119,16 @@ final class ContextualPhysicalSourcesTest {
         assertEquals(1, choices.getFirst().getCount());
     }
 
+    @Test void zeroCapacityCellCannotStageEvenOneIngredient() {
+        var blocked = new Slot(new SimpleContainer(1), 0, 0, 0) {
+            @Override public int getMaxStackSize(ItemStack stack) { return 0; }
+        };
+        var stock = new ItemStack(Items.DIRT, 128);
+        assertTrue(DesktopContainerSessions.contextualIngredientVariants(
+            Ingredient.of(Items.DIRT), List.of(stock), blocked).isEmpty());
+        assertEquals(128, stock.getCount());
+    }
+
     private static final class EqualOwner {
         @Override public boolean equals(Object other){return other instanceof EqualOwner;}
         @Override public int hashCode(){return 1;}

@@ -333,11 +333,8 @@ final class RecipeTransfer {
         var targets = placement.targetStacks();
         ItemStack current = targets.get(input);
         if (needsFuel && !targets.get(fuel).isEmpty()) return null;
-        Predicate<ItemStack> acceptsFuel = stack -> {
-            if (!needsFuel || !combustible.test(stack)) return false;
-            ItemStack unit = stack.copyWithCount(1);
-            return fuel.mayPlace(unit) && capacity(fuel, unit) > 0;
-        };
+        Predicate<ItemStack> acceptsFuel = stack -> needsFuel && combustible.test(stack)
+            && ContextualCookingAvailability.acceptsOne(fuel, stack, 0);
         if (!addInput) {
             if (current.isEmpty()) return null;
             if (!needsFuel) return placement;
@@ -350,15 +347,11 @@ final class RecipeTransfer {
             return null;
         }
 
-        // A modded input can already exceed the item limit. Reject a top-up before
-        // adding one to the count, which could otherwise turn it into an empty stack.
-        if (!current.isEmpty() && current.getCount() >= current.getMaxStackSize()) return null;
         var available = new ArrayList<>(placement.sourceStacks().values());
-        var allocation = ContextualCookingAvailability.allocate(available, stack -> {
-            if (!ingredient.test(stack) || (!current.isEmpty() && !RecipeVariant.same(current, stack))) return false;
-            ItemStack combined = stack.copyWithCount(current.getCount() + 1);
-            return input.mayPlace(combined) && combined.getCount() <= capacity(input, combined);
-        }, acceptsFuel, needsFuel);
+        var allocation = ContextualCookingAvailability.allocate(available,
+            stack -> ingredient.test(stack) && (current.isEmpty() || RecipeVariant.same(current, stack))
+                && ContextualCookingAvailability.acceptsOne(input, stack, current.getCount()),
+            acceptsFuel, needsFuel);
         if (!allocation.ready()) return null;
         ItemStack chosen = available.get(allocation.inputIndex());
         targets.put(input, chosen.copyWithCount(current.getCount() + 1));

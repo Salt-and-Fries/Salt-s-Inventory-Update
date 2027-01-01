@@ -2,11 +2,20 @@ package com.salts_inventory_update.internal.desktop;
 
 import java.util.List;
 import java.util.function.Predicate;
+import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 
 /** Reserves one ingredient before assigning fuel, so one physical item cannot satisfy both roles. */
 public final class ContextualCookingAvailability {
     private ContextualCookingAvailability() { }
+
+    /** Check exactly what the cell would contain after staging one unit from a possibly much larger source. */
+    public static boolean acceptsOne(Slot target, ItemStack source, int existingCount) {
+        if (source.isEmpty() || existingCount >= source.getMaxStackSize()) return false;
+        ItemStack proposed = source.copyWithCount(existingCount + 1);
+        return proposed.getCount() <= target.getMaxStackSize(proposed) && target.mayPlace(proposed);
+    }
+
     public record Allocation(boolean ready, int inputIndex, int fuelIndex, int fuelAvailable) { }
     public static Allocation allocate(List<ItemStack> sources, Predicate<ItemStack> input, Predicate<ItemStack> fuel, boolean needsFuel) {
         long fuelTotal = 0;

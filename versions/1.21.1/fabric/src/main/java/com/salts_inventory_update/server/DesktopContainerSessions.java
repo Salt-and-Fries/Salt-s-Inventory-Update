@@ -118,6 +118,7 @@ import com.salts_inventory_update.internal.desktop.PhysicalSlotKey;
 import com.salts_inventory_update.internal.desktop.RecipeSourcePool;
 import com.salts_inventory_update.internal.desktop.DesktopSortSlots;
 import com.salts_inventory_update.internal.desktop.DesktopResultSlots;
+import com.salts_inventory_update.internal.desktop.ContextualCookingAvailability;
 import com.salts_inventory_update.internal.desktop.DesktopOutputSlots;
 import com.salts_inventory_update.internal.desktop.PhysicalPlayerInventory;
 import com.salts_inventory_update.internal.desktop.DesktopSessionSynchronizer;
@@ -3333,7 +3334,8 @@ public final class DesktopContainerSessions {
                 if (!available[row]) return false;
                 HoverRequirement requirement = requirements.get(row);
                 ItemStack stack = sources.get(source).getItem();
-                return !stack.isEmpty() && contextualUsable(stack) && requirement.ingredient.test(stack) && requirement.target.mayPlace(stack);
+                return !stack.isEmpty() && contextualUsable(stack) && requirement.ingredient.test(stack)
+                    && ContextualCookingAvailability.acceptsOne(requirement.target, stack, 0);
             });
         List<HoverPlacement> placements = new ArrayList<>();
         List<DesktopPackets.RecipeHoverGhost> ghosts = new ArrayList<>();
@@ -3625,8 +3627,7 @@ public final class DesktopContainerSessions {
         Map<RecipeVariant, Long> supply = new LinkedHashMap<>();
         for (ItemStack stack : available) {
             if (stack.isEmpty() || !contextualUsable(stack) || !ingredient.test(stack)) continue;
-            // A crafting cell accepts one ingredient at a time, even from a bulk store.
-            if (target.mayPlace(stack.copyWithCount(1)))
+            if (ContextualCookingAvailability.acceptsOne(target, stack, 0))
                 supply.merge(new RecipeVariant(stack), (long) stack.getCount(), Long::sum);
         }
         int limit = DesktopProtocol.MAX_ALTERNATIVES_PER_REQUIREMENT;
