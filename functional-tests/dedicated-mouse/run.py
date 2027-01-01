@@ -1,6 +1,7 @@
 """Run the 1.21.1 mouse suite against a loopback dedicated JVM on GitHub Actions."""
 import argparse
 import asyncio
+import errno
 import hashlib
 import json
 import os
@@ -43,8 +44,13 @@ class Link:
             while True:
                 start, data = await queue.get()
                 if not data:
-                    if writer.can_write_eof():
-                        writer.write_eof()
+                    if writer.can_write_eof() and not writer.is_closing():
+                        try:
+                            writer.write_eof()
+                        except OSError as error:
+                            # Both endpoints can finish before this half-close reaches the peer.
+                            if error.errno != errno.ENOTCONN:
+                                raise
                     return
                 if self.delay:
                     await asyncio.sleep(max(0, start + self.delay / 1000 - time.monotonic()))
@@ -161,7 +167,7 @@ async def run(loader, delay, tweaks):
         report = json.loads((client_dir / "results.json").read_text())
         passed = {x["name"] for x in report["results"] if x["status"] == "PASS"}
         required = {"dedicated-server-connected", "authenticated-desktop-ready", "mouse-hand-conserved",
-                    "cursor-drop-immediate-conserved", "cursor-drop-creative-burst-conserved",
+                    "cursor-drop-immediate-conserved", "cursor-stow-conservation", "cursor-drop-creative-burst-conserved",
                     "fast-pointer-server-conservation", "pointer-conserved-items", "boundary-server-conservation",
                     "mouse-actions-complete"}
         if tweaks:

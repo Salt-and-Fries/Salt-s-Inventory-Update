@@ -88,6 +88,14 @@ jobs:
           echo "Tested revision: $actual" | tee -a "$GITHUB_STEP_SUMMARY"
           test "$actual" = "$GITHUB_SHA"
           chmod +x gradlew
+      # Two independent Gradle launches need the same loader dependencies. Reuse
+      # the repository's hosted Java cache when available, without writing to it.
+      - uses: actions/cache/restore@caa296126883cff596d87d8935842f9db880ef25
+        if: startsWith(inputs.profile, 'dedicated-mouse-')
+        with:
+          path: /home/runner/.gradle/caches
+          key: setup-java-Linux-x64-gradle-${{ hashFiles('**/*.gradle*', '**/gradle-wrapper.properties', 'gradle/*.versions.toml') }}
+          restore-keys: setup-java-Linux-x64-gradle-
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880
         with:
           distribution: temurin
