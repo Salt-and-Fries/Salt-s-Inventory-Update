@@ -7501,6 +7501,10 @@ public final class InWorldGameplayHarness {
                 case "fly-stock" -> 18; // No Packagers Linked fades in over empty ticks 10–15.
                 default -> 12;
             });
+            if (System.getenv("SIU_QA_TAB_SAMPLE") != null) {
+                new TabSample(label).schedule();
+                return;
+            }
             if (VersionInfo.MINECRAFT_VERSION.equals("1.21.1") && switch (SCENARIO) {
                 case "refined" -> label.equals("rs-grid");
                 case "workbenches" -> label.equals(Workbenches.MASON);
@@ -7591,6 +7595,10 @@ public final class InWorldGameplayHarness {
             if (label.equals("aetherii-artisans_bench")) AetherIIProbe.cutStone();
             if(label.equals("sophisticated-tank")) addTankInteractions();
             if (label.equals("sophisticated-barrel")) addSophisticatedResize(label);
+            if (label.equals("sophisticated-limited_barrel_1") && SCENARIO.equals("sophisticated")
+                    && VersionInfo.MINECRAFT_VERSION.equals("1.21.1")
+                    && "neoforge".equals(System.getenv("SIU_FUNCTIONAL_TEST_LOADER")))
+                addExtensionHover(label, () -> activeWindow);
             if(label.equals("stash-chest")) MovingStorageProbe.stashChest();
             if (label.equals("artifice-chest")) SelectionWheelProbe.artifice();
             if (label.equals("table-workbench")) {
@@ -40827,6 +40835,15 @@ public final class InWorldGameplayHarness {
             }
         },3);
         if(SCENARIO.startsWith("browser-"))addRecipeBrowser();
+        String tabSample = System.getenv("SIU_QA_TAB_SAMPLE");
+        if (tabSample != null) {
+            for (String fixture : tabSample.split(",")) {
+                String[] parts = fixture.split("=");
+                String menu = SCENARIO.equals("industrial") ? DrawerFixture.ADDON : parts.length >= 3 ? parts[2] : null;
+                BlockScenarios.addContainer(parts[0], parts[1], 0, menu, parts.length == 4 ? Integer.parseInt(parts[3]) : -1);
+            }
+            return;
+        }
         if(isStagedClient()) StagedScenarios.register();
         if(SCENARIO.equals("ae2")) {
             add("ae2-installed",()->{},()->true,()->check("ae2-present",
@@ -45130,6 +45147,88 @@ public final class InWorldGameplayHarness {
                 throw new IllegalStateException("Cannot read folded tab capture", failure);
             }
         });
+    }
+
+    /** Exercise real native tabs through window ownership, independently of the host's folding policy. */
+    private static final class TabSample {
+        private final String fixture;
+        private final String label;
+        private int x, y, width, height;
+        private Object focus;
+        private List<DesktopWindowRegion> expanded;
+        private List<DesktopWindowRegion> rims;
+
+        TabSample(String fixture) {
+            this.fixture = fixture;
+            this.label = fixture + "-tabs";
+        }
+
+        private List<DesktopWindowRegion> regions() {
+            return ((DesktopWindowSurface) field(activeWindow, "apiSurface")).regions().stream()
+                .filter(r -> r.visual() && r.interactive() && r.width() > 0 && r.height() > 0
+                    && (r.x() < 0 || r.y() < 0 || r.x() + r.width() > width || r.y() + r.height() > height))
+                .toList();
+        }
+
+        private boolean rimActive(DesktopWindowRegion r) {
+            double px = x + r.x() + r.width() / 2.0, py = y + r.y() + r.height() / 2.0;
+            int dx = r.x() == -4 ? -1 : r.x() == width ? 1 : 0;
+            int dy = r.y() == -4 ? -1 : r.y() == height ? 1 : 0;
+            if (dx != 0 ? r.width() != 4 : dy == 0 || r.height() != 4) return false;
+            double outerX = px + dx * 4, outerY = py + dy * 4;
+            return call(screen(), "windowAt", px, py) == activeWindow
+                && call(screen(), "windowAt", outerX, outerY) != activeWindow
+                && call(activeWindow, "slotAt", screen(), outerX, outerY) == null
+                && ((java.util.Optional<?>) call(field(activeWindow, "apiDefinition"), "sourceAt",
+                    call(screen(), "apiContext", activeWindow, null, 0, 0), outerX, outerY)).isEmpty();
+        }
+
+        void schedule() {
+            add(label + "-setup", () -> {
+                call(screen(), "showWindow", enumValue(field(activeWindow, "kind").getClass().getName(), "INVENTORY"));
+                call(screen(), "bringToFront", windowKind("INVENTORY"));
+            }, () -> windowKind("INVENTORY") != null, () -> {
+                moveQaWindow(windowKind("INVENTORY"), 12, 20);
+                call(screen(), "bringToFront", activeWindow);
+            }, 6);
+            add(label + "-folded", () -> {
+                x = number(activeWindow, "x");
+                y = number(activeWindow, "y");
+                width = number(activeWindow, "width");
+                height = number(activeWindow, "height");
+                focus = call(screen(), "focusedWindow");
+                expanded = regions();
+                setExtensionOption(true);
+                hoverExtension(x + 25, y + 6);
+                var inv = windowKind("INVENTORY");
+                hoverExtension(number(inv, "x") + 14, number(inv, "y") + 6);
+            }, () -> true, () -> {
+                rims = regions();
+                boolean hidden = (boolean) field(activeWindow, "extensionsRetracted") && !rims.isEmpty()
+                    && !expanded.equals(rims) && rims.stream().allMatch(this::rimActive);
+                record(label + "-hidden-input", hidden ? "PASS" : "FAIL", "expanded=" + expanded + ", folded=" + rims);
+                capture(label + "-folded");
+            }, 10);
+            add(label + "-restored", () -> {
+                if (!rims.isEmpty()) {
+                    var r = rims.get(0);
+                    hoverExtension(x + r.x() + r.width() / 2.0, y + r.y() + r.height() / 2.0);
+                }
+                check(label + "-rim-hover", !(boolean) field(activeWindow, "extensionsRetracted"));
+                hoverExtension(2, 2);
+            }, () -> true, () -> {
+                check(label + "-geometry", !expanded.isEmpty() && regions().equals(expanded)
+                    && !(boolean) field(activeWindow, "extensionsRetracted") && call(screen(), "focusedWindow") == focus
+                    && x == number(activeWindow, "x") && y == number(activeWindow, "y")
+                    && width == number(activeWindow, "width") && height == number(activeWindow, "height"));
+                capture(label + "-restored");
+            }, 10);
+            add(label + "-close", () -> {
+                setExtensionOption(false);
+                closeWindows();
+            }, () -> sessions().isEmpty(), () -> check(fixture + "-session-closed",
+                sessions().isEmpty() && carried() == 0), 6);
+        }
     }
 
     private static void addExtensionHover(String label, java.util.function.Supplier<Object> target) {

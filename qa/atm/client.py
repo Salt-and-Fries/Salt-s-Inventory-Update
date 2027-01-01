@@ -560,7 +560,7 @@ def config_file_query(scenario, mc):
             or (scenario == "building" and mc.startswith("26.")))
 
 
-def gameplay_checks(scenario, mc, loader, expected, report, output, game):
+def gameplay_checks(scenario, mc, loader, expected, report, output, game, tab_sample=()):
     if (report["scenario"] != scenario or report["minecraft"] != mc or report["loader"] != loader
             or report["failures"] or any(r["status"] == "FAIL" for r in report["results"])):
         raise RuntimeError("Wrong or failing gameplay report")
@@ -590,6 +590,13 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
     required = {"integrated-server-connected", "authenticated-desktop-ready", "extension-present",
                 "desktop-ready-after-resource-reload", "inventory-after-resource-reload", "final-state-and-save"}
     frames = {"inventory-after-resource-reload"}
+    if tab_sample:
+        for label in tab_sample:
+            required.update(label + "-" + step for step in (
+                "captured-session", "tabs-folded", "tabs-restored", "tabs-hidden-input",
+                "tabs-geometry", "tabs-rim-hover", "session-closed"))
+            frames.update((label, label + "-tabs-folded", label + "-tabs-restored"))
+        return verify_frames(report, output, staged, required, frames)
     if mc == "1.21.1" and loader == "neoforge":
         linked = {"workbenches": "bench-mason_table", "refined": "rs-grid", "powah": "powah-furnator",
                   "mekanism": "mek-energized_smelter", "create": "fly-cannon"}.get(scenario)
@@ -3097,10 +3104,14 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
     for name in menus:
         required.update(name + "-" + suffix for suffix in (
             "captured-session", "window-size-positive", "api-definition", "session-closed"))
+    verify_frames(report, output, staged, required, menus | frames)
+
+
+def verify_frames(report, output, staged, required, frames):
     passed = {r["name"] for r in report["results"] if r["status"] == "PASS"}
     if required - passed:
         raise RuntimeError(f"Missing gameplay checks {sorted(required - passed)}")
-    for name in menus | frames:
+    for name in frames:
         png = output / "screenshots" / (name + ".png")
         if png.is_symlink() or not png.is_file() or png.stat().st_size < 1000:
             raise RuntimeError("Missing framebuffer capture " + name)
@@ -3226,12 +3237,31 @@ def _run_gradle(command, log):
             return
 
 
+# Two distinct windows per family, drawn once and pinned for repeatable hover regressions.
+# Sophisticated uses its existing capture profile and dedicated hosted-screen probes.
+TAB_SAMPLES = {
+    "tabs-mekanism-1.21.1": ("mek-chemical_oxidizer", "mek-isotopic_centrifuge"),
+    "tabs-pnc-1.21.1": ("pnc-pressure_chamber_interface", "pnc-pressurized_spawner"),
+    "tabs-powah-1.21.1": ("powah-solar_panel", "powah-player_transmitter"),
+    "tabs-industrial-1.21.1": ("industrial-infinity_charger", "industrial-resourceful_furnace"),
+    "tabs-rftools-1.21.1": ("rf-shield_block1", "rf-blazing_generator"),
+    "tabs-refined-1.21.1": ("rs-autocrafter", "rs-grid"),
+    "tabs-oritech-1.21.1": ("ori-powered_furnace_block", "ori-placer_block"),
+    "tabs-neural-1.21.1": ("neural-data_center", "neural-loot_fabricator"),
+    "tabs-actual-1.21.1": ("aa-powered_furnace", "aa-coffee_machine"),
+}
+
+
 def launch(profile):
+    tab_sample = TAB_SAMPLES.get(profile, ())
+    requested = profile
+    if tab_sample:
+        profile = profile.removeprefix("tabs-")
     scenario = scenario_for(profile)
     directory = Path(os.environ["RUNNER_TEMP"]) / scenario
     EVIDENCE.mkdir(parents=True, exist_ok=True)
     run = "ci-" + os.environ["GITHUB_RUN_ID"] + "-" + os.environ["GITHUB_RUN_ATTEMPT"]
-    receipt = {"sha": os.environ["GITHUB_SHA"], "profile": profile, "status": "started"}
+    receipt = {"sha": os.environ["GITHUB_SHA"], "profile": requested, "status": "started"}
     write(EVIDENCE / "run.json", receipt)
     mc, manifest_path, expected = prepare(profile, directory)
     if scenario in ("biblio", "biblionext", "bibliowood"):
@@ -3385,6 +3415,19 @@ def launch(profile):
             f"{label}={block}={rftools.menu(block, label)}" if scenario in ("rftools", "rfstorage") else f"{label}={block}"
             for label, block in stations.items())
     loader = "fabric" if profile in fabric.PROFILES else loader_for(mc)
+    if tab_sample:
+        # Select only the sampled block fixtures, preserving the normal menu and slot metadata.
+        stations = {entry.split("=")[0]: entry for entry in os.environ.get("SIU_QA_STATIONS", "").split(",")}
+        for label in tab_sample:
+            path = label.split("-", 1)[1]
+            if scenario == "powah":
+                stations[label] = f"{label}=powah:{path}_basic"
+            elif scenario == "refined":
+                stations[label] = f"{label}=refinedstorage:{path}"
+            elif scenario == "neural":
+                stations[label] = f"{label}={neural.blocks(mc)[label]}"
+        os.environ["SIU_QA_TAB_SAMPLE"] = ",".join(stations[label] for label in tab_sample)
+        receipt["tabSample"] = tab_sample
     output = ROOT / "build/gameplay-qa/packaged-native" / f"{mc}-{loader}-{run}"
     game, log = directory / "game", directory / "launch.log"
     print(f"Launching {scenario} {mc} with {expected}", flush=True)
@@ -3417,7 +3460,7 @@ def launch(profile):
         if not complete:
             raise RuntimeError("No successful in-world summary")
         report = json.loads((output / "results.json").read_bytes())
-        gameplay_checks(scenario, mc, loader, expected, report, output, game)
+        gameplay_checks(scenario, mc, loader, expected, report, output, game, tab_sample)
         if profile == compasses.SAVED:
             receipt["savedBiomeCosts"] = compasses.verify_saved(game)
         if scenario in ("atm10", "colorwheel"):
@@ -3434,5 +3477,5 @@ def launch(profile):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("profile", choices=PROFILES)
+    parser.add_argument("profile", choices=(*PROFILES, *TAB_SAMPLES))
     launch(parser.parse_args().profile)
