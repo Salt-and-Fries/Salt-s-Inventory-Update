@@ -196,7 +196,7 @@ final class RecipeTransfer {
         if (!maximum) {
             int present = gridMatches ? grid.stream().filter(Slot::hasItem)
                 .mapToInt(slot -> slot.getItem().getCount()).min().orElse(0) : 0;
-            limit = Math.min(limit, present + 1);
+            if (present < limit) limit = present + 1;
         }
         Simulation plan = simulate(player, grid, requirements, sources, true, limit);
         int staged = batches(plan, requirements);
@@ -350,6 +350,9 @@ final class RecipeTransfer {
             return null;
         }
 
+        // A modded input can already exceed the item limit. Reject a top-up before
+        // adding one to the count, which could otherwise turn it into an empty stack.
+        if (!current.isEmpty() && current.getCount() >= current.getMaxStackSize()) return null;
         var available = new ArrayList<>(placement.sourceStacks().values());
         var allocation = ContextualCookingAvailability.allocate(available, stack -> {
             if (!ingredient.test(stack) || (!current.isEmpty() && !RecipeVariant.same(current, stack))) return false;

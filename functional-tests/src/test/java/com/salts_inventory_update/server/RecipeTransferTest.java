@@ -160,6 +160,23 @@ final class RecipeTransferTest {
     }
 
     @Test
+    void fullBulkFurnaceRejectsTopUpButStillAcceptsFuel() {
+        var stored = new ItemStack(Items.OAK_LOG, Integer.MAX_VALUE);
+        var input = new Slot(new SimpleContainer(1), 0, 0, 0) {
+            @Override public ItemStack getItem() { return stored; }
+        };
+        var log = slot(new ItemStack(Items.OAK_LOG, 1));
+        var fuel = slot(ItemStack.EMPTY);
+        assertNull(RecipeTransfer.cook(List.of(log), input, fuel, true, false, stack -> true, stack -> true));
+        var refill = RecipeTransfer.cook(List.of(log), input, fuel, false, true, stack -> true, stack -> true);
+        assertNotNull(refill);
+        assertTrue(refill.commit());
+        assertTrue(log.getItem().isEmpty());
+        assertEquals(1, fuel.getItem().getCount());
+        assertEquals(Integer.MAX_VALUE, input.getItem().getCount());
+    }
+
+    @Test
     void cookingUsesAnotherEligibleIngredientToReserveTheOnlyFuel() {
         Slot log = slot(new ItemStack(Items.OAK_LOG, 1));
         Slot other = slot(new ItemStack(Items.SAND, 1));
