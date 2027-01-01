@@ -37139,6 +37139,18 @@ public final class InWorldGameplayHarness {
         return l;
     }
 
+    private static void checkContrast(java.awt.image.BufferedImage image, double scale, String label,
+                                      int x, int y, int width, int height, double minimum) {
+        double min = 1, max = 0;
+        for (int row = 0; row < height; row++) for (int col = 0; col < width; col++) {
+            double value = luminance(image.getRGB((int) ((x + col + .5) * scale), (int) ((y + row + .5) * scale)));
+            min = Math.min(min, value);
+            max = Math.max(max, value);
+        }
+        double contrast = (max + .05) / (min + .05);
+        record(label, contrast >= minimum ? "PASS" : "FAIL", String.format(Locale.ROOT, "contrast %.2f:1", contrast));
+    }
+
     private static final class OverlayProbe {
         private static Object browser() { return shelfVisible() ? indexShelf() : null; }
         private static com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserSearchOverlay overlay() {
@@ -38743,18 +38755,6 @@ public final class InWorldGameplayHarness {
             }
         }
 
-        private static void iconContrast(java.awt.image.BufferedImage image, double scale, String label,
-                                         int x, int y, int size) {
-            double min = 1, max = 0;
-            for (int row = 0; row < size; row++) for (int col = 0; col < size; col++) {
-                double value = luminance(image.getRGB((int) ((x + col + .5) * scale), (int) ((y + row + .5) * scale)));
-                min = Math.min(min, value);
-                max = Math.max(max, value);
-            }
-            double contrast = (max + .05) / (min + .05);
-            record(label, contrast >= 3 ? "PASS" : "FAIL", String.format(Locale.ROOT, "icon contrast %.2f:1", contrast));
-        }
-
         private static void captureEmptyBrowser(String label) {
             Object pin = shelfTool("RIGHT", "SETTINGS");
             int icon = 16;
@@ -38768,9 +38768,9 @@ public final class InWorldGameplayHarness {
                 try {
                     var image = javax.imageio.ImageIO.read(path.toFile());
                     double scale = (double) image.getWidth() / width;
-                    iconContrast(image, scale, label + "-settings", px, py, icon);
-                    iconContrast(image, scale, label + "-bookmark", tx, ty, 16);
-                    iconContrast(image, scale, label + "-recent", tx + tabStep, ty, 16);
+                    checkContrast(image, scale, label + "-settings", px, py, icon, icon, 3);
+                    checkContrast(image, scale, label + "-bookmark", tx, ty, 16, 16, 3);
+                    checkContrast(image, scale, label + "-recent", tx + tabStep, ty, 16, 16, 3);
                 } catch (java.io.IOException failure) {
                     throw new IllegalStateException("Cannot inspect empty recipe browser", failure);
                 }
@@ -42295,6 +42295,21 @@ public final class InWorldGameplayHarness {
                 () -> machineLayout().regions().stream().anyMatch(r -> r.id().equals("mek-window-1")), () -> {
                     check("mek-infuser-two-panels", mekanismPanel(1).exterior() && mekanismPanel(0).y() == target[0]
                             && owner[0].equals(mekOwner()) && sessions().size() == 1);
+                    // Mekanism intentionally fades the inactive panel. Its title must still
+                    // contrast with the plate after SIU composites the captured image.
+                    var panel = mekanismPanel(0);
+                    int x = owner[0].x() + panel.x() + panel.source().width() / 2 - 24;
+                    int y = owner[0].y() + panel.y() + 5;
+                    int width = mc.getWindow().getGuiScaledWidth();
+                    CAPTURE_CHECKS.put("mek-infuser-transporter", path -> {
+                        try {
+                            var image = javax.imageio.ImageIO.read(path.toFile());
+                            checkContrast(image, image.getWidth() / (double) width, "mek-infuser-inactive-title",
+                                    x, y, 48, 9, 2);
+                        } catch (java.io.IOException failure) {
+                            throw new IllegalStateException("Cannot read Mekanism panel capture", failure);
+                        }
+                    });
                     capture("mek-infuser-transporter");
                 }, 8);
         add("mek-infuser-overlap", () -> {

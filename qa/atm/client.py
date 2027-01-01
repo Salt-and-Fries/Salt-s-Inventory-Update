@@ -647,7 +647,8 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         if mc == "1.21.1":
             frames.update({"mek-infuser-configuration", "mek-infuser-transporter"})
             required.update({"mek-infuser-floating", "mek-infuser-drag-owner", "mek-infuser-two-panels",
-                             "mek-infuser-slot-covered", "mek-infuser-owner-stable", "mek-infuser-sibling-survives"})
+                             "mek-infuser-slot-covered", "mek-infuser-owner-stable", "mek-infuser-sibling-survives",
+                             "mek-infuser-inactive-title"})
         required.update({"mek-upgrade-window", "mek-upgrade-take-balance", "mek-upgrade-return-balance",
                          "mek-upgrade-untracked"})
         frames.update({"mek-separator-dumpLeft", "mek-separator-dumpRight", "mek-sort-toggle", "mek-sort-restore"})
