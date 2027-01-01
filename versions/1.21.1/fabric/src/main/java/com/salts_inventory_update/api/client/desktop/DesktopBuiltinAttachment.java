@@ -15,6 +15,11 @@ import com.salts_inventory_update.api.client.input.MouseButtonEvent;
 public interface DesktopBuiltinAttachment {
     /** Opt out of auto-focus on creative tab clicks. Explicit search shortcuts still focus the input. */
     default boolean manualCreativeSearchFocus() { return false; }
+
+    /** Return false to keep this attachment fixed. The host can tuck a group of
+     * exterior controls anchored to one edge. Mixed layouts can instead use
+     * {@link DesktopWindowExtension} per part in their render and hit callbacks. */
+    default boolean canRetract(DesktopWindowContext<AbstractContainerMenu, Void> context) { return true; }
     /** Right-clicking the creative search field clears the query and focuses the field. */
     default boolean clearCreativeSearchOnRightClick() { return false; }
     /**

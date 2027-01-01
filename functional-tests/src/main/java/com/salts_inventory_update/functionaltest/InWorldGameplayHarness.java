@@ -4127,6 +4127,7 @@ public final class InWorldGameplayHarness {
         }), () -> taskDone() && infiniteItems(), () -> {}, 5);
         add("catalog-open", () -> InventoryDesktopScreen.openOrToggleCreative(mc),
             () -> windowKind("CREATIVE") != null, () -> selectCreativeCategory("minecraft:building_blocks"), 6);
+        addExtensionHover("catalog", () -> windowKind("CREATIVE"));
         add("catalog-two-clicks", () -> {
             // No tick between presses. The second edit must wait for the first cursor reply.
             creativeClick(0, left());
@@ -4336,6 +4337,8 @@ public final class InWorldGameplayHarness {
                     if (label.endsWith("reopened")) capture(label + "-recipe-book");
                 }, 3);
                 // Close while the native player's recipe-book preference is still open.
+                if (VersionInfo.MINECRAFT_VERSION.equals("1.21.1") && attempt == 0)
+                    addExtensionHover(label, () -> activeWindow);
                 add(label + "-close-open-book", InWorldGameplayHarness::closeWindows, () -> nativeScreen() == null, () -> {}, 3);
             }
         }
@@ -44989,8 +44992,101 @@ public final class InWorldGameplayHarness {
         }, () -> true, () -> capture(name), 10);
     }
 
+    private static void setExtensionOption(boolean enabled) {
+        try {
+            var config = SaltsInventoryConfig.get();
+            config.getClass().getField("hideExtendedButtonsAndTabs").setBoolean(config, enabled);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    private static void hoverExtension(double x, double y) {
+        hudPointerAt(x, y);
+        call(screen(), "mouseMoved", x, y);
+    }
+
+    private static void addExtensionHover(String label, java.util.function.Supplier<Object> target) {
+        boolean storage = label.startsWith("sophisticated-"), catalog = label.equals("catalog");
+        boolean[] openedInventory = new boolean[1];
+        int[] bounds = new int[4];
+        Object[] focus = new Object[1];
+        add(label + "-hover-setup", () -> {
+            var owner = target.get();
+            check(label + "-default-extended", !(boolean) field(SaltsInventoryConfig.get(), "hideExtendedButtonsAndTabs")
+                && !(boolean) field(owner, "extensionsRetracted"));
+            openedInventory[0] = windowKind("INVENTORY") == null;
+            call(screen(), "showWindow", enumValue(field(owner, "kind").getClass().getName(), "INVENTORY"));
+            call(screen(), "bringToFront", windowKind("INVENTORY"));
+        }, () -> windowKind("INVENTORY") != null, () -> {
+            var inventory = windowKind("INVENTORY");
+            moveQaWindow(inventory, 12, 20);
+            call(screen(), "bringToFront", target.get());
+        }, 5);
+        add(label + "-folded", () -> {
+            var owner = target.get();
+            int n = 0;
+            for (var name : List.of("x", "y", "width", "height")) bounds[n++] = number(owner, name);
+            focus[0] = call(screen(), "focusedWindow");
+            setExtensionOption(true);
+            hoverExtension(bounds[0] + 25, bounds[1] + 6);
+            var inv = windowKind("INVENTORY");
+            hoverExtension(number(inv, "x") + 14, number(inv, "y") + 6);
+        }, () -> true, () -> {
+            var owner = target.get();
+            check(label + "-hover-retracts", (boolean) field(owner, "extensionsRetracted")
+                && !(boolean) field(windowKind("INVENTORY"), "extensionsRetracted"));
+            if (storage) {
+                int right = bounds[0] + bounds[2];
+                var regions = (List<?>) call(field(owner, "apiSurface"), "regions");
+                var rim = regions.stream().map(DesktopWindowRegion.class::cast)
+                    .filter(r -> r.visual() && r.interactive() && r.x() == bounds[2] && r.width() == 4 && r.height() > 0)
+                    .findFirst().orElseThrow();
+                double y = bounds[1] + rim.y() + rim.height() / 2.0;
+                check(label + "-four-pixel-rim", call(screen(), "windowAt", right + 3.5, y) == owner
+                    && call(screen(), "windowAt", right + 4.5, y) != owner);
+                check(label + "-hidden-slot-inactive", call(owner, "slotAt", screen(), bounds[0] - 12.0, y) == null);
+            } else if (catalog) {
+                check(label + "-hidden-category-inactive", call(screen(), "creativeTabAt", owner,
+                    bounds[0] + 16.0, bounds[1] - 12.0) == null);
+            } else {
+                check(label + "-book-kept-open", call(screen(), "visibleRecipeBook", owner) == null
+                    && (boolean) call(field(owner, "recipeBook"), "isVisible"));
+            }
+            capture(label + "-folded");
+        }, 10);
+        add(label + "-revealed", () -> {
+            var owner = target.get();
+            if (storage) {
+                var regions = (List<?>) call(field(owner, "apiSurface"), "regions");
+                var rim = regions.stream().map(DesktopWindowRegion.class::cast)
+                    .filter(r -> r.visual() && r.x() == bounds[2] && r.width() == 4).findFirst().orElseThrow();
+                hoverExtension(bounds[0] + bounds[2] + 2, bounds[1] + rim.y() + 2);
+            } else hoverExtension(bounds[0] + 25, bounds[1] + 6);
+            check(label + "-hover-restores", !(boolean) field(owner, "extensionsRetracted"));
+            hoverExtension(2, 2);
+        }, () -> true, () -> {
+            var owner = target.get();
+            check(label + "-sticky-over-empty-space", !(boolean) field(owner, "extensionsRetracted")
+                && (boolean) field(windowKind("INVENTORY"), "extensionsRetracted"));
+            check(label + "-hover-preserves-focus", call(screen(), "focusedWindow") == focus[0]);
+            int n = 0;
+            for (var name : List.of("x", "y", "width", "height"))
+                check(label + "-unchanged-" + name, bounds[n++] == number(owner, name));
+            if (!catalog && !storage) check(label + "-book-revealed", call(screen(), "visibleRecipeBook", owner) != null);
+            capture(label + "-revealed");
+        }, 10);
+        add(label + "-hover-reset", () -> {
+            setExtensionOption(false);
+            hoverExtension(2, 2);
+            check(label + "-disable-restores-all", !(boolean) field(windowKind("INVENTORY"), "extensionsRetracted"));
+            if (openedInventory[0]) call(screen(), "toggleWindow", field(windowKind("INVENTORY"), "kind"));
+        }, () -> true, () -> {}, 4);
+    }
+
     private static void addSophisticatedResize(String label) {
         if (!SCENARIO.equals("sophisticated") || !VersionInfo.MINECRAFT_VERSION.equals("1.21.1")) return;
+        addExtensionHover(label, () -> activeWindow);
         boolean barrel = label.equals("sophisticated-barrel");
         if ("neoforge".equals(System.getenv("SIU_FUNCTIONAL_TEST_LOADER"))) {
             addSophisticatedHover(label, false);

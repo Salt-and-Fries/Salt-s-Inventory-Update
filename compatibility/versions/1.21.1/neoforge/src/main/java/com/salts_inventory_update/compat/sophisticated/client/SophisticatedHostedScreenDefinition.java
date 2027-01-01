@@ -29,6 +29,8 @@ import com.salts_inventory_update.api.client.desktop.widget.DesktopWidgets;
 import com.salts_inventory_update.api.client.desktop.DesktopClientApi;
 import com.salts_inventory_update.api.client.desktop.DesktopWindowPresentation;
 import com.salts_inventory_update.api.client.desktop.DesktopWindowRegion;
+import com.salts_inventory_update.api.client.desktop.DesktopWindowBounds;
+import com.salts_inventory_update.api.client.desktop.DesktopWindowExtension;
 import com.salts_inventory_update.api.desktop.DesktopMenuBindings;
 
 import net.minecraft.client.Minecraft;
@@ -248,7 +250,14 @@ public final class SophisticatedHostedScreenDefinition<T extends AbstractContain
             return List.of();
         }
         updateLayout(context);
-        var result = new ArrayList<>(state.externalRegions);
+        boolean folded = folded(context, state);
+        var result = new ArrayList<DesktopWindowRegion>();
+        if (folded) {
+            for (var region : state.externalRegions) result.add(DesktopWindowExtension.placementOnly(region));
+            for (var frame : sideFrames(context, state)) result.add(frame.visibleRegion(context).transientRegion());
+        } else {
+            result.addAll(state.externalRegions);
+        }
         var controls=new ArrayList<Rect2i>();
         var visited=Collections.newSetFromMap(new IdentityHashMap<GuiEventListener,Boolean>());
         var components = state.access.components();
@@ -263,6 +272,7 @@ public final class SophisticatedHostedScreenDefinition<T extends AbstractContain
             }
         }
         for (Rect2i rect : controls) {
+            if (folded && !insideBase(context, rect)) continue;
             var control = DesktopWindowRegion.interactive(rect.getX()-context.windowX(),rect.getY()-context.windowY(),
                 rect.getWidth(),rect.getHeight()).withRole(com.salts_inventory_update.api.client.desktop.DesktopHitRole.CONTROL);
             result.add(components.modal() == null ? control : control.transientRegion());
@@ -383,6 +393,45 @@ public final class SophisticatedHostedScreenDefinition<T extends AbstractContain
             SophisticatedMobileScreen.drawHorse(state.screen, SophisticatedMobileScreen.horsePanel(context), () ->
                 screen.salts_inventory_update$storageBackground(context.rawGraphics().unwrap(), 0, context.mouseX(), context.mouseY()));
         }
+        boolean folded = folded(context, state);
+        for (var frame : sideFrames(context, state)) {
+            var b = frame.bounds();
+            frame.render(context, () -> context.windowNineSlice(SALT_WINDOW_TEXTURE,
+                context.windowX() + b.x(), context.windowY() + b.y(), b.width(), b.height()));
+        }
+        WidgetBase sideTabs = state.access.components().sideTabs();
+        if (sideTabs != null && !folded) {
+            // Flush legacy plate rendering before native tab icons and isolate the main frame.
+            context.rawGraphics().nextStratum();
+            SophisticatedHostedScreenBridge.withSaltTabBackgrounds(() ->
+                sideTabs.render(context.rawGraphics().unwrap(), context.mouseX(), context.mouseY(), 0.0F)
+            );
+            context.rawGraphics().nextStratum();
+        }
+    }
+
+    private static boolean retractable(State state) {
+        return !state.horse && state.tank == null && state.access.components().modal() == null;
+    }
+
+    private static boolean folded(DesktopWindowContext<?, ?> context, State state) {
+        return context.extensionsRetracted() && retractable(state);
+    }
+
+    private static boolean hiddenPoint(DesktopWindowContext<?, ?> context, State state, double x, double y) {
+        return folded(context, state) && (x < context.windowX() || x >= context.windowX() + context.windowWidth()
+            || y < context.windowY() || y >= context.windowY() + context.windowHeight());
+    }
+
+    private static DesktopWindowExtension sideFrame(DesktopWindowContext<?, ?> context,
+            DesktopWindowExtension.Edge edge, Rect2i rect, boolean retractable) {
+        return new DesktopWindowExtension(edge, new DesktopWindowBounds(rect.getX() - context.windowX(),
+            rect.getY() - context.windowY(), rect.getWidth(), rect.getHeight()), retractable);
+    }
+
+    private static List<DesktopWindowExtension> sideFrames(DesktopWindowContext<?, ?> context, State state) {
+        var frames = new ArrayList<DesktopWindowExtension>();
+        boolean retractable = retractable(state);
         Rect2i leftRailFrame = upgradeRailFrame(
             context,
             state.layout == null ? List.of() : state.layout.slots,
@@ -396,37 +445,28 @@ public final class SophisticatedHostedScreenDefinition<T extends AbstractContain
             );
         }
         if (leftRailFrame != null) {
-            context.windowNineSlice(
-                SALT_WINDOW_TEXTURE,
-                leftRailFrame.getX(),
-                leftRailFrame.getY(),
-                leftRailFrame.getWidth(),
-                leftRailFrame.getHeight()
-            );
+            frames.add(sideFrame(context, DesktopWindowExtension.Edge.LEFT, leftRailFrame, retractable));
         }
-        WidgetBase sideTabs = state.access.components().sideTabs();
-        if (sideTabs != null) {
-            for (Rect2i rightTabFrame : rightTabFrames(context, sideTabs)) {
-                context.windowNineSlice(
-                    SALT_WINDOW_TEXTURE,
-                    rightTabFrame.getX(),
-                    rightTabFrame.getY(),
-                    rightTabFrame.getWidth(),
-                    rightTabFrame.getHeight()
-                );
-            }
-            // Flush legacy plate rendering before native tab icons and isolate the main frame.
-            context.rawGraphics().nextStratum();
-            SophisticatedHostedScreenBridge.withSaltTabBackgrounds(() ->
-                sideTabs.render(context.rawGraphics().unwrap(), context.mouseX(), context.mouseY(), 0.0F)
-            );
-            context.rawGraphics().nextStratum();
+        for (var frame : rightTabFrames(context, state.access.components().sideTabs())) {
+            frames.add(sideFrame(context, DesktopWindowExtension.Edge.RIGHT, frame, retractable));
         }
+        return frames;
     }
 
     @Override
     public void render(DesktopRenderContext<T, State> context) {
         updateLayout(context);
+        // Keep native layout, selected upgrade and scroll state intact. Clip every foreground
+        // pass, including item overlays and switches which are separate from the tab artwork.
+        if (folded(context, context.state())) {
+            context.withClip(context.windowX(), context.windowY(), context.windowWidth(), context.windowHeight(),
+                () -> renderContents(context));
+        } else {
+            renderContents(context);
+        }
+    }
+
+    private void renderContents(DesktopRenderContext<T, State> context) {
         State state = context.state();
         Layout layout = state.layout;
         if (layout == null) {
@@ -602,6 +642,7 @@ public final class SophisticatedHostedScreenDefinition<T extends AbstractContain
 
     @Override
     public @Nullable DesktopSlotHit slotAt(DesktopSlotContext<T, State> context, double mouseX, double mouseY) {
+        if (hiddenPoint(context, context.state(), mouseX, mouseY)) return null;
         updateLayout(context);
         Layout layout = context.state().layout;
         if (layout == null) {
@@ -617,6 +658,7 @@ public final class SophisticatedHostedScreenDefinition<T extends AbstractContain
 
     @Override
     public boolean mouseClicked(DesktopInputContext<T, State> context, MouseButtonEvent event, boolean doubleClick) {
+        if (hiddenPoint(context, context.state(), event.x(), event.y())) return false;
         updateLayout(context);
         State state = context.state();
         Layout layout = state.layout;

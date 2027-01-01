@@ -121,6 +121,11 @@ public final class SaltsInventoryConfigScreen extends Screen {
             value -> SaltsInventoryConfig.update(config -> config.autoChangeFocus = value)
         );
         this.addToggle(
+            "hide_extended_buttons_and_tabs",
+            () -> SaltsInventoryConfig.get().hideExtendedButtonsAndTabs,
+            value -> SaltsInventoryConfig.update(config -> config.hideExtendedButtonsAndTabs = value)
+        );
+        this.addToggle(
             "mouse_held_item_use",
             () -> SaltsInventoryConfig.get().mouseHeldItemUse,
             value -> SaltsInventoryConfig.update(config -> config.mouseHeldItemUse = value)

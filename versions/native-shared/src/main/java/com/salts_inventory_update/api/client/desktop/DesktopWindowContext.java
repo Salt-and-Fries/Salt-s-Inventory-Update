@@ -27,6 +27,10 @@ public interface DesktopWindowContext<T, S> {
     /** Eligible, visible contents. Hidden and disposed windows return false. */
     boolean visible();
 
+    /** The desktop requests that retractable extensions show only their outer rim.
+     * Keep fixed elements and the original placement footprint unchanged. */
+    default boolean extensionsRetracted() { return false; }
+
     /** True for a shared, server-owned inventory companion. */
     boolean companion();
 

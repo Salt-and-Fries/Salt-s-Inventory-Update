@@ -120,6 +120,7 @@ public final class SaltsInventoryConfig {
         public boolean openInventoryWhenContainersAreOpened = false;
         public boolean autoChangeFocus = true;
         public boolean mouseHeldItemUse = false;
+        public boolean hideExtendedButtonsAndTabs = false;
         public boolean persistentWindows = false;
 
         public boolean hasSeenInstructionsWindow = false;
@@ -171,6 +172,7 @@ public final class SaltsInventoryConfig {
             this.openInventoryWhenContainersAreOpened = defaults.openInventoryWhenContainersAreOpened;
             this.autoChangeFocus = defaults.autoChangeFocus;
             this.mouseHeldItemUse = defaults.mouseHeldItemUse;
+            this.hideExtendedButtonsAndTabs = defaults.hideExtendedButtonsAndTabs;
             this.persistentWindows = defaults.persistentWindows;
 
             this.hasSeenInstructionsWindow = defaults.hasSeenInstructionsWindow;
