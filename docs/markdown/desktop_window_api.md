@@ -315,6 +315,8 @@ Reuse your content/widgets, adapting position, focus, rendering and input owners
 
 **Hide extended buttons and tabs when off the window** is an experimental client setting, off by default. A window owns the hover until the pointer reaches a different window. The exposed four GUI pixels count as part of the window. Empty desktop space and recipe shelves do not take ownership. This is independent of transfer focus, keyboard focus and window order.
 
+Treat connected views such as the vanilla recipe book as separate from folding buttons and tabs. An open book stays visible and accepts input even when the pointer moves to another window. Its button retains control of opening and closing it.
+
 For a `DesktopBuiltinAttachment` containing one exterior group on one side, return the original local rectangles from `regions`. Core folds that group automatically. Override `canRetract(context)` to return `false` for a fixed group. Replacement pages and mixed layouts need explicit per-part handling.
 
 For a custom presentation, declare each part in **window-local** coordinates. Keep its full rectangle for placement and use the same extension for drawing and hit geometry. The last argument controls whether this particular part may fold. For example, a right tab can fold while a left gauge stays visible.
@@ -341,7 +343,9 @@ for (var part : List.of(tab, gauge)) {
 }
 ```
 
-In `renderBehindFrame`, call `tab.render(context, () -> drawTabAtOriginalCoordinates(context))`. The callback uses the same absolute coordinates in both states. The helper translates and clips the artwork. Apply the same rule to the gauge. Keep an open panel's selection, layout and scroll position intact. When `part.retracted(context)` is true, exclude its live slots, editors, tooltips and controller targets from their separate callbacks. Only the rim should receive hover. A modal or essential control can stay extended by setting its per-part flag to `false`.
+In `renderBehindFrame`, call `tab.render(context, () -> drawTabAtOriginalCoordinates(context))`. The callback uses the same absolute coordinates in both states. The helper translates and clips the artwork, leaving a small overlap under the frame so the tab shows through rounded corners. Draw folded parts before the frame, including selected tabs. Only the four exterior pixels count toward the hover area.
+
+Keep an open panel's selection, layout and scroll position intact. When `part.retracted(context)` is true, exclude its live slots, editors, tooltips and controller targets from their separate callbacks. A modal or essential control can stay extended by setting its per-part flag to `false`.
 
 ## Geometry and viewport fallback
 

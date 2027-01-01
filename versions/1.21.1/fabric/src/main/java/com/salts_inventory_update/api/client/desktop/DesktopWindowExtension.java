@@ -10,6 +10,8 @@ import java.util.Objects;
  */
 public record DesktopWindowExtension(Edge edge, DesktopWindowBounds bounds, boolean canRetract) {
     public static final int PEEK = 4;
+    // The Salt frame uses a five-pixel nine-slice border with transparent corners.
+    private static final int FRAME_OVERLAP = 5;
     public enum Edge { LEFT, RIGHT, TOP, BOTTOM }
 
     public DesktopWindowExtension {
@@ -43,7 +45,10 @@ public record DesktopWindowExtension(Edge edge, DesktopWindowBounds bounds, bool
         };
     }
 
-    /** Draw once using the original absolute coordinates, with no change to the native widget. */
+    /**
+     * Draw behind the owning frame at the original absolute widget coordinates.
+     * Only the outer rim owns hover. The frame's alpha masks the inner overlap.
+     */
     public void render(DesktopRenderContext<?, ?> context, Runnable draw) {
         if (!retracted(context)) {
             draw.run();
@@ -61,7 +66,11 @@ public record DesktopWindowExtension(Edge edge, DesktopWindowBounds bounds, bool
             case BOTTOM -> rim.y() + rim.height() - bounds.y() - bounds.height();
             default -> 0;
         };
-        context.withClip(context.windowX() + rim.x(), context.windowY() + rim.y(), rim.width(), rim.height(),
+        int overlapX = edge == Edge.LEFT || edge == Edge.RIGHT ? Math.min(FRAME_OVERLAP, context.windowWidth()) : 0;
+        int overlapY = edge == Edge.TOP || edge == Edge.BOTTOM ? Math.min(FRAME_OVERLAP, context.windowHeight()) : 0;
+        context.withClip(context.windowX() + rim.x() - (edge == Edge.RIGHT ? overlapX : 0),
+            context.windowY() + rim.y() - (edge == Edge.BOTTOM ? overlapY : 0),
+            rim.width() + overlapX, rim.height() + overlapY,
             () -> context.withTransform(dx, dy, 1, draw));
     }
 }

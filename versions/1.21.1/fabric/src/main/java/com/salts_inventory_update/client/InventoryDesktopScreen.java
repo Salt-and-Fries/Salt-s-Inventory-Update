@@ -9837,7 +9837,6 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
         for (var window : this.windows) {
             boolean tuck = enabled && !window.apiInstanceId.equals(this.extendedWindowId);
             if (window.extensionsRetracted == tuck) continue;
-            if (tuck) this.blurRecipeBookSearch(window);
             window.extensionsRetracted = tuck;
             if (!window.persistentHidden && !window.companionHidden && window.apiDefinition instanceof DesktopWindowPresentation) {
                 try {
@@ -9988,6 +9987,11 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
 
 
         try {
+            var foreground = this.builtinAttachments(window);
+            if (window.extensionsRetracted) {
+                if (!foreground.isEmpty()) foreground = this.renderFoldedAttachments(graphics, window, foreground);
+                if (window.kind == WindowKind.CHARACTER) this.renderCharacterEffects(graphics, window);
+            }
             if (selectedCreativeTab != null) {
                 this.renderCreativeTabs(graphics, window, visibleTabs, selectedCreativeTab, false);
             }
@@ -10038,25 +10042,40 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
             if (saltDecoration && window.apiDecoration == null) {
                 this.renderResizeGrip(graphics, window, mouseX, mouseY);
             }
-            if (selectedCreativeTab != null) {
+            if (selectedCreativeTab != null && !window.extensionsRetracted) {
                 this.renderCreativeTabs(graphics, window, visibleTabs, selectedCreativeTab, true);
             }
-            var foreground = this.builtinAttachments(window);
             if (!foreground.isEmpty()) {
                 boolean pointerOwner = this.windowAt(mouseX, mouseY) == window && !this.attachedRecipeBookContains(window, mouseX, mouseY);
                 var context = new ApiContext<AbstractContainerMenu, Void>(window, graphics,
                     pointerOwner ? mouseX : Integer.MIN_VALUE, pointerOwner ? mouseY : Integer.MIN_VALUE);
                 for (var attachment : foreground) {
                     context.foregroundPending = true;
-                    var tucked = tuckedAttachment(attachment, context);
-                    if (tucked == null) attachment.render(context);
-                    else tucked.render(context, () -> attachment.render(context));
+                    attachment.render(context);
                 }
             }
         } finally {
             currentGuiTint = previousGuiTint;
 
         }
+    }
+
+    /** Paint folded parts before the frame. Fixed and mixed-layout attachments keep their usual layer. */
+    private List<DesktopBuiltinAttachment> renderFoldedAttachments(GuiGraphicsExtractor graphics,
+            InventoryWindow window, List<DesktopBuiltinAttachment> attachments) {
+        var context = new ApiContext<AbstractContainerMenu, Void>(window, graphics, Integer.MIN_VALUE, Integer.MIN_VALUE);
+        var foreground = new ArrayList<DesktopBuiltinAttachment>(attachments.size());
+        for (var attachment : attachments) {
+            var folded = tuckedAttachment(attachment, context);
+            if (folded == null) {
+                foreground.add(attachment);
+            } else {
+                context.foregroundPending = true;
+                folded.render(context, () -> attachment.render(context));
+            }
+        }
+        if (foreground.size() != attachments.size()) graphics.nextStratum();
+        return foreground;
     }
 
     @SuppressWarnings({"rawtypes", "unchecked"})
@@ -10121,13 +10140,6 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
         return new DesktopWindowExtension(edge, new DesktopWindowBounds(x - w.x, y - w.y, width, height), true);
     }
 
-    private static DesktopWindowExtension bookExtension(InventoryWindow w) {
-        Edge edge = w.recipeBookY + RECIPE_BOOK_HEIGHT <= w.y ? Edge.TOP
-            : w.recipeBookY >= w.y + w.height ? Edge.BOTTOM
-            : w.recipeBookX < w.x ? Edge.LEFT : Edge.RIGHT;
-        return exterior(w, edge, w.recipeBookX, w.recipeBookY, RECIPE_BOOK_WIDTH, RECIPE_BOOK_HEIGHT);
-    }
-
     private boolean vanillaExtensionContains(InventoryWindow w, double x, double y) {
         if (!this.retractExtensions) return false;
         if (w.effectRegion != null && w.effectRegion.contains(w.x, w.y, x, y)) return true;
@@ -10141,28 +10153,21 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
                         CREATIVE_TAB_WIDTH, DesktopWindowExtension.PEEK)) return true;
             }
         }
-        if (w.recipeBook == null || !w.recipeBook.isVisible()) return false;
-        this.updateRecipeBookPosition(w, w.recipeBook);
-        return bookExtension(w).visibleRegion(this.apiContext(w, null, (int) x, (int) y)).contains(w.x, w.y, x, y);
+        return false;
     }
 
     private void renderAttachedRecipeBook(GuiGraphicsExtractor graphics, InventoryWindow window, int mouseX, int mouseY, float tickProgress) {
-        RecipeBookComponent recipeBook = window.recipeBook;
-        if (recipeBook == null || !recipeBook.isVisible() || window.persistentHidden || window.companionHidden) {
+        RecipeBookComponent recipeBook = this.visibleRecipeBook(window);
+        if (recipeBook == null) {
             return;
         }
 
         this.updateRecipeBookPosition(window, recipeBook);
-        if (window.extensionsRetracted) {
-            bookExtension(window).render(this.apiContext(window, graphics, Integer.MIN_VALUE, Integer.MIN_VALUE),
-                () -> recipeBook.render(graphics.unwrap(), Integer.MIN_VALUE, Integer.MIN_VALUE, tickProgress));
-            return;
-        }
         recipeBook.render(graphics.unwrap(), mouseX, mouseY, tickProgress);
     }
 
     private @Nullable RecipeBookComponent visibleRecipeBook(InventoryWindow window) {
-        if (window.extensionsRetracted || window.persistentHidden || window.companionHidden || window.recipeBook == null || !window.recipeBook.isVisible()) {
+        if (window.persistentHidden || window.companionHidden || window.recipeBook == null || !window.recipeBook.isVisible()) {
             return null;
         }
 
@@ -10729,7 +10734,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
     private boolean toggleRecipeBook(InventoryWindow window) {
         // Lazy initialization can restore the player's saved open state. Toggle the
         // state displayed before initialization, so the first click always works.
-        boolean shouldOpen = window.recipeBook == null || !window.recipeBook.isVisible();
+        boolean shouldOpen = this.visibleRecipeBook(window) == null;
         RecipeBookComponent recipeBook = this.recipeBook(window);
         if (recipeBook == null) {
             return false;
@@ -12188,7 +12193,8 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
         for (var placement : visibleTabs) {
             CreativeModeTab tab = placement.tab();
             boolean selected = tab == selectedTab;
-            if (selected != selectedOnly) {
+            // The selected tab overlaps the title bar only when extended.
+            if (!window.extensionsRetracted && selected != selectedOnly) {
                 continue;
             }
 
@@ -18310,7 +18316,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
         for (var attachment : this.builtinAttachments(window)) if (attachment.replacesContent(builtinContext)) {
             attachment.renderContent(builtinContext);
             this.renderRecipeBookButton(graphics, window, mouseX, mouseY);
-            this.renderCharacterEffects(graphics, window);
+            if (!window.extensionsRetracted) this.renderCharacterEffects(graphics, window);
             return;
         }
         AbstractContainerMenu menu = this.playerMenu();
@@ -18351,7 +18357,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
         }
 
         this.renderCharacterCraftingSlots(graphics, window, mouseX, mouseY);
-        this.renderCharacterEffects(graphics, window);
+        if (!window.extensionsRetracted) this.renderCharacterEffects(graphics, window);
     }
 
     private void renderCharacterEffects(GuiGraphicsExtractor graphics, InventoryWindow window) {

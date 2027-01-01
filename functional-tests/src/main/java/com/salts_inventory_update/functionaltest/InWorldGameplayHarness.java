@@ -45027,6 +45027,35 @@ public final class InWorldGameplayHarness {
         }
     }
 
+    private static void checkFoldedCorners(String label, int[] bounds, boolean catalog) {
+        int width = mc.getWindow().getGuiScaledWidth();
+        CAPTURE_CHECKS.put(label + "-folded", path -> {
+            try {
+                var image = javax.imageio.ImageIO.read(path.toFile());
+                double scale = image.getWidth() / (double) width;
+                java.util.function.IntBinaryOperator rgb = (x, y) -> image.getRGB(
+                    (int) ((bounds[0] + x + 0.5) * scale), (int) ((bounds[1] + y + 0.5) * scale)) & 0xFFFFFF;
+                int w = bounds[2], h = bounds[3];
+                if (catalog) {
+                    // The selected sprite fills the transparent corner but must stay behind the frame outline.
+                    check(label + "-top-left-join", rgb.applyAsInt(0, 0) == 0 && rgb.applyAsInt(1, 0) == 0xFFFFFF
+                        && rgb.applyAsInt(1, 1) == 0);
+                    check(label + "-bottom-left-join", rgb.applyAsInt(0, h - 1) == 0
+                        && rgb.applyAsInt(1, h - 1) == 0xFFFFFF);
+                    check(label + "-painted-top-rim", rgb.applyAsInt(39, -4) == 0);
+                    check(label + "-painted-bottom-rim", rgb.applyAsInt(39, h + 3) == 0);
+                } else {
+                    // The bottom Settings tab continues under the rounded bottom-right cutout.
+                    int corner = rgb.applyAsInt(w - 1, h - 1);
+                    check(label + "-bottom-right-join", (corner >> 16) == (corner & 255)
+                        && (corner >> 8 & 255) == (corner & 255) && rgb.applyAsInt(w - 2, h - 1) == 0);
+                }
+            } catch (java.io.IOException failure) {
+                throw new IllegalStateException("Cannot read folded tab capture", failure);
+            }
+        });
+    }
+
     private static void addExtensionHover(String label, java.util.function.Supplier<Object> target) {
         boolean storage = label.startsWith("sophisticated-"), catalog = label.equals("catalog");
         boolean settings = label.endsWith("-pinned-settings");
@@ -45077,24 +45106,14 @@ public final class InWorldGameplayHarness {
             } else if (catalog) {
                 check(label + "-hidden-category-inactive", call(screen(), "creativeTabAt", owner,
                     bounds[0] + 16.0, bounds[1] - 12.0) == null);
-                int width = mc.getWindow().getGuiScaledWidth();
-                CAPTURE_CHECKS.put(label + "-folded", path -> {
-                    try {
-                        var image = javax.imageio.ImageIO.read(path.toFile());
-                        double scale = image.getWidth() / (double) width;
-                        // Outer black borders of unselected vanilla tabs, four GUI pixels from the frame.
-                        int x = (int) ((bounds[0] + 39.5) * scale);
-                        check(label + "-painted-top-rim", (image.getRGB(x, (int) ((bounds[1] - 3.5) * scale)) & 0xFFFFFF) == 0);
-                        check(label + "-painted-bottom-rim", (image.getRGB(x,
-                            (int) ((bounds[1] + bounds[3] + 3.5) * scale)) & 0xFFFFFF) == 0);
-                    } catch (java.io.IOException failure) {
-                        throw new IllegalStateException("Cannot read folded tab capture", failure);
-                    }
-                });
             } else {
-                check(label + "-book-kept-open", call(screen(), "visibleRecipeBook", owner) == null
-                    && (boolean) call(field(owner, "recipeBook"), "isVisible"));
+                var book = field(owner, "recipeBook");
+                check(label + "-book-kept-open", call(screen(), "visibleRecipeBook", owner) == book
+                    && (boolean) call(book, "isVisible"));
+                check(label + "-book-interactive-off-window", (boolean) call(screen(), "recipeBookOwnsPoint", owner,
+                    number(owner, "recipeBookX") + 60.0, number(owner, "recipeBookY") + 40.0));
             }
+            if (catalog || settings) checkFoldedCorners(label, bounds, catalog);
             capture(label + "-folded");
         }, 10);
         add(label + "-revealed", () -> {
@@ -45104,6 +45123,8 @@ public final class InWorldGameplayHarness {
                 var rim = regions.stream().map(DesktopWindowRegion.class::cast)
                     .filter(r -> r.visual() && r.x() == bounds[2] && r.width() == 4).findFirst().orElseThrow();
                 hoverExtension(bounds[0] + bounds[2] + 2, bounds[1] + rim.y() + 2);
+            } else if (!catalog) {
+                hoverExtension(number(owner, "recipeBookX") + 60, number(owner, "recipeBookY") + 40);
             } else hoverExtension(bounds[0] + 25, bounds[1] + 6);
             check(label + "-hover-restores", !(boolean) field(owner, "extensionsRetracted"));
             hoverExtension(2, 2);
@@ -45120,6 +45141,15 @@ public final class InWorldGameplayHarness {
             capture(label + "-revealed");
         }, 10);
         add(label + "-hover-reset", () -> {
+            if (!storage && !catalog) {
+                var owner = target.get();
+                var button = call(screen(), "recipeBookButtonRect", owner);
+                double x = (int) call(button, "x") + 6, y = (int) call(button, "y") + 6;
+                clickAt(x, y);
+                check(label + "-explicit-book-close", call(screen(), "visibleRecipeBook", owner) == null);
+                clickAt(x, y);
+                check(label + "-explicit-book-open", call(screen(), "visibleRecipeBook", owner) != null);
+            }
             setExtensionOption(false);
             hoverExtension(2, 2);
             check(label + "-disable-restores-all", !(boolean) field(windowKind("INVENTORY"), "extensionsRetracted"));
