@@ -45029,6 +45029,7 @@ public final class InWorldGameplayHarness {
 
     private static void addExtensionHover(String label, java.util.function.Supplier<Object> target) {
         boolean storage = label.startsWith("sophisticated-"), catalog = label.equals("catalog");
+        boolean settings = label.endsWith("-pinned-settings");
         boolean[] openedInventory = new boolean[1];
         int[] bounds = new int[4];
         Object[] focus = new Object[1];
@@ -45043,12 +45044,16 @@ public final class InWorldGameplayHarness {
             var inventory = windowKind("INVENTORY");
             moveQaWindow(inventory, 12, 20);
             call(screen(), "bringToFront", target.get());
+            // Opening and dragging the inventory gives it the keyboard. Select Settings
+            // before starting the hover-only gesture so Escape has a native owner.
+            if (settings) clickAt(number(target.get(), "x") + 25, number(target.get(), "y") + 6);
         }, 5);
         add(label + "-folded", () -> {
             var owner = target.get();
             int n = 0;
             for (var name : List.of("x", "y", "width", "height")) bounds[n++] = number(owner, name);
             focus[0] = call(screen(), "focusedWindow");
+            if (settings) check(label + "-keyboard-before-hover", field(screen(), "apiKeyboardFocusWindow") == owner);
             setExtensionOption(true);
             hoverExtension(bounds[0] + 25, bounds[1] + 6);
             var inv = windowKind("INVENTORY");
@@ -45058,6 +45063,7 @@ public final class InWorldGameplayHarness {
             check(label + "-hover-retracts", (boolean) field(owner, "extensionsRetracted")
                 && !(boolean) field(windowKind("INVENTORY"), "extensionsRetracted"));
             if (catalog) checkExtensionPolicy(owner);
+            if (settings) check(label + "-keyboard-while-folded", field(screen(), "apiKeyboardFocusWindow") == owner);
             if (storage) {
                 int right = bounds[0] + bounds[2];
                 var regions = (List<?>) call(field(owner, "apiSurface"), "regions");
@@ -45106,6 +45112,7 @@ public final class InWorldGameplayHarness {
             check(label + "-sticky-over-empty-space", !(boolean) field(owner, "extensionsRetracted")
                 && (boolean) field(windowKind("INVENTORY"), "extensionsRetracted"));
             check(label + "-hover-preserves-focus", call(screen(), "focusedWindow") == focus[0]);
+            if (settings) check(label + "-keyboard-after-hover", field(screen(), "apiKeyboardFocusWindow") == owner);
             int n = 0;
             for (var name : List.of("x", "y", "width", "height"))
                 check(label + "-unchanged-" + name, bounds[n++] == number(owner, name));
