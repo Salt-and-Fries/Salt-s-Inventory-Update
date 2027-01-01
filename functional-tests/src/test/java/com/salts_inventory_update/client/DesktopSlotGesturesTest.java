@@ -2,6 +2,9 @@ package com.salts_inventory_update.client;
 
 import com.salts_inventory_update.functionaltest.HeadlessFixtures;
 import com.salts_inventory_update.api.desktop.DesktopMenuBindings;
+import com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserEntry;
+import com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserRecipe;
+import com.salts_inventory_update.api.client.recipebrowser.RecipeIngredientOptions;
 import java.lang.reflect.Constructor;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
@@ -67,6 +70,33 @@ final class DesktopSlotGesturesTest {
             assertNotNull(invoke(screen, "dragSlotPreview", menu.getSlot(2)));
             assertNull(invoke(screen, "dragSlotPreview", menu.getSlot(3)), "A removed target must lose its preview");
         }
+    }
+
+    @Test
+    void ingredientOptionsProtectOnlyTheCoveredSlotsUntilModifierRelease() throws Exception {
+        org.junit.jupiter.api.Assumptions.assumeTrue(MOUSE_1211);
+        var screen = screen(0);
+        var menu = new TestMenu(2);
+        var hits = window(screen, menu, 5, 10);
+        double x = (int) invoke(hits.get(0), "x") + 2;
+        double y = (int) invoke(hits.get(0), "y") + 2;
+        var grid = new RecipeIngredientOptions<Object>() {
+            boolean held = true;
+            public boolean held() { return held; }
+            public boolean contains(double px, double py) { return Math.abs(x - px) < 8 && Math.abs(y - py) < 8; }
+            public RecipeBrowserEntry ingredient(double px, double py) { return null; }
+            public void draw(Object graphics, int px, int py) {}
+            public void scroll(double delta) {}
+            public boolean startDrag(double px, double py) { return false; }
+            public void drag(double py) {}
+            public void stopDrag() {}
+        };
+        var recipe = new RecipeBrowserRecipe("id", "type", null, 116, 54, "table", "layout");
+        invoke(get(screen, "recipePin"), "open", new JeiRecipeLayoutPlacement(recipe, 200, 50, 0), grid);
+        assertNull(invoke(screen, "slotAt", x, y));
+        assertSame(menu.getSlot(1), invoke(invoke(screen, "slotAt", x + InventoryDesktopScreen.SLOT_SIZE, y), "slot"));
+        grid.held = false;
+        assertSame(menu.getSlot(0), invoke(invoke(screen, "slotAt", x, y), "slot"));
     }
 
     @Test

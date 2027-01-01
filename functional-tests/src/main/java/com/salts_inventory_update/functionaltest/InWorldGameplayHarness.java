@@ -43260,7 +43260,13 @@ public final class InWorldGameplayHarness {
                     });
                     capture("mek-infuser-transporter");
                 }, 8);
+        var more = new double[2];
         add("mek-infuser-overlap", () -> {
+            var rect = ((List<?>)call(call(screen(), "titleBarLayout", activeWindow), "controls")).stream()
+                    .filter(control -> "ELLIPSIS".equals(call(control, "control").toString())).findFirst().orElseThrow();
+            more[0] = number(rect, "x") + 4.0;
+            more[1] = number(rect, "y") + 4.0;
+            check("mek-infuser-more-visible", call(screen(), "windowControlAt", more[0], more[1]) != null);
             var r = mekanismPanel(1);
             int x = owner[0].x() + r.x() + r.source().width() / 2;
             int y = owner[0].y() + r.y() + 10;
@@ -43272,12 +43278,17 @@ public final class InWorldGameplayHarness {
         }, () -> machineLayout().exteriorSourceAt(input[0][0] - owner[0].x(), input[0][1] - owner[0].y())
                 .filter(p -> p.regionId().equals("mek-window-1")).isPresent(), () -> {
             check("mek-infuser-slot-covered", call(screen(), "slotAt", input[0][0], input[0][1]) == null);
+            check("mek-infuser-header-covered", machineLayout().exteriorSourceAt(more[0] - owner[0].x(), more[1] - owner[0].y())
+                    .filter(p -> p.regionId().equals("mek-window-1")).isPresent()
+                    && call(screen(), "windowControlAt", more[0], more[1]) == null);
             check("mek-infuser-owner-stable", owner[0].equals(mekOwner()));
         }, 6);
         add("mek-infuser-dismiss", () -> closeMekanismPanel(1),
                 () -> machineLayout().regions().stream().noneMatch(r -> r.id().equals("mek-window-1")),
-                () -> check("mek-infuser-sibling-survives", mekanismPanel(0).y() == target[0]
-                        && owner[0].equals(mekOwner())), 6);
+                () -> {
+                    check("mek-infuser-sibling-survives", mekanismPanel(0).y() == target[0] && owner[0].equals(mekOwner()));
+                    check("mek-infuser-more-restored", call(screen(), "windowControlAt", more[0], more[1]) != null);
+                }, 6);
         // Leave the first panel open for the fixture's normal owner-close and session checks.
     }
 

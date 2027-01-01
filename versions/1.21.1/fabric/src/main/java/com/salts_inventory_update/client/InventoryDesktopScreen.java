@@ -1716,20 +1716,15 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
     }
 
     private boolean contextualOutputFits(InventoryWindow destination, ItemStack output) {
-        List<Slot> slots;
-        if (destination.kind == WindowKind.INVENTORY) slots = this.minecraft.player.inventoryMenu.slots.stream().filter(slot ->
-            slot.container == com.salts_inventory_update.internal.desktop.PhysicalPlayerInventory.get(this.minecraft.player) && slot.getContainerSlot() >= 0 && slot.getContainerSlot() < 36
-                || InventoryExpansion.isExtraSlot(slot)).toList();
-        else slots = destination.session == null ? List.of() : destination.session.containerSlots();
-        long capacity = 0;
-        for (Slot slot : slots) {
-            if (!slot.isActive() || slot.isFake() || !slot.mayPlace(output) || DesktopItemSourceLocks.isSlotLocked(this.minecraft.player, slot)) continue;
-            ItemStack present = slot.getItem();
-            if (!present.isEmpty() && !ItemStack.isSameItemSameComponents(present, output)) continue;
-            capacity += Math.max(0, Math.min(output.getMaxStackSize(), slot.getMaxStackSize(output)) - present.getCount());
-            if (capacity >= output.getCount()) return true;
+        var player = this.minecraft.player;
+        if (destination.kind == WindowKind.INVENTORY) {
+            var inventory = com.salts_inventory_update.internal.desktop.PhysicalPlayerInventory.get(player);
+            return DesktopOutputSlots.fits(player, player.inventoryMenu, output, player.inventoryMenu.slots,
+                slot -> slot.isActive() && (slot.container == inventory && slot.getContainerSlot() >= 0
+                    && slot.getContainerSlot() < 36 || InventoryExpansion.isExtraSlot(slot)));
         }
-        return false;
+        return destination.session != null && DesktopOutputSlots.fits(player, destination.session.menu(), output,
+            destination.session.containerSlots(), Slot::isActive);
     }
 
     private static com.salts_inventory_update.api.client.desktop.DesktopContextualMenu.Ingredient contextualIngredient(
@@ -2173,7 +2168,8 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
             || window.persistentHidden || window.apiDisposed) return null;
         for (var control : window.apiSurfaceControls) {
             var bounds = control.bounds();
-            if (contains(mouseX, mouseY, window.x + bounds.x(), window.y + bounds.y(), bounds.width(), bounds.height())) return control;
+            if (contains(mouseX, mouseY, window.x + bounds.x(), window.y + bounds.y(), bounds.width(), bounds.height()))
+                return window.popupOwnsPoint(mouseX, mouseY) ? null : control;
         }
         return null;
     }
@@ -21122,9 +21118,15 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
                 || InventoryDesktopScreen.contains(mouseX, mouseY, tabsX, InventoryDesktopScreen.creativeBottomTabsY(this), tabsWidth, CREATIVE_TAB_HEIGHT);
         }
 
+        // Floating panels are painted above the header. They also own its covered tooltip and control targets.
+        private boolean popupOwnsPoint(double mouseX, double mouseY) {
+            return this.apiSurface.hitRole(this.x, this.y, this.width, this.height, mouseX, mouseY) == DesktopHitRole.POPUP;
+        }
+
         private boolean isTopBar(double mouseX, double mouseY) {
             return this.apiSurface.mode() == DesktopSurfaceMode.SALT
-                && InventoryDesktopScreen.contains(mouseX, mouseY, this.x, this.y, this.width, this.apiChrome.titleBarHeight());
+                && InventoryDesktopScreen.contains(mouseX, mouseY, this.x, this.y, this.width, this.apiChrome.titleBarHeight())
+                && !this.popupOwnsPoint(mouseX, mouseY);
         }
 
         private boolean resizeGripAt(double mouseX, double mouseY) {
