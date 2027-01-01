@@ -38347,6 +38347,14 @@ public final class InWorldGameplayHarness {
                         InWorldGameplayHarness::taskDone,
                         () -> check(name + "-server", Boolean.TRUE.equals(task.join()) && carried() == 0), 5);
             }
+            // The next linked-storage fixture replaces this block. Leave no dropped test items.
+            if (label.equals("shift-furnace")) add(label + "-clear", () -> server(() -> {
+                var menu = serverMenu();
+                for (int slot = 0; slot < 3; slot++) menu.getSlot(slot).set(ItemStack.EMPTY);
+                menu.broadcastChanges();
+                return null;
+            }), () -> taskDone() && !activeSession.menu().getSlot(1).hasItem()
+                    && !activeSession.menu().getSlot(2).hasItem(), () -> {}, 5);
         }
     }
 

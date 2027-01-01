@@ -12,6 +12,11 @@ import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.*;
 import net.minecraft.world.item.*;
+import net.minecraft.world.item.crafting.CookingBookCategory;
+import net.minecraft.world.item.crafting.Ingredient;
+import net.minecraft.world.item.crafting.RecipeHolder;
+import net.minecraft.world.item.crafting.RecipeManager;
+import net.minecraft.world.item.crafting.SmeltingRecipe;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.tags.TagKey;
@@ -167,6 +172,25 @@ class SortWindowsTest {
         assertFalse(DesktopSortSlots.isStorage(HeadlessFixtures.uninitialized(FurnaceMenu.class)));
         assertTrue(DesktopSortSlots.isSource(HeadlessFixtures.uninitialized(BrewingStandMenu.class)));
         assertFalse(DesktopSortSlots.isSource(HeadlessFixtures.uninitialized(CraftingMenu.class)));
+    }
+    @Test void shiftMovingDualUseFuelPrefersTheMatchingCookingInputEvenWhenBlocked() throws Exception {
+        var recipes = new RecipeManager(net.minecraft.core.HolderLookup.Provider.create(java.util.stream.Stream.empty()));
+        var charcoal = new SmeltingRecipe("", CookingBookCategory.MISC, Ingredient.of(Items.BIRCH_LOG),
+            new ItemStack(Items.CHARCOAL), 0.15f, 200);
+        recipes.replaceRecipes(List.of(new RecipeHolder<>(ResourceLocation.withDefaultNamespace("charcoal"), charcoal)));
+        var level = HeadlessFixtures.uninitialized(net.minecraft.server.level.ServerLevel.class);
+        var logs = new ItemStack(Items.BIRCH_LOG, 3);
+        var furnace = new FurnaceMenu(1, player.getInventory());
+        var smoker = new SmokerMenu(2, player.getInventory());
+        var blast = new BlastFurnaceMenu(3, player.getInventory());
+        assertSame(furnace.getSlot(0), DesktopContainerSessions.furnaceFuelTarget(furnace, logs, recipes, level));
+        furnace.getSlot(0).set(new ItemStack(Items.BIRCH_LOG, 64));
+        assertSame(furnace.getSlot(0), DesktopContainerSessions.furnaceFuelTarget(furnace, logs, recipes, level));
+        assertSame(furnace.getSlot(1), DesktopContainerSessions.furnaceFuelTarget(furnace, new ItemStack(Items.COAL), recipes, level));
+        assertSame(smoker.getSlot(1), DesktopContainerSessions.furnaceFuelTarget(smoker, logs, recipes, level));
+        assertSame(blast.getSlot(1), DesktopContainerSessions.furnaceFuelTarget(blast, logs, recipes, level));
+        recipes.replaceRecipes(List.of());
+        assertSame(furnace.getSlot(1), DesktopContainerSessions.furnaceFuelTarget(furnace, logs, recipes, level));
     }
     @Test void processorSlotsExcludeInputsAndFuel() throws Exception {
         Field slots = AbstractContainerMenu.class.getDeclaredField("slots"); slots.setAccessible(true);

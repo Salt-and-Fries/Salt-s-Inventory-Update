@@ -13,6 +13,10 @@ public record FuelTransfer(String name, Item source, Item previous, int initial,
     private static final int COUNT = 3;
 
     public static List<FuelTransfer> cases(String label) {
+        // Vanilla directed transfers without Fuel Goes Here or its test tag.
+        if (label.equals("shift-furnace")) return List.of(
+                new FuelTransfer(label + "-logs", Items.BIRCH_LOG, Items.BIRCH_LOG, 4, 0),
+                new FuelTransfer(label + "-coal", Items.COAL, Items.AIR, 0, COUNT));
         if (label.equals("fuel-smoker") || label.equals("fuel-blast_furnace"))
             return List.of(new FuelTransfer(label + "-coal", Items.COAL, Items.AIR, 0, COUNT));
         // Both logs smelt into charcoal. The shared fixture adds only oak to forced_fuels.

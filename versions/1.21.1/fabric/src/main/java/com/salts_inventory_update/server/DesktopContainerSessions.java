@@ -56,12 +56,14 @@ import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.AbstractFurnaceMenu;
 import net.minecraft.world.inventory.AnvilMenu;
 import net.minecraft.world.inventory.BeaconMenu;
+import net.minecraft.world.inventory.BlastFurnaceMenu;
 import net.minecraft.world.inventory.CartographyTableMenu;
 import net.minecraft.world.inventory.ChestMenu;
 import net.minecraft.world.inventory.ClickType;
 import net.minecraft.world.inventory.ContainerSynchronizer;
 import net.minecraft.world.inventory.CrafterMenu;
 import net.minecraft.world.inventory.CraftingMenu;
+import net.minecraft.world.inventory.FurnaceMenu;
 import net.minecraft.world.inventory.GrindstoneMenu;
 import net.minecraft.world.inventory.HorseInventoryMenu;
 import net.minecraft.world.inventory.InventoryMenu;
@@ -71,9 +73,14 @@ import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.inventory.RecipeBookMenu;
 import net.minecraft.world.inventory.SmithingMenu;
 import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.inventory.SmokerMenu;
 import net.minecraft.world.inventory.StonecutterMenu;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.crafting.AbstractCookingRecipe;
 import net.minecraft.world.item.crafting.RecipeHolder;
+import net.minecraft.world.item.crafting.RecipeManager;
+import net.minecraft.world.item.crafting.RecipeType;
+import net.minecraft.world.item.crafting.SingleRecipeInput;
 import net.minecraft.world.item.crafting.CraftingRecipe;
 import net.minecraft.world.item.trading.MerchantOffers;
 import net.minecraft.world.level.block.ChestBlock;
@@ -82,6 +89,7 @@ import net.minecraft.world.level.block.entity.BeaconBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.ChestType;
 import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
@@ -3648,9 +3656,14 @@ public final class DesktopContainerSessions {
             stack -> contextualFuel(stack));
     }
 
-    static boolean contextualCookingTypeMatches(AbstractFurnaceMenu menu, net.minecraft.world.item.crafting.AbstractCookingRecipe recipe) {
-        return recipe.getType() == (menu instanceof net.minecraft.world.inventory.SmokerMenu ? net.minecraft.world.item.crafting.RecipeType.SMOKING
-            : menu instanceof net.minecraft.world.inventory.BlastFurnaceMenu ? net.minecraft.world.item.crafting.RecipeType.BLASTING : net.minecraft.world.item.crafting.RecipeType.SMELTING);
+    private static RecipeType<? extends AbstractCookingRecipe> cookingType(AbstractFurnaceMenu menu) {
+        if (menu instanceof SmokerMenu) return RecipeType.SMOKING;
+        if (menu instanceof BlastFurnaceMenu) return RecipeType.BLASTING;
+        return RecipeType.SMELTING;
+    }
+
+    static boolean contextualCookingTypeMatches(AbstractFurnaceMenu menu, AbstractCookingRecipe recipe) {
+        return recipe.getType() == cookingType(menu);
     }
 
     static boolean contextualCookingOutputFits(ItemStack result, Slot output) {
@@ -4226,10 +4239,12 @@ public final class DesktopContainerSessions {
         if (targetKind == DesktopPackets.QUICK_TARGET_SESSION) {
             Session targetSession = sessions.sessions.get(targetSessionId);
             if (targetSession != null && targetSession.visibleToClient && sessions.validForAction(player, targetSession)) {
-                if (targetSession.menu instanceof net.minecraft.world.inventory.AbstractFurnaceMenu
-                        && targetSession.menu.slots.size() > 1) {
-                    Slot fuel = targetSession.menu.slots.get(1);
-                    if (fuel.mayPlace(source.slot.getItem())) return List.of(fuel);
+                if (targetSession.menu instanceof AbstractFurnaceMenu furnace && furnace.slots.size() > 1) {
+                    ItemStack stack = source.slot.getItem();
+                    if (furnace.getSlot(1).mayPlace(stack)) {
+                        Level level = player.level();
+                        return List.of(furnaceFuelTarget(furnace, stack, level.getRecipeManager(), level));
+                    }
                 }
                 return containerSlots(targetSession.menu, player);
             }
@@ -4241,6 +4256,17 @@ public final class DesktopContainerSessions {
         }
 
         return defaultPlayerTargets(player, source.slot);
+    }
+
+    /** Vanilla tries the cooking input first for dual-use fuels, even if the input is full.
+     * Custom menus can use a different recipe type. Native gesture handlers run before this route. */
+    static Slot furnaceFuelTarget(AbstractFurnaceMenu furnace, ItemStack stack, RecipeManager recipes, Level level) {
+        Class<?> type = furnace.getClass();
+        if ((type == FurnaceMenu.class || type == SmokerMenu.class || type == BlastFurnaceMenu.class)
+                && recipes.getRecipeFor(cookingType(furnace), new SingleRecipeInput(stack), level).isPresent()) {
+            return furnace.getSlot(0);
+        }
+        return furnace.getSlot(1);
     }
 
     /**
