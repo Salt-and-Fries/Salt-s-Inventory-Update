@@ -4286,6 +4286,24 @@ public final class InWorldGameplayHarness {
             check("catalog-sweep-endpoints", exact && field(screen(), "scrollCapture") == null);
         }, () -> !DesktopContainerClient.hasPendingSlotMutations(), () ->
             check("catalog-scrub-empty-hand", carried() == 0 && mc.player.getInventory().isEmpty()), 4);
+        add("catalog-outside-right", () -> {
+            creativeClick(0, 2);
+            check("catalog-outside-in-flight", carried() == 64 && DesktopContainerClient.hasPendingSlotMutations()
+                && !(boolean) field(SaltsInventoryConfig.get(), "mouseHeldItemUse"));
+            // Drop one before the catalog mutation can be acknowledged.
+            double x = number(screen(), "width") - 8, y = number(screen(), "height") - 64;
+            check("catalog-outside-target", call(screen(), "windowAt", x, y) == null && call(screen(), "slotAt", x, y) == null);
+            mouse("mouseClicked", x, y, right(), 0, 0);
+            mouse("mouseReleased", x, y, right(), 0, 0);
+        }, () -> !DesktopContainerClient.hasPendingSlotMutations(), () -> check("catalog-outside-retained", carried() == 63), 4);
+        add("catalog-outside-one", () -> server(() -> collectDrops(Items.OAK_LOG) == 1
+            && player().inventoryMenu.getCarried().getCount() == 63 && player().inventoryMenu.getCarried().is(Items.OAK_LOG)),
+            InWorldGameplayHarness::taskDone, () -> check("catalog-outside-server-one", Boolean.TRUE.equals(task.join())), 4);
+        add("catalog-outside-left", () -> clickAt(number(screen(), "width") - 8, number(screen(), "height") - 64),
+            () -> !DesktopContainerClient.hasPendingSlotMutations(), () -> check("catalog-outside-empty", carried() == 0), 4);
+        add("catalog-outside-rest", () -> server(() -> collectDrops(Items.OAK_LOG) == 63
+            && player().inventoryMenu.getCarried().isEmpty() && player().getInventory().isEmpty()),
+            InWorldGameplayHarness::taskDone, () -> check("catalog-outside-server-rest", Boolean.TRUE.equals(task.join())), 4);
         add("catalog-two-clicks", () -> {
             // No tick between presses. The second edit must wait for the first cursor reply.
             creativeClick(0, left());

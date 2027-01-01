@@ -4347,16 +4347,6 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
         }
 
         DesktopDebug.trace("client carried outside click desktop={} button={} carried={}", this.desktopId, button, this.sharedCarried);
-        if (this.minecraft != null && this.minecraft.gameMode != null && isCreativePlayer(this.minecraft)) {
-            ItemStack dropped = button == GLFW.GLFW_MOUSE_BUTTON_LEFT ? this.sharedCarried.copy() : this.sharedCarried.copyWithCount(1);
-            ItemStack remaining = this.sharedCarried.copy();
-            remaining.shrink(dropped.getCount());
-            DesktopDebug.trace("client creative carried outside drop desktop={} dropped={} remaining={}", this.desktopId, dropped, remaining);
-            this.minecraft.gameMode.handleCreativeModeItemDrop(dropped);
-            this.setCreativeSharedCarried(remaining, "outside-drop");
-            return;
-        }
-
         this.queueCursorDrop(button);
     }
 
@@ -13040,7 +13030,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
             return false;
         }
 
-        this.dropCarriedOutside(this.isControlHeld() ? GLFW.GLFW_MOUSE_BUTTON_LEFT : GLFW.GLFW_MOUSE_BUTTON_RIGHT);
+        this.dropCarriedOutside(event.hasControlDown() ? GLFW.GLFW_MOUSE_BUTTON_LEFT : GLFW.GLFW_MOUSE_BUTTON_RIGHT);
         return true;
     }
 
