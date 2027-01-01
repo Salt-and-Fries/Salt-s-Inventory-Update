@@ -45100,11 +45100,12 @@ public final class InWorldGameplayHarness {
             else if (aeTool) AdvancedAeProbe.wirelessActions(label, itemId);
             if(label.equals("sophisticated-backpack")){
                 HostedStorageProbe.addSophisticatedResize(label);
-                addDrag("backpack-left-drag",left(),30,List.of(10,10,10));
-                addDrag("backpack-right-drag",right(),30,List.of(1,1,1));
                 if (SCENARIO.equals("sophisticated") && VersionInfo.MINECRAFT_VERSION.equals("1.21.1")
                         && "neoforge".equals(System.getenv("SIU_FUNCTIONAL_TEST_LOADER")))
                     HostedStorageProbe.addBackpackStackUpgrade();
+                // Settings must restore the exact stock left by the right-drag scenario.
+                addDrag("backpack-left-drag",left(),30,List.of(10,10,10));
+                addDrag("backpack-right-drag",right(),30,List.of(1,1,1));
                 HostedStorageProbe.addSophisticatedUpgrade();
                 addSophisticatedSettings();
             }
