@@ -4294,12 +4294,13 @@ public final class DesktopContainerSessions {
             && (nativeResult || DesktopOutputSlots.recipeResult(source.menu, sourceSlot));
         ItemStack carriedBefore = player.inventoryMenu.getCarried().copy();
         List<Slot> uniqueTargets = uniqueQuickMoveTargets(source, targetMenu, targets);
-        // Reserve the complete worst-case validation cost before the first slot callback. Budget
-        // exhaustion must never happen after safeInsert/setByPlayer/onTake side effects that a
-        // rollback cannot necessarily reverse (stats, upgrade work, external handlers, etc.).
+        // The current transfer owns this budget until it returns. Require space for every
+        // possible pass before callbacks, then charge only the passes actually performed.
+        // Otherwise each stack in a shift-double-click pays for inserting into every slot.
         int targetCount = uniqueTargets.size();
         long validationPasses = 3L * targetCount + 2L;
-        workBudget.consume(Math.max(1, targetCount) + validationPasses * (targetCount + 1L));
+        workBudget.requireAvailable(Math.max(1, targetCount) + validationPasses * (targetCount + 1L));
+        workBudget.consume(Math.max(1, targetCount));
         // A plain take-only slot may also refill onTake, without ResultContainer metadata.
         // Do not spend its input on a partial delivery. Furnaces hold actual stock.
         boolean wholeBatch = !sortExtraction && sourceBefore.getCount() > 1
@@ -4320,23 +4321,23 @@ public final class DesktopContainerSessions {
                 // The candidate has already passed the ordinary slot and capacity filters.
                 // Keep the full source snapshot for validation, taking a single item only at insertion.
                 moved = plans.isEmpty() ? 0 : insertQuickMoveTarget(
-                    player, sessions, source, targetMenu, plans.get(0), moving, carriedBefore, plans, 1);
+                    player, sessions, source, targetMenu, plans.get(0), moving, carriedBefore, plans, workBudget, 1);
             } else {
                 moved = insertIntoMatchingSlots(
-                    player, sessions, source, targetMenu, plans, moving, carriedBefore, first
+                    player, sessions, source, targetMenu, plans, moving, carriedBefore, workBudget, first
                 );
                 moved += insertIntoEmptySlots(
-                    player, sessions, source, targetMenu, plans, moving, carriedBefore, first
+                    player, sessions, source, targetMenu, plans, moving, carriedBefore, workBudget, first
                 );
                 if (hotbarFirst) {
                     java.util.function.Predicate<Slot> remaining = slot -> !isPlayerHotbarSlot(player, slot);
-                    moved += insertIntoMatchingSlots(player, sessions, source, targetMenu, plans, moving, carriedBefore, remaining);
-                    moved += insertIntoEmptySlots(player, sessions, source, targetMenu, plans, moving, carriedBefore, remaining);
+                    moved += insertIntoMatchingSlots(player, sessions, source, targetMenu, plans, moving, carriedBefore, workBudget, remaining);
+                    moved += insertIntoEmptySlots(player, sessions, source, targetMenu, plans, moving, carriedBefore, workBudget, remaining);
                 }
             }
             // Even a target that reports a zero insertion may have run arbitrary container
             // callbacks. Validate the complete source/target set before treating this as a no-op.
-            verifyQuickMoveTransaction(player, carriedBefore, source, moving, plans);
+            verifyQuickMoveTransaction(player, carriedBefore, source, moving, plans, workBudget);
             if (moved <= 0) {
                 return false;
             }
@@ -4367,7 +4368,7 @@ public final class DesktopContainerSessions {
                 && !replenishingResult && !isPlayerInventorySlot(player, sourceSlot)
                 && DesktopOutputSlots.takeOnly(sourceSlot) && !sourceSlot.mayPlace(sourceBefore);
             ItemStack afterTake = replenishingResult || refilledOutput ? sourceSlot.getItem().copy() : moving;
-            verifyQuickMoveTransaction(player, carriedBefore, source, afterTake, plans);
+            verifyQuickMoveTransaction(player, carriedBefore, source, afterTake, plans, workBudget);
             if (replenishingResult && !remainder.isEmpty()) {
                 // CraftingMenu's native quick-move also drops an uninserted partial output after
                 // consuming one recipe. Never discard it when a precise destination partly fills.
@@ -4392,8 +4393,10 @@ public final class DesktopContainerSessions {
         ItemStack expectedCarried,
         SlotSource source,
         ItemStack expectedSource,
-        List<SlotMutationPlan> plans
+        List<SlotMutationPlan> plans,
+        QuickMoveWorkBudget workBudget
     ) {
+        workBudget.consume(plans.size() + 1L);
         IdentityHashMap<Object, Set<Integer>> physicalSlots = new IdentityHashMap<>();
         if (!matchesPhysicalSlot(
                 source.menu, source.slot, source.physicalOwner, source.physicalIndex
@@ -4442,6 +4445,7 @@ public final class DesktopContainerSessions {
         List<SlotMutationPlan> targets,
         ItemStack moving,
         ItemStack carriedBefore,
+        QuickMoveWorkBudget workBudget,
         java.util.function.Predicate<Slot> eligible
     ) {
         if (!moving.isStackable()) {
@@ -4469,7 +4473,7 @@ public final class DesktopContainerSessions {
                 continue;
             }
             moved += insertQuickMoveTarget(
-                player, sessions, source, targetMenu, plan, moving, carriedBefore, targets, moving.getCount()
+                player, sessions, source, targetMenu, plan, moving, carriedBefore, targets, workBudget, moving.getCount()
             );
         }
         return moved;
@@ -4483,6 +4487,7 @@ public final class DesktopContainerSessions {
         List<SlotMutationPlan> targets,
         ItemStack moving,
         ItemStack carriedBefore,
+        QuickMoveWorkBudget workBudget,
         java.util.function.Predicate<Slot> eligible
     ) {
         int moved = 0;
@@ -4502,7 +4507,7 @@ public final class DesktopContainerSessions {
                 continue;
             }
             moved += insertQuickMoveTarget(
-                player, sessions, source, targetMenu, plan, moving, carriedBefore, targets, moving.getCount()
+                player, sessions, source, targetMenu, plan, moving, carriedBefore, targets, workBudget, moving.getCount()
             );
         }
         return moved;
@@ -4516,9 +4521,9 @@ public final class DesktopContainerSessions {
         SlotMutationPlan plan,
         ItemStack moving,
         ItemStack carriedBefore,
-        List<SlotMutationPlan> plans, int offered
+        List<SlotMutationPlan> plans, QuickMoveWorkBudget workBudget, int offered
     ) {
-        verifyQuickMoveTransaction(player, carriedBefore, source, moving, plans);
+        verifyQuickMoveTransaction(player, carriedBefore, source, moving, plans, workBudget);
         Slot target = plan.slot();
         ItemStack sourceBefore = source.slot.getItem().copy();
         ItemStack targetBefore = plan.expected();
@@ -4557,7 +4562,7 @@ public final class DesktopContainerSessions {
             if (!ItemStack.matches(targetBefore, target.getItem())) {
                 throw new IllegalStateException("Quick-move target changed without consuming an item");
             }
-            verifyQuickMoveTransaction(player, carriedBefore, source, moving, plans);
+            verifyQuickMoveTransaction(player, carriedBefore, source, moving, plans, workBudget);
             return 0;
         }
 
@@ -4571,7 +4576,7 @@ public final class DesktopContainerSessions {
             throw new IllegalStateException("Quick-move source changed during target insertion");
         }
         plan.expect(expectedTarget);
-        verifyQuickMoveTransaction(player, carriedBefore, source, moving, plans);
+        verifyQuickMoveTransaction(player, carriedBefore, source, moving, plans, workBudget);
 
         ItemStack sourceAfter = sourceBefore.copy();
         sourceAfter.shrink(inserted);
@@ -4581,7 +4586,7 @@ public final class DesktopContainerSessions {
         });
         // The shared remainder is updated only after both physical slots have committed.
         moving.setCount(sourceAfter.getCount());
-        verifyQuickMoveTransaction(player, carriedBefore, source, moving, plans);
+        verifyQuickMoveTransaction(player, carriedBefore, source, moving, plans, workBudget);
         return inserted;
     }
 

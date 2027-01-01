@@ -8,10 +8,14 @@ final class QuickMoveWorkBudget {
         this.remaining = Math.max(0, maximum);
     }
 
-    void consume(long work) {
+    void requireAvailable(long work) {
         if (work < 0 || work > this.remaining) {
             throw new IllegalStateException("Quick-move transaction validation budget exceeded");
         }
+    }
+
+    void consume(long work) {
+        requireAvailable(work);
         this.remaining -= (int) work;
     }
 }

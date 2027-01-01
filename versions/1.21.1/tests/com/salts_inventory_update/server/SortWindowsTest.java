@@ -239,6 +239,55 @@ class SortWindowsTest {
         assertDragPlacement(AbstractContainerMenu.QUICKCRAFT_TYPE_CLONE, 64);
     }
 
+    private boolean move(TestMenu source, int index, TestMenu target, QuickMoveWorkBudget budget) throws Exception {
+        var from = construct("SlotSource", 1, source, source.getSlot(index), null);
+        var method = DesktopContainerSessions.class.getDeclaredMethod("moveSlotStack", ServerPlayer.class,
+            sessions.getClass(), from.getClass(), AbstractContainerMenu.class, List.class, QuickMoveWorkBudget.class);
+        method.setAccessible(true);
+        return (boolean) method.invoke(null, player, sessions, from, target, target.slots, budget);
+    }
+
+    @Test void oneGestureCanEmptyADoubleChestIntoLargeStorage() throws Exception {
+        TestMenu chest = new TestMenu(54), storage = new TestMenu(108);
+        for (int i = 0; i < 54; i++) {
+            chest.put(i, Items.DIRT, 64);
+            storage.put(i, Items.DIRT, 63);
+        }
+        var budget = new QuickMoveWorkBudget(1_000_000);
+        for (int i = 0; i < 54; i++) assertTrue(move(chest, i, storage, budget), "source " + i);
+        assertEquals(0, chest.total());
+        assertEquals(54 * (63 + 64), storage.count(Items.DIRT));
+        assertEquals(10, storage.getSlot(107).getItem().getCount());
+        assertTrue(player.inventoryMenu.getCarried().isEmpty());
+    }
+
+    @Test void everySplitIsCoveredBeforeTheFirstInsertionAndChargedToTheBatch() throws Exception {
+        TestMenu source = new TestMenu(2).put(0, Items.DIRT, 2).put(1, Items.DIRT, 2);
+        TestMenu target = new TestMenu(2).put(0, Items.DIRT, 63).put(1, Items.DIRT, 63);
+        int[] writes = {0};
+        target.slots.set(0, new Slot(target.storage, 0, 0, 0) {
+            @Override public ItemStack safeInsert(ItemStack stack) {
+                writes[0]++;
+                return super.safeInsert(stack);
+            }
+        });
+        // Two target snapshots, three complete passes per insertion, two final passes.
+        int cost = 2 + (3 * 2 + 2) * 3;
+        var failed = assertThrows(InvocationTargetException.class, () ->
+            move(source, 0, target, new QuickMoveWorkBudget(cost - 1)));
+        assertInstanceOf(IllegalStateException.class, failed.getCause());
+        assertEquals(0, writes[0]);
+        assertEquals(4, source.total());
+        assertEquals(126, target.total());
+
+        var shared = new QuickMoveWorkBudget(cost);
+        assertTrue(move(source, 0, target, shared));
+        assertEquals(1, writes[0]);
+        assertEquals(128, target.total());
+        assertThrows(IllegalStateException.class, () -> shared.consume(1));
+        assertEquals(2, source.total());
+    }
+
     private void assertDragPlacement(int type, int expected) {
         TestMenu menu = new TestMenu(3);
         ItemStack carried = new ItemStack(Items.DIRT, 32);
