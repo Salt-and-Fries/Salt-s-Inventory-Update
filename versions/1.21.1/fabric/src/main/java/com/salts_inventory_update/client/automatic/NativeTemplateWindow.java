@@ -213,6 +213,8 @@ public final class NativeTemplateWindow extends AutomaticNativeWindow {
         var a=(AutomaticContainerScreenAccessor)c.state().screen;var l=c.state().layout;
         return new AutomaticNativeScope.Frame(c.state().screen,c.state(),null,input,l,0,0);
     }
+    public boolean hasNativePanels() { return popupCount > 0; }
+
     public boolean nativePopupAt(double windowX, double windowY) {
         if (popupCount == 0) return false;
         var regions = layout().regions();

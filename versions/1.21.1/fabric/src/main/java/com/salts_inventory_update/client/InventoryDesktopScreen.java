@@ -8847,11 +8847,22 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
 
     private DesktopWindowBounds recipePlacementBounds(InventoryWindow window) {
         var bounds = this.visibleWindowBounds(window);
-        int left = bounds.x();
+        int left = bounds.x(), right = bounds.right(), top = bounds.y(), bottom = bounds.bottom();
         if (window.kind == WindowKind.JEI && window.jeiMode == RecipeBrowserMode.INGREDIENTS) {
             left = Math.min(left, jeiRecipeStationTabsX(window));
         }
-        return new DesktopWindowBounds(left, bounds.y(), bounds.width() + bounds.x() - left, bounds.height());
+        // A floating crafting grid belongs to the recipe target. Reserve it for placement
+        // without making its position constrain the owner during dragging or resizing.
+        if (window.apiDefinition instanceof NativeTemplateWindow host && host.hasNativePanels()) {
+            for (var region : window.apiSurface.regions()) {
+                if (!region.visual() || region.role() != DesktopHitRole.POPUP) continue;
+                left = Math.min(left, window.x + region.x());
+                top = Math.min(top, window.y + region.y());
+                right = Math.max(right, window.x + region.x() + region.width());
+                bottom = Math.max(bottom, window.y + region.y() + region.height());
+            }
+        }
+        return new DesktopWindowBounds(left, top, right - left, bottom - top);
     }
 
     // A page replacement and a live drawer expansion can both cover a
@@ -13911,15 +13922,14 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
             int centerX = (left + right - bounds.width()) / 2;
             int centerY = (top + bottom - bounds.height()) / 2;
             int targetX = centerX;
-            // Prefer the center. If it covers a workstation, try either clear edge
-            // before accepting overlap. Never move the player's other windows.
+            // Prefer the center, then either clear edge. Keep player-positioned windows fixed.
             int best = Integer.MAX_VALUE;
             for (int x : new int[] {centerX, right - bounds.width() - 6, left + 6}) {
                 if (x < left || x + bounds.width() > right) continue;
                 int overlap = 0;
                 for (var other : this.windows) {
                     if (other == window || other.persistentHidden || other.companionHidden) continue;
-                    var o = this.visibleWindowBounds(other);
+                    var o = this.recipePlacementBounds(other);
                     int dx = Math.min(x + bounds.width(), o.x() + o.width()) - Math.max(x, o.x());
                     int dy = Math.min(centerY + bounds.height(), o.y() + o.height()) - Math.max(centerY, o.y());
                     if (dx > 0 && dy > 0) overlap += dx * dy;
@@ -13933,6 +13943,17 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
             window.x += targetX - bounds.x();
             window.y += centerY - bounds.y();
             this.clampWindowIntoDesktop(window);
+            // A compact lookup only knows its full footprint after the recipe and station tabs
+            // have loaded. If every candidate overlaps, give an untouched floating workbench
+            // and inventory the same one-time clearance as the default right-hand browser.
+            if (best > 0 && left == 0 && targetX == right - bounds.width() - 6
+                    && !this.externallyPresented() && this.movingWindow == null && this.resizingWindow == null) {
+                var target = this.recipePlacementTarget();
+                if (target != null && target.apiDefinition instanceof NativeTemplateWindow host && host.hasNativePanels()) {
+                    this.fitRecipeTarget(target, window);
+                    this.fitInventoryAfterGrowth(window, null);
+                }
+            }
         }
     }
 
