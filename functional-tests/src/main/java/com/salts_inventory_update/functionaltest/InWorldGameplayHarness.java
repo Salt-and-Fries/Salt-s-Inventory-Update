@@ -3072,16 +3072,46 @@ public final class InWorldGameplayHarness {
                 pressEscape();
                 use(1);
             }, () -> sessions().isEmpty(), () -> {}, 8);
-            if (VersionInfo.MINECRAFT_VERSION.equals("1.21.1")) reloadGroup("links-vanilla");
+            reloadGroup("links-vanilla");
+            add("links-vanilla-ready", () -> server(() -> {
+                Class<?> owner = ClassFor("com.salts_inventory_update.server.DesktopContainerSessions");
+                Object ps = call(owner, "sessions", player());
+                Object graph = field(ps, "links");
+                String originKey = (String)call(owner, "sourceKeyForBlock", player(), pos(1));
+                var peers = (java.util.Collection<?>)call(graph, "connectedComponent", originKey, 3);
+                var report = new StringBuilder("group=").append(peers);
+                boolean ready = peers.size() == 3;
+                for (int i = 0; i < 3; i++) {
+                    String key = (String)call(owner, "sourceKeyForBlock", player(), pos(i));
+                    Object saved = call(ClassFor("com.salts_inventory_update.server.DesktopLinkData"), "source", player(), key);
+                    boolean reachable = (boolean)call(owner, "canReachDormantSource", player(), serverLevel(), pos(i));
+                    report.append(" ").append(key).append(" saved=").append(saved).append(" reachable=").append(reachable)
+                        .append(" above=").append(serverLevel().getBlockState(pos(i).above()));
+                    ready &= peers.contains(key) && saved != null && reachable && serverLevel().getBlockEntity(pos(i)) != null;
+                }
+                return List.of(ready, report.toString());
+            }), () -> taskDone() && mc.level.getBlockEntity(pos(0)) != null && mc.level.getBlockEntity(pos(1)) != null
+                    && mc.level.getBlockEntity(pos(2)) != null, () -> {
+                var state = (List<?>)task.join();
+                record("links-vanilla-restored-state", "INFO", (String)state.get(1));
+                check("links-vanilla-saved-peers", Boolean.TRUE.equals(state.get(0)));
+            }, 8);
             add("links-vanilla-reopen", () -> use(1), () -> peer(1) != null && peer(0) != null && peer(2) != null, () -> {
                 check("links-vanilla-distinct", sessions().size() == 3 && sessions().stream()
                     .anyMatch(s -> s.menu() instanceof net.minecraft.world.inventory.ShulkerBoxMenu));
+            }, 10);
+            add("links-vanilla-release", () -> {
+                record("links-vanilla-open-peers", "INFO", sessions().stream().map(s -> s.sourceKey()).toList().toString());
+                if (peer(0) == null || peer(1) == null || peer(2) == null) {
+                    closeWindows();
+                    return;
+                }
                 select(1);
                 select(0);
                 select(2);
                 pressEscape();
                 closeWindows();
-            }, 10);
+            }, () -> sessions().isEmpty(), () -> {}, 10);
         }
 
         private static void reloadGroup(String label) {
