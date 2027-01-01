@@ -84,7 +84,7 @@ final class ContextualPhysicalSourcesTest {
         var stacks = new ArrayList<ItemStack>();
         for (int i = 0; i < limit + 3; i++) {
             var stack = new ItemStack(Items.DIRT, 1);
-            stack.set(DataComponents.CUSTOM_MODEL_DATA, i);
+            stack.set(DataComponents.REPAIR_COST, i + 1);
             stacks.add(stack);
         }
         var staged = stacks.get(limit + 1);

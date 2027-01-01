@@ -4191,164 +4191,180 @@ public final class InWorldGameplayHarness {
         mouse("mouseReleased", end[0], end[1], left(), 0, 0);
     }
 
-    private static void addCreativeGestureRegression() {
-        add("catalog-mode", () -> server(() -> {
-            command("gamemode creative @a");
-            player().getInventory().clearContent();
-            player().inventoryMenu.broadcastFullState();
-            return null;
-        }), () -> taskDone() && infiniteItems(), () -> {}, 5);
-        add("catalog-open", () -> InventoryDesktopScreen.openOrToggleCreative(mc),
-            () -> windowKind("CREATIVE") != null, () -> selectCreativeCategory("minecraft:building_blocks"), 6);
-        addExtensionHover("catalog", () -> windowKind("CREATIVE"));
-        var catalogItem = new net.minecraft.world.item.Item[1];
-        add("catalog-search-keyboard", () -> {
-            selectCreativeCategory("minecraft:search");
-            var window = windowKind("CREATIVE");
-            var box = call(screen(), "creativeSearchRect", window);
-            clickAt(number(box, "x") + 5, number(box, "y") + 4);
-            // Clear the last query, then leave the pointer over a real catalog entry while typing.
-            call(screen(), "keyPressed", 65, 0, 2);
-            call(screen(), "keyReleased", 65, 0, 2);
-            CreativeInput.tap(screen(), 259, true);
-            hudPointerAt((int) call(screen(), "creativePanelX", window) + 12,
-                (int) call(screen(), "creativePanelY", window) + 12);
-            var hit = call(screen(), "creativeItemAtCurrentMouse");
-            var stack = (ItemStack) call(hit, "stack");
-            check("catalog-search-actionable", (boolean) call(screen(), "isCreativeCatalogStackActionable", stack));
-            catalogItem[0] = stack.getItem();
-            server(() -> collectDrops(catalogItem[0]));
-        }, InWorldGameplayHarness::taskDone, () -> {
-            var window = windowKind("CREATIVE");
-            for (char letter : "1fq".toCharArray()) {
-                int key = Character.toUpperCase(letter);
-                check("catalog-search-hover-" + letter, call(screen(), "creativeItemAtCurrentMouse") != null);
-                call(screen(), "keyPressed", key, 0, 0);
-                call(screen(), "charTyped", letter, 0);
-                call(screen(), "keyReleased", key, 0, 0);
-                check("catalog-search-text-" + letter, Character.toString(letter).equals(field(window, "creativeSearch"))
-                    && mc.player.getInventory().isEmpty() && mc.player.getOffhandItem().isEmpty() && carried() == 0);
+    private static final class CreativeGestureProbe {
+        private static void addCreativeGestureRegression() {
+            add("catalog-mode", () -> server(() -> {
+                command("gamemode creative @a");
+                player().getInventory().clearContent();
+                player().inventoryMenu.broadcastFullState();
+                return null;
+            }), () -> taskDone() && infiniteItems(), () -> {}, 5);
+            add("catalog-open", () -> InventoryDesktopScreen.openOrToggleCreative(mc),
+                () -> windowKind("CREATIVE") != null, () -> selectCreativeCategory("minecraft:building_blocks"), 6);
+            addExtensionHover("catalog", () -> windowKind("CREATIVE"));
+            var catalogItem = new net.minecraft.world.item.Item[1];
+            add("catalog-search-keyboard", () -> {
+                selectCreativeCategory("minecraft:search");
+                var window = windowKind("CREATIVE");
+                var box = call(screen(), "creativeSearchRect", window);
+                clickAt(number(box, "x") + 5, number(box, "y") + 4);
+                // Clear the last query, then leave the pointer over a real catalog entry while typing.
+                call(screen(), "keyPressed", 65, 0, 2);
+                call(screen(), "keyReleased", 65, 0, 2);
                 CreativeInput.tap(screen(), 259, true);
-            }
-            CreativeInput.tap(screen(), 257, true);
-            check("catalog-search-enter-releases", !(boolean) call(screen(), "isCreativeSearchActive"));
-            selectCreativeCategory("minecraft:building_blocks");
-        }, 4);
-        add("catalog-shortcuts-covered", () -> {
-            var window = windowKind("CREATIVE");
-            clickWindowControl(window, "ELLIPSIS");
-            var popup = call(screen(), "popupRect", window);
-            double x = number(popup, "x") + 5, y = number(popup, "y") + number(popup, "height") - 3;
-            hudPointerAt(x, y);
-            check("catalog-popup-over-entry", call(screen(), "creativeItemAt", window, x, y) != null
-                && (boolean) call(screen(), "popupContains", x, y));
-            CreativeInput.tap(screen(), 70, true);
-            check("catalog-popup-no-swap", mc.player.getOffhandItem().isEmpty());
-            CreativeInput.tap(screen(), 256, true);
-            check("catalog-entry-uncovered", call(screen(), "creativeItemAtCurrentMouse") != null);
-            call(screen(), "setCameraControl", true);
-            try {
+                hudPointerAt((int) call(screen(), "creativePanelX", window) + 12,
+                    (int) call(screen(), "creativePanelY", window) + 12);
+                var hit = call(screen(), "creativeItemAtCurrentMouse");
+                var stack = (ItemStack) call(hit, "stack");
+                check("catalog-search-actionable", (boolean) call(screen(), "isCreativeCatalogStackActionable", stack));
+                catalogItem[0] = stack.getItem();
+                server(() -> collectDrops(catalogItem[0]));
+            }, InWorldGameplayHarness::taskDone, () -> {
+                var window = windowKind("CREATIVE");
+                for (char letter : "1fq".toCharArray()) {
+                    int key = Character.toUpperCase(letter);
+                    check("catalog-search-hover-" + letter, call(screen(), "creativeItemAtCurrentMouse") != null);
+                    call(screen(), "keyPressed", key, 0, 0);
+                    call(screen(), "charTyped", letter, 0);
+                    call(screen(), "keyReleased", key, 0, 0);
+                    check("catalog-search-text-" + letter, Character.toString(letter).equals(field(window, "creativeSearch"))
+                        && mc.player.getInventory().isEmpty() && mc.player.getOffhandItem().isEmpty() && carried() == 0);
+                    CreativeInput.tap(screen(), 259, true);
+                }
+                CreativeInput.tap(screen(), 257, true);
+                check("catalog-search-enter-releases", !(boolean) call(screen(), "isCreativeSearchActive"));
+                selectCreativeCategory("minecraft:building_blocks");
+            }, 4);
+            add("catalog-shortcuts-covered", () -> {
+                var window = windowKind("CREATIVE");
+                clickWindowControl(window, "ELLIPSIS");
+                var popup = call(screen(), "popupRect", window);
+                double x = number(popup, "x") + 5, y = number(popup, "y") + number(popup, "height") - 3;
+                hudPointerAt(x, y);
+                check("catalog-popup-over-entry", call(screen(), "creativeItemAt", window, x, y) != null
+                    && (boolean) call(screen(), "popupContains", x, y));
                 CreativeInput.tap(screen(), 70, true);
-                check("catalog-camera-no-swap", mc.player.getOffhandItem().isEmpty());
-            } finally {
-                call(screen(), "setCameraControl", false);
-            }
-            hudPointerOutside();
-        }, () -> !DesktopContainerClient.hasPendingSlotMutations(), () -> {}, 4);
-        add("catalog-shortcuts-server", () -> server(() -> player().getInventory().isEmpty()
-            && player().getOffhandItem().isEmpty() && collectDrops(catalogItem[0]) == 0),
-            InWorldGameplayHarness::taskDone, () -> check("catalog-no-unintended-items", Boolean.TRUE.equals(task.join())), 4);
-        add("catalog-scrub", () -> {
-            var window = windowKind("CREATIVE");
-            int x = (int) call(screen(), "creativePanelX", window) + number(InventoryDesktopScreen.class, "CREATIVE_SCROLLBAR_X") + 5;
-            int y = (int) call(screen(), "creativePanelY", window) + number(InventoryDesktopScreen.class, "CREATIVE_SCROLLBAR_Y")
-                + number(InventoryDesktopScreen.class, "CREATIVE_SCROLLBAR_INSET");
-            int travel = number(InventoryDesktopScreen.class, "CREATIVE_SCROLLBAR_TRACK_HEIGHT");
-            int max = (int) call(call(screen(), "creativeScrollLayout", window), "maxScrollRow");
-            double press = y + number(InventoryDesktopScreen.class, "CREATIVE_SCROLLBAR_HEIGHT") - 0.25;
-            mouse("mouseClicked", x, press, left(), 0, 0);
-            check("catalog-thumb-kept-row", max > 0 && field(screen(), "scrollCapture") != null
-                && number(window, "creativeScrollRow") == 0);
-            creativeClick(1, right());
-            call(screen(), "mouseScrolled", (double) x, press, 0.0, -1.0);
-            check("catalog-grip-exclusive", field(screen(), "scrollCapture") != null
-                && number(window, "creativeScrollRow") == 0 && carried() == 0);
-            // Same-frame sweeps through the catalog with the cursor far off the track.
-            boolean exact = true;
-            double previous = press;
-            for (int i = 0; i < 128; i++) {
-                int offset = (i % 4 == 0 ? -2 : i % 4 == 1 ? 3 : i % 4 == 2 ? 1 : 0) * travel;
-                mouse("mouseDragged", x - 120, press + offset, left(), i == 0 ? -120 : 0, press + offset - previous);
-                exact &= number(window, "creativeScrollRow") == (offset > 0 ? max : 0);
-                previous = press + offset;
-            }
-            mouse("mouseReleased", x - 120, press, left(), 0, 0);
-            check("catalog-sweep-endpoints", exact && field(screen(), "scrollCapture") == null);
-        }, () -> !DesktopContainerClient.hasPendingSlotMutations(), () ->
-            check("catalog-scrub-empty-hand", carried() == 0 && mc.player.getInventory().isEmpty()), 4);
-        add("catalog-outside-right", () -> {
-            creativeClick(0, 2);
-            check("catalog-outside-in-flight", carried() == 64 && DesktopContainerClient.hasPendingSlotMutations()
-                && !(boolean) field(SaltsInventoryConfig.get(), "mouseHeldItemUse"));
-            // Drop one before the catalog mutation can be acknowledged.
-            double x = number(screen(), "width") - 8, y = number(screen(), "height") - 64;
-            check("catalog-outside-target", call(screen(), "windowAt", x, y) == null && call(screen(), "slotAt", x, y) == null);
-            mouse("mouseClicked", x, y, right(), 0, 0);
-            mouse("mouseReleased", x, y, right(), 0, 0);
-        }, () -> !DesktopContainerClient.hasPendingSlotMutations(), () -> check("catalog-outside-retained", carried() == 63), 4);
-        add("catalog-outside-one", () -> server(() -> collectDrops(Items.OAK_LOG) == 1
-            && player().inventoryMenu.getCarried().getCount() == 63 && player().inventoryMenu.getCarried().is(Items.OAK_LOG)),
-            InWorldGameplayHarness::taskDone, () -> check("catalog-outside-server-one", Boolean.TRUE.equals(task.join())), 4);
-        add("catalog-outside-left", () -> clickAt(number(screen(), "width") - 8, number(screen(), "height") - 64),
-            () -> !DesktopContainerClient.hasPendingSlotMutations(), () -> check("catalog-outside-empty", carried() == 0), 4);
-        add("catalog-outside-rest", () -> server(() -> collectDrops(Items.OAK_LOG) == 63
-            && player().inventoryMenu.getCarried().isEmpty() && player().getInventory().isEmpty()),
-            InWorldGameplayHarness::taskDone, () -> check("catalog-outside-server-rest", Boolean.TRUE.equals(task.join())), 4);
-        add("catalog-two-clicks", () -> {
-            // No tick between presses. The second edit must wait for the first cursor reply.
-            creativeClick(0, left());
-            creativeClick(0, left());
-        }, () -> !DesktopContainerClient.hasPendingSlotMutations(), () ->
-            check("catalog-two-logs", carried() == 2 && mc.player.inventoryMenu.getCarried().is(Items.OAK_LOG)), 4);
-        add("catalog-held-clone", () -> creativeClick(1, 2), () -> !DesktopContainerClient.hasPendingSlotMutations(),
-            () -> check("catalog-clone-preserves-held", carried() == 2 && mc.player.inventoryMenu.getCarried().is(Items.OAK_LOG)), 3);
-        add("catalog-different-right", () -> creativeClick(1, right()), () -> !DesktopContainerClient.hasPendingSlotMutations(),
-            () -> check("catalog-right-keeps-one", carried() == 1 && mc.player.inventoryMenu.getCarried().is(Items.OAK_LOG)), 3);
-        add("catalog-different-left", () -> creativeClick(1, left()), () -> !DesktopContainerClient.hasPendingSlotMutations(),
-            () -> check("catalog-clear-different", carried() == 0), 3);
-        add("catalog-full-stack", () -> creativeClick(0, 2), () -> !DesktopContainerClient.hasPendingSlotMutations(),
-            () -> check("catalog-cloned-stack", carried() == 64), 3);
-        add("catalog-at-limit", () -> creativeClick(0, left()), () -> !DesktopContainerClient.hasPendingSlotMutations(),
-            () -> check("catalog-full-preserved", carried() == 64), 3);
-        add("catalog-remove-one", () -> creativeClick(0, right()), () -> !DesktopContainerClient.hasPendingSlotMutations(),
-            () -> check("catalog-right-63", carried() == 63), 3);
-        add("catalog-drag-hud", () -> singleMotionDrag(hudPoint(0), hudPoint(2)),
-            () -> !DesktopContainerClient.hasPendingSlotMutations(), () -> {
-                check("catalog-hud-three-way", carried() == 0 && mc.player.getInventory().getItem(1).getCount() == 21);
+                check("catalog-popup-no-swap", mc.player.getOffhandItem().isEmpty());
+                CreativeInput.tap(screen(), 256, true);
+                check("catalog-entry-uncovered", call(screen(), "creativeItemAtCurrentMouse") != null);
+                call(screen(), "setCameraControl", true);
+                try {
+                    CreativeInput.tap(screen(), 70, true);
+                    check("catalog-camera-no-swap", mc.player.getOffhandItem().isEmpty());
+                } finally {
+                    call(screen(), "setCameraControl", false);
+                }
+                hudPointerOutside();
+            }, () -> !DesktopContainerClient.hasPendingSlotMutations(), () -> {}, 4);
+            add("catalog-shortcuts-server", () -> server(() -> player().getInventory().isEmpty()
+                && player().getOffhandItem().isEmpty() && collectDrops(catalogItem[0]) == 0),
+                InWorldGameplayHarness::taskDone, () -> check("catalog-no-unintended-items", Boolean.TRUE.equals(task.join())), 4);
+            add("catalog-scrub", () -> {
+                var window = windowKind("CREATIVE");
+                int x = (int) call(screen(), "creativePanelX", window) + number(InventoryDesktopScreen.class, "CREATIVE_SCROLLBAR_X") + 5;
+                int y = (int) call(screen(), "creativePanelY", window) + number(InventoryDesktopScreen.class, "CREATIVE_SCROLLBAR_Y")
+                    + number(InventoryDesktopScreen.class, "CREATIVE_SCROLLBAR_INSET");
+                int travel = number(InventoryDesktopScreen.class, "CREATIVE_SCROLLBAR_TRACK_HEIGHT");
+                int max = (int) call(call(screen(), "creativeScrollLayout", window), "maxScrollRow");
+                double press = y + number(InventoryDesktopScreen.class, "CREATIVE_SCROLLBAR_HEIGHT") - 0.25;
+                mouse("mouseClicked", x, press, left(), 0, 0);
+                check("catalog-thumb-kept-row", max > 0 && field(screen(), "scrollCapture") != null
+                    && number(window, "creativeScrollRow") == 0);
+                creativeClick(1, right());
+                call(screen(), "mouseScrolled", (double) x, press, 0.0, -1.0);
+                check("catalog-grip-exclusive", field(screen(), "scrollCapture") != null
+                    && number(window, "creativeScrollRow") == 0 && carried() == 0);
+                // Same-frame sweeps through the catalog with the cursor far off the track.
+                boolean exact = true;
+                double previous = press;
+                for (int i = 0; i < 128; i++) {
+                    int offset = (i % 4 == 0 ? -2 : i % 4 == 1 ? 3 : i % 4 == 2 ? 1 : 0) * travel;
+                    mouse("mouseDragged", x - 120, press + offset, left(), i == 0 ? -120 : 0, press + offset - previous);
+                    exact &= number(window, "creativeScrollRow") == (offset > 0 ? max : 0);
+                    previous = press + offset;
+                }
+                mouse("mouseReleased", x - 120, press, left(), 0, 0);
+                check("catalog-sweep-endpoints", exact && field(screen(), "scrollCapture") == null);
+            }, () -> !DesktopContainerClient.hasPendingSlotMutations(), () ->
+                check("catalog-scrub-empty-hand", carried() == 0 && mc.player.getInventory().isEmpty()), 4);
+            add("catalog-outside-right", () -> {
+                creativeClick(0, 2);
+                check("catalog-outside-in-flight", carried() == 64 && DesktopContainerClient.hasPendingSlotMutations()
+                    && !(boolean) field(SaltsInventoryConfig.get(), "mouseHeldItemUse"));
+                // Drop one before the catalog mutation can be acknowledged.
+                double x = number(screen(), "width") - 8, y = number(screen(), "height") - 64;
+                check("catalog-outside-target", call(screen(), "windowAt", x, y) == null && call(screen(), "slotAt", x, y) == null);
+                mouse("mouseClicked", x, y, right(), 0, 0);
+                mouse("mouseReleased", x, y, right(), 0, 0);
+            }, () -> !DesktopContainerClient.hasPendingSlotMutations(), () -> check("catalog-outside-retained", carried() == 63), 4);
+            add("catalog-outside-one", () -> server(() -> collectDrops(Items.OAK_LOG) == 1
+                && player().inventoryMenu.getCarried().getCount() == 63 && player().inventoryMenu.getCarried().is(Items.OAK_LOG)),
+                InWorldGameplayHarness::taskDone, () -> check("catalog-outside-server-one", Boolean.TRUE.equals(task.join())), 4);
+            add("catalog-outside-left", () -> clickAt(number(screen(), "width") - 8, number(screen(), "height") - 64),
+                () -> !DesktopContainerClient.hasPendingSlotMutations(), () -> check("catalog-outside-empty", carried() == 0), 4);
+            add("catalog-outside-rest", () -> server(() -> collectDrops(Items.OAK_LOG) == 63
+                && player().inventoryMenu.getCarried().isEmpty() && player().getInventory().isEmpty()),
+                InWorldGameplayHarness::taskDone, () -> check("catalog-outside-server-rest", Boolean.TRUE.equals(task.join())), 4);
+            add("catalog-delete-before-reply", () -> {
+                creativeClick(0, left());
                 selectCreativeCategory("minecraft:inventory");
-            }, 5);
-        add("catalog-pickup", () -> clickHud(0), () -> carried() == 21 && !DesktopContainerClient.hasPendingSlotMutations(),
-            () -> {}, 4);
-        add("catalog-drag-grid", () -> {
-            var grid = windowKind("CREATIVE");
-            singleMotionDrag(slotPoint(0, 11, grid), slotPoint(0, 9, grid));
-        }, () -> !DesktopContainerClient.hasPendingSlotMutations(),
-            () -> check("catalog-grid-three-way", carried() == 0 && mc.player.getInventory().getItem(10).getCount() == 7), 5);
-        add("catalog-drag-server", () -> server(() -> {
-            var inv = player().getInventory();
-            return player().inventoryMenu.getCarried().isEmpty() && inv.countItem(Items.OAK_LOG) == 63
-                && inv.getItem(1).getCount() == 21 && inv.getItem(2).getCount() == 21
-                && inv.getItem(9).getCount() == 7 && inv.getItem(10).getCount() == 7 && inv.getItem(11).getCount() == 7;
-        }), InWorldGameplayHarness::taskDone, () -> {
-            check("catalog-logs-conserved", Boolean.TRUE.equals(task.join()));
-            closeWindows();
-        }, 4);
-        add("catalog-restore", () -> server(() -> {
-            command("gamemode survival @a");
-            player().getInventory().clearContent();
-            player().inventoryMenu.broadcastFullState();
-            return null;
-        }), () -> taskDone() && !infiniteItems(), () -> {}, 5);
+                var window = windowKind("CREATIVE");
+                check("catalog-delete-in-flight", carried() == 1 && DesktopContainerClient.hasPendingSlotMutations());
+                clickAt((int) call(screen(), "creativePanelX", window) + number(InventoryDesktopScreen.class, "CREATIVE_DELETE_SLOT_X") + 7,
+                    (int) call(screen(), "creativePanelY", window) + number(InventoryDesktopScreen.class, "CREATIVE_DELETE_SLOT_Y") + 7);
+            }, () -> !DesktopContainerClient.hasPendingSlotMutations(), () -> {
+                check("catalog-deleted", carried() == 0 && mc.player.getInventory().isEmpty());
+                selectCreativeCategory("minecraft:building_blocks");
+            }, 4);
+            add("catalog-delete-server", () -> server(() -> player().inventoryMenu.getCarried().isEmpty()
+                && player().getInventory().isEmpty() && collectDrops(Items.OAK_LOG) == 0),
+                InWorldGameplayHarness::taskDone, () -> check("catalog-deleted-on-server", Boolean.TRUE.equals(task.join())), 4);
+            add("catalog-two-clicks", () -> {
+                // No tick between presses. The second edit must wait for the first cursor reply.
+                creativeClick(0, left());
+                creativeClick(0, left());
+            }, () -> !DesktopContainerClient.hasPendingSlotMutations(), () ->
+                check("catalog-two-logs", carried() == 2 && mc.player.inventoryMenu.getCarried().is(Items.OAK_LOG)), 4);
+            add("catalog-held-clone", () -> creativeClick(1, 2), () -> !DesktopContainerClient.hasPendingSlotMutations(),
+                () -> check("catalog-clone-preserves-held", carried() == 2 && mc.player.inventoryMenu.getCarried().is(Items.OAK_LOG)), 3);
+            add("catalog-different-right", () -> creativeClick(1, right()), () -> !DesktopContainerClient.hasPendingSlotMutations(),
+                () -> check("catalog-right-keeps-one", carried() == 1 && mc.player.inventoryMenu.getCarried().is(Items.OAK_LOG)), 3);
+            add("catalog-different-left", () -> creativeClick(1, left()), () -> !DesktopContainerClient.hasPendingSlotMutations(),
+                () -> check("catalog-clear-different", carried() == 0), 3);
+            add("catalog-full-stack", () -> creativeClick(0, 2), () -> !DesktopContainerClient.hasPendingSlotMutations(),
+                () -> check("catalog-cloned-stack", carried() == 64), 3);
+            add("catalog-at-limit", () -> creativeClick(0, left()), () -> !DesktopContainerClient.hasPendingSlotMutations(),
+                () -> check("catalog-full-preserved", carried() == 64), 3);
+            add("catalog-remove-one", () -> creativeClick(0, right()), () -> !DesktopContainerClient.hasPendingSlotMutations(),
+                () -> check("catalog-right-63", carried() == 63), 3);
+            add("catalog-drag-hud", () -> singleMotionDrag(hudPoint(0), hudPoint(2)),
+                () -> !DesktopContainerClient.hasPendingSlotMutations(), () -> {
+                    check("catalog-hud-three-way", carried() == 0 && mc.player.getInventory().getItem(1).getCount() == 21);
+                    selectCreativeCategory("minecraft:inventory");
+                }, 5);
+            add("catalog-pickup", () -> clickHud(0), () -> carried() == 21 && !DesktopContainerClient.hasPendingSlotMutations(),
+                () -> {}, 4);
+            add("catalog-drag-grid", () -> {
+                var grid = windowKind("CREATIVE");
+                singleMotionDrag(slotPoint(0, 11, grid), slotPoint(0, 9, grid));
+            }, () -> !DesktopContainerClient.hasPendingSlotMutations(),
+                () -> check("catalog-grid-three-way", carried() == 0 && mc.player.getInventory().getItem(10).getCount() == 7), 5);
+            add("catalog-drag-server", () -> server(() -> {
+                var inv = player().getInventory();
+                return player().inventoryMenu.getCarried().isEmpty() && inv.countItem(Items.OAK_LOG) == 63
+                    && inv.getItem(1).getCount() == 21 && inv.getItem(2).getCount() == 21
+                    && inv.getItem(9).getCount() == 7 && inv.getItem(10).getCount() == 7 && inv.getItem(11).getCount() == 7;
+            }), InWorldGameplayHarness::taskDone, () -> {
+                check("catalog-logs-conserved", Boolean.TRUE.equals(task.join()));
+                closeWindows();
+            }, 4);
+            add("catalog-restore", () -> server(() -> {
+                command("gamemode survival @a");
+                player().getInventory().clearContent();
+                player().inventoryMenu.broadcastFullState();
+                return null;
+            }), () -> taskDone() && !infiniteItems(), () -> {}, 5);
+        }
     }
 
     /** Exercise real pointer capture and hit testing while two independent slot grids overlap. */
@@ -4552,12 +4568,12 @@ public final class InWorldGameplayHarness {
         }
         if (VersionInfo.MINECRAFT_VERSION.equals("1.21.1")) {
             addAttachmentCorners();
-            addNativeScrollbarDrags();
+            NativeViewportProbe.addNativeScrollbarDrags();
             addFocusAndRapidClicks();
             MouseHandProbe.schedule();
             addRepeatedInventoryOpen();
             addBookOverlapRegression();
-            addCreativeGestureRegression();
+            CreativeGestureProbe.addCreativeGestureRegression();
             addCustomOutputRegression();
             addShiftCraftingRegression();
             LinkedStorageProbe.vanillaStorage();
@@ -7808,7 +7824,7 @@ public final class InWorldGameplayHarness {
             if (label.equals("aetherii-arkenium_forge")) AetherIIProbe.rename();
             if (label.equals("aetherii-artisans_bench")) AetherIIProbe.cutStone();
             if(label.equals("sophisticated-tank")) addTankInteractions();
-            if (label.equals("sophisticated-barrel")) addSophisticatedResize(label);
+            if (label.equals("sophisticated-barrel")) HostedStorageProbe.addSophisticatedResize(label);
             if (label.equals("sophisticated-limited_barrel_1") && SCENARIO.equals("sophisticated")
                     && VersionInfo.MINECRAFT_VERSION.equals("1.21.1")
                     && "neoforge".equals(System.getenv("SIU_FUNCTIONAL_TEST_LOADER")))
@@ -45083,13 +45099,13 @@ public final class InWorldGameplayHarness {
             if (SCENARIO.equals("aetree")) AdvancedAeProbe.craftingTree();
             else if (aeTool) AdvancedAeProbe.wirelessActions(label, itemId);
             if(label.equals("sophisticated-backpack")){
-                addSophisticatedResize(label);
+                HostedStorageProbe.addSophisticatedResize(label);
                 addDrag("backpack-left-drag",left(),30,List.of(10,10,10));
                 addDrag("backpack-right-drag",right(),30,List.of(1,1,1));
                 if (SCENARIO.equals("sophisticated") && VersionInfo.MINECRAFT_VERSION.equals("1.21.1")
                         && "neoforge".equals(System.getenv("SIU_FUNCTIONAL_TEST_LOADER")))
-                    addBackpackStackUpgrade();
-                addSophisticatedUpgrade();
+                    HostedStorageProbe.addBackpackStackUpgrade();
+                HostedStorageProbe.addSophisticatedUpgrade();
                 addSophisticatedSettings();
             }
             add("close-"+label,InWorldGameplayHarness::closeWindows,()->sessions().isEmpty(),()->{
@@ -45336,74 +45352,76 @@ public final class InWorldGameplayHarness {
         check("edge-caps-" + edge, true);
     }
 
-    /** Real detached chest screen in a canvas deliberately larger than the desktop on both axes. */
-    private static void addNativeScrollbarDrags() {
-        var handle = new DesktopWindowHandle[1];
-        add("native-scroll-open", () -> {
-            closeWindows();
-            var menu = new net.minecraft.world.inventory.ChestMenu(net.minecraft.world.inventory.MenuType.GENERIC_9x3,
-                    0, mc.player.getInventory(), new net.minecraft.world.SimpleContainer(27), 3);
-            var title = net.minecraft.network.chat.Component.literal("Native scroll");
-            int width = mc.getWindow().getGuiScaledWidth() + 512;
-            int height = mc.getWindow().getGuiScaledHeight() + 512;
-            var template = new DesktopNativeTemplate<AbstractContainerMenu, Void>() {
-                @Override public DesktopNativeLayout nativeLayout(DesktopNativeContext<AbstractContainerMenu, Void> context) {
-                    return DesktopNativeLayout.builder().inherit(context.nativeView().automaticBounds()).canvas(width, height).build();
+    private static final class NativeViewportProbe {
+        /** Real detached chest screen in a canvas deliberately larger than the desktop on both axes. */
+        private static void addNativeScrollbarDrags() {
+            var handle = new DesktopWindowHandle[1];
+            add("native-scroll-open", () -> {
+                closeWindows();
+                var menu = new net.minecraft.world.inventory.ChestMenu(net.minecraft.world.inventory.MenuType.GENERIC_9x3,
+                        0, mc.player.getInventory(), new net.minecraft.world.SimpleContainer(27), 3);
+                var title = net.minecraft.network.chat.Component.literal("Native scroll");
+                int width = mc.getWindow().getGuiScaledWidth() + 512;
+                int height = mc.getWindow().getGuiScaledHeight() + 512;
+                var template = new DesktopNativeTemplate<AbstractContainerMenu, Void>() {
+                    @Override public DesktopNativeLayout nativeLayout(DesktopNativeContext<AbstractContainerMenu, Void> context) {
+                        return DesktopNativeLayout.builder().inherit(context.nativeView().automaticBounds()).canvas(width, height).build();
+                    }
+                };
+                var definition = com.salts_inventory_update.client.automatic.AutomaticNativeWindow.create(mc, menu, title, template);
+                handle[0] = InventoryDesktopScreen.openApiView(mc, "view:qa:native-scroll", menu, title, definition);
+            }, () -> handle[0] != null && handle[0].isOpen(), () -> {
+                var owner = windowKind("CLIENT_API");
+                var host = field(owner, "apiDefinition");
+                var c = (DesktopWindowContext<?, ?>) call(screen(), "apiContext", owner, null, 0, 0);
+                var vp = call(host, "viewport", c);
+                check("native-scroll-both-gutters", (boolean) call(vp, "vertical") && (boolean) call(vp, "horizontal"));
+                int w = (int) call(vp, "width"), h = (int) call(vp, "height");
+                var canvas = (DesktopNativeLayout) call(host, "layout");
+                var chest = field(c.state(), "screen");
+                var bounds = canvas.regions().get(0).source();
+                int left = number(chest, "leftPos") + bounds.x(), top = number(chest, "topPos") + bounds.y();
+                var caption = net.minecraft.network.chat.Component.literal("Test");
+                var button = net.minecraft.client.gui.components.Button.builder(caption, b -> {})
+                        .bounds(left + 4, top + 4, 28, 18).build();
+                var editor = construct(net.minecraft.client.gui.components.EditBox.class, mc.font,
+                        left + 36, top + 4, 48, 18, caption);
+                call(chest, "addRenderableWidget", button);
+                call(chest, "addRenderableWidget", editor);
+                call(screen(), "setApiKeyboardFocus", owner);
+                for (boolean vertical : new boolean[]{true, false}) {
+                    String label = vertical ? "native-scroll-vertical" : "native-scroll-horizontal";
+                    call(screen(), "keyPressed", 258, 0, 1); // Shift+Tab enters on the final visible widget.
+                    check(label + "-reverse-tab-editor", call(chest, "getFocused") == editor && screen().isTextInputActive());
+                    double x = c.contentX() + (vertical ? w + 4 : 11.5);
+                    double y = c.contentY() + (vertical ? 11.5 : h + 4);
+                    double sideX = vertical ? x : c.contentX() + w / 2.0;
+                    double sideY = vertical ? c.contentY() + h / 2.0 : y;
+                    mouse("mouseClicked", sideX, sideY, right(), 0, 0);
+                    mouse("mouseReleased", sideX, sideY, right(), 0, 0);
+                    check(label + "-right-ignored", number(host, "scrollX") == 0 && number(host, "scrollY") == 0);
+                    mouse("mouseClicked", x, y, left(), 0, 0);
+                    check(label + "-thumb-edge", field(screen(), "apiPointerCaptureWindow") == owner
+                            && number(host, "scrollX") == 0 && number(host, "scrollY") == 0);
+                    call(screen(), "mouseScrolled", x, y, 0.0, -1.0);
+                    check(label + "-wheel-ignored", number(host, "scrollX") == 0 && number(host, "scrollY") == 0);
+                    // Cross the opposite scrollbar. Only the axis grabbed on press may move.
+                    double farX = c.contentX() + (vertical ? w / 2.0 : w + 4);
+                    double farY = c.contentY() + (vertical ? h + 4 : h / 2.0);
+                    mouse("mouseDragged", farX, farY, left(), farX - x, farY - y);
+                    check(label + "-opposite-gutter", number(host, "scrollY") == (vertical ? canvas.height() - h : 0)
+                            && number(host, "scrollX") == (vertical ? 0 : canvas.width() - w));
+                    check(label + "-clipped-editor-blurred", call(chest, "getFocused") == null && !screen().isTextInputActive());
+                    check(label + "-hidden-no-tab", !(boolean) call(host, "focusNext", c, true) && call(chest, "getFocused") == null);
+                    mouse("mouseDragged", -100, -100, left(), -100 - farX, -100 - farY);
+                    mouse("mouseReleased", -100, -100, left(), 0, 0);
+                    check(label + "-release-outside", number(host, "scrollX") == 0 && number(host, "scrollY") == 0
+                            && field(screen(), "apiPointerCaptureWindow") == null && field(host, "hostScroll") == null);
                 }
-            };
-            var definition = com.salts_inventory_update.client.automatic.AutomaticNativeWindow.create(mc, menu, title, template);
-            handle[0] = InventoryDesktopScreen.openApiView(mc, "view:qa:native-scroll", menu, title, definition);
-        }, () -> handle[0] != null && handle[0].isOpen(), () -> {
-            var owner = windowKind("CLIENT_API");
-            var host = field(owner, "apiDefinition");
-            var c = (DesktopWindowContext<?, ?>) call(screen(), "apiContext", owner, null, 0, 0);
-            var vp = call(host, "viewport", c);
-            check("native-scroll-both-gutters", (boolean) call(vp, "vertical") && (boolean) call(vp, "horizontal"));
-            int w = (int) call(vp, "width"), h = (int) call(vp, "height");
-            var canvas = (DesktopNativeLayout) call(host, "layout");
-            var chest = field(c.state(), "screen");
-            var bounds = canvas.regions().get(0).source();
-            int left = number(chest, "leftPos") + bounds.x(), top = number(chest, "topPos") + bounds.y();
-            var caption = net.minecraft.network.chat.Component.literal("Test");
-            var button = net.minecraft.client.gui.components.Button.builder(caption, b -> {})
-                    .bounds(left + 4, top + 4, 28, 18).build();
-            var editor = construct(net.minecraft.client.gui.components.EditBox.class, mc.font,
-                    left + 36, top + 4, 48, 18, caption);
-            call(chest, "addRenderableWidget", button);
-            call(chest, "addRenderableWidget", editor);
-            call(screen(), "setApiKeyboardFocus", owner);
-            for (boolean vertical : new boolean[]{true, false}) {
-                String label = vertical ? "native-scroll-vertical" : "native-scroll-horizontal";
-                call(screen(), "keyPressed", 258, 0, 1); // Shift+Tab enters on the final visible widget.
-                check(label + "-reverse-tab-editor", call(chest, "getFocused") == editor && screen().isTextInputActive());
-                double x = c.contentX() + (vertical ? w + 4 : 11.5);
-                double y = c.contentY() + (vertical ? 11.5 : h + 4);
-                double sideX = vertical ? x : c.contentX() + w / 2.0;
-                double sideY = vertical ? c.contentY() + h / 2.0 : y;
-                mouse("mouseClicked", sideX, sideY, right(), 0, 0);
-                mouse("mouseReleased", sideX, sideY, right(), 0, 0);
-                check(label + "-right-ignored", number(host, "scrollX") == 0 && number(host, "scrollY") == 0);
-                mouse("mouseClicked", x, y, left(), 0, 0);
-                check(label + "-thumb-edge", field(screen(), "apiPointerCaptureWindow") == owner
-                        && number(host, "scrollX") == 0 && number(host, "scrollY") == 0);
-                call(screen(), "mouseScrolled", x, y, 0.0, -1.0);
-                check(label + "-wheel-ignored", number(host, "scrollX") == 0 && number(host, "scrollY") == 0);
-                // Cross the opposite scrollbar. Only the axis grabbed on press may move.
-                double farX = c.contentX() + (vertical ? w / 2.0 : w + 4);
-                double farY = c.contentY() + (vertical ? h + 4 : h / 2.0);
-                mouse("mouseDragged", farX, farY, left(), farX - x, farY - y);
-                check(label + "-opposite-gutter", number(host, "scrollY") == (vertical ? canvas.height() - h : 0)
-                        && number(host, "scrollX") == (vertical ? 0 : canvas.width() - w));
-                check(label + "-clipped-editor-blurred", call(chest, "getFocused") == null && !screen().isTextInputActive());
-                check(label + "-hidden-no-tab", !(boolean) call(host, "focusNext", c, true) && call(chest, "getFocused") == null);
-                mouse("mouseDragged", -100, -100, left(), -100 - farX, -100 - farY);
-                mouse("mouseReleased", -100, -100, left(), 0, 0);
-                check(label + "-release-outside", number(host, "scrollX") == 0 && number(host, "scrollY") == 0
-                        && field(screen(), "apiPointerCaptureWindow") == null && field(host, "hostScroll") == null);
-            }
-        }, 5);
-        add("native-scroll-close", () -> check("native-scroll-closed", handle[0].close()),
-                () -> nativeScreen() == null, () -> {}, 3);
+            }, 5);
+            add("native-scroll-close", () -> check("native-scroll-closed", handle[0].close()),
+                    () -> nativeScreen() == null, () -> {}, 3);
+        }
     }
 
     private static void addAttachmentCorners() {
@@ -45734,344 +45752,345 @@ public final class InWorldGameplayHarness {
         }, () -> true, () -> {}, 4);
     }
 
-    private static void addSophisticatedResize(String label) {
-        if (!SCENARIO.equals("sophisticated") || !VersionInfo.MINECRAFT_VERSION.equals("1.21.1")) return;
-        addExtensionHover(label, () -> activeWindow);
-        boolean barrel = label.equals("sophisticated-barrel");
-        boolean neoForge = "neoforge".equals(System.getenv("SIU_FUNCTIONAL_TEST_LOADER"));
-        if (neoForge) {
+    private static final class HostedStorageProbe {
+        private static void addSophisticatedResize(String label) {
+            if (!SCENARIO.equals("sophisticated") || !VersionInfo.MINECRAFT_VERSION.equals("1.21.1")) return;
+            addExtensionHover(label, () -> activeWindow);
+            boolean barrel = label.equals("sophisticated-barrel");
+            boolean neoForge = "neoforge".equals(System.getenv("SIU_FUNCTIONAL_TEST_LOADER"));
             addSophisticatedHover(label, false);
             addSophisticatedHover(label, true);
             add(label + "-clear-hover", () -> hudPointerAt(4, 4), () -> true, () -> {}, 2);
+            if (barrel) addSophisticatedSearch(label);
+            int[] original = new int[1];
+            // A five-column grid, the scrollbar gutter and the two frame insets.
+            int target = 5 * 18 + 16 + DesktopInsets.SALT.horizontal();
+            // One slow frame can process up to ten client ticks before painting the new grid.
+            int renderedGridTicks = 12;
+            add(label + "-narrow", () -> {
+                original[0] = number(activeWindow, "width");
+                dragSophisticatedGrip(target);
+            }, () -> true, () -> {
+                var state = field(activeWindow, "apiState");
+                var layout = field(state, "layout");
+                check(label + "-five-columns", number(activeWindow, "width") == target
+                        && (int) call(field(layout, "grid"), "getWidth") == 5 * 18
+                        && field(layout, "scrollbar") != null && number(layout, "maxScroll") > 0);
+                Object controls = call(field(state, "access"), "components");
+                int right = number(activeWindow, "x");
+                for (String role : List.of("search", "sortMode", "sort", "transferToStorage", "transferToInventory")) {
+                    Object widget = call(controls, role);
+                    if (widget == null) continue;
+                    int x = (int) call(widget, "getX");
+                    check(label + "-fits-" + role, x >= right
+                            && x + (int) call(widget, "getWidth") <= number(activeWindow, "x") + target);
+                    right = x + (int) call(widget, "getWidth");
+                }
+                double[] first = slotPoint(0), wrapped = slotPoint(5);
+                check(label + "-reflow", first[0] == wrapped[0] && first[1] + 18 == wrapped[1]);
+                capture(label + "-narrow");
+            }, renderedGridTicks);
+            add(label + "-thumb-drag", () -> {
+                var state = field(activeWindow, "apiState");
+                var layout = field(state, "layout");
+                var bar = field(layout, "scrollbar");
+                double x = (int) call(bar, "getX") + 5.0;
+                // Grab the last half-pixel of the first thumb. Recentering would skip rows immediately.
+                double y = (int) call(bar, "getY") + 15.5;
+                mouse("mouseClicked", x, y, left(), 0, 0);
+                check(label + "-thumb-stays-put", field(screen(), "apiPointerCaptureWindow") == activeWindow
+                    && number(state, "scrollRow") == 0);
+                mouse("mouseClicked", x, y, right(), 0, 0);
+                mouse("mouseReleased", x, y, right(), 0, 0);
+                call(screen(), "mouseScrolled", x, y, 0.0, -1.0);
+                check(label + "-thumb-keeps-capture", field(screen(), "apiPointerCaptureWindow") == activeWindow
+                    && number(state, "scrollRow") == 0);
+                mouse("mouseDragged", x, y + 500, left(), 0, 500);
+                check(label + "-drag-clamps-last", number(state, "scrollRow") == number(layout, "maxScroll"));
+                mouse("mouseDragged", x, y, left(), 0, -500);
+                check(label + "-thumb-reversal", number(state, "scrollRow") == 0);
+                mouse("mouseDragged", x, y - 500, left(), 0, -500);
+                mouse("mouseReleased", x, y - 500, left(), 0, 0);
+            }, () -> true, () -> check(label + "-thumb-released", field(screen(), "apiPointerCaptureWindow") == null
+                && number(field(activeWindow, "apiState"), "scrollRow") == 0 && carried() == 0), 4);
+            if (barrel) addSophisticatedScrollFilter(label, renderedGridTicks);
+            add(label + "-scroll-end", () -> {
+                var bar = field(field(field(activeWindow, "apiState"), "layout"), "scrollbar");
+                clickAt((int) call(bar, "getX") + 5, (int) call(bar, "getY") + (int) call(bar, "getHeight") - 2);
+            }, () -> true, () -> {
+                var state = field(activeWindow, "apiState");
+                int last = (int) call(activeSession.menu(), "getNumberOfStorageInventorySlots") - 1;
+                double[] point = slotPoint(last);
+                Object grid = field(field(state, "layout"), "grid");
+                int bottom = (int)call(grid, "getY") + (int)call(grid, "getHeight");
+                check(label + "-last-slot", number(state, "scrollRow") == number(field(state, "layout"), "maxScroll")
+                        && point[0] < number(activeWindow, "x") + target && point[1] >= bottom - 18
+                        && point[1] < bottom && carried() == 0);
+                capture(label + "-last-row");
+            }, renderedGridTicks);
+            if (barrel && neoForge) addSophisticatedRightEdge(label, renderedGridTicks);
+            add(label + "-widen", () -> dragSophisticatedGrip(original[0]), () -> true,
+                    () -> check(label + "-restored", number(activeWindow, "width") == original[0]
+                            && number(field(activeWindow, "apiState"), "scrollRow") == 0), 5);
         }
-        if (barrel) addSophisticatedSearch(label);
-        int[] original = new int[1];
-        // A five-column grid, the scrollbar gutter and the two frame insets.
-        int target = 5 * 18 + 16 + DesktopInsets.SALT.horizontal();
-        // One slow frame can process up to ten client ticks before painting the new grid.
-        int renderedGridTicks = 12;
-        add(label + "-narrow", () -> {
-            original[0] = number(activeWindow, "width");
-            dragSophisticatedGrip(target);
-        }, () -> true, () -> {
-            var state = field(activeWindow, "apiState");
-            var layout = field(state, "layout");
-            check(label + "-five-columns", number(activeWindow, "width") == target
-                    && (int) call(field(layout, "grid"), "getWidth") == 5 * 18
-                    && field(layout, "scrollbar") != null && number(layout, "maxScroll") > 0);
-            Object controls = call(field(state, "access"), "components");
-            int right = number(activeWindow, "x");
-            for (String role : List.of("search", "sortMode", "sort", "transferToStorage", "transferToInventory")) {
-                Object widget = call(controls, role);
-                if (widget == null) continue;
-                int x = (int) call(widget, "getX");
-                check(label + "-fits-" + role, x >= right
-                        && x + (int) call(widget, "getWidth") <= number(activeWindow, "x") + target);
-                right = x + (int) call(widget, "getWidth");
-            }
-            double[] first = slotPoint(0), wrapped = slotPoint(5);
-            check(label + "-reflow", first[0] == wrapped[0] && first[1] + 18 == wrapped[1]);
-            capture(label + "-narrow");
-        }, renderedGridTicks);
-        add(label + "-thumb-drag", () -> {
-            var state = field(activeWindow, "apiState");
-            var layout = field(state, "layout");
-            var bar = field(layout, "scrollbar");
-            double x = (int) call(bar, "getX") + 5.0;
-            // Grab the last half-pixel of the first thumb. Recentering would skip rows immediately.
-            double y = (int) call(bar, "getY") + 15.5;
-            mouse("mouseClicked", x, y, left(), 0, 0);
-            check(label + "-thumb-stays-put", field(screen(), "apiPointerCaptureWindow") == activeWindow
-                && number(state, "scrollRow") == 0);
-            mouse("mouseClicked", x, y, right(), 0, 0);
-            mouse("mouseReleased", x, y, right(), 0, 0);
-            call(screen(), "mouseScrolled", x, y, 0.0, -1.0);
-            check(label + "-thumb-keeps-capture", field(screen(), "apiPointerCaptureWindow") == activeWindow
-                && number(state, "scrollRow") == 0);
-            mouse("mouseDragged", x, y + 500, left(), 0, 500);
-            check(label + "-drag-clamps-last", number(state, "scrollRow") == number(layout, "maxScroll"));
-            mouse("mouseDragged", x, y, left(), 0, -500);
-            check(label + "-thumb-reversal", number(state, "scrollRow") == 0);
-            mouse("mouseDragged", x, y - 500, left(), 0, -500);
-            mouse("mouseReleased", x, y - 500, left(), 0, 0);
-        }, () -> true, () -> check(label + "-thumb-released", field(screen(), "apiPointerCaptureWindow") == null
-            && number(field(activeWindow, "apiState"), "scrollRow") == 0 && carried() == 0), 4);
-        if (barrel) addSophisticatedScrollFilter(label, renderedGridTicks);
-        add(label + "-scroll-end", () -> {
-            var bar = field(field(field(activeWindow, "apiState"), "layout"), "scrollbar");
-            clickAt((int) call(bar, "getX") + 5, (int) call(bar, "getY") + (int) call(bar, "getHeight") - 2);
-        }, () -> true, () -> {
-            var state = field(activeWindow, "apiState");
-            int last = (int) call(activeSession.menu(), "getNumberOfStorageInventorySlots") - 1;
-            double[] point = slotPoint(last);
-            Object grid = field(field(state, "layout"), "grid");
-            int bottom = (int)call(grid, "getY") + (int)call(grid, "getHeight");
-            check(label + "-last-slot", number(state, "scrollRow") == number(field(state, "layout"), "maxScroll")
-                    && point[0] < number(activeWindow, "x") + target && point[1] >= bottom - 18
-                    && point[1] < bottom && carried() == 0);
-            capture(label + "-last-row");
-        }, renderedGridTicks);
-        if (barrel && neoForge) addSophisticatedRightEdge(label, renderedGridTicks);
-        add(label + "-widen", () -> dragSophisticatedGrip(original[0]), () -> true,
-                () -> check(label + "-restored", number(activeWindow, "width") == original[0]
-                        && number(field(activeWindow, "apiState"), "scrollRow") == 0), 5);
-    }
 
-    private static void addSophisticatedScrollFilter(String label, int renderedTicks) {
-        double[] press = new double[2];
-        Supplier<Object> bar = () -> field(field(field(activeWindow, "apiState"), "layout"), "scrollbar");
-        add(label + "-narrow-search", () -> MovingStorageProbe.clickBarrelSearch(left()),
-            () -> screen().isTextInputActive(), () -> {
-                var search = field(MovingStorageProbe.barrelScreen(), "searchBox");
-                var grid = field(field(field(activeWindow, "apiState"), "layout"), "grid");
-                check(label + "-search-fits-toolbar", (int) call(search, "getX") == (int) call(grid, "getX")
-                    && (int) call(search, "getWidth") == number(activeWindow, "width") - DesktopInsets.SALT.horizontal());
-                capture(label + "-narrow-search");
+        private static void addSophisticatedScrollFilter(String label, int renderedTicks) {
+            double[] press = new double[2];
+            Supplier<Object> bar = () -> field(field(field(activeWindow, "apiState"), "layout"), "scrollbar");
+            add(label + "-narrow-search", () -> MovingStorageProbe.clickBarrelSearch(left()),
+                () -> screen().isTextInputActive(), () -> {
+                    var search = field(MovingStorageProbe.barrelScreen(), "searchBox");
+                    var grid = field(field(field(activeWindow, "apiState"), "layout"), "grid");
+                    check(label + "-search-fits-toolbar", (int) call(search, "getX") == (int) call(grid, "getX")
+                        && (int) call(search, "getWidth") == number(activeWindow, "width") - DesktopInsets.SALT.horizontal());
+                    capture(label + "-narrow-search");
+                }, renderedTicks);
+            add(label + "-filter-during-drag", () -> {
+                press[0] = (int) call(bar.get(), "getX") + 5;
+                press[1] = (int) call(bar.get(), "getY") + 5;
+                mouse("mouseClicked", press[0], press[1], left(), 0, 0);
+                check(label + "-filter-started-held", field(screen(), "apiPointerCaptureWindow") == activeWindow);
+                CreativeInput.type(screen(), "z", true);
+            }, () -> bar.get() == null, () -> {
+                check(label + "-empty-search", "z".equals(call(field(MovingStorageProbe.barrelScreen(), "searchBox"), "getValue")));
+                capture(label + "-narrow-empty");
             }, renderedTicks);
-        add(label + "-filter-during-drag", () -> {
-            press[0] = (int) call(bar.get(), "getX") + 5;
-            press[1] = (int) call(bar.get(), "getY") + 5;
-            mouse("mouseClicked", press[0], press[1], left(), 0, 0);
-            check(label + "-filter-started-held", field(screen(), "apiPointerCaptureWindow") == activeWindow);
-            CreativeInput.type(screen(), "z", true);
-        }, () -> bar.get() == null, () -> {
-            check(label + "-empty-search", "z".equals(call(field(MovingStorageProbe.barrelScreen(), "searchBox"), "getValue")));
-            capture(label + "-narrow-empty");
-        }, renderedTicks);
-        add(label + "-restore-during-drag", () -> CreativeInput.tap(screen(), InputConstants.KEY_BACKSPACE, true),
-            () -> bar.get() != null, () -> {
-                mouse("mouseDragged", press[0], press[1] + 500, left(), 0, 500);
-                mouse("mouseReleased", press[0], press[1] + 500, left(), 0, 0);
-                check(label + "-new-track-needs-press", field(screen(), "apiPointerCaptureWindow") == null
-                    && number(field(activeWindow, "apiState"), "scrollRow") == 0 && carried() == 0);
-                clickSlot(2, left());
-            }, renderedTicks);
-    }
-
-    private static DesktopWindowBounds sophisticatedBounds() {
-        return new DesktopWindowBounds(number(activeWindow, "x"), number(activeWindow, "y"),
-                number(activeWindow, "width"), number(activeWindow, "height"));
-    }
-
-    private static void addSophisticatedRightEdge(String label, int renderedTicks) {
-        DesktopWindowBounds[] home = new DesktopWindowBounds[1], pinned = new DesktopWindowBounds[1];
-        add(label + "-pin-right", () -> {
-            home[0] = sophisticatedBounds();
-            if (field(activeWindow, "pinMode").toString().equals("UNPINNED")) clickControl("PIN");
-            if (field(screen(), "popupWindow") != null) pressEscape();
-            moveQaWindow(activeWindow, number(screen(), "width") - home[0].width(), home[0].y());
-        }, () -> true, () -> {
-            pinned[0] = sophisticatedBounds();
-            int right = (int) call(call(screen(), "visibleWindowBounds", activeWindow), "right");
-            check(label + "-closed-gear-at-wall", field(activeWindow, "pinMode").toString().equals("PINNED")
-                    && right > pinned[0].x() + pinned[0].width()
-                    && right <= number(screen(), "width") && right >= number(screen(), "width") - 8);
-            capture(label + "-pin-right");
-        }, renderedTicks);
-        add(label + "-settings", () -> {
-            var tab = ((List<?>) call(tankTabs(), "children")).stream()
-                    .filter(t -> t.getClass().getSimpleName().equals("StorageSettingsTab")).findFirst().orElseThrow();
-            clickAt((int) call(tab, "getX") + 8, (int) call(tab, "getY") + 8);
-        }, () -> MovingStorageProbe.showing("StorageSettingsContainerMenu"), () -> {
-            MovingStorageProbe.inspect(label + "-settings", "SETTINGS");
-            check(label + "-settings-wider", number(activeWindow, "width") > pinned[0].width());
-        }, renderedTicks);
-        addExtensionHover(label + "-pinned-settings", () -> activeWindow);
-        add(label + "-settings-return", InWorldGameplayHarness::pressEscape,
-                () -> MovingStorageProbe.showing("StorageContainerMenu"), () -> {
-            MovingStorageProbe.inspect(label + "-returned", "STANDARD");
-            check(label + "-settings-restored", pinned[0].equals(sophisticatedBounds()));
-        }, renderedTicks);
-        // Keep the pointer down across frames while the gear would extend past the desktop.
-        add(label + "-drag-wall", () -> {
-            var bounds = pinned[0];
-            int x = bounds.x() + bounds.width() - 3, y = bounds.y() + bounds.height() - 3;
-            int end = number(screen(), "width") - 1;
-            mouse("mouseClicked", x, y, left(), 0, 0);
-            mouse("mouseDragged", end, y, left(), end - x, 0);
-        }, () -> true, () -> {
-            int right = (int) call(call(screen(), "visibleWindowBounds", activeWindow), "right");
-            check(label + "-gear-contained", field(screen(), "resizingWindow") == activeWindow
-                    && number(activeWindow, "x") == pinned[0].x() && right <= number(screen(), "width"));
-        }, renderedTicks);
-        add(label + "-release-wall", () -> {
-            var bounds = pinned[0];
-            int x = bounds.x() + bounds.width() - 3, y = bounds.y() + bounds.height() - 3;
-            mouse("mouseDragged", x, y, left(), x - (number(screen(), "width") - 1), 0);
-            mouse("mouseReleased", x, y, left(), 0, 0);
-        }, () -> true, () -> check(label + "-stable-grip", pinned[0].equals(sophisticatedBounds())), renderedTicks);
-        add(label + "-close-pinned", () -> clickControl("CLOSE"), () -> sessions().isEmpty(), () -> {}, 8);
-        add(label + "-reopen-pinned", () -> {
-            // Use the same block path as the initial open, independent of the equipped backpack.
-            var hit = HostedInput.hit(mc, origin);
-            server(() -> call(serverLevel().getBlockState(origin), "useWithoutItem", serverLevel(), player(), hit));
-        }, () -> taskDone() && MovingStorageProbe.showing("StorageContainerMenu"), () -> {
-            MovingStorageProbe.inspect(label + "-reopened", "STANDARD");
-            check(label + "-pinned-geometry", field(activeWindow, "pinMode").toString().equals("PINNED")
-                    && pinned[0].equals(sophisticatedBounds()));
-        }, renderedTicks);
-        add(label + "-unpin", () -> {
-            clickControl("PIN");
-            if (field(screen(), "popupWindow") != null) pressEscape();
-            moveQaWindow(activeWindow, home[0].x(), home[0].y());
-        }, () -> field(activeWindow, "pinMode").toString().equals("UNPINNED"), () -> {}, 5);
-    }
-
-    private static void dragSophisticatedGrip(int width) {
-        int dx = width - number(activeWindow, "width");
-        int x = number(activeWindow, "x") + number(activeWindow, "width") - 3;
-        int y = number(activeWindow, "y") + number(activeWindow, "height") - 3;
-        mouse("mouseClicked", x, y, left(), 0, 0);
-        mouse("mouseDragged", x + dx, y, left(), dx, 0);
-        mouse("mouseReleased", x + dx, y, left(), 0, 0);
-    }
-
-    private static int firstBackpackUpgradeSlot() {
-        var menu = currentSession().menu();
-        Slot slot = (Slot)((List<?>)field(menu, "upgradeSlots")).get(0);
-        return com.salts_inventory_update.api.desktop.DesktopMenuBindings.indexOf(menu, slot);
-    }
-
-    private static void pickBackpackUpgrade() {
-        if (windowKind("INVENTORY") == null) InventoryDesktopScreen.openOrToggleInventory(mc);
-        Object w = windowKind("INVENTORY");
-        double x = number(w, "x") + 22, y = number(w, "y") + 5;
-        double dx = 16 - number(w, "x"), dy = 260 - number(w, "y");
-        mouse("mouseClicked", x, y, left(), 0, 0);
-        mouse("mouseDragged", x + dx, y + dy, left(), dx, dy);
-        mouse("mouseReleased", x + dx, y + dy, left(), 0, 0);
-        var point = slotPoint(0, 9, w);
-        clickAt(point[0], point[1]);
-    }
-
-    private static boolean backpackStock(AbstractContainerMenu menu, int first, int second) {
-        for (int index = 0; index < 27; index++) {
-            ItemStack stack = menu.getSlot(index).getItem();
-            int expected = index == 0 ? first : index == 1 ? second : 0;
-            if (stack.getCount() != expected || expected > 0 && !stack.is(Items.DIRT)) return false;
+            add(label + "-restore-during-drag", () -> CreativeInput.tap(screen(), InputConstants.KEY_BACKSPACE, true),
+                () -> bar.get() != null, () -> {
+                    mouse("mouseDragged", press[0], press[1] + 500, left(), 0, 500);
+                    mouse("mouseReleased", press[0], press[1] + 500, left(), 0, 0);
+                    check(label + "-new-track-needs-press", field(screen(), "apiPointerCaptureWindow") == null
+                        && number(field(activeWindow, "apiState"), "scrollRow") == 0 && carried() == 0);
+                    clickSlot(2, left());
+                }, renderedTicks);
         }
-        return true;
-    }
 
-    // Exercise the real upgrade through its logical slot. Only the initial two stacks are seeded.
-    private static void addBackpackStackUpgrade() {
-        String id = "sophisticatedbackpacks:stack_upgrade_tier_1";
-        add("backpack-stack-seed", () -> server(() -> {
-            var menu = serverMenu();
-            for (int i = 0; i < 4; i++) menu.getSlot(i).set(i < 2 ? new ItemStack(Items.DIRT, 64) : ItemStack.EMPTY);
-            player().getInventory().setItem(9, new ItemStack((net.minecraft.world.item.Item)registryValue("ITEM", id)));
-            menu.broadcastFullState();
-            player().inventoryMenu.broadcastFullState();
-            return null;
-        }), () -> taskDone() && backpackStock(currentSession().menu(), 64, 64)
-                && mc.player.inventoryMenu.getSlot(9).getItem().getItem() == registryValue("ITEM", id), () -> {}, 8);
-        add("backpack-stack-pickup", InWorldGameplayHarness::pickBackpackUpgrade, () -> carried() == 1, () -> {}, 6);
-        add("backpack-stack-install", () -> clickSlot(firstBackpackUpgradeSlot(), left()),
-                () -> carried() == 0 && DesktopContainerClient.canDispatchOptimisticMutationNow()
-                        && currentSession().menu().getSlot(0).getMaxStackSize(new ItemStack(Items.DIRT)) >= 128,
-                () -> capture("backpack-stack-installed"), 10);
-        add("backpack-stack-sort", () -> clickWindowControl(windowSession(activeSession.sessionId()), "SORT_INVENTORY"),
-                () -> backpackStock(currentSession().menu(), 128, 0) && DesktopContainerClient.canDispatchOptimisticMutationNow(),
-                () -> capture("backpack-stack-sorted"), 8);
-        add("backpack-stack-server", () -> server(() -> backpackStock(serverMenu(), 128, 0)
-                && player().inventoryMenu.getCarried().isEmpty()), InWorldGameplayHarness::taskDone,
-                () -> check("backpack-stack-authoritative", Boolean.TRUE.equals(task.join())), 3);
-        add("backpack-stack-withdraw", () -> clickSlot(0, left()),
-                () -> carried() == 64 && backpackStock(currentSession().menu(), 64, 0), () -> {}, 6);
-        add("backpack-stack-split", () -> clickSlot(1, left()),
-                () -> carried() == 0 && backpackStock(currentSession().menu(), 64, 64), () -> {}, 6);
-        add("backpack-stack-remove", () -> clickSlot(firstBackpackUpgradeSlot(), left()),
-                () -> carried() == 1 && currentSession().menu().getSlot(0).getMaxStackSize(new ItemStack(Items.DIRT)) == 64,
-                () -> {}, 8);
-        add("backpack-stack-stow", () -> {
-            var point = slotPoint(0, 10, windowKind("INVENTORY"));
+        private static DesktopWindowBounds sophisticatedBounds() {
+            return new DesktopWindowBounds(number(activeWindow, "x"), number(activeWindow, "y"),
+                    number(activeWindow, "width"), number(activeWindow, "height"));
+        }
+
+        private static void addSophisticatedRightEdge(String label, int renderedTicks) {
+            DesktopWindowBounds[] home = new DesktopWindowBounds[1], pinned = new DesktopWindowBounds[1];
+            add(label + "-pin-right", () -> {
+                home[0] = sophisticatedBounds();
+                if (field(activeWindow, "pinMode").toString().equals("UNPINNED")) clickControl("PIN");
+                if (field(screen(), "popupWindow") != null) pressEscape();
+                moveQaWindow(activeWindow, number(screen(), "width") - home[0].width(), home[0].y());
+            }, () -> true, () -> {
+                pinned[0] = sophisticatedBounds();
+                int right = (int) call(call(screen(), "visibleWindowBounds", activeWindow), "right");
+                check(label + "-closed-gear-at-wall", field(activeWindow, "pinMode").toString().equals("PINNED")
+                        && right > pinned[0].x() + pinned[0].width()
+                        && right <= number(screen(), "width") && right >= number(screen(), "width") - 8);
+                capture(label + "-pin-right");
+            }, renderedTicks);
+            add(label + "-settings", () -> {
+                var tab = ((List<?>) call(tankTabs(), "children")).stream()
+                        .filter(t -> t.getClass().getSimpleName().equals("StorageSettingsTab")).findFirst().orElseThrow();
+                clickAt((int) call(tab, "getX") + 8, (int) call(tab, "getY") + 8);
+            }, () -> MovingStorageProbe.showing("StorageSettingsContainerMenu"), () -> {
+                MovingStorageProbe.inspect(label + "-settings", "SETTINGS");
+                check(label + "-settings-wider", number(activeWindow, "width") > pinned[0].width());
+            }, renderedTicks);
+            addExtensionHover(label + "-pinned-settings", () -> activeWindow);
+            add(label + "-settings-return", InWorldGameplayHarness::pressEscape,
+                    () -> MovingStorageProbe.showing("StorageContainerMenu"), () -> {
+                MovingStorageProbe.inspect(label + "-returned", "STANDARD");
+                check(label + "-settings-restored", pinned[0].equals(sophisticatedBounds()));
+            }, renderedTicks);
+            // Keep the pointer down across frames while the gear would extend past the desktop.
+            add(label + "-drag-wall", () -> {
+                var bounds = pinned[0];
+                int x = bounds.x() + bounds.width() - 3, y = bounds.y() + bounds.height() - 3;
+                int end = number(screen(), "width") - 1;
+                mouse("mouseClicked", x, y, left(), 0, 0);
+                mouse("mouseDragged", end, y, left(), end - x, 0);
+            }, () -> true, () -> {
+                int right = (int) call(call(screen(), "visibleWindowBounds", activeWindow), "right");
+                check(label + "-gear-contained", field(screen(), "resizingWindow") == activeWindow
+                        && number(activeWindow, "x") == pinned[0].x() && right <= number(screen(), "width"));
+            }, renderedTicks);
+            add(label + "-release-wall", () -> {
+                var bounds = pinned[0];
+                int x = bounds.x() + bounds.width() - 3, y = bounds.y() + bounds.height() - 3;
+                mouse("mouseDragged", x, y, left(), x - (number(screen(), "width") - 1), 0);
+                mouse("mouseReleased", x, y, left(), 0, 0);
+            }, () -> true, () -> check(label + "-stable-grip", pinned[0].equals(sophisticatedBounds())), renderedTicks);
+            add(label + "-close-pinned", () -> clickControl("CLOSE"), () -> sessions().isEmpty(), () -> {}, 8);
+            add(label + "-reopen-pinned", () -> {
+                // Use the same block path as the initial open, independent of the equipped backpack.
+                var hit = HostedInput.hit(mc, origin);
+                server(() -> call(serverLevel().getBlockState(origin), "useWithoutItem", serverLevel(), player(), hit));
+            }, () -> taskDone() && MovingStorageProbe.showing("StorageContainerMenu"), () -> {
+                MovingStorageProbe.inspect(label + "-reopened", "STANDARD");
+                check(label + "-pinned-geometry", field(activeWindow, "pinMode").toString().equals("PINNED")
+                        && pinned[0].equals(sophisticatedBounds()));
+            }, renderedTicks);
+            add(label + "-unpin", () -> {
+                clickControl("PIN");
+                if (field(screen(), "popupWindow") != null) pressEscape();
+                moveQaWindow(activeWindow, home[0].x(), home[0].y());
+            }, () -> field(activeWindow, "pinMode").toString().equals("UNPINNED"), () -> {}, 5);
+        }
+
+        private static void dragSophisticatedGrip(int width) {
+            int dx = width - number(activeWindow, "width");
+            int x = number(activeWindow, "x") + number(activeWindow, "width") - 3;
+            int y = number(activeWindow, "y") + number(activeWindow, "height") - 3;
+            mouse("mouseClicked", x, y, left(), 0, 0);
+            mouse("mouseDragged", x + dx, y, left(), dx, 0);
+            mouse("mouseReleased", x + dx, y, left(), 0, 0);
+        }
+
+        private static int firstBackpackUpgradeSlot() {
+            var menu = currentSession().menu();
+            Slot slot = (Slot)((List<?>)field(menu, "upgradeSlots")).get(0);
+            return com.salts_inventory_update.api.desktop.DesktopMenuBindings.indexOf(menu, slot);
+        }
+
+        private static void pickBackpackUpgrade() {
+            if (windowKind("INVENTORY") == null) InventoryDesktopScreen.openOrToggleInventory(mc);
+            Object w = windowKind("INVENTORY");
+            double x = number(w, "x") + 22, y = number(w, "y") + 5;
+            double dx = 16 - number(w, "x"), dy = 260 - number(w, "y");
+            mouse("mouseClicked", x, y, left(), 0, 0);
+            mouse("mouseDragged", x + dx, y + dy, left(), dx, dy);
+            mouse("mouseReleased", x + dx, y + dy, left(), 0, 0);
+            var point = slotPoint(0, 9, w);
             clickAt(point[0], point[1]);
-        }, () -> carried() == 0 && DesktopContainerClient.canDispatchOptimisticMutationNow(), () -> {}, 6);
-        add("backpack-stack-verify", () -> server(() -> backpackStock(serverMenu(), 64, 64)
-                && player().inventoryMenu.getCarried().isEmpty()
-                && player().inventoryMenu.getSlot(10).getItem().getItem() == registryValue("ITEM", id)),
-                InWorldGameplayHarness::taskDone, () -> check("backpack-stack-conserved", Boolean.TRUE.equals(task.join())), 3);
+        }
+
+        private static boolean backpackStock(AbstractContainerMenu menu, int first, int second) {
+            for (int index = 0; index < 27; index++) {
+                ItemStack stack = menu.getSlot(index).getItem();
+                int expected = index == 0 ? first : index == 1 ? second : 0;
+                if (stack.getCount() != expected || expected > 0 && !stack.is(Items.DIRT)) return false;
+            }
+            return true;
+        }
+
+        // Exercise the real upgrade through its logical slot. Only the initial two stacks are seeded.
+        private static void addBackpackStackUpgrade() {
+            String id = "sophisticatedbackpacks:stack_upgrade_tier_1";
+            add("backpack-stack-seed", () -> server(() -> {
+                var menu = serverMenu();
+                for (int i = 0; i < 4; i++) menu.getSlot(i).set(i < 2 ? new ItemStack(Items.DIRT, 64) : ItemStack.EMPTY);
+                player().getInventory().setItem(9, new ItemStack((net.minecraft.world.item.Item)registryValue("ITEM", id)));
+                menu.broadcastFullState();
+                player().inventoryMenu.broadcastFullState();
+                return null;
+            }), () -> taskDone() && backpackStock(currentSession().menu(), 64, 64)
+                    && mc.player.inventoryMenu.getSlot(9).getItem().getItem() == registryValue("ITEM", id), () -> {}, 8);
+            add("backpack-stack-pickup", HostedStorageProbe::pickBackpackUpgrade, () -> carried() == 1, () -> {}, 6);
+            add("backpack-stack-install", () -> clickSlot(firstBackpackUpgradeSlot(), left()),
+                    () -> carried() == 0 && DesktopContainerClient.canDispatchOptimisticMutationNow()
+                            && currentSession().menu().getSlot(0).getMaxStackSize(new ItemStack(Items.DIRT)) >= 128,
+                    () -> capture("backpack-stack-installed"), 10);
+            add("backpack-stack-sort", () -> clickWindowControl(windowSession(activeSession.sessionId()), "SORT_INVENTORY"),
+                    () -> backpackStock(currentSession().menu(), 128, 0) && DesktopContainerClient.canDispatchOptimisticMutationNow(),
+                    () -> capture("backpack-stack-sorted"), 8);
+            add("backpack-stack-server", () -> server(() -> backpackStock(serverMenu(), 128, 0)
+                    && player().inventoryMenu.getCarried().isEmpty()), InWorldGameplayHarness::taskDone,
+                    () -> check("backpack-stack-authoritative", Boolean.TRUE.equals(task.join())), 3);
+            add("backpack-stack-withdraw", () -> clickSlot(0, left()),
+                    () -> carried() == 64 && backpackStock(currentSession().menu(), 64, 0), () -> {}, 6);
+            add("backpack-stack-split", () -> clickSlot(1, left()),
+                    () -> carried() == 0 && backpackStock(currentSession().menu(), 64, 64), () -> {}, 6);
+            add("backpack-stack-remove", () -> clickSlot(firstBackpackUpgradeSlot(), left()),
+                    () -> carried() == 1 && currentSession().menu().getSlot(0).getMaxStackSize(new ItemStack(Items.DIRT)) == 64,
+                    () -> {}, 8);
+            add("backpack-stack-stow", () -> {
+                var point = slotPoint(0, 10, windowKind("INVENTORY"));
+                clickAt(point[0], point[1]);
+            }, () -> carried() == 0 && DesktopContainerClient.canDispatchOptimisticMutationNow(), () -> {}, 6);
+            add("backpack-stack-verify", () -> server(() -> backpackStock(serverMenu(), 64, 64)
+                    && player().inventoryMenu.getCarried().isEmpty()
+                    && player().inventoryMenu.getSlot(10).getItem().getItem() == registryValue("ITEM", id)),
+                    InWorldGameplayHarness::taskDone, () -> check("backpack-stack-conserved", Boolean.TRUE.equals(task.join())), 3);
+        }
+
+        private static void addSophisticatedUpgrade(){
+            add("backpack-crafting-upgrade-seed",()->server(()->{
+                var item=(net.minecraft.world.item.Item)registryValue("ITEM","sophisticatedbackpacks:crafting_upgrade");
+                if(item==null)throw new IllegalStateException("Crafting upgrade fixture missing");
+                player().getInventory().setItem(9,new ItemStack(item));player().inventoryMenu.broadcastFullState();return null;
+            }),()->taskDone()&&mc.player.inventoryMenu.getSlot(9).getItem().getItem()==registryValue("ITEM","sophisticatedbackpacks:crafting_upgrade"),()->{},8);
+            add("backpack-crafting-upgrade-pickup",HostedStorageProbe::pickBackpackUpgrade,()->carried()==1,()->{},8);
+            add("backpack-crafting-upgrade-install",()->clickSlot(firstBackpackUpgradeSlot(),left()),
+                ()->carried()==0&&DesktopContainerClient.canDispatchOptimisticMutationNow(),()->{
+                check("upgrade-client-logical-slot",!com.salts_inventory_update.api.desktop.DesktopMenuBindings.slot(currentSession().menu(),
+                    com.salts_inventory_update.api.desktop.DesktopMenuBindings.indexOf(currentSession().menu(),(Slot)((List<?>)field(currentSession().menu(),"upgradeSlots")).get(0))).getItem().isEmpty());
+                var actual=server(()->!((Slot)((List<?>)field(serverMenu(),"upgradeSlots")).get(0)).getItem().isEmpty());
+                addFirst("backpack-upgrade-authoritative",()->{},actual::isDone,()->check("upgrade-installed-on-server",(Boolean)actual.join()),3);capture("backpack-upgrade-installed");
+            },12);
+            add("backpack-crafting-upgrade-tab",()->{
+                Object state=field(windowSession(activeSession.sessionId()),"apiState");Object tabs=call(call(field(state,"access"),"components"),"sideTabs");
+                Object tab=((List<?>)call(tabs,"children")).stream().filter(t->t.getClass().getSimpleName().contains("CraftingUpgradeTab")).findFirst().orElseThrow();
+                clickAt(((Number)call(tab,"getX")).doubleValue()+8,((Number)call(tab,"getY")).doubleValue()+8);
+            },()->{
+                Object state=field(windowSession(activeSession.sessionId()),"apiState");Object tabs=call(call(field(state,"access"),"components"),"sideTabs");
+                return ((Optional<?>)call(tabs,"getOpenTab")).isPresent();
+            },()->{
+                check("crafting-tab-hosted-position-hook",ClassFor("com.salts_inventory_update.compat.sophisticated.client.SophisticatedHostedPositionAccess").isInstance(sophisticatedCraftingTab()));
+                capture("backpack-crafting-upgrade-panel");
+            },12);
+            if(VersionInfo.MINECRAFT_VERSION.equals("26.1.2")) addSophisticatedPopupGeometry();
+        }
+        private static Object sophisticatedCraftingTab(){
+            Object state=field(windowSession(activeSession.sessionId()),"apiState");
+            Object tabs=call(call(field(state,"access"),"components"),"sideTabs");
+            return ((List<?>)call(tabs,"children")).stream().filter(t->t.getClass().getSimpleName().contains("CraftingUpgradeTab")).findFirst().orElseThrow();
+        }
+        @SuppressWarnings("unchecked")
+        private static void addSophisticatedPopupGeometry(){
+            var previous=new java.util.concurrent.atomic.AtomicReference<List<ItemStack>>();
+            add("crafting-result-popup-preview-fixture",()->{
+                // UI-only native preview data: no recipes, inventory stacks or server outputs are fabricated.
+                List<ItemStack> results=(List<ItemStack>)call(call(sophisticatedCraftingTab(),"getContainer"),"getMatchedCraftingResults");
+                previous.set(List.copyOf(results));results.clear();
+                results.add(new ItemStack(Items.DIAMOND));results.add(new ItemStack(Items.IRON_INGOT));
+            },()->((List<?>)call(call(sophisticatedCraftingTab(),"getContainer"),"getMatchedCraftingResults")).size()==2,()->{},4);
+            add("crafting-result-popup-open",()->{
+                Object button=field(sophisticatedCraftingTab(),"selectResultButton");
+                clickAt(((Number)call(button,"getX")).doubleValue()+4,((Number)call(button,"getY")).doubleValue()+4);
+            },()->Boolean.TRUE.equals(field(sophisticatedCraftingTab(),"resultSelectionShown"))
+                && field(sophisticatedCraftingTab(),"resultListPositionDimensions")!=null
+                && ((List<?>)field(sophisticatedCraftingTab(),"resultChoicePositions")).size()==2,()->{
+                Object tab=sophisticatedCraftingTab();Object bounds=field(tab,"resultListPositionDimensions");
+                Object point=call(bounds,bounds.getClass().getName().equals("net.minecraft.util.Tuple")?"getA":"getFirst");
+                int x=((Number)call(point,"x")).intValue(),y=((Number)call(point,"y")).intValue();
+                List<?> positions=(List<?>)field(tab,"resultChoicePositions");
+                List<int[]> original=positions.stream().map(p->new int[]{((Number)call(p,"x")).intValue(),((Number)call(p,"y")).intValue()}).toList();
+                int dx=83,dy=47;
+                call(tab,"salts_inventory_update$translateHostedPosition",dx,dy);
+                Object moved=field(tab,"resultListPositionDimensions");
+                Object movedPoint=call(moved,moved.getClass().getName().equals("net.minecraft.util.Tuple")?"getA":"getFirst");
+                check("crafting-popup-native-bounds-translated",((Number)call(movedPoint,"x")).intValue()==x+dx&&((Number)call(movedPoint,"y")).intValue()==y+dy);
+                for(int i=0;i<positions.size();i++){
+                    Object choice=positions.get(i);
+                    check("crafting-popup-native-choice-translated-"+i,((Number)call(choice,"x")).intValue()==original.get(i)[0]+dx&&((Number)call(choice,"y")).intValue()==original.get(i)[1]+dy);
+                }
+                check("crafting-popup-native-hit-follows-translation",((Optional<?>)call(tab,"getResultChoiceHovered",original.get(0)[0]+dx+8,original.get(0)[1]+dy+8)).map(value->value.equals(0)).orElse(false));
+                call(tab,"salts_inventory_update$translateHostedPosition",-dx,-dy);
+                check("crafting-popup-native-hit-restored",((Optional<?>)call(tab,"getResultChoiceHovered",original.get(0)[0]+8,original.get(0)[1]+8)).map(value->value.equals(0)).orElse(false));
+                capture("crafting-result-popup-before-window-move");
+            },10);
+            add("crafting-result-popup-window-drag",()->{
+                Object window=windowSession(activeSession.sessionId());beforeX=number(window,"x");beforeY=number(window,"y");
+                double x=beforeX+24,y=beforeY+5;
+                mouse("mouseClicked",x,y,left(),0,0);mouse("mouseDragged",x+24,y+12,left(),24,12);mouse("mouseReleased",x+24,y+12,left(),0,0);
+            },()->number(windowSession(activeSession.sessionId()),"x")==beforeX+24&&number(windowSession(activeSession.sessionId()),"y")==beforeY+12,()->{
+                check("crafting-popup-remains-open-after-window-drag",Boolean.TRUE.equals(field(sophisticatedCraftingTab(),"resultSelectionShown")));
+                capture("crafting-result-popup-after-window-move");
+            },10);
+            add("crafting-result-popup-preview-cleanup",()->{
+                List<ItemStack> results=(List<ItemStack>)call(call(sophisticatedCraftingTab(),"getContainer"),"getMatchedCraftingResults");
+                results.clear();results.addAll(previous.get());
+            },()->!Boolean.TRUE.equals(field(sophisticatedCraftingTab(),"resultSelectionShown")),()->{},4);
+        }
     }
 
-    private static void addSophisticatedUpgrade(){
-        add("backpack-crafting-upgrade-seed",()->server(()->{
-            var item=(net.minecraft.world.item.Item)registryValue("ITEM","sophisticatedbackpacks:crafting_upgrade");
-            if(item==null)throw new IllegalStateException("Crafting upgrade fixture missing");
-            player().getInventory().setItem(9,new ItemStack(item));player().inventoryMenu.broadcastFullState();return null;
-        }),()->taskDone()&&mc.player.inventoryMenu.getSlot(9).getItem().getItem()==registryValue("ITEM","sophisticatedbackpacks:crafting_upgrade"),()->{},8);
-        add("backpack-crafting-upgrade-pickup",InWorldGameplayHarness::pickBackpackUpgrade,()->carried()==1,()->{},8);
-        add("backpack-crafting-upgrade-install",()->clickSlot(firstBackpackUpgradeSlot(),left()),
-            ()->carried()==0&&DesktopContainerClient.canDispatchOptimisticMutationNow(),()->{
-            check("upgrade-client-logical-slot",!com.salts_inventory_update.api.desktop.DesktopMenuBindings.slot(currentSession().menu(),
-                com.salts_inventory_update.api.desktop.DesktopMenuBindings.indexOf(currentSession().menu(),(Slot)((List<?>)field(currentSession().menu(),"upgradeSlots")).get(0))).getItem().isEmpty());
-            var actual=server(()->!((Slot)((List<?>)field(serverMenu(),"upgradeSlots")).get(0)).getItem().isEmpty());
-            addFirst("backpack-upgrade-authoritative",()->{},actual::isDone,()->check("upgrade-installed-on-server",(Boolean)actual.join()),3);capture("backpack-upgrade-installed");
-        },12);
-        add("backpack-crafting-upgrade-tab",()->{
-            Object state=field(windowSession(activeSession.sessionId()),"apiState");Object tabs=call(call(field(state,"access"),"components"),"sideTabs");
-            Object tab=((List<?>)call(tabs,"children")).stream().filter(t->t.getClass().getSimpleName().contains("CraftingUpgradeTab")).findFirst().orElseThrow();
-            clickAt(((Number)call(tab,"getX")).doubleValue()+8,((Number)call(tab,"getY")).doubleValue()+8);
-        },()->{
-            Object state=field(windowSession(activeSession.sessionId()),"apiState");Object tabs=call(call(field(state,"access"),"components"),"sideTabs");
-            return ((Optional<?>)call(tabs,"getOpenTab")).isPresent();
-        },()->{
-            check("crafting-tab-hosted-position-hook",ClassFor("com.salts_inventory_update.compat.sophisticated.client.SophisticatedHostedPositionAccess").isInstance(sophisticatedCraftingTab()));
-            capture("backpack-crafting-upgrade-panel");
-        },12);
-        if(VersionInfo.MINECRAFT_VERSION.equals("26.1.2")) addSophisticatedPopupGeometry();
-    }
-    private static Object sophisticatedCraftingTab(){
-        Object state=field(windowSession(activeSession.sessionId()),"apiState");
-        Object tabs=call(call(field(state,"access"),"components"),"sideTabs");
-        return ((List<?>)call(tabs,"children")).stream().filter(t->t.getClass().getSimpleName().contains("CraftingUpgradeTab")).findFirst().orElseThrow();
-    }
-    @SuppressWarnings("unchecked")
-    private static void addSophisticatedPopupGeometry(){
-        var previous=new java.util.concurrent.atomic.AtomicReference<List<ItemStack>>();
-        add("crafting-result-popup-preview-fixture",()->{
-            // UI-only native preview data: no recipes, inventory stacks or server outputs are fabricated.
-            List<ItemStack> results=(List<ItemStack>)call(call(sophisticatedCraftingTab(),"getContainer"),"getMatchedCraftingResults");
-            previous.set(List.copyOf(results));results.clear();
-            results.add(new ItemStack(Items.DIAMOND));results.add(new ItemStack(Items.IRON_INGOT));
-        },()->((List<?>)call(call(sophisticatedCraftingTab(),"getContainer"),"getMatchedCraftingResults")).size()==2,()->{},4);
-        add("crafting-result-popup-open",()->{
-            Object button=field(sophisticatedCraftingTab(),"selectResultButton");
-            clickAt(((Number)call(button,"getX")).doubleValue()+4,((Number)call(button,"getY")).doubleValue()+4);
-        },()->Boolean.TRUE.equals(field(sophisticatedCraftingTab(),"resultSelectionShown"))
-            && field(sophisticatedCraftingTab(),"resultListPositionDimensions")!=null
-            && ((List<?>)field(sophisticatedCraftingTab(),"resultChoicePositions")).size()==2,()->{
-            Object tab=sophisticatedCraftingTab();Object bounds=field(tab,"resultListPositionDimensions");
-            Object point=call(bounds,bounds.getClass().getName().equals("net.minecraft.util.Tuple")?"getA":"getFirst");
-            int x=((Number)call(point,"x")).intValue(),y=((Number)call(point,"y")).intValue();
-            List<?> positions=(List<?>)field(tab,"resultChoicePositions");
-            List<int[]> original=positions.stream().map(p->new int[]{((Number)call(p,"x")).intValue(),((Number)call(p,"y")).intValue()}).toList();
-            int dx=83,dy=47;
-            call(tab,"salts_inventory_update$translateHostedPosition",dx,dy);
-            Object moved=field(tab,"resultListPositionDimensions");
-            Object movedPoint=call(moved,moved.getClass().getName().equals("net.minecraft.util.Tuple")?"getA":"getFirst");
-            check("crafting-popup-native-bounds-translated",((Number)call(movedPoint,"x")).intValue()==x+dx&&((Number)call(movedPoint,"y")).intValue()==y+dy);
-            for(int i=0;i<positions.size();i++){
-                Object choice=positions.get(i);
-                check("crafting-popup-native-choice-translated-"+i,((Number)call(choice,"x")).intValue()==original.get(i)[0]+dx&&((Number)call(choice,"y")).intValue()==original.get(i)[1]+dy);
-            }
-            check("crafting-popup-native-hit-follows-translation",((Optional<?>)call(tab,"getResultChoiceHovered",original.get(0)[0]+dx+8,original.get(0)[1]+dy+8)).map(value->value.equals(0)).orElse(false));
-            call(tab,"salts_inventory_update$translateHostedPosition",-dx,-dy);
-            check("crafting-popup-native-hit-restored",((Optional<?>)call(tab,"getResultChoiceHovered",original.get(0)[0]+8,original.get(0)[1]+8)).map(value->value.equals(0)).orElse(false));
-            capture("crafting-result-popup-before-window-move");
-        },10);
-        add("crafting-result-popup-window-drag",()->{
-            Object window=windowSession(activeSession.sessionId());beforeX=number(window,"x");beforeY=number(window,"y");
-            double x=beforeX+24,y=beforeY+5;
-            mouse("mouseClicked",x,y,left(),0,0);mouse("mouseDragged",x+24,y+12,left(),24,12);mouse("mouseReleased",x+24,y+12,left(),0,0);
-        },()->number(windowSession(activeSession.sessionId()),"x")==beforeX+24&&number(windowSession(activeSession.sessionId()),"y")==beforeY+12,()->{
-            check("crafting-popup-remains-open-after-window-drag",Boolean.TRUE.equals(field(sophisticatedCraftingTab(),"resultSelectionShown")));
-            capture("crafting-result-popup-after-window-move");
-        },10);
-        add("crafting-result-popup-preview-cleanup",()->{
-            List<ItemStack> results=(List<ItemStack>)call(call(sophisticatedCraftingTab(),"getContainer"),"getMatchedCraftingResults");
-            results.clear();results.addAll(previous.get());
-        },()->!Boolean.TRUE.equals(field(sophisticatedCraftingTab(),"resultSelectionShown")),()->{},4);
-    }
     private static void addTomLegacyConnectorControls() {
         var expected=new java.util.concurrent.atomic.AtomicBoolean();
         add("legacy-connector-allowlist-click",()->{

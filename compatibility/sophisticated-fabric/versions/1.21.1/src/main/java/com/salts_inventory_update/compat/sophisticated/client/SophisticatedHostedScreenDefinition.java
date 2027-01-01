@@ -543,9 +543,18 @@ public final class SophisticatedHostedScreenDefinition<T extends AbstractContain
         if (layout == null || !layout.containsVisual(mouseX, mouseY)) {
             return false;
         }
-        SophisticatedHostedScreenBridge.withRendering(0, 0, () ->
-            context.state().access.extractNativeTooltip(context.rawGraphics(), mouseX, mouseY)
-        );
+        State state = context.state();
+        SophisticatedHostedScreenBridge.withRendering(0, 0, () -> {
+            // Fabric's StorageScreenBase and SettingsScreen draw these hints separately
+            // in render(), before renderTooltip() handles ordinary controls and slots.
+            var controls = state.access.components();
+            var graphics = context.rawGraphics();
+            if (controls.sideTabs() != null)
+                controls.sideTabs().renderTooltip(state.screen, graphics.unwrap(), mouseX, mouseY);
+            if (controls.templatePersistence() != null)
+                controls.templatePersistence().renderTooltip(state.screen, graphics.unwrap(), mouseX, mouseY);
+            state.access.extractNativeTooltip(graphics, mouseX, mouseY);
+        });
         return true;
     }
 

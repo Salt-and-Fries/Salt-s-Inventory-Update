@@ -1146,22 +1146,16 @@ public final class DesktopContainerClient {
             : com.salts_inventory_update.api.server.desktop.DesktopServerApi.findPayloadHandler(type, channel);
     }
 
-    public static boolean syncCarried(ItemStack carried) {
-        if (carried == null
-            || sessionAuth(DesktopPackets.PLAYER_MENU_SESSION) == null
-            || !canDispatchOptimisticMutationNow()) {
-            return false;
-        }
-        return sendCarried("carried", carried);
-    }
-
     // A double click can arrive in a single tick. Only predict the first edit. Resolve each
     // subsequent edit against the acknowledged cursor, without replaying it across physical clicks.
     static @Nullable ItemStack editCatalogCursor(ItemStack cursor, java.util.function.UnaryOperator<ItemStack> edit) {
         if (!canAcceptMutationIntent() || sessionAuth(DesktopPackets.PLAYER_MENU_SESSION) == null) return null;
         if (canDispatchOptimisticMutationNow()) {
             ItemStack next = edit.apply(cursor);
-            return next != cursor && sendCarried("catalog", next) ? next : null;
+            if (next == cursor) return null;
+            boolean queued = queueMutation("catalog", Set.of(DesktopPackets.PLAYER_MENU_SESSION),
+                id -> carriedPayload(id, next.copy()));
+            return immediateMutationDispatched("catalog", queued) ? next : null;
         }
         if (inFlightMutation != null && inFlightMutation.label().equals("catalog")
                 && MUTATION_QUEUE.stream().allMatch(queued -> queued.label().equals("catalog"))) {
@@ -1173,12 +1167,6 @@ public final class DesktopContainerClient {
             });
         }
         return null;
-    }
-
-    private static boolean sendCarried(String label, ItemStack stack) {
-        boolean queued = queueMutation(label, Set.of(DesktopPackets.PLAYER_MENU_SESSION),
-            id -> carriedPayload(id, stack.copy()));
-        return immediateMutationDispatched(label, queued);
     }
 
     private static @Nullable DesktopCarriedPayload carriedPayload(long id, ItemStack stack) {

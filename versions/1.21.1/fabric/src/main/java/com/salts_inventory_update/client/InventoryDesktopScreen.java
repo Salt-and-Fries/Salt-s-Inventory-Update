@@ -2958,16 +2958,10 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
         }
     }
 
-    private void setCreativeSharedCarried(ItemStack carried, String reason) {
-        if (this.minecraft != null && isCreativePlayer(this.minecraft)) {
-            boolean sent = DesktopContainerClient.syncCarried(carried);
-            DesktopDebug.trace("client creative carried sync desktop={} reason={} stack={} sent={}", this.desktopId, reason, carried, sent);
-            if (sent) {
-                this.setSharedCarried(carried);
-            }
-            return;
-        }
-        this.setSharedCarried(carried);
+    private void clearCreativeCursor() {
+        // A delete can immediately follow a catalog pickup, even before its reply.
+        ItemStack predicted = DesktopContainerClient.editCatalogCursor(this.sharedCarried, ignored -> ItemStack.EMPTY);
+        if (predicted != null) this.setSharedCarried(predicted);
     }
 
     public void removeSession(int sessionId) {
@@ -10484,7 +10478,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
                 || !this.minecraft.player.isCreative() || !this.isCreativeCatalogStackActionable(source)) return;
         // The controller shortcut grants directly to the hotbar. Clear the cursor on a separate press.
         if (!this.sharedCarried.isEmpty()) {
-            this.setCreativeSharedCarried(ItemStack.EMPTY, "controller-catalog-clear");
+            this.clearCreativeCursor();
             return;
         }
         Inventory inventory = com.salts_inventory_update.internal.desktop.PhysicalPlayerInventory.get(this.minecraft.player);
@@ -12698,7 +12692,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
                 if (this.sharedCarried.isEmpty() && this.isShiftHeld()) {
                     this.clearCreativePlayerInventory();
                 } else {
-                    this.setCreativeSharedCarried(ItemStack.EMPTY, "delete-slot");
+                    this.clearCreativeCursor();
                 }
             }
             return true;
@@ -12973,7 +12967,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
             cleared++;
         }
 
-        this.setCreativeSharedCarried(ItemStack.EMPTY, "clear-inventory");
+        this.clearCreativeCursor();
         DesktopDebug.trace("client creative clear inventory desktop={} cleared={}", this.desktopId, cleared);
     }
 
