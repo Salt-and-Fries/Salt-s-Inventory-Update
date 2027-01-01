@@ -2,6 +2,7 @@ package com.salts_inventory_update.server;
 
 import com.salts_inventory_update.functionaltest.HeadlessFixtures;
 import com.salts_inventory_update.api.desktop.DesktopMenuBindings;
+import com.salts_inventory_update.internal.desktop.DesktopOutputSlots;
 import com.salts_inventory_update.internal.desktop.InventorySortPlan;
 import com.salts_inventory_update.internal.desktop.SmartInventoryOrder;
 import com.salts_inventory_update.network.DesktopPackets.*;
@@ -102,7 +103,7 @@ class InventorySortTest {
     }
 
     /** Simulate an upgraded storage handler, whose count may exceed SimpleContainer's limit. */
-    private static SortWindowsTest.TestMenu storage(boolean upgraded, int... counts) {
+    static SortWindowsTest.TestMenu storage(boolean upgraded, int... counts) {
         var type = HeadlessFixtures.menuType();
         if (upgraded) {
             DesktopMenuBindings.register(type, menu -> menu.slots.size(), false, null, null,
@@ -138,6 +139,22 @@ class InventorySortTest {
         assertTrue(execute(ordinary, ordinary.slots));
         assertEquals(64, ordinary.getSlot(0).getItem().getCount());
         assertEquals(31, ordinary.getSlot(1).getItem().getCount());
+    }
+
+    @Test void controllerAndServerAgreeOnOversizedAndVirtualDestinations() {
+        var output = new ItemStack(Items.DIRT, 4);
+        var upgraded = storage(true, 124);
+        var ordinary = storage(false, 64);
+        var type = HeadlessFixtures.menuType();
+        DesktopMenuBindings.register(type, new DesktopMenuBindings.SlotAccess() {
+            @Override public int size(AbstractContainerMenu menu) { return menu.slots.size(); }
+            @Override public boolean isVirtualSlot(AbstractContainerMenu menu, Slot slot) { return true; }
+        }, false, null, null, null);
+        var virtual = new SortWindowsTest.TestMenu(type, 1);
+        for (var menu : List.of(upgraded, ordinary, virtual)) {
+            assertEquals(menu == upgraded, DesktopOutputSlots.fits(player, menu, output, menu.slots, Slot::isActive));
+            assertEquals(menu == upgraded, DesktopContainerSessions.craftOutputFits(player, menu, output, menu.slots));
+        }
     }
 
     @Test void directedCraftUsesOnlyAuthorizedRoomForEachWholeBatch() {

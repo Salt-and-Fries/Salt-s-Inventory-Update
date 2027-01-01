@@ -271,6 +271,50 @@ class SortWindowsTest {
         return (boolean) method.invoke(null, player, sessions, from, target, target.slots, budget);
     }
 
+    @Test void directedMoveRespectsMenuLimitsEvenWhenTheHandlerAcceptsMore() throws Exception {
+        for (boolean upgraded : new boolean[] {false, true}) {
+            var source = InventorySortTest.storage(true, 128);
+            var target = InventorySortTest.storage(upgraded, 62, 0);
+            assertTrue(move(source, 0, target, new QuickMoveWorkBudget(1_000_000)));
+            assertEquals(upgraded ? 128 : 64, target.getSlot(0).getItem().getCount());
+            assertEquals(upgraded ? 62 : 64, target.getSlot(1).getItem().getCount());
+            assertEquals(upgraded ? 0 : 62, source.total());
+            assertEquals(190, source.total() + target.total());
+        }
+    }
+
+    @Test void directedMoveCanFillTheLastCellInAMaximumSizeMenu() throws Exception {
+        var source = new TestMenu(1).put(0, Items.DIRT, 64);
+        int size = com.salts_inventory_update.protocol.DesktopProtocol.MAX_OPEN_SESSION_ITEMS;
+        var target = new TestMenu(size);
+        for (int i = 0; i < size - 1; i++) target.put(i, Items.DIRT, 64);
+        assertTrue(move(source, 0, target, new QuickMoveWorkBudget(1_000_000)));
+        assertEquals(0, source.total());
+        assertEquals(64, target.getSlot(size - 1).getItem().getCount());
+        assertEquals(size * 64, target.total());
+    }
+
+    @Test void partialHandlerNeedsRoomToVerifyEveryRetryOrTheMoveRollsBack() throws Exception {
+        var source = new TestMenu(1).put(0, Items.DIRT, 12);
+        var target = new TestMenu(2);
+        target.slots.set(0, new Slot(target.storage, 0, 0, 0) {
+            @Override public ItemStack safeInsert(ItemStack stack) {
+                return super.safeInsert(stack, 1);
+            }
+        });
+        // The first advertised insertion fits. The handler accepts only one, requiring a retry.
+        int oneAttempt = 2 + (3 + 2) * 3;
+        var failure = assertThrows(InvocationTargetException.class, () ->
+            move(source, 0, target, new QuickMoveWorkBudget(oneAttempt)));
+        assertInstanceOf(IllegalStateException.class, failure.getCause());
+        assertEquals(12, source.total());
+        assertEquals(0, target.total());
+        assertTrue(move(source, 0, target, new QuickMoveWorkBudget(oneAttempt + 3 * 3)));
+        assertEquals(0, source.total());
+        assertEquals(1, target.getSlot(0).getItem().getCount());
+        assertEquals(11, target.getSlot(1).getItem().getCount());
+    }
+
     @Test void oneGestureCanEmptyADoubleChestIntoLargeStorage() throws Exception {
         TestMenu chest = new TestMenu(54), storage = new TestMenu(108);
         for (int i = 0; i < 54; i++) {

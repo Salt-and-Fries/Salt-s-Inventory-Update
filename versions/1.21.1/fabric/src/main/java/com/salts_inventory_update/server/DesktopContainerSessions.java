@@ -2,6 +2,7 @@ package com.salts_inventory_update.server;
 
 import com.salts_inventory_update.api.desktop.DesktopPayloadCodecs;
 
+import static com.salts_inventory_update.internal.desktop.DesktopOutputSlots.slotCapacity;
 import static com.salts_inventory_update.internal.desktop.PhysicalPlayerInventory.physicalSlotIndexInMenu;
 import static com.salts_inventory_update.server.SlotMutationPlan.matchesPhysicalSlot;
 import static com.salts_inventory_update.server.SlotMutationPlan.rememberPhysicalSlot;
@@ -2290,7 +2291,7 @@ public final class DesktopContainerSessions {
             while (index < candidates.size() && batch.size() < (onePerSource ? 1 : 16) && capacity < current.getCount()) {
                 Slot slot = candidates.get(index++);
                 if (!com.salts_inventory_update.api.desktop.DesktopPlayerMenuApi.serverSlotActive(slot) || slot.isFake() || !slot.mayPlace(current)) continue;
-                int room = slot.getMaxStackSize(current) - slot.getItem().getCount();
+                int room = slotCapacity(targetMenu, slot, current) - slot.getItem().getCount();
                 if (room <= 0) continue;
                 batch.add(slot);
                 capacity += room;
@@ -3515,12 +3516,6 @@ public final class DesktopContainerSessions {
             && sessions.sessions.get(session.sessionId) == session;
     }
 
-    /** Only a menu opting in to oversized stacks may exceed the item's ordinary limit. */
-    private static int slotCapacity(AbstractContainerMenu menu, Slot slot, ItemStack stack) {
-        int allowed = DesktopMenuBindings.quickCraftMaxStackSize(menu, slot, stack);
-        return Math.max(0, Math.min(allowed, slot.getMaxStackSize(stack)));
-    }
-
     private static ToIntBiFunction<Slot, ItemStack> returnCapacity(Map<Slot, AbstractContainerMenu> storage) {
         return (slot, stack) -> slotCapacity(storage.get(slot), slot, stack);
     }
@@ -3702,15 +3697,8 @@ public final class DesktopContainerSessions {
     }
 
     static boolean craftOutputFits(ServerPlayer player, AbstractContainerMenu menu, ItemStack output, List<Slot> targets) {
-        long capacity = 0;
-        for (Slot slot : targets) {
-            if (!com.salts_inventory_update.api.desktop.DesktopPlayerMenuApi.serverSlotActive(slot) || slot.isFake() || DesktopItemSourceLocks.isSlotLocked(player, slot) || !slot.mayPlace(output)) continue;
-            ItemStack present = slot.getItem();
-            if (!present.isEmpty() && !ItemStack.isSameItemSameComponents(present, output)) continue;
-            capacity += Math.max(0, slotCapacity(menu, slot, output) - present.getCount());
-            if (capacity >= output.getCount()) return true;
-        }
-        return false;
+        return DesktopOutputSlots.fits(player, menu, output, targets,
+            com.salts_inventory_update.api.desktop.DesktopPlayerMenuApi::serverSlotActive);
     }
 
     private static void placeRecipe(ServerPlayer player, DesktopPlaceRecipePayload payload) {
@@ -4357,11 +4345,12 @@ public final class DesktopContainerSessions {
             && (nativeResult || DesktopOutputSlots.recipeResult(source.menu, sourceSlot));
         ItemStack carriedBefore = player.inventoryMenu.getCarried().copy();
         List<Slot> uniqueTargets = uniqueQuickMoveTargets(source, targetMenu, targets);
-        // The current transfer owns this budget until it returns. Require space for every
-        // possible pass before callbacks, then charge only the passes actually performed.
-        // Otherwise each stack in a shift-double-click pays for inserting into every slot.
+        // Reserve validation for the planned splits, not an insertion into every slot of an
+        // 8192-slot store. Each pass still verifies the entire destination, including unused slots.
         int targetCount = uniqueTargets.size();
-        long validationPasses = 3L * targetCount + 2L;
+        int insertions = onePerSource ? Math.min(1, targetCount)
+            : plannedQuickMoveInsertions(player, targetMenu, uniqueTargets, sourceBefore);
+        long validationPasses = 3L * insertions + 2L;
         workBudget.requireAvailable(Math.max(1, targetCount) + validationPasses * (targetCount + 1L));
         workBudget.consume(Math.max(1, targetCount));
         // A plain take-only slot may also refill onTake, without ResultContainer metadata.
@@ -4500,6 +4489,27 @@ public final class DesktopContainerSessions {
         return unique;
     }
 
+    /** Match the merge-before-empty order. A handler may still accept less than advertised. */
+    private static int plannedQuickMoveInsertions(ServerPlayer player, AbstractContainerMenu menu,
+                                                  List<Slot> slots, ItemStack stack) {
+        int left = stack.getCount();
+        int insertions = 0;
+        for (int pass = stack.isStackable() ? 0 : 1; pass < 2; pass++) {
+            for (Slot slot : slots) {
+                ItemStack present = slot.getItem();
+                if (present.isEmpty() != (pass == 1) || !present.isEmpty() && !ItemStack.isSameItemSameComponents(stack, present)
+                    || !com.salts_inventory_update.api.desktop.DesktopPlayerMenuApi.serverSlotActive(slot)
+                    || slot.isFake() || DesktopItemSourceLocks.isSlotLocked(player, slot) || !slot.mayPlace(stack)) continue;
+                int room = slotCapacity(menu, slot, stack) - present.getCount();
+                if (room <= 0) continue;
+                insertions++;
+                left -= room;
+                if (left <= 0) return insertions;
+            }
+        }
+        return insertions;
+    }
+
     private static int insertIntoMatchingSlots(
         ServerPlayer player,
         PlayerSessions sessions,
@@ -4531,8 +4541,7 @@ public final class DesktopContainerSessions {
             if (!ItemStack.isSameItemSameComponents(moving, target.getItem())) {
                 continue;
             }
-            if (!target.mayPlace(moving)
-                || target.getItem().getCount() >= Math.max(0, target.getMaxStackSize(moving))) {
+            if (!target.mayPlace(moving)) {
                 continue;
             }
             moved += insertQuickMoveTarget(
@@ -4566,7 +4575,7 @@ public final class DesktopContainerSessions {
             if (!com.salts_inventory_update.api.desktop.DesktopPlayerMenuApi.serverSlotActive(target) || target.isFake() || target.hasItem()) {
                 continue;
             }
-            if (!target.mayPlace(moving) || target.getMaxStackSize(moving) <= 0) {
+            if (!target.mayPlace(moving)) {
                 continue;
             }
             moved += insertQuickMoveTarget(
@@ -4586,8 +4595,13 @@ public final class DesktopContainerSessions {
         ItemStack carriedBefore,
         List<SlotMutationPlan> plans, QuickMoveWorkBudget workBudget, int offered
     ) {
-        verifyQuickMoveTransaction(player, carriedBefore, source, moving, plans, workBudget);
         Slot target = plan.slot();
+        offered = Math.min(offered, slotCapacity(targetMenu, target, moving) - target.getItem().getCount());
+        if (offered <= 0) return 0;
+        // A handler can decline a planned insertion or accept only part of it. Reserve all
+        // three verification passes plus both final checks before touching another target.
+        workBudget.requireAvailable(5L * (plans.size() + 1L));
+        verifyQuickMoveTransaction(player, carriedBefore, source, moving, plans, workBudget);
         ItemStack sourceBefore = source.slot.getItem().copy();
         ItemStack targetBefore = plan.expected();
         if (DesktopItemSourceLocks.isSlotLocked(player, source.slot)
@@ -4631,7 +4645,7 @@ public final class DesktopContainerSessions {
 
         ItemStack expectedTarget = targetBefore.isEmpty()
             ? sourceBefore.copyWithCount(inserted)
-            : targetBefore.copyWithCount(saturatingAdd(targetBefore.getCount(), inserted));
+            : targetBefore.copyWithCount(Math.addExact(targetBefore.getCount(), inserted));
         if (!ItemStack.matches(expectedTarget, target.getItem())) {
             throw new IllegalStateException("Quick-move target gain could not be verified");
         }
