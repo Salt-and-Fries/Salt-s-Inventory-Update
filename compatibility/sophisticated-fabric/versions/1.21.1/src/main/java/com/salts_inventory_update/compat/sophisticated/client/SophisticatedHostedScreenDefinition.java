@@ -386,22 +386,12 @@ public final class SophisticatedHostedScreenDefinition<T extends AbstractContain
     private static java.util.Collection<DesktopWindowExtension.Fold> sideFrames(DesktopWindowContext<?, ?> context, State state) {
         var frames = new java.util.LinkedHashMap<Integer, DesktopWindowExtension>();
         boolean retractable = retractable(state);
-        Rect2i leftRailFrame = upgradeRailFrame(
-            context,
-            state.layout == null ? List.of() : state.layout.slots,
-            state.access.components().upgradeSwitches()
-        );
-        if (leftRailFrame == null) {
-            leftRailFrame = settingsTemplateRailFrame(
-                context,
-                state,
-                state.access.components().templatePersistence()
-            );
+        var layout = state.layout;
+        if (layout == null) return List.of();
+        if (layout.leftRail != null) {
+            frames.put(frames.size(), sideFrame(context, DesktopWindowExtension.Edge.LEFT, layout.leftRail, retractable));
         }
-        if (leftRailFrame != null) {
-            frames.put(frames.size(), sideFrame(context, DesktopWindowExtension.Edge.LEFT, leftRailFrame, retractable));
-        }
-        for (var frame : rightTabFrames(context, state.access.components().sideTabs())) {
+        for (var frame : layout.rightTabs) {
             frames.put(frames.size(), sideFrame(context, DesktopWindowExtension.Edge.RIGHT, frame, retractable));
         }
         return DesktopWindowExtension.layout(context, frames).values();
@@ -523,14 +513,15 @@ public final class SophisticatedHostedScreenDefinition<T extends AbstractContain
         }
         updateLayout(context);
         Layout layout = state.layout;
-        PlacedSlot hovered = active && layout != null && layout.containsVisual(mouseX, mouseY)
+        boolean overWindow = active && layout != null && layout.containsVisual(mouseX, mouseY);
+        PlacedSlot hovered = overWindow
             ? interactiveSlotAt(state, layout, mouseX, mouseY)
             : null;
         SophisticatedHostedScreenBridge.setHoveredSlot(
             state.screen,
             hovered == null ? null : hovered.slot
         );
-        if (!active || layout == null || !layout.containsVisual(mouseX, mouseY)) {
+        if (!overWindow) {
             dismissTemplateInputs(state);
         }
     }
@@ -1276,59 +1267,33 @@ public final class SophisticatedHostedScreenDefinition<T extends AbstractContain
         WidgetPlacement widgetPlacement,
         List<Rect2i> inventoryControls
     ) {
-        List<Rect2i> interactive = new ArrayList<>();
-        List<Rect2i> visual = new ArrayList<>();
+        var components = widgetPlacement.components;
+        List<Rect2i> interactive = new ArrayList<>(placed.size() + inventoryControls.size() + 8);
         interactive.add(grid);
-        visual.add(grid);
-        if (scrollbar != null) {
-            interactive.add(scrollbar);
-            visual.add(scrollbar);
-        }
-        for (PlacedSlot slot : placed) {
-            interactive.add(slot.frame);
-            visual.add(slot.frame);
-        }
+        if (scrollbar != null) interactive.add(scrollbar);
+        for (PlacedSlot slot : placed) interactive.add(slot.frame);
         interactive.addAll(inventoryControls);
-        visual.addAll(inventoryControls);
-        for (GuiEventListener listener : widgetPlacement.components.interactiveWidgets()) {
-            if (listener instanceof WidgetBase widget) {
-                Rect2i rect = widgetRect(widget);
-                interactive.add(rect);
-                visual.add(rect);
-            }
+        for (GuiEventListener listener : components.interactiveWidgets()) {
+            if (listener instanceof WidgetBase widget) interactive.add(widgetRect(widget));
         }
-        WidgetBase templatePersistence = widgetPlacement.components.templatePersistence();
-        if (templatePersistence != null) {
-            for (Rect2i rect : visibleWidgetTreeRects(templatePersistence)) {
-                interactive.add(rect);
-                visual.add(rect);
-            }
-        }
-        if (widgetPlacement.components.noResults() != null) {
-            visual.add(widgetRect(widgetPlacement.components.noResults()));
-        }
-        Rect2i leftRailFrame = upgradeRailFrame(context, placed, widgetPlacement.components.upgradeSwitches());
-        if (leftRailFrame == null) {
-            leftRailFrame = settingsTemplateRailFrame(
-                context,
-                state,
-                widgetPlacement.components.templatePersistence()
-            );
-        }
-        if (leftRailFrame != null) {
-            visual.add(leftRailFrame);
-        }
-        visual.addAll(rightTabFrames(context, widgetPlacement.components.sideTabs()));
+        WidgetBase template = components.templatePersistence();
+        List<Rect2i> templateRects = template == null ? List.of() : visibleWidgetTreeRects(template);
+        interactive.addAll(templateRects);
 
+        // Reuse the same measured frames for drawing, placement and tooltip hit testing.
+        Rect2i leftRail = upgradeRailFrame(context, placed, components.upgradeSwitches());
+        if (leftRail == null) leftRail = settingsTemplateRailFrame(context, state, template);
+        var rightTabs = rightTabFrames(context, components.sideTabs());
+        Rect2i noResults = components.noResults() != null
+                ? widgetRect(components.noResults()) : null;
+
+        List<Rect2i> externalRects = new ArrayList<>();
+        if (leftRail != null) externalRects.add(leftRail);
+        externalRects.addAll(rightTabs);
+        appendExternalRects(externalRects, context, state, placed, components, inventoryControls);
         List<DesktopWindowRegion> external = new ArrayList<>();
         Set<RectKey> seen = new LinkedHashSet<>();
-        for (Rect2i rect : unionExternalRects(
-            context,
-            state,
-            placed,
-            widgetPlacement.components,
-            inventoryControls
-        )) {
+        for (Rect2i rect : externalRects) {
             if (insideBase(context, rect)) {
                 continue;
             }
@@ -1342,51 +1307,27 @@ public final class SophisticatedHostedScreenDefinition<T extends AbstractContain
                 ));
             }
         }
-        if (templatePersistence != null) {
-            for (Rect2i rect : visibleWidgetTreeRects(templatePersistence)) {
-                if (insideBase(context, rect)) {
-                    continue;
-                }
-                RectKey key = new RectKey(rect.getX(), rect.getY(), rect.getWidth(), rect.getHeight());
-                if (seen.add(key)) {
-                    external.add(DesktopWindowRegion.transientVisualAndInteractive(
-                        rect.getX() - context.windowX(),
-                        rect.getY() - context.windowY(),
-                        rect.getWidth(),
-                        rect.getHeight()
-                    ));
-                }
+        for (Rect2i rect : templateRects) {
+            if (insideBase(context, rect)) continue;
+            RectKey key = new RectKey(rect.getX(), rect.getY(), rect.getWidth(), rect.getHeight());
+            if (seen.add(key)) {
+                external.add(DesktopWindowRegion.transientVisualAndInteractive(
+                    rect.getX() - context.windowX(), rect.getY() - context.windowY(), rect.getWidth(), rect.getHeight()
+                ));
             }
         }
-        visual.addAll(interactive);
-        return new Layout(
-            grid,
-            scrollbar,
-            maxScroll,
-            List.copyOf(placed),
-            List.copyOf(inventoryControls),
-            List.copyOf(interactive),
-            List.copyOf(visual),
-            List.copyOf(external)
-        );
+        return new Layout(grid, scrollbar, maxScroll, List.copyOf(placed), List.copyOf(inventoryControls),
+            List.copyOf(interactive), noResults, leftRail, rightTabs, List.copyOf(external));
     }
 
-    private static List<Rect2i> unionExternalRects(
+    private static void appendExternalRects(
+        List<Rect2i> result,
         DesktopWindowContext<?, ?> context,
         State state,
         List<PlacedSlot> placed,
         SophisticatedScreenAccess.Components components,
         List<Rect2i> inventoryControls
     ) {
-        List<Rect2i> result = new ArrayList<>();
-        Rect2i leftRail = upgradeRailFrame(context, placed, components.upgradeSwitches());
-        if (leftRail == null) {
-            leftRail = settingsTemplateRailFrame(context, state, components.templatePersistence());
-        }
-        if (leftRail != null) {
-            result.add(leftRail);
-        }
-        result.addAll(rightTabFrames(context, components.sideTabs()));
         Rect2i panelSlots = boundsOf(placed, SlotGroup.PANEL, null);
         if (panelSlots != null) {
             result.add(panelSlots);
@@ -1413,7 +1354,6 @@ public final class SophisticatedHostedScreenDefinition<T extends AbstractContain
             result.add(widgetRect(components.modal()));
         }
         result.addAll(inventoryControls);
-        return result;
     }
 
     /**
@@ -2187,7 +2127,9 @@ public final class SophisticatedHostedScreenDefinition<T extends AbstractContain
         List<PlacedSlot> slots,
         List<Rect2i> inventoryControls,
         List<Rect2i> interactive,
-        List<Rect2i> visual,
+        @Nullable Rect2i noResults,
+        @Nullable Rect2i leftRail,
+        List<Rect2i> rightTabs,
         List<DesktopWindowRegion> externalRegions
     ) {
         private static Layout empty(DesktopWindowContext<?, ?> context) {
@@ -2197,7 +2139,7 @@ public final class SophisticatedHostedScreenDefinition<T extends AbstractContain
                 Math.max(1, context.contentWidth()),
                 Math.max(1, context.contentHeight())
             );
-            return new Layout(body, null, 0, List.of(), List.of(), List.of(body), List.of(body), List.of());
+            return new Layout(body, null, 0, List.of(), List.of(), List.of(body), null, null, List.of(), List.of());
         }
 
         private @Nullable PlacedSlot slotAt(double x, double y) {
@@ -2219,7 +2161,9 @@ public final class SophisticatedHostedScreenDefinition<T extends AbstractContain
         }
 
         private boolean containsVisual(double x, double y) {
-            for (Rect2i rect : this.visual) {
+            if (containsInteractive(x, y) || noResults != null && contains(noResults, x, y)
+                    || leftRail != null && contains(leftRail, x, y)) return true;
+            for (Rect2i rect : rightTabs) {
                 if (contains(rect, x, y)) {
                     return true;
                 }
