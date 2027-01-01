@@ -6,6 +6,7 @@ import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.animal.Animal;
 import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.ChestMenu;
 import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.item.Item;
@@ -14,6 +15,7 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
+import java.util.List;
 
 /** Runs only on the server thread. The same fixtures and inventory ledgers serve both transports. */
 public abstract class MouseFixture {
@@ -21,17 +23,19 @@ public abstract class MouseFixture {
         WORLD, HAND_SEED, HOLDING_STONE, COW, FED, HAND_FINAL,
         DROP_SEED, EMERALDS, LOGS, CREATIVE, SURVIVAL,
         FAST_SEED, FAST_FINAL, CHEST, CHEST_FINAL,
-        BOUNDARY, SHIELD_UP, SHIELD_DOWN, BOUNDARY_FINAL
+        BOUNDARY, SHIELD_UP, SHIELD_DOWN, BOUNDARY_FINAL,
+        MT_CHEST, MT_API, MT_TABLE, MT_SEED, MT_SHIFT, MT_COUNTS, MT_RECIPE, MT_CRAFTED
     }
 
-    public record Request(Action action, int selected, int dropped, int remaining) {}
-    public record Reply(boolean ok, long target, int cow) {}
+    public record Request(Action action, int selected, int dropped, int remaining, List<Integer> counts) {}
+    public record Reply(boolean ok, long target, int cow, List<Integer> counts) {}
 
     // These operations have different mappings or signatures in the versions compiling this harness.
     protected abstract int selected(Inventory inventory);
     protected abstract Mob cow(ServerPlayer player);
     protected abstract int collectDrops(ServerPlayer player, Item item);
     protected abstract void flush(ServerPlayer player);
+    protected abstract AbstractContainerMenu currentMenu();
 
     private BlockPos target = BlockPos.ZERO;
     private Mob cow;
@@ -45,6 +49,7 @@ public abstract class MouseFixture {
         var inv = p.getInventory();
         var level = p.level();
         var menu = p.inventoryMenu;
+        List<Integer> counts = List.of();
         boolean ok = switch (request.action()) {
             case WORLD -> {
                 target = p.blockPosition().east(2);
@@ -145,6 +150,47 @@ public abstract class MouseFixture {
                 && inv.getItem(9).getCount() == 4 && inv.getItem(11).getCount() == 4
                 && stack(inv.getItem(10), Items.EMERALD, 5) && inv.countItem(Items.DIAMOND) == 8
                 && storage.countItem(Items.DIAMOND) == 4 && menu.getCarried().isEmpty();
+            case MT_CHEST, MT_API, MT_TABLE -> throw new IllegalArgumentException("Open the container in the server driver");
+            case MT_SEED -> {
+                var chest = currentMenu();
+                var seed = request.counts();
+                for (int i = 0; i < 27; i++) chest.getSlot(i).set(ItemStack.EMPTY);
+                inv.clearContent();
+                chest.getSlot(0).set(new ItemStack(Items.STONE, seed.get(0)));
+                chest.getSlot(1).set(new ItemStack(Items.STONE, seed.get(1)));
+                if (seed.get(2) > 0) inv.setItem(9, new ItemStack(Items.STONE, seed.get(2)));
+                menu.setCarried(seed.get(3) == 0 ? ItemStack.EMPTY : new ItemStack(Items.STONE, seed.get(3)));
+                chest.setCarried(menu.getCarried());
+                chest.broadcastFullState();
+                flush(p);
+                yield true;
+            }
+            case MT_SHIFT -> {
+                inv.setItem(10, new ItemStack(Items.STONE, 6));
+                flush(p);
+                yield true;
+            }
+            case MT_COUNTS -> {
+                var chest = currentMenu();
+                counts = List.of(chest.getSlot(0).getItem().getCount(), chest.getSlot(1).getItem().getCount(),
+                    inv.countItem(Items.STONE), menu.getCarried().getCount());
+                yield counts.equals(request.counts());
+            }
+            case MT_RECIPE -> {
+                inv.clearContent();
+                menu.setCarried(ItemStack.EMPTY);
+                inv.setItem(9, new ItemStack(Items.STONE, 20));
+                var table = currentMenu();
+                for (int i : List.of(1, 2, 4, 5)) table.getSlot(i).set(new ItemStack(Items.OAK_PLANKS));
+                table.broadcastFullState();
+                flush(p);
+                yield true;
+            }
+            case MT_CRAFTED -> {
+                var table = currentMenu();
+                yield List.of(1, 2, 4, 5).stream().allMatch(i -> table.getSlot(i).getItem().isEmpty())
+                    && inv.countItem(Items.CRAFTING_TABLE) == 1 && inv.countItem(Items.STONE) == 20 && menu.getCarried().isEmpty();
+            }
             case BOUNDARY -> {
                 creative = p.isCreative();
                 p.setGameMode(GameType.SURVIVAL);
@@ -182,7 +228,7 @@ public abstract class MouseFixture {
                 yield valid;
             }
         };
-        return new Reply(ok, target.asLong(), cow == null ? -1 : cow.getId());
+        return new Reply(ok, target.asLong(), cow == null ? -1 : cow.getId(), counts);
     }
 
     public static boolean stack(ItemStack stack, Item item, int count) {

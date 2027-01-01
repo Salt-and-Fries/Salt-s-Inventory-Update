@@ -9,6 +9,8 @@ import re
 import shutil
 import signal
 import statistics
+import subprocess
+import sys
 import time
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -85,16 +87,18 @@ def save(name, data):
     (REPORT / name).write_text(json.dumps(data, indent=2) + "\n")
 
 
-async def launch(loader, role):
+async def launch(loader, role, tweaks=False):
     server = role == "server"
     options = (["--project-cache-dir", str(BRIDGE / "server-cache"), "-PqaDedicatedServer=true",
                 "-PqaMouseServer=true", "-PqaUseBuiltCore=true"] if server else ["-PqaWindowControlsOnly=true"])
+    if tweaks:
+        options.append("-PqaMouseTweaksOnly=true")
     command = ["./gradlew", "--no-daemon", "--max-workers=2", "--no-parallel", "--console=plain",
                "-I", "functional-tests/chest-close-qa.init.gradle", "-PqaMinecraft=1.21.1",
                f"-PqaLoader={loader}", "-PqaFullGameplay=true", "-PqaScenario=core", "-PincludeFunctionalTests=false",
                "-PsaltsSmokeRun=true", f"-PsaltsSmokeProfile=mouse-{role}", f"-PqaRunId=mouse-{role}",
                *options, f":1.21.1:{loader}:runFullGameplayQa"]
-    env = dict(os.environ, SIU_MOUSE_DIR=str(BRIDGE), SIU_QA_MOUSE_ACTIONS=str(not server).lower(),
+    env = dict(os.environ, SIU_MOUSE_DIR=str(BRIDGE), SIU_QA_MOUSE_ACTIONS=str(not server and not tweaks).lower(),
                SIU_QA_WORLD_TIMEOUT_MS="90000", SIU_QA_SUITE_TIMEOUT_MS="300000")
     with (BRIDGE / f"{role}.log").open("w") as output:
         return await asyncio.create_subprocess_exec(*command, cwd=ROOT, start_new_session=True, env=env,
@@ -110,7 +114,7 @@ async def finish(child):
         await asyncio.wait_for(child.wait(), 30)
 
 
-async def run(loader, delay):
+async def run(loader, delay, tweaks):
     BRIDGE.mkdir(parents=True)
     REPORT.mkdir(parents=True, exist_ok=True)
     folder = ROOT / "build/gameplay-qa/packaged-native"
@@ -119,6 +123,9 @@ async def run(loader, delay):
     server = client = None
     link = Link(delay)
     try:
+        if tweaks:
+            subprocess.run([sys.executable, "tools/prepare-mouse-tweaks-qa.py", "--minecraft", "1.21.1",
+                            "--loader", loader], check=True, cwd=ROOT)
         server = await launch(loader, "server")
         async with asyncio.timeout(780):
             while not re.search(r"Done \([^)]+\)!", log_text("server")):
@@ -135,7 +142,7 @@ async def run(loader, delay):
             raise RuntimeError("Server artifact changed during startup")
         print(f"Server ready. Starting {loader} client, {delay} ms each way", flush=True)
         async with await asyncio.start_server(link.relay, HOST, 25588):
-            client = await launch(loader, "client")
+            client = await launch(loader, "client", tweaks)
             async with asyncio.timeout(900):
                 while client.returncode is None:
                     if server.returncode is not None:
@@ -153,10 +160,18 @@ async def run(loader, delay):
                     "cursor-drop-immediate-conserved", "cursor-drop-creative-burst-conserved",
                     "fast-pointer-server-conservation", "pointer-conserved-items", "boundary-server-conservation",
                     "mouse-actions-complete"}
-        if (report["scope"] != "dedicated-mouse-actions" or report["failures"] or required - passed
+        if tweaks:
+            required = {"dedicated-server-connected", "authenticated-desktop-ready", "mouse-tweaks-installed-as-requested",
+                        "optional-screen-adapter", "native-lmb-collect-server-conservation", "mt-shift-out-server-conservation",
+                        "upstream-wheel-config-respected-server-conservation", "api-virtual-slot-ignored",
+                        "craft-output-consumed-once", "mt-final-cleanup"}
+        scope = "dedicated-mouse-tweaks" if tweaks else "dedicated-mouse-actions"
+        if (report["scope"] != scope or report["failures"] or required - passed
                 or report["loader"] != loader or report["minecraft"] != "1.21.1"):
             raise RuntimeError(f"Missing dedicated mouse evidence {required - passed}")
         client_jar = json.loads((client_dir / "staged-artifacts.json").read_text())
+        if tweaks:
+            client_jar = next(item for item in client_jar["artifacts"] if item["family"] == "core")
         if artifact["sha256"] != client_jar["sha256"]:
             raise RuntimeError("Client and server jars differ")
         if link.failures or not all(len(t) > 20 and min(t) >= delay - 1 for t in link.samples.values()):
@@ -197,5 +212,6 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("loader", choices=["fabric", "neoforge"])
     parser.add_argument("delay", type=int, choices=[0, 100])
+    parser.add_argument("extension", nargs="?", default="", choices=["", "tweaks"])
     args = parser.parse_args()
-    asyncio.run(run(args.loader, args.delay))
+    asyncio.run(run(args.loader, args.delay, args.extension == "tweaks"))

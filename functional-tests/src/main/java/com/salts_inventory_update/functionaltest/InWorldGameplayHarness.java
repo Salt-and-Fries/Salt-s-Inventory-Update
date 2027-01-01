@@ -2460,6 +2460,18 @@ public final class InWorldGameplayHarness {
         }, () -> sessions().isEmpty(), () -> check("hud-cleanup-no-session", sessions().isEmpty()), 3);
     }
 
+    private static void mtOpen(String label, Action action) {
+        if (!MouseServer.remote) {
+            BlockScenarios.addContainer(label, action == Action.MT_TABLE ? "minecraft:crafting_table" : "minecraft:chest", 0);
+            STEPS.removeLast();
+            return;
+        }
+        add("fixture-" + label, () -> MouseServer.run(action), InWorldGameplayHarness::taskDone,
+            () -> check(label + "-server-menu", Boolean.TRUE.equals(task.join())), 3);
+        add("open-" + label, () -> {}, InWorldGameplayHarness::singleNativeWindow,
+            () -> capture(label), 6);
+    }
+
     private static void addMouseTweaksRegression() {
         add("mt-configure", () -> SaltsInventoryConfig.update(c -> {
             c.hasSeenInstructionsWindow=true;c.expandableInventory=false;c.openUnlocked=true;
@@ -2467,7 +2479,7 @@ public final class InWorldGameplayHarness {
             check("mouse-tweaks-installed-as-requested", com.salts_inventory_update.api.integration.DesktopEnvironment.isModLoaded("mousetweaks") != MT_ABSENT);
             check("compatibility-absent", !com.salts_inventory_update.api.integration.DesktopEnvironment.isModLoaded("salts_inventory_compat"));
         }, 2);
-        BlockScenarios.addContainer("mt-chest", "minecraft:chest", 0); STEPS.removeLast();
+        mtOpen("mt-chest", Action.MT_CHEST);
         add("mt-api-detection", () -> {}, () -> true, () -> {
             boolean adapted;
             try { adapted = Class.forName("yalter.mousetweaks.api.IMTModGuiContainer3Ex").isInstance(screen()); }
@@ -2505,7 +2517,7 @@ public final class InWorldGameplayHarness {
         mtSeed("shift-lmb",32,16,0,0);
         add("mt-shift-lmb", () -> {
             record("shift-client-states","INFO","player="+mc.player.inventoryMenu.getStateId()+" chest="+currentSession().menu().getStateId());
-            server(() -> {record("shift-server-states","INFO","player="+player().inventoryMenu.getStateId()+" chest="+serverMenu().getStateId());return null;});
+            if (!MouseServer.remote) server(() -> {record("shift-server-states","INFO","player="+player().inventoryMenu.getStateId()+" chest="+serverMenu().getStateId());return null;});
             syntheticShift=true;
             try {mtEvent("mouseClicked",0,left());mtEvent("mouseDragged",1,left());mtEvent("mouseReleased",1,left());}
             finally {syntheticShift=false;}
@@ -2568,11 +2580,7 @@ public final class InWorldGameplayHarness {
             mtSeed("shift-out", 8, 0, 12, 0);
             add("mt-shift-out-focus", () -> {
                 if (!(boolean) field(windowSession(activeSession.sessionId()), "focused")) clickControl("FOCUS");
-                server(() -> {
-                    player().getInventory().setItem(10, new ItemStack(Items.STONE, 6));
-                    mtSync();
-                    return null;
-                });
+                MouseServer.run(Action.MT_SHIFT);
             }, () -> taskDone() && mc.player.getInventory().getItem(10).getCount() == 6
                 && (boolean) field(windowSession(activeSession.sessionId()), "focused"), () -> {}, 5);
             add("mt-shift-out", () -> {
@@ -2606,7 +2614,7 @@ public final class InWorldGameplayHarness {
         }
         add("mt-close-native", InWorldGameplayHarness::closeWindows, () -> sessions().isEmpty(), () -> {},3);
         add("mt-register-api-window", InWorldGameplayHarness::mtRegisterWindow, () -> true, () -> {},3);
-        BlockScenarios.addContainer("mt-api-chest", "minecraft:chest",0);STEPS.removeLast();
+        mtOpen("mt-api-chest", Action.MT_API);
         mtSeed("api",32,16,0,0);
         add("mt-api-geometry", () -> {}, () -> true, () -> {
             var p=slotPoint(0); Object proxy=call(screen(),"mouseTweaksSlotAt",p[0],p[1]);
@@ -2628,13 +2636,9 @@ public final class InWorldGameplayHarness {
             mtEvent("mouseClicked",0,right());mtEvent("mouseDragged",1,right());mtEvent("mouseDragged",2,right());mtEvent("mouseReleased",2,right());
         }, () -> carried()==10, () -> mtAuthoritative("api-virtual-excluded",1,1,0,10),5);
         add("mt-close-api", InWorldGameplayHarness::closeWindows, () -> sessions().isEmpty(), () -> {},3);
-        BlockScenarios.addContainer("mt-crafting", "minecraft:crafting_table",0);STEPS.removeLast();
-        add("mt-craft-seed", () -> server(() -> {
-            player().getInventory().clearContent();player().inventoryMenu.setCarried(ItemStack.EMPTY);
-            player().getInventory().setItem(9,new ItemStack(Items.STONE,20));
-            var menu=serverMenu();for(int i:List.of(1,2,4,5))menu.getSlot(i).set(new ItemStack(Items.OAK_PLANKS,1));
-            menu.broadcastFullState();mtSync();return null;
-        }), () -> taskDone() && currentSession().menu().getSlot(0).getItem().is(Items.CRAFTING_TABLE), () -> {},5);
+        mtOpen("mt-crafting", Action.MT_TABLE);
+        add("mt-craft-seed", () -> MouseServer.run(Action.MT_RECIPE),
+            () -> taskDone() && currentSession().menu().getSlot(0).getItem().is(Items.CRAFTING_TABLE), () -> {},5);
         add("mt-craft-wheel", () -> {
             var p=slotPoint(0); Object proxy=call(screen(),"mouseTweaksSlotAt",p[0],p[1]);
             record("mt-craft-diagnostics","INFO","proxy="+proxy+" ignored="+(proxy==null?"null":call(screen(),"mouseTweaksIgnored",proxy))+" output="+(proxy==null?"null":call(screen(),"mouseTweaksCraftingOutput",proxy))+" slots="+((List<?>)call(screen(),"mouseTweaksSlots")).size()+" disabled="+call(screen(),"mouseTweaksDisabled"));
@@ -2643,12 +2647,9 @@ public final class InWorldGameplayHarness {
         },
             () -> true,
             () -> {
-                var actual=server(() -> {
-                    var menu=serverMenu();return List.of(1,2,4,5).stream().allMatch(i -> menu.getSlot(i).getItem().isEmpty())
-                        && mtCount(player().getInventory(),Items.CRAFTING_TABLE)==1
-                        && mtCount(player().getInventory(),Items.STONE)==20 && player().inventoryMenu.getCarried().isEmpty();
-                });
-                addFirst("mt-craft-authoritative",()->{},actual::isDone,()->check("craft-output-consumed-once",actual.join()),3);
+                MouseServer.run(Action.MT_CRAFTED);
+                addFirst("mt-craft-authoritative", () -> {}, InWorldGameplayHarness::taskDone,
+                    () -> check("craft-output-consumed-once", Boolean.TRUE.equals(task.join())), 3);
                 capture("native-crafting-wheel");
             },6);
         if(VersionInfo.MINECRAFT_VERSION.equals("1.20.1")) add("mt-batch-stale-source", () -> server(() -> {
@@ -2706,20 +2707,15 @@ public final class InWorldGameplayHarness {
         int n=0;for(int i=0;i<c.getContainerSize();i++)if(c.getItem(i).is(item))n+=c.getItem(i).getCount();return n;
     }
     private static void mtSeed(String name,int a,int b,int storage,int cursor) {
-        add("mt-seed-"+name, () -> server(() -> {
-            var menu=serverMenu();for(int i=0;i<27;i++)menu.getSlot(i).set(ItemStack.EMPTY);
-            player().getInventory().clearContent();
-            menu.getSlot(0).set(new ItemStack(Items.STONE,a));menu.getSlot(1).set(new ItemStack(Items.STONE,b));
-            if(storage>0)player().getInventory().setItem(9,new ItemStack(Items.STONE,storage));
-            player().inventoryMenu.setCarried(cursor==0?ItemStack.EMPTY:new ItemStack(Items.STONE,cursor));
-            menu.setCarried(player().inventoryMenu.getCarried());menu.broadcastFullState();mtSync();return null;
-        }), () -> taskDone() && carried()==cursor && currentSession().menu().getSlot(0).getItem().getCount()==a
+        add("mt-seed-"+name, () -> MouseServer.run(Action.MT_SEED, List.of(a,b,storage,cursor)),
+            () -> taskDone() && carried()==cursor && currentSession().menu().getSlot(0).getItem().getCount()==a
             && currentSession().menu().getSlot(1).getItem().getCount()==b && DesktopContainerClient.canDispatchOptimisticMutationNow(), () -> {},6);
     }
     private static void mtAuthoritative(String name,int a,int b,int storage,int cursor) {
-        var actual=server(() -> List.of(serverMenu().getSlot(0).getItem().getCount(),serverMenu().getSlot(1).getItem().getCount(),
-            mtCount(player().getInventory(),Items.STONE),player().inventoryMenu.getCarried().getCount()));
-        addFirst(name+"-server",()->{},actual::isDone,()->record(name+"-server-conservation",actual.join().equals(List.of(a,b,storage,cursor))?"PASS":"FAIL","actual="+actual.join()+" expected="+List.of(a,b,storage,cursor)),3);
+        var expected = List.of(a, b, storage, cursor);
+        var actual = MouseServer.run(Action.MT_COUNTS, expected);
+        addFirst(name+"-server", () -> {}, actual::isDone, () -> record(name+"-server-conservation",
+            actual.join().counts().equals(expected) ? "PASS" : "FAIL", "actual="+actual.join().counts()+" expected="+expected), 3);
     }
     private static void mtEvent(String event,int slot,int nativeButton) {
         mtEvent(event, slotPoint(slot), nativeButton);
@@ -3290,7 +3286,7 @@ public final class InWorldGameplayHarness {
 
     private static final class MouseServer {
         private static final String directory = System.getenv("SIU_MOUSE_DIR");
-        private static final boolean remote = MOUSE_ACTIONS && directory != null;
+        private static final boolean remote = (MOUSE_ACTIONS || MOUSE_TWEAKS_ONLY) && directory != null;
         private static int sequence;
         private static final MouseFixture local = new MouseFixture() {
             @Override protected int selected(net.minecraft.world.entity.player.Inventory inv) { return hudSelected(inv); }
@@ -3301,12 +3297,20 @@ public final class InWorldGameplayHarness {
                 return InWorldGameplayHarness.collectDrops(item);
             }
             @Override protected void flush(net.minecraft.server.level.ServerPlayer p) { mtSync(); }
+            @Override protected AbstractContainerMenu currentMenu() { return serverMenu(); }
         };
 
-        static void run(Action action) { run(action, 0, 0); }
+        static void run(Action action) { run(action, List.of()); }
 
         static void run(Action action, int expected, int remaining) {
-            var request = new MouseFixture.Request(action, hudSelected(mc.player.getInventory()), expected, remaining);
+            run(new MouseFixture.Request(action, hudSelected(mc.player.getInventory()), expected, remaining, List.of()));
+        }
+
+        static CompletableFuture<MouseFixture.Reply> run(Action action, List<Integer> counts) {
+            return run(new MouseFixture.Request(action, hudSelected(mc.player.getInventory()), 0, 0, counts));
+        }
+
+        private static CompletableFuture<MouseFixture.Reply> run(MouseFixture.Request request) {
             CompletableFuture<MouseFixture.Reply> reply;
             if (remote) {
                 int id = sequence++;
@@ -3315,7 +3319,7 @@ public final class InWorldGameplayHarness {
                 reply = server(() -> local.execute(player(), request));
             }
             task = reply.thenApply(result -> {
-                switch (action) {
+                switch (request.action()) {
                     case WORLD -> origin = BlockPos.of(result.target());
                     case HAND_SEED -> MouseHandProbe.target = BlockPos.of(result.target());
                     case BOUNDARY -> HandBoundaryProbe.target = BlockPos.of(result.target());
@@ -3324,6 +3328,7 @@ public final class InWorldGameplayHarness {
                 }
                 return result.ok();
             });
+            return reply;
         }
 
         // Only deterministic fixture setup and server observations use this mailbox.
@@ -46670,7 +46675,7 @@ public final class InWorldGameplayHarness {
         if ("true".equalsIgnoreCase(System.getenv("SIU_QA_NATIVE_VIEW"))) report.put("scope", "native-view-and-top-tab");
         if ("true".equalsIgnoreCase(System.getenv("SIU_QA_NATIVE_VIEW_PLAYER_ONLY"))) report.put("scope", "native-player-inventory-periodic-sync");
         if (INVENTORY_SORT_ONLY) report.put("scope", "in-place-inventory-sorting");
-        if (MOUSE_TWEAKS_ONLY) report.put("scope","mouse-tweaks-core-only");
+        if (MOUSE_TWEAKS_ONLY) report.put("scope", MouseServer.remote ? "dedicated-mouse-tweaks" : "mouse-tweaks-core-only");
         if (MANUAL_MOUSE_TWEAKS) report.put("scope","mouse-tweaks-computer-use-fixture");
         if (KEYBINDS_ONLY) report.put("scope", "key-bindings-and-inventory-hold");
         if (BROWSER_SEARCH_ONLY) report.put("scope", "ancient-remnants-browser-search");
