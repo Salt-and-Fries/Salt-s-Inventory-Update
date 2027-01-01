@@ -4343,6 +4343,7 @@ public final class InWorldGameplayHarness {
             }
         }
         if (VersionInfo.MINECRAFT_VERSION.equals("1.21.1")) {
+            addAttachmentCorners();
             addFocusAndRapidClicks();
             MouseHandProbe.schedule();
             addRepeatedInventoryOpen();
@@ -42978,6 +42979,7 @@ public final class InWorldGameplayHarness {
     }
 
     private static void mekanismInfuserPanels() {
+        addExtensionHover("mek-infuser", () -> activeWindow);
         var owner = new DesktopWindowBounds[1];
         var original = new DesktopNativeLayout[1];
         var input = new double[1][];
@@ -45027,6 +45029,73 @@ public final class InWorldGameplayHarness {
         }
     }
 
+    /** An ordinary attachment declares its original rectangle and paints only those pixels. */
+    private record EdgeButton(DesktopWindowRegion bounds, boolean sliding) implements DesktopBuiltinAttachment {
+        public boolean canRetract(DesktopWindowContext<AbstractContainerMenu, Void> context) { return sliding; }
+        @Override public List<DesktopWindowRegion> regions(DesktopWindowContext<AbstractContainerMenu, Void> c) {
+            return List.of(bounds);
+        }
+        @Override public void render(DesktopRenderContext<AbstractContainerMenu, Void> c) {
+            int x = c.windowX() + bounds.x(), y = c.windowY() + bounds.y();
+            c.fill(x, y, x + bounds.width(), y + bounds.height(), 0xFFED50B4);
+        }
+    }
+
+    private static void addAttachmentCorners() {
+        add("edge-buttons-open", () -> InventoryDesktopScreen.openOrToggleInventory(mc),
+            () -> windowKind("INVENTORY") != null, () -> {
+                var window = windowKind("INVENTORY");
+                moveQaWindow(window, 160, 120);
+                // Sample the join itself without the focused-window corner sprite on top.
+                call(screen(), "setFocusedWindow", (Object) null);
+                int w = number(window, "width"), h = number(window, "height");
+                var buttons = List.of(
+                    new EdgeButton(DesktopWindowRegion.visualAndInteractive(0, -16, 16, 16), true),
+                    new EdgeButton(DesktopWindowRegion.visualAndInteractive(w, 0, 16, 16), false),
+                    new EdgeButton(DesktopWindowRegion.visualAndInteractive(w - 16, h, 16, 16), true),
+                    new EdgeButton(DesktopWindowRegion.visualAndInteractive(-16, h - 16, 16, 16), false));
+                try {
+                    var attachments = window.getClass().getDeclaredField("builtinAttachments");
+                    attachments.setAccessible(true);
+                    attachments.set(window, buttons);
+                } catch (ReflectiveOperationException failure) {
+                    throw new IllegalStateException(failure);
+                }
+            }, 4);
+        add("edge-buttons-folded", () -> {
+            setExtensionOption(true);
+            hoverExtension(1, 1);
+        }, () -> true, () -> {
+            var owner = windowKind("INVENTORY");
+            int x = number(owner, "x"), y = number(owner, "y"), w = number(owner, "width"), h = number(owner, "height");
+            check("edge-buttons-automatic", (boolean) field(owner, "extensionsRetracted")
+                && call(screen(), "windowAt", x + 6.0, y - 3.5) == owner
+                && call(screen(), "windowAt", x + 6.0, y - 4.5) != owner);
+            check("edge-buttons-fixed", call(screen(), "windowAt", x + w + 14.0, y + 5.0) == owner);
+            int width = mc.getWindow().getGuiScaledWidth();
+            CAPTURE_CHECKS.put("edge-buttons-folded", path -> {
+                try {
+                    var image = javax.imageio.ImageIO.read(path.toFile());
+                    double scale = image.getWidth() / (double) width;
+                    java.util.function.IntBinaryOperator rgb = (u, v) -> image.getRGB((int) ((x + u + .5) * scale),
+                        (int) ((y + v + .5) * scale)) & 0xffffff;
+                    check("edge-buttons-actual-art", rgb.applyAsInt(0, 0) == 0xed50b4
+                        && rgb.applyAsInt(w - 1, h - 1) == 0xed50b4);
+                    check("edge-buttons-fixed-joins", rgb.applyAsInt(w - 1, 0) == 0
+                        && rgb.applyAsInt(0, h - 1) == 0);
+                    check("edge-buttons-frame-on-top", rgb.applyAsInt(1, 1) == 0 && rgb.applyAsInt(w - 2, h - 1) == 0);
+                } catch (java.io.IOException failure) {
+                    throw new IllegalStateException("Cannot read edge-button capture", failure);
+                }
+            });
+            capture("edge-buttons-folded");
+        }, 10);
+        add("edge-buttons-close", () -> {
+            setExtensionOption(false);
+            closeWindows();
+        }, () -> nativeScreen() == null, () -> {}, 4);
+    }
+
     private static void checkFoldedCorners(String label, int[] bounds, boolean catalog) {
         int width = mc.getWindow().getGuiScaledWidth();
         CAPTURE_CHECKS.put(label + "-folded", path -> {
@@ -45057,7 +45126,8 @@ public final class InWorldGameplayHarness {
     }
 
     private static void addExtensionHover(String label, java.util.function.Supplier<Object> target) {
-        boolean storage = label.startsWith("sophisticated-"), catalog = label.equals("catalog");
+        boolean nativeTabs = label.equals("mek-infuser");
+        boolean storage = label.startsWith("sophisticated-") || nativeTabs, catalog = label.equals("catalog");
         boolean settings = label.endsWith("-pinned-settings");
         boolean[] openedInventory = new boolean[1];
         int[] bounds = new int[4];
@@ -45102,6 +45172,14 @@ public final class InWorldGameplayHarness {
                 double y = bounds[1] + rim.y() + rim.height() / 2.0;
                 check(label + "-four-pixel-rim", call(screen(), "windowAt", right + 3.5, y) == owner
                     && call(screen(), "windowAt", right + 4.5, y) != owner);
+                if (nativeTabs) {
+                    var host = field(owner, "apiDefinition");
+                    var context = call(screen(), "apiContext", owner, null, 0, 0);
+                    check(label + "-hidden-source-inactive", ((java.util.Optional<?>) call(host, "sourceAt",
+                        context, right + 8.0, y)).isEmpty());
+                    check(label + "-left-native-rim", regions.stream().map(DesktopWindowRegion.class::cast)
+                        .anyMatch(r -> r.visual() && r.interactive() && r.x() == -4 && r.width() == 4));
+                }
                 check(label + "-hidden-slot-inactive", call(owner, "slotAt", screen(), bounds[0] - 12.0, y) == null);
             } else if (catalog) {
                 check(label + "-hidden-category-inactive", call(screen(), "creativeTabAt", owner,

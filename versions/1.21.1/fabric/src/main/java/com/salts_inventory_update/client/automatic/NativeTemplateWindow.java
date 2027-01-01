@@ -23,6 +23,7 @@ public final class NativeTemplateWindow extends AutomaticNativeWindow {
     DesktopNativeLayout plan;
     private int ownerLayoutHash;
     private int popupCount;
+    private Map<String, DesktopWindowExtension> folded = Map.of();
     int scrollX,scrollY;
     boolean failed;
     String layoutError="";
@@ -102,16 +103,53 @@ public final class NativeTemplateWindow extends AutomaticNativeWindow {
             ownerLayoutHash = plan.hashCode();
             popupCount = 0;
         }
+        folded = foldedControls(c);
         var viewport=viewport(c);
         scrollX=Math.max(0,Math.min(scrollX,plan.width()-viewport.width()));
         scrollY=Math.max(0,Math.min(scrollY,plan.height()-viewport.height()));
         if(c.state().screen.getFocused() instanceof AbstractWidget widget){
             var a=(AutomaticContainerScreenAccessor)c.state().screen;
             if(widget.getWidth()>0&&widget.getHeight()>0){var bounds=new DesktopWindowBounds(widget.getX()-a.salts_inventory_update$nativeLeft(),widget.getY()-a.salts_inventory_update$nativeTop(),widget.getWidth(),widget.getHeight());
-                if(!widget.visible||!widget.active||plan.placements(bounds).stream().noneMatch(DesktopNativeLayout.Placement::interactive))c.state().screen.setFocused(null);
+                if(!widget.visible||!widget.active||plan.placements(bounds).stream().noneMatch(this::live))c.state().screen.setFocused(null);
             }
         }
     }
+    /** Resolve once per layout so the original native capture, gesture coordinates and placement never move. */
+    private Map<String, DesktopWindowExtension> foldedControls(DesktopWindowContext<AbstractContainerMenu, State> c) {
+        if (!c.extensionsRetracted() || template == null || inspecting || c.surface().mode() != DesktopSurfaceMode.SALT
+                || NativeModalLayer.bounds(c.state().screen) != null) return Map.of();
+        var regions = plan.regions();
+        Map<String, DesktopWindowExtension> result = null;
+        DesktopNativeContext context = null;
+        List<DesktopWindowRegion> custom = List.of();
+        for (int i = 0; i < regions.size() - popupCount; i++) {
+            var r = regions.get(i);
+            if (!r.exterior()) continue;
+            int width = r.source().width(), height = r.source().height();
+            var edge = DesktopWindowExtension.supportingEdge(c.windowWidth(), c.windowHeight(), r.x(), r.y(), width, height);
+            if (edge == null) continue;
+            if (context == null) {
+                context = extension(c);
+                if (template instanceof DesktopWindowPresentation presentation) {
+                    custom = call(() -> presentation.externalRegions(extension(c)), List.of());
+                }
+            }
+            // An independent drawing callback can add a surround to a captured tray.
+            // Leave composite parts together unless their owner moves them as a unit.
+            if (custom.stream().anyMatch(b -> b.visual() && b.x() < r.x() + width && b.x() + b.width() > r.x()
+                    && b.y() < r.y() + height && b.y() + b.height() > r.y())) continue;
+            var owner = context;
+            if (!call(() -> template.canRetractNativeRegion(owner, r), false)) continue;
+            if (result == null) result = new HashMap<>();
+            result.put(r.id(), new DesktopWindowExtension(edge, new DesktopWindowBounds(r.x(), r.y(), width, height), true));
+        }
+        return result == null ? Map.of() : result;
+    }
+
+    private boolean live(DesktopNativeLayout.Placement placement) {
+        return placement.interactive() && !folded.containsKey(placement.regionId());
+    }
+
     DesktopNativeLayout layout() { return plan==null?DesktopNativeLayout.automatic(view.automaticBounds()):plan; }
     private NativeTemplateViewport viewport(DesktopWindowContext<?,?> c) {
         var l=layout();return NativeTemplateViewport.resolve(l.width(),l.height(),c.contentWidth(),c.contentHeight(),l.scrollable());
@@ -172,6 +210,8 @@ public final class NativeTemplateWindow extends AutomaticNativeWindow {
         for (int i = 0; i < regions.size(); i++) {
             var r = regions.get(i);
             if (!r.exterior()) continue;
+            var tab = folded.get(r.id());
+            if (tab != null) list.add(tab.visibleRegion(c).transientRegion());
             for (var piece : r.pieces()) {
                 int x = r.x() + piece.x() - r.source().x(), y = r.y() + piece.y() - r.source().y();
                 var region = r.interactive() ? DesktopWindowRegion.visualAndInteractive(x, y, piece.width(), piece.height())
@@ -180,7 +220,7 @@ public final class NativeTemplateWindow extends AutomaticNativeWindow {
                     region = region.transientRegion();
                     if (r.interactive()) region = region.withRole(DesktopHitRole.POPUP);
                 }
-                list.add(region);
+                list.add(tab == null ? region : DesktopWindowExtension.placementOnly(region));
             }
         }
         if(template instanceof DesktopWindowPresentation p)list.addAll(call(()->p.externalRegions(extension(c)),List.of()));
@@ -203,7 +243,7 @@ public final class NativeTemplateWindow extends AutomaticNativeWindow {
         var a=(AutomaticContainerScreenAccessor)c.state().screen;var available=new ArrayList<AbstractWidget>();
         for(var child:c.state().screen.children())if(child instanceof AbstractWidget w&&w.visible&&w.active&&w.getWidth()>0&&w.getHeight()>0){
             var b=new DesktopWindowBounds(w.getX()-a.salts_inventory_update$nativeLeft(),w.getY()-a.salts_inventory_update$nativeTop(),w.getWidth(),w.getHeight());
-            if(layout().placements(b).stream().anyMatch(DesktopNativeLayout.Placement::interactive))available.add(w);
+            if(layout().placements(b).stream().anyMatch(this::live))available.add(w);
         }
         if(available.isEmpty())return false;int i=available.indexOf(c.state().screen.getFocused());c.state().screen.setFocused(available.get(Math.floorMod(i+(forward?1:-1),available.size())));return true;
     }
@@ -232,7 +272,8 @@ public final class NativeTemplateWindow extends AutomaticNativeWindow {
             ? point : Optional.empty();
     }
     private Optional<DesktopNativeLayout.Point> unmaskedSourceAt(DesktopWindowContext<?,?> c,double x,double y) {
-        var external=layout().exteriorSourceAt(x-c.windowX(),y-c.windowY());if(external.isPresent())return external;
+        var external=layout().exteriorSourceAt(x-c.windowX(),y-c.windowY());
+        if (external.isPresent() && !folded.containsKey(external.get().regionId())) return external;
         var vp=viewport(c);
         if(x<c.contentX()||y<c.contentY()||x>=c.contentX()+vp.width()||y>=c.contentY()+vp.height())return Optional.empty();
         return layout().sourceAt(x-c.contentX()+scrollX,y-c.contentY()+scrollY);
@@ -243,6 +284,8 @@ public final class NativeTemplateWindow extends AutomaticNativeWindow {
     private double nativeY(State s,double y){return ((AutomaticContainerScreenAccessor)s.screen).salts_inventory_update$nativeTop()+y;}
     @Override public DesktopSlotHit slotAt(DesktopSlotContext<AbstractContainerMenu,State> c,double x,double y){
         if(inspecting||NativeModalLayer.bounds(c.state().screen)!=null)return null;
+        if (!folded.isEmpty() && layout().exteriorSourceAt(x - c.windowX(), y - c.windowY())
+                .filter(point -> folded.containsKey(point.regionId())).isPresent()) return null;
         DesktopSlotHit custom=call(()->template.slotAt(extension(c),x,y),null);if(custom!=null)return custom;
         var point=sourceAt(c,x,y);if(point.isEmpty())return null;
         // Native screens dispatch active widgets before their underlying slots.
@@ -278,11 +321,17 @@ public final class NativeTemplateWindow extends AutomaticNativeWindow {
         for (int i = popups ? firstPopup : 0; i < (popups ? regions.size() : firstPopup); i++) {
             var r=regions.get(i);
             if (r.exterior()!=exterior) continue;
+            var tab = folded.get(r.id());
+            if (tab != null) {
+                // Use the publisher's pixels, including its cutouts. Live slots stay in the
+                // native menu and return to their original positions when the tab reopens.
+                tab.render(c, () -> paintPieces(c, r));
+                continue;
+            }
             var painted=r;
             for(var slot:view.slots())if(retained(c,slot)&&slot.active()&&r.covers(slot.bounds())
                 &&!call(()->template.nativeSlotBackground(extension(c),slot.menuSlotId()),true))painted=painted.cut(slot.bounds());
-            for(var piece:painted.pieces())c.state().buffer.paint(c.nativeGraphics(),piece,
-                regionX(c,r)+piece.x()-r.source().x(),regionY(c,r)+piece.y()-r.source().y());
+            paintPieces(c, painted);
             for(var slot:view.slots())if(retained(c,slot)&&slot.active()&&r.covers(slot.bounds())){
                 var b=slot.bounds();int x=regionX(c,r)+b.x()-r.source().x()+1,y=regionY(c,r)+b.y()-r.source().y()+1;
                 NativeModalLayer.slot(c, slot, x, y,
@@ -290,6 +339,11 @@ public final class NativeTemplateWindow extends AutomaticNativeWindow {
             }
         }
     }
+    private void paintPieces(DesktopRenderContext<AbstractContainerMenu, State> c, DesktopNativeRegion r) {
+        int x = regionX(c, r) - r.source().x(), y = regionY(c, r) - r.source().y();
+        for (var piece : r.pieces()) c.state().buffer.paint(c.nativeGraphics(), piece, x + piece.x(), y + piece.y());
+    }
+
     @Override public void render(DesktopRenderContext<AbstractContainerMenu,State> c) {
         if(!capturedBehindFrame)capture(c);capturedBehindFrame=false;
         run(()->template.renderNativeUnderlay(extension(c)));
@@ -444,7 +498,7 @@ public final class NativeTemplateWindow extends AutomaticNativeWindow {
     }
     private void appendBounds(DesktopWindowContext<?, ?> c, DesktopWindowBounds source, List<DesktopWindowBounds> result) {
         for (var placement : layout().placements(source)) {
-            if (!placement.interactive()) continue;
+            if (!live(placement)) continue;
             var p = placement.bounds();
             if (placement.exterior()) {
                 result.add(new DesktopWindowBounds(c.windowX() + p.x(), c.windowY() + p.y(), p.width(), p.height()));

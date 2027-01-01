@@ -319,6 +319,10 @@ Treat connected views such as the vanilla recipe book as separate from folding b
 
 For a `DesktopBuiltinAttachment` containing one exterior group on one side, return the original local rectangles from `regions`. Core folds that group automatically. Override `canRetract(context)` to return `false` for a fixed group. Replacement pages and mixed layouts need explicit per-part handling.
 
+For a native template, declare tabs and button strips with `DesktopNativeLayout.Builder.exterior`. On a Salt frame the host folds each eligible region using the captured artwork, preserving cutouts and the original placement footprint. By default the shorter side must be at most 36 GUI pixels (two slots). Override `canRetractNativeRegion(context, region)` for a fixed control or a larger tab. The host leaves native popups, mod-owned surfaces and trays with a separate overlapping surround under their own control.
+
+Use the actual exterior bounds where the artwork meets a standard Salt frame. Core draws folded parts underneath the rounded border and continues the frame edge behind flush corner attachments, including fixed controls. Only the outer four pixels of a folded tab receive hover. Leave deliberate gaps in the bounds to preserve spacing. No corner patches or per-mod textures are required.
+
 For a custom presentation, declare each part in **window-local** coordinates. Keep its full rectangle for placement and use the same extension for drawing and hit geometry. The last argument controls whether this particular part may fold. For example, a right tab can fold while a left gauge stays visible.
 
 ```java

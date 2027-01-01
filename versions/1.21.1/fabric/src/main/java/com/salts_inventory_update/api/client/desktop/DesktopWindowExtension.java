@@ -1,6 +1,7 @@
 package com.salts_inventory_update.api.client.desktop;
 
 import java.util.Objects;
+import org.jspecify.annotations.Nullable;
 
 /**
  * A single exterior part in window-local GUI pixels. Keep the full bounds for placement.
@@ -21,6 +22,25 @@ public record DesktopWindowExtension(Edge edge, DesktopWindowBounds bounds, bool
 
     public boolean retracted(DesktopWindowContext<?, ?> context) {
         return canRetract && context.extensionsRetracted();
+    }
+
+    /**
+     * Resolve the supporting edge from a window-local rectangle. Allow the tab's
+     * connector to overlap the border, but never classify interior controls as tabs.
+     * A diagonal rectangle has no join with the frame.
+     */
+    public static @Nullable Edge supportingEdge(int width, int height, int x, int y, int w, int h) {
+        if (w <= 0 || h <= 0) return null;
+        long right = (long) x + w, bottom = (long) y + h;
+        if (bottom > 0 && y < height) {
+            if (x < 0 && right <= FRAME_OVERLAP) return Edge.LEFT;
+            if (right > width && x >= width - FRAME_OVERLAP) return Edge.RIGHT;
+        }
+        if (right > 0 && x < width) {
+            if (y < 0 && bottom <= FRAME_OVERLAP) return Edge.TOP;
+            if (bottom > height && y >= height - FRAME_OVERLAP) return Edge.BOTTOM;
+        }
+        return null;
     }
 
     /** Reserve the same footprint when folded, without invisible click targets or controller stops. */

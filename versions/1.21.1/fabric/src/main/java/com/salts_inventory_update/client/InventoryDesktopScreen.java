@@ -9987,6 +9987,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
 
 
         try {
+            if (saltDecoration && window.apiDecoration == null) this.renderAttachmentJoins(graphics, window);
             var foreground = this.builtinAttachments(window);
             if (window.extensionsRetracted) {
                 if (!foreground.isEmpty()) foreground = this.renderFoldedAttachments(graphics, window, foreground);
@@ -10058,6 +10059,42 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
             currentGuiTint = previousGuiTint;
 
         }
+    }
+
+    /**
+     * Continue the frame edge underneath an attachment which ends flush against a rounded
+     * corner. This also covers fixed controls and custom presentations whose drawing is
+     * separate from their declared regions. Paint first so the actual tab always wins.
+     */
+    private void renderAttachmentJoins(GuiGraphicsExtractor graphics, InventoryWindow window) {
+        if (window.apiSurface.regions().isEmpty() && window.builtinAttachments.isEmpty()) return;
+        int w = window.width, h = window.height, edge = WINDOW_EDGE_SIZE;
+        if (w < 2 * edge || h < 2 * edge) return;
+        for (var r : this.apiExternalRegions(window)) {
+            if (!r.constrainsWindow() || (!r.visual() && !r.interactive()) || r.role() == DesktopHitRole.POPUP
+                    || r.role().resizing() || r.role() == DesktopHitRole.MOVE) continue;
+            var side = DesktopWindowExtension.supportingEdge(w, h, r.x(), r.y(), r.width(), r.height());
+            if (side == null) continue;
+            int right = r.x() + r.width(), bottom = r.y() + r.height();
+            // An intentional gap is not a join. Already overlapping artwork supplies its own backing.
+            if (side == Edge.LEFT || side == Edge.RIGHT) {
+                if (side == Edge.LEFT ? right != 0 : r.x() != w) continue;
+                int x = window.x + (side == Edge.LEFT ? 0 : w - edge);
+                if (r.y() <= 0) this.renderCornerBacking(graphics, x, window.y, true, false);
+                if (bottom >= h) this.renderCornerBacking(graphics, x, window.y + h - edge, true, true);
+            } else {
+                if (side == Edge.TOP ? bottom != 0 : r.y() != h) continue;
+                int y = window.y + (side == Edge.TOP ? 0 : h - edge);
+                if (r.x() <= 0) this.renderCornerBacking(graphics, window.x, y, false, false);
+                if (right >= w) this.renderCornerBacking(graphics, window.x + w - edge, y, false, true);
+            }
+        }
+    }
+
+    private void renderCornerBacking(GuiGraphicsExtractor graphics, int x, int y, boolean horizontal, boolean far) {
+        int edge = WINDOW_EDGE_SIZE, source = far ? WINDOW_TEXTURE_SIZE - edge : 0;
+        blitRegion(graphics, WINDOW_TEXTURE, x, y, horizontal ? edge : source, horizontal ? source : edge,
+            edge, edge, horizontal ? 1 : edge, horizontal ? edge : 1, WINDOW_TEXTURE_SIZE, WINDOW_TEXTURE_SIZE);
     }
 
     /** Paint folded parts before the frame. Fixed and mixed-layout attachments keep their usual layer. */
@@ -11397,11 +11434,8 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
             bottom = Math.max(bottom, r.y() + r.height());
         }
         if (x >= right || y >= bottom) return null;
-        int w = context.windowWidth(), h = context.windowHeight();
-        Edge edge = right <= 4 && bottom > 0 && y < h ? Edge.LEFT
-            : x >= w - 4 && bottom > 0 && y < h ? Edge.RIGHT
-            : bottom <= 4 && right > 0 && x < w ? Edge.TOP
-            : y >= h - 4 && right > 0 && x < w ? Edge.BOTTOM : null;
+        Edge edge = DesktopWindowExtension.supportingEdge(context.windowWidth(), context.windowHeight(),
+            x, y, right - x, bottom - y);
         return edge == null ? null : new DesktopWindowExtension(edge, new DesktopWindowBounds(x, y, right - x, bottom - y), true);
     }
 
