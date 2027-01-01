@@ -687,8 +687,10 @@ public final class SophisticatedHostedScreenDefinition<T extends AbstractContain
             }
             state.nativePointerOwner = null;
             state.nativeInventoryControlOwner = null;
-            state.scrollbarDragging = true;
-            updateScrollFromPointer(state, layout, event.y());
+            state.nativePointerActive = false;
+            state.scrollbarDrag = DesktopWidgets.ScrollbarDrag.begin(event.y(), layout.scrollbar.getY() + 1,
+                thumbTravel(layout.scrollbar), DesktopWidgets.SCROLLBAR_THUMB_HEIGHT, state.scrollRow, layout.maxScroll);
+            state.scrollRow = state.scrollbarDrag.rowAt(event.y());
             return true;
         }
 
@@ -778,9 +780,8 @@ public final class SophisticatedHostedScreenDefinition<T extends AbstractContain
             }
             return true;
         }
-        boolean scrollbarWasDragging = state.scrollbarDragging;
-        state.scrollbarDragging = false;
-        if (scrollbarWasDragging) {
+        if (state.scrollbarDrag != null) {
+            state.scrollbarDrag = null;
             return true;
         }
         if (!state.nativePointerActive) {
@@ -817,7 +818,7 @@ public final class SophisticatedHostedScreenDefinition<T extends AbstractContain
             return;
         }
         if (state.tank != null) state.tank.cancel();
-        state.scrollbarDragging = false;
+        state.scrollbarDrag = null;
         state.nativePointerActive = false;
         state.nativePointerOwner = null;
         state.nativeInventoryControlOwner = null;
@@ -827,10 +828,9 @@ public final class SophisticatedHostedScreenDefinition<T extends AbstractContain
     @Override
     public boolean mouseDragged(DesktopInputContext<T, State> context, MouseButtonEvent event, double dx, double dy) {
         State state = context.state();
-        Layout layout = state.layout;
         if (state.tank != null && state.tank.active()) return true;
-        if (state.scrollbarDragging && layout != null) {
-            updateScrollFromPointer(state, layout, event.y());
+        if (state.scrollbarDrag != null) {
+            state.scrollRow = state.scrollbarDrag.rowAt(event.y());
             return true;
         }
         if (!state.nativePointerActive) {
@@ -868,6 +868,7 @@ public final class SophisticatedHostedScreenDefinition<T extends AbstractContain
         if (hiddenPoint(context, context.state(), mouseX, mouseY)) return false;
         updateLayout(context);
         State state = context.state();
+        if (state.scrollbarDrag != null) return true;
         Layout layout = state.layout;
         var modal = state.access.components().modal();
         if (modal != null) {
@@ -998,6 +999,12 @@ public final class SophisticatedHostedScreenDefinition<T extends AbstractContain
             case LIMITED_BARREL_SETTINGS -> settingsLayout(context, state, true);
         };
         state.layout = layout;
+        // A query, upgrade or resize can replace the bar while its button is down. The
+        // desktop still owns that release, but the new thumb must await a fresh press.
+        if (state.scrollbarDrag != null && (layout.scrollbar == null ||
+                !state.scrollbarDrag.matches(layout.scrollbar.getY() + 1, thumbTravel(layout.scrollbar), layout.maxScroll))) {
+            state.scrollbarDrag = null;
+        }
         state.externalRegions = layout.externalRegions;
     }
 
@@ -1872,14 +1879,8 @@ public final class SophisticatedHostedScreenDefinition<T extends AbstractContain
         }
     }
 
-    private static void updateScrollFromPointer(State state, Layout layout, double mouseY) {
-        if (layout.scrollbar == null || layout.maxScroll <= 0) {
-            state.scrollRow = 0;
-            return;
-        }
-        int track = Math.max(1, layout.scrollbar.getHeight() - 2 - DesktopWidgets.SCROLLBAR_THUMB_HEIGHT);
-        double offset = mouseY - layout.scrollbar.getY() - 1 - DesktopWidgets.SCROLLBAR_THUMB_HEIGHT / 2.0D;
-        state.scrollRow = DesktopWidgets.clamp((int) Math.round(offset / track * layout.maxScroll), 0, layout.maxScroll);
+    private static int thumbTravel(Rect2i bar) {
+        return Math.max(0, bar.getHeight() - 2 - DesktopWidgets.SCROLLBAR_THUMB_HEIGHT);
     }
 
     private static void setWidgetPosition(WidgetBase widget, int x, int y) {
@@ -2204,7 +2205,7 @@ public final class SophisticatedHostedScreenDefinition<T extends AbstractContain
         private int screenWidth;
         private int screenHeight;
         private int scrollRow;
-        private boolean scrollbarDragging;
+        private DesktopWidgets.@Nullable ScrollbarDrag scrollbarDrag;
         private final @Nullable TankPanel tank;
         private boolean nativePointerActive;
         private @Nullable GuiEventListener nativePointerOwner;

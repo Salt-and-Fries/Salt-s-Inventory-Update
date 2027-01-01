@@ -960,8 +960,8 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
     private int resizeStartWindowX;
     private int resizeStartWindowY;
     private DesktopHitRole surfaceResizeRole = DesktopHitRole.RESIZE_SOUTH_EAST;
-    private @Nullable InventoryWindow scrollingCreativeWindow;
-    private @Nullable InventoryWindow scrollingJeiWindow;
+    private record ScrollCapture(InventoryWindow owner, DesktopWidgets.ScrollbarDrag drag) {}
+    private @Nullable ScrollCapture scrollCapture;
     private @Nullable InventoryWindow draggingJeiRecipeLayoutWindow;
     private @Nullable RecipeBrowserRecipe draggingJeiRecipeLayoutEntry;
     private @Nullable RecipeButton pressedRecipeButton;
@@ -974,7 +974,6 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
     private @Nullable InventoryWindow lastFocusedJeiTransferTargetWindow;
     private String lastJeiTransferDiagnosticKey = "";
     private long lastJeiTransferDiagnosticAt;
-    private @Nullable InventoryWindow scrollingStorageWindow;
     private @Nullable InventoryWindow apiPointerCaptureWindow;
     private int apiPointerCaptureButton = -1;
     private @Nullable Slot dragStartSlot;
@@ -1114,8 +1113,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
                         || !screen.sharedCarried.isEmpty() || screen.apiGestureId != 0 || screen.pendingSlotClick != null
                         || screen.apiPointerCaptureWindow != null || screen.pressedControlWindow != null
                         || screen.movingWindow != null || screen.resizingWindow != null || screen.ingredientDrag != null
-                        || screen.scrollingCreativeWindow != null || screen.scrollingJeiWindow != null
-                        || screen.scrollingStorageWindow != null || screen.draggingJeiRecipeLayoutWindow != null
+                        || screen.scrollCapture != null || screen.draggingJeiRecipeLayoutWindow != null
                         || screen.draggingRecipeBrowserViewWindow != null) return BackgroundHit.BLOCKED;
                 return BackgroundHit.AVAILABLE;
             }
@@ -2027,7 +2025,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
         for (SlotHit hit : previewHits) {
             boolean eligible = this.canDragDistributeTo(hit);
             boolean selected = drag != null && targets.contains(hit);
-            DragSlotPreview preview = selected ? this.dragSlotPreview(hit, drag.quickCraftType(), this.dragPreviewSlots(targets)) : null;
+            DragSlotPreview preview = selected ? this.dragSlotPreview(hit, drag.quickCraftType(), targets.size()) : null;
             previews.add(new DesktopSlotPreview(hit.sessionId(), hit.slotId(),
                 preview == null ? hit.slot().getItem() : preview.stack(), preview == null ? null : preview.countText(),
                 eligible, selected, hovered != null && hovered.slot() == hit.slot() && hovered.sessionId() == hit.sessionId()));
@@ -2946,10 +2944,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
             DesktopDebug.trace("client carried desktop={} old={} new={}", this.desktopId, this.sharedCarried, copy);
             // The reply to the preceding click can arrive halfway through a drag. The drag
             // belongs to the cursor after that reply, not the cursor displayed at press time.
-            boolean preservePress = this.pendingSlotClick != null
-                && (this.dragDistribution == null || this.awaitingDragCursor())
-                && this.pendingSlotClick.quickCraftType() != AbstractContainerMenu.QUICKCRAFT_TYPE_CLONE;
-            if (!preservePress && (copy.isEmpty() || !ItemStack.isSameItemSameComponents(this.sharedCarried, copy))) {
+            if (!this.awaitingDragCursor() && (copy.isEmpty() || !ItemStack.isSameItemSameComponents(this.sharedCarried, copy))) {
                 this.clearSlotInteractionState("carried-sync");
             }
         }
@@ -3120,11 +3115,9 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
             this.editingAnvilWindow = null;
             this.editingCreativeSearchWindow = null;
             this.shelves.resetPointer();
-            this.scrollingCreativeWindow = null;
-            this.scrollingJeiWindow = null;
+            this.scrollCapture = null;
             this.clearJeiRecipeLayoutDrag();
             this.clearRecipeBrowserViewDrag();
-            this.scrollingStorageWindow = null;
             this.cancelApiPointerCapture(null);
             this.setControlPopup(null);
             this.clearSlotInteractionState("camera-control");
@@ -3451,12 +3444,14 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
         // A second button must not interact with the surface underneath, change
         // the item distribution, or release the gesture owned by the first button.
         if (this.pendingSlotClick != null) return event.button() != this.pendingSlotClick.button();
-        return event.button() != GLFW.GLFW_MOUSE_BUTTON_LEFT && (this.movingWindow != null || this.resizingWindow != null);
+        return event.button() != GLFW.GLFW_MOUSE_BUTTON_LEFT
+            && (this.movingWindow != null || this.resizingWindow != null || this.scrollCapture != null);
     }
 
     public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
         this.worldPointerButtons.remove(event.button());
         if (this.isOtherButtonDuringDrag(event)) return true;
+        this.scrollCapture = null;
         this.cancelIngredientDrag();
         this.lastInventoryDragSlot = null;
         this.refreshAttachedWindows();
@@ -3588,10 +3583,8 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
             if (!this.externallyPresented() && event.button() == GLFW.GLFW_MOUSE_BUTTON_LEFT && this.canResizeWindow(window) && window.resizeGripAt(event.x(), event.y())) {
                 this.resizingWindow = window;
                 this.movingWindow = null;
-                this.scrollingJeiWindow = null;
                 this.clearJeiRecipeLayoutDrag();
                 this.clearRecipeBrowserViewDrag();
-                this.scrollingStorageWindow = null;
                 this.setControlPopup(null);
                 this.resizeStartMouseX = (int) event.x();
                 this.resizeStartMouseY = (int) event.y();
@@ -3613,7 +3606,6 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
                 if (this.backgroundPressed(window, event)) return true;
                 this.movingWindow = window;
                 this.resizingWindow = null;
-                this.scrollingJeiWindow = null;
                 this.clearJeiRecipeLayoutDrag();
                 this.clearRecipeBrowserViewDrag();
                 this.setControlPopup(null);
@@ -3649,13 +3641,11 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
             if (!(window.apiDefinition instanceof DesktopWindowPresentation)
                 && event.button() == GLFW.GLFW_MOUSE_BUTTON_LEFT
                 && this.storageScrollbarContains(window, event.x(), event.y())) {
-                this.scrollingStorageWindow = window;
                 this.movingWindow = null;
                 this.resizingWindow = null;
-                this.scrollingJeiWindow = null;
                 this.clearJeiRecipeLayoutDrag();
                 this.setControlPopup(null);
-                this.updateStorageScrollFromMouse(window, event.y());
+                this.updateScrollbar(window, event.y());
                 DesktopDebug.trace("client storage scrollbar drag start desktop={} window={} scroll={}", this.desktopId, window.debugName(), window.scrollRow);
                 return true;
             }
@@ -3860,8 +3850,8 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
             return true;
         }
 
-        if (this.scrollingCreativeWindow != null) {
-            this.updateCreativeScrollFromMouse(this.scrollingCreativeWindow, event.y());
+        if (this.scrollCapture != null) {
+            this.updateScrollbar(this.scrollCapture.owner(), event.y());
             return true;
         }
 
@@ -3870,16 +3860,6 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
         }
 
         if (this.dragJeiRecipeLayout(event, dx, dy)) {
-            return true;
-        }
-
-        if (this.scrollingJeiWindow != null) {
-            this.updateJeiScrollFromMouse(this.scrollingJeiWindow, event.y());
-            return true;
-        }
-
-        if (this.scrollingStorageWindow != null) {
-            this.updateStorageScrollFromMouse(this.scrollingStorageWindow, event.y());
             return true;
         }
 
@@ -3936,6 +3916,10 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
         if (event.button() == org.lwjgl.glfw.GLFW.GLFW_MOUSE_BUTTON_RIGHT) this.stopWorldUse();
         if (this.worldPointerButtons.remove(event.button())) return true;
         this.enforceApiModal();
+        if (this.scrollCapture != null) {
+            if (event.button() == GLFW.GLFW_MOUSE_BUTTON_LEFT) this.scrollCapture = null;
+            return true;
+        }
         if (this.popupPointerButtons.remove(event.button())) {
             if (event.button() == GLFW.GLFW_MOUSE_BUTTON_LEFT && this.pressedControlInPopup) this.releaseControl(event);
             return true;
@@ -4008,11 +3992,9 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
         if (this.isLinkModeActive()) {
             this.movingWindow = null;
             this.resizingWindow = null;
-            this.scrollingCreativeWindow = null;
-            this.scrollingJeiWindow = null;
+            this.scrollCapture = null;
             this.clearJeiRecipeLayoutDrag();
             this.clearRecipeBrowserViewDrag();
-            this.scrollingStorageWindow = null;
             this.cancelApiPointerCapture(null);
             this.clearSlotInteractionState("link-release");
             return true;
@@ -4025,11 +4007,9 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
         this.resizingWindow = null;
         boolean releasedRecipeBrowserView = this.releaseRecipeBrowserViewDrag(event);
         boolean releasedJeiRecipeLayout = this.releaseJeiRecipeLayoutDrag(event);
-        this.scrollingCreativeWindow = null;
-        this.scrollingJeiWindow = null;
+        this.scrollCapture = null;
         this.clearJeiRecipeLayoutDrag();
         this.clearRecipeBrowserViewDrag();
-        this.scrollingStorageWindow = null;
         if (releasedRecipeBrowserView || releasedJeiRecipeLayout) {
             return true;
         }
@@ -4554,7 +4534,8 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
         this.apiGestureId = ++this.apiGestureSequence;
         this.apiGestureOwner = this.gestureWindow(hit);
         this.pendingSlotClick = new PendingSlotClick(hit, event.button(), quickCraftType,
-            queued ? DesktopContainerClient.slotMutationDiscardEpoch() : -1L);
+            queued ? DesktopContainerClient.slotMutationDiscardEpoch() : -1L,
+            queued && !isOutputClick(hit) ? hit.slot().getItem().copy() : ItemStack.EMPTY);
         this.dragDistribution = null;
         this.dragStartSlot = hit.slot();
         this.publishApiGesture(DesktopGestureEvent.Outcome.STARTED, "press");
@@ -4569,7 +4550,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
 
     private boolean canTrackDragTo(SlotHit hit) {
         return this.awaitingDragCursor()
-            ? hit.sessionId() != LEGACY_MENU_SESSION && canDragDistributeTo(hit.menu(), hit.slot(), null)
+            ? hit.sessionId() != LEGACY_MENU_SESSION && canDragDistributeTo(this.player(), hit.menu(), hit.slot(), null)
             : this.canDragDistributeTo(hit);
     }
 
@@ -4659,15 +4640,17 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
             this.clearPendingSlotClick(false, "discarded-mutation");
             return;
         }
-        boolean queued = this.awaitingDragCursor();
         this.clearPendingSlotClick(true, "release");
 
         if (drag != null) {
             this.lastClickedSlotKey = null;
-            List<SlotHit> targets = queued ? drag.slots() : this.previewDragTargets(drag);
+            // Use the same dispatch-time resolution whether the preceding reply arrived
+            // before or after release. Filtering an empty cursor here would lose the press.
+            boolean deferred = pending.queueEpoch() >= 0;
+            List<SlotHit> targets = deferred ? drag.slots() : this.previewDragTargets(drag);
             DesktopDebug.trace("client pending complete drag desktop={} dragSlots={} validTargets={} carried={}", this.desktopId, drag.size(), targets.size(), this.sharedCarried);
             if (!targets.isEmpty()) {
-                this.applyDragDistribution(drag, targets);
+                this.applyDragDistribution(drag, targets, deferred ? pending : null);
             }
             return;
         }
@@ -4690,13 +4673,12 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
     }
 
     private boolean canDragDistributeTo(SlotHit hit) {
-        return canDragDistributeTo(hit.menu(), hit.slot(), this.sharedCarried);
+        return canDragDistributeTo(this.player(), hit.menu(), hit.slot(), this.sharedCarried);
     }
 
     // A null cursor means that only the physical target can be checked yet. A confirmed
     // empty cursor is never eligible. Check item type and capacity again before dispatch.
-    static boolean canDragDistributeTo(AbstractContainerMenu menu, Slot slot, @Nullable ItemStack carried) {
-        var player = Minecraft.getInstance().player;
+    static boolean canDragDistributeTo(@Nullable LocalPlayer player, AbstractContainerMenu menu, Slot slot, @Nullable ItemStack carried) {
         if (player == null || !slot.isActive() || slot.isFake() || DesktopMenuBindings.isVirtualSlot(menu, slot)
                 || DesktopItemSourceLocks.isSlotLocked(player, slot) || !menu.canDragTo(slot)) return false;
         if (carried == null) return true;
@@ -4720,7 +4702,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
         return this.awaitingDragCursor() || this.sharedCarried.getCount() > drag.size();
     }
 
-    private void applyDragDistribution(DragDistribution drag, List<SlotHit> slots) {
+    private void applyDragDistribution(DragDistribution drag, List<SlotHit> slots, @Nullable PendingSlotClick deferred) {
         boolean hasLegacyTarget = slots.stream().anyMatch(hit -> hit.sessionId() == LEGACY_MENU_SESSION);
         if (hasLegacyTarget) {
             if (!this.dragUsesSingleSession(slots) || slots.get(0).sessionId() != LEGACY_MENU_SESSION) {
@@ -4736,7 +4718,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
         List<DesktopContainerClient.SlotTarget> targets = slots.stream()
             .map(hit -> new DesktopContainerClient.SlotTarget(hit.sessionId(), hit.slotId()))
             .toList();
-        boolean sent = DesktopContainerClient.dragSlots(drag.quickCraftType(), targets);
+        boolean sent = DesktopContainerClient.dragSlots(drag.quickCraftType(), targets, deferred);
         DesktopDebug.trace("client drag distribute batch desktop={} button={} type={} slots={} sent={}", this.desktopId, drag.button(), drag.quickCraftType(), targets.size(), sent);
         if (!sent) {
             DesktopDebug.warn("client drag distribute dropped desktop={} type={} slots={} reason=batch-send-failed", this.desktopId, drag.quickCraftType(), targets.size());
@@ -4806,11 +4788,11 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
         }
 
         List<SlotHit> targets = this.previewDragTargets(drag);
-        if (targets.isEmpty()) {
+        if (!targets.contains(hit)) {
             return null;
         }
 
-        return this.dragSlotPreview(hit, drag.quickCraftType(), this.dragPreviewSlots(targets));
+        return this.dragSlotPreview(hit, drag.quickCraftType(), targets.size());
     }
 
     private @Nullable DragDistribution activeDragPreview() {
@@ -4836,23 +4818,14 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
         return targets;
     }
 
-    private Set<Slot> dragPreviewSlots(List<SlotHit> targets) {
-        Set<Slot> slots = new HashSet<>();
-        for (SlotHit hit : targets) {
-            slots.add(hit.slot());
-        }
-        return slots;
-    }
-
     private int dragPreviewRemaining(DragDistribution drag, List<SlotHit> targets) {
         if (drag.quickCraftType() == AbstractContainerMenu.QUICKCRAFT_TYPE_CLONE) {
             return this.sharedCarried.getMaxStackSize();
         }
 
         int remaining = this.sharedCarried.getCount();
-        Set<Slot> targetSlots = this.dragPreviewSlots(targets);
         for (SlotHit hit : targets) {
-            DragSlotPreview preview = this.dragSlotPreview(hit, drag.quickCraftType(), targetSlots);
+            DragSlotPreview preview = this.dragSlotPreview(hit, drag.quickCraftType(), targets.size());
             if (preview == null) {
                 continue;
             }
@@ -4863,17 +4836,14 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
         return Math.max(0, remaining);
     }
 
-    private @Nullable DragSlotPreview dragSlotPreview(SlotHit hit, int quickCraftType, Set<Slot> targetSlots) {
+    private DragSlotPreview dragSlotPreview(SlotHit hit, int quickCraftType, int targetCount) {
         ItemStack existing = hit.slot().getItem();
         int existingCount = existing.isEmpty() ? 0 : existing.getCount();
-        int max = this.creativeSlotMaxStackSize(hit.slot(), this.sharedCarried);
-        int previewCount = AbstractContainerMenu.getQuickCraftPlaceCount(targetSlots, quickCraftType, this.sharedCarried) + existingCount;
-        String countText = null;
-        if (previewCount > max) {
-            previewCount = max;
-            countText = ChatFormatting.YELLOW.toString() + max;
-        }
-
+        int max = DesktopMenuBindings.quickCraftMaxStackSize(hit.menu(), hit.slot(), this.sharedCarried);
+        int placement = DesktopMenuBindings.quickCraftPlaceCount(hit.menu(), hit.slot(), targetCount, quickCraftType, this.sharedCarried);
+        long requested = (long) existingCount + placement;
+        int previewCount = (int) Math.min(max, requested);
+        String countText = requested > max ? ChatFormatting.YELLOW.toString() + max : null;
         return new DragSlotPreview(this.sharedCarried.copyWithCount(previewCount), countText);
     }
 
@@ -5467,6 +5437,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
         this.enforceApiModal();
         this.updateWindowExtensions(x, y);
         this.cancelPendingQuickMoveAll("mouse-scroll");
+        if (this.scrollCapture != null) return true;
         if (this.cameraControl) {
             return this.apiModalWindow() == null && this.scrollHotbar(scrollY);
         }
@@ -8724,20 +8695,12 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
         if (this.editingCreativeSearchWindow == window) {
             this.editingCreativeSearchWindow = null;
         }
-        if (this.scrollingCreativeWindow == window) {
-            this.scrollingCreativeWindow = null;
-        }
-        if (this.scrollingJeiWindow == window) {
-            this.scrollingJeiWindow = null;
-        }
+        if (this.scrollCapture != null && this.scrollCapture.owner() == window) this.scrollCapture = null;
         if (this.draggingJeiRecipeLayoutWindow == window) {
             this.clearJeiRecipeLayoutDrag();
         }
         if (this.draggingRecipeBrowserViewWindow == window) {
             this.clearRecipeBrowserViewDrag();
-        }
-        if (this.scrollingStorageWindow == window) {
-            this.scrollingStorageWindow = null;
         }
         if (this.pressedControlWindow == window) {
             this.clearControlPress();
@@ -8895,11 +8858,9 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
         this.editingAnvilWindow = null;
         this.editingCreativeSearchWindow = null;
         this.shelves.resetPointer();
-        this.scrollingCreativeWindow = null;
-        this.scrollingJeiWindow = null;
+        this.scrollCapture = null;
         this.clearJeiRecipeLayoutDrag();
         this.clearRecipeBrowserViewDrag();
-        this.scrollingStorageWindow = null;
         this.clearSlotInteractionState("link-mode");
     }
 
@@ -9331,11 +9292,9 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
         this.popupPointerButtons.clear();
         this.worldPointerButtons.clear();
         this.backgroundClick = null;
-        this.scrollingCreativeWindow = null;
-        this.scrollingJeiWindow = null;
+        this.scrollCapture = null;
         this.clearJeiRecipeLayoutDrag();
         this.clearRecipeBrowserViewDrag();
-        this.scrollingStorageWindow = null;
         this.cancelApiPointerCapture(null);
         this.clearSlotInteractionState(reason);
         DesktopDebug.trace("client transient state cleared desktop={} reason={}", this.desktopId, reason);
@@ -9830,7 +9789,8 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
         if (!enabled) {
             this.extendedWindowId = null;
         } else if (!this.cameraControl && x >= 0 && y >= 0 && this.movingWindow == null
-                && this.resizingWindow == null && this.apiPointerCaptureWindow == null && !this.popupContains(x, y)) {
+                && this.resizingWindow == null && this.scrollCapture == null
+                && this.apiPointerCaptureWindow == null && !this.popupContains(x, y)) {
             InventoryWindow hovered = this.windowAt(x, y);
             if (hovered != null) this.extendedWindowId = hovered.apiInstanceId;
         }
@@ -11347,8 +11307,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
     private boolean tooltipGestureActive() {
         return this.apiPointerCaptureWindow != null || this.pendingSlotClick != null || this.dragDistribution != null
                 || this.ingredientDrag != null || this.movingWindow != null || this.resizingWindow != null
-                || this.pressedControlWindow != null || this.popupWindow != null || this.scrollingStorageWindow != null
-                || this.scrollingCreativeWindow != null || this.scrollingJeiWindow != null;
+                || this.pressedControlWindow != null || this.popupWindow != null || this.scrollCapture != null;
     }
 
     private @Nullable NativeTemplateWindow carriedHintOwner(InventoryWindow hovered) {
@@ -11557,7 +11516,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
         }
         this.apiPointerCaptureWindow = window;
         this.apiPointerCaptureButton = event.button();
-        this.scrollingStorageWindow = null;
+        this.scrollCapture = null;
     }
 
     private boolean isApiPointerCaptureValid(InventoryWindow window) {
@@ -12770,8 +12729,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
 
         if (this.creativeScrollbarContains(window, event.x(), event.y())) {
             if (this.creativeScrollLayout(window).scrollable() && event.button() == GLFW.GLFW_MOUSE_BUTTON_LEFT) {
-                this.scrollingCreativeWindow = window;
-                this.updateCreativeScrollFromMouse(window, event.y());
+                this.updateScrollbar(window, event.y());
             }
             return true;
         }
@@ -12856,23 +12814,6 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
         this.rememberCreativeWindow(window);
         DesktopDebug.trace("client creative scroll desktop={} window={} old={} new={} max={}", this.desktopId, window.debugName(), oldScroll, window.creativeScrollRow, layout.maxScrollRow());
         return true;
-    }
-
-    private void updateCreativeScrollFromMouse(InventoryWindow window, double mouseY) {
-        CreativeGridLayout layout = this.creativeScrollLayout(window);
-        if (!layout.scrollable()) {
-            window.creativeScrollRow = 0;
-            this.rememberCreativeWindow(window);
-            return;
-        }
-
-        CreativeModeTab selectedTab = this.selectedCreativeTab(window);
-        boolean inventoryTab = selectedTab != null && this.isCreativeInventoryTab(selectedTab);
-        int trackTop = creativePanelY(window) + (inventoryTab ? CREATIVE_INVENTORY_SCROLLBAR_Y : CREATIVE_SCROLLBAR_Y);
-        int trackHeight = inventoryTab ? CREATIVE_INVENTORY_SCROLLBAR_TRACK_HEIGHT : CREATIVE_SCROLLBAR_TRACK_HEIGHT;
-        double amount = (mouseY - trackTop - CREATIVE_SCROLLBAR_INSET - CREATIVE_SCROLLBAR_HEIGHT / 2.0D) / Math.max(1.0D, trackHeight);
-        window.creativeScrollRow = clamp(Math.round((float) amount * layout.maxScrollRow()), 0, layout.maxScrollRow());
-        this.rememberCreativeWindow(window);
     }
 
     private @Nullable SlotHit creativeInventorySlotAt(InventoryWindow window, double mouseX, double mouseY) {
@@ -13023,10 +12964,6 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
             && hit.menu() == this.playerMenu()
             && hit.slotId() >= 9
             && hit.slotId() <= 45;
-    }
-
-    private int creativeSlotMaxStackSize(Slot slot, ItemStack stack) {
-        return Math.min(slot.getMaxStackSize(stack), stack.getMaxStackSize());
     }
 
     private void clearCreativePlayerInventory() {
@@ -14910,12 +14847,11 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
     private boolean jeiRecipeMouseClicked(InventoryWindow window, MouseButtonEvent event, boolean doubleClick) {
         if (event.button() == GLFW.GLFW_MOUSE_BUTTON_LEFT) {
             if (this.jeiRecipeScrollbarContains(window, event.x(), event.y())) {
-                this.scrollingJeiWindow = window;
                 this.movingWindow = null;
                 this.resizingWindow = null;
                 this.clearJeiRecipeLayoutDrag();
                 this.setControlPopup(null);
-                this.updateJeiScrollFromMouse(window, event.y());
+                this.updateScrollbar(window, event.y());
                 DesktopDebug.trace("client JEI recipe scrollbar drag start desktop={} window={} scroll={}", this.desktopId, window.debugName(), window.jeiRecipePage);
                 return true;
             }
@@ -15112,7 +15048,6 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
             if (this.jeiAccess().handleRecipeMouseClicked(placement.recipe(), placement.x(), placement.y(), event, doubleClick)) {
                 this.draggingJeiRecipeLayoutWindow = window;
                 this.draggingJeiRecipeLayoutEntry = placement.recipe();
-                this.scrollingJeiWindow = null;
                 return true;
             }
         } catch (RuntimeException exception) {
@@ -15175,29 +15110,12 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
         return true;
     }
 
-    private void updateJeiScrollFromMouse(InventoryWindow window, double mouseY) {
-        this.updateJeiRecipeScrollFromMouse(window, mouseY);
-    }
-
     private boolean scrollJeiRecipeList(InventoryWindow window, RecipeBrowserCategory category, int direction) {
         int maxScroll = this.jeiRecipeMaxScrollIndex(window, category);
         int oldScroll = window.jeiRecipePage;
         window.jeiRecipePage = clamp(window.jeiRecipePage + direction, 0, maxScroll);
         DesktopDebug.trace("client JEI recipe scroll desktop={} window={} old={} new={} max={}", this.desktopId, window.debugName(), oldScroll, window.jeiRecipePage, maxScroll);
         return oldScroll != window.jeiRecipePage;
-    }
-
-    private void updateJeiRecipeScrollFromMouse(InventoryWindow window, double mouseY) {
-        RecipeBrowserCategory category = this.selectedRecipeBrowserCategory(window);
-        int maxScroll = this.jeiRecipeMaxScrollIndex(window, category);
-        if (maxScroll <= 0) {
-            window.jeiRecipePage = 0;
-            return;
-        }
-
-        int trackTop = this.jeiRecipeScrollbarY(window);
-        double amount = (mouseY - trackTop - SCROLLBAR_INSET - SCROLLBAR_THUMB_HEIGHT / 2.0D) / Math.max(1.0D, this.jeiRecipeScrollbarTrackHeight(window));
-        window.jeiRecipePage = clamp(Math.round((float) amount * maxScroll), 0, maxScroll);
     }
 
     private @Nullable JeiRecipeOptionButton jeiRecipeOptionButtonAt(InventoryWindow window, double mouseX, double mouseY) {
@@ -18301,23 +18219,48 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
             && contains(mouseX, mouseY, this.storageScrollbarX(window), this.storageScrollbarY(window), SCROLLBAR_WIDTH, this.storageScrollbarHeight(layout));
     }
 
-    private void updateStorageScrollFromMouse(InventoryWindow window, double mouseY) {
-        if (!this.isResizableStorageWindow(window)) {
+    private void updateScrollbar(InventoryWindow window, double mouseY) {
+        int top, travel, thumb, row, max;
+        if (window.kind == WindowKind.CREATIVE) {
+            CreativeModeTab tab = this.selectedCreativeTab(window);
+            boolean inventory = tab != null && this.isCreativeInventoryTab(tab);
+            top = creativePanelY(window) + (inventory ? CREATIVE_INVENTORY_SCROLLBAR_Y : CREATIVE_SCROLLBAR_Y) + CREATIVE_SCROLLBAR_INSET;
+            travel = inventory ? CREATIVE_INVENTORY_SCROLLBAR_TRACK_HEIGHT : CREATIVE_SCROLLBAR_TRACK_HEIGHT;
+            thumb = CREATIVE_SCROLLBAR_HEIGHT;
+            row = window.creativeScrollRow;
+            max = this.creativeScrollLayout(window).maxScrollRow();
+        } else if (window.kind == WindowKind.JEI) {
+            top = this.jeiRecipeScrollbarY(window) + SCROLLBAR_INSET;
+            travel = this.jeiRecipeScrollbarTrackHeight(window);
+            thumb = SCROLLBAR_THUMB_HEIGHT;
+            row = window.jeiRecipePage;
+            max = this.jeiRecipeMaxScrollIndex(window, this.selectedRecipeBrowserCategory(window));
+        } else if (this.isResizableStorageWindow(window)) {
+            var layout = this.storageLayout(window, this.storageSlotCount(window));
+            top = this.storageScrollbarY(window) + SCROLLBAR_INSET;
+            travel = this.storageScrollbarTrackHeight(layout);
+            thumb = SCROLLBAR_THUMB_HEIGHT;
+            row = window.scrollRow;
+            max = layout.maxScrollRow();
+        } else {
+            this.scrollCapture = null;
             return;
         }
-
-        SlotGridLayout layout = this.storageLayout(window, this.storageSlotCount(window));
-        if (!layout.scrollable()) {
-            window.scrollRow = 0;
+        if (max <= 0 || travel <= 0 || this.scrollCapture != null && !this.scrollCapture.drag().matches(top, travel, max)) {
+            this.scrollCapture = null;
             return;
         }
-
-        int trackTop = this.storageScrollbarY(window);
-        double amount = (mouseY - trackTop - SCROLLBAR_INSET - SCROLLBAR_THUMB_HEIGHT / 2.0D) / Math.max(1.0D, this.storageScrollbarTrackHeight(layout));
-        int oldScroll = window.scrollRow;
-        window.scrollRow = clamp(Math.round((float) amount * layout.maxScrollRow()), 0, layout.maxScrollRow());
-        if (oldScroll != window.scrollRow) {
-            DesktopDebug.trace("client storage scrollbar drag desktop={} window={} old={} new={} max={}", this.desktopId, window.debugName(), oldScroll, window.scrollRow, layout.maxScrollRow());
+        if (this.scrollCapture == null) {
+            this.scrollCapture = new ScrollCapture(window, DesktopWidgets.ScrollbarDrag.begin(mouseY, top, travel, thumb, row, max));
+        }
+        int next = this.scrollCapture.drag().rowAt(mouseY);
+        if (window.kind == WindowKind.CREATIVE) {
+            window.creativeScrollRow = next;
+            this.rememberCreativeWindow(window);
+        } else if (window.kind == WindowKind.JEI) {
+            window.jeiRecipePage = next;
+        } else {
+            window.scrollRow = next;
         }
     }
 
@@ -19787,7 +19730,14 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
     private record RecipeBookButtonRect(int x, int y) {
     }
 
-    private record PendingSlotClick(SlotHit hit, int button, int quickCraftType, long queueEpoch) {
+    record PendingSlotClick(SlotHit hit, int button, int quickCraftType, long queueEpoch, ItemStack pressedItem) {
+        boolean stillPickable(AbstractContainerMenu menu, LocalPlayer player) {
+            Slot slot = hit.slot();
+            return !pressedItem.isEmpty() && hit.menu() == menu && DesktopMenuBindings.slot(menu, hit.slotId()) == slot
+                && slot.isActive() && !slot.isFake() && !DesktopMenuBindings.isVirtualSlot(menu, slot)
+                && ItemStack.matches(pressedItem, slot.getItem()) && slot.mayPickup(player)
+                && !DesktopItemSources.shouldRejectClick(player, menu, hit.slotId(), button, ClickType.PICKUP, ItemStack.EMPTY);
+        }
     }
 
     private record PendingQuickMoveAll(SlotKey anchor, ItemStack stack, long queuedAtMs) {

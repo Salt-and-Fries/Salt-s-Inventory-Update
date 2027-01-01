@@ -7,7 +7,6 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.function.Predicate;
 
 import org.jspecify.annotations.Nullable;
 import org.lwjgl.glfw.GLFW;
@@ -75,7 +74,7 @@ public final class SophisticatedHostedScreenDefinition<T extends AbstractContain
     private static final int SCROLLBAR_GAP = 2;
     private static final int SCROLLBAR_RESERVE = DesktopWidgets.SCROLLBAR_BACKGROUND_WIDTH + SCROLLBAR_GAP;
     private static final int MIN_CONTENT_WIDTH = 176;
-    private static final int STANDARD_MIN_CONTENT_WIDTH = 9 * SLOT;
+    private static final int STANDARD_DEFAULT_CONTENT_WIDTH = 9 * SLOT;
     private static final int MIN_VISIBLE_ROWS = 2;
     private static final int DEFAULT_DESKTOP_MARGIN = 8;
     private static final int NATIVE_STORAGE_X = 7;
@@ -149,7 +148,7 @@ public final class SophisticatedHostedScreenDefinition<T extends AbstractContain
     @Override
     public DesktopWindowSize minSize(DesktopWindowContext<T, State> context) {
         DesktopWindowSize base = this.kind == LayoutKind.STANDARD
-            ? saltSize(STANDARD_MIN_CONTENT_WIDTH, standardContentHeight(MIN_VISIBLE_ROWS))
+            ? saltSize(SLOT, standardContentHeight(MIN_VISIBLE_ROWS))
             : context.state().fixedSize;
         return sizeWithClosedTabs(context, context.state(), base);
     }
@@ -184,7 +183,8 @@ public final class SophisticatedHostedScreenDefinition<T extends AbstractContain
         }
         int rows = Math.min(requestedRows, Math.max(MIN_VISIBLE_ROWS, totalRows));
         scrolling = totalRows > rows;
-        int contentWidth = standardContentWidth(columns, scrolling, inventoryControlWidth);
+        int contentWidth = Math.max(standardMinContentWidth(context.state().access.components(), inventoryControlWidth),
+            standardContentWidth(columns, scrolling, inventoryControlWidth));
         int contentHeight = standardContentHeight(rows);
         return saltSize(contentWidth, contentHeight);
     }
@@ -220,10 +220,10 @@ public final class SophisticatedHostedScreenDefinition<T extends AbstractContain
                 int occupiedContentWidth = layout.grid.getWidth() + inventoryControlReserve(state);
                 int unusedWidth = context.contentWidth() - occupiedContentWidth;
                 boolean obsoleteScrollbarGutter = unusedWidth == SCROLLBAR_RESERVE;
-                boolean duplicatedNativeMargins = occupiedContentWidth == STANDARD_MIN_CONTENT_WIDTH
+                boolean duplicatedNativeMargins = occupiedContentWidth == STANDARD_DEFAULT_CONTENT_WIDTH
                     && context.contentWidth() == MIN_CONTENT_WIDTH;
                 if ((obsoleteScrollbarGutter || duplicatedNativeMargins)
-                    && context.contentWidth() - unusedWidth >= STANDARD_MIN_CONTENT_WIDTH) {
+                    && context.contentWidth() - unusedWidth >= STANDARD_DEFAULT_CONTENT_WIDTH) {
                     desired = DesktopWindowSize.of(
                     context.windowWidth() - unusedWidth,
                     context.windowHeight()
@@ -580,8 +580,10 @@ public final class SophisticatedHostedScreenDefinition<T extends AbstractContain
             }
             state.nativePointerOwner = null;
             state.nativeInventoryControlOwner = null;
-            state.scrollbarDragging = true;
-            updateScrollFromPointer(state, layout, event.y());
+            state.nativePointerActive = false;
+            state.scrollbarDrag = DesktopWidgets.ScrollbarDrag.begin(event.y(), layout.scrollbar.getY() + 1,
+                thumbTravel(layout.scrollbar), DesktopWidgets.SCROLLBAR_THUMB_HEIGHT, state.scrollRow, layout.maxScroll);
+            state.scrollRow = state.scrollbarDrag.rowAt(event.y());
             return true;
         }
 
@@ -658,9 +660,8 @@ public final class SophisticatedHostedScreenDefinition<T extends AbstractContain
     @Override
     public boolean mouseReleased(DesktopInputContext<T, State> context, MouseButtonEvent event) {
         State state = context.state();
-        boolean scrollbarWasDragging = state.scrollbarDragging;
-        state.scrollbarDragging = false;
-        if (scrollbarWasDragging) {
+        if (state.scrollbarDrag != null) {
+            state.scrollbarDrag = null;
             return true;
         }
         if (!state.nativePointerActive) {
@@ -696,7 +697,7 @@ public final class SophisticatedHostedScreenDefinition<T extends AbstractContain
         if (!(context.state() instanceof State state)) {
             return;
         }
-        state.scrollbarDragging = false;
+        state.scrollbarDrag = null;
         state.nativePointerActive = false;
         state.nativePointerOwner = null;
         state.nativeInventoryControlOwner = null;
@@ -706,9 +707,8 @@ public final class SophisticatedHostedScreenDefinition<T extends AbstractContain
     @Override
     public boolean mouseDragged(DesktopInputContext<T, State> context, MouseButtonEvent event, double dx, double dy) {
         State state = context.state();
-        Layout layout = state.layout;
-        if (state.scrollbarDragging && layout != null) {
-            updateScrollFromPointer(state, layout, event.y());
+        if (state.scrollbarDrag != null) {
+            state.scrollRow = state.scrollbarDrag.rowAt(event.y());
             return true;
         }
         if (!state.nativePointerActive) {
@@ -746,6 +746,7 @@ public final class SophisticatedHostedScreenDefinition<T extends AbstractContain
         if (hiddenPoint(context, context.state(), mouseX, mouseY)) return false;
         updateLayout(context);
         State state = context.state();
+        if (state.scrollbarDrag != null) return true;
         Layout layout = state.layout;
         if (layout == null || !layout.containsInteractive(mouseX, mouseY)) {
             return false;
@@ -873,6 +874,12 @@ public final class SophisticatedHostedScreenDefinition<T extends AbstractContain
             case LIMITED_BARREL_SETTINGS -> settingsLayout(context, state, true);
         };
         state.layout = layout;
+        // A query, upgrade or resize can replace the bar while its button is down. The
+        // desktop still owns that release, but the new thumb must await a fresh press.
+        if (state.scrollbarDrag != null && (layout.scrollbar == null ||
+                !state.scrollbarDrag.matches(layout.scrollbar.getY() + 1, thumbTravel(layout.scrollbar), layout.maxScroll))) {
+            state.scrollbarDrag = null;
+        }
         state.externalRegions = layout.externalRegions;
     }
 
@@ -881,11 +888,10 @@ public final class SophisticatedHostedScreenDefinition<T extends AbstractContain
             || !(state.screen instanceof StorageScreenBase<?> storageScreen)) {
             return Layout.empty(context);
         }
-        List<Slot> storageSlots = filteredStorageSlots(state, menu, storageScreen.getStackFilter());
+        List<Slot> storageSlots = allStorageSlots(state, menu);
         hideSlots(state, storageSlots);
-        for (Slot slot : allStorageSlots(state, menu)) {
-            hideSlot(state, slot);
-        }
+        var filter = storageScreen.getStackFilter();
+        storageSlots.removeIf(slot -> !filter.test(slot.getItem()));
 
         int gridX = context.contentX();
         int gridY = standardToolbarY(context) + TOOLBAR_HEIGHT + TOOLBAR_GAP;
@@ -1121,13 +1127,7 @@ public final class SophisticatedHostedScreenDefinition<T extends AbstractContain
             nextX += search.getWidth() + TOOLBAR_CONTROL_GAP;
         }
 
-        WidgetBase[] controls = {
-            components.sortMode(),
-            components.sort(),
-            components.transferToStorage(),
-            components.transferToInventory()
-        };
-        for (WidgetBase widget : controls) {
+        for (WidgetBase widget : standardToolbarButtons(components)) {
             if (widget == null) {
                 continue;
             }
@@ -1549,20 +1549,6 @@ public final class SophisticatedHostedScreenDefinition<T extends AbstractContain
         }
     }
 
-    private static List<Slot> filteredStorageSlots(
-        State state,
-        StorageContainerMenuBase<?> menu,
-        Predicate<net.minecraft.world.item.ItemStack> filter
-    ) {
-        List<Slot> result = new ArrayList<>();
-        for (Slot slot : allStorageSlots(state, menu)) {
-            if (filter.test(slot.getItem())) {
-                result.add(slot);
-            }
-        }
-        return result;
-    }
-
     private static List<Slot> allStorageSlots(State state, StorageContainerMenuBase<?> menu) {
         List<Slot> result = new ArrayList<>();
         for (Slot slot : state.originalSlots.keySet()) {
@@ -1731,14 +1717,8 @@ public final class SophisticatedHostedScreenDefinition<T extends AbstractContain
         }
     }
 
-    private static void updateScrollFromPointer(State state, Layout layout, double mouseY) {
-        if (layout.scrollbar == null || layout.maxScroll <= 0) {
-            state.scrollRow = 0;
-            return;
-        }
-        int track = Math.max(1, layout.scrollbar.getHeight() - 2 - DesktopWidgets.SCROLLBAR_THUMB_HEIGHT);
-        double offset = mouseY - layout.scrollbar.getY() - 1 - DesktopWidgets.SCROLLBAR_THUMB_HEIGHT / 2.0D;
-        state.scrollRow = DesktopWidgets.clamp((int) Math.round(offset / track * layout.maxScroll), 0, layout.maxScroll);
+    private static int thumbTravel(Rect2i bar) {
+        return Math.max(0, bar.getHeight() - 2 - DesktopWidgets.SCROLLBAR_THUMB_HEIGHT);
     }
 
     private static void setWidgetPosition(WidgetBase widget, int x, int y) {
@@ -1935,7 +1915,12 @@ public final class SophisticatedHostedScreenDefinition<T extends AbstractContain
         State state,
         DesktopWindowSize base
     ) {
-        WidgetBase sideTabs = state.access.components().sideTabs();
+        var components = state.access.components();
+        if (state.kind == LayoutKind.STANDARD) {
+            int minimum = SALT_HORIZONTAL_CHROME + standardMinContentWidth(components, inventoryControlReserve(state));
+            if (base.width() < minimum) base = DesktopWindowSize.of(minimum, base.height());
+        }
+        WidgetBase sideTabs = components.sideTabs();
         if (!(sideTabs instanceof SettingsTabControl<?, ?> tabs)) {
             return base;
         }
@@ -1963,7 +1948,7 @@ public final class SophisticatedHostedScreenDefinition<T extends AbstractContain
             ? DesktopWindowSize.of(context.windowWidth(), context.windowHeight())
             : desired;
         DesktopWindowSize adjusted = sizeWithClosedTabs(context, state, candidate);
-        if (desired != null || adjusted.height() > context.windowHeight()) {
+        if (desired != null || adjusted.width() > context.windowWidth() || adjusted.height() > context.windowHeight()) {
             return adjusted;
         }
         return null;
@@ -1982,11 +1967,24 @@ public final class SophisticatedHostedScreenDefinition<T extends AbstractContain
         return Math.max(MIN_VISIBLE_ROWS, Math.min(Math.max(1, totalRows), rowsThatFit));
     }
 
+    private static WidgetBase[] standardToolbarButtons(SophisticatedScreenAccess.Components components) {
+        return new WidgetBase[] { components.sortMode(), components.sort(),
+            components.transferToStorage(), components.transferToInventory() };
+    }
+
+    private static int standardMinContentWidth(SophisticatedScreenAccess.Components components, int inventoryControlWidth) {
+        // The Fabric magnifier collapses to a square. Ignore its animated width.
+        int toolbar = components.search() == null ? 0 : components.search().getHeight();
+        for (WidgetBase button : standardToolbarButtons(components)) {
+            if (button == null) continue;
+            if (toolbar > 0) toolbar += TOOLBAR_CONTROL_GAP;
+            toolbar += button.getWidth();
+        }
+        return Math.max(toolbar, standardContentWidth(1, true, inventoryControlWidth));
+    }
+
     private static int standardContentWidth(int columns, boolean scrolling, int inventoryControlWidth) {
-        return Math.max(
-            STANDARD_MIN_CONTENT_WIDTH,
-            Math.max(1, columns) * SLOT + (scrolling ? SCROLLBAR_RESERVE : 0) + Math.max(0, inventoryControlWidth)
-        );
+        return Math.max(1, columns) * SLOT + (scrolling ? SCROLLBAR_RESERVE : 0) + inventoryControlWidth;
     }
 
     private static int standardToolbarY(DesktopWindowContext<?, ?> context) {
@@ -2027,7 +2025,7 @@ public final class SophisticatedHostedScreenDefinition<T extends AbstractContain
         private int screenWidth;
         private int screenHeight;
         private int scrollRow;
-        private boolean scrollbarDragging;
+        private DesktopWidgets.@Nullable ScrollbarDrag scrollbarDrag;
         private boolean nativePointerActive;
         private @Nullable GuiEventListener nativePointerOwner;
         private @Nullable UpgradeInventoryPartBase nativeInventoryControlOwner;

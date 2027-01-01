@@ -25,6 +25,7 @@
     "GuiHelperTabBackgroundMixin",
     "PositionedInventoryControlMixin",
     "ScreenWidgetListsAccessor",
+    "SearchBoxMixin",
     "SettingsTabBaseMixin",
     "SettingsScreenMixin",
     "SlotPositionMixin",

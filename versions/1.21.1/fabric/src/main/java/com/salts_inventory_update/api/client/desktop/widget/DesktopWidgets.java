@@ -209,8 +209,51 @@ public final class DesktopWidgets {
         renderScrollbarBackground(context, x, y, height);
         boolean scrollable = maxScroll > 0;
         int track = Math.max(0, height - 2 - SCROLLBAR_THUMB_HEIGHT);
-        int offset = scrollable ? Math.round((float) clamp(scroll, 0, maxScroll) / (float) maxScroll * track) : 0;
+        int offset = thumbOffset(scroll, maxScroll, track);
         context.sprite(scrollable ? SCROLLER_SPRITE : SCROLLER_DISABLED_SPRITE, x + 1, y + 1 + offset, SCROLLBAR_THUMB_WIDTH, SCROLLBAR_THUMB_HEIGHT);
+    }
+
+    private static int thumbOffset(int row, int maxScroll, int travel) {
+        return maxScroll > 0 ? Math.round((float) clamp(row, 0, maxScroll) / maxScroll * travel) : 0;
+    }
+
+    /** One pointer gesture. Discard it on release, cancellation or a change to the scroll range. */
+    public static final class ScrollbarDrag {
+        private final int trackTop, travel, maxScroll, anchorRow;
+        private final double anchorY;
+
+        private ScrollbarDrag(int trackTop, int travel, int maxScroll, int anchorRow, double anchorY) {
+            this.trackTop = trackTop;
+            this.travel = travel;
+            this.maxScroll = maxScroll;
+            this.anchorRow = anchorRow;
+            this.anchorY = anchorY;
+        }
+
+        /**
+         * Track top is the first thumb pixel at row zero. Travel excludes both borders and
+         * the thumb. A press inside the thumb preserves the exact row, even when hundreds
+         * of rows share a single screen pixel. A track press centers the thumb immediately.
+         */
+        public static ScrollbarDrag begin(double mouseY, int trackTop, int travel, int thumbHeight, int row, int maxScroll) {
+            int current = clamp(row, 0, Math.max(0, maxScroll));
+            int top = trackTop + thumbOffset(current, maxScroll, travel);
+            boolean grabbed = mouseY >= top && mouseY < top + thumbHeight;
+            if (grabbed || travel <= 0 || maxScroll <= 0) {
+                return new ScrollbarDrag(trackTop, travel, maxScroll, current, mouseY);
+            }
+            return new ScrollbarDrag(trackTop, travel, maxScroll, 0, trackTop + thumbHeight / 2.0);
+        }
+
+        public int rowAt(double mouseY) {
+            if (travel <= 0 || maxScroll <= 0) return anchorRow;
+            double row = anchorRow + (mouseY - anchorY) * maxScroll / travel;
+            return (int) Math.round(Math.max(0, Math.min(maxScroll, row)));
+        }
+
+        public boolean matches(int trackTop, int travel, int maxScroll) {
+            return this.trackTop == trackTop && this.travel == travel && this.maxScroll == maxScroll;
+        }
     }
 
     public static void renderScrollbarBackground(DesktopRenderContext<?, ?> context, int x, int y, int height) {

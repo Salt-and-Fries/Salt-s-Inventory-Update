@@ -1,6 +1,7 @@
 package com.salts_inventory_update.compat.bountiful;
 
 import com.salts_inventory_update.api.client.desktop.*;
+import com.salts_inventory_update.api.client.desktop.widget.DesktopWidgets.ScrollbarDrag;
 import com.salts_inventory_update.api.client.input.MouseButtonEvent;
 import com.salts_inventory_update.api.desktop.DesktopMenuBindings;
 import com.salts_inventory_update.api.integration.DesktopEnvironment;
@@ -96,14 +97,21 @@ public final class BountifulWindows {
         DesktopEnvironment.onRegistrationRollback(() -> installed = false);
     }
     private static final class Template implements DesktopNativeTemplate<AbstractContainerMenu,Void>,DesktopWindowPresentation {
-        private boolean draggingScrollbar;
-        private void scrollbar(DesktopInputContext<AbstractContainerMenu,Void> c,double y){
+        private ScrollbarDrag drag;
+        private void scrollbar(DesktopInputContext<AbstractContainerMenu,Void> c,double y,boolean start){
             Object scroller=field(screen(c.model()),"scroller");
             int knob=((Number)ForeignMenuAccess.invoke(scroller,"getKnobSize")).intValue();
             // Kambrik's click callback returns the vanilla screen's result,
             // discarding its reactor's consumption. Capture this narrow track
             // locally while retaining the native thumb, range and list logic.
-            integer(scroller,"dragStart",Math.max(0,Math.min(80-knob,(int)y-c.contentY()-14-knob/2)));
+            int top = c.contentY() + 14, travel = 80 - knob;
+            if (travel <= 0 || knob <= 0) {
+                drag = null;
+                return;
+            }
+            if (start) drag = ScrollbarDrag.begin(y, top, travel, knob, ((Number) field(scroller,"dragStart")).intValue(), travel);
+            if (drag != null && drag.matches(top, travel, travel)) integer(scroller,"dragStart",drag.rowAt(y));
+            else drag = null;
         }
         @Override public void prepareLayout(DesktopWindowContext<AbstractContainerMenu,Void> c){
             var s=screen(c.model());if(s!=null&&PREPARED.add(s)){
@@ -135,7 +143,7 @@ public final class BountifulWindows {
         }
         @Override public boolean mouseClicked(DesktopInputContext<AbstractContainerMenu,Void> c,MouseButtonEvent e,boolean twice){
             if(e.button()==0&&e.x()>=c.contentX()+163&&e.x()<c.contentX()+169&&e.y()>=c.contentY()+14&&e.y()<c.contentY()+94){
-                draggingScrollbar=true;scrollbar(c,e.y());return true;
+                scrollbar(c,e.y(),true);return true;
             }
             if(e.button()!=0||e.x()<c.contentX()||e.x()>=c.contentX()+160||e.y()<c.contentY()+14||e.y()>=c.contentY()+94)return false;
             Object s=screen(c.model()),list=field(s,"buttonList");
@@ -151,12 +159,12 @@ public final class BountifulWindows {
             return true;
         }
         @Override public boolean mouseDragged(DesktopInputContext<AbstractContainerMenu,Void> c,MouseButtonEvent e,double dx,double dy){
-            if(!draggingScrollbar||e.button()!=0)return false;scrollbar(c,e.y());return true;
+            if(drag==null||e.button()!=0)return false;scrollbar(c,e.y(),false);return true;
         }
         @Override public boolean mouseReleased(DesktopInputContext<AbstractContainerMenu,Void> c,MouseButtonEvent e){
-            if(!draggingScrollbar||e.button()!=0)return false;draggingScrollbar=false;return true;
+            if(drag==null||e.button()!=0)return false;drag=null;return true;
         }
-        @Override public void cancelPointer(DesktopWindowContext<?,?> c){draggingScrollbar=false;}
+        @Override public void cancelPointer(DesktopWindowContext<?,?> c){drag=null;}
         @Override public List<DesktopScrollRegion> controllerScrollRegions(DesktopWindowContext<AbstractContainerMenu,Void> c){
             Object s=screen(c.model()),range=ForeignMenuAccess.invoke(field(s,"buttonList"),"getShownRange");
             int first=((Number)ForeignMenuAccess.invoke(range,"getFirst")).intValue();

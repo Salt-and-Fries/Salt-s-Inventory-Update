@@ -3844,10 +3844,67 @@ public final class InWorldGameplayHarness {
             }, 3);
             add("fast-pointer-drag-release", () -> {}, FastPointerProbe::idle,
                 () -> check("fast-pointer-no-repeat-on-revisit", MouseFixture.split(mc.player.getInventory()) && carried() == 0), 3);
+            if (VersionInfo.MINECRAFT_VERSION.equals("1.21.1")) deferredPickup();
             add("fast-pointer-server", () -> MouseServer.run(Action.FAST_FINAL), InWorldGameplayHarness::taskDone, () -> {
                 check("fast-pointer-server-conservation", Boolean.TRUE.equals(task.join()));
                 closeWindows();
             }, 3);
+        }
+
+        // Move across the next cell before the preceding deposit's reply. An empty
+        // cursor picks up from the press, never from the last cell under the mouse.
+        private static void deferredPickup() {
+            add("fast-pointer-deposit-and-pick", () -> {
+                click(at(11), left());
+                click(at(16), left());
+                double[] start = at(14), end = at(13);
+                mouse("mouseClicked", start[0], start[1], left(), 0, 0);
+                drag(start, end, left());
+                mouse("mouseReleased", end[0], end[1], left(), 0, 0);
+            }, FastPointerProbe::idle, () -> {
+                var inv = mc.player.getInventory();
+                check("fast-pointer-pick-before-ack", MouseFixture.stack(mc.player.inventoryMenu.getCarried(), Items.STONE, 4)
+                    && inv.getItem(14).isEmpty() && inv.getItem(13).isEmpty() && MouseFixture.stack(inv.getItem(16), Items.DIAMOND, 6));
+                click(at(14), left());
+                click(at(16), left());
+                click(at(11), left());
+            }, 3);
+            add("fast-pointer-first-return", () -> {}, FastPointerProbe::idle, () -> check("fast-pointer-first-empty", carried() == 0), 3);
+            add("fast-pointer-deposit-and-hold", () -> {
+                click(at(14), left());
+                click(at(16), left());
+                double[] start = at(11), end = at(10);
+                mouse("mouseClicked", start[0], start[1], right(), 0, 0);
+                drag(start, end, right());
+            }, FastPointerProbe::idle, () -> {
+                check("fast-pointer-still-pressed", carried() == 0 && field(screen(), "dragDistribution") != null);
+                double[] end = at(10);
+                mouse("mouseReleased", end[0], end[1], right(), 0, 0);
+            }, 3);
+            add("fast-pointer-confirm-split", () -> {}, FastPointerProbe::idle, () -> {
+                check("fast-pointer-pick-after-ack", MouseFixture.stack(mc.player.inventoryMenu.getCarried(), Items.DIAMOND, 3)
+                    && MouseFixture.stack(mc.player.getInventory().getItem(11), Items.DIAMOND, 3));
+                click(at(11), left());
+                click(at(16), left());
+                click(at(14), left());
+            }, 3);
+            add("fast-pointer-second-return", () -> {}, FastPointerProbe::idle, () -> check("fast-pointer-second-empty", carried() == 0), 3);
+            add("fast-pointer-swap-under-press", () -> {
+                click(at(11), left());
+                click(at(14), left());
+                click(at(16), left());
+                double[] start = at(14), end = at(13);
+                mouse("mouseClicked", start[0], start[1], left(), 0, 0);
+                drag(start, end, left());
+                mouse("mouseReleased", end[0], end[1], left(), 0, 0);
+            }, FastPointerProbe::idle, () -> {
+                check("fast-pointer-no-stale-pickup", carried() == 0
+                    && MouseFixture.stack(mc.player.getInventory().getItem(14), Items.DIAMOND, 6));
+                click(at(16), left());
+                click(at(14), left());
+                click(at(11), left());
+            }, 3);
+            add("fast-pointer-final-return", () -> {}, FastPointerProbe::idle, () -> check("fast-pointer-final-empty", carried() == 0), 3);
         }
     }
 
@@ -4215,6 +4272,37 @@ public final class InWorldGameplayHarness {
             clickAt(rear[0], rear[1]);
         }
 
+        private static void scrubScrollbar() {
+            Object host = screen();
+            int count = (int) call(host, "storageSlotCount", activeWindow);
+            Object layout = call(host, "storageLayout", activeWindow, count);
+            int max = (int) call(layout, "maxScrollRow");
+            int travel = (int) call(host, "storageScrollbarTrackHeight", layout);
+            int x = (int) call(host, "storageScrollbarX", activeWindow) + 5;
+            int top = (int) call(host, "storageScrollbarY", activeWindow) + 1;
+            var cell = playerCell(10);
+            check("pointer-scroll-track", max > 0 && travel > 0 && number(activeWindow, "scrollRow") == 0);
+            boolean anchored = true, endpoints = true, captured = true;
+            // Grab alternate ends of the thumb. Cross another window, reverse and release over its slot.
+            for (int i = 0; i < 12; i++) {
+                double y = top + (i % 2 == 0 ? 0.5 : 14.5);
+                mouse("mouseClicked", x, y, left(), 0, 0);
+                anchored &= number(activeWindow, "scrollRow") == 0 && field(host, "scrollCapture") != null;
+                mouse("mouseClicked", cell[0], cell[1], right(), 0, 0);
+                mouse("mouseReleased", cell[0], cell[1], right(), 0, 0);
+                captured &= field(host, "scrollCapture") != null && field(host, "pendingSlotClick") == null;
+                mouse("mouseDragged", x, y + travel + 140, left(), 0, travel + 140);
+                endpoints &= number(activeWindow, "scrollRow") == max;
+                mouse("mouseDragged", x, y - 140, left(), 0, -travel - 280);
+                endpoints &= number(activeWindow, "scrollRow") == 0;
+                mouse("mouseReleased", cell[0], cell[1], left(), 0, 0);
+                captured &= field(host, "scrollCapture") == null && released() && carried() == 0;
+            }
+            check("pointer-scroll-no-jump", anchored);
+            check("pointer-scroll-both-limits", endpoints);
+            check("pointer-scroll-no-leak", captured);
+        }
+
         private static void distributeAcrossWindows() {
             var start = slotPoint(1);
             var unrelated = playerCell(12);
@@ -4282,6 +4370,7 @@ public final class InWorldGameplayHarness {
                 check("pointer-grip-moved", number(activeWindow, "width") < width);
                 mouse("mouseReleased", x - 36, y, left(), 0, 0);
             }, WindowPointerProbe::idle, () -> check("pointer-resize-ended", released() && carried() == 0), 3);
+            add("pointer-scroll-scrub", WindowPointerProbe::scrubScrollbar, WindowPointerProbe::idle, () -> {}, 3);
             add("pointer-server", () -> MouseServer.run(Action.CHEST_FINAL), InWorldGameplayHarness::taskDone, () -> check("pointer-conserved-items", Boolean.TRUE.equals(task.join())), 2);
             add("pointer-close", InWorldGameplayHarness::closeWindows, () -> sessions().isEmpty(), () -> {}, 4);
         }
@@ -45437,13 +45526,13 @@ public final class InWorldGameplayHarness {
         if (!SCENARIO.equals("sophisticated") || !VersionInfo.MINECRAFT_VERSION.equals("1.21.1")) return;
         addExtensionHover(label, () -> activeWindow);
         boolean barrel = label.equals("sophisticated-barrel");
-        if ("neoforge".equals(System.getenv("SIU_FUNCTIONAL_TEST_LOADER"))) {
+        boolean neoForge = "neoforge".equals(System.getenv("SIU_FUNCTIONAL_TEST_LOADER"));
+        if (neoForge) {
             addSophisticatedHover(label, false);
             addSophisticatedHover(label, true);
             add(label + "-clear-hover", () -> hudPointerAt(4, 4), () -> true, () -> {}, 2);
         }
         if (barrel) addSophisticatedSearch(label);
-        if (!"neoforge".equals(System.getenv("SIU_FUNCTIONAL_TEST_LOADER"))) return;
         int[] original = new int[1];
         // A five-column grid, the scrollbar gutter and the two frame insets.
         int target = 5 * 18 + 16 + DesktopInsets.SALT.horizontal();
@@ -45472,6 +45561,30 @@ public final class InWorldGameplayHarness {
             check(label + "-reflow", first[0] == wrapped[0] && first[1] + 18 == wrapped[1]);
             capture(label + "-narrow");
         }, renderedGridTicks);
+        add(label + "-thumb-drag", () -> {
+            var state = field(activeWindow, "apiState");
+            var layout = field(state, "layout");
+            var bar = field(layout, "scrollbar");
+            double x = (int) call(bar, "getX") + 5.0;
+            // Grab the last half-pixel of the first thumb. Recentering would skip rows immediately.
+            double y = (int) call(bar, "getY") + 15.5;
+            mouse("mouseClicked", x, y, left(), 0, 0);
+            check(label + "-thumb-stays-put", field(screen(), "apiPointerCaptureWindow") == activeWindow
+                && number(state, "scrollRow") == 0);
+            mouse("mouseClicked", x, y, right(), 0, 0);
+            mouse("mouseReleased", x, y, right(), 0, 0);
+            call(screen(), "mouseScrolled", x, y, 0.0, -1.0);
+            check(label + "-thumb-keeps-capture", field(screen(), "apiPointerCaptureWindow") == activeWindow
+                && number(state, "scrollRow") == 0);
+            mouse("mouseDragged", x, y + 500, left(), 0, 500);
+            check(label + "-drag-clamps-last", number(state, "scrollRow") == number(layout, "maxScroll"));
+            mouse("mouseDragged", x, y, left(), 0, -500);
+            check(label + "-thumb-reversal", number(state, "scrollRow") == 0);
+            mouse("mouseDragged", x, y - 500, left(), 0, -500);
+            mouse("mouseReleased", x, y - 500, left(), 0, 0);
+        }, () -> true, () -> check(label + "-thumb-released", field(screen(), "apiPointerCaptureWindow") == null
+            && number(field(activeWindow, "apiState"), "scrollRow") == 0 && carried() == 0), 4);
+        if (barrel) addSophisticatedScrollFilter(label, renderedGridTicks);
         add(label + "-scroll-end", () -> {
             var bar = field(field(field(activeWindow, "apiState"), "layout"), "scrollbar");
             clickAt((int) call(bar, "getX") + 5, (int) call(bar, "getY") + (int) call(bar, "getHeight") - 2);
@@ -45486,10 +45599,41 @@ public final class InWorldGameplayHarness {
                     && point[1] < bottom && carried() == 0);
             capture(label + "-last-row");
         }, renderedGridTicks);
-        if (barrel) addSophisticatedRightEdge(label, renderedGridTicks);
+        if (barrel && neoForge) addSophisticatedRightEdge(label, renderedGridTicks);
         add(label + "-widen", () -> dragSophisticatedGrip(original[0]), () -> true,
                 () -> check(label + "-restored", number(activeWindow, "width") == original[0]
                         && number(field(activeWindow, "apiState"), "scrollRow") == 0), 5);
+    }
+
+    private static void addSophisticatedScrollFilter(String label, int renderedTicks) {
+        double[] press = new double[2];
+        Supplier<Object> bar = () -> field(field(field(activeWindow, "apiState"), "layout"), "scrollbar");
+        add(label + "-narrow-search", () -> MovingStorageProbe.clickBarrelSearch(left()),
+            () -> screen().isTextInputActive(), () -> {
+                var search = field(MovingStorageProbe.barrelScreen(), "searchBox");
+                var grid = field(field(field(activeWindow, "apiState"), "layout"), "grid");
+                check(label + "-search-fits-toolbar", (int) call(search, "getX") == (int) call(grid, "getX")
+                    && (int) call(search, "getWidth") == number(activeWindow, "width") - DesktopInsets.SALT.horizontal());
+                capture(label + "-narrow-search");
+            }, renderedTicks);
+        add(label + "-filter-during-drag", () -> {
+            press[0] = (int) call(bar.get(), "getX") + 5;
+            press[1] = (int) call(bar.get(), "getY") + 5;
+            mouse("mouseClicked", press[0], press[1], left(), 0, 0);
+            check(label + "-filter-started-held", field(screen(), "apiPointerCaptureWindow") == activeWindow);
+            CreativeInput.type(screen(), "z", true);
+        }, () -> bar.get() == null, () -> {
+            check(label + "-empty-search", "z".equals(call(field(MovingStorageProbe.barrelScreen(), "searchBox"), "getValue")));
+            capture(label + "-narrow-empty");
+        }, renderedTicks);
+        add(label + "-restore-during-drag", () -> CreativeInput.tap(screen(), InputConstants.KEY_BACKSPACE, true),
+            () -> bar.get() != null, () -> {
+                mouse("mouseDragged", press[0], press[1] + 500, left(), 0, 500);
+                mouse("mouseReleased", press[0], press[1] + 500, left(), 0, 0);
+                check(label + "-new-track-needs-press", field(screen(), "apiPointerCaptureWindow") == null
+                    && number(field(activeWindow, "apiState"), "scrollRow") == 0 && carried() == 0);
+                clickSlot(2, left());
+            }, renderedTicks);
     }
 
     private static DesktopWindowBounds sophisticatedBounds() {

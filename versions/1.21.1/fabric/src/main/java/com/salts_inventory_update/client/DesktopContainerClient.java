@@ -634,11 +634,15 @@ public final class DesktopContainerClient {
     }
 
     public static boolean dragSlots(int quickCraftType, List<SlotTarget> slots) {
+        return dragSlots(quickCraftType, slots, null);
+    }
+
+    static boolean dragSlots(int quickCraftType, List<SlotTarget> slots, @Nullable InventoryDesktopScreen.PendingSlotClick deferred) {
         List<SlotTarget> targets = validatedSlotTargets(slots, 1, DesktopPackets.MAX_GESTURE_SLOTS);
         if (targets == null || quickCraftType < 0 || quickCraftType > 2) {
             return false;
         }
-        boolean queued = awaitingMutationAck();
+        boolean queued = deferred != null || awaitingMutationAck();
         return queueMutation("drag-slots", sessionIds(targets), mutationId -> {
             // A pickup and the entire following drag can occur before a single server reply.
             // Resolve the visited slots in pointer order against the confirmed cursor.
@@ -647,14 +651,26 @@ public final class DesktopContainerClient {
                 var player = Minecraft.getInstance().player;
                 if (player == null) return null;
                 ItemStack cursor = player.inventoryMenu.getCarried();
-                if (cursor.isEmpty()) return null;
+                if (cursor.isEmpty()) {
+                    // A preceding deposit can leave no item to distribute. Honor the original
+                    // pickup only if that exact stack still occupies the pressed slot.
+                    if (deferred == null || deferred.queueEpoch() != slotMutationDiscardEpoch) return null;
+                    var first = targets.getFirst();
+                    int session = first.sessionId();
+                    if (session != deferred.hit().sessionId() || first.slotIndex() != deferred.hit().slotId()) return null;
+                    var menu = session == DesktopPackets.PLAYER_MENU_SESSION ? player.inventoryMenu : hostedMenu(session);
+                    SessionAuth auth = sessionAuth(session);
+                    if (auth == null || menu == null || !deferred.stillPickable(menu, player)) return null;
+                    return new DesktopClickPayload(CONNECTION.connectionNonce(), mutationId, playerSessionToken,
+                        session, auth.token(), auth.stateId(), 0, first.slotIndex(), deferred.button(), ClickType.PICKUP.name(), ItemStack.EMPTY);
+                }
                 resolved = new ArrayList<>(targets.size());
                 for (SlotTarget target : targets) {
                     var menu = target.sessionId() == DesktopPackets.PLAYER_MENU_SESSION
                         ? player.inventoryMenu : hostedMenu(target.sessionId());
                     Slot slot = menu == null ? null : DesktopMenuBindings.slot(menu, target.slotIndex());
                     if (slot == null) return null;
-                    if (!InventoryDesktopScreen.canDragDistributeTo(menu, slot, cursor)) continue;
+                    if (!InventoryDesktopScreen.canDragDistributeTo(player, menu, slot, cursor)) continue;
                     resolved.add(target);
                     if (quickCraftType != AbstractContainerMenu.QUICKCRAFT_TYPE_CLONE
                             && resolved.size() >= cursor.getCount()) break;

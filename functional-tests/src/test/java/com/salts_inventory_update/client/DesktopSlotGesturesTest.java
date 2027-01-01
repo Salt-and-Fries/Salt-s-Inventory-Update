@@ -1,6 +1,7 @@
 package com.salts_inventory_update.client;
 
 import com.salts_inventory_update.functionaltest.HeadlessFixtures;
+import com.salts_inventory_update.api.desktop.DesktopMenuBindings;
 import java.lang.reflect.Constructor;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
@@ -25,6 +26,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 /** Exercises the production screen without opening a game window or connecting a server. */
 final class DesktopSlotGesturesTest {
+    private static final boolean MOUSE_1211 = com.salts_inventory_update.VersionInfo.MINECRAFT_VERSION.equals("1.21.1");
 
     @BeforeAll
     static void bootstrap() throws Exception {
@@ -61,6 +63,37 @@ final class DesktopSlotGesturesTest {
         List<?> targets = (List<?>) invoke(screen, "previewDragTargets", drag);
         assertEquals(3, targets.size());
         assertEquals(0, invoke(screen, "dragPreviewRemaining", drag, targets));
+        if (MOUSE_1211) {
+            assertNotNull(invoke(screen, "dragSlotPreview", menu.getSlot(2)));
+            assertNull(invoke(screen, "dragSlotPreview", menu.getSlot(3)), "A removed target must lose its preview");
+        }
+    }
+
+    @Test
+    void storageUpgradePreviewUsesTheMenuCapacityAndDistributionPolicy() throws Exception {
+        org.junit.jupiter.api.Assumptions.assumeTrue(MOUSE_1211);
+        var type = HeadlessFixtures.<TestMenu>menuType();
+        DesktopMenuBindings.register(type, menu -> menu.slots.size(), false, null, null, new DesktopMenuBindings.GesturePolicy() {
+            @Override public boolean canQuickCraft(AbstractContainerMenu menu, Slot slot, ItemStack carried) { return true; }
+            @Override public int quickCraftMaxStackSize(AbstractContainerMenu menu, Slot slot, ItemStack carried) { return 128; }
+            @Override public int quickCraftPlaceCount(AbstractContainerMenu menu, Slot slot, int count, int mode, ItemStack carried) {
+                return slot.index == 0 ? 6 : 10;
+            }
+        });
+        var screen = screen(16);
+        var menu = new TestMenu(type, 2);
+        menu.getSlot(0).set(new ItemStack(Items.DIRT, 63));
+        menu.getSlot(1).set(new ItemStack(Items.DIRT, 64));
+        var drag = nested("DragDistribution", leftButton(), AbstractContainerMenu.QUICKCRAFT_TYPE_CHARITABLE);
+        for (int i = 0; i < 2; i++) invoke(drag, "add", hit(menu, i));
+        set(screen, "dragDistribution", drag);
+        var first = invoke(screen, "dragSlotPreview", menu.getSlot(0));
+        var second = invoke(screen, "dragSlotPreview", menu.getSlot(1));
+        assertEquals(69, ((ItemStack) invoke(first, "stack")).getCount());
+        assertEquals(74, ((ItemStack) invoke(second, "stack")).getCount());
+        assertEquals(0, invoke(screen, "dragPreviewRemaining", drag, invoke(screen, "previewDragTargets", drag)));
+        assertEquals(63, menu.getSlot(0).getItem().getCount());
+        assertEquals(64, menu.getSlot(1).getItem().getCount());
     }
 
     @Test
@@ -156,7 +189,7 @@ final class DesktopSlotGesturesTest {
         press(screen, start);
 
         // Window padding is outside every slot, but still inside the window.
-        invoke(screen, "updateDragDistribution", 12.0D, (double) (int) invoke(start, "y") + 2.0D);
+        dragTo(screen, 12.0D, (double) (int) invoke(start, "y") + 2.0D);
         assertNull(get(screen, "dragDistribution"));
         hover(screen, start, 8.0D);
         assertNull(get(screen, "dragDistribution"));
@@ -396,6 +429,7 @@ final class DesktopSlotGesturesTest {
             .filter(kind -> ((Enum<?>) kind).name().equals("CONTAINER")).findFirst().orElseThrow();
         set(window, "kind", containerKind);
         set(window, "session", session);
+        set(window, "title", net.minecraft.network.chat.Component.literal("Gesture fixture"));
         set(window, "x", x);
         set(window, "y", 10);
         set(window, "width", menu.slots.size() * InventoryDesktopScreen.SLOT_SIZE + 16);
@@ -416,11 +450,28 @@ final class DesktopSlotGesturesTest {
     }
 
     private static void hover(InventoryDesktopScreen screen, Object hit, double offset) throws Exception {
-        invoke(screen, "updateDragDistribution", (double) (int) invoke(hit, "x") + offset, (double) (int) invoke(hit, "y") + offset);
+        dragTo(screen, (double) (int) invoke(hit, "x") + offset, (double) (int) invoke(hit, "y") + offset);
+    }
+
+    private static void dragTo(InventoryDesktopScreen screen, double x, double y) throws Exception {
+        if (MOUSE_1211) invoke(screen, "updateDragDistribution", x, y, 0.0D, 0.0D);
+        else invoke(screen, "updateDragDistribution", x, y);
     }
 
     private static InventoryDesktopScreen screen(int count) throws Exception {
         var screen = DesktopScreenFixture.create();
+        if (MOUSE_1211) {
+            // Slot-lock checks need the owning player's physical inventory in this version.
+            var player = HeadlessFixtures.uninitialized(net.minecraft.client.player.LocalPlayer.class);
+            var inventory = HeadlessFixtures.inventory(player);
+            var contents = Player.class.getDeclaredField("inventory");
+            contents.setAccessible(true);
+            contents.set(player, inventory);
+            var menu = Player.class.getDeclaredField("inventoryMenu");
+            menu.setAccessible(true);
+            menu.set(player, new net.minecraft.world.inventory.InventoryMenu(inventory, true, player));
+            set(screen, "owner", player);
+        }
         set(screen, "sharedCarried", new ItemStack(Items.DIRT, count));
         set(screen, "nextDebugClickId", 1);
         return screen;
@@ -488,7 +539,10 @@ final class DesktopSlotGesturesTest {
 
     private static final class TestMenu extends AbstractContainerMenu {
         TestMenu(int slots) {
-            super(null, 5);
+            this(null, slots);
+        }
+        TestMenu(net.minecraft.world.inventory.MenuType<TestMenu> type, int slots) {
+            super(type, 5);
             SimpleContainer container = new SimpleContainer(slots);
             for (int i = 0; i < slots; i++) addSlot(new Slot(container, i, i * InventoryDesktopScreen.SLOT_SIZE, 0));
         }

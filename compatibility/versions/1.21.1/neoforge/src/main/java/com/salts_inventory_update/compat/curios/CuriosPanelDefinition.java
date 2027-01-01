@@ -4,6 +4,7 @@ import java.nio.ByteBuffer;
 import java.util.ArrayList;
 import java.util.List;
 import com.salts_inventory_update.api.client.desktop.*;
+import com.salts_inventory_update.api.client.desktop.widget.DesktopWidgets.ScrollbarDrag;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.screens.Screen;
 import com.salts_inventory_update.api.client.input.MouseButtonEvent;
@@ -13,8 +14,8 @@ import net.minecraft.world.item.ItemStack;
 import org.jspecify.annotations.Nullable;
 
 /** Curios contents remain a real detached menu; only their presentation is joined to Character. */
-public final class CuriosPanelDefinition implements DesktopWindowDefinition<CuriosDesktopMenu, CuriosPanelDefinition.State> {
-    public static final class State { int scrollRow; boolean draggingScrollbar; }
+public final class CuriosPanelDefinition implements DesktopWindowDefinition<CuriosDesktopMenu, CuriosPanelDefinition.State>, DesktopWindowPresentation {
+    public static final class State { int scrollRow; @Nullable ScrollbarDrag scrollbar; }
     private record Cell(CuriosDesktopMenu.AccessorySlot slot, int x, int y) { }
 
     @Override public State createState(DesktopWindowSetupContext<CuriosDesktopMenu> c) { return new State(); }
@@ -129,7 +130,7 @@ public final class CuriosPanelDefinition implements DesktopWindowDefinition<Curi
             int x = c.windowX() + c.windowWidth() - 15, y = c.windowY() + 7, height = c.windowHeight() - 14;
             c.fill(x, y, x + 8, y + height, 0xff555555);
             int thumb = Math.max(8, height * layout.visibleRows() / layout.totalRows());
-            int top = y + (height - thumb) * c.state().scrollRow / Math.max(1, layout.maxScroll());
+            int top = y + Math.round((float) c.state().scrollRow / Math.max(1, layout.maxScroll()) * (height - thumb));
             c.fill(x + 1, top, x + 7, top + thumb, 0xffc6c6c6);
             c.fill(x + 1, top, x + 7, top + 1, 0xffffffff);
             c.fill(x + 6, top + 1, x + 7, top + thumb, 0xff777777);
@@ -161,24 +162,37 @@ public final class CuriosPanelDefinition implements DesktopWindowDefinition<Curi
             return true;
         }
         if (scrollbar(c, event.x(), event.y())) {
-            if (event.button() == 0) { c.state().draggingScrollbar = true; dragScrollbar(c, event.y()); }
+            if (event.button() == 0) dragScrollbar(c, event.y(), true);
             return true;
         }
         return false;
     }
-    private void dragScrollbar(DesktopWindowContext<CuriosDesktopMenu, State> c, double y) {
+    private void dragScrollbar(DesktopWindowContext<CuriosDesktopMenu, State> c, double y, boolean start) {
         var layout = layout(c);
         int height = Math.max(1, c.windowHeight() - 14);
-        int thumb = Math.max(8, height * layout.visibleRows() / layout.totalRows());
-        double fraction = (y - c.windowY() - 7 - thumb / 2.0) / Math.max(1, height - thumb);
-        c.state().scrollRow = Math.max(0, Math.min(layout.maxScroll(), (int) Math.round(fraction * layout.maxScroll())));
+        int thumb = Math.max(8, height * layout.visibleRows() / Math.max(1, layout.totalRows()));
+        int top = c.windowY() + 7, travel = height - thumb;
+        var state = c.state();
+        if (!layout.scrolling() || travel <= 0) {
+            state.scrollbar = null;
+            return;
+        }
+        if (start) state.scrollbar = ScrollbarDrag.begin(y, top, travel, thumb, state.scrollRow, layout.maxScroll());
+        if (state.scrollbar != null && state.scrollbar.matches(top, travel, layout.maxScroll())) {
+            state.scrollRow = state.scrollbar.rowAt(y);
+        } else state.scrollbar = null;
     }
     @Override public boolean mouseDragged(DesktopInputContext<CuriosDesktopMenu, State> c, MouseButtonEvent event, double dx, double dy) {
-        if (!c.state().draggingScrollbar) return false;
-        dragScrollbar(c, event.y()); return true;
+        if (c.state().scrollbar == null || event.button() != 0) return false;
+        dragScrollbar(c, event.y(), false); return true;
     }
     @Override public boolean mouseReleased(DesktopInputContext<CuriosDesktopMenu, State> c, MouseButtonEvent event) {
-        boolean handled = c.state().draggingScrollbar; c.state().draggingScrollbar = false; return handled;
+        if (c.state().scrollbar == null || event.button() != 0) return false;
+        c.state().scrollbar = null;
+        return true;
+    }
+    @Override public void cancelPointer(DesktopWindowContext<?, ?> c) {
+        ((State) c.state()).scrollbar = null;
     }
     @Override public boolean mouseScrolled(DesktopInputContext<CuriosDesktopMenu, State> c, double x, double y, double dx, double dy) {
         var layout = layout(c);
