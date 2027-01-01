@@ -13,6 +13,7 @@ import statistics
 import subprocess
 import sys
 import time
+from shared import Pair
 
 ROOT = Path(__file__).resolve().parents[2]
 REPORT = ROOT / "build/ci-reports"
@@ -93,7 +94,7 @@ def save(name, data):
     (REPORT / name).write_text(json.dumps(data, indent=2) + "\n")
 
 
-async def launch(loader, role, tweaks=False):
+async def launch(loader, role, tweaks=False, pair=None):
     server = role == "server"
     options = (["--project-cache-dir", str(BRIDGE / "server-cache"), "-PqaDedicatedServer=true", "-PqaTrace=true",
                 "-PqaMouseServer=true", "-PqaUseBuiltCore=true"] if server else ["-PqaWindowControlsOnly=true"])
@@ -107,6 +108,8 @@ async def launch(loader, role, tweaks=False):
                *options, f":1.21.1:{loader}:runFullGameplayQa"]
     env = dict(os.environ, SIU_MOUSE_DIR=str(BRIDGE), SIU_QA_MOUSE_ACTIONS=str(not server and not tweaks).lower(),
                SIU_QA_WORLD_TIMEOUT_MS="90000", SIU_QA_SUITE_TIMEOUT_MS="300000")
+    if pair:
+        env.update(SIU_MOUSE_PAIR="server" if server else "a", LP_NUM_THREADS="2")
     with (BRIDGE / f"{role}.log").open("w") as output:
         return await asyncio.create_subprocess_exec(*command, cwd=ROOT, start_new_session=True, env=env,
                                                     stdout=output, stderr=asyncio.subprocess.STDOUT)
@@ -121,7 +124,7 @@ async def finish(child):
         await asyncio.wait_for(child.wait(), 30)
 
 
-async def run(loader, delay, tweaks):
+async def run(loader, delay, tweaks, mode=None):
     BRIDGE.mkdir(parents=True)
     REPORT.mkdir(parents=True, exist_ok=True)
     folder = ROOT / "build/gameplay-qa/packaged-native"
@@ -129,6 +132,7 @@ async def run(loader, delay, tweaks):
     client_dir = folder / f"1.21.1-{loader}-mouse-client"
     server = client = None
     link = Link(delay)
+    pair = Pair(BRIDGE, REPORT, mode) if mode else None
     try:
         subprocess.run([sys.executable, "tools/prepare-compatibility-qa.py", "--minecraft", "1.21.1",
                         "--loader", loader, "--scenario", "core", "--output", str(BRIDGE / "core.json")],
@@ -136,7 +140,7 @@ async def run(loader, delay, tweaks):
         if tweaks:
             subprocess.run([sys.executable, "tools/prepare-mouse-tweaks-qa.py", "--minecraft", "1.21.1",
                             "--loader", loader], check=True, cwd=ROOT)
-        server = await launch(loader, "server")
+        server = await launch(loader, "server", pair=pair)
         async with asyncio.timeout(780):
             while not re.search(r"Done \([^)]+\)!", startup := log_text("server")):
                 if server.returncode is not None or 'Uncaught exception in thread "main"' in startup:
@@ -152,8 +156,10 @@ async def run(loader, delay, tweaks):
             raise RuntimeError("Server artifact changed during startup")
         print(f"Server ready. Starting {loader} client, {delay} ms each way", flush=True)
         async with await asyncio.start_server(link.relay, HOST, 25588):
-            client = await launch(loader, "client", tweaks)
+            client = await launch(loader, "client", tweaks, pair)
             async with asyncio.timeout(900):
+                if pair:
+                    await pair.play(server, client, artifact)
                 while client.returncode is None:
                     if server.returncode is not None:
                         raise RuntimeError("Server exited during gameplay")
@@ -176,7 +182,9 @@ async def run(loader, delay, tweaks):
                         "upstream-wheel-config-respected-server-conservation", "api-virtual-slot-ignored",
                         "craft-output-consumed-once", "mt-final-cleanup"}
         scope = "dedicated-mouse-tweaks" if tweaks else "dedicated-mouse-actions"
-        if (report["scope"] != scope or report["failures"] or required - passed
+        if pair:
+            pair.verify(client_dir, loader, link)
+        elif (report["scope"] != scope or report["failures"] or required - passed
                 or report["loader"] != loader or report["minecraft"] != "1.21.1"):
             raise RuntimeError(f"Missing dedicated mouse evidence {required - passed}")
         client_jar = json.loads((client_dir / "staged-artifacts.json").read_text())
@@ -189,10 +197,16 @@ async def run(loader, delay, tweaks):
         print("Dedicated mouse PASS", link.report(), flush=True)
     finally:
         (BRIDGE / "stop").touch()
+        if pair:
+            await finish(pair.peer)
+            pair.collect()
         await finish(client)
         await finish(server)
         save("latency.json", link.report())
-        for role, folder in (("server", server_dir), ("client", client_dir)):
+        roles = [("server", server_dir), ("client", client_dir)]
+        if pair:
+            roles.append(("peer", pair.output))
+        for role, folder in roles:
             if (folder / "staged-artifacts.json").exists():
                 shutil.copyfile(folder / "staged-artifacts.json", REPORT / f"{role}-artifact.json")
             if not (BRIDGE / f"{role}.log").exists():
@@ -202,10 +216,13 @@ async def run(loader, delay, tweaks):
                      and not re.search(r"token|secret|password|authorization|sessionid|--username|--uuid", s, re.I)]
             (REPORT / f"{role}-events.txt").write_text("\n".join(lines) + "\n")
             print("\n".join(lines[-28:]))
-        if (client_dir / "results.json").exists():
-            shutil.copyfile(client_dir / "results.json", REPORT / "results.json")
-        for image in client_dir.glob("screenshots/*.png"):
-            shutil.copy2(image, REPORT)
+        for role, folder in roles[1:]:
+            target = REPORT / role if pair else REPORT
+            target.mkdir(exist_ok=True)
+            if (folder / "results.json").exists():
+                shutil.copyfile(folder / "results.json", target / "results.json")
+            for image in folder.glob("screenshots/*.png"):
+                shutil.copy2(image, target)
         events = []
         for step in range(len(list(BRIDGE.glob("*.request")))):
             entry = json.loads((BRIDGE / f"{step}.request").read_text())
@@ -213,15 +230,18 @@ async def run(loader, delay, tweaks):
             if reply.exists():
                 entry["server"] = json.loads(reply.read_text())
             events.append(entry)
-        save("observations.json", events)
-    if not events or any(not event.get("server", {}).get("ok") for event in events):
+        if not pair:
+            save("observations.json", events)
+    if not pair and (not events or any(not event.get("server", {}).get("ok") for event in events)):
         raise RuntimeError("Server observation failed")
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("loader", choices=["fabric", "neoforge"])
-    parser.add_argument("delay", type=int, choices=[0, 100])
+    parser.add_argument("profile", choices=["0", "100", "clean", "delay", "loss"])
     parser.add_argument("extension", nargs="?", default="", choices=["", "tweaks"])
     args = parser.parse_args()
-    asyncio.run(run(args.loader, args.delay, args.extension == "tweaks"))
+    mode = None if args.profile.isdigit() else args.profile
+    delay = 0 if args.profile in ("0", "clean") else 100
+    asyncio.run(run(args.loader, delay, args.extension == "tweaks", mode))

@@ -133,6 +133,8 @@ jobs:
             python -B tools/verify-controlify-boundaries.py --jar dist/controlify/*.jar \
               --classpath "$manifest" --native-classpath dist/controlify/*.jar "$manifest"
             bash .github/ci/with-display.sh python -B qa/patch_smoke.py "$loader"
+          elif [[ "$PROFILE" =~ ^shared-mouse-1\.21\.1-(neoforge|fabric)-(clean|delay|loss)$ ]]; then
+            bash .github/ci/with-display.sh python -B functional-tests/dedicated-mouse/run.py "${BASH_REMATCH[1]}" "${BASH_REMATCH[2]}"
           elif [[ "$PROFILE" =~ ^dedicated-mouse-1\.21\.1-(neoforge|fabric)-(0|100)(-tweaks)?$ ]]; then
             bash .github/ci/with-display.sh python -B functional-tests/dedicated-mouse/run.py "${BASH_REMATCH[1]}" "${BASH_REMATCH[2]}" "${BASH_REMATCH[3]:+tweaks}"
           elif [[ "$PROFILE" == inspect-passive ]]; then

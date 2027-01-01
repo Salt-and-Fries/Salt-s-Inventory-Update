@@ -2,6 +2,7 @@ package com.salts_inventory_update.functionaltest;
 
 import com.google.gson.GsonBuilder;
 import org.siu.fixture.MouseFixture;
+import org.siu.fixture.SharedMouse;
 import org.siu.fixture.MouseFixture.Action;
 import com.mojang.blaze3d.platform.InputConstants;
 import com.salts_inventory_update.SaltsInventoryUpdate;
@@ -394,7 +395,9 @@ public final class InWorldGameplayHarness {
             System.setProperty("ae2.desktop.qa.visualFixes", "false");
             System.setProperty("ae2.desktop.qa.quit", "false");
         } else {
-        if (MouseServer.remote) add("world-fixture", () -> MouseServer.run(Action.WORLD),
+        if (MouseServer.shared) add("world-fixture", SharedProbe::join,
+            () -> Files.exists(SharedProbe.dir.resolve("joined")), () -> {}, 10);
+        else if (MouseServer.remote) add("world-fixture", () -> MouseServer.run(Action.WORLD),
             InWorldGameplayHarness::taskDone, () -> check("disposable-fixture-ready", origin != null && Boolean.TRUE.equals(task.join())), 10);
         else add("world-fixture", () -> server(() -> {
             var p = player();
@@ -471,6 +474,7 @@ public final class InWorldGameplayHarness {
             else if (RAISED_ONLY) addRaisedHudRegression();
             else if (MANUAL_MOUSE_TWEAKS) addManualMouseTweaksFixture();
             else if (MOUSE_TWEAKS_ONLY) addMouseTweaksRegression();
+            else if (MouseServer.shared) SharedProbe.schedule();
             else if (MOUSE_ACTIONS) addMouseActions();
             else if (KEYBINDS_ONLY) addKeybindsRegression();
             else addWindowControlsRegression();
@@ -3287,6 +3291,7 @@ public final class InWorldGameplayHarness {
     private static final class MouseServer {
         private static final String directory = System.getenv("SIU_MOUSE_DIR");
         private static final boolean remote = (MOUSE_ACTIONS || MOUSE_TWEAKS_ONLY) && directory != null;
+        private static final boolean shared = remote && System.getenv("SIU_MOUSE_PAIR") != null;
         private static int sequence;
         private static final MouseFixture local = new MouseFixture() {
             @Override protected int selected(net.minecraft.world.entity.player.Inventory inv) { return hudSelected(inv); }
@@ -3361,6 +3366,99 @@ public final class InWorldGameplayHarness {
                 enumValue("net.minecraft.client.multiplayer.ServerData$Type", "OTHER"));
             call(ClassFor("net.minecraft.client.gui.screens.ConnectScreen"), "startConnecting",
                 nativeScreen(), mc, parsed, data, false, null);
+        }
+    }
+
+    /** Both clients use ordinary desktop input. Files only synchronize stages and publish observations. */
+    private static final class SharedProbe {
+        private static final String role = System.getenv("SIU_MOUSE_PAIR");
+        private static final boolean first = "a".equals(role);
+        private static final Path dir = Path.of(MouseServer.directory);
+        private static final com.google.gson.Gson gson = new GsonBuilder().create();
+        private static SharedMouse.Ledger ledger;
+
+        static void signal(String name, String text) {
+            try {
+                var tmp = Files.writeString(dir.resolve(role + ".tmp"), text);
+                Files.move(tmp, dir.resolve(name), java.nio.file.StandardCopyOption.ATOMIC_MOVE);
+            } catch (java.io.IOException ex) { throw new java.io.UncheckedIOException(ex); }
+        }
+
+        static void join() {
+            SaltsInventoryConfig.update(config -> {
+                config.hasSeenInstructionsWindow = true;
+                config.persistentWindows = false;
+                config.returnHotbarToInventory = false;
+            });
+            signal(role + ".join", mc.player.getUUID().toString());
+        }
+
+        static void schedule() {
+            for (int round = 0; round < 2; round++) {
+                for (var step : SharedMouse.Step.values()) stage(step, round);
+            }
+        }
+
+        private static void stage(SharedMouse.Step step, int round) {
+            String name = step.label(round);
+            add(name + "-ready", () -> {
+                ledger = null;
+                signal(name + "." + role + ".ready", "");
+            }, () -> Files.exists(dir.resolve(name + (first ? ".b.ready" : ".a.ready"))), () -> {
+                if (step == SharedMouse.Step.CLAIM)
+                    check(name + "-saw-stack", currentSession().menu().getSlot(0).getItem().getCount() == 12 && carried() == 0);
+                long start = System.currentTimeMillis();
+                act(step, round);
+                signal(name + "." + role + ".input", Long.toString(start));
+            }, 0);
+            add(name + "-settled", () -> {}, MouseHandProbe::idle, () ->
+                signal(name + "." + role + ".done", ""), 3);
+            add(name + "-replicated", () -> {}, () -> matches(name), () -> {
+                if (step == SharedMouse.Step.CLAIM || step == SharedMouse.Step.DRAG) capture(name);
+                if (step == SharedMouse.Step.OPEN && windowKind("INVENTORY") == null)
+                    InventoryDesktopScreen.openOrToggleInventory(mc);
+            }, 2);
+            if (step == SharedMouse.Step.OPEN)
+                add(name + "-layout", () -> {}, () -> singleNativeWindow() && windowKind("INVENTORY") != null, () -> {
+                    for (var w : screen().workspaceAccess().windows())
+                        w.handle().moveTo(w.kind() == DesktopWorkspaceWindow.Kind.PLAYER_INVENTORY ? 32 : 250, 70);
+                }, 3);
+        }
+
+        private static boolean matches(String name) {
+            if (ledger == null) {
+                var file = dir.resolve(name + ".ledger");
+                if (!Files.exists(file)) return false;
+                try { ledger = gson.fromJson(Files.readString(file), SharedMouse.Ledger.class); }
+                catch (java.io.IOException ex) { throw new java.io.UncheckedIOException(ex); }
+            }
+            var expected = first ? ledger.a() : ledger.b();
+            if (expected.open() ? !singleNativeWindow() : !sessions().isEmpty()) return false;
+            var cursor = screen() == null ? mc.player.inventoryMenu.getCarried() : (ItemStack)field(screen(), "sharedCarried");
+            if (!expected.equals(SharedMouse.observe(mc.player.getInventory(), cursor, expected.open()))) return false;
+            return !expected.open() || ledger.storage().equals(SharedMouse.contents(27, i -> currentSession().menu().getSlot(i).getItem()));
+        }
+
+        private static void act(SharedMouse.Step step, int round) {
+            switch (step) {
+                case OPEN -> { } // The server opens the block menu after both players join.
+                case CLAIM -> clickSlot(0, left());
+                case RETURN -> { if (carried() != 0) clickSlot(4, left()); }
+                case TAKE -> clickSlot(first ? 1 : 2, left());
+                case DRAG -> {
+                    var start = slotPoint(first ? 5 : 7);
+                    var end = slotPoint(first ? 6 : 8);
+                    mouse("mouseClicked", start[0], start[1], left(), 0, 0);
+                    mouse("mouseDragged", end[0], end[1], left(), end[0] - start[0], end[1] - start[1]);
+                    mouse("mouseReleased", end[0], end[1], left(), 0, 0);
+                }
+                case SPLIT -> clickSlot(first ? 5 : 7, right());
+                case ONE -> clickSlot(first ? 9 : 10, right());
+                case STOW -> MouseHandProbe.slot(9 + round);
+                case LEAVE -> { if (first) closeWindows(); else clickSlot(3, left()); }
+                case REJOIN -> { if (!first) clickSlot(11, left()); }
+                case CLOSE -> closeWindows();
+            }
         }
     }
 
@@ -46415,7 +46513,7 @@ public final class InWorldGameplayHarness {
                 long stageLimit=packLoading || active.name().equals("world-create-and-connect")
                     ? Long.parseLong(System.getenv().getOrDefault("SIU_QA_WORLD_TIMEOUT_MS","45000"))
                     : (active.name().equals("spatial-manual-review")||active.name().equals("walls-manual")) ? 1800000L
-                    : MOUSE_ACTIONS ? 12000L
+                    : MouseServer.shared ? 30000L : MOUSE_ACTIONS ? 12000L
                     : MOUSE_TWEAKS_ONLY && active.name().startsWith("mt-") ? 8000L : 45000L;
                 // Hosted Chisel 3 reloads on 26.3 took 38, 44 and 54 seconds.
                 // Allow two normal stages for its resource rebuild alone.
@@ -46687,6 +46785,7 @@ public final class InWorldGameplayHarness {
         if (TOMS_PICKUP_ONLY) report.put("scope", "toms-pickup-issue-17");
         if (WINDOW_CONTROLS_ONLY) report.put("scope", "recipe-book-and-movement-controls");
         if (MOUSE_ACTIONS) report.put("scope", MouseServer.remote ? "dedicated-mouse-actions" : "desktop-mouse-actions");
+        if (MouseServer.shared) report.put("scope", "shared-mouse-" + SharedProbe.role);
         if ("true".equalsIgnoreCase(System.getenv("SIU_QA_NATIVE_VIEW"))) report.put("scope", "native-view-and-top-tab");
         if ("true".equalsIgnoreCase(System.getenv("SIU_QA_NATIVE_VIEW_PLAYER_ONLY"))) report.put("scope", "native-player-inventory-periodic-sync");
         if (INVENTORY_SORT_ONLY) report.put("scope", "in-place-inventory-sorting");

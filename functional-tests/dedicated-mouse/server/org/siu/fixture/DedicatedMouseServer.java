@@ -24,6 +24,7 @@ import net.minecraft.world.item.Item;
 public final class DedicatedMouseServer extends MouseFixture {
     private final Path dir = Path.of(System.getenv("SIU_MOUSE_DIR"));
     private final Gson gson = new Gson();
+    private final SharedMouseServer pair = System.getenv("SIU_MOUSE_PAIR") == null ? null : new SharedMouseServer();
     private int sequence;
 
     public static void install() {
@@ -34,6 +35,10 @@ public final class DedicatedMouseServer extends MouseFixture {
         try {
             if (Files.exists(dir.resolve("stop"))) {
                 server.halt(false);
+                return;
+            }
+            if (pair != null) {
+                pair.tick(server);
                 return;
             }
             Path request = dir.resolve(sequence + ".request");

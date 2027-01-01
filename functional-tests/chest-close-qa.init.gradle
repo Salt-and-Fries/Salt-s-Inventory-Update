@@ -92,7 +92,7 @@ gradle.projectsEvaluated {
     if (mouseServer) {
         qa.java.srcDir(root.file('functional-tests/dedicated-mouse/server'))
         qa.java.srcDir(root.file('functional-tests/src/main/java'))
-        qa.java.include('**/MouseFixture.java', '**/DedicatedMouseServer.java', '**/ChestCloseQaMod.java')
+        qa.java.include('**/MouseFixture.java', '**/DedicatedMouseServer.java', '**/SharedMouse*.java', '**/ChestCloseQaMod.java')
     } else qa.java.srcDir(root.file('functional-tests/src/main/java'))
     qa.java.srcDir(new File(generated, 'java'))
     qa.resources.srcDir(new File(generated, 'resources'))
@@ -459,6 +459,20 @@ public final class ChestCloseQaMod { public ChestCloseQaMod() { ${mouseServer ? 
                         archives:[observation,implementation].collect { file -> [file:file.absolutePath,
                             sha256:MessageDigest.getInstance('SHA-256').digest(file.bytes).encodeHex().toString()] }]))
                 } else root.copy { from(qaJar.get().archiveFile); into(mods) }
+            }
+            if (!dedicatedServer && System.getenv('SIU_MOUSE_PAIR') == 'a') {
+                // Resolve the loader once. The peer uses the same classpath and separate game files.
+                def bridge = new File(System.getenv('SIU_MOUSE_DIR'))
+                def peer = new File(bridge, 'peer')
+                root.copy { from(mods); into(new File(peer, 'mods')) }
+                def launchArgs = new ArrayList(args)
+                def command = [javaLauncher.get().executablePath.asFile.absolutePath] + allJvmArgs +
+                    ['-cp', classpath.asPath, mainClass.get()] + launchArgs + ['--username', 'SIUPlayerB']
+                def data = [command:command, environment:environment.findAll { k,v -> k.startsWith('SIU_') || k == 'MOD_CLASSES' }]
+                def tmp = new File(bridge, 'peer.tmp')
+                tmp.text = JsonOutput.toJson(data)
+                java.nio.file.Files.move(tmp.toPath(), new File(bridge, 'peer.json').toPath(), java.nio.file.StandardCopyOption.ATOMIC_MOVE)
+                args = launchArgs + ['--username', 'SIUPlayerA']
             }
         }
         doLast {
