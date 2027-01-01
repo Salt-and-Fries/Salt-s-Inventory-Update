@@ -20,6 +20,8 @@ public final class MachinePanels {
 
     private static final class Panel {
         final int id, nativeX, nativeY;
+        final List<DesktopWindowBounds> parts = new ArrayList<>();
+        DesktopWindowBounds bounds;
         double x, y;
         boolean dragged;
 
@@ -27,6 +29,14 @@ public final class MachinePanels {
             this.id = id;
             nativeX = window.getRelativeX();
             nativeY = window.getRelativeY();
+            bounds = bounds(window);
+        }
+
+        void measure(GuiWindow window) {
+            parts.clear();
+            parts.add(bounds(window));
+            appendTabs(window, parts);
+            bounds = DesktopNativeView.union(parts).orElseThrow();
         }
     }
 
@@ -43,12 +53,24 @@ public final class MachinePanels {
         }
         for (var it = screen.getWindowsDescendingIterator(); it.hasNext();) {
             var window = it.next();
-            panels.computeIfAbsent(window, w -> new Panel(nextId++, w));
+            if (!panels.containsKey(window)) {
+                panels.put(window, new Panel(nextId++, window));
+                // The desktop forwards keys to the focused widget. The native tab that
+                // opened the window would otherwise keep keyboard focus until a second click.
+                screen.setFocused(window);
+            }
+        }
+        for (var entry : panels.entrySet()) {
+            var window = entry.getKey();
             if (!window.visible) continue;
-            var bounds = DesktopNativeView.union(parts(window)).orElseThrow();
-            int dx = edge + 2 * GAP - bounds.x();
-            if (dx != 0 || bounds.y() != 0) window.move(dx, -bounds.y());
-            edge += 2 * GAP + bounds.width();
+            var panel = entry.getValue();
+            panel.measure(window);
+            int dx = edge + 2 * GAP - panel.bounds.x();
+            if (dx != 0 || panel.bounds.y() != 0) {
+                window.move(dx, -panel.bounds.y());
+                panel.measure(window);
+            }
+            edge += 2 * GAP + panel.bounds.width();
         }
     }
 
@@ -81,8 +103,7 @@ public final class MachinePanels {
         // Opening order determines docking. Clicking a lower window changes only the paint order.
         panels.forEach((window, panel) -> {
             if (!window.visible) return;
-            var bounds = DesktopNativeView.union(parts(window)).orElseThrow();
-            var box = place(owner, occupied, panel, bounds.width(), bounds.height());
+            var box = place(owner, occupied, panel, panel.bounds.width(), panel.bounds.height());
             occupied.add(box);
         });
         var result = new ArrayList<DesktopNativeRegion>();
@@ -90,8 +111,8 @@ public final class MachinePanels {
             var window = it.next();
             if (!window.visible) continue;
             var panel = panels.get(window);
-            var parts = parts(window);
-            var bounds = DesktopNativeView.union(parts).orElseThrow();
+            var parts = panel.parts;
+            var bounds = panel.bounds;
             for (int i = 0; i < parts.size(); i++) {
                 var part = parts.get(i);
                 String id = i == 0 ? "mek-window-" + panel.id : "mek-tab-" + panel.id + "-" + i;
@@ -137,13 +158,6 @@ public final class MachinePanels {
 
     // The transmission selectors protrude from the side configuration window. Preserve
     // their actual outlines so the empty space between tabs remains usable.
-    private static List<DesktopWindowBounds> parts(GuiWindow window) {
-        var parts = new ArrayList<DesktopWindowBounds>();
-        parts.add(bounds(window));
-        appendTabs(window, parts);
-        return parts;
-    }
-
     private static void appendTabs(GuiElement parent, List<DesktopWindowBounds> parts) {
         for (var child : parent.children()) {
             if (!child.visible) continue;

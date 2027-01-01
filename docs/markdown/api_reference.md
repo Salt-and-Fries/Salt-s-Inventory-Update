@@ -1358,6 +1358,7 @@ import org.jspecify.annotations.Nullable;
 public interface DesktopNativeSlotGeometry {
     @Nullable DesktopWindowBounds desktopSlotBounds(int menuSlotId, DesktopWindowBounds original);
     default java.util.List<DesktopNativeView.Widget> prepareDesktopPanels();
+    default java.util.List<DesktopNativeRegion> desktopPopupRegions(DesktopWindowContext<?, ?> context, DesktopNativeLayout parent);
     int desktopSlotAt(double x, double y);
     default boolean desktopGhostWidget(DesktopWindowBounds bounds);
 }

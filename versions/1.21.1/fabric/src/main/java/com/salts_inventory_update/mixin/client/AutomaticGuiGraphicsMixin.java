@@ -19,9 +19,10 @@ public abstract class AutomaticGuiGraphicsMixin {
     private void salts_inventory_update$captureScissor(net.minecraft.client.gui.navigation.ScreenRectangle rectangle, CallbackInfo ci) {
         if (AutomaticNativeScope.captureScissor((GuiGraphics)(Object)this, rectangle)) ci.cancel();
     }
-    @ModifyVariable(method = "enableScissor", at = @At("HEAD"), argsOnly = true, ordinal = 0)
+    // AbstractWidget checks the native mouse position against the same clip before marking itself hovered.
+    @ModifyVariable(method = {"enableScissor", "containsPointInScissor"}, at = @At("HEAD"), argsOnly = true, ordinal = 0)
     private int salts_inventory_update$scissorLeft(int value) { return AutomaticNativeScope.nativeScissor(value, true); }
-    @ModifyVariable(method = "enableScissor", at = @At("HEAD"), argsOnly = true, ordinal = 1)
+    @ModifyVariable(method = {"enableScissor", "containsPointInScissor"}, at = @At("HEAD"), argsOnly = true, ordinal = 1)
     private int salts_inventory_update$scissorTop(int value) { return AutomaticNativeScope.nativeScissor(value, false); }
     @ModifyVariable(method = "enableScissor", at = @At("HEAD"), argsOnly = true, ordinal = 2)
     private int salts_inventory_update$scissorRight(int value) { return AutomaticNativeScope.nativeScissor(value, true); }

@@ -644,6 +644,10 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game):
         required.update({"mek-qio-all-types", "mek-qio-take-balance", "mek-qio-return-balance"})
         required.update(name + check for name in mekanism.pages(mc) for check in ("-replaced", "-authority"))
         frames.update({"mek-smelter-redstone", "mek-smelter-panel", "mek-smelter-installed"})
+        if mc == "1.21.1":
+            frames.update({"mek-infuser-configuration", "mek-infuser-transporter"})
+            required.update({"mek-infuser-floating", "mek-infuser-drag-owner", "mek-infuser-two-panels",
+                             "mek-infuser-slot-covered", "mek-infuser-owner-stable", "mek-infuser-sibling-survives"})
         required.update({"mek-upgrade-window", "mek-upgrade-take-balance", "mek-upgrade-return-balance",
                          "mek-upgrade-untracked"})
         frames.update({"mek-separator-dumpLeft", "mek-separator-dumpRight", "mek-sort-toggle", "mek-sort-restore"})

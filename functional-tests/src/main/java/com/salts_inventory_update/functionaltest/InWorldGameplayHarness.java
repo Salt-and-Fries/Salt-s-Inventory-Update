@@ -40133,6 +40133,7 @@ public final class InWorldGameplayHarness {
             for(String id:List.of("chest","barrel","limited_barrel_1"))BlockScenarios.addContainer("sophisticated-"+id,"sophisticatedstorage:"+id,0);
             if (VersionInfo.MINECRAFT_VERSION.equals("1.21.1") && "neoforge".equals(System.getenv("SIU_FUNCTIONAL_TEST_LOADER"))) {
                 LinkedStorageProbe.schedule(true);
+                addAutomaticTooltip();
             }
         }
     }
@@ -42249,9 +42250,14 @@ public final class InWorldGameplayHarness {
     private static void mekanismInfuserPanels() {
         var owner = new DesktopWindowBounds[1];
         var original = new DesktopNativeLayout[1];
+        var input = new double[1][];
         add("mek-infuser-configuration", () -> {
             owner[0] = mekOwner();
             original[0] = machineLayout();
+            var cell = mekanismView().slots().stream().filter(s -> s.active() && !s.player()
+                    && s.bounds().x() >= 32 && s.bounds().x() <= 128 && !original[0].placements(s.bounds()).isEmpty())
+                    .findFirst().orElseThrow();
+            input[0] = projectedPoint(cell.bounds(), cell.menuSlotId());
             mekanismTab("GuiSideConfigurationTab");
         }, () -> machineLayout().regions().stream().anyMatch(r -> r.id().equals("mek-window-0")), () -> {
             check("mek-infuser-floating", mekanismPanel(0).exterior() && owner[0].equals(mekOwner())
@@ -42286,6 +42292,20 @@ public final class InWorldGameplayHarness {
                             && owner[0].equals(mekOwner()) && sessions().size() == 1);
                     capture("mek-infuser-transporter");
                 }, 8);
+        add("mek-infuser-overlap", () -> {
+            var r = mekanismPanel(1);
+            int x = owner[0].x() + r.x() + r.source().width() / 2;
+            int y = owner[0].y() + r.y() + 10;
+            int dx = owner[0].x() + owner[0].width() / 2 - x;
+            int dy = owner[0].y() + 10 - y;
+            mouse("mouseClicked", x, y, left(), 0, 0);
+            mouse("mouseDragged", x + dx, y + dy, left(), dx, dy);
+            mouse("mouseReleased", x + dx, y + dy, left(), 0, 0);
+        }, () -> machineLayout().exteriorSourceAt(input[0][0] - owner[0].x(), input[0][1] - owner[0].y())
+                .filter(p -> p.regionId().equals("mek-window-1")).isPresent(), () -> {
+            check("mek-infuser-slot-covered", call(screen(), "slotAt", input[0][0], input[0][1]) == null);
+            check("mek-infuser-owner-stable", owner[0].equals(mekOwner()));
+        }, 6);
         add("mek-infuser-dismiss", () -> closeMekanismPanel(1),
                 () -> machineLayout().regions().stream().noneMatch(r -> r.id().equals("mek-window-1")),
                 () -> check("mek-infuser-sibling-survives", mekanismPanel(0).y() == target[0]
@@ -44162,6 +44182,42 @@ public final class InWorldGameplayHarness {
             else pressEscape();
         }, () -> MovingStorageProbe.showing("StorageContainerMenu") && !screen().isTextInputActive(),
                 () -> check(label + "-search-dismissed", windowSession(activeSession.sessionId()) == activeWindow), 12);
+    }
+
+    /** Exercise a plain native host as well as the storage mod's custom tooltip path. */
+    private static void addAutomaticTooltip() {
+        var handle = new DesktopWindowHandle[1];
+        add("automatic-tooltip-open", () -> {
+            closeWindows();
+            var menu = new net.minecraft.world.inventory.ChestMenu(net.minecraft.world.inventory.MenuType.GENERIC_9x3,
+                    0, mc.player.getInventory(), new net.minecraft.world.SimpleContainer(27), 3);
+            var title = net.minecraft.network.chat.Component.literal("Native hint");
+            var definition = com.salts_inventory_update.client.automatic.AutomaticNativeWindow.create(mc, menu, title);
+            check("automatic-tooltip-fallback", definition != null && definition.getClass().getSimpleName().equals("AutomaticNativeWindow"));
+            handle[0] = InventoryDesktopScreen.openApiView(mc, "view:qa:automatic-tooltip", menu, title, definition);
+            // The original centered screen coordinates must land outside the moved host's body clip.
+            check("automatic-tooltip-moved", handle[0] != null && handle[0].moveTo(8, 32));
+        }, () -> handle[0] != null && handle[0].isOpen(), () -> {
+            var window = windowKind("CLIENT_API");
+            var context = (DesktopWindowContext<?, ?>) call(screen(), "apiContext", window, null, 0, 0);
+            var nativeScreen = field(context.state(), "screen");
+            var layout = field(context.state(), "layout");
+            int left = number(nativeScreen, "leftPos") + (int) call(layout, "x");
+            int top = number(nativeScreen, "topPos") + (int) call(layout, "y");
+            var button = net.minecraft.client.gui.components.Button.builder(net.minecraft.network.chat.Component.literal("?"), b -> {})
+                    .bounds(left + 4, top + 4, 20, 20).build();
+            call(button, "setTooltip", call(ClassFor("net.minecraft.client.gui.components.Tooltip"), "create",
+                    net.minecraft.network.chat.Component.literal("Queued hint")));
+            call(nativeScreen, "addRenderableWidget", button);
+            hudPointerAt(context.contentX() + 14, context.contentY() + 14);
+        }, 5);
+        add("automatic-tooltip-hover", () -> {}, () -> field(field(windowKind("CLIENT_API"), "apiState"), "tooltip")
+                instanceof List<?> hints && !hints.isEmpty(), () -> {
+            check("automatic-tooltip-restored-desktop", nativeScreen() == screen());
+            hudPointerAt(4, 4);
+        }, 10);
+        add("automatic-tooltip-clear", () -> {}, () -> field(field(windowKind("CLIENT_API"), "apiState"), "tooltip") == null,
+                () -> check("automatic-tooltip-closed", handle[0].close()), 5);
     }
 
     private static void addSophisticatedHover(String label, boolean gear) {

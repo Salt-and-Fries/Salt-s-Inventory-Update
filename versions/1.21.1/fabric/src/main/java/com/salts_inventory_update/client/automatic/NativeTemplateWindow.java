@@ -169,13 +169,18 @@ public final class NativeTemplateWindow extends AutomaticNativeWindow {
     @Override public List<DesktopWindowRegion> externalRegions(DesktopWindowContext<?,?> c){
         var list=new ArrayList<DesktopWindowRegion>();
         var regions = layout().regions();
-        for(int i=0;i<regions.size();i++){
-            var r=regions.get(i);
-            if(!r.exterior())continue;
-            for(var piece:r.pieces()){
-            int x=r.x()+piece.x()-r.source().x(),y=r.y()+piece.y()-r.source().y();
-            var region=r.interactive()?DesktopWindowRegion.visualAndInteractive(x,y,piece.width(),piece.height()):DesktopWindowRegion.visual(x,y,piece.width(),piece.height());
-            list.add(i>=regions.size()-popupCount ? region.transientRegion() : region);
+        for (int i = 0; i < regions.size(); i++) {
+            var r = regions.get(i);
+            if (!r.exterior()) continue;
+            for (var piece : r.pieces()) {
+                int x = r.x() + piece.x() - r.source().x(), y = r.y() + piece.y() - r.source().y();
+                var region = r.interactive() ? DesktopWindowRegion.visualAndInteractive(x, y, piece.width(), piece.height())
+                        : DesktopWindowRegion.visual(x, y, piece.width(), piece.height());
+                if (i >= regions.size() - popupCount) {
+                    region = region.transientRegion();
+                    if (r.interactive()) region = region.withRole(DesktopHitRole.POPUP);
+                }
+                list.add(region);
             }
         }
         if(template instanceof DesktopWindowPresentation p)list.addAll(call(()->p.externalRegions(extension(c)),List.of()));
@@ -207,6 +212,15 @@ public final class NativeTemplateWindow extends AutomaticNativeWindow {
     private AutomaticNativeScope.Frame inputFrame(DesktopWindowContext<?,State> c,DesktopInputContext<?,?> input) {
         var a=(AutomaticContainerScreenAccessor)c.state().screen;var l=c.state().layout;
         return new AutomaticNativeScope.Frame(c.state().screen,c.state(),null,input,l,0,0);
+    }
+    public boolean nativePopupAt(double windowX, double windowY) {
+        if (popupCount == 0) return false;
+        var regions = layout().regions();
+        for (int i = regions.size() - 1; i >= regions.size() - popupCount; i--) {
+            var r = regions.get(i);
+            if (r.interactive() && r.contains(windowX - r.x() + r.source().x(), windowY - r.y() + r.source().y())) return true;
+        }
+        return false;
     }
     Optional<DesktopNativeLayout.Point> sourceAt(DesktopWindowContext<?,?> c,double x,double y) {
         var point = unmaskedSourceAt(c,x,y);
@@ -291,7 +305,7 @@ public final class NativeTemplateWindow extends AutomaticNativeWindow {
         if(vp.horizontal()){int thumb=Math.min(12,w);int x=c.contentX()+(int)((long)scrollX*Math.max(0,w-thumb)/Math.max(1,l.width()-w));c.fill(c.contentX(),c.contentY()+h+2,c.contentX()+w,c.contentY()+h+7,0xFF52606A);c.fill(x,c.contentY()+h+2,x+thumb,c.contentY()+h+7,0xFFE0E8EB);}
     }
     private boolean scrollPointer(DesktopWindowContext<?,?> c,double x,double y){
-        if (popupCount > 0 && layout().exteriorSourceAt(x-c.windowX(),y-c.windowY()).isPresent()) return false;
+        if (nativePopupAt(x - c.windowX(), y - c.windowY())) return false;
         var l=layout();var vp=viewport(c);int w=vp.width(),h=vp.height();
         if(x>=c.contentX()+w&&x<c.contentX()+c.contentWidth()&&y>=c.contentY()&&y<c.contentY()+h&&l.height()>h){scrollY=(int)Math.max(0,Math.min(l.height()-h,(y-c.contentY()-6)/Math.max(1,h-12)*(l.height()-h)));return true;}
         if(y>=c.contentY()+h&&y<c.contentY()+c.contentHeight()&&x>=c.contentX()&&x<c.contentX()+w&&l.width()>w){scrollX=(int)Math.max(0,Math.min(l.width()-w,(x-c.contentX()-6)/Math.max(1,w-12)*(l.width()-w)));return true;}return false;

@@ -1830,7 +1830,8 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
         return role != DesktopHitRole.SLOT && !slotHit;
     }
 
-    private boolean beginSurfaceInteraction(InventoryWindow window, MouseButtonEvent event, boolean doubleClick) {
+    private boolean beginSurfaceInteraction(InventoryWindow window, MouseButtonEvent event, boolean doubleClick,
+                                            @Nullable SlotKey previousClickedSlotKey) {
         if (window.apiDefinition == null || this.surfaceControlAt(window, event.x(), event.y()) != null) return false;
         DesktopHitRole role = window.apiSurface.hitRole(window.x, window.y, window.width, window.height, event.x(), event.y());
         if (this.externallyPresented() && (role == DesktopHitRole.MOVE || role.resizing())) return true;
@@ -1838,6 +1839,13 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
             return this.requestApiWindowAction(window, DesktopWindowAction.MANAGEMENT_MENU);
         }
         if (role == DesktopHitRole.CONTROL || role == DesktopHitRole.POPUP) {
+            // A native panel can contain real menu cells. Resolve only its frontmost projection
+            // before a press can dismiss the panel and expose the machine underneath it.
+            if (role == DesktopHitRole.POPUP && window.apiDefinition instanceof NativeTemplateWindow host
+                    && host.nativePopupAt(event.x() - window.x, event.y() - window.y)) {
+                var hit = window.slotAt(this, event.x(), event.y());
+                if (hit != null) return this.handleSlotMouseClicked(hit, event, doubleClick, previousClickedSlotKey);
+            }
             if (this.apiMouseClicked(window, event, doubleClick)) this.captureApiPointer(window, event);
             this.commitApiSurface(window);
             return true;
@@ -3535,7 +3543,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
             this.bringToFront(window);
             this.setApiKeyboardFocus(window.apiDefinition == null && window.builtinAttachments.isEmpty() ? null : window);
 
-            if (this.beginSurfaceInteraction(window, event, doubleClick)) return true;
+            if (this.beginSurfaceInteraction(window, event, doubleClick, previousClickedSlotKey)) return true;
             WindowControl control = titleControl;
             if (control != null) {
                 if (this.surfaceControlAt(window, event.x(), event.y()) != null) {
@@ -6452,6 +6460,13 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
 
         // Both menus must be addressable while the incoming renderer or embedded owner initializes.
         this.sessions.add(session);
+        // A held use can repeat every few ticks. The click that opened either hand's
+        // menu must finish before another click can toggle it closed.
+        if (this.usingWorld && this.minecraft != null && this.minecraft.player != null
+                && (session.ownsInventorySlot(this.minecraft.player, this.minecraft.player.getInventory().selected)
+                    || session.ownsInventorySlot(this.minecraft.player, Inventory.SLOT_OFFHAND))) {
+            this.usingWorld = false;
+        }
         if (!session.isCompanion()) this.clearSlotInteractionState("session-add");
         session.setCarried(this.sharedCarried);
         if (this.bindEmbeddedSession(session, transitionReplacedSession)) return;
