@@ -3274,6 +3274,140 @@ public final class InWorldGameplayHarness {
         }
     }
 
+
+    /** Survival desktop input through the real client interaction manager and integrated server. */
+    private static final class MouseHandProbe {
+        private static BlockPos target;
+        private static int selected;
+        private static int cow;
+        private static float yaw, pitch;
+        private static double x, y;
+
+        private static void enabled(boolean enabled) {
+            SaltsInventoryConfig.update(config -> {
+                try {
+                    config.getClass().getField("mouseHeldItemUse").setBoolean(config, enabled);
+                } catch (ReflectiveOperationException failure) {
+                    throw new IllegalStateException(failure);
+                }
+            });
+        }
+
+        private static void slot(int index) {
+            var point = slotPoint(0, index, windowKind("INVENTORY"));
+            clickAt(point[0], point[1]);
+        }
+
+        private static void press(int button) {
+            hudPointerAt(x, y);
+            mouse("mouseClicked", x, y, button, 0, 0);
+        }
+
+        private static void use() {
+            press(right());
+            mouse("mouseReleased", x, y, right(), 0, 0);
+        }
+
+        private static boolean idle() { return !DesktopContainerClient.hasPendingSlotMutations(); }
+        private static boolean restored() {
+            return idle() && carried() == 0 && hudSelected(mc.player.getInventory()) == selected
+                    && mc.player.getMainHandItem().is(Items.DIAMOND_SWORD);
+        }
+
+        static void schedule() {
+            add("mouse-hand-seed", () -> {
+                closeWindows();
+                check("mouse-hand-default-off", !(boolean) field(SaltsInventoryConfig.get(), "mouseHeldItemUse"));
+                selected = hudSelected(mc.player.getInventory());
+                yaw = mc.player.getYRot();
+                pitch = mc.player.getXRot();
+                mc.player.setYRot(-90);
+                mc.player.setXRot(0);
+                server(() -> {
+                    player().setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+                    var inv = player().getInventory();
+                    inv.clearContent();
+                    inv.setItem(selected, new ItemStack(Items.DIAMOND_SWORD));
+                    inv.setItem(9, new ItemStack(Items.STONE));
+                    inv.setItem(10, new ItemStack(Items.DIAMOND_PICKAXE));
+                    inv.setItem(11, new ItemStack(Items.WHEAT, 2));
+                    inv.setItem(12, new ItemStack(Items.BUCKET));
+                    player().inventoryMenu.broadcastFullState();
+                    target = BlockPos.containing(player().getEyePosition()).east(2);
+                    serverLevel().setBlock(target, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
+                    serverLevel().setBlock(target.east(), net.minecraft.world.level.block.Blocks.BEDROCK.defaultBlockState(), 3);
+                    return hudSelected(inv) == selected;
+                });
+            }, () -> taskDone() && mc.player.getInventory().getItem(9).is(Items.STONE)
+                    && mc.level.getBlockState(target.east()).is(net.minecraft.world.level.block.Blocks.BEDROCK),
+                () -> check("mouse-hand-initial-slot", Boolean.TRUE.equals(task.join())), 4);
+            add("mouse-hand-open", () -> InventoryDesktopScreen.openOrToggleInventory(mc),
+                () -> windowKind("INVENTORY") != null, () -> {
+                    screen().workspaceAccess().windows().get(0).handle().moveTo(12, 35);
+                    x = mc.getWindow().getGuiScaledWidth() / 2.0;
+                    y = mc.getWindow().getGuiScaledHeight() / 2.0;
+                    hudPointerAt(x, y);
+                    check("mouse-hand-point-free", call(screen(), "windowAt", x, y) == null);
+                }, 4);
+            add("mouse-hand-default-pick", () -> slot(9), () -> idle() && carried() == 1,
+                    () -> check("mouse-hand-disabled-sword", mc.player.getMainHandItem().is(Items.DIAMOND_SWORD)), 4);
+            add("mouse-hand-enable", () -> enabled(true), () -> mc.player.getMainHandItem().is(Items.STONE), () -> {
+                call(screen(), "selectHotbarSlot", (selected + 1) % 9);
+                check("mouse-hand-selection-preserved", hudSelected(mc.player.getInventory()) == selected);
+                capture("mouse-hand-stone");
+            }, 4);
+            add("mouse-hand-confirm", () -> server(() -> player().getMainHandItem().is(Items.STONE)
+                && player().getInventory().getItem(selected).is(Items.DIAMOND_SWORD)), InWorldGameplayHarness::taskDone,
+                () -> check("mouse-hand-server-selected", Boolean.TRUE.equals(task.join())), 3);
+            add("mouse-hand-place", MouseHandProbe::use, () -> restored()
+                && mc.level.getBlockState(target).is(net.minecraft.world.level.block.Blocks.STONE),
+                () -> capture("mouse-hand-restored"), 5);
+            add("mouse-hand-pick", () -> slot(10), () -> idle() && mc.player.getMainHandItem().is(Items.DIAMOND_PICKAXE),
+                    () -> capture("mouse-hand-pickaxe"), 4);
+            add("mouse-hand-mine", () -> press(left()), () -> mc.level.getBlockState(target).isAir()
+                    && mc.player.inventoryMenu.getCarried().getDamageValue() == 1,
+                    () -> mouse("mouseReleased", x, y, left(), 0, 0), 2);
+            add("mouse-hand-stow", () -> slot(10), MouseHandProbe::restored, () ->
+                    check("mouse-hand-wear", mc.player.getInventory().getItem(10).getDamageValue() == 1), 4);
+            add("mouse-hand-cow", () -> server(() -> {
+                var level = serverLevel();
+                var animal = (net.minecraft.world.entity.Mob) call(net.minecraft.world.entity.EntityType.COW, "create", level);
+                var eye = player().getEyePosition();
+                animal.setPos(eye.x() + 2, eye.y() - 0.7, eye.z());
+                animal.setNoAi(true);
+                animal.setNoGravity(true);
+                level.addFreshEntity(animal);
+                cow = animal.getId();
+                return level.getBlockState(target).isAir() && player().getInventory().getItem(10).getDamageValue() == 1;
+            }), () -> taskDone() && mc.level.getEntity(cow) != null,
+                    () -> check("mouse-hand-mine-server", Boolean.TRUE.equals(task.join())), 5);
+            add("mouse-hand-wheat", () -> slot(11), () -> idle() && mc.player.getMainHandItem().is(Items.WHEAT), () -> {}, 3);
+            add("mouse-hand-feed", MouseHandProbe::use, () -> carried() == 1, () -> slot(11), 4);
+            add("mouse-hand-feed-confirm", () -> server(() -> call(serverLevel().getEntity(cow), "isInLove")),
+                    () -> taskDone() && restored(), () -> check("mouse-hand-fed", Boolean.TRUE.equals(task.join())), 4);
+            add("mouse-hand-bucket", () -> slot(12), () -> idle() && mc.player.getMainHandItem().is(Items.BUCKET), () -> {}, 4);
+            add("mouse-hand-milk", MouseHandProbe::use, () -> mc.player.inventoryMenu.getCarried().is(Items.MILK_BUCKET)
+                    && mc.player.getMainHandItem().is(Items.MILK_BUCKET), () -> enabled(false), 4);
+            add("mouse-hand-disable", () -> {}, () -> mc.player.getMainHandItem().is(Items.DIAMOND_SWORD) && carried() == 1,
+                    () -> slot(12), 3);
+            add("mouse-hand-return", () -> {}, MouseHandProbe::restored, () -> {
+                closeWindows();
+                mc.player.setYRot(yaw);
+                mc.player.setXRot(pitch);
+            }, 3);
+            add("mouse-hand-authority", () -> server(() -> {
+                var inv = player().getInventory();
+                boolean ok = hudSelected(inv) == selected && player().getMainHandItem().is(Items.DIAMOND_SWORD)
+                    && inv.getItem(selected).getDamageValue() == 0 && inv.getItem(10).getDamageValue() == 1
+                    && inv.getItem(11).is(Items.WHEAT) && inv.getItem(11).getCount() == 1
+                    && inv.getItem(12).is(Items.MILK_BUCKET) && player().inventoryMenu.getCarried().isEmpty();
+                serverLevel().getEntity(cow).discard();
+                serverLevel().setBlock(target.east(), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
+                return ok;
+            }), InWorldGameplayHarness::taskDone, () -> check("mouse-hand-conserved", Boolean.TRUE.equals(task.join())), 4);
+        }
+    }
+
     private static void addFocusAndRapidClicks() {
         add("focus-first-inventory", () -> {
             closeWindows();
@@ -3731,6 +3865,7 @@ public final class InWorldGameplayHarness {
         }
         if (VersionInfo.MINECRAFT_VERSION.equals("1.21.1")) {
             addFocusAndRapidClicks();
+            MouseHandProbe.schedule();
             addRepeatedInventoryOpen();
             addBookOverlapRegression();
             addCreativeGestureRegression();
