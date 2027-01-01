@@ -73,6 +73,12 @@ Supply the profile for unit, startup, gameplay and packaged jobs. Native window 
 
 For the Classic Pipes editors choose `classicpipes-<version>` for Forge or NeoForge, or append `-fabric` for Fabric. Add `reference-` for the original screens. Supported versions are 1.20.1, 1.21.1, 1.21.11, 26.1.2 and 26.2. Only the hosted Classic Pipes Forge 1.20.1 fixture raises the Core and Compatibility loader to 47.4.29 to meet the mod’s minimum of 47.4.10. Controlify and ordinary builds keep 47.4.0.
 
+### Retractable tabs on 1.21.1 NeoForge
+
+Run `suite=packaged` and `profile=tabs-oritech-1.21.1` for the wide Details panel and the corner Help button. Substitute `actual`, `industrial`, `mekanism`, `neural`, `pnc`, `powah`, `refined` or `rftools` for the other pairs. Each profile opens two real block menus from the fixed sample in [TAB_SAMPLES](atm/client.py). The separate `capture-1.21.1-neoforge-sophisticated` profile exercises the Barrel and Limited Barrel I through the hosted screen path.
+
+Compare the `-tabs-folded` and `-tabs-restored` screenshots (`-folded` and `-revealed` for Sophisticated). Look for gaps at the frame, stray slot overlays and controls that fail to return. Check the report for hover ownership, hidden input and unchanged window geometry. The tab profiles share the regular fixture setup and artifact checks. Use the original family profiles for machine behavior.
+
 ## Runner commands and selection
 
 The commands below describe how the hosted runner operates. Keep test execution on GitHub, including live clients, servers and benchmarks.

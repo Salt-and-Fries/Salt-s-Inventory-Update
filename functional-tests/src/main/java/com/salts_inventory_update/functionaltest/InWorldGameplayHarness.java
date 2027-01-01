@@ -45175,8 +45175,9 @@ public final class InWorldGameplayHarness {
             int dx = r.x() == -4 ? -1 : r.x() == width ? 1 : 0;
             int dy = r.y() == -4 ? -1 : r.y() == height ? 1 : 0;
             if (dx != 0 ? r.width() != 4 : dy == 0 || r.height() != 4) return false;
-            double outerX = px + dx * 4, outerY = py + dy * 4;
-            return call(screen(), "windowAt", px, py) == activeWindow
+            // Sample half a GUI pixel on each side of the four-pixel boundary.
+            double outerX = px + dx * 2.5, outerY = py + dy * 2.5;
+            return call(screen(), "windowAt", px + dx * 1.5, py + dy * 1.5) == activeWindow
                 && call(screen(), "windowAt", outerX, outerY) != activeWindow
                 && call(activeWindow, "slotAt", screen(), outerX, outerY) == null
                 && ((java.util.Optional<?>) call(field(activeWindow, "apiDefinition"), "sourceAt",
@@ -45210,11 +45211,15 @@ public final class InWorldGameplayHarness {
                 capture(label + "-folded");
             }, 10);
             add(label + "-restored", () -> {
-                if (!rims.isEmpty()) {
-                    var r = rims.get(0);
+                boolean restored = !rims.isEmpty();
+                var inv = windowKind("INVENTORY");
+                for (var r : rims) {
+                    hoverExtension(number(inv, "x") + 14, number(inv, "y") + 6);
+                    restored &= (boolean) field(activeWindow, "extensionsRetracted");
                     hoverExtension(x + r.x() + r.width() / 2.0, y + r.y() + r.height() / 2.0);
+                    restored &= !(boolean) field(activeWindow, "extensionsRetracted");
                 }
-                check(label + "-rim-hover", !(boolean) field(activeWindow, "extensionsRetracted"));
+                check(label + "-rim-hover", restored);
                 hoverExtension(2, 2);
             }, () -> true, () -> {
                 check(label + "-geometry", !expanded.isEmpty() && regions().equals(expanded)

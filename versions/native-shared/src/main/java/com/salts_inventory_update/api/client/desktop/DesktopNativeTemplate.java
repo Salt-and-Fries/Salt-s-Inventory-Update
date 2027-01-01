@@ -52,12 +52,12 @@ public interface DesktopNativeTemplate<T extends AbstractContainerMenu,S> extend
 
     /**
      * Policy for an exterior native region on hosts that support hover retraction.
-     * A strip up to two vanilla slot cells deep is a control rail by default.
-     * Override for a fixed button or an unusually deep tab. Native popups are
-     * separate and never retract with the host window.
+     * An exterior control can grow to show details or contain multiple widgets.
+     * Keep the policy independent of its dimensions. Return false for a fixed
+     * control or a connected view. Native popups are handled separately.
      */
     default boolean canRetractNativeRegion(DesktopNativeContext<T,S> context, DesktopNativeRegion region) {
-        return Math.min(region.source().width(), region.source().height()) <= 2 * 18;
+        return true;
     }
     /** Draw before native pixels. render() adds controls/artwork above the composed native regions and slots. */
     default void renderNativeUnderlay(DesktopRenderContext<T,S> context) { }
