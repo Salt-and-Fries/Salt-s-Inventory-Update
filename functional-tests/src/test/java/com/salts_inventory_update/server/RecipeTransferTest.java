@@ -15,6 +15,7 @@ import net.minecraft.world.item.Items;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
+import com.salts_inventory_update.api.desktop.DesktopMenuBindings;
 import com.salts_inventory_update.functionaltest.HeadlessFixtures;
 import com.salts_inventory_update.functionaltest.HeadlessItemDefaults;
 import com.salts_inventory_update.internal.desktop.PhysicalSlotKey;
@@ -287,10 +288,49 @@ final class RecipeTransferTest {
     }
 
     @Test
+    void browserReturnsDisplacedItemsToFreeOpenStorageWhenPlayerInventoryIsFull() throws Exception {
+        var player = HeadlessFixtures.playerWithInventory();
+        for (int index = 9; index < 45; index++)
+            player.inventoryMenu.getSlot(index).set(new ItemStack(Items.COAL, 64));
+        var type = HeadlessFixtures.menuType();
+        DesktopMenuBindings.registerStorage(type, (menu, slot) -> true);
+        var chest = new AbstractContainerMenu(type, 1) {
+            final SimpleContainer contents = new SimpleContainer(2);
+            final Slot source = addSlot(new Slot(contents, 0, 0, 0));
+            final Slot free = addSlot(new Slot(contents, 1, 18, 0));
+            @Override public boolean stillValid(Player owner) { return true; }
+            @Override public ItemStack quickMoveStack(Player owner, int index) { return ItemStack.EMPTY; }
+        };
+        chest.source.set(new ItemStack(Items.SAND, 2));
+        var preview = new RecipeSourcePool(player, Set.of());
+        preview.collect(chest);
+        assertEquals(List.of(chest.source), preview.slots());
+
+        var pool = new RecipeSourcePool(player, Set.of());
+        var storage = new LinkedHashMap<Slot, AbstractContainerMenu>();
+        pool.collectForTransfer(player.inventoryMenu, storage);
+        pool.collectForTransfer(chest, storage);
+        assertSame(chest, storage.get(chest.free));
+        var sources = new RecipeTransfer.Sources(pool.slots(), storage.keySet());
+        Slot target = slot(dirt(1));
+        var input = new RecipeTransfer.Requirement(target, List.of(new ItemStack(Items.SAND, 1)));
+        var plan = RecipeTransfer.crafting(player, List.of(target), List.of(input), sources, false, false);
+        assertNotNull(plan);
+        assertTrue(plan.commit());
+        assertSame(Items.DIRT, chest.free.getItem().getItem());
+        assertEquals(1, chest.free.getItem().getCount());
+        assertSame(Items.SAND, chest.source.getItem().getItem());
+        assertEquals(1, chest.source.getItem().getCount());
+        assertSame(Items.SAND, target.getItem().getItem());
+        assertEquals(1, target.getItem().getCount());
+    }
+
+    @Test
     void browserCanTakeFromMachineInputsButCannotReturnDisplacedItemsToThem() throws Exception {
         var player = HeadlessFixtures.playerWithInventory();
         var machine = new AbstractContainerMenu(HeadlessFixtures.menuType(), 1) {
             final Slot fuel = addSlot(new Slot(new SimpleContainer(1), 0, 0, 0));
+            final Slot emptyInput = addSlot(new Slot(new SimpleContainer(1), 0, 18, 0));
             @Override public boolean stillValid(Player owner) { return true; }
             @Override public ItemStack quickMoveStack(Player owner, int index) { return ItemStack.EMPTY; }
         };
@@ -304,6 +344,7 @@ final class RecipeTransferTest {
         var input = new RecipeTransfer.Requirement(target, List.of(new ItemStack(Items.COAL, 1)));
         var full = new RecipeTransfer.Sources(pool.slots(), storage.keySet());
         assertNull(RecipeTransfer.crafting(player, List.of(target), List.of(input), full, false, false));
+        assertTrue(machine.emptyInput.getItem().isEmpty());
         assertSame(Items.COAL, machine.fuel.getItem().getItem());
         assertSame(Items.OAK_PLANKS, target.getItem().getItem());
 
@@ -313,6 +354,7 @@ final class RecipeTransferTest {
         assertNotNull(plan);
         assertTrue(plan.commit());
         assertTrue(machine.fuel.getItem().isEmpty());
+        assertTrue(machine.emptyInput.getItem().isEmpty());
         assertSame(Items.COAL, target.getItem().getItem());
         var first = storage.entrySet().iterator().next();
         assertSame(player.inventoryMenu, first.getValue());
