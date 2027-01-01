@@ -45000,6 +45000,9 @@ public final class InWorldGameplayHarness {
                 addSophisticatedResize(label);
                 addDrag("backpack-left-drag",left(),30,List.of(10,10,10));
                 addDrag("backpack-right-drag",right(),30,List.of(1,1,1));
+                if (SCENARIO.equals("sophisticated") && VersionInfo.MINECRAFT_VERSION.equals("1.21.1")
+                        && "neoforge".equals(System.getenv("SIU_FUNCTIONAL_TEST_LOADER")))
+                    addBackpackStackUpgrade();
                 addSophisticatedUpgrade();
                 addSophisticatedSettings();
             }
@@ -45822,23 +45825,82 @@ public final class InWorldGameplayHarness {
         mouse("mouseReleased", x + dx, y, left(), 0, 0);
     }
 
+    private static int firstBackpackUpgradeSlot() {
+        var menu = currentSession().menu();
+        Slot slot = (Slot)((List<?>)field(menu, "upgradeSlots")).get(0);
+        return com.salts_inventory_update.api.desktop.DesktopMenuBindings.indexOf(menu, slot);
+    }
+
+    private static void pickBackpackUpgrade() {
+        if (windowKind("INVENTORY") == null) InventoryDesktopScreen.openOrToggleInventory(mc);
+        Object w = windowKind("INVENTORY");
+        double x = number(w, "x") + 22, y = number(w, "y") + 5;
+        double dx = 16 - number(w, "x"), dy = 260 - number(w, "y");
+        mouse("mouseClicked", x, y, left(), 0, 0);
+        mouse("mouseDragged", x + dx, y + dy, left(), dx, dy);
+        mouse("mouseReleased", x + dx, y + dy, left(), 0, 0);
+        var point = slotPoint(0, 9, w);
+        clickAt(point[0], point[1]);
+    }
+
+    private static boolean backpackStock(AbstractContainerMenu menu, int first, int second) {
+        for (int index = 0; index < 27; index++) {
+            ItemStack stack = menu.getSlot(index).getItem();
+            int expected = index == 0 ? first : index == 1 ? second : 0;
+            if (stack.getCount() != expected || expected > 0 && !stack.is(Items.DIRT)) return false;
+        }
+        return true;
+    }
+
+    // Exercise the real upgrade through its logical slot. Only the initial two stacks are seeded.
+    private static void addBackpackStackUpgrade() {
+        String id = "sophisticatedbackpacks:stack_upgrade_tier_1";
+        add("backpack-stack-seed", () -> server(() -> {
+            var menu = serverMenu();
+            for (int i = 0; i < 4; i++) menu.getSlot(i).set(i < 2 ? new ItemStack(Items.DIRT, 64) : ItemStack.EMPTY);
+            player().getInventory().setItem(9, new ItemStack((net.minecraft.world.item.Item)registryValue("ITEM", id)));
+            menu.broadcastFullState();
+            player().inventoryMenu.broadcastFullState();
+            return null;
+        }), () -> taskDone() && backpackStock(currentSession().menu(), 64, 64)
+                && mc.player.inventoryMenu.getSlot(9).getItem().getItem() == registryValue("ITEM", id), () -> {}, 8);
+        add("backpack-stack-pickup", InWorldGameplayHarness::pickBackpackUpgrade, () -> carried() == 1, () -> {}, 6);
+        add("backpack-stack-install", () -> clickSlot(firstBackpackUpgradeSlot(), left()),
+                () -> carried() == 0 && DesktopContainerClient.canDispatchOptimisticMutationNow()
+                        && currentSession().menu().getSlot(0).getMaxStackSize(new ItemStack(Items.DIRT)) >= 128,
+                () -> capture("backpack-stack-installed"), 10);
+        add("backpack-stack-sort", () -> clickWindowControl(windowSession(activeSession.sessionId()), "SORT_INVENTORY"),
+                () -> backpackStock(currentSession().menu(), 128, 0) && DesktopContainerClient.canDispatchOptimisticMutationNow(),
+                () -> capture("backpack-stack-sorted"), 8);
+        add("backpack-stack-server", () -> server(() -> backpackStock(serverMenu(), 128, 0)
+                && player().inventoryMenu.getCarried().isEmpty()), InWorldGameplayHarness::taskDone,
+                () -> check("backpack-stack-authoritative", Boolean.TRUE.equals(task.join())), 3);
+        add("backpack-stack-withdraw", () -> clickSlot(0, left()),
+                () -> carried() == 64 && backpackStock(currentSession().menu(), 64, 0), () -> {}, 6);
+        add("backpack-stack-split", () -> clickSlot(1, left()),
+                () -> carried() == 0 && backpackStock(currentSession().menu(), 64, 64), () -> {}, 6);
+        add("backpack-stack-remove", () -> clickSlot(firstBackpackUpgradeSlot(), left()),
+                () -> carried() == 1 && currentSession().menu().getSlot(0).getMaxStackSize(new ItemStack(Items.DIRT)) == 64,
+                () -> {}, 8);
+        add("backpack-stack-stow", () -> {
+            var point = slotPoint(0, 10, windowKind("INVENTORY"));
+            clickAt(point[0], point[1]);
+        }, () -> carried() == 0 && DesktopContainerClient.canDispatchOptimisticMutationNow(), () -> {}, 6);
+        add("backpack-stack-verify", () -> server(() -> backpackStock(serverMenu(), 64, 64)
+                && player().inventoryMenu.getCarried().isEmpty()
+                && player().inventoryMenu.getSlot(10).getItem().getItem() == registryValue("ITEM", id)),
+                InWorldGameplayHarness::taskDone, () -> check("backpack-stack-conserved", Boolean.TRUE.equals(task.join())), 3);
+    }
+
     private static void addSophisticatedUpgrade(){
         add("backpack-crafting-upgrade-seed",()->server(()->{
             var item=(net.minecraft.world.item.Item)registryValue("ITEM","sophisticatedbackpacks:crafting_upgrade");
             if(item==null)throw new IllegalStateException("Crafting upgrade fixture missing");
             player().getInventory().setItem(9,new ItemStack(item));player().inventoryMenu.broadcastFullState();return null;
         }),()->taskDone()&&mc.player.inventoryMenu.getSlot(9).getItem().getItem()==registryValue("ITEM","sophisticatedbackpacks:crafting_upgrade"),()->{},8);
-        add("backpack-crafting-upgrade-pickup",()->{
-            if(windowKind("INVENTORY")==null)InventoryDesktopScreen.openOrToggleInventory(mc);
-            Object w=windowKind("INVENTORY");double x=number(w,"x")+22,y=number(w,"y")+5;
-            double dx=16-number(w,"x"),dy=260-number(w,"y");
-            mouse("mouseClicked",x,y,left(),0,0);mouse("mouseDragged",x+dx,y+dy,left(),dx,dy);mouse("mouseReleased",x+dx,y+dy,left(),0,0);
-            var point=slotPoint(0,9,w);clickAt(point[0],point[1]);
-        },()->carried()==1,()->{},8);
-        add("backpack-crafting-upgrade-install",()->{
-            Slot slot=(Slot)((List<?>)field(currentSession().menu(),"upgradeSlots")).get(0);
-            int id=com.salts_inventory_update.api.desktop.DesktopMenuBindings.indexOf(currentSession().menu(),slot);clickSlot(id,left());
-        },()->carried()==0&&DesktopContainerClient.canDispatchOptimisticMutationNow(),()->{
+        add("backpack-crafting-upgrade-pickup",InWorldGameplayHarness::pickBackpackUpgrade,()->carried()==1,()->{},8);
+        add("backpack-crafting-upgrade-install",()->clickSlot(firstBackpackUpgradeSlot(),left()),
+            ()->carried()==0&&DesktopContainerClient.canDispatchOptimisticMutationNow(),()->{
             check("upgrade-client-logical-slot",!com.salts_inventory_update.api.desktop.DesktopMenuBindings.slot(currentSession().menu(),
                 com.salts_inventory_update.api.desktop.DesktopMenuBindings.indexOf(currentSession().menu(),(Slot)((List<?>)field(currentSession().menu(),"upgradeSlots")).get(0))).getItem().isEmpty());
             var actual=server(()->!((Slot)((List<?>)field(serverMenu(),"upgradeSlots")).get(0)).getItem().isEmpty());
