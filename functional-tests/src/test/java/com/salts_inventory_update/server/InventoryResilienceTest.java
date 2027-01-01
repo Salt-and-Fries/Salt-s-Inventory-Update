@@ -157,7 +157,11 @@ final class InventoryResilienceTest {
             checkSlots(menu, sorted, "resort " + round);
         }
 
-        var huge = new TestMenu(2048).put(2047, Items.DIRT, 31);
+        // Make both operations exceed the work cap by construction. A single partial
+        // stack in a mostly empty menu only needs a few verified writes. Here a sort
+        // changes every cell and the shift click requires 42 separately verified merges.
+        var huge = new TestMenu(com.salts_inventory_update.protocol.DesktopProtocol.MAX_OPEN_SESSION_ITEMS);
+        for (int i = 0; i < huge.slots.size(); i++) huge.put(i, Items.DIRT, 63);
         var before = snapshot(huge);
         assertFalse(sort(huge));
         checkSlots(huge, before, "over-budget sort");
