@@ -51,6 +51,41 @@ final class PlayerMenuClickSnapshotsTest {
                 candidate -> candidate == slots.get(0), NOW + 100_000_000L);
     }
 
+    private boolean deposit(int slot) {
+        return history.permitsCursorDeposit(10, slot, slots, cursor, cursor.copy(), s -> true, NOW + 1);
+    }
+
+    @Test void cursorDepositCanCrossOnlyUnrelatedAdditions() {
+        assertFalse(deposit(1));
+        slots.get(2).set(new ItemStack(Items.COBBLESTONE));
+        assertTrue(deposit(1));
+        assertTrue(deposit(net.minecraft.world.inventory.AbstractContainerMenu.SLOT_CLICKED_OUTSIDE));
+        assertFalse(deposit(0));
+        assertFalse(deposit(2));
+        assertFalse(deposit(-1));
+        assertFalse(history.permitsCursorDeposit(10, 1, slots, cursor, cursor, s -> s != slots.get(2), NOW + 1));
+        assertFalse(history.permitsCursorDeposit(10, 1, slots, cursor, cursor, s -> s != slots.get(1), NOW + 1));
+        assertFalse(history.permitsCursorDeposit(10, 1, slots, cursor, ItemStack.EMPTY, s -> true, NOW + 1));
+        assertFalse(history.permitsCursorDeposit(10, 1, slots, cursor, cursor, s -> true, NOW + 2_000_000_001L));
+        cursor.shrink(1);
+        assertFalse(deposit(1));
+    }
+
+    @Test void cursorDepositRejectsReplacementRemovalAndMenuChanges() {
+        slots.get(0).getItem().grow(1);
+        assertTrue(deposit(1));
+        mark(slots.get(0).getItem(), 9);
+        assertFalse(deposit(1));
+        slots.get(0).set(new ItemStack(Items.COBBLESTONE, 4));
+        assertFalse(deposit(1));
+        slots.get(0).set(ItemStack.EMPTY);
+        assertFalse(deposit(1));
+        slots.get(0).set(new ItemStack(Items.DIRT, 2));
+        mark(slots.get(0).getItem(), 4);
+        slots = List.of(slots.get(0), new Slot(new SimpleContainer(1), 0, 0, 0), slots.get(2));
+        assertFalse(deposit(1));
+    }
+
     @Test void quickMoveRequiresOnlyLockedMetadataDriftInEitherDirection() {
         cursor = ItemStack.EMPTY;
         slots.get(1).set(new ItemStack(Items.OAK_LOG, 3));

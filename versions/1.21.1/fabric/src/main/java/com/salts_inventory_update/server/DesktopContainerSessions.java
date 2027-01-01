@@ -4741,10 +4741,21 @@ public final class DesktopContainerSessions {
 
     private static boolean revalidatesPlayerClick(ServerPlayer player, PlayerSessions sessions, int revision,
             int slot, int button, String input, ItemStack clientCarried) {
-        return "PICKUP".equals(input) && (button == 0 || button == 1)
-            && sessions.playerClickSnapshots.permits(revision, slot, player.inventoryMenu.slots,
-                player.inventoryMenu.getCarried(), clientCarried,
-                candidate -> DesktopItemSourceLocks.isSlotLocked(player, candidate), System.nanoTime());
+        if (!"PICKUP".equals(input) || (button != 0 && button != 1)) return false;
+        var menu = player.inventoryMenu;
+        long now = System.nanoTime();
+        if (sessions.playerClickSnapshots.permits(revision, slot, menu.slots, menu.getCarried(), clientCarried,
+                candidate -> DesktopItemSourceLocks.isSlotLocked(player, candidate), now)) return true;
+        if (!MouseHand.active(player) || player.containerMenu != menu) return false;
+        boolean deposit = sessions.playerClickSnapshots.permitsCursorDeposit(revision, slot, menu.slots,
+            menu.getCarried(), clientCarried, candidate -> isPlayerInventorySlot(player, candidate)
+                && candidate.getContainerSlot() >= 0
+                && candidate.getContainerSlot() < net.minecraft.world.entity.player.Inventory.INVENTORY_SIZE
+                && candidate.isActive() && !candidate.isFake() && !DesktopMenuBindings.isVirtualSlot(menu, candidate)
+                && !DesktopItemSourceLocks.isSlotLocked(player, candidate), now);
+        if (deposit) DesktopDebug.trace("server mouse-hand deposit after pickup slot={} revision={} current={}",
+            slot, revision, menu.getStateId());
+        return deposit;
     }
 
     private static ItemStack serverSlotStack(AbstractContainerMenu menu, int slotIndex) {

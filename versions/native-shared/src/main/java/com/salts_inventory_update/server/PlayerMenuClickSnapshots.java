@@ -89,6 +89,32 @@ final class PlayerMenuClickSnapshots {
         return clicked >= 0 && matchesPublished(revision, clicked, slots, carried, clientCarried, lockedSource, now, false);
     }
 
+    // Picking up mined drops can advance the inventory while a held tool is on its
+    // way back to an empty slot. Only unrelated additions to ordinary storage commute
+    // with that deposit. Never reinterpret a pickup, swap, or changed cursor.
+    boolean permitsCursorDeposit(int revision, int clicked, List<Slot> slots, ItemStack carried,
+                                 ItemStack clientCarried, Predicate<Slot> storage, long now) {
+        Snapshot snapshot = snapshots.get(revision);
+        if (snapshot == null || snapshot.passiveOnly || now - snapshot.publishedAt < 0
+                || now - snapshot.publishedAt > MAX_AGE_NANOS || slots.size() != snapshot.slots.size()
+                || carried.isEmpty() || !ItemStack.matches(snapshot.carried, carried)
+                || !ItemStack.matches(snapshot.carried, clientCarried)) return false;
+        if (clicked != AbstractContainerMenu.SLOT_CLICKED_OUTSIDE
+                && (clicked < 0 || clicked >= slots.size() || !storage.test(slots.get(clicked))
+                    || !snapshot.contents.get(clicked).isEmpty() || slots.get(clicked).hasItem())) return false;
+        boolean added = false;
+        for (int i = 0; i < slots.size(); i++) {
+            Slot slot = slots.get(i);
+            if (slot != snapshot.slots.get(i)) return false;
+            ItemStack before = snapshot.contents.get(i), current = slot.getItem();
+            if (ItemStack.matches(before, current)) continue;
+            if (i == clicked || !storage.test(slot) || current.isEmpty() || current.getCount() <= before.getCount()
+                    || !before.isEmpty() && !ItemStack.matches(before.copyWithCount(current.getCount()), current)) return false;
+            added = true;
+        }
+        return added;
+    }
+
     // A charging, locked terminal can advance the player revision in flight.
     // A shift-click carries no cursor proof, so both cursors must be empty and
     // the only difference must be metadata on a different, still locked item.

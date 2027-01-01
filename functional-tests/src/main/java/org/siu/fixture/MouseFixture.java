@@ -21,7 +21,7 @@ import java.util.List;
 public abstract class MouseFixture {
     public enum Action {
         WORLD, HAND_SEED, HOLDING_STONE, COW, FED, HAND_FINAL,
-        DROP_SEED, EMERALDS, LOGS, CREATIVE, SURVIVAL,
+        DROP_SEED, EMERALDS, LOGS, COLLECT, DEPOSIT, CREATIVE, SURVIVAL,
         FAST_SEED, FAST_FINAL, CHEST, CHEST_FINAL,
         BOUNDARY, SHIELD_UP, SHIELD_DOWN, BOUNDARY_FINAL,
         MT_CHEST, MT_API, MT_TABLE, MT_SEED, MT_SHIFT, MT_COUNTS, MT_RECIPE, MT_CRAFTED
@@ -113,6 +113,15 @@ public abstract class MouseFixture {
                     && stack(inv.getItem(10), Items.DIAMOND, 7) && inv.getItem(held).is(Items.DIAMOND_SWORD)
                     && selected(inv) == held;
             }
+            case COLLECT -> {
+                // The same inventory mutation as a nearby mined drop entering an empty slot.
+                boolean collected = inv.add(new ItemStack(Items.COBBLESTONE));
+                menu.broadcastChanges();
+                yield collected && stack(menu.getCarried(), Items.EMERALD, 4);
+            }
+            case DEPOSIT -> menu.getCarried().isEmpty() && inv.countItem(Items.COBBLESTONE) == 1
+                && stack(inv.getItem(9), Items.EMERALD, 4) && stack(inv.getItem(10), Items.DIAMOND, 7)
+                && selected(inv) == held && inv.getItem(held).is(Items.DIAMOND_SWORD);
             case CREATIVE, SURVIVAL -> {
                 boolean wantCreative = request.action() == Action.CREATIVE;
                 p.setGameMode(wantCreative ? GameType.CREATIVE : GameType.SURVIVAL);

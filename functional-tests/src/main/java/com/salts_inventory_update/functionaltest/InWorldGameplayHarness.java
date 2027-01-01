@@ -3423,6 +3423,21 @@ public final class InWorldGameplayHarness {
                 check("cursor-drop-still-equipped", mc.player.getMainHandItem().is(Items.EMERALD)
                     && mc.player.getMainHandItem().getCount() == 4), 2);
             verifyDrops("cursor-drop-single", Items.EMERALD, 1, 4);
+            // Issue one deposit as soon as the server collects the drop. The ordinary slot
+            // update is still in transit on a delayed link. Do not retry a missed click.
+            add("cursor-collect-while-held", () -> MouseServer.run(Action.COLLECT),
+                InWorldGameplayHarness::taskDone, () -> {
+                    check("cursor-collect-authority", Boolean.TRUE.equals(task.join()));
+                    MouseHandProbe.slot(9);
+                }, 0);
+            add("cursor-stow-after-collection", () -> {}, () -> MouseHandProbe.idle() && carried() == 0
+                && mc.player.getInventory().getItem(9).getCount() == 4,
+                () -> MouseServer.run(Action.DEPOSIT), 5);
+            add("cursor-stow-authority", () -> {}, InWorldGameplayHarness::taskDone, () -> {
+                check("cursor-stow-conservation", Boolean.TRUE.equals(task.join()));
+                MouseHandProbe.slot(9);
+            }, 2);
+            add("cursor-stow-lift", () -> {}, () -> MouseHandProbe.idle() && carried() == 4, () -> {}, 3);
             add("cursor-drop-during-drag", () -> {
                 var a = slotPoint(0, 11, windowKind("INVENTORY"));
                 var b = slotPoint(0, 12, windowKind("INVENTORY"));
