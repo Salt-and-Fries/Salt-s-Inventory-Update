@@ -22,6 +22,7 @@ import java.util.Optional;
 import java.util.OptionalInt;
 import java.security.SecureRandom;
 import java.util.Set;
+import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 import java.util.function.IntPredicate;
 import java.util.function.Predicate;
@@ -2125,7 +2126,7 @@ public final class DesktopContainerSessions {
         Map<Slot, ItemStack> expected = new IdentityHashMap<>();
         for (var snapshot : snapshots) expected.put(snapshot.slot(), snapshot.before());
         try {
-            var proposed = InventorySortPlan.create(slots, order);
+            var proposed = InventorySortPlan.create(slots, order, (slot, stack) -> slotCapacity(menu, slot, stack));
             verifyInventorySort(player, menu, snapshots, expected);
             if (proposed.isEmpty()) return false;
             List<ItemStack> contents = proposed.get();
@@ -2137,7 +2138,7 @@ public final class DesktopContainerSessions {
                 if (ItemStack.matches(before, next)) continue;
                 if (!slot.isActive() || slot.isFake() || DesktopItemSourceLocks.isSlotLocked(player, slot)
                     || slot.hasItem() && !slot.mayPickup(player) || !next.isEmpty() && (!slot.mayPlace(next)
-                        || next.getCount() > Math.min(next.getMaxStackSize(), slot.getMaxStackSize(next))))
+                        || next.getCount() > slotCapacity(menu, slot, next)))
                     throw new IllegalStateException("Sort slot permissions changed");
                 expected.put(slot, next);
                 withMenuNetworkSession(player, sessions, menu, () -> slot.setByPlayer(next.copy(), before.copy()));
@@ -2694,7 +2695,7 @@ public final class DesktopContainerSessions {
             DesktopMenuBindings.repeatedQuickMoveLimit(menu, result, first));
         for (int n = 0; n < limit && ItemStack.isSameItemSameComponents(first, result.getItem()); n++) {
             if (!result.isActive() || !result.mayPickup(player) || DesktopItemSourceLocks.isSlotLocked(player, result)
-                || !craftOutputFits(player, result.getItem(), targets)
+                || !craftOutputFits(player, menu, result.getItem(), targets)
                 || menu.quickMoveStack(player, slotIndex).isEmpty()) break;
         }
     }
@@ -3226,7 +3227,8 @@ public final class DesktopContainerSessions {
         if (owned.stream().allMatch(slot -> slot.getItem().isEmpty())) return true;
         Set<Slot> excluded = new HashSet<>(owned);
         if (hover.menu instanceof AbstractFurnaceMenu) { excluded.add(hover.menu.getSlot(1)); excluded.add(hover.menu.getSlot(2)); }
-        List<Slot> storage = contextualRecipeReturnSlots(player, sessions, hover.menu, excluded);
+        List<Slot> storage = new ArrayList<>();
+        contextualRecipeSourcePool(player, sessions, hover.menu, excluded, (menu, slot) -> storage.add(slot));
         Map<Slot, ItemStack> planned = new LinkedHashMap<>();
         for (Slot slot : storage) planned.put(slot, slot.getItem().copy());
         for (Slot slot : owned) {
@@ -3335,12 +3337,16 @@ public final class DesktopContainerSessions {
             ItemStack returning = placement.target.remove(Math.min(current.getCount(), placement.item.getCount()));
             placement.target.setChanged();
             if (returning.isEmpty()) continue;
-            if (hoverOriginStillAvailable(player, sessions, placement.origin)) insertHoverReturn(placement.origin, returning);
+            var origin = hoverOriginMenu(player, sessions, placement.origin);
+            if (origin != null) insertHoverReturn(origin, placement.origin, returning);
             if (!returning.isEmpty()) {
                 Set<Slot> excluded = new HashSet<>(recipeHoverInputSlots(hover.menu));
                 if (hover.menu instanceof AbstractFurnaceMenu) { excluded.add(hover.menu.getSlot(1)); excluded.add(hover.menu.getSlot(2)); }
-                for (Slot slot : contextualRecipeReturnSlots(player, sessions, hover.menu, excluded)) {
-                    insertHoverReturn(slot, returning); if (returning.isEmpty()) break;
+                var storage = new LinkedHashMap<Slot, AbstractContainerMenu>();
+                contextualRecipeSourcePool(player, sessions, hover.menu, excluded, (menu, slot) -> storage.put(slot, menu));
+                for (var entry : storage.entrySet()) {
+                    insertHoverReturn(entry.getValue(), entry.getKey(), returning);
+                    if (returning.isEmpty()) break;
                 }
             }
             if (!returning.isEmpty()) player.drop(returning.copy(), false, false);
@@ -3348,24 +3354,24 @@ public final class DesktopContainerSessions {
         hover.placements.clear(); hover.ghosts = List.of();
     }
 
-    private static boolean hoverOriginStillAvailable(ServerPlayer player, PlayerSessions sessions, Slot origin) {
-        if (!com.salts_inventory_update.internal.desktop.ContextualRecipeSources.eligible(player, origin, true)) return false;
+    private static @Nullable AbstractContainerMenu hoverOriginMenu(ServerPlayer player, PlayerSessions sessions, Slot origin) {
+        if (!com.salts_inventory_update.internal.desktop.ContextualRecipeSources.eligible(player, origin, true)) return null;
         if (DesktopMenuBindings.all(player.inventoryMenu).contains(origin)
-            && !DesktopMenuBindings.isVirtualSlot(player.inventoryMenu, origin)) return true;
+            && !DesktopMenuBindings.isVirtualSlot(player.inventoryMenu, origin)) return player.inventoryMenu;
         for (Session session : sessions.sessions.values()) {
             if (DesktopMenuBindings.all(session.menu).contains(origin)
                 && !DesktopMenuBindings.isVirtualSlot(session.menu, origin)
                 && session.stillValid(player)
-                && companionTransferAuthorized(player, sessions, session)) return true;
+                && companionTransferAuthorized(player, sessions, session)) return session.menu;
         }
-        return false;
+        return null;
     }
 
-    private static void insertHoverReturn(Slot target, ItemStack moving) {
+    static void insertHoverReturn(AbstractContainerMenu menu, Slot target, ItemStack moving) {
         if (moving.isEmpty() || !com.salts_inventory_update.api.desktop.DesktopPlayerMenuApi.serverSlotActive(target) || target.isFake() || !target.mayPlace(moving)) return;
         ItemStack present = target.getItem();
         if (!present.isEmpty() && !ItemStack.isSameItemSameComponents(present, moving)) return;
-        int amount = Math.min(moving.getCount(), Math.max(0, Math.min(moving.getMaxStackSize(), target.getMaxStackSize(moving)) - present.getCount()));
+        int amount = Math.min(moving.getCount(), Math.max(0, slotCapacity(menu, target, moving) - present.getCount()));
         if (amount <= 0) return;
         RecipeVariant.write(target, moving.copyWithCount(present.getCount() + amount)); moving.shrink(amount);
     }
@@ -3438,7 +3444,8 @@ public final class DesktopContainerSessions {
             if (!recipeSessionLive(player, sessions, sourceAuthorization)
                 || !recipeSessionLive(player, sessions, targetAuthorization)) break;
             List<Slot> storage = new ArrayList<>();
-            Map<PhysicalSlotKey, Slot> ingredientPool = contextualRecipeSourcePool(player, sessions, crafting, new HashSet<>(grid), storage);
+            Map<PhysicalSlotKey, Slot> ingredientPool = contextualRecipeSourcePool(player, sessions, crafting,
+                new HashSet<>(grid), (menu, slot) -> storage.add(slot));
             List<Slot> ingredientSources = new ArrayList<>(ingredientPool.values());
             List<Requirement> requirements = contextualCraftingRequirements(crafting, recipe, ingredientSources);
             if (requirements == null) break;
@@ -3466,7 +3473,7 @@ public final class DesktopContainerSessions {
                 ItemStack output = crafting.getSlot(crafting.getResultSlotIndex()).getItem();
                 if (!output.isEmpty() && ItemStack.isSameItemSameComponents(preview, output) && preview.getCount() == output.getCount()
                     && recipeSessionLive(player, sessions, sourceAuthorization) && recipeSessionLive(player, sessions, targetAuthorization)
-                    && craftOutputFits(player, output, batchTargets)) {
+                    && craftOutputFits(player, targetAuthorization.menu(), output, batchTargets)) {
                     extractionStarted[0] = true;
                     moved[0] = moveSlotStack(player, sessions, source, targetAuthorization.menu(), batchTargets, workBudget);
                 }
@@ -3491,7 +3498,13 @@ public final class DesktopContainerSessions {
     }
 
     /** Select only enough real capacity for one batch, including space freed by its ingredient placement. */
-    private static List<Slot> contextualCraftTargets(ServerPlayer player, AbstractContainerMenu targetMenu, ItemStack output, List<Slot> candidates, Map<PhysicalSlotKey, ItemStack> consumedSources) {
+    /** Only a menu opting in to oversized stacks may exceed the item's ordinary limit. */
+    private static int slotCapacity(AbstractContainerMenu menu, Slot slot, ItemStack stack) {
+        int allowed = DesktopMenuBindings.quickCraftMaxStackSize(menu, slot, stack);
+        return Math.max(0, Math.min(allowed, slot.getMaxStackSize(stack)));
+    }
+
+    static List<Slot> contextualCraftTargets(ServerPlayer player, AbstractContainerMenu targetMenu, ItemStack output, List<Slot> candidates, Map<PhysicalSlotKey, ItemStack> consumedSources) {
         List<Slot> result = new ArrayList<>();
         long capacity = 0;
         boolean hotbarFirst = candidates.stream().anyMatch(slot -> isPlayerHotbarSlot(player, slot));
@@ -3502,7 +3515,7 @@ public final class DesktopContainerSessions {
             var key = PhysicalSlotKey.of(targetMenu, slot);
             ItemStack present = consumedSources.getOrDefault(key, slot.getItem());
             if (present.isEmpty() != (pass % 2 == 1) || !present.isEmpty() && !ItemStack.isSameItemSameComponents(present, output)) continue;
-            int available = Math.max(0, Math.min(output.getMaxStackSize(), slot.getMaxStackSize(output)) - present.getCount());
+            int available = Math.max(0, slotCapacity(targetMenu, slot, output) - present.getCount());
             if (available == 0) continue;
             result.add(slot); capacity += available;
             if (capacity >= output.getCount()) return result;
@@ -3514,15 +3527,10 @@ public final class DesktopContainerSessions {
         return new ArrayList<>(contextualRecipeSourcePool(player, sessions, excludedMenu, excluded, null).values());
     }
 
-    private static List<Slot> contextualRecipeReturnSlots(ServerPlayer player, PlayerSessions sessions, AbstractContainerMenu excludedMenu, Set<Slot> excluded) {
-        List<Slot> storage = new ArrayList<>();
-        contextualRecipeSourcePool(player, sessions, excludedMenu, excluded, storage);
-        return storage;
-    }
-
     /** Retain the originating menu's physical identity through ingredient and destination simulation. */
     private static Map<PhysicalSlotKey, Slot> contextualRecipeSourcePool(ServerPlayer player, PlayerSessions sessions,
-            AbstractContainerMenu excludedMenu, Set<Slot> excluded, @Nullable List<Slot> storage) {
+            AbstractContainerMenu excludedMenu, Set<Slot> excluded,
+            @Nullable BiConsumer<AbstractContainerMenu, Slot> storage) {
         Map<PhysicalSlotKey, Slot> result = new LinkedHashMap<>();
         List<AbstractContainerMenu> menus = new ArrayList<>();
         menus.add(player.inventoryMenu);
@@ -3537,7 +3545,7 @@ public final class DesktopContainerSessions {
             excludedKeys.add(PhysicalSlotKey.of(excludedMenu, slot));
         for (AbstractContainerMenu menu : menus) for (Slot slot : DesktopMenuBindings.all(menu)) {
             if (addContextualRecipeSource(player, result, menu, slot, excludedKeys)
-                && storage != null && RecipeSourcePool.returnStorage(player, menu, slot)) storage.add(slot);
+                && storage != null && RecipeSourcePool.returnStorage(player, menu, slot)) storage.accept(menu, slot);
         }
         return result;
     }
@@ -3651,13 +3659,13 @@ public final class DesktopContainerSessions {
             && existing.getCount() + result.getCount() <= Math.min(result.getMaxStackSize(), output.getMaxStackSize(result));
     }
 
-    private static boolean craftOutputFits(ServerPlayer player, ItemStack output, List<Slot> targets) {
+    static boolean craftOutputFits(ServerPlayer player, AbstractContainerMenu menu, ItemStack output, List<Slot> targets) {
         long capacity = 0;
         for (Slot slot : targets) {
             if (!com.salts_inventory_update.api.desktop.DesktopPlayerMenuApi.serverSlotActive(slot) || slot.isFake() || DesktopItemSourceLocks.isSlotLocked(player, slot) || !slot.mayPlace(output)) continue;
             ItemStack present = slot.getItem();
             if (!present.isEmpty() && !ItemStack.isSameItemSameComponents(present, output)) continue;
-            capacity += Math.max(0, Math.min(output.getMaxStackSize(), slot.getMaxStackSize(output)) - present.getCount());
+            capacity += Math.max(0, slotCapacity(menu, slot, output) - present.getCount());
             if (capacity >= output.getCount()) return true;
         }
         return false;
@@ -4306,7 +4314,7 @@ public final class DesktopContainerSessions {
         boolean wholeBatch = !sortExtraction && sourceBefore.getCount() > 1
             && !isPlayerInventorySlot(player, sourceSlot)
             && (replenishingResult || !nativeResult && DesktopOutputSlots.takeOnly(sourceSlot));
-        if (wholeBatch && (onePerSource || !craftOutputFits(player, sourceBefore, uniqueTargets))) return false;
+        if (wholeBatch && (onePerSource || !craftOutputFits(player, targetMenu, sourceBefore, uniqueTargets))) return false;
         List<SlotMutationPlan> plans = new ArrayList<>(uniqueTargets.size());
         for (Slot target : uniqueTargets) {
             plans.add(new SlotMutationPlan(targetMenu, target, target.getItem()));

@@ -1,6 +1,7 @@
 package com.salts_inventory_update.internal.desktop;
 
 import java.util.*;
+import java.util.function.ToIntBiFunction;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 
@@ -9,6 +10,11 @@ public final class InventorySortPlan {
     private InventorySortPlan() {}
 
     public static Optional<List<ItemStack>> create(List<Slot> slots, Comparator<ItemStack> order) {
+        return create(slots, order, (slot, stack) -> Math.min(stack.getMaxStackSize(), slot.getMaxStackSize(stack)));
+    }
+
+    public static Optional<List<ItemStack>> create(List<Slot> slots, Comparator<ItemStack> order,
+            ToIntBiFunction<Slot, ItemStack> capacity) {
         List<ItemStack> groups = new ArrayList<>();
         List<Long> counts = new ArrayList<>();
         for (Slot slot : slots) {
@@ -32,7 +38,7 @@ public final class InventorySortPlan {
             for (int i = 0; i < slots.size() && remaining > 0; i++) {
                 Slot slot = slots.get(i);
                 if (!result.get(i).isEmpty() || !slot.mayPlace(stack)) continue;
-                int count = (int) Math.min(remaining, Math.min(stack.getMaxStackSize(), slot.getMaxStackSize(stack)));
+                int count = (int) Math.min(remaining, capacity.applyAsInt(slot, stack));
                 if (count <= 0) continue;
                 result.set(i, stack.copyWithCount(count));
                 remaining -= count;

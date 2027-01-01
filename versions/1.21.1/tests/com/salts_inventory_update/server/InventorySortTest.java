@@ -1,6 +1,7 @@
 package com.salts_inventory_update.server;
 
 import com.salts_inventory_update.functionaltest.HeadlessFixtures;
+import com.salts_inventory_update.api.desktop.DesktopMenuBindings;
 import com.salts_inventory_update.internal.desktop.InventorySortPlan;
 import com.salts_inventory_update.internal.desktop.SmartInventoryOrder;
 import com.salts_inventory_update.network.DesktopPackets.*;
@@ -98,6 +99,80 @@ class InventorySortTest {
             m.slots.set(i, new Slot(m.storage, index, 0, 0) { @Override public int getMaxStackSize(ItemStack stack) { return 16; } });
         }
         assertEquals(List.of(16, 12, 0), plan(m).stream().map(ItemStack::getCount).toList());
+    }
+
+    /** Simulate an upgraded storage handler, whose count may exceed SimpleContainer's limit. */
+    private static SortWindowsTest.TestMenu storage(boolean upgraded, int... counts) {
+        var type = HeadlessFixtures.menuType();
+        if (upgraded) {
+            DesktopMenuBindings.register(type, menu -> menu.slots.size(), false, null, null,
+                new DesktopMenuBindings.GesturePolicy() {
+                    @Override public int quickCraftMaxStackSize(AbstractContainerMenu menu, Slot slot, ItemStack stack) {
+                        return slot.getMaxStackSize(stack);
+                    }
+                });
+        }
+        var storage = new SortWindowsTest.TestMenu(type, counts.length);
+        for (int i = 0; i < counts.length; i++) {
+            int count = counts[i];
+            var slot = new Slot(storage.storage, i, 0, 0) {
+                ItemStack stock = new ItemStack(Items.DIRT, count);
+                @Override public int getMaxStackSize(ItemStack stack) { return 128; }
+                @Override public ItemStack getItem() { return stock; }
+                @Override public boolean mayPlace(ItemStack stack) { return stack.is(Items.DIRT); }
+                @Override public void set(ItemStack stack) { stock = stack; }
+            };
+            slot.index = i;
+            storage.slots.set(i, slot);
+        }
+        return storage;
+    }
+
+    @Test void upgradedSortKeepsOversizedStacksAndOrdinarySortKeepsTheItemLimit() throws Throwable {
+        var upgraded = storage(true, 91, 69);
+        assertTrue(execute(upgraded, upgraded.slots));
+        assertEquals(128, upgraded.getSlot(0).getItem().getCount());
+        assertEquals(32, upgraded.getSlot(1).getItem().getCount());
+        assertEquals(160, upgraded.total());
+        var ordinary = storage(false, 50, 45);
+        assertTrue(execute(ordinary, ordinary.slots));
+        assertEquals(64, ordinary.getSlot(0).getItem().getCount());
+        assertEquals(31, ordinary.getSlot(1).getItem().getCount());
+    }
+
+    @Test void directedCraftUsesOnlyAuthorizedRoomForEachWholeBatch() {
+        var dirt = new ItemStack(Items.DIRT, 4);
+        var upgraded = storage(true, 124, 0);
+        var batch = DesktopContainerSessions.contextualCraftTargets(player, upgraded, dirt, upgraded.slots, Map.of());
+        assertEquals(List.of(upgraded.getSlot(0)), batch);
+        assertTrue(DesktopContainerSessions.craftOutputFits(player, upgraded, dirt, batch));
+        upgraded.getSlot(0).getItem().grow(1);
+        assertFalse(DesktopContainerSessions.craftOutputFits(player, upgraded, dirt, batch));
+        assertEquals(upgraded.slots,
+            DesktopContainerSessions.contextualCraftTargets(player, upgraded, dirt, upgraded.slots, Map.of()));
+        var sand = new ItemStack(Items.SAND, 4);
+        assertTrue(DesktopContainerSessions.contextualCraftTargets(player, upgraded, sand, upgraded.slots, Map.of()).isEmpty());
+        assertFalse(DesktopContainerSessions.craftOutputFits(player, upgraded, sand, upgraded.slots));
+        var ordinary = storage(false, 64);
+        assertTrue(DesktopContainerSessions.contextualCraftTargets(player, ordinary, dirt, ordinary.slots, Map.of()).isEmpty());
+        assertFalse(DesktopContainerSessions.craftOutputFits(player, ordinary, dirt, ordinary.slots));
+    }
+
+    @Test void hoverCancellationCanReturnTheBorrowedItemAboveTheVanillaLimit() {
+        var returning = new ItemStack(Items.DIRT, 1);
+        var ordinary = storage(false, 64);
+        DesktopContainerSessions.insertHoverReturn(ordinary, ordinary.getSlot(0), returning);
+        assertEquals(64, ordinary.total());
+        assertEquals(1, returning.getCount());
+        var upgraded = storage(true, 64);
+        DesktopContainerSessions.insertHoverReturn(upgraded, upgraded.getSlot(0), returning);
+        assertEquals(65, upgraded.total());
+        assertTrue(returning.isEmpty());
+        var full = storage(true, 128);
+        var extra = new ItemStack(Items.DIRT, 1);
+        DesktopContainerSessions.insertHoverReturn(full, full.getSlot(0), extra);
+        assertEquals(128, full.total());
+        assertEquals(1, extra.getCount());
     }
 
     @Test void impossibleRestrictedLayoutIsRefusedWithoutChangingContents() {

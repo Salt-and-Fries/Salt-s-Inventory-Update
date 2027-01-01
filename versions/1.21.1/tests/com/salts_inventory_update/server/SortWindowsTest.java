@@ -301,8 +301,9 @@ class SortWindowsTest {
 
     static class TestMenu extends AbstractContainerMenu {
         final SimpleContainer storage; boolean valid = true;
-        TestMenu(int size) {
-            super(MenuType.GENERIC_9x3, 1); storage = new SimpleContainer(size);
+        TestMenu(int size) { this(MenuType.GENERIC_9x3, size); }
+        TestMenu(MenuType<?> type, int size) {
+            super(type, 1); storage = new SimpleContainer(size);
             for (int i = 0; i < size; i++) addSlot(new Slot(storage, i, 0, 0));
         }
         TestMenu put(int index, Item item, int count) { storage.setItem(index, new ItemStack(item, count)); return this; }
