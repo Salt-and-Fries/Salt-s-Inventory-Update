@@ -7,7 +7,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.world.MenuProvider;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.EntitySelector;
 import net.minecraft.world.entity.projectile.ProjectileUtil;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ClipContext;
@@ -112,7 +111,9 @@ public final class CursorWorldInteraction {
             origin,
             entityEnd,
             searchBox,
-            EntitySelector.CAN_BE_COLLIDED_WITH,
+            // Match GameRenderer.pick. Most animals and villagers are pickable but
+            // do not physically block movement like a boat or a shulker.
+            entity -> !entity.isSpectator() && entity.isPickable(),
             closestDistance
         );
 
