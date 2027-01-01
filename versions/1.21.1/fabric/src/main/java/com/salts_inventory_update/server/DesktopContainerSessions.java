@@ -3608,11 +3608,22 @@ public final class DesktopContainerSessions {
         return result.isEmpty() || result.stream().anyMatch(requirement->requirement.alternatives().isEmpty())?null:result;
     }
 
-    private static List<ItemStack> contextualIngredientVariants(net.minecraft.world.item.crafting.Ingredient ingredient, List<ItemStack> available, Slot target) {
-        Map<RecipeVariant, ItemStack> result = new LinkedHashMap<>();
-        for (ItemStack stack : available) if (!stack.isEmpty() && contextualUsable(stack)
-            && ingredient.test(stack) && target.mayPlace(stack)) result.putIfAbsent(new RecipeVariant(stack), stack.copyWithCount(1));
-        return new ArrayList<>(result.values());
+    static List<ItemStack> contextualIngredientVariants(net.minecraft.world.item.crafting.Ingredient ingredient,
+                                                        List<ItemStack> available, Slot target) {
+        Map<RecipeVariant, Long> supply = new LinkedHashMap<>();
+        for (ItemStack stack : available) {
+            if (stack.isEmpty() || !contextualUsable(stack) || !ingredient.test(stack)) continue;
+            // A crafting cell accepts one ingredient at a time, even from a bulk store.
+            if (target.mayPlace(stack.copyWithCount(1)))
+                supply.merge(new RecipeVariant(stack), (long) stack.getCount(), Long::sum);
+        }
+        int limit = DesktopProtocol.MAX_ALTERNATIVES_PER_REQUIREMENT;
+        if (supply.size() <= limit) return supply.keySet().stream().map(key -> key.withCount(1)).toList();
+        // A local tag can match more variants than the bounded planner accepts. Keep
+        // the staged choice and favour plentiful alternatives, preserving ties in source order.
+        if (target.hasItem()) supply.replace(new RecipeVariant(target.getItem()), Long.MAX_VALUE);
+        return supply.entrySet().stream().sorted(Map.Entry.comparingByValue(Comparator.reverseOrder()))
+            .limit(limit).map(entry -> entry.getKey().withCount(1)).toList();
     }
 
     private static void restoreContextualStacks(Map<Slot, ItemStack> originals) {

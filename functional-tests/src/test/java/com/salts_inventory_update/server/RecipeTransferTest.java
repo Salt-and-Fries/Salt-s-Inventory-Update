@@ -63,6 +63,24 @@ final class RecipeTransferTest {
     }
 
     @Test
+    void multipleBulkStoresCanExceedThePlannerCounterWithoutLosingStock() {
+        Slot bulk = new Slot(new SimpleContainer(1), 0, 0, 0) {
+            private ItemStack stock = dirt(Integer.MAX_VALUE);
+            @Override public ItemStack getItem() { return stock; }
+            @Override public void set(ItemStack stack) { stock = stack; }
+        };
+        Slot small = slot(dirt(1));
+        Slot target = slot(ItemStack.EMPTY);
+        var input = new RecipeTransfer.Requirement(target, List.of(dirt(1)));
+        var plan = RecipeTransfer.simulate(null, List.of(target), List.of(input), List.of(bulk, small), true, 64);
+        assertNotNull(plan);
+        assertTrue(plan.commit());
+        assertEquals(64, target.getItem().getCount());
+        assertEquals(Integer.MAX_VALUE - 64, bulk.getItem().getCount());
+        assertEquals(1, small.getItem().getCount());
+    }
+
+    @Test
     void staleSourceCancelsBeforeAnySlotWrite() {
         Slot source = slot(dirt(5));
         Slot target = slot(ItemStack.EMPTY);

@@ -271,8 +271,9 @@ final class RecipeTransfer {
             if (stack.isEmpty()) continue;
             RecipeVariant key = new RecipeVariant(stack);
             long count = (long) supply.getOrDefault(key, 0) + stack.getCount();
-            if (count > Integer.MAX_VALUE) return null;
-            supply.put(key, (int) count);
+            // Several upgraded stores can exceed one int. Only the planner's availability
+            // estimate saturates. Consumption still operates on the exact per-slot copies.
+            supply.put(key, (int) Math.min(Integer.MAX_VALUE, count));
         }
 
         int totalAlternatives = 0;

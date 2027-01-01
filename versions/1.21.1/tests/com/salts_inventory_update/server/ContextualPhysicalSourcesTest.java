@@ -2,6 +2,9 @@ package com.salts_inventory_update.server;
 
 import com.salts_inventory_update.functionaltest.HeadlessFixtures;
 import com.salts_inventory_update.api.desktop.DesktopMenuBindings;
+import com.salts_inventory_update.protocol.DesktopProtocol;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.world.item.crafting.Ingredient;
 import java.lang.reflect.*;
 import java.util.*;
 import net.minecraft.SharedConstants;
@@ -76,6 +79,36 @@ final class ContextualPhysicalSourcesTest {
         append(new TestMenu(first,0,false),result,excluded);TestMenu other=new TestMenu(second,0,false);append(other,result,excluded);
         assertEquals(List.of(other.slots.getFirst()),new ArrayList<>(result.values()));
     }
+    @Test void broadIngredientsRetainStagedAndAbundantVariantsWithinThePlannerLimit() {
+        int limit = DesktopProtocol.MAX_ALTERNATIVES_PER_REQUIREMENT;
+        var stacks = new ArrayList<ItemStack>();
+        for (int i = 0; i < limit + 3; i++) {
+            var stack = new ItemStack(Items.DIRT, 1);
+            stack.set(DataComponents.CUSTOM_MODEL_DATA, i);
+            stacks.add(stack);
+        }
+        var staged = stacks.get(limit + 1);
+        var abundant = stacks.getLast();
+        stacks.add(abundant.copyWithCount(32));
+        var cell = new Slot(new SimpleContainer(1), 0, 0, 0);
+        cell.set(staged.copy());
+        var choices = DesktopContainerSessions.contextualIngredientVariants(Ingredient.of(Items.DIRT), stacks, cell);
+        assertEquals(limit, choices.size());
+        assertTrue(ItemStack.matches(staged, choices.getFirst()));
+        assertTrue(ItemStack.matches(abundant, choices.get(1)));
+        assertTrue(ItemStack.matches(stacks.getFirst(), choices.get(2)));
+    }
+
+    @Test void singleItemInputAcceptsOneUnitFromAnOversizedStack() {
+        var cell = new Slot(new SimpleContainer(1), 0, 0, 0) {
+            @Override public boolean mayPlace(ItemStack stack) { return stack.getCount() == 1; }
+        };
+        var choices = DesktopContainerSessions.contextualIngredientVariants(
+            Ingredient.of(Items.DIRT), List.of(new ItemStack(Items.DIRT, 128)), cell);
+        assertEquals(1, choices.size());
+        assertEquals(1, choices.getFirst().getCount());
+    }
+
     private static final class EqualOwner {
         @Override public boolean equals(Object other){return other instanceof EqualOwner;}
         @Override public int hashCode(){return 1;}
