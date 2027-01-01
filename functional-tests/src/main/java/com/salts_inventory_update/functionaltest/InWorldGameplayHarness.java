@@ -396,7 +396,7 @@ public final class InWorldGameplayHarness {
             System.setProperty("ae2.desktop.qa.quit", "false");
         } else {
         if (MouseServer.shared) add("world-fixture", SharedProbe::join,
-            () -> Files.exists(SharedProbe.dir.resolve("joined")), () -> {}, 10);
+            () -> Files.exists(SharedProbe.dir.resolve("network-ready")), () -> {}, 10);
         else if (MouseServer.remote) add("world-fixture", () -> MouseServer.run(Action.WORLD),
             InWorldGameplayHarness::taskDone, () -> check("disposable-fixture-ready", origin != null && Boolean.TRUE.equals(task.join())), 10);
         else add("world-fixture", () -> server(() -> {
@@ -3407,6 +3407,8 @@ public final class InWorldGameplayHarness {
             }, () -> Files.exists(dir.resolve(name + (first ? ".b.ready" : ".a.ready"))), () -> {
                 if (step == SharedMouse.Step.CLAIM)
                     check(name + "-saw-stack", currentSession().menu().getSlot(0).getItem().getCount() == 12 && carried() == 0);
+                if (step == SharedMouse.Step.MERGE)
+                    check(name + "-saw-stack", currentSession().menu().getSlot(14).getItem().getCount() == 56 && carried() == 6);
                 long start = System.currentTimeMillis();
                 act(step, round);
                 signal(name + "." + role + ".input", Long.toString(start));
@@ -3414,7 +3416,7 @@ public final class InWorldGameplayHarness {
             add(name + "-settled", () -> {}, MouseHandProbe::idle, () ->
                 signal(name + "." + role + ".done", ""), 3);
             add(name + "-replicated", () -> {}, () -> matches(name), () -> {
-                if (step == SharedMouse.Step.CLAIM || step == SharedMouse.Step.DRAG) capture(name);
+                if (step == SharedMouse.Step.CLAIM || step == SharedMouse.Step.MERGE || step == SharedMouse.Step.DRAG) capture(name);
                 if (step == SharedMouse.Step.OPEN && windowKind("INVENTORY") == null)
                     InventoryDesktopScreen.openOrToggleInventory(mc);
             }, 2);
@@ -3444,6 +3446,9 @@ public final class InWorldGameplayHarness {
                 case OPEN -> { } // The server opens the block menu after both players join.
                 case CLAIM -> clickSlot(0, left());
                 case RETURN -> { if (carried() != 0) clickSlot(4, left()); }
+                case LIFT -> clickSlot(first ? 12 : 13, left());
+                case MERGE -> clickSlot(14, left());
+                case REMAINDER -> { if (carried() != 0) clickSlot(15, left()); }
                 case TAKE -> clickSlot(first ? 1 : 2, left());
                 case DRAG -> {
                     var start = slotPoint(first ? 5 : 7);

@@ -70,6 +70,9 @@ final class SharedMouseServer {
             storage.setItem(1, new ItemStack(Items.EMERALD, 8));
             storage.setItem(2, new ItemStack(Items.GOLD_INGOT, 6));
             storage.setItem(3, new ItemStack(Items.IRON_INGOT, 9));
+            storage.setItem(12, new ItemStack(Items.DIAMOND, 6));
+            storage.setItem(13, new ItemStack(Items.DIAMOND, 6));
+            storage.setItem(14, new ItemStack(Items.DIAMOND, 56));
             open(a);
             open(b);
         } else if (step == Step.REJOIN) open(a);
@@ -95,6 +98,7 @@ final class SharedMouseServer {
             prepared = true;
         }
         if (step == Step.CLAIM) aWon = a.inventoryMenu.getCarried().is(Items.DIAMOND);
+        if (step == Step.MERGE) aWon = a.inventoryMenu.getCarried().isEmpty();
         var actual = new Ledger(SharedMouse.contents(storage.getContainerSize(), storage::getItem), observe(a), observe(b), aWon);
         var expected = new Ledger(step.storage(), step.hand(true, round, aWon), step.hand(false, round, aWon), aWon);
         boolean clean = a.serverLevel().getEntitiesOfClass(ItemEntity.class, new AABB(pos).inflate(10)).isEmpty();

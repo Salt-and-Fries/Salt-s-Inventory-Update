@@ -10,7 +10,7 @@ import net.minecraft.world.item.Items;
 /** Expected contents at each barrier, independent of the order the two server clicks arrive. */
 public final class SharedMouse {
     public enum Step {
-        OPEN, CLAIM, RETURN, TAKE, DRAG, SPLIT, ONE, STOW, LEAVE, REJOIN, CLOSE;
+        OPEN, CLAIM, RETURN, LIFT, MERGE, REMAINDER, TAKE, DRAG, SPLIT, ONE, STOW, LEAVE, REJOIN, CLOSE;
 
         public boolean visible(boolean first) {
             return this != CLOSE && !(first && this == LEAVE);
@@ -20,6 +20,12 @@ public final class SharedMouse {
             var slots = new TreeMap<Integer, String>();
             if (this == OPEN) slots.put(0, "diamond:12");
             if (ordinal() >= RETURN.ordinal()) slots.put(4, "diamond:12");
+            if (ordinal() < LIFT.ordinal()) {
+                slots.put(12, "diamond:6");
+                slots.put(13, "diamond:6");
+            }
+            slots.put(14, ordinal() < MERGE.ordinal() ? "diamond:56" : "diamond:64");
+            if (ordinal() >= REMAINDER.ordinal()) slots.put(15, "diamond:4");
             if (ordinal() < TAKE.ordinal()) {
                 slots.put(1, "emerald:8");
                 slots.put(2, "gold:6");
@@ -46,6 +52,8 @@ public final class SharedMouse {
             if (ordinal() >= STOW.ordinal()) slots.put(9 + round, item + 1);
             String cursor = switch (this) {
                 case CLAIM -> first == aWon ? "diamond:12" : "";
+                case LIFT -> "diamond:6";
+                case MERGE -> first == aWon ? "" : "diamond:4";
                 case TAKE -> item + (first ? 8 : 6);
                 case SPLIT -> item + 2;
                 case ONE -> item + 1;
