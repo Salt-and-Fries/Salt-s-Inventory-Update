@@ -47,6 +47,9 @@ gradle.projectsEvaluated {
     def runId = root.providers.gradleProperty('qaRunId').getOrElse('window-cleanup')
     if (!(runId ==~ /[a-z0-9-]+/)) throw new GradleException('Invalid chest QA run ID')
     def target = root.project(":${mc}:${loader}")
+    def mouseServer = dedicatedServer && root.providers.gradleProperty('qaMouseServer').getOrElse('false').toBoolean()
+    if (mouseServer && (mc != '1.21.1' || !fullGameplay || fullScenario != 'core' || !System.getenv('SIU_MOUSE_DIR')))
+        throw new GradleException('The dedicated mouse observer requires an isolated 1.21.1 Core fixture')
     def remapAsm = loader == 'forge' && fullScenario == 'drawlayers' ?
             target.configurations.detachedConfiguration(target.dependencies.create('org.ow2.asm:asm:9.8')) : null
     def productionForge = stagedClient && loader == 'forge' && fullScenario in root.file('qa/atm/forge-production.txt').readLines('UTF-8')
@@ -84,9 +87,13 @@ gradle.projectsEvaluated {
             throw new GradleException('Stage original fixtures separately from the runtime mods directory')
     }
     def output = root.file(fullGameplay ? "build/gameplay-qa/packaged-native/${key}" : browserSearch ? "build/ancient-remnants-issue16/gameplay/${key}" : mouseTweaks ? "build/mouse-tweaks/gameplay/${key}" : keybinds ? "build/keybinds-followup/gameplay/${key}" : windowControls ? "build/window-controls/gameplay/${key}" : tomsPickup ? "build/toms-pickup-issue17/gameplay/${key}" : "build/core-window-cleanup/gameplay/${key}").canonicalFile
-    def generated = target.layout.buildDirectory.dir('chest-close-qa-generated').get().asFile
-    def qa = target.sourceSets.create('chestCloseQa')
-    qa.java.srcDir(root.file('functional-tests/src/main/java'))
+    def generated = target.layout.buildDirectory.dir(mouseServer ? 'mouse-server-qa-generated' : 'chest-close-qa-generated').get().asFile
+    def qa = target.sourceSets.create(mouseServer ? 'mouseServerQa' : 'chestCloseQa')
+    if (mouseServer) {
+        qa.java.srcDir(root.file('functional-tests/dedicated-mouse/server'))
+        qa.java.srcDir(root.file('functional-tests/src/main/java'))
+        qa.java.include('**/MouseFixture.java', '**/DedicatedMouseServer.java', '**/ChestCloseQaMod.java')
+    } else qa.java.srcDir(root.file('functional-tests/src/main/java'))
     qa.java.srcDir(new File(generated, 'java'))
     qa.resources.srcDir(new File(generated, 'resources'))
     if (fullScenario in ['dragonworks', 'dragonpack'] && mc == '1.21.1')
@@ -142,6 +149,7 @@ gradle.projectsEvaluated {
     }
     def metadata = target.tasks.register('chestCloseQaMetadata') {
         inputs.property('minecraft', mc)
+        inputs.property('mouseServer', mouseServer)
         inputs.property('mouseTweaks', mouseTweaks)
         inputs.property('nativeView', nativeViewQa)
         inputs.property('shiftFixture', shiftFixture)
@@ -159,7 +167,8 @@ gradle.projectsEvaluated {
             if (shiftFixture) new File(resources, 'mouse-tweaks-qa.mixins.json').text = root.ext.qaShiftConfig(mc)
             if (loader == 'fabric') {
                 new File(resources, 'fabric.mod.json').text = JsonOutput.toJson([
-                    schemaVersion: 1, id: 'salts_gameplay_qa', version: '1.0.0', environment: 'client',
+                    schemaVersion: 1, id: 'salts_gameplay_qa', version: '1.0.0', environment: mouseServer ? 'server' : 'client',
+                    entrypoints: mouseServer ? [server: ['org.siu.fixture.DedicatedMouseServer::install']] : [:],
                     depends: [salts_inventory_update: target.version.toString(), minecraft: mc], mixins: shiftFixture ? ['mouse-tweaks-qa.mixins.json'] : []])
             } else {
                 def definition = new File(resources, loader == 'forge' ? 'META-INF/mods.toml' : 'META-INF/neoforge.mods.toml')
@@ -178,7 +187,7 @@ displayName="Salt Chest Closing QA"
                 source.parentFile.mkdirs()
                 source.text = """package com.salts_inventory_update.functionaltest;
 @${loader == 'forge' ? 'net.minecraftforge.fml.common.Mod' : 'net.neoforged.fml.common.Mod'}("salts_gameplay_qa")
-public final class ChestCloseQaMod { public ChestCloseQaMod() {} }
+public final class ChestCloseQaMod { public ChestCloseQaMod() { ${mouseServer ? 'org.siu.fixture.DedicatedMouseServer.install();' : ''} } }
 """
             }
         }
@@ -196,7 +205,7 @@ public final class ChestCloseQaMod { public ChestCloseQaMod() {} }
         if (shiftFixture) configs += 'mouse-tweaks-qa.mixins.json'
         if (spatialQa) configs += 'salts_spatial_qa.mixins.json'
         if (configs) manifest.attributes('MixinConfigs': configs.join(','))
-        archiveFileName.set("chest-close-qa-${mc}-${loader}.jar")
+        archiveFileName.set(mouseServer ? "mouse-server-qa-${mc}-${loader}.jar" : "chest-close-qa-${mc}-${loader}.jar")
         destinationDirectory.set(target.layout.buildDirectory.dir('chest-close-qa-artifact'))
     }
     if (productionForge) qaJar = target.ext.srgObserver(qaJar, 'forge-observer-srg.jar')
@@ -260,13 +269,16 @@ public final class ChestCloseQaMod { public ChestCloseQaMod() {} }
             if (!productionFabric && !productionFml) {
                 def runtime = run.hasProperty('classpathProvider') ? run.classpathProvider : run.classpath
                 classpath = runtime.filter(retainedRuntimeFile)
-                if (loader == 'fabric' && !dedicatedServer) classpath += qa.output
+                if (loader == 'fabric' && (!dedicatedServer || mouseServer)) classpath += qa.output
                 args = run.args + run.argumentProviders.collectMany { it.asArguments().toList() }
                 if (dedicatedServer) {
                     if (!args.contains('nogui')) args += ['nogui']
                     new File(workingDir,'eula.txt').text='eula=true\n'
                     def flatSettings=JsonOutput.toJson([layers:[[height:1,block:'minecraft:bedrock'],[height:2,block:'minecraft:dirt'],[height:1,block:'minecraft:grass_block']],biome:'minecraft:plains'])
                     new File(workingDir,'server.properties').text='server-ip=127.0.0.1\nserver-port=0\nonline-mode=false\nview-distance=2\nsimulation-distance=3\nlevel-type=minecraft:flat\ngenerator-settings='+flatSettings+'\ngenerate-structures=false\nenable-rcon=true\nrcon.port=25589\nrcon.password=release-local-qa-only\nbroadcast-rcon-to-ops=false\n'
+                    if (mouseServer) {
+                        new File(workingDir,'server.properties').text = 'server-ip=127.0.0.1\nserver-port=25587\nonline-mode=false\nenforce-secure-profile=false\nspawn-protection=0\ndifficulty=peaceful\nview-distance=3\nsimulation-distance=3\nlevel-type=minecraft:flat\ngenerator-settings=' + flatSettings + '\ngenerate-structures=false\n'
+                    }
                 }
                 jvmArgs = (run.jvmArgs + run.jvmArgumentProviders.collectMany { it.asArguments().toList() })
                     .findAll { !it.startsWith('-Dfabric.classPathGroups=') && !it.startsWith('-Dfml.modFolders=') }
@@ -282,7 +294,7 @@ public final class ChestCloseQaMod { public ChestCloseQaMod() {} }
                 // Reproduce a JEI-first startup without changing any mod entrypoint.
                 if (loader == 'fabric' && fullScenario == 'flycolor' && mc == '1.21.11')
                     systemProperty('fabric.debug.loadLate', 'create,create_dragons_plus')
-                if (loader == 'fabric' && !dedicatedServer) systemProperty('fabric.classPathGroups', qa.output.files.collect { it.absolutePath }.join(File.pathSeparator))
+                if (loader == 'fabric' && (!dedicatedServer || mouseServer)) systemProperty('fabric.classPathGroups', qa.output.files.collect { it.absolutePath }.join(File.pathSeparator))
             }
             systemProperty('max.bg.threads', '2')
             if (fullGameplay && fullScenario == 'sushiunpaid')
@@ -413,7 +425,7 @@ public final class ChestCloseQaMod { public ChestCloseQaMod() {} }
                 }
                 println(conversion.standardOutput.asText.get()); conversion.result.get().assertNormalExitValue()
             } else inputs.findAll { !it.loomRuntime }.each { entry -> root.copy { from(entry.file); into(mods); rename { entry.filename } } }
-            if (loader != 'fabric' && !dedicatedServer) {
+            if (loader != 'fabric' && (!dedicatedServer || mouseServer)) {
                 if (fullGameplay && fullScenario == 'ae2-atlas') {
                     def grouped=new File(workingDir,'qa-launch-mods'); grouped.mkdirs()
                     def observedArchive=qaJar.get().archiveFile.get().asFile

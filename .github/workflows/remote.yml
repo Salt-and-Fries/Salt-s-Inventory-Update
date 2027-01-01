@@ -125,6 +125,8 @@ jobs:
             python -B tools/verify-controlify-boundaries.py --jar dist/controlify/*.jar \
               --classpath "$manifest" --native-classpath dist/controlify/*.jar "$manifest"
             bash .github/ci/with-display.sh python -B qa/patch_smoke.py "$loader"
+          elif [[ "$PROFILE" =~ ^dedicated-mouse-1\.21\.1-(neoforge|fabric)-(0|100)$ ]]; then
+            bash .github/ci/with-display.sh python -B functional-tests/dedicated-mouse/run.py "${BASH_REMATCH[1]}" "${BASH_REMATCH[2]}"
           elif [[ "$PROFILE" == inspect-passive ]]; then
             python -B -m qa.atm.inspect_ui --passive
           elif [[ "$PROFILE" == inspect-routes-* ]]; then

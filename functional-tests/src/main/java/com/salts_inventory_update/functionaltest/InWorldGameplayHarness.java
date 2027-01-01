@@ -1,6 +1,8 @@
 package com.salts_inventory_update.functionaltest;
 
 import com.google.gson.GsonBuilder;
+import org.siu.fixture.MouseFixture;
+import org.siu.fixture.MouseFixture.Action;
 import com.mojang.blaze3d.platform.InputConstants;
 import com.salts_inventory_update.SaltsInventoryUpdate;
 import com.salts_inventory_update.VersionInfo;
@@ -371,7 +373,14 @@ public final class InWorldGameplayHarness {
         boolean observers = SCENARIO.equals("dynamics") && VersionInfo.MINECRAFT_VERSION.equals("26.2");
         if (observers) ObserverRestart.firstWorld();
         if (org.siu.fixture.FrontMenu.enabled(SCENARIO, VersionInfo.MINECRAFT_VERSION)) FrontMenuProbe.schedule();
-        add("world-create-and-connect", InWorldGameplayHarness::createWorld,
+        if (MouseServer.remote) add("world-create-and-connect", InWorldGameplayHarness::createWorld,
+            () -> mc.player != null && mc.level != null && mc.player.onGround(),
+            () -> {
+                worldConnected = true;
+                check("dedicated-server-connected", mc.getSingleplayerServer() == null
+                    && mc.getConnection() != null && !mc.getConnection().getConnection().isMemoryConnection());
+            }, 40);
+        else add("world-create-and-connect", InWorldGameplayHarness::createWorld,
             () -> mc.player != null && mc.level != null && mc.getSingleplayerServer() != null,
             () -> {worldConnected=true;check("integrated-server-connected", mc.player != null);}, 40);
         add("desktop-handshake", () -> setNativeScreen(null), DesktopContainerClient::canUseServerSessions,
@@ -385,7 +394,9 @@ public final class InWorldGameplayHarness {
             System.setProperty("ae2.desktop.qa.visualFixes", "false");
             System.setProperty("ae2.desktop.qa.quit", "false");
         } else {
-        add("world-fixture", () -> server(() -> {
+        if (MouseServer.remote) add("world-fixture", () -> MouseServer.run(Action.WORLD),
+            InWorldGameplayHarness::taskDone, () -> check("disposable-fixture-ready", origin != null && Boolean.TRUE.equals(task.join())), 10);
+        else add("world-fixture", () -> server(() -> {
             var p = player();
             var level = serverLevel(p);
             if (SCENARIO.equals("reactors")) ReactorFixture.elevate(p, level);
@@ -3277,6 +3288,77 @@ public final class InWorldGameplayHarness {
     }
 
 
+    private static final class MouseServer {
+        private static final String directory = System.getenv("SIU_MOUSE_DIR");
+        private static final boolean remote = MOUSE_ACTIONS && directory != null;
+        private static int sequence;
+        private static final MouseFixture local = new MouseFixture() {
+            @Override protected int selected(net.minecraft.world.entity.player.Inventory inv) { return hudSelected(inv); }
+            @Override protected net.minecraft.world.entity.Mob cow(net.minecraft.server.level.ServerPlayer p) {
+                return (net.minecraft.world.entity.Mob) call(net.minecraft.world.entity.EntityType.COW, "create", serverLevel(p));
+            }
+            @Override protected int collectDrops(net.minecraft.server.level.ServerPlayer p, net.minecraft.world.item.Item item) {
+                return InWorldGameplayHarness.collectDrops(item);
+            }
+            @Override protected void flush(net.minecraft.server.level.ServerPlayer p) { mtSync(); }
+        };
+
+        static void run(Action action) { run(action, 0, 0); }
+
+        static void run(Action action, int expected, int remaining) {
+            var request = new MouseFixture.Request(action, hudSelected(mc.player.getInventory()), expected, remaining);
+            CompletableFuture<MouseFixture.Reply> reply;
+            if (remote) {
+                int id = sequence++;
+                reply = CompletableFuture.supplyAsync(() -> exchange(id, request));
+            } else {
+                reply = server(() -> local.execute(player(), request));
+            }
+            task = reply.thenApply(result -> {
+                switch (action) {
+                    case WORLD -> origin = BlockPos.of(result.target());
+                    case HAND_SEED -> MouseHandProbe.target = BlockPos.of(result.target());
+                    case BOUNDARY -> HandBoundaryProbe.target = BlockPos.of(result.target());
+                    case COW -> MouseHandProbe.cow = result.cow();
+                    default -> { }
+                }
+                return result.ok();
+            });
+        }
+
+        // Only deterministic fixture setup and server observations use this mailbox.
+        // All gameplay traffic flows over the client's ordinary Minecraft connection.
+        private static MouseFixture.Reply exchange(int id, MouseFixture.Request command) {
+            var path = Path.of(directory);
+            var json = new GsonBuilder().create();
+            try {
+                var tmp = Files.writeString(path.resolve(id + ".tmp"), json.toJson(command));
+                Files.move(tmp, path.resolve(id + ".request"), java.nio.file.StandardCopyOption.ATOMIC_MOVE);
+                long deadline = System.nanoTime() + 10_000_000_000L;
+                var reply = path.resolve(id + ".reply");
+                while (!Files.exists(reply)) {
+                    if (System.nanoTime() >= deadline) throw new IllegalStateException("No reply for " + command.action());
+                    Thread.sleep(10);
+                }
+                return json.fromJson(Files.readString(reply), MouseFixture.Reply.class);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                throw new IllegalStateException(e);
+            } catch (java.io.IOException e) {
+                throw new IllegalStateException(e);
+            }
+        }
+
+        static void connect() {
+            String address = "127.0.0.1:25588";
+            var parsed = call(ClassFor("net.minecraft.client.multiplayer.resolver.ServerAddress"), "parseString", address);
+            var data = construct(ClassFor("net.minecraft.client.multiplayer.ServerData"), "Mouse QA", address,
+                enumValue("net.minecraft.client.multiplayer.ServerData$Type", "OTHER"));
+            call(ClassFor("net.minecraft.client.gui.screens.ConnectScreen"), "startConnecting",
+                nativeScreen(), mc, parsed, data, false, null);
+        }
+    }
+
     private static void addMouseActions() {
         add("mouse-actions-configure", () -> {
             closeWindows();
@@ -3301,7 +3383,6 @@ public final class InWorldGameplayHarness {
     }
 
     private static final class CursorDropProbe {
-        private static int selected;
 
         private static void drop(String label, boolean control) {
             int modifiers = control ? 2 : 0;
@@ -3310,29 +3391,13 @@ public final class InWorldGameplayHarness {
         }
 
         private static void verifyDrops(String name, net.minecraft.world.item.Item item, int count, int remaining) {
-            add(name, () -> server(() -> {
-                var cursor = player().inventoryMenu.getCarried();
-                var inv = player().getInventory();
-                return collectDrops(item) == count && cursor.getCount() == remaining
-                    && (remaining == 0 || cursor.is(item)) && inv.getItem(9).isEmpty()
-                    && inv.getItem(10).is(Items.DIAMOND) && inv.getItem(10).getCount() == 7
-                    && inv.getItem(selected).is(Items.DIAMOND_SWORD) && hudSelected(inv) == selected;
-            }), InWorldGameplayHarness::taskDone, () -> check(name + "-conserved", Boolean.TRUE.equals(task.join())), 2);
+            add(name, () -> MouseServer.run(item == Items.OAK_LOG ? Action.LOGS : Action.EMERALDS, count, remaining), InWorldGameplayHarness::taskDone, () -> check(name + "-conserved", Boolean.TRUE.equals(task.join())), 2);
         }
 
         static void schedule() {
             add("cursor-drop-seed", () -> {
                 MouseHandProbe.enabled(true);
-                selected = hudSelected(mc.player.getInventory());
-                server(() -> {
-                    var inv = player().getInventory();
-                    inv.clearContent();
-                    inv.setItem(selected, new ItemStack(Items.DIAMOND_SWORD));
-                    inv.setItem(9, new ItemStack(Items.EMERALD, 6));
-                    inv.setItem(10, new ItemStack(Items.DIAMOND, 7));
-                    player().inventoryMenu.broadcastFullState();
-                    return null;
-                });
+                MouseServer.run(Action.DROP_SEED);
             }, () -> taskDone() && mc.player.getInventory().getItem(9).is(Items.EMERALD), () -> {}, 3);
             add("cursor-drop-open", () -> InventoryDesktopScreen.openOrToggleInventory(mc),
                 () -> windowKind("INVENTORY") != null, () -> {
@@ -3365,7 +3430,7 @@ public final class InWorldGameplayHarness {
                     && mc.player.getMainHandItem().is(Items.DIAMOND_SWORD)), 3);
             verifyDrops("cursor-drop-stack", Items.EMERALD, 4, 0);
             add("cursor-drop-close", InWorldGameplayHarness::closeWindows, () -> sessions().isEmpty(), () -> {}, 3);
-            add("cursor-drop-creative", () -> server(() -> player().setGameMode(net.minecraft.world.level.GameType.CREATIVE)),
+            add("cursor-drop-creative", () -> MouseServer.run(Action.CREATIVE),
                 () -> taskDone() && infiniteItems(), () -> InventoryDesktopScreen.openOrToggleCreative(mc), 4);
             add("cursor-drop-clone", () -> {}, () -> windowKind("CREATIVE") != null, () -> {
                 selectCreativeCategory("minecraft:building_blocks");
@@ -3394,7 +3459,7 @@ public final class InWorldGameplayHarness {
             add("cursor-drop-restore", () -> {
                 closeWindows();
                 MouseHandProbe.enabled(false);
-                server(() -> player().setGameMode(net.minecraft.world.level.GameType.SURVIVAL));
+                MouseServer.run(Action.SURVIVAL);
             }, () -> taskDone() && !infiniteItems(), () -> {}, 4);
         }
     }
@@ -3447,21 +3512,7 @@ public final class InWorldGameplayHarness {
                 pitch = mc.player.getXRot();
                 mc.player.setYRot(-90);
                 mc.player.setXRot(0);
-                server(() -> {
-                    player().setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
-                    var inv = player().getInventory();
-                    inv.clearContent();
-                    inv.setItem(selected, new ItemStack(Items.DIAMOND_SWORD));
-                    inv.setItem(9, new ItemStack(Items.STONE));
-                    inv.setItem(10, new ItemStack(Items.DIAMOND_PICKAXE));
-                    inv.setItem(11, new ItemStack(Items.WHEAT, 2));
-                    inv.setItem(12, new ItemStack(Items.BUCKET));
-                    player().inventoryMenu.broadcastFullState();
-                    target = BlockPos.containing(player().getEyePosition()).east(2);
-                    serverLevel().setBlock(target, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
-                    serverLevel().setBlock(target.east(), net.minecraft.world.level.block.Blocks.BEDROCK.defaultBlockState(), 3);
-                    return hudSelected(inv) == selected;
-                });
+                MouseServer.run(Action.HAND_SEED);
             }, () -> taskDone() && mc.player.getInventory().getItem(9).is(Items.STONE)
                     && mc.level.getBlockState(target.east()).is(net.minecraft.world.level.block.Blocks.BEDROCK),
                 () -> check("mouse-hand-initial-slot", Boolean.TRUE.equals(task.join())), 4);
@@ -3480,8 +3531,7 @@ public final class InWorldGameplayHarness {
                 check("mouse-hand-selection-preserved", hudSelected(mc.player.getInventory()) == selected);
                 capture("mouse-hand-stone");
             }, 4);
-            add("mouse-hand-confirm", () -> server(() -> player().getMainHandItem().is(Items.STONE)
-                && player().getInventory().getItem(selected).is(Items.DIAMOND_SWORD)), InWorldGameplayHarness::taskDone,
+            add("mouse-hand-confirm", () -> MouseServer.run(Action.HOLDING_STONE), InWorldGameplayHarness::taskDone,
                 () -> check("mouse-hand-server-selected", Boolean.TRUE.equals(task.join())), 3);
             add("mouse-hand-place", MouseHandProbe::use, () -> restored()
                 && mc.level.getBlockState(target).is(net.minecraft.world.level.block.Blocks.STONE),
@@ -3493,21 +3543,11 @@ public final class InWorldGameplayHarness {
                     () -> mouse("mouseReleased", x, y, left(), 0, 0), 2);
             add("mouse-hand-stow", () -> slot(10), MouseHandProbe::restored, () ->
                     check("mouse-hand-wear", mc.player.getInventory().getItem(10).getDamageValue() == 1), 4);
-            add("mouse-hand-cow", () -> server(() -> {
-                var level = serverLevel();
-                var animal = (net.minecraft.world.entity.Mob) call(net.minecraft.world.entity.EntityType.COW, "create", level);
-                var eye = player().getEyePosition();
-                animal.setPos(eye.x() + 2, eye.y() - 0.7, eye.z());
-                animal.setNoAi(true);
-                animal.setNoGravity(true);
-                level.addFreshEntity(animal);
-                cow = animal.getId();
-                return level.getBlockState(target).isAir() && player().getInventory().getItem(10).getDamageValue() == 1;
-            }), () -> taskDone() && mc.level.getEntity(cow) != null,
+            add("mouse-hand-cow", () -> MouseServer.run(Action.COW), () -> taskDone() && mc.level.getEntity(cow) != null,
                     () -> check("mouse-hand-mine-server", Boolean.TRUE.equals(task.join())), 5);
             add("mouse-hand-wheat", () -> slot(11), () -> idle() && mc.player.getMainHandItem().is(Items.WHEAT), () -> {}, 3);
             add("mouse-hand-feed", MouseHandProbe::use, () -> carried() == 1, () -> slot(11), 4);
-            add("mouse-hand-feed-confirm", () -> server(() -> call(serverLevel().getEntity(cow), "isInLove")),
+            add("mouse-hand-feed-confirm", () -> MouseServer.run(Action.FED),
                     () -> taskDone() && restored(), () -> check("mouse-hand-fed", Boolean.TRUE.equals(task.join())), 4);
             add("mouse-hand-bucket", () -> slot(12), () -> idle() && mc.player.getMainHandItem().is(Items.BUCKET), () -> {}, 4);
             add("mouse-hand-milk", MouseHandProbe::use, () -> mc.player.inventoryMenu.getCarried().is(Items.MILK_BUCKET)
@@ -3519,16 +3559,7 @@ public final class InWorldGameplayHarness {
                 mc.player.setYRot(yaw);
                 mc.player.setXRot(pitch);
             }, 3);
-            add("mouse-hand-authority", () -> server(() -> {
-                var inv = player().getInventory();
-                boolean ok = hudSelected(inv) == selected && player().getMainHandItem().is(Items.DIAMOND_SWORD)
-                    && inv.getItem(selected).getDamageValue() == 0 && inv.getItem(10).getDamageValue() == 1
-                    && inv.getItem(11).is(Items.WHEAT) && inv.getItem(11).getCount() == 1
-                    && inv.getItem(12).is(Items.MILK_BUCKET) && player().inventoryMenu.getCarried().isEmpty();
-                serverLevel().getEntity(cow).discard();
-                serverLevel().setBlock(target.east(), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
-                return ok;
-            }), InWorldGameplayHarness::taskDone, () -> check("mouse-hand-conserved", Boolean.TRUE.equals(task.join())), 4);
+            add("mouse-hand-authority", () -> MouseServer.run(Action.HAND_FINAL), InWorldGameplayHarness::taskDone, () -> check("mouse-hand-conserved", Boolean.TRUE.equals(task.join())), 4);
         }
     }
 
@@ -3629,37 +3660,11 @@ public final class InWorldGameplayHarness {
             return !DesktopContainerClient.hasPendingSlotMutations();
         }
 
-        private static boolean stack(ItemStack stack, net.minecraft.world.item.Item item, int count) {
-            return stack.is(item) && stack.getCount() == count;
-        }
-
-        private static boolean distributed(net.minecraft.world.entity.player.Inventory inv) {
-            return inv.getItem(18).isEmpty() && stack(inv.getItem(19), Items.DIRT, 4)
-                && stack(inv.getItem(20), Items.DIRT, 4) && stack(inv.getItem(21), Items.DIRT, 4);
-        }
-
-        private static boolean split(net.minecraft.world.entity.player.Inventory inv) {
-            return stack(inv.getItem(22), Items.GRAVEL, 4) && stack(inv.getItem(23), Items.GRAVEL, 1)
-                && stack(inv.getItem(24), Items.GRAVEL, 1) && stack(inv.getItem(25), Items.GRAVEL, 1)
-                && stack(inv.getItem(26), Items.GRAVEL, 2);
-        }
-
         static void schedule() {
             add("fast-pointer-seed", () -> {
                 closeWindows();
-                server(() -> {
-                    var inv = player().getInventory();
-                    inv.clearContent();
-                    inv.setItem(9, new ItemStack(Items.OAK_LOG, 9));
-                    inv.setItem(10, new ItemStack(Items.DIAMOND, 6));
-                    inv.setItem(11, new ItemStack(Items.STONE, 4));
-                    inv.setItem(12, new ItemStack(Items.OAK_LOG, 63));
-                    inv.setItem(18, new ItemStack(Items.DIRT, 12));
-                    inv.setItem(22, new ItemStack(Items.GRAVEL, 9));
-                    player().inventoryMenu.broadcastFullState();
-                    return null;
-                });
-            }, () -> taskDone() && stack(mc.player.getInventory().getItem(22), Items.GRAVEL, 9), () -> {}, 4);
+                MouseServer.run(Action.FAST_SEED);
+            }, () -> taskDone() && MouseFixture.stack(mc.player.getInventory().getItem(22), Items.GRAVEL, 9), () -> {}, 4);
             add("fast-pointer-open", () -> InventoryDesktopScreen.openOrToggleInventory(mc),
                 () -> windowKind("INVENTORY") != null && idle(), () -> check("fast-pointer-empty-start", carried() == 0), 3);
 
@@ -3675,10 +3680,10 @@ public final class InWorldGameplayHarness {
                 click(finish, left());
             }, FastPointerProbe::idle, () -> {
                 var inv = mc.player.getInventory();
-                check("fast-pointer-odd-split", stack(inv.getItem(9), Items.OAK_LOG, 4)
-                    && stack(inv.getItem(13), Items.OAK_LOG, 2));
-                check("fast-pointer-swap-chain", stack(inv.getItem(10), Items.OAK_LOG, 3)
-                    && stack(inv.getItem(11), Items.DIAMOND, 6) && stack(inv.getItem(14), Items.STONE, 4)
+                check("fast-pointer-odd-split", MouseFixture.stack(inv.getItem(9), Items.OAK_LOG, 4)
+                    && MouseFixture.stack(inv.getItem(13), Items.OAK_LOG, 2));
+                check("fast-pointer-swap-chain", MouseFixture.stack(inv.getItem(10), Items.OAK_LOG, 3)
+                    && MouseFixture.stack(inv.getItem(11), Items.DIAMOND, 6) && MouseFixture.stack(inv.getItem(14), Items.STONE, 4)
                     && carried() == 0);
             }, 3);
             add("fast-pointer-collect-place", () -> {
@@ -3688,7 +3693,7 @@ public final class InWorldGameplayHarness {
                 click(to, left());
             }, FastPointerProbe::idle, () -> {
                 var inv = mc.player.getInventory();
-                check("fast-pointer-capped-collect", carried() == 0 && stack(inv.getItem(15), Items.OAK_LOG, 64)
+                check("fast-pointer-capped-collect", carried() == 0 && MouseFixture.stack(inv.getItem(15), Items.OAK_LOG, 64)
                     && inv.getItem(13).isEmpty() && inv.countItem(Items.OAK_LOG) == 72);
             }, 3);
             add("fast-pointer-pick-and-drag", () -> {
@@ -3699,7 +3704,7 @@ public final class InWorldGameplayHarness {
                 drag(end, occupied, left());
                 mouse("mouseReleased", occupied[0], occupied[1], left(), 0, 0);
             }, FastPointerProbe::idle, () -> check("fast-pointer-coalesced-row",
-                distributed(mc.player.getInventory()) && carried() == 0), 3);
+                MouseFixture.distributed(mc.player.getInventory()) && carried() == 0), 3);
             add("fast-pointer-drag-over-reply", () -> {
                 double[] from = at(22), start = at(23), next = at(24);
                 click(from, right());
@@ -3715,15 +3720,8 @@ public final class InWorldGameplayHarness {
                 click(finish, left());
             }, 3);
             add("fast-pointer-drag-release", () -> {}, FastPointerProbe::idle,
-                () -> check("fast-pointer-no-repeat-on-revisit", split(mc.player.getInventory()) && carried() == 0), 3);
-            add("fast-pointer-server", () -> server(() -> {
-                var inv = player().getInventory();
-                return player().inventoryMenu.getCarried().isEmpty() && distributed(inv) && split(inv)
-                    && stack(inv.getItem(11), Items.DIAMOND, 6) && stack(inv.getItem(14), Items.STONE, 4)
-                    && stack(inv.getItem(15), Items.OAK_LOG, 64) && inv.countItem(Items.OAK_LOG) == 72
-                    && inv.countItem(Items.DIAMOND) == 6 && inv.countItem(Items.STONE) == 4
-                    && inv.countItem(Items.DIRT) == 12 && inv.countItem(Items.GRAVEL) == 9;
-            }), InWorldGameplayHarness::taskDone, () -> {
+                () -> check("fast-pointer-no-repeat-on-revisit", MouseFixture.split(mc.player.getInventory()) && carried() == 0), 3);
+            add("fast-pointer-server", () -> MouseServer.run(Action.FAST_FINAL), InWorldGameplayHarness::taskDone, () -> {
                 check("fast-pointer-server-conservation", Boolean.TRUE.equals(task.join()));
                 closeWindows();
             }, 3);
@@ -4118,21 +4116,8 @@ public final class InWorldGameplayHarness {
         }
 
         static void schedule() {
-            var storage = new net.minecraft.world.SimpleContainer(27);
             add("pointer-reset", InWorldGameplayHarness::closeWindows, () -> sessions().isEmpty(), () -> {}, 3);
-            add("pointer-open", () -> server(() -> {
-                var p = player();
-                var inv = p.getInventory();
-                inv.clearContent();
-                inv.setItem(9, new ItemStack(Items.DIAMOND, 12));
-                inv.setItem(10, new ItemStack(Items.EMERALD, 5));
-                p.inventoryMenu.broadcastFullState();
-                p.openMenu(new net.minecraft.world.SimpleMenuProvider((id, inventory, viewer) ->
-                    new net.minecraft.world.inventory.ChestMenu(net.minecraft.world.inventory.MenuType.GENERIC_9x3,
-                        id, inventory, storage, 3), net.minecraft.network.chat.Component.literal("Pointer chest")));
-                mtSync();
-                return null;
-            }), () -> taskDone() && singleNativeWindow() && mc.player.getInventory().getItem(9).getCount() == 12,
+            add("pointer-open", () -> MouseServer.run(Action.CHEST), () -> taskDone() && singleNativeWindow() && mc.player.getInventory().getItem(9).getCount() == 12,
                 () -> { if (windowKind("INVENTORY") == null) InventoryDesktopScreen.openOrToggleInventory(mc); }, 6);
             add("pointer-place-windows", () -> {
                 for (var w : screen().workspaceAccess().windows()) {
@@ -4173,14 +4158,7 @@ public final class InWorldGameplayHarness {
                 check("pointer-grip-moved", number(activeWindow, "width") < width);
                 mouse("mouseReleased", x - 36, y, left(), 0, 0);
             }, WindowPointerProbe::idle, () -> check("pointer-resize-ended", released() && carried() == 0), 3);
-            add("pointer-server", () -> server(() -> {
-                var inv = player().getInventory();
-                return storage.getItem(0).isEmpty() && storage.getItem(1).is(Items.DIAMOND)
-                    && storage.getItem(1).getCount() == 4 && inv.getItem(9).getCount() == 4
-                    && inv.getItem(11).getCount() == 4 && inv.getItem(10).is(Items.EMERALD)
-                    && inv.getItem(10).getCount() == 5 && mtCount(inv, Items.DIAMOND) == 8
-                    && mtCount(storage, Items.DIAMOND) == 4 && player().inventoryMenu.getCarried().isEmpty();
-            }), InWorldGameplayHarness::taskDone, () -> check("pointer-conserved-items", Boolean.TRUE.equals(task.join())), 2);
+            add("pointer-server", () -> MouseServer.run(Action.CHEST_FINAL), InWorldGameplayHarness::taskDone, () -> check("pointer-conserved-items", Boolean.TRUE.equals(task.join())), 2);
             add("pointer-close", InWorldGameplayHarness::closeWindows, () -> sessions().isEmpty(), () -> {}, 4);
         }
     }
@@ -4403,11 +4381,8 @@ public final class InWorldGameplayHarness {
     /** Cross the desktop edge in both directions without giving the other surface a new press. */
     private static final class HandBoundaryProbe {
         private static BlockPos target;
-        private static net.minecraft.world.level.block.state.BlockState previousTarget, previousFront;
-        private static final ItemStack[] previousItems = new ItemStack[5];
         private static DesktopWindowState previousWindow;
-        private static boolean enabled, creative;
-        private static int selected;
+        private static boolean enabled;
         private static float yaw, pitch;
         private static double x, y;
         private static double[] cell;
@@ -4444,26 +4419,7 @@ public final class InWorldGameplayHarness {
                 pitch = mc.player.getXRot();
                 mc.player.setYRot(-90);
                 mc.player.setXRot(0);
-                server(() -> {
-                    creative = player().isCreative();
-                    player().setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
-                    var inv = player().getInventory();
-                    selected = hudSelected(inv);
-                    previousItems[0] = inv.getItem(selected).copy();
-                    for (int i = 1; i <= 4; i++) previousItems[i] = inv.getItem(8 + i).copy();
-                    inv.setItem(selected, new ItemStack(Items.DIAMOND_SWORD));
-                    inv.setItem(9, new ItemStack(Items.DIAMOND_PICKAXE));
-                    inv.setItem(10, new ItemStack(Items.SHIELD));
-                    inv.setItem(11, new ItemStack(Items.STONE, 6));
-                    inv.setItem(12, ItemStack.EMPTY);
-                    player().inventoryMenu.broadcastFullState();
-                    target = BlockPos.containing(player().getEyePosition()).east(3);
-                    previousTarget = serverLevel().getBlockState(target);
-                    previousFront = serverLevel().getBlockState(target.west());
-                    serverLevel().setBlock(target.west(), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
-                    serverLevel().setBlock(target, net.minecraft.world.level.block.Blocks.OBSIDIAN.defaultBlockState(), 3);
-                    return null;
-                });
+                MouseServer.run(Action.BOUNDARY);
             }, () -> taskDone() && !mc.player.isCreative() && mc.player.getInventory().getItem(9).is(Items.DIAMOND_PICKAXE)
                     && mc.level.getBlockState(target).is(net.minecraft.world.level.block.Blocks.OBSIDIAN), () -> {}, 4);
             add("boundary-open", () -> InventoryDesktopScreen.openOrToggleInventory(mc),
@@ -4504,7 +4460,7 @@ public final class InWorldGameplayHarness {
             take(10, Items.SHIELD);
             add("boundary-shield", () -> pointer("mouseClicked", false, right()), () -> true, () -> {
                 check("boundary-shield-raised", mc.player.isUsingItem());
-                server(() -> player().isUsingItem() && player().getMainHandItem().is(Items.SHIELD));
+                MouseServer.run(Action.SHIELD_UP);
             }, 4);
             add("boundary-shield-cross", () -> {}, InWorldGameplayHarness::taskDone, () -> {
                 check("boundary-server-shield-raised", Boolean.TRUE.equals(task.join()));
@@ -4513,7 +4469,7 @@ public final class InWorldGameplayHarness {
             }, 1);
             add("boundary-shield-return", () -> pointer("mouseDragged", false, right()), () -> true, () -> {
                 check("boundary-shield-stays-lowered", !mc.player.isUsingItem());
-                server(() -> !player().isUsingItem());
+                MouseServer.run(Action.SHIELD_DOWN);
             }, 7);
             add("boundary-shield-release", () -> {}, InWorldGameplayHarness::taskDone, () -> {
                 check("boundary-server-shield-lowered-before-release", Boolean.TRUE.equals(task.join()));
@@ -4528,24 +4484,7 @@ public final class InWorldGameplayHarness {
                 MouseHandProbe.enabled(enabled);
                 mc.player.setYRot(yaw);
                 mc.player.setXRot(pitch);
-                server(() -> {
-                    var inv = player().getInventory();
-                    boolean ok = !player().isUsingItem() && player().inventoryMenu.getCarried().isEmpty()
-                            && hudSelected(inv) == selected && inv.getItem(selected).is(Items.DIAMOND_SWORD)
-                            && inv.getItem(9).is(Items.DIAMOND_PICKAXE) && inv.getItem(9).getDamageValue() == 0
-                            && inv.getItem(10).is(Items.SHIELD)
-                            && inv.getItem(11).is(Items.STONE) && inv.getItem(11).getCount() == 5
-                            && inv.getItem(12).is(Items.STONE) && inv.getItem(12).getCount() == 1
-                            && serverLevel().getBlockState(target).is(net.minecraft.world.level.block.Blocks.OBSIDIAN)
-                            && serverLevel().getBlockState(target.west()).isAir();
-                    serverLevel().setBlock(target, previousTarget, 3);
-                    serverLevel().setBlock(target.west(), previousFront, 3);
-                    inv.setItem(selected, previousItems[0]);
-                    for (int i = 1; i <= 4; i++) inv.setItem(8 + i, previousItems[i]);
-                    if (creative) player().setGameMode(net.minecraft.world.level.GameType.CREATIVE);
-                    player().inventoryMenu.broadcastFullState();
-                    return ok;
-                });
+                MouseServer.run(Action.BOUNDARY_FINAL);
             }, InWorldGameplayHarness::taskDone, () -> check("boundary-server-conservation", Boolean.TRUE.equals(task.join())), 4);
         }
     }
@@ -46545,6 +46484,10 @@ public final class InWorldGameplayHarness {
             config.hasSeenInstructionsWindow=true;
         });
         if (SCENARIO.equals("worldflow")) org.siu.fixture.WorldFlow.confirm(mc);
+        if (MouseServer.remote) {
+            MouseServer.connect();
+            return;
+        }
         String name="siu-qa-"+System.currentTimeMillis();
         var config = org.siu.fixture.HostedWorld.configuration(SCENARIO, VersionInfo.MINECRAFT_VERSION,
                 id -> (net.minecraft.world.level.block.Block) registryValue("BLOCK", id));
@@ -46723,7 +46666,7 @@ public final class InWorldGameplayHarness {
         if ("true".equalsIgnoreCase(System.getenv("SIU_QA_CHEST_CLOSE_ONLY"))) report.put("scope", "chest-close-issue-15");
         if (TOMS_PICKUP_ONLY) report.put("scope", "toms-pickup-issue-17");
         if (WINDOW_CONTROLS_ONLY) report.put("scope", "recipe-book-and-movement-controls");
-        if (MOUSE_ACTIONS) report.put("scope", "desktop-mouse-actions");
+        if (MOUSE_ACTIONS) report.put("scope", MouseServer.remote ? "dedicated-mouse-actions" : "desktop-mouse-actions");
         if ("true".equalsIgnoreCase(System.getenv("SIU_QA_NATIVE_VIEW"))) report.put("scope", "native-view-and-top-tab");
         if ("true".equalsIgnoreCase(System.getenv("SIU_QA_NATIVE_VIEW_PLAYER_ONLY"))) report.put("scope", "native-player-inventory-periodic-sync");
         if (INVENTORY_SORT_ONLY) report.put("scope", "in-place-inventory-sorting");
