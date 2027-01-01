@@ -89,7 +89,7 @@ def save(name, data):
 
 async def launch(loader, role, tweaks=False):
     server = role == "server"
-    options = (["--project-cache-dir", str(BRIDGE / "server-cache"), "-PqaDedicatedServer=true",
+    options = (["--project-cache-dir", str(BRIDGE / "server-cache"), "-PqaDedicatedServer=true", "-PqaTrace=true",
                 "-PqaMouseServer=true", "-PqaUseBuiltCore=true"] if server else ["-PqaWindowControlsOnly=true"])
     if tweaks:
         options.append("-PqaMouseTweaksOnly=true")
@@ -188,7 +188,7 @@ async def run(loader, delay, tweaks):
             if not (BRIDGE / f"{role}.log").exists():
                 continue
             lines = [s[:450] for s in log_text(role).splitlines()
-                     if re.search(r"SIU_MOUSE_SERVER|DEDICATED_RELEASE_SERVER_STOPPED|SIU_GAMEPLAY_|Done \(|error:|failed|exception|caused by:|error\]|symbol:|what went wrong|^> ", s, re.I)
+                     if re.search(r"SIU_MOUSE_SERVER|DEDICATED_RELEASE_SERVER_STOPPED|SIU_GAMEPLAY_|Done \(|error:|failed|exception|caused by:|error\]|symbol:|what went wrong|^> |server (?:click|sync carried|mouse-hand)|reason=state-id", s, re.I)
                      and not re.search(r"token|secret|password|authorization|sessionid|--username|--uuid", s, re.I)]
             (REPORT / f"{role}-events.txt").write_text("\n".join(lines) + "\n")
             print("\n".join(lines[-28:]))
