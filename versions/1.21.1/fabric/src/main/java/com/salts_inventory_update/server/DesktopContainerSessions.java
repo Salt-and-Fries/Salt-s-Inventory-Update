@@ -3693,7 +3693,7 @@ public final class DesktopContainerSessions {
     static boolean contextualCookingOutputFits(ItemStack result, Slot output) {
         ItemStack existing = output.getItem();
         return (existing.isEmpty() || ItemStack.isSameItemSameComponents(existing, result))
-            && existing.getCount() + result.getCount() <= Math.min(result.getMaxStackSize(), output.getMaxStackSize(result));
+            && (long) existing.getCount() + result.getCount() <= Math.min(result.getMaxStackSize(), output.getMaxStackSize(result));
     }
 
     static boolean craftOutputFits(ServerPlayer player, AbstractContainerMenu menu, ItemStack output, List<Slot> targets) {

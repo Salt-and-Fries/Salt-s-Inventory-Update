@@ -108,6 +108,7 @@ import net.minecraft.world.item.BannerItem;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.DyeColor;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.MapItem;
@@ -1575,8 +1576,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
         if(!crafting && furnace==null)return none;
         var contents=new net.minecraft.world.entity.player.StackedContents();
         List<Slot> availableSlots=contextualAvailableSlots();
-        List<ItemStack> available=availableSlots.stream().map(Slot::getItem).toList();
-        for(ItemStack stack:available)contents.accountSimpleStack(stack);
+        var available = contextualCounts(availableSlots, contents);
         var categories=contextualCategories(nativeMenu);
         int nativeWidth=crafting?recipeMenu.getGridWidth():1,nativeHeight=crafting?recipeMenu.getGridHeight():1;
         var recipes=new ArrayList<com.salts_inventory_update.api.client.desktop.DesktopContextualMenu.Recipe>();
@@ -1600,11 +1600,12 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
                 List<com.salts_inventory_update.api.client.desktop.DesktopContextualMenu.Ingredient> grid=new ArrayList<>(),requirements=new ArrayList<>();
                 for(var ingredient:ingredients) {
                     List<ItemStack> alternatives=java.util.Arrays.stream(ingredient.getItems()).map(ItemStack::copy).toList();
-                    grid.add(contextualIngredient(alternatives,1,available));
+                    var counted = contextualIngredient(alternatives, available);
+                    grid.add(counted);
                     if(ingredient.isEmpty())continue;
                     int existing=-1;
                     for(int i=0;i<requirements.size();i++)if(contextualSameAlternatives(requirements.get(i).alternatives(),alternatives)){existing=i;break;}
-                    if(existing<0)requirements.add(contextualIngredient(alternatives,1,available));
+                    if(existing<0)requirements.add(counted);
                     else {var previous=requirements.get(existing);requirements.set(existing,new com.salts_inventory_update.api.client.desktop.DesktopContextualMenu.Ingredient(alternatives,previous.required()+1,previous.available()));}
                 }
                 boolean craftable=contents.canCraft(recipe,null);
@@ -1620,7 +1621,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
                     var allocation=com.salts_inventory_update.internal.desktop.ContextualCookingAvailability.allocate(sources,
                         stack->ingredient!=null && contextualUsable(stack) && ingredient.test(stack) && inputSlot.mayPlace(stack)
                             && (hoverActive || currentInput.isEmpty() || ItemStack.isSameItemSameComponents(currentInput,stack))
-                            && (hoverActive?1:currentInput.getCount()+1)<=Math.min(stack.getMaxStackSize(),inputSlot.getMaxStackSize(stack)),
+                            && (hoverActive ? 1L : currentInput.getCount() + 1L) <= Math.min(stack.getMaxStackSize(),inputSlot.getMaxStackSize(stack)),
                         stack->contextualFuel(stack) && fuelSlot.mayPlace(stack),!furnace.isLit() && currentFuel.isEmpty());
                     int fuelCount=(int)Math.min(Integer.MAX_VALUE,(long)allocation.fuelAvailable()+(contextualFuel(currentFuel)?currentFuel.getCount():0));
                     if(!furnace.isLit())requirements.add(new com.salts_inventory_update.api.client.desktop.DesktopContextualMenu.Ingredient(fuels,1,fuelCount));
@@ -1690,7 +1691,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
         return (hoverActive || input.isEmpty() || alternatives.stream().anyMatch(option -> ItemStack.isSameItemSameComponents(input, option)))
             && (hoverActive || input.getCount() < furnace.getSlot(0).getMaxStackSize(input.isEmpty() && !alternatives.isEmpty() ? alternatives.getFirst() : input))
             && (currentOutput.isEmpty() || ItemStack.isSameItemSameComponents(currentOutput, output))
-            && currentOutput.getCount() + output.getCount() <= Math.min(output.getMaxStackSize(), furnace.getSlot(2).getMaxStackSize(output));
+            && (long) currentOutput.getCount() + output.getCount() <= Math.min(output.getMaxStackSize(), furnace.getSlot(2).getMaxStackSize(output));
     }
 
     private com.salts_inventory_update.api.client.desktop.DesktopContextualBookHint contextualHint(InventoryWindow window) {
@@ -1727,12 +1728,24 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
             destination.session.containerSlots(), Slot::isActive);
     }
 
-    private static com.salts_inventory_update.api.client.desktop.DesktopContextualMenu.Ingredient contextualIngredient(
-        List<ItemStack> alternatives, int required, List<ItemStack> available) {
-        int count = 0;
-        for (ItemStack stack : available) if (!stack.isEmpty() && contextualUsable(stack)
-            && alternatives.stream().anyMatch(option -> option.is(stack.getItem()))) count += stack.getCount();
-        return new com.salts_inventory_update.api.client.desktop.DesktopContextualMenu.Ingredient(alternatives, required, count);
+    /** Count physical stock once per recipe snapshot. Several upgraded slots may exceed a signed int. */
+    static Map<Item, Long> contextualCounts(List<Slot> slots, net.minecraft.world.entity.player.StackedContents contents) {
+        Map<Item, Long> counts = new java.util.IdentityHashMap<>();
+        for (Slot slot : slots) {
+            ItemStack stack = slot.getItem();
+            contents.accountSimpleStack(stack);
+            if (!stack.isEmpty() && contextualUsable(stack)) counts.merge(stack.getItem(), (long) stack.getCount(), Long::sum);
+        }
+        return counts;
+    }
+
+    static com.salts_inventory_update.api.client.desktop.DesktopContextualMenu.Ingredient contextualIngredient(
+        List<ItemStack> alternatives, Map<Item, Long> available) {
+        // An ingredient can list different component variants of the same underlying item.
+        long count = alternatives.stream().map(ItemStack::getItem).distinct()
+            .mapToLong(item -> available.getOrDefault(item, 0L)).sum();
+        return new com.salts_inventory_update.api.client.desktop.DesktopContextualMenu.Ingredient(
+            alternatives, 1, (int) Math.min(Integer.MAX_VALUE, count));
     }
 
     public static InventoryDesktopScreen getOrCreate(Minecraft minecraft) {

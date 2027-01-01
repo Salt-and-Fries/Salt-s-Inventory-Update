@@ -41,6 +41,16 @@ final class ContextualPhysicalSourcesTest {
     private static Object key(Object owner, int index) {
         return new com.salts_inventory_update.internal.desktop.PhysicalSlotKey(owner, index);
     }
+    @Test void overflowingFurnaceOutputCannotAdmitAnotherBatch() {
+        var stored = new ItemStack(Items.IRON_INGOT, Integer.MAX_VALUE);
+        var output = new Slot(new SimpleContainer(1), 0, 0, 0) {
+            @Override public ItemStack getItem() { return stored; }
+        };
+        var result = new ItemStack(Items.IRON_INGOT, 1);
+        assertFalse(DesktopContainerSessions.contextualCookingOutputFits(result, output));
+        stored.setCount(63);
+        assertTrue(DesktopContainerSessions.contextualCookingOutputFits(result, output));
+    }
     @Test void recipeBrowserExcludesEveryAliasOfTheGridAndVirtualSlots() {
         var owner = new EqualOwner();
         var excluded = new com.salts_inventory_update.internal.desktop.PhysicalSlotKey(owner, 0);
