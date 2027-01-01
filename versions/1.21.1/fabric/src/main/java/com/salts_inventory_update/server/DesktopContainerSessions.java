@@ -2130,15 +2130,32 @@ public final class DesktopContainerSessions {
                 snapshots.add(new InventorySortSnapshot(slot, i, DesktopMenuBindings.physicalOwner(menu, slot),
                     DesktopMenuBindings.physicalIndex(menu, slot), slot.getItem().copy()));
         }
-        // Validate after every slot callback, including protected slots. Bound the worst-case read work.
-        if ((long) snapshots.size() * (slots.size() + 2) > MAX_QUICK_MOVE_TRANSACTION_WORK) return false;
+        if (snapshots.isEmpty()) return false;
         Map<Slot, ItemStack> expected = new IdentityHashMap<>();
         for (var snapshot : snapshots) expected.put(snapshot.slot(), snapshot.before());
+        // Only occupied inputs can add groups to the planner. In a sparse store, reserving a
+        // full-menu verification for every empty cell would reject even a two-stack sort.
+        int passLimit = MAX_QUICK_MOVE_TRANSACTION_WORK / snapshots.size() - 2;
+        if (slots.size() > passLimit) {
+            int occupied = 0;
+            for (Slot slot : slots) {
+                ItemStack before = expected.get(slot);
+                if (before == null || !before.isEmpty() && ++occupied > passLimit) return false;
+            }
+        }
         try {
             var proposed = InventorySortPlan.create(slots, order, (slot, stack) -> slotCapacity(menu, slot, stack));
             verifyInventorySort(player, menu, snapshots, expected);
             if (proposed.isEmpty()) return false;
             List<ItemStack> contents = proposed.get();
+            if (slots.size() > passLimit) {
+                // Splitting restricted stacks can change more slots than the number of inputs.
+                // Reserve every complete snapshot check before running the first setter.
+                int changes = 0;
+                for (int i = 0; i < slots.size(); i++) {
+                    if (!ItemStack.matches(expected.get(slots.get(i)), contents.get(i)) && ++changes > passLimit) return false;
+                }
+            }
             for (int i = 0; i < slots.size(); i++) {
                 Slot slot = slots.get(i);
                 ItemStack next = contents.get(i);

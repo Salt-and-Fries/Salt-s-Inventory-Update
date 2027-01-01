@@ -129,6 +129,39 @@ class InventorySortTest {
         return storage;
     }
 
+    @Test void sparseMaximumSizeStorageCanMergeAndSortWithoutPayingForUnchangedCells() throws Throwable {
+        int size = com.salts_inventory_update.protocol.DesktopProtocol.MAX_OPEN_SESSION_ITEMS;
+        var large = menu(size).put(size - 1, Items.DIRT, 30).put(size - 2, Items.DIRT, 20);
+        assertTrue(execute(large, large.slots));
+        assertEquals(50, large.getSlot(0).getItem().getCount());
+        assertEquals(50, large.total());
+        assertTrue(execute(large, large.slots));
+        assertEquals(50, large.total());
+    }
+
+    @Test void excessiveSplitsAreRefusedBeforeAnyStorageWrite() throws Throwable {
+        int size = com.salts_inventory_update.protocol.DesktopProtocol.MAX_OPEN_SESSION_ITEMS;
+        var large = menu(size).put(size - 1, Items.DIRT, 64).put(size - 2, Items.DIRT, 64);
+        int[] writes = {0};
+        // Two occupied inputs are cheap to plan, but 128 one-item writes exceed the verification cap.
+        for (int i = 0; i < 128; i++) {
+            var cell = new Slot(large.storage, i, 0, 0) {
+                @Override public int getMaxStackSize(ItemStack stack) { return 1; }
+                @Override public void setByPlayer(ItemStack stack, ItemStack before) {
+                    writes[0]++;
+                    super.setByPlayer(stack, before);
+                }
+            };
+            cell.index = i;
+            large.slots.set(i, cell);
+        }
+        assertFalse(execute(large, large.slots));
+        assertEquals(0, writes[0]);
+        assertEquals(64, large.getSlot(size - 1).getItem().getCount());
+        assertEquals(64, large.getSlot(size - 2).getItem().getCount());
+        assertEquals(128, large.total());
+    }
+
     @Test void upgradedSortKeepsOversizedStacksAndOrdinarySortKeepsTheItemLimit() throws Throwable {
         var upgraded = storage(true, 91, 69);
         assertTrue(execute(upgraded, upgraded.slots));
