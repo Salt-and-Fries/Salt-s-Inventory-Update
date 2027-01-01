@@ -85,10 +85,12 @@ class SelectionTests(unittest.TestCase):
 
     def test_lifecycle_and_device_profiles_are_isolated(self):
         for scenario, flag in (("desktop-lifecycle", "DESKTOP_LIFECYCLE"), ("desktop-load", "DESKTOP_LOAD")):
-            source = focused.from_source(self.cases[f"26.3:fabric:{scenario}"])
-            self.assertEqual(source["env"], {f"SIU_QA_{flag}": "true"})
-            self.assertNotIn("-CompleteCore", source["args"])
-            self.assertEqual(source["check"], f"{scenario}-verified")
+            for target in ("26.3:fabric", "1.21.1:neoforge"):
+                source = focused.from_source(self.cases[f"{target}:{scenario}"])
+                self.assertEqual(source["env"], {f"SIU_QA_{flag}": "true"})
+                self.assertNotIn("-CompleteCore", source["args"])
+                self.assertEqual(source["check"], f"{scenario}-verified")
+                self.assertTrue(source["source_only"])
             self.assertNotIn(f"26.2:fabric:{scenario}", self.cases)
         self.assertNotIn("26.2:fabric:controller-handoff", self.cases)
         handoff = self.cases["26.3:fabric:controller-handoff"]

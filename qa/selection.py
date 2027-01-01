@@ -26,7 +26,7 @@ def catalog():
             args = [a for a in row["args"] if a != "-CompleteCore"]
             key = f"{mc}:{loader}:core"
             cases[key] = dict(row, key=key, name="core", args=args)
-            if (mc, loader) == ("26.3", "fabric"):
+            if (mc, loader) in {("26.3", "fabric"), ("1.21.1", "neoforge")}:
                 for scenario in ("desktop-lifecycle", "desktop-load"):
                     key = f"{mc}:{loader}:{scenario}"
                     flag = scenario.upper().replace("-", "_")

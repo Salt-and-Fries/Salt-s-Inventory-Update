@@ -5561,8 +5561,9 @@ public final class InWorldGameplayHarness {
         private final long[] frameSamples = new long[CYCLES];
 
         void schedule() {
-            if (!SCENARIO.equals("core") || FULL_CORE || WINDOW_CONTROLS_ONLY || !"26.3".equals(VersionInfo.MINECRAFT_VERSION))
-                throw new IllegalArgumentException("Desktop lifecycle requires the standalone 26.3 Core profile");
+            if (!SCENARIO.equals("core") || FULL_CORE || WINDOW_CONTROLS_ONLY
+                || !Set.of("1.21.1", "26.3").contains(VersionInfo.MINECRAFT_VERSION))
+                throw new IllegalArgumentException("Desktop lifecycle requires the standalone 1.21.1 or 26.3 Core profile");
             add("lifecycle-configure", () -> {
                 connection = mc.getConnection();
                 SaltsInventoryConfig.update(c -> {
@@ -5792,10 +5793,14 @@ public final class InWorldGameplayHarness {
                     .filter(net.minecraft.client.gui.components.Button.class::isInstance)
                     .map(net.minecraft.client.gui.components.Button.class::cast)
                     .filter(b -> b.getMessage().getString().equals(respawn)).findFirst().orElseThrow();
-                var info = construct(ClassFor("net.minecraft.client.input.MouseButtonInfo"), left(), 0);
-                var event = construct(ClassFor("net.minecraft.client.input.MouseButtonEvent"),
-                    button.getX() + 5.0D, button.getY() + 5.0D, info);
-                check("lifecycle-native-respawn-click", (Boolean)call(death, "mouseClicked", event, false));
+                double x = button.getX() + 5.0D, y = button.getY() + 5.0D;
+                if ("1.21.1".equals(VersionInfo.MINECRAFT_VERSION)) {
+                    check("lifecycle-native-respawn-click", (Boolean)call(death, "mouseClicked", x, y, left()));
+                } else {
+                    var info = construct(ClassFor("net.minecraft.client.input.MouseButtonInfo"), left(), 0);
+                    var event = construct(ClassFor("net.minecraft.client.input.MouseButtonEvent"), x, y, info);
+                    check("lifecycle-native-respawn-click", (Boolean)call(death, "mouseClicked", event, false));
+                }
             }, () -> mc.player != null && mc.player != previousPlayer && mc.player.isAlive()
                 && nativeScreen() == null && DesktopContainerClient.canUseServerSessions(), () -> {
                     check("lifecycle-respawn-authenticated", connection == mc.getConnection());
@@ -5862,8 +5867,8 @@ public final class InWorldGameplayHarness {
 
         void schedule() {
             if (!SCENARIO.equals("core") || FULL_CORE || WINDOW_CONTROLS_ONLY || DESKTOP_LIFECYCLE
-                || !"26.3".equals(VersionInfo.MINECRAFT_VERSION))
-                throw new IllegalArgumentException("Desktop load requires the standalone 26.3 Core profile");
+                || !Set.of("1.21.1", "26.3").contains(VersionInfo.MINECRAFT_VERSION))
+                throw new IllegalArgumentException("Desktop load requires the standalone 1.21.1 or 26.3 Core profile");
             add("desktop-load-seed", () -> {
                 SaltsInventoryConfig.update(c -> {
                     c.hasSeenInstructionsWindow = true;
