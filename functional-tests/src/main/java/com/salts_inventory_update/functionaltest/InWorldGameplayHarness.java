@@ -45083,7 +45083,10 @@ public final class InWorldGameplayHarness {
                         && rgb.applyAsInt(w - 1, h - 1) == 0xed50b4);
                     check("edge-buttons-fixed-joins", rgb.applyAsInt(w - 1, 0) == 0
                         && rgb.applyAsInt(0, h - 1) == 0);
-                    check("edge-buttons-frame-on-top", rgb.applyAsInt(1, 1) == 0 && rgb.applyAsInt(w - 2, h - 1) == 0);
+                    // window.png has three transparent pixels at the right end of its last row.
+                    check("edge-buttons-frame-on-top", rgb.applyAsInt(1, 1) == 0
+                        && rgb.applyAsInt(w - 2, h - 1) == 0xed50b4 && rgb.applyAsInt(w - 3, h - 1) == 0xed50b4
+                        && rgb.applyAsInt(w - 4, h - 1) == 0);
                 } catch (java.io.IOException failure) {
                     throw new IllegalStateException("Cannot read edge-button capture", failure);
                 }
