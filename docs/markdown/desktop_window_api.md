@@ -311,6 +311,38 @@ Implement `DesktopWindowPresentation` alongside your `DesktopWindowDefinition`. 
 
 Reuse your content/widgets, adapting position, focus, rendering and input ownership. Do not replace the game's active screen from a hosted render callback or blindly delegate a whole container screen that assumes `player.containerMenu`, one global cursor or native player-inventory placement. Per-version native behavior outside these hooks requires an explicit adapter. The examples and existing Tom's/Sophisticated integrations demonstrate supported patterns; they are evidence for those patterns, not proof that every UI framework can be hosted unchanged.
 
+### Hover-revealed extensions on Minecraft 1.21.1
+
+**Hide extended buttons and tabs when off the window** is an experimental client setting, off by default. A window owns the hover until the pointer reaches a different window. The exposed four GUI pixels count as part of the window. Empty desktop space and recipe shelves do not take ownership. This is independent of transfer focus, keyboard focus and window order.
+
+For a `DesktopBuiltinAttachment` containing one exterior group on one side, return the original local rectangles from `regions`. Core folds that group automatically. Override `canRetract(context)` to return `false` for a fixed group. Replacement pages and mixed layouts need explicit per-part handling.
+
+For a custom presentation, declare each part in **window-local** coordinates. Keep its full rectangle for placement and use the same extension for drawing and hit geometry. The last argument controls whether this particular part may fold. For example, a right tab can fold while a left gauge stays visible.
+
+```java
+var tab = new DesktopWindowExtension(DesktopWindowExtension.Edge.RIGHT,
+    new DesktopWindowBounds(context.windowWidth(), 12, 24, 28), true);
+var gauge = new DesktopWindowExtension(DesktopWindowExtension.Edge.LEFT,
+    new DesktopWindowBounds(-12, 8, 12, 54), false);
+```
+
+In `externalRegions`, keep a folded part's old footprint for window placement only. A fixed or revealed part retains its usual hit role.
+
+```java
+for (var part : List.of(tab, gauge)) {
+    var b = part.bounds();
+    if (part.retracted(context)) {
+        var full = DesktopWindowRegion.visual(b.x(), b.y(), b.width(), b.height());
+        regions.add(DesktopWindowExtension.placementOnly(full));
+        regions.add(part.visibleRegion(context).transientRegion());
+    } else {
+        regions.add(part.visibleRegion(context));
+    }
+}
+```
+
+In `renderBehindFrame`, call `tab.render(context, () -> drawTabAtOriginalCoordinates(context))`. The callback uses the same absolute coordinates in both states. The helper translates and clips the artwork. Apply the same rule to the gauge. Keep an open panel's selection, layout and scroll position intact. When `part.retracted(context)` is true, exclude its live slots, editors, tooltips and controller targets from their separate callbacks. Only the rim should receive hover. A modal or essential control can stay extended by setting its per-part flag to `false`.
+
 ## Geometry and viewport fallback
 
 All surface/content sizes and regions use scaled GUI pixels, not framebuffer pixels. `windowX/Y` are screen-space origins; regions are relative to that origin. `contentX/Y` add the committed left/top insets. Content dimensions subtract both opposite insets and clamp at zero. `DesktopInsets.ZERO` imposes no padding. Mod-owned surfaces may deliberately declare their own insets. Default/minimum/maximum/snap sizes all describe the whole surface.

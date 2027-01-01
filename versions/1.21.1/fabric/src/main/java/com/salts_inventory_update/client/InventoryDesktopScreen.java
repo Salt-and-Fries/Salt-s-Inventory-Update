@@ -1388,7 +1388,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
                     var visual=visibleWindowBounds(window);
                     bounds=new DesktopWindowBounds(visual.x(),visual.y(),visual.width(),visual.height());
                 }
-                if (window.kind == WindowKind.CREATIVE) {
+                if (window.kind == WindowKind.CREATIVE && !window.extensionsRetracted) {
                     for (var placement : creativeTabsForPage(window)) {
                         CreativeTabRect rect = creativeTabRect(window, placement);
                         bounds = WorkspaceSurfaceGeometry.union(bounds,
@@ -9839,8 +9839,15 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
             if (window.extensionsRetracted == tuck) continue;
             if (tuck) this.blurRecipeBookSearch(window);
             window.extensionsRetracted = tuck;
-            if (!window.persistentHidden && !window.companionHidden && window.apiDefinition instanceof DesktopWindowPresentation)
-                this.commitApiSurface(window);
+            if (!window.persistentHidden && !window.companionHidden && window.apiDefinition instanceof DesktopWindowPresentation) {
+                try {
+                    this.commitApiSurface(window);
+                } catch (RuntimeException failure) {
+                    com.salts_inventory_update.api.integration.DesktopDiagnostics.report(
+                        com.salts_inventory_update.api.integration.DesktopDiagnostics.Level.ERROR,
+                        window.debugName(), "externalRegions", "Cannot update window extensions", failure);
+                }
+            }
         }
     }
 
@@ -10125,7 +10132,9 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
         if (!this.retractExtensions) return false;
         if (w.effectRegion != null && w.effectRegion.contains(w.x, w.y, x, y)) return true;
         if (!w.extensionsRetracted) return false;
-        if (w.kind == WindowKind.CREATIVE && (y < w.y || y >= w.y + w.height)) {
+        if (w.kind == WindowKind.CREATIVE && x >= w.x && x < w.x + w.width
+                && (y >= w.y - DesktopWindowExtension.PEEK && y < w.y
+                    || y >= w.y + w.height && y < w.y + w.height + DesktopWindowExtension.PEEK)) {
             for (var tab : this.creativeTabsForPage(w)) {
                 var rect = this.creativeTabRect(w, tab);
                 if (contains(x, y, rect.x(), rect.topRow() ? w.y - DesktopWindowExtension.PEEK : w.y + w.height,
@@ -10337,10 +10346,12 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
             result.add(new DesktopControllerTarget(group, row, column, slot.x(), slot.y(), SLOT_ITEM_SIZE, SLOT_ITEM_SIZE));
         }
         if (window.kind == WindowKind.CREATIVE) {
-            for (var placement : this.creativeTabsForPage(window)) {
-                CreativeTabRect rect = this.creativeTabRect(window, placement);
-                result.add(new DesktopControllerTarget(rect.topRow() ? "creative-top-tabs" : "creative-bottom-tabs",
-                    0, rect.column(), rect.x(), rect.y(), rect.width(), rect.height()));
+            if (!window.extensionsRetracted) {
+                for (var placement : this.creativeTabsForPage(window)) {
+                    CreativeTabRect rect = this.creativeTabRect(window, placement);
+                    result.add(new DesktopControllerTarget(rect.topRow() ? "creative-top-tabs" : "creative-bottom-tabs",
+                        0, rect.column(), rect.x(), rect.y(), rect.width(), rect.height()));
+                }
             }
             int count = this.creativeVisibleItems(window).size();
             int first = clamp(window.creativeScrollRow, 0, this.creativeGridLayout(count).maxScrollRow()) * CREATIVE_GRID_COLUMNS;
@@ -10718,7 +10729,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
     private boolean toggleRecipeBook(InventoryWindow window) {
         // Lazy initialization can restore the player's saved open state. Toggle the
         // state displayed before initialization, so the first click always works.
-        boolean shouldOpen = this.visibleRecipeBook(window) == null;
+        boolean shouldOpen = window.recipeBook == null || !window.recipeBook.isVisible();
         RecipeBookComponent recipeBook = this.recipeBook(window);
         if (recipeBook == null) {
             return false;
@@ -11310,8 +11321,10 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
             var host = this.carriedHintOwner(window);
             return host != null && host.appendCarriedActionHint(this.apiContext(window, graphics, mouseX, mouseY), mouseX, mouseY);
         }
-        for (var attachment : this.builtinAttachments(window)) if (attachment.appendTooltip(
-            this.apiContext(window, graphics, mouseX, mouseY), mouseX, mouseY)) return true;
+        for (var attachment : this.builtinAttachments(window)) {
+            var context = this.apiContext(window, graphics, mouseX, mouseY);
+            if (tuckedAttachment(attachment, context) == null && attachment.appendTooltip(context, mouseX, mouseY)) return true;
+        }
         if (window.apiClosedDelivered || window.apiDisposed) return false;
         if (window.apiDefinition == null) {
             return false;
@@ -11360,14 +11373,15 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
     @SuppressWarnings({"rawtypes", "unchecked"})
     private static @Nullable DesktopWindowExtension tuckedAttachment(DesktopBuiltinAttachment attachment,
             DesktopWindowContext<AbstractContainerMenu, Void> context) {
-        if (!context.extensionsRetracted() || attachment.isolatesContent() || !attachment.canRetract(context)) return null;
-        return attachmentExtension(context, attachment.regions(context));
+        return context.extensionsRetracted() ? attachmentExtension(attachment, context, attachment.regions(context)) : null;
     }
 
     // Only move a coherent exterior group. Mixed layouts, popups and replacement content
     // need their owner's knowledge of which parts can move independently.
-    private static @Nullable DesktopWindowExtension attachmentExtension(DesktopWindowContext<?, ?> context,
-            List<DesktopWindowRegion> regions) {
+    private static @Nullable DesktopWindowExtension attachmentExtension(DesktopBuiltinAttachment attachment,
+            DesktopWindowContext<AbstractContainerMenu, Void> context, List<DesktopWindowRegion> regions) {
+        if (regions.isEmpty() || attachment.isolatesContent() || attachment.replacesContent(context)
+                || !attachment.canRetract(context)) return null;
         int x = Integer.MAX_VALUE, y = Integer.MAX_VALUE, right = Integer.MIN_VALUE, bottom = Integer.MIN_VALUE;
         for (var r : regions) {
             if (!r.constrainsWindow()) return null;
@@ -11392,8 +11406,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
         DesktopWindowContext<AbstractContainerMenu, Void> context = this.apiContext(window, null, Integer.MIN_VALUE, Integer.MIN_VALUE);
         for (var attachment : this.builtinAttachments(window)) {
             var full = attachment.regions(context);
-            var tucked = window.extensionsRetracted && !attachment.isolatesContent() && attachment.canRetract(context)
-                ? attachmentExtension(context, full) : null;
+            var tucked = window.extensionsRetracted ? attachmentExtension(attachment, context, full) : null;
             if (tucked == null) regions.addAll(full);
             else {
                 for (var region : full) regions.add(DesktopWindowExtension.placementOnly(region));
@@ -11556,8 +11569,10 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
     @SuppressWarnings({"rawtypes", "unchecked"})
     private boolean apiMouseClicked(InventoryWindow window, MouseButtonEvent event, boolean doubleClick) {
         window.apiPressCaptureRevision = window.apiInputRevision;
-        for (var attachment : this.builtinAttachments(window)) if (attachment.mouseClicked(
-            this.apiContext(window, null, (int) event.x(), (int) event.y()), event, doubleClick)) return true;
+        for (var attachment : this.builtinAttachments(window)) {
+            var context = this.apiContext(window, null, (int) event.x(), (int) event.y());
+            if (tuckedAttachment(attachment, context) == null && attachment.mouseClicked(context, event, doubleClick)) return true;
+        }
         if (window.apiClosedDelivered || window.apiDisposed) return false;
         if (window.apiDefinition == null) {
             return false;
@@ -11631,7 +11646,11 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
     @SuppressWarnings({"rawtypes", "unchecked"})
     private boolean apiMouseScrolled(InventoryWindow window, double mouseX, double mouseY, double scrollX, double scrollY) {
         if (window.apiClosedDelivered || window.apiDisposed) return false;
-        for (var attachment : this.builtinAttachments(window)) if (attachment.mouseScrolled(this.apiContext(window, null, (int) mouseX, (int) mouseY), mouseX, mouseY, scrollX, scrollY)) return true;
+        for (var attachment : this.builtinAttachments(window)) {
+            var context = this.apiContext(window, null, (int) mouseX, (int) mouseY);
+            if (tuckedAttachment(attachment, context) == null
+                    && attachment.mouseScrolled(context, mouseX, mouseY, scrollX, scrollY)) return true;
+        }
         if (window.apiDefinition == null) {
             return false;
         }
@@ -12176,7 +12195,11 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
             CreativeTabRect rect = this.creativeTabRect(window, placement);
             ResourceLocation sprite = this.creativeTabSprite(rect, selected);
             if (window.extensionsRetracted) {
-                exterior(window, rect.topRow() ? Edge.TOP : Edge.BOTTOM, rect.x(), rect.y(), CREATIVE_TAB_WIDTH, CREATIVE_TAB_HEIGHT)
+                // The unselected 26x32 sprites have two transparent rows at the top
+                // or four at the bottom. Slide the painted edge up to the frame.
+                int padding = selected ? 0 : rect.topRow() ? 2 : 4;
+                exterior(window, rect.topRow() ? Edge.TOP : Edge.BOTTOM, rect.x(),
+                        rect.y() + (rect.topRow() ? padding : 0), CREATIVE_TAB_WIDTH, CREATIVE_TAB_HEIGHT - padding)
                     .render(this.apiContext(window, graphics, Integer.MIN_VALUE, Integer.MIN_VALUE),
                         () -> this.blitSprite(graphics, sprite, rect.x(), rect.y(), CREATIVE_TAB_WIDTH, CREATIVE_TAB_HEIGHT));
                 continue;

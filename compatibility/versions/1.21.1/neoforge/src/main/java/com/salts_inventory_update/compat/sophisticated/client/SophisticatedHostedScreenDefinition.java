@@ -326,6 +326,9 @@ public final class SophisticatedHostedScreenDefinition<T extends AbstractContain
             else if(widget instanceof EditBox text && text.visible && text.active)
                 result.add(new com.salts_inventory_update.api.client.desktop.DesktopWindowBounds(text.getX(),text.getY(),text.getWidth(),text.getHeight()));
         }
+        if (folded(context, context.state())) {
+            result.removeIf(b -> hiddenPoint(context, context.state(), b.x() + b.width() / 2.0, b.y() + b.height() / 2.0));
+        }
         return List.copyOf(result);
     }
 
@@ -606,6 +609,7 @@ public final class SophisticatedHostedScreenDefinition<T extends AbstractContain
 
     @Override
     public boolean appendTooltip(DesktopRenderContext<T, State> context, int mouseX, int mouseY) {
+        if (hiddenPoint(context, context.state(), mouseX, mouseY)) return false;
         updateLayout(context);
         State state = context.state();
         Layout layout = state.layout;
@@ -861,6 +865,7 @@ public final class SophisticatedHostedScreenDefinition<T extends AbstractContain
         double scrollX,
         double scrollY
     ) {
+        if (hiddenPoint(context, context.state(), mouseX, mouseY)) return false;
         updateLayout(context);
         State state = context.state();
         Layout layout = state.layout;
@@ -907,9 +912,19 @@ public final class SophisticatedHostedScreenDefinition<T extends AbstractContain
         if (!focused) unfocusSearch(context.state());
     }
 
+    private static boolean visibleKeyboardFocus(DesktopWindowContext<?, State> context) {
+        if (!context.keyboardFocused()) return false;
+        State state = context.state();
+        if (!folded(context, state)) return true;
+        var focused = state.screen.getFocused();
+        var widgets = state.access.components();
+        return !widgetTreeContains(widgets.sideTabs(), focused)
+            && !widgetTreeContains(widgets.templatePersistence(), focused);
+    }
+
     @Override
     public boolean keyPressed(DesktopInputContext<T, State> context, KeyEvent event) {
-        if (!context.keyboardFocused()) {
+        if (!visibleKeyboardFocus(context)) {
             return false;
         }
         AbstractContainerScreen<?> screen = context.state().screen;
@@ -933,7 +948,7 @@ public final class SophisticatedHostedScreenDefinition<T extends AbstractContain
 
     @Override
     public boolean charTyped(DesktopInputContext<T, State> context, CharacterEvent event) {
-        if (!context.keyboardFocused()) {
+        if (!visibleKeyboardFocus(context)) {
             return false;
         }
         if (!widgetTreeContains(context.state().access.components().search(), context.state().screen.getFocused())
@@ -948,7 +963,7 @@ public final class SophisticatedHostedScreenDefinition<T extends AbstractContain
 
     @Override
     public boolean wantsTextInput(DesktopWindowContext<T, State> context) {
-        if (!context.keyboardFocused()) {
+        if (!visibleKeyboardFocus(context)) {
             return false;
         }
         GuiEventListener focused = context.state().screen.getFocused();

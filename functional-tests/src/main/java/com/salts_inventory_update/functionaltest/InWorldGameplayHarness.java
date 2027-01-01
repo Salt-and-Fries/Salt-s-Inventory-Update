@@ -45006,6 +45006,27 @@ public final class InWorldGameplayHarness {
         call(screen(), "mouseMoved", x, y);
     }
 
+    private static void checkExtensionPolicy(Object owner) {
+        // This API is specific to 1.21.1. Exercise both policies on the same live folded window.
+        String type = "com.salts_inventory_update.api.client.desktop.DesktopWindowExtension";
+        var context = call(screen(), "apiContext", owner, null, 0, 0);
+        int width = number(owner, "width"), height = number(owner, "height");
+        for (String edge : List.of("LEFT", "RIGHT", "TOP", "BOTTOM")) {
+            int x = edge.equals("LEFT") ? -24 : edge.equals("RIGHT") ? width : 4;
+            int y = edge.equals("TOP") ? -24 : edge.equals("BOTTOM") ? height : 4;
+            var side = enumValue(type + "$Edge", edge);
+            var bounds = new DesktopWindowBounds(x, y, 24, 24);
+            var fixed = construct(ClassFor(type), side, bounds, false);
+            var sliding = construct(ClassFor(type), side, bounds, true);
+            check("fixed-extension-" + edge, call(fixed, "visibleRegion", context)
+                .equals(DesktopWindowRegion.visualAndInteractive(x, y, 24, 24)));
+            boolean vertical = edge.equals("LEFT") || edge.equals("RIGHT");
+            check("folded-extension-" + edge, call(sliding, "visibleRegion", context)
+                .equals(DesktopWindowRegion.visualAndInteractive(Math.max(-4, x), Math.max(-4, y),
+                    vertical ? 4 : 24, vertical ? 24 : 4)));
+        }
+    }
+
     private static void addExtensionHover(String label, java.util.function.Supplier<Object> target) {
         boolean storage = label.startsWith("sophisticated-"), catalog = label.equals("catalog");
         boolean[] openedInventory = new boolean[1];
@@ -45036,6 +45057,7 @@ public final class InWorldGameplayHarness {
             var owner = target.get();
             check(label + "-hover-retracts", (boolean) field(owner, "extensionsRetracted")
                 && !(boolean) field(windowKind("INVENTORY"), "extensionsRetracted"));
+            if (catalog) checkExtensionPolicy(owner);
             if (storage) {
                 int right = bounds[0] + bounds[2];
                 var regions = (List<?>) call(field(owner, "apiSurface"), "regions");
@@ -45049,6 +45071,20 @@ public final class InWorldGameplayHarness {
             } else if (catalog) {
                 check(label + "-hidden-category-inactive", call(screen(), "creativeTabAt", owner,
                     bounds[0] + 16.0, bounds[1] - 12.0) == null);
+                int width = mc.getWindow().getGuiScaledWidth();
+                CAPTURE_CHECKS.put(label + "-folded", path -> {
+                    try {
+                        var image = javax.imageio.ImageIO.read(path.toFile());
+                        double scale = image.getWidth() / (double) width;
+                        // Outer black borders of unselected vanilla tabs, four GUI pixels from the frame.
+                        int x = (int) ((bounds[0] + 39.5) * scale);
+                        check(label + "-painted-top-rim", (image.getRGB(x, (int) ((bounds[1] - 3.5) * scale)) & 0xFFFFFF) == 0);
+                        check(label + "-painted-bottom-rim", (image.getRGB(x,
+                            (int) ((bounds[1] + bounds[3] + 3.5) * scale)) & 0xFFFFFF) == 0);
+                    } catch (java.io.IOException failure) {
+                        throw new IllegalStateException("Cannot read folded tab capture", failure);
+                    }
+                });
             } else {
                 check(label + "-book-kept-open", call(screen(), "visibleRecipeBook", owner) == null
                     && (boolean) call(field(owner, "recipeBook"), "isVisible"));
@@ -45171,6 +45207,7 @@ public final class InWorldGameplayHarness {
             MovingStorageProbe.inspect(label + "-settings", "SETTINGS");
             check(label + "-settings-wider", number(activeWindow, "width") > pinned[0].width());
         }, renderedTicks);
+        addExtensionHover(label + "-pinned-settings", () -> activeWindow);
         add(label + "-settings-return", InWorldGameplayHarness::pressEscape,
                 () -> MovingStorageProbe.showing("StorageContainerMenu"), () -> {
             MovingStorageProbe.inspect(label + "-returned", "STANDARD");
