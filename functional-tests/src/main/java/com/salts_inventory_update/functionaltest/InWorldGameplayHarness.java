@@ -3303,10 +3303,9 @@ public final class InWorldGameplayHarness {
     private static final class CursorDropProbe {
         private static int selected;
 
-        private static void drop(boolean control) {
+        private static void drop(String label, boolean control) {
             int modifiers = control ? 2 : 0;
-            check("cursor-drop-key-" + (infiniteItems() ? "creative-" : "survival-") + (control ? "all" : "one"),
-                Boolean.TRUE.equals(call(screen(), "keyPressed", 81, 0, modifiers)));
+            check("cursor-drop-key-" + label, Boolean.TRUE.equals(call(screen(), "keyPressed", 81, 0, modifiers)));
             call(screen(), "keyReleased", 81, 0, modifiers);
         }
 
@@ -3329,18 +3328,26 @@ public final class InWorldGameplayHarness {
                     var inv = player().getInventory();
                     inv.clearContent();
                     inv.setItem(selected, new ItemStack(Items.DIAMOND_SWORD));
-                    inv.setItem(9, new ItemStack(Items.EMERALD, 5));
+                    inv.setItem(9, new ItemStack(Items.EMERALD, 6));
                     inv.setItem(10, new ItemStack(Items.DIAMOND, 7));
                     player().inventoryMenu.broadcastFullState();
                     return null;
                 });
             }, () -> taskDone() && mc.player.getInventory().getItem(9).is(Items.EMERALD), () -> {}, 3);
             add("cursor-drop-open", () -> InventoryDesktopScreen.openOrToggleInventory(mc),
-                () -> windowKind("INVENTORY") != null, () -> MouseHandProbe.slot(9), 4);
+                () -> windowKind("INVENTORY") != null, () -> {
+                    MouseHandProbe.slot(9);
+                    var occupied = slotPoint(0, 10, windowKind("INVENTORY"));
+                    hudPointerAt(occupied[0], occupied[1]);
+                    check("cursor-drop-pickup-in-flight", DesktopContainerClient.hasPendingSlotMutations());
+                    drop("queued", false);
+                }, 4);
+            add("cursor-drop-before-reply", () -> {}, () -> MouseHandProbe.idle() && carried() == 5, () -> {}, 3);
+            verifyDrops("cursor-drop-immediate", Items.EMERALD, 1, 5);
             add("cursor-drop-hover", () -> {}, () -> MouseHandProbe.idle() && carried() == 5, () -> {
                 var occupied = slotPoint(0, 10, windowKind("INVENTORY"));
                 hudPointerAt(occupied[0], occupied[1]);
-                drop(false);
+                drop("one", false);
             }, 3);
             add("cursor-drop-one", () -> {}, () -> MouseHandProbe.idle() && carried() == 4, () ->
                 check("cursor-drop-still-equipped", mc.player.getMainHandItem().is(Items.EMERALD)
@@ -3351,7 +3358,7 @@ public final class InWorldGameplayHarness {
                 var b = slotPoint(0, 12, windowKind("INVENTORY"));
                 mouse("mouseClicked", a[0], a[1], left(), 0, 0);
                 mouse("mouseDragged", b[0], b[1], left(), b[0] - a[0], b[1] - a[1]);
-                drop(true);
+                drop("all", true);
                 mouse("mouseReleased", b[0], b[1], left(), 0, 0);
             }, () -> MouseHandProbe.idle() && carried() == 0, () ->
                 check("cursor-drop-cancelled-drag", mc.player.getInventory().countItem(Items.EMERALD) == 0
@@ -3380,8 +3387,8 @@ public final class InWorldGameplayHarness {
                 hudPointerAt((int) call(screen(), "creativePanelX", window) + 30,
                     (int) call(screen(), "creativePanelY", window) + 12);
                 // Both events before the first server reply, over a different catalog entry.
-                drop(false);
-                drop(true);
+                drop("creative-one", false);
+                drop("creative-all", true);
             }, () -> MouseHandProbe.idle() && carried() == 0, () -> {}, 3);
             verifyDrops("cursor-drop-creative-burst", Items.OAK_LOG, 64, 0);
             add("cursor-drop-restore", () -> {
@@ -3685,11 +3692,12 @@ public final class InWorldGameplayHarness {
                     && inv.getItem(13).isEmpty() && inv.countItem(Items.OAK_LOG) == 72);
             }, 3);
             add("fast-pointer-pick-and-drag", () -> {
-                double[] from = at(18), start = at(19), end = at(21);
+                double[] from = at(18), start = at(19), end = at(21), occupied = at(14);
                 click(from, left());
                 mouse("mouseClicked", start[0], start[1], left(), 0, 0);
                 drag(start, end, left());
-                mouse("mouseReleased", end[0], end[1], left(), 0, 0);
+                drag(end, occupied, left());
+                mouse("mouseReleased", occupied[0], occupied[1], left(), 0, 0);
             }, FastPointerProbe::idle, () -> check("fast-pointer-coalesced-row",
                 distributed(mc.player.getInventory()) && carried() == 0), 3);
             add("fast-pointer-drag-over-reply", () -> {

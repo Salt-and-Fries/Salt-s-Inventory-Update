@@ -620,6 +620,8 @@ public final class DesktopContainerClient {
             if (auth == null || carried == null) {
                 return null;
             }
+            if (input == ClickType.PICKUP && slotIndex == AbstractContainerMenu.SLOT_CLICKED_OUTSIDE
+                    && carried.isEmpty()) return null;
             DesktopDebug.trace(
                 "client dispatch mutation={} click id={} session={} slot={} button={} input={} clientCarried={}",
                 mutationId, debugId, sessionId, slotIndex, button, input, carried

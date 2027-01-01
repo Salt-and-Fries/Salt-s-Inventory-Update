@@ -4364,8 +4364,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
         }
 
         DesktopDebug.trace("client carried outside click desktop={} button={} carried={}", this.desktopId, button, this.sharedCarried);
-        if (this.minecraft != null && this.minecraft.gameMode != null && isCreativePlayer(this.minecraft)
-                && !SaltsInventoryConfig.get().mouseHeldItemUse) {
+        if (this.minecraft != null && this.minecraft.gameMode != null && isCreativePlayer(this.minecraft)) {
             ItemStack dropped = button == GLFW.GLFW_MOUSE_BUTTON_LEFT ? this.sharedCarried.copy() : this.sharedCarried.copyWithCount(1);
             ItemStack remaining = this.sharedCarried.copy();
             remaining.shrink(dropped.getCount());
@@ -4375,6 +4374,12 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
             return;
         }
 
+        this.queueCursorDrop(button);
+    }
+
+    // An outside pickup runs after any earlier click. In Creative this keeps rapid drops
+    // in the same queue as the catalog edit, without spawning from a stale client copy.
+    private void queueCursorDrop(int button) {
         SlotHit outside = this.outsidePlayerMenuHit();
         if (outside != null) {
             this.slotClicked(outside, button, ClickType.PICKUP);
@@ -4522,9 +4527,9 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
 
     private boolean beginPendingSlotClick(SlotHit hit, MouseButtonEvent event) {
         int quickCraftType = this.quickCraftTypeFor(event);
-        // Mouse Tweaks supplies its own temporary cursor during input. Otherwise record
-        // the gesture while a preceding pickup/swap is still in the ordered mutation queue.
-        boolean queued = hit.sessionId() != LEGACY_MENU_SESSION && this.mouseTweaksState == null
+        // Mouse Tweaks needs a direct pickup when its temporary cursor is empty.
+        // A predicted held stack can still change before the gesture ends.
+        boolean queued = hit.sessionId() != LEGACY_MENU_SESSION && (this.mouseTweaksState == null || !this.sharedCarried.isEmpty())
             && quickCraftType != AbstractContainerMenu.QUICKCRAFT_TYPE_CLONE && DesktopContainerClient.awaitingMutationAck();
         if (quickCraftType < 0 || this.sharedCarried.isEmpty() && !queued) {
             DesktopDebug.trace(
@@ -5592,8 +5597,9 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
         }
         // The cursor is the active hand, even over another stack or a Creative catalog entry.
         // Text fields and modal controls retain their normal keyboard handling.
-        if (!this.sharedCarried.isEmpty() && SaltsInventoryConfig.get().mouseHeldItemUse
-                && this.minecraft.options.keyDrop.matches(event.key(), event.scancode())
+        if (this.minecraft.options.keyDrop.matches(event.key(), event.scancode())
+                && SaltsInventoryConfig.get().mouseHeldItemUse
+                && (!this.sharedCarried.isEmpty() || DesktopContainerClient.awaitingMutationAck())
                 && this.apiModalWindow() == null && !this.apiWantsTextInput()) {
             if (this.activeCreativeSearchWindow() != null) {
                 this.handleCreativeSearchKey(event);
@@ -5612,7 +5618,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
             this.stopWorldUse();
             this.clearSlotInteractionState("cursor-drop");
             this.lastClickedSlotKey = null;
-            this.dropCarriedOutside(event.hasControlDown() ? GLFW.GLFW_MOUSE_BUTTON_LEFT : GLFW.GLFW_MOUSE_BUTTON_RIGHT);
+            this.queueCursorDrop(event.hasControlDown() ? GLFW.GLFW_MOUSE_BUTTON_LEFT : GLFW.GLFW_MOUSE_BUTTON_RIGHT);
             return true;
         }
         if (!event.isEscape() && this.menuShortcut(InputConstants.getKey(event.key(), event.scancode()),
@@ -12923,7 +12929,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
             return false;
         }
 
-        this.dropCarriedOutside(event.hasControlDown() ? GLFW.GLFW_MOUSE_BUTTON_LEFT : GLFW.GLFW_MOUSE_BUTTON_RIGHT);
+        this.dropCarriedOutside(this.isControlHeld() ? GLFW.GLFW_MOUSE_BUTTON_LEFT : GLFW.GLFW_MOUSE_BUTTON_RIGHT);
         return true;
     }
 
