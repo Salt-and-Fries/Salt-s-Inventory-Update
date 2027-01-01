@@ -3587,8 +3587,13 @@ public final class InWorldGameplayHarness {
                     id, inv, chest, 3), net.minecraft.network.chat.Component.literal("Craft destination")));
             return null;
         }), () -> taskDone() && sessions().size() == 1, () -> {}, 6);
-        add("shift-craft-target", () -> check("shift-craft-target-sent", DesktopContainerClient.quickMoveSlot(
-                DesktopPackets.PLAYER_MENU_SESSION, 0, DesktopPackets.QUICK_TARGET_SESSION, sessions().get(0).sessionId())),
+        add("shift-craft-target", () -> {
+            for (var w : screen().workspaceAccess().windows())
+                w.handle().moveTo(w.kind() == DesktopWorkspaceWindow.Kind.CHARACTER ? 8 : 300, 40);
+            check("shift-craft-target-focused", (boolean) field(windowSession(sessions().get(0).sessionId()), "focused"));
+            var point = slotPoint(0, 0, windowKind("CHARACTER"));
+            HostedInput.shiftClick(screen(), VersionInfo.MINECRAFT_VERSION, point[0], point[1]);
+        },
             () -> !DesktopContainerClient.hasPendingSlotMutations() && sessions().get(0).menu().getSlot(0).getItem().getCount() == 12,
             () -> {}, 6);
         add("shift-craft-target-server", () -> server(() -> {
