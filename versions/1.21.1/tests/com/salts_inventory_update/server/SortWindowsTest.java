@@ -294,6 +294,28 @@ class SortWindowsTest {
         assertEquals(size * 64, target.total());
     }
 
+    @Test void planningCannotSilentlyConsumeANeighbouringStack() throws Exception {
+        var source = new TestMenu(1).put(0, Items.DIRT, 12);
+        var target = new TestMenu(2).put(1, Items.DIAMOND, 3);
+        target.slots.set(0, new Slot(target.storage, 0, 0, 0) {
+            private boolean first = true;
+            @Override public boolean mayPlace(ItemStack stack) {
+                if (first) {
+                    first = false;
+                    target.storage.setItem(1, ItemStack.EMPTY);
+                }
+                return true;
+            }
+        });
+        var failure = assertThrows(InvocationTargetException.class, () ->
+                move(source, 0, target, new QuickMoveWorkBudget(1_000_000)));
+        assertInstanceOf(IllegalStateException.class, failure.getCause());
+        assertEquals(12, source.count(Items.DIRT));
+        assertEquals(3, target.count(Items.DIAMOND));
+        assertEquals(0, target.count(Items.DIRT));
+        assertTrue(player.inventoryMenu.getCarried().isEmpty());
+    }
+
     @Test void partialHandlerNeedsRoomToVerifyEveryRetryOrTheMoveRollsBack() throws Exception {
         var source = new TestMenu(1).put(0, Items.DIRT, 12);
         var target = new TestMenu(2);

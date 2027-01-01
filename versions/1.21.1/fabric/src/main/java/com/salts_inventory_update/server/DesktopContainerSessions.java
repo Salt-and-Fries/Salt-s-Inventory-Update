@@ -4363,26 +4363,28 @@ public final class DesktopContainerSessions {
             && (nativeResult || DesktopOutputSlots.recipeResult(source.menu, sourceSlot));
         ItemStack carriedBefore = player.inventoryMenu.getCarried().copy();
         List<Slot> uniqueTargets = uniqueQuickMoveTargets(source, targetMenu, targets);
-        // Reserve validation for the planned splits, not an insertion into every slot of an
-        // 8192-slot store. Each pass still verifies the entire destination, including unused slots.
+        // Modded placement and capacity checks can trigger callbacks. Snapshot all destinations
+        // before planning so that a changed neighbour cannot become the new baseline.
         int targetCount = uniqueTargets.size();
-        int insertions = onePerSource ? Math.min(1, targetCount)
-            : plannedQuickMoveInsertions(player, targetMenu, uniqueTargets, sourceBefore);
-        long validationPasses = 3L * insertions + 2L;
-        workBudget.requireAvailable(Math.max(1, targetCount) + validationPasses * (targetCount + 1L));
+        workBudget.requireAvailable(Math.max(1, targetCount) + 2L * (targetCount + 1L));
         workBudget.consume(Math.max(1, targetCount));
-        // A plain take-only slot may also refill onTake, without ResultContainer metadata.
-        // Do not spend its input on a partial delivery. Furnaces hold actual stock.
-        boolean wholeBatch = !sortExtraction && sourceBefore.getCount() > 1
-            && !isPlayerInventorySlot(player, sourceSlot)
-            && (replenishingResult || !nativeResult && DesktopOutputSlots.takeOnly(sourceSlot));
-        if (wholeBatch && (onePerSource || !craftOutputFits(player, targetMenu, sourceBefore, uniqueTargets))) return false;
         List<SlotMutationPlan> plans = new ArrayList<>(uniqueTargets.size());
         for (Slot target : uniqueTargets) {
             plans.add(new SlotMutationPlan(targetMenu, target, target.getItem()));
         }
 
         try {
+            int insertions = onePerSource ? Math.min(1, targetCount)
+                : plannedQuickMoveInsertions(player, targetMenu, uniqueTargets, moving);
+            workBudget.requireAvailable((3L * insertions + 2L) * (targetCount + 1L));
+            // Take-only slots can also refill onTake. Never spend an input on a partial delivery.
+            boolean wholeBatch = !sortExtraction && sourceBefore.getCount() > 1
+                && !isPlayerInventorySlot(player, sourceSlot)
+                && (replenishingResult || !nativeResult && DesktopOutputSlots.takeOnly(sourceSlot));
+            if (wholeBatch && (onePerSource || !craftOutputFits(player, targetMenu, moving, uniqueTargets))) {
+                verifyQuickMoveTransaction(player, carriedBefore, source, moving, plans, workBudget);
+                return false;
+            }
             boolean hotbarFirst = nativeResult && source.menu instanceof RecipeBookMenu<?, ?> && !(source.menu instanceof AbstractFurnaceMenu)
                 && targetMenu == player.inventoryMenu && uniqueTargets.stream().anyMatch(slot -> isPlayerHotbarSlot(player, slot));
             java.util.function.Predicate<Slot> first = slot -> !hotbarFirst || isPlayerHotbarSlot(player, slot);
