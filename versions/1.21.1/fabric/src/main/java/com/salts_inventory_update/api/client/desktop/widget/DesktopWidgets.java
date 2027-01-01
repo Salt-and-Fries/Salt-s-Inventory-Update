@@ -213,7 +213,8 @@ public final class DesktopWidgets {
         context.sprite(scrollable ? SCROLLER_SPRITE : SCROLLER_DISABLED_SPRITE, x + 1, y + 1 + offset, SCROLLBAR_THUMB_WIDTH, SCROLLBAR_THUMB_HEIGHT);
     }
 
-    private static int thumbOffset(int row, int maxScroll, int travel) {
+    /** Draw custom thumbs at this pixel offset so the painted and grabbable bounds agree. */
+    public static int thumbOffset(int row, int maxScroll, int travel) {
         return maxScroll > 0 ? Math.round((float) clamp(row, 0, maxScroll) / maxScroll * travel) : 0;
     }
 

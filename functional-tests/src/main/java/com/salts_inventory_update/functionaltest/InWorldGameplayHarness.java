@@ -4174,6 +4174,7 @@ public final class InWorldGameplayHarness {
             check("shift-craft-target-complete", Boolean.TRUE.equals(task.join()));
             closeWindows();
         }, 5);
+        BlockScenarios.addContainer("shift-furnace", "minecraft:furnace", 0, "minecraft:furnace", 39);
     }
 
     private static void creativeClick(int column, int button) {
@@ -4476,6 +4477,7 @@ public final class InWorldGameplayHarness {
         }
         if (VersionInfo.MINECRAFT_VERSION.equals("1.21.1")) {
             addAttachmentCorners();
+            addNativeScrollbarDrags();
             addFocusAndRapidClicks();
             MouseHandProbe.schedule();
             addRepeatedInventoryOpen();
@@ -7720,7 +7722,7 @@ public final class InWorldGameplayHarness {
             if (SCENARIO.equals("myths")) MythProbe.controls(label);
             if (blockId.startsWith("bibliocraft:")) BiblioProbe.controls(label, blockId);
             if (label.equals("if-iron")) IronFurnaceProbe.settings();
-            if (SCENARIO.equals("fuel")) FuelProbe.controls(label, expectedMenu);
+            if (SCENARIO.equals("fuel") || label.equals("shift-furnace")) FuelProbe.controls(label, expectedMenu);
             if (label.equals("if-copper")) IronFurnaceProbe.smelt();
             if (label.equals("if-heater")) IronFurnaceProbe.heater();
             if (label.equals("if-diamond")) IronFurnaceProbe.upgrade("generator", 6);
@@ -45235,6 +45237,61 @@ public final class InWorldGameplayHarness {
             }
         }
         check("edge-caps-" + edge, true);
+    }
+
+    /** Real detached chest screen in a canvas deliberately larger than the desktop on both axes. */
+    private static void addNativeScrollbarDrags() {
+        var handle = new DesktopWindowHandle[1];
+        add("native-scroll-open", () -> {
+            closeWindows();
+            var menu = new net.minecraft.world.inventory.ChestMenu(net.minecraft.world.inventory.MenuType.GENERIC_9x3,
+                    0, mc.player.getInventory(), new net.minecraft.world.SimpleContainer(27), 3);
+            var title = net.minecraft.network.chat.Component.literal("Native scroll");
+            int width = mc.getWindow().getGuiScaledWidth() + 512;
+            int height = mc.getWindow().getGuiScaledHeight() + 512;
+            var template = new DesktopNativeTemplate<AbstractContainerMenu, Void>() {
+                @Override public DesktopNativeLayout nativeLayout(DesktopNativeContext<AbstractContainerMenu, Void> context) {
+                    return DesktopNativeLayout.builder().inherit(context.nativeView().automaticBounds()).canvas(width, height).build();
+                }
+            };
+            var definition = com.salts_inventory_update.client.automatic.AutomaticNativeWindow.create(mc, menu, title, template);
+            handle[0] = InventoryDesktopScreen.openApiView(mc, "view:qa:native-scroll", menu, title, definition);
+        }, () -> handle[0] != null && handle[0].isOpen(), () -> {
+            var owner = windowKind("CLIENT_API");
+            var host = field(owner, "apiDefinition");
+            var c = (DesktopWindowContext<?, ?>) call(screen(), "apiContext", owner, null, 0, 0);
+            var vp = call(host, "viewport", c);
+            check("native-scroll-both-gutters", (boolean) call(vp, "vertical") && (boolean) call(vp, "horizontal"));
+            int w = (int) call(vp, "width"), h = (int) call(vp, "height");
+            var canvas = (DesktopNativeLayout) call(host, "layout");
+            for (boolean vertical : new boolean[]{true, false}) {
+                String label = vertical ? "native-scroll-vertical" : "native-scroll-horizontal";
+                double x = c.contentX() + (vertical ? w + 4 : 11.5);
+                double y = c.contentY() + (vertical ? 11.5 : h + 4);
+                double sideX = vertical ? x : c.contentX() + w / 2.0;
+                double sideY = vertical ? c.contentY() + h / 2.0 : y;
+                mouse("mouseClicked", sideX, sideY, right(), 0, 0);
+                mouse("mouseReleased", sideX, sideY, right(), 0, 0);
+                check(label + "-right-ignored", number(host, "scrollX") == 0 && number(host, "scrollY") == 0);
+                mouse("mouseClicked", x, y, left(), 0, 0);
+                check(label + "-thumb-edge", field(screen(), "apiPointerCaptureWindow") == owner
+                        && number(host, "scrollX") == 0 && number(host, "scrollY") == 0);
+                call(screen(), "mouseScrolled", x, y, 0.0, -1.0);
+                check(label + "-wheel-ignored", number(host, "scrollX") == 0 && number(host, "scrollY") == 0);
+                // Cross the opposite scrollbar. Only the axis grabbed on press may move.
+                double farX = c.contentX() + (vertical ? w / 2.0 : w + 4);
+                double farY = c.contentY() + (vertical ? h + 4 : h / 2.0);
+                mouse("mouseDragged", farX, farY, left(), farX - x, farY - y);
+                check(label + "-opposite-gutter", number(host, "scrollY") == (vertical ? canvas.height() - h : 0)
+                        && number(host, "scrollX") == (vertical ? 0 : canvas.width() - w));
+                mouse("mouseDragged", -100, -100, left(), -100 - farX, -100 - farY);
+                mouse("mouseReleased", -100, -100, left(), 0, 0);
+                check(label + "-release-outside", number(host, "scrollX") == 0 && number(host, "scrollY") == 0
+                        && field(screen(), "apiPointerCaptureWindow") == null && field(host, "hostScroll") == null);
+            }
+        }, 5);
+        add("native-scroll-close", () -> check("native-scroll-closed", handle[0].close()),
+                () -> nativeScreen() == null, () -> {}, 3);
     }
 
     private static void addAttachmentCorners() {

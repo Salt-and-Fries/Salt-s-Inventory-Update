@@ -3,6 +3,7 @@ package com.salts_inventory_update.client.automatic;
 import java.util.*;
 import java.util.function.Supplier;
 import com.salts_inventory_update.api.client.desktop.*;
+import com.salts_inventory_update.api.client.desktop.widget.DesktopWidgets;
 import com.salts_inventory_update.api.client.input.*;
 import com.salts_inventory_update.debug.DesktopDebug;
 import com.salts_inventory_update.mixin.client.AutomaticContainerScreenAccessor;
@@ -28,7 +29,12 @@ public final class NativeTemplateWindow extends AutomaticNativeWindow {
     boolean failed;
     String layoutError="";
     DesktopNativeLayout.Point pointerSource;
-    boolean hostScroll;
+    private static final int THUMB_SIZE = 12;
+    private record ScrollCapture(boolean vertical, DesktopWidgets.ScrollbarDrag drag) {
+        // Keep ownership of the matching release even if the track vanished during a drag.
+        static final ScrollCapture INERT = new ScrollCapture(false, null);
+    }
+    private ScrollCapture hostScroll;
     boolean capturedBehindFrame;
     public boolean inspecting;
     final NativeWindowInspector inspector = new NativeWindowInspector(this);
@@ -105,8 +111,11 @@ public final class NativeTemplateWindow extends AutomaticNativeWindow {
         }
         folded = foldedControls(c);
         var viewport=viewport(c);
-        scrollX=Math.max(0,Math.min(scrollX,plan.width()-viewport.width()));
-        scrollY=Math.max(0,Math.min(scrollY,plan.height()-viewport.height()));
+        clampScroll(viewport);
+        if (hostScroll != null && hostScroll.drag() != null
+                && (!validTrack(c, viewport) || NativeModalLayer.bounds(c.state().screen) != null)) {
+            hostScroll = ScrollCapture.INERT;
+        }
         if(c.state().screen.getFocused() instanceof AbstractWidget widget){
             var a=(AutomaticContainerScreenAccessor)c.state().screen;
             if(widget.getWidth()>0&&widget.getHeight()>0){var bounds=new DesktopWindowBounds(widget.getX()-a.salts_inventory_update$nativeLeft(),widget.getY()-a.salts_inventory_update$nativeTop(),widget.getWidth(),widget.getHeight());
@@ -248,7 +257,7 @@ public final class NativeTemplateWindow extends AutomaticNativeWindow {
         if(available.isEmpty())return false;int i=available.indexOf(c.state().screen.getFocused());c.state().screen.setFocused(available.get(Math.floorMod(i+(forward?1:-1),available.size())));return true;
     }
     @Override public void narrate(DesktopWindowContext<AbstractContainerMenu,State> c,net.minecraft.client.gui.narration.NarrationElementOutput output){if(template==null)super.narrate(c,output);else run(()->template.narrate(extension(c),output));}
-    @Override public void cancelPointer(DesktopWindowContext<?,?> c){super.cancelPointer(c);pointerSource=null;hostScroll=false;inspector.cancel();if(template instanceof DesktopWindowPresentation p)run(()->p.cancelPointer(extension(c)));}
+    @Override public void cancelPointer(DesktopWindowContext<?,?> c){super.cancelPointer(c);pointerSource=null;hostScroll=null;inspector.cancel();if(template instanceof DesktopWindowPresentation p)run(()->p.cancelPointer(extension(c)));}
     private AutomaticNativeScope.Frame inputFrame(DesktopWindowContext<?,State> c,DesktopInputContext<?,?> input) {
         var a=(AutomaticContainerScreenAccessor)c.state().screen;var l=c.state().layout;
         return new AutomaticNativeScope.Frame(c.state().screen,c.state(),null,input,l,0,0);
@@ -355,21 +364,59 @@ public final class NativeTemplateWindow extends AutomaticNativeWindow {
         });
         renderScroll(c);
     }
-    private void renderScroll(DesktopRenderContext<?,?> c){
-        var l=layout();var vp=viewport(c);int w=vp.width(),h=vp.height();
-        if(vp.vertical()){int thumb=Math.min(12,h);int y=c.contentY()+(int)((long)scrollY*Math.max(0,h-thumb)/Math.max(1,l.height()-h));c.fill(c.contentX()+w+2,c.contentY(),c.contentX()+w+7,c.contentY()+h,0xFF52606A);c.fill(c.contentX()+w+2,y,c.contentX()+w+7,y+thumb,0xFFE0E8EB);}
-        if(vp.horizontal()){int thumb=Math.min(12,w);int x=c.contentX()+(int)((long)scrollX*Math.max(0,w-thumb)/Math.max(1,l.width()-w));c.fill(c.contentX(),c.contentY()+h+2,c.contentX()+w,c.contentY()+h+7,0xFF52606A);c.fill(x,c.contentY()+h+2,x+thumb,c.contentY()+h+7,0xFFE0E8EB);}
+    private void clampScroll(NativeTemplateViewport vp) {
+        scrollX = vp.horizontal() ? Math.max(0, Math.min(scrollX, layout().width() - vp.width())) : 0;
+        scrollY = vp.vertical() ? Math.max(0, Math.min(scrollY, layout().height() - vp.height())) : 0;
     }
-    private boolean scrollPointer(DesktopWindowContext<?,?> c,double x,double y){
-        if (nativePopupAt(x - c.windowX(), y - c.windowY())) return false;
-        var l=layout();var vp=viewport(c);int w=vp.width(),h=vp.height();
-        if(x>=c.contentX()+w&&x<c.contentX()+c.contentWidth()&&y>=c.contentY()&&y<c.contentY()+h&&l.height()>h){scrollY=(int)Math.max(0,Math.min(l.height()-h,(y-c.contentY()-6)/Math.max(1,h-12)*(l.height()-h)));return true;}
-        if(y>=c.contentY()+h&&y<c.contentY()+c.contentHeight()&&x>=c.contentX()&&x<c.contentX()+w&&l.width()>w){scrollX=(int)Math.max(0,Math.min(l.width()-w,(x-c.contentX()-6)/Math.max(1,w-12)*(l.width()-w)));return true;}return false;
+    private void renderScroll(DesktopRenderContext<?,?> c) {
+        var vp = viewport(c);
+        int w = vp.width(), h = vp.height(), left = c.contentX(), top = c.contentY();
+        if (vp.vertical()) {
+            int thumb = Math.min(THUMB_SIZE, h);
+            int y = top + DesktopWidgets.thumbOffset(scrollY, layout().height() - h, h - thumb);
+            c.fill(left + w + 2, top, left + w + 7, top + h, 0xFF52606A);
+            c.fill(left + w + 2, y, left + w + 7, y + thumb, 0xFFE0E8EB);
+        }
+        if (vp.horizontal()) {
+            int thumb = Math.min(THUMB_SIZE, w);
+            int x = left + DesktopWidgets.thumbOffset(scrollX, layout().width() - w, w - thumb);
+            c.fill(left, top + h + 2, left + w, top + h + 7, 0xFF52606A);
+            c.fill(x, top + h + 2, x + thumb, top + h + 7, 0xFFE0E8EB);
+        }
+    }
+    private boolean beginScroll(DesktopWindowContext<?,?> c, MouseButtonEvent e) {
+        if (nativePopupAt(e.x() - c.windowX(), e.y() - c.windowY())) return false;
+        var vp = viewport(c);
+        double x = e.x() - c.contentX(), y = e.y() - c.contentY();
+        boolean vertical = vp.vertical() && x >= vp.width() && x < c.contentWidth() && y >= 0 && y < vp.height();
+        boolean horizontal = vp.horizontal() && y >= vp.height() && y < c.contentHeight() && x >= 0 && x < vp.width();
+        if (!vertical && !horizontal) return false;
+        int length = vertical ? vp.height() : vp.width();
+        if (e.button() != 0 || length <= THUMB_SIZE) {
+            hostScroll = ScrollCapture.INERT;
+            return true;
+        }
+        int max = (vertical ? layout().height() : layout().width()) - length;
+        hostScroll = new ScrollCapture(vertical, DesktopWidgets.ScrollbarDrag.begin(
+                vertical ? e.y() : e.x(), vertical ? c.contentY() : c.contentX(),
+                length - THUMB_SIZE, THUMB_SIZE, vertical ? scrollY : scrollX, max));
+        dragScroll(e);
+        return true;
+    }
+    private boolean validTrack(DesktopWindowContext<?,?> c, NativeTemplateViewport vp) {
+        return hostScroll.vertical()
+                ? vp.vertical() && hostScroll.drag().matches(c.contentY(), vp.height() - THUMB_SIZE, layout().height() - vp.height())
+                : vp.horizontal() && hostScroll.drag().matches(c.contentX(), vp.width() - THUMB_SIZE, layout().width() - vp.width());
+    }
+    private void dragScroll(MouseButtonEvent e) {
+        if (hostScroll.drag() == null) return;
+        if (hostScroll.vertical()) scrollY = hostScroll.drag().rowAt(e.y());
+        else scrollX = hostScroll.drag().rowAt(e.x());
     }
     @Override public boolean mouseClicked(DesktopInputContext<AbstractContainerMenu,State> c,MouseButtonEvent e,boolean twice){
         if(inspecting&&inspector.clicked(c,e))return true;
-        if(scrollPointer(c,e.x(),e.y())){hostScroll=true;return true;}
         boolean modal = NativeModalLayer.bounds(c.state().screen) != null;
+        if(!modal && beginScroll(c,e))return true;
         if(!modal && call(()->template.mouseClicked(extension(c),e,twice),false))return true;
         if(!modal && template!=null && c.state().screen instanceof DesktopNativeWidgetInput widget
                 && call(()->AutomaticNativeScope.call(inputFrame(c,c),
@@ -380,7 +427,8 @@ public final class NativeTemplateWindow extends AutomaticNativeWindow {
         if(consumed)pointerSource=p;return modal||consumed;
     }
     @Override public boolean mouseReleased(DesktopInputContext<AbstractContainerMenu,State> c,MouseButtonEvent e){
-        if(inspecting&&inspector.released(c,e))return true;if(hostScroll){hostScroll=false;return true;}
+        if(hostScroll != null){hostScroll=null;return true;}
+        if(inspecting&&inspector.released(c,e))return true;
         if(NativeModalLayer.bounds(c.state().screen)==null&&call(()->template.mouseReleased(extension(c),e),false))return true;
         var p=pointerSource;pointerSource=null;if(p==null)return false;
         var r=layout().regions().stream().filter(v->v.id().equals(p.regionId())).findFirst().orElse(null);if(r==null)return true;
@@ -388,13 +436,15 @@ public final class NativeTemplateWindow extends AutomaticNativeWindow {
         return AutomaticNativeScope.call(inputFrame(c,c),()->c.state().screen.mouseReleased(nativeX(c.state(),sx),nativeY(c.state(),sy),e.button()));
     }
     @Override public boolean mouseDragged(DesktopInputContext<AbstractContainerMenu,State> c,MouseButtonEvent e,double dx,double dy){
-        if(inspecting&&inspector.dragged(c,e))return true;if(hostScroll){scrollPointer(c,e.x(),e.y());return true;}
+        if(hostScroll != null){dragScroll(e);return true;}
+        if(inspecting&&inspector.dragged(c,e))return true;
         if(NativeModalLayer.bounds(c.state().screen)==null&&call(()->template.mouseDragged(extension(c),e,dx,dy),false))return true;
         var p=pointerSource;if(p==null)return false;var r=layout().regions().stream().filter(v->v.id().equals(p.regionId())).findFirst().orElse(null);if(r==null)return true;
         double sx=e.x()-regionX(c,r)+r.source().x(),sy=e.y()-regionY(c,r)+r.source().y();
         return AutomaticNativeScope.call(inputFrame(c,c),()->c.state().screen.mouseDragged(nativeX(c.state(),sx),nativeY(c.state(),sy),e.button(),dx,dy));
     }
     @Override public boolean mouseScrolled(DesktopInputContext<AbstractContainerMenu,State> c,double x,double y,double sx,double sy){
+        if(hostScroll != null)return true;
         boolean modal = NativeModalLayer.bounds(c.state().screen) != null;
         if(!modal && call(()->template.mouseScrolled(extension(c),x,y,sx,sy),false))return true;
         if(!modal && !inspecting && template!=null && c.state().screen instanceof DesktopNativeWidgetInput widget
@@ -403,8 +453,10 @@ public final class NativeTemplateWindow extends AutomaticNativeWindow {
         var p=sourceAt(c,x,y);
         if(modal && p.isEmpty())return true;
         if(!inspecting&&p.isPresent()&&AutomaticNativeScope.call(inputFrame(c,c),()->c.state().screen.mouseScrolled(nativeX(c.state(),p.get().x()),nativeY(c.state(),p.get().y()),sx,sy)))return true;
-        var l=layout();if(c.shiftDown()||sx!=0)scrollX+=(int)((sx!=0?-sx:-sy)*18);else scrollY-=(int)(sy*18);
-        var vp=viewport(c);scrollX=Math.max(0,Math.min(scrollX,l.width()-vp.width()));scrollY=Math.max(0,Math.min(scrollY,l.height()-vp.height()));
+        if(modal)return true;
+        var vp=viewport(c);
+        if(c.shiftDown()||sx!=0)scrollX+=(int)((sx!=0?-sx:-sy)*18);else scrollY-=(int)(sy*18);
+        clampScroll(vp);
         // A native screen still owns its pixels when a wheel control reaches
         // its limit and returns false. Do not turn that into world/hotbar input.
         return p.isPresent()||vp.horizontal()||vp.vertical();
@@ -447,7 +499,7 @@ public final class NativeTemplateWindow extends AutomaticNativeWindow {
     @Override public boolean wantsTextInput(DesktopWindowContext<AbstractContainerMenu,State> c){return call(()->template.wantsTextInput(extension(c)),false)||super.wantsTextInput(c)||nestedTextInput(c);}
     public boolean hasCarriedActionHint() {
         var lines = initial.tooltip;
-        if (lines == null || lines.isEmpty() || inspecting || pointerSource != null || hostScroll
+        if (lines == null || lines.isEmpty() || inspecting || pointerSource != null || hostScroll != null
                 || NativeModalLayer.bounds(initial.screen) != null) return false;
         return call(() -> {
             for (var line : lines) if (!template.isCarriedActionHint(line)) return false;
