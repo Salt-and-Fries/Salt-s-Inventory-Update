@@ -37,14 +37,17 @@ def catalog():
                 ("inventory-sort", "INVENTORY_SORT_ONLY", "inner-sort-chest-total"),
                 ("window-walls", "WINDOW_WALLS_ONLY", "walls-cleanup"),
                 ("window-controls", "WINDOW_CONTROLS_ONLY", "window-controls-configure"),
+                ("mouse-actions", "MOUSE_ACTIONS", "mouse-actions-complete"),
                 ("keybinds", "KEYBINDS_ONLY", "keybinds-configure"),
                 ("native-view", "NATIVE_VIEW", "native-view-anvil-clean-close"),
                 ("native-player", "NATIVE_VIEW", "native-view-player-inventory-clean-close"),
             ):
+                if feature == "mouse-actions" and mc != "1.21.1":
+                    continue
                 env = {f"SIU_QA_{flag}": "true"}
                 if feature == "native-player":
                     env["SIU_QA_NATIVE_VIEW_PLAYER_ONLY"] = "true"
-                if feature in {"keybinds", "window-controls", "native-view", "native-player"}:
+                if feature in {"keybinds", "window-controls", "mouse-actions", "native-view", "native-player"}:
                     env["SIU_QA_WINDOW_CONTROLS_ONLY"] = "true"
                     # The native launcher overrides the environment with its Gradle properties.
                     env["ORG_GRADLE_PROJECT_qaWindowControlsOnly"] = "true"

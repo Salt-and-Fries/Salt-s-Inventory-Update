@@ -636,8 +636,29 @@ public final class DesktopContainerClient {
         if (targets == null || quickCraftType < 0 || quickCraftType > 2) {
             return false;
         }
+        boolean queued = awaitingMutationAck();
         return queueMutation("drag-slots", sessionIds(targets), mutationId -> {
-            List<DesktopSlotReference> references = authenticatedSlotReferences(targets, 1, DesktopPackets.MAX_GESTURE_SLOTS);
+            // A pickup and the entire following drag can occur before a single server reply.
+            // Resolve the visited slots in pointer order against the confirmed cursor.
+            List<SlotTarget> resolved = targets;
+            if (queued) {
+                var player = Minecraft.getInstance().player;
+                if (player == null) return null;
+                ItemStack cursor = player.inventoryMenu.getCarried();
+                if (cursor.isEmpty()) return null;
+                resolved = new ArrayList<>(targets.size());
+                for (SlotTarget target : targets) {
+                    var menu = target.sessionId() == DesktopPackets.PLAYER_MENU_SESSION
+                        ? player.inventoryMenu : hostedMenu(target.sessionId());
+                    Slot slot = menu == null ? null : DesktopMenuBindings.slot(menu, target.slotIndex());
+                    if (slot == null) return null;
+                    if (!InventoryDesktopScreen.canDragDistributeTo(menu, slot, cursor)) continue;
+                    resolved.add(target);
+                    if (quickCraftType != AbstractContainerMenu.QUICKCRAFT_TYPE_CLONE
+                            && resolved.size() >= cursor.getCount()) break;
+                }
+            }
+            List<DesktopSlotReference> references = authenticatedSlotReferences(resolved, 1, DesktopPackets.MAX_GESTURE_SLOTS);
             if (references == null) {
                 return null;
             }

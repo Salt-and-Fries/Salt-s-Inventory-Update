@@ -179,6 +179,7 @@ def check_feature(row, run_id):
         "inventory-sort": "in-place-inventory-sorting",
         "window-walls": "recipe-book-and-movement-controls",
         "window-controls": "recipe-book-and-movement-controls",
+        "mouse-actions": "desktop-mouse-actions",
         "keybinds": "key-bindings-and-inventory-hold",
         "native-view": "native-view-and-top-tab",
         "native-player": "native-player-inventory-periodic-sync",
