@@ -65,6 +65,7 @@ public final class DesktopPackets {
         PayloadTypeRegistry.clientboundPlay().register(DesktopMenuOpenDataPayload.TYPE, DesktopMenuOpenDataPayload.CODEC);
         PayloadTypeRegistry.serverboundPlay().register(DesktopHelloPayload.TYPE, DesktopHelloPayload.CODEC);
         PayloadTypeRegistry.serverboundPlay().register(DesktopReadyPayload.TYPE, DesktopReadyPayload.CODEC);
+        PayloadTypeRegistry.serverboundPlay().register(DesktopMouseHandPayload.TYPE, DesktopMouseHandPayload.CODEC);
         PayloadTypeRegistry.serverboundPlay().register(DesktopModePayload.TYPE, DesktopModePayload.CODEC);
         PayloadTypeRegistry.serverboundPlay().register(DesktopClickPayload.TYPE, DesktopClickPayload.CODEC);
         PayloadTypeRegistry.serverboundPlay().register(DesktopDragSlotsPayload.TYPE, DesktopDragSlotsPayload.CODEC);
@@ -379,6 +380,25 @@ public final class DesktopPackets {
     }
 
     /** Protocol-v1 sentinel, retained only so a legacy peer gets a clear rejection. */
+    /** Select the server's own menu cursor. No item data or world target comes from this packet. */
+    public record DesktopMouseHandPayload(long connectionNonce, long playerSessionToken, boolean active) implements CustomPacketPayload {
+        public static final Type<DesktopMouseHandPayload> TYPE = new Type<>(id("desktop_mouse_hand"));
+        public static final StreamCodec<RegistryFriendlyByteBuf, DesktopMouseHandPayload> CODEC =
+            CustomPacketPayload.codec(DesktopMouseHandPayload::write, DesktopMouseHandPayload::new);
+
+        private DesktopMouseHandPayload(RegistryFriendlyByteBuf buf) {
+            this(buf.readLong(), buf.readLong(), buf.readBoolean());
+        }
+
+        private void write(RegistryFriendlyByteBuf buf) {
+            buf.writeLong(connectionNonce);
+            buf.writeLong(playerSessionToken);
+            buf.writeBoolean(active);
+        }
+
+        @Override public Type<DesktopMouseHandPayload> type() { return TYPE; }
+    }
+
     public record DesktopReadyPayload(boolean ready) implements CustomPacketPayload {
         public static final Type<DesktopReadyPayload> TYPE = new Type<>(id("desktop_ready"));
         public static final StreamCodec<RegistryFriendlyByteBuf, DesktopReadyPayload> CODEC = CustomPacketPayload.codec(

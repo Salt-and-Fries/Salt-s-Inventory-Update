@@ -555,6 +555,12 @@ public final class DesktopContainerClient {
         }
     }
 
+    static boolean mouseHand(boolean active) {
+        return playerSessionToken != 0L && canSendType(DesktopPackets.DesktopMouseHandPayload.TYPE)
+            && (!active || canSendDesktopPackets())
+            && send(new DesktopPackets.DesktopMouseHandPayload(CONNECTION.connectionNonce(), playerSessionToken, active), "mouse-hand");
+    }
+
     public static boolean canSendDesktopPackets() {
         return isGameplayActive() && canSendType(DesktopClickPayload.TYPE);
     }

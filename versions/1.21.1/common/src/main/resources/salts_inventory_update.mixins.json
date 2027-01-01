@@ -8,6 +8,8 @@
     "accessor.AbstractContainerMenuAccessor",
     "accessor.MerchantMenuAccessMixin",
     "InventoryExpansionInventoryMixin",
+    "MouseHandInventoryMixin",
+    "MouseHandPlayerMixin",
     "InventoryMenuMixin",
     "ChestStorageMixin",
     "PlayerInventoryExpansionMixin",

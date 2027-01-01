@@ -100,6 +100,7 @@ import com.salts_inventory_update.debug.DesktopDebug;
 import com.salts_inventory_update.inventory.InventoryExpansion;
 import com.salts_inventory_update.api.desktop.DesktopItemSources;
 import com.salts_inventory_update.internal.desktop.DesktopItemSourceLocks;
+import com.salts_inventory_update.internal.desktop.MouseHand;
 import com.salts_inventory_update.internal.desktop.ItemSelections;
 import com.salts_inventory_update.internal.desktop.ItemVariants;
 import com.salts_inventory_update.api.desktop.DesktopMenuBindings;
@@ -233,6 +234,9 @@ public final class DesktopContainerSessions {
         );
         ServerPlayNetworking.registerGlobalReceiver(DesktopReadyPayload.TYPE, (payload, context) ->
             context.server().execute(() -> rejectLegacyReady(context.player()))
+        );
+        ServerPlayNetworking.registerGlobalReceiver(DesktopPackets.DesktopMouseHandPayload.TYPE, (payload, context) ->
+            context.server().execute(() -> mouseHand(context.player(), payload))
         );
         ServerPlayNetworking.registerGlobalReceiver(DesktopModePayload.TYPE, (payload, context) ->
             context.server().execute(() -> setMode(context.player(), payload))
@@ -1379,9 +1383,26 @@ public final class DesktopContainerSessions {
         }
     }
 
+    private static void mouseHand(ServerPlayer player, DesktopPackets.DesktopMouseHandPayload payload) {
+        PlayerSessions sessions = PLAYERS.get(player);
+        if (sessions == null || !sessions.authorizesMutationConnection(payload.connectionNonce(), payload.playerSessionToken())) return;
+        boolean active = payload.active() && sessions.isActive() && mayMutateInventory(player)
+            && player.containerMenu == player.inventoryMenu && !player.inventoryMenu.getCarried().isEmpty()
+            && !DesktopItemSourceLocks.matchesLockedSource(player, player.inventoryMenu.getCarried());
+        MouseHand.set(player, active);
+        // A client-side item prediction can fail on the server (e.g. blocked placement).
+        // In that case vanilla has no changed cursor to broadcast.
+        if (sessions.isActive()) syncCarried(player, sessions);
+    }
+
     private static void tick(MinecraftServer server) {
         for (ServerPlayer player : server.getPlayerList().getPlayers()) {
             PlayerSessions sessions = PLAYERS.get(player);
+            if (MouseHand.active(player) && (sessions == null || !sessions.isActive() || !mayMutateInventory(player)
+                    || player.containerMenu != player.inventoryMenu || player.inventoryMenu.getCarried().isEmpty()
+                    || sessions.sessionWorld != null && sessions.sessionWorld != player.level())) {
+                MouseHand.set(player, false);
+            }
             if (sessions != null && (sessions.isActive()
                 || sessions.sessionWorld != null && sessions.sessionWorld != player.level())) {
                 sessions.tick(player);

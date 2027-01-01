@@ -121,6 +121,11 @@ public final class SaltsInventoryConfigScreen extends Screen {
             value -> SaltsInventoryConfig.update(config -> config.autoChangeFocus = value)
         );
         this.addToggle(
+            "mouse_held_item_use",
+            () -> SaltsInventoryConfig.get().mouseHeldItemUse,
+            value -> SaltsInventoryConfig.update(config -> config.mouseHeldItemUse = value)
+        );
+        this.addToggle(
             "persistent_windows",
             () -> SaltsInventoryConfig.get().persistentWindows,
             value -> SaltsInventoryConfig.update(config -> config.persistentWindows = value)

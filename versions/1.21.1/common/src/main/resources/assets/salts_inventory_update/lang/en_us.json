@@ -40,6 +40,8 @@
   "config.salts_inventory_update.global_pins": "Global Pins",
   "config.salts_inventory_update.global_pins.description": "Shares pinned layouts for player and other non-block windows across all worlds and servers. Windows attached to blocks, such as chests, remain saved per world and block.",
   "config.salts_inventory_update.auto_change_focus": "Auto Change Focus",
+  "config.salts_inventory_update.mouse_held_item_use": "Mouse held item use",
+  "config.salts_inventory_update.mouse_held_item_use.description": "Experimental. Use the item on your cursor as your main hand. Click outside windows to attack, mine, place or use it. Release the stack to return to your hotbar.",
   "config.salts_inventory_update.auto_change_focus.description": "Focus each window as it opens. Turn this off to keep the current Shift-click destination until you choose another window or close it.",
   "config.salts_inventory_update.persistent_windows": "Persistent Windows",
   "config.salts_inventory_update.persistent_windows.description": "Hides windows when Esc is pressed, then restores them the next time a Salt window opens. Close All and holding Inventory still close the workspace.",

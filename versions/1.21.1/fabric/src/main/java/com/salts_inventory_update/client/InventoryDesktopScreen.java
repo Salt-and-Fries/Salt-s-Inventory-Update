@@ -192,6 +192,7 @@ import com.salts_inventory_update.api.client.recipebrowser.RecipeBrowserView;
 import com.salts_inventory_update.inventory.InventoryExpansion;
 import com.salts_inventory_update.api.desktop.DesktopItemSources;
 import com.salts_inventory_update.internal.desktop.DesktopItemSourceLocks;
+import com.salts_inventory_update.internal.desktop.MouseHand;
 import com.salts_inventory_update.internal.desktop.DesktopOutputSlots;
 import com.salts_inventory_update.internal.desktop.ItemSelections;
 import com.salts_inventory_update.internal.desktop.ItemVariants;
@@ -2948,6 +2949,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
 
         this.sharedCarried = copy;
         this.syncSharedCarriedToMenus();
+        this.updateMouseHand();
         if (delayedQuickMoveAll != null) {
             this.pendingQuickMoveAll = delayedQuickMoveAll;
             this.dispatchPendingQuickMoveAll("carried-sync");
@@ -3193,6 +3195,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
         }
         this.stopWorldAttack();
         this.stopWorldUse();
+        this.releaseMouseHand();
         this.clearTransientInteractionState("screen-removed");
         this.lastClickedSlotKey = null;
         this.clearLastQuickMoved();
@@ -3221,6 +3224,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
 
     @Override
     public void tick() {
+        this.updateMouseHand();
         if (this.hotbarShortcut.pending() && (!this.minecraft.isWindowActive() || this.isTextInputActive()
                 || !isCreativePlayer(this.minecraft))) this.hotbarShortcut.cancel();
         this.refreshAttachedWindows();
@@ -3235,7 +3239,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
             this.trySendPendingAnvilName(window);
         }
 
-        if (this.minecraft != null && this.minecraft.player != null
+        if (this.minecraft != null && this.minecraft.player != null && !MouseHand.active(this.owner)
             && DesktopItemSources.isSelectedSlotLocked(this.minecraft.player)) {
             this.stopWorldAttack();
             this.stopWorldUse();
@@ -3262,8 +3266,11 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
                 double mouseY = this.scaledMouseY();
                 if (!this.isPointOverInteractiveUi(mouseX, mouseY)) {
                     CursorWorldInteraction.continueUseAtCursor(this.minecraft, mouseX, mouseY);
+                } else if (MouseHand.active(this.owner)) {
+                    this.stopWorldUse();
                 }
             }
+            this.checkMouseHandPrediction();
         }
     }
 
@@ -3712,7 +3719,11 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
         }
 
         if ((this.hasWindows() || this.hotbarOnly) && !this.sharedCarried.isEmpty()) {
-            if (!this.handleInventoryOutsidePress(event)) this.dropCarriedOutside(event.button());
+            if (SaltsInventoryConfig.get().mouseHeldItemUse) {
+                this.handleWorldClick(event);
+            } else if (!this.handleInventoryOutsidePress(event)) {
+                this.dropCarriedOutside(event.button());
+            }
             return true;
         }
 
@@ -3895,6 +3906,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
         if (inputPreview != null) inputPreview.begin();
         try {
         // Release the world action even if a UI control consumes the mouse-up.
+        if (event.button() == GLFW.GLFW_MOUSE_BUTTON_LEFT && this.attackingWorld) this.stopWorldAttack();
         if (event.button() == org.lwjgl.glfw.GLFW.GLFW_MOUSE_BUTTON_RIGHT) this.stopWorldUse();
         this.enforceApiModal();
         if (this.popupPointerButtons.remove(event.button())) {
@@ -4361,7 +4373,43 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
         );
     }
 
+    private void updateMouseHand() {
+        if (this.owner == null || this.minecraft == null || this.minecraft.player != this.owner) return;
+        boolean wanted = !this.sharedCarried.isEmpty() && this.minecraft.screen == this
+            && SaltsInventoryConfig.get().mouseHeldItemUse && !this.owner.isSpectator()
+            && this.owner.containerMenu == this.owner.inventoryMenu && DesktopContainerClient.canSendDesktopPackets()
+            && !DesktopItemSourceLocks.matchesLockedSource(this.owner, this.sharedCarried);
+        if (wanted == MouseHand.active(this.owner)) return;
+        this.stopWorldAttack();
+        this.stopWorldUse();
+        if (!wanted) this.releaseMouseHand();
+        else if (DesktopContainerClient.mouseHand(true)) MouseHand.set(this.owner, true);
+    }
+
+    private void releaseMouseHand() {
+        if (!MouseHand.active(this.owner)) return;
+        MouseHand.set(this.owner, false);
+        if (this.minecraft != null && this.minecraft.player == this.owner) DesktopContainerClient.mouseHand(false);
+    }
+
+    private void checkMouseHandPrediction() {
+        if (!MouseHand.active(this.owner)) return;
+        ItemStack predicted = this.owner.inventoryMenu.getCarried();
+        if (ItemStack.matches(predicted, this.sharedCarried)) return;
+        // Request the authoritative cursor after the vanilla use packet. Never send a
+        // client-created replacement stack. Stop repeating before falling back to the hotbar.
+        if (predicted.isEmpty() || !ItemStack.isSameItemSameComponents(predicted, this.sharedCarried)) {
+            this.usingWorld = false;
+        }
+        DesktopContainerClient.mouseHand(true);
+    }
+
     private boolean handleLockedHand(MouseButtonEvent event) {
+        if (!this.sharedCarried.isEmpty() && SaltsInventoryConfig.get().mouseHeldItemUse) {
+            this.updateMouseHand();
+            return !MouseHand.active(this.owner) || DesktopContainerClient.hasPendingSlotMutations()
+                || this.owner.inventoryMenu.getCarried().isEmpty();
+        }
         if (this.minecraft.player == null || !DesktopItemSources.isSelectedSlotLocked(this.minecraft.player)) return false;
         if (event.button() == GLFW.GLFW_MOUSE_BUTTON_RIGHT) toggleHeldItemWindow(this.minecraft, InteractionHand.MAIN_HAND);
         return true;
@@ -4376,10 +4424,12 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
         DesktopDebug.trace("client cursor-world click desktop={} button={} x={} y={} alt={}", this.desktopId, event.button(), event.x(), event.y(), this.cameraControl);
         if (event.button() == GLFW.GLFW_MOUSE_BUTTON_LEFT) {
             this.attackingWorld = true;
-            CursorWorldInteraction.startAttackAtCursor(this.minecraft, event.x(), event.y());
+            if (!CursorWorldInteraction.startAttackAtCursor(this.minecraft, event.x(), event.y()) && MouseHand.active(this.owner))
+                this.owner.swing(InteractionHand.MAIN_HAND);
         } else {
             this.usingWorld = true;
             CursorWorldInteraction.useAtCursor(this.minecraft, event.x(), event.y());
+            this.checkMouseHandPrediction();
         }
     }
 
@@ -4392,10 +4442,12 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
         DesktopDebug.trace("client gameplay passthrough click desktop={} button={}", this.desktopId, event.button());
         if (event.button() == GLFW.GLFW_MOUSE_BUTTON_LEFT) {
             this.attackingWorld = true;
-            CursorWorldInteraction.startAttackAtCrosshair(this.minecraft);
+            if (!CursorWorldInteraction.startAttackAtCrosshair(this.minecraft) && MouseHand.active(this.owner))
+                this.owner.swing(InteractionHand.MAIN_HAND);
         } else {
             this.usingWorld = true;
             CursorWorldInteraction.useAtCrosshair(this.minecraft);
+            this.checkMouseHandPrediction();
         }
     }
 
@@ -6703,6 +6755,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
 
     /** Match the physical source, so an equal-looking item in another hand stays independent. */
     public static boolean toggleHeldItemWindow(Minecraft minecraft, InteractionHand hand) {
+        if (hand == InteractionHand.MAIN_HAND && MouseHand.active(minecraft.player)) return false;
         InventoryDesktopScreen screen = current(minecraft);
         if (screen == null || !DesktopContainerClient.canUseServerSessions()
                 || !DesktopItemSources.isHandLocked(minecraft.player, hand)) return false;
@@ -9244,6 +9297,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
 
     private void clearForOwnerChange(String reason) {
         this.stopWorldUse();
+        this.releaseMouseHand();
         this.clearContextualHover();
         this.setApiKeyboardFocus(null);
         this.apiLastModalWindow = null;
@@ -9417,6 +9471,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
     }
 
     private void selectHotbarSlot(int slot) {
+        if (MouseHand.active(this.owner)) return;
         // Hidden HUD selection stays fixed; inventory slot actions and window scrolling remain available.
         if (this.minecraft == null || this.minecraft.player == null || WindowedInventoryClient.shouldHideHotbar()) {
             return;
