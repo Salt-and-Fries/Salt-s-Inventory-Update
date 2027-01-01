@@ -116,12 +116,8 @@ public final class NativeTemplateWindow extends AutomaticNativeWindow {
                 && (!validTrack(c, viewport) || NativeModalLayer.bounds(c.state().screen) != null)) {
             hostScroll = ScrollCapture.INERT;
         }
-        if(c.state().screen.getFocused() instanceof AbstractWidget widget){
-            var a=(AutomaticContainerScreenAccessor)c.state().screen;
-            if(widget.getWidth()>0&&widget.getHeight()>0){var bounds=new DesktopWindowBounds(widget.getX()-a.salts_inventory_update$nativeLeft(),widget.getY()-a.salts_inventory_update$nativeTop(),widget.getWidth(),widget.getHeight());
-                if(!widget.visible||!widget.active||plan.placements(bounds).stream().noneMatch(this::live))c.state().screen.setFocused(null);
-            }
-        }
+        if (c.state().screen.getFocused() instanceof AbstractWidget widget && !canFocus(c, viewport, widget))
+            c.state().screen.setFocused(null);
     }
     /** Resolve once per layout so the original native capture, gesture coordinates and placement never move. */
     private Map<String, DesktopWindowExtension.Fold> foldedControls(DesktopWindowContext<AbstractContainerMenu, State> c) {
@@ -153,10 +149,6 @@ public final class NativeTemplateWindow extends AutomaticNativeWindow {
             result.put(r.id(), new DesktopWindowExtension(edge, new DesktopWindowBounds(r.x(), r.y(), width, height), true));
         }
         return result == null ? Map.of() : DesktopWindowExtension.layout(c, result);
-    }
-
-    private boolean live(DesktopNativeLayout.Placement placement) {
-        return placement.interactive() && !folded.containsKey(placement.regionId());
     }
 
     DesktopNativeLayout layout() { return plan==null?DesktopNativeLayout.automatic(view.automaticBounds()):plan; }
@@ -247,14 +239,30 @@ public final class NativeTemplateWindow extends AutomaticNativeWindow {
     @Override public void gestureChanged(DesktopWindowContext<AbstractContainerMenu,State> c,DesktopGestureEvent event){run(()->template.gestureChanged(extension(c),event));}
     @Override public void focusChanged(DesktopWindowContext<AbstractContainerMenu,State> c,boolean focused){run(()->template.focusChanged(extension(c),focused));}
     @Override public void keyboardFocusChanged(DesktopWindowContext<AbstractContainerMenu,State> c,boolean focused){super.keyboardFocusChanged(c,focused);run(()->template.keyboardFocusChanged(extension(c),focused));}
+    private boolean canFocus(DesktopWindowContext<?, State> c, NativeTemplateViewport vp, AbstractWidget widget) {
+        if (!widget.visible || !widget.active || widget.getWidth() <= 0 || widget.getHeight() <= 0) return false;
+        var a = (AutomaticContainerScreenAccessor)c.state().screen;
+        var bounds = new DesktopWindowBounds(widget.getX() - a.salts_inventory_update$nativeLeft(),
+                widget.getY() - a.salts_inventory_update$nativeTop(), widget.getWidth(), widget.getHeight());
+        for (var placement : layout().placements(bounds))
+            if (visibleBounds(c, vp, placement) != null) return true;
+        return false;
+    }
     @Override public boolean focusNext(DesktopWindowContext<AbstractContainerMenu,State> c,boolean forward){
         if(NativeModalLayer.bounds(c.state().screen)!=null||call(()->template.focusNext(extension(c),forward),false))return true;
-        var a=(AutomaticContainerScreenAccessor)c.state().screen;var available=new ArrayList<AbstractWidget>();
-        for(var child:c.state().screen.children())if(child instanceof AbstractWidget w&&w.visible&&w.active&&w.getWidth()>0&&w.getHeight()>0){
-            var b=new DesktopWindowBounds(w.getX()-a.salts_inventory_update$nativeLeft(),w.getY()-a.salts_inventory_update$nativeTop(),w.getWidth(),w.getHeight());
-            if(layout().placements(b).stream().anyMatch(this::live))available.add(w);
+        var screen = c.state().screen;
+        var vp = viewport(c);
+        var children = screen.children();
+        int current = children.indexOf(screen.getFocused());
+        if (current < 0 && !forward) current = children.size();
+        for (int step = 1; step <= children.size(); step++) {
+            int index = Math.floorMod(current + (forward ? step : -step), children.size());
+            if (children.get(index) instanceof AbstractWidget widget && canFocus(c, vp, widget)) {
+                screen.setFocused(widget);
+                return true;
+            }
         }
-        if(available.isEmpty())return false;int i=available.indexOf(c.state().screen.getFocused());c.state().screen.setFocused(available.get(Math.floorMod(i+(forward?1:-1),available.size())));return true;
+        return false;
     }
     @Override public void narrate(DesktopWindowContext<AbstractContainerMenu,State> c,net.minecraft.client.gui.narration.NarrationElementOutput output){if(template==null)super.narrate(c,output);else run(()->template.narrate(extension(c),output));}
     @Override public void cancelPointer(DesktopWindowContext<?,?> c){super.cancelPointer(c);pointerSource=null;hostScroll=null;inspector.cancel();if(template instanceof DesktopWindowPresentation p)run(()->p.cancelPointer(extension(c)));}
@@ -538,30 +546,36 @@ public final class NativeTemplateWindow extends AutomaticNativeWindow {
     @Override public List<DesktopWindowBounds> textInputBounds(DesktopWindowContext<AbstractContainerMenu,State> c){
         var result=new ArrayList<DesktopWindowBounds>();result.addAll(call(()->template.textInputBounds(extension(c)),List.of()));
         var a=(AutomaticContainerScreenAccessor)c.state().screen;
+        var vp = viewport(c);
         for(var child:c.state().screen.children())if(child instanceof net.minecraft.client.gui.components.EditBox w&&w.visible&&w.isFocused()&&w.getWidth()>0&&w.getHeight()>0){
             var b=new DesktopWindowBounds(w.getX()-a.salts_inventory_update$nativeLeft(),w.getY()-a.salts_inventory_update$nativeTop(),w.getWidth(),w.getHeight());
-            appendBounds(c, b, result);
+            appendBounds(c, vp, b, result);
         }
         return List.copyOf(result);
     }
     public void appendWidgetBounds(DesktopWindowContext<?, ?> c, List<DesktopWindowBounds> result) {
+        var vp = viewport(c);
         for (var widget : view.widgets())
-            if (widget.visible() && widget.active()) appendBounds(c, widget.bounds(), result);
+            if (widget.visible() && widget.active()) appendBounds(c, vp, widget.bounds(), result);
     }
-    private void appendBounds(DesktopWindowContext<?, ?> c, DesktopWindowBounds source, List<DesktopWindowBounds> result) {
+    // Keyboard traversal and controller geometry must agree about clipped or tucked widgets.
+    private DesktopWindowBounds visibleBounds(DesktopWindowContext<?, ?> c, NativeTemplateViewport vp,
+                                              DesktopNativeLayout.Placement placement) {
+        if (!placement.interactive() || folded.containsKey(placement.regionId())) return null;
+        var p = placement.bounds();
+        if (placement.exterior())
+            return new DesktopWindowBounds(c.windowX() + p.x(), c.windowY() + p.y(), p.width(), p.height());
+        int x = c.contentX() + p.x() - scrollX, y = c.contentY() + p.y() - scrollY;
+        int left = Math.max(c.contentX(), x), top = Math.max(c.contentY(), y);
+        int right = Math.min(c.contentX() + vp.width(), x + p.width());
+        int bottom = Math.min(c.contentY() + vp.height(), y + p.height());
+        return right > left && bottom > top ? new DesktopWindowBounds(left, top, right - left, bottom - top) : null;
+    }
+    private void appendBounds(DesktopWindowContext<?, ?> c, NativeTemplateViewport vp,
+                              DesktopWindowBounds source, List<DesktopWindowBounds> result) {
         for (var placement : layout().placements(source)) {
-            if (!live(placement)) continue;
-            var p = placement.bounds();
-            if (placement.exterior()) {
-                result.add(new DesktopWindowBounds(c.windowX() + p.x(), c.windowY() + p.y(), p.width(), p.height()));
-                continue;
-            }
-            var vp = viewport(c);
-            int x = c.contentX() + p.x() - scrollX, y = c.contentY() + p.y() - scrollY;
-            int left = Math.max(c.contentX(), x), top = Math.max(c.contentY(), y);
-            int right = Math.min(c.contentX() + vp.width(), x + p.width());
-            int bottom = Math.min(c.contentY() + vp.height(), y + p.height());
-            if (right > left && bottom > top) result.add(new DesktopWindowBounds(left, top, right - left, bottom - top));
+            var bounds = visibleBounds(c, vp, placement);
+            if (bounds != null) result.add(bounds);
         }
     }
     @Override public List<DesktopScrollRegion> controllerScrollRegions(DesktopWindowContext<AbstractContainerMenu,State> c){

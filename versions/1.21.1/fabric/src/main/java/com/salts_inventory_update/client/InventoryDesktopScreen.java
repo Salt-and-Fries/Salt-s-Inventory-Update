@@ -5626,12 +5626,12 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
             this.focusShelfSearch();
             return true;
         }
-        // An unfocused vanilla book claims the chat key to start searching.
-        // Keep the current editor in charge, including when Creative is also open.
-        if (this.handleAnvilEditKey(event)) {
+        // Process text before the catalog sees number, swap and drop bindings.
+        // An unfocused recipe book can also claim the chat key to begin searching.
+        if (this.handleAnvilEditKey(event) || this.handleCreativeSearchKey(event)) {
             return true;
         }
-        if (this.activeCreativeSearchWindow() == null && this.handleRecipeBookKey(event)) {
+        if (this.handleRecipeBookKey(event)) {
             return true;
         }
 
@@ -5644,10 +5644,6 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
         }
 
         if (this.handleCreativeSearchOpenKey(event)) {
-            return true;
-        }
-
-        if (this.handleCreativeSearchKey(event)) {
             return true;
         }
 
@@ -5755,7 +5751,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
     }
 
     private @Nullable SlotHit hoveredSlotForKeyboardInput() {
-        if (this.minecraft == null) {
+        if (this.minecraft == null || this.cameraControl) {
             return null;
         }
 
@@ -5801,13 +5797,14 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
     }
 
     private @Nullable RecipeBrowserEntry hoveredJeiLookupEntry(RecipeBrowserAccess access) {
-        if (this.minecraft == null) {
+        if (this.minecraft == null || this.cameraControl) {
             return null;
         }
 
         double mouseX = this.scaledMouseX();
         double mouseY = this.scaledMouseY();
 
+        if (this.popupContains(mouseX, mouseY)) return null;
         if (this.recipePin.contains(mouseX, mouseY)) return this.recipePin.ingredient(mouseX, mouseY);
         if (this.shelves.covers(mouseX, mouseY)) {
             var shelf = this.shelves.at(mouseX, mouseY);
@@ -6029,7 +6026,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
     }
 
     private @Nullable CreativeItemHit creativeItemAtCurrentMouse() {
-        if (this.minecraft == null) {
+        if (this.minecraft == null || this.cameraControl) {
             return null;
         }
 
@@ -9841,7 +9838,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
     }
 
     private @Nullable SlotHit slotAt(double mouseX, double mouseY) {
-        if (this.popupContains(mouseX, mouseY)) return null;
+        if (this.popupContains(mouseX, mouseY) || this.recipePin.contains(mouseX, mouseY)) return null;
         if (this.workspacePointerWindow != null) return this.workspacePointerWindow.slotAt(this, mouseX, mouseY);
         InventoryWindow modal = this.apiModalWindow();
         if (modal != null) return modal.slotAt(this, mouseX, mouseY);
@@ -12849,6 +12846,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
     }
 
     private @Nullable CreativeItemHit creativeItemAt(double mouseX, double mouseY) {
+        if (this.popupContains(mouseX, mouseY) || this.recipePin.contains(mouseX, mouseY)) return null;
         InventoryWindow window = this.windowAt(mouseX, mouseY);
         return window == null ? null : this.creativeItemAt(window, mouseX, mouseY);
     }

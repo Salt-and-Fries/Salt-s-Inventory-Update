@@ -4201,6 +4201,63 @@ public final class InWorldGameplayHarness {
         add("catalog-open", () -> InventoryDesktopScreen.openOrToggleCreative(mc),
             () -> windowKind("CREATIVE") != null, () -> selectCreativeCategory("minecraft:building_blocks"), 6);
         addExtensionHover("catalog", () -> windowKind("CREATIVE"));
+        var catalogItem = new net.minecraft.world.item.Item[1];
+        add("catalog-search-keyboard", () -> {
+            selectCreativeCategory("minecraft:search");
+            var window = windowKind("CREATIVE");
+            var box = call(screen(), "creativeSearchRect", window);
+            clickAt(number(box, "x") + 5, number(box, "y") + 4);
+            // Clear the last query, then leave the pointer over a real catalog entry while typing.
+            call(screen(), "keyPressed", 65, 0, 2);
+            call(screen(), "keyReleased", 65, 0, 2);
+            CreativeInput.tap(screen(), 259, true);
+            hudPointerAt((int) call(screen(), "creativePanelX", window) + 12,
+                (int) call(screen(), "creativePanelY", window) + 12);
+            var hit = call(screen(), "creativeItemAtCurrentMouse");
+            var stack = (ItemStack) call(hit, "stack");
+            check("catalog-search-actionable", (boolean) call(screen(), "isCreativeCatalogStackActionable", stack));
+            catalogItem[0] = stack.getItem();
+            server(() -> collectDrops(catalogItem[0]));
+        }, InWorldGameplayHarness::taskDone, () -> {
+            var window = windowKind("CREATIVE");
+            for (char letter : "1fq".toCharArray()) {
+                int key = Character.toUpperCase(letter);
+                check("catalog-search-hover-" + letter, call(screen(), "creativeItemAtCurrentMouse") != null);
+                call(screen(), "keyPressed", key, 0, 0);
+                call(screen(), "charTyped", letter, 0);
+                call(screen(), "keyReleased", key, 0, 0);
+                check("catalog-search-text-" + letter, Character.toString(letter).equals(field(window, "creativeSearch"))
+                    && mc.player.getInventory().isEmpty() && mc.player.getOffhandItem().isEmpty() && carried() == 0);
+                CreativeInput.tap(screen(), 259, true);
+            }
+            CreativeInput.tap(screen(), 257, true);
+            check("catalog-search-enter-releases", !(boolean) call(screen(), "isCreativeSearchActive"));
+            selectCreativeCategory("minecraft:building_blocks");
+        }, 4);
+        add("catalog-shortcuts-covered", () -> {
+            var window = windowKind("CREATIVE");
+            clickWindowControl(window, "ELLIPSIS");
+            var popup = call(screen(), "popupRect", window);
+            double x = number(popup, "x") + 5, y = number(popup, "y") + number(popup, "height") - 3;
+            hudPointerAt(x, y);
+            check("catalog-popup-over-entry", call(screen(), "creativeItemAt", window, x, y) != null
+                && (boolean) call(screen(), "popupContains", x, y));
+            CreativeInput.tap(screen(), 70, true);
+            check("catalog-popup-no-swap", mc.player.getOffhandItem().isEmpty());
+            CreativeInput.tap(screen(), 256, true);
+            check("catalog-entry-uncovered", call(screen(), "creativeItemAtCurrentMouse") != null);
+            call(screen(), "setCameraControl", true);
+            try {
+                CreativeInput.tap(screen(), 70, true);
+                check("catalog-camera-no-swap", mc.player.getOffhandItem().isEmpty());
+            } finally {
+                call(screen(), "setCameraControl", false);
+            }
+            hudPointerOutside();
+        }, () -> !DesktopContainerClient.hasPendingSlotMutations(), () -> {}, 4);
+        add("catalog-shortcuts-server", () -> server(() -> player().getInventory().isEmpty()
+            && player().getOffhandItem().isEmpty() && collectDrops(catalogItem[0]) == 0),
+            InWorldGameplayHarness::taskDone, () -> check("catalog-no-unintended-items", Boolean.TRUE.equals(task.join())), 4);
         add("catalog-scrub", () -> {
             var window = windowKind("CREATIVE");
             int x = (int) call(screen(), "creativePanelX", window) + number(InventoryDesktopScreen.class, "CREATIVE_SCROLLBAR_X") + 5;
@@ -45275,8 +45332,21 @@ public final class InWorldGameplayHarness {
             check("native-scroll-both-gutters", (boolean) call(vp, "vertical") && (boolean) call(vp, "horizontal"));
             int w = (int) call(vp, "width"), h = (int) call(vp, "height");
             var canvas = (DesktopNativeLayout) call(host, "layout");
+            var chest = field(c.state(), "screen");
+            var bounds = canvas.regions().get(0).source();
+            int left = number(chest, "leftPos") + bounds.x(), top = number(chest, "topPos") + bounds.y();
+            var caption = net.minecraft.network.chat.Component.literal("Test");
+            var button = net.minecraft.client.gui.components.Button.builder(caption, b -> {})
+                    .bounds(left + 4, top + 4, 28, 18).build();
+            var editor = construct(net.minecraft.client.gui.components.EditBox.class, mc.font,
+                    left + 36, top + 4, 48, 18, caption);
+            call(chest, "addRenderableWidget", button);
+            call(chest, "addRenderableWidget", editor);
+            call(screen(), "setApiKeyboardFocus", owner);
             for (boolean vertical : new boolean[]{true, false}) {
                 String label = vertical ? "native-scroll-vertical" : "native-scroll-horizontal";
+                call(screen(), "keyPressed", 258, 0, 1); // Shift+Tab enters on the final visible widget.
+                check(label + "-reverse-tab-editor", call(chest, "getFocused") == editor && screen().isTextInputActive());
                 double x = c.contentX() + (vertical ? w + 4 : 11.5);
                 double y = c.contentY() + (vertical ? 11.5 : h + 4);
                 double sideX = vertical ? x : c.contentX() + w / 2.0;
@@ -45295,6 +45365,8 @@ public final class InWorldGameplayHarness {
                 mouse("mouseDragged", farX, farY, left(), farX - x, farY - y);
                 check(label + "-opposite-gutter", number(host, "scrollY") == (vertical ? canvas.height() - h : 0)
                         && number(host, "scrollX") == (vertical ? 0 : canvas.width() - w));
+                check(label + "-clipped-editor-blurred", call(chest, "getFocused") == null && !screen().isTextInputActive());
+                check(label + "-hidden-no-tab", !(boolean) call(host, "focusNext", c, true) && call(chest, "getFocused") == null);
                 mouse("mouseDragged", -100, -100, left(), -100 - farX, -100 - farY);
                 mouse("mouseReleased", -100, -100, left(), 0, 0);
                 check(label + "-release-outside", number(host, "scrollX") == 0 && number(host, "scrollY") == 0
