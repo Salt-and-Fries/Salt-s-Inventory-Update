@@ -95,6 +95,7 @@ async def launch(loader, role, tweaks=False):
         options.append("-PqaMouseTweaksOnly=true")
     command = ["./gradlew", "--no-daemon", "--max-workers=2", "--no-parallel", "--console=plain",
                "-I", "functional-tests/chest-close-qa.init.gradle", "-PqaMinecraft=1.21.1",
+               f"-PcompatibilityQaManifest={BRIDGE / 'core.json'}",
                f"-PqaLoader={loader}", "-PqaFullGameplay=true", "-PqaScenario=core", "-PincludeFunctionalTests=false",
                "-PsaltsSmokeRun=true", f"-PsaltsSmokeProfile=mouse-{role}", f"-PqaRunId=mouse-{role}",
                *options, f":1.21.1:{loader}:runFullGameplayQa"]
@@ -123,13 +124,16 @@ async def run(loader, delay, tweaks):
     server = client = None
     link = Link(delay)
     try:
+        subprocess.run([sys.executable, "tools/prepare-compatibility-qa.py", "--minecraft", "1.21.1",
+                        "--loader", loader, "--scenario", "core", "--output", str(BRIDGE / "core.json")],
+                       check=True, cwd=ROOT)
         if tweaks:
             subprocess.run([sys.executable, "tools/prepare-mouse-tweaks-qa.py", "--minecraft", "1.21.1",
                             "--loader", loader], check=True, cwd=ROOT)
         server = await launch(loader, "server")
         async with asyncio.timeout(780):
-            while not re.search(r"Done \([^)]+\)!", log_text("server")):
-                if server.returncode is not None:
+            while not re.search(r"Done \([^)]+\)!", startup := log_text("server")):
+                if server.returncode is not None or 'Uncaught exception in thread "main"' in startup:
                     raise RuntimeError("Dedicated server stopped before ready")
                 await asyncio.sleep(1)
         artifact = json.loads((server_dir / "staged-artifacts.json").read_text())

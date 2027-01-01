@@ -210,9 +210,11 @@ public final class ChestCloseQaMod { public ChestCloseQaMod() { ${mouseServer ? 
     }
     if (productionForge) qaJar = target.ext.srgObserver(qaJar, 'forge-observer-srg.jar')
     def run = target.tasks.named(dedicatedServer ? 'runServer' : 'runClient').get()
+    def isolatedCache = gradle.startParameter.projectCacheDir?.canonicalPath
     def retainedRuntimeFile = { file ->
         def path = file.canonicalPath
         !path.startsWith(root.projectDir.canonicalPath + File.separator) ||
+            (isolatedCache != null && path.startsWith(isolatedCache + File.separator)) ||
             path.contains(File.separator + '.gradle' + File.separator) ||
             path.contains(File.separator + 'moddev' + File.separator)
     }
