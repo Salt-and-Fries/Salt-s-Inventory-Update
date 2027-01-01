@@ -323,6 +323,10 @@ For a native template, declare tabs and button strips with `DesktopNativeLayout.
 
 Use the actual exterior bounds where the artwork meets a standard Salt frame. Core draws folded parts underneath the rounded border and continues the frame edge behind flush corner attachments, including fixed controls. Only the outer four pixels of a folded tab receive hover. Leave deliberate gaps in the bounds to preserve spacing. No corner patches or per-mod textures are required.
 
+If a folded rim would run past an end of the window, the host removes pixels from its middle and keeps the original five pixels at each end at native scale. If less than ten pixels remain for a trimmed rim, the host shows a short handle. Controls whose folded rims overlap on the same edge also share a handle. Hovering it restores the original group, including the parts beyond the end of the frame.
+
+Resource packs can replace `assets/salts_inventory_update/textures/gui/window_tab_handle.png`. The default sheet is 18 × 18 pixels with four 9 × 9 tiles. The top row holds the left and right handles. The bottom row holds the top and bottom handles. Draw the grip in the outer four pixels of each tile. The remaining five tuck under the window and show through its transparent corners.
+
 For a custom presentation, declare each part in **window-local** coordinates. Keep its full rectangle for placement and use the same extension for drawing and hit geometry. The last argument controls whether this particular part may fold. For example, a right tab can fold while a left gauge stays visible.
 
 ```java
@@ -348,6 +352,8 @@ for (var part : List.of(tab, gauge)) {
 ```
 
 In `renderBehindFrame`, call `tab.render(context, () -> drawTabAtOriginalCoordinates(context))`. The callback uses the same absolute coordinates in both states. The helper translates and clips the artwork, leaving a small overlap under the frame so the tab shows through rounded corners. Draw folded parts before the frame, including selected tabs. Only the four exterior pixels count toward the hover area.
+
+For a custom group, pass a map of stable part IDs to `DesktopWindowExtension.layout(context, parts)`. Use the resulting folds for both hit testing and painting. Keep each original folded footprint for placement, call `fold.addRim(regions)` for its exposed area and use `fold.render(context, draw)` to paint it. A shared handle emits only one active region. Keep rendering callbacks free of state changes. A shortened edge can draw twice with separate clips, and a handle skips the callback entirely.
 
 Keep an open panel's selection, layout and scroll position intact. When `part.retracted(context)` is true, exclude its live slots, editors, tooltips and controller targets from their separate callbacks. A modal or essential control can stay extended by setting its per-part flag to `false`.
 

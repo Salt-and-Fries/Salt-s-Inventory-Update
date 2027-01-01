@@ -23,7 +23,7 @@ public final class NativeTemplateWindow extends AutomaticNativeWindow {
     DesktopNativeLayout plan;
     private int ownerLayoutHash;
     private int popupCount;
-    private Map<String, DesktopWindowExtension> folded = Map.of();
+    private Map<String, DesktopWindowExtension.Fold> folded = Map.of();
     int scrollX,scrollY;
     boolean failed;
     String layoutError="";
@@ -115,7 +115,7 @@ public final class NativeTemplateWindow extends AutomaticNativeWindow {
         }
     }
     /** Resolve once per layout so the original native capture, gesture coordinates and placement never move. */
-    private Map<String, DesktopWindowExtension> foldedControls(DesktopWindowContext<AbstractContainerMenu, State> c) {
+    private Map<String, DesktopWindowExtension.Fold> foldedControls(DesktopWindowContext<AbstractContainerMenu, State> c) {
         if (!c.extensionsRetracted() || template == null || inspecting || c.surface().mode() != DesktopSurfaceMode.SALT
                 || NativeModalLayer.bounds(c.state().screen) != null) return Map.of();
         var regions = plan.regions();
@@ -143,7 +143,7 @@ public final class NativeTemplateWindow extends AutomaticNativeWindow {
             if (result == null) result = new HashMap<>();
             result.put(r.id(), new DesktopWindowExtension(edge, new DesktopWindowBounds(r.x(), r.y(), width, height), true));
         }
-        return result == null ? Map.of() : result;
+        return result == null ? Map.of() : DesktopWindowExtension.layout(c, result);
     }
 
     private boolean live(DesktopNativeLayout.Placement placement) {
@@ -211,7 +211,7 @@ public final class NativeTemplateWindow extends AutomaticNativeWindow {
             var r = regions.get(i);
             if (!r.exterior()) continue;
             var tab = folded.get(r.id());
-            if (tab != null) list.add(tab.visibleRegion(c).transientRegion());
+            if (tab != null) tab.addRim(list);
             for (var piece : r.pieces()) {
                 int x = r.x() + piece.x() - r.source().x(), y = r.y() + piece.y() - r.source().y();
                 var region = r.interactive() ? DesktopWindowRegion.visualAndInteractive(x, y, piece.width(), piece.height())

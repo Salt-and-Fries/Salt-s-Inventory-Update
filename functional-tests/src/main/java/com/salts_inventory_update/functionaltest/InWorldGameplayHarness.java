@@ -45055,7 +45055,49 @@ public final class InWorldGameplayHarness {
         @Override public void render(DesktopRenderContext<AbstractContainerMenu, Void> c) {
             int x = c.windowX() + bounds.x(), y = c.windowY() + bounds.y();
             c.fill(x, y, x + bounds.width(), y + bounds.height(), 0xFFED50B4);
+            if (bounds.height() > 16) {
+                c.fill(x, y, x + bounds.width(), y + 5, 0xFF42D68B);
+                c.fill(x, y + bounds.height() - 5, x + bounds.width(), y + bounds.height(), 0xFF428BFF);
+            } else if (bounds.width() > 16) {
+                c.fill(x, y, x + 5, y + bounds.height(), 0xFF42D68B);
+                c.fill(x + bounds.width() - 5, y, x + bounds.width(), y + bounds.height(), 0xFF428BFF);
+            }
         }
+    }
+
+    private static void installEdgeButtons(Object window, List<EdgeButton> buttons) {
+        try {
+            var attachments = window.getClass().getDeclaredField("builtinAttachments");
+            attachments.setAccessible(true);
+            attachments.set(window, buttons);
+        } catch (ReflectiveOperationException failure) {
+            throw new IllegalStateException(failure);
+        }
+    }
+
+    private static void captureEdgePixels(String label, Object owner, Consumer<java.util.function.IntBinaryOperator> inspect) {
+        int width = mc.getWindow().getGuiScaledWidth(), x = number(owner, "x"), y = number(owner, "y");
+        CAPTURE_CHECKS.put(label, path -> {
+            try {
+                var image = javax.imageio.ImageIO.read(path.toFile());
+                double scale = image.getWidth() / (double) width;
+                inspect.accept((u, v) -> image.getRGB((int) ((x + u + .5) * scale), (int) ((y + v + .5) * scale)) & 0xffffff);
+            } catch (java.io.IOException failure) {
+                throw new IllegalStateException("Cannot read " + label, failure);
+            }
+        });
+        capture(label);
+    }
+
+    private static void checkCapPixels(String edge, int length, java.util.function.IntUnaryOperator rgb) {
+        for (int i = 0; i < length; i++) {
+            int expected = i < 5 ? 0x42d68b : i >= length - 5 ? 0x428bff : 0xed50b4;
+            if (rgb.applyAsInt(i) != expected) {
+                record("edge-caps-" + edge, "FAIL", "Unexpected color at pixel " + i + " of " + length);
+                return;
+            }
+        }
+        check("edge-caps-" + edge, true);
     }
 
     private static void addAttachmentCorners() {
@@ -45071,13 +45113,7 @@ public final class InWorldGameplayHarness {
                     new EdgeButton(DesktopWindowRegion.visualAndInteractive(w, 0, 16, 16), false),
                     new EdgeButton(DesktopWindowRegion.visualAndInteractive(w - 16, h, 16, 16), true),
                     new EdgeButton(DesktopWindowRegion.visualAndInteractive(-16, h - 16, 16, 16), false));
-                try {
-                    var attachments = window.getClass().getDeclaredField("builtinAttachments");
-                    attachments.setAccessible(true);
-                    attachments.set(window, buttons);
-                } catch (ReflectiveOperationException failure) {
-                    throw new IllegalStateException(failure);
-                }
+                installEdgeButtons(window, buttons);
             }, 4);
         add("edge-buttons-folded", () -> {
             setExtensionOption(true);
@@ -45089,31 +45125,72 @@ public final class InWorldGameplayHarness {
                 && call(screen(), "windowAt", x + 6.0, y - 3.5) == owner
                 && call(screen(), "windowAt", x + 6.0, y - 4.5) != owner);
             check("edge-buttons-fixed", call(screen(), "windowAt", x + w + 14.0, y + 5.0) == owner);
-            int width = mc.getWindow().getGuiScaledWidth();
-            CAPTURE_CHECKS.put("edge-buttons-folded", path -> {
-                try {
-                    var image = javax.imageio.ImageIO.read(path.toFile());
-                    double scale = image.getWidth() / (double) width;
-                    java.util.function.IntBinaryOperator rgb = (u, v) -> image.getRGB((int) ((x + u + .5) * scale),
-                        (int) ((y + v + .5) * scale)) & 0xffffff;
-                    check("edge-buttons-actual-art", rgb.applyAsInt(0, 0) == 0xed50b4
-                        && rgb.applyAsInt(w - 1, h - 1) == 0xed50b4);
-                    check("edge-buttons-fixed-joins", rgb.applyAsInt(w - 1, 0) == 0
-                        && rgb.applyAsInt(0, h - 1) == 0);
-                    // The top-left and bottom-right cutouts are half-turn images of each other.
-                    for (int i = 0; i < 2; i++) {
-                        int u = i == 0 ? 0 : w - 1, v = i == 0 ? 0 : h - 1, step = i == 0 ? 1 : -1;
-                        check("edge-buttons-cutout-" + i, rgb.applyAsInt(u + step, v) == 0xed50b4
-                            && rgb.applyAsInt(u, v + step) == 0xed50b4);
-                        check("edge-buttons-outline-" + i, rgb.applyAsInt(u + step, v + step) == 0
-                            && rgb.applyAsInt(u + 2 * step, v) == 0 && rgb.applyAsInt(u, v + 2 * step) == 0);
-                    }
-                } catch (java.io.IOException failure) {
-                    throw new IllegalStateException("Cannot read edge-button capture", failure);
+            captureEdgePixels("edge-buttons-folded", owner, rgb -> {
+                check("edge-buttons-actual-art", rgb.applyAsInt(0, 0) == 0xed50b4
+                    && rgb.applyAsInt(w - 1, h - 1) == 0xed50b4);
+                check("edge-buttons-fixed-joins", rgb.applyAsInt(w - 1, 0) == 0
+                    && rgb.applyAsInt(0, h - 1) == 0);
+                // The top-left and bottom-right cutouts are half-turn images of each other.
+                for (int i = 0; i < 2; i++) {
+                    int u = i == 0 ? 0 : w - 1, v = i == 0 ? 0 : h - 1, step = i == 0 ? 1 : -1;
+                    check("edge-buttons-cutout-" + i, rgb.applyAsInt(u + step, v) == 0xed50b4
+                        && rgb.applyAsInt(u, v + step) == 0xed50b4);
+                    check("edge-buttons-outline-" + i, rgb.applyAsInt(u + step, v + step) == 0
+                        && rgb.applyAsInt(u + 2 * step, v) == 0 && rgb.applyAsInt(u, v + 2 * step) == 0);
                 }
             });
-            capture("edge-buttons-folded");
         }, 10);
+        add("edge-caps-folded", () -> {
+            var owner = windowKind("INVENTORY");
+            int w = number(owner, "width"), h = number(owner, "height");
+            installEdgeButtons(owner, List.of(
+                new EdgeButton(DesktopWindowRegion.visualAndInteractive(-16, -18, 16, 48), true),
+                new EdgeButton(DesktopWindowRegion.visualAndInteractive(w, h - 33, 16, 66), true),
+                new EdgeButton(DesktopWindowRegion.visualAndInteractive(-12, -16, 72, 16), true),
+                new EdgeButton(DesktopWindowRegion.visualAndInteractive(w - 32, h, 64, 16), true)));
+        }, () -> true, () -> {
+            var owner = windowKind("INVENTORY");
+            int w = number(owner, "width"), h = number(owner, "height");
+            captureEdgePixels("edge-caps-folded", owner, rgb -> {
+                checkCapPixels("left", 30, i -> rgb.applyAsInt(-2, i));
+                checkCapPixels("right", 33, i -> rgb.applyAsInt(w + 1, h - 33 + i));
+                checkCapPixels("top", 60, i -> rgb.applyAsInt(i, -2));
+                checkCapPixels("bottom", 32, i -> rgb.applyAsInt(w - 32 + i, h + 1));
+            });
+        }, 10);
+        add("edge-handles-folded", () -> {
+            var owner = windowKind("INVENTORY");
+            int w = number(owner, "width"), h = number(owner, "height");
+            installEdgeButtons(owner, List.of(
+                new EdgeButton(DesktopWindowRegion.visualAndInteractive(-16, -20, 16, 24), true),
+                new EdgeButton(DesktopWindowRegion.visualAndInteractive(w, h - 5, 16, 32), true),
+                new EdgeButton(DesktopWindowRegion.visualAndInteractive(w - 6, -16, 16, 16), true),
+                new EdgeButton(DesktopWindowRegion.visualAndInteractive(-12, h, 16, 16), true),
+                new EdgeButton(DesktopWindowRegion.visualAndInteractive(-16, 38, 16, 16), true),
+                new EdgeButton(DesktopWindowRegion.visualAndInteractive(-36, 38, 16, 16), true)));
+        }, () -> true, () -> {
+            var owner = windowKind("INVENTORY");
+            int x = number(owner, "x"), y = number(owner, "y"), w = number(owner, "width"), h = number(owner, "height");
+            var handles = ((List<?>) call(screen(), "apiExternalRegions", owner)).stream()
+                .map(DesktopWindowRegion.class::cast).filter(r -> r.visual() && r.interactive()
+                    && (r.width() == 4 && r.height() == 9 || r.width() == 9 && r.height() == 4)).toList();
+            check("edge-handles-grouped", handles.size() == 5 && call(screen(), "windowAt", x - 3.5, y + 44.5) == owner
+                && call(screen(), "windowAt", x - 4.5, y + 44.5) != owner && call(screen(), "windowAt", x - 3.5, y + 39.5) != owner);
+            captureEdgePixels("edge-handles-folded", owner, rgb -> {
+                check("edge-handle-art-left", rgb.applyAsInt(-4, 4) == 0 && rgb.applyAsInt(-2, 3) == 0x313131);
+                check("edge-handle-art-right", rgb.applyAsInt(w + 3, h - 5) == 0);
+                check("edge-handle-art-top", rgb.applyAsInt(w - 5, -4) == 0);
+                check("edge-handle-art-bottom", rgb.applyAsInt(4, h + 3) == 0);
+            });
+        }, 10);
+        add("edge-handles-reveal", () -> {
+            var owner = windowKind("INVENTORY");
+            hoverExtension(number(owner, "x") - 2, number(owner, "y") + 45);
+        }, () -> true, () -> {
+            var owner = windowKind("INVENTORY");
+            check("edge-handles-restored", !(boolean) field(owner, "extensionsRetracted")
+                && call(screen(), "windowAt", number(owner, "x") - 34.0, number(owner, "y") + 45.0) == owner);
+        }, 5);
         add("edge-buttons-close", () -> {
             setExtensionOption(false);
             closeWindows();
@@ -45208,6 +45285,11 @@ public final class InWorldGameplayHarness {
                 boolean hidden = (boolean) field(activeWindow, "extensionsRetracted") && !rims.isEmpty()
                     && !expanded.equals(rims) && rims.stream().allMatch(this::rimActive);
                 record(label + "-hidden-input", hidden ? "PASS" : "FAIL", "expanded=" + expanded + ", folded=" + rims);
+                if (fixture.equals("rs-autocrafter")) {
+                    check(label + "-rail", rims.stream().anyMatch(r -> r.x() == width && r.width() == 4
+                        && r.y() == 20 && r.y() + r.height() == height));
+                    check(label + "-stacked-buttons", rims.stream().anyMatch(r -> r.x() == -4 && r.height() == 9));
+                }
                 capture(label + "-folded");
             }, 10);
             add(label + "-restored", () -> {

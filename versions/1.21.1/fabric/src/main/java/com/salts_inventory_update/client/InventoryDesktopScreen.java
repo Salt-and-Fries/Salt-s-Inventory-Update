@@ -10102,15 +10102,16 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
             InventoryWindow window, List<DesktopBuiltinAttachment> attachments) {
         var context = new ApiContext<AbstractContainerMenu, Void>(window, graphics, Integer.MIN_VALUE, Integer.MIN_VALUE);
         var foreground = new ArrayList<DesktopBuiltinAttachment>(attachments.size());
+        var parts = new LinkedHashMap<DesktopBuiltinAttachment, DesktopWindowExtension>();
         for (var attachment : attachments) {
             var folded = tuckedAttachment(attachment, context);
-            if (folded == null) {
-                foreground.add(attachment);
-            } else {
-                context.foregroundPending = true;
-                folded.render(context, () -> attachment.render(context));
-            }
+            if (folded == null) foreground.add(attachment);
+            else parts.put(attachment, folded);
         }
+        DesktopWindowExtension.layout(context, parts).forEach((attachment, folded) -> {
+            context.foregroundPending = true;
+            folded.render(context, () -> attachment.render(context));
+        });
         if (foreground.size() != attachments.size()) graphics.nextStratum();
         return foreground;
     }
@@ -11443,15 +11444,21 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
         if (window.builtinAttachments.isEmpty()) return window.apiSurface.regions();
         List<DesktopWindowRegion> regions = new ArrayList<>(window.apiSurface.regions());
         DesktopWindowContext<AbstractContainerMenu, Void> context = this.apiContext(window, null, Integer.MIN_VALUE, Integer.MIN_VALUE);
+        if (!window.extensionsRetracted) {
+            for (var attachment : this.builtinAttachments(window)) regions.addAll(attachment.regions(context));
+            return List.copyOf(regions);
+        }
+        var parts = new LinkedHashMap<DesktopBuiltinAttachment, DesktopWindowExtension>();
         for (var attachment : this.builtinAttachments(window)) {
             var full = attachment.regions(context);
-            var tucked = window.extensionsRetracted ? attachmentExtension(attachment, context, full) : null;
+            var tucked = attachmentExtension(attachment, context, full);
             if (tucked == null) regions.addAll(full);
             else {
                 for (var region : full) regions.add(DesktopWindowExtension.placementOnly(region));
-                regions.add(tucked.visibleRegion(context).transientRegion());
+                parts.put(attachment, tucked);
             }
         }
+        DesktopWindowExtension.layout(context, parts).values().forEach(fold -> fold.addRim(regions));
         return List.copyOf(regions);
     }
 

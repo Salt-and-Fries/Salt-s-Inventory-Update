@@ -247,7 +247,7 @@ public final class SophisticatedHostedScreenDefinition<T extends AbstractContain
         var result = new ArrayList<DesktopWindowRegion>();
         if (folded) {
             for (var region : state.externalRegions) result.add(DesktopWindowExtension.placementOnly(region));
-            for (var frame : sideFrames(context, state)) result.add(frame.visibleRegion(context).transientRegion());
+            for (var frame : sideFrames(context, state)) frame.addRim(result);
         } else {
             result.addAll(state.externalRegions);
         }
@@ -349,7 +349,7 @@ public final class SophisticatedHostedScreenDefinition<T extends AbstractContain
         }
         boolean folded = folded(context, state);
         for (var frame : sideFrames(context, state)) {
-            var b = frame.bounds();
+            var b = frame.part().bounds();
             frame.render(context, () -> context.windowNineSlice(SALT_WINDOW_TEXTURE,
                 context.windowX() + b.x(), context.windowY() + b.y(), b.width(), b.height()));
         }
@@ -383,8 +383,8 @@ public final class SophisticatedHostedScreenDefinition<T extends AbstractContain
             rect.getY() - context.windowY(), rect.getWidth(), rect.getHeight()), retractable);
     }
 
-    private static List<DesktopWindowExtension> sideFrames(DesktopWindowContext<?, ?> context, State state) {
-        var frames = new ArrayList<DesktopWindowExtension>();
+    private static java.util.Collection<DesktopWindowExtension.Fold> sideFrames(DesktopWindowContext<?, ?> context, State state) {
+        var frames = new java.util.LinkedHashMap<Integer, DesktopWindowExtension>();
         boolean retractable = retractable(state);
         Rect2i leftRailFrame = upgradeRailFrame(
             context,
@@ -399,12 +399,12 @@ public final class SophisticatedHostedScreenDefinition<T extends AbstractContain
             );
         }
         if (leftRailFrame != null) {
-            frames.add(sideFrame(context, DesktopWindowExtension.Edge.LEFT, leftRailFrame, retractable));
+            frames.put(frames.size(), sideFrame(context, DesktopWindowExtension.Edge.LEFT, leftRailFrame, retractable));
         }
         for (var frame : rightTabFrames(context, state.access.components().sideTabs())) {
-            frames.add(sideFrame(context, DesktopWindowExtension.Edge.RIGHT, frame, retractable));
+            frames.put(frames.size(), sideFrame(context, DesktopWindowExtension.Edge.RIGHT, frame, retractable));
         }
-        return frames;
+        return DesktopWindowExtension.layout(context, frames).values();
     }
 
     @Override
