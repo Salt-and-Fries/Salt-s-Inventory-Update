@@ -53,21 +53,19 @@ public final class CursorWorldInteraction {
         ((MinecraftInvoker) minecraft).salts_inventory_update$startUseItem();
     }
 
-    public static void continueUseAtCursor(Minecraft minecraft, double mouseX, double mouseY) {
+    public static boolean continueUseAtCursor(Minecraft minecraft, double mouseX, double mouseY) {
         updateHitResultAtCursor(minecraft, mouseX, mouseY);
-        if (shouldRepeatUse(minecraft)) {
-            ((MinecraftInvoker) minecraft).salts_inventory_update$startUseItem();
-        }
+        return continueUseAtCrosshair(minecraft);
     }
 
     public static void useAtCrosshair(Minecraft minecraft) {
         ((MinecraftInvoker) minecraft).salts_inventory_update$startUseItem();
     }
 
-    public static void continueUseAtCrosshair(Minecraft minecraft) {
-        if (shouldRepeatUse(minecraft)) {
-            ((MinecraftInvoker) minecraft).salts_inventory_update$startUseItem();
-        }
+    public static boolean continueUseAtCrosshair(Minecraft minecraft) {
+        if (!shouldRepeatUse(minecraft)) return false;
+        useAtCrosshair(minecraft);
+        return true;
     }
 
     public static void updateHitResultAtCursor(Minecraft minecraft, double mouseX, double mouseY) {

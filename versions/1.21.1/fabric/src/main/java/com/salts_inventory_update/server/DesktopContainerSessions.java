@@ -1389,10 +1389,11 @@ public final class DesktopContainerSessions {
         boolean active = payload.active() && sessions.isActive() && mayMutateInventory(player)
             && player.containerMenu == player.inventoryMenu && !player.inventoryMenu.getCarried().isEmpty()
             && !DesktopItemSourceLocks.matchesLockedSource(player, player.inventoryMenu.getCarried());
+        boolean refresh = payload.active() && (MouseHand.active(player) || !active);
         MouseHand.set(player, active);
         // A client-side item prediction can fail on the server (e.g. blocked placement).
         // In that case vanilla has no changed cursor to broadcast.
-        if (sessions.isActive()) syncCarried(player, sessions);
+        if (refresh && sessions.isActive()) syncCarried(player, sessions);
     }
 
     private static void tick(MinecraftServer server) {
