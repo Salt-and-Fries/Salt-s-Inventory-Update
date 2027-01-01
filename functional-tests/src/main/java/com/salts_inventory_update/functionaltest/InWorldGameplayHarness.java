@@ -3213,6 +3213,26 @@ public final class InWorldGameplayHarness {
             if (!sophisticated && VersionInfo.MINECRAFT_VERSION.equals("1.21.1")) linkLifetimeChecks();
         }
 
+        private static void replacementFirst(String label) {
+            add(label + "-open", () -> use(2), () -> peer(2) != null, () -> {
+                check(label + "-alone", sessions().size() == 1 && peer(0) == null);
+                select(2);
+                check(label + "-client-detached", ((Set<?>)field(screen(), "linkGroup")).size() == 1);
+                pressEscape();
+            }, 10);
+            add(label + "-server", () -> server(() -> {
+                Class<?> owner = ClassFor("com.salts_inventory_update.server.DesktopContainerSessions");
+                Object ps = call(owner, "sessions", player());
+                String key = (String)call(owner, "sourceKeyForBlock", player(), pos(2));
+                return !(boolean)call(field(ps, "links"), "contains", key)
+                    && call(ClassFor("com.salts_inventory_update.server.DesktopLinkData"), "source", player(), key) == null;
+            }), InWorldGameplayHarness::taskDone, () ->
+                check(label + "-server-detached", Boolean.TRUE.equals(task.join()) && sessions().size() == 1), 6);
+            add(label + "-both", () -> use(0), () -> peer(0) != null && peer(2) != null, () -> {}, 8);
+            add(label + "-independent-toggle", () -> use(2), () -> sessions().size() == 1 && peer(0) != null,
+                    InWorldGameplayHarness::closeWindows, 8);
+        }
+
         private static void linkLifetimeChecks() {
             add("links-replace-barrel", () -> server(() -> {
                 var previous = serverLevel().getBlockEntity(pos(2));
@@ -3224,6 +3244,23 @@ public final class InWorldGameplayHarness {
                 check("links-replacement-stays-closed", sessions().size() == 1 && peer(2) == null);
                 closeWindows();
             }, 12);
+            replacementFirst("links-replaced-direct");
+            // A fresh player link must work, but cannot identify a different family after a restart.
+            add("links-replace-reselect", () -> use(0), () -> peer(0) != null, () -> use(2), 8);
+            add("links-replace-relink", () -> {}, () -> peer(2) != null, () -> {
+                select(0);
+                select(2);
+                check("links-replace-fresh-link", ((Set<?>)field(screen(), "linkGroup")).size() == 2);
+                pressEscape();
+                closeWindows();
+            }, 8);
+            add("links-replace-family", () -> server(() -> {
+                serverLevel().setBlock(pos(2), net.minecraft.world.level.block.Blocks.ENDER_CHEST.defaultBlockState(), 3);
+                return true;
+            }), () -> taskDone() && mc.level.getBlockState(pos(2)).is(net.minecraft.world.level.block.Blocks.ENDER_CHEST),
+                    () -> {}, 8);
+            reloadGroup("links-replace-family");
+            replacementFirst("links-replaced-after-restart");
 
             var chest = net.minecraft.world.level.block.Blocks.CHEST;
             add("links-guards-setup", () -> server(() -> {
@@ -45280,13 +45317,17 @@ public final class InWorldGameplayHarness {
                     && call(screen(), "windowAt", (double) x, (double) y) == activeWindow);
             hudPointerAt(x, y);
             int width = mc.getWindow().getGuiScaledWidth();
+            // The single-line gear label flips to the left when a pinned tab hugs the right edge.
+            int labelWidth = gear ? mc.font.width((net.minecraft.network.chat.Component)
+                    ((List<?>) field(widget, "tooltip")).get(0)) : 30;
+            var position = net.minecraft.client.gui.screens.inventory.tooltip.DefaultTooltipPositioner.INSTANCE
+                    .positionTooltip(width, mc.getWindow().getGuiScaledHeight(), x, y, labelWidth, 8);
             CAPTURE_CHECKS.put(name, path -> {
                 try {
                     var image = javax.imageio.ImageIO.read(path.toFile());
                     double scale = image.getWidth() / (double) width;
-                    // The native tooltip's first line starts 12 pixels right and 12 pixels above the pointer.
-                    assertTextPixels(image, scale, name + "-label", x + 12, y - 13, 30, 10, true);
-                    assertTextPixels(image, scale, name + "-background", x + 12, y - 13, 30, 10, false);
+                    assertTextPixels(image, scale, name + "-label", position.x(), position.y() - 1, 30, 10, true);
+                    assertTextPixels(image, scale, name + "-background", position.x(), position.y() - 1, 30, 10, false);
                 } catch (java.io.IOException failure) {
                     throw new IllegalStateException("Cannot read Sophisticated tooltip capture", failure);
                 }

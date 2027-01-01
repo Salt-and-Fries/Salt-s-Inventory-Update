@@ -8824,6 +8824,18 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
         return null;
     }
 
+    static void detachLinkedSource(Minecraft minecraft, String sourceKey) {
+        var screen = current(minecraft);
+        var store = DesktopWindowStateStore.client();
+        // The first use after connecting can replace a linked block before any desktop exists.
+        String world = screen == null ? store.worldKey(minecraft) : screen.stateWorldKey;
+        if (world == null) return;
+        if (screen == null) store.useBlockGroups(world);
+        String key = "source:" + sourceKey;
+        if (screen != null && screen.linkGroup.contains(key)) screen.exitLinkMode("source-replaced");
+        store.leaveWindowGroup(world, key);
+    }
+
     private void beginLinkMode(InventoryWindow window) {
         String key = this.linkKey(window);
         if (key == null || this.stateWorldKey == null) return;

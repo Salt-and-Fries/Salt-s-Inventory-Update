@@ -5431,6 +5431,15 @@ public final class DesktopContainerSessions {
                     if (type != null) session.sourceIdentity = captureBlockSourceIdentity(player, session.sourceKey, type);
                 }
                 if (session.sourceIdentity != null) {
+                    // A direct open proves access to the new menu, not ownership of the
+                    // previous block's group. Validate before replacing its weak identity.
+                    // linkedIdentity accepts chunk reloads and upgrades recorded by withUseTarget.
+                    if (this.links.contains(session.sourceKey) && this.linkedIdentity(player, session.sourceKey) == null
+                            && this.links.leaveGroup(session.sourceKey)) {
+                        this.saveLinks(player);
+                        // Remove the client's coordinate-based link before it sees the new window.
+                        send(player, new DesktopPackets.DesktopLinkDetachedPayload(this.connectionNonce, session.sourceKey));
+                    }
                     this.rememberSourceIdentity(session.sourceKey, session.sourceIdentity);
                 }
                 session.sourceLock = DesktopItemSourceLocks.acquire(player, session.menu);

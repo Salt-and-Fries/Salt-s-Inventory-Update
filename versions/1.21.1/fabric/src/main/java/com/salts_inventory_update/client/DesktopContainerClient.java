@@ -170,6 +170,11 @@ public final class DesktopContainerClient {
                 }
             }
         });
+        ClientPlayNetworking.registerGlobalReceiver(DesktopPackets.DesktopLinkDetachedPayload.TYPE, (payload, context) -> {
+            if (CONNECTION.authorizes(payload.connectionNonce(), DesktopProtocol.CAP_LINK_GRAPH, false)) {
+                InventoryDesktopScreen.detachLinkedSource(context.client(), payload.sourceKey());
+            }
+        });
         ClientPlayNetworking.registerGlobalReceiver(DesktopOpenSessionPayload.TYPE, (payload, context) -> {
             if (!CONNECTION.authorizes(CONNECTION.connectionNonce(), DesktopProtocol.CAP_CUSTOM_WINDOWS, true)
                 || payload.sessionToken() == 0L) {

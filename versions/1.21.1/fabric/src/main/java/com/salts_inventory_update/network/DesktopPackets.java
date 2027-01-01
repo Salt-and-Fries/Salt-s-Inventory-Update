@@ -95,6 +95,7 @@ public final class DesktopPackets {
 
         PayloadTypeRegistry.clientboundPlay().register(DesktopHelloAckPayload.TYPE, DesktopHelloAckPayload.CODEC);
         PayloadTypeRegistry.clientboundPlay().register(DesktopPlayerSessionPayload.TYPE, DesktopPlayerSessionPayload.CODEC);
+        PayloadTypeRegistry.clientboundPlay().register(DesktopLinkDetachedPayload.TYPE, DesktopLinkDetachedPayload.CODEC);
         PayloadTypeRegistry.clientboundPlay().register(DesktopOpenSessionPayload.TYPE, DesktopOpenSessionPayload.CODEC);
         PayloadTypeRegistry.clientboundPlay().register(DesktopSlotPayload.TYPE, DesktopSlotPayload.CODEC);
         PayloadTypeRegistry.clientboundPlay().register(DesktopPlayerSlotPayload.TYPE, DesktopPlayerSlotPayload.CODEC);
@@ -1232,6 +1233,35 @@ public final class DesktopPackets {
             buf.writeVarInt(this.secondSessionId);
             buf.writeLong(this.secondSessionToken);
             buf.writeVarInt(this.action);
+        }
+
+        @Override
+        public Type<? extends CustomPacketPayload> type() {
+            return TYPE;
+        }
+    }
+
+    /** Sent before a replacement's opening snapshot so the client cannot restore the previous block's group. */
+    public record DesktopLinkDetachedPayload(long connectionNonce, String sourceKey) implements CustomPacketPayload {
+        public static final Type<DesktopLinkDetachedPayload> TYPE = new Type<>(id("desktop_link_detached"));
+        public static final StreamCodec<RegistryFriendlyByteBuf, DesktopLinkDetachedPayload> CODEC = CustomPacketPayload.codec(
+            DesktopLinkDetachedPayload::write, DesktopLinkDetachedPayload::new
+        );
+
+        private DesktopLinkDetachedPayload(RegistryFriendlyByteBuf buf) {
+            this(buf.readLong(), buf.readUtf(LINKED_SOURCE_MAX_KEY_LENGTH));
+        }
+
+        public DesktopLinkDetachedPayload {
+            if (connectionNonce == 0L || sourceKey == null || sourceKey.length() > LINKED_SOURCE_MAX_KEY_LENGTH
+                || !(sourceKey.startsWith("block:") || sourceKey.startsWith("chest:"))) {
+                throw new IllegalArgumentException("Invalid detached desktop block link");
+            }
+        }
+
+        private void write(RegistryFriendlyByteBuf buf) {
+            buf.writeLong(this.connectionNonce);
+            buf.writeUtf(this.sourceKey, LINKED_SOURCE_MAX_KEY_LENGTH);
         }
 
         @Override
