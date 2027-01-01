@@ -3889,22 +3889,37 @@ public final class InWorldGameplayHarness {
                 click(at(14), left());
             }, 3);
             add("fast-pointer-second-return", () -> {}, FastPointerProbe::idle, () -> check("fast-pointer-second-empty", carried() == 0), 3);
-            add("fast-pointer-swap-under-press", () -> {
-                click(at(11), left());
-                click(at(14), left());
-                click(at(16), left());
-                double[] start = at(14), end = at(13);
-                mouse("mouseClicked", start[0], start[1], left(), 0, 0);
-                drag(start, end, left());
+            swapUnderPress(false);
+            swapUnderPress(true);
+        }
+
+        private static void swapUnderPress(boolean waitForReply) {
+            String label = waitForReply ? "fast-pointer-after-reply" : "fast-pointer-before-reply";
+            int from = waitForReply ? 14 : 11, pressed = waitForReply ? 11 : 14;
+            Runnable release = () -> {
+                double[] end = at(13);
+                drag(at(pressed), end, left());
                 mouse("mouseReleased", end[0], end[1], left(), 0, 0);
-            }, FastPointerProbe::idle, () -> {
-                check("fast-pointer-no-stale-pickup", carried() == 0
-                    && MouseFixture.stack(mc.player.getInventory().getItem(14), Items.DIAMOND, 6));
+            };
+            add(label + "-swap", () -> {
+                click(at(from), left());
+                click(at(pressed), left());
                 click(at(16), left());
-                click(at(14), left());
-                click(at(11), left());
+                double[] start = at(pressed);
+                mouse("mouseClicked", start[0], start[1], left(), 0, 0);
+                if (!waitForReply) release.run();
+            }, FastPointerProbe::idle, () -> {
+                if (waitForReply) release.run();
             }, 3);
-            add("fast-pointer-final-return", () -> {}, FastPointerProbe::idle, () -> check("fast-pointer-final-empty", carried() == 0), 3);
+            add(label + "-verify", () -> {}, FastPointerProbe::idle, () -> {
+                var replacement = mc.player.getInventory().getItem(pressed);
+                check(label + "-no-stale-pickup", carried() == 0 && (waitForReply
+                    ? MouseFixture.stack(replacement, Items.STONE, 4) : MouseFixture.stack(replacement, Items.DIAMOND, 6)));
+                click(at(16), left());
+                click(at(pressed), left());
+                click(at(from), left());
+            }, 3);
+            add(label + "-return", () -> {}, FastPointerProbe::idle, () -> check(label + "-empty", carried() == 0), 3);
         }
     }
 
@@ -4185,6 +4200,34 @@ public final class InWorldGameplayHarness {
         add("catalog-open", () -> InventoryDesktopScreen.openOrToggleCreative(mc),
             () -> windowKind("CREATIVE") != null, () -> selectCreativeCategory("minecraft:building_blocks"), 6);
         addExtensionHover("catalog", () -> windowKind("CREATIVE"));
+        add("catalog-scrub", () -> {
+            var window = windowKind("CREATIVE");
+            int x = (int) call(screen(), "creativePanelX", window) + number(InventoryDesktopScreen.class, "CREATIVE_SCROLLBAR_X") + 5;
+            int y = (int) call(screen(), "creativePanelY", window) + number(InventoryDesktopScreen.class, "CREATIVE_SCROLLBAR_Y")
+                + number(InventoryDesktopScreen.class, "CREATIVE_SCROLLBAR_INSET");
+            int travel = number(InventoryDesktopScreen.class, "CREATIVE_SCROLLBAR_TRACK_HEIGHT");
+            int max = (int) call(call(screen(), "creativeScrollLayout", window), "maxScrollRow");
+            double press = y + number(InventoryDesktopScreen.class, "CREATIVE_SCROLLBAR_HEIGHT") - 0.25;
+            mouse("mouseClicked", x, press, left(), 0, 0);
+            check("catalog-thumb-kept-row", max > 0 && field(screen(), "scrollCapture") != null
+                && number(window, "creativeScrollRow") == 0);
+            creativeClick(1, right());
+            call(screen(), "mouseScrolled", (double) x, press, 0.0, -1.0);
+            check("catalog-grip-exclusive", field(screen(), "scrollCapture") != null
+                && number(window, "creativeScrollRow") == 0 && carried() == 0);
+            // Same-frame sweeps through the catalog with the cursor far off the track.
+            boolean exact = true;
+            double previous = press;
+            for (int i = 0; i < 128; i++) {
+                int offset = (i % 4 == 0 ? -2 : i % 4 == 1 ? 3 : i % 4 == 2 ? 1 : 0) * travel;
+                mouse("mouseDragged", x - 120, press + offset, left(), i == 0 ? -120 : 0, press + offset - previous);
+                exact &= number(window, "creativeScrollRow") == (offset > 0 ? max : 0);
+                previous = press + offset;
+            }
+            mouse("mouseReleased", x - 120, press, left(), 0, 0);
+            check("catalog-sweep-endpoints", exact && field(screen(), "scrollCapture") == null);
+        }, () -> !DesktopContainerClient.hasPendingSlotMutations(), () ->
+            check("catalog-scrub-empty-hand", carried() == 0 && mc.player.getInventory().isEmpty()), 4);
         add("catalog-two-clicks", () -> {
             // No tick between presses. The second edit must wait for the first cursor reply.
             creativeClick(0, left());

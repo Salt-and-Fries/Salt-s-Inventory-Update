@@ -637,7 +637,7 @@ public final class DesktopContainerClient {
         return dragSlots(quickCraftType, slots, null);
     }
 
-    static boolean dragSlots(int quickCraftType, List<SlotTarget> slots, @Nullable InventoryDesktopScreen.PendingSlotClick deferred) {
+    static boolean dragSlots(int quickCraftType, List<SlotTarget> slots, InventoryDesktopScreen.@Nullable PendingSlotClick deferred) {
         List<SlotTarget> targets = validatedSlotTargets(slots, 1, DesktopPackets.MAX_GESTURE_SLOTS);
         if (targets == null || quickCraftType < 0 || quickCraftType > 2) {
             return false;

@@ -195,6 +195,7 @@ public final class CuriosPanelDefinition implements DesktopWindowDefinition<Curi
         ((State) c.state()).scrollbar = null;
     }
     @Override public boolean mouseScrolled(DesktopInputContext<CuriosDesktopMenu, State> c, double x, double y, double dx, double dy) {
+        if (c.state().scrollbar != null) return true;
         var layout = layout(c);
         if (!layout.scrolling() || dy == 0 || !contains(x, y, c.windowX(), c.windowY(), c.windowWidth(), c.windowHeight())) return false;
         c.windowHandle().cancelInput();

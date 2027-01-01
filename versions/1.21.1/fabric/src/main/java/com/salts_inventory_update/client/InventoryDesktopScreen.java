@@ -4548,8 +4548,15 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
             && DesktopContainerClient.awaitingMutationAck();
     }
 
+    // If the preceding deposit was acknowledged before the first movement, still
+    // record the crossing so release verifies that the pressed stack did not change.
+    private boolean trackDeferredDrag() {
+        return this.awaitingDragCursor() || this.sharedCarried.isEmpty() && this.pendingSlotClick != null
+            && !this.pendingSlotClick.pressedItem().isEmpty();
+    }
+
     private boolean canTrackDragTo(SlotHit hit) {
-        return this.awaitingDragCursor()
+        return this.trackDeferredDrag()
             ? hit.sessionId() != LEGACY_MENU_SESSION && canDragDistributeTo(this.player(), hit.menu(), hit.slot(), null)
             : this.canDragDistributeTo(hit);
     }
@@ -4699,7 +4706,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
             return true;
         }
 
-        return this.awaitingDragCursor() || this.sharedCarried.getCount() > drag.size();
+        return this.trackDeferredDrag() || this.sharedCarried.getCount() > drag.size();
     }
 
     private void applyDragDistribution(DragDistribution drag, List<SlotHit> slots, @Nullable PendingSlotClick deferred) {
@@ -4955,22 +4962,11 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
     }
 
     private @Nullable SlotHit slotHit(SlotKey key) {
+        if (key.sessionId() == DesktopPackets.PLAYER_MENU_SESSION) return key.resolve(this.playerMenu());
         for (InventoryWindow window : List.copyOf(this.windows)) {
+            if (window.sessionId() != key.sessionId()) continue;
             AbstractContainerMenu menu = window.containerMenu();
-            if (menu == null || window.sessionId() != key.sessionId() || key.slotId() < 0 || key.slotId() >= menu.slots.size()) {
-                continue;
-            }
-
-            Slot slot = menu.slots.get(key.slotId());
-            return new SlotHit(slot, key.slotId(), slot.x, slot.y, menu, window.sessionId());
-        }
-
-        if (key.sessionId() == DesktopPackets.PLAYER_MENU_SESSION) {
-            AbstractContainerMenu menu = this.playerMenu();
-            if (key.slotId() >= 0 && key.slotId() < menu.slots.size()) {
-                Slot slot = menu.slots.get(key.slotId());
-                return new SlotHit(slot, key.slotId(), slot.x, slot.y, menu, DesktopPackets.PLAYER_MENU_SESSION);
-            }
+            if (menu != null) return key.resolve(menu);
         }
         return null;
     }
@@ -5438,6 +5434,11 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
         this.updateWindowExtensions(x, y);
         this.cancelPendingQuickMoveAll("mouse-scroll");
         if (this.scrollCapture != null) return true;
+        if (this.apiPointerCaptureWindow != null) {
+            // A wheel event during a captured gesture belongs to the owner, even over a different window.
+            this.apiMouseScrolled(this.apiPointerCaptureWindow, x, y, scrollX, scrollY);
+            return true;
+        }
         if (this.cameraControl) {
             return this.apiModalWindow() == null && this.scrollHotbar(scrollY);
         }
@@ -19217,10 +19218,6 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
         return sprites;
     }
 
-    private static void slotClicked(AbstractContainerMenu menu, Slot slot, int button, ClickType input, Minecraft minecraft) {
-        slotClicked(menu, menu.slots.indexOf(slot), button, input, minecraft);
-    }
-
     private static void slotClicked(AbstractContainerMenu menu, int slotId, int button, ClickType input, Minecraft minecraft) {
         if (minecraft.gameMode != null && minecraft.player != null) {
             minecraft.gameMode.handleInventoryMouseClick(menu.containerId, slotId, button, input, minecraft.player);
@@ -19427,7 +19424,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
 
     public boolean mouseTweaksDisabled() {
         return !com.salts_inventory_update.SaltsInventoryRuntime.isEnabled() || this.cameraControl
-            || this.player() == null || this.movingWindow != null || this.resizingWindow != null
+            || this.player() == null || this.movingWindow != null || this.resizingWindow != null || this.scrollCapture != null
             || this.apiPointerCaptureWindow != null || this.isLinkModeActive() || this.popupWindow != null;
     }
 
@@ -19758,6 +19755,12 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
     private record SlotKey(int sessionId, int slotId) {
         private static SlotKey of(SlotHit hit) {
             return new SlotKey(hit.sessionId(), hit.slotId());
+        }
+
+        /** Re-resolve the same logical ID even if a mod keeps upgrade slots outside menu.slots. */
+        private @Nullable SlotHit resolve(AbstractContainerMenu menu) {
+            Slot slot = DesktopMenuBindings.slot(menu, this.slotId);
+            return slot == null ? null : new SlotHit(slot, this.slotId, slot.x, slot.y, menu, this.sessionId);
         }
     }
 

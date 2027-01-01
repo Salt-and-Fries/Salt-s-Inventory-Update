@@ -165,6 +165,9 @@ public final class BountifulWindows {
             if(drag==null||e.button()!=0)return false;drag=null;return true;
         }
         @Override public void cancelPointer(DesktopWindowContext<?,?> c){drag=null;}
+        @Override public boolean mouseScrolled(DesktopInputContext<AbstractContainerMenu,Void> c,double x,double y,double dx,double dy){
+            return drag != null;
+        }
         @Override public List<DesktopScrollRegion> controllerScrollRegions(DesktopWindowContext<AbstractContainerMenu,Void> c){
             Object s=screen(c.model()),range=ForeignMenuAccess.invoke(field(s,"buttonList"),"getShownRange");
             int first=((Number)ForeignMenuAccess.invoke(range,"getFirst")).intValue();

@@ -70,6 +70,26 @@ final class DesktopSlotGesturesTest {
     }
 
     @Test
+    void deferredClicksResolveLogicalSlotsIncludingExternalUpgrades() throws Exception {
+        org.junit.jupiter.api.Assumptions.assumeTrue(MOUSE_1211);
+        var type = HeadlessFixtures.<TestMenu>menuType();
+        var menu = new TestMenu(type, 1);
+        var screen = screen(16);
+        window(screen, menu, 5, 10);
+        var upgrade = new Slot(new SimpleContainer(1), 0, -22, 0);
+        var logical = new ArrayList<>(List.of(upgrade, menu.getSlot(0)));
+        DesktopMenuBindings.register(type, new DesktopMenuBindings.SlotAccess() {
+            @Override public int size(AbstractContainerMenu ignored) { return logical.size(); }
+            @Override public Slot slot(AbstractContainerMenu ignored, int id) { return logical.get(id); }
+        }, false);
+        Object key = nested("SlotKey", 5, 1);
+        assertSame(upgrade, invoke(invoke(screen, "slotHit", nested("SlotKey", 5, 0)), "slot"));
+        assertSame(menu.getSlot(0), invoke(invoke(screen, "slotHit", key), "slot"));
+        logical.remove(0);
+        assertNull(invoke(screen, "slotHit", key), "An out-of-date upgrade slot must no longer resolve");
+    }
+
+    @Test
     void storageUpgradePreviewUsesTheMenuCapacityAndDistributionPolicy() throws Exception {
         org.junit.jupiter.api.Assumptions.assumeTrue(MOUSE_1211);
         var type = HeadlessFixtures.<TestMenu>menuType();
