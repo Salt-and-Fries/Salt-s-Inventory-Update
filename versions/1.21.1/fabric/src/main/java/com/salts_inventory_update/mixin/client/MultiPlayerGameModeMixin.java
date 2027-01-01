@@ -18,6 +18,15 @@ import com.salts_inventory_update.client.InventoryDesktopScreen;
 
 @Mixin(MultiPlayerGameMode.class)
 public abstract class MultiPlayerGameModeMixin {
+    @Inject(method = "useItem", at = @At("HEAD"), cancellable = true)
+    private void salts_inventory_update$toggleHeldItem(Player player, InteractionHand hand,
+            CallbackInfoReturnable<InteractionResult> result) {
+        Minecraft client = Minecraft.getInstance();
+        if (player == client.player && InventoryDesktopScreen.toggleHeldItemWindow(client, hand)) {
+            result.setReturnValue(InteractionResult.CONSUME);
+        }
+    }
+
     // Vanilla tries interactAt first. Consume that attempt too, before either
     // packet can start another interaction with the just-closed entity.
     @Inject(method = "interactAt", at = @At("HEAD"), cancellable = true)

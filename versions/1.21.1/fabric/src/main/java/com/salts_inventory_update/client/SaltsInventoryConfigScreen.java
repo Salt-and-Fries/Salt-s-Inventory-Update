@@ -116,6 +116,11 @@ public final class SaltsInventoryConfigScreen extends Screen {
             value -> SaltsInventoryConfig.update(config -> config.globalPins = value)
         );
         this.addToggle(
+            "auto_change_focus",
+            () -> SaltsInventoryConfig.get().autoChangeFocus,
+            value -> SaltsInventoryConfig.update(config -> config.autoChangeFocus = value)
+        );
+        this.addToggle(
             "persistent_windows",
             () -> SaltsInventoryConfig.get().persistentWindows,
             value -> SaltsInventoryConfig.update(config -> config.persistentWindows = value)

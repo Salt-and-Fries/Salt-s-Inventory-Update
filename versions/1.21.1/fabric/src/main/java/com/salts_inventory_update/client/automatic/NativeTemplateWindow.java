@@ -21,6 +21,8 @@ public final class NativeTemplateWindow extends AutomaticNativeWindow {
     Object consumerState;
     DesktopNativeView view;
     DesktopNativeLayout plan;
+    private int ownerLayoutHash;
+    private int popupCount;
     int scrollX,scrollY;
     boolean failed;
     String layoutError="";
@@ -76,6 +78,20 @@ public final class NativeTemplateWindow extends AutomaticNativeWindow {
             if(next==null)next=call(()->template.nativeLayout(extension(c)),null);
             if(next==null)next=DesktopNativeLayout.automatic(view.automaticBounds());
             plan=Objects.requireNonNull(next,"native layout");
+            ownerLayoutHash = plan.hashCode();
+            popupCount = 0;
+            if (template != null && !inspecting && c.state().screen instanceof DesktopNativeSlotGeometry geometry) {
+                var panels = geometry.desktopPopupRegions(c, plan);
+                if (!panels.isEmpty()) {
+                    var combined = plan.toBuilder();
+                    for (var panel : panels) {
+                        if (!panel.exterior()) throw new IllegalArgumentException("Native popup must be exterior");
+                        combined.region(panel);
+                    }
+                    plan = combined.build();
+                    popupCount = panels.size();
+                }
+            }
             for(var slot:view.slots())if(retained(c,slot)&&slot.active())for(var region:plan.regions())
                 if(!region.covers(slot.bounds())&&region.pieces().stream().anyMatch(piece->DesktopNativeRegion.intersects(piece,slot.bounds())))
                     throw new IllegalArgumentException("Region "+region.id()+" partially clips real slot "+slot.menuSlotId()+"; include or hide the complete cell");
@@ -83,6 +99,8 @@ public final class NativeTemplateWindow extends AutomaticNativeWindow {
         } catch(RuntimeException failure) {
             if(!layoutError.equals(failure.toString()))DesktopDebug.warn("native template layout declined: {}",failure.toString());
             layoutError=failure.toString();plan=DesktopNativeLayout.automatic(view.automaticBounds());
+            ownerLayoutHash = plan.hashCode();
+            popupCount = 0;
         }
         var viewport=viewport(c);
         scrollX=Math.max(0,Math.min(scrollX,plan.width()-viewport.width()));
@@ -116,7 +134,7 @@ public final class NativeTemplateWindow extends AutomaticNativeWindow {
     @Override public DesktopWindowSize minSize(DesktopWindowContext<AbstractContainerMenu,State> c){return size(c);}
     @Override public DesktopWindowSize maxSize(DesktopWindowContext<AbstractContainerMenu,State> c){return size(c);}
     @Override public DesktopWindowSize desiredWindowSize(DesktopWindowContext<?,?> c){return size(c);}
-    @Override public String layoutRevision(DesktopWindowContext<AbstractContainerMenu,State> c){return "native-template-1:"+layout().hashCode()+":"+inspecting+":"+call(()->template.layoutRevision(extension(c)),"");}
+    @Override public String layoutRevision(DesktopWindowContext<AbstractContainerMenu,State> c){return "native-template-1:"+ownerLayoutHash+":"+inspecting+":"+call(()->template.layoutRevision(extension(c)),"");}
     @Override public DesktopWindowSurface surface(DesktopWindowContext<AbstractContainerMenu,State> c){return call(()->template.surface(extension(c)),DesktopWindowSurface.SALT);}
     @Override public void tick(DesktopWindowContext<AbstractContainerMenu,State> c){super.tick(c);run(()->template.tick(extension(c)));}
     @Override public void opened(DesktopWindowContext<AbstractContainerMenu,State> c){run(()->template.opened(extension(c)));}
@@ -143,19 +161,29 @@ public final class NativeTemplateWindow extends AutomaticNativeWindow {
     @Override public boolean dismissPopup(DesktopWindowContext<AbstractContainerMenu,State> c,String id,DesktopPopup.Dismissal why){return call(()->template.dismissPopup(extension(c),id,why),false);}
     @Override public List<DesktopSurfaceControl> managementControls(DesktopWindowContext<AbstractContainerMenu,State> c){return call(()->template.managementControls(extension(c)),List.of());}
     @Override public void renderManagementControls(DesktopRenderContext<AbstractContainerMenu,State> c,List<DesktopControlState> controls){run(()->template.renderManagementControls(extension(c),controls));}
-    @Override public void renderOverlay(DesktopRenderContext<AbstractContainerMenu,State> c){run(()->template.renderOverlay(extension(c)));if(inspecting)inspector.render(c);}
+    @Override public void renderOverlay(DesktopRenderContext<AbstractContainerMenu,State> c){
+        run(()->template.renderOverlay(extension(c)));
+        if (popupCount > 0) paintFragments(c, true, true);
+        if(inspecting)inspector.render(c);
+    }
     @Override public List<DesktopWindowRegion> externalRegions(DesktopWindowContext<?,?> c){
         var list=new ArrayList<DesktopWindowRegion>();
-        for(var r:layout().regions())if(r.exterior())for(var piece:r.pieces()){
+        var regions = layout().regions();
+        for(int i=0;i<regions.size();i++){
+            var r=regions.get(i);
+            if(!r.exterior())continue;
+            for(var piece:r.pieces()){
             int x=r.x()+piece.x()-r.source().x(),y=r.y()+piece.y()-r.source().y();
-            list.add(r.interactive()?DesktopWindowRegion.visualAndInteractive(x,y,piece.width(),piece.height()):DesktopWindowRegion.visual(x,y,piece.width(),piece.height()));
+            var region=r.interactive()?DesktopWindowRegion.visualAndInteractive(x,y,piece.width(),piece.height()):DesktopWindowRegion.visual(x,y,piece.width(),piece.height());
+            list.add(i>=regions.size()-popupCount ? region.transientRegion() : region);
+            }
         }
         if(template instanceof DesktopWindowPresentation p)list.addAll(call(()->p.externalRegions(extension(c)),List.of()));
         if(inspecting)list.addAll(inspector.regions(c));return List.copyOf(list);
     }
     @Override public void renderBehindFrame(DesktopRenderContext<?,?> c){
         if(layout().regions().stream().anyMatch(DesktopNativeRegion::exterior)){
-            capture((DesktopRenderContext)c);capturedBehindFrame=true;paintFragments((DesktopRenderContext)c,true);
+            capture((DesktopRenderContext)c);capturedBehindFrame=true;paintFragments((DesktopRenderContext)c,true,false);
         }
         if(template instanceof DesktopWindowPresentation p)run(()->p.renderBehindFrame(extension(c)));
     }
@@ -227,9 +255,13 @@ public final class NativeTemplateWindow extends AutomaticNativeWindow {
         var frame=new AutomaticNativeScope.Frame(s.screen,s,c,c instanceof DesktopInputContext<?,?> input?input:null,s.layout,-a.salts_inventory_update$nativeLeft()-capture.x(),-a.salts_inventory_update$nativeTop()-capture.y());
         try{s.buffer.capture(c,s,frame,capture,mx,my);}finally{s.endObservation();}
     }
-    private void paintFragments(DesktopRenderContext<AbstractContainerMenu,State> c,boolean exterior) {
+    private void paintFragments(DesktopRenderContext<AbstractContainerMenu,State> c,boolean exterior,boolean popups) {
         var overlay = NativeModalLayer.bounds(c.state().screen);
-        for(var r:layout().regions())if(r.exterior()==exterior){
+        var regions = layout().regions();
+        int firstPopup = regions.size() - popupCount;
+        for (int i = popups ? firstPopup : 0; i < (popups ? regions.size() : firstPopup); i++) {
+            var r=regions.get(i);
+            if (r.exterior()!=exterior) continue;
             var painted=r;
             for(var slot:view.slots())if(retained(c,slot)&&slot.active()&&r.covers(slot.bounds())
                 &&!call(()->template.nativeSlotBackground(extension(c),slot.menuSlotId()),true))painted=painted.cut(slot.bounds());
@@ -247,7 +279,7 @@ public final class NativeTemplateWindow extends AutomaticNativeWindow {
         run(()->template.renderNativeUnderlay(extension(c)));
         var vp=viewport(c);
         c.withClip(c.contentX(),c.contentY(),vp.width(),vp.height(),()->{
-            paintFragments(c,false);
+            paintFragments(c,false,false);
             run(()->template.render(extension(c)));
             if(inspecting)inspector.renderSelection(c);
         });
@@ -259,6 +291,7 @@ public final class NativeTemplateWindow extends AutomaticNativeWindow {
         if(vp.horizontal()){int thumb=Math.min(12,w);int x=c.contentX()+(int)((long)scrollX*Math.max(0,w-thumb)/Math.max(1,l.width()-w));c.fill(c.contentX(),c.contentY()+h+2,c.contentX()+w,c.contentY()+h+7,0xFF52606A);c.fill(x,c.contentY()+h+2,x+thumb,c.contentY()+h+7,0xFFE0E8EB);}
     }
     private boolean scrollPointer(DesktopWindowContext<?,?> c,double x,double y){
+        if (popupCount > 0 && layout().exteriorSourceAt(x-c.windowX(),y-c.windowY()).isPresent()) return false;
         var l=layout();var vp=viewport(c);int w=vp.width(),h=vp.height();
         if(x>=c.contentX()+w&&x<c.contentX()+c.contentWidth()&&y>=c.contentY()&&y<c.contentY()+h&&l.height()>h){scrollY=(int)Math.max(0,Math.min(l.height()-h,(y-c.contentY()-6)/Math.max(1,h-12)*(l.height()-h)));return true;}
         if(y>=c.contentY()+h&&y<c.contentY()+c.contentHeight()&&x>=c.contentX()&&x<c.contentX()+w&&l.width()>w){scrollX=(int)Math.max(0,Math.min(l.width()-w,(x-c.contentX()-6)/Math.max(1,w-12)*(l.width()-w)));return true;}return false;

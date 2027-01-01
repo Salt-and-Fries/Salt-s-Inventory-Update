@@ -40,6 +40,7 @@ public final class DesktopItemSourceLocks {
     @FunctionalInterface
     public interface Lease extends DesktopExternalItemSources.Lease {
         @Override default boolean isValid() { return true; }
+        default boolean ownsInventorySlot(Player player, int slot) { return false; }
     }
 
     public static synchronized void register(MenuType<?> menuType, Resolver resolver) {
@@ -270,6 +271,16 @@ public final class DesktopItemSourceLocks {
         private ActiveLease(Inventory inventory, SourceKey[] keys) {
             this.inventory = inventory;
             this.keys = keys;
+        }
+
+        @Override public boolean ownsInventorySlot(Player player, int slot) {
+            if (closed || inventory != PhysicalPlayerInventory.get(player)) return false;
+            for (var key : keys) {
+                if (key.inventorySlot != slot) continue;
+                var lock = activeLocks(player).get(key);
+                return lock != null && isCurrentSource(player, key, lock);
+            }
+            return false;
         }
 
         @Override public boolean isValid() {

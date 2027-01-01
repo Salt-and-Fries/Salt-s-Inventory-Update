@@ -39,6 +39,8 @@
   "config.salts_inventory_update.force_remove_redundant_inventory_functions.description": "Hide supported mods’ sorting and transfer buttons in SIU windows. Keep SIU controls and specialized actions.",
   "config.salts_inventory_update.global_pins": "Global Pins",
   "config.salts_inventory_update.global_pins.description": "Shares pinned layouts for player and other non-block windows across all worlds and servers. Windows attached to blocks, such as chests, remain saved per world and block.",
+  "config.salts_inventory_update.auto_change_focus": "Auto Change Focus",
+  "config.salts_inventory_update.auto_change_focus.description": "Focus each window as it opens. Turn this off to keep the current Shift-click destination until you choose another window or close it.",
   "config.salts_inventory_update.persistent_windows": "Persistent Windows",
   "config.salts_inventory_update.persistent_windows.description": "Hides windows when Esc is pressed, then restores them the next time a Salt window opens. Close All and holding Inventory still close the workspace.",
   "config.salts_inventory_update.open_inventory_when_containers_are_opened": "Open Inventory When Containers Are Opened",

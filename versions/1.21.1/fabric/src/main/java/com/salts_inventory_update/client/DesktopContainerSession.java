@@ -306,6 +306,11 @@ public final class DesktopContainerSession {
         return this.sourceKey;
     }
 
+    boolean ownsInventorySlot(net.minecraft.world.entity.player.Player player, int slot) {
+        return com.salts_inventory_update.api.desktop.DesktopMenuBindings.itemSourceSlot(this.menu) == slot
+            || this.sourceLock.ownsInventorySlot(player, slot);
+    }
+
     public int specialKind() {
         return this.specialKind;
     }

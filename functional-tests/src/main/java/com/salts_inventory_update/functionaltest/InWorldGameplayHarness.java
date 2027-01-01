@@ -3266,6 +3266,93 @@ public final class InWorldGameplayHarness {
         }
     }
 
+    private static void setAutoChangeFocus(Object config, boolean enabled) {
+        try {
+            config.getClass().getField("autoChangeFocus").setBoolean(config, enabled);
+        } catch (ReflectiveOperationException ex) {
+            throw new IllegalStateException(ex);
+        }
+    }
+
+    private static void addFocusAndRapidClicks() {
+        add("focus-first-inventory", () -> {
+            closeWindows();
+            check("focus-default-on", (boolean) field(SaltsInventoryConfig.get(), "autoChangeFocus"));
+            SaltsInventoryConfig.update(config -> setAutoChangeFocus(config, false));
+            InventoryDesktopScreen.openOrToggleInventory(mc);
+        }, () -> windowKind("INVENTORY") != null, () ->
+            check("focus-first-selected", (boolean) field(windowKind("INVENTORY"), "focused")), 5);
+        add("focus-preserve", () -> InventoryDesktopScreen.openOrToggleCharacter(mc),
+            () -> windowKind("CHARACTER") != null, () -> {
+                check("focus-preserved", (boolean) field(windowKind("INVENTORY"), "focused")
+                        && !(boolean) field(windowKind("CHARACTER"), "focused"));
+                clickWindowControl(windowKind("CHARACTER"), "FOCUS");
+                check("focus-manual", (boolean) field(windowKind("CHARACTER"), "focused"));
+                closeWindows();
+                SaltsInventoryConfig.update(config -> setAutoChangeFocus(config, true));
+            }, 5);
+        add("focus-enable", () -> InventoryDesktopScreen.openOrToggleCharacter(mc),
+            () -> windowKind("CHARACTER") != null, () -> {}, 4);
+        add("focus-new-inventory", () -> InventoryDesktopScreen.openOrToggleInventory(mc),
+            () -> windowKind("INVENTORY") != null, () -> {
+                check("focus-newest", (boolean) field(windowKind("INVENTORY"), "focused"));
+                closeWindows();
+            }, 5);
+        add("rapid-seed", () -> server(() -> {
+            var inv = player().getInventory();
+            inv.clearContent();
+            inv.setItem(9, new ItemStack(Items.OAK_LOG, 5));
+            inv.setItem(10, new ItemStack(Items.OAK_LOG, 4));
+            inv.setItem(11, new ItemStack(Items.STONE, 64));
+            inv.setItem(12, new ItemStack(Items.DIAMOND, 2));
+            player().inventoryMenu.broadcastFullState();
+            return null;
+        }), () -> taskDone() && mc.player.getInventory().getItem(9).getCount() == 5, () -> {}, 5);
+        add("rapid-open", () -> InventoryDesktopScreen.openOrToggleInventory(mc),
+            () -> windowKind("INVENTORY") != null, () -> {}, 4);
+        add("rapid-three-clicks", () -> {
+            var a = slotPoint(0, 9, windowKind("INVENTORY"));
+            clickAt(a[0], a[1]);
+            clickAt(a[0], a[1]);
+            clickAt(a[0], a[1]);
+        }, () -> !DesktopContainerClient.hasPendingSlotMutations(), () ->
+            check("rapid-collect-then-place", carried() == 0 && mc.player.getInventory().getItem(9).getCount() == 9
+                    && mc.player.getInventory().getItem(10).isEmpty()), 5);
+        add("rapid-full-pair", () -> {
+            var b = slotPoint(0, 11, windowKind("INVENTORY"));
+            clickAt(b[0], b[1]);
+            clickAt(b[0], b[1]);
+        }, () -> !DesktopContainerClient.hasPendingSlotMutations(), () ->
+            check("rapid-full-returned", carried() == 0 && mc.player.getInventory().getItem(11).getCount() == 64), 5);
+        add("rapid-pick", () -> {
+            var a = slotPoint(0, 9, windowKind("INVENTORY"));
+            clickAt(a[0], a[1]);
+        }, () -> carried() == 9 && !DesktopContainerClient.hasPendingSlotMutations(), () -> {}, 4);
+        add("rapid-reply-between-press-release", () -> {
+            var empty = slotPoint(0, 10, windowKind("INVENTORY"));
+            var next = slotPoint(0, 12, windowKind("INVENTORY"));
+            clickAt(empty[0], empty[1]);
+            mouse("mouseClicked", next[0], next[1], left(), 0, 0);
+        }, () -> !DesktopContainerClient.hasPendingSlotMutations() && carried() == 0, () -> {
+            var next = slotPoint(0, 12, windowKind("INVENTORY"));
+            mouse("mouseReleased", next[0], next[1], left(), 0, 0);
+        }, 5);
+        add("rapid-return", () -> {}, () -> carried() == 2 && !DesktopContainerClient.hasPendingSlotMutations(), () -> {
+            var next = slotPoint(0, 13, windowKind("INVENTORY"));
+            clickAt(next[0], next[1]);
+        }, 5);
+        add("rapid-settle", () -> {}, () -> carried() == 0 && !DesktopContainerClient.hasPendingSlotMutations(), () -> {}, 4);
+        add("rapid-authority", () -> server(() -> {
+            var inv = player().getInventory();
+            return inv.getItem(10).is(Items.OAK_LOG) && inv.countItem(Items.OAK_LOG) == 9
+                && inv.getItem(13).is(Items.DIAMOND) && inv.countItem(Items.DIAMOND) == 2
+                && inv.countItem(Items.STONE) == 64 && player().inventoryMenu.getCarried().isEmpty();
+        }), InWorldGameplayHarness::taskDone, () -> {
+            check("rapid-items-conserved", Boolean.TRUE.equals(task.join()));
+            closeWindows();
+        }, 4);
+    }
+
     private static void addRepeatedInventoryOpen() {
         // Two distinct inventories and three fresh, identically named command providers.
         var first = new net.minecraft.world.SimpleContainer(27);
@@ -3456,14 +3543,62 @@ public final class InWorldGameplayHarness {
             () -> check("custom-output-batch-intact", Boolean.TRUE.equals(task.join())), 6);
         add("custom-output-move", () -> check("custom-output-sent", DesktopContainerClient.quickMoveSlot(
             sessions().get(0).sessionId(), 0, DesktopPackets.QUICK_TARGET_HOTBAR, DesktopPackets.PLAYER_MENU_SESSION)),
-            () -> !DesktopContainerClient.hasPendingSlotMutations() && mc.player.getInventory().countItem(Items.OAK_PLANKS) == 4,
+            () -> !DesktopContainerClient.hasPendingSlotMutations() && mc.player.getInventory().countItem(Items.OAK_PLANKS) == 8,
             () -> {}, 6);
-        add("custom-output-server", () -> server(() -> storage.getItem(1).getCount() == 1
-            && storage.getItem(0).getCount() == 4 && player().getInventory().countItem(Items.OAK_PLANKS) == 4),
+        add("custom-output-server", () -> server(() -> storage.getItem(1).isEmpty() && storage.getItem(0).isEmpty()
+            && player().getInventory().getItem(0).getCount() == 8 && player().getInventory().countItem(Items.OAK_PLANKS) == 8
+            && player().inventoryMenu.getCarried().isEmpty()),
             InWorldGameplayHarness::taskDone, () -> {
                 check("custom-output-paid", Boolean.TRUE.equals(task.join()));
                 closeWindows();
             }, 5);
+    }
+
+    private static void addShiftCraftingRegression() {
+        add("shift-craft-character", () -> InventoryDesktopScreen.openOrToggleCharacter(mc),
+            () -> windowKind("CHARACTER") != null && sessions().isEmpty(), () -> {}, 5);
+        // There is room for 17 complete recipes and one extra plank. Storage is empty but hidden.
+        add("shift-craft-hotbar-seed", () -> server(() -> {
+            var inv = player().getInventory();
+            inv.clearContent();
+            inv.setItem(0, new ItemStack(Items.OAK_PLANKS, 59));
+            for (int i = 2; i < 9; i++) inv.setItem(i, new ItemStack(Items.STONE, 64));
+            player().inventoryMenu.getSlot(1).set(new ItemStack(Items.OAK_LOG, 20));
+            player().inventoryMenu.broadcastFullState();
+            return null;
+        }), () -> taskDone() && mc.player.inventoryMenu.getSlot(0).getItem().is(Items.OAK_PLANKS), () -> {}, 6);
+        add("shift-craft-hotbar", () -> {
+            var point = slotPoint(0, 0, windowKind("CHARACTER"));
+            HostedInput.shiftClick(screen(), VersionInfo.MINECRAFT_VERSION, point[0], point[1]);
+        }, () -> !DesktopContainerClient.hasPendingSlotMutations() && mc.player.getInventory().countItem(Items.OAK_PLANKS) == 127,
+            () -> {}, 6);
+        add("shift-craft-hotbar-server", () -> server(() -> {
+            var inv = player().getInventory();
+            var menu = player().inventoryMenu;
+            return menu.getSlot(1).getItem().getCount() == 3 && menu.getSlot(0).getItem().getCount() == 4
+                && inv.getItem(0).getCount() + inv.getItem(1).getCount() == 127
+                && inv.countItem(Items.OAK_PLANKS) == 127 && menu.getCarried().isEmpty();
+        }), InWorldGameplayHarness::taskDone, () -> check("shift-craft-hotbar-complete", Boolean.TRUE.equals(task.join())), 5);
+
+        var chest = new net.minecraft.world.SimpleContainer(27);
+        add("shift-craft-open-target", () -> server(() -> {
+            player().openMenu(new net.minecraft.world.SimpleMenuProvider((id, inv, owner) ->
+                new net.minecraft.world.inventory.ChestMenu(net.minecraft.world.inventory.MenuType.GENERIC_9x3,
+                    id, inv, chest, 3), net.minecraft.network.chat.Component.literal("Craft destination")));
+            return null;
+        }), () -> taskDone() && sessions().size() == 1, () -> {}, 6);
+        add("shift-craft-target", () -> check("shift-craft-target-sent", DesktopContainerClient.quickMoveSlot(
+                DesktopPackets.PLAYER_MENU_SESSION, 0, DesktopPackets.QUICK_TARGET_SESSION, sessions().get(0).sessionId())),
+            () -> !DesktopContainerClient.hasPendingSlotMutations() && sessions().get(0).menu().getSlot(0).getItem().getCount() == 12,
+            () -> {}, 6);
+        add("shift-craft-target-server", () -> server(() -> {
+            var menu = player().inventoryMenu;
+            return !menu.getSlot(0).hasItem() && !menu.getSlot(1).hasItem() && chest.countItem(Items.OAK_PLANKS) == 12
+                && player().getInventory().countItem(Items.OAK_PLANKS) == 127 && menu.getCarried().isEmpty();
+        }), InWorldGameplayHarness::taskDone, () -> {
+            check("shift-craft-target-complete", Boolean.TRUE.equals(task.join()));
+            closeWindows();
+        }, 5);
     }
 
     private static void creativeClick(int column, int button) {
@@ -3590,10 +3725,12 @@ public final class InWorldGameplayHarness {
             }
         }
         if (VersionInfo.MINECRAFT_VERSION.equals("1.21.1")) {
+            addFocusAndRapidClicks();
             addRepeatedInventoryOpen();
             addBookOverlapRegression();
             addCreativeGestureRegression();
             addCustomOutputRegression();
+            addShiftCraftingRegression();
             LinkedStorageProbe.vanillaStorage();
             LinkedStorageProbe.schedule(false);
             addPairedChestRegression();
@@ -7057,6 +7194,8 @@ public final class InWorldGameplayHarness {
                 magnetActions(label, false, "simplemagnets:filtered_demagnetization_coil_container".equals(expectedMenu));
             if (SCENARIO.equals("adastra")) astraControls(label);
             if (label.equals("mek-energized_smelter")) mekanismSmelter();
+            if (label.equals("mek-metallurgic_infuser") && VersionInfo.MINECRAFT_VERSION.equals("1.21.1"))
+                mekanismInfuserPanels();
             if (StorageOpeners.personal(label)) personalOpeners(label, position, true);
             if (label.equals("mek-electrolytic_separator")) mekanismSeparator();
             if (label.equals("mek-qio_dashboard")) mekanismSort();
@@ -13923,7 +14062,10 @@ public final class InWorldGameplayHarness {
                         InWorldGameplayHarness::taskDone, () -> check("stick-grid-returned", Boolean.TRUE.equals(task.join())), 6);
                 return;
             }
-            add("stick-save", InWorldGameplayHarness::closeWindows,
+            add("stick-save", () -> {
+                if (VersionInfo.MINECRAFT_VERSION.equals("1.21.1")) mc.gameMode.useItem(mc.player, off);
+                else closeWindows();
+            },
                     () -> sessions().isEmpty() && !ItemStack.matches(mc.player.getMainHandItem(), mc.player.getItemInHand(off)),
                     () -> check("stick-untouched-twin", ItemStack.matches(mc.player.getMainHandItem(),
                             new ItemStack(item("crafting_table")))), 8);
@@ -24876,6 +25018,29 @@ public final class InWorldGameplayHarness {
         }
 
         private static void backpackToggleChecks() {
+            var main = net.minecraft.world.InteractionHand.MAIN_HAND;
+            add("backpack-held-seed", () -> server(() -> {
+                player().setItemInHand(main, player().getInventory().removeItemNoUpdate(9));
+                player().inventoryMenu.broadcastFullState();
+                return null;
+            }), () -> taskDone() && !mc.player.getMainHandItem().isEmpty(), () -> {}, 6);
+            add("backpack-held-open", () -> mc.gameMode.useItem(mc.player, main),
+                () -> showing("BackpackContainer") && com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(mc.player),
+                () -> {}, 10);
+            add("backpack-held-right-click", () -> {
+                double y = mc.getWindow().getGuiScaledHeight() / 2.0;
+                mouse("mouseClicked", 4, y, right(), 0, 0);
+                if (screen() != null) mouse("mouseReleased", 4, y, right(), 0, 0);
+            }, () -> sessions().isEmpty() && !com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(mc.player),
+                InWorldGameplayHarness::closeWindows, 8);
+            add("backpack-held-release", () -> server(() -> {
+                if (com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(player())) return false;
+                player().getInventory().setItem(9, player().getMainHandItem());
+                player().setItemInHand(main, ItemStack.EMPTY);
+                player().inventoryMenu.broadcastFullState();
+                return true;
+            }), () -> taskDone() && mc.player.getMainHandItem().isEmpty(),
+                () -> check("backpack-held-server-unlocked", Boolean.TRUE.equals(task.join())), 6);
             add("backpack-from-world", () -> dispatchMovementKey("KEY_B", "PRESS"),
                 () -> showing("BackpackContainer") && backpackLocked(mc.player), () -> {
                 dispatchMovementKey("KEY_B", "RELEASE");
@@ -41191,15 +41356,27 @@ public final class InWorldGameplayHarness {
         };
         add("saw-hide-player", () -> clickWindowControl(windowKind("INVENTORY"), "CLOSE"),
             () -> windowKind("INVENTORY") == null && currentSession() != null, () -> {}, 6);
+        // Leave enough room for two complete batches and one plank. A third batch must stay unspent.
+        add("saw-hotbar-capacity", () -> server(() -> {
+            var output = cut[0].output();
+            player().getInventory().setItem(0, output.copyWithCount(output.getMaxStackSize() - 1 - 2 * output.getCount()));
+            for (int i = 1; i < 9; i++) player().getInventory().setItem(i, new ItemStack(Items.STONE, 64));
+            player().inventoryMenu.broadcastFullState();
+            return null;
+        }), () -> taskDone() && mc.player.getInventory().getItem(8).is(Items.STONE), () -> {}, 6);
         add("saw-shift-hotbar", shiftResult, () -> !DesktopContainerClient.hasPendingSlotMutations()
-            && currentSession().menu().getSlot(0).getItem().getCount() == 32 - 4 * cut[0].cost(), () -> {}, 8);
+            && currentSession().menu().getSlot(0).getItem().getCount() == 32 - 5 * cut[0].cost(), () -> {}, 8);
         add("saw-hotbar-delivery", () -> server(() -> {
-            int received = 0;
-            for (int index = 0; index < 9; index++) {
-                var stack = player().getInventory().getItem(index);
-                if (ItemStack.isSameItemSameComponents(stack, cut[0].output())) received += stack.getCount();
-            }
-            return received == cut[0].output().getCount();
+            var inventory = player().getInventory();
+            var output = cut[0].output();
+            boolean paid = serverMenu().getSlot(0).getItem().getCount() == 32 - 5 * cut[0].cost()
+                && ItemStack.matches(inventory.getItem(0), output.copyWithCount(output.getMaxStackSize() - 1))
+                && inventory.countItem(output.getItem()) == output.getMaxStackSize() - 1 + 3 * output.getCount()
+                && player().inventoryMenu.getCarried().isEmpty();
+            inventory.setItem(0, output.copyWithCount(2 * output.getCount()));
+            for (int i = 1; i < 9; i++) inventory.setItem(i, ItemStack.EMPTY);
+            player().inventoryMenu.broadcastFullState();
+            return paid;
         }), InWorldGameplayHarness::taskDone, () -> check("saw-paid-hotbar", Boolean.TRUE.equals(task.join())), 5);
         add("saw-show-player", () -> InventoryDesktopScreen.openOrToggleInventory(mc),
             () -> windowKind("INVENTORY") != null, () -> {}, 6);
@@ -41223,7 +41400,7 @@ public final class InWorldGameplayHarness {
             add(name + "-server", () -> server(() -> {
                 var inventory = player().getInventory();
                 var output = cut[0].output();
-                return serverMenu().getSlot(0).getItem().getCount() == 32 - (4 + batches) * cut[0].cost()
+                return serverMenu().getSlot(0).getItem().getCount() == 32 - (5 + batches) * cut[0].cost()
                     && ItemStack.matches(serverMenu().getSlot(1).getItem(), output)
                     && inventory.countItem(output.getItem()) == output.getMaxStackSize() - 1
                     && player().inventoryMenu.getCarried().isEmpty();
@@ -41238,7 +41415,7 @@ public final class InWorldGameplayHarness {
         }), () -> taskDone() && mc.player.getInventory().getItem(Workbenches.OTHER).getCount()
             == 4 * cut[0].output().getCount(), () -> {}, 7);
         add("saw-shift-output", shiftResult, () -> !DesktopContainerClient.hasPendingSlotMutations()
-            && currentSession().menu().getSlot(0).getItem().getCount() < 32 - 5 * cut[0].cost(), () -> {}, 8);
+            && currentSession().menu().getSlot(0).getItem().getCount() < 32 - 6 * cut[0].cost(), () -> {}, 8);
         add("saw-conservation", () -> server(() -> {
             int spent = 32 - serverMenu().getSlot(0).getItem().getCount();
             int received = 0;
@@ -41943,7 +42120,7 @@ public final class InWorldGameplayHarness {
         add("mek-portable-confirm", () -> server(() -> MekanismDevices.conserved(player(), serverMenu(), false)),
                 InWorldGameplayHarness::taskDone, () -> check("mek-portable-filled-server", Boolean.TRUE.equals(task.join())), 5);
         add("mek-portable-jei-close", () -> InventoryDesktopScreen.openOrToggleJei(mc), () -> windowKind("JEI") == null, () -> {}, 6);
-        add("mek-portable-craft", () -> clickSlot(MekanismDevices.cell(currentSession().menu(), 9).index, left()),
+        add("mek-portable-craft", () -> clickMekanismSlot(MekanismDevices.cell(currentSession().menu(), 9).index),
                 () -> carried() == 1, () -> check("mek-portable-result",
                         ((ItemStack) field(screen(), "sharedCarried")).is(Items.EMERALD_BLOCK)), 6);
         add("mek-portable-store", InWorldGameplayHarness::storeInPlayer, () -> carried() == 0, () -> {}, 6);
@@ -42040,6 +42217,82 @@ public final class InWorldGameplayHarness {
         }
     }
 
+    private static DesktopNativeView mekanismView() {
+        return (DesktopNativeView) field(field(activeWindow, "apiDefinition"), "view");
+    }
+
+    private static void clickMekanismSlot(int id) {
+        clickProjected(mekanismView().slotBounds(id).orElseThrow(), id);
+    }
+
+    private static void mekanismTab(String name) {
+        var b = mekanismView().widgets().stream().filter(w -> w.type().endsWith(name))
+                .findFirst().orElseThrow().bounds();
+        machineTab(b.x(), b.y());
+    }
+
+    private static DesktopNativeRegion mekanismPanel(int index) {
+        return machineLayout().regions().stream().filter(r -> r.id().equals("mek-window-" + index))
+                .findFirst().orElseThrow();
+    }
+
+    private static void closeMekanismPanel(int index) {
+        var b = mekanismPanel(index).source();
+        clickProjected(new DesktopWindowBounds(b.x() + 9, b.y() + 11, 2, 2), -1);
+    }
+
+    private static DesktopWindowBounds mekOwner() {
+        return new DesktopWindowBounds(number(activeWindow, "x"), number(activeWindow, "y"),
+                number(activeWindow, "width"), number(activeWindow, "height"));
+    }
+
+    private static void mekanismInfuserPanels() {
+        var owner = new DesktopWindowBounds[1];
+        var original = new DesktopNativeLayout[1];
+        add("mek-infuser-configuration", () -> {
+            owner[0] = mekOwner();
+            original[0] = machineLayout();
+            mekanismTab("GuiSideConfigurationTab");
+        }, () -> machineLayout().regions().stream().anyMatch(r -> r.id().equals("mek-window-0")), () -> {
+            check("mek-infuser-floating", mekanismPanel(0).exterior() && owner[0].equals(mekOwner())
+                    && machineLayout().regions().containsAll(original[0].regions()));
+            capture("mek-infuser-configuration");
+        }, 8);
+        Object[] previous = new Object[1];
+        java.util.function.Supplier<Object> transmission = () -> field(
+                ((java.util.Collection<?>) call(field(field(activeWindow, "apiState"), "screen"), "getWindows"))
+                        .iterator().next(), "currentType");
+        add("mek-infuser-transmission", () -> {
+            previous[0] = transmission.get();
+            var tab = machineLayout().regions().stream().filter(r -> r.id().startsWith("mek-tab-0-"))
+                    .skip(1).findFirst().orElseThrow();
+            clickProjected(tab.pieces().get(0), -1);
+        }, () -> previous[0] != transmission.get(), () -> {}, 6);
+        int[] target = new int[1];
+        add("mek-infuser-drag", () -> {
+            var r = mekanismPanel(0);
+            int x = mekOwner().x() + r.x() + r.source().width() / 2;
+            int y = mekOwner().y() + r.y() + 10;
+            int dy = y > 35 ? -14 : 14;
+            target[0] = r.y() + dy;
+            mouse("mouseClicked", x, y, left(), 0, 0);
+            mouse("mouseDragged", x, y + dy, left(), 0, dy);
+            mouse("mouseReleased", x, y + dy, left(), 0, 0);
+        }, () -> mekanismPanel(0).y() == target[0],
+                () -> check("mek-infuser-drag-owner", owner[0].equals(mekOwner())), 6);
+        add("mek-infuser-transporter", () -> mekanismTab("GuiTransporterConfigTab"),
+                () -> machineLayout().regions().stream().anyMatch(r -> r.id().equals("mek-window-1")), () -> {
+                    check("mek-infuser-two-panels", mekanismPanel(1).exterior() && mekanismPanel(0).y() == target[0]
+                            && owner[0].equals(mekOwner()) && sessions().size() == 1);
+                    capture("mek-infuser-transporter");
+                }, 8);
+        add("mek-infuser-dismiss", () -> closeMekanismPanel(1),
+                () -> machineLayout().regions().stream().noneMatch(r -> r.id().equals("mek-window-1")),
+                () -> check("mek-infuser-sibling-survives", mekanismPanel(0).y() == target[0]
+                        && owner[0].equals(mekOwner())), 6);
+        // Leave the first panel open for the fixture's normal owner-close and session checks.
+    }
+
     private static void mekanismSmelter() {
         // Two upgrade cells precede the first physical machine slot. A slot
         // background widget must not intercept the real pickup at (64,17).
@@ -42076,8 +42329,8 @@ public final class InWorldGameplayHarness {
                                 "getControlType") == task.join()), 4);
         add("mek-smelter-panel", () -> machineTab(176, 6),
                 () -> machineLayout().regions().stream().anyMatch(r -> r.id().equals("mek-window-0")), () -> {
-                    slotPoint(0);
-                    slotPoint(1);
+                    projectedPoint(mekanismView().slotBounds(0).orElseThrow(), 0);
+                    projectedPoint(mekanismView().slotBounds(1).orElseThrow(), 1);
                     check("mek-upgrade-window", "UPGRADE".equals(String.valueOf(field(
                             call(currentSession().menu(), "getSelectedWindow"), "type"))));
                     capture("mek-smelter-panel");
@@ -42099,7 +42352,7 @@ public final class InWorldGameplayHarness {
                 () -> capture("mek-smelter-installed"), 6);
         for (boolean take : new boolean[]{true, false}) {
             var step = take ? "mek-upgrade-take" : "mek-upgrade-return";
-            add(step, () -> clickSlot(0, left()), () -> !DesktopContainerClient.hasPendingSlotMutations()
+            add(step, () -> clickMekanismSlot(0), () -> !DesktopContainerClient.hasPendingSlotMutations()
                     && carried() == (take ? 1 : 0), () -> {}, 6);
             add(step + "-server", () -> server(() -> {
                 var cell = serverMenu().getSlot(0).getItem();
@@ -42109,11 +42362,8 @@ public final class InWorldGameplayHarness {
                         && stack.getItem() == registryValue("ITEM", "mekanism:upgrade_speed");
             }), InWorldGameplayHarness::taskDone, () -> check(step + "-balance", Boolean.TRUE.equals(task.join())), 4);
         }
-        add("mek-panel-dismiss", () -> {
-            var panel = machineLayout().regions().stream().filter(r -> r.id().equals("mek-window-0")).findFirst().orElseThrow();
-            var context = call(screen(), "apiContext", activeWindow, null, 0, 0);
-            clickAt((int) call(context, "contentX") + panel.x() + 10, (int) call(context, "contentY") + panel.y() + 12);
-        }, () -> machineLayout().regions().stream().noneMatch(r -> r.id().startsWith("mek-window-")),
+        add("mek-panel-dismiss", () -> closeMekanismPanel(0),
+                () -> machineLayout().regions().stream().noneMatch(r -> r.id().startsWith("mek-window-")),
                 () -> slotPoint(input), 6);
         add("mek-panel-closed", () -> server(() -> call(serverMenu(), "getSelectedWindow", player().getUUID()) == null
                         && !((java.util.Map<?, ?>) field(serverMenu(), "specificTrackedData")).containsKey(2)),
@@ -43914,9 +44164,41 @@ public final class InWorldGameplayHarness {
                 () -> check(label + "-search-dismissed", windowSession(activeSession.sessionId()) == activeWindow), 12);
     }
 
+    private static void addSophisticatedHover(String label, boolean gear) {
+        String name = label + (gear ? "-gear-tooltip" : "-search-tooltip");
+        add(name, () -> {
+            Object controls = call(field(field(activeWindow, "apiState"), "access"), "components");
+            Object widget = gear ? ((List<?>) call(call(controls, "sideTabs"), "children")).stream()
+                    .filter(tab -> tab.getClass().getSimpleName().equals("StorageSettingsTab")).findFirst().orElseThrow()
+                    : call(controls, "search");
+            int x = (int) call(widget, "getX") + (gear ? 8 : 5);
+            int y = (int) call(widget, "getY") + (gear ? 8 : 5);
+            check(name + "-target", (boolean) call(widget, "isMouseOver", (double) x, (double) y)
+                    && call(screen(), "windowAt", (double) x, (double) y) == activeWindow);
+            hudPointerAt(x, y);
+            int width = mc.getWindow().getGuiScaledWidth();
+            CAPTURE_CHECKS.put(name, path -> {
+                try {
+                    var image = javax.imageio.ImageIO.read(path.toFile());
+                    double scale = image.getWidth() / (double) width;
+                    // The native tooltip's first line starts 12 pixels right and 12 pixels above the pointer.
+                    assertTextPixels(image, scale, name + "-label", x + 12, y - 13, 30, 10, true);
+                    assertTextPixels(image, scale, name + "-background", x + 12, y - 13, 30, 10, false);
+                } catch (java.io.IOException failure) {
+                    throw new IllegalStateException("Cannot read Sophisticated tooltip capture", failure);
+                }
+            });
+        }, () -> true, () -> capture(name), 10);
+    }
+
     private static void addSophisticatedResize(String label) {
         if (!SCENARIO.equals("sophisticated") || !VersionInfo.MINECRAFT_VERSION.equals("1.21.1")) return;
         boolean barrel = label.equals("sophisticated-barrel");
+        if ("neoforge".equals(System.getenv("SIU_FUNCTIONAL_TEST_LOADER"))) {
+            addSophisticatedHover(label, false);
+            addSophisticatedHover(label, true);
+            add(label + "-clear-hover", () -> hudPointerAt(4, 4), () -> true, () -> {}, 2);
+        }
         if (barrel) addSophisticatedSearch(label);
         if (!"neoforge".equals(System.getenv("SIU_FUNCTIONAL_TEST_LOADER"))) return;
         int[] original = new int[1];

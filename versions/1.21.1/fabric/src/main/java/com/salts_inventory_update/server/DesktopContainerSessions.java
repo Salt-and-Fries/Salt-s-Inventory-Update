@@ -2847,19 +2847,9 @@ public final class DesktopContainerSessions {
             return;
         }
 
-        List<net.minecraft.world.inventory.Slot> targets = new ArrayList<>(quickMoveTargets(player, sessions, source, payload));
-        targets.removeIf(slot -> DesktopItemSourceLocks.isSlotLocked(player, slot));
-        if (targets.isEmpty()) {
-            DesktopDebug.trace("server quick move dropped player={} sourceSession={} sourceSlot={} reason=no-targets", player.getName().getString(), payload.sourceSessionId(), payload.sourceSlotIndex());
-            return;
-        }
-
         boolean[] moved = {false};
-        QuickMoveWorkBudget quickMoveWork = new QuickMoveWorkBudget(MAX_QUICK_MOVE_TRANSACTION_WORK);
         if (!runGestureMutation(player, sessions, "quick-move", () -> {
-            moved[0] = moveSlotStack(
-                player, sessions, source, targetAuthorization.menu(), targets, quickMoveWork
-            );
+            moved[0] = quickMoveToDestination(player, sessions, payload, source, sourceAuthorization, targetAuthorization);
             if (moved[0]) {
                 broadcastGesture(player, sessions);
             }
@@ -2875,9 +2865,42 @@ public final class DesktopContainerSessions {
             payload.targetSessionId(),
             moved[0]
         );
-        if (!moved[0]) {
-            return;
+    }
+
+    /** A directed shift-click bypasses AbstractContainerMenu.clicked and its result repetition.
+     * Run one paid take at a time. A plain modded output may also refill from onTake. */
+    private static boolean quickMoveToDestination(
+        ServerPlayer player, PlayerSessions sessions, DesktopQuickMovePayload payload, SlotSource source,
+        SessionAuthorization from, SessionAuthorization to
+    ) {
+        QuickMoveWorkBudget budget = new QuickMoveWorkBudget(MAX_QUICK_MOVE_TRANSACTION_WORK);
+        Slot slot = source.slot;
+        if (source.menu instanceof AbstractFurnaceMenu || isPlayerInventorySlot(player, slot)
+                || !(isVanillaResultSource(source, payload.sourceSlotIndex())
+                    || DesktopOutputSlots.recipeResult(source.menu, slot) || DesktopOutputSlots.takeOnly(slot))) {
+            List<Slot> targets = new ArrayList<>(quickMoveTargets(player, sessions, source, payload));
+            targets.removeIf(target -> DesktopItemSourceLocks.isSlotLocked(player, target));
+            return !targets.isEmpty() && moveSlotStack(player, sessions, source, to.menu(), targets, budget);
         }
+
+        ItemStack first = slot.getItem().copy();
+        int limit = Math.min(DesktopPackets.MAX_GESTURE_SLOTS,
+            DesktopMenuBindings.repeatedQuickMoveLimit(source.menu, slot, first));
+        int batches = 0;
+        while (batches < limit && slot.hasItem() && ItemStack.isSameItemSameComponents(first, slot.getItem())) {
+            if (!mayMutateInventory(player) || !recipeSessionLive(player, sessions, from)
+                    || !recipeSessionLive(player, sessions, to)
+                    || DesktopMenuBindings.slot(source.menu, payload.sourceSlotIndex()) != slot
+                    || DesktopItemSourceLocks.isSlotLocked(player, slot)
+                    || !allowsQuickMoveRouting(source.menu, slot, payload.targetKind())) break;
+            // A callback may change the target layout, recipe, remaining inputs or stack capacity.
+            // Reserve only the physical slots needed for this batch, even in very large storage.
+            List<Slot> candidates = uniqueQuickMoveTargets(source, to.menu(), quickMoveTargets(player, sessions, source, payload));
+            List<Slot> batch = contextualCraftTargets(player, to.menu(), slot.getItem(), candidates, Map.of());
+            if (batch.isEmpty() || !moveSlotStack(player, sessions, source, to.menu(), batch, budget)) break;
+            batches++;
+        }
+        return batches > 0;
     }
 
     private static boolean mayMutateInventory(ServerPlayer player) {
@@ -4257,9 +4280,9 @@ public final class DesktopContainerSessions {
         workBudget.consume(Math.max(1, targetCount) + validationPasses * (targetCount + 1L));
         // A plain take-only slot may also refill onTake, without ResultContainer metadata.
         // Do not spend its input on a partial delivery. Furnaces hold actual stock.
-        boolean wholeBatch = !sortExtraction && !nativeResult && sourceBefore.getCount() > 1
+        boolean wholeBatch = !sortExtraction && sourceBefore.getCount() > 1
             && !isPlayerInventorySlot(player, sourceSlot)
-            && (replenishingResult || DesktopOutputSlots.takeOnly(sourceSlot));
+            && (replenishingResult || !nativeResult && DesktopOutputSlots.takeOnly(sourceSlot));
         if (wholeBatch && (onePerSource || !craftOutputFits(player, sourceBefore, uniqueTargets))) return false;
         List<SlotMutationPlan> plans = new ArrayList<>(uniqueTargets.size());
         for (Slot target : uniqueTargets) {

@@ -18,6 +18,17 @@ public interface DesktopNativeSlotGeometry {
         return java.util.List.of();
     }
 
+    /**
+     * Project independent native panels after their owner has been measured. Each region must be
+     * exterior, with a unique stable ID and a source clear of the ordinary native artwork.
+     * The host paints these back-to-front above the owner and maps native slots and controls
+     * through the same regions. Panel movement does not resize or reposition the owner.
+     */
+    default java.util.List<DesktopNativeRegion> desktopPopupRegions(DesktopWindowContext<?, ?> context,
+                                                                  DesktopNativeLayout parent) {
+        return java.util.List.of();
+    }
+
     /** Ask the real screen to resolve overlapping widgets and slots. Return
      * a menu index or -1. The desktop still checks placement and eligibility. */
     int desktopSlotAt(double x, double y);

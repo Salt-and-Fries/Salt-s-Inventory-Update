@@ -76,6 +76,7 @@ import net.minecraft.util.Unit;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.HasCustomInventoryScreen;
 import net.minecraft.world.entity.LivingEntity;
@@ -232,7 +233,6 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
     private static final int SLOT_ITEM_SIZE = 16;
     private static final int CONTROL_SIZE = 11;
     private static final long CONTROL_TOOLTIP_DELAY_MS = 350L;
-    private static final long PENDING_PICKUP_ALL_TIMEOUT_MS = 2_000L;
     private static final long PENDING_QUICK_MOVE_ALL_TIMEOUT_MS = 2_000L;
     private static final int CONTROL_GAP = 3;
     private static final int CONTROL_RIGHT_EXTRA_INSET = 2;
@@ -983,8 +983,6 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
     private @Nullable SlotKey itemSelectionKey;
     private @Nullable SlotKey lastClickedSlotKey;
     private @Nullable SlotKey lastInventoryDragSlot;
-    private boolean lastSlotClickHadCarried;
-    private @Nullable PendingPickupAll pendingPickupAll;
     private @Nullable PendingQuickMoveAll pendingQuickMoveAll;
     private @Nullable SlotKey lastPrimitiveClickSlotKey;
     private int lastPrimitiveClickButton = -1;
@@ -2928,24 +2926,20 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
 
     public void setSharedCarried(ItemStack carried) {
         ItemStack copy = carried.copy();
-        PendingPickupAll delayedPickupAll = this.pendingPickupAll;
         PendingQuickMoveAll delayedQuickMoveAll = this.pendingQuickMoveAll;
         if (!ItemStack.matches(this.sharedCarried, copy)) {
             DesktopDebug.trace("client carried desktop={} old={} new={}", this.desktopId, this.sharedCarried, copy);
-            // A reply to an earlier placement can arrive while the next click/drag is held.
-            // Keep that gesture when only the count changes; its preview and commit use the
-            // latest count. A different cursor item (or an empty cursor) invalidates it.
-            if (copy.isEmpty() || !ItemStack.isSameItemSameComponents(this.sharedCarried, copy)) {
+            // A previous placement can be acknowledged between the next press and release.
+            // Preserve a plain click. A distribution already in progress requires the same item.
+            boolean ordinaryPress = this.pendingSlotClick != null && this.dragDistribution == null
+                && this.pendingSlotClick.quickCraftType() != AbstractContainerMenu.QUICKCRAFT_TYPE_CLONE;
+            if (!ordinaryPress && (copy.isEmpty() || !ItemStack.isSameItemSameComponents(this.sharedCarried, copy))) {
                 this.clearSlotInteractionState("carried-sync");
             }
         }
 
         this.sharedCarried = copy;
         this.syncSharedCarriedToMenus();
-        if (delayedPickupAll != null && !copy.isEmpty()) {
-            this.pendingPickupAll = delayedPickupAll;
-            this.dispatchPendingPickupAll("carried-sync");
-        }
         if (delayedQuickMoveAll != null) {
             this.pendingQuickMoveAll = delayedQuickMoveAll;
             this.dispatchPendingQuickMoveAll("carried-sync");
@@ -3000,12 +2994,12 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
         if (visible) {
             if (window.persistentHidden) {
                 this.promotePersistentWindow(window);
-                this.setFocusedWindow(window);
+                this.focusOpenedWindow(window);
                 if (this.minecraft.screen == null) this.showIfNeeded(this.minecraft);
             } else if (window.session.sourceKey().isBlank() || window.session.sourceKey().startsWith("player-menu:")
                     || window.session.sourceKey().startsWith("automatic-item:")) {
                 this.bringToFront(window);
-                this.setFocusedWindow(window);
+                this.focusOpenedWindow(window);
                 if (this.minecraft.screen == null) this.showIfNeeded(this.minecraft);
             }
         } else if (window.persistentHidden) {
@@ -3225,10 +3219,6 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
         this.tickSearchOverlay();
         this.updateCursorWorldTarget();
         this.tickWindowAnimations();
-        if (this.pendingPickupAll != null
-            && System.currentTimeMillis() - this.pendingPickupAll.queuedAtMs() > PENDING_PICKUP_ALL_TIMEOUT_MS) {
-            this.cancelPendingPickupAll("timeout");
-        }
         if (this.pendingQuickMoveAll != null
             && System.currentTimeMillis() - this.pendingQuickMoveAll.queuedAtMs() > PENDING_QUICK_MOVE_ALL_TIMEOUT_MS) {
             this.cancelPendingQuickMoveAll("timeout");
@@ -3451,7 +3441,6 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
             this.windows.size(),
             this.describeSlotHit(this.slotAt(event.x(), event.y()))
         );
-        this.cancelPendingPickupAll("new-mouse-click");
         this.cancelPendingQuickMoveAll("new-mouse-click");
         // Minecraft's double-click flag is screen-wide and position-independent. Consume the
         // remembered slot for every press, including world/camera/control clicks, so an
@@ -4109,9 +4098,8 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
         if (this.handleInventoryMouseShortcut(hit, event)) return true;
         SlotKey clickedSlotKey = SlotKey.of(hit);
         boolean vanillaDoubleClick = doubleClick && clickedSlotKey.equals(previousClickedSlotKey);
-        this.lastClickedSlotKey = clickedSlotKey;
-        boolean previousClickHadCarried = this.lastSlotClickHadCarried;
-        this.lastSlotClickHadCarried = !this.sharedCarried.isEmpty();
+        // Each pair has one collect action. A third rapid press starts a fresh placement.
+        this.lastClickedSlotKey = vanillaDoubleClick ? null : clickedSlotKey;
         if (this.isLockedSourceInteraction(hit, event)) {
             this.clearLastQuickMoved();
             this.clearSlotInteractionState("locked-item-source");
@@ -4162,40 +4150,13 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
 
         this.clearLastQuickMoved();
 
-        // A second click with a tool, disk or other unstackable item is an ordinary
-        // pickup/place. Collecting more can never succeed and would eat the click.
         if (vanillaDoubleClick && event.button() == GLFW.GLFW_MOUSE_BUTTON_LEFT && !isOutputClick(hit)
-            && !DesktopMenuBindings.isVirtualSlot(hit.menu(), hit.slot())
-            && (this.sharedCarried.isEmpty() ? !hit.slot().hasItem() || hit.slot().getItem().isStackable()
-                : this.sharedCarried.isStackable())) {
-            if (!DesktopMenuBindings.allowsPickupAllAnchor(hit.menu(), this.sharedCarried, hit.slot())) {
-                DesktopDebug.trace(
-                    "client pickup-all anchor rejected desktop={} hit={}",
-                    this.desktopId,
-                    this.describeSlotHit(hit)
-                );
+            && !DesktopMenuBindings.isVirtualSlot(hit.menu(), hit.slot())) {
+            if ((hit.sessionId() != LEGACY_MENU_SESSION && DesktopContainerClient.hasPendingSlotMutations())
+                    || canCollectFrom(hit.menu(), hit.slot(), this.sharedCarried)) {
+                this.dispatchPickupAll(hit);
                 return true;
             }
-            if (this.sharedCarried.isEmpty()) {
-                if (hit.sessionId() != LEGACY_MENU_SESSION) {
-                    this.pendingPickupAll = new PendingPickupAll(SlotKey.of(hit), System.currentTimeMillis());
-                    DesktopDebug.trace("client slot mouse branch pickup-all queued desktop={} hit={} reason=awaiting-carried-sync", this.desktopId, this.describeSlotHit(hit));
-                }
-                // A double click after placing must pick the stack back up before collecting.
-                // Only the transition from a loaded cursor may start this pickup: subsequent
-                // clicks with an empty cursor are still waiting for the same server response.
-                if (previousClickHadCarried && hit.slot().hasItem()) {
-                    this.slotClicked(hit, event.button(), ClickType.PICKUP);
-                    if (hit.sessionId() == LEGACY_MENU_SESSION && !this.sharedCarried.isEmpty()) {
-                        // Legacy menus update the cursor synchronously; managed menus use carried sync.
-                        this.dispatchPickupAll(hit);
-                    }
-                }
-            } else {
-                DesktopDebug.trace("client slot mouse branch pickup-all desktop={} hit={} carried={}", this.desktopId, this.describeSlotHit(hit), this.sharedCarried);
-                this.dispatchPickupAll(hit);
-            }
-            return true;
         }
 
         if (this.beginPendingSlotClick(hit, event)) {
@@ -4220,53 +4181,16 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
         return hotbarSlot >= 0 && DesktopItemSourceLocks.isInventorySlotLocked(this.minecraft.player, hotbarSlot);
     }
 
-    private void dispatchPendingPickupAll(String reason) {
-        PendingPickupAll pending = this.pendingPickupAll;
-        this.pendingPickupAll = null;
-        if (pending == null || this.sharedCarried.isEmpty()) {
-            return;
-        }
-        if (System.currentTimeMillis() - pending.queuedAtMs() > PENDING_PICKUP_ALL_TIMEOUT_MS) {
-            DesktopDebug.trace("client pickup-all delayed cancelled desktop={} anchor={} reason=expired-{}", this.desktopId, pending.anchor(), reason);
-            return;
-        }
-
-        SlotHit anchor = this.slotHit(pending.anchor());
-        if (anchor == null
-            || this.minecraft != null && this.minecraft.player != null
-                && DesktopItemSourceLocks.isSlotLocked(this.minecraft.player, anchor.slot())
-            || anchor != null && !DesktopMenuBindings.allowsPickupAllAnchor(
-                anchor.menu(), this.sharedCarried, anchor.slot()
-            )) {
-            DesktopDebug.trace("client pickup-all delayed cancelled desktop={} anchor={} reason=invalid-or-locked-{}", this.desktopId, pending.anchor(), reason);
-            return;
-        }
-
-        DesktopDebug.trace("client pickup-all delayed dispatch desktop={} anchor={} carried={} reason={}", this.desktopId, this.describeSlotHit(anchor), this.sharedCarried, reason);
-        this.dispatchPickupAll(anchor);
-    }
-
-    private void cancelPendingPickupAll(String reason) {
-        PendingPickupAll pending = this.pendingPickupAll;
-        if (pending == null) {
-            return;
-        }
-        this.pendingPickupAll = null;
-        DesktopDebug.trace("client pickup-all delayed cancelled desktop={} anchor={} reason={}", this.desktopId, pending.anchor(), reason);
+    static boolean canCollectFrom(AbstractContainerMenu menu, Slot slot, ItemStack cursor) {
+        ItemStack target = cursor.isEmpty() ? slot.getItem() : cursor;
+        return target.isStackable() && (cursor.isEmpty() || !slot.hasItem() && cursor.getCount() < cursor.getMaxStackSize())
+            && DesktopMenuBindings.allowsPickupAllAnchor(menu, target, slot);
     }
 
     private void dispatchPickupAll(SlotHit anchor) {
-        if (!DesktopMenuBindings.allowsPickupAllAnchor(anchor.menu(), this.sharedCarried, anchor.slot())) {
-            DesktopDebug.trace(
-                "client pickup-all dropped desktop={} anchorSession={} anchorSlot={} reason=anchor-policy",
-                this.desktopId,
-                anchor.sessionId(),
-                anchor.slotId()
-            );
-            return;
-        }
         if (anchor.sessionId() == LEGACY_MENU_SESSION) {
-            this.slotClicked(anchor, GLFW.GLFW_MOUSE_BUTTON_LEFT, ClickType.PICKUP_ALL);
+            if (this.sharedCarried.isEmpty()) this.slotClicked(anchor, GLFW.GLFW_MOUSE_BUTTON_LEFT, ClickType.PICKUP);
+            if (!this.sharedCarried.isEmpty()) this.slotClicked(anchor, GLFW.GLFW_MOUSE_BUTTON_LEFT, ClickType.PICKUP_ALL);
             return;
         }
 
@@ -4280,7 +4204,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
             anchor.sessionId(),
             anchor.slotId(),
             GLFW.GLFW_MOUSE_BUTTON_LEFT,
-            sourceSessions
+            sourceSessions, true
         );
         DesktopDebug.trace(
             "client pickup-all batch desktop={} anchorSession={} anchorSlot={} sessions={} sent={}",
@@ -4300,18 +4224,21 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
     private List<Integer> visiblePickupAllSessions(SlotHit anchor) {
         LinkedHashSet<Integer> sourceSessions = new LinkedHashSet<>();
         sourceSessions.add(anchor.sessionId());
+        // While clicks are in flight the cursor and candidate slots may both be stale.
+        boolean pending = DesktopContainerClient.hasPendingSlotMutations();
+        ItemStack target = this.sharedCarried.isEmpty() ? anchor.slot().getItem() : this.sharedCarried;
         for (int index = this.windows.size() - 1; index >= 0; index--) {
             InventoryWindow window = this.windows.get(index);
             if (window.kind == WindowKind.CONTAINER
                 && window.session != null
                 && !window.persistentHidden && !window.companionHidden
                 && window.session.sessionId() != anchor.sessionId()
-                && this.hasPickupAllContainerCandidate(window.containerMenu(), this.sharedCarried)) {
+                && (pending || this.hasPickupAllContainerCandidate(window.containerMenu(), target))) {
                 sourceSessions.add(window.session.sessionId());
             }
         }
         if (anchor.sessionId() != DesktopPackets.PLAYER_MENU_SESSION
-            && this.hasPickupAllPlayerCandidate(this.sharedCarried)) {
+            && (pending || this.hasPickupAllPlayerCandidate(target))) {
             sourceSessions.add(DesktopPackets.PLAYER_MENU_SESSION);
         }
         return List.copyOf(sourceSessions);
@@ -4426,14 +4353,17 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
         );
     }
 
+    private boolean handleLockedHand(MouseButtonEvent event) {
+        if (this.minecraft.player == null || !DesktopItemSources.isSelectedSlotLocked(this.minecraft.player)) return false;
+        if (event.button() == GLFW.GLFW_MOUSE_BUTTON_RIGHT) toggleHeldItemWindow(this.minecraft, InteractionHand.MAIN_HAND);
+        return true;
+    }
+
     private void handleWorldClick(MouseButtonEvent event) {
         if (this.minecraft == null || event.button() != GLFW.GLFW_MOUSE_BUTTON_LEFT && event.button() != GLFW.GLFW_MOUSE_BUTTON_RIGHT) {
             return;
         }
-        if (this.minecraft.player != null && DesktopItemSources.isSelectedSlotLocked(this.minecraft.player)) {
-            DesktopDebug.trace("client cursor-world click blocked desktop={} reason=locked-item-source", this.desktopId);
-            return;
-        }
+        if (this.handleLockedHand(event)) return;
 
         DesktopDebug.trace("client cursor-world click desktop={} button={} x={} y={} alt={}", this.desktopId, event.button(), event.x(), event.y(), this.cameraControl);
         if (event.button() == GLFW.GLFW_MOUSE_BUTTON_LEFT) {
@@ -4449,10 +4379,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
         if (this.minecraft == null || event.button() != GLFW.GLFW_MOUSE_BUTTON_LEFT && event.button() != GLFW.GLFW_MOUSE_BUTTON_RIGHT) {
             return;
         }
-        if (this.minecraft.player != null && DesktopItemSources.isSelectedSlotLocked(this.minecraft.player)) {
-            DesktopDebug.trace("client gameplay click blocked desktop={} reason=locked-item-source", this.desktopId);
-            return;
-        }
+        if (this.handleLockedHand(event)) return;
 
         DesktopDebug.trace("client gameplay passthrough click desktop={} button={}", this.desktopId, event.button());
         if (event.button() == GLFW.GLFW_MOUSE_BUTTON_LEFT) {
@@ -4544,10 +4471,11 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
 
     private void updateDragDistribution(double mouseX, double mouseY, double dx, double dy) {
         PendingSlotClick pending = this.pendingSlotClick;
-        if (pending == null || this.sharedCarried.isEmpty()) {
+        if (pending == null) {
             this.clearPendingSlotClick();
             return;
         }
+        if (this.sharedCarried.isEmpty()) return;
 
         SlotHit hit = this.slotAt(mouseX, mouseY);
         if (hit == null || !this.canDragDistributeTo(hit)) {
@@ -4630,6 +4558,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
         }
 
         if (drag != null && !this.sharedCarried.isEmpty()) {
+            this.lastClickedSlotKey = null;
             List<SlotHit> targets = this.previewDragTargets(drag);
             DesktopDebug.trace("client pending complete drag desktop={} dragSlots={} validTargets={} carried={}", this.desktopId, drag.size(), targets.size(), this.sharedCarried);
             if (!targets.isEmpty()) {
@@ -5225,7 +5154,8 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
             && focusedWindow.session.sessionId() != hit.sessionId()) {
             targetKind = DesktopPackets.QUICK_TARGET_SESSION;
             targetSessionId = focusedWindow.session.sessionId();
-        } else if (hit.sessionId() != DesktopPackets.PLAYER_MENU_SESSION && !this.hasVisibleInventoryWindow()) {
+        } else if (!this.hasVisibleInventoryWindow() && (hit.sessionId() != DesktopPackets.PLAYER_MENU_SESSION
+                || DesktopOutputSlots.consumesRecipe(hit.menu(), hit.slot()))) {
             targetKind = DesktopPackets.QUICK_TARGET_HOTBAR;
         }
         return new QuickMoveTarget(targetKind, targetSessionId);
@@ -5457,7 +5387,6 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
     @Override
     public boolean mouseScrolled(double x, double y, double scrollX, double scrollY) {
         this.enforceApiModal();
-        this.cancelPendingPickupAll("mouse-scroll");
         this.cancelPendingQuickMoveAll("mouse-scroll");
         if (this.cameraControl) {
             return this.apiModalWindow() == null && this.scrollHotbar(scrollY);
@@ -5579,7 +5508,6 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
                 this.exitLinkMode("done");
             return true;
         }
-        this.cancelPendingPickupAll("key-press");
         this.cancelPendingQuickMoveAll("key-press");
         this.enforceApiModal();
         if (this.popupWindow != null && this.handlePopupKey(event)) return true;
@@ -5882,7 +5810,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
                 }
                 this.hotbarOnly = false;
                 this.bringToFront(window);
-                this.setFocusedWindow(window);
+                this.focusOpenedWindow(window);
                 return window;
             }
         }
@@ -6201,7 +6129,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
                 }
                 if (window.persistentHidden) {
                     this.promotePersistentWindow(window);
-                    this.setFocusedWindow(window);
+                    this.focusOpenedWindow(window);
                 } else {
                     this.closeWindow(window, "toggle");
                 }
@@ -6235,7 +6163,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
             if (window.kind == kind && window.session == null && window.legacyMenu == null) {
                 if (window.persistentHidden) {
                     this.promotePersistentWindow(window);
-                    this.setFocusedWindow(window);
+                    this.focusOpenedWindow(window);
                 }
                 this.hotbarOnly = false;
                 return;
@@ -6319,7 +6247,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
         this.windows.add(window);
         if (!this.apiOpened(window)) return;
         if (kind == WindowKind.INVENTORY) this.fitNewInventory(window, pendingContainer);
-        this.setFocusedWindow(window);
+        this.focusOpenedWindow(window);
         this.handleWindowOpened(window, "local-add");
         DesktopDebug.log("client window add desktop={} kind={} title={} windows={}", this.desktopId, kind, window.title.getString(), this.windows.size());
 
@@ -6341,7 +6269,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
         window.recipeBrowserView = view;
         this.placeWindow(window, WindowPlacement.CENTER);
         this.windows.add(window);
-        this.setFocusedWindow(window);
+        this.focusOpenedWindow(window);
         this.hotbarOnly = false;
         this.handleWindowOpened(window, "recipe-browser-view-add");
 
@@ -6411,7 +6339,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
         this.placeOrRestoreWindow(window, WindowPlacement.CONTAINER);
         this.windows.add(window);
         if (!this.apiOpened(window)) return;
-        this.setFocusedWindow(window);
+        this.focusOpenedWindow(window);
         this.hotbarOnly = false;
         this.setSharedCarried(menu.getCarried());
         this.handleWindowOpened(window, "legacy-add");
@@ -6691,7 +6619,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
         if (!this.apiOpened(window)) return;
         if (session.isCompanion()) { this.notifyApiWindowState(window); }
         else {
-            this.setFocusedWindow(window);
+            this.focusOpenedWindow(window);
             this.hotbarOnly = false;
 
 
@@ -6756,6 +6684,23 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
         return window.session != null
             && (window.session.isMountSession() && window.session.entityId() == vehicle.getId()
                 || isEntitySourceKey(window.session.sourceKey(), vehicle));
+    }
+
+    /** Match the physical source, so an equal-looking item in another hand stays independent. */
+    public static boolean toggleHeldItemWindow(Minecraft minecraft, InteractionHand hand) {
+        InventoryDesktopScreen screen = current(minecraft);
+        if (screen == null || !DesktopContainerClient.canUseServerSessions()
+                || !DesktopItemSources.isHandLocked(minecraft.player, hand)) return false;
+        int slot = hand == InteractionHand.MAIN_HAND ? minecraft.player.getInventory().selected : Inventory.SLOT_OFFHAND;
+        for (InventoryWindow window : screen.windows) {
+            if (window.session == null || screen.isCompanion(window)
+                    || !window.session.ownsInventorySlot(minecraft.player, slot)) continue;
+            screen.usingWorld = false;
+            if (window.persistentHidden) DesktopContainerClient.setSessionVisible(window.session.sessionId(), true);
+            else screen.closeWindow(window, "held-item-toggle", false, true);
+            return true;
+        }
+        return false;
     }
 
     /** A trading villager already considers itself busy, so a second interaction
@@ -8713,23 +8658,20 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
         if (this.pendingSlotClick != null
             || this.dragDistribution != null
             || this.dragStartSlot != null
-            || this.pendingPickupAll != null
             || this.pendingQuickMoveAll != null) {
             DesktopDebug.trace(
-                "client clear slot interaction desktop={} reason={} pending={} drag={} dragStart={} pickupAll={} quickMoveAll={}",
+                "client clear slot interaction desktop={} reason={} pending={} drag={} dragStart={} quickMoveAll={}",
                 this.desktopId,
                 reason,
                 this.describePendingClick(),
                 this.dragDistribution == null ? "none" : "button=" + this.dragDistribution.button() + ",type=" + this.dragDistribution.quickCraftType() + ",slots=" + this.dragDistribution.size(),
                 this.dragStartSlot == null ? "none" : this.dragStartSlot,
-                this.pendingPickupAll == null ? "none" : this.pendingPickupAll.anchor(),
                 this.pendingQuickMoveAll == null ? "none" : this.pendingQuickMoveAll.anchor()
             );
         }
         this.pendingSlotClick = null;
         this.dragDistribution = null;
         this.dragStartSlot = null;
-        this.pendingPickupAll = null;
         this.pendingQuickMoveAll = null;
         this.publishApiGesture(DesktopGestureEvent.Outcome.CANCELLED, reason);
     }
@@ -9059,7 +9001,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
                 DesktopContainerClient.setSessionVisible(window.session.sessionId(), true);
             } else {
                 this.promotePersistentWindow(window);
-                this.setFocusedWindow(window);
+                this.focusOpenedWindow(window);
             }
         }
     }
@@ -9218,7 +9160,6 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
         }
 
         DesktopDebug.log("client persistent restore desktop={} windows={} sessions={}", this.desktopId, this.windows.size(), this.sessions.size());
-        InventoryWindow focusedWindow = null;
         for (InventoryWindow window : List.copyOf(this.windows)) {
             if (!window.persistentHidden && !window.companionHidden) {
                 continue;
@@ -9229,10 +9170,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
             }
 
             this.promotePersistentWindow(window);
-            focusedWindow = window;
-        }
-        if (focusedWindow != null) {
-            this.setFocusedWindow(focusedWindow);
+            this.focusOpenedWindow(window);
         }
         this.hotbarOnly = false;
     }
@@ -9668,7 +9606,15 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
         return false;
     }
 
+    private void focusOpenedWindow(InventoryWindow window) {
+        this.setFocusedWindow(window, !SaltsInventoryConfig.get().autoChangeFocus && this.focusedWindow() != null);
+    }
+
     private void setFocusedWindow(@Nullable InventoryWindow focusedWindow) {
+        this.setFocusedWindow(focusedWindow, false);
+    }
+
+    private void setFocusedWindow(@Nullable InventoryWindow focusedWindow, boolean preserveTransferFocus) {
         if (this.ingredientDrag != null) this.cancelIngredientDrag();
         if (focusedWindow != null) this.shelves.editing = false;
         if (focusedWindow != null && focusedWindow.apiDisposed) return;
@@ -9677,7 +9623,8 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
         this.blurRecipeBookSearchExcept(focusedWindow);
         if (this.editingAnvilWindow != focusedWindow) this.editingAnvilWindow = null;
         this.setApiKeyboardFocus(focusedWindow != null && focusedWindow.apiDefinition != null ? focusedWindow : null);
-        if (focusedWindow != null && focusedWindow.kind == WindowKind.CLIENT_API) return;
+        // Keyboard focus follows the new editor even when Shift-click stays with another window.
+        if (preserveTransferFocus || focusedWindow != null && focusedWindow.kind == WindowKind.CLIENT_API) return;
         for (InventoryWindow window : List.copyOf(this.windows)) {
             boolean oldFocused = window.focused;
             boolean newFocused = !window.persistentHidden && !window.companionHidden && window == focusedWindow;
@@ -12976,7 +12923,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
     }
 
     private void focusShelfSearch() {
-        this.setFocusedWindow(null);
+        this.setFocusedWindow(null, !SaltsInventoryConfig.get().autoChangeFocus);
         this.editingAnvilWindow = null;
         if (this.editingCreativeSearchWindow != null) this.clearCreativeSearchFocus(this.editingCreativeSearchWindow);
         boolean reveal = !this.shelves.index().open || this.shelves.search == null;
@@ -14632,7 +14579,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
         }
         this.navigateToJeiRecipeView(recipeBrowserWindow, entry, mode);
         this.bringToFront(recipeBrowserWindow);
-        this.setFocusedWindow(recipeBrowserWindow);
+        this.focusOpenedWindow(recipeBrowserWindow);
         this.showIfNeeded(this.minecraft);
     }
 
@@ -19522,9 +19469,6 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
     }
 
     private record PendingSlotClick(SlotHit hit, int button, int quickCraftType) {
-    }
-
-    private record PendingPickupAll(SlotKey anchor, long queuedAtMs) {
     }
 
     private record PendingQuickMoveAll(SlotKey anchor, ItemStack stack, long queuedAtMs) {

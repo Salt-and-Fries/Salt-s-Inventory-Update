@@ -84,6 +84,22 @@ public final class AutomaticNativeScope {
         }
         finally { if (previous == null) ACTIVE.remove(); else ACTIVE.set(previous); }
     }
+    static void render(Frame frame, GuiGraphics graphics, int mouseX, int mouseY) {
+        // Widgets queue hints on Minecraft.screen. Drain that same screen while
+        // tooltip interception is active, before returning to the outer desktop.
+        var minecraft = frame.rendering().minecraft();
+        var desktop = minecraft.screen;
+        minecraft.screen = frame.screen();
+        try {
+            call(frame, () -> {
+                frame.screen().renderWithTooltip(graphics, mouseX, mouseY, minecraft.getTimer().getGameTimeDeltaPartialTick(false));
+                graphics.flush();
+                return null;
+            });
+        } finally {
+            minecraft.screen = desktop;
+        }
+    }
     public static void renderSlot(Object screen, GuiGraphics graphics, Slot slot) {
         Frame frame = current();
         if (frame == null || frame.screen() != screen || frame.rendering() == null) return;

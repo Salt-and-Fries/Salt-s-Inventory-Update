@@ -207,11 +207,9 @@ public class AutomaticNativeWindow implements DesktopWindowDefinition<AbstractCo
             g.pose().pushPose();
             try {
                 g.pose().translate(f.offsetX(), f.offsetY(), 0);
-                AutomaticNativeScope.call(f, () -> {
-                    c.state().screen.render(g, c.mouseX() - f.offsetX(), c.mouseY() - f.offsetY(), c.minecraft().getTimer().getGameTimeDeltaPartialTick(false));
-                    return null;
-                });
-                g.flush();
+                boolean inside = insideNativeBody(c, c.mouseX(), c.mouseY());
+                AutomaticNativeScope.render(f, g, inside ? c.mouseX() - f.offsetX() : -10000,
+                    inside ? c.mouseY() - f.offsetY() : -10000);
             } finally {
                 c.state().endObservation();
                 AutomaticNativeScope.finishTextureClip(f, g); g.pose().popPose();

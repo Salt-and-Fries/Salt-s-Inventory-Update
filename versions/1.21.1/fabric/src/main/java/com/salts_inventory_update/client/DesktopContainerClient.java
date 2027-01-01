@@ -643,6 +643,11 @@ public final class DesktopContainerClient {
     }
 
     public static boolean pickupAll(int anchorSessionId, int anchorSlotIndex, int button, List<Integer> sourceSessions) {
+        return pickupAll(anchorSessionId, anchorSlotIndex, button, sourceSessions, false);
+    }
+
+    static boolean pickupAll(int anchorSessionId, int anchorSlotIndex, int button, List<Integer> sourceSessions,
+                             boolean fromDoubleClick) {
         if (anchorSessionId < DesktopPackets.PLAYER_MENU_SESSION
             || anchorSlotIndex < 0
             || anchorSlotIndex >= DesktopProtocol.MAX_OPEN_SESSION_ITEMS
@@ -666,6 +671,22 @@ public final class DesktopContainerClient {
         }
         List<Integer> logicalSources = List.copyOf(uniqueSessions);
         return queueMutation("pickup-all", Set.copyOf(uniqueSessions), mutationId -> {
+            // Resolve against the preceding click's reply. A full cursor or an occupied swap
+            // destination needs an ordinary click even if the original preview looked collectible.
+            if (fromDoubleClick) {
+                var player = Minecraft.getInstance().player;
+                if (player == null) return null;
+                var menu = anchorSessionId == DesktopPackets.PLAYER_MENU_SESSION
+                    ? player.inventoryMenu : hostedMenu(anchorSessionId);
+                Slot anchor = menu == null ? null : DesktopMenuBindings.slot(menu, anchorSlotIndex);
+                SessionAuth auth = sessionAuth(anchorSessionId);
+                if (anchor == null || auth == null || DesktopMenuBindings.isVirtualSlot(menu, anchor)) return null;
+                ItemStack cursor = player.inventoryMenu.getCarried();
+                if (!InventoryDesktopScreen.canCollectFrom(menu, anchor, cursor)) {
+                    return new DesktopClickPayload(CONNECTION.connectionNonce(), mutationId, playerSessionToken,
+                        anchorSessionId, auth.token(), auth.stateId(), 0, anchorSlotIndex, button, ClickType.PICKUP.name(), cursor.copy());
+                }
+            }
             List<DesktopSessionReference> sources = authenticatedSessionReferences(logicalSources);
             if (sources == null) {
                 return null;

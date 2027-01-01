@@ -567,15 +567,32 @@ public final class SophisticatedHostedScreenDefinition<T extends AbstractContain
     @Override
     public boolean appendTooltip(DesktopRenderContext<T, State> context, int mouseX, int mouseY) {
         updateLayout(context);
-        Layout layout = context.state().layout;
+        State state = context.state();
+        Layout layout = state.layout;
         if (layout == null || !layout.containsVisual(mouseX, mouseY)) {
             return false;
         }
-        Runnable tooltip = () -> context.state().access.extractNativeTooltip(context.rawGraphics(), mouseX, mouseY);
+        GuiGraphicsExtractor graphics = context.rawGraphics();
+        Runnable tooltip = () -> {
+            // StorageScreenBase and SettingsScreen draw these tooltips in render(), separately
+            // from renderTooltip() which already handles the toolbar, switches and item slots.
+            var controls = state.access.components();
+            if (controls.modal() != null) {
+                controls.modal().renderTooltip(state.screen, graphics.unwrap(), mouseX, mouseY);
+                return;
+            }
+            if (controls.sideTabs() != null) {
+                controls.sideTabs().renderTooltip(state.screen, graphics.unwrap(), mouseX, mouseY);
+            }
+            if (controls.templatePersistence() != null) {
+                controls.templatePersistence().renderTooltip(state.screen, graphics.unwrap(), mouseX, mouseY);
+            }
+            state.access.extractNativeTooltip(graphics, mouseX, mouseY);
+        };
         SophisticatedHostedScreenBridge.withRendering(0, 0, () -> {
-            if (context.state().tank != null) {
-                SophisticatedTankScreen.withOrigin(context, context.state().screen,
-                    context.state().hostedSlotPositions.keySet(), false, tooltip);
+            if (state.tank != null) {
+                SophisticatedTankScreen.withOrigin(context, state.screen,
+                    state.hostedSlotPositions.keySet(), false, tooltip);
             } else {
                 tooltip.run();
             }

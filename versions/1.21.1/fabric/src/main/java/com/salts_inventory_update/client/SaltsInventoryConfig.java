@@ -118,6 +118,7 @@ public final class SaltsInventoryConfig {
 
         public boolean globalPins = false;
         public boolean openInventoryWhenContainersAreOpened = false;
+        public boolean autoChangeFocus = true;
         public boolean persistentWindows = false;
 
         public boolean hasSeenInstructionsWindow = false;
@@ -167,6 +168,7 @@ public final class SaltsInventoryConfig {
 
             this.globalPins = defaults.globalPins;
             this.openInventoryWhenContainersAreOpened = defaults.openInventoryWhenContainersAreOpened;
+            this.autoChangeFocus = defaults.autoChangeFocus;
             this.persistentWindows = defaults.persistentWindows;
 
             this.hasSeenInstructionsWindow = defaults.hasSeenInstructionsWindow;
