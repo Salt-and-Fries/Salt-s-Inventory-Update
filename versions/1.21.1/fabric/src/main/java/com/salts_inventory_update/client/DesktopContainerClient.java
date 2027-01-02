@@ -123,11 +123,12 @@ public final class DesktopContainerClient {
     }
 
     public static void initializeNetworking() {
-        ClientPlayNetworking.registerGlobalReceiver(com.salts_inventory_update.network.AutomaticNativeReady.TYPE,(payload,context)->context.client().execute(()->{
-            if(payload.acknowledged()&&payload.nonce()==CONNECTION.connectionNonce()){
-                automaticNativeReady=true;refreshNativeTemplates();
+        ClientPlayNetworking.registerGlobalReceiver(com.salts_inventory_update.network.AutomaticNativeReady.TYPE, (payload, context) -> {
+            if (payload.acknowledged() && payload.nonce() == CONNECTION.connectionNonce()) {
+                automaticNativeReady = true;
+                refreshNativeTemplates();
             }
-        }));
+        });
         ClientPlayNetworking.registerGlobalReceiver(DesktopMenuOpenDataPayload.TYPE, (payload, context) ->
             acceptMenuOpenData(payload, context.client()));
         ClientPlayNetworking.registerGlobalReceiver(DesktopHelloAckPayload.TYPE, (payload, context) -> {
@@ -359,18 +360,16 @@ public final class DesktopContainerClient {
             RECIPE_HOVER_STATES.put(payload.sessionId(), payload);
         });
         ClientPlayNetworking.registerGlobalReceiver(DesktopPackets.DesktopPlayerSlotPayload.TYPE, (payload, context) -> {
-            context.client().execute(() -> {
-                if (context.client().player == null) return;
-                var menu = context.client().player.inventoryMenu;
-                // Trinkets' own inventory sync materializes new types. An absent identity is never
-                // written into a different slot; upstream sync supplies it once materialized.
-                for (int i = 46; i < menu.slots.size(); i++) {
-                    if (payload.key().equals(com.salts_inventory_update.api.desktop.DesktopPlayerMenuApi.slotKey(menu.slots.get(i)))) {
-                        menu.setItem(i, payload.stateId(), payload.stack());
-                        break;
-                    }
+            if (context.client().player == null) return;
+            var menu = context.client().player.inventoryMenu;
+            // Apply in receive order, before a newer inventory snapshot or player replacement.
+            // Trinkets' own sync supplies any identities that have not materialized yet.
+            for (int i = 46; i < menu.slots.size(); i++) {
+                if (payload.key().equals(com.salts_inventory_update.api.desktop.DesktopPlayerMenuApi.slotKey(menu.slots.get(i)))) {
+                    menu.setItem(i, payload.stateId(), payload.stack());
+                    break;
                 }
-            });
+            }
         });
 
         ClientPlayNetworking.registerGlobalReceiver(InventoryExpansionSyncPayload.TYPE, (payload, context) -> {

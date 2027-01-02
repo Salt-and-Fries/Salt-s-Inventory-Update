@@ -212,22 +212,35 @@ public final class DesktopContainerSessions {
     private DesktopContainerSessions() {
     }
 
+    // Fabric may already be executing the receiver as a queued server task. Scheduling it
+    // again lets a later vanilla interaction (such as right-clicking to close a group)
+    // overtake a pending link or inventory change and invalidate its session.
+    private static <T extends CustomPacketPayload> void receiveOnServer(
+        CustomPacketPayload.Type<T> type, ServerPlayNetworking.PlayPayloadHandler<T> handler
+    ) {
+        ServerPlayNetworking.registerGlobalReceiver(type, (payload, context) -> {
+            var server = context.server();
+            if (server.isSameThread()) handler.receive(payload, context);
+            else server.execute(() -> handler.receive(payload, context));
+        });
+    }
+
     public static void initialize() {
-        ServerPlayNetworking.registerGlobalReceiver(com.salts_inventory_update.network.AutomaticNativeReady.TYPE,(payload,context)->context.server().execute(()->{
+        receiveOnServer(com.salts_inventory_update.network.AutomaticNativeReady.TYPE, (payload, context) -> {
             var sessions=PLAYERS.get(context.player());
             if(sessions!=null&&sessions.negotiated&&sessions.connectionNonce==payload.nonce()&&!payload.acknowledged()
                 &&sessions.hasCapability(DesktopProtocol.CAP_CUSTOM_WINDOWS)
                 &&ServerPlayNetworking.canSend(context.player(),com.salts_inventory_update.network.AutomaticNativeReady.TYPE)){
                 sessions.automaticNativeReady=true;send(context.player(),new com.salts_inventory_update.network.AutomaticNativeReady(payload.nonce(),true));
             }
-        }));
-        ServerPlayNetworking.registerGlobalReceiver(com.salts_inventory_update.network.NativeTemplateCapabilities.TYPE,(payload,context)->context.server().execute(()->{
+        });
+        receiveOnServer(com.salts_inventory_update.network.NativeTemplateCapabilities.TYPE, (payload, context) -> {
             var sessions=PLAYERS.get(context.player());if(sessions==null||!sessions.automaticNativeReady||sessions.connectionNonce!=payload.nonce())return;
             var ids=new HashSet<String>();for(String value:payload.menuIds()){
                 var id=ResourceLocation.tryParse(value);if(id!=null&&BuiltInRegistries.MENU.containsKey(id))ids.add(id.toString());
             }sessions.nativeTemplateMenuIds=Set.copyOf(ids);
-        }));
-        ServerPlayNetworking.registerGlobalReceiver(com.salts_inventory_update.network.AutomaticNativeFallback.TYPE,(payload,context)->context.server().execute(()->{
+        });
+        receiveOnServer(com.salts_inventory_update.network.AutomaticNativeFallback.TYPE, (payload, context) -> {
             var player=context.player();var sessions=PLAYERS.get(player);
             if(sessions==null||!sessions.automaticNativeReady||sessions.connectionNonce!=payload.nonce())return;
             var session=sessions.sessions.get(payload.sessionId());
@@ -237,151 +250,151 @@ public final class DesktopContainerSessions {
             sessions.closeAll(player,true);var cursor=player.inventoryMenu.getCarried();player.inventoryMenu.setCarried(ItemStack.EMPTY);
             if(!cursor.isEmpty())player.getInventory().placeItemBackInInventory(cursor);player.inventoryMenu.broadcastChanges();syncCarried(player,sessions);
             AUTOMATIC_NATIVE_REOPEN.set(true);try{com.salts_inventory_update.internal.desktop.AutomaticContainerSupport.openNormally(player,provider,writer);}finally{AUTOMATIC_NATIVE_REOPEN.remove();}
-        }));
+        });
 
         DesktopDebug.log("server desktop session networking initialized");
-        ServerPlayNetworking.registerGlobalReceiver(DesktopHelloPayload.TYPE, (payload, context) ->
-            context.server().execute(() -> hello(context.player(), payload))
+        receiveOnServer(DesktopHelloPayload.TYPE, (payload, context) ->
+            hello(context.player(), payload)
         );
-        ServerPlayNetworking.registerGlobalReceiver(DesktopReadyPayload.TYPE, (payload, context) ->
-            context.server().execute(() -> rejectLegacyReady(context.player()))
+        receiveOnServer(DesktopReadyPayload.TYPE, (payload, context) ->
+            rejectLegacyReady(context.player())
         );
-        ServerPlayNetworking.registerGlobalReceiver(DesktopPackets.DesktopMouseHandPayload.TYPE, (payload, context) ->
-            context.server().execute(() -> mouseHand(context.player(), payload))
+        receiveOnServer(DesktopPackets.DesktopMouseHandPayload.TYPE, (payload, context) ->
+            mouseHand(context.player(), payload)
         );
-        ServerPlayNetworking.registerGlobalReceiver(DesktopModePayload.TYPE, (payload, context) ->
-            context.server().execute(() -> setMode(context.player(), payload))
+        receiveOnServer(DesktopModePayload.TYPE, (payload, context) ->
+            setMode(context.player(), payload)
         );
-        ServerPlayNetworking.registerGlobalReceiver(DesktopClickPayload.TYPE, (payload, context) ->
-            context.server().execute(() -> handleMutation(
+        receiveOnServer(DesktopClickPayload.TYPE, (payload, context) ->
+            handleMutation(
                 context.player(), payload.connectionNonce(), payload.playerSessionToken(), payload.mutationId(), "click",
                 () -> interruptRecipeHover(context.player(), payload, () -> click(context.player(), payload))
-            ))
+            )
         );
-        ServerPlayNetworking.registerGlobalReceiver(DesktopDragSlotsPayload.TYPE, (payload, context) ->
-            context.server().execute(() -> handleMutation(
+        receiveOnServer(DesktopDragSlotsPayload.TYPE, (payload, context) ->
+            handleMutation(
                 context.player(), payload.connectionNonce(), payload.playerSessionToken(), payload.mutationId(), "drag-slots",
                 proportionalBatchCost(payload.slots().size(), 8),
                 () -> interruptRecipeHover(context.player(), payload, () -> dragSlots(context.player(), payload))
-            ))
+            )
         );
-        ServerPlayNetworking.registerGlobalReceiver(DesktopPickupAllPayload.TYPE, (payload, context) ->
-            context.server().execute(() -> handleMutation(
+        receiveOnServer(DesktopPickupAllPayload.TYPE, (payload, context) ->
+            handleMutation(
                 context.player(), payload.connectionNonce(), payload.playerSessionToken(), payload.mutationId(), "pickup-all",
                 proportionalBatchCost(payload.sources().size(), 2),
                 () -> interruptRecipeHover(context.player(), payload, () -> pickupAll(context.player(), payload))
-            ))
+            )
         );
-        ServerPlayNetworking.registerGlobalReceiver(DesktopSortInventoryPayload.TYPE, (payload, context) ->
-            context.server().execute(() -> handleMutation(
+        receiveOnServer(DesktopSortInventoryPayload.TYPE, (payload, context) ->
+            handleMutation(
                 context.player(), payload.connectionNonce(), payload.playerSessionToken(), payload.mutationId(), "sort-inventory", 2.0D,
                 () -> interruptRecipeHover(context.player(), payload, () -> sortInventory(context.player(), payload))
-            ))
+            )
         );
-        ServerPlayNetworking.registerGlobalReceiver(DesktopSortWindowsPayload.TYPE, (payload, context) ->
-            context.server().execute(() -> handleMutation(
+        receiveOnServer(DesktopSortWindowsPayload.TYPE, (payload, context) ->
+            handleMutation(
                 context.player(), payload.connectionNonce(), payload.playerSessionToken(), payload.mutationId(), "sort-windows",
                 proportionalBatchCost(payload.destinations().size(), 8),
                 () -> interruptRecipeHover(context.player(), payload, () -> sortWindows(context.player(), payload))
-            ))
+            )
         );
-        ServerPlayNetworking.registerGlobalReceiver(DesktopQuickMoveAllPayload.TYPE, (payload, context) ->
-            context.server().execute(() -> handleMutation(
+        receiveOnServer(DesktopQuickMoveAllPayload.TYPE, (payload, context) ->
+            handleMutation(
                 context.player(), payload.connectionNonce(), payload.playerSessionToken(), payload.mutationId(), "quick-move-all",
                 proportionalBatchCost(payload.sources().size(), 8),
                 () -> interruptRecipeHover(context.player(), payload, () -> quickMoveAll(context.player(), payload))
-            ))
+            )
         );
-        ServerPlayNetworking.registerGlobalReceiver(DesktopBundleSelectPayload.TYPE, (payload, context) ->
-            context.server().execute(() -> handleMutation(
+        receiveOnServer(DesktopBundleSelectPayload.TYPE, (payload, context) ->
+            handleMutation(
                 context.player(), payload.connectionNonce(), payload.playerSessionToken(), payload.mutationId(), "bundle-select",
                 () -> interruptRecipeHover(context.player(), payload, () -> selectBundleItem(context.player(), payload))
-            ))
+            )
         );
-        ServerPlayNetworking.registerGlobalReceiver(DesktopQuickMovePayload.TYPE, (payload, context) ->
-            context.server().execute(() -> handleMutation(
+        receiveOnServer(DesktopQuickMovePayload.TYPE, (payload, context) ->
+            handleMutation(
                 context.player(), payload.connectionNonce(), payload.playerSessionToken(), payload.mutationId(), "quick-move",
                 () -> interruptRecipeHover(context.player(), payload, () -> quickMove(context.player(), payload))
-            ))
+            )
         );
-        ServerPlayNetworking.registerGlobalReceiver(DesktopButtonPayload.TYPE, (payload, context) ->
-            context.server().execute(() -> handleMutation(
+        receiveOnServer(DesktopButtonPayload.TYPE, (payload, context) ->
+            handleMutation(
                 context.player(), payload.connectionNonce(), payload.playerSessionToken(), payload.mutationId(), "button",
                 () -> interruptRecipeHover(context.player(), payload, () -> button(context.player(), payload))
-            ))
+            )
         );
-        ServerPlayNetworking.registerGlobalReceiver(DesktopPlaceRecipePayload.TYPE, (payload, context) ->
-            context.server().execute(() -> handleMutation(
+        receiveOnServer(DesktopPlaceRecipePayload.TYPE, (payload, context) ->
+            handleMutation(
                 context.player(), payload.connectionNonce(), payload.playerSessionToken(), payload.mutationId(), "recipe-place",
                 () -> interruptRecipeHover(context.player(), payload, () -> placeRecipe(context.player(), payload))
-            ))
+            )
         );
-        ServerPlayNetworking.registerGlobalReceiver(DesktopPackets.DesktopCraftToWindowPayload.TYPE, (payload, context) ->
-            context.server().execute(() -> handleMutation(
+        receiveOnServer(DesktopPackets.DesktopCraftToWindowPayload.TYPE, (payload, context) ->
+            handleMutation(
                 context.player(), payload.connectionNonce(), payload.playerSessionToken(), payload.mutationId(), "craft-to-window",
                 () -> craftToWindow(context.player(), payload)
-            ))
+            )
         );
-        ServerPlayNetworking.registerGlobalReceiver(DesktopPackets.DesktopCraftStackToWindowPayload.TYPE, (payload, context) ->
-            context.server().execute(() -> handleMutation(
+        receiveOnServer(DesktopPackets.DesktopCraftStackToWindowPayload.TYPE, (payload, context) ->
+            handleMutation(
                 context.player(), payload.request().connectionNonce(), payload.request().playerSessionToken(), payload.request().mutationId(), "craft-stack-to-window",
                 () -> craftToWindow(context.player(), payload.request(), true)
-            ))
+            )
         );
-        ServerPlayNetworking.registerGlobalReceiver(DesktopJeiTransferPayload.TYPE, (payload, context) ->
-            context.server().execute(() -> handleMutation(
+        receiveOnServer(DesktopJeiTransferPayload.TYPE, (payload, context) ->
+            handleMutation(
                 context.player(), payload.connectionNonce(), payload.playerSessionToken(), payload.mutationId(), "jei-transfer",
                 () -> interruptRecipeHover(context.player(), payload, () -> transferJeiRecipe(context.player(), payload))
-            ))
+            )
         );
-        ServerPlayNetworking.registerGlobalReceiver(DesktopPackets.DesktopCookingRecipePayload.TYPE, (payload, context) ->
-            context.server().execute(() -> handleMutation(
+        receiveOnServer(DesktopPackets.DesktopCookingRecipePayload.TYPE, (payload, context) ->
+            handleMutation(
                 context.player(), payload.connectionNonce(), payload.playerSessionToken(), payload.mutationId(), "cooking-recipe",
                 () -> prepareCookingRecipe(context.player(), payload)
-            ))
+            )
         );
-        ServerPlayNetworking.registerGlobalReceiver(DesktopPackets.DesktopRecipeHoverPayload.TYPE, (payload, context) ->
-            context.server().execute(() -> handleRecipeHoverMutation(context.player(), payload))
+        receiveOnServer(DesktopPackets.DesktopRecipeHoverPayload.TYPE, (payload, context) ->
+            handleRecipeHoverMutation(context.player(), payload)
         );
-        ServerPlayNetworking.registerGlobalReceiver(DesktopRenamePayload.TYPE, (payload, context) ->
-            context.server().execute(() -> handleMutation(
+        receiveOnServer(DesktopRenamePayload.TYPE, (payload, context) ->
+            handleMutation(
                 context.player(), payload.connectionNonce(), payload.playerSessionToken(), payload.mutationId(), "rename",
                 () -> interruptRecipeHover(context.player(), payload, () -> rename(context.player(), payload))
-            ))
+            )
         );
-        ServerPlayNetworking.registerGlobalReceiver(DesktopCloseSessionPayload.TYPE, (payload, context) ->
-            context.server().execute(() -> closeSession(context.player(), payload))
+        receiveOnServer(DesktopCloseSessionPayload.TYPE, (payload, context) ->
+            closeSession(context.player(), payload)
         );
-        ServerPlayNetworking.registerGlobalReceiver(DesktopFinishWorkspacePayload.TYPE, (payload, context) ->
-            context.server().execute(() -> finishWorkspace(context.player(), payload))
+        receiveOnServer(DesktopFinishWorkspacePayload.TYPE, (payload, context) ->
+            finishWorkspace(context.player(), payload)
         );
 
-        ServerPlayNetworking.registerGlobalReceiver(DesktopSessionVisibilityPayload.TYPE, (payload, context) ->
-            context.server().execute(() -> setSessionVisibility(context.player(), payload))
+        receiveOnServer(DesktopSessionVisibilityPayload.TYPE, (payload, context) ->
+            setSessionVisibility(context.player(), payload)
         );
-        ServerPlayNetworking.registerGlobalReceiver(DesktopOpenLinkedSourcesPayload.TYPE, (payload, context) ->
-            context.server().execute(() -> openLinkedSources(context.player(), payload))
+        receiveOnServer(DesktopOpenLinkedSourcesPayload.TYPE, (payload, context) ->
+            openLinkedSources(context.player(), payload)
         );
-        ServerPlayNetworking.registerGlobalReceiver(DesktopLinkPayload.TYPE, (payload, context) ->
-            context.server().execute(() -> updateLink(context.player(), payload))
+        receiveOnServer(DesktopLinkPayload.TYPE, (payload, context) ->
+            updateLink(context.player(), payload)
         );
-        ServerPlayNetworking.registerGlobalReceiver(DesktopCustomPayload.TYPE, (payload, context) ->
-            context.server().execute(() -> handleMutation(
+        receiveOnServer(DesktopCustomPayload.TYPE, (payload, context) ->
+            handleMutation(
                 context.player(), payload.connectionNonce(), payload.playerSessionToken(), payload.mutationId(), "custom",
                 () -> interruptRecipeHover(context.player(), payload, () -> customPayload(context.player(), payload))
-            ))
+            )
         );
-        ServerPlayNetworking.registerGlobalReceiver(DesktopCarriedPayload.TYPE, (payload, context) ->
-            context.server().execute(() -> handleMutation(
+        receiveOnServer(DesktopCarriedPayload.TYPE, (payload, context) ->
+            handleMutation(
                 context.player(), payload.connectionNonce(), payload.playerSessionToken(), payload.mutationId(), "carried",
                 () -> interruptRecipeHover(context.player(), payload, () -> carried(context.player(), payload))
-            ))
+            )
         );
-        ServerPlayNetworking.registerGlobalReceiver(InventorySlotPurchasePayload.TYPE, (payload, context) ->
-            context.server().execute(() -> handleMutation(
+        receiveOnServer(InventorySlotPurchasePayload.TYPE, (payload, context) ->
+            handleMutation(
                 context.player(), payload.connectionNonce(), payload.playerSessionToken(), payload.mutationId(), "inventory-slot-purchase",
                 () -> interruptRecipeHover(context.player(), payload, () -> purchaseInventorySlot(context.player(), payload))
-            ))
+            )
         );
         ServerTickEvents.END_SERVER_TICK.register(DesktopContainerSessions::tick);
         ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> disconnect(handler.player));

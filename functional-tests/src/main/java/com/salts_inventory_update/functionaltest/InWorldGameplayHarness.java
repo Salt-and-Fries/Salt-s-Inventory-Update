@@ -3069,11 +3069,39 @@ public final class InWorldGameplayHarness {
                 select(1);
                 select(0);
                 select(2);
+                check("links-vanilla-three-selected", ((Set<?>)field(screen(), "linkGroup")).size() == 3);
                 pressEscape();
                 use(1);
             }, () -> sessions().isEmpty(), () -> {}, 8);
+            verifySavedGroup("links-vanilla-before-disconnect");
             reloadGroup("links-vanilla");
-            add("links-vanilla-ready", () -> server(() -> {
+            verifySavedGroup("links-vanilla-ready");
+            add("links-vanilla-reopen", () -> use(1), () -> peer(1) != null && peer(0) != null && peer(2) != null, () -> {
+                check("links-vanilla-distinct", sessions().size() == 3 && sessions().stream()
+                    .anyMatch(s -> s.menu() instanceof net.minecraft.world.inventory.ShulkerBoxMenu));
+            }, 10);
+            // The final join and the vanilla block interaction must reach the server in
+            // order even when both happen in a single frame. No pause between the clicks.
+            for (int round = 1; round <= 3; round++) {
+                String label = "links-rapid-" + round;
+                add(label + "-edit-close", () -> {
+                    select(1);
+                    select(2);
+                    check(label + "-detached", ((Set<?>)field(screen(), "linkGroup")).size() == 2);
+                    select(2);
+                    check(label + "-rejoined", ((Set<?>)field(screen(), "linkGroup")).size() == 3);
+                    pressEscape();
+                    use(1);
+                }, () -> sessions().isEmpty(), () -> {}, 8);
+                verifySavedGroup(label + "-saved");
+                add(label + "-open", () -> use(1), () -> peer(0) != null && peer(1) != null && peer(2) != null,
+                        () -> check(label + "-distinct", sessions().size() == 3), 10);
+            }
+            obstructVanillaLid();
+        }
+
+        private static void verifySavedGroup(String label) {
+            add(label, () -> server(() -> {
                 Class<?> owner = ClassFor("com.salts_inventory_update.server.DesktopContainerSessions");
                 Object ps = call(owner, "sessions", player());
                 Object graph = field(ps, "links");
@@ -3093,13 +3121,13 @@ public final class InWorldGameplayHarness {
             }), () -> taskDone() && mc.level.getBlockEntity(pos(0)) != null && mc.level.getBlockEntity(pos(1)) != null
                     && mc.level.getBlockEntity(pos(2)) != null, () -> {
                 var state = (List<?>)task.join();
-                record("links-vanilla-restored-state", "INFO", (String)state.get(1));
-                check("links-vanilla-saved-peers", Boolean.TRUE.equals(state.get(0)));
+                boolean restored = label.equals("links-vanilla-ready");
+                record(restored ? "links-vanilla-restored-state" : label + "-state", "INFO", (String)state.get(1));
+                check(restored ? "links-vanilla-saved-peers" : label + "-peers", Boolean.TRUE.equals(state.get(0)));
             }, 8);
-            add("links-vanilla-reopen", () -> use(1), () -> peer(1) != null && peer(0) != null && peer(2) != null, () -> {
-                check("links-vanilla-distinct", sessions().size() == 3 && sessions().stream()
-                    .anyMatch(s -> s.menu() instanceof net.minecraft.world.inventory.ShulkerBoxMenu));
-            }, 10);
+        }
+
+        private static void obstructVanillaLid() {
             // A reachable, still-linked Ender Chest can legitimately refuse a blocked lid.
             // Its siblings should work independently until clearance returns.
             add("links-obstruct-close", () -> use(1), () -> sessions().isEmpty(), () -> {}, 8);
