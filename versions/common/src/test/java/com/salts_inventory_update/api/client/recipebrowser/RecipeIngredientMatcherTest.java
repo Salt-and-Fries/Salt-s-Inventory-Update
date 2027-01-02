@@ -16,6 +16,21 @@ final class RecipeIngredientMatcherTest {
             List.of(OAK, BIRCH), inputs, Stack::name, Stack::count, true));
     }
 
+    @Test void missingUnrelatedItemDoesNotLeaveAFalseRedCell() {
+        var inputs = List.of(List.of(OAK, BIRCH), List.of(OAK), List.of(new Stack("iron", 1)));
+        assertEquals(List.of(2), RecipeIngredientMatcher.missing(
+            List.of(OAK, BIRCH), inputs, Stack::name, Stack::count, true));
+    }
+
+    @Test void partialMatchReassignsChainsAndNeverReusesAUnit() {
+        var spruce = new Stack("spruce", 1);
+        var inputs = List.of(List.of(OAK, BIRCH), List.of(BIRCH, spruce), List.of(OAK), List.of(spruce));
+        assertEquals(List.of(3), RecipeIngredientMatcher.missing(
+            List.of(OAK, BIRCH, spruce), inputs, Stack::name, Stack::count, true));
+        assertEquals(List.of(2, 3), RecipeIngredientMatcher.missing(
+            List.of(OAK, BIRCH), inputs, Stack::name, Stack::count, true));
+    }
+
     @Test void combinesSplitStacksWithoutMixingVariantsOrPartiallyConsumingFailedOptions() {
         var oakPair = new Stack("oak", 2);
         var birchPair = new Stack("birch", 2);

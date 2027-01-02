@@ -23,8 +23,13 @@ public record RecipeBrowserTransferPlan(RecipeBrowserTransferRect button, List<I
     /** Client preview only. The server still checks placement, source permissions and recipe identity. */
     public List<Integer> missingInputIndexes(List<ItemStack> available) {
         var inputs = requirements.stream().map(RecipeBrowserTransferSlot::alternatives).toList();
-        return RecipeIngredientMatcher.missing(available, inputs, RecipeBrowserTransferSlot.Variant::new, ItemStack::getCount, true)
+        return missingInputIndexes(available, inputs)
             .stream().map(index -> requirements.get(index).inputIndex()).toList();
+    }
+
+    /** Positions of unsupplied requirements, independent of any open destination menu. */
+    public static List<Integer> missingInputIndexes(List<ItemStack> available, List<List<ItemStack>> inputs) {
+        return RecipeIngredientMatcher.missing(available, inputs, RecipeBrowserTransferSlot.Variant::new, ItemStack::getCount, true);
     }
 
     /** Tests a provider's item ingredients without mutating stacks. Non-item inputs must be handled by the provider. */
