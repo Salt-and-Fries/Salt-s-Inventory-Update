@@ -708,6 +708,29 @@ final class DesktopApiViewsTest {
         assertEquals(1, keys.get());
     }
 
+    @Test
+    void editorCommittingAndLosingFocusDoesNotPassItsKeyToTheCursorOrMenu() throws Exception {
+        org.junit.jupiter.api.Assumptions.assumeTrue(com.salts_inventory_update.VersionInfo.MINECRAFT_VERSION.equals("1.21.1"));
+        InventoryDesktopScreen screen = screen();
+        AtomicInteger keys = new AtomicInteger();
+        Object editor = Proxy.newProxyInstance(DesktopWindowDefinition.class.getClassLoader(),
+            new Class<?>[]{DesktopWindowDefinition.class}, (proxy, method, arguments) -> switch (method.getName()) {
+                case "surface" -> DesktopWindowSurface.SALT;
+                case "options" -> DesktopWindowOptions.DEFAULT;
+                case "wantsTextInput" -> keys.get() == 0;
+                case "keyPressed" -> { keys.incrementAndGet(); yield false; }
+                default -> defaultMockValue(method);
+            });
+        set(screen, "apiKeyboardFocusWindow", view(screen, new Object(), editor));
+        ItemStack held = new ItemStack(net.minecraft.world.item.Items.DIRT, 7);
+        set(screen, "sharedCarried", held);
+        assertEquals(true, invoke(screen, "keyPressed", org.lwjgl.glfw.GLFW.GLFW_KEY_Q, 0, 0));
+        assertEquals(1, keys.get());
+        assertEquals(false, invoke(screen, "apiWantsTextInput"));
+        assertSame(held, field(screen, "sharedCarried"));
+        assertEquals(7, held.getCount());
+    }
+
     /** Proxy fixtures must model the additive API's permissive default explicitly. */
     private static Object defaultMockValue(Method method) {
         if (method.getName().equals("managementControlAllowed")) return Boolean.TRUE;

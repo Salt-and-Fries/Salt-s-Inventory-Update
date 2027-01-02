@@ -199,7 +199,7 @@ final class DesktopSlotGesturesTest {
             }
         });
         var screen = screen(16);
-        var menu = new TestMenu(type, 2);
+        var menu = new TestMenu(type, 2, 128);
         menu.getSlot(0).set(new ItemStack(Items.DIRT, 63));
         menu.getSlot(1).set(new ItemStack(Items.DIRT, 64));
         var drag = nested("DragDistribution", leftButton(), AbstractContainerMenu.QUICKCRAFT_TYPE_CHARITABLE);
@@ -212,6 +212,36 @@ final class DesktopSlotGesturesTest {
         assertEquals(0, invoke(screen, "dragPreviewRemaining", drag, invoke(screen, "previewDragTargets", drag)));
         assertEquals(63, menu.getSlot(0).getItem().getCount());
         assertEquals(64, menu.getSlot(1).getItem().getCount());
+    }
+
+    @Test
+    void dragPreviewRespectsPhysicalCapacityAndSharesTheRemainingCursorAcrossPolicies() throws Exception {
+        org.junit.jupiter.api.Assumptions.assumeTrue(MOUSE_1211);
+        var type = HeadlessFixtures.<TestMenu>menuType();
+        DesktopMenuBindings.register(type, menu -> menu.slots.size(), false, null, null, new DesktopMenuBindings.GesturePolicy() {
+            @Override public boolean canQuickCraft(AbstractContainerMenu menu, Slot slot, ItemStack carried) { return true; }
+            @Override public int quickCraftMaxStackSize(AbstractContainerMenu menu, Slot slot, ItemStack carried) { return 128; }
+            @Override public int quickCraftPlaceCount(AbstractContainerMenu menu, Slot slot, int count, int mode, ItemStack carried) {
+                return 8;
+            }
+        });
+        var screen = screen(10);
+        var menu = new TestMenu(type, 4);
+        menu.getSlot(0).set(new ItemStack(Items.DIRT, 63));
+        menu.getSlot(3).set(new ItemStack(Items.DIRT, 64));
+        Object drag = nested("DragDistribution", leftButton(), AbstractContainerMenu.QUICKCRAFT_TYPE_CHARITABLE);
+        for (int i = 0; i < 4; i++) invoke(drag, "add", hit(menu, i));
+        set(screen, "dragDistribution", drag);
+        var targets = (List<?>) invoke(screen, "previewDragTargets", drag);
+        assertEquals(3, targets.size());
+        int[] expected = {64, 8, 1};
+        for (int i = 0; i < expected.length; i++) {
+            Object preview = invoke(screen, "dragSlotPreview", menu.getSlot(i));
+            assertEquals(expected[i], ((ItemStack) invoke(preview, "stack")).getCount());
+        }
+        assertNull(invoke(screen, "dragSlotPreview", menu.getSlot(3)));
+        assertEquals(0, invoke(screen, "dragPreviewRemaining", drag, targets));
+        assertEquals(10, ((ItemStack) get(screen, "sharedCarried")).getCount());
     }
 
     @Test
@@ -257,6 +287,7 @@ final class DesktopSlotGesturesTest {
         for (int i = 0; i < 5; i++) invoke(drag, "add", hit(menu, i));
         List<?> targets = (List<?>) invoke(screen, "previewDragTargets", drag);
         assertEquals(5, targets.size());
+        if (MOUSE_1211) assertEquals(1, invoke(screen, "dragPreviewRemaining", drag, targets));
     }
 
     @ParameterizedTest
@@ -377,9 +408,10 @@ final class DesktopSlotGesturesTest {
                 ? invoke(screen, "dragPreviewSlots", targets) : targets.size();
         int placed = 0;
         for (Object hit : targets) {
-            Object preview = invoke(screen, "dragSlotPreview", hit, AbstractContainerMenu.QUICKCRAFT_TYPE_CHARITABLE, targetSlots);
-            ItemStack stack = (ItemStack) invoke(preview, "stack");
             Slot slot = (Slot) invoke(hit, "slot");
+            Object preview = MOUSE_1211 ? invoke(screen, "dragSlotPreview", slot)
+                : invoke(screen, "dragSlotPreview", hit, AbstractContainerMenu.QUICKCRAFT_TYPE_CHARITABLE, targetSlots);
+            ItemStack stack = (ItemStack) invoke(preview, "stack");
             assertTrue(stack.getCount() <= 64);
             placed += stack.getCount() - slot.getItem().getCount();
         }
@@ -660,9 +692,17 @@ final class DesktopSlotGesturesTest {
             this(null, slots);
         }
         TestMenu(net.minecraft.world.inventory.MenuType<TestMenu> type, int slots) {
+            this(type, slots, 0);
+        }
+        TestMenu(net.minecraft.world.inventory.MenuType<TestMenu> type, int slots, int upgradedLimit) {
             super(type, 5);
             SimpleContainer container = new SimpleContainer(slots);
-            for (int i = 0; i < slots; i++) addSlot(new Slot(container, i, i * InventoryDesktopScreen.SLOT_SIZE, 0));
+            for (int i = 0; i < slots; i++) {
+                int x = i * InventoryDesktopScreen.SLOT_SIZE;
+                addSlot(upgradedLimit == 0 ? new Slot(container, i, x, 0) : new Slot(container, i, x, 0) {
+                    @Override public int getMaxStackSize(ItemStack stack) { return upgradedLimit; }
+                });
+            }
         }
 
         @Override public boolean stillValid(Player player) { return true; }

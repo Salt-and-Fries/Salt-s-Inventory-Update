@@ -2033,10 +2033,12 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
         List<SlotHit> previewHits = new ArrayList<>(hits);
         if (hovered != null && !previewHits.contains(hovered)) previewHits.add(hovered);
         List<DesktopSlotPreview> previews = new ArrayList<>();
+        int remaining = this.sharedCarried.getCount();
         for (SlotHit hit : previewHits) {
             boolean eligible = this.canDragDistributeTo(hit);
             boolean selected = drag != null && targets.contains(hit);
-            DragSlotPreview preview = selected ? this.dragSlotPreview(hit, drag.quickCraftType(), targets.size()) : null;
+            DragSlotPreview preview = selected ? this.dragSlotPreview(hit, drag.quickCraftType(), targets.size(), remaining) : null;
+            if (preview != null) remaining -= preview.consumed();
             previews.add(new DesktopSlotPreview(hit.sessionId(), hit.slotId(),
                 preview == null ? hit.slot().getItem() : preview.stack(), preview == null ? null : preview.countText(),
                 eligible, selected, hovered != null && hovered.slot() == hit.slot() && hovered.sessionId() == hit.sessionId()));
@@ -3533,7 +3535,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
         if (this.workspacePointerWindow == null && this.pressShelf(event)) return true;
         if (this.dismissApiOutsidePress(event.x(), event.y())) return true;
         if (event.button() > GLFW.GLFW_MOUSE_BUTTON_RIGHT
-                && this.menuShortcut(InputConstants.Type.MOUSE.getOrCreate(event.button()), event.x(), event.y())) return true;
+                && this.menuShortcut(InputConstants.Type.MOUSE.getOrCreate(event.button()), event)) return true;
         if (!this.isContainerMouseButton(event)) {
             // Rebound shortcuts can use auxiliary buttons that have no vanilla slot gesture.
             SlotHit hit = this.slotAt(event.x(), event.y());
@@ -4691,7 +4693,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
         if (carried.isEmpty() || !slot.mayPlace(carried) || !DesktopMenuBindings.canQuickCraft(menu, slot, carried)) return false;
         ItemStack existing = slot.getItem();
         return (existing.isEmpty() || ItemStack.isSameItemSameComponents(existing, carried))
-            && existing.getCount() < DesktopMenuBindings.quickCraftMaxStackSize(menu, slot, carried);
+            && existing.getCount() < DesktopOutputSlots.slotCapacity(menu, slot, carried);
     }
 
     private boolean canAddDragDistributionSlot(DragDistribution drag, SlotHit hit) {
@@ -4798,7 +4800,8 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
             return null;
         }
 
-        return this.dragSlotPreview(hit, drag.quickCraftType(), targets.size());
+        int remaining = this.dragPreviewRemainingBefore(drag, targets, hit);
+        return this.dragSlotPreview(hit, drag.quickCraftType(), targets.size(), remaining);
     }
 
     private @Nullable DragDistribution activeDragPreview() {
@@ -4825,32 +4828,36 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
     }
 
     private int dragPreviewRemaining(DragDistribution drag, List<SlotHit> targets) {
-        if (drag.quickCraftType() == AbstractContainerMenu.QUICKCRAFT_TYPE_CLONE) {
-            return this.sharedCarried.getMaxStackSize();
-        }
-
-        int remaining = this.sharedCarried.getCount();
-        for (SlotHit hit : targets) {
-            DragSlotPreview preview = this.dragSlotPreview(hit, drag.quickCraftType(), targets.size());
-            if (preview == null) {
-                continue;
-            }
-
-            int existing = hit.slot().getItem().isEmpty() ? 0 : hit.slot().getItem().getCount();
-            remaining -= Math.max(0, preview.stack().getCount() - existing);
-        }
-        return Math.max(0, remaining);
+        return this.dragPreviewRemainingBefore(drag, targets, null);
     }
 
-    private DragSlotPreview dragSlotPreview(SlotHit hit, int quickCraftType, int targetCount) {
-        ItemStack existing = hit.slot().getItem();
-        int existingCount = existing.isEmpty() ? 0 : existing.getCount();
-        int max = DesktopMenuBindings.quickCraftMaxStackSize(hit.menu(), hit.slot(), this.sharedCarried);
+    // Processor and storage policies can offer different amounts per cell. The server spends
+    // the cursor in selection order. Never promise the same items to two different targets.
+    private int dragPreviewRemainingBefore(DragDistribution drag, List<SlotHit> targets, @Nullable SlotHit stop) {
+        int remaining = this.sharedCarried.getCount();
+        if (drag.quickCraftType() == AbstractContainerMenu.QUICKCRAFT_TYPE_CLONE) return remaining;
+        for (SlotHit hit : targets) {
+            if (hit == stop || remaining == 0) break;
+            remaining -= this.previewAllocation(hit, drag.quickCraftType(), targets.size(), remaining).consumed();
+        }
+        return remaining;
+    }
+
+    private DragAllocation previewAllocation(SlotHit hit, int quickCraftType, int targetCount, int remaining) {
+        int existing = hit.slot().getItem().getCount();
+        int max = DesktopOutputSlots.slotCapacity(hit.menu(), hit.slot(), this.sharedCarried);
         int placement = DesktopMenuBindings.quickCraftPlaceCount(hit.menu(), hit.slot(), targetCount, quickCraftType, this.sharedCarried);
-        long requested = (long) existingCount + placement;
-        int previewCount = (int) Math.min(max, requested);
-        String countText = requested > max ? ChatFormatting.YELLOW.toString() + max : null;
-        return new DragSlotPreview(this.sharedCarried.copyWithCount(previewCount), countText);
+        boolean clone = quickCraftType == AbstractContainerMenu.QUICKCRAFT_TYPE_CLONE;
+        int accepted = Math.max(0, Math.min(max - existing, placement));
+        if (!clone) accepted = Math.min(accepted, remaining);
+        return new DragAllocation(existing + accepted, clone ? 0 : accepted, placement > accepted);
+    }
+
+    private DragSlotPreview dragSlotPreview(SlotHit hit, int quickCraftType, int targetCount, int remaining) {
+        var allocation = this.previewAllocation(hit, quickCraftType, targetCount, remaining);
+        int count = allocation.count();
+        String countText = allocation.limited() && count > 0 ? ChatFormatting.YELLOW.toString() + count : null;
+        return new DragSlotPreview(this.sharedCarried.copyWithCount(count), countText, allocation.consumed());
     }
 
     private void slotClicked(SlotHit hit, int button, ClickType input) {
@@ -5574,12 +5581,18 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
             this.handleJeiSearchKey(event);
             return true;
         }
+        // Ownership is determined on key-down. An editor may blur and return false while
+        // committing a change. That same keystroke must not then activate a desktop binding.
+        if (!event.isEscape() && this.apiWantsTextInput()) {
+            this.apiKeyPressed(event);
+            return true;
+        }
         // The cursor is the active hand, even over another stack or a Creative catalog entry.
         // Text fields and modal controls retain their normal keyboard handling.
-        if (this.minecraft.options.keyDrop.matches(event.key(), event.scancode())
+        if (!event.isEscape() && (!this.sharedCarried.isEmpty() || DesktopContainerClient.awaitingMutationAck())
+                && this.apiModalWindow() == null
                 && SaltsInventoryConfig.get().mouseHeldItemUse
-                && (!this.sharedCarried.isEmpty() || DesktopContainerClient.awaitingMutationAck())
-                && this.apiModalWindow() == null && !this.apiWantsTextInput()) {
+                && this.minecraft.options.keyDrop.matches(event.key(), event.scancode())) {
             if (this.activeCreativeSearchWindow() != null) {
                 this.handleCreativeSearchKey(event);
                 return true;
@@ -5600,8 +5613,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
             this.queueCursorDrop(event.hasControlDown() ? GLFW.GLFW_MOUSE_BUTTON_LEFT : GLFW.GLFW_MOUSE_BUTTON_RIGHT);
             return true;
         }
-        if (!event.isEscape() && this.menuShortcut(InputConstants.getKey(event.key(), event.scancode()),
-                this.scaledMouseX(), this.scaledMouseY())) return true;
+        if (!event.isEscape() && this.menuShortcut(InputConstants.getKey(event.key(), event.scancode()), null)) return true;
         if (this.apiKeyPressed(event)) return true;
         if (event.key() == InputConstants.KEY_F10 && !this.cameraControl
                 && !this.isTextInputActive() && this.openKeyboardPopup()) return true;
@@ -5703,10 +5715,12 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
         return false;
     }
 
-    private boolean menuShortcut(InputConstants.Key key, double x, double y) {
+    private boolean menuShortcut(InputConstants.Key key, @Nullable MouseButtonEvent mouse) {
         var shortcut = DesktopClientApi.menuShortcut(key);
         if (shortcut == null || this.cameraControl || this.apiPointerCaptureWindow != null
                 || this.externallyPresented() || this.isTextInputActive()) return false;
+        double x = mouse == null ? this.scaledMouseX() : mouse.x();
+        double y = mouse == null ? this.scaledMouseY() : mouse.y();
         SlotHit hit = this.slotAt(x, y);
         var hovered = this.shelves.covers(x, y) ? null : this.windowAt(x, y);
         return shortcut.press(hit != null ? hit.menu() : hovered == null ? null : hovered.containerMenu(),
@@ -19762,7 +19776,9 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
     private record QuickMoveTarget(int kind, int sessionId) {
     }
 
-    private record DragSlotPreview(ItemStack stack, @Nullable String countText) {
+    private record DragAllocation(int count, int consumed, boolean limited) {}
+
+    private record DragSlotPreview(ItemStack stack, @Nullable String countText, int consumed) {
     }
 
     private record DragCarriedPreview(ItemStack stack, @Nullable String countText) {
