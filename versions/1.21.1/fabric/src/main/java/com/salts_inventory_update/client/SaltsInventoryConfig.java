@@ -119,6 +119,7 @@ public final class SaltsInventoryConfig {
         public boolean globalPins = false;
         public boolean openInventoryWhenContainersAreOpened = false;
         public boolean autoChangeFocus = true;
+        public boolean prioritizeWindowButtonsOverTitle = false;
         public boolean mouseHeldItemUse = false;
         public boolean hideExtendedButtonsAndTabs = false;
         public boolean persistentWindows = false;
@@ -171,6 +172,7 @@ public final class SaltsInventoryConfig {
             this.globalPins = defaults.globalPins;
             this.openInventoryWhenContainersAreOpened = defaults.openInventoryWhenContainersAreOpened;
             this.autoChangeFocus = defaults.autoChangeFocus;
+            this.prioritizeWindowButtonsOverTitle = defaults.prioritizeWindowButtonsOverTitle;
             this.mouseHeldItemUse = defaults.mouseHeldItemUse;
             this.hideExtendedButtonsAndTabs = defaults.hideExtendedButtonsAndTabs;
             this.persistentWindows = defaults.persistentWindows;

@@ -2835,25 +2835,36 @@ public final class InWorldGameplayHarness {
     }
 
     private static Object titleHint(int x, int y) {
-        return call(screen(), "clippedTitleAt", call(screen(), "windowAt", (double) x, (double) y), x, y);
+        Object window = call(screen(), "windowAt", (double) x, (double) y);
+        if (!VersionInfo.MINECRAFT_VERSION.equals("1.21.1")) return call(screen(), "clippedTitleAt", window, x, y);
+        Object header = call(screen(), "headerAt", window, x, y);
+        return header == null ? null : call(header, "title");
     }
 
     private static void addTitleHover(String label, boolean clipped) {
         String name = label + "-title";
+        boolean delayed = VersionInfo.MINECRAFT_VERSION.equals("1.21.1");
         add(name, () -> {
             activeWindow = windowSession(currentSession().sessionId());
             double x = number(activeWindow, "x") + 8, y = number(activeWindow, "y") + 8;
             hudPointerAt(x, y);
             call(screen(), "mouseMoved", x, y);
-        }, () -> true, () -> {
+        }, () -> !delayed || System.currentTimeMillis() - stepStarted >= 1250L, () -> {
             int x = number(activeWindow, "x") + 8, y = number(activeWindow, "y") + 8;
             var title = (net.minecraft.network.chat.Component) call(screen(), "titleBarTitle", activeWindow);
             var layout = call(screen(), "titleBarLayout", activeWindow);
             var shown = (String) call(layout, "displayTitle");
             var hint = titleHint(x, y);
             check(name + "-full", call(screen(), "windowAt", (double) x, (double) y) == activeWindow
-                    && (clipped ? shown.endsWith("...") && !shown.equals(title.getString()) && title.equals(hint)
-                                 : shown.equals(title.getString()) && hint == null));
+                    && (clipped ? shown.endsWith("...") && !shown.equals(title.getString()) : shown.equals(title.getString()))
+                    && (clipped || delayed ? title.equals(hint) : hint == null));
+            if (delayed) {
+                Object hovered = field(screen(), "hoveredHeader");
+                long start = (long) field(screen(), "headerHoverStartedMs");
+                check(name + "-one-second", hovered != null && call(hovered, "window") == activeWindow
+                        && title.equals(call(hovered, "title")) && !(boolean) call(screen(), "headerTooltipReady", start + 999L)
+                        && (boolean) call(screen(), "headerTooltipReady", start + 1000L));
+            }
             var button = ((List<?>) call(layout, "controls")).get(0);
             check(name + "-exclusions", titleHint(number(button, "x") + 1, number(button, "y") + 1) == null
                     && titleHint(x - 7, y) == null && titleHint(x, y + 12) == null);
@@ -2863,13 +2874,82 @@ public final class InWorldGameplayHarness {
             int x = number(activeWindow, "x") + 8, y = number(activeWindow, "y") + 8;
             mouse("mouseClicked", x, y, left(), 0, 0);
             mouse("mouseDragged", x + 10, y + 10, left(), 10, 10);
-            check(name + "-moving", field(screen(), "movingWindow") == activeWindow && titleHint(x + 10, y + 10) == null);
+            check(name + "-moving", field(screen(), "movingWindow") == activeWindow && titleHint(x + 10, y + 10) == null
+                    && (!delayed || field(screen(), "hoveredHeader") == null));
             mouse("mouseReleased", x + 10, y + 10, left(), 0, 0);
         }, () -> true, () -> {
             int x = number(activeWindow, "x") + 8, y = number(activeWindow, "y") + 8;
             check(name + "-restored", titleHint(x, y) instanceof net.minecraft.network.chat.Component title
                     && LONG_FURNACE_NAME.equals(title.getString()));
         }, 4);
+    }
+
+    private static final class TitlePriorityProbe {
+        private static final String OPTION = "prioritizeWindowButtonsOverTitle";
+        private static final String ID = "prioritize_window_buttons_over_title";
+
+        static void config() {
+            add("title-priority-setting", () -> {
+                setNativeScreen(com.salts_inventory_update.client.WindowedInventoryClient.createConfigScreen(null));
+                Object button = configControl(ID);
+                int top = (int) call(nativeScreen(), "listTop");
+                int dy = ((net.minecraft.client.gui.components.AbstractWidget)button).getY() - top - 40;
+                call(nativeScreen(), "mouseScrolled", 80D, (double) top + 10, 0D, -dy / 18D);
+            }, () -> true, () -> {
+                Object button = configControl(ID);
+                check("title-priority-default", !(boolean)field(SaltsInventoryConfig.get(), OPTION));
+                check("title-priority-label", (boolean)field(button, "visible")
+                        && net.minecraft.network.chat.Component.translatable("config.salts_inventory_update." + ID)
+                            .getString().equals("Prioritize Window Buttons over Title"));
+                pressUiButton(button);
+                check("title-priority-save", (boolean)field(SaltsInventoryConfig.reload(), OPTION));
+                capture("title-priority-setting");
+            }, 5);
+            add("title-priority-setting-close", () -> {
+                pressUiButton(configControl(ID));
+                call(nativeScreen(), "onClose");
+                check("title-priority-disabled", !(boolean)field(SaltsInventoryConfig.reload(), OPTION));
+            }, () -> nativeScreen() == null, () -> {}, 2);
+        }
+
+        // Sample both sides of the exact layout breakpoint without leaving the barrel resized.
+        static void breakpoint() {
+            int width = number(activeWindow, "width");
+            int minimum = (int)call(screen(), "minResizableWidth", activeWindow);
+            var title = (net.minecraft.network.chat.Component)call(screen(), "titleBarTitle", activeWindow);
+            String shortest = title.getString().substring(0, 1) + "...";
+            var wide = LinkedStorageProbe.actions(LinkedStorageProbe.header());
+            int threshold = 6 + mc.font.width(shortest) + 6 + wide.size() * 14 + 2;
+            try {
+                Field size = activeWindow.getClass().getDeclaredField("width");
+                size.setAccessible(true);
+                Field option = SaltsInventoryConfig.get().getClass().getField(OPTION);
+                try {
+                    size.setInt(activeWindow, threshold);
+                    check("title-priority-original", (boolean)call(call(screen(), "titleBarLayout", activeWindow), "compact"));
+                    option.setBoolean(SaltsInventoryConfig.get(), true);
+                    var layout = call(screen(), "titleBarLayout", activeWindow);
+                    check("title-priority-last-character", shortest.equals(call(layout, "displayTitle"))
+                            && LinkedStorageProbe.actions(LinkedStorageProbe.header()).equals(wide));
+                    for (Object rect : LinkedStorageProbe.header()) {
+                        check("title-priority-hit-" + call(rect, "control"), call(rect, "control") ==
+                            call(screen(), "titleBarControlAt", activeWindow, number(rect, "x") + 1D, number(rect, "y") + 1D));
+                    }
+                    size.setInt(activeWindow, threshold - 1);
+                    check("title-priority-fold", LinkedStorageProbe.actions(LinkedStorageProbe.header())
+                            .equals(List.of("ELLIPSIS", "CLOSE")));
+                    size.setInt(activeWindow, minimum);
+                    check("title-priority-minimum", (int)call(screen(), "minResizableWidth", activeWindow) == minimum
+                            && ((String)call(call(screen(), "titleBarLayout", activeWindow), "displayTitle")).startsWith(shortest.substring(0, 1)));
+                    size.setInt(activeWindow, width);
+                    check("title-priority-grow", LinkedStorageProbe.actions(LinkedStorageProbe.header()).equals(wide)
+                            && title.getString().equals(call(call(screen(), "titleBarLayout", activeWindow), "displayTitle")));
+                } finally {
+                    size.setInt(activeWindow, width);
+                    option.setBoolean(SaltsInventoryConfig.get(), false);
+                }
+            } catch (ReflectiveOperationException e) { throw new IllegalStateException(e); }
+        }
     }
 
     private static void selectGroupMember(Object window) {
@@ -2928,6 +3008,7 @@ public final class InWorldGameplayHarness {
                 call(screen(), "bringToFront", activeWindow);
                 check("header-wide-actions", actions(header()).equals(List.of(
                         "SORT_WINDOWS", "SORT_INVENTORY", "FOCUS", "PIN", "LOCK", "ELLIPSIS", "CLOSE")));
+                TitlePriorityProbe.breakpoint();
                 server(() -> {
                     var menu = serverMenu();
                     menu.getSlot(0).set(new ItemStack(Items.DIRT, 11));
@@ -4687,7 +4768,10 @@ public final class InWorldGameplayHarness {
                 config.toggleMovementControl = false;
             });
         }, () -> true, () -> {}, 2);
-        if (VersionInfo.MINECRAFT_VERSION.equals("1.21.1")) addEntityToggle();
+        if (VersionInfo.MINECRAFT_VERSION.equals("1.21.1")) {
+            TitlePriorityProbe.config();
+            addEntityToggle();
+        }
         for (String kind : List.of("character", "crafting_table", "furnace")) {
             for (int attempt = 0; attempt < 2; attempt++) {
                 String label = kind + (attempt == 0 ? "-first" : "-reopened");

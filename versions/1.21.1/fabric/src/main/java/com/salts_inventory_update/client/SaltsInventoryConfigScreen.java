@@ -121,6 +121,11 @@ public final class SaltsInventoryConfigScreen extends Screen {
             value -> SaltsInventoryConfig.update(config -> config.autoChangeFocus = value)
         );
         this.addToggle(
+            "prioritize_window_buttons_over_title",
+            () -> SaltsInventoryConfig.get().prioritizeWindowButtonsOverTitle,
+            value -> SaltsInventoryConfig.update(config -> config.prioritizeWindowButtonsOverTitle = value)
+        );
+        this.addToggle(
             "hide_extended_buttons_and_tabs",
             () -> SaltsInventoryConfig.get().hideExtendedButtonsAndTabs,
             value -> SaltsInventoryConfig.update(config -> config.hideExtendedButtonsAndTabs = value)

@@ -40,6 +40,8 @@
   "config.salts_inventory_update.global_pins": "Global Pins",
   "config.salts_inventory_update.global_pins.description": "Shares pinned layouts for player and other non-block windows across all worlds and servers. Windows attached to blocks, such as chests, remain saved per world and block.",
   "config.salts_inventory_update.auto_change_focus": "Auto Change Focus",
+  "config.salts_inventory_update.prioritize_window_buttons_over_title": "Prioritize Window Buttons over Title",
+  "config.salts_inventory_update.prioritize_window_buttons_over_title.description": "Shorten the title before moving buttons into the ellipsis menu. Hover over a title for one second to see its full name.",
   "config.salts_inventory_update.hide_extended_buttons_and_tabs": "Hide extended buttons and tabs when off the window",
   "config.salts_inventory_update.hide_extended_buttons_and_tabs.description": "Experimental. Hover over a window or its exposed edges to reveal its controls. They stay out until you hover over another window.",
   "config.salts_inventory_update.mouse_held_item_use": "Mouse held item use",

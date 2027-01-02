@@ -238,6 +238,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
     private static final int SLOT_ITEM_SIZE = 16;
     private static final int CONTROL_SIZE = 11;
     private static final long CONTROL_TOOLTIP_DELAY_MS = 350L;
+    private static final long TITLE_TOOLTIP_DELAY_MS = 1_000L;
     private static final long PENDING_QUICK_MOVE_ALL_TIMEOUT_MS = 2_000L;
     private static final int CONTROL_GAP = 3;
     private static final int CONTROL_RIGHT_EXTRA_INSET = 2;
@@ -935,8 +936,8 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
     private List<InventoryWindow> pressedCloseTargets = List.of();
     private final Set<Integer> popupPointerButtons = new java.util.HashSet<>();
     private @Nullable BackgroundClick backgroundClick;
-    private @Nullable ControlHit hoveredControlTooltip;
-    private long hoveredControlTooltipStartedMs;
+    private @Nullable HeaderHit hoveredHeader;
+    private long headerHoverStartedMs;
     private @Nullable InventoryWindow editingAnvilWindow;
     private @Nullable InventoryWindow editingCreativeSearchWindow;
     private final RecipeShelves shelves = new RecipeShelves();
@@ -3346,22 +3347,24 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
             if (hovered == null || !this.itemSelectionKey.equals(SlotKey.of(hovered))) this.clearItemSelection();
         }
         if (this.isLinkModeActive()) {
+            this.hoveredHeader = null;
             this.renderGroupHint(graphics, overShelf ? null : this.windowAt(mouseX, mouseY), mouseX, mouseY);
         } else if (!this.cameraControl && !this.renderIngredientDrag(graphics, mouseX, mouseY)) {
             DragCarriedPreview carriedPreview = this.dragCarriedPreview();
             renderCarried(graphics, carriedPreview.stack(), mouseX, mouseY, this.minecraft, carriedPreview.countText());
             if (this.popupFocus != null && this.popupWindow != null) {
+                this.hoveredHeader = null;
                 var popup = this.popupRect(this.popupWindow);
                 int index = popup == null ? -1 : popup.controls().indexOf(this.popupFocus);
                 if (index < 0) this.popupFocus = null;
                 else graphics.setTooltipForNextFrame(this.font, this.managementControlLabel(this.popupWindow, this.popupFocus),
                     popup.x() + CONTROL_POPUP_PADDING + index * (CONTROL_SIZE + CONTROL_GAP),
                     popup.y() + popup.height() + CONTROL_SIZE);
-            } else if (this.popupContains(mouseX, mouseY)) this.extractWindowControlTooltip(graphics, mouseX, mouseY);
+            } else if (this.popupContains(mouseX, mouseY)) this.extractHeaderTooltip(graphics, null, mouseX, mouseY);
             else if (overShelf && !this.recipePin.contains(mouseX, mouseY)) this.shelfTooltip(graphics, mouseX, mouseY);
             else this.extractHoveredTooltip(graphics, mouseX, mouseY);
         } else {
-            this.clearControlTooltipHover();
+            this.hoveredHeader = null;
         }
         this.renderDebugOverlay(graphics, uiMouseX, uiMouseY);
     }
@@ -3467,6 +3470,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
     }
 
     public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+        this.hoveredHeader = null;
         this.worldPointerButtons.remove(event.button());
         if (this.isOtherButtonDuringDrag(event)) {
             this.suppressedPointerButtons.add(event.button());
@@ -7773,7 +7777,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
     private void setControlPopup(@Nullable InventoryWindow owner) {
         this.popupWindow = owner;
         this.popupFocus = null;
-        this.clearControlTooltipHover();
+        this.hoveredHeader = null;
     }
 
     private boolean openKeyboardPopup() {
@@ -10978,29 +10982,37 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
 
     private TitleBarLayout titleBarLayout(InventoryWindow window) {
         Component titleBarTitle = this.titleBarTitle(window);
+        String fullTitle = titleBarTitle.getString();
+        int advance = this.font.width(fullTitle);
+        boolean prioritizeButtons = SaltsInventoryConfig.get().prioritizeWindowButtonsOverTitle;
         List<WindowControl> fullControls = this.sortControls(window, this.fullTitleControls(window)).stream()
             .filter(control -> this.apiControlAllowed(window, control)).toList();
         int titleGap = TITLE_TO_CONTROLS_GAP;
         if (window.kind == WindowKind.CREATIVE) {
-            int extra = CreativeCatalog.controlsWidth(window.creativeSelectedTab);
-            if (extra > 0) {
+            var tab = window.creativeSelectedTab;
+            int extra = CreativeCatalog.controlsWidth(tab);
+            if (extra > 0 || prioritizeButtons && tab != null && CreativeCatalog.hasSearchBox(tab)) {
                 titleGap = CREATIVE_SEARCH_TITLE_GAP + extra + CREATIVE_SEARCH_MIN_WIDTH + CREATIVE_SEARCH_CONTROLS_GAP;
-                if (this.creativeTabLayout().maxPage() > 0)
-                    titleGap += CREATIVE_TAB_PAGE_BUTTON_TITLE_GAP + 2 * CREATIVE_TAB_PAGE_BUTTON_WIDTH + CREATIVE_TAB_PAGE_BUTTON_GAP;
             }
+            if ((extra > 0 || prioritizeButtons) && this.creativeTabLayout().maxPage() > 0)
+                titleGap += CREATIVE_TAB_PAGE_BUTTON_TITLE_GAP + 2 * CREATIVE_TAB_PAGE_BUTTON_WIDTH + CREATIVE_TAB_PAGE_BUTTON_GAP;
         }
-        boolean compact = fullControls.contains(WindowControl.ELLIPSIS) && window.apiChrome.titleLeftPadding() + titleGap + this.font.width(titleBarTitle)
-            + window.apiChrome.controlsWidth(fullControls.size()) > window.width;
+        // The priority only changes when the row folds. The window's resize bounds
+        // still use the compact controls and the same one-character title minimum.
+        int room = window.width - window.apiChrome.titleLeftPadding() - window.apiChrome.controlsWidth(fullControls.size()) - titleGap;
+        boolean compact = fullControls.contains(WindowControl.ELLIPSIS) && (prioritizeButtons
+            ? advance > room && this.font.width(minimumTitleText(fullTitle)) > room
+            : this.font.width(titleBarTitle) > room);
         List<WindowControl> controls = compact ? COMPACT_TITLE_CONTROLS.stream()
             .filter(control -> this.apiControlAllowed(window, control)).toList() : fullControls;
-        String fullTitle = titleBarTitle.getString();
         int space = window.width - window.apiChrome.titleLeftPadding() - window.apiChrome.controlsWidth(controls.size());
-        int advance = this.font.width(fullTitle);
+        // Keep inline Creative search and page controls usable as the label shortens.
+        if (prioritizeButtons) space -= titleGap - TITLE_TO_CONTROLS_GAP;
         int availableTitleWidth = WindowTitle.budget(space, advance,
-            compact && window.apiDecoration == null && DesktopChromeMetrics.SALT.equals(window.apiChrome));
+            compact && (!prioritizeButtons || titleGap == TITLE_TO_CONTROLS_GAP)
+                && window.apiDecoration == null && DesktopChromeMetrics.SALT.equals(window.apiChrome));
         String title = advance <= availableTitleWidth ? fullTitle : this.truncatedTitle(fullTitle, availableTitleWidth);
-        return new TitleBarLayout(title, this.controlRects(window, controls), compact,
-                title.equals(fullTitle) ? null : titleBarTitle);
+        return new TitleBarLayout(title, this.controlRects(window, controls), compact, titleBarTitle);
     }
 
     private Component titleBarTitle(InventoryWindow window) {
@@ -11976,19 +11988,6 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
         }
     }
 
-    private @Nullable ControlHit windowControlAt(double mouseX, double mouseY) {
-        ControlHit popupHit = this.popupControlAt(mouseX, mouseY);
-        if (popupHit != null) {
-            return popupHit;
-        }
-        if (this.popupContains(mouseX, mouseY)) {
-            return null;
-        }
-        InventoryWindow window = this.windowAt(mouseX, mouseY);
-        WindowControl control = window == null ? null : this.titleBarControlAt(window, mouseX, mouseY);
-        return control == null ? null : new ControlHit(window, control);
-    }
-
     private void renderControlPopup(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
         InventoryWindow window = this.popupWindow;
         if (window == null || !this.windows.contains(window)) {
@@ -12005,16 +12004,6 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
             boolean hover = this.popupFocus == null ? rect.contains(mouseX, mouseY) : this.popupFocus == rect.control();
             this.renderControlButton(graphics, window, rect.control(), rect.x(), rect.y(), hover ? rect.x() : -1, hover ? rect.y() : -1);
         }
-    }
-
-    private @Nullable ControlHit popupControlAt(double mouseX, double mouseY) {
-        InventoryWindow window = this.popupWindow;
-        if (window == null || !this.windows.contains(window)) {
-            return null;
-        }
-
-        WindowControl control = this.popupControlAt(window, mouseX, mouseY);
-        return control == null ? null : new ControlHit(window, control);
     }
 
     private @Nullable WindowControl popupControlAt(InventoryWindow window, double mouseX, double mouseY) {
@@ -13302,7 +13291,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
     }
 
     private void shelfTooltip(GuiGraphicsExtractor g, int mx, int my) {
-        this.clearControlTooltipHover();
+        this.hoveredHeader = null;
         if (this.tooltipGestureActive() || !this.sharedCarried.isEmpty() || this.shelves.pressed >= 0) return;
         var ui = this.shelves;
         var s = ui.at(mx, my);
@@ -18613,16 +18602,6 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
         return offer == null ? ItemStack.EMPTY : offer.stack();
     }
 
-    private @Nullable Component clippedTitleAt(@Nullable InventoryWindow hovered, int mouseX, int mouseY) {
-        if (hovered == null || !hovered.isTopBar(mouseX, mouseY) || hovered.apiDecoration != null
-                || hovered.apiDisposed || hovered.apiClosedDelivered || !this.sharedCarried.isEmpty()
-                || this.tooltipGestureActive() || this.dragStartSlot != null || this.lastInventoryDragSlot != null
-                || this.isLinkModeActive()) return null;
-        TitleBarLayout layout = this.titleBarLayout(hovered);
-        return layout.clippedTitle() != null && contains(mouseX, mouseY, hovered.x + TITLE_LEFT_PADDING,
-                hovered.y + 5, this.font.width(layout.displayTitle()), this.font.lineHeight) ? layout.clippedTitle() : null;
-    }
-
     private void extractHoveredTooltip(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
         InventoryWindow hoveredWindow = this.windowAt(mouseX, mouseY);
         boolean tooltipEligible = this.sharedCarried.isEmpty();
@@ -18630,15 +18609,11 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
             this.apiUpdateTooltipState(window, mouseX, mouseY, tooltipEligible && window == hoveredWindow);
         }
 
-        if (this.recipePin.draw(graphics, mouseX, mouseY)) return;
-        if (this.extractWindowControlTooltip(graphics, mouseX, mouseY)) {
+        if (this.recipePin.draw(graphics, mouseX, mouseY)) {
+            this.hoveredHeader = null;
             return;
         }
-        Component clippedTitle = this.clippedTitleAt(hoveredWindow, mouseX, mouseY);
-        if (clippedTitle != null) {
-            graphics.setTooltipForNextFrame(this.font, clippedTitle, mouseX, mouseY);
-            return;
-        }
+        if (this.extractHeaderTooltip(graphics, hoveredWindow, mouseX, mouseY)) return;
 
         if (this.sharedCarried.isEmpty() && this.recipeBookOwnsPoint(hoveredWindow, mouseX, mouseY)) {
             hoveredWindow.recipeBook.renderTooltip(graphics.unwrap(), hoveredWindow.recipeBookX, hoveredWindow.recipeBookY, mouseX, mouseY);
@@ -19361,25 +19336,42 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
         INSTRUCTIONS
     }
 
-    private boolean extractWindowControlTooltip(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
-        ControlHit hit = this.windowControlAt(mouseX, mouseY);
-        if (!java.util.Objects.equals(hit, this.hoveredControlTooltip)) {
-            this.hoveredControlTooltip = hit;
-            this.hoveredControlTooltipStartedMs = hit == null ? 0L : System.currentTimeMillis();
-            return hit != null;
+    private @Nullable HeaderHit headerAt(@Nullable InventoryWindow window, int mouseX, int mouseY) {
+        if (this.popupWindow != null && this.popupContains(mouseX, mouseY)) {
+            WindowControl control = this.popupControlAt(this.popupWindow, mouseX, mouseY);
+            return control == null ? null : new HeaderHit(this.popupWindow, control, null);
         }
-        if (hit == null) {
-            return false;
+        if (window == null || window.apiDisposed || window.apiClosedDelivered) return null;
+        var surface = this.surfaceControlAt(window, mouseX, mouseY);
+        if (surface != null) return new HeaderHit(window, WindowControl.valueOf(surface.control().name()), null);
+        if (!window.isTopBar(mouseX, mouseY)) return null;
+        TitleBarLayout layout = this.titleBarLayout(window);
+        WindowControl control = layout.controlAt(mouseX, mouseY);
+        if (control != null) return new HeaderHit(window, control, null);
+        if (!this.sharedCarried.isEmpty() || this.tooltipGestureActive() || this.dragStartSlot != null
+                || this.lastInventoryDragSlot != null || this.isLinkModeActive()) return null;
+        return contains(mouseX, mouseY, window.x + window.apiChrome.titleLeftPadding(),
+                window.y + window.apiChrome.titleTextY(), this.font.width(layout.displayTitle()), this.font.lineHeight)
+            ? new HeaderHit(window, null, layout.fullTitle()) : null;
+    }
+
+    private boolean extractHeaderTooltip(GuiGraphicsExtractor graphics, @Nullable InventoryWindow window, int mouseX, int mouseY) {
+        HeaderHit hit = this.headerAt(window, mouseX, mouseY);
+        if (!java.util.Objects.equals(hit, this.hoveredHeader)) {
+            this.hoveredHeader = hit;
+            this.headerHoverStartedMs = net.minecraft.Util.getMillis();
         }
-        if (System.currentTimeMillis() - this.hoveredControlTooltipStartedMs >= CONTROL_TOOLTIP_DELAY_MS) {
-            graphics.setTooltipForNextFrame(this.font, this.managementControlLabel(hit.window(), hit.control()), mouseX, mouseY);
+        if (hit == null) return false;
+        if (this.headerTooltipReady(net.minecraft.Util.getMillis())) {
+            Component label = hit.title() != null ? hit.title() : this.managementControlLabel(hit.window(), hit.control());
+            graphics.setTooltipForNextFrame(this.font, label, mouseX, mouseY);
         }
         return true;
     }
 
-    private void clearControlTooltipHover() {
-        this.hoveredControlTooltip = null;
-        this.hoveredControlTooltipStartedMs = 0L;
+    private boolean headerTooltipReady(long nowMs) {
+        return this.hoveredHeader != null && nowMs - this.headerHoverStartedMs >=
+            (this.hoveredHeader.title() == null ? CONTROL_TOOLTIP_DELAY_MS : TITLE_TOOLTIP_DELAY_MS);
     }
 
     private enum WindowPlacement {
@@ -19983,7 +19975,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
         }
     }
 
-    private record TitleBarLayout(String displayTitle, List<ControlRect> controls, boolean compact, @Nullable Component clippedTitle) {
+    private record TitleBarLayout(String displayTitle, List<ControlRect> controls, boolean compact, Component fullTitle) {
         private @Nullable WindowControl controlAt(double mouseX, double mouseY) {
             ControlRect rect = this.controlRectAt(mouseX, mouseY);
             return rect == null ? null : rect.control();
@@ -20022,7 +20014,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
         }
     }
 
-    private record ControlHit(InventoryWindow window, WindowControl control) {
+    private record HeaderHit(InventoryWindow window, @Nullable WindowControl control, @Nullable Component title) {
     }
 
     @SuppressWarnings({"rawtypes", "unchecked"})
