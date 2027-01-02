@@ -27,6 +27,12 @@ public abstract class MouseTweaksInputMixin {
     private static void beginButton(Screen screen, double x, double y, MouseButton button, CallbackInfoReturnable<Boolean> ci) {
         if (screen instanceof InventoryDesktopScreen desktop) {
             if (salts_inventory_update$paused(desktop)) {ci.setReturnValue(false);return;}
+            // Mouse Tweaks sees these events before the desktop. A secondary
+            // right drag must not disable a left drag or move its held items.
+            if (button != null && desktop.mouseTweaksButtonSuppressed(button.getValue())) {
+                ci.setReturnValue(false);
+                return;
+            }
             desktop.mouseTweaksBegin();
         }
     }
