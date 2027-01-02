@@ -9,11 +9,20 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Redirect;
 
 import com.salts_inventory_update.server.DesktopContainerSessions;
+import com.salts_inventory_update.internal.desktop.MouseHand;
 
 @Mixin(ServerGamePacketListenerImpl.class)
 public abstract class ServerGamePacketListenerImplMixin {
     @Shadow
     public ServerPlayer player;
+
+    @Redirect(method = "handleUseItem", at = @At(value = "INVOKE",
+        target = "Lnet/minecraft/server/level/ServerPlayerGameMode;useItem(Lnet/minecraft/server/level/ServerPlayer;Lnet/minecraft/world/level/Level;Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/InteractionHand;)Lnet/minecraft/world/InteractionResult;"))
+    private net.minecraft.world.InteractionResult salts_inventory_update$scopedCursorItem(
+            net.minecraft.server.level.ServerPlayerGameMode mode, ServerPlayer player, net.minecraft.world.level.Level level,
+            net.minecraft.world.item.ItemStack stack, net.minecraft.world.InteractionHand hand) {
+        return MouseHand.use(player, hand, () -> mode.useItem(player, level, stack, hand));
+    }
 
     @Redirect(method = "handleInteract", at = @At(value = "INVOKE",
         target = "Lnet/minecraft/network/protocol/game/ServerboundInteractPacket;dispatch(Lnet/minecraft/network/protocol/game/ServerboundInteractPacket$Handler;)V"))

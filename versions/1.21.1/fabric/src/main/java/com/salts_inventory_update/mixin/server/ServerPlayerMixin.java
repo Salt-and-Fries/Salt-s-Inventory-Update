@@ -18,6 +18,12 @@ import com.salts_inventory_update.server.DesktopContainerSessions;
 
 @Mixin(ServerPlayer.class)
 public abstract class ServerPlayerMixin {
+    @Inject(method = "openItemGui", at = @At("HEAD"), cancellable = true)
+    private void salts_inventory_update$rejectCursorBook(net.minecraft.world.item.ItemStack stack,
+            net.minecraft.world.InteractionHand hand, CallbackInfo ci) {
+        if (com.salts_inventory_update.internal.desktop.MouseHand.usingItem((ServerPlayer) (Object) this)) ci.cancel();
+    }
+
     @Inject(method = "die", at = @At("HEAD"))
     private void salts_inventory_update$closeDesktopSessionsBeforeDeath(DamageSource source, CallbackInfo ci) {
         DesktopContainerSessions.beforePlayerReplacement((ServerPlayer) (Object) this);

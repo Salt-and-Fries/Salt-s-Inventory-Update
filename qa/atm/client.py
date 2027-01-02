@@ -1596,6 +1596,11 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game, tab_sa
         required.update(name + suffix for name in menus for suffix in ("-menu-type", "-api-definition", "-layout"))
     elif scenario == "evil":
         menus = set(evil.BLOCKS) | set(evil.ITEMS)
+        if mc == "1.21.1":
+            menus.remove("evil-item-origins_of_darkness")
+            frames.update(("evil-item-origins_of_darkness", "evil-chest-gauge"))
+            required.update({"evil-reader-native", "evil-reader-return", "evil-gauge-name", "evil-gauge-amount",
+                             "evil-chest-material"})
         frames.update(evil.PAGES)
         frames.update(evil.CRAFTING)
         frames.update(evil.INFUSION)
@@ -1603,7 +1608,7 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game, tab_sa
         required.update({"evil-parchment", "evil-contents", "evil-clear", "evil-result-server"})
         required.update(name + "-sockets" for name in evil.BLOCKS if name != "evil-blood_chest")
         required.update(name + suffix for name in menus for suffix in ("-menu-type", "-api-definition", "-layout"))
-        required.update(name + suffix for name in evil.ITEMS for suffix in ("-server-lock", "-client-lock"))
+        required.update(name + suffix for name in evil.ITEMS if name in menus for suffix in ("-server-lock", "-client-lock"))
     elif scenario == "dynamics":
         menus = set(dynamics.BLOCKS) | set(dynamics.ITEMS)
         if mc == "26.2":
@@ -2322,6 +2327,8 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game, tab_sa
                 if name == "apoth-vanilla":
                     frames.add(name + "-info")
                     required.add(name + "-returned")
+                    if mc == "1.21.1":
+                        required.update(name + i for i in ("-native-info", "-move-info", "-info-offer"))
         if scenario == "niard":
             menus.update(niard.BLOCKS)
         if scenario in ("xycraft", "xyexperimental"):
@@ -2737,7 +2744,10 @@ def gameplay_checks(scenario, mc, loader, expected, report, output, game, tab_sa
         frames.update(cosmetic.FRAMES)
         required.update(cosmetic.CHECKS)
         if mc == "1.21.1":
-            required.add("cosmetic-same-session")
+            required.update({"cosmetic-toggle-closed", "cosmetic-toggle-reopen-captured-session",
+                             "cosmetic-cloud-maximized", "cosmetic-cloud-back-maximized",
+                             "cosmetic-cloud-return", "cosmetic-cloud-server-return"})
+            frames.add("cosmetic-native-equipment")
             frames.update(("cosmetic-cloud", "cosmetic-curios"))
             required.update(("cosmetic-cloud-controls", "cosmetic-curios-controls"))
     elif scenario in ("cc", "ccnext"):

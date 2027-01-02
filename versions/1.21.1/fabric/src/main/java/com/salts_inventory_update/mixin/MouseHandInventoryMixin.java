@@ -18,6 +18,10 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 public abstract class MouseHandInventoryMixin implements MouseHand {
     @Shadow @Final public Player player;
     @Unique private boolean salts_inventory_update$usingCursor;
+    @Unique private boolean salts_inventory_update$usingCursorItem;
+
+    @Override public boolean salts_inventory_update$usingCursorItem() { return this.salts_inventory_update$usingCursorItem; }
+    @Override public void salts_inventory_update$usingCursorItem(boolean using) { this.salts_inventory_update$usingCursorItem = using; }
 
     @Override public boolean salts_inventory_update$mouseHand() { return this.salts_inventory_update$usingCursor; }
     @Override public void salts_inventory_update$mouseHand(boolean active) { this.salts_inventory_update$usingCursor = active; }

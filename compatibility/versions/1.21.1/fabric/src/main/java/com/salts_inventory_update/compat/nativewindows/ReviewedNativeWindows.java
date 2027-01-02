@@ -683,6 +683,10 @@ public final class ReviewedNativeWindows {
             DesktopClientApi.registerBuiltinAttachment(
                 ResourceLocation.fromNamespaceAndPath("salts_inventory_compat", "cosmeticarmorreworked/character"),
                 DesktopWorkspaceWindow.Kind.CHARACTER, () -> new CosmeticArmorButton(bindings, waystones) {
+                    @Override protected boolean toggleExisting() {
+                        var type = NativeMenuSupport.type(CosmeticArmorPanel.MENU);
+                        return type != null && DesktopClientApi.toggleHostedMenu(type);
+                    }
                     @Override protected void draw(Button widget, DesktopRenderContext<AbstractContainerMenu, Void> c) {
                         widget.render(c.nativeGraphics(), c.mouseX(), c.mouseY(), 0f);
                     }

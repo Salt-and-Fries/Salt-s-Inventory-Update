@@ -63,10 +63,14 @@ final class NativeJeiTransfers {
             pose.pushMatrix();
             try {
                 pose.translate(x, y);
-                access.renderRecipeSlotHighlights(graphics, recipe, x, y, missing, 0x66ff0000);
-                access.renderRecipeSlotHighlights(graphics, recipe, x, y, craftable, 0x400000ff);
+                // The recipe origin is now (0, 0). Passing screen coordinates here
+                // would offset both overlays again on adapters that position the pose.
+                access.renderRecipeSlotHighlights(graphics, recipe, 0, 0, missing, 0x66ff0000);
+                access.renderRecipeSlotHighlights(graphics, recipe, 0, 0, craftable, 0x400000ff);
             } finally {
                 pose.popMatrix();
+                // The adapter positions the same drawable that JEI uses for hit tests.
+                ((IRecipeLayoutDrawable<?>) recipe.layout()).setPosition(x, y);
             }
         };
     }

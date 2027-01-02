@@ -3884,6 +3884,31 @@ public final class InWorldGameplayHarness {
                     && mc.player.getMainHandItem().is(Items.DIAMOND_SWORD);
         }
 
+        static void backpack() {
+            add("cursor-pack-character", () -> {
+                selected = hudSelected(mc.player.getInventory());
+                enabled(true);
+                InventoryDesktopScreen.openOrToggleCharacter(mc);
+            }, () -> windowKind("CHARACTER") != null, () -> {}, 6);
+            add("cursor-pack-pickup", () -> clickHud(selected),
+                () -> idle() && carried() == 1 && mc.player.getInventory().getItem(selected).isEmpty()
+                    && mc.player.getMainHandItem().getItem() == registryValue("ITEM", "sophisticatedbackpacks:backpack"),
+                () -> {}, 6);
+            add("cursor-pack-use", () -> mc.gameMode.useItem(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND),
+                () -> true, () -> check("cursor-pack-no-menu", sessions().isEmpty() && nativeScreen() == screen()
+                    && carried() == 1 && mc.player.getInventory().getItem(selected).isEmpty()), 12);
+            add("cursor-pack-authority", () -> server(() -> player().inventoryMenu.getCarried().getItem()
+                    == registryValue("ITEM", "sophisticatedbackpacks:backpack") && player().getInventory().getItem(selected).isEmpty()
+                    && player().containerMenu == player().inventoryMenu), InWorldGameplayHarness::taskDone,
+                () -> check("cursor-pack-conserved", Boolean.TRUE.equals(task.join()) && sessions().isEmpty()), 5);
+            add("cursor-pack-stow", () -> clickHud(selected),
+                () -> idle() && carried() == 0 && mc.player.getInventory().getItem(selected).getItem()
+                    == registryValue("ITEM", "sophisticatedbackpacks:backpack"), () -> {
+                    enabled(false);
+                    closeWindows();
+                }, 7);
+        }
+
         static void schedule() {
             add("mouse-hand-seed", () -> {
                 closeWindows();
@@ -8847,6 +8872,25 @@ public final class InWorldGameplayHarness {
                 }
             }
             if (label.equals(EvilFixture.INFUSER)) evilInfusion();
+            if (label.equals("evil-blood_chest") && VersionInfo.MINECRAFT_VERSION.equals("1.21.1")) {
+                add("evil-chest-gauge", () -> {
+                    double[] gauge = projectedPoint(new DesktopWindowBounds(63, 14, 16, 58), -1);
+                    hudPointerAt(gauge[0], gauge[1]);
+                    int viewport = mc.getWindow().getGuiScaledWidth();
+                    int left = number(activeWindow, "x"), top = number(activeWindow, "y");
+                    CAPTURE_CHECKS.put("evil-chest-gauge", path -> {
+                        try {
+                            var image = javax.imageio.ImageIO.read(path.toFile());
+                            double scale = image.getWidth() / (double) viewport;
+                            int x = (int) gauge[0] + 12, y = (int) gauge[1] - 13;
+                            assertTextPixels(image, scale, "evil-gauge-name", x, y, 30, 10, true);
+                            assertTextPixels(image, scale, "evil-gauge-amount", x, y + 11, 52, 10, true);
+                            int rim = image.getRGB((int)((left + 8) * scale), (int)((top + 17) * scale));
+                            check("evil-chest-material", ((rim >> 16) & 255) > ((rim >> 8) & 255) + 20);
+                        } catch (java.io.IOException error) { throw new IllegalStateException(error); }
+                    });
+                }, () -> true, () -> capture("evil-chest-gauge"), 10);
+            }
             if (label.startsWith("idnet-")) {
                 for (var page : DynamicsFixture.pages(label))
                     machinePage(page.label(), () -> clickProjected(new DesktopWindowBounds(
@@ -13039,8 +13083,26 @@ public final class InWorldGameplayHarness {
                 () -> carried() == 0 && !DesktopContainerClient.hasPendingSlotMutations(), () -> {}, 6);
     }
 
+    private static boolean nativeDarkness() {
+        return SCENARIO.equals("evil") && VersionInfo.MINECRAFT_VERSION.equals("1.21.1");
+    }
+
+    private static void turnManualPage(int x, int y) {
+        if (!nativeDarkness()) {
+            clickProjected(new DesktopWindowBounds(x - 1, y - 1, 2, 2), -1);
+            return;
+        }
+        var book = nativeScreen();
+        x += number(book, "left");
+        y += number(book, "top");
+        mouseOn(book, "mouseClicked", x, y, left(), 0, 0);
+        mouseOn(book, "mouseReleased", x, y, left(), 0, 0);
+    }
+
     private static void captureManualPage(String prefix, boolean contents) {
-        var point = projectedPoint(new DesktopWindowBounds(0, 0, 2, 2), -1);
+        double[] point = nativeDarkness()
+                ? new double[] {number(nativeScreen(), "left") + 1, number(nativeScreen(), "top") + 1}
+                : projectedPoint(new DesktopWindowBounds(0, 0, 2, 2), -1);
         int width = mc.getWindow().getGuiScaledWidth();
         String label = prefix + (contents ? "previous" : "next");
         CAPTURE_CHECKS.put(label, path -> {
@@ -13055,13 +13117,13 @@ public final class InWorldGameplayHarness {
             var nav = label.startsWith("evil-") ? DynamicsFixture.DARKNESS : DynamicsFixture.DYNAMICS;
             String prefix = nav.prefix();
             java.util.function.Supplier<DynamicsFixture.BookPage> page =
-                    () -> DynamicsFixture.page(field(field(activeWindow, "apiState"), "screen"));
+                    () -> DynamicsFixture.page(nativeDarkness() ? nativeScreen() : field(field(activeWindow, "apiState"), "screen"));
             var initial = new DynamicsFixture.BookPage[1];
             add(prefix + "next", () -> {
                 initial[0] = page.get();
-                clickProjected(new DesktopWindowBounds(nav.next() - 1, nav.y() - 1, 2, 2), -1);
+                turnManualPage(nav.next(), nav.y());
             }, () -> !page.get().equals(initial[0]), () -> captureManualPage(prefix, false), 12);
-            add(prefix + "previous", () -> clickProjected(new DesktopWindowBounds(nav.previous() - 1, nav.y() - 1, 2, 2), -1),
+            add(prefix + "previous", () -> turnManualPage(nav.previous(), nav.y()),
                     () -> page.get().equals(initial[0]), () -> captureManualPage(prefix, true), 12);
         }
         for (var action : DynamicsFixture.actions(label)) {
@@ -35634,7 +35696,31 @@ public final class InWorldGameplayHarness {
                 InWorldGameplayHarness::taskDone, () -> check(label + "-same-gem",
                     ApothFixture.selection(currentSession().menu()).equals(task.join()) && carried() == 0), 8);
         }
-        if (label.equals("apoth-vanilla")) {
+        if (label.equals("apoth-vanilla") && VersionInfo.MINECRAFT_VERSION.equals("1.21.1")) {
+            add(label + "-information", () -> {
+                int right = number(activeWindow, "x") + number(activeWindow, "width");
+                clickAt(right - 20, number(activeWindow, "y") - 8);
+            }, () -> windowKind("CLIENT_API") != null && sessions().size() == 1, () -> {
+                var child = windowKind("CLIENT_API");
+                Object dialog = field(field(child, "apiModel"), "screen");
+                check(label + "-native-info", nativeScreen() == screen()
+                        && dialog.getClass().getName().endsWith(".EnchantingInfoScreen"));
+                int x = number(child, "x"), y = number(child, "y");
+                mouse("mouseClicked", x + 18, y + 8, left(), 0, 0);
+                mouse("mouseDragged", x + 54, y + 22, left(), 36, 14);
+                mouse("mouseReleased", x + 54, y + 22, left(), 0, 0);
+                check(label + "-move-info", number(child, "x") != x || number(child, "y") != y);
+                int selected = number(dialog, "selectedSlot") == 0 ? 1 : 0;
+                clickAt(number(child, "x") + DesktopInsets.SALT.left() + 15,
+                        number(child, "y") + DesktopInsets.SALT.top() + 25 + 18 * selected);
+                check(label + "-info-offer", number(dialog, "selectedSlot") == selected);
+            }, 8);
+            add(label + "-info-frame", () -> {}, () -> true, () -> capture(label + "-info"), 5);
+            add(label + "-back", () -> clickWindowControl(windowKind("CLIENT_API"), "CLOSE"),
+                () -> windowKind("CLIENT_API") == null && sessions().size() == 1 && currentSession().menu().getSlot(0).hasItem(),
+                () -> check(label + "-returned", carried() == 0 && ApothFixture.clues(
+                    field(field(activeWindow, "apiState"), "screen"), currentSession().menu())), 8);
+        } else if (label.equals("apoth-vanilla")) {
             add(label + "-information", () -> {
                 int right = number(activeWindow, "x") + number(activeWindow, "width");
                 clickAt(right - 20, number(activeWindow, "y") - 8);
@@ -40823,6 +40909,37 @@ public final class InWorldGameplayHarness {
                     InWorldGameplayHarness::closeWindows, 6);
         }
 
+        private void pressNativeCloud() {
+            var cloud = ClassFor("com.aetherteam.aether.client.gui.component.inventory.AccessoryButton");
+            var buttons = ((List<?>) call(nativeScreen(), "children")).stream().filter(cloud::isInstance).toList();
+            if (buttons.size() != 1) throw new IllegalStateException("Native Aether tabs " + buttons.size());
+            call(buttons.get(0), "onPress");
+        }
+
+        private void maximizedEquipment() {
+            Class<?> view = ClassFor("com.salts_inventory_update.client.NativeContainerView");
+            Class<?> accessories = ClassFor("com.aetherteam.aether.client.gui.screen.inventory.AetherAccessoriesScreen");
+            add("cosmetic-maximize", () -> call(screen(), "maximize", windowKind("CHARACTER")),
+                () -> nativeScreen() instanceof net.minecraft.client.gui.screens.inventory.InventoryScreen
+                    && (boolean) call(view, "isActive", mc), () -> {}, 7);
+            add("cosmetic-native-cloud", this::pressNativeCloud, () -> accessories.isInstance(nativeScreen()), () -> {
+                check("cosmetic-cloud-maximized", (boolean) call(view, "isActive", mc)
+                    && call(nativeScreen(), "getMenu") == mc.player.containerMenu && mc.player.containerMenu != mc.player.inventoryMenu
+                    && call(view, "input") == null && sessions().isEmpty());
+                capture("cosmetic-native-equipment");
+            }, 10);
+            add("cosmetic-native-back", this::pressNativeCloud,
+                () -> nativeScreen() instanceof net.minecraft.client.gui.screens.inventory.InventoryScreen,
+                () -> check("cosmetic-cloud-back-maximized", (boolean) call(view, "isActive", mc)
+                    && mc.player.containerMenu == mc.player.inventoryMenu && call(view, "input") != null), 7);
+            add("cosmetic-native-cloud-again", this::pressNativeCloud, () -> accessories.isInstance(nativeScreen()), () -> {}, 8);
+            add("cosmetic-native-return", () -> call(view, "restore", mc),
+                () -> nativeScreen() == screen() && windowKind("CHARACTER") != null,
+                () -> check("cosmetic-cloud-return", !(boolean) call(view, "isActive", mc)
+                    && mc.player.containerMenu == mc.player.inventoryMenu && sessions().isEmpty()), 8);
+            verify("cosmetic-cloud-server-return", () -> player().containerMenu == player().inventoryMenu);
+        }
+
         void schedule() {
             seed("cosmetic-seed");
             add("cosmetic-original", () -> setNativeScreen(new net.minecraft.client.gui.screens.inventory.InventoryScreen(mc.player)),
@@ -40848,8 +40965,10 @@ public final class InWorldGameplayHarness {
                 () -> check("cosmetic-enabled", number(widget("toggle"), "state") == 0 && sessions().isEmpty()), 5);
             openPanel("cosmetic-armor");
             if (VersionInfo.MINECRAFT_VERSION.equals("1.21.1")) {
-                add("cosmetic-repeat", () -> press("open"), () -> (boolean) field(activeWindow, "focused"), () ->
-                    check("cosmetic-same-session", sessions().size() == 1 && sessions().get(0) == activeSession), 10);
+                add("cosmetic-repeat", () -> press("open"), () -> sessions().isEmpty(), () ->
+                    check("cosmetic-toggle-closed", windowSession(activeSession.sessionId()) == null
+                        && nativeScreen() == screen() && windowKind("CHARACTER") != null), 10);
+                openPanel("cosmetic-toggle-reopen");
             }
             verify("cosmetic-real-menu", () -> serverMenu().getType() == registryValue("MENU", CosmeticFixture.MENU)
                 && serverMenu().getSlot(46).getItem().isEmpty());
@@ -40897,6 +41016,7 @@ public final class InWorldGameplayHarness {
             }, () -> taskDone() && !infiniteItems(), () -> {}, 5);
             if (!LEGACY) {
                 character("cosmetic-tabs");
+                maximizedEquipment();
                 companion("cosmetic-cloud", "AetherEquipmentMenu", () -> characterClick(33, 74));
                 companion("cosmetic-curios", "CuriosDesktopMenu", () -> equipmentKey("KEY_G"));
                 add("cosmetic-tabs-close", InWorldGameplayHarness::closeWindows,
@@ -45138,6 +45258,8 @@ public final class InWorldGameplayHarness {
                 });
             },()->taskDone() && ready.getAsBoolean(),
                     ()->{},mounted ? 14 : WirelessTerminalFixture.startsGrid(itemId) ? 35 : 8);
+            if (label.equals("sophisticated-backpack") && VersionInfo.MINECRAFT_VERSION.equals("1.21.1"))
+                MouseHandProbe.backpack();
             if (itemId.equals(EquipmentFixture.TABLET)) {
                 add(label + "-crouch", () -> mc.options.keyShift.setDown(true), () -> mc.player.isCrouching(), () -> {}, 6);
                 add(label + "-bind", () -> mc.gameMode.useItemOn(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND,
@@ -45163,6 +45285,21 @@ public final class InWorldGameplayHarness {
             if (mining) add("settings-" + label,
                     () -> mc.gameMode.useItem(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND),
                     () -> GadgetFixture.settings(nativeScreen()), () -> {}, 8);
+            if (nativeDarkness() && itemId.equals(EvilFixture.BOOK)) {
+                add("open-" + label, () -> mc.gameMode.useItem(mc.player, net.minecraft.world.InteractionHand.MAIN_HAND),
+                    () -> nativeScreen() != null && nativeScreen().getClass().getSimpleName().equals("ContainerScreenOriginsOfDarkness"),
+                    () -> {
+                        check("evil-reader-native", sessions().isEmpty()
+                            && mc.player.containerMenu != mc.player.inventoryMenu
+                            && !com.salts_inventory_update.api.desktop.DesktopItemSources.isSelectedSlotLocked(mc.player));
+                        capture(label);
+                    }, 15);
+                dynamicsActions(label);
+                add("close-" + label, () -> call(nativeScreen(), "onClose"),
+                    () -> nativeScreen() == null && mc.player.containerMenu == mc.player.inventoryMenu, () ->
+                        check("evil-reader-return", sessions().isEmpty() && ready.getAsBoolean()), 7);
+                return;
+            }
             add("open-"+label,()->{
                 if (aeTool || protect) {
                     if (mining) GadgetFixture.edit(nativeScreen(), VersionInfo.MINECRAFT_VERSION);
@@ -46151,20 +46288,38 @@ public final class InWorldGameplayHarness {
             addSophisticatedHover(label, true);
             add(label + "-clear-hover", () -> hudPointerAt(4, 4), () -> true, () -> {}, 2);
             if (barrel) addSophisticatedSearch(label);
-            add(label + "-character", () -> {
-                if (windowKind("CHARACTER") == null) InventoryDesktopScreen.openOrToggleCharacter(mc);
-            }, () -> windowKind("CHARACTER") != null, () -> {
-                for (var win : screen().workspaceAccess().windows())
-                    win.handle().moveTo(win.kind() == DesktopWorkspaceWindow.Kind.CHARACTER ? 8 : 300, 40);
-                call(screen(), "setFocusedWindow", activeWindow);
-            }, 6);
-            add(label + "-craft-seed", () -> server(() -> {
-                player().inventoryMenu.getSlot(1).set(new ItemStack(Items.OAK_LOG, 17));
-                player().inventoryMenu.broadcastFullState();
+            // Exercise both result implementations. The table must publish a fresh
+            // output for every consumed input, even with a different menu focused.
+            int[] tableId = new int[1];
+            if (barrel) add(label + "-table", () -> server(() -> {
+                var level = serverLevel(player());
+                var pos = origin.north();
+                level.setBlock(pos, net.minecraft.world.level.block.Blocks.CRAFTING_TABLE.defaultBlockState(), 3);
+                player().openMenu((net.minecraft.world.MenuProvider)call(level.getBlockState(pos),"getMenuProvider",level,pos));
                 return null;
-            }), () -> taskDone() && mc.player.inventoryMenu.getSlot(0).getItem().is(Items.OAK_PLANKS), () -> {}, 6);
+            }), () -> taskDone() && sessions().stream().anyMatch(session -> session.menu() instanceof net.minecraft.world.inventory.CraftingMenu), () -> {
+                tableId[0] = sessions().stream().filter(session -> session.menu() instanceof net.minecraft.world.inventory.CraftingMenu)
+                    .findFirst().orElseThrow().sessionId();
+            }, 8);
+            else add(label + "-character", () -> {
+                if (windowKind("CHARACTER") == null) InventoryDesktopScreen.openOrToggleCharacter(mc);
+            }, () -> windowKind("CHARACTER") != null, () -> {}, 6);
+            add(label + "-craft-seed", () -> {
+                for (var win : screen().workspaceAccess().windows())
+                    win.handle().moveTo(win.kind() == DesktopWorkspaceWindow.Kind.CHARACTER
+                            || win.kind() == DesktopWorkspaceWindow.Kind.CRAFTING ? 8 : 300, 40);
+                call(screen(), "setFocusedWindow", activeWindow);
+                server(() -> {
+                    var menu = barrel ? serverMenu(tableId[0]) : player().inventoryMenu;
+                    menu.getSlot(1).set(new ItemStack(Items.OAK_LOG, 17));
+                    menu.broadcastFullState();
+                    return null;
+                });
+            }, () -> taskDone() && (barrel ? sessions().stream().anyMatch(session -> session.sessionId() == tableId[0]
+                && session.menu().getSlot(0).getItem().is(Items.OAK_PLANKS))
+                : mc.player.inventoryMenu.getSlot(0).getItem().is(Items.OAK_PLANKS)), () -> {}, 6);
             add(label + "-shift-craft", () -> {
-                var point = slotPoint(0, 0, windowKind("CHARACTER"));
+                var point = slotPoint(tableId[0], 0, barrel ? windowSession(tableId[0]) : windowKind("CHARACTER"));
                 HostedInput.shiftClick(screen(), VersionInfo.MINECRAFT_VERSION, point[0], point[1]);
             }, () -> !DesktopContainerClient.hasPendingSlotMutations(), () -> {}, 7);
             add(label + "-craft-check", () -> server(() -> {
@@ -46178,11 +46333,12 @@ public final class InWorldGameplayHarness {
                     }
                 }
                 menu.broadcastChanges();
-                return List.of(total, player().inventoryMenu.getSlot(1).getItem().getCount());
+                return List.of(total, (barrel ? serverMenu(tableId[0]) : player().inventoryMenu).getSlot(1).getItem().getCount());
             }), InWorldGameplayHarness::taskDone, () -> {
                 record(label + "-craft-count", "INFO", String.valueOf(task.join()));
                 check(label + "-all-batches", List.of(68, 0).equals(task.join()));
-                InventoryDesktopScreen.openOrToggleCharacter(mc);
+                if (barrel) clickWindowControl(windowSession(tableId[0]), "CLOSE");
+                else InventoryDesktopScreen.openOrToggleCharacter(mc);
             }, 6);
             int[] original = new int[1];
             // A five-column grid, the scrollbar gutter and the two frame insets.

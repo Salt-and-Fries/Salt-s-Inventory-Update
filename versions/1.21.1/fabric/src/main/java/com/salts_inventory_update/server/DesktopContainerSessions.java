@@ -612,12 +612,6 @@ public final class DesktopContainerSessions {
 
     /** Native openMenu extras use the publisher wire format, not an explicit API payload. */
     public static @Nullable OptionalInt captureNativeMenuSession(ServerPlayer player, MenuProvider provider, @Nullable Consumer<RegistryFriendlyByteBuf> nativeWriter) {
-        // A cursor stack has no stable inventory slot to bind to an item menu.
-        // Block and entity interactions have their own validated source.
-        if (MouseHand.active(player) && !player.inventoryMenu.getCarried().isEmpty()
-                && !PENDING_USE_TARGETS.containsKey(player) && !hasActiveSessionTransition(player)
-                && !(provider instanceof net.minecraft.world.level.block.entity.BlockEntity))
-            return OptionalInt.empty();
         return openMenuSession(player, provider, null, true, true, nativeWriter, true);
     }
 
@@ -626,6 +620,7 @@ public final class DesktopContainerSessions {
     }
 
     private static @Nullable OptionalInt openMenuSession(ServerPlayer player, MenuProvider provider, @Nullable String forcedSourceKey, boolean toggleExisting, boolean visibleToClient, @Nullable Consumer<RegistryFriendlyByteBuf> openingDataWriter, boolean nativeInvocation) {
+        if (MouseHand.usingItem(player)) return OptionalInt.empty();
         PlayerSessions owner = PLAYERS.get(player);
         LinkedOpen request = owner == null ? null : owner.linkedOpen;
         if (request == null) return captureMenu(player, provider, forcedSourceKey, toggleExisting, visibleToClient, openingDataWriter, nativeInvocation);
@@ -3308,7 +3303,8 @@ public final class DesktopContainerSessions {
         for (Slot slot : owned) {
             ItemStack displaced = planned.targetStacks().get(slot);
             if (displaced.isEmpty()) continue;
-            if (!com.salts_inventory_update.api.desktop.DesktopPlayerMenuApi.serverSlotActive(slot)
+            if (DesktopFavorites.isFavorite(displaced)
+                || !com.salts_inventory_update.api.desktop.DesktopPlayerMenuApi.serverSlotActive(slot)
                 || !slot.mayPickup(player) || DesktopItemSourceLocks.isSlotLocked(player, slot)) return null;
             if (!RecipeTransfer.insert(storage.keySet(), planned.sourceStacks(), displaced, capacity)) return null;
             planned.targetStacks().put(slot, ItemStack.EMPTY);
@@ -3541,7 +3537,8 @@ public final class DesktopContainerSessions {
             || !player.getRecipeBook().contains(displayInfo)
             || recipe.isSpecial()) return;
         List<Slot> grid = contextualCraftingGrid(crafting);
-        if (grid.stream().anyMatch(slot -> !com.salts_inventory_update.api.desktop.DesktopPlayerMenuApi.serverSlotActive(slot) || slot.isFake() || !slot.mayPickup(player) || DesktopItemSourceLocks.isSlotLocked(player, slot))) return;
+        if (grid.stream().anyMatch(slot -> DesktopFavorites.isFavorite(slot.getItem())
+                || !com.salts_inventory_update.api.desktop.DesktopPlayerMenuApi.serverSlotActive(slot) || slot.isFake() || !slot.mayPickup(player) || DesktopItemSourceLocks.isSlotLocked(player, slot))) return;
         SlotSource source = resolveSlot(player, sessions, payload.sourceSessionId(), crafting.getSlot(crafting.getResultSlotIndex()).index);
         if (source == null || !allowsQuickMoveRouting(crafting, source.slot,
             payload.targetSessionId() == DesktopPackets.PLAYER_MENU_SESSION ? DesktopPackets.QUICK_TARGET_PLAYER_STORAGE : DesktopPackets.QUICK_TARGET_SESSION)) return;
@@ -4023,7 +4020,8 @@ public final class DesktopContainerSessions {
         for (Slot slot : grid) {
             if (!com.salts_inventory_update.api.desktop.DesktopPlayerMenuApi.serverSlotActive(slot)
                 || slot.isFake() || !slot.mayPickup(player) || DesktopMenuBindings.isVirtualSlot(menu, slot)
-                || DesktopItemSourceLocks.isSlotLocked(player, slot) || !excluded.add(PhysicalSlotKey.of(menu, slot))) return;
+                || DesktopFavorites.isFavorite(slot.getItem()) || DesktopItemSourceLocks.isSlotLocked(player, slot)
+                || !excluded.add(PhysicalSlotKey.of(menu, slot))) return;
         }
         var sources = jeiTransferSourceSlots(player, sessions, excluded);
         List<Requirement> requirements = contextualCraftingRequirements(menu, recipe, sources.slots());
@@ -4054,7 +4052,8 @@ public final class DesktopContainerSessions {
                 return null;
             }
             Slot slot = menu.slots.get(slotId);
-            if (!com.salts_inventory_update.api.desktop.DesktopPlayerMenuApi.serverSlotActive(slot) || slot.isFake()) {
+            if (DesktopFavorites.isFavorite(slot.getItem())
+                    || !com.salts_inventory_update.api.desktop.DesktopPlayerMenuApi.serverSlotActive(slot) || slot.isFake()) {
                 return null;
             }
             slots.add(slot);

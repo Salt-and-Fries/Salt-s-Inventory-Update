@@ -8860,6 +8860,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
     void finishSelection() {
         if (this.selectingFavorites) {
             this.selectingFavorites = false;
+            DesktopTopTab.reset();
             this.setControlPopup(null);
             this.clearControlPress();
         } else this.exitLinkMode("done");
@@ -9514,6 +9515,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
                 this.setControlPopup(null);
                 this.setApiKeyboardFocus(null);
                 this.clearLastQuickMoved();
+                DesktopTopTab.reset();
                 this.selectingFavorites = !this.selectingFavorites;
             }
             case LINK -> {
@@ -19618,7 +19620,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
         InventoryWindow window = this.gestureWindow(hit);
         return window == null && hit.sessionId() != DesktopPackets.PLAYER_MENU_SESSION
             || window != null && (window.persistentHidden || window.companionHidden)
-            || !hit.slot().isActive()
+            || !hit.slot().isActive() || DesktopFavorites.isFavorite(hit.slot().getItem())
             || DesktopMenuBindings.isVirtualSlot(hit.menu(), hit.slot())
             || DesktopItemSourceLocks.isSlotLocked(this.player(), hit.slot());
     }

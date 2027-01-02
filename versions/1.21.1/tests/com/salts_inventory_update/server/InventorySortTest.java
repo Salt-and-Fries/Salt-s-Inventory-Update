@@ -5,6 +5,7 @@ import com.salts_inventory_update.api.desktop.DesktopMenuBindings;
 import com.salts_inventory_update.internal.desktop.DesktopOutputSlots;
 import com.salts_inventory_update.internal.desktop.InventorySortPlan;
 import com.salts_inventory_update.internal.desktop.SmartInventoryOrder;
+import com.salts_inventory_update.internal.desktop.DesktopFavorites;
 import com.salts_inventory_update.network.DesktopPackets.*;
 import java.lang.reflect.*;
 import java.util.*;
@@ -74,6 +75,26 @@ class InventorySortTest {
         var sorted = plan(m);
         assertTrue(sorted.subList(0, 2).stream().allMatch(s -> s.is(Items.OAK_LOG) || s.is(Items.OAK_PLANKS)));
         assertTrue(sorted.subList(2, 4).stream().allMatch(s -> s.is(Items.SPRUCE_LOG) || s.is(Items.SPRUCE_PLANKS)));
+    }
+
+    @Test void favoritesArePartOfTheStackAndRespectExistingCustomData() {
+        for (boolean custom : List.of(true, false)) {
+            var original = new ItemStack(Items.DIAMOND, 11);
+            if (custom) {
+                var tag = new net.minecraft.nbt.CompoundTag();
+                tag.putString("mod:owner", "Sam");
+                original.set(net.minecraft.core.component.DataComponents.CUSTOM_DATA,
+                    net.minecraft.world.item.component.CustomData.of(tag));
+            }
+            var marked = DesktopFavorites.toggled(original);
+            assertFalse(DesktopFavorites.isFavorite(original));
+            assertTrue(DesktopFavorites.isFavorite(marked));
+            assertFalse(ItemStack.isSameItemSameComponents(original, marked));
+            assertTrue(ItemStack.matches(original, DesktopFavorites.toggled(marked)));
+            var half = marked.split(5);
+            assertTrue(DesktopFavorites.isFavorite(half) && DesktopFavorites.isFavorite(marked));
+            assertEquals(11, half.getCount() + marked.getCount());
+        }
     }
 
     @Test void mergesStacksAndPreservesCustomComponents() {

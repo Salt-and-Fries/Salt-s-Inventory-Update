@@ -9,8 +9,17 @@ public final class EvilClient {
     private EvilClient() {}
 
     public static void initializeClient() {
-        DesktopClientApi.onClientStarted(client -> EvilMenus.bind());
-        EvilMenus.MACHINES.forEach(name -> install(name, "machine"));
+        installInventories(true, () -> new CyclopsWindow(view -> layout("blood_chest", "machine")));
+        install(EvilMenus.BOOK, "editor");
+    }
+
+    static void installInventories(boolean hostBook, java.util.function.Supplier<CyclopsWindow> chest) {
+        DesktopClientApi.onClientStarted(client -> EvilMenus.bind(hostBook));
+        EvilMenus.MACHINES.forEach(name -> {
+            if (name.equals("blood_chest"))
+                NativeWindowPolish.installTemplate(EvilMenus.MOD, EvilMenus.MOD + ":" + name, chest::get);
+            else install(name, "machine");
+        });
         EvilMenus.ITEMS.forEach(name -> install(name, "editor"));
     }
 
@@ -19,7 +28,7 @@ public final class EvilClient {
                 () -> new CyclopsWindow(view -> layout(name, region)));
     }
 
-    private static DesktopNativeLayout layout(String name, String region) {
+    static DesktopNativeLayout layout(String name, String region) {
         var plan = DesktopNativeLayout.builder();
         // The two chests paint armor sockets in different positions beside the
         // player grid. Leave those ownership surfaces to the desktop.

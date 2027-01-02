@@ -38,6 +38,7 @@ public final class AetherEquipmentClient {
         DesktopClientApi.onClientTick(mc->{if(mc.player==null){SELECTED_OWNERS.clear();BINDINGS.clear();}});
     }
     public static boolean openFromNative(){
+        if (DesktopClientApi.isMaximized()) return false;
         var mc=Minecraft.getInstance();if(AetherEquipment.MENU==null||mc.player==null||mc.player.isSpectator()||!DesktopClientApi.isDesktopAvailable())return false;
         var workspace=DesktopClientApi.currentWorkspace().orElse(null);
         if(workspace!=null)workspace.ensureWindow(DesktopWorkspaceWindow.Kind.CHARACTER);

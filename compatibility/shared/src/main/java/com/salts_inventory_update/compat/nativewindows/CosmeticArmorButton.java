@@ -84,13 +84,15 @@ abstract class CosmeticArmorButton implements DesktopBuiltinAttachment {
         try {
             player = current;
             open = bindings.openButton.newInstance(0, 0, OPEN, OPEN, Component.translatable(CosmeticArmorPanel.TITLE),
-                (Button.OnPress) button -> bindings.open(current, button), null);
+                (Button.OnPress) button -> { if (!toggleExisting()) bindings.open(current, button); }, null);
             toggle = bindings.toggleButton.newInstance(0, 0, TOGGLE, TOGGLE, Component.empty(), 0,
                 (Button.OnPress) button -> bindings.syncToggle(button, true));
         } catch (ReflectiveOperationException failure) {
             throw new IllegalStateException("Cannot create cosmetic armor controls", failure);
         }
     }
+
+    protected boolean toggleExisting() { return false; }
 
     record Layout(int x, int y, int toggleX, int toggleY) { }
 

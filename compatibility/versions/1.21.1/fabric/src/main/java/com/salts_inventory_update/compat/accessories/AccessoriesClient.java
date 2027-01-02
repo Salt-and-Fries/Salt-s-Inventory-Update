@@ -22,7 +22,7 @@ public final class AccessoriesClient {
         DesktopClientApi.registerBuiltinAttachment(AccessoriesIntegration.id("accessories_button"),DesktopWorkspaceWindow.Kind.CHARACTER,Button::new);
     }
     public static boolean openFromNative(){
-        if(AccessoriesIntegration.MENU==null||!DesktopClientApi.isDesktopAvailable())return false;
+        if(AccessoriesIntegration.MENU==null||!DesktopClientApi.isDesktopAvailable()||DesktopClientApi.isMaximized())return false;
         return EquipmentPanelSelection.openFromNative(ACCESSORIES, AccessoriesClient::toggle);
     }
     static void toggle(DesktopWindowHandle owner){

@@ -60,7 +60,7 @@ public final class CompatibilityBootstrap {
         if (DesktopEnvironment.isModLoaded("neoforge")) initialize("immersiveengineering", "com.salts_inventory_update.compat.engineering.EngineeringMenus", "initializeCommon");
         if (DesktopEnvironment.isModLoaded("neoforge")) initialize("railcraft", "com.salts_inventory_update.compat.railcraft.RailMenus", "initializeCommon");
         if (DesktopEnvironment.isModLoaded("neoforge")) initialize("stevescarts", "com.salts_inventory_update.compat.steves.SteveMenus", "initializeCommon");
-        if (DesktopEnvironment.isModLoaded("neoforge")) initialize("evilcraft", "com.salts_inventory_update.compat.cyclops.EvilMenus", "initializeCommon");
+        if (DesktopEnvironment.isModLoaded("neoforge")) initialize("evilcraft", "com.salts_inventory_update.compat.cyclops.EvilMenus", "initializeInventories");
         if (DesktopEnvironment.isModLoaded("neoforge")) initialize("modularrouters", "com.salts_inventory_update.compat.modular.RouterMenus", "initializeCommon");
         initialize("toms_trading_network", "com.salts_inventory_update.compat.tomstrading.TomsTradingWindows", "initializeCommon");
         initialize("bountiful", "com.salts_inventory_update.compat.bountiful.BountifulWindows", "initializeCommon");
@@ -129,6 +129,7 @@ public final class CompatibilityBootstrap {
             initialize("irons_lib", "com.salts_inventory_update.compat.ironslib.IronWindow", "initializeClient");
             initialize("irons_jewelry", "com.salts_inventory_update.compat.jewelry.JewelryWindow", "initializeClient");
             initialize("apothic_enchanting", "com.salts_inventory_update.compat.apotheosis.ApothWindows", "initializeEnchanting");
+            initialize("apothic_enchanting", "com.salts_inventory_update.compat.apotheosis.EnchantingInfoView", "install");
         }
         if (DesktopEnvironment.isModLoaded("neoforge")) {
             initialize("witchery", "com.salts_inventory_update.compat.nativewindows.WitcheryGraphics", "initialize");
@@ -175,7 +176,7 @@ public final class CompatibilityBootstrap {
         if (DesktopEnvironment.isModLoaded("neoforge")) initialize("immersiveengineering", "com.salts_inventory_update.compat.engineering.EngineeringClient", "initializeClient");
         if (DesktopEnvironment.isModLoaded("neoforge")) initialize("railcraft", "com.salts_inventory_update.compat.railcraft.RailWindows", "initializeClient");
         if (DesktopEnvironment.isModLoaded("neoforge")) initialize("stevescarts", "com.salts_inventory_update.compat.steves.SteveWindows", "initializeClient");
-        if (DesktopEnvironment.isModLoaded("neoforge")) initialize("evilcraft", "com.salts_inventory_update.compat.cyclops.EvilClient", "initializeClient");
+        if (DesktopEnvironment.isModLoaded("neoforge")) initialize("evilcraft", "com.salts_inventory_update.compat.cyclops.BloodChestWindow", "install");
         if (DesktopEnvironment.isModLoaded("neoforge")) initialize("modularrouters", "com.salts_inventory_update.compat.modular.RouterClient", "initializeClient");
         initialize("toms_trading_network", "com.salts_inventory_update.compat.tomstrading.TomsTradingWindows", "initializeClient");
         initialize("bountiful", "com.salts_inventory_update.compat.bountiful.BountifulWindows", "initializeClient");
