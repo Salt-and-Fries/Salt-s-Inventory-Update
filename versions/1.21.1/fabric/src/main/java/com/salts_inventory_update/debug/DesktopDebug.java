@@ -36,10 +36,6 @@ public final class DesktopDebug {
         }
     }
 
-    public static void probe(String message, Object... args) {
-        SaltsInventoryUpdate.LOGGER.info("[desktop-probe] " + message, args);
-    }
-
     public static void warn(String message, Object... args) {
         SaltsInventoryUpdate.LOGGER.warn("[desktop] " + message, args);
     }

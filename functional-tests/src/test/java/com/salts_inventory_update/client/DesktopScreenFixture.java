@@ -17,6 +17,8 @@ final class DesktopScreenFixture {
         if (com.salts_inventory_update.VersionInfo.MINECRAFT_VERSION.equals("1.21.1")) {
             set(screen, "linkGroup", java.util.Set.of());
             set(screen, "popupPointerButtons", new HashSet<>());
+            set(screen, "worldPointerButtons", new HashSet<>());
+            set(screen, "suppressedPointerButtons", new HashSet<>());
             set(screen, "pressedCloseTargets", java.util.List.of());
         }
         set(screen, "windows", new ArrayList<>());

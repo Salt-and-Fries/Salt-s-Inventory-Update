@@ -965,6 +965,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
     private record ScrollCapture(InventoryWindow owner, DesktopWidgets.ScrollbarDrag drag) {}
     private @Nullable ScrollCapture scrollCapture;
     private @Nullable InventoryWindow draggingJeiRecipeLayoutWindow;
+    private int draggingJeiRecipeLayoutButton = -1;
     private @Nullable RecipeBrowserRecipe draggingJeiRecipeLayoutEntry;
     private @Nullable RecipeButton pressedRecipeButton;
     private @Nullable InventoryWindow draggingRecipeBrowserViewWindow;
@@ -1007,6 +1008,8 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
     private boolean usingWorld;
     // The world owns the press through mouse-up, even after crossing a window cancels the action.
     private final Set<Integer> worldPointerButtons = new java.util.HashSet<>();
+    // A suppressed secondary click can outlast the gesture that suppressed it.
+    private final Set<Integer> suppressedPointerButtons = new java.util.HashSet<>();
     private int recipePlacementSessionId = Integer.MIN_VALUE;
 
     private final @Nullable String stateWorldKey;
@@ -3112,6 +3115,8 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
             DesktopDebug.trace("client camera bypass desktop={} active={}", this.desktopId, cameraControl);
         }
         if (!this.cameraControl && cameraControl) {
+            this.clearControlPress();
+            this.recipePin.reset();
             this.movingWindow = null;
             this.resizingWindow = null;
             this.blurRecipeBookSearchExcept(null);
@@ -3403,7 +3408,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
         if (inputPreview != null) inputPreview.begin();
         try {
         MouseButtonEvent event = new MouseButtonEvent(mouseX, mouseY, button);
-        return this.mouseClicked(event, this.detectPrimitiveDoubleClick(event));
+        return this.mouseClicked(event, !this.isOtherButtonDuringDrag(event) && this.detectPrimitiveDoubleClick(event));
             } finally {
             if (inputPreview != null) inputPreview.end();
         }
@@ -3418,8 +3423,8 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
         boolean sameButton = event.button() == this.lastPrimitiveClickButton;
         boolean inWindow = elapsedMs >= 0L && elapsedMs < DOUBLE_CLICK_WINDOW_MS;
         boolean doubleClick = sameSlot && sameButton && inWindow;
-        if (event.button() == GLFW.GLFW_MOUSE_BUTTON_LEFT && slotKey != null) {
-            DesktopDebug.probe(
+        if (DesktopDebug.traceEnabled() && event.button() == GLFW.GLFW_MOUSE_BUTTON_LEFT && slotKey != null) {
+            DesktopDebug.trace(
                 "client double-click detector desktop={} x={} y={} slot={} lastSlot={} sameSlot={} button={} lastButton={} sameButton={} elapsedMs={} windowMs={} double={} carried={} hit={}",
                 this.desktopId,
                 event.x(),
@@ -3443,17 +3448,29 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
         return doubleClick;
     }
 
+    private int capturedUiButton() {
+        if (this.apiPointerCaptureWindow != null) return this.apiPointerCaptureButton;
+        if (this.shelves.pressed >= 0) return this.shelves.pressed;
+        if (this.recipePin.captured(GLFW.GLFW_MOUSE_BUTTON_RIGHT)) return GLFW.GLFW_MOUSE_BUTTON_RIGHT;
+        if (this.draggingJeiRecipeLayoutWindow != null) return this.draggingJeiRecipeLayoutButton;
+        if (this.movingWindow != null || this.resizingWindow != null || this.scrollCapture != null
+                || this.pressedControl != null || this.draggingRecipeBrowserViewWindow != null
+                || this.recipePin.captured(GLFW.GLFW_MOUSE_BUTTON_LEFT)) return GLFW.GLFW_MOUSE_BUTTON_LEFT;
+        return -1;
+    }
+
     private boolean isOtherButtonDuringDrag(MouseButtonEvent event) {
-        // A second button must not interact with the surface underneath, change
-        // the item distribution, or release the gesture owned by the first button.
-        if (this.pendingSlotClick != null) return event.button() != this.pendingSlotClick.button();
-        return event.button() != GLFW.GLFW_MOUSE_BUTTON_LEFT
-            && (this.movingWindow != null || this.resizingWindow != null || this.scrollCapture != null);
+        int owner = this.pendingSlotClick == null ? this.capturedUiButton() : this.pendingSlotClick.button();
+        return owner >= 0 && event.button() != owner;
     }
 
     public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
         this.worldPointerButtons.remove(event.button());
-        if (this.isOtherButtonDuringDrag(event)) return true;
+        if (this.isOtherButtonDuringDrag(event)) {
+            this.suppressedPointerButtons.add(event.button());
+            return true;
+        }
+        this.suppressedPointerButtons.remove(event.button());
         this.scrollCapture = null;
         this.cancelIngredientDrag();
         this.lastInventoryDragSlot = null;
@@ -3490,13 +3507,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
             return true;
         }
 
-        if (this.apiPointerCaptureWindow != null) {
-            if (event.button() == this.apiPointerCaptureButton) {
-                this.cancelApiPointerCapture(this.apiPointerCaptureWindow);
-            } else {
-                return true;
-            }
-        }
+        if (this.apiPointerCaptureWindow != null) this.cancelApiPointerCapture(this.apiPointerCaptureWindow);
 
         if (this.isLinkModeActive()) {
             InventoryWindow target = this.shelves.covers(event.x(), event.y()) ? null : this.windowAt(event.x(), event.y());
@@ -3786,7 +3797,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
             this.cancelWorldActionOverUi(event.x(), event.y());
             return true;
         }
-        if (this.isOtherButtonDuringDrag(event)) return true;
+        if (this.suppressedPointerButtons.contains(event.button()) || this.isOtherButtonDuringDrag(event)) return true;
         MouseTweaksState inputPreview = this.mouseTweaksState;
         if (inputPreview != null) inputPreview.begin();
         try {
@@ -3910,7 +3921,6 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
     }
 
     public boolean mouseReleased(MouseButtonEvent event) {
-        this.lastInventoryDragSlot = null;
         MouseTweaksState inputPreview = this.mouseTweaksState;
         if (inputPreview != null) inputPreview.begin();
         try {
@@ -3918,6 +3928,8 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
         if (event.button() == GLFW.GLFW_MOUSE_BUTTON_LEFT && this.attackingWorld) this.stopWorldAttack();
         if (event.button() == org.lwjgl.glfw.GLFW.GLFW_MOUSE_BUTTON_RIGHT) this.stopWorldUse();
         if (this.worldPointerButtons.remove(event.button())) return true;
+        if (this.suppressedPointerButtons.remove(event.button()) || this.isOtherButtonDuringDrag(event)) return true;
+        this.lastInventoryDragSlot = null;
         this.enforceApiModal();
         if (this.scrollCapture != null) {
             if (event.button() == GLFW.GLFW_MOUSE_BUTTON_LEFT) this.scrollCapture = null;
@@ -3972,11 +3984,6 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
 
         InventoryWindow capturedApiWindow = this.apiPointerCaptureWindow;
         if (capturedApiWindow != null) {
-            if (event.button() != this.apiPointerCaptureButton) {
-                // A different button press was swallowed while this owner held capture; swallow
-                // its release too. Forwarding it could commit or cancel the owner's real gesture.
-                return true;
-            }
             boolean validCapture = this.isApiPointerCaptureValid(capturedApiWindow);
             this.clearApiPointerCapture(capturedApiWindow);
             if (validCapture) {
@@ -4003,7 +4010,6 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
             return true;
         }
 
-        if (this.isOtherButtonDuringDrag(event)) return true;
         InventoryWindow movedWindow = this.movingWindow;
         this.movingWindow = null;
         InventoryWindow resizedWindow = this.resizingWindow;
@@ -8049,14 +8055,17 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
             return null;
         }
 
-        var saved = DesktopWindowStateStore.client().load(this.stateWorldKey, key).orElse(null);
+        var store = DesktopWindowStateStore.client();
+        var saved = store.load(this.stateWorldKey, key).orElse(null);
         if (saved != null) return saved;
+        // A source-only entry can predate several tier changes. Transfer the newest
+        // placement only. A different menu owns a different grid and filter state.
+        var placement = store.blockPlacement(this.stateWorldKey, key);
+        if (placement.isPresent()) return placement.get();
         String legacyKey = window.genericLegacyStateKey();
-        if (legacyKey == null) return DesktopWindowStateStore.client().blockPlacement(this.stateWorldKey, key).orElse(null);
-        var legacy = DesktopWindowStateStore.client().load(this.stateWorldKey, legacyKey).orElse(null);
-        if (legacy == null) return DesktopWindowStateStore.client().blockPlacement(this.stateWorldKey, key).orElse(null);
-        // Old source-only entries may belong to a different block/menu at the same position.
-        // Carry over placement/pins, but let this menu choose its own initial grid dimensions.
+        if (legacyKey == null) return null;
+        var legacy = store.load(this.stateWorldKey, legacyKey).orElse(null);
+        if (legacy == null) return null;
         var migrated = new DesktopWindowStateStore.WindowState(legacy.x, legacy.y, 0, 0, legacy.locked, legacy.pinMode());
         migrated.localState = legacy.localState;
         return migrated;
@@ -8701,6 +8710,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
 
     private void clearJeiRecipeLayoutDrag() {
         this.draggingJeiRecipeLayoutWindow = null;
+        this.draggingJeiRecipeLayoutButton = -1;
         this.draggingJeiRecipeLayoutEntry = null;
         this.pressedRecipeButton = null;
     }
@@ -9294,6 +9304,8 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
         this.clearControlPress();
         this.popupPointerButtons.clear();
         this.worldPointerButtons.clear();
+        this.suppressedPointerButtons.clear();
+        this.recipePin.reset();
         this.backgroundClick = null;
         this.scrollCapture = null;
         this.clearJeiRecipeLayoutDrag();
@@ -14881,6 +14893,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
             if (pluginButton != null) {
                 if (pluginButton.press(event, true)) {
                     this.draggingJeiRecipeLayoutWindow = window;
+                    this.draggingJeiRecipeLayoutButton = event.button();
                     this.pressedRecipeButton = pluginButton;
                 }
                 return true;
@@ -15051,6 +15064,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
         try {
             if (this.jeiAccess().handleRecipeMouseClicked(placement.recipe(), placement.x(), placement.y(), event, doubleClick)) {
                 this.draggingJeiRecipeLayoutWindow = window;
+                this.draggingJeiRecipeLayoutButton = event.button();
                 this.draggingJeiRecipeLayoutEntry = placement.recipe();
                 return true;
             }
@@ -19427,8 +19441,7 @@ public final class InventoryDesktopScreen extends Screen implements MenuAccess, 
 
     public boolean mouseTweaksDisabled() {
         return !com.salts_inventory_update.SaltsInventoryRuntime.isEnabled() || this.cameraControl
-            || this.player() == null || this.movingWindow != null || this.resizingWindow != null || this.scrollCapture != null
-            || this.apiPointerCaptureWindow != null || this.isLinkModeActive() || this.popupWindow != null;
+            || this.player() == null || this.capturedUiButton() >= 0 || this.isLinkModeActive() || this.popupWindow != null;
     }
 
     public @Nullable Slot mouseTweaksSlotAt(double x, double y) {

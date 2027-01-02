@@ -39,6 +39,74 @@ final class DesktopSlotGesturesTest {
     }
 
     @Test
+    void suppressedReleaseCannotEraseAnInventoryDragOrTheDoubleClickAnchor() throws Exception {
+        org.junit.jupiter.api.Assumptions.assumeTrue(MOUSE_1211);
+        var screen = screen(10);
+        var menu = new TestMenu(2);
+        var hits = window(screen, menu, 5, 10);
+        press(screen, hits.get(0));
+        Object anchor = nested("SlotKey", 5, 0);
+        set(screen, "lastInventoryDragSlot", anchor);
+        set(screen, "lastPrimitiveClickSlotKey", anchor);
+        assertEquals(true, invoke(screen, "mouseClicked", 0.0, 0.0, 1));
+        assertEquals(true, invoke(screen, "mouseReleased", 0.0, 0.0, 1));
+        assertSame(anchor, get(screen, "lastInventoryDragSlot"));
+        assertSame(anchor, get(screen, "lastPrimitiveClickSlotKey"));
+        hover(screen, hits.get(1), 1.0);
+        assertNotNull(get(screen, "dragDistribution"));
+    }
+
+    @ParameterizedTest
+    @ValueSource(ints = {0, 1})
+    void aSuppressedButtonCannotTakeOverAfterTheShelfIsReleased(int owner) throws Exception {
+        org.junit.jupiter.api.Assumptions.assumeTrue(MOUSE_1211);
+        var screen = screen(0);
+        var shelves = (RecipeShelves)get(screen, "shelves");
+        shelves.pressed = owner;
+        int other = 1 - owner;
+        assertEquals(true, invoke(screen, "mouseClicked", 80.0, 90.0, other));
+        assertEquals(owner, shelves.pressed);
+        assertEquals(true, invoke(screen, "mouseReleased", 80.0, 90.0, owner));
+        assertEquals(-1, shelves.pressed);
+        assertEquals(true, invoke(screen, "mouseDragged", 80.0, 92.0, other, 0.0, 2.0));
+        assertEquals(true, invoke(screen, "mouseReleased", 80.0, 92.0, other));
+        assertTrue(((java.util.Set<?>)get(screen, "suppressedPointerButtons")).isEmpty());
+    }
+
+    @ParameterizedTest
+    @ValueSource(ints = {0, 1})
+    void aRecipeLayoutReceivesOnlyItsOwnRelease(int owner) throws Exception {
+        org.junit.jupiter.api.Assumptions.assumeTrue(MOUSE_1211);
+        var screen = screen(0);
+        window(screen, new TestMenu(1), 5, 10);
+        var panel = ((List<?>) get(screen, "windows")).get(0);
+        set(screen, "draggingJeiRecipeLayoutWindow", panel);
+        set(screen, "draggingJeiRecipeLayoutButton", owner);
+        assertEquals(true, invoke(screen, "mouseReleased", 0.0, 0.0, 1 - owner));
+        assertSame(panel, get(screen, "draggingJeiRecipeLayoutWindow"));
+        assertEquals(owner, get(screen, "draggingJeiRecipeLayoutButton"));
+    }
+
+    @Test
+    void cameraHandoffDisarmsAnOutstandingClosePress() throws Exception {
+        org.junit.jupiter.api.Assumptions.assumeTrue(MOUSE_1211);
+        var screen = screen(0);
+        window(screen, new TestMenu(1), 5, 10);
+        var panel = ((List<?>) get(screen, "windows")).get(0);
+        set(screen, "pressedControlWindow", panel);
+        set(screen, "pressedControl", WindowControl.CLOSE);
+        set(screen, "pressedCloseTargets", List.of(panel));
+        assertEquals(true, invoke(screen, "mouseClicked", 0.0, 0.0, 1));
+        assertEquals(true, invoke(screen, "mouseReleased", 0.0, 0.0, 1));
+        assertSame(panel, get(screen, "pressedControlWindow"));
+        invoke(screen, "setCameraControl", true);
+        invoke(screen, "setCameraControl", false);
+        assertNull(get(screen, "pressedControlWindow"));
+        assertNull(get(screen, "pressedControl"));
+        assertEquals(List.of(), get(screen, "pressedCloseTargets"));
+    }
+
+    @Test
     void earlierPlacementReplyDoesNotEraseTheNextClick() throws Exception {
         InventoryDesktopScreen screen = screen(32);
         TestMenu menu = new TestMenu(1);
